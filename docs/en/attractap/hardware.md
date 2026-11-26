@@ -50,3 +50,8 @@ Plug the cable into the Attractap Lite. It gets its address from your network by
 ## Firmware updates
 
 Readers [update themselves](attractap/firmware-updates.md) from your Attraccess server.
+
+## See also
+
+- [Waveshare ESP32-S3-Touch-LCD-4](hardware/waveshare-esp32-s3-touch-lcd-4.md): schematics of the board inside the Touch readers
+- [Attractap Touch P4](hardware/touch-p4/overview.md): the reader board in development, with its design, drawings, case and manual
