@@ -68,7 +68,15 @@ Im kommerziellen Lizenzvertrag kann vereinbart werden, dass der Lizenzgeber eine
 
 Ein kommerzieller Lizenzvertrag kann zugunsten des Lizenzinhabers weitergehende Regelungen treffen.
 
-## 7. Keine Garantie
+## 7. Hardware
+
+- Für die Hardware-Designs der Attractap-Lesegeräte (`apps/attractap/hardware/`, mit Schaltplänen, Leiterplatten,
+  Gehäuse und ihrer Dokumentation) gilt stattdessen die Lizenz in
+  [apps/attractap/hardware/LICENSE.md](./apps/attractap/hardware/LICENSE.md).
+- Sie erlaubt die nicht-kommerzielle Nutzung, verbietet den Verkauf des Designs und der danach gebauten Geräte und
+  schließt die kommerzielle Nutzung ohne gesonderte Lizenz aus, auch ohne Testphase.
+
+## 8. Keine Garantie
 
 DIE SOFTWARE WIRD OHNE JEGLICHE GARANTIE ZUR VERFÜGUNG GESTELLT. DER AUTOR ÜBERNIMMT KEINE HAFTUNG FÜR DIREKTE ODER INDIREKTE SCHÄDEN ODER FOLGEKOSTEN.
 
