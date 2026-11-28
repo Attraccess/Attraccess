@@ -47,5 +47,16 @@
   },
   "rfidCards": {
     "manage": "RFID-Karten verwalten"
-  }
+  },
+  "notFound": {
+    "title": "Benutzer nicht gefunden",
+    "description": "Dieser Benutzer existiert nicht oder wurde gelöscht.",
+    "backToUsers": "Zurück zu den Benutzern"
+  },
+  "loadError": {
+    "title": "Dieser Benutzer konnte nicht geladen werden",
+    "description": "Der Server ist nicht erreichbar.",
+    "retry": "Erneut versuchen"
+  },
+  "loading": "Benutzer wird geladen"
 }

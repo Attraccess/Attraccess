@@ -5,7 +5,7 @@ import { ChangeUsernameForm } from './components/changeUsername/index';
 import { ChangeNameForm } from './components/changeName';
 import { formatUserDisplayName, hasUserName } from '@attraccess/shared';
 import { ChangeEmailForm } from './components/changeEmail/index';
-import { Chip, Separator } from '@heroui/react';
+import { Chip, Separator, Spinner } from '@heroui/react';
 import { EffectivePermissionsSection } from './components/EffectivePermissionsSection';
 import { useSsoProviders } from '../useSsoProviders';
 import { getSsoAuthenticationDetails } from '../../../components/userNameForm/getSsoAuthenticationDetails';
@@ -36,6 +36,9 @@ import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.e
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import { useAuth } from '../../../hooks/useAuth';
 import { getSsoManagedPermissionKeys, hasConfiguredPermissionMapping } from '@attraccess/shared';
+import { isNotFoundError } from '../../../api/isNotFoundError';
+import { UserNotFound } from './UserNotFound';
+import { UserLoadError } from './UserLoadError';
 
 export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign?: number }) {
   const { t, tExists } = useTranslations({
@@ -47,7 +50,13 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   const toast = useToastMessage();
   const { user: me, hasPermission } = useAuth();
 
-  const { data: user } = useGetOneUserById({ path: { id } });
+  const {
+    data: user,
+    isLoading: isLoadingUser,
+    isFetching: isFetchingUser,
+    error: userError,
+    refetch: refetchUser,
+  } = useGetOneUserById({ path: { id } });
   const { data: license } = useGetLicenseInformation();
   const ssoProviders = useSsoProviders();
 
@@ -134,18 +143,36 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
     },
   });
 
+  // Never render the page around a missing user: its title would read "<username> (ID: )" (ATT-1330).
+  if (isNotFoundError(userError)) {
+    return <UserNotFound />;
+  }
+
+  if (!user) {
+    if (isLoadingUser) {
+      return (
+        <div className="flex justify-center py-12">
+          <Spinner aria-label={t('loading')} data-cy="user-details-loading" />
+        </div>
+      );
+    }
+    return userError ? (
+      <UserLoadError isRetrying={isFetchingUser} onRetry={() => void refetchUser()} />
+    ) : (
+      <UserNotFound />
+    );
+  }
+
   return (
     <div>
       <PageHeader
         title={
-          user && hasUserName(user)
+          hasUserName(user)
             ? `${formatUserDisplayName(user)} (${user.username}, ID: ${user.id})`
-            : `${user?.username ?? ''} (ID: ${user?.id ?? ''})`
+            : `${user.username} (ID: ${user.id})`
         }
         subtitle={
-          user?.externalIdentifier
-            ? t('details.externalIdentifier', { identifier: user.externalIdentifier })
-            : undefined
+          user.externalIdentifier ? t('details.externalIdentifier', { identifier: user.externalIdentifier }) : undefined
         }
         backTo="/users"
         actions={[
@@ -153,138 +180,133 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
             key: 'rfid-cards',
             label: t('rfidCards.manage'),
             icon: <CreditCardIcon />,
-            isHidden: !user || !license?.modules.includes('attractap') || !hasPermission('users.rfid-cards.manage'),
+            isHidden: !license?.modules.includes('attractap') || !hasPermission('users.rfid-cards.manage'),
             onPress: () => navigate(`/users/${id}/rfid-cards`),
           },
         ]}
       />
 
-      {user && (
-        <div
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start"
-          data-cy="user-details-sections"
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start" data-cy="user-details-sections">
+        <FlatSection icon={<UserIcon size={16} />} title={t('profile.title')} data-cy="user-details-profile-section">
+          <div className="flex flex-col gap-6">
+            <ChangeNameForm userId={user.id} />
+            <ChangeUsernameForm userId={user.id} />
+            <ChangeEmailForm userId={user.id} />
+          </div>
+        </FlatSection>
+
+        <FlatSection
+          icon={<ShieldIcon size={16} />}
+          title={t('security.title')}
+          data-cy="user-details-security-section"
         >
-          <FlatSection icon={<UserIcon size={16} />} title={t('profile.title')} data-cy="user-details-profile-section">
-            <div className="flex flex-col gap-6">
-              <ChangeNameForm userId={user.id} />
-              <ChangeUsernameForm userId={user.id} />
-              <ChangeEmailForm userId={user.id} />
-            </div>
-          </FlatSection>
+          <SetPasswordForm userId={user.id} username={user.username} />
+        </FlatSection>
 
-          <FlatSection
-            icon={<ShieldIcon size={16} />}
-            title={t('security.title')}
-            data-cy="user-details-security-section"
-          >
-            <SetPasswordForm userId={user.id} username={user.username} />
-          </FlatSection>
+        <FlatSection
+          icon={<KeyRoundIcon size={16} />}
+          title={t('permissions.title')}
+          data-cy="user-details-permissions-section"
+        >
+          <UserPermissionForm
+            user={user}
+            ssoManagedProviders={ssoManagedProviders}
+            ssoManagedPermissionKeys={ssoManagedPermissionKeys}
+            providersById={providersById}
+            roleIdToAssign={roleIdToAssign}
+          />
+        </FlatSection>
 
-          <FlatSection
-            icon={<KeyRoundIcon size={16} />}
-            title={t('permissions.title')}
-            data-cy="user-details-permissions-section"
-          >
-            <UserPermissionForm
-              user={user}
-              ssoManagedProviders={ssoManagedProviders}
-              ssoManagedPermissionKeys={ssoManagedPermissionKeys}
-              providersById={providersById}
-              roleIdToAssign={roleIdToAssign}
-            />
-          </FlatSection>
+        <FlatSection
+          icon={<ListChecksIcon size={16} />}
+          title={t('effectivePermissions.title')}
+          data-cy="user-details-effective-permissions-section"
+        >
+          <EffectivePermissionsSection userId={id} />
+        </FlatSection>
 
-          <FlatSection
-            icon={<ListChecksIcon size={16} />}
-            title={t('effectivePermissions.title')}
-            data-cy="user-details-effective-permissions-section"
-          >
-            <EffectivePermissionsSection userId={id} />
-          </FlatSection>
-
-          <FlatSection
-            icon={<LinkIcon size={16} />}
-            title={t('sso.title')}
-            data-cy="user-details-sso-section"
-            actions={
-              <Chip
-                color={ssoDetails.length > 0 ? 'accent' : 'default'}
-                variant={ssoDetails.length > 0 ? 'secondary' : 'primary'}
-              >
-                {ssoDetails.length > 0 ? t('sso.linked', { count: ssoDetails.length }) : t('sso.notLinkedChip')}
-              </Chip>
-            }
-          >
-            <div className="flex flex-col gap-4">
-              {ssoDetails.length === 0 ? (
-                <div className="flex items-center gap-2">
-                  <Chip color="default" variant="soft">
-                    {t('sso.notLinked')}
-                  </Chip>
-                  <span className="text-sm text-default-500">{t('sso.notLinkedHint')}</span>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {ssoDetails.map((detail, index) => {
-                    const providerName = detail.providerId ? providersById.get(detail.providerId)?.name : undefined;
-                    const providerLabel =
-                      providerName ??
-                      (detail.providerType && detail.providerId
-                        ? `${detail.providerType} #${detail.providerId}`
-                        : (detail.providerType ?? '-'));
-                    const itemKey = `${detail.providerId ?? 'unknown'}-${detail.ssoSubject ?? 'unknown'}-${
-                      detail.providerType ?? 'unknown'
-                    }`;
-                    return (
-                      <div key={itemKey} className="flex flex-col gap-2">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-xs uppercase tracking-wide text-default-500">{t('sso.provider')}</span>
-                          <div className="text-sm font-semibold text-default-900 break-words">{providerLabel}</div>
-                          <div className="text-xs text-default-500">{detail.providerType ?? '-'}</div>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <span className="text-xs uppercase tracking-wide text-default-500">{t('sso.userId')}</span>
-                          <div className="font-mono text-xs text-default-800 break-all">{detail.ssoSubject ?? '-'}</div>
-                        </div>
-                        {index < ssoDetails.length - 1 ? <Separator /> : null}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </FlatSection>
-
-          <FlatSection
-            icon={<AlertTriangleIcon size={16} className="text-danger" />}
-            title={t('delete.title')}
-            data-cy="user-details-delete-section"
-          >
-            <div className="flex flex-col gap-4">
-              <p className="text-sm text-default-500">{t('delete.description')}</p>
-              <div className="flex w-full justify-end">
-                <ConfirmableButton
-                  label={t('delete.actions.open')}
-                  status="error"
-                  isDisabled={isSelf}
-                  isPending={isDeleting}
-                  buttonProps={{ variant: 'danger-soft' }}
-                  confirm={{
-                    title: t('delete.modal.title'),
-                    message: t('delete.modal.description'),
-                    confirmLabel: t('delete.actions.confirm'),
-                    cancelLabel: t('delete.actions.cancel'),
-                    confirmDataCy: 'admin-delete-user-confirm-button',
-                  }}
-                  onConfirm={() => user && deleteUser({ path: { id: user.id } })}
-                  data-cy="admin-delete-user-open-modal"
-                />
+        <FlatSection
+          icon={<LinkIcon size={16} />}
+          title={t('sso.title')}
+          data-cy="user-details-sso-section"
+          actions={
+            <Chip
+              color={ssoDetails.length > 0 ? 'accent' : 'default'}
+              variant={ssoDetails.length > 0 ? 'secondary' : 'primary'}
+            >
+              {ssoDetails.length > 0 ? t('sso.linked', { count: ssoDetails.length }) : t('sso.notLinkedChip')}
+            </Chip>
+          }
+        >
+          <div className="flex flex-col gap-4">
+            {ssoDetails.length === 0 ? (
+              <div className="flex items-center gap-2">
+                <Chip color="default" variant="soft">
+                  {t('sso.notLinked')}
+                </Chip>
+                <span className="text-sm text-default-500">{t('sso.notLinkedHint')}</span>
               </div>
-              {isSelf ? <p className="text-xs text-default-400">{t('delete.selfDisabled')}</p> : null}
+            ) : (
+              <div className="flex flex-col gap-4">
+                {ssoDetails.map((detail, index) => {
+                  const providerName = detail.providerId ? providersById.get(detail.providerId)?.name : undefined;
+                  const providerLabel =
+                    providerName ??
+                    (detail.providerType && detail.providerId
+                      ? `${detail.providerType} #${detail.providerId}`
+                      : (detail.providerType ?? '-'));
+                  const itemKey = `${detail.providerId ?? 'unknown'}-${detail.ssoSubject ?? 'unknown'}-${
+                    detail.providerType ?? 'unknown'
+                  }`;
+                  return (
+                    <div key={itemKey} className="flex flex-col gap-2">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs uppercase tracking-wide text-default-500">{t('sso.provider')}</span>
+                        <div className="text-sm font-semibold text-default-900 break-words">{providerLabel}</div>
+                        <div className="text-xs text-default-500">{detail.providerType ?? '-'}</div>
+                      </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs uppercase tracking-wide text-default-500">{t('sso.userId')}</span>
+                        <div className="font-mono text-xs text-default-800 break-all">{detail.ssoSubject ?? '-'}</div>
+                      </div>
+                      {index < ssoDetails.length - 1 ? <Separator /> : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </FlatSection>
+
+        <FlatSection
+          icon={<AlertTriangleIcon size={16} className="text-danger" />}
+          title={t('delete.title')}
+          data-cy="user-details-delete-section"
+        >
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-default-500">{t('delete.description')}</p>
+            <div className="flex w-full justify-end">
+              <ConfirmableButton
+                label={t('delete.actions.open')}
+                status="error"
+                isDisabled={isSelf}
+                isPending={isDeleting}
+                buttonProps={{ variant: 'danger-soft' }}
+                confirm={{
+                  title: t('delete.modal.title'),
+                  message: t('delete.modal.description'),
+                  confirmLabel: t('delete.actions.confirm'),
+                  cancelLabel: t('delete.actions.cancel'),
+                  confirmDataCy: 'admin-delete-user-confirm-button',
+                }}
+                onConfirm={() => user && deleteUser({ path: { id: user.id } })}
+                data-cy="admin-delete-user-open-modal"
+              />
             </div>
-          </FlatSection>
-        </div>
-      )}
+            {isSelf ? <p className="text-xs text-default-400">{t('delete.selfDisabled')}</p> : null}
+          </div>
+        </FlatSection>
+      </div>
     </div>
   );
 }

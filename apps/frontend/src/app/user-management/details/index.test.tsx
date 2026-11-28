@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { SsoProviderType } from '@attraccess/react-query-client';
+import { ApiError, SsoProviderType } from '@attraccess/react-query-client';
 import { UserManagementDetailsPage } from './index';
 const state = vi.hoisted(() => ({
   user: undefined as Record<string, unknown> | undefined,
@@ -19,6 +19,9 @@ const state = vi.hoisted(() => ({
   assignments: [] as { roleId: number }[],
   providers: [] as Record<string, unknown>[],
   loading: false,
+  userLoading: false,
+  userError: undefined as unknown,
+  refetchUser: vi.fn(),
   remove: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -31,7 +34,13 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetOneUserById: () => ({ data: state.user }),
+  useGetOneUserById: () => ({
+    data: state.user,
+    isLoading: state.userLoading,
+    isFetching: false,
+    error: state.userError,
+    refetch: state.refetchUser,
+  }),
   useGetLicenseInformation: () => ({ data: { modules: ['sso', 'attractap'] } }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
@@ -97,6 +106,8 @@ beforeEach(() => {
     assignments: [],
     providers: [],
     loading: false,
+    userLoading: false,
+    userError: undefined,
   });
 });
 afterEach(cleanup);
@@ -105,8 +116,35 @@ it('rejects non-numeric routes and renders a pending user safely', () => {
   expect(screen.getByText('Not found')).toBeTruthy();
   view.unmount();
   state.user = undefined;
+  state.userLoading = true;
   show();
   expect(screen.queryByText('Permission editor')).toBeNull();
+  expect(screen.getByLabelText('loading')).toBeTruthy();
+  expect(screen.queryByText(/\(ID: /)).toBeNull();
+  expect(screen.queryByRole('heading')).toBeNull();
+});
+it('shows "User not found" with a way back to the list for an unknown numeric id (ATT-1330)', () => {
+  state.user = undefined;
+  state.userError = new ApiError(
+    { method: 'GET', url: '/api/users/9999' },
+    { url: '/api/users/9999', ok: false, status: 404, statusText: 'Not Found', body: undefined },
+    'Not Found',
+  );
+  show('/users/9999');
+  expect(screen.getByRole('heading', { name: 'notFound.title' })).toBeTruthy();
+  expect(screen.queryByText(/\(ID: /)).toBeNull();
+  expect(screen.queryByText('Permission editor')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'notFound.backToUsers' }));
+  expect(screen.getByText('User list')).toBeTruthy();
+});
+it('offers a retry when the user could not be loaded for another reason', () => {
+  state.user = undefined;
+  state.userError = new TypeError('Failed to fetch');
+  show();
+  expect(screen.queryByText('notFound.title')).toBeNull();
+  expect(screen.getAllByText('loadError.title').length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('button', { name: 'loadError.retry' }));
+  expect(state.refetchUser).toHaveBeenCalledTimes(1);
 });
 it('combines assigned roles without exposing unassigned permissions, grouped by category', () => {
   state.roles = [
