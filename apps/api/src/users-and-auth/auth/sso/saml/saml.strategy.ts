@@ -23,6 +23,8 @@ import { SAML_LOGIN_LIFETIME_MS, SSOSamlRequest, SSOSamlRequestOptions } from '.
 
 import { SamlRequestIdCache } from './saml-request-id-cache';
 
+import { markSamlResponseValidated, markSamlResponseValidating } from './saml-response-check';
+
 import { SESSION_STORE, SessionStore } from '../../session-store/session-store';
 
 import { buildSamlSessionContext } from './saml-session-context';
@@ -54,6 +56,8 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
 
       try {
         const samlOptions = SSOSamlStrategy.buildPassportConfig(moduleRef, requestOptions, bootstrapLogger);
+        // From here until validate() runs, node-saml checks the posted response (see saml-response-check.ts).
+        markSamlResponseValidating(req);
         return done(null, samlOptions);
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'Unknown error';
@@ -90,6 +94,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
   }
 
   async validate(req: SSOSamlRequest, profile: SamlProfile): Promise<AuthenticatedSessionUser> {
+    markSamlResponseValidated(req);
     const requestOptions = req?.ssoSamlOptions;
     if (!requestOptions?.samlConfiguration)
       this.rejectLogin('SAML configuration missing on request', new BadRequestException('Missing SAML configuration'));

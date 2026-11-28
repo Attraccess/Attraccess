@@ -69,6 +69,20 @@ export class SamlLoginCookie {
     return state;
   }
 
+  /**
+   * Takes back the cookie {@link start} added to this response, for a start that failed before the identity provider
+   * was asked. A sign-in the browser already had pending stays as it was.
+   */
+  withdraw(response: Response): void {
+    const header = response.getHeader('Set-Cookie');
+    if (header === undefined) return;
+    const others = (Array.isArray(header) ? header : [String(header)]).filter(
+      (cookie) => !cookie.startsWith(`${SamlLoginCookie.NAME}=`),
+    );
+    if (others.length > 0) response.setHeader('Set-Cookie', others);
+    else response.removeHeader('Set-Cookie');
+  }
+
   private hmac(data: string): string {
     return crypto.createHmac('sha256', this.secret).update(data).digest('base64url');
   }

@@ -24,6 +24,7 @@ import { RbacService } from '../../../rbac/rbac.service';
 import { SSOSamlGuard } from './saml.guard';
 import { SSOSamlStrategy } from './saml.strategy';
 import { SamlLoginCookie } from './saml-login-cookie';
+import { isRefusedSamlResponse } from './saml-response-check';
 import type { SSOSamlRequest } from './saml.types';
 
 jest.setTimeout(90_000);
@@ -163,6 +164,8 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
         ...extra,
       });
 
+    let lastCallback: SSOSamlRequest | undefined;
+
     /** A browser posting a response to the callback on one instance, with whatever sign-in cookie it holds. */
     async function postCallback(
       instance: SSOSamlStrategy,
@@ -175,6 +178,7 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
         cookies: cookie ? { [SamlLoginCookie.NAME]: cookie } : {},
         body,
       } as unknown as SSOSamlRequest;
+      lastCallback = req;
       const res = response();
       try {
         await guard.canActivate(context(req, res));
@@ -221,7 +225,10 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       await postCallback(instances[1], cookie, body);
       for (const mock of [resolveSsoUser, syncSsoRoles, recordSignInProvisioning]) mock.mockClear();
 
-      await expect(postCallback(instances[0], cookie, body)).rejects.toThrow();
+      const error = await postCallback(instances[0], cookie, body).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Error);
+      // Answered as a failed sign-in (401), not as a server fault.
+      expect(isRefusedSamlResponse(lastCallback, error)).toBe(true);
       expectNoAccountWork();
     });
 
@@ -239,9 +246,11 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
     it('retires a request answered by a refused assertion and remembers that assertion in the shared store', async () => {
       const { cookie, request } = await startLogin(instances[0]);
       const SAMLResponse = answer(request.id, 'Assertion', { audience: 'https://other-sp.example.test' });
-      await expect(
-        postCallback(instances[0], cookie, { SAMLResponse, RelayState: request.relayState }),
-      ).rejects.toThrow(/audience/i);
+      const error = await postCallback(instances[0], cookie, { SAMLResponse, RelayState: request.relayState }).catch(
+        (e: unknown) => e,
+      );
+      expect(error).toEqual(expect.objectContaining({ message: expect.stringMatching(/audience/i) }));
+      expect(isRefusedSamlResponse(lastCallback, error)).toBe(true);
       expect(await pendingRequest(request.id)).toBeNull();
       const assertionId = /<saml:Assertion ID="([^"]+)"/.exec(Buffer.from(SAMLResponse, 'base64').toString())?.[1];
       const recorded = `saml-login:${PROVIDER_ID}:${JSON.stringify(['assertion', idp.issuer, assertionId])}`;
