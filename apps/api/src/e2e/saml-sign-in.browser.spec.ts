@@ -255,4 +255,49 @@ describe('SAML sign-in from a real browser', () => {
     expect(await authCookie()).toBe(sessionCookie);
     expect(await sessionsOf(user.email)).toBe(1);
   });
+
+  it('(d) gives no session when the attacker’s assertion is posted with this browser’s own pending sign-in', async () => {
+    const victim = { nameID: 'pending-victim', email: 'pending-victim@example.invalid' };
+    const attacker = { nameID: 'attacker-2', email: 'attacker-2@example.invalid' };
+    idpPostsBack = false;
+    // The victim's sign-in is pending in this browser; the attacker keeps an answer to their own request.
+    await startSignIn(context, victim);
+    const attackerBrowser = await browser.newContext({ ignoreHTTPSErrors: true });
+    await startSignIn(attackerBrowser, attacker);
+    await attackerBrowser.close();
+    const [victimAnswer, attackerAnswer] = issued;
+
+    // Worst case: the attacker even knows the victim's RelayState handle, so the cookie checks pass and node-saml
+    // itself must refuse an assertion that answers another request.
+    const response = await autoSubmitFrom(siblingUrl, {
+      SAMLResponse: attackerAnswer.SAMLResponse,
+      RelayState: victimAnswer.RelayState,
+    });
+
+    expect(response.status()).toBe(401);
+    expect(await response.text()).toContain('The SAML response was rejected');
+    expect(await authCookie()).toBeUndefined();
+    expect(await db.getRepository(User).count({ where: { email: attacker.email } })).toBe(0);
+  });
+
+  it('(e) refuses a used assertion even when the browser still holds a copy of its sign-in cookie', async () => {
+    const user = { nameID: 'kept-cookie', email: 'kept-cookie@example.invalid' };
+    idpPostsBack = false;
+    await startSignIn(context, user);
+    const kept = (await context.cookies(appUrl)).find((c) => c.name === SamlLoginCookie.NAME);
+    expect(kept).toBeDefined();
+
+    const first = await autoSubmitFrom(siblingUrl, issued[0]);
+    expect(first.status()).toBe(302);
+    expect(await sessionsOf(user.email)).toBe(1);
+    const sessionCookie = await authCookie();
+
+    await context.addCookies([kept as NonNullable<typeof kept>]);
+    const replay = await autoSubmitFrom(siblingUrl, issued[0]);
+
+    expect(replay.status()).toBe(401);
+    expect(await replay.text()).toContain('The SAML response was rejected');
+    expect(await authCookie()).toBe(sessionCookie);
+    expect(await sessionsOf(user.email)).toBe(1);
+  });
 });

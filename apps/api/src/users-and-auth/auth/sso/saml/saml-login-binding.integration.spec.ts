@@ -24,7 +24,7 @@ import { RbacService } from '../../../rbac/rbac.service';
 import { SSOSamlGuard } from './saml.guard';
 import { SSOSamlStrategy } from './saml.strategy';
 import { SamlLoginCookie } from './saml-login-cookie';
-import { isRefusedSamlResponse } from './saml-response-check';
+import { SamlResponseCheck } from './saml-response-check';
 import type { SSOSamlRequest } from './saml.types';
 
 jest.setTimeout(90_000);
@@ -228,7 +228,7 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       const error = await postCallback(instances[0], cookie, body).catch((e: unknown) => e);
       expect(error).toBeInstanceOf(Error);
       // Answered as a failed sign-in (401), not as a server fault.
-      expect(isRefusedSamlResponse(lastCallback, error)).toBe(true);
+      expect(SamlResponseCheck.isRefused(lastCallback, error)).toBe(true);
       expectNoAccountWork();
     });
 
@@ -241,6 +241,11 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       ]);
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       expect(resolveSsoUser).toHaveBeenCalledTimes(1);
+      // The other copy was refused by node-saml, not lost to a store fault.
+      const [refused] = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected');
+      const validating = {};
+      SamlResponseCheck.validating(validating);
+      expect(SamlResponseCheck.isRefused(validating, refused.reason)).toBe(true);
     });
 
     it('retires a request answered by a refused assertion and remembers that assertion in the shared store', async () => {
@@ -250,7 +255,7 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
         (e: unknown) => e,
       );
       expect(error).toEqual(expect.objectContaining({ message: expect.stringMatching(/audience/i) }));
-      expect(isRefusedSamlResponse(lastCallback, error)).toBe(true);
+      expect(SamlResponseCheck.isRefused(lastCallback, error)).toBe(true);
       expect(await pendingRequest(request.id)).toBeNull();
       const assertionId = /<saml:Assertion ID="([^"]+)"/.exec(Buffer.from(SAMLResponse, 'base64').toString())?.[1];
       const recorded = `saml-login:${PROVIDER_ID}:${JSON.stringify(['assertion', idp.issuer, assertionId])}`;
@@ -303,12 +308,13 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
     ])('rejects a response that %s', async (_name, inResponseTo, subjectInResponseTo) => {
       const { cookie, request } = await startLogin(instances[0]);
       const id = (value: string | null) => (value === 'pending' ? request.id : value);
-      await expect(
-        postCallback(instances[1], cookie, {
-          SAMLResponse: answer(id(inResponseTo), 'Assertion', { subjectInResponseTo: id(subjectInResponseTo) }),
-          RelayState: request.relayState,
-        }),
-      ).rejects.toThrow();
+      const error = await postCallback(instances[1], cookie, {
+        SAMLResponse: answer(id(inResponseTo), 'Assertion', { subjectInResponseTo: id(subjectInResponseTo) }),
+        RelayState: request.relayState,
+      }).catch((e: unknown) => e);
+      // node-saml's InResponseTo check refuses it (a 401), before the strategy's own comparison.
+      expect(error).toEqual(expect.objectContaining({ message: expect.stringMatching(/InResponseTo/) }));
+      expect(SamlResponseCheck.isRefused(lastCallback, error)).toBe(true);
       expectNoAccountWork();
     });
 
