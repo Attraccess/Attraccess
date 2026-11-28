@@ -91,6 +91,8 @@ jobs:
     needs: [lint, typecheck, test, build, attractap-lab-hil]
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -124,12 +126,45 @@ jobs:
       # Releases own the `latest` dist-tag (what the marketplace shows and installs). The base is the commit
       # recorded on `latest`; a nightly `latest` counts as never released. The published version is the plugin's
       # package.json version without its prerelease suffix.
+      # `published` lists what it published as name@version, for check-npm-plugins to wait for.
       - name: Publish changed official plugin packages
-        run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest
-      # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged.
-      # The image builds need this job, so a release that cannot load its marketplace plugins ships no image.
+        id: publish
+        run: |
+          node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --out="$RUNNER_TEMP/plugin-publish-plan.json"
+          echo "published=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.version)"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
+
+  # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged. The
+  # image builds need this job, so a release that cannot load its marketplace plugins ships no image. It runs code
+  # downloaded from npm, so it gets its own job without the publishing identity or cache writes of `plugins`.
+  check-npm-plugins:
+    name: Check published plugin packages
+    needs: [plugins]
+    # Without an explicit condition a skipped job further up (HIL variable off) would skip this job too.
+    if: ${{ !cancelled() && needs.plugins.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      DATABASE_TYPE: postgres
+      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
+      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
+          pnpm-cache: 'false'
       - name: Load the latest plugin packages from npm in a real host
-        run: pnpm nx run api:verify-published-plugins --dist-tag=latest
+        env:
+          PUBLISHED: ${{ needs.plugins.outputs.published }}
+        run: pnpm nx run api:verify-published-plugins --dist-tag=latest ${PUBLISHED:+"--expect=$PUBLISHED"}
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
@@ -147,7 +182,7 @@ jobs:
     secrets: inherit
 
   containerize:
-    needs: [build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs: [build, plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:
@@ -215,7 +250,7 @@ jobs:
           append_body: true
 
   balena:
-    needs: [build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs: [build, plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
     steps:

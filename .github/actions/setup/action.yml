@@ -6,6 +6,10 @@ inputs:
     description: 'Install the ESP-IDF toolchain (needed for jobs that build the Attractap firmware)'
     required: false
     default: 'false'
+  pnpm-cache:
+    description: "Restore and save the pnpm store cache. Jobs that run code downloaded from npm pass 'false', so that code cannot change what later jobs restore."
+    required: false
+    default: 'true'
 
 runs:
   using: 'composite'
@@ -17,7 +21,8 @@ runs:
       uses: actions/setup-node@v7
       with:
         node-version-file: '.nvmrc'
-        cache: 'pnpm'
+        cache: ${{ inputs.pnpm-cache == 'true' && 'pnpm' || '' }}
+        package-manager-cache: ${{ inputs.pnpm-cache == 'true' }}
         registry-url: 'https://registry.npmjs.org'
 
     - name: Install dependencies

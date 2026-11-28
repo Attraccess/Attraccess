@@ -1984,10 +1984,13 @@ so they share the workspace toolchain, caching and CI.
   - **Published-package guard:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` runs the same install
     and boot check on the builds that a dist-tag points at on npm, which is what users get from the marketplace; a
     package published from an older commit can be one the current host refuses. A package or dist-tag that npm does not
-    have is skipped and named. The nightly runs it for `next` and `latest` after publishing, in a job of its own that
-    blocks no publishing but turns the run red. `latest` fails in every nightly that publishes until a release
-    publishes plugins this host loads; a scheduled run on an already published commit skips the check.
-    The release runs it for `latest` after its publish, in the job the image builds need.
+    have is skipped and named. After `publish-plugins`, the nightly runs one job per dist-tag, "Check published
+    plugin packages (next)" and "(latest)"; they block no publishing but turn the run red. When the builds on npm are
+    ones main's host refuses (for example after a storage rule change), that dist-tag's check fails in every nightly
+    that publishes until a release publishes builds it loads; a scheduled run on an already published commit skips
+    the check. The release checks `latest` in its own job, "Check published plugin packages", after the `plugins`
+    job, with read-only permissions; the image builds wait for it. After a publish, the check waits until npm serves
+    the version just published (npm's cache can lag a few minutes) before it installs it.
   - Preview the plan locally against the real registry with
     `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (or `--channel=latest`); add
     `--out=plan.json` for the machine-readable plan.

@@ -1356,11 +1356,15 @@ prüft nur den Tarball und sieht daher nicht, was ein Host bei Installation oder
 **Prüfung der veröffentlichten Pakete:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` führt dieselbe
 Installations- und Startprüfung mit den Builds aus, auf die ein Dist-Tag auf npm zeigt, also mit dem, was Nutzer aus
 dem Marktplatz erhalten. Ein Paket, das aus einem älteren Commit veröffentlicht wurde, kann der aktuelle Host ablehnen.
-Ein Paket oder Dist-Tag, das es auf npm nicht gibt, wird übersprungen und genannt. Der Nightly prüft nach der
-Veröffentlichung `next` und `latest` in einem eigenen Job, der keine Veröffentlichung blockiert, den Lauf aber rot
-färbt. `latest` schlägt in jedem Nightly fehl, der veröffentlicht, bis ein Release Plugins veröffentlicht, die
-dieser Host lädt; ein geplanter Lauf auf einem bereits veröffentlichten Commit überspringt die Prüfung. Das Release
-prüft `latest` nach seiner Veröffentlichung in dem Job, den die Image-Builds voraussetzen.
+Ein Paket oder Dist-Tag, das es auf npm nicht gibt, wird übersprungen und genannt. Der nächtliche Workflow prüft nach
+`publish-plugins` jedes Dist-Tag in einem eigenen Job, „Check published plugin packages (next)“ und „(latest)“; diese
+Jobs blockieren keine Veröffentlichung, färben den Lauf aber rot. Sind die Builds auf npm solche, die der Host von main
+ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfung dieses Dist-Tags in jedem nächtlichen
+Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits
+veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published
+plugin packages“, nach dem Job `plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer
+Veröffentlichung wartet die Prüfung, bis npm die gerade veröffentlichte Version ausliefert (der Cache von npm kann
+einige Minuten nachhängen), bevor sie sie installiert.
 
 PR-Builds laden die ZIPs als Artefakte hoch (mit Sticky-PR-Kommentar); Releases
 hängen sie als Release-Assets an.
