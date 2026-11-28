@@ -22,6 +22,7 @@ export function createPluginCardsContext(
   pluginId: string,
   resolveOperations: () => CardOperationsService,
   resolveAuthentications?: () => PluginCardAuthentications,
+  onUnknownCard?: (device: string) => Promise<void>,
 ): PluginCardsContext {
   return {
     async authenticate(request) {
@@ -43,6 +44,7 @@ export function createPluginCardsContext(
           exchange: (apdu, options) => channel.exchange(apdu, options),
           signal,
         });
+        if ('reason' in result && result.reason === 'CARD_NOT_FOUND') await onUnknownCard?.(device);
         if (!result.ok || !resolveAuthentications) return result;
         const { id: cardId, userId } = result.card;
         const authentication = resolveAuthentications().issue({ pluginId, device, cardId, userId });

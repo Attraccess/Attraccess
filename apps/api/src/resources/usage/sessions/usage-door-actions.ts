@@ -1,7 +1,7 @@
 import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
-import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
+import type { ReleaseOrigin, UsageSession, UsageSessionUser } from '@attraccess/application-models';
 
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { UsageResourceGate } from '../authorization/usage-resource-gate';
 
@@ -12,6 +12,7 @@ import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.p
 import { UsageSessionNotifications } from './usage-session-notifications';
 
 import { ACCESS_ONLY_DOOR_MESSAGE } from '../../reader-capabilities/reader-capabilities';
+import { ReleaseDecisionService } from '../../release-decisions/release-decision.service';
 
 type DoorActionUser = UsageSessionUser;
 
@@ -27,16 +28,20 @@ export class UsageDoorActions {
     @Inject(USAGE_SESSION_STORE) private readonly sessions: UsageSessionStore,
     private readonly gate: UsageResourceGate,
     private readonly notifications: UsageSessionNotifications,
+    @Optional() private readonly decisions?: ReleaseDecisionService,
   ) {}
 
   private async handleDoorAction(
     resourceId: number,
     user: DoorActionUser,
     action: ResourceUsageAction,
+    released?: () => Promise<void> | undefined,
   ): Promise<UsageSession> {
     this.logger.debug(`persisting door action for resource ${resourceId}`, { resourceId, action, userId: user.id });
 
     const usage = await this.sessions.recordDoorAction({ resourceId, userId: user.id, action });
+    // Counted once stored: a door flow that fails afterwards does not take the release back.
+    await released?.();
 
     await this.notifications.emitUsageEvent(usage.id);
 
@@ -65,8 +70,41 @@ export class UsageDoorActions {
     return resource?.type === ResourceType.Door && resource.accessOnly === true;
   }
 
+  /** An action that lets someone in: counted as one release decision. Locking is not a release. */
+  private async release(
+    resourceId: number,
+    user: DoorActionUser,
+    origin: ReleaseOrigin,
+    action: (released: () => Promise<void> | undefined) => Promise<UsageSession>,
+  ): Promise<UsageSession> {
+    const attempt = { resourceId, userId: user.id, origin };
+    let counted = false;
+    try {
+      return await action(() => {
+        counted = true;
+        return this.decisions?.granted(attempt);
+      });
+    } catch (error) {
+      if (!counted) await this.decisions?.refused(attempt, error);
+      throw error;
+    }
+  }
+
   /** Also the Open of an access-only door: readers that predate access-only doors send unlock for it. */
-  async unlockDoor(resourceId: number, user: DoorActionUser): Promise<UsageSession> {
+  unlockDoor(resourceId: number, user: DoorActionUser, origin: ReleaseOrigin = 'web'): Promise<UsageSession> {
+    return this.release(resourceId, user, origin, (released) => this.unlock(resourceId, user, released));
+  }
+
+  unlatchDoor(resourceId: number, user: DoorActionUser, origin: ReleaseOrigin = 'web'): Promise<UsageSession> {
+    return this.release(resourceId, user, origin, (released) => this.unlatch(resourceId, user, released));
+  }
+
+  /** The only action of an access-only door, recorded as a door unlock so the door-unlocked flows run. */
+  openDoor(resourceId: number, user: DoorActionUser, origin: ReleaseOrigin = 'web'): Promise<UsageSession> {
+    return this.release(resourceId, user, origin, (released) => this.open(resourceId, user, released));
+  }
+
+  private async unlock(resourceId: number, user: DoorActionUser, released: () => Promise<void> | undefined) {
     const resource = await this.gate.getResource(resourceId, user, {
       checkMaintenance: true,
       checkControlPermission: true,
@@ -75,10 +113,10 @@ export class UsageDoorActions {
       throw new BadRequestException('Resource is not a door');
     }
 
-    return await this.handleDoorAction(resourceId, user, ResourceUsageAction.DoorUnlock);
+    return await this.handleDoorAction(resourceId, user, ResourceUsageAction.DoorUnlock, released);
   }
 
-  async unlatchDoor(resourceId: number, user: DoorActionUser): Promise<UsageSession> {
+  private async unlatch(resourceId: number, user: DoorActionUser, released: () => Promise<void> | undefined) {
     const resource = await this.gate.getResource(resourceId, user, {
       checkMaintenance: true,
       checkControlPermission: true,
@@ -99,11 +137,10 @@ export class UsageDoorActions {
       );
     }
 
-    return await this.handleDoorAction(resourceId, user, ResourceUsageAction.DoorUnlatch);
+    return await this.handleDoorAction(resourceId, user, ResourceUsageAction.DoorUnlatch, released);
   }
 
-  /** The only action of an access-only door, recorded as a door unlock so the door-unlocked flows run. */
-  async openDoor(resourceId: number, user: DoorActionUser): Promise<UsageSession> {
+  private async open(resourceId: number, user: DoorActionUser, released: () => Promise<void> | undefined) {
     const resource = await this.gate.getResource(resourceId, user, {
       checkMaintenance: true,
       checkControlPermission: true,
@@ -115,6 +152,6 @@ export class UsageDoorActions {
       throw new BadRequestException('This door is not access only: use lock and unlock');
     }
 
-    return await this.handleDoorAction(resourceId, user, ResourceUsageAction.DoorUnlock);
+    return await this.handleDoorAction(resourceId, user, ResourceUsageAction.DoorUnlock, released);
   }
 }

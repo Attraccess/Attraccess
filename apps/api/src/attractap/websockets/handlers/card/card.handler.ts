@@ -33,6 +33,7 @@ import { AttractapService } from '../../../attractap.service';
 import { asCoreUser } from '../../../core-user';
 import { ATTRACTAP_RESOURCE_READS, type AttractapResourceReads } from '../../../reader-resource-reads.port';
 
+import { ReleaseDecisionService } from '../../../../resources/release-decisions/release-decision.service';
 import { CardConversationService } from '../../card-conversation.service';
 import { CardOperationsService } from '../../card-operations.service';
 import { CardWriterPolicyService } from '../../card-writer-policy.service';
@@ -120,6 +121,10 @@ export class AttractapCardHandler implements OnModuleInit {
   @Inject(ReaderScreenService)
   protected readerScreen?: ReaderScreenService;
 
+  @Optional()
+  @Inject(ReleaseDecisionService)
+  protected releaseDecisions?: ReleaseDecisionService;
+
   /** Without Nest (unit tests) this instance is the whole cluster. */
   protected get router(): ReaderRouter {
     return (this.readerRouter ??= new ReaderRouter(this.websocketService));
@@ -165,6 +170,7 @@ export class AttractapCardHandler implements OnModuleInit {
     const verified = await this.cardOperations.verifyCard(socket, 'tap', detection);
     if (!verified.ok) {
       this.forgetLoginState(socket, null, previousUserId);
+      if (verified.error === 'CARD_NOT_FOUND') await this.countUnknownCard(socket, resourceId);
       await reply({ error: verified.error });
       return;
     }
@@ -223,6 +229,15 @@ export class AttractapCardHandler implements OnModuleInit {
     void this.resourceListService.sendResourceListToSocket(socket).catch((error) => {
       this.logger.error(`Failed to refresh resources after card authentication for reader ${socket.readerId}`, error);
     });
+  }
+
+  /** A card nobody knows, tapped at a reader of the resource, is a refused release. */
+  private async countUnknownCard(socket: AuthenticatedWebSocket, resourceId: number): Promise<void> {
+    if (!this.releaseDecisions || socket.readerId == null) return;
+    const reader = await this.attractapService.findReaderById(socket.readerId);
+    // The reader sends the resource id: only one of its own resources is counted.
+    if (!reader?.resources?.some((resource) => resource.id === resourceId)) return;
+    await this.releaseDecisions.denied({ resourceId, userId: null, origin: 'reader' }, 'unknown_card');
   }
 
   /**

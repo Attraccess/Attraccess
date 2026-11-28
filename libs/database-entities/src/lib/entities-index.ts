@@ -121,6 +121,10 @@ export { ResourceIntroduction } from './entities/resourceIntroduction.entity';
 export { ResourceIntroductionHistoryItem } from './entities/resourceIntroductionHistoryItem.entity';
 export { ResourceUsage } from './entities/resourceUsage.entity';
 
+export { ReleaseDecisionCounter } from './entities/release-decision-counter.entity';
+export { ScadaFeed } from './entities/scada-feed.entity';
+export { ScadaPluginData } from './entities/scada-plugin-data.entity';
+
 export { NFCCard } from './entities/rfidCard.entity';
 export { NFCCardPendingChange } from './entities/nfcCardPendingChange.entity';
 export { RolePermission } from './entities/role-permission.entity';
@@ -134,6 +138,9 @@ export { SSOProviderSAMLConfiguration } from './entities/ssoProvider.saml';
 export { UserRole } from './entities/user-role.entity';
 export { User } from './entities/user.entity';
 
+import { ReleaseDecisionCounter } from './entities/release-decision-counter.entity';
+import { ScadaFeed } from './entities/scada-feed.entity';
+import { ScadaPluginData } from './entities/scada-plugin-data.entity';
 import { ApiTokenPermission } from './entities/api-token-permission.entity';
 import { ApiToken } from './entities/api-token.entity';
 import { McpOAuthClient } from './entities/mcp-oauth-client.entity';
@@ -301,4 +308,7 @@ export const entities = {
   ResourceMeteringSegment,
   ResourceMeter,
   CsvExportTemplate,
+  ReleaseDecisionCounter,
+  ScadaFeed,
+  ScadaPluginData,
 };

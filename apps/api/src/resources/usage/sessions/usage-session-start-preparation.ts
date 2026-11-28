@@ -54,6 +54,7 @@ import { sessionLimitOf } from './active-usage';
 import { computeStartDeadline } from '../session-duration/session-duration.rules';
 
 import { UsageSessionRecords } from './usage-session-records';
+import { ReleaseNotPermittedException } from '../../../exceptions/release.not.permitted.exception';
 
 export type PreparedSessionStart = Awaited<ReturnType<UsageSessionStartPreparation['prepareSessionStart']>>;
 
@@ -117,10 +118,12 @@ export class UsageSessionStartPreparation {
           const userCanControl = await this.access.canControllResource(resourceId, user, scope);
           if (!userCanControl) {
             this.logger.warn(`User ${user.id} cannot control resource ${resourceId} - missing introduction`);
-            throw new BadRequestException('You must complete the resource introduction before using it');
+            throw await this.access.controlRefusal(resourceId, user.id, scope);
           }
           if (resource.supervisionMode === SupervisionMode.SUPERVISION_REQUIRED) {
-            throw new BadRequestException('This resource requires a supervisor; request a supervised session instead');
+            throw new ReleaseNotPermittedException(
+              'This resource requires a supervisor; request a supervised session instead',
+            );
           }
         } else {
           await this.gate.validateSupervisedStart(resourceId, user, supervisorUserId, scope, resource);
@@ -173,7 +176,7 @@ export class UsageSessionStartPreparation {
             // The outgoing user is retained after this transaction succeeds.
           } else if (dto.forceTakeOver && !resource.allowTakeOver) {
             this.logger.warn(`Takeover attempted for resource ${resourceId} but not allowed`);
-            throw new BadRequestException('This resource does not allow overtaking');
+            throw new ReleaseNotPermittedException('This resource does not allow overtaking');
           } else {
             this.logger.warn(`Resource ${resourceId} is currently in use by user ${existingActiveSession.user.id}`);
             throw new ResourceInUseError();
@@ -311,10 +314,12 @@ export class UsageSessionStartPreparation {
     });
     if (supervisorUserId === null) {
       if (!(await this.access.canControllResource(resourceId, user))) {
-        throw new BadRequestException('You must complete the resource introduction before using it');
+        throw await this.access.controlRefusal(resourceId, user.id);
       }
       if (resource.supervisionMode === SupervisionMode.SUPERVISION_REQUIRED) {
-        throw new BadRequestException('This resource requires a supervisor; request a supervised session instead');
+        throw new ReleaseNotPermittedException(
+          'This resource requires a supervisor; request a supervised session instead',
+        );
       }
     } else {
       await this.gate.validateSupervisedStart(resourceId, user, supervisorUserId, undefined, resource);
@@ -332,6 +337,6 @@ export class UsageSessionStartPreparation {
     const active = await this.records.getActiveSession(resourceId);
     if (!active) return;
     if (!dto.forceTakeOver) throw new ResourceInUseError();
-    if (!resource.allowTakeOver) throw new BadRequestException('This resource does not allow overtaking');
+    if (!resource.allowTakeOver) throw new ReleaseNotPermittedException('This resource does not allow overtaking');
   }
 }

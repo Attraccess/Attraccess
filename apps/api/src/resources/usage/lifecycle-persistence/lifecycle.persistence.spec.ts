@@ -237,7 +237,11 @@ describe('Usage lifecycle persistence around external flows', () => {
       body: "RAISE EXCEPTION 'journal unavailable';",
     });
     await expect(scope.usage.recoverInterruptedLifecycles()).rejects.toThrow('journal unavailable');
-    expect(await scope.source.getRepository(ResourceUsage).findOneByOrFail({ id: orphan.id })).toEqual(orphan);
+    // The end reason is not part of a normal read.
+    expect(await scope.source.getRepository(ResourceUsage).findOneByOrFail({ id: orphan.id })).toEqual({
+      ...orphan,
+      endReason: undefined,
+    });
     expect(await scope.source.query('SELECT * FROM resource_usage_recovery')).toEqual([]);
     await removeTrigger();
 

@@ -1,5 +1,10 @@
 import { ResourceFlowNodeType, ResourceFormAction, ResourceType } from '@attraccess/application-models';
-import type { UsageFormSubmissionDraft, UsageSession, UsageSessionUser } from '@attraccess/application-models';
+import type {
+  UsageFormSubmissionDraft,
+  UsageSession,
+  UsageSessionEndReason,
+  UsageSessionUser,
+} from '@attraccess/application-models';
 
 import { optionalUserDisplayName } from '@attraccess/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -48,6 +53,19 @@ import { SessionChangeTurns } from './session-change-turns';
 import { UsageSessionNotifications } from './usage-session-notifications';
 
 import { UsageSessionRecords } from './usage-session-records';
+
+/** The server and flows end sessions in a user's name, so they are told apart before the person is looked at. */
+function endReasonOf(
+  session: UsageSession,
+  user: UsageSessionUser,
+  isSessionOwner: boolean,
+  options: EndSessionOptions,
+): UsageSessionEndReason {
+  if (options.autoEndReason) return 'auto_end';
+  if (options.endedByFlow) return 'flow';
+  if (isSessionOwner) return 'user';
+  return session.supervisorUserId === user.id ? 'supervisor' : 'admin';
+}
 
 export type SessionEndTarget = { kind: 'user'; userId: number } | { kind: 'all' };
 
@@ -158,6 +176,7 @@ export class UsageSessionEnds {
       const updateData = {
         endTime,
         endNotes,
+        endReason: endReasonOf(activeSession, user, isSessionOwner, options),
       };
 
       if (!skipFormSubmissions && activeSession.resource?.type === ResourceType.Machine) {
@@ -196,7 +215,8 @@ export class UsageSessionEnds {
         ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         {
           ...usageFlowPayload(prepared.activeSession, formSubmissions),
-          ...prepared.updateData,
+          endTime: prepared.updateData.endTime,
+          endNotes: prepared.updateData.endNotes,
           activeSessions: activeSessionCounts,
         },
         'end',
@@ -405,6 +425,7 @@ export class UsageSessionEnds {
             triggeredByUserId,
             withinSessionChange,
             followProjectSwitch: true,
+            endedByFlow: true,
           },
         );
       } catch (error) {

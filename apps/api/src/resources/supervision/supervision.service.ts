@@ -16,7 +16,7 @@ import { AUDIT_RECORDER, AuditRecorder } from '../../audit/recorder/audit-event'
 import { ResourceIntroducersService } from '../introducers/resourceIntroducers.service';
 
 import { ResourceUsageService } from '../usage/sessions/resource-usage.service';
-import { computeStartDeadline, SessionDurationSettings } from '../usage/session-duration/session-duration.rules';
+import { assertEstimateAcceptable } from './assert-estimate-acceptable';
 
 import { SupervisionLiveService } from './supervision-live.service';
 import { ResourceIntroducerType, type UsageSession } from '@attraccess/application-models';
@@ -31,6 +31,9 @@ import { randomUUID } from 'crypto';
 import { formatUserDisplayName } from '@attraccess/shared';
 
 import { PreStartService } from '../usage/pre-start/pre-start.service';
+import { ReleaseDecisionService } from '../release-decisions/release-decision.service';
+import { SupervisionDecisions } from './supervision-decisions';
+import { toSupervisionRequestDto } from './supervision-request-dto';
 
 import { StartUsageSessionDto } from '../usage/dtos/startUsageSession.dto';
 
@@ -49,11 +52,6 @@ import {
 import { RECHECK_AFTER_MS, SUPERVISION_EXPIRY_QUEUE, SupervisionSettlement } from './supervision-settlement';
 import type { AuthenticationMethod } from '@attraccess/application-models';
 
-/** The requester gives the duration estimate: a missing or too long one is refused now, not at the approval. */
-function assertEstimateAcceptable(resource: SessionDurationSettings, dto: StartUsageSessionDto): void {
-  computeStartDeadline(resource, new Date(), dto.estimatedDurationMinutes, true);
-}
-
 /**
  * Supervised-session requests (ATT-487/493/816). One API instance keeps pending requests in memory; several share
  * them in Valkey (ATT-1163). Every instance can list, approve, reject or expire a request; each settles once, by an
@@ -71,6 +69,8 @@ export class SupervisionService {
 
   protected readonly settlement: SupervisionSettlement;
 
+  private readonly releases: SupervisionDecisions;
+
   protected readonly cluster: ClusterService;
 
   protected readerArmer: ReaderSupervisionArmer | null = null;
@@ -82,7 +82,9 @@ export class SupervisionService {
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
     protected readonly preStart: PreStartService,
     @Optional() cluster?: ClusterService,
+    @Optional() decisions?: ReleaseDecisionService,
   ) {
+    this.releases = new SupervisionDecisions(decisions);
     this.cluster = cluster ?? ClusterService.local();
     this.store = this.cluster.valkey ? new ValkeySupervisionStore(this.cluster.valkey) : new InMemorySupervisionStore();
     this.settlement = new SupervisionSettlement(this.store, this.cluster, SupervisionService.APPROVAL_TTL_MS, {
@@ -109,7 +111,15 @@ export class SupervisionService {
     if (request) this.expireClaimed(request);
   }
 
+  /** The reader starts the session of its request itself; that start counts the attempt. */
+  public async markStartAttempted(requestId: string): Promise<void> {
+    await this.store.markStartAttempted(requestId).catch((error: Error) => {
+      this.logger.warn(`Could not mark supervision request ${requestId} as attempted: ${error.message}`);
+    });
+  }
+
   private expireClaimed(request: StoredSupervisionRequest): void {
+    this.releases.unapproved(request);
     this.logger.debug(`Supervision request ${request.id} expired`);
     const error = new RequestTimeoutException('Supervision request expired before the supervisor responded');
     this.settlement.settle(request, { kind: 'failed', error, notifyReader: true });
@@ -129,22 +139,6 @@ export class SupervisionService {
     for (const supervisorUserId of request.eligibleSupervisorIds) {
       this.supervisionLive.emitToSupervisor(supervisorUserId, { type, requestId: request.id, request: null });
     }
-  }
-
-  protected toDto(request: StoredSupervisionRequest, recipientSupervisorId: number): SupervisionRequestDto {
-    return {
-      id: request.id,
-      resourceId: request.resourceId,
-      requesterUserId: request.requester.id,
-      requesterUsername: request.requester.username,
-      requesterDisplayName: formatUserDisplayName(request.requester),
-      // For reader requests (no single named supervisor) report the recipient so the web popup
-      // shows up consistently for whoever received it.
-      supervisorUserId: request.supervisorUserId ?? recipientSupervisorId,
-      notes: request.dto.notes ?? null,
-      createdAt: new Date(request.createdAt),
-      expiresAt: new Date(request.expiresAt),
-    };
   }
 
   /** Approves a pending request: starts the supervised session with the supervisor, then resolves the requester. */
@@ -214,6 +208,7 @@ export class SupervisionService {
   ): Promise<SupervisionDecisionResponseDto> {
     await this.getPendingForSupervisorOrThrow(requestId, supervisor);
     const request = await this.claimForDecision(requestId);
+    this.releases.unapproved(request);
     const error = new ForbiddenException('The supervision request was rejected by the supervisor');
     this.settlement.settle(request, { kind: 'failed', error, notifyReader: true });
     void this.audit.record({
@@ -240,7 +235,7 @@ export class SupervisionService {
           ? request.eligibleSupervisorIds.includes(supervisorUserId)
           : request.supervisorUserId === supervisorUserId;
       if (targetsSupervisor) {
-        requests.push(this.toDto(request, supervisorUserId));
+        requests.push(toSupervisionRequestDto(request, supervisorUserId));
       }
     }
     return requests;
@@ -391,7 +386,7 @@ export class SupervisionService {
       this.supervisionLive.emitToSupervisor(supervisorUserId, {
         type: SupervisionLiveEventType.REQUESTED,
         requestId: request.id,
-        request: this.toDto(request, supervisorUserId),
+        request: toSupervisionRequestDto(request, supervisorUserId),
       });
     }
   }
@@ -467,14 +462,12 @@ export class SupervisionService {
   ): Promise<UsageSession> {
     // Validate eagerly so the requester gets immediate, meaningful feedback instead of waiting 30s
     // for a request that could never have been approved (wrong supervisor, self-supervision, ...).
-    const resource = await this.resourceUsageService.assertSupportsSupervision(resourceId);
+    const resource = await this.releases.checking(resourceId, requester.id, () =>
+      this.resourceUsageService.assertSupportsSupervision(resourceId),
+    );
     assertEstimateAcceptable(resource, dto);
-    await this.resourceUsageService.validateSupervisedStart(
-      resourceId,
-      requester,
-      supervisorUserId,
-      undefined,
-      resource,
+    await this.releases.checking(resourceId, requester.id, () =>
+      this.resourceUsageService.validateSupervisedStart(resourceId, requester, supervisorUserId, undefined, resource),
     );
 
     const { request, promise } = await this.createPending({
@@ -511,10 +504,16 @@ export class SupervisionService {
       throw new ServiceUnavailableException('Reader-based supervision is unavailable');
     }
 
-    assertEstimateAcceptable(await this.resourceUsageService.assertSupportsSupervision(resourceId), dto);
+    assertEstimateAcceptable(
+      await this.releases.checking(resourceId, requester.id, () =>
+        this.resourceUsageService.assertSupportsSupervision(resourceId),
+      ),
+      dto,
+    );
 
     const eligibleSupervisorIds = await this.getEligibleSupervisorIds(resourceId, requester.id);
     if (eligibleSupervisorIds.length === 0) {
+      await this.releases.denied(resourceId, requester.id);
       throw new BadRequestException('Nobody else can supervise on this resource');
     }
 

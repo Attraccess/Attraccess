@@ -8,6 +8,7 @@ import {
   type PluginReadersTestDatabase,
 } from '../../database/adapters/plugins/plugin-readers-database.test-fixture';
 import { AuditEvent } from '../../audit/recorder/audit-event';
+import { ResourceIntroductionRequiredException } from '../../exceptions/resource.introduction.required.exception';
 import { UsageResourceGate } from '../../resources/usage/authorization/usage-resource-gate';
 import { ResourceUsageService } from '../../resources/usage/sessions/resource-usage.service';
 import { UsageDoorActions } from '../../resources/usage/sessions/usage-door-actions';
@@ -43,7 +44,10 @@ export async function createPluginReadersHost(
     canManageMaintenance: jest.fn().mockResolvedValue(false),
   };
   const health = { isResourceUnhealthy: jest.fn().mockResolvedValue(false) };
-  const access = { canControllResource: jest.fn().mockResolvedValue(true) };
+  const access = {
+    canControllResource: jest.fn().mockResolvedValue(true),
+    controlRefusal: jest.fn(async () => new ResourceIntroductionRequiredException()),
+  };
   const gate = new UsageResourceGate(
     database.usage,
     maintenance as any,

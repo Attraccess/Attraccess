@@ -83,3 +83,5 @@ export * from './lib/mcp-oauth';
 export * from './lib/plugin-ble-endpoint';
 export * from './lib/plugin-reader';
 export * from './lib/network-restriction';
+export * from './lib/release-decision';
+export * from './lib/scada';

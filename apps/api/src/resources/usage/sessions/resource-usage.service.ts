@@ -1,5 +1,10 @@
 import { ProjectChangeMode } from '@attraccess/application-models';
-import type { UsageBillingItemDraft, UsageSession, UsageSessionUser } from '@attraccess/application-models';
+import type {
+  ReleaseOrigin,
+  UsageBillingItemDraft,
+  UsageSession,
+  UsageSessionUser,
+} from '@attraccess/application-models';
 
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 
@@ -171,16 +176,16 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     return this.doors.isAccessOnlyDoor(resourceId);
   }
 
-  async unlockDoor(resourceId: number, user: UsageSessionUser): Promise<UsageSession> {
-    return this.doors.unlockDoor(resourceId, user);
+  async unlockDoor(resourceId: number, user: UsageSessionUser, origin?: ReleaseOrigin): Promise<UsageSession> {
+    return this.doors.unlockDoor(resourceId, user, origin);
   }
 
-  async unlatchDoor(resourceId: number, user: UsageSessionUser): Promise<UsageSession> {
-    return this.doors.unlatchDoor(resourceId, user);
+  async unlatchDoor(resourceId: number, user: UsageSessionUser, origin?: ReleaseOrigin): Promise<UsageSession> {
+    return this.doors.unlatchDoor(resourceId, user, origin);
   }
 
-  async openDoor(resourceId: number, user: UsageSessionUser): Promise<UsageSession> {
-    return this.doors.openDoor(resourceId, user);
+  async openDoor(resourceId: number, user: UsageSessionUser, origin?: ReleaseOrigin): Promise<UsageSession> {
+    return this.doors.openDoor(resourceId, user, origin);
   }
 
   /**

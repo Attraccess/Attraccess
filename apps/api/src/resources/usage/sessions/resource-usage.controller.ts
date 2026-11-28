@@ -3,7 +3,19 @@ import type { UsageSession } from '@attraccess/application-models';
 
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 
-import { Controller, ForbiddenException, Get, Param, ParseIntPipe, Post, Query, Req, Body, Put } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Optional,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+  Req,
+  Body,
+  Put,
+} from '@nestjs/common';
 
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
@@ -23,6 +35,8 @@ import { GetResourceHistoryResponseDto } from '../dtos/GetResourceHistoryRespons
 
 import { ResourceUsageService } from './resource-usage.service';
 import { PreStartService } from '../pre-start/pre-start.service';
+import { releaseOriginOf } from '../pre-start/release-origin';
+import { ReleaseDecisionService } from '../../release-decisions/release-decision.service';
 import { SessionEndNotifier } from '../pre-start/session-end-notifier.service';
 import { ResourceActivityVisibilityService } from '../authorization/resource-activity-visibility.service';
 import { EndUsageSessionDto } from '../dtos/endUsageSession.dto';
@@ -48,7 +62,22 @@ export class ResourceUsageController {
     protected readonly sessionEnd: SessionEndNotifier,
     protected readonly networkRestriction: NetworkRestrictionService,
     protected readonly endMaintenanceRequests: SessionEndMaintenanceRequests,
+    @Optional() protected readonly decisions?: ReleaseDecisionService,
   ) {}
+
+  /** A release the network restriction refuses is a denied attempt like any other refusal. */
+  private async assertReleaseAllowed(
+    req: AuthenticatedRequest,
+    action: NetworkRestrictedAction,
+    resourceId: number,
+  ): Promise<void> {
+    try {
+      await this.networkRestriction.assertAllowed(req, action, resourceId);
+    } catch (error) {
+      await this.decisions?.refused({ resourceId, userId: req.user.id, origin: releaseOriginOf(req.user) }, error);
+      throw error;
+    }
+  }
 
   @Post('lock')
   @Auth()
@@ -106,8 +135,10 @@ export class ResourceUsageController {
     const action = (await this.resourceUsageService.isAccessOnlyDoor(resourceId))
       ? NetworkRestrictedAction.DoorOpen
       : NetworkRestrictedAction.DoorUnlock;
-    await this.networkRestriction.assertAllowed(req, action, resourceId);
-    return toUsageSessionResponse(await this.resourceUsageService.unlockDoor(resourceId, req.user));
+    await this.assertReleaseAllowed(req, action, resourceId);
+    return toUsageSessionResponse(
+      await this.resourceUsageService.unlockDoor(resourceId, req.user, releaseOriginOf(req.user)),
+    );
   }
 
   @Post('unlatch')
@@ -134,8 +165,10 @@ export class ResourceUsageController {
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
-    await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.DoorUnlatch, resourceId);
-    return toUsageSessionResponse(await this.resourceUsageService.unlatchDoor(resourceId, req.user));
+    await this.assertReleaseAllowed(req, NetworkRestrictedAction.DoorUnlatch, resourceId);
+    return toUsageSessionResponse(
+      await this.resourceUsageService.unlatchDoor(resourceId, req.user, releaseOriginOf(req.user)),
+    );
   }
 
   @Post('open')
@@ -162,8 +195,10 @@ export class ResourceUsageController {
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
-    await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.DoorOpen, resourceId);
-    return toUsageSessionResponse(await this.resourceUsageService.openDoor(resourceId, req.user));
+    await this.assertReleaseAllowed(req, NetworkRestrictedAction.DoorOpen, resourceId);
+    return toUsageSessionResponse(
+      await this.resourceUsageService.openDoor(resourceId, req.user, releaseOriginOf(req.user)),
+    );
   }
 
   @Get('history')
@@ -285,14 +320,12 @@ export class ResourceUsageController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
     // Before the plugin pre-start gate: a refused request must not trigger any side effect.
-    await this.networkRestriction.assertAllowed(
+    await this.assertReleaseAllowed(
       req,
       dto.forceTakeOver ? NetworkRestrictedAction.UsageTakeover : NetworkRestrictedAction.UsageStart,
       resourceId,
     );
-    // Only a browser session is "web"; API-token and MCP clients are programmatic.
-    const origin =
-      req.user.authenticationMethod === undefined || req.user.authenticationMethod === 'session' ? 'web' : 'api';
+    const origin = releaseOriginOf(req.user);
     const confirmedStepKeys = await this.preStart.gateHttp(resourceId, req.user, dto, {
       origin,
       authenticationMethod: req.user.authenticationMethod,

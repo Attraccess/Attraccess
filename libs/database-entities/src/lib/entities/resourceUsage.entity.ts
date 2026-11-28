@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
+import { Exclude } from 'class-transformer';
 
 import {
   Column,
@@ -279,6 +280,12 @@ export class ResourceUsage {
     nullable: true,
   })
   sessionStartTime!: Date | null;
+
+  /** How the session ended (`user`, `takeover`, `auto_end`, …); published by the SCADA feed. Null on older rows. */
+  @Column({ type: 'varchar', nullable: true, select: false })
+  @ApiHideProperty()
+  @Exclude()
+  endReason!: string | null;
 
   /** Internal lifecycle reservation; excluded from public usage and duration calculations. */
   @Column({ type: 'boolean', default: false })

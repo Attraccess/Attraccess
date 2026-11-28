@@ -1,4 +1,9 @@
-import type { PluginReaderRecord, PluginReaderRecordChanges, ResourceType } from '@attraccess/application-models';
+import type {
+  PluginReaderRecord,
+  PluginReaderRecordChanges,
+  ReleaseDenialReason,
+  ResourceType,
+} from '@attraccess/application-models';
 import {
   PLUGIN_READER_LIMITS,
   PluginReader,
@@ -9,8 +14,10 @@ import {
   PluginReaderTapFailureReason,
   PluginReaderTapResult,
 } from '@attraccess/plugins-backend-sdk';
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ResourceDataChangedEvent } from '../../resources/events/resource-data-changed.event';
 import { AUDIT_RECORDER, AuditDetails, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '../../audit/recorder/audit-event';
 import { ResourceIntroductionRequiredException } from '../../exceptions/resource.introduction.required.exception';
 import { ResourceUsageImpossibleMaintenanceInProgressException } from '../../exceptions/resource.maintenance.inUse.exception';
@@ -24,6 +31,7 @@ import {
   allowedReaderActions,
   canAssign,
 } from '../../resources/reader-capabilities/reader-capabilities';
+import { ReleaseDecisionService } from '../../resources/release-decisions/release-decision.service';
 import { ResourceUsageService } from '../../resources/usage/sessions/resource-usage.service';
 import { PluginCardAuthentication, PluginCardAuthentications } from './plugin-card-authentications';
 import { PLUGIN_READER_STORE, type PluginReaderStore } from './plugin-reader-store.port';
@@ -90,15 +98,32 @@ export class PluginReadersService {
     private readonly moduleRef: ModuleRef,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly authentications: PluginCardAuthentications,
+    @Optional() private readonly decisions?: ReleaseDecisionService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
+
+  /** A refusal before the door action; the action counts its own refusals. */
+  private async countRefusal(resourceId: number, userId: number | null, reason: ReleaseDenialReason): Promise<void> {
+    await this.decisions?.denied({ resourceId, userId, origin: 'plugin_reader' }, reason);
+  }
+
+  /** A card nobody knows, held to a plugin reader that serves a resource, is a refused release. */
+  async countUnknownCard(pluginId: string, deviceId: string): Promise<void> {
+    const reader = await this.findReader(pluginId, deviceId);
+    if (reader?.resourceId != null) await this.countRefusal(reader.resourceId, null, 'unknown_card');
+  }
 
   private findReader(pluginId: string, deviceId: string): Promise<PluginReaderRecord | null> {
     return this.store.find(pluginId, deviceId);
   }
 
+  /** Every write goes through here, so each one also announces that the readers changed. */
   private serialize<T>(work: () => Promise<T>): Promise<T> {
     const run = this.writes.then(work, work);
-    this.writes = run.catch(() => undefined);
+    this.writes = run.then(
+      () => this.events?.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(null)),
+      () => undefined,
+    );
     return run;
   }
 
@@ -205,7 +230,12 @@ export class PluginReadersService {
         this.tapping.delete(key);
       }
     }
-    return this.finishTap(pluginId, await this.findReader(pluginId, deviceId), card, refusal(reason));
+    const reader = await this.findReader(pluginId, deviceId);
+    // An invalid handle is no tap: nobody asked to be let in.
+    if (card && reader?.resourceId != null) {
+      await this.countRefusal(reader.resourceId, card.userId, reason === 'BUSY' ? 'in_use' : 'other');
+    }
+    return this.finishTap(pluginId, reader, card, refusal(reason));
   }
 
   private async runTap(
@@ -219,16 +249,20 @@ export class PluginReadersService {
     const resource = reader.resourceId === null ? null : await this.store.findResource(reader.resourceId);
     if (!resource) return refuse('NO_RESOURCE');
     const [action] = allowedReaderActions(coreCapabilities(reader.capabilities as PluginReaderCapabilities), resource);
-    if (action !== 'open') return refuse('ACTION_NOT_ALLOWED');
+    const notPermitted = async (reason: PluginReaderTapFailureReason) => {
+      await this.countRefusal(resource.id, card.userId, 'not_permitted');
+      return refuse(reason);
+    };
+    if (action !== 'open') return notPermitted('ACTION_NOT_ALLOWED');
     // A deleted user is not found (soft delete); a disabled one may not act.
     const user = await this.store.findCardOwner(card.userId);
-    if (!user || user.isDisabled) return refuse('ACCESS_DENIED');
+    if (!user || user.isDisabled) return notPermitted('ACCESS_DENIED');
     // The card may have been deactivated or removed since it was authenticated.
-    if (!(await this.store.isActiveCardOf(card.cardId, user.id))) return refuse('ACCESS_DENIED');
+    if (!(await this.store.isActiveCardOf(card.cardId, user.id))) return notPermitted('ACCESS_DENIED');
     try {
       await this.moduleRef
         .get(ResourceUsageService, { strict: false })
-        .openDoor(resource.id, { id: user.id, username: user.username });
+        .openDoor(resource.id, { id: user.id, username: user.username }, 'plugin_reader');
     } catch (error) {
       const reason = gateRefusal(error);
       if (!reason) throw error;

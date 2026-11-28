@@ -1,10 +1,11 @@
 import { Response } from 'express';
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, Res, Sse } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, Res, Sse, Optional } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
+import { ReleaseDecisionService } from '../release-decisions/release-decision.service';
 import { NetworkRestrictionService } from '../../network-restriction/network-restriction.service';
 import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import { ResourceUsageResponseDto } from '../usage/dtos/resource-usage-response.dto';
@@ -26,6 +27,7 @@ export class SupervisionController {
     private readonly supervisionLive: SupervisionLiveService,
     private readonly sse: SseInstrumentation,
     private readonly networkRestriction: NetworkRestrictionService,
+    @Optional() private readonly decisions?: ReleaseDecisionService,
   ) {}
 
   @Post(':resourceId/usage/supervision/request')
@@ -50,10 +52,15 @@ export class SupervisionController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UsageSessionResponse> {
-    await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.SupervisionRequest, resourceId);
-    // The approved request starts the session with this payload, so a takeover in it is judged as a takeover too.
-    if (dto.forceTakeOver) {
-      await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.UsageTakeover, resourceId);
+    try {
+      await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.SupervisionRequest, resourceId);
+      // The approved request starts the session with this payload, so a takeover in it is judged as a takeover too.
+      if (dto.forceTakeOver) {
+        await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.UsageTakeover, resourceId);
+      }
+    } catch (error) {
+      await this.decisions?.refused({ resourceId, userId: req.user.id, origin: 'supervision' }, error);
+      throw error;
     }
     const controller = new AbortController();
     const onClose = () => {
