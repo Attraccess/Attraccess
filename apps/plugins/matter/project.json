@@ -88,7 +88,9 @@
           "externalDependencies": ["jest"]
         },
         "{workspaceRoot}/apps/matter-sidecar/src/**/*",
-        "{workspaceRoot}/apps/matter-sidecar/trust/**/*"
+        "{workspaceRoot}/apps/matter-sidecar/trust/**/*",
+        "{workspaceRoot}/apps/plugins/scripts/plugin-publish-plan.mjs",
+        "{projectRoot}/package.json"
       ],
       "outputs": [],
       "dependsOn": ["build-backend", "matter-sidecar:build"],

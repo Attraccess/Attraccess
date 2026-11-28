@@ -10,6 +10,7 @@ import {
   STORAGE_SCHEMA_VERSION,
   backupHeaderSchema,
   type BackupHeader,
+  sameRelease,
 } from '@attraccess/matter-contract';
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, randomUUID } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -293,8 +294,8 @@ export function assertCompatible(header: FileHeader, local: LocalSchema): void {
   }
   const listed = COMPATIBILITY_TABLE.some(
     (entry) =>
-      entry.plugin === header.pluginVersion &&
-      entry.sidecar === header.sidecarVersion &&
+      sameRelease(entry.plugin, header.pluginVersion) &&
+      sameRelease(entry.sidecar, header.sidecarVersion) &&
       entry.matterJs === header.matterJsVersion,
   );
   if (!listed) {

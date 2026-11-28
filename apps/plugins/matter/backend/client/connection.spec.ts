@@ -3,6 +3,7 @@ import {
   FEATURE_FAMILIES,
   UNAUTHORIZED_MESSAGE,
   formatCursor,
+  releaseLine,
   type CapabilityReport,
 } from '@attraccess/matter-contract';
 import { randomUUID } from 'node:crypto';
@@ -75,6 +76,28 @@ describe('SidecarConnection', () => {
     expect(status.capabilities?.capabilities).toHaveLength(FEATURE_FAMILIES.length);
     expect(status.supported).toEqual([entry]);
     expect(states.map((s) => s.state)).toEqual(['connecting', 'connected']);
+  });
+
+  it.each([
+    ['npm latest', ''],
+    ['npm nightly', '-nightly.1211.1'],
+  ])('connects with the plugin version %s publishes, and still reports it', async (_name, suffix) => {
+    const pluginVersion = `${releaseLine(entry.plugin)}${suffix}`;
+    fake = await FakeSidecar.start();
+    create({ pluginVersion }).configure({ url: fake.url, token: TOKEN });
+    await until(() => connection.status().state === 'connected');
+    expect(fake.requests.at(-1)?.headers).toMatchObject({
+      'x-matter-plugin-version': pluginVersion,
+      'x-matter-sidecar-version': entry.sidecar,
+    });
+  });
+
+  it('accepts a sidecar that differs only in its prerelease suffix', async () => {
+    fake = await FakeSidecar.start();
+    // The fake admits on the release line like the real sidecar; this exercises the plugin's own check of `/version`.
+    fake.sidecarVersion = `${releaseLine(entry.sidecar)}`;
+    create().configure({ url: fake.url, token: TOKEN });
+    await until(() => connection.status().state === 'connected');
   });
 
   it('connects through a reverse-proxy path prefix for REST and for the event stream', async () => {
@@ -288,6 +311,10 @@ describe('SidecarConnection', () => {
   it.each([
     ['a host not in the table', { hostVersion: '1.10.0', pluginVersion: entry.plugin }],
     ['a plugin release not in the table', { hostVersion: HOST_VERSION, pluginVersion: '0.0.1' }],
+    [
+      'a plugin of another release line',
+      { hostVersion: HOST_VERSION, pluginVersion: `${entry.plugin.split('.').slice(0, 2).join('.')}.999` },
+    ],
   ])('is degraded/incompatible for %s', async (_name, versions) => {
     fake = await FakeSidecar.start();
     create(versions).configure({ url: fake.url, token: TOKEN });

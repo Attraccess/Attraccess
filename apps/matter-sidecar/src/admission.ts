@@ -6,6 +6,7 @@ import {
   HEADER_WIRE_VERSION,
   WIRE_VERSION,
   isWellFormedVersion,
+  sameRelease,
 } from '@attraccess/matter-contract';
 import type { SupportedCombination } from '@attraccess/matter-contract';
 import { satisfies } from 'semver';
@@ -32,8 +33,10 @@ function matches(entry: SupportedCombination, received: Record<'attraccess' | 'p
   return (
     received.attraccess !== null &&
     satisfies(received.attraccess, entry.attraccess, { includePrerelease: true }) &&
-    received.plugin === entry.plugin &&
-    received.sidecar === entry.sidecar
+    received.plugin !== null &&
+    sameRelease(received.plugin, entry.plugin) &&
+    received.sidecar !== null &&
+    sameRelease(received.sidecar, entry.sidecar)
   );
 }
 
@@ -68,7 +71,7 @@ export function checkAdmission(headers: IncomingHttpHeaders, running: RunningRel
     else problems.push(`${field}:${value === undefined ? 'missing' : 'malformed'}`);
   }
   const supported = COMPATIBILITY_TABLE.filter(
-    (entry) => entry.sidecar === running.sidecar && entry.matterJs === running.matterJs,
+    (entry) => sameRelease(entry.sidecar, running.sidecar) && entry.matterJs === running.matterJs,
   );
   if (problems.length === 0 && supported.some((entry) => matches(entry, received))) return { ok: true };
   return {

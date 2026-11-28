@@ -11,6 +11,21 @@ describe('checkAdmission', () => {
     expect(checkAdmission(headers({ 'x-attraccess-version': '2.1.0-rc.1' }), running)).toEqual({ ok: true });
   });
 
+  it.each(['0.5.1', '0.5.1-nightly.1211.1'])('admits the plugin version npm publishes: %s', (plugin) => {
+    const published = headers({ 'x-matter-plugin-version': plugin, 'x-matter-sidecar-version': '0.5.1-alpha.0' });
+    expect(checkAdmission(published, { sidecar: '0.5.1-alpha.0', matterJs: '0.18.0' })).toEqual({ ok: true });
+    expect(checkAdmission(published, { sidecar: '0.5.1-alpha.0', matterJs: '0.18.1' })).toMatchObject({
+      ok: false,
+      code: 'incompatible_release',
+    });
+  });
+
+  it('compares both sidecar versions on the release line too', () => {
+    expect(checkAdmission(headers({ 'x-matter-sidecar-version': '0.5.1' }), { ...running, sidecar: '0.5.1' })).toEqual({
+      ok: true,
+    });
+  });
+
   it.each([[undefined], ['abc'], ['2'], ['0'], ['1.0']])('rejects wire version %p with 426 semantics', (wire) => {
     const result = checkAdmission(headers({ 'x-matter-wire-version': wire }), running);
     expect(result).toMatchObject({ ok: false, code: 'unsupported_wire_version', details: { supportedWireVersion: 1 } });
@@ -20,6 +35,7 @@ describe('checkAdmission', () => {
     ['attraccess too old', { 'x-attraccess-version': '1.11.0' }],
     ['attraccess next major', { 'x-attraccess-version': '3.0.0' }],
     ['plugin mismatch', { 'x-matter-plugin-version': '9.9.9' }],
+    ['plugin of the previous patch', { 'x-matter-plugin-version': '0.5.0' }],
     ['sidecar mismatch', { 'x-matter-sidecar-version': '9.9.9' }],
     ['attraccess missing', { 'x-attraccess-version': undefined }],
     ['plugin missing', { 'x-matter-plugin-version': undefined }],
