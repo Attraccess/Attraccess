@@ -153,6 +153,23 @@ it('offers a retry when the user could not be loaded for another reason', () => 
   fireEvent.click(screen.getByRole('button', { name: 'loadError.retry' }));
   expect(state.refetchUser).toHaveBeenCalledTimes(1);
 });
+it('keeps "User not found" while a 404 user is fetched again', () => {
+  state.user = undefined;
+  state.userError = new ApiError(
+    { method: 'GET', url: '/api/users/9999' },
+    { url: '/api/users/9999', ok: false, status: 404, statusText: 'Not Found', body: undefined },
+    'Not Found',
+  );
+  const view = show('/users/9999');
+  // A focus refetch puts the query back to pending and clears its error while it runs.
+  state.userError = undefined;
+  state.userLoading = true;
+  state.userFetching = true;
+  view.rerender(tree('/users/9999'));
+  expect(screen.getByRole('heading', { name: 'notFound.title' })).toBeTruthy();
+  expect(screen.queryByText('loadError.description')).toBeNull();
+  expect(screen.queryByLabelText('loading')).toBeNull();
+});
 it('keeps the load error, with Retry busy, while the retry runs', () => {
   state.user = undefined;
   state.userError = new TypeError('Failed to fetch');

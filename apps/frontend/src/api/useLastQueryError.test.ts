@@ -28,3 +28,13 @@ it('drops the kept error when the query changes', () => {
   view.rerender({ error: null, id: 8 });
   expect(view.result.current).toBeNull();
 });
+
+it('keeps nothing for a failed refetch while data is present', () => {
+  const view = renderHook(({ error, hasData }) => useLastQueryError(error, hasData, 7), {
+    initialProps: { error: failure as unknown, hasData: true },
+  });
+  expect(view.result.current).toBeNull();
+  // The data is dropped later (for example by resetQueries): a spinner, not the old error.
+  view.rerender({ error: null, hasData: false });
+  expect(view.result.current).toBeNull();
+});

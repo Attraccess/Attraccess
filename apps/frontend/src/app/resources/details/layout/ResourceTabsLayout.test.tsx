@@ -213,6 +213,17 @@ it('keeps the load error, with Retry busy, while a poll or retry runs (ATT-1333)
   expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeNull();
   expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
 });
+it('keeps "Resource not found" while a 404 resource is fetched again', () => {
+  state.resource = undefined;
+  state.error = apiError(404);
+  const view = mount();
+  state.error = undefined;
+  state.loading = true;
+  state.fetching = true;
+  view.rerender(tree());
+  expect(screen.getByRole('heading', { name: 'Resource not found' })).toBeTruthy();
+  expect(screen.queryByText('Could not load this resource')).toBeNull();
+});
 it('shows the spinner, not "Resource not found", while an offline browser holds the first load (ATT-1333)', () => {
   // Offline, TanStack Query pauses the query: pending, not fetching, no error.
   state.resource = undefined;
