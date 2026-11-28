@@ -64,6 +64,5 @@
   "configuration": "Konfiguration",
   "channelTitle": "Kanal {{index}}",
   "pointTitle": "Physischer Punkt {{index}}",
-  "externalAssignment": "{{name}} · externe Zuordnung ({{profile}})",
   "enabled": "Kanal aktiviert"
 }
