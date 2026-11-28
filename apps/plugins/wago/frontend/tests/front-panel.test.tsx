@@ -423,6 +423,22 @@ describe('front panel', () => {
     await act(async () => finishPublish({ revision: 8, state: 'published' }));
   });
 
+  it('closes the apply review when publishing fails, shows the error and keeps the unapplied edits', async () => {
+    api.publish.mockRejectedValueOnce(new Error('Failed to publish WAGO command: Error: broker offline'));
+    const dialog = await openApplyReview();
+    const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
+    await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.getByText('Could not apply configuration')).toBeTruthy();
+    expect(screen.getByText('Failed to publish WAGO command: Error: broker offline')).toBeTruthy();
+    expect(screen.getByText('Unapplied changes')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Configure DO1.*Changed label/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply to controller' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Apply configuration?' })).toBeTruthy();
+    expect(api.review).toHaveBeenCalledTimes(2);
+  });
+
   it('requires flow impact confirmation before publication', async () => {
     api.review.mockResolvedValue({
       draft: { ...draft, reviewedHash: 'reviewed' },

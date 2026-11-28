@@ -190,6 +190,8 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     },
     onError: (error) => {
       setBackendError(error instanceof Error ? error.message : String(error));
+      // Close the review so the error alert is visible; the working copy and editing mode stay.
+      setReview(null);
       void draft.refetch();
     },
   });
