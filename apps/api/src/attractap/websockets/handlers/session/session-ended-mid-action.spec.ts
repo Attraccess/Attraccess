@@ -59,13 +59,13 @@ describe('AttractapSessionHandler when the reader login ends mid-action', () => 
   const lastReply = () => socket.sendMessage.mock.calls.at(-1)[0].data.payload;
 
   it.each([
-    ['handleLockDoor', AttractapEventType.LOCK_DOOR, 'lockDoor'],
-    ['handleUnlockDoor', AttractapEventType.UNLOCK_DOOR, 'unlockDoor'],
-    ['handleUnlatchDoor', AttractapEventType.UNLATCH_DOOR, 'unlatchDoor'],
-  ] as const)('%s acts for the user who sent it', async (method, type, serviceMethod) => {
+    ['handleLockDoor', AttractapEventType.LOCK_DOOR, 'lockDoor', []],
+    ['handleUnlockDoor', AttractapEventType.UNLOCK_DOOR, 'unlockDoor', ['reader']],
+    ['handleUnlatchDoor', AttractapEventType.UNLATCH_DOOR, 'unlatchDoor', ['reader']],
+  ] as const)('%s acts for the user who sent it', async (method, type, serviceMethod, origin) => {
     await handler[method](socket, event(type));
 
-    expect(services.resourceUsageService[serviceMethod]).toHaveBeenCalledWith(3, user);
+    expect(services.resourceUsageService[serviceMethod]).toHaveBeenCalledWith(3, user, ...origin);
     expect(lastReply()).toEqual({ success: true });
   });
 

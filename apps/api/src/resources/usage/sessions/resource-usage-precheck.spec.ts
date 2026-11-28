@@ -81,6 +81,8 @@ describe('ResourceUsageService.precheckStart', () => {
 
   it('refuses a user who has not completed the introduction', async () => {
     internals.canControllResource.mockResolvedValue(false);
+    // Looked up to tell a missing introduction from one that retraining blocks.
+    scope.groups.getGroupsOfResource.mockResolvedValue([]);
     await expect(scope.service.precheckStart(3, user, {})).rejects.toThrow(/introduction/);
   });
 
