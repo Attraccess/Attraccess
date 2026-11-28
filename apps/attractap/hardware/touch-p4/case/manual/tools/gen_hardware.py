@@ -6,9 +6,9 @@ T = os.path.join(os.environ.get("SOLIDCRAFT_WORK") or tempfile.gettempdir(), "")
 steps = []
 def add(cmd, **p): steps.append({"command": cmd, "params": p})
 
-pcb = [(39.0, 45.65), (-39.0, 45.65), (25.1, -90.25), (-23.3, -67.85)]
-wallh = [(30, 36), (-30, 36), (30, -40), (-30, -40), (34, -88)]
-standh = [(30, 36), (-30, 36), (30, -40), (-30, -40)]
+pcb = [(39.0, 45.65), (-39.0, 45.65), (25.6, -90.85), (-27.0, -90.85)]      # the PCB bosses (PcbBoss1..4)
+wallh = [(30, 36), (-30, 36), (30, -48.5), (-30, -48.5), (34, -88)]          # the dock's wall holes
+standh = [(30, 36), (-30, 36), (30, -40), (-30, -40)]                     # the stand's inserts
 brass, steel = [], []
 
 # PCB inserts (short, 3 mm) and screws M3x4
@@ -59,8 +59,8 @@ add("solid.cylinder", radius=2.75, height=round(L, 4), base=list(A), axis=d, ope
 add("solid.sphere", radius=2.75, center=list(B), operation="new_body", name="HwCableBottomKnee", body_name=C + " knee")
 add("solid.cylinder", radius=2.75, height=60, base=list(B), axis=[0, -1, 0], operation="new_body", name="HwCableBottomB", body_name=C + " run")
 
-add("appearance.assign", bodies=brass, color="#C8A03C", pbr={"metallic": 1.0, "roughness": 0.35})
-add("appearance.assign", bodies=steel, color="#B4B9C0", pbr={"metallic": 1.0, "roughness": 0.4})
+add("appearance.assign", bodies=brass, color="#C8A03C", pbr={"metallic": 1.0, "roughness": 0.35, "dielectric_ior": 1.5})
+add("appearance.assign", bodies=steel, color="#B4B9C0", pbr={"metallic": 1.0, "roughness": 0.4, "dielectric_ior": 1.5})
 add("appearance.assign", bodies=[W], color="#D6D2CA")
 add("appearance.assign", bodies=[C, C + " knee", C + " run"], color="#2B2F36")
 json.dump({"commands": steps}, open(T + "hw-steps.json", "w"))

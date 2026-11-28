@@ -51,9 +51,9 @@ The PCB screws are M3 × 4. Earlier parts lists said M3 × 6, but since the scre
 
 Six inserts go into the cap, a magnet into the dock and five into the cap, the washers onto the faceplate, then the tap tile into the cap. Do all hot work before any electronics are on the bench, and keep the magnets away from the soldering iron and the loose inserts.
 
-![Cap lying face-down with four short inserts above the PCB bosses, two standard inserts in front of the bottom wall, and the two saddles for cable ties marked](../../../_media/hardware/touch-p4/manual/02-inserts.png)
+![Cap lying face-down with four short inserts above the PCB bosses, five magnets above their bosses, the tap tile above its opening, two standard inserts in front of the bottom wall, and the two saddles for cable ties marked](../../../_media/hardware/touch-p4/manual/02-inserts.png)
 
-The short inserts go straight down into the bosses. The two standard ones enter through the holes in the bottom wall. The two saddles beside the bottom notches take no insert; they hold a cable tie later.
+The short inserts go straight down into the bosses. The two standard ones enter through the holes in the bottom wall. The two saddles beside the bottom notches take no insert; they hold a cable tie later. The magnets and the tap tile go in after the inserts.
 
 1. Lay the cap face-down on a soft cloth, inside facing up.
 2. Heat the soldering iron to about 250 °C.
@@ -70,9 +70,9 @@ The short inserts go straight down into the bosses. The two standard ones enter 
 
 Everything drops into the face-down cap from behind, in this order: display on its frame, PCB, four screws. On the Ethernet version the PCB and the display each get one preparation step first.
 
-![Exploded stack: cap, display, display frame, PCB and four screws](../../../_media/hardware/touch-p4/manual/03-reader-stack.png)
+![Exploded stack: cap with the tap tile in it, display, tape, display frame, PCB and four screws](../../../_media/hardware/touch-p4/manual/03-reader-stack.png)
 
-Everything is shown lifted out of the cap in the order it goes in, lowest first.
+Everything is shown lifted out of the cap in the order it goes in, lowest first. The tape is drawn apart from the frame; it is stuck onto the frame's floor.
 
 1. Ethernet version only: turn the PCB so the side without components faces you. The Ethernet jack's solder pins stand out of it in one corner: 16 pins, two wider shield tabs and two plastic posts. Clip every one of them to 1 mm with flush cutters. Cut above the solder cone, not through it.
 2. Ethernet version only: lay the display glass-down, flex cable toward you. Stick a 25 × 30 mm piece of polyimide tape onto the metal back in the corner at the lower right, flush with the lower edge, and fold 2 mm of it round the right side edge of the metal. That is the corner that will lie over the clipped pins; two of them carry 48 V.
@@ -128,7 +128,7 @@ Cut through the top edge. The cap's hook sits behind the dock's cleat, so the re
 
 Cut through one lock screw. It passes through the bottom wall and the dock's tongue into the insert in the lock bar.
 
-![View from below: two lock screws under their access holes, a cable leaving through the bottom notch](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
+![View from below: two lock screws under their access holes, a cable leaving through the bottom notch, and the notch for lifting the faceplate](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
 
 The view from below, with the lock screws drawn out of their holes and a cable leaving through the bottom notch.
 
@@ -209,15 +209,14 @@ Nothing below has been checked on real parts. Each item can change a step or a p
 - [ ] **Inserts in the PCB bosses.** Their holes reach into the front wall and leave 1.1 mm of it. Check on the first print that the front shows no marks after the inserts are pressed in.
 - [ ] **Display frame floor.** New on 28 Nov 2026 and checked in CAD only: the floor glued to the whole metal back, the pocket round the LCD (0.4 mm per side) and the rim in the window (0.1 mm per side). The glass height now follows from the display's 3.5 mm and the 0.2 mm tape: a thicker or thinner tape raises or lowers the glass by the difference.
 - [ ] **Display distance and flex.** The frame's floor and its tape hold the display 1.7 mm off the PCB; the folded flex with its chip lies in that gap (see the [case](hardware/touch-p4/case.md#not-yet-verified)). Check with the real panel that the part with the chip lies flat on the display's back and that the flex reaches its connector through the slot.
-- [ ] **Dock magnet.** With the reader hung on the dock the board must report "on the dock", and "off" once it is lifted away. The figures do not show the magnet's ring yet.
+- [ ] **Dock magnet.** With the reader hung on the dock the board must report "on the dock", and "off" once it is lifted away.
 - [ ] **Dock plate and proximity sensor.** The board also measures the infrared light that the dock's plate reflects. What it reads on the dock, with every dock colour in use, and whether light on the case changes it, is not measured yet (see the board's bring-up notes).
-- [ ] **Figures.** The figures show the case before its depth changed: the cap was 1.2 mm deeper. They also show the old display frame, without its floor. The steps are the same.
 - [ ] **Jack pins behind the display.** Clipped to 1 mm they should clear the display's metal back by 0.5 mm or more. Measure how far the pins of a soldered jack stand out, and check the gap with the display fitted.
 - [ ] **PoE module height.** Assumed 10 mm.
 - [ ] **Swing-on motion.** Collision-free in CAD at five angles between 7° and closed, after the dock's tongue was tapered on 19 Nov 2026. Docks sliced before that need re-slicing.
 - [ ] **Strain relief.** The tie saddles in the cap and the tie fins in the stand were added on 19 Nov 2026 and are checked in CAD only. On the first print, thread a tie and pull on the cable. The stand's cable notch was raised to 11 mm in the same change; before, it was too low for an Ethernet cable. Caps and stands sliced before that need re-slicing.
 - [ ] **Cable route into the wall.** Modelled on 19 Nov 2026 with a 5.5 mm Ethernet cable at 18 mm bend radius and a 3.5 mm power lead; nothing collides in CAD. Not tried with real cables. The route from a flush-mount box is not modelled.
-- [ ] **Faceplate and tap tile.** New on 27 Nov 2026 and checked in CAD only; the tile was enlarged the same day for the board's ring of 16 LEDs. How evenly and brightly the tile's dot ring lights up (the dot matrix is new on 28 Nov 2026 and its roof is still being test-printed), and whether the PCB sits on all four bosses with the tile clamped under it. Since 28 Nov 2026 the fourth PCB screw sits below the tile, in a tab of the PCB beside the Ethernet plug, instead of beside the tile; checked in CAD only. The figures do not show either part yet.
-- [ ] **Faceplate magnets.** Added on 27 Nov 2026, checked in CAD only. How firmly the five magnets hold the faceplate (estimated 3 to 5 N each), whether it lifts at the notch with a fingernail, and whether the bridge over each pocket in the cap's front prints closed. With the reader off the dock the board must still report "off": by estimate the faceplate magnets add at most 0.24 mT at the hall switch, which releases below 0.5 mT at the least. The figures do not show the magnets or the notch.
+- [ ] **Faceplate and tap tile.** New on 27 Nov 2026 and checked in CAD only; the tile was enlarged the same day for the board's ring of 16 LEDs. How evenly and brightly the tile's dot ring lights up (the dot matrix is new on 28 Nov 2026 and its roof is still being test-printed), and whether the PCB sits on all four bosses with the tile clamped under it. Since 28 Nov 2026 the fourth PCB screw sits below the tile, in a tab of the PCB beside the Ethernet plug, instead of beside the tile; checked in CAD only.
+- [ ] **Faceplate magnets.** Added on 27 Nov 2026, checked in CAD only. How firmly the five magnets hold the faceplate (estimated 3 to 5 N each), whether it lifts at the notch with a fingernail, and whether the bridge over each pocket in the cap's front prints closed. With the reader off the dock the board must still report "off": by estimate the faceplate magnets add at most 0.24 mT at the hall switch, which releases below 0.5 mT at the least.
 - [ ] **Insert fit.** The printed holes are 4.0 mm for common M3 inserts. Check them against the inserts you buy.
 - [ ] **Outdoor use.** There are no seals; the buzzer holes and cable notches are open, and ABS+ ages in sunlight. Treat it as indoor only: a sealed variant would also need Wi-Fi limited to the channels allowed outdoors.

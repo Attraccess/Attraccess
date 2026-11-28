@@ -1,6 +1,8 @@
 """Drilling template / dock front view as an SVG drawing (dimensions in mm)."""
-import subprocess, os
+import subprocess, os, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"
+T = os.path.join(os.environ.get("SOLIDCRAFT_WORK") or tempfile.gettempdir(), "")
+OUT = os.path.normpath(os.path.join(HERE, *[".."] * 7, "docs", "_media", "hardware", "touch-p4", "manual", "04-drilling-template.png"))
 W, H, S = 1500, 1380, 6.0
 OX, OY = 720, 450
 ink, soft, blue, paper, plate = "#202729", "#6B7680", "#256D7B", "#F0F2F5", "#FBFAF7"
@@ -49,6 +51,9 @@ rect(-42, -97, 22, -54, 4, fill=paper, stroke=ink, stroke_width=2.6)            
 rect(-42.6, -44.45, -25.0, -21.25, 0.5, fill="#EDEBE5", stroke=ink, stroke_width=1.6, stroke_dasharray="6 5")
 rect(-41.5, -7.85, -25.5, 15.35, 0.5, fill="#EDEBE5", stroke=ink, stroke_width=1.6, stroke_dasharray="6 5")
 rect(-38.57, -42.87, -29.03, -35.97, 0.5, fill=paper, stroke=ink, stroke_width=2.2)
+# ring for the magnet that tells the reader it is on the dock (MagnetRing in the design)
+o.append(f'<circle cx="{X(30.5):.1f}" cy="{Y(10.95):.1f}" r="{6.5 * S:.1f}" fill="#E3E0D8" stroke="{ink}" stroke-width="2.2"/>')
+o.append(f'<circle cx="{X(30.5):.1f}" cy="{Y(10.95):.1f}" r="{5.1 * S:.1f}" fill="#B4B9C0" stroke="{ink}" stroke-width="1.6"/>')
 # recommended hole for a cable that comes out of the wall: below the Ethernet plug, level with the fifth screw
 HX, HY, HR = -32.0, -88.0, 10.0
 o.append(f'<circle cx="{X(HX):.1f}" cy="{Y(HY):.1f}" r="{HR * S:.1f}" fill="#DCE0E5" stroke="{ink}" stroke-width="2.6" stroke-dasharray="9 7"/>')
@@ -85,8 +90,9 @@ lead(-12, -104.6, -150, 118, "Tongue", "end")
 lead(-42.6, -26, -150, -40, "Recess and window\nunder the Ethernet jack", "end")
 lead(-25.5, 12, 70, -75, "Recess under the\nPoE module", "start")
 lead(-47.4, 20, -180, -60, "Outline of\nthe reader", "end")
+lead(36.5, 13, 150, -40, "Magnet", "start")
 text(40, H - 34, "Dock seen from the front · mm · screw holes 4.5 mm, countersunk to 8.6 mm", 26, anchor="start", weight="500", fill=soft, px=True)
 o.append('</g></svg>')
-open(HERE + "fig-f4.svg", "w").write("\n".join(o))
-subprocess.run(["rsvg-convert", "-o", HERE + "fig-f4.png", HERE + "fig-f4.svg"], check=True)
-print("ok")
+open(T + "fig-f4.svg", "w").write("\n".join(o))
+subprocess.run(["rsvg-convert", "-o", OUT, T + "fig-f4.svg"], check=True)
+print(OUT)
