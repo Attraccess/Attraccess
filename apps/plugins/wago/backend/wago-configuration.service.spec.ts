@@ -647,7 +647,26 @@ describe('configuration editor service boundaries', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it('audits validated forced publication and rollback once with the original revision result', async () => {
+  it.each([
+    { impacts: 'without any impact', change: false, action: 'wago.publication' },
+    { impacts: 'with confirmed impacts', change: true, action: 'wago.forced_publication' },
+  ])('audits a publication requested with force $impacts as $action', async ({ change, action }) => {
+    const { service, audit } = fixture();
+    const principal = { userId: 7, authenticationMethod: 'session' as const };
+    await service.saveDraft(1, snapshot);
+    await service.reviewDraft(1);
+    await service.publishDraft(1);
+    await service.saveDraft(1, change ? reconfigured : snapshot);
+    const review = await service.reviewDraft(1);
+    audit.record.mockClear();
+    await service.publishDraft(1, true, review.draft.reviewedHash ?? '', principal);
+    expect(audit.record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
+      [action, 'attempted'],
+      [action, 'succeeded'],
+    ]);
+  });
+
+  it('audits validated publication and rollback once with the original revision result', async () => {
     const { service, audit, mqtt } = fixture();
     const principal = { userId: 7, authenticationMethod: 'session' as const };
     await service.saveDraft(1, snapshot);
@@ -657,8 +676,8 @@ describe('configuration editor service boundaries', () => {
     const published = await service.publishDraft(1, true, review.draft.reviewedHash!, principal);
     expect(published.revision).toBe(1);
     expect(audit.record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
-      ['wago.forced_publication', 'attempted'],
-      ['wago.forced_publication', 'succeeded'],
+      ['wago.publication', 'attempted'],
+      ['wago.publication', 'succeeded'],
     ]);
     expect(audit.record).toHaveBeenLastCalledWith(expect.objectContaining({ principal, details: { revision: 1 } }));
     const preview = await service.previewRevision(1, 1);

@@ -31,6 +31,8 @@
   "recoveryDescription": "Optionen für Administratoren bei fehlgeschlagenen Updates oder Problemen mit dem Update-Zugang. Nach der Einrichtung des sicheren Update-Zugangs ist die Root-Anmeldung über SSH deaktiviert. Das Anzeigen des Wiederherstellungspassworts aktiviert diese Anmeldung nicht.",
   "hidePassword": "Wiederherstellungspasswort ausblenden",
   "revealPassword": "Root-Passwort anzeigen (protokolliert)",
+  "revealPasswordTitle": "Root-Passwort anzeigen?",
+  "revealPasswordMessage": "Es gewährt die volle Kontrolle über diesen CC100. Die Anzeige wird im Audit-Protokoll erfasst. Stelle sicher, dass niemand sonst deinen Bildschirm sieht.",
   "passwordLabel": "Root-Wiederherstellungspasswort",
   "restoreDescription": "Das Wiederherstellen der vorherigen SSH-Zugangseinstellungen beendet automatische Updates. Registriere die Steuerung erneut, um automatische Updates wieder zu aktivieren. Diese Aktion wird protokolliert.",
   "restore": "Vorherigen SSH-Zugang wiederherstellen (protokolliert)",

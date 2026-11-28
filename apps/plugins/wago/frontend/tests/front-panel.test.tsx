@@ -328,7 +328,7 @@ describe('front panel', () => {
     await waitFor(() => expect(result.current.review).not.toBeNull());
     expect(api.publish).not.toHaveBeenCalled();
     act(() => result.current.confirmApply());
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, true, 'reviewed'));
+    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
     expect(api.validate).toHaveBeenCalledTimes(1);
     expect(api.save).toHaveBeenCalledWith(1, expect.anything(), expect.anything(), draft);
     await waitFor(() => expect(result.current.pending).toBe(true));
@@ -371,7 +371,7 @@ describe('front panel', () => {
     const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
     fireEvent.click(confirm);
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, true, 'reviewed'));
+    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
   });
 
   it('cancels apply confirmation without publishing', async () => {
@@ -414,7 +414,7 @@ describe('front panel', () => {
     const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
     fireEvent.click(confirm);
-    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, true, 'reviewed'));
+    await waitFor(() => expect(api.publish).toHaveBeenCalledWith(1, false, 'reviewed'));
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
     await waitFor(() => expect(cancel.hasAttribute('disabled')).toBe(true));
     fireEvent.keyDown(dialog, { key: 'Escape' });

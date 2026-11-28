@@ -31,6 +31,8 @@
   "recoveryDescription": "Administrator tools for failed updates or lost update access. Root SSH login is disabled after secure update access is set up. Showing the recovery password does not enable root SSH login.",
   "hidePassword": "Hide recovery password",
   "revealPassword": "Reveal root password (audited)",
+  "revealPasswordTitle": "Reveal the root password?",
+  "revealPasswordMessage": "It gives full control of this CC100. Showing it is recorded in the audit log. Make sure nobody else can see your screen.",
   "passwordLabel": "Root recovery password",
   "restoreDescription": "Restoring the previous SSH access settings stops automatic updates. Enrol the controller again to enable automatic updates. This action is recorded in the audit log.",
   "restore": "Restore previous SSH access (audited)",

@@ -76,6 +76,16 @@ function mount(onResume = vi.fn(), onConfigure = vi.fn(), row = controller) {
   );
 }
 
+/** The reveal asks first; asking alone discloses nothing. */
+async function revealPassword() {
+  const requests = getRootPassword.mock.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Reveal root password (audited)' }));
+  const confirmation = await screen.findByRole('alertdialog', { name: 'Reveal the root password?' });
+  expect(getRootPassword).toHaveBeenCalledTimes(requests);
+  fireEvent.click(within(confirmation).getByRole('button', { name: 'Reveal root password (audited)' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+}
+
 async function openDetails(name = 'Fixture') {
   fireEvent.click(screen.getByRole('button', { name: `Actions for ${name}` }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Details' }));
@@ -308,7 +318,7 @@ it('shows durable update failure and requests recovery secrets only on the expli
   expect(await screen.findByText(/Last failure: readiness/)).toBeTruthy();
   expect(getRootPassword).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Reveal root password (audited)' }));
+  await revealPassword();
   expect(await screen.findByText('fixture-recovery-secret')).toBeTruthy();
   expect(getRootPassword).toHaveBeenCalledWith(7);
   fireEvent.click(screen.getByRole('button', { name: 'Hide recovery password' }));
@@ -476,7 +486,7 @@ it('does not display a late recovery-secret response after the recovery section 
   mount();
   await openDetails();
   fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Reveal root password (audited)' }));
+  await revealPassword();
   fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));
   finish({ password: 'late-secret' });
   fireEvent.click(screen.getByRole('button', { name: 'Recovery tools' }));
@@ -623,7 +633,7 @@ it('discards a recovery password response when the details drawer closes', async
   mount();
   await openDetails();
   fireEvent.click(await screen.findByRole('button', { name: 'Recovery tools' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Reveal root password (audited)' }));
+  await revealPassword();
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   finish({ password: 'late-drawer-secret' });
