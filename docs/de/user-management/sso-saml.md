@@ -12,8 +12,9 @@ SAML (Security Assertion Markup Language) wird häufig in Unternehmens- und Bild
 
 Attraccess muss über HTTPS erreichbar sein, auch bei lokalen Installationen. Eine
 SAML-Anmeldung ist mit dem Cookie `__Host-saml-login` (`Secure`, `HttpOnly`,
-`SameSite=None`, 10 Minuten gültig) an den Browser gebunden, der sie gestartet hat. Über
-HTTP verwirft der Browser dieses Cookie, und die SAML-Anmeldung schlägt fehl.
+`SameSite=None`, 10 Minuten gültig) an den Browser gebunden, der sie gestartet hat.
+Browser behalten `Secure`-Cookies nur auf HTTPS-Seiten (und `localhost`), daher schlägt
+die SAML-Anmeldung über unverschlüsseltes HTTP fehl.
 
 ## So funktioniert die Anmeldung
 
@@ -25,13 +26,14 @@ HTTP verwirft der Browser dieses Cookie, und die SAML-Anmeldung schlägt fehl.
 - **Eine offene Anmeldung läuft nach 10 Minuten ab.** Wer im selben Browser eine zweite
   SAML-Anmeldung startet, bricht die erste ab; schließen Sie die Anmeldung im neuesten Tab ab.
 - **Der Identity Provider muss `RelayState` unverändert zurückgeben und mit
-  `InResponseTo` antworten.** Alle SAML-2.0-Identity-Provider tun das bei einer vom
+  `InResponseTo` antworten.** Standardkonforme SAML-2.0-Identity-Provider tun das bei einer vom
   Service Provider gestarteten Anmeldung. Attraccess sendet als `RelayState` einen
   Zufallswert, keine Adresse.
 - Nach der Anmeldung kehren Sie zu der Seite zurück, auf der Sie die Anmeldung gestartet haben.
 
 > [!NOTE]
-> Schlägt jede SAML-Anmeldung direkt nach dem Identity Provider fehl, prüfen Sie, ob er
+> Schlägt jede SAML-Anmeldung direkt nach der Rückkehr vom Identity Provider fehl (die API
+> protokolliert `Rejected SAML response: …`), prüfen Sie, ob der Identity Provider
 > `InResponseTo` in die signierte Assertion (`SubjectConfirmationData`) schreibt oder die
 > ganze Antwort signiert. Ein `InResponseTo`, das nur in einer unsignierten Antwort steht,
 > wird nicht akzeptiert.

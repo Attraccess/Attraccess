@@ -12,8 +12,8 @@ SAML (Security Assertion Markup Language) is commonly used in enterprise and edu
 
 Attraccess must be served over HTTPS, including local installations. A SAML sign-in is
 bound to the browser that started it with a `__Host-saml-login` cookie (`Secure`,
-`HttpOnly`, `SameSite=None`, valid for 10 minutes). Over plain HTTP the browser drops
-this cookie and SAML sign-in fails.
+`HttpOnly`, `SameSite=None`, valid for 10 minutes). Browsers keep `Secure` cookies
+only on HTTPS pages (and `localhost`), so over plain HTTP SAML sign-in fails.
 
 ## How Sign-in Works
 
@@ -24,12 +24,13 @@ this cookie and SAML sign-in fails.
 - **A pending sign-in expires after 10 minutes.** Starting a second SAML sign-in in the
   same browser cancels the first one; finish the sign-in in the newest tab.
 - **The identity provider must return `RelayState` unchanged and answer with
-  `InResponseTo`.** All SAML 2.0 identity providers do this for sign-in started by the
-  service provider. Attraccess sends a random value as `RelayState`, not an address.
+  `InResponseTo`.** Standard SAML 2.0 identity providers do this for sign-in started by
+  the service provider. Attraccess sends a random value as `RelayState`, not an address.
 - After signing in, you return to the page where you started the sign-in.
 
 > [!NOTE]
-> If every SAML sign-in fails right after the identity provider, check that it puts
+> If every SAML sign-in fails right after returning from the identity provider (the API
+> logs `Rejected SAML response: …`), check that the identity provider puts
 > `InResponseTo` into the signed assertion (`SubjectConfirmationData`) or signs the whole
 > response. An `InResponseTo` that is only on an unsigned response is not accepted.
 
