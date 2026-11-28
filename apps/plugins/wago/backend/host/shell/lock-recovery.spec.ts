@@ -1,14 +1,17 @@
-import { chmodSync, existsSync, linkSync, statSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, linkSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../../fixtures/fw31-shell-fixture';
 import { managedWatchdogScript } from '../../runtime/managed/provisioning/provision';
 import { sshLockRecoveryScript } from './lock-recovery';
 
 const hardwareId = 'cc100-979e17dc42de34a1';
+/** A /proc/net/tcp row of a daemon listening on port 22. */
+const sshListener = '   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1234\n';
 
 function installation(statStyle: 'native' | 'terse' = 'native') {
   const fixture = fw31ShellFixture(statStyle);
   fixture.file('bin/id', '#!/bin/sh\necho 0\n', 0o700);
+  fixture.file('proc/net/tcp', sshListener);
   fixture.file('etc/attraccess-wago/install.lock', '');
   fixture.file('etc/attraccess-wago/runtime.env', `WAGO_HARDWARE_ID=${hardwareId}\nMQTT=preserved-fixture\n`);
   fixture.file('etc/attraccess-wago-management/cutover', '');
@@ -144,4 +147,48 @@ it('creates new rollback locks privately even with an inherited public umask', (
   } finally {
     fixture.dispose();
   }
+});
+
+describe('restoring SSH leaves a daemon listening', () => {
+  const restore = (fixture: ReturnType<typeof installation>) =>
+    fixture.run(`set -- restore\n${managedWatchdogScript(fixture.root)}`);
+  /** The vendor init script reports success; only `startsOn` really leaves a listener behind. */
+  const silentVendorRestart = (startsOn: 'start' | 'never') => {
+    const fixture = installation();
+    fixture.file('etc/attraccess-wago-management/access.lock', '');
+    rmSync(join(fixture.root, 'proc/net/tcp'));
+    fixture.file(
+      'etc/attraccess-wago-management/dropbear.previous',
+      `#!/bin/sh
+echo "$1" >> "$FIXTURE_ROOT/init-calls"
+if test "$1" = ${startsOn}; then printf '%s' '${sshListener.trimEnd()}' > "$FIXTURE_ROOT/proc/net/tcp"; fi
+`,
+      0o700,
+    );
+    fixture.file('usr/sbin/dropbear', '#!/bin/sh\necho "$*" >> "$FIXTURE_ROOT/fallback-daemon"\n', 0o700);
+    return fixture;
+  };
+
+  it('starts the daemon again when the restart left none behind', () => {
+    const fixture = silentVendorRestart('start');
+    try {
+      expect(restore(fixture).status).toBe(0);
+      expect(fixture.read('init-calls')).toBe('restart\nstart\n');
+      expect(existsSync(join(fixture.root, 'etc/attraccess-wago-management/cutover'))).toBe(false);
+      expect(existsSync(join(fixture.root, 'fallback-daemon'))).toBe(false);
+    } finally {
+      fixture.dispose();
+    }
+  });
+
+  it('keeps managed SSH reachable and retries later when the vendor daemon never comes up', () => {
+    const fixture = silentVendorRestart('never');
+    try {
+      expect(restore(fixture).status).not.toBe(0);
+      expect(fixture.read('fallback-daemon')).toContain('-G attraccess -w -s -p 22');
+      expect(existsSync(join(fixture.root, 'etc/attraccess-wago-management/cutover'))).toBe(true);
+    } finally {
+      fixture.dispose();
+    }
+  });
 });

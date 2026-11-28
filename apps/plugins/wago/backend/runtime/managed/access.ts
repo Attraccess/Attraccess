@@ -248,6 +248,10 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     } catch {
       throw decommissionFailure('reading the stored recovery credentials');
     }
+    // An outdated helper would restore SSH with that version's script. Best effort: it only works while managed.
+    await this.desired()
+      .then((desired) => this.updateHost().prepare(controllerId, desired, guard.signal))
+      .catch(() => undefined);
     // Automatic management must not harden or update the device while it is being undone.
     await this.access.update({ sessionId: access.sessionId }, { state: 'retiring' });
     const password = await this.restoreBootstrapLogin(access, recoveryPassword, guard);

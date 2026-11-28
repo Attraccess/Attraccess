@@ -319,7 +319,9 @@ uses the retained managed key to restore the prior SSH policy, proves the genera
 root password on a fresh pinned connection and retires automatic management. Use
 that recovered password as the next enrolment's temporary credential; the next
 session generates a new key/password, rather than adopting the retired identity.
-Retirement removes the dedicated account's authorized keys only after restored
+A restore only counts once an SSH daemon listens again. If the vendor restart leaves
+none, the CC100 starts it again; if that fails too, managed SSH stays reachable and the
+restore is retried. Retirement removes the dedicated account's authorized keys only after restored
 root access is independently proved. A durable `retiring` state blocks automatic
 updates and key retries until pinned root inspection verifies the removal, even
 after a lost SSH response or server restart. Unreadable encrypted

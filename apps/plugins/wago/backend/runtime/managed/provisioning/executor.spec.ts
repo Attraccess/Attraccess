@@ -189,6 +189,11 @@ describe('fixed managed executor and recovery programs', () => {
         fixture.file('bin/sudo', '#!/bin/sh\nexit 0\n', 0o700);
         fixture.file('etc/sudoers', '#includedir ' + fixture.root + '/etc/sudoers.d\n');
         fixture.file('usr/sbin/dropbear', '#!/bin/sh\necho "Dropbear v2025.88"\n', 0o700);
+        // Restoring SSH only counts once a daemon listens on port 22.
+        fixture.file(
+          'proc/net/tcp',
+          '   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1234\n',
+        );
         fixture.file('etc/sudoers.d/fixture', '');
         fixture.file('etc/init.d/dropbear', '#!/bin/sh\nprintf old-policy >> "$FIXTURE_ROOT/ssh-restarts"\n', 0o755);
         const token = 'a'.repeat(32),

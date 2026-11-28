@@ -80,7 +80,9 @@ describe('decommissioning a managed controller', () => {
     } finally {
       jest.useRealTimers();
     }
+    // The helper is checked first, so the restore runs the current version's script.
     expect(jest.mocked(managedSsh).mock.calls.map((call) => call[2])).toEqual([
+      expect.stringMatching(/^inspect [a-f0-9]{32}$/),
       expect.stringMatching(/^access-restore [a-f0-9]{32}$/),
     ]);
     expect(steps()).toEqual([
