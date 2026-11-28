@@ -57,29 +57,38 @@ export function WallsPage() {
         ]}
       />
 
-      {walls.isPending || (walls.error && walls.isFetching) ? (
-        <TableDataLoadingIndicator />
-      ) : walls.error ? (
-        // A failed load is not an empty list: never show "No status walls yet" for it.
+      {walls.error && (
+        // A failed load is not an empty list: never show "No status walls yet" for it. Walls that
+        // were already loaded stay listed under the alert when only a later refetch failed.
         <div className="sw:flex sw:flex-col sw:items-start sw:gap-3">
           <StatusAlert status="danger" title={t('page.loadFailed')}>
             {walls.error.message}
           </StatusAlert>
-          <Button variant="secondary" size="sm" onPress={() => void walls.refetch()} data-cy="status-wall-retry">
+          <Button
+            variant="secondary"
+            size="sm"
+            isPending={walls.isFetching}
+            onPress={() => void walls.refetch()}
+            data-cy="status-wall-retry"
+          >
             <RotateCwIcon className="sw:h-4 sw:w-4" />
             {t('page.retry')}
           </Button>
         </div>
-      ) : (
+      )}
+
+      {walls.data ? (
         <WallsTable
-          walls={walls.data ?? []}
+          walls={walls.data}
           busyId={action.isPending ? (action.variables?.wall.id ?? null) : null}
           onShowLink={setLinkWall}
           onEdit={openForm}
           onRegenerate={(wall) => run('regenerate', wall)}
           onDelete={(wall) => run('delete', wall)}
         />
-      )}
+      ) : walls.isPending ? (
+        <TableDataLoadingIndicator />
+      ) : null}
 
       <WallFormModal
         isOpen={formOpen}
