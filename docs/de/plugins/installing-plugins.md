@@ -11,7 +11,7 @@ Plugins werden durch Hochladen ueber die Attraccess-Weboberflaeche installiert. 
 
 ## Abhängigkeiten im Marktplatz
 
-Öffnen Sie **Einstellungen → Plugins → Plugin installieren → Marktplatz durchsuchen** und wählen Sie ein Plugin. Details und Installationsbestätigung zeigen erforderliche Plugins einschließlich indirekter Abhängigkeiten, aufgelöste Versionen, Berechtigungen und ob sie installiert oder weiterverwendet werden. Eine Bestätigung installiert den gesamten Baum. Konflikte oder Zyklen verhindern die Installation und erklären die Ursache. Ein Paket, dessen [Storage-Deklaration](plugins/plugin-storage.md) Ihre Attraccess-Version nicht akzeptiert, wird mit einer Fehlermeldung (`Installation blocked: …`) abgelehnt, und nichts wird installiert.
+Öffnen Sie **Einstellungen → Plugins → Plugin installieren → Marktplatz durchsuchen** und wählen Sie ein Plugin. Details und Installationsbestätigung zeigen erforderliche Plugins einschließlich indirekter Abhängigkeiten, aufgelöste Versionen, Berechtigungen und ob sie installiert oder weiterverwendet werden. Eine Bestätigung installiert den gesamten Baum. Konflikte oder Zyklen verhindern die Installation und erklären die Ursache.
 
 Updates und Downgrades dürfen keine Abhängigkeiten verletzen. Beim Entfernen eines benötigten Plugins zeigt die Bestätigung alle abhängigen Plugins: Behalten Sie das Plugin oder bestätigen Sie ihre gemeinsame Entfernung ausdrücklich. Automatisch installierte Abhängigkeiten bleiben normale Plugins und werden beim Entfernen ihres Anbieters nicht automatisch entfernt. Beim Entfernen von npm-Plugins bleiben Daten und Geheimnisse erhalten.
 
@@ -234,6 +234,8 @@ Wenn ein Plugin nicht wie erwartet funktioniert:
 - Stellen Sie sicher, dass die Umgebungsvariable `DISABLE_PLUGINS` nicht auf `true` gesetzt ist
 - Pruefen Sie die Server-Logs auf Fehlermeldungen im Zusammenhang mit dem Plugin
 - Kontaktieren Sie den Plugin-Entwickler fuer Unterstuetzung
+
+Eine Installation, die mit `Installation blocked: …` fehlschlägt, installiert nichts: Ihre Attraccess-Version akzeptiert das Paket nicht, zum Beispiel seine [Speicherdeklaration](plugins/plugin-storage.md). Installieren Sie eine für Ihre Attraccess-Version gebaute Version des Plugins oder fragen Sie beim Herausgeber nach.
 
 ## Siehe auch
 

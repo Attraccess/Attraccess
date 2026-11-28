@@ -7,10 +7,10 @@ describe('describeInstallFailure', () => {
   it('combines the server reason with the compatibility remedy', () => {
     expect(
       describeInstallFailure({ status: 400, body: { message: 'Plugin is not compatible with Attraccess 1.9.0' } }, t),
-    ).toBe('Plugin is not compatible with Attraccess 1.9.0 [marketplace.installCompatibilityHelp]');
+    ).toBe('Plugin is not compatible with Attraccess 1.9.0. [marketplace.installCompatibilityHelp]');
   });
 
-  it('maps an SDK 1.x refusal to the compatibility remedy instead of a registry retry', () => {
+  it('maps an SDK 1.x refusal to the compatibility remedy and adds no full stop after its link', () => {
     const reason =
       'Plugin legacy targets Attraccess 1.9.0 and the plugin SDK 1.x, which this host no longer supports. ' +
       'Rebuild it for SDK 2.0 and declare attraccessVersion.min >= 2.0.0-0. ' +
@@ -20,24 +20,36 @@ describe('describeInstallFailure', () => {
     );
   });
 
-  it('maps a package the host blocks to the compatibility remedy instead of a registry retry', () => {
+  it('maps a package the host blocks to the blocked-build remedy instead of a registry retry', () => {
     const reason =
       'Installation blocked: Plugin "x" storage declaration is invalid: physicalName "plugin_x_a" must start with ' +
       '"plugin_attraccess_x_" or "attraccess_x_"';
     expect(describeInstallFailure({ status: 400, body: { message: reason } }, t)).toBe(
-      `${reason}. [marketplace.installCompatibilityHelp]`,
+      `${reason}. [marketplace.installBlockedHelp]`,
     );
   });
 
-  it('does not double the full stop of a blocked package reason', () => {
+  it('keeps the blocked-build remedy when the blocked reason mentions compatibility', () => {
+    expect(describeInstallFailure({ status: 400, body: { message: 'Installation blocked: not compatible' } }, t)).toBe(
+      'Installation blocked: not compatible. [marketplace.installBlockedHelp]',
+    );
+  });
+
+  it('does not double the full stop of a reason', () => {
     expect(describeInstallFailure({ status: 400, body: { message: 'Installation blocked: no.' } }, t)).toBe(
-      'Installation blocked: no. [marketplace.installCompatibilityHelp]',
+      'Installation blocked: no. [marketplace.installBlockedHelp]',
+    );
+  });
+
+  it('ends other reasons with a full stop before the next step', () => {
+    expect(describeInstallFailure({ status: 500, body: { message: 'Internal server error' } }, t)).toBe(
+      'Internal server error. [marketplace.installServerHelp]',
     );
   });
 
   it('joins validation message lists', () => {
     expect(describeInstallFailure({ status: 400, body: { message: ['a', 'b'] } }, t)).toBe(
-      'a; b [marketplace.installRetryHelp]',
+      'a; b. [marketplace.installRetryHelp]',
     );
   });
 
@@ -53,7 +65,7 @@ describe('describeInstallFailure', () => {
 
   it('points at the missing route when the server does not know the endpoint', () => {
     expect(describeInstallFailure({ status: 404, body: { message: 'Cannot POST /api/plugins/npm/x' } }, t)).toBe(
-      'Cannot POST /api/plugins/npm/x [marketplace.installRouteHelp]',
+      'Cannot POST /api/plugins/npm/x. [marketplace.installRouteHelp]',
     );
   });
 

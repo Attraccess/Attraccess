@@ -11,7 +11,7 @@ Plugins are installed by uploading them through the Attraccess web interface. Th
 
 ## Marketplace dependencies
 
-Open **Settings → Plugins → Install plugin → Browse marketplace** and select a plugin. Its details and install confirmation show required plugins, including transitive dependencies, resolved versions, permissions, and whether each plugin will be installed or reused. Confirm once to install the complete tree. Dependency conflicts or cycles prevent installation and explain which packages need attention. A package whose [storage declaration](plugins/plugin-storage.md) your Attraccess version does not accept is refused with an error (`Installation blocked: …`), and nothing is installed.
+Open **Settings → Plugins → Install plugin → Browse marketplace** and select a plugin. Its details and install confirmation show required plugins, including transitive dependencies, resolved versions, permissions, and whether each plugin will be installed or reused. Confirm once to install the complete tree. Dependency conflicts or cycles prevent installation and explain which packages need attention.
 
 Updates and downgrades cannot break the dependency graph. If a required plugin is removed, the confirmation lists its dependants: cancel to keep it, or explicitly approve removing those plugins together. Automatically installed dependencies remain normal plugins. Removing a provider does not automatically remove its dependencies; npm removal retains plugin data and secrets.
 
@@ -230,6 +230,8 @@ If a plugin does not work as expected:
 - Verify that the `DISABLE_PLUGINS` environment variable is not set to `true`
 - Check the server logs for error messages related to the plugin
 - Contact the plugin developer for support
+
+An install that fails with `Installation blocked: …` installs nothing: your Attraccess version does not accept the package, for example its [storage declaration](plugins/plugin-storage.md). Install a release of the plugin built for your Attraccess version, or ask its publisher for one.
 
 ## See Also
 
