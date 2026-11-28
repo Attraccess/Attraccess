@@ -221,8 +221,8 @@ rollback() {
     done
   fi
   touch "$tx/recovering" || return 1
-  rm -f "$config/runtime-enabled" || return 1
   if [ -f "$tx/prepared" ]; then
+    rm -f "$config/runtime-enabled" || return 1
     # Any failed Docker query is an error, never evidence of container absence.
     docker container ls -a --no-trunc --format '{{.ID}} {{.Names}}' > "$tx/containers" || return 1
     # Validate every recorded predecessor before removing any owned container.
@@ -256,6 +256,53 @@ rollback() {
   fi
 }
 `;
+}
+
+/** Streams the two expected bundle members into regular files under the transaction or delivery journal. */
+export function runtimeImageExtractShell(image: string, journal = '$tx'): string {
+  return `mkdir "${journal}/bundle"
+# Stream only the two expected members into regular files; never unpack archive
+# paths, links, permissions or device nodes into the controller filesystem.
+tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$root/tmp/attraccess-wago-runtime.tar" image-reference > "${journal}/bundle/image-reference"
+test "$(cat "${journal}/bundle/image-reference")" = ${quote(image)} || fail 'Runtime image reference mismatch'
+tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$root/tmp/attraccess-wago-runtime.tar" image.tar > "${journal}/bundle/image.tar"
+test -s "${journal}/bundle/image.tar" || fail 'Empty runtime image archive'`;
+}
+
+/**
+ * Succeeds when Docker's filesystem can hold the new image next to the installed one: the 3x admission reserve of
+ * the capacity preflight plus 16 MiB headroom, measured now. Any failed measurement counts as too little.
+ */
+export function runtimeImageStorageShell(archive: string, journal: string): string {
+  return `{ docker info --format '{{.DockerRootDir}}' > "${journal}/docker-root" &&
+    df -Pk "$(cat "${journal}/docker-root")" > "${journal}/docker-free" &&
+    test "$(awk 'NR==2 && $4 ~ /^[0-9]+$/ {print $4}' "${journal}/docker-free")" -ge "$(($(wc -c < "${archive}") * 3 / 1024 + 16384))"; }`;
+}
+
+export function runtimeImageLoadShell(journal: string): string {
+  return `# FW31 takes over 45s to decompress/import even a cached runtime image. Give
+# import its own bounded budget; ordinary Docker queries keep their short limit.
+# Do not pipe docker load into sed: POSIX sh would hide a failing load exit code.
+timeout -k 5 300 docker --host unix:///var/run/docker.sock load -i "${journal}/bundle/image.tar" > "${journal}/load-output" || fail 'Runtime image load failed or exceeded 300 seconds'
+sed -n -e 's/^Loaded image: //p' -e 's/^Loaded image ID: //p' "${journal}/load-output" > "${journal}/loaded-image"
+test "$(wc -l < "${journal}/loaded-image" | tr -d ' ')" = 1 || fail 'Expected exactly one loaded image'
+docker image inspect "$(cat "${journal}/loaded-image")" >/dev/null`;
+}
+
+/** Starts `$runtime_image` against the delivered environment, behind a fresh host hardware gate. */
+export function runtimeContainerStartShell(testRoot: string, profile: Cc100HardwareProfile): string {
+  return `# The parent of the host CA is root-owned and private. A nested read-only bind
+# prevents the runtime from unlinking/replacing trust via its writable data mount.
+# This stable source survives acceptance.
+set --
+if [ -f "$config/runtime-ca.pem" ]; then
+  set -- -v "$config/runtime-ca.pem:/var/lib/attraccess-wago/mqtt-ca.pem:ro"
+fi
+${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
+${boundedDocker()}
+# Every subsequent start must pass the host gate again. Docker's own restart
+# manager cannot run that gate and must never restart a physical I/O writer.
+docker run -d --pull=never --name attraccess-wago --restart no --env-file "$config/runtime.env" ${wagoHardwareDeploymentDockerArgs(testRoot, profile)} -v "$data:/var/lib/attraccess-wago" "$@" "$runtime_image"`;
 }
 
 export function installScript(
@@ -293,14 +340,21 @@ mv "$stage" "$tx"
 trap - EXIT HUP INT TERM
 trap 'code=$?; trap - EXIT; if [ "$code" -ne 0 ]; then if ! rollback; then echo "Cleanup incomplete; recovery journal retained" >&2; fi; fi; exit "$code"' EXIT
 trap 'trap - EXIT; echo "Interrupted; recovery journal retained" >&2; exit 130' HUP INT TERM
-mkdir "$tx/bundle"
-# Stream only the two expected members into regular files; never unpack archive
-# paths, links, permissions or device nodes into the controller filesystem.
-tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$root/tmp/attraccess-wago-runtime.tar" image-reference > "$tx/bundle/image-reference"
-test "$(cat "$tx/bundle/image-reference")" = ${quote(image)} || fail 'Runtime image reference mismatch'
-tar --warning=no-timestamp --warning=no-unknown-keyword -xOf "$root/tmp/attraccess-wago-runtime.tar" image.tar > "$tx/bundle/image.tar"
-test -s "$tx/bundle/image.tar" || fail 'Empty runtime image archive'
 awk '$2 == "attraccess-wago" || $2 == "attraccess-wago.previous" { print $1 }' "$config/containers.next" > "$tx/old-id"
+load_before_replacing=
+if test -f "$config/delivery/loaded-image" && test ! -L "$config/delivery/loaded-image"; then
+  # The staging step of this delivery already loaded the verified image.
+  cp "$config/delivery/loaded-image" "$tx/loaded-image"
+else
+  ${runtimeImageExtractShell(image)}
+  # Loading while the previous runtime still runs keeps its outputs and flows working for the whole import.
+  if ${runtimeImageStorageShell('$tx/bundle/image.tar', '$tx')}; then
+    load_before_replacing=1
+    ${runtimeImageLoadShell('$tx')}
+  else
+    echo 'Low Docker storage: replacing the previous runtime before loading the new image' >&2
+  fi
+fi
 touch "$tx/prepared"
 rm -f "$tx/preparing"
 rm -f "$config/runtime-enabled"
@@ -324,28 +378,14 @@ touch "$tx/env-changing"
 rm -f "$config/runtime.env.previous"
 mv "$config/runtime.env.next" "$config/runtime.env"
 chmod 0600 "$config/runtime.env"
-# FW31 takes over 45s to decompress/import even a cached runtime image. Give
-# import its own bounded budget; ordinary Docker queries keep their short limit.
-# Do not pipe docker load into sed: POSIX sh would hide a failing load exit code.
-timeout -k 5 300 docker --host unix:///var/run/docker.sock load -i "$tx/bundle/image.tar" > "$tx/load-output" || fail 'Runtime image load failed or exceeded 300 seconds'
-sed -n -e 's/^Loaded image: //p' -e 's/^Loaded image ID: //p' "$tx/load-output" > "$tx/loaded-image"
-test "$(wc -l < "$tx/loaded-image" | tr -d ' ')" = 1 || fail 'Expected exactly one loaded image'
+if test ! -f "$tx/loaded-image" && test -z "$load_before_replacing"; then
+  ${runtimeImageLoadShell('$tx')}
+fi
 runtime_image=$(cat "$tx/loaded-image")
 test -n "$runtime_image"
 docker image inspect "$runtime_image" >/dev/null
 touch "$tx/new-container"
-# The parent of the host CA is root-owned and private. A nested read-only bind
-# prevents the runtime from unlinking/replacing trust via its writable data mount.
-# This stable source survives acceptance.
-set --
-if [ -f "$config/runtime-ca.pem" ]; then
-  set -- -v "$config/runtime-ca.pem:/var/lib/attraccess-wago/mqtt-ca.pem:ro"
-fi
-${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
-${boundedDocker()}
-# Every subsequent start must pass the host gate again. Docker's own restart
-# manager cannot run that gate and must never restart a physical I/O writer.
-docker run -d --pull=never --name attraccess-wago --restart no --env-file "$config/runtime.env" ${wagoHardwareDeploymentDockerArgs(testRoot, profile)} -v "$data:/var/lib/attraccess-wago" "$@" "$runtime_image"
+${runtimeContainerStartShell(testRoot, profile)}
 touch "$tx/started"
 touch "$config/runtime-enabled"
 ${wagoRuntimeSupervisorLaunchShell()}
@@ -362,57 +402,6 @@ export function runtimeBundlePreflightScript(
 ): string {
   return `${runtimeBundleCapacityPreflightScript(bytes, testRoot)}
 ${wagoHardwareDeploymentPreflightScript(testRoot, true, profile)}
-`;
-}
-
-/** One SSH stdin stream: the shared flock covers every uploaded byte and mutation.
- * A leftover delivery journal is only cleared by explicit recovery under flock.
- */
-export function runtimeBundleDeliveryScript(
-  image: string,
-  environment: string,
-  caPem: string | undefined,
-  bytes: number,
-  digest: string,
-  token: string,
-  testRoot = '',
-  profile: Cc100HardwareProfile = CC100_DIGITAL_PROFILE_ID,
-): string {
-  if (!Number.isSafeInteger(bytes) || bytes <= 0 || !/^[a-f0-9]{64}$/.test(digest) || !/^[a-f0-9]{32}$/.test(token))
-    throw new Error('Invalid delivery metadata');
-  return `${runtimeBundlePreflightScript(bytes, testRoot, profile)}
-${preamble(testRoot)}
-test ! -e "$tx" && test ! -e "$cleanup" && test ! -e "$receipt" && test ! -e "$acceptedCleanup" && test ! -e "$config/runtime.env.next" && test ! -e "$config/runtime-ca.pem.next" || fail 'Recovery or acceptance required before delivery'
-if [ -e "$config/docker-provision" ]; then
-  test -f "$config/docker-provision/started" && test ! -e "$config/docker-provision/restored" || fail 'Docker provisioning recovery required'
-  test "$(cat "$config/docker-provision/token")" = ${quote(token)} || fail 'Docker provisioning belongs to another delivery'
-fi
-test ! -e "$config/delivery" && test ! -L "$config/delivery" || fail 'Delivery journal exists; explicit recovery required'
-stage=$(mktemp -d "$config/delivery-stage.XXXXXX")
-trap 'rm -rf "$stage"' EXIT
-trap 'exit 130' HUP INT TERM
-printf '%s\\n' ${quote(token)} > "$stage/token"
-printf '%s\\n' receiving > "$stage/phase"
-mv "$stage" "$config/delivery"
-trap - EXIT HUP INT TERM
-cat > "$config/delivery/bundle"
-test "$(wc -c < "$config/delivery/bundle" | tr -d ' ')" = ${bytes} || fail 'Incomplete runtime upload'
-printf '%s  %s\\n' ${quote(digest)} "$config/delivery/bundle" | sha256sum -c - >/dev/null
-mv "$config/delivery/bundle" "$root/tmp/attraccess-wago-runtime.tar"
-printf '%s' ${quote(Buffer.from(environment).toString('base64'))} | base64 -d > "$config/delivery/env"
-chmod 0600 "$config/delivery/env"
-mv "$config/delivery/env" "$config/runtime.env.next"
-${
-  caPem
-    ? `printf '%s' ${quote(Buffer.from(caPem).toString('base64'))} | base64 -d > "$config/delivery/ca"
-chmod 0600 "$config/delivery/ca"
-mv "$config/delivery/ca" "$config/runtime-ca.pem.next"`
-    : ''
-}
-printf '%s\\n' installing > "$config/delivery/phase"
-${installScript(image, testRoot, true, profile)}
-rm -f "$root/tmp/attraccess-wago-runtime.tar"
-rm -rf "$config/delivery"
 `;
 }
 

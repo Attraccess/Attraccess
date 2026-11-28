@@ -16,6 +16,7 @@ import { CreateSessionActions } from './workflow/CreateSessionActions';
 import { DeliverSessionAction } from './workflow/DeliverSessionAction';
 import { RecoverSessionAction } from './workflow/RecoverSessionAction';
 import { RecoveryFields } from './workflow/RecoveryFields';
+import { RestartEnrollmentAction } from './workflow/RestartEnrollmentAction';
 import { StepHeading } from './workflow/StepHeading';
 
 export function CommissioningModal(props: CommissioningModalProps) {
@@ -118,6 +119,13 @@ export function CommissioningModal(props: CommissioningModalProps) {
             </div>
           </DrawerBody>
           <DrawerFooter className="wg:flex-wrap">
+            <RestartEnrollmentAction
+              session={session}
+              credentials={state.recovery}
+              isLoading={pending.any}
+              isRestarting={pending.restarting}
+              onRestart={state.restartEnrollment}
+            />
             <RecoverSessionAction
               session={session}
               credentials={state.recovery}

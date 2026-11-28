@@ -40,6 +40,15 @@ export function canRecover(session: CommissioningSession) {
   return session.runtimeRecoveryAvailable === true;
 }
 
+/** A delivered runtime whose enrolment ran out before the controller connected can be enrolled again. */
+export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
+  return (
+    session.state === 'awaiting_discovery' &&
+    session.runtimeRecoveryAvailable === true &&
+    (!session.enrollmentExpiresAt || Date.parse(session.enrollmentExpiresAt) <= now)
+  );
+}
+
 export function latestCommissioningSession(...candidates: Array<CommissioningSession | null | undefined>) {
   return candidates.reduce<CommissioningSession | null>((latest, candidate) => {
     if (!candidate) return latest;

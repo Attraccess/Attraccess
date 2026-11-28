@@ -48,7 +48,8 @@ import { RuntimeDeliveryBundle } from './model';
 
 import { TemporarySshCredential } from './model';
 
-import { runtimeBundleDeliveryScript, runtimeBundlePreflightScript } from '../runtime/install';
+import { runtimeBundlePreflightScript } from '../runtime/install';
+import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../runtime/delivery';
 
 import { type WagoCommissioningPreflightReport } from '../../shared/commissioning';
 
@@ -56,7 +57,7 @@ import { isSupportedController } from './model';
 
 import { managedProvisionPreflightScript } from '../runtime/managed/provisioning/provision';
 
-import { WagoCommissioningProgress } from './sessions/lifecycle';
+import { WagoCommissioningEnrollment } from './delivery/enrollment';
 
 export { runtimeBundleInstallScript } from '../runtime/install';
 
@@ -67,7 +68,7 @@ export { isSupportedController } from './model';
 export { shellQuote } from './model';
 
 @Injectable()
-export class WagoCommissioningService extends WagoCommissioningProgress implements OnApplicationBootstrap {
+export class WagoCommissioningService extends WagoCommissioningEnrollment implements OnApplicationBootstrap {
   constructor(
     @Inject(PLUGIN_CONTEXT) context: PluginContext,
     @Inject(WagoService) wago: WagoService,
@@ -118,8 +119,8 @@ export class WagoCommissioningService extends WagoCommissioningProgress implemen
       }
       attempt.bundle = await this.acquireRuntimeBundle(session);
       await this.assertCurrentRuntimeBundle(attempt.bundle);
-      const clock = await this.prepareDelivery(session, credential, attempt.bundle, input, attempt);
-      await this.transferDelivery(session, credential, attempt.bundle, broker, pairingCode, clock, attempt);
+      await this.prepareDelivery(session, credential, attempt.bundle, input, attempt);
+      await this.transferDelivery(session, credential, attempt.bundle, broker, pairingCode, input, attempt);
 
       if (this.managedRuntime) {
         attempt.safeFailure =
@@ -214,7 +215,7 @@ export class WagoCommissioningService extends WagoCommissioningProgress implemen
     bundle: RuntimeDeliveryBundle,
     broker: NonNullable<Awaited<ReturnType<PluginContext['getMqttServerConfig']>>>,
     pairingCode: string,
-    clock: Awaited<ReturnType<typeof commissionClock>>,
+    input: DeliveryInput,
     attempt: DeliveryAttempt,
   ) {
     attempt.credentialsTouched = true;
@@ -222,47 +223,12 @@ export class WagoCommissioningService extends WagoCommissioningProgress implemen
       'Enrollment or runtime delivery failed. Clean up the retained installation before retrying; previous workloads will not be restored.';
     await this.revokeSessionEnrollment(session);
     await this.operationContext.getStore()?.assertOwned();
-    attempt.safeFailure =
-      'Application UTC changed or controller clock verification expired before enrollment. No new enrollment credential was issued; retry with fresh install consent.';
-    clock.assertFresh();
-    attempt.safeFailure =
-      'Enrollment or runtime delivery failed. Clean up the retained installation before retrying; previous workloads will not be restored.';
-    const enrollment = await this.wago.createEnrollment(
-      session.hardwareId,
-      session.mqttServerId,
-      undefined,
-      this.operationContext.getStore()?.assertOwned,
-    );
-    session.enrollmentId = enrollment.id;
-    await this.save(session, 'enrollment_created');
-    if (!enrollment.password) throw new Error('Restricted credential unavailable');
-    // Re-resolve trust settings supplied by the host, never infer them from the enrollment DTO.
-    const currentBroker = await this.context.getMqttServerConfig(session.mqttServerId);
-    if (!currentBroker) throw new Error('Broker unavailable');
-    assertCommissioningBroker(currentBroker);
-    if (JSON.stringify(currentBroker) !== JSON.stringify(broker)) throw new Error('Broker changed during delivery');
-    attempt.enrollmentExpiresAt = enrollment.expiresAt;
-    const environment = [
-      ...(bundle.imageId ? [`WAGO_RUNTIME_IMAGE_ID=${bundle.imageId}`] : []),
-      `WAGO_HARDWARE_ID=${session.hardwareId}`,
-      `WAGO_MQTT_URL=${broker.useTls ? 'mqtts' : 'mqtt'}://${broker.host}:${broker.port}`,
-      `WAGO_MQTT_USERNAME=${enrollment.username}`,
-      `WAGO_MQTT_PASSWORD=${enrollment.password}`,
-      `WAGO_ENROLLMENT_SECRET=${enrollment.claimSecret}`,
-      `WAGO_PAIRING_CODE=${pairingCode}`,
-      ...(broker.useTls && broker.tlsInsecure ? ['WAGO_MQTT_TLS_INSECURE=true'] : []),
-      ...(broker.useTls && broker.tlsServername ? [`WAGO_MQTT_TLS_SERVERNAME=${broker.tlsServername}`] : []),
-      ...(broker.useTls && !broker.tlsInsecure && broker.caCert
-        ? ['NODE_EXTRA_CA_CERTS=/var/lib/attraccess-wago/mqtt-ca.pem']
-        : []),
-    ];
-    if (environment.some((line) => /[\r\n\0]/.test(line))) throw new Error('Invalid environment value');
     await this.assertCurrentRuntimeBundle(bundle);
     await this.updateProgress(
       session,
       55,
       'Transferring runtime',
-      'One locked delivery stages configuration and installs the runtime.',
+      'One locked delivery transfers the runtime and loads its image.',
     );
     const deliveryToken = session.deliveryToken ?? session.dockerProvisionToken ?? randomBytes(16).toString('hex');
     session.deliveryToken = deliveryToken;
@@ -273,21 +239,40 @@ export class WagoCommissioningService extends WagoCommissioningProgress implemen
         session.hostKeyFingerprint,
         credential,
         bundle.path,
-        runtimeBundleDeliveryScript(
-          bundle.image,
-          environment.join('\n'),
-          broker.useTls && !broker.tlsInsecure ? broker.caCert : undefined,
-          bundle.bytes,
-          bundle.digest,
-          deliveryToken,
-          '',
-          bundle.hardwareProfile,
-        ),
+        runtimeBundleStageScript(bundle.image, bundle.bytes, bundle.digest, deliveryToken, '', bundle.hardwareProfile),
         (percent) => this.reportTransferProgress(session, percent),
       );
     } finally {
       await this.transferWrites.get(session.id);
     }
+    await this.assertCurrentRuntimeBundle(bundle);
+
+    // The enrollment is issued only now, so its 15 minutes start right before the claim. The transfer outlived the
+    // earlier clock check, which only stays valid for a moment: check again before creating the credential.
+    const clock = await this.confirmControllerClock(session, credential, input, attempt, { keepReport: true });
+    await this.revokeSessionEnrollment(session);
+    attempt.safeFailure =
+      'Application UTC changed or controller clock verification expired before enrollment. No new enrollment credential was issued; retry with fresh install consent.';
+    clock.assertFresh();
+    attempt.safeFailure =
+      'Enrollment or runtime delivery failed. Clean up the retained installation before retrying; previous workloads will not be restored.';
+    const enrollment = await this.issueEnrollment(session, broker, pairingCode, bundle.imageId);
+    attempt.enrollmentExpiresAt = enrollment.expiresAt;
+    await this.updateProgress(session, 75, 'Starting runtime', 'Writing the enrolment and starting the runtime.');
+    await this.sudoRunScript(
+      session.targetHost,
+      session.hostKeyFingerprint,
+      credential,
+      runtimeBundleDeliveryScript(
+        bundle.image,
+        enrollment.environment,
+        enrollment.caPem,
+        deliveryToken,
+        '',
+        bundle.hardwareProfile,
+      ),
+      { timeoutMs: 12 * 60_000, maxOutputBytes: 4096 },
+    );
 
     // A release change while SSH was transferring/loading must remain visible;
     // never advance the obsolete installation to automatic enrollment/claim.
@@ -348,10 +333,21 @@ export class WagoCommissioningService extends WagoCommissioningProgress implemen
       credential,
       'set -eu; if test -f /etc/attraccess-wago/install.lock; then (exec 8</etc/attraccess-wago/install.lock; flock -n 8); fi; for path in /etc/attraccess-wago/delivery /var/lib/attraccess-wago-install-transaction /var/lib/attraccess-wago-install-transaction.restored /var/lib/attraccess-wago-install-transaction.cleanup /var/lib/attraccess-wago-install-transaction.accepted-cleanup; do test ! -e "$path"; done',
     );
+    await this.confirmControllerClock(session, credential, input, attempt);
+  }
+
+  /** Reports the controller's UTC and, with install consent, synchronizes it; enrollment needs a recent result. */
+  protected async confirmControllerClock(
+    session: WagoCommissioningSession,
+    credential: TemporarySshCredential,
+    input: DeliveryInput,
+    attempt: DeliveryAttempt,
+    { keepReport = false } = {},
+  ) {
     attempt.safeFailure =
       'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and supported FW31 clock tool. Clock changes are not rolled back by cleanup.';
     const previousReport: WagoCommissioningPreflightReport = JSON.parse(session.platformReport ?? '{}');
-    delete previousReport.clock;
+    if (!keepReport) delete previousReport.clock;
     session.platformReport = JSON.stringify(previousReport);
     await this.updateProgress(
       session,
@@ -364,6 +360,8 @@ export class WagoCommissioningService extends WagoCommissioningProgress implemen
         this.sudoRunScript(session.targetHost, session.hostKeyFingerprint, credential, script, limits),
       input.confirmInstall === true,
       async (clock) => {
+        // A second check that finds nothing to do keeps the record of what the first one did.
+        if (keepReport && clock.action === 'none' && clock.result === 'within-tolerance') return;
         session.platformReport = JSON.stringify({ ...JSON.parse(session.platformReport ?? '{}'), clock });
         await this.updateProgress(
           session,

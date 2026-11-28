@@ -3,6 +3,7 @@ import type { CommissioningSession } from '../../api/client';
 import { useWagoTranslations } from '../../i18n';
 import { canRecover, sshCredentials, type SshCredentials } from '../model';
 import { CredentialFields } from './CredentialFields';
+import { useCanRestartEnrollment } from './useCanRestartEnrollment';
 
 export function RecoveryFields({
   session,
@@ -16,9 +17,15 @@ export function RecoveryFields({
   onCredentialsChange: (update: (current: SshCredentials) => SshCredentials) => void;
 }) {
   const { t } = useWagoTranslations();
+  const enrollmentExpired = useCanRestartEnrollment(session);
   if (!session || !canRecover(session)) return null;
   return (
     <div className="wg:space-y-4">
+      {enrollmentExpired && (
+        <StatusAlert status="warning" title={t('commissioningUI.enrollmentExpired')}>
+          {t('commissioningUI.enrollmentExpiredDescription')}
+        </StatusAlert>
+      )}
       <StatusAlert status="warning" title={t('commissioningUI.cleanup')}>
         {t('commissioningUI.cleanupDescription')}
       </StatusAlert>

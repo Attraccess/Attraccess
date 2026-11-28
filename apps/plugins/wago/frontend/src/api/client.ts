@@ -326,6 +326,12 @@ export const publishConfiguration = (id: number, force: boolean, reviewedHash: s
 export const recoverCommissioningSession = (id: number, input: Parameters<typeof deliverCommissioningSession>[1]) =>
   api.request<CommissioningSession>(`/commissioning/sessions/${id}/recover`, { method: 'POST', body: input });
 
+export const restartCommissioningEnrollment = (id: number, input: Parameters<typeof deliverCommissioningSession>[1]) =>
+  api.request<CommissioningSession>(`/commissioning/sessions/${id}/enrollment/restart`, {
+    method: 'POST',
+    body: input,
+  });
+
 export const removeCommissioningSession = (id: number) =>
   api.request<void>(`/commissioning/sessions/${id}`, { method: 'DELETE' });
 

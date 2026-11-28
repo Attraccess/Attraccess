@@ -17,7 +17,7 @@ import {
 } from './provision';
 import { managedSshFailure } from '../transport/ssh';
 import { generateManagementKey } from '../../../management/key';
-import { runtimeBundleDeliveryScript } from '../../install';
+import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../../delivery';
 
 const artifact: BuildRuntimeArtifact = {
   imageId: `sha256:${'1'.repeat(64)}`,
@@ -330,10 +330,8 @@ describe('fixed managed executor and recovery programs', () => {
         fixture.file('etc/attraccess-wago/docker-provision/started', '');
         success(
           fixture.run(
-            runtimeBundleDeliveryScript(
+            runtimeBundleStageScript(
               artifact.image,
-              'MQTT=permanent',
-              null,
               bundle.length,
               createHash('sha256').update(bundle).digest('hex'),
               token,
@@ -343,6 +341,7 @@ describe('fixed managed executor and recovery programs', () => {
             bundle,
           ),
         );
+        success(fixture.run(runtimeBundleDeliveryScript(artifact.image, 'MQTT=permanent', null, token, fixture.root)));
         const helper = managedHostHelper(artifact, fixture.root);
         const management = { token: 'c'.repeat(32), helper, watchdog: managedWatchdogScript(fixture.root) };
         if (lockState === 'bootstrap-refresh') {

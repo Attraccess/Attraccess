@@ -274,6 +274,21 @@ export class WagoControllerApi {
   }
 
   @Auth('system.settings.manage')
+  @Post('commissioning/sessions/:id/enrollment/restart')
+  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
+  restartEnrollment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: CommissioningAttemptInput,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.commissioning.restartEnrollment(
+      id,
+      validateCommissioningAttempt(body, 'installation'),
+      commissioningPrincipal(request),
+    );
+  }
+
+  @Auth('system.settings.manage')
   @Delete('commissioning/sessions/:id')
   async removeCommissioningSession(@Param('id', ParseIntPipe) id: number) {
     await this.commissioning.remove(id);

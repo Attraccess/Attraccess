@@ -6,12 +6,12 @@ import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { WAGO_DOUT } from '../host/hardware-deployment';
 import {
   runtimeBundleAcceptScript,
-  runtimeBundleDeliveryScript,
   runtimeBundleInstallScript,
   runtimeBundleRecoveryAcknowledgementScript,
   runtimeBundleRecoveryScript,
   runtimeBundleStreamReceiver,
 } from './install';
+import { runtimeBundleDeliveryScript, runtimeBundleStageScript, runtimeEnrollmentRedeliveryScript } from './delivery';
 
 const image = 'example.invalid/runtime@sha256:' + 'a'.repeat(64);
 const token = 'a'.repeat(32);
@@ -29,20 +29,27 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     fixture.file(config + '/runtime.env', 'OLD=fixture');
     fixture.file(config + '/runtime-ca.pem', 'old public CA');
   };
+  /** The two delivery steps: stage the streamed bundle, then start it with the enrollment issued afterwards. */
   const delivery = () => {
     const bundle = readFileSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
     return {
       bundle,
-      script: runtimeBundleDeliveryScript(
+      stage: runtimeBundleStageScript(
         image,
-        'NEW=enrollment',
-        'public CA',
         bundle.length,
         createHash('sha256').update(bundle).digest('hex'),
         token,
         fixture.root,
       ),
+      start: runtimeBundleDeliveryScript(image, 'NEW=enrollment', 'public CA', token, fixture.root),
     };
+  };
+  const order = (first: string, second: string) => {
+    const log = fixture.read('docker.log').split('\n');
+    const a = log.findIndex((line) => line.startsWith(first));
+    const b = log.findIndex((line) => line.startsWith(second));
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(b).toBeGreaterThan(a);
   };
   beforeEach(() => {
     fixture = fw31ShellFixture();
@@ -133,28 +140,92 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     expect(existsSync(join(fixture.root, tx))).toBe(false);
   });
 
-  it('still bounds a stalled image import and contains the failed installation', () => {
+  it('still bounds a stalled image import, leaving the previous runtime running', () => {
     prior();
     fixture.file('docker-load-seconds', '1200');
     const result = install();
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Runtime image load failed or exceeded 300 seconds');
+    // The import fails before anything was replaced.
+    expect(fixture.containers()).toEqual([expect.objectContaining({ id: 'old-id', running: true })]);
+    expect(fixture.read(data + '/credentials.json')).toBe('revoked-old-fixture-credentials');
+  });
+
+  it('loads the new image while the previous runtime still runs', () => {
+    prior();
+    expect(install().status).toBe(0);
+    order('load ', 'stop ');
+  });
+
+  it('replaces the previous runtime first, and says so, when Docker cannot hold both images', () => {
+    prior();
+    const result = install('storage');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain('Low Docker storage');
+    order('stop ', 'load ');
+    expect(fixture.containers().map((c) => c.id)).toEqual(['new-id']);
+  });
+
+  it.each(['load', 'inspect-image'])('keeps the previous runtime running when %s fails', (fault) => {
+    prior();
+    fixture.file(config + '/runtime-enabled', '');
+    expect(install(fault).status).not.toBe(0);
+    expect(fixture.containers()).toEqual([expect.objectContaining({ id: 'old-id', running: true })]);
+    expect(existsSync(join(fixture.root, config, 'runtime-enabled'))).toBe(true);
+    expect(fixture.read(data + '/credentials.json')).toBe('revoked-old-fixture-credentials');
+    expect(existsSync(join(fixture.root, tx))).toBe(false);
+  });
+
+  describe('replacing an expired enrolment', () => {
+    const redeliver = (fault = '') =>
+      fixture.run(runtimeEnrollmentRedeliveryScript('NEW=second enrollment', undefined, token, fixture.root), fault);
+    const deliver = () => {
+      rmSync(join(fixture.root, config, 'runtime.env.next'));
+      fixture.file(config + '/docker-provision/token', token);
+      fixture.file(config + '/docker-provision/mode', 'destructive');
+      fixture.file(config + '/docker-provision/started', '');
+      const { bundle, stage, start } = delivery();
+      expect(fixture.run(stage, '', bundle).status).toBe(0);
+      expect(fixture.run(start).status).toBe(0);
+    };
+
+    it('restarts the installed image with the new environment and empty state, without loading again', () => {
+      deliver();
+      fixture.file(data + '/state.json', '{"sequence":1}');
+      const result = redeliver();
+      expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+      expect(fixture.read(config + '/runtime.env')).toBe('NEW=second enrollment');
+      expect(existsSync(join(fixture.root, data, 'state.json'))).toBe(false);
+      expect(fixture.containers()).toEqual([expect.objectContaining({ name: 'attraccess-wago', running: true })]);
+      expect(fixture.read('docker.log').match(/^load /gm)).toHaveLength(1);
+      expect(existsSync(join(fixture.root, tx, 'started'))).toBe(true);
+      expect(redeliver().status).toBe(0);
+    });
+
+    it('refuses a runtime that already holds claimed credentials', () => {
+      deliver();
+      fixture.file(data + '/state.json', '{"credentials":{"username":"claimed"}}');
+      expect(redeliver().stderr).toContain('already been claimed');
+      expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
+      expect(fixture.read(data + '/state.json')).toContain('claimed');
+    });
+
+    it('can be run again after a failed start', () => {
+      deliver();
+      expect(redeliver('start').status).not.toBe(0);
+      expect(redeliver().status).toBe(0);
+      expect(fixture.containers()).toHaveLength(1);
+    });
+  });
+
+  it.each(['start', 'supervisor-launch-failed'])('contains %s failures without restoring old workloads', (fault) => {
+    prior();
+    expect(install(fault).status).not.toBe(0);
     expect(fixture.containers()).toEqual([]);
     expect(existsSync(join(fixture.root, config, 'runtime-enabled'))).toBe(false);
     expect(existsSync(join(fixture.root, data))).toBe(false);
+    expect(existsSync(join(fixture.root, tx))).toBe(false);
   });
-
-  it.each(['load', 'inspect-image', 'start', 'supervisor-launch-failed'])(
-    'contains %s failures without restoring old workloads',
-    (fault) => {
-      prior();
-      expect(install(fault).status).not.toBe(0);
-      expect(fixture.containers()).toEqual([]);
-      expect(existsSync(join(fixture.root, config, 'runtime-enabled'))).toBe(false);
-      expect(existsSync(join(fixture.root, data))).toBe(false);
-      expect(existsSync(join(fixture.root, tx))).toBe(false);
-    },
-  );
 
   it('retains interrupted execution until explicit cleanup and never restarts the predecessor', () => {
     prior();
@@ -277,8 +348,19 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     fixture.file(config + '/docker-provision/token', token);
     fixture.file(config + '/docker-provision/mode', 'destructive');
     fixture.file(config + '/docker-provision/started', '');
-    const { bundle, script } = delivery();
-    expect(fixture.run(script, '', bundle).status).toBe(0);
+    const { bundle, stage, start } = delivery();
+    const staged = fixture.run(stage, '', bundle);
+    expect({ status: staged.status, stderr: staged.stderr }).toEqual({ status: 0, stderr: '' });
+    // Staging loads the image but writes no configuration and starts nothing: no enrollment is needed yet.
+    expect(fixture.read(config + '/delivery/phase')).toBe('staged\n');
+    expect(fixture.read(config + '/delivery/loaded-image')).toContain('sha256:');
+    expect(existsSync(join(fixture.root, config, 'runtime.env.next'))).toBe(false);
+    expect(fixture.containers()).toEqual([]);
+    const started = fixture.run(start);
+    expect({ status: started.status, stderr: started.stderr }).toEqual({ status: 0, stderr: '' });
+    expect(existsSync(join(fixture.root, config, 'delivery'))).toBe(false);
+    expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
+    expect(fixture.read('docker.log').match(/^load /gm)).toHaveLength(1);
     expect(fixture.read(tx + '/token')).toBe(token + '\n');
     expect(fixture.read(config + '/runtime-ca.pem')).toBe('public CA');
     expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, 'b'.repeat(32))).status).not.toBe(0);
@@ -289,10 +371,11 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
 
   it.each(['truncated', 'corrupt'])('does not install a %s offline bundle', (fault) => {
     rmSync(join(fixture.root, config, 'runtime.env.next'));
-    const { bundle, script } = delivery();
+    const { bundle, stage, start } = delivery();
     const bytes = fault === 'truncated' ? bundle.subarray(1) : Buffer.from(bundle);
     if (fault === 'corrupt') bytes[bytes.length - 1] ^= 1;
-    expect(fixture.run(script, '', bytes).status).not.toBe(0);
+    expect(fixture.run(stage, '', bytes).status).not.toBe(0);
+    expect(fixture.run(start).status).not.toBe(0);
     expect(fixture.containers()).toEqual([]);
     expect(fixture.run(runtimeBundleRecoveryScript(fixture.root, token)).status).toBe(0);
   });
@@ -389,9 +472,9 @@ process.exit(result.status ?? 1);
       `#!${process.env.PYTHON || '/usr/bin/python3'}\nimport fcntl,sys\nflags=fcntl.LOCK_EX|(fcntl.LOCK_NB if '-n' in sys.argv else 0)\ntry: fcntl.flock(int(sys.argv[-1]),flags)\nexcept OSError: sys.exit(1)\n`,
       0o700,
     );
-    const { bundle, script } = delivery();
+    const { bundle, stage } = delivery();
     const deliveryScript = 'tmp/delivery.sh';
-    fixture.file(deliveryScript, script, 0o700);
+    fixture.file(deliveryScript, stage, 0o700);
     const child = spawn('/bin/sh', [join(fixture.root, deliveryScript)], {
       env: {
         PATH: join(fixture.root, 'bin'),

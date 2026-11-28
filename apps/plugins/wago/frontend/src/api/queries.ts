@@ -17,6 +17,7 @@ import {
   recoverCommissioningSession,
   removeCommissioningSession,
   removeController,
+  restartCommissioningEnrollment,
   revokeCommissioningSession,
   rollbackConfiguration,
   setSettings,
@@ -218,6 +219,10 @@ export function useMqttServersQuery() {
 
 export function useRecoverCommissioningSessionMutation() {
   return useCommissioningAttemptMutation(recoverCommissioningSession, 'recovery');
+}
+
+export function useRestartEnrollmentMutation() {
+  return useCommissioningAttemptMutation(restartCommissioningEnrollment, 'installation');
 }
 
 export function useRemoveCommissioningSessionMutation() {

@@ -7,10 +7,10 @@ import { WAGO_DIN, WAGO_DOUT } from '../host/hardware-deployment';
 import { wagoCommissioningPreparationScript } from '../host/commissioning-preparation';
 import {
   runtimeBundleAcceptScript,
-  runtimeBundleDeliveryScript,
   runtimeBundleRecoveryAcknowledgementScript,
   runtimeBundleRecoveryScript,
 } from './install';
+import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from './delivery';
 
 describe('published runtime boot hook and interrupted journal disposal (isolated FW31 fixture)', () => {
   let fixture: ReturnType<typeof fw31ShellFixture>;
@@ -49,16 +49,18 @@ describe('published runtime boot hook and interrupted journal disposal (isolated
       ]).status,
     ).toBe(0);
     const bundle = readFileSync(join(fixture.root, 'tmp/attraccess-wago-runtime.tar'));
-    const delivery = runtimeBundleDeliveryScript(
+    const stage = runtimeBundleStageScript(
       image,
-      'NEW=enrollment',
-      'accepted public CA',
       bundle.length,
       createHash('sha256').update(bundle).digest('hex'),
       token,
       fixture.root,
     );
-    expect(fixture.run(delivery, '', bundle).status).toBe(0);
+    expect(fixture.run(stage, '', bundle).status).toBe(0);
+    expect(
+      fixture.run(runtimeBundleDeliveryScript(image, 'NEW=enrollment', 'accepted public CA', token, fixture.root))
+        .status,
+    ).toBe(0);
     expect(fixture.containers()).toEqual([
       expect.objectContaining({ id: 'new-id', name: 'attraccess-wago', running: true, restart: 'no' }),
     ]);
@@ -137,6 +139,9 @@ process.exit(result.status ?? 1);
 
   it('resumes interrupted recovery disposal and receipt acknowledgement without restoring workloads', () => {
     installNewRuntime();
+    // A staged image leaves no bundle in the journal; the low-storage path does, and its disposal must resume too.
+    fixture.file(tx + '/bundle/image-reference', image);
+    fixture.file(tx + '/bundle/image.tar', 'fixture image bytes');
     const receipt = tx + '.restored';
     const recover = () => runtimeBundleRecoveryScript(fixture.root, token);
     interruptDisposal(receipt + '/bundle', 'image-reference');

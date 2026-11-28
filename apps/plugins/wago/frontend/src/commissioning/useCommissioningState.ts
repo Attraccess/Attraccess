@@ -9,11 +9,19 @@ import {
   useMqttServersQuery,
   useRecoverCommissioningSessionMutation,
   useRemoveCommissioningSessionMutation,
+  useRestartEnrollmentMutation,
   useSettingsQuery,
 } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
 import type { RuntimeArtifactInfo } from './artifacts/BundledRuntime';
-import { canInstall, canRecover, latestCommissioningSession, sessionStep, sshCredentials } from './model';
+import {
+  canInstall,
+  canRecover,
+  canRestartEnrollment,
+  latestCommissioningSession,
+  sessionStep,
+  sshCredentials,
+} from './model';
 import type { CommissioningModalProps, SshCredentials } from './model';
 
 export interface CommissioningForm {
@@ -28,6 +36,7 @@ export interface CommissioningPending {
   confirming: boolean;
   delivering: boolean;
   recovering: boolean;
+  restarting: boolean;
   removing: boolean;
 }
 
@@ -52,6 +61,7 @@ export interface CommissioningState {
   createSession: () => void;
   deliverSession: () => void;
   recoverSession: () => void;
+  restartEnrollment: () => void;
   confirmHostKey: (hostKeyFingerprint: string, physicalIdentityConfirmed?: boolean) => void;
   removeSession: (id: number) => void;
 }
@@ -69,6 +79,7 @@ export function useCommissioningState({
   const confirmHostKeyMutation = useConfirmCommissioningHostKeyMutation();
   const deliverSessionMutation = useDeliverCommissioningSessionMutation();
   const recoverSessionMutation = useRecoverCommissioningSessionMutation();
+  const restartEnrollmentMutation = useRestartEnrollmentMutation();
   const removeSessionMutation = useRemoveCommissioningSessionMutation();
   const settingsQuery = useSettingsQuery();
   const mqttServersQuery = useMqttServersQuery();
@@ -83,10 +94,9 @@ export function useCommissioningState({
   const [recovery, setRecovery] = useState(() => sshCredentials(false));
   const [isCancelConfirmationOpen, setCancelConfirmationOpen] = useState(false);
 
-  const attemptSession =
-    recoverSessionMutation.submittedAt > deliverSessionMutation.submittedAt
-      ? recoverSessionMutation.data
-      : deliverSessionMutation.data;
+  const attemptSession = [deliverSessionMutation, recoverSessionMutation, restartEnrollmentMutation].reduce(
+    (latest, attempt) => (attempt.submittedAt > latest.submittedAt ? attempt : latest),
+  ).data;
   const mutationSession =
     (attemptSession && (!resumedSession || attemptSession.id === resumedSession.id) ? attemptSession : null) ??
     resumedSession ??
@@ -103,6 +113,7 @@ export function useCommissioningState({
     deliverSessionMutation,
     removeSessionMutation,
     recoverSessionMutation,
+    restartEnrollmentMutation,
   ];
   const pending: CommissioningPending = {
     any: mutations.some((mutation) => mutation.isPending),
@@ -110,6 +121,7 @@ export function useCommissioningState({
     confirming: confirmHostKeyMutation.isPending,
     delivering: deliverSessionMutation.isPending,
     recovering: recoverSessionMutation.isPending,
+    restarting: restartEnrollmentMutation.isPending,
     removing: removeSessionMutation.isPending,
   };
   const errorMessages = mutations.flatMap((mutation) =>
@@ -190,6 +202,17 @@ export function useCommissioningState({
     clearCustomPasswords();
   }
 
+  function restartEnrollment() {
+    if (!session || pending.any || !canRestartEnrollment(session) || !recovery.username.trim() || !recovery.password)
+      return;
+    restartEnrollmentMutation.mutate({
+      id: session.id,
+      confirmInstall: true,
+      temporarySsh: { username: recovery.username.trim(), password: recovery.password },
+    });
+    clearCustomPasswords();
+  }
+
   function confirmHostKey(hostKeyFingerprint: string, physicalIdentityConfirmed = false) {
     if (!session) return;
     confirmHostKeyMutation.mutate({ id: session.id, hostKeyFingerprint, physicalIdentityConfirmed });
@@ -220,6 +243,7 @@ export function useCommissioningState({
     createSession,
     deliverSession,
     recoverSession,
+    restartEnrollment,
     confirmHostKey,
     removeSession,
   };
