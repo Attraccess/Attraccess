@@ -239,7 +239,7 @@ export class ResourceMeteringService implements OnModuleInit {
         this.interimAttempts.set(key, { at: attempt?.at ?? 0, running: true });
         let collected = false;
         try {
-          if (await this.store.existsLifecycleAttempt(meter.resourceId)) continue;
+          if (await this.store.existsMeterBoundaryAttempt(meter.resourceId)) continue;
           const { byMeter } = await findActiveMeterSessions(this.store, meter.resourceId, [meter.id]);
           const running = (byMeter.get(meter.id) ?? []).flatMap(({ session }) => (session ? [session] : []));
           // A session measured per session is read at its own measuring point; everyone else shares one reading.

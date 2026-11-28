@@ -52,7 +52,7 @@ import {
 } from './meter-rows';
 import { clearPendingShareMarkers, insertCorrection } from './metering-bill-queries';
 import { continuedMeterConsumption, waiveSessionRow } from './metering-session-queries';
-import { openUsageRows, segmentsOfUsage, usageBoundarySince } from './metering-queries';
+import { meterBoundaryAttemptsOf, openUsageRows, segmentsOfUsage, usageBoundarySince } from './metering-queries';
 import { toAttempt, toMeter, toOperation, toSegment, toSession, toUsage } from './metering-mappers';
 import { EntityManagerResolver } from '../entity-manager-resolver';
 import { findActiveUsages } from '../usage/active-usage-queries';
@@ -207,8 +207,8 @@ export class TypeOrmMeteringStore implements MeteringStore {
     return row?.userId ?? null;
   }
 
-  existsLifecycleAttempt(resourceId: number, context?: TransactionContext): Promise<boolean> {
-    return this.managers.resolve(context).existsBy(ResourceUsageLifecycleAttempt, { resourceId });
+  existsMeterBoundaryAttempt(resourceId: number, context?: TransactionContext): Promise<boolean> {
+    return this.managers.resolve(context).existsBy(ResourceUsageLifecycleAttempt, meterBoundaryAttemptsOf(resourceId));
   }
 
   async findLifecycleAttempt(
@@ -222,11 +222,12 @@ export class TypeOrmMeteringStore implements MeteringStore {
     return row ? toAttempt(row) : null;
   }
 
-  async findAnyLifecycleAttempt(
+  async findMeterBoundaryAttempt(
     resourceId: number,
     context?: TransactionContext,
   ): Promise<MeteringLifecycleAttempt | null> {
-    const row = await this.managers.resolve(context).findOne(ResourceUsageLifecycleAttempt, { where: { resourceId } });
+    const where = meterBoundaryAttemptsOf(resourceId);
+    const row = await this.managers.resolve(context).findOne(ResourceUsageLifecycleAttempt, { where });
     return row ? toAttempt(row) : null;
   }
 

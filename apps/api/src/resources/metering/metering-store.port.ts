@@ -106,13 +106,18 @@ export interface MeteringStore {
   lockUsageLifecycle(resourceId: number, context: TransactionContext): Promise<void>;
   findUsages(usageIds: number[], context?: TransactionContext): Promise<MeteringUsageRecord[]>;
   findBillableUsage(usageId: number, context?: TransactionContext): Promise<MeteringBillableUsage | null>;
-  existsLifecycleAttempt(resourceId: number, context?: TransactionContext): Promise<boolean>;
+  /**
+   * Whether a session change that may move a meter to another usage is in progress on the resource: every lifecycle
+   * attempt except moving a whole session to another project.
+   */
+  existsMeterBoundaryAttempt(resourceId: number, context?: TransactionContext): Promise<boolean>;
   findLifecycleAttempt(
     attemptId: string,
     resourceId: number,
     context?: TransactionContext,
   ): Promise<MeteringLifecycleAttempt | null>;
-  findAnyLifecycleAttempt(resourceId: number, context?: TransactionContext): Promise<MeteringLifecycleAttempt | null>;
+  /** One of the attempts `existsMeterBoundaryAttempt` means, or null. */
+  findMeterBoundaryAttempt(resourceId: number, context?: TransactionContext): Promise<MeteringLifecycleAttempt | null>;
   /**
    * Whether a usage of the resource started or ended since `requestedAt`, or a running one holds a metering session
    * of the meter: a reply for an idle collection must not cross such a boundary.

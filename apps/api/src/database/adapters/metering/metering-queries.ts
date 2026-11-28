@@ -1,5 +1,6 @@
 import { ResourceMeteringSegment, ResourceMeteringSession, ResourceUsage } from '@attraccess/database-entities';
-import { EntityManager, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import type { UsageLifecycleKind } from '@attraccess/application-models';
+import { EntityManager, IsNull, LessThanOrEqual, MoreThanOrEqual, Not } from 'typeorm';
 import type { SegmentWindowUsage } from '../../../resources/metering/metering-store.port';
 
 /** Segment boundaries carry the device's observation time, which may run somewhat ahead of or behind ours. */
@@ -27,6 +28,15 @@ export async function segmentsOfUsage(
   });
   return segments.filter((segment) => segment.participants.some((participant) => participant.usageId === usage.id));
 }
+
+/**
+ * The lifecycle attempts of a resource that may move a meter to another usage. Moving a whole session to another
+ * project (ATT-1421) starts and ends no usage, so every meter stays where it is while that is pending.
+ */
+export const meterBoundaryAttemptsOf = (resourceId: number) => ({
+  resourceId,
+  kind: Not<UsageLifecycleKind>('project-reassign'),
+});
 
 /** The usages of a resource that have not ended, published or not. */
 export function openUsageRows(manager: EntityManager, resourceId: number): Promise<ResourceUsage[]> {
