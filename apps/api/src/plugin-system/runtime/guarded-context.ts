@@ -11,6 +11,7 @@ import {
   PluginNotificationsContext,
   PluginResourceAccessContext,
   PluginResourceHealthContext,
+  PluginScadaContext,
   PluginPermission,
   PluginPermissionError,
   PluginReaderUiApi,
@@ -153,6 +154,11 @@ export function createGuardedContext(
       require(PluginPermission.REPORT_RESOURCE_HEALTH, 'resourceHealth');
       if (!base.resourceHealth) throw new Error('Resource health is unavailable in this host');
       return base.resourceHealth;
+    },
+    get scada(): PluginScadaContext {
+      require(PluginPermission.PUBLISH_SCADA_DATA, 'scada');
+      if (!base.scada) throw new Error('SCADA data is unavailable in this host');
+      return base.scada;
     },
     get secrets(): PluginSecretsContext {
       require(PluginPermission.MANAGE_SECRETS, 'secrets');

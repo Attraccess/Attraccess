@@ -208,6 +208,8 @@
     "mqtt_server.updated": "MQTT server updated",
     "mqtt_server.deleted": "MQTT server deleted",
     "mqtt_server.message_subscribe": "MQTT messages subscribed",
+    "mqtt_server.scada_updated": "MQTT SCADA feed changed",
+    "mqtt_server.scada_secret_regenerated": "MQTT SCADA pseudonym secret regenerated",
     "mqtt_server.message_publish": "MQTT message published",
     "plugin.registry_added": "Plugin registry added",
     "plugin.registry_removed": "Plugin registry removed",

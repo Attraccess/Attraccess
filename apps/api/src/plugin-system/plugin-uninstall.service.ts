@@ -22,6 +22,9 @@ import { ResourceHealthService } from '../resources/health/resource-health.servi
 
 import { clearAllPluginResourceHealth, retirePluginResourceHealth } from './runtime/plugin-resource-health';
 
+import { retirePluginScada } from '../scada/plugin-data/plugin-scada-context';
+import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../scada/plugin-data/scada-plugin-data-store.port';
+
 import { releaseStorageNames } from './plugin-storage/storage-registry';
 
 /**
@@ -39,7 +42,7 @@ export class PluginUninstallService {
   ) {}
 
   /**
-   * Removes the health entries of an uninstalled plugin, so no door stays blocked by a plugin that is gone (disabling
+   * Removes the health entries (and SCADA data) of an uninstalled plugin, so no door stays blocked by a plugin that is gone (disabling
    * keeps them, an admin can clear those by hand). Used for uploaded and npm-installed plugins alike. A failure is
    * logged, never blocking.
    */
@@ -51,6 +54,19 @@ export class PluginUninstallService {
       if (health) await clearAllPluginResourceHealth(pluginName, health);
     } catch (error) {
       PluginUninstallService.logger.error(`Failed to clear the health entries of plugin ${pluginName}`, error as Error);
+    }
+    await this.clearScadaData(pluginName);
+  }
+
+  /** The plugin's metrics leave the SCADA feed with it. */
+  private async clearScadaData(pluginName: string): Promise<void> {
+    retirePluginScada(pluginName);
+    try {
+      await this.moduleRef
+        ?.get<ScadaPluginDataStore>(SCADA_PLUGIN_DATA_STORE, { strict: false })
+        .deleteAllOfPlugin(pluginName);
+    } catch (error) {
+      PluginUninstallService.logger.error(`Failed to clear the SCADA data of plugin ${pluginName}`, error as Error);
     }
   }
 

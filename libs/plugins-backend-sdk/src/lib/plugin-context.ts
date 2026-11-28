@@ -14,6 +14,7 @@ import type { PluginBleContext } from './plugin-ble';
 import type { PluginCardsContext } from './plugin-cards';
 import type { PluginReadersContext } from './plugin-readers';
 import type { PluginResourceHealthContext } from './plugin-resource-health';
+import type { PluginScadaContext } from './plugin-scada';
 import { SystemEvent, SystemEventHandler, SystemEventPayload, SystemEventSubscription } from './plugin.interface';
 /**
  * DI token under which the host registers its MqttServerHostProvider
@@ -169,6 +170,11 @@ export interface PluginContext {
    * REPORT_RESOURCE_HEALTH. Optional so plugins still type-check against hosts predating it.
    */
   readonly resourceHealth?: PluginResourceHealthContext;
+  /**
+   * The plugin's own metrics in the SCADA feed. Guarded getter: throws PluginPermissionError without
+   * PUBLISH_SCADA_DATA. Optional so plugins still type-check against hosts predating it.
+   */
+  readonly scada?: PluginScadaContext;
   /** This plugin's own manifest (name, version, directory, id). */
   readonly manifest: PluginManifestInfo;
 

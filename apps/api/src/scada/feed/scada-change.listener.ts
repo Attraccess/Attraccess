@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { ReaderDeletedEvent, ReaderUpdatedEvent } from '../../attractap/events';
+import { MqttServerChangedEvent } from '../../mqtt/mqtt-server-changed.event';
+import { ResourceChangedEvent } from '../../resources/events/resource-changed.event';
+import { ResourceDataChangedEvent } from '../../resources/events/resource-data-changed.event';
+import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
+import { ResourceMaintenanceRequestCreatedEvent } from '../../resources/maintenances/events/maintenance-request-created.event';
+import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
+import { ResourceOperatingStateChangedEvent } from '../../resources/operating-intervals/events/resource-operating-state-changed.event';
+import { ResourceReleaseDecisionEvent } from '../../resources/release-decisions/release-decision.event';
+import {
+  ResourceSessionStartedEvent,
+  ResourceUsageSessionEndedEvent,
+  ResourceUsageSessionTakenOverEvent,
+} from '../../resources/usage/events/resource-usage.events';
+import { ScadaPluginDataChangedEvent } from '../plugin-data/scada-plugin-data-changed.event';
+import { ScadaFeedManager } from './scada-feed.manager';
+
+/** Turns domain events of this instance into changes of the feed. */
+@Injectable()
+export class ScadaChangeListener {
+  constructor(private readonly feeds: ScadaFeedManager) {}
+
+  @OnEvent(ResourceSessionStartedEvent.EVENT_NAME)
+  onSessionStarted(event: ResourceSessionStartedEvent): void {
+    this.resource(event.usage.resourceId);
+  }
+
+  @OnEvent(ResourceUsageSessionEndedEvent.EVENT_NAME)
+  onSessionEnded(event: ResourceUsageSessionEndedEvent): void {
+    this.resource(event.usage.resourceId);
+  }
+
+  @OnEvent(ResourceUsageSessionTakenOverEvent.EVENT_NAME)
+  onTakeover(event: ResourceUsageSessionTakenOverEvent): void {
+    this.resource(event.resource.id);
+  }
+
+  @OnEvent(ResourceReleaseDecisionEvent.EVENT_NAME)
+  onReleaseDecision(event: ResourceReleaseDecisionEvent): void {
+    this.resource(event.decision.resourceId);
+  }
+
+  @OnEvent(ResourceChangedEvent.EVENT_NAME)
+  @OnEvent(ResourceHealthChangedEvent.EVENT_NAME)
+  @OnEvent(ResourceOperatingStateChangedEvent.EVENT_NAME)
+  @OnEvent(ResourceMaintenanceChangedEvent.EVENT_NAME)
+  @OnEvent(ResourceMaintenanceRequestCreatedEvent.EVENT_NAME)
+  onResourceEvent(event: { resourceId: number }): void {
+    this.resource(event.resourceId);
+  }
+
+  @OnEvent(ResourceDataChangedEvent.EVENT_NAME)
+  onResourceData(event: ResourceDataChangedEvent): void {
+    if (event.resourceId === null) this.feeds.changed({ kind: 'all', ids: [] });
+    else this.resource(event.resourceId);
+  }
+
+  /** A reader's resources may have changed, so which resources it touched before is unknown. */
+  @OnEvent(ReaderUpdatedEvent.EVENT_NAME)
+  @OnEvent(ReaderDeletedEvent.EVENT_NAME)
+  onReaderChanged(): void {
+    this.feeds.changed({ kind: 'all', ids: [] });
+  }
+
+  @OnEvent(ScadaPluginDataChangedEvent.EVENT_NAME)
+  onPluginData(event: ScadaPluginDataChangedEvent): void {
+    this.feeds.changed(
+      event.resourceId === null ? { kind: 'plugin-device', ids: [] } : { kind: 'resource', ids: [event.resourceId] },
+    );
+  }
+
+  /** Connection settings changed or the server is gone: the feed's session follows. */
+  @OnEvent(MqttServerChangedEvent.EVENT_NAME)
+  async onMqttServerChanged(): Promise<void> {
+    await this.feeds.configChanged();
+  }
+
+  private resource(resourceId: number): void {
+    this.feeds.changed({ kind: 'resource', ids: [resourceId] });
+  }
+}

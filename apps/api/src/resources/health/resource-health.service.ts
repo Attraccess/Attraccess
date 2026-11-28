@@ -19,6 +19,7 @@ import { clearEntry as clearEntryImplementation } from './resource-health-clear'
 import { RESOURCE_HEALTH_STORE, type ResourceHealthStore } from './resource-health-store.port';
 
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
+import { ResourceDataChangedEvent } from '../events/resource-data-changed.event';
 
 /** Identifiers under this prefix (`plugin:<name>:<key>`) belong to plugins: only reports of source `plugin` write them. */
 export const PLUGIN_HEALTH_IDENTIFIER_PREFIX = 'plugin:';
@@ -102,6 +103,9 @@ export class ResourceHealthService {
         ResourceHealthChangedEvent.EVENT_NAME,
         new ResourceHealthChangedEvent(input.resourceId, identifier, input.status, reason, previousStatus),
       );
+    } else if (input.status === ResourceHealthStatus.UNHEALTHY) {
+      // Notifies nobody, but the reason may differ from before.
+      this.eventEmitter.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(input.resourceId));
     }
 
     return saved;

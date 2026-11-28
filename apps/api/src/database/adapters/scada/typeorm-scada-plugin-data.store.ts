@@ -1,0 +1,86 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Resource, ScadaPluginData } from '@attraccess/database-entities';
+import type { ScadaMetricValue, ScadaPluginDataRecord } from '@attraccess/application-models';
+import { In, IsNull, Repository } from 'typeorm';
+import type {
+  ScadaPluginDataStore,
+  ScadaPluginDataTarget,
+} from '../../../scada/plugin-data/scada-plugin-data-store.port';
+
+const targetKey = ({ resourceId, deviceKey }: ScadaPluginDataTarget): string =>
+  resourceId === null ? `device:${deviceKey}` : `resource:${resourceId}`;
+
+function toRecord(row: ScadaPluginData): ScadaPluginDataRecord {
+  return {
+    pluginName: row.pluginName,
+    resourceId: row.resourceId,
+    deviceKey: row.deviceKey,
+    metrics: row.metrics,
+    values: row.values,
+  };
+}
+
+@Injectable()
+export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
+  constructor(
+    @InjectRepository(ScadaPluginData) private readonly data: Repository<ScadaPluginData>,
+    @InjectRepository(Resource) private readonly resources: Repository<Resource>,
+  ) {}
+
+  async list(
+    filter: { resourceIds?: number[]; devicesOnly?: boolean; pluginName?: string } = {},
+  ): Promise<ScadaPluginDataRecord[]> {
+    if (filter.resourceIds && filter.resourceIds.length === 0) return [];
+    const where = {
+      ...(filter.resourceIds ? { resourceId: In(filter.resourceIds) } : {}),
+      ...(filter.devicesOnly ? { resourceId: IsNull() } : {}),
+      ...(filter.pluginName === undefined ? {} : { pluginName: filter.pluginName }),
+    };
+    const rows = await this.data.find({ where, order: { pluginName: 'ASC', targetKey: 'ASC' } });
+    return rows.map(toRecord);
+  }
+
+  async find(pluginName: string, target: ScadaPluginDataTarget): Promise<ScadaPluginDataRecord | null> {
+    const row = await this.data.findOneBy({ pluginName, targetKey: targetKey(target) });
+    return row ? toRecord(row) : null;
+  }
+
+  async save(record: ScadaPluginDataRecord): Promise<boolean> {
+    if (record.resourceId !== null && !(await this.resourceExists(record.resourceId))) return false;
+    await this.data.upsert({ ...record, targetKey: targetKey(record) }, ['pluginName', 'targetKey']);
+    return true;
+  }
+
+  async mergeValues(
+    pluginName: string,
+    target: ScadaPluginDataTarget,
+    values: Record<string, ScadaMetricValue>,
+  ): Promise<void> {
+    await this.data.query(
+      `UPDATE "scada_plugin_data" SET "values" = "values" || $3::jsonb, "updatedAt" = now()
+       WHERE "pluginName" = $1 AND "targetKey" = $2`,
+      [pluginName, targetKey(target), JSON.stringify(values)],
+    );
+  }
+
+  resourceExists(resourceId: number): Promise<boolean> {
+    return this.resources.existsBy({ id: resourceId });
+  }
+
+  async contributors(): Promise<{ pluginName: string; hasPersonalMetrics: boolean }[]> {
+    return this.data.query(
+      `SELECT "pluginName", bool_or("metrics" @> '[{"personal": true}]') AS "hasPersonalMetrics"
+       FROM "scada_plugin_data" GROUP BY "pluginName" ORDER BY "pluginName"`,
+    );
+  }
+
+  async delete(pluginName: string, target: ScadaPluginDataTarget): Promise<boolean> {
+    const result = await this.data.delete({ pluginName, targetKey: targetKey(target) });
+    return (result.affected ?? 0) > 0;
+  }
+
+  async deleteAllOfPlugin(pluginName: string): Promise<void> {
+    await this.data.delete({ pluginName });
+  }
+}

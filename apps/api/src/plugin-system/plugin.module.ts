@@ -117,6 +117,7 @@ import {
   createHostNotificationsContext,
   createHostResourceAccessContext,
   createHostResourceHealthContext,
+  createHostScadaContext,
   PluginHostRefs,
 } from './runtime/host-contexts';
 import { createResourceVisibilityHost } from './runtime/resource-access';
@@ -515,6 +516,7 @@ export class PluginModule {
       notifications: createHostNotificationsContext(manifest.name, getImplementationClass().hostRefs()),
       resourceAccess: createHostResourceAccessContext(getImplementationClass().hostRefs()),
       resourceHealth: createHostResourceHealthContext(manifest.name, getImplementationClass().hostRefs()),
+      scada: createHostScadaContext(manifest.name, getImplementationClass().hostRefs()),
       hostData: createHostDataContext(getImplementationClass().hostRefs()),
       persistence: contexts.persistence,
       storage: contexts.storage,

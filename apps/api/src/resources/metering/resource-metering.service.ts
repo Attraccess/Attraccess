@@ -1,4 +1,14 @@
-import { Inject, Injectable, OnModuleInit, BadRequestException, ConflictException, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  OnModuleInit,
+  BadRequestException,
+  ConflictException,
+  Logger,
+  Optional,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { announceResourceData } from '../events/resource-data-changed.event';
 
 import {
   ResourceFlowNodeType,
@@ -51,7 +61,6 @@ import { sleepSeconds } from './sleep-seconds';
 export type { MeterProblem } from './metering-definition';
 
 export type { FinalCollection } from './metering-settlement';
-
 export { MeteringOperationError, MeteringTimeoutError } from './metering-readings';
 
 @Injectable()
@@ -62,9 +71,10 @@ export class ResourceMeteringService implements OnModuleInit {
     protected readonly flows: ResourceFlowsExecutorService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
     liveNotifications: LiveNotificationsService,
+    @Optional() events?: EventEmitter2,
   ) {
     this.catalog = new MeteringCatalog(this.store);
-    this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter);
+    this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter, announceResourceData(events));
     this.settlement = new MeteringSettlement(this.store, this.unitOfWork, audit, liveNotifications, this.logger);
     this.segments = new MeteringSegments(
       this.store,

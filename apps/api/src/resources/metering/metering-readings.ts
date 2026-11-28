@@ -27,6 +27,12 @@ export const INTERIM_MAX_AGE_MS = 5 * 60_000;
 
 export class MeteringOperationError extends Error {}
 
+export class MeteringTimeoutError extends MeteringOperationError {
+  constructor(seconds: number) {
+    super(`The metering flow did not reply within ${seconds}s`);
+  }
+}
+
 /** Only the retry of an outstanding charge still reads an archived meter, as a final collection. */
 export function archivedMeterAccepts(kind: MeteringOperationKind): boolean {
   return kind === 'final';
@@ -90,6 +96,8 @@ export class MeteringReadings {
     protected readonly store: MeteringStore,
     protected readonly unitOfWork: UnitOfWork,
     protected readonly freshAfter: ReadonlyMap<string, Date>,
+    /** A meter of the resource got a new value. */
+    protected readonly observed: (resourceId: number) => void = () => undefined,
   ) {}
 
   /** Wrong-meter, late and conflicting replies are rejected; repeated completions are idempotent. */
@@ -163,6 +171,7 @@ export class MeteringReadings {
       },
       scope,
     );
+    this.observed(meter.resourceId);
     await this.store.updateSession(
       session.id,
       { baselineValue: baseline, source: report.source ?? session.source },
@@ -323,6 +332,7 @@ export class MeteringReadings {
       },
       scope,
     );
+    this.observed(meter.resourceId);
     if (session && sessionTotal !== null)
       await this.store.updateSession(
         session.id,

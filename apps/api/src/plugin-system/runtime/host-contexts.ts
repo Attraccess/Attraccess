@@ -1,10 +1,17 @@
 import type {
   PluginHostDataContext,
   PluginResourceHealthContext,
+  PluginScadaContext,
   PluginNotificationsContext,
   PluginResourceAccessContext,
 } from '@attraccess/plugins-backend-sdk';
 import type { Type } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { createPluginScadaContext } from '../../scada/plugin-data/plugin-scada-context';
+import {
+  SCADA_PLUGIN_DATA_STORE,
+  type ScadaPluginDataStore,
+} from '../../scada/plugin-data/scada-plugin-data-store.port';
 import { PluginEmailService } from '../../email/plugin-email.service';
 import { NotificationDispatchService } from '../../notifications/notification-dispatch.service';
 import { ResourceMaintenanceService } from '../../resources/maintenances/maintenance.service';
@@ -41,6 +48,14 @@ export function createHostNotificationsContext(pluginName: string, host: PluginH
 /** `context.resourceHealth` wired to the host's resource health service. */
 export function createHostResourceHealthContext(pluginName: string, host: PluginHostRefs): PluginResourceHealthContext {
   return createPluginResourceHealthContext(pluginName, () => host.get(ResourceHealthService));
+}
+
+/** `context.scada` wired to the host's store of plugin metrics; the SCADA feed hears of every change. */
+export function createHostScadaContext(pluginName: string, host: PluginHostRefs): PluginScadaContext {
+  return createPluginScadaContext(pluginName, () => ({
+    store: host.get<ScadaPluginDataStore>(SCADA_PLUGIN_DATA_STORE),
+    events: host.get(EventEmitter2),
+  }));
 }
 
 /** `context.resourceAccess` wired to the host's authorization and maintenance services. */

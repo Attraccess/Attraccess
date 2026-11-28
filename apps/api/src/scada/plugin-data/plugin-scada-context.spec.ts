@@ -1,0 +1,150 @@
+import type { ScadaMetricValue, ScadaPluginDataRecord } from '@attraccess/application-models';
+import type { PluginScadaMetricDefinition } from '@attraccess/plugins-backend-sdk';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { createPluginScadaContext, retirePluginScada, unretirePluginScada } from './plugin-scada-context';
+import { ScadaPluginDataChangedEvent } from './scada-plugin-data-changed.event';
+import type { ScadaPluginDataStore, ScadaPluginDataTarget } from './scada-plugin-data-store.port';
+
+const keyOf = (plugin: string, target: ScadaPluginDataTarget) => `${plugin}|${target.resourceId}|${target.deviceKey}`;
+
+function fakeStore(existingResources: number[] = [1]) {
+  const records = new Map<string, ScadaPluginDataRecord>();
+  const store: ScadaPluginDataStore = {
+    list: async (filter = {}) =>
+      [...records.values()].filter((record) => !filter.pluginName || record.pluginName === filter.pluginName),
+    find: async (plugin, target) => structuredClone(records.get(keyOf(plugin, target)) ?? null),
+    save: async (record) => {
+      if (record.resourceId !== null && !existingResources.includes(record.resourceId)) return false;
+      records.set(keyOf(record.pluginName, record), structuredClone(record));
+      return true;
+    },
+    mergeValues: async (plugin, target, values: Record<string, ScadaMetricValue>) => {
+      Object.assign(records.get(keyOf(plugin, target))?.values ?? {}, values);
+    },
+    resourceExists: async (id) => existingResources.includes(id),
+    contributors: async () => [],
+    delete: async (plugin, target) => records.delete(keyOf(plugin, target)),
+    deleteAllOfPlugin: async () => undefined,
+  };
+  return { store, records };
+}
+
+const metric = (name: string, type: PluginScadaMetricDefinition['type'] = 'Boolean'): PluginScadaMetricDefinition => ({
+  name,
+  type,
+  personal: false,
+  description: { en: 'Something', de: 'Etwas' },
+});
+
+function setUp() {
+  const { store, records } = fakeStore();
+  const events = new EventEmitter2();
+  const changes: ScadaPluginDataChangedEvent[] = [];
+  events.on(ScadaPluginDataChangedEvent.EVENT_NAME, (event) => changes.push(event));
+  const scada = createPluginScadaContext('acme', () => ({ store, events }));
+  return { scada, records, changes, store, events };
+}
+
+describe('context.scada', () => {
+  it.each(['State/Status', 'Plugins/other/Value', 'session/User', 'Info/Name', 'bdSeq', 'Node Control/Rebirth'])(
+    'refuses the core or foreign name %s on a resource',
+    async (name) => {
+      await expect(setUp().scada.define({ target: { resourceId: 1 }, metrics: [metric(name)] })).rejects.toThrow(
+        /reserved/,
+      );
+    },
+  );
+
+  it('lets a plugin device name itself but not take Sparkplug or plugin namespaces', async () => {
+    const { scada } = setUp();
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('Info/Name', 'String'), metric('Online')] });
+    for (const name of ['Plugins/x/y', 'Node Control/Reboot', 'bdSeq']) {
+      await expect(scada.define({ target: { deviceKey: 'a' }, metrics: [metric(name)] })).rejects.toThrow(/reserved/);
+    }
+  });
+
+  it.each([
+    [[metric('a/')]],
+    [[metric('/a')]],
+    [[metric('a+b')]],
+    [[metric('x'.repeat(129))]],
+    [[metric('a'), metric('a')]],
+    [[metric('a', 'Float' as never)]],
+    [[{ ...metric('a'), personal: undefined as never }]],
+    [[{ ...metric('a'), description: { en: 'only english' } as never }]],
+    [[]],
+  ])('refuses an invalid definition %#', async (metrics) => {
+    await expect(setUp().scada.define({ target: { deviceKey: 'a' }, metrics })).rejects.toThrow();
+  });
+
+  it.each([{ deviceKey: 'a/b' }, { deviceKey: '' }, { resourceId: 0 }, { resourceId: 1, deviceKey: 'a' }, {}])(
+    'refuses the target %j',
+    async (target) => {
+      await expect(setUp().scada.define({ target: target as never, metrics: [metric('a')] })).rejects.toThrow(/target/);
+    },
+  );
+
+  it.each([
+    ['Boolean', 1],
+    ['Int32', 2 ** 31],
+    ['Int64', 1.5],
+    ['UInt64', -1],
+    ['Double', Number.NaN],
+    ['String', 5],
+    ['DateTime', 'yesterday'],
+  ] as const)('refuses a wrong %s value', async (type, value) => {
+    const { scada } = setUp();
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('v', type)] });
+    await expect(scada.set({ deviceKey: 'a' }, { v: value as never })).rejects.toThrow(type);
+  });
+
+  it('stores values, converts dates, and announces only real changes', async () => {
+    const { scada, records, changes } = setUp();
+    const target = { resourceId: 1 };
+    const metrics = [metric('On'), metric('Since', 'DateTime')];
+    await scada.define({ target, metrics });
+    await scada.set(target, { On: true, Since: new Date(5000) });
+    await scada.set(target, { On: true });
+    await scada.define({ target, metrics });
+    expect([...records.values()][0].values).toEqual({ On: true, Since: 5000 });
+    expect(changes.map((change) => change.resourceId)).toEqual([1, 1]);
+    await expect(scada.set(target, { Other: 1 })).rejects.toThrow(/not declared/);
+  });
+
+  it('keeps the values of metrics a new definition keeps', async () => {
+    const { scada, records } = setUp();
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('a'), metric('b')] });
+    await scada.set({ deviceKey: 'a' }, { a: true, b: true });
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('a'), metric('b', 'String')] });
+    expect([...records.values()][0].values).toEqual({ a: true });
+    expect(await scada.list()).toEqual([{ deviceKey: 'a' }]);
+    await scada.remove({ deviceKey: 'a' });
+    expect(await scada.list()).toEqual([]);
+  });
+
+  it('skips a resource that does not exist, and asks for define before set', async () => {
+    const { scada, records } = setUp();
+    await scada.define({ target: { resourceId: 99 }, metrics: [metric('a')] });
+    await scada.set({ resourceId: 99 }, { a: true });
+    expect(records.size).toBe(0);
+    await expect(scada.set({ deviceKey: 'undeclared' }, { a: true })).rejects.toThrow(/define/);
+  });
+
+  it('keeps plugins apart', async () => {
+    const { scada, store, events, records } = setUp();
+    const other = createPluginScadaContext('intruder', () => ({ store, events }));
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('a')] });
+    await other.remove({ deviceKey: 'a' });
+    await expect(other.set({ deviceKey: 'a' }, { a: true })).rejects.toThrow(/define/);
+    expect(await other.list()).toEqual([]);
+    expect(records.size).toBe(1);
+  });
+
+  it('ignores an uninstalled plugin', async () => {
+    const { scada, records } = setUp();
+    retirePluginScada('acme');
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('a')] });
+    unretirePluginScada('acme');
+    expect(records.size).toBe(0);
+  });
+});
