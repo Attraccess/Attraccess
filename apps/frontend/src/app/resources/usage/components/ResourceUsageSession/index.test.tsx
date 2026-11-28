@@ -99,6 +99,7 @@ vi.mock('@attraccess/react-query-client', async () => ({
   UseResourceUsageGetHistoryKeyFn: (params: unknown) => ['history', params],
   useGetProjectUsageHistoryKey: 'projectHistory',
   useGetProjectUsageStatsKey: 'projectStats',
+  useResourceUsageGetSessionKey: 'singleSession',
 }));
 
 vi.mock('@tanstack/react-query', () => ({
@@ -265,7 +266,7 @@ describe('ResourceUsageSession routing', () => {
 
       liveUpdate.onUpdate?.({ eventType: 'resource.usage.project_switched', inUse: true, activeSessionCount: 1 });
 
-      for (const key of ['history', 'projectHistory', 'projectStats']) {
+      for (const key of ['history', 'singleSession', 'projectHistory', 'projectStats']) {
         expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: [key] });
       }
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['canControl', { resourceId: 7 }] });

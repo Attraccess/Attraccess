@@ -4,7 +4,7 @@ import en from './en.json';
 import de from './de.json';
 
 interface ContinuationLabelProps {
-  /** Set on a usage record that continues a session after a project switch. */
+  /** Set on a usage record that continues a session after a split between projects. */
   previousUsageId?: number | null;
   className?: string;
 }

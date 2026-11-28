@@ -2,16 +2,13 @@ import { useMeterValueFormatter } from '../../../../../hooks/useMeterValueFormat
 import { useCreditsFormatter } from '../../../../../hooks/useCreditsFormatter';
 import { Fragment, useEffect, useState } from 'react';
 import { Activity } from 'lucide-react';
-import {
-  useGetResourceMeteringLive,
-  useGetRunningPartBilling,
-  useResourceUsageGetActiveSession,
-} from '@attraccess/react-query-client';
+import { useGetResourceMeteringLive, useResourceUsageGetActiveSession } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatDurationMs } from '@attraccess/shared';
 import { AllocationBreakdown, useAllocationShareLine } from '../../../../../components/allocationBreakdown';
 import { estimateLiveBill } from './estimateLiveBill';
+import { useRunningPartBilling } from './useRunningPartBilling';
 import de from './de.json';
 import en from './en.json';
 
@@ -46,12 +43,8 @@ export function LiveSessionBilling({ resourceId, currency, minorUnit, dlClass, v
     refetchInterval: 10_000,
   });
 
-  // After a project switch the running record is only the latest part of the session. What it will be billed with
-  // (fee per use, where the minutes are rounded from, what the earlier parts charged) only the server knows.
-  const continuation = usage?.projectSwitchCharging != null;
-  const partBilling = useGetRunningPartBilling({ path: { usageId: usage?.id ?? 0 } }, undefined, {
-    enabled: continuation,
-  });
+  const part = useRunningPartBilling(usage);
+  const { continuation } = part;
 
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -99,12 +92,12 @@ export function LiveSessionBilling({ resourceId, currency, minorUnit, dlClass, v
         !meters.some((meter) => meter.id === rate.meterId && !awaitsCharge(meter)),
     );
   const pricing = continuation
-    ? partBilling.data
+    ? part.data
     : { flatCredits: usage.creditsPerUsage ?? 0, roundingStartTime: usage.startTime, priorCredits: 0 };
   const estimate = waitingForMeters || !pricing ? null : estimateLiveBill({ usage, pricing, elapsedMs, meters });
   const estimateText = () => {
     if (waitingForMeters) return t('live.estimateWaiting');
-    if (!pricing) return t(partBilling.isError ? 'live.estimatePartUnavailable' : 'live.estimateLoading');
+    if (!pricing) return t(part.isError ? 'live.estimatePartUnavailable' : 'live.estimateLoading');
     return estimate == null ? t('live.estimateUnavailable') : money(estimate);
   };
   const hasBillableRates =
@@ -112,6 +105,7 @@ export function LiveSessionBilling({ resourceId, currency, minorUnit, dlClass, v
     (usage.sessionDurationCreditsPerMinute ?? 0) > 0 ||
     paidRates.length > 0 ||
     meters.some((meter) => (meter.creditsPerUnit ?? 0) > 0);
+  const showsEstimate = hasBillableRates && part.canEstimate;
 
   return (
     <div className="flex flex-col gap-2" data-cy="live-session-billing">
@@ -158,7 +152,7 @@ export function LiveSessionBilling({ resourceId, currency, minorUnit, dlClass, v
             )}
           </Fragment>
         ))}
-        {hasBillableRates && (
+        {showsEstimate && (
           <>
             <dt>{t(continuation ? 'live.partEstimate' : 'live.estimate')}</dt>
             <dd className={`${valueClass} font-semibold`} data-cy="live-bill-estimate">
@@ -183,7 +177,7 @@ export function LiveSessionBilling({ resourceId, currency, minorUnit, dlClass, v
         formatMeterValue={formatValue}
         formatCredits={(credits) => money(Number(credits))}
       />
-      {hasBillableRates && (
+      {showsEstimate && (
         <small className="text-foreground-500">{t(continuation ? 'live.partEstimateNote' : 'live.estimateNote')}</small>
       )}
     </div>

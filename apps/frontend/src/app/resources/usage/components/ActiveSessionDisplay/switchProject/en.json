@@ -68,7 +68,7 @@
     },
     "No active usage session found": {
       "title": "Project not changed",
-      "description": "The project was not changed because this session is no longer running."
+      "description": "The project was not changed because the session you were changing is no longer running. It ended, or it was split and continues as a new part. Check your session."
     },
     "Project not found": {
       "title": "Project not changed",
@@ -85,6 +85,10 @@
     "SessionChangeInterruptedError": {
       "title": "Project not changed",
       "description": "The project was not changed because the server was restarted during the change. Check the machine and try again."
+    },
+    "The project of this session was changed meanwhile": {
+      "title": "Project not changed",
+      "description": "The project was not changed because the project of this session was changed elsewhere meanwhile. Check the project shown for your session and try again."
     },
     "Usage session changed during the project switch": {
       "title": "Project not changed",
@@ -103,7 +107,8 @@
     },
     "descriptions": {
       "whole": "Everything used in this session so far, and from now on, is booked to the new project.",
-      "wholeSinceChange": "Everything used since the last project change at {{time}}, and from now on, is booked to the new project. Earlier parts keep their projects.",
+      "wholeSinceSplit": "Everything used since the last split at {{time}}, and from now on, is booked to the new project. Earlier parts keep their projects.",
+      "wholeSinceSplitOtherDay": "Everything used since the last split on {{date}} at {{time}}, and from now on, is booked to the new project. Earlier parts keep their projects.",
       "split": "Usage so far stays on {{project}} and is billed now; the session continues under the new project.",
       "splitUnassigned": "Usage so far stays without a project and is billed now; the session continues under the new project."
     },

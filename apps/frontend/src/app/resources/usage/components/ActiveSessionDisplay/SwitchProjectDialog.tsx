@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { FormSubmissionRequestDto, ProjectChangeMode, ResourceUsage } from '@attraccess/react-query-client';
@@ -44,8 +44,12 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
   useSessionEndedNotice(resourceId, openedFor.userId);
   // A switch cannot be taken back, so the dialog stays until its outcome is known.
   const isBusy = switchProject.isPending || isCollectingForms;
-  // Not while busy: the live update of this dialog's own switch can arrive before its answer.
-  const isReplaced = !isBusy && (usage.id !== openedFor.id || (usage.project?.id ?? null) !== currentProjectId);
+  const hasChanged = usage.id !== openedFor.id || (usage.project?.id ?? null) !== currentProjectId;
+  // Read again after the forms, which can stay open for any length of time.
+  const hasChangedRef = useRef(hasChanged);
+  hasChangedRef.current = hasChanged;
+  // Not while the request runs: the live update of this dialog's own switch can arrive before its answer.
+  const isReplaced = !switchProject.isPending && hasChanged;
 
   // The current project is not offered; nothing else is a switch either.
   const unchanged = selected === undefined || selected === currentProjectId;
@@ -63,10 +67,13 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
     } finally {
       setIsCollectingForms(false);
     }
+    // The dialog now shows that the session changed; the choice made for the old one no longer applies.
+    if (hasChangedRef.current) return;
     switchProject.mutate({
       path: { resourceId },
-      // Naming the session keeps the change from moving one that replaced it meanwhile.
-      body: { mode, usageId: openedFor.id, projectId: selected, formSubmissions },
+      // Naming the session and its project keeps the change from overriding one made meanwhile: a split replaces
+      // the session, a whole move only changes its project.
+      body: { mode, usageId: openedFor.id, expectedProjectId: currentProjectId, projectId: selected, formSubmissions },
     });
   };
 
@@ -111,7 +118,8 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
             </>
           )}
         </ModalBody>
-        <ModalFooter>
+        {/* Wraps on narrow phones: the German buttons do not fit next to each other at 360 px. */}
+        <ModalFooter className="flex-wrap">
           <Button variant="tertiary" isDisabled={isBusy} onPress={onClose}>
             {t('dialog.cancel')}
           </Button>

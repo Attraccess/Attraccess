@@ -28,14 +28,19 @@ export function ProjectChangeModeField({
 }: Readonly<ProjectChangeModeFieldProps>) {
   const { t } = useTranslations({ en, de });
   const isToday = new Date(usage.startTime).toDateString() === new Date().toDateString();
-  const formatStart = useDateTimeFormatter({ showDate: !isToday });
+  const formatDate = useDateTimeFormatter({ showTime: false });
+  const formatTime = useDateTimeFormatter({ showDate: false });
   const { data: billing } = useGetResourceBillingConfiguration({ path: { resourceId } });
   const chargesNewSession = billing?.configuration.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION;
 
   const descriptions: Record<ProjectChangeMode, string> = {
     // The record of a continuation starts at the last split: the parts before it keep their projects.
     [ProjectChangeMode.WHOLE_SESSION]: usage.previousUsageId
-      ? t('mode.descriptions.wholeSinceChange', { time: formatStart(usage.startTime) })
+      ? t(`mode.descriptions.${isToday ? 'wholeSinceSplit' : 'wholeSinceSplitOtherDay'}`, {
+          // Date and time apart: each language joins them with its own words.
+          date: String(formatDate(usage.startTime)),
+          time: String(formatTime(usage.startTime)),
+        })
       : t('mode.descriptions.whole'),
     [ProjectChangeMode.SPLIT]: usage.project
       ? t('mode.descriptions.split', { project: usage.project.name })

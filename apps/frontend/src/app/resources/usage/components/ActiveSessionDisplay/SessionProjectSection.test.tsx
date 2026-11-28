@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -157,12 +157,12 @@ describe('switching the project of the running session', () => {
     expect(screen.getByText('mode.descriptions.split')).toBeInTheDocument();
   });
 
-  it('says that the whole session of a continuation only reaches back to the last change', async () => {
+  it('says that the whole session of a continuation only reaches back to the last split', async () => {
     const user = userEvent.setup();
     render(section({ ...usage(current), previousUsageId: 21, startTime: new Date().toISOString() } as ResourceUsage));
     await user.click(screen.getByRole('button', { name: 'change' }));
 
-    expect(screen.getByText('mode.descriptions.wholeSinceChange')).toBeInTheDocument();
+    expect(screen.getByText('mode.descriptions.wholeSinceSplit')).toBeInTheDocument();
     expect(screen.queryByText('mode.descriptions.whole')).not.toBeInTheDocument();
   });
 
@@ -196,8 +196,18 @@ describe('switching the project of the running session', () => {
     expect(state.requestForms).toHaveBeenCalledWith(formAction);
     expect(state.mutate).toHaveBeenCalledWith({
       path: { resourceId: 11 },
-      body: { mode, usageId: 22, projectId, formSubmissions: forms },
+      body: { mode, usageId: 22, expectedProjectId: 7, projectId, formSubmissions: forms },
     });
+  });
+
+  it('says that it saw the session without a project', async () => {
+    const user = userEvent.setup();
+    mount(null);
+    await openAndPick(user);
+    await user.click(confirmButton());
+
+    await waitFor(() => expect(state.mutate).toHaveBeenCalledTimes(1));
+    expect(state.mutate.mock.calls[0][0].body.expectedProjectId).toBeNull();
   });
 
   it('says so once the session was moved to another project elsewhere', async () => {
@@ -248,7 +258,10 @@ describe('switching the project of the running session', () => {
     expect(state.mutate).not.toHaveBeenCalled();
   });
 
-  it('sends the session it was opened for when that is replaced while the forms are filled in', async () => {
+  it.each([
+    ['was split elsewhere', usage({ id: 9, name: 'Plane' }, 23)],
+    ['was moved to another project elsewhere', usage({ id: 9, name: 'Plane' })],
+  ])('changes nothing when the session %s while the forms are filled in', async (_name, replacement) => {
     let submit: (forms: never[]) => void = () => undefined;
     state.requestForms.mockReturnValue(new Promise((resolve) => (submit = resolve)));
     const user = userEvent.setup();
@@ -256,11 +269,15 @@ describe('switching the project of the running session', () => {
     await openAndPick(user);
     await user.click(confirmButton());
 
-    view.rerender(section(usage({ id: 9, name: 'Plane' }, 23)));
-    submit([]);
+    view.rerender(section(replacement));
+    // The warning does not wait for the forms.
+    expect(screen.getByText('dialog.replaced.title')).toBeInTheDocument();
+    await act(async () => submit([]));
 
-    await waitFor(() => expect(state.mutate).toHaveBeenCalledTimes(1));
-    expect(state.mutate.mock.calls[0][0].body.usageId).toBe(22);
+    expect(state.mutate).not.toHaveBeenCalled();
+    expect(screen.getByText('dialog.replaced.title')).toBeInTheDocument();
+    expect(confirmButton()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'dialog.cancel' })).toBeEnabled();
   });
 
   it('does not take its own switch for a change made elsewhere', async () => {

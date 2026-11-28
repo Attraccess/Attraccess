@@ -60,6 +60,7 @@ const cases = [
   ['an interrupted switch', nest(503, 'SessionChangeInterruptedError')],
   ['a session changed meanwhile', nest(409, 'Usage session changed during the project switch')],
   ['a cancelled continuation', nest(409, 'The tentative usage session was cancelled')],
+  ['a project changed elsewhere', nest(409, 'The project of this session was changed meanwhile')],
   ['an invalid value', nest(400, ['projectId must be a positive number'])],
   ['an unexpected server error', nest(500, 'Internal server error')],
   ['a balance that does not cover a new session', nest(400, 'INSUFFICIENT_BALANCE')],
@@ -144,6 +145,15 @@ describe('project switch error details', () => {
 
     expect(lastToast().description).toContain('Door is open');
     expect(lastToast().description).not.toContain('FLOW_EXECUTION_ERROR');
+  });
+
+  it('translates the refusal of a project that was changed elsewhere', async () => {
+    renderHook(() => useSwitchSessionProject(7, vi.fn()));
+
+    await state.onError?.(nest(409, 'The project of this session was changed meanwhile'));
+
+    expect(lastToast().description).toMatch(/anderswo gewechselt/);
+    expect(lastToast().description).not.toMatch(/Technische Details/);
   });
 
   it('leaves a refusal that is already translated as it is', async () => {

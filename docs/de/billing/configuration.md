@@ -50,7 +50,7 @@ Preise und Abrechnungsfaktor bleiben die beim Sitzungsstart gespeicherten; die g
 ### Was die Benutzer sehen
 
 - **Bei einer Aufteilung** zeigt die Web-App **Projekt gewechselt** mit den Kosten des beendeten Abschnitts und sagt, dass die Sitzung weiterlief. Bei einem Abschnitt ohne Kosten erscheint nichts.
-- **Während die Sitzung läuft**, bezieht sich die Abrechnungsansicht **Laufende Sitzung** einer Fortsetzung nur auf den Abschnitt seit der letzten Aufteilung: **Zeit seit dem Projektwechsel** und **Voraussichtliche Kosten seit dem Wechsel**. Die Schätzung folgt der Option oben, enthält also keine Gebühr pro Nutzung und keine angefangene Minute, die ein früherer Abschnitt schon bezahlt hat. Außer der Person, der die Sitzung gehört, erhalten nur Abrechnungs- und Ressourcenverwaltende diese Schätzung.
+- **Während die Sitzung läuft**, bezieht sich die Abrechnungsansicht **Laufende Sitzung** einer Fortsetzung nur auf den Abschnitt seit der letzten Aufteilung: **Zeit seit der letzten Aufteilung** und **Voraussichtliche Kosten seit der letzten Aufteilung**. Die Schätzung folgt der Option oben, enthält also keine Gebühr pro Nutzung und keine angefangene Minute, die ein früherer Abschnitt schon bezahlt hat. Außer der Person, der die Sitzung gehört, erhalten nur Abrechnungs- und Ressourcenverwaltende diese Schätzung.
 - **Wenn die Sitzung endet**, zeigt die **Abrechnung deiner Sitzung**, was alle Abschnitte zusammen gekostet haben, auch wenn der letzte Abschnitt nichts gekostet hat.
 - **Belege per E-Mail** werden für jeden kostenpflichtigen Abschnitt verschickt, wie für eine eigene Sitzung, mit den Zeiten und dem Betrag dieses Abschnitts.
 

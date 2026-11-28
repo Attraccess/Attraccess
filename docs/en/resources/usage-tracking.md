@@ -109,7 +109,7 @@ There are two choices:
 | ---------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Use it when                  | the wrong project was chosen                                      | you start working on something else                                                                                                                                      |
 | Booked to the new project    | everything the running session has used so far, and from now on   | only the usage from now on                                                                                                                                               |
-| Usage history                | the same single row, under the new project                        | two consecutive rows; the later one is marked **Continues after a project change**                                                                                       |
+| Usage history                | the same single row, under the new project                        | two consecutive rows; the later one is marked **Continues after a split**                                                                                                |
 | Billing                      | unchanged: nothing is billed now, no new fee and no balance check | the part so far is billed now, as set by [Charging when a session is split between projects](billing/configuration.md#charging-when-a-session-is-split-between-projects) |
 | Meters                       | not read; their consumption stays on the session                  | read at the split                                                                                                                                                        |
 | Flow trigger and form action | **Project changed (whole session)**                               | **Project switched (split)**                                                                                                                                             |
@@ -118,7 +118,7 @@ With both choices the machine keeps running, the elapsed time shown for your ses
 
 #### Whole session
 
-The running usage record only gets the new project. When it ends, all its minutes, machine running time, [metered consumption](flows/energy-metering.md) and credits count in the new project's [statistics](projects/overview.md#usage-statistics), history and exports; the old project gets nothing from it. A meter that cannot be read or a low balance does not block this choice.
+The running usage record only gets the new project. When it ends, all its minutes, machine running time, [metered consumption](flows/energy-metering.md) and credits count in the new project's [statistics](projects/overview.md#usage-statistics), history and exports; the old project gets nothing from it. A meter that cannot be read or a low balance does not block this choice. Readings that other [flows report](flows/node-types.md#report-meter) while the change is running count for the session as usual.
 
 If the session was split before, **Whole session** covers only the running record, that is, everything since the last split. The dialog says since when. Earlier parts keep their projects and bills; you can still move each of them in the usage history, like any ended session.
 
@@ -127,13 +127,14 @@ If the session was split before, **Whole session** covers only the running recor
 Everything up to the split stays with the old project, everything after it goes to the new one: minutes, machine running time, metered consumption, credits and the project statistics.
 
 - **One record per part.** A split ends the current usage record and starts a **continuation** at the same instant. Every row has its own duration and charge. The [CSV export](resources/csv-export.md) contains the ID of the previous part (`previousUsageId`).
-- **Meters** are read at the split. If a billed meter cannot be read, the split is refused: the session keeps running under the old project.
+- **Meters** are read at the split. If a billed meter cannot be read, the split is refused: the session keeps running under the old project. A meter with a rate of 0 does not hold the split back: the earlier part keeps what was measured until then, the rest counts for the continuation, and nothing is left to retry or waive. While the split is running on a machine with a limit of 1, readings that other flows report for a meter that is not measured per session are refused (`METER_LIFECYCLE_BUSY`), as during a takeover.
 - **Carried over:** the prices and billing factor saved at the start, the supervisor, the [automatic stop](#automatic-stop-and-extending-a-session) and its extensions, and on a shared machine your slot (a full machine does not block a split).
 - A session counts once for the **number of uses** maintenance schedule, for supervised-use promotion and in the session counts of the resource hours report. Project statistics count each part for its project.
 
 #### Rules for both choices
 
 - **Ending and extending while a change runs:** an **End Usage Session** node of another flow run (for example an emergency stop or an idle shutdown) is not lost. It waits for the change, then ends the session: under the new project, or under the old one if the change is refused. You can extend the session meanwhile, and the new stop time stays after the change.
+- **Changed elsewhere meanwhile:** if your session ends, is split or moves to another project while the web dialog is open, also while you fill in forms, the dialog shows **This session has changed** and changes nothing. Close it and check your session. The web app also tells the server which project it showed, so a change made at the same moment is refused with an error instead of being overwritten.
 - **Who can change it:** only the person whose session it is. Administrators and resource managers cannot change somebody else's running session; they can still change ended sessions as before. Doors have no sessions to change.
 - If your installation [restricts actions to the local network](settings/security.md), the change follows the rule for starting a session on the web and in the API.
 

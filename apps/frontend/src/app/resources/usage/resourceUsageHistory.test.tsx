@@ -45,6 +45,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseResourceUsageGetSessionKeyFn: (input: unknown) => ['session', input],
   UseResourceUsageGetActiveSessionKeyFn: (input: unknown) => ['active', input],
   useGetProjectUsageStatsKey: 'project-stats',
+  useResourceUsageGetSessionKey: 'single-session',
   useGetProjectUsageHistoryKey: 'project-history',
   useResourceUsageUpdateSessionProject: (_mutationKey: unknown, callbacks: typeof state.callbacks) => {
     state.callbacks = callbacks;
@@ -240,19 +241,24 @@ it('reports history loading errors', () => {
   );
   expect(screen.getByText('Error loading usage history. Please try again.')).toBeInTheDocument();
 });
-it('refreshes the history when a running session switches its project elsewhere', () => {
-  render(
-    <MemoryRouter>
-      <ResourceUsageHistory resourceId={7} />
-    </MemoryRouter>,
-  );
-  expect(state.live).toMatchObject({ topic: 'resource', resourceId: 7 });
+it.each(['resource.usage.project_switched', 'resource.usage.project_reassigned'])(
+  'refreshes the history and an open session drawer after %s from elsewhere',
+  (eventType) => {
+    render(
+      <MemoryRouter>
+        <ResourceUsageHistory resourceId={7} />
+      </MemoryRouter>,
+    );
+    expect(state.live).toMatchObject({ topic: 'resource', resourceId: 7 });
 
-  state.live?.onUpdate({ eventType: 'resource.health_changed' });
-  expect(state.invalidate).not.toHaveBeenCalled();
+    state.live?.onUpdate({ eventType: 'resource.health_changed' });
+    expect(state.invalidate).not.toHaveBeenCalled();
 
-  state.live?.onUpdate({ eventType: 'resource.usage.project_switched' });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['history'] });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-history'] });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
-});
+    state.live?.onUpdate({ eventType });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['history'] });
+    // The drawer reads its one session by a query of its own.
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['single-session'] });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-history'] });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
+  },
+);

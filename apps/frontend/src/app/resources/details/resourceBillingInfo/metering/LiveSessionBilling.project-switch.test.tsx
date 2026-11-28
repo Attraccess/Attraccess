@@ -14,7 +14,10 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetRunningPartBilling: vi.fn(),
   useResourceUsageGetActiveSession: vi.fn(),
 }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+const permissions = vi.hoisted(() => new Set<string>());
+vi.mock('../../../../../hooks/useAuth', () => ({
+  useAuth: () => ({ user: { id: 1 }, hasPermission: (permission: string) => permissions.has(permission) }),
+}));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: ({ en }: { en: Record<string, unknown> }) => ({
@@ -48,6 +51,7 @@ function mock(mode: string, billing: PartBilling | undefined, usage: object = {}
     data: {
       usage: {
         id: 10,
+        userId: 1,
         user: { id: 1, username: 'Alex' },
         startTime: PART_START,
         sessionStartTime: SESSION_START,
@@ -73,6 +77,7 @@ const estimate = () => document.querySelector('[data-cy="live-bill-estimate"]')?
 describe('LiveSessionBilling of a switched session', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permissions.clear();
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-28T10:01:20Z'));
   });
@@ -159,5 +164,38 @@ describe('LiveSessionBilling of a switched session', () => {
     expect(screen.getByText(en.live.sessionTime)).toBeInTheDocument();
     expect(screen.getByText(en.live.estimate)).toBeInTheDocument();
     expect(screen.getByText(en.live.estimateNote)).toBeInTheDocument();
+  });
+
+  const somebodyElse = { userId: 2, user: { id: 2, username: 'Sam' } };
+
+  it("does not ask about somebody else's part when the server would refuse, and offers no estimate", () => {
+    mock('continue', undefined, somebodyElse, { isError: true });
+    render(<LiveSessionBilling {...props} />);
+
+    expect(vi.mocked(useGetRunningPartBilling).mock.calls[0][2]).toMatchObject({ enabled: false });
+    expect(estimate()).toBeUndefined();
+    expect(screen.queryByText(en.live.partEstimate)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.live.estimatePartUnavailable)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.live.partEstimateNote)).not.toBeInTheDocument();
+    expect(screen.getByText(en.live.partTime)).toBeInTheDocument();
+  });
+
+  it.each(['billing.manage', 'resources.update', 'resources.access.manage'])(
+    "estimates somebody else's part for a viewer with %s",
+    (permission) => {
+      permissions.add(permission);
+      mock('continue', { flatCredits: 0, roundingStartTime: PART_START, priorCredits: 0 }, somebodyElse);
+      render(<LiveSessionBilling {...props} />);
+
+      expect(vi.mocked(useGetRunningPartBilling).mock.calls[0][2]).toMatchObject({ enabled: true });
+      expect(estimate()).toBe('2 EUR');
+    },
+  );
+
+  it("keeps the estimate of somebody else's session that was never split", () => {
+    mock('continue', undefined, { ...somebodyElse, previousUsageId: null, projectSwitchCharging: null });
+    render(<LiveSessionBilling {...props} />);
+
+    expect(estimate()).toBe('12 EUR');
   });
 });

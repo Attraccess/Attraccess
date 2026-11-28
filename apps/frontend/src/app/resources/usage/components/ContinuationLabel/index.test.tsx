@@ -6,7 +6,7 @@ import { ContinuationLabel } from './index';
 it('marks a continuation without naming the id of the record it continues', () => {
   render(<ContinuationLabel previousUsageId={1234} />);
 
-  expect(screen.getByText('Continues after a project change')).toBeInTheDocument();
+  expect(screen.getByText('Continues after a split')).toBeInTheDocument();
   expect(screen.queryByText(/1234/)).not.toBeInTheDocument();
 });
 

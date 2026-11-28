@@ -68,7 +68,7 @@
     },
     "No active usage session found": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil diese Sitzung nicht mehr läuft."
+      "description": "Das Projekt wurde nicht gewechselt, weil die Sitzung, die du ändern wolltest, nicht mehr läuft. Sie wurde beendet oder aufgeteilt und läuft dann als neuer Abschnitt weiter. Prüfe deine Sitzung."
     },
     "Project not found": {
       "title": "Projekt nicht gewechselt",
@@ -85,6 +85,10 @@
     "SessionChangeInterruptedError": {
       "title": "Projekt nicht gewechselt",
       "description": "Das Projekt wurde nicht gewechselt, weil der Server während des Wechsels neu gestartet wurde. Prüfe die Maschine und versuche es erneut."
+    },
+    "The project of this session was changed meanwhile": {
+      "title": "Projekt nicht gewechselt",
+      "description": "Das Projekt wurde nicht gewechselt, weil das Projekt dieser Sitzung inzwischen anderswo gewechselt wurde. Prüfe das bei deiner Sitzung angezeigte Projekt und versuche es erneut."
     },
     "Usage session changed during the project switch": {
       "title": "Projekt nicht gewechselt",
@@ -103,7 +107,8 @@
     },
     "descriptions": {
       "whole": "Alles, was in dieser Sitzung bisher genutzt wurde, und alles ab jetzt wird dem neuen Projekt zugeordnet.",
-      "wholeSinceChange": "Alles seit dem letzten Projektwechsel um {{time}} und alles ab jetzt wird dem neuen Projekt zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
+      "wholeSinceSplit": "Alles seit der letzten Aufteilung um {{time}} und alles ab jetzt wird dem neuen Projekt zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
+      "wholeSinceSplitOtherDay": "Alles seit der letzten Aufteilung am {{date}} um {{time}} und alles ab jetzt wird dem neuen Projekt zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
       "split": "Die bisherige Nutzung bleibt bei {{project}} und wird jetzt abgerechnet; die Sitzung läuft unter dem neuen Projekt weiter.",
       "splitUnassigned": "Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter dem neuen Projekt weiter."
     },
