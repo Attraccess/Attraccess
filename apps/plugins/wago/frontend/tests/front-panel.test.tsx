@@ -439,6 +439,30 @@ describe('front panel', () => {
     expect(api.review).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps focus on Apply to controller while the review loads and returns it when the review closes', async () => {
+    let finishReview: (value: unknown) => void = () => undefined;
+    api.review.mockImplementationOnce(() => new Promise((resolve) => (finishReview = resolve)));
+    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    const trigger = screen.getByRole('button', { name: 'Apply to controller' });
+    act(() => trigger.focus());
+    fireEvent.click(trigger);
+    await waitFor(() => expect(api.review).toHaveBeenCalledTimes(1));
+    expect(trigger.hasAttribute('disabled')).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    expect(api.review).toHaveBeenCalledTimes(1);
+    await act(async () => finishReview({ draft: { ...draft, reviewedHash: 'reviewed' }, impacts: [] }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Apply configuration?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Apply to controller' })),
+    );
+  });
+
   it('requires flow impact confirmation before publication', async () => {
     api.review.mockResolvedValue({
       draft: { ...draft, reviewedHash: 'reviewed' },

@@ -22,7 +22,8 @@ export function UnappliedChangesAlert({ panel }: UnappliedChangesAlertProps) {
         <Button variant="secondary" isDisabled={panel.busy || panel.pending} onPress={() => void panel.discard()}>
           {t('panel.discard')}
         </Button>
-        <Button isDisabled={panel.busy || panel.pending || panel.conflict} isPending={panel.busy} onPress={panel.apply}>
+        {/* Pending, not disabled, while busy: the button keeps focus, so the apply review returns focus to it. */}
+        <Button isDisabled={panel.pending || panel.conflict} isPending={panel.busy} onPress={panel.apply}>
           {t('panel.apply')}
         </Button>
       </div>
