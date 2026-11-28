@@ -67,6 +67,15 @@ describe('buildThreeMf', () => {
     expect(xml).toContain('<item objectid="3" transform="1 0 0 0 1 0 0 0 1 60.0000 0.0000 -43.0000" />');
   });
 
+  it('turns a flipped part upside down about X', () => {
+    const xml = model(
+      unzipSync(
+        buildThreeMf([{ name: 'Cover', color: '#FFFFFF', mesh: triangle, offset: [5, 0, 60.8], flipped: true }]),
+      ),
+    );
+    expect(xml).toContain('<item objectid="2" transform="1 0 0 0 -1 0 0 0 -1 5.0000 0.0000 60.8000" />');
+  });
+
   it('escapes characters that would otherwise break the XML', () => {
     const xml = model(unzipSync(buildThreeMf([{ name: 'A & B <"quoted">', color: '#000000', mesh: triangle }])));
     expect(xml).toContain('name="A &amp; B &lt;&quot;quoted&quot;&gt;"');

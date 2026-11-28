@@ -91,6 +91,28 @@ it('swaps the opening for the cutout on an angled cable and resets the heights o
   expect(screen.getByRole('textbox', { name: 'cordOpeningDiameter' })).toHaveValue('9 mm');
 });
 
+it.each([
+  ['straight', null, '100', 80],
+  ['straight', null, '10', 17.8],
+  ['angled', 'cableAngledSchuko', '60', 40],
+  ['angled', 'cableAngledSchuko', '10', 14],
+] as const)('clamps a typed %s height to the cable kind range', async (_, cable, typed, expected) => {
+  render(<Cover />);
+  if (cable) await chooseCable(cable);
+  const height = screen.getByRole('textbox', { name: 'heightAbovePlug' });
+  fireEvent.change(height, { target: { value: typed } });
+  fireEvent.blur(height);
+  expect(state.render).toHaveBeenLastCalledWith(expect.objectContaining({ heightAbovePlug: expected }));
+});
+
+it('describes the height for the selected cable kind', async () => {
+  render(<Cover />);
+  expect(screen.getByText('heightAbovePlugStraightDescription')).toBeTruthy();
+  await chooseCable('cableAngledEuro');
+  expect(screen.getByText('heightAbovePlugDescription')).toBeTruthy();
+  expect(screen.queryByText('heightAbovePlugStraightDescription')).toBeNull();
+});
+
 it('caps a straight Euro opening at 12 mm', async () => {
   render(<Cover />);
   await chooseCable('cableStraightEuro');

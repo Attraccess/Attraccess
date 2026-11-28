@@ -24,7 +24,7 @@ function toPlugRender(parts: { body: ArrayBuffer; cover: ArrayBuffer }): PlugRen
 
 /**
  * Renders the cover for `config`. Only the effective configuration counts: a straight cable's
- * hidden angled heights neither trigger a render nor reach the worker.
+ * hidden angled cutout height neither triggers a render nor reaches the worker.
  */
 export function usePlugRender(config: PlugConfig): {
   status: RenderStatus;

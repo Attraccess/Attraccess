@@ -64,7 +64,11 @@ function vertices(mesh: Mesh, predicate: (x: number, y: number, z: number) => bo
 }
 
 /** Renders one part with raw `-D` defines; resolves to null when OpenSCAD writes no file. */
-async function renderRaw(part: 'body' | 'cover', defines: Record<string, string | number>): Promise<Mesh | null> {
+async function renderRaw(
+  part: 'body' | 'cover',
+  defines: Record<string, string | number>,
+  source = SCAD,
+): Promise<Mesh | null> {
   const instance = await createOpenSCAD({
     noInitialRun: true,
     print: () => undefined,
@@ -78,7 +82,7 @@ async function renderRaw(part: 'body' | 'cover', defines: Record<string, string 
   instance.FS.writeFile('/fonts/fonts.conf', readFileSync(join(PUBLIC_DIR, 'fonts/fonts.conf')));
   instance.FS.writeFile('/fonts/Sansation_Regular.ttf', readFileSync(join(PUBLIC_DIR, 'fonts/Sansation_Regular.ttf')));
   instance.ENV.FONTCONFIG_FILE = '/fonts/fonts.conf';
-  instance.FS.writeFile('/cover.scad', SCAD);
+  instance.FS.writeFile('/cover.scad', source);
   const args = Object.entries({ PART: JSON.stringify(part), ...defines }).flatMap(([name, value]) => [
     '-D',
     `${name}=${value}`,
@@ -172,6 +176,24 @@ describe('smart-plug-cover.scad', () => {
     60_000,
   );
 
+  it.each([17.8, 35, 50, 65, 80])(
+    'keeps every wordmark clear of the seal passage exits at a %s mm straight height',
+    async (heightAbovePlug) => {
+      // Renders only where an engraved wordmark meets a passage; OpenSCAD writes nothing if empty.
+      const overlapOnly = SCAD.replace(
+        /^if \(PART == "cover"\) cover\(\);\nelse body\(\);$/m,
+        'intersection() { brand_engraving(); angled_seal_passages(); }',
+      );
+      expect(overlapOnly).not.toBe(SCAD);
+      const defines = { ...toScadDefines({ ...DEFAULT_PLUG_CONFIG, heightAbovePlug }) };
+      expect(await renderRaw('body', defines, overlapOnly)).toBeNull();
+      // The same source does render the engraving, so an empty overlap is meaningful.
+      const engravingOnly = overlapOnly.replace('intersection() {', 'union() {');
+      expect(await renderRaw('body', defines, engravingOnly)).not.toBeNull();
+    },
+    60_000,
+  );
+
   it('cuts both seal passages out through the body wall', async () => {
     const body = await render('body');
     const outerRadius = width(body) / 2;
@@ -185,19 +207,26 @@ describe('smart-plug-cover.scad', () => {
     }
   }, 60_000);
 
-  it('cuts both 3 x 5 mm seal passages through the cover top', async () => {
-    const cover = await render('cover');
-    const top = boundingBox(cover).max[2];
-    // Each passage leaves a 3 mm (x) by 5 mm (y) opening centred on x = ±18.55 mm.
-    for (const side of [1, -1]) {
-      const corners = vertices(
-        cover,
-        (x, y, z) =>
-          Math.abs(z - top) < 1e-3 && Math.abs(Math.abs(y) - 2.5) < 1e-3 && Math.abs(side * x - 18.55) <= 1.5 + 1e-3,
-      );
-      expect(corners.length).toBeGreaterThan(0);
-    }
-  }, 60_000);
+  it.each([
+    ['the default straight cable', {}],
+    ['the STEP (angled) cover', STEP],
+  ] as const)(
+    'cuts both 3 x 5 mm seal passages through the cover top for %s',
+    async (_, config) => {
+      const cover = await render('cover', config);
+      const top = boundingBox(cover).max[2];
+      // Each passage leaves a 3 mm (x) by 5 mm (y) opening centred on x = ±18.55 mm.
+      for (const side of [1, -1]) {
+        const corners = vertices(
+          cover,
+          (x, y, z) =>
+            Math.abs(z - top) < 1e-3 && Math.abs(Math.abs(y) - 2.5) < 1e-3 && Math.abs(side * x - 18.55) <= 1.5 + 1e-3,
+        );
+        expect(corners.length).toBeGreaterThan(0);
+      }
+    },
+    60_000,
+  );
 
   it('applies the published Shelly diameter and depth differences', async () => {
     const plusBody = await render('body', { ...STEP, device: 'shelly_plus_gen3' });
@@ -220,10 +249,11 @@ describe('smart-plug-cover.scad', () => {
   }, 60_000);
 
   it('cuts the side cable mouth only for angled cables', async () => {
-    const straight = await render('body');
+    // At the STEP height, so straight and angled differ only in the mouth.
+    const straight = await render('body', { heightAbovePlug: 17.8 });
     const angledEuro = await render('body', { cable: 'angled_euro' });
     const angledSchuko = await render('body', { cable: 'angled_schuko' });
-    const straightCover = await render('cover');
+    const straightCover = await render('cover', { heightAbovePlug: 17.8 });
     const angledCover = await render('cover', { cable: 'angled_schuko' });
     expect(volume(angledEuro)).toBeLessThan(volume(straight) - 500);
     // Both angled presets use the same fixed 30.9 mm slot and 34.17 mm mouth.
@@ -233,6 +263,10 @@ describe('smart-plug-cover.scad', () => {
     const frontWall = (x: number, y: number, z: number) => y < -20 && Math.abs(x) < 15 && z > 38;
     expect(vertices(straight, frontWall).length).toBeGreaterThan(0);
     expect(vertices(angledSchuko, frontWall)).toEqual([]);
+    // A tall straight body keeps its front wall right up to the top.
+    const tall = await render('body');
+    const top = boundingBox(tall).max[2];
+    expect(vertices(tall, (x, y, z) => y < -20 && Math.abs(x) < 7 && z > top - 20).length).toBeGreaterThan(0);
   }, 60_000);
 
   it('sizes the straight cover opening from the cable opening diameter', async () => {
@@ -263,27 +297,31 @@ describe('smart-plug-cover.scad', () => {
     expect(volume(leaked as Mesh)).toBeCloseTo(volume(defaults), 3);
   }, 60_000);
 
-  it('makes the straight cover a hollow cap the whole plug fits under', async () => {
-    // A test print at the STEP's 17.8 mm rode on a straight Schuko plug's strain relief.
-    const body = await render('body');
-    const cover = await render('cover');
-    const top = 43 + DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG;
-    expect(boundingBox(body).max[2]).toBeCloseTo(top, 2);
-    expect(boundingBox(cover).min[2]).toBeCloseTo(43, 2);
-    expect(boundingBox(cover).max[2]).toBeCloseTo(top, 2);
-    // The 40.5 mm cavity runs up to the 5.8 mm top ring...
-    const cavityRoof = vertices(
-      cover,
-      (x, y, z) => Math.abs(z - (top - 5.8)) < 1e-3 && Math.abs(Math.hypot(x, y) - 40.5 / 2) < 0.05,
-    );
-    expect(cavityRoof.length).toBeGreaterThan(0);
-    // ...and the ring closes down to the 12 mm cable opening, so a pulled plug stays inside.
-    const ring = vertices(
-      cover,
-      (x, y, z) => Math.abs(z - top) < 1e-3 && Math.abs(Math.hypot(x, y) - 6) < 0.05 && y > 0,
-    );
-    expect(ring.length).toBeGreaterThan(0);
-  }, 60_000);
+  it.each([17.8, 35, DEFAULT_STRAIGHT_HEIGHT_ABOVE_PLUG, 80])(
+    'makes the straight cover a hollow cap the whole plug fits under at %s mm',
+    async (heightAbovePlug) => {
+      // A test print at the STEP's 17.8 mm rode on a straight Schuko plug's strain relief.
+      const body = await render('body', { heightAbovePlug });
+      const cover = await render('cover', { heightAbovePlug });
+      const top = 43 + heightAbovePlug;
+      expect(boundingBox(body).max[2]).toBeCloseTo(top, 2);
+      expect(boundingBox(cover).min[2]).toBeCloseTo(43, 2);
+      expect(boundingBox(cover).max[2]).toBeCloseTo(top, 2);
+      // The 40.5 mm cavity runs up to the 5.8 mm top ring...
+      const cavityRoof = vertices(
+        cover,
+        (x, y, z) => Math.abs(z - (top - 5.8)) < 1e-3 && Math.abs(Math.hypot(x, y) - 40.5 / 2) < 0.05,
+      );
+      expect(cavityRoof.length).toBeGreaterThan(0);
+      // ...and the ring closes down to the 12 mm cable opening, so a pulled plug stays inside.
+      const ring = vertices(
+        cover,
+        (x, y, z) => Math.abs(z - top) < 1e-3 && Math.abs(Math.hypot(x, y) - 6) < 0.05 && y > 0,
+      );
+      expect(ring.length).toBeGreaterThan(0);
+    },
+    60_000,
+  );
 
   it('follows the configured height for a straight cable', async () => {
     const cover = await render('cover', { heightAbovePlug: 35 });
@@ -299,6 +337,19 @@ describe('smart-plug-cover.scad', () => {
     const ring = vertices(cover, (x, y, z) => Math.abs(z - top) < 1e-3 && Math.hypot(x, y) < 40.5 / 2 - 1);
     expect(ring.length).toBeGreaterThan(0);
   }, 60_000);
+
+  it.each([
+    ['the straight minimum height', { HEIGHT_ABOVE_PLUG: 17.8 }],
+    ['the straight maximum height', { HEIGHT_ABOVE_PLUG: 80 }],
+    ['the angled minimum height', { CABLE: '"angled_schuko"', HEIGHT_ABOVE_PLUG: MIN_HEIGHT_ABOVE_PLUG }],
+    ['the angled maximum height', { CABLE: '"angled_schuko"', HEIGHT_ABOVE_PLUG: 40 }],
+  ])(
+    'accepts %s',
+    async (_, defines) => {
+      expect(await renderRaw('cover', { ...toScadDefines(DEFAULT_PLUG_CONFIG), ...defines })).not.toBeNull();
+    },
+    60_000,
+  );
 
   it.each([
     ['a height below the cover skirt', { CABLE: '"angled_schuko"', HEIGHT_ABOVE_PLUG: 12 }],

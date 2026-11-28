@@ -36,7 +36,7 @@ $fn = 64;
 ANGLED = CABLE == "angled_schuko" || CABLE == "angled_euro";
 EURO = CABLE == "straight_euro" || CABLE == "angled_euro";
 
-// STEP profile values that the angled variants keep and the straight ones fall back to.
+// STEP profile values: the angled defaults, the straight minimum height and the straight cutout height.
 STEP_HEIGHT_ABOVE_PLUG = 17.8;
 STEP_CABLE_CUT_H = 24.2;
 ANGLED_COVER_SLOT_W = 30.9;
@@ -57,7 +57,7 @@ assert(ANGLED || (HEIGHT_ABOVE_PLUG >= STEP_HEIGHT_ABOVE_PLUG && HEIGHT_ABOVE_PL
   str("Height above plug must be ", STEP_HEIGHT_ABOVE_PLUG, "-80 mm."));
 assert(!ANGLED || (CABLE_CUT_H >= 10 && CABLE_CUT_H <= 40), "Cable cutout height must be 10-40 mm.");
 
-// Straight cables ignore the angled-only heights, and angled ones the straight opening.
+// Straight cables ignore the angled-only cutout height, and angled ones the straight opening.
 HEIGHT = HEIGHT_ABOVE_PLUG;
 CUT_H = ANGLED ? CABLE_CUT_H : STEP_CABLE_CUT_H;
 COVER_CABLE_OPEN_W = ANGLED ? ANGLED_COVER_SLOT_W : CORD_OPEN_D;
@@ -93,10 +93,16 @@ SEAL_PASSAGE_NORMAL_H = SEAL_PASSAGE_H / sqrt(2);
 BRAND_SIZE = 3.2;
 BRAND_DEPTH = 1.4;
 BRAND_ROW_PITCH = 10;
-// Half the wordmark's length (21.24 mm in Sansation at size 3.2, from textmetrics) plus 1 mm, so
-// the vertical text never runs into the bottom face or the rounded rim. A constant rather than
-// textmetrics() so the downloaded file opens in OpenSCAD without the experimental feature.
-BRAND_VERTICAL_MARGIN = 11.7;
+// Half the wordmark's length (21.24 mm in Sansation at size 3.2, from textmetrics), so the
+// vertical text never runs into the bottom face, the rounded rim or a seal passage exit. A
+// constant rather than textmetrics() so the downloaded file opens in OpenSCAD without the
+// experimental feature.
+BRAND_HALF_LEN = 10.7;
+BRAND_VERTICAL_MARGIN = BRAND_HALF_LEN + 1;
+// A seal passage leaves the outer wall down to this depth below the top, at 0 and 180 degrees.
+SEAL_EXIT_BOTTOM_DROP = 9.8;
+// Wordmarks centred closer than this to a passage exit would run into it.
+BRAND_SEAL_CLEAR_ANGLE = 10;
 BRAND_REPEAT_ANGLE = 360 / 7;
 BRAND_ROW_SHIFT = 18;
 
@@ -160,8 +166,17 @@ module brand_engraving() {
   start_z = first_z + (last_z - first_z - (row_count - 1) * BRAND_ROW_PITCH) / 2;
   for (row = [0 : row_count - 1])
     for (repeat = [0 : 6])
-      rotate([0, 0, repeat * BRAND_REPEAT_ANGLE + row * BRAND_ROW_SHIFT])
-        translate([0, -outer_r + BRAND_DEPTH, start_z + row * BRAND_ROW_PITCH])
+      let (
+        a = repeat * BRAND_REPEAT_ANGLE + row * BRAND_ROW_SHIFT,
+        z = start_z + row * BRAND_ROW_PITCH,
+        // The text sits at angle a - 90; distance to the nearer passage exit at 0 or 180.
+        off = abs(((a - 90) % 180 + 180) % 180),
+        seal_angle = min(off, 180 - off),
+        reaches_exit = z + BRAND_HALF_LEN > BODY_H - SEAL_EXIT_BOTTOM_DROP - 0.5
+      )
+      if (!(reaches_exit && seal_angle < BRAND_SEAL_CLEAR_ANGLE))
+      rotate([0, 0, a])
+        translate([0, -outer_r + BRAND_DEPTH, z])
           rotate([90, 0, 0])
             linear_extrude(BRAND_DEPTH + 0.01)
               rotate([0, 0, 90])
@@ -185,7 +200,8 @@ module cover() {
     translate([0, 0, COVER_START_Z])
       linear_extrude(COVER_H)
         c_ring_2d(COVER_INSERT_D, COVER_CABLE_OPEN_W);
-    // The lower skirt is a thin locating sleeve; the ring above it retains the cable.
+    // The lower skirt is a thin sleeve: a 12 mm locating skirt for an angled cable, the whole
+    // cavity the plug sits in for a straight one. The ring above it retains the cable or plug.
     translate([0, 0, COVER_START_Z])
       cylinder(d = COVER_SKIRT_INNER_D, h = COVER_SKIRT_END_Z - COVER_START_Z);
     angled_seal_passages();
