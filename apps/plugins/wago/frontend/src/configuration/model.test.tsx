@@ -76,6 +76,8 @@ describe.each([
     policy: 'Off after watchdog timeout; Watchdog timeout: 5000',
     baudRate: 'Baud rate: 9600',
     profileVersion: 'Profile version: 1',
+    modbus: 'Modbus',
+    modbusDevice: 'Modbus: Modbus device: Main meter',
   },
   {
     language: 'de' as const,
@@ -84,6 +86,8 @@ describe.each([
     policy: 'Aus nach Watchdog-Zeitüberschreitung; Watchdog-Zeitüberschreitung: 5000',
     baudRate: 'Baudrate: 9600',
     profileVersion: 'Profilversion: 1',
+    modbus: 'Modbus',
+    modbusDevice: 'Modbus: Modbus-Gerät: Main meter',
   },
 ])('readable configuration values in $language', (expected) => {
   it('labels a nested value once when it shares its parent label', () => {
@@ -105,6 +109,22 @@ describe.each([
       result.current.t,
     );
     expect(label).toBe(`Door lock · ${expected.disconnect}`);
+  });
+
+  it("labels the Modbus section and a physical point's Modbus source", () => {
+    const { result } = renderHook(() => useWagoTranslations());
+    act(() => useTranslationState.setState({ language: expected.language }));
+    const label = changeLabel(
+      { path: '$.modbus', previous: snapshot.modbus, current: undefined },
+      snapshot,
+      snapshot,
+      {},
+      result.current.t,
+    );
+    expect(label).toBe(expected.modbus);
+    const render = translations(expected.language);
+    const point = { id: 'reading', hardwareProfile: 'modbus', channel: 0, modbus: { deviceId: 'meter' } };
+    expect(render('$.physicalPoints[id:reading]', point)).toContain(expected.modbusDevice);
   });
 
   it('labels the RTU baud rate and device profile version', () => {

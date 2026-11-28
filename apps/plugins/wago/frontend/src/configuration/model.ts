@@ -203,12 +203,11 @@ export function changeLabel(
     return `${label}${field ? ` · ${names[field] ?? fieldLabel(field, t) ?? words(field)}` : ''}`;
   }
   const match = change.path.match(/^(?:\$\.)?(logicalChannels|physicalPoints)\[(\d+)\](.*)$/);
-  if (!match)
-    return change.path === '$'
-      ? t
-        ? t('fields.configuration')
-        : 'Configuration'
-      : words(change.path.replace(/^\$\./, ''));
+  if (!match) {
+    if (change.path === '$') return t ? t('fields.configuration') : 'Configuration';
+    const field = change.path.replace(/^\$\./, '');
+    return fieldLabel(field, t) ?? words(field);
+  }
   const collection = match[1] as 'logicalChannels' | 'physicalPoints';
   const item = after[collection][Number(match[2])] ?? before?.[collection][Number(match[2])];
   const label =
