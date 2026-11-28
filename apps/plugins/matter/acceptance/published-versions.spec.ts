@@ -51,7 +51,7 @@ describe('Matter plugin as published to npm, against the real sidecar', () => {
   });
   afterAll(async () => sidecar?.stop());
 
-  it.each(['latest', 'next'])('the packed bundle published on "%s" connects and restores its backups', async (tag) => {
+  it.each(['latest', 'next'])('the packed bundle on "%s" connects and accepts its own backup header', async (tag) => {
     const pluginVersion = publishedVersion(matterPackage.version, tag);
     host = await bootHost({ source: 'bundle', pluginVersion });
     const { connection } = host.service;
