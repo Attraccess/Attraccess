@@ -63,7 +63,7 @@ Use **Restore from backup** in the Fabric & backup section. It opens a wizard:
 5. **Typed confirmation.** If the sidecar currently holds a **healthy** fabric that the restore would overwrite, you must type the fabric ID to confirm. When the sidecar has no usable fabric (see [Degraded states](#degraded-states-and-recovery)), no typed confirmation is needed.
 6. **Result.** The wizard reports success, or that the restore failed and your installation was left unchanged. If the check has expired, the sidecar changed in the meantime or it is busy, the wizard goes back to step 3 and keeps your backup and key, so you only validate again. In the rare case that the sidecar could not be rolled back automatically, the wizard says so instead: its state is then unknown, so check the sidecar and restore the backup again.
 
-**Same release required.** The backup must come from the same Matter plugin release as the target: the plugin's last migration and the sidecar's storage schema must match **exactly**. Restore onto the same release (install the release recorded in the backup first), then upgrade afterwards.
+**Same release required.** The backup must come from the same Matter plugin release as the target (the same `major.minor.patch`; a prerelease or nightly suffix is ignored), and the plugin's last migration and the sidecar's storage schema must match **exactly**. Restore onto the same release (install the release recorded in the backup first), then upgrade afterwards.
 
 ### How a restore runs
 

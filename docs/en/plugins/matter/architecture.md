@@ -28,11 +28,11 @@ A matching wire version is not enough. Attraccess, the Matter plugin and the sid
 | -------------- | ----------------------------------------------------------- |
 | Wire version   | `1`                                                         |
 | Attraccess     | `^2.0.0-0` (prereleases of a matching version are accepted) |
-| Matter plugin  | exactly `0.5.1-alpha.0`                                     |
-| Matter sidecar | exactly `0.5.1-alpha.0`                                     |
+| Matter plugin  | `0.5.1`, with any prerelease or build suffix                |
+| Matter sidecar | `0.5.1`, with any prerelease or build suffix                |
 | matter.js      | exactly `0.18.0` (plugin and sidecar share one release)     |
 
-The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table, and a test checks that they match. Every new plugin or sidecar release needs a table update; otherwise the sidecar rejects it. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.
+The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table, and a test checks that they match. Plugin and sidecar versions match on `major.minor.patch`, because publishing changes the suffix (see the [operator guide](plugins/matter/operator.md#an-incompatible-combination)). Every new `major.minor.patch` of the plugin or sidecar needs a table update; otherwise the sidecar rejects it. An incompatible change therefore needs at least a new patch number, never only a new suffix. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.
 
 Release headers are compatibility information, **not authentication**; authentication is the service token (see [Security model](#security-model)). A mismatched sidecar must be upgraded or downgraded.
 
@@ -161,7 +161,7 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 
 **Requests** carry the wire version, `X-Attraccess-Version`, `X-Matter-Plugin-Version`, `X-Matter-Sidecar-Version` (the sidecar release the table pairs with the plugin), `X-Correlation-Id` and `X-Request-Deadline-Ms`. Responses are validated against the contract. A timeout of a physical operation is reported as `uncertain`.
 
-**One wire version.** There is no fallback and no previous-version support. A sidecar that speaks a different version, or is a different release, **must be upgraded or downgraded** to the supported combination.
+**One wire version.** There is no fallback and no previous-version support. A sidecar that speaks a different version, or has a different `major.minor.patch`, **must be upgraded or downgraded** to the supported combination.
 
 ## Generated contract documents
 

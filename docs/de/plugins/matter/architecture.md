@@ -28,11 +28,11 @@ Eine passende Wire-Version genügt nicht. Attraccess, das Matter-Plugin und der 
 | -------------- | --------------------------------------------------------------------- |
 | Wire-Version   | `1`                                                                   |
 | Attraccess     | `^2.0.0-0` (Vorabversionen einer passenden Version werden akzeptiert) |
-| Matter-Plugin  | genau `0.5.1-alpha.0`                                                 |
-| Matter-Sidecar | genau `0.5.1-alpha.0`                                                 |
+| Matter-Plugin  | `0.5.1`, mit beliebigem Prerelease- oder Build-Suffix                 |
+| Matter-Sidecar | `0.5.1`, mit beliebigem Prerelease- oder Build-Suffix                 |
 | matter.js      | genau `0.18.0` (Plugin und Sidecar teilen sich ein Release)           |
 
-`attraccess.host` (`package.json`) und `attraccessVersion.min` (`plugin.json`) des Plugins werden aus derselben Tabelle abgeleitet; ein Test prüft, dass sie übereinstimmen. Jedes neue Plugin- oder Sidecar-Release braucht eine Tabellenaktualisierung, sonst lehnt der Sidecar es ab. Der Attraccess-Bereich ist bewusst ein Bereich: Ein neues Attraccess-2.x-Release erfordert nicht automatisch ein Sidecar-Release.
+`attraccess.host` (`package.json`) und `attraccessVersion.min` (`plugin.json`) des Plugins werden aus derselben Tabelle abgeleitet; ein Test prüft, dass sie übereinstimmen. Plugin- und Sidecar-Versionen werden nach `major.minor.patch` abgeglichen, weil das Veröffentlichen das Suffix ändert (siehe die [Betriebsanleitung](plugins/matter/operator.md#eine-inkompatible-kombination)). Jedes neue `major.minor.patch` von Plugin oder Sidecar braucht eine Tabellenaktualisierung, sonst lehnt der Sidecar es ab. Eine inkompatible Änderung braucht daher mindestens eine neue Patch-Nummer, nie nur ein neues Suffix. Der Attraccess-Bereich ist bewusst ein Bereich: Ein neues Attraccess-2.x-Release erfordert nicht automatisch ein Sidecar-Release.
 
 Release-Header sind Kompatibilitätsinformationen, **keine Authentifizierung**; die Authentifizierung ist das Service-Token (siehe [Sicherheitsmodell](#sicherheitsmodell)). Ein nicht passender Sidecar braucht ein Update oder Downgrade.
 
@@ -161,7 +161,7 @@ Das Plugin startet die Verbindung, ohne auf den Sidecar zu warten. **Ein fehlend
 
 **Anfragen** tragen die Wire-Version, `X-Attraccess-Version`, `X-Matter-Plugin-Version`, `X-Matter-Sidecar-Version` (das Sidecar-Release, das die Tabelle dem Plugin zuordnet), `X-Correlation-Id` und `X-Request-Deadline-Ms`. Antworten werden gegen den Vertrag validiert. Eine Zeitüberschreitung bei einer physischen Operation wird als `uncertain` gemeldet.
 
-**Eine Wire-Version.** Es gibt keinen Fallback und keine Unterstützung früherer Versionen. Ein Sidecar mit anderer Version oder anderem Release **braucht ein Update oder Downgrade auf die unterstützte Kombination**.
+**Eine Wire-Version.** Es gibt keinen Fallback und keine Unterstützung früherer Versionen. Ein Sidecar mit anderer Wire-Version oder anderem `major.minor.patch` **braucht ein Update oder Downgrade auf die unterstützte Kombination**.
 
 ## Erzeugte Vertragsdokumente
 

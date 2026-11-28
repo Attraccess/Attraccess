@@ -158,9 +158,9 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events`, with an unsupported re
 }
 ```
 
-Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored, so the npm releases `0.5.1` and `0.5.1-nightly.N.M` work with a sidecar built at `0.5.1-alpha.0`. Still build the sidecar from the same release or commit as the plugin: `gitHead` (or `attraccess.publishedCommit`) in the npm package names that commit.
-
 Malformed or missing release values are never echoed; they appear as `null` in `received` and are listed in `problems` (for example `plugin:malformed`).
+
+Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored, so the npm releases `0.5.1` and `0.5.1-nightly.N.M` work with a sidecar built at `0.5.1-alpha.0`. Both sides need this rule: a plugin package or sidecar built before it compares the full version strings, so an npm release shows as `incompatible` with it, even though such a sidecar also reports `0.5.1-alpha.0`. In that case update the plugin and rebuild the sidecar. Always build the sidecar from the same release or commit as the plugin: `gitHead` (or `attraccess.publishedCommit`) in the npm package names that commit.
 
 To fix it, compare `received` with `supported`, then **upgrade or downgrade** Attraccess, the Matter plugin or the sidecar until all three match a supported combination. Use `/version` to see what the sidecar runs. A wrong wire version answers HTTP 426 and names the supported version. There is no fallback to another wire version: a mismatched sidecar must be upgraded or downgraded.
 
