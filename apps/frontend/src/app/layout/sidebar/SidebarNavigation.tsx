@@ -7,8 +7,7 @@ import {
   AccordionPanel,
   AccordionBody,
 } from '@heroui/react';
-import { useLocation } from 'react-router-dom';
-import { activeSidebarHref } from './activeSidebarHref';
+import { useActiveSidebarHref } from './useActiveSidebarHref';
 import { CollapsedGroupDropdown } from './CollapsedGroupDropdown';
 import { NavLink } from './NavLink';
 import { useSidebarNavigationGroups } from './useSidebarNavigationGroups';
@@ -19,13 +18,7 @@ interface SidebarNavigationProps {
 
 export function SidebarNavigation({ isCollapsed }: SidebarNavigationProps) {
   const { defaultGroupItems, otherGroups } = useSidebarNavigationGroups();
-  const { pathname } = useLocation();
-  const activeHref = activeSidebarHref(
-    [...(defaultGroupItems ?? []), ...otherGroups.flatMap((group) => group.items)]
-      .filter((item) => !item.isExternal)
-      .map((item) => item.href),
-    pathname,
-  );
+  const activeHref = useActiveSidebarHref();
 
   return (
     <div className="flex-grow overflow-y-auto py-4">

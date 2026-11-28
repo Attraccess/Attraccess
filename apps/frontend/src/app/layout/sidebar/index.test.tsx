@@ -387,6 +387,10 @@ describe('active sidebar entry (ATT-1443)', () => {
     { path: '/reservations', active: 'My reservations' },
     { path: '/reservations/42', active: 'My reservations' },
     { path: '/resources/7/history', active: 'Resources' },
+    // Routes match regardless of case, so the highlight does too.
+    { path: '/Reservations/Manage', active: 'Manage reservations' },
+    // The helpful links below the main navigation share the one highlight.
+    { path: '/changelog', active: 'Changelog' },
   ])('highlights only $active at $path', ({ path, active }) => {
     state.items = reservations;
     renderSidebar(false, path);
