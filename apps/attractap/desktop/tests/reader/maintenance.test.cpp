@@ -385,6 +385,19 @@ void ReaderWorkflow::testMaintenance()
     assert(Display::maintenanceReasonScreen.reason().empty());
     click("Abbrechen");
 
+    // A refusal that takes the button away (the resource is no longer visible, or the license is gone) gets its own
+    // screen: an error on the button would vanish with it.
+    openReport();
+    Display::maintenanceReasonScreen.setText("Spiegel verschmutzt");
+    click("Senden");
+    actionReply(create, R"("error":"RESOURCE_NOT_FOUND")");
+    Scenario hidden; hidden.canRequest = false; hidden.ask = false;
+    maintenanceList(hidden);
+    assert(label(lv_screen_active(), "Meldung nicht gesendet"));
+    assert(label(lv_screen_active(), "Hier kannst du kein Problem mehr melden."));
+    display.capture(output, "maintenance-15-report-no-longer-allowed");
+    clearStatus();
+
     // Without the right to request maintenance (a maintainer, or no license) there is no button.
     Scenario maintainer; maintainer.canRequest = false; maintainer.ask = false;
     maintenanceList(maintainer);

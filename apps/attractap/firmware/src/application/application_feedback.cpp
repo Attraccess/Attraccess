@@ -78,6 +78,14 @@ void Application::reportActionFailure(const API::ActionResult &result, uint32_t 
                          FirmwareI18n::Text::literal(result.blockTitle) /* i18n-data: Plugin block reason title, localized by the plugin. */,
                          FirmwareI18n::Text::literal(result.blockBody) /* i18n-data: Plugin block reason body, localized by the plugin. */),
                      returnToList);
+  } else if (result.type == "CREATE_MAINTENANCE_REQUEST" &&
+             (result.error == "RESOURCE_NOT_FOUND" || result.error == "MAINTENANCE_NOT_LICENSED")) {
+    // The card holder cannot report here any more, so the refresh that follows takes the button away: an error on it
+    // would vanish unseen.
+    this->logger.errorf("Action failed: %s", result.error.c_str());
+    this->beeper.errorBeep();
+    this->showStatus(StatusScreen::warning(FirmwareI18n::Message::ReportNotSent, FirmwareI18n::Message::ReportNoLongerAllowed),
+                     returnToList);
   } else {
     this->showActionFailure(resourceId, result.error,
                             result.type == "CREATE_MAINTENANCE_REQUEST"
