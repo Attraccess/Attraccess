@@ -215,9 +215,10 @@ verwenden wäre ein neuer Display-Abschnitt.
     unverändert).
 - **Summer** BZ701 strahlt seitlich ab, zum unteren Platinenrand (Schallöffnung auf der Seite zu U701): Nahe daran eine
   Öffnung lassen.
-- **LEDs** brauchen einen Diffusor vor den Fenstern: den weißen Körper der Tap-Kachel. Ein Kanal, 2,3 mm breit und
-  2,5 mm tief, läuft in der Rückseite der Kachel über den Fenstern um den Ring und lässt 2,8 mm weißes ABS bis zum
-  sichtbaren Rand, der 2 mm breit ist (20,4 bis 22,4 mm von der Mitte der Kachel).
+- **LEDs** brauchen einen Diffusor vor den Fenstern: den weißen Körper der Tap-Kachel. Ein Kanal läuft in der Rückseite
+  der Kachel über den Fenstern um den Ring, 15 bis 21,8 mm von der Mitte der Kachel, unter einer Decke von 1,2 mm. Eine
+  Matrix aus 348 Punkten (1 mm, Raster 1,6 mm, vier Reihen) geht vom Kanal in die Decke und endet 0,2 mm unter der
+  sichtbaren Fläche, einem weißen Ring von 14,5 bis 22,4 mm ([Gehäuse](hardware/touch-p4/case.md)).
 - **NFC.** Kein Metall (Schrauben, Platten, geschirmtes Kabel) in oder direkt hinter der Schleife.
 
 ### Gehäusepassung
@@ -602,7 +603,7 @@ eingestecktem Kabel ([Inbetriebnahmeplan](hardware/touch-p4/bring-up.md)).
 
 16 SK6812MINI-E, umgekehrt bestückt: Jede leuchtet durch ein Fenster in der Platine in den weißen Körper der
 Tap-Kachel, einen Lichtleiter, der flach auf der Displayseite um die Schleife liegt. Das Gehäuse legt den weißen
-Rand der Kachel, 2 mm breit (20,4 bis 22,4 mm von der Mitte), genau über den Ring.
+Ring der Kachel, 7,9 mm breit (14,5 bis 22,4 mm von der Mitte) und mit einer Punktmatrix gefüllt, über den Ring.
 
 - **Ring.** Ein Quadrat, auf jeder Seite 21,4 mm von der Mitte der Kachel (43; 117) entfernt. Enger lässt die
   Schleife es nicht zu: Die Fenster halten die 1,03 mm vom Kupfer der Schleife (oben und unten 18,75 mm von der Mitte),
@@ -613,8 +614,8 @@ Rand der Kachel, 2 mm breit (20,4 bis 22,4 mm von der Mitte), genau über den Ri
   Ecke). Durch weißes ABS verschwimmt ein Lichtpunkt mit seinen Nachbarn, wenn die LEDs nicht weiter als etwa die
   doppelte Dicke auseinander stehen. Der Abstand wurde für eine massive Kachel gewählt, etwa 5 mm weiß: 10,7 mm liegt an
   dieser Grenze, 12 LEDs (14,3 mm) zeigten Flecken, 20 (8,6 mm) brächten vier Bauteile mehr für wenig. Die Kachel hat
-  jetzt einen Kanal von 2,3 x 2,5 mm über den LEDs und 2,8 mm Weiß bis zum Rand; die Wände des Kanals tragen das Licht
-  seitlich zwischen die LEDs ([Gehäuse](hardware/touch-p4/case.md)). Ein erster Druck mit der Platine zeigt, ob der Rand gleichmäßig leuchtet; was bleibt, kann
+  jetzt einen Kanal unter dem ganzen Punktring und eine Decke von 1,2 mm, deren Punkte 0,2 mm unter der Fläche enden;
+  der Kanal trägt das Licht seitlich zwischen die LEDs und nach innen zu den inneren Reihen ([Gehäuse](hardware/touch-p4/case.md)). Ein erster Druck mit der Platine zeigt, ob der Ring gleichmäßig leuchtet; was bleibt, kann
   die Firmware durch Dimmen ausgleichen. Auf den Ecken sitzt nichts: Eine LED dort stieße an die DC-Klemme und ließe
   keinen Platz für die Antennenzuleitungen.
 - **Datenleitung.** In der Reihenfolge der Kette ist LED 0 die obere linke, von der Bauteilseite gesehen; die Kette
@@ -906,7 +907,7 @@ erreicht werden, wenn das Handbuch ESD-Maßnahmen nennt, und Kontakte im Inneren
 | Ethernet und PoE | im Gehäuse; Stecker eingeschlossen | nur Koppelfläche | Magnetics der Buchse 1500 V RMS (HanRun), PHY 12 kV Kontakt (IP101G); D103 SMAJ58A und das isolierte Modul; Schirm über C410 1 nF / 3 kV | isoliert |
 | Displayglas, Vorderseite | 0,55 mm Glas | 8 kV Luft | der Lichtbogen endet am Glas | kein Spalt |
 | Displaykanten, Flexkabel dahinter | 0,25-mm-Fuge rund um das Glas; Flexkabel am unteren Rand | 8 kV Luft | Touch-Leitungen (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 am Anschluss; Metallrückseite auf den vier Pads geerdet; Klebeband über dem Flexkabel ([Installationsanleitung](hardware/touch-p4/installation-manual.md)) | 15 kV Luft |
-| Tap-Kachel, ihre Fuge | die Kachel, in einer quadratischen Öffnung von 45,2 mm in Frontplatte und Kappe mit 0,2 mm Fuge ringsum: die meistberührte Stelle | 8 kV Luft auf die Kachel und rund um die Fuge | kein Bauteil. Hinter der Fuge: 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante 23,6 mm von der Mitte), 2,9 mm hinab zur Platine. Die 16 `+5V_LED`-Vias des Rings (abgedeckt) sitzen 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches: etwa 6 mm Luft von der Fuge, Massefläche ebenso nah daneben. LEDs (SK6812MINI-E 2 kV HBM) unter dem Körper der Kachel. Schleife durch ihre Anpassung an Masse nebengeschlossen | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
+| Tap-Kachel, ihre Fuge | die Kachel, in einer quadratischen Öffnung von 45,2 mm in Frontplatte und Kappe mit 0,2 mm Fuge ringsum: die meistberührte Stelle | 8 kV Luft auf die Kachel und rund um die Fuge | kein Bauteil. Hinter der Fuge: 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante 23,6 mm von der Mitte), 2,9 mm hinab zur Platine. Die 16 `+5V_LED`-Vias des Rings (abgedeckt) sitzen 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches: etwa 6 mm Luft von der Fuge, Massefläche ebenso nah daneben. LEDs (SK6812MINI-E 2 kV HBM) unter dem Körper der Kachel; die Punkte darüber bleiben durch eine Haut von 0,2 mm geschlossen. Schleife durch ihre Anpassung an Masse nebengeschlossen | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
 | Summerlöcher, Haltschrauben, Fugen der Frontplatte | Löcher nahe dem Summer, zwei schwebende M3-Schrauben, die Kanten der Frontplatte | 8 kV Luft; 4 kV Kontakt an den Schrauben | keiner auf der Platine (Summer und FET ohne Angabe) | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
 | WLAN-Antenne | im Gehäuse hinter der oberen Wand | 8 kV Luft an der Fuge | kein ESD-Bauteil auf der HF-Leitung (das Modul lässt D2 unbestückt, Datenblatt Abb. 8-1); 1,8 mm hinter der oberen Wand, 4,7 mm hinter der Front, kein leitender Pfad nach außen | nicht belegt; Vortest bei der Inbetriebnahme |
 | Taster und Testpunkte | nur im Service | als Service ausgelassen | CHIP_PU 10 k + 1 uF + Supervisor; BOOT hinter 1 k | Service |

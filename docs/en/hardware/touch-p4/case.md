@@ -34,14 +34,25 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
   logo is the faceplate's business: the printed one comes as a second file with the Attraccess wordmark
   inlaid, and other faceplates (aluminium, wood, a customer's logo) bring their own. Readers ship with
   the Attraccess wordmark unless a customer asks otherwise.
-- **Tap tile**: the card target over the NFC antenna, 40.8 mm square and 1.8 mm proud of the faceplate:
-  a black top with a white keyhole on a white body. Its flange sits behind the cap's front wall, so it
-  cannot be pried off from outside.
+- **Tap tile**: the card target over the NFC antenna. Its white face, 44.8 mm square, lies flush with the
+  faceplate; a black centre 29 mm square with a white keyhole stands 1.8 mm proud of it. Its flange sits
+  behind the cap's front wall, so it cannot be pried off from outside.
   - **Light.** The board's 16 LEDs form a square ring 21.4 mm from the tile's centre on every side, 10.7 mm
-    apart. The white rim round the black top is 2 mm wide (21.4 ± 1 mm from the centre), right over them.
-  - **Light channel.** The LEDs shine into a channel in the tile's back, 2.3 mm wide and 2.5 mm deep, that
-    runs round the whole ring. Its white walls carry the light sideways between the LEDs, and only 2.8 mm
-    of white plastic lie between the channel and the rim, about half of a solid tile.
+    apart. The white ring round the black centre, 7.9 mm wide (14.5 to 22.4 mm from the centre), carries a
+    dot matrix that lights up: 348 dots of 1 mm on a 1.6 mm grid, four rows on every side (15.5 to 21.3 mm
+    from the centre). Its corners step like pixels.
+  - **Light channel.** The LEDs shine into a channel in the tile's back that runs round the whole ring under
+    the dots, 15 to 21.8 mm from the centre, with a roof 1.2 mm thick (`tile_roof_t`). Each dot is a blind
+    hole in the roof that stops 0.2 mm under the face (`tile_skin_t`): the light passes this skin, and the
+    face stays closed against dirt and moisture and towards the LEDs (electrostatic discharge). Between the
+    channel and the holes lies a solid layer 0.3 mm thick (`tile_bridge_t`), so the printer first spans the
+    6.8 mm wide channel with whole bridge lines. Holes starting in that first layer cut the lines up and
+    the roof sags.
+  - **Why dots.** In a light test (28 November 2026, white ABS+, a phone torch behind) a solid roof of
+    2.8 mm let almost no light through, 1.2 mm a fair amount, 0.6 mm a good amount. Open holes through the
+    roof were brightest. A 0.1 or 0.2 mm skin over holes 2.7 mm deep let little through; the 0.2 mm skin
+    over the 1.2 mm roof came close to the open holes and hides them. Dots over the whole ring rather than
+    one per LED make the light visible as a pattern, not as 16 spots.
   - **Core.** Inside the ring the tile stays white. In white plastic light scatters instead of being guided:
     a white core sends what strays inwards back towards the rim, while a black one would absorb it and
     dim the rim. The black top hides the core.
@@ -134,7 +145,7 @@ Each 3MF already lies on its print face. Print them in ABS+ (see [Printing](#pri
 | --- | --- | --- | --- | --- | --- |
 | Cap | [`attractap-cap.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.step) | 1 | RAL 5021 | its front face |
 | Faceplate | [`attractap-faceplate.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.3mf), with the wordmark [`attractap-faceplate-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.step) | 1 | RAL 5021, stripe and wordmark white | its front face |
-| Tap tile | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Black top and keyhole, plain white body (it carries the LEDs' light) | its back |
+| Tap tile | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Black top and keyhole, plain white body (it carries the LEDs' light). No supports; 0.1 mm layers over the top 3 mm keep the 0.2 mm skin over the dots | its back |
 | Dock | [`attractap-dock.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.step) | 1 | Marble white | its back |
 | Display frame | [`attractap-display-frame.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.step) | 1 | Any | its board side |
 | Stand (desk only) | [`attractap-stand.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.step) | 1 | Marble white | its desk face |
@@ -245,11 +256,14 @@ files for it, and use `rsvg-convert` for labels.
     edge); the tape on the LCD is the insulation.
   - Turning the jack the other way does not work without a longer case: below the display its plug
     room shrinks from 51 to 32 mm, and a wall cable would need a plug ending 12 mm below the jack.
-- **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs and checked in CAD
-  only.
-  - How evenly and how brightly the rim lights up. The light channel and the 2.8 mm of white over it are
-    a first guess; LED spots on the rim would call for a deeper channel or small black masks over the
-    LEDs, and a dim rim for a thinner roof.
+- **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, and on 28 November
+  to the dot matrix.
+  - The roof over the wide channel. The first dot-matrix print had its holes start in the roof's first
+    layer, and the roof sagged badly. The design now spans the channel with a solid 0.3 mm layer first;
+    a plate printed on 28 November compares it with the same tile printed on supports in the channel
+    and without that layer (`tile_bridge_t` 0). Not judged yet.
+  - How evenly and how brightly the dots light up, the inner rows (up to 6 mm from the LEDs) against the
+    outer ones.
   - Whether the board sits on all four bosses with the tile clamped under it. The tile's back lies on
     the board with no gap in CAD. If a corner of the board then stands off its boss, sand the tile's back.
   - The board's lower left corner (seen from the front) is screwed since 28 November 2026: the fourth

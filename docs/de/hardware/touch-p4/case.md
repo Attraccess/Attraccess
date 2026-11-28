@@ -37,15 +37,25 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   Unterkante. Das Logo ist Sache der Frontplatte: Die gedruckte gibt es als zweite Datei mit eingelegtem
   Attraccess-Schriftzug, andere Frontplatten (Aluminium, Holz, das Logo eines Kunden) bringen ihr eigenes mit.
   Leser werden mit dem Attraccess-Schriftzug ausgeliefert, sofern ein Kunde nichts anderes wünscht.
-- **Tap-Kachel**: das Kartenziel über der NFC-Antenne, 40,8 mm im Quadrat und 1,8 mm über der Frontplatte:
-  eine schwarze Oberseite mit weißem Schlüsselloch auf einem weißen Körper. Ihr Flansch sitzt hinter der
-  Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
+- **Tap-Kachel**: das Kartenziel über der NFC-Antenne. Ihre weiße Fläche, 44,8 mm im Quadrat, liegt bündig mit
+  der Frontplatte; eine schwarze Mitte von 29 mm im Quadrat mit weißem Schlüsselloch steht 1,8 mm darüber. Ihr
+  Flansch sitzt hinter der Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
   - **Licht.** Die 16 LEDs der Platine bilden einen quadratischen Ring, auf jeder Seite 21,4 mm von der Mitte
-    der Kachel, 10,7 mm voneinander entfernt. Der weiße Rand um die schwarze Oberseite ist 2 mm breit
-    (21,4 ± 1 mm von der Mitte) und liegt genau über ihnen.
-  - **Lichtkanal.** Die LEDs leuchten in einen Kanal in der Rückseite der Kachel, 2,3 mm breit und 2,5 mm tief,
-    der um den ganzen Ring läuft. Seine weißen Wände leiten das Licht seitlich zwischen die LEDs, und zwischen
-    Kanal und Rand liegen nur 2,8 mm weißer Kunststoff, etwa halb so viel wie bei einer massiven Kachel.
+    der Kachel, 10,7 mm voneinander entfernt. Der weiße Ring um die schwarze Mitte, 7,9 mm breit (14,5 bis
+    22,4 mm von der Mitte), trägt eine Punktmatrix, die aufleuchtet: 348 Punkte von 1 mm in einem Raster von
+    1,6 mm, vier Reihen auf jeder Seite (15,5 bis 21,3 mm von der Mitte). Ihre Ecken springen wie Pixel.
+  - **Lichtkanal.** Die LEDs leuchten in einen Kanal in der Rückseite der Kachel, der unter den Punkten um den
+    ganzen Ring läuft, 15 bis 21,8 mm von der Mitte, mit einer Decke von 1,2 mm (`tile_roof_t`). Jeder Punkt ist
+    ein Sackloch in der Decke, das 0,2 mm unter der Fläche endet (`tile_skin_t`): Das Licht geht durch diese
+    Haut, und die Fläche bleibt geschlossen gegen Schmutz und Feuchtigkeit und zu den LEDs hin
+    (elektrostatische Entladung). Zwischen Kanal und Löchern liegt eine geschlossene Schicht von 0,3 mm
+    (`tile_bridge_t`), damit der Drucker den 6,8 mm breiten Kanal zuerst mit ganzen Brückenbahnen überspannt.
+    Beginnen die Löcher in dieser ersten Schicht, zerschneiden sie die Bahnen, und die Decke hängt durch.
+  - **Warum Punkte.** In einem Lichttest (28. November 2026, weißes ABS+, eine Handylampe dahinter) ließ eine
+    massive Decke von 2,8 mm fast kein Licht durch, 1,2 mm ziemlich viel, 0,6 mm viel. Offene Löcher durch die
+    Decke waren am hellsten. Eine Haut von 0,1 oder 0,2 mm über 2,7 mm tiefen Löchern ließ wenig durch; die Haut
+    von 0,2 mm über der Decke von 1,2 mm kam an die offenen Löcher heran und verbirgt sie. Punkte über den
+    ganzen Ring statt einem je LED machen das Licht als Muster sichtbar, nicht als 16 Flecken.
   - **Kern.** Innerhalb des Rings bleibt die Kachel weiß. In weißem Kunststoff wird Licht gestreut, nicht
     geführt: Ein weißer Kern wirft, was nach innen streut, zum Rand zurück, ein schwarzer würde es schlucken
     und den Rand dunkler machen. Die schwarze Oberseite verdeckt den Kern.
@@ -141,7 +151,7 @@ Jede 3MF-Datei liegt bereits auf ihrer Druckfläche. Drucken Sie sie in ABS+ (si
 | --- | --- | --- | --- | --- | --- |
 | Kappe | [`attractap-cap.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.step) | 1 | RAL 5021 | ihrer Vorderseite |
 | Frontplatte | [`attractap-faceplate.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.3mf), mit Schriftzug [`attractap-faceplate-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.step) | 1 | RAL 5021, Streifen und Schriftzug weiß | ihrer Vorderseite |
-| Tap-Kachel | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Oberseite und Schlüsselloch schwarz, Körper reines Weiß (er führt das Licht der LEDs) | ihrer Rückseite |
+| Tap-Kachel | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Oberseite und Schlüsselloch schwarz, Körper reines Weiß (er führt das Licht der LEDs). Ohne Stützen; Schichten von 0,1 mm über den oberen 3 mm erhalten die Haut von 0,2 mm über den Punkten | ihrer Rückseite |
 | Dock | [`attractap-dock.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.step) | 1 | Marmorweiß | seiner Rückseite |
 | Displayrahmen | [`attractap-display-frame.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.step) | 1 | Beliebig | seiner Platinenseite |
 | Ständer (nur Tisch) | [`attractap-stand.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.step) | 1 | Marmorweiß | seiner Tischseite |
@@ -254,11 +264,14 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
   - Die Buchse andersherum zu drehen geht nicht ohne ein längeres Gehäuse: Unter dem Display schrumpft ihr
     Steckerraum von 51 auf 32 mm, und ein Kabel aus der Wand bräuchte einen Stecker, der 12 mm unter der
     Buchse endet.
-- **Tap-Kachel und LED-Ring.** Am 27. November 2026 für den Ring aus 16 LEDs der Platine geändert und nur im CAD
-  geprüft.
-  - Wie gleichmäßig und wie hell der Rand leuchtet. Der Lichtkanal und die 2,8 mm Weiß darüber sind ein erster
-    Ansatz; Lichtflecken auf dem Rand sprächen für einen tieferen Kanal oder kleine schwarze Masken über den
-    LEDs, ein zu dunkler Rand für eine dünnere Decke.
+- **Tap-Kachel und LED-Ring.** Am 27. November 2026 für den Ring aus 16 LEDs der Platine geändert, am 28. November
+  auf die Punktmatrix.
+  - Die Decke über dem breiten Kanal. Beim ersten Druck der Punktmatrix begannen die Löcher in der ersten Schicht
+    der Decke, und die Decke hing stark durch. Die Konstruktion überspannt den Kanal jetzt zuerst mit einer
+    geschlossenen Schicht von 0,3 mm; eine am 28. November gedruckte Platte vergleicht sie mit derselben Kachel,
+    auf Stützen im Kanal und ohne diese Schicht gedruckt (`tile_bridge_t` 0). Noch nicht beurteilt.
+  - Wie gleichmäßig und wie hell die Punkte leuchten, die inneren Reihen (bis 6 mm von den LEDs) gegenüber den
+    äußeren.
   - Ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Die Rückseite der
     Kachel liegt im CAD ohne Spalt auf der Platine. Steht dann eine Ecke der Platine von ihrem Schraubdom ab,
     schleifen Sie die Rückseite der Kachel ab.
