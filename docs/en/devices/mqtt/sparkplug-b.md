@@ -1,0 +1,249 @@
+# SCADA feed (Sparkplug B)
+<!-- llms-description: How to publish the live state of all resources to SCADA systems such as WAGO VC Hub or Ignition as a Sparkplug B edge node, with the full metric reference and its stability policy. -->
+
+Attraccess can publish the live state of all resources as a **Sparkplug B edge node**. Sparkplug B is an open industrial standard (Eclipse Foundation) on top of MQTT that SCADA systems such as WAGO VC Hub or Ignition read natively. You do not need to build flows for it.
+
+The feed is **read-only**. Attraccess handles one command, `Node Control/Rebirth`. Device commands (DCMD) are logged and ignored.
+
+> The feed needs the license module `scada`. The non-profit license includes it.
+
+## Setup
+
+1. [Add the MQTT server](devices/mqtt/server-setup.md) that your SCADA system uses.
+2. Open **Devices → MQTT Servers**, edit the server and find the section **SCADA feed (Sparkplug B)**. You need the permission to manage MQTT servers.
+3. Set the fields and switch on **Publish the SCADA feed**, then click **Save SCADA feed**.
+
+| Field | Default | Description |
+|---|---|---|
+| Group ID | `Attraccess` | Sparkplug group. 1 to 64 characters without `+`, `/` or `#`. |
+| Edge node ID | from the instance URL | Name of this Attraccess instance in the group. Same rules. |
+| Primary host ID | empty | The host ID of your SCADA host application. When set, Attraccess publishes births only while that host reports online. |
+| Data categories | all on | Which data the feed contains, see [categories](#categories). |
+| Personal data | Off | See [privacy](#privacy). |
+
+Every change restarts the edge node session: an NDEATH, then new birth messages. The status panel shows whether the node is connected or waiting for its primary host, the current `bdSeq`, the last NBIRTH, the number of devices and messages, and the last error. **Send rebirth now** sends all birth messages again.
+
+### Subscribing with VC Hub or Ignition
+
+- Point the Sparkplug consumer (VC Hub, or Ignition with the MQTT Engine module) at the same broker, with credentials that may read `spBv1.0/#` and write `spBv1.0/<group>/NCMD/#`.
+- Attraccess uses metric **names**; it uses no aliases and no templates.
+- A consumer that starts later gets the full state by writing `Node Control/Rebirth = true`. A consumer that is the primary host gets it automatically: enter its host ID as **Primary host ID**.
+- The broker account Attraccess uses needs to publish `spBv1.0/<group>/#` and subscribe to `spBv1.0/<group>/NCMD/<node>`, `spBv1.0/<group>/DCMD/<node>/+` and, with a primary host, `spBv1.0/STATE/<hostId>` and `STATE/<hostId>`.
+
+## Topics and behaviour
+
+| Topic | Message |
+|---|---|
+| `spBv1.0/<group>/NBIRTH/<node>` | Node birth: `seq` 0, `bdSeq` and all node metrics |
+| `spBv1.0/<group>/NDEATH/<node>` | Node death, set as MQTT Will (QoS 1, not retained) |
+| `spBv1.0/<group>/NDATA/<node>` | Changed node metrics |
+| `spBv1.0/<group>/DBIRTH/<node>/<device>` | Device birth with all its metrics and values |
+| `spBv1.0/<group>/DDATA/<node>/<device>` | Changed device metrics |
+| `spBv1.0/<group>/DDEATH/<node>/<device>` | Device removed |
+| `spBv1.0/<group>/NCMD/<node>` | Rebirth command (subscribed) |
+| `spBv1.0/STATE/<hostId>` | Primary host state (subscribed). The 2.2 topic `STATE/<hostId>` with `ONLINE`/`OFFLINE` is accepted too. |
+
+- Behaviour follows Sparkplug B 3.0. Each feed has its own MQTT connection (client ID `<server client ID or attraccess>-spb-<edge node ID>`, clean session). `bdSeq` grows with every connection.
+- Births and data use QoS 0, not retained. Every payload and metric has a UTC timestamp in milliseconds. `seq` counts from 0 to 255 and wraps.
+- Data is sent only when something changes. Changes within about 200 ms are combined.
+- A metric without a value (for example `Session/Id` while nothing runs) is sent with `is_null`. It is still part of the birth.
+- A metric that is not in the current birth is never sent as data. When the metrics of a device change (a meter is added or removed, a plugin changes its metrics, a firmware version becomes known), the device gets a DDEATH and a new DBIRTH.
+- A new resource, reader or plugin device gets a DBIRTH; a removed one a DDEATH.
+- Disabling the feed, losing the license module or stopping the API sends an NDEATH before disconnecting. A license change takes effect within a minute.
+- Every 60 seconds Attraccess re-reads the whole state. This covers changes that come with time, such as a planned maintenance starting.
+
+### Several API instances
+
+With several API instances, **exactly one** publishes each feed. A PostgreSQL advisory lock picks it. If it stops or loses its database connection, another instance takes over with a new `bdSeq` and full birth messages. Changes made on other instances reach the publisher through Valkey (`VALKEY_URL`); the 60-second re-read repairs a lost message.
+
+## Devices
+
+| Device ID | Content |
+|---|---|
+| `resource-<id>` | One per resource |
+| `reader-<id>` | One per Attractap reader (category *Device health*) |
+| `reader-plugin-<id>` | One per plugin reader (category *Device health*) |
+| `plugin-<pluginName>-<key>` | Devices that plugins own |
+
+Device IDs are built from IDs, so a rename keeps the history in your SCADA system. Names are the metric `Info/Name`.
+
+## Categories
+
+Resource metrics are grouped by category. The metrics of a switched-off category are not in the birth messages. `Info/*` is always published. The categories are **Resource state**, **Usage sessions**, **Release decisions**, **Meters & consumption**, **Maintenance** and **Device health**. In addition, each plugin that contributes data has its own entry, on by default.
+
+## Privacy
+
+**Personal data is off by default.** While it is off, no user name, username, e-mail address, user ID or pseudonym is part of any core metric.
+
+| Setting | Value of the user metrics |
+|---|---|
+| Off | The user metrics are not published at all |
+| Pseudonym | The first 16 hex characters of HMAC-SHA256(user ID) with a random secret of the feed. Stable per feed. **Regenerate pseudonyms** creates a new secret, so old and new records can no longer be connected. |
+| Name | First and last name, or the username if neither is set |
+
+Keep in mind:
+
+- Pseudonyms are still personal data under the GDPR.
+- The free texts `Health/Reason` and `Maintenance/Reason` are entered by administrators, flows or plugins. They are not treated as personal data and are published whenever their category is on. Do not write names into them. The same applies to resource, meter, reader and project names.
+- Plugin metrics that a plugin marks as personal are only published while personal data is not *Off*. Attraccess cannot check or pseudonymize them: in *Pseudonym* mode a plugin's personal value is sent as the plugin set it. This relies on the plugin being honest about what is personal.
+
+## Release decisions
+
+Every attempt to start or take over a session, from the web, the API, an Attractap reader, a plugin reader or a supervision request, is counted exactly once with its final outcome. Releasing a door (unlock, unlatch, open) counts too; locking does not. An attempt the user cancels at a question is neither granted nor denied. The counters survive restarts, are shared by all API instances, are never reset by the feed, and are deleted with the resource.
+
+Reader taps that never ask for a start are not attempts, with one exception: an unknown card on a reader of the resource counts as `unknown_card`.
+
+Attraccess does not judge whether a decision was correct. Compare the counters with your own ground truth in your SCADA or reporting system.
+
+## Metric reference
+
+The type is the Sparkplug data type.
+
+### Edge node
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `bdSeq` | Int64 | Birth/death sequence number of the connection, 0–255. Also in the NDEATH. |
+| `Node Control/Rebirth` | Boolean | Writable. Write `true` in an NCMD to get all birth messages again. The only command Attraccess handles. |
+| `Info/Version` | String | Attraccess version |
+| `Info/SchemaVersion` | Int32 | Version of this metric catalogue, currently 1 |
+| `Info/InstanceUrl` | String | URL of the Attraccess instance, empty if not configured |
+| `Stats/Resources` | Int32 | Number of resources |
+| `Stats/ResourcesInUse` | Int32 | Resources with at least one running session |
+| `Stats/ActiveSessions` | Int32 | Running usage sessions |
+| `Stats/ReadersOnline` | Int32 | Attractap readers that are connected |
+| `Release/GrantedCount` | UInt64 | Granted attempts over all resources. Category *Release decisions*. |
+| `Release/DeniedCount` | UInt64 | Denied attempts over all resources. Category *Release decisions*. |
+
+### Resource devices: always
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Info/Name` | String | Resource name |
+| `Info/Id` | Int64 | Resource ID |
+
+### Resource state
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `State/Status` | String | `free`, `in_use`, `out_of_order` or `maintenance`. Precedence: maintenance > out_of_order > in_use > free. |
+| `State/StatusCode` | Int32 | The status as a number for alarming: 0 free, 1 in_use, 2 out_of_order, 3 maintenance |
+| `State/InUse` | Boolean | At least one session is running |
+| `State/OutOfOrder` | Boolean | The resource health is unhealthy |
+| `State/InMaintenance` | Boolean | A maintenance is active |
+| `State/Operating` | Boolean | The machine is operating (operating intervals reported by flows) |
+| `Health/Reason` | String | Reasons of the unhealthy health entries, joined with `; `. Empty while healthy. Free text. |
+
+### Usage sessions
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Session/Active` | Boolean | A session is running |
+| `Session/ActiveCount` | Int32 | Running sessions (a resource can hold several) |
+| `Session/Id` | Int64 | Most recently started running session. Null without one. |
+| `Session/StartedAt` | DateTime | Its start (UTC). Compute the running duration from it. |
+| `Session/ProjectId` | Int64 | Its project, 0 for none |
+| `Session/ProjectName` | String | Name of the project, empty for none |
+| `Session/Supervised` | Boolean | The session is supervised |
+| `LastSession/Id` | Int64 | Session that ended last. Null before the first one. |
+| `LastSession/EndedAt` | DateTime | Its end (UTC) |
+| `LastSession/DurationSeconds` | Int64 | Its duration in seconds |
+| `LastSession/ProjectId` | Int64 | Its project, 0 for none |
+| `LastSession/ProjectName` | String | Name of that project |
+| `LastSession/EndReason` | String | `user` (owner), `supervisor`, `admin` (someone else who may end it), `takeover`, `auto_end` (time limit reached) or `flow`. Empty for sessions that ended before this version. |
+
+#### Personal data
+
+Published only while *Personal data* is not *Off* and *Usage sessions* is on.
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Session/User` | String | User of the running session |
+| `LastSession/User` | String | User of the last ended session |
+| `Release/LastUser` | String | User of the newest release decision; empty for an unknown card. Also needs *Release decisions*. |
+
+### Release decisions
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Release/LastDecision` | String | `granted` or `denied`, empty before the first attempt |
+| `Release/LastReason` | String | Denial reason of the newest decision (see below), empty when granted |
+| `Release/LastAt` | DateTime | Time of the newest decision |
+| `Release/GrantedCount` | UInt64 | Granted attempts |
+| `Release/DeniedCount` | UInt64 | Denied attempts |
+| `Release/Denied/NoIntroductionCount` | UInt64 | Denied as `no_introduction`: no introduction |
+| `Release/Denied/RetrainingRequiredCount` | UInt64 | Denied as `retraining_required`: introduced, but retraining blocks access |
+| `Release/Denied/MaintenanceCount` | UInt64 | Denied as `maintenance`: the resource is in maintenance |
+| `Release/Denied/OutOfOrderCount` | UInt64 | Denied as `out_of_order`: the resource reports itself unhealthy |
+| `Release/Denied/InUseCount` | UInt64 | Denied as `in_use`: busy, full, or the user already has a session on it |
+| `Release/Denied/NotPermittedCount` | UInt64 | Denied as `not_permitted`: forbidden otherwise: supervision and takeover rules, network restriction, rejected or unanswered supervision request, deactivated card on a plugin reader |
+| `Release/Denied/PluginBlockedCount` | UInt64 | Denied as `plugin_blocked`: a plugin refused the start, for example a reservation or a time outside the allowed hours |
+| `Release/Denied/UnknownCardCount` | UInt64 | Denied as `unknown_card`: an unknown card was tapped on a reader of the resource |
+| `Release/Denied/OtherCount` | UInt64 | Denied as `other`: any other failure, for example insufficient balance or a failing start flow |
+
+### Meters & consumption
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Meter/<meterId>/Name` | String | Meter name. Meters have no physical unit; the name carries it. |
+| `Meter/<meterId>/Value` | Double | Lifetime value of the meter |
+| `Meter/<meterId>/ObservedAt` | DateTime | Time of the newest reading, null before the first |
+| `Meter/<meterId>/SessionConsumption` | Double | Consumption of the running session so far (its share on a shared meter), null without one |
+| `LastSession/Meter/<meterId>/Consumption` | Double | Consumption of the last ended session, null while unknown |
+
+One set of meter metrics exists per meter that is not archived.
+
+### Maintenance
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Maintenance/Active` | Boolean | A maintenance is active |
+| `Maintenance/Reason` | String | Its reason, free text |
+| `Maintenance/Since` | DateTime | Its start. "Overdue" is not an Attraccess concept: derive it from this. |
+| `Maintenance/Due` | Boolean | An active maintenance was created by a schedule: service is due |
+| `Maintenance/OpenRequests` | Int32 | Open maintenance requests |
+
+### Device health on resources
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Readers/Total` | Int32 | Readers assigned to the resource |
+| `Readers/Online` | Int32 | Of those, connected Attractap readers |
+
+### Reader devices
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Info/Name` | String | Reader name |
+| `Online` | Boolean | Connected to any API instance. Null for plugin readers: Attraccess does not know whether they are reachable. |
+| `LastConnection` | DateTime | Last connection, null for plugin readers |
+| `FirmwareVersion` | String | Firmware version; only present while it is known |
+
+### Plugin data
+
+On resource devices, a plugin's metrics are named `Plugins/<pluginName>/<metric>`. Its own devices are named `plugin-<pluginName>-<key>` and carry the metrics under the plugin's names. Names, types and meanings are defined by each plugin. See the [plugin developer guide](plugins/developing-plugins.md#scada-feed-data).
+
+### WAGO CC100
+
+The WAGO plugin publishes one device `plugin-wago-cc100-<controllerId>` per claimed controller:
+
+| Metric | Type | Meaning and unit |
+|---|---|---|
+| `Info/Name` | String | Controller name |
+| `Online` | Boolean | Connectivity is `online` |
+| `Connectivity` | String | `online`, `stale`, `untrusted`, `runtime_check` or `runtime_update` |
+| `RuntimeVersion` | String | Runtime version on the controller; only present while known |
+
+On every resource whose flows use a CC100 it adds `Plugins/wago/ControllerOnline` (Boolean): true while all those controllers are online. The plugin updates these values every few seconds.
+
+## Stability policy
+
+The metric names and types above are a public contract. SCADA projects are built on them.
+
+- A metric is **never renamed and never retyped**.
+- New metrics are **additive**: they can appear in any release. `Info/SchemaVersion` stays the same. A consumer must ignore metrics it does not know.
+- `Info/SchemaVersion` is raised only for a **breaking** change.
+- A metric is only **removed in a major version**, after a documented deprecation.
+- New values of text enumerations (a new status, end reason or denial reason) can appear. Treat unknown values as "other".
+
+This policy covers core metrics. Each plugin is responsible for the metrics it publishes.

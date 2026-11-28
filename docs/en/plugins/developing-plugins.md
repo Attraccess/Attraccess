@@ -307,6 +307,7 @@ awaiting it, a timer or an event handler is not covered: an error there is yours
 | `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                  | `CARD_AUTHENTICATION`    |
 | `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).              | `REPORT_RESOURCE_HEALTH` |
 | `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md). | `READER_DEVICES`         |
+| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                  | `PUBLISH_SCADA_DATA`     |
 
 > [!IMPORTANT]
 > A plugin has no database access. Keep data of your own in declared tables through `context.storage`
@@ -340,6 +341,42 @@ naming the missing permission.
 | `CARD_AUTHENTICATION`    | `context.cards` — authenticate NFC cards held to your plugin's own devices with the Attraccess card keys; your plugin gets the card and its owner, never the keys. See [Card Authentication for Plugins](plugins/card-authentication.md).           |
 | `READER_DEVICES`         | `context.readers` — register your plugin's own card readers; a card authenticated on one runs its action on its assigned resource for the card owner, with the same checks as an Attractap reader. See [Plugin Readers](plugins/plugin-readers.md). |
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` — set and clear your plugin's own health entries on resources. See [Resource health](#resource-health).                                                                                                                    |
+| `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems. See [SCADA feed data](#scada-feed-data).                                                                                                                                        |
+
+### SCADA feed data
+
+Attraccess publishes a [Sparkplug B feed](devices/mqtt/sparkplug-b.md) for SCADA systems. With `PUBLISH_SCADA_DATA`, `context.scada` adds your plugin's own typed data to it, on resources and on devices of your own.
+
+```ts
+const target = { deviceKey: 'cc100-1' }; // or { resourceId: 42 }
+
+await context.scada.define({
+  target,
+  metrics: [
+    {
+      name: 'Online',
+      type: 'Boolean',
+      description: { en: 'The controller is reachable', de: 'Der Controller ist erreichbar' },
+      personal: false,
+    },
+  ],
+});
+await context.scada.set(target, { Online: true });
+const declared = await context.scada.list(); // reconcile after a restart
+await context.scada.remove(target);
+```
+
+- A **resource target** adds the metrics to the device `resource-<id>` as `Plugins/<pluginName>/<name>`. A **device key** creates your own device `plugin-<pluginName>-<key>`, with the metrics under your names. Give it an `Info/Name` metric.
+- Types are `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` and `DateTime` (a `Date` or UTC milliseconds). `null` publishes a metric without a value. `Int64` and `UInt64` take safe integers; strings have at most 1024 characters.
+- A name has at most 128 characters: segments of letters, digits, spaces, `_`, `.` and `-`, each starting with a letter or digit, separated by `/`. A device key has 1 to 64 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, starting with a letter or digit. A target holds up to 100 metrics.
+- You cannot write core metrics or another plugin's metrics. On a resource, names that start like a core namespace (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` and the others) or `Plugins/` are refused. On your own device, `Plugins/`, `Node Control/` and `bdSeq` are refused.
+- `define` replaces the target's metrics and keeps the values of metrics whose name and type stay. A changed definition gives the device a new birth. `set` changes only the values you pass; a change is published as device data. Setting a metric you did not declare, a wrong value type, an invalid name or key throws. A resource that does not exist is skipped.
+- `description` needs English and German.
+- `personal: true` marks a value that names or describes a person. It is only published while the feed's *Personal data* setting is not *Off*. Attraccess **cannot check or pseudonymize** it, so mark every value that could identify somebody, and consider publishing your own pseudonym.
+- The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
+- Operators can switch your plugin's data off per feed. Disabling the plugin takes its metrics out of the feed; uninstalling it deletes them.
+- Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
+- Optional on the context: older hosts do not provide `context.scada`; check before use. A host that does not know `PUBLISH_SCADA_DATA` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
 
 ### Resource health
 
