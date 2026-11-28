@@ -21,6 +21,7 @@ import { SessionService } from '../session.service';
 import { SESSION_STORE, SessionStore } from '../session-store/session-store';
 import { MAX_LINK_TOKEN_PASSWORD_ATTEMPTS, SSOLinkTokenService } from './link-token.service';
 import { OidcCookieStateStore } from './oidc/oidc-cookie-state-store';
+import { SamlLoginCookie } from './saml/saml-login-cookie';
 import { SSOOIDCGuard } from './oidc/oidc.guard';
 import { SSOController } from './sso.controller';
 import { SSOService } from './sso.service';
@@ -131,6 +132,7 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
         { provide: MetricsService, useValue: {} },
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn() } },
         { provide: OidcCookieStateStore, useValue: {} },
+        { provide: SamlLoginCookie, useValue: {} },
         { provide: ModuleRef, useValue: { get: jest.fn() } },
         { provide: LicenseService, useValue: { verifyLicense: jest.fn().mockResolvedValue({ valid: true }) } },
         {

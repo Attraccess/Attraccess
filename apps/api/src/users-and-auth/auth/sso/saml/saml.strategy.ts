@@ -9,6 +9,7 @@ import { BadRequestException, Injectable, Logger, UnauthorizedException } from '
 import { ModuleRef } from '@nestjs/core';
 
 import { PassportSamlConfig, Profile as SamlProfile, Strategy, MultiSamlStrategy } from '@node-saml/passport-saml';
+import { ValidateInResponseTo } from '@node-saml/node-saml';
 
 import { MetricsService } from '../../../../metrics/metrics.service';
 
@@ -18,7 +19,11 @@ import { AccountLinkingRequiredException } from '../oidc/exceptions/account-link
 
 import { classifySsoFailureReason, markSsoFailureMetricRecorded, recordSsoLoginFailure } from '../sso-metrics';
 
-import { SSOSamlRequest, SSOSamlRequestOptions } from './saml.types';
+import { SAML_LOGIN_LIFETIME_MS, SSOSamlRequest, SSOSamlRequestOptions } from './saml.types';
+
+import { SamlRequestIdCache } from './saml-request-id-cache';
+
+import { SESSION_STORE, SessionStore } from '../../session-store/session-store';
 
 import { buildSamlSessionContext } from './saml-session-context';
 
@@ -88,6 +93,14 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     const requestOptions = req?.ssoSamlOptions;
     if (!requestOptions?.samlConfiguration)
       this.rejectLogin('SAML configuration missing on request', new BadRequestException('Missing SAML configuration'));
+
+    // node-saml already matched InResponseTo against this browser's request; checked again before any account work.
+    const requestId = requestOptions.loginState?.requestId;
+    if (!requestId || profile?.inResponseTo !== requestId)
+      this.rejectLogin(
+        'SAML assertion does not answer the sign-in this browser started',
+        new UnauthorizedException('SAML assertion does not answer the sign-in this browser started'),
+      );
 
     const config = requestOptions.samlConfiguration;
     const providerId = requestOptions.providerId ?? config.ssoProviderId;
@@ -262,7 +275,8 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
     }
   }
 
-  static buildPassportConfig(
+  /** Provider settings shared by sign-in and Single Logout. */
+  static buildProviderConfig(
     moduleRef: ModuleRef,
     requestOptions: SSOSamlRequestOptions,
     logger: Logger,
@@ -292,6 +306,31 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       identifierFormat: null,
       disableRequestedAuthnContext: false,
       privateKey: signingPrivateKey,
+    };
+  }
+
+  /**
+   * Sign-in settings: an assertion is accepted only as the answer to the AuthnRequest this browser started (its
+   * sign-in cookie names the ID), and only once. The request IDs and received assertions live in the shared session
+   * store, so this holds across API instances. IdP-initiated (unsolicited) responses are refused.
+   */
+  static buildPassportConfig(
+    moduleRef: ModuleRef,
+    requestOptions: SSOSamlRequestOptions,
+    logger: Logger,
+  ): PassportSamlConfig {
+    const store = moduleRef.get<string, SessionStore>(SESSION_STORE, { strict: false });
+    if (!store) throw new Error('The session store is not available; SAML sign-in cannot be checked');
+    const providerId = requestOptions.providerId ?? requestOptions.samlConfiguration.ssoProviderId;
+    const requestId = requestOptions.loginState?.requestId;
+
+    return {
+      ...SSOSamlStrategy.buildProviderConfig(moduleRef, requestOptions, logger),
+      validateInResponseTo: ValidateInResponseTo.always,
+      rejectReplayedAssertions: true,
+      requestIdExpirationPeriodMs: SAML_LOGIN_LIFETIME_MS,
+      cacheProvider: new SamlRequestIdCache(store, providerId, requestId),
+      ...(requestId ? { generateUniqueId: () => requestId } : {}),
     };
   }
 

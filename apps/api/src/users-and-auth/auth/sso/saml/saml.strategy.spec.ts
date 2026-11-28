@@ -1,4 +1,5 @@
 import {
+  SAML_TEST_REQUEST_ID,
   buildSamlModuleRef,
   registerSsosamlStrategyFixture,
   type SamlProfile,
@@ -10,6 +11,8 @@ import { SSOSamlStrategy } from './saml.strategy';
 import { EncryptionService } from './../../../../encryption/encryption.service';
 import { PassportSamlConfig } from '@node-saml/passport-saml';
 import { SSOSamlRequest } from './saml.types';
+import { SamlRequestIdCache } from './saml-request-id-cache';
+import { SESSION_STORE } from '../../session-store/session-store';
 import { AccountLinkingRequiredException } from './../oidc/exceptions/account-linking-required.exception';
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 
@@ -27,9 +30,13 @@ describe('SSOSamlStrategy', () => {
     const strategy = new SSOSamlStrategy(buildSamlModuleRef({ users: usersService }));
     const request = fixture.buildRequest(10, 'custom');
     request.ssoSamlOptions.samlConfiguration.emailAttributeKeys = ['', 'custom'];
-    await expect(strategy.validate(request, { nameID: 'subject', ...attributes } as SamlProfile)).rejects.toMatchObject(
-      { email: 'preferred@example.com' },
-    );
+    await expect(
+      strategy.validate(request, {
+        inResponseTo: SAML_TEST_REQUEST_ID,
+        nameID: 'subject',
+        ...attributes,
+      } as SamlProfile),
+    ).rejects.toMatchObject({ email: 'preferred@example.com' });
     expect(usersService.findOne).toHaveBeenLastCalledWith({ email: 'preferred@example.com' });
   });
 
@@ -38,6 +45,7 @@ describe('SSOSamlStrategy', () => {
     const strategy = new SSOSamlStrategy({ get: () => usersService } as unknown as ModuleRef);
     await expect(
       strategy.validate(fixture.buildRequest(10, 'custom'), {
+        inResponseTo: SAML_TEST_REQUEST_ID,
         nameID: 'subject',
         emails: [],
         attributes: { custom: 12 },
@@ -54,9 +62,14 @@ describe('SSOSamlStrategy', () => {
         if (availability === 'throws') throw new Error('key unavailable');
         return 'private-key';
       });
+      const store = { putEphemeralState: jest.fn() };
       const moduleRef = {
         get: jest.fn((token: unknown) =>
-          token === EncryptionService && availability !== 'missing' ? { decrypt } : undefined,
+          token === SESSION_STORE
+            ? store
+            : token === EncryptionService && availability !== 'missing'
+              ? { decrypt }
+              : undefined,
         ),
       } as unknown as ModuleRef;
       const strategy = new SSOSamlStrategy(moduleRef);
@@ -86,10 +99,70 @@ describe('SSOSamlStrategy', () => {
           callbackUrl: request.ssoSamlOptions.callbackUrl,
           idpCert: '-----BEGIN CERTIFICATE-----\nCERTIFICATE\n-----END CERTIFICATE-----',
           privateKey: availability === 'available' ? 'private-key' : undefined,
+          validateInResponseTo: 'always',
+          rejectReplayedAssertions: true,
+          requestIdExpirationPeriodMs: 10 * 60 * 1000,
+          cacheProvider: expect.any(SamlRequestIdCache),
         }),
       );
+      const config = callback.mock.calls[0][1] as PassportSamlConfig & { generateUniqueId: () => string };
+      // The AuthnRequest gets the ID kept in this browser's sign-in cookie.
+      expect(config.generateUniqueId()).toBe(SAML_TEST_REQUEST_ID);
     },
   );
+
+  it('refuses to build sign-in options without the shared session store', () => {
+    const strategy = new SSOSamlStrategy({ get: jest.fn(() => undefined) } as unknown as ModuleRef);
+    const callback = jest.fn();
+    (
+      strategy as unknown as {
+        _options: { getSamlOptions: (req: SSOSamlRequest, done: (error: Error | null) => void) => void };
+      }
+    )._options.getSamlOptions(fixture.buildRequest(10, 'email'), callback);
+    expect(callback).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('session store') }),
+    );
+  });
+
+  it('keeps Single Logout options free of the sign-in binding', () => {
+    const config = SSOSamlStrategy.buildProviderConfig(
+      { get: jest.fn(() => undefined) } as unknown as ModuleRef,
+      fixture.buildRequest(10, 'email').ssoSamlOptions,
+      { warn: jest.fn(), error: jest.fn() } as never,
+    );
+    expect(config).not.toHaveProperty('validateInResponseTo');
+    expect(config).not.toHaveProperty('cacheProvider');
+    expect(config).not.toHaveProperty('generateUniqueId');
+  });
+
+  it.each([
+    ['answers another request', { inResponseTo: '_other-request' }, SAML_TEST_REQUEST_ID],
+    ['answers no request (unsolicited)', {}, SAML_TEST_REQUEST_ID],
+    ['arrives without a started sign-in', { inResponseTo: SAML_TEST_REQUEST_ID }, undefined],
+  ])('rejects an assertion that %s before any account work', async (_name, answer, requestId) => {
+    const usersService = { findOne: jest.fn() };
+    const inc = jest.fn();
+    const rbac = { syncSsoRoles: jest.fn() };
+    const audit = jest.fn();
+    const strategy = new SSOSamlStrategy(
+      buildSamlModuleRef({
+        users: usersService,
+        rbac,
+        sso: { recordSignInProvisioning: audit },
+        metrics: { authSsoLoginFailuresTotal: { inc } },
+      }),
+    );
+    const request = fixture.buildRequest(10, 'email');
+    if (!requestId) delete request.ssoSamlOptions.loginState;
+    const profile = { nameID: 'subject', email: 'user@example.com', groups: ['admins'], ...answer } as SamlProfile;
+    await expect(strategy.validate(request, profile)).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(usersService.findOne).not.toHaveBeenCalled();
+    expect(rbac.syncSsoRoles).not.toHaveBeenCalled();
+    expect(audit).not.toHaveBeenCalled();
+    expect(request).not.toHaveProperty('ssoSessionContext');
+    expect(inc).toHaveBeenCalledTimes(1);
+    expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'invalid_assertion' });
+  });
 
   it('uses per-request SAML configuration for parallel validations', async () => {
     const usersService = {
@@ -111,6 +184,7 @@ describe('SSOSamlStrategy', () => {
     const requestB = fixture.buildRequest(20, 'emailB');
 
     const profileA = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'user-a',
       issuer: 'https://issuer-a.example.com',
       nameIDFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
@@ -122,6 +196,7 @@ describe('SSOSamlStrategy', () => {
       emailA: 'a@example.com',
     } as SamlProfile;
     const profileB = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'user-b',
       issuer: 'https://issuer-b.example.com',
       nameIDFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
@@ -187,6 +262,7 @@ describe('SSOSamlStrategy', () => {
     const strategy = new SSOSamlStrategy(buildSamlModuleRef({ users: usersService, auth }));
     const request = fixture.buildRequest(30, 'email');
     const profile = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'user-1',
       issuer: 'https://issuer.example.com',
       nameIDFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress',
@@ -251,6 +327,7 @@ describe('SSOSamlStrategy', () => {
     request.ssoSamlOptions.samlConfiguration.roleMappings = { 'user-manager': ['admins'] };
 
     await strategy.validate(request, {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'subject',
       email: 'user@example.com',
       groups: ['admins'],
@@ -308,7 +385,12 @@ describe('SSOSamlStrategy', () => {
     request.ssoSamlOptions.samlConfiguration.roleMappings = { 'user-manager': ['admins'] };
 
     await expect(
-      strategy.validate(request, { nameID: 'subject', email: 'user@example.com', groups: ['admins'] } as SamlProfile),
+      strategy.validate(request, {
+        inResponseTo: SAML_TEST_REQUEST_ID,
+        nameID: 'subject',
+        email: 'user@example.com',
+        groups: ['admins'],
+      } as SamlProfile),
     ).rejects.toThrow('role write failed');
 
     expect(audit.record).toHaveBeenCalledTimes(1);
@@ -332,6 +414,7 @@ describe('SSOSamlStrategy', () => {
     request.ssoSamlOptions.samlConfiguration.roleMappings = { 'user-manager': ['attraccess_admin'] };
 
     const profile = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'saml-user',
       email: 'user@example.com',
       // attributes contains only non-role fields — the old bug would have treated email/displayName as role names
@@ -356,6 +439,7 @@ describe('SSOSamlStrategy', () => {
     };
 
     const profile = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'ad-user',
       email: 'aduser@corp.example.com',
       attributes: {
@@ -389,6 +473,7 @@ describe('SSOSamlStrategy', () => {
     };
 
     const profile = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'saml-user',
       email: 'user@example.com',
       attributes: {
@@ -421,6 +506,7 @@ describe('SSOSamlStrategy', () => {
     request.ssoSamlOptions.samlConfiguration.roleMappings = { 'user-manager': ['attraccess_admin'] };
 
     const profile = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'saml-user',
       email: 'user@example.com',
       // roles attribute present but empty → authoritative, revoke this provider's SSO roles
@@ -442,7 +528,12 @@ describe('SSOSamlStrategy', () => {
       const request = fixture.buildRequest(30, 'email');
       request.ssoSamlOptions.samlConfiguration.roleMappings = { 'user-manager': ['admins'] };
       request.ssoSamlOptions.samlConfiguration.roleAttributeKeys = roleAttributeKeys;
-      await strategy.validate(request, { nameID: 'saml-user', email: 'user@example.com', attributes } as SamlProfile);
+      await strategy.validate(request, {
+        inResponseTo: SAML_TEST_REQUEST_ID,
+        nameID: 'saml-user',
+        email: 'user@example.com',
+        attributes,
+      } as SamlProfile);
       return rbacService.syncSsoRoles;
     }
 
@@ -505,6 +596,7 @@ describe('SSOSamlStrategy', () => {
     request.ssoSamlOptions.samlConfiguration.roleMappings = {};
 
     const profile = {
+      inResponseTo: SAML_TEST_REQUEST_ID,
       nameID: 'saml-user',
       email: 'user@example.com',
       attributes: { roles: ['attraccess_admin'] },
@@ -526,9 +618,12 @@ describe('SSOSamlStrategy', () => {
 
     it('rejects requests without SAML configuration and records an invalid assertion', async () => {
       const { inc, strategy } = metricsFor({ findOne: jest.fn() });
-      await expect(strategy.validate({} as SSOSamlRequest, { nameID: 'subject' } as SamlProfile)).rejects.toThrow(
-        new BadRequestException('Missing SAML configuration'),
-      );
+      await expect(
+        strategy.validate(
+          {} as SSOSamlRequest,
+          { inResponseTo: SAML_TEST_REQUEST_ID, nameID: 'subject' } as SamlProfile,
+        ),
+      ).rejects.toThrow(new BadRequestException('Missing SAML configuration'));
       expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'invalid_assertion' });
     });
 
@@ -536,9 +631,13 @@ describe('SSOSamlStrategy', () => {
       const usersService = { findOne: jest.fn() };
       const { inc, strategy } = metricsFor(usersService);
       const request = fixture.buildRequest(10, 'email');
-      await expect(strategy.validate(request, { nameID: 42, email: 'a@example.com' } as SamlProfile)).rejects.toThrow(
-        new BadRequestException('No NameID found in SAML assertion'),
-      );
+      await expect(
+        strategy.validate(request, {
+          inResponseTo: SAML_TEST_REQUEST_ID,
+          nameID: 42,
+          email: 'a@example.com',
+        } as SamlProfile),
+      ).rejects.toThrow(new BadRequestException('No NameID found in SAML assertion'));
       expect(request).not.toHaveProperty('ssoSessionContext');
       expect(usersService.findOne).not.toHaveBeenCalled();
       expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'invalid_assertion' });
@@ -553,6 +652,7 @@ describe('SSOSamlStrategy', () => {
       const { inc, strategy } = metricsFor(usersService);
       await expect(
         strategy.validate(fixture.buildRequest(10, 'email'), {
+          inResponseTo: SAML_TEST_REQUEST_ID,
           nameID: 'subject',
           email: 'user@example.com',
         } as SamlProfile),
@@ -567,9 +667,12 @@ describe('SSOSamlStrategy', () => {
           throw new Error('metrics unavailable');
         }),
       } as unknown as ModuleRef);
-      await expect(strategy.validate({} as SSOSamlRequest, { nameID: 'subject' } as SamlProfile)).rejects.toThrow(
-        'Missing SAML configuration',
-      );
+      await expect(
+        strategy.validate(
+          {} as SSOSamlRequest,
+          { inResponseTo: SAML_TEST_REQUEST_ID, nameID: 'subject' } as SamlProfile,
+        ),
+      ).rejects.toThrow('Missing SAML configuration');
     });
   });
 });

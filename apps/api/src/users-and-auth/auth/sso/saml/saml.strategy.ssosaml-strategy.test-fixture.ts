@@ -10,6 +10,8 @@ import { SSOService } from '../sso.service';
 import { SSOSamlRequest } from './saml.types';
 
 export type SamlProfile = Record<string, unknown>;
+/** The AuthnRequest ID of the sign-in {@link registerSsosamlStrategyFixture} requests answer. */
+export const SAML_TEST_REQUEST_ID = '_fixture-request';
 /** ModuleRef whose SsoAccountResolver is the real one, running on the given users/auth mocks. */
 export function buildSamlModuleRef(deps: {
   users: object;
@@ -55,6 +57,13 @@ export function registerSsosamlStrategyFixture() {
         providerId,
         samlConfiguration,
         callbackUrl: `https://api.example.com/auth/sso/SAML/${providerId}/callback`,
+        loginState: {
+          providerId,
+          requestId: SAML_TEST_REQUEST_ID,
+          relayState: 'relay-handle',
+          redirectTo: 'https://app.example.com/',
+          expiresAt: Date.now() + 60_000,
+        },
       },
     } as SSOSamlRequest;
   };

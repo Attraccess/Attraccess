@@ -247,7 +247,7 @@ export class SsoLogoutService {
       throw new BadRequestException('SAML logout not configured');
     trustedEndpoint(config.logoutURL);
     const callbackUrl = await this.callbackURL('SAML', providerId);
-    const shared = SSOSamlStrategy.buildPassportConfig(
+    const shared = SSOSamlStrategy.buildProviderConfig(
       this.moduleRef,
       { providerId, samlConfiguration: config, callbackUrl },
       this.logger,

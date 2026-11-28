@@ -46,11 +46,15 @@ import { composeUsersService } from '../../../users-and-auth/users/fixtures/comp
 
 jest.setTimeout(120_000);
 
+/** The AuthnRequest ID of the sign-in that {@link makeSamlRequest} requests and {@link makeSamlProfile} answer. */
+const SAML_E2E_REQUEST_ID = '_e2e-request';
+
 // ── Minimal SAML profile factory ──────────────────────────────────────────────
 // Mirrors the Profile type from @node-saml/passport-saml (mocked in jest config,
 // so we build plain objects that match the shape the strategy expects).
 function makeSamlProfile(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
+    inResponseTo: SAML_E2E_REQUEST_ID,
     nameID: 'saml-user-123',
     nameIDFormat: 'urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified',
     issuer: 'https://idp.example.com',
@@ -88,6 +92,13 @@ function makeSamlRequest(config: SSOProviderSAMLConfiguration, providerId = 1): 
       providerId,
       samlConfiguration: config,
       callbackUrl: `https://api.attraccess.example.com/api/auth/sso/SAML/${providerId}/callback`,
+      loginState: {
+        providerId,
+        requestId: SAML_E2E_REQUEST_ID,
+        relayState: 'relay-handle',
+        redirectTo: 'https://attraccess.example.com/',
+        expiresAt: Date.now() + 60_000,
+      },
     },
   } as unknown as SSOSamlRequest;
 }

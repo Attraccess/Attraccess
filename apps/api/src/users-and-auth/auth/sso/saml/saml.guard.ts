@@ -5,7 +5,9 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { Request, Response } from 'express';
 import { SettingsService } from '../../../../settings/settings.service';
 import { SSOService } from '../sso.service';
 import { SSOProviderType } from '@attraccess/application-models';
@@ -15,7 +17,8 @@ import {
   SSOProviderNotFoundException,
 } from '../errors';
 import { LicenseModuleType, LicenseService } from '../../../../license/license.service';
-import { SSOSamlRequest } from './saml.types';
+import { SamlLoginState, SSOSamlRequest } from './saml.types';
+import { SamlLoginCookie } from './saml-login-cookie';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
 
@@ -28,11 +31,16 @@ export class SSOSamlGuard implements CanActivate {
     private readonly settingsService: SettingsService,
     private readonly licenseService: LicenseService,
     private readonly metricsService: MetricsService,
+    private readonly loginCookie: SamlLoginCookie,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     this.logger.debug('SAML Guard activation attempted');
     const req = context.switchToHttp().getRequest();
+    const res = context.switchToHttp().getResponse<Response>();
+    const isCallback = new URL(req.url, 'http://placeholder').pathname.endsWith('/callback');
+    // Single use: the callback clears the sign-in cookie whatever happens next.
+    const answeredLogin = isCallback ? this.loginCookie.take(req, res) : null;
 
     try {
       await this.licenseService.verifyLicense({ modules: [LicenseModuleType.SSO] });
@@ -71,38 +79,67 @@ export class SSOSamlGuard implements CanActivate {
       throw new SSOProviderNotFoundException();
     }
 
-    const rawRedirect = requestURL.searchParams.get('redirectTo');
-    let redirectTo: string;
-
-    try {
-      redirectTo = rawRedirect ? new URL(rawRedirect, url).toString() : url;
-    } catch {
-      this.logger.warn(`Invalid redirectTo provided: ${rawRedirect ?? 'undefined'}`);
-      recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
-      throw new BadRequestException('Invalid redirectTo parameter');
-    }
-
     const callbackURL = new URL(url);
     callbackURL.pathname = `/api/auth/sso/${ssoType}/${providerId}/callback`;
 
-    // Persist RelayState for passport-saml to round-trip the redirect target
-    const queryBag = req.query as Record<string, unknown> | undefined;
-    if (queryBag && typeof queryBag === 'object') {
-      (queryBag as Record<string, string>).RelayState = redirectTo;
-    } else {
-      this.logger.warn('Unable to attach RelayState; missing request query container.');
-    }
+    const loginState = isCallback
+      ? this.verifyAnsweredLogin(req, answeredLogin, providerId)
+      : this.startLogin(req, res, providerId, requestURL, url);
 
     const samlRequest = req as SSOSamlRequest;
     samlRequest.ssoSamlOptions = {
       providerId,
       samlConfiguration: provider.samlConfiguration,
       callbackUrl: callbackURL.toString(),
+      loginState,
     };
     this.logger.debug(
       `Prepared per-request SAML options for provider ${providerId} with callback ${callbackURL.toString()}`,
     );
 
     return true;
+  }
+
+  /** Starts a sign-in bound to this browser; the IdP gets an opaque RelayState handle, never the redirect address. */
+  private startLogin(req: Request, res: Response, providerId: number, requestURL: URL, appUrl: string): SamlLoginState {
+    const rawRedirect = requestURL.searchParams.get('redirectTo');
+    let redirectTo: string;
+    try {
+      redirectTo = rawRedirect ? new URL(rawRedirect, appUrl).toString() : appUrl;
+    } catch {
+      this.logger.warn(`Invalid redirectTo provided: ${rawRedirect ?? 'undefined'}`);
+      recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
+      throw new BadRequestException('Invalid redirectTo parameter');
+    }
+
+    const state = this.loginCookie.start(res, providerId, redirectTo);
+    // passport-saml sends req.query.RelayState. Express 5 parses req.query anew on each read, so the handle is set
+    // as the request's own property.
+    Object.defineProperty(req, 'query', {
+      value: { ...(req.query as Record<string, unknown>), RelayState: state.relayState },
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
+    return state;
+  }
+
+  /**
+   * Accepts a callback only for the sign-in this browser started with this provider, answered with the RelayState
+   * handle it was given. Runs before passport, so nothing about the assertion is processed otherwise.
+   */
+  private verifyAnsweredLogin(req: Request, state: SamlLoginState | null, providerId: number): SamlLoginState {
+    const body = req.body as { RelayState?: unknown } | undefined;
+    const relayState = typeof body?.RelayState === 'string' ? body.RelayState : undefined;
+    let problem: string | undefined;
+    if (!state) problem = 'no valid sign-in cookie';
+    else if (state.providerId !== providerId) problem = `cookie is for provider ${state.providerId}`;
+    else if (relayState !== state.relayState) problem = 'RelayState does not match the sign-in cookie';
+    if (problem || !state) {
+      this.logger.warn(`Rejecting SAML callback for provider ${providerId}: ${problem}`);
+      recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'invalid_assertion', this.logger);
+      throw new UnauthorizedException('This SAML sign-in was not started in this browser or has expired');
+    }
+    return state;
   }
 }
