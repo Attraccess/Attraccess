@@ -17,6 +17,7 @@ describe('WAGO audit domain declaration', () => {
     for (const action of [
       'wago.claim',
       'wago.unclaim',
+      'wago.forced_unclaim',
       'wago.credential_rotation',
       'wago.network_change',
       'wago.network_credential_retirement',
@@ -33,7 +34,7 @@ describe('WAGO audit domain declaration', () => {
       'wago.runtime_update',
     ])
       expect(actions).toContain(action);
-    expect(actions).toHaveLength(26);
+    expect(actions).toHaveLength(27);
   });
 
   it('declares every commissioning action with the commissioning subject', () => {

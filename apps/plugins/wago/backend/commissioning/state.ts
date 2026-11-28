@@ -208,6 +208,7 @@ export abstract class WagoCommissioningServiceState {
   abstract removeControllerSafely(
     id: number,
     remove: (assertOwned: () => Promise<void>) => Promise<string>,
+    force?: boolean,
   ): Promise<void>;
 
   abstract claimDiscovered(controller: {

@@ -564,16 +564,20 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     expect(recovered.runtimeRecoveryAvailable).toBeUndefined();
   });
 
-  it('retains tokened recovery after registration removal, without exposing the token', async () => {
+  it('retains tokened recovery after a forced removal, without exposing the token', async () => {
     const controller = await storage.tables.controllers.insert(
       controllerRow({ hardwareId: session.hardwareId, trustState: 'claimed', mqttServerId: 1 }),
     );
     await sessions().update({ id: session.id }, { deliveryToken: 'b'.repeat(32) });
-    await service.removeControllerSafely(controller.id, async (assertOwned) => {
+    const remove = async (assertOwned: () => Promise<void>) => {
       await assertOwned();
       await storage.tables.controllers.delete({ id: controller.id });
       return session.hardwareId;
-    });
+    };
+    // Without a way to clean up the device, only force delete removes a claimed controller.
+    await expect(service.removeControllerSafely(controller.id, remove)).rejects.toThrow('use Force delete');
+    expect(await storage.tables.controllers.get(controller.id)).not.toBeNull();
+    await service.removeControllerSafely(controller.id, remove, true);
     const retained = (await service.list())[0];
     expect(retained).toMatchObject({ state: 'revoked', runtimeRecoveryAvailable: true });
     expect(retained).not.toHaveProperty('deliveryToken');
@@ -584,6 +588,54 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     });
     expect(restored.progressStep).toBe('Runtime installation cleaned up');
     expect(restored.runtimeRecoveryAvailable).toBeUndefined();
+  });
+
+  describe('removing a managed controller', () => {
+    const order: string[] = [];
+    const managedRuntime = () => ({
+      assertNetworkSettled: jest.fn(async () => undefined),
+      assertRemovable: jest.fn(async () => undefined),
+      decommission: jest.fn(async () => void order.push('decommission')),
+      retire: jest.fn(async () => void order.push('retire')),
+      forgetAccess: jest.fn(async () => void order.push('forget')),
+      hasAccess: jest.fn(async () => true),
+    });
+    const remove = async () => {
+      order.push('remove');
+      await storage.tables.controllers.delete({ id: 9 });
+      return session.hardwareId;
+    };
+    let managed: ReturnType<typeof managedRuntime>;
+
+    beforeEach(async () => {
+      order.length = 0;
+      managed = managedRuntime();
+      Reflect.set(service, 'managedRuntime', managed);
+      await storage.tables.controllers.insert(
+        controllerRow({ id: 9, hardwareId: session.hardwareId, trustState: 'claimed', mqttServerId: 1 }),
+      );
+      await sessions().update({ id: session.id }, { deliveryToken: 'b'.repeat(32) });
+    });
+
+    it('cleans up the device before it deletes the registration and everything kept for recovery', async () => {
+      await service.removeControllerSafely(9, remove);
+      expect(order).toEqual(['decommission', 'remove', 'retire', 'forget']);
+      expect(await sessions().get(session.id)).toBeNull();
+    });
+
+    it('deletes nothing when the device cleanup stops', async () => {
+      managed.decommission.mockRejectedValue(new Error('Removal stopped'));
+      await expect(service.removeControllerSafely(9, remove)).rejects.toThrow('Removal stopped');
+      expect(order).toEqual([]);
+      expect(await storage.tables.controllers.get(9)).not.toBeNull();
+      expect(await sessions().get(session.id)).not.toBeNull();
+    });
+
+    it('does not touch the device on force delete and keeps the recovery credentials', async () => {
+      await service.removeControllerSafely(9, remove, true);
+      expect(order).toEqual(['remove', 'retire']);
+      expect(await sessions().get(session.id)).toMatchObject({ state: 'revoked' });
+    });
   });
 
   it('retires superseded sessions without deadlocking a queued revocation', async () => {
@@ -662,11 +714,15 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       }),
     });
     await sessions().update({ id: session.id }, { managementControllerId: 9 });
-    await service.removeControllerSafely(9, async (assertOwned) => {
-      await assertOwned();
-      await storage.tables.controllers.delete({ id: 9 });
-      return session.hardwareId;
-    });
+    await service.removeControllerSafely(
+      9,
+      async (assertOwned) => {
+        await assertOwned();
+        await storage.tables.controllers.delete({ id: 9 });
+        return session.hardwareId;
+      },
+      true,
+    );
     expect(await service.list()).toEqual([]);
   });
 

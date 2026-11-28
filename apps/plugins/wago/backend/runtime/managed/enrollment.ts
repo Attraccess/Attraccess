@@ -32,7 +32,7 @@ import { WagoManagedProvisioningError, type ManagedProvisioningStage } from './p
 
 import { WagoCommissioningSession } from '../../commissioning/sessions/session.entity';
 
-import { Credentials, RootProbe, RootAcceptance, type ManagementSetup } from './contracts';
+import { Credentials, RootExecutor, RootProbe, RootAcceptance, type ManagementSetup } from './contracts';
 
 import { WagoDeviceOperations } from '../device-operations';
 
@@ -130,19 +130,21 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     if (update?.token) throw new ConflictException('Finish runtime update recovery before removing this controller');
   }
 
+  /** Removal would orphan broker credentials that a network change has not retired yet. */
   async assertRemovable(controllerId: number): Promise<void> {
-    await this.assertUpdateSettled(controllerId);
     if (await this.storage.mqttCredentialRetirements.count({ controllerId }))
       throw new ConflictException('Retire previous broker credentials before removing this controller.');
-    const access = await this.latestAccess(controllerId);
-    if (access && access.state !== 'retired')
-      throw new ConflictException('Restore bootstrap SSH and retire managed access before removing this controller');
   }
 
+  /** Stops automatic management of a removed controller. The encrypted recovery password stays retained. */
   async retire(controllerId: number): Promise<void> {
-    await this.assertRemovable(controllerId);
     await this.access.update({ controllerId }, { state: 'retired' });
     this.heartbeats.delete(controllerId);
+  }
+
+  /** After a verified decommission nothing on the controller accepts the stored credentials any more. */
+  async forgetAccess(controllerId: number): Promise<void> {
+    await this.access.delete({ controllerId });
   }
 
   async recoverPassword(sessionId: number, principal: PluginAuditPrincipal): Promise<{ password: string }> {
@@ -349,6 +351,10 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     if (access.state !== 'verified' || (access.controllerId !== null && access.controllerId !== controllerId))
       throw new ConflictException('Managed enrolment is not verified for this controller');
     await this.access.update({ sessionId }, { controllerId });
+  }
+
+  registerRootExecutor(execute: RootExecutor): void {
+    this.rootExecutor = execute;
   }
 
   registerRetirementProbe(probe: RootProbe): void {

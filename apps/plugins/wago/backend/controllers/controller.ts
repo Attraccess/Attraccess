@@ -172,12 +172,20 @@ export class WagoControllerApi {
     return this.wago.getDraft(id);
   }
 
-  @Delete('controllers/:id') async removeController(
+  // Removal resets the CC100's root password and deletes its management access, like commissioning in reverse.
+  @Auth('system.settings.manage')
+  @Delete('controllers/:id')
+  async removeController(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
+    @Query('force') force?: string,
   ) {
-    await this.commissioning.removeControllerSafely(id, (assertOwned) =>
-      this.audit.run(wagoAuditPrincipal(request), id, 'unclaim', {}, () => this.wago.remove(id, assertOwned)),
+    if (force !== undefined && force !== 'true' && force !== 'false')
+      throw new BadRequestException('force must be true or false');
+    const forced = force === 'true';
+    // The audit covers the device cleanup too, so a removal that stopped part-way is recorded as failed.
+    await this.audit.run(wagoAuditPrincipal(request), id, forced ? 'forced_unclaim' : 'unclaim', {}, () =>
+      this.commissioning.removeControllerSafely(id, (assertOwned) => this.wago.remove(id, assertOwned), forced),
     );
   }
 

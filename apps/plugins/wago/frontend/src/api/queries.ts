@@ -239,7 +239,7 @@ export function useRemoveCommissioningSessionMutation() {
 export function useRemoveControllerMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: removeController,
+    mutationFn: ({ id, force }: { id: number; force?: boolean }) => removeController(id, force),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
       await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });

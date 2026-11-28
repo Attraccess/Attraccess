@@ -85,9 +85,13 @@
   "remove": {
     "title": "Steuerung entfernen",
     "question": "{{name}} aus Attraccess entfernen?",
-    "description": "Dies widerruft den MQTT-Zugriff und entfernt die Registrierung und Konfiguration der Steuerung. Inbetriebnahmen mit ausstehender Installationsbereinigung oder Wiederherstellung des Verwaltungszugriffs bleiben erhalten. Die Laufzeitumgebung bleibt auf dem CC100 installiert. Das Entfernen stellt vorherige Anwendungen oder Daten nicht wieder her und aktiviert CODESYS nicht erneut. Ein aktiver Vorgang verhindert das Entfernen.",
+    "description": "Attraccess räumt zuerst den CC100 auf: Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Danach werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Exportiere oder notiere die Konfiguration vorher. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, wird hier nichts gelöscht und du kannst es erneut versuchen.",
     "error": "Steuerung konnte nicht entfernt werden.",
-    "keep": "Steuerung behalten"
+    "keep": "Steuerung behalten",
+    "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
+    "force": "Löschen erzwingen",
+    "forceTitle": "Löschen, ohne den CC100 aufzuräumen?",
+    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Das Gerät behält Laufzeitumgebung, verwalteten SSH-Zugang und das geänderte Root-Passwort und muss deshalb vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden. Die Konfigurationsrevisionen werden gelöscht. Das Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar."
   },
   "configuration": {
     "invalidController": "Ungültige Steuerung.",

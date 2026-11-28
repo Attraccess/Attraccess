@@ -686,7 +686,7 @@ it('removes a controller only after confirming, then closes the details drawer',
   expect(within(confirm).getByText('Remove Fixture from Attraccess?')).toBeTruthy();
   expect(removeController).not.toHaveBeenCalled();
   fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
-  await waitFor(() => expect(removeController).toHaveBeenCalledWith(1, expect.anything()));
+  await waitFor(() => expect(removeController).toHaveBeenCalledWith(1, false));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
@@ -702,6 +702,30 @@ it('keeps the remove confirmation open and shows why removing failed', async () 
   fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+it('offers force delete only after a removal failed, and warns before it skips the device cleanup', async () => {
+  removeController.mockRejectedValueOnce(new Error('Removal stopped while verifying the removal.'));
+  removeController.mockResolvedValue(undefined);
+  mountWithActions([controller], [session]);
+  const drawer = await openDetails();
+  expect(within(drawer).queryByRole('button', { name: 'Force delete' })).toBeNull();
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
+  const confirm = await screen.findByRole('alertdialog');
+  expect(within(confirm).getByText(/restores factory SSH with the stock root password/)).toBeTruthy();
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
+  await within(confirm).findByText('Removal stopped while verifying the removal.');
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  // The reason stays visible next to the way out of it.
+  expect(within(drawer).getByText('Removal stopped while verifying the removal.')).toBeTruthy();
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Force delete' }));
+  const force = await screen.findByRole('alertdialog', { name: 'Delete without cleaning up the CC100?' });
+  expect(within(force).getByText(/may need a factory reset/)).toBeTruthy();
+  expect(removeController).toHaveBeenCalledTimes(1);
+  fireEvent.click(within(force).getByRole('button', { name: 'Force delete' }));
+  await waitFor(() => expect(removeController).toHaveBeenLastCalledWith(1, true));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
 it('resumes an unfinished enrolment from the details drawer', async () => {

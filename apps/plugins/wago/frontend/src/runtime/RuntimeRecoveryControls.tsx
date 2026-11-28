@@ -89,17 +89,22 @@ export function RuntimeRecoveryControls({
                 {password}
               </code>
             )}
-            <p className="wg:text-sm wg:text-muted">{t('runtimeManagement.restoreDescription')}</p>
-            <Button
-              fullWidth
-              className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
-              size="sm"
-              variant="secondary"
-              isDisabled={pending || !status.sessionId}
-              onPress={() => onAction('restore')}
-            >
-              {t('runtimeManagement.restore')}
-            </Button>
+            {/* Removing a registered controller restores bootstrap SSH itself; only unfinished setups need this. */}
+            {controllerId === null && (
+              <>
+                <p className="wg:text-sm wg:text-muted">{t('runtimeManagement.restoreDescription')}</p>
+                <Button
+                  fullWidth
+                  className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={pending || !status.sessionId}
+                  onPress={() => onAction('restore')}
+                >
+                  {t('runtimeManagement.restore')}
+                </Button>
+              </>
+            )}
           </Accordion.Body>
         </Accordion.Panel>
       </Accordion.Item>

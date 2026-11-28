@@ -335,7 +335,9 @@ export const restartCommissioningEnrollment = (id: number, input: Parameters<typ
 export const removeCommissioningSession = (id: number) =>
   api.request<void>(`/commissioning/sessions/${id}`, { method: 'DELETE' });
 
-export const removeController = (id: number) => api.request<void>(`/controllers/${id}`, { method: 'DELETE' });
+/** `force` deletes the registration without cleaning up the CC100. */
+export const removeController = (id: number, force = false) =>
+  api.request<void>(`/controllers/${id}${force ? '?force=true' : ''}`, { method: 'DELETE' });
 
 export const manualCommand = (id: number, command: ManualCommand) =>
   api.request<{ result: 'acknowledged' | 'rejected' | 'timeout' | 'transport_failure' }>(

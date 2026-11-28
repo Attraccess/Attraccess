@@ -168,6 +168,16 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
         return false;
       }
     });
+    this.managedRuntime?.registerRootExecutor((host, fingerprint, password, script) =>
+      this.run(
+        host,
+        fingerprint,
+        { username: 'root', password },
+        runtimeBundleStreamReceiver,
+        Buffer.from(script).toString('base64') + '\n',
+        { timeoutMs: 6 * 60_000, maxOutputBytes: 4096, recoveryDiagnostic: true },
+      ),
+    );
     this.managedRuntime?.registerPreparationAcceptance(
       async (host, fingerprint, password, token, guard, management) => {
         await this.operationContext.run(guard, async () => {

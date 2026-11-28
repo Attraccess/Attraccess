@@ -1,6 +1,6 @@
 import { ConfirmableButton, StandardDrawer, StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { CommissioningSession } from '../api/client';
 import { useRemoveControllerMutation } from '../api/queries';
 import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
@@ -32,13 +32,17 @@ export function ControllerDetailsDrawer({
     controller?.trustState === 'claimed' ? { controller } : session?.managedAccessAvailable ? { session } : null;
   const removeMutation = useRemoveControllerMutation();
   const removeMessage = useRef<RemoveControllerMessageHandle>(null);
-  const remove = async (id: number) => {
+  // Why the last removal stopped. It also unlocks force delete.
+  const [removalError, setRemovalError] = useState<string | null>(null);
+  const remove = async (id: number, force = false) => {
     removeMessage.current?.showError(null);
     try {
-      await removeMutation.mutateAsync(id);
+      await removeMutation.mutateAsync({ id, force });
       onClose();
     } catch (error) {
-      removeMessage.current?.showError(error instanceof Error ? error.message : t('remove.error'));
+      const message = error instanceof Error ? error.message : t('remove.error');
+      removeMessage.current?.showError(message);
+      setRemovalError(message);
       throw error;
     }
   };
@@ -105,6 +109,7 @@ export function ControllerDetailsDrawer({
         {target && <RuntimeUpdateDetails target={target} />}
         {controller?.trustState === 'claimed' && <NetworkChangeDetails controllerId={controller.id} />}
         {session?.failureReason && <p role="alert">{tBackendMessage(session.failureReason)}</p>}
+        {removalError && <StatusAlert status="danger">{tBackendMessage(removalError)}</StatusAlert>}
       </Drawer.Body>
       <Drawer.Footer className="wg:flex wg:flex-wrap wg:gap-2">
         {controller?.trustState === 'claimed' && <Button onPress={configure}>{t('controllers.configure')}</Button>}
@@ -124,8 +129,27 @@ export function ControllerDetailsDrawer({
             onConfirm={() => remove(controller.id)}
             confirm={{
               title: t('remove.title'),
-              message: <RemoveControllerMessage name={controller.name ?? controller.hardwareId} ref={removeMessage} />,
+              message: (
+                <RemoveControllerMessage
+                  name={controller.name ?? controller.hardwareId}
+                  claimed={controller.trustState === 'claimed'}
+                  ref={removeMessage}
+                />
+              ),
               confirmLabel: t('remove.title'),
+              cancelLabel: t('remove.keep'),
+            }}
+          />
+        )}
+        {controller?.trustState === 'claimed' && removalError && (
+          <ConfirmableButton
+            label={t('remove.force')}
+            status="error"
+            onConfirm={() => remove(controller.id, true)}
+            confirm={{
+              title: t('remove.forceTitle'),
+              message: t('remove.forceDescription', { name }),
+              confirmLabel: t('remove.force'),
               cancelLabel: t('remove.keep'),
             }}
           />

@@ -427,13 +427,19 @@ describe('managed enrolment and durable credential lifecycle', () => {
     const status = await service.status(1);
     expect(status.management).toBe('recovery_required');
     expect(JSON.stringify(status)).not.toContain('corrupt-secret-envelope');
-    await expect(service.assertRemovable(1)).rejects.toThrow('retire managed');
+    service.registerRootExecutor(jest.fn());
+    await expect(
+      service.decommission(1, {
+        assertOwned: async () => undefined,
+        signal: new AbortController().signal,
+        deadline: 0,
+      }),
+    ).rejects.toThrow('reading the stored recovery credentials');
   });
 
   it('retains retirement intent and recovery secrets until remote key removal is independently verified', async () => {
     await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
     await store.tables.managedAccess.update({ sessionId: 1 }, { controllerId: 1, state: 'managed' });
-    await expect(service.assertRemovable(1)).rejects.toThrow('retire managed');
     const probe = jest.fn(async () => false);
     service.registerRetirementProbe(probe);
     await expect(service.restoreAccess(1, principal)).rejects.toThrow('retirement is unverified');
@@ -443,7 +449,6 @@ describe('managed enrolment and durable credential lifecycle', () => {
     probe.mockResolvedValue(true);
     await service.restoreAccess(1, principal);
     expect((await service.sessionStatus(1)).management).toBe('retired');
-    await expect(service.assertRemovable(1)).resolves.toBeUndefined();
     expect(await service.recoverPassword(1, principal)).toEqual({ password: expect.any(String) });
   });
 

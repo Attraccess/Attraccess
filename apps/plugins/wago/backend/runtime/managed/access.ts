@@ -24,6 +24,18 @@ import { WagoCommissioningSession } from '../../commissioning/sessions/session.e
 
 import { WagoManagedRuntimeEnrollment } from './enrollment';
 
+import { type CommissioningOperationGuard } from '../operation-guard';
+
+import {
+  WAGO_STOCK_ROOT_PASSWORD,
+  decommissionVerificationScript,
+  managementRemovalScript,
+  runtimeRemovalScript,
+  stockRootPasswordScript,
+} from '../decommission';
+
+import { decommissionFailure } from '../decommission-failure';
+
 export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollment {
   protected async prove(access: WagoManagedAccess, signal?: AbortSignal) {
     const nonce = randomBytes(16).toString('hex');
@@ -220,6 +232,63 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
       operation.abort();
       await this.operations.release(access.fingerprint, owner);
     }
+  }
+
+  /**
+   * Undoes the commissioning on the device: runtime, managed SSH and root password (see ../decommission). The caller
+   * holds the controller's operation lock. Every step can run again, so a failed removal is simply retried.
+   */
+  async decommission(controllerId: number, guard: CommissioningOperationGuard): Promise<void> {
+    const access = await this.latestAccess(controllerId);
+    if (!access || !this.rootProbe || !this.rootExecutor)
+      throw decommissionFailure('looking up the managed SSH access of this controller');
+    let recoveryPassword: string;
+    try {
+      recoveryPassword = this.credentials(access).recoveryPassword;
+    } catch {
+      throw decommissionFailure('reading the stored recovery credentials');
+    }
+    // Automatic management must not harden or update the device while it is being undone.
+    await this.access.update({ sessionId: access.sessionId }, { state: 'retiring' });
+    const password = await this.restoreBootstrapLogin(access, recoveryPassword, guard);
+    if (password === null) {
+      await this.access.update({ sessionId: access.sessionId }, { state: access.state });
+      throw decommissionFailure('restoring bootstrap SSH access (is the controller powered and reachable?)');
+    }
+    const run = async (step: string, script: string, login = password) => {
+      await guard.assertOwned();
+      const output = await this.rootExecutor!(access.host, access.fingerprint, login, script).catch(() => '');
+      if (output !== 'OK\n') throw decommissionFailure(step);
+    };
+    await run('removing the runtime, its image and its credentials', runtimeRemovalScript());
+    await run('removing the managed SSH user and keys', managementRemovalScript(access.token));
+    await run('resetting the root password to the factory default', stockRootPasswordScript());
+    await run('verifying the removal', decommissionVerificationScript(), WAGO_STOCK_ROOT_PASSWORD);
+  }
+
+  /**
+   * Returns the root password that bootstrap SSH accepts, or null. A hardened controller first restores that policy
+   * through the managed key; one that an earlier attempt already cleaned up accepts a password right away.
+   */
+  private async restoreBootstrapLogin(
+    access: WagoManagedAccess,
+    recoveryPassword: string,
+    guard: CommissioningOperationGuard,
+  ): Promise<string | null> {
+    const restoring = await this.connection(access, `access-restore ${access.token}`, guard.signal).then(
+      () => true,
+      () => false,
+    );
+    // The controller restores its SSH policy a moment after it acknowledged the request.
+    if (restoring) await new Promise((resolve) => setTimeout(resolve, 3000));
+    const deadline = Date.now() + (restoring ? 30_000 : 0);
+    do {
+      await guard.assertOwned();
+      for (const candidate of [recoveryPassword, WAGO_STOCK_ROOT_PASSWORD])
+        if (await this.rootProbe!(access.host, access.fingerprint, candidate)) return candidate;
+      if (Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 1000));
+    } while (Date.now() < deadline);
+    return null;
   }
 
   /** Used only inside an audited commissioning recovery and its device lock.

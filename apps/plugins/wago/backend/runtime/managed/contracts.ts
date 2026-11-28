@@ -38,4 +38,6 @@ export type RootAcceptance = (
   guard: import('../operation-guard').CommissioningOperationGuard,
   management: CommissioningManagementRefresh,
 ) => Promise<void>;
+/** Runs a root script over pinned bootstrap SSH and returns its output. */
+export type RootExecutor = (host: string, fingerprint: string, password: string, script: string) => Promise<string>;
 export type RootProbe = (host: string, fingerprint: string, password: string) => Promise<boolean>;

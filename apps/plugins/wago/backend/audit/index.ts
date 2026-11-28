@@ -29,6 +29,7 @@ export function wagoAuditPrincipal(request: Pick<AuthenticatedRequest, 'user'>):
 export const WAGO_AUDIT_ACTIONS = [
   'claim',
   'unclaim',
+  'forced_unclaim',
   'credential_rotation',
   'network_change',
   'network_credential_retirement',
