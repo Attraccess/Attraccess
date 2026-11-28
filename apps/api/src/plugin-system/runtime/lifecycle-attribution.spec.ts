@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Controller, DynamicModule, Global, Injectable, Module, Provider, Type } from '@nestjs/common';
+import { Controller, DynamicModule, Global, Injectable, Provider, Type } from '@nestjs/common';
 import { ModulesContainer } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 
