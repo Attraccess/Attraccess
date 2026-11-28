@@ -24,6 +24,8 @@ const state = vi.hoisted(() => ({
   balanceQuery: vi.fn(),
   transactionsQuery: vi.fn(),
   refund: vi.fn(),
+  refundUserIds: [] as number[],
+  detailsUserIds: [] as number[],
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -69,17 +71,25 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 vi.mock('./transactionDetailsModal', () => ({
   TransactionDetailsModal: ({
+    userId,
     transactionId,
     isOpen,
     onClose,
   }: {
+    userId: number;
     transactionId: number;
     isOpen: boolean;
     onClose: () => void;
-  }) => (isOpen ? <button onClick={onClose}>Details #{transactionId}</button> : null),
+  }) => {
+    state.detailsUserIds.push(userId);
+    return isOpen ? <button onClick={onClose}>Details #{transactionId}</button> : null;
+  },
 }));
 vi.mock('./transactionDetailsModal/refund', () => ({
-  RefundModal: ({ children }: { children: (open: () => void) => ReactNode }) => children(state.refund),
+  RefundModal: ({ userId, children }: { userId: number; children: (open: () => void) => ReactNode }) => {
+    state.refundUserIds.push(userId);
+    return children(state.refund);
+  },
 }));
 afterEach(() => {
   cleanup();
@@ -93,6 +103,8 @@ beforeEach(() => {
   state.loading = false;
   state.transactionsLoading = false;
   state.transactions = [];
+  state.refundUserIds = [];
+  state.detailsUserIds = [];
 });
 function open(props: Parameters<typeof SummaryCard>[0] = {}) {
   return render(
@@ -203,6 +215,25 @@ it('opens the refund drawer from the row actions without opening the details', a
   );
   expect(state.refund).toHaveBeenCalledOnce();
   expect(screen.queryByRole('button', { name: 'Details #1' })).toBeNull();
+});
+it("hands the selected user to the refund drawer and details of a billing manager's view", async () => {
+  // The signed-in billing manager is 7; Billing administration shows user 42.
+  state.transactions = [
+    { id: 1, amount: 500, status: 'completed', createdAt: '2026-09-01', initiatorId: 7 },
+    { id: 2, amount: -123, status: 'completed', createdAt: '2026-09-02', resourceUsageId: 5 },
+  ];
+  open({ userId: 42 });
+
+  expect(new Set(state.refundUserIds)).toEqual(new Set([42]));
+  await userEvent.click(screen.getByRole('button', { name: 'Actions for #2' }));
+  await userEvent.click(
+    within(screen.getByRole('menu')).getByRole('menuitem', { name: 'transactions.table.actions.refund' }),
+  );
+  expect(state.refund).toHaveBeenCalledOnce();
+
+  fireEvent.click(screen.getAllByRole('row')[1]);
+  expect(screen.getByRole('button', { name: 'Details #1' })).toBeTruthy();
+  expect(new Set(state.detailsUserIds)).toEqual(new Set([42]));
 });
 it('shows a spinner instead of the empty state while the transactions load', () => {
   state.transactionsLoading = true;

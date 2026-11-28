@@ -228,7 +228,7 @@ export function SummaryCard(props: Props) {
                     {formatCredits(transaction.amount)}
                   </TableCell>
                   <TableCell>
-                    <RefundModal transactionId={transaction.id}>
+                    <RefundModal userId={userId ?? transaction.userId} transactionId={transaction.id}>
                       {(onOpen) => (
                         <TableRowActions
                           itemName={`#${transaction.id}`}
@@ -252,8 +252,9 @@ export function SummaryCard(props: Props) {
         </TableScrollContainer>
       </Table>
 
-      {openedTransactionId && (
+      {openedTransactionId && userId && (
         <TransactionDetailsModal
+          userId={userId}
           transactionId={openedTransactionId}
           isOpen={isOpenDetails}
           onClose={() => setIsOpenDetails(false)}

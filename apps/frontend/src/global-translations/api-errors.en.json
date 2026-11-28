@@ -81,7 +81,7 @@
   },
   "REFUND_AMOUNT_HIGHER_THAN_TRANSACTION_AMOUNT_EXCEPTION": {
     "title": "Refund amount higher than transaction amount",
-    "description": "The refund amount is higher than the transaction amount"
+    "description": "The refund is higher than the amount still refundable: the transaction amount minus its earlier refunds"
   },
   "password must be longer than or equal to 8 characters": {
     "title": "Password too short",

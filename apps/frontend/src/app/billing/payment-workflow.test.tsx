@@ -9,7 +9,8 @@ const state = vi.hoisted(() => ({
   enabled: true,
   loading: false,
   permitted: true,
-  transaction: { id: 7, userId: 3, amount: -1234 },
+  transaction: { id: 7, userId: 42, amount: -1234 },
+  transactionQuery: vi.fn(),
   configuration: { minorUnit: 2, currency: 'EUR' } as { minorUnit: number; currency: string } | undefined,
   mutateKey: vi.fn(),
   refund: vi.fn(),
@@ -30,7 +31,10 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.callbacks.key = callbacks;
     return { mutate: state.mutateKey };
   },
-  useGetBillingTransaction: () => ({ data: state.transaction }),
+  useGetBillingTransaction: (...args: unknown[]) => {
+    state.transactionQuery(...args);
+    return { data: state.transaction };
+  },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
   useRefundTransaction: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
     state.callbacks.refund = callbacks;
@@ -109,8 +113,14 @@ it.each([true, false])('renders credential configuration loading state (%s)', (l
   );
   expect(screen.getByText(loading ? 'Loading...' : 'Disabled')).toBeInTheDocument();
 });
-it('submits a partial refund in minor units and refreshes the transaction and user balance', async () => {
-  render(<RefundModal transactionId={7}>{(open) => <button onClick={open}>Open refund</button>}</RefundModal>);
+it("submits a billing manager's partial refund of another user's transaction and refreshes that user", async () => {
+  // The signed-in user is 3; the transaction belongs to the selected user 42.
+  render(
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>,
+  );
+  expect(state.transactionQuery).toHaveBeenCalledWith({ path: { userId: 42, transactionId: 7 } });
   fireEvent.click(screen.getByText('Open refund'));
   const amount = screen.getByRole('textbox', { name: 'Amount' });
   expect(amount).toHaveValue('12.34');
@@ -123,18 +133,28 @@ it('submits a partial refund in minor units and refreshes the transaction and us
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error }));
   act(() => state.callbacks.refund.onSuccess());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['transactions'] });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['transaction', { path: { transactionId: 7 } }] });
-  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 3 } }] });
+  expect(state.invalidate).toHaveBeenCalledWith({
+    queryKey: ['transaction', { path: { userId: 42, transactionId: 7 } }],
+  });
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 it('hides refunds without permission or billing configuration', () => {
   state.permitted = false;
-  const view = render(<RefundModal transactionId={7}>{(open) => <button onClick={open}>Refund</button>}</RefundModal>);
+  const view = render(
+    <RefundModal userId={5} transactionId={7}>
+      {(open) => <button onClick={open}>Refund</button>}
+    </RefundModal>,
+  );
   expect(screen.queryByRole('button')).toBeNull();
   view.unmount();
   state.permitted = true;
   state.configuration = undefined;
-  render(<RefundModal transactionId={7}>{(open) => <button onClick={open}>Refund</button>}</RefundModal>);
+  render(
+    <RefundModal userId={5} transactionId={7}>
+      {(open) => <button onClick={open}>Refund</button>}
+    </RefundModal>,
+  );
   expect(screen.queryByRole('button')).toBeNull();
 });
 it.each(['completed', 'failed'])(

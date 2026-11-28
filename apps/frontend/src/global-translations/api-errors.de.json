@@ -81,7 +81,7 @@
   },
   "REFUND_AMOUNT_HIGHER_THAN_TRANSACTION_AMOUNT_EXCEPTION": {
     "title": "Betrag höher als Transaktionsbetrag",
-    "description": "Der Betrag ist höher als der Transaktionsbetrag"
+    "description": "Der Betrag ist höher als der noch erstattbare Betrag: der Transaktionsbetrag abzüglich früherer Erstattungen"
   },
   "password must be longer than or equal to 8 characters": {
     "title": "Passwort zu kurz",

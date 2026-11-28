@@ -32,11 +32,13 @@ import API_ERROR_TRANSLATIONS_EN from '../../../../../../global-translations/api
 
 interface Props {
   children: (onOpen: () => void) => React.ReactNode;
+  /** The owner of the transaction: a billing manager refunds transactions of other users. */
+  userId: number;
   transactionId: number;
 }
 
 export function RefundModal(props: Props) {
-  const { children, transactionId } = props;
+  const { children, userId, transactionId } = props;
 
   const { t, tExists } = useTranslations({
     en: {
@@ -53,7 +55,7 @@ export function RefundModal(props: Props) {
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: transaction } = useGetBillingTransaction({ path: { transactionId } });
+  const { data: transaction } = useGetBillingTransaction({ path: { userId, transactionId } });
 
   const [amount, setAmount] = useState(0);
 
@@ -70,10 +72,8 @@ export function RefundModal(props: Props) {
   const { mutate: refundTransaction, isPending: isRefunding } = useRefundTransaction(undefined, {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [useGetBillingTransactionsKey] });
-      queryClient.invalidateQueries({ queryKey: UseGetBillingTransactionKeyFn({ path: { transactionId } }) });
-      queryClient.invalidateQueries({
-        queryKey: UseGetBillingBalanceKeyFn({ path: { userId: transaction?.userId ?? 0 } }),
-      });
+      queryClient.invalidateQueries({ queryKey: UseGetBillingTransactionKeyFn({ path: { userId, transactionId } }) });
+      queryClient.invalidateQueries({ queryKey: UseGetBillingBalanceKeyFn({ path: { userId } }) });
       close();
     },
     onError: (error) => {

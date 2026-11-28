@@ -91,8 +91,9 @@ function OpenUsageNotesModal({
           relatedTransactionId != null ? (onOpenBilling ?? (() => setTransactionId(relatedTransactionId))) : undefined
         }
       />
-      {transactionId !== null && (
+      {transactionId !== null && user && (
         <TransactionDetailsModalView
+          userId={user.id}
           transactionId={transactionId}
           isOpen
           onClose={() => setTransactionId(null)}
