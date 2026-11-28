@@ -106,6 +106,8 @@ describe('BillingService', () => {
           source: 'refund',
         }),
       ]);
+      // Recorded only inside the refund's transaction, not again outside it.
+      expect(f.audit.record).not.toHaveBeenCalled();
     });
 
     it('rejects a second full refund of a top-up', async () => {
@@ -169,11 +171,14 @@ describe('BillingService', () => {
       'rejects the refund amount %s with a 400 before writing',
       async (amount) => {
         const original = await seedTransaction(-100);
+        const insertRefund = jest.spyOn(f.ledgerStore, 'insertRefund');
 
-        await expect(f.service.refundTransaction(9, original.id, { amount })).rejects.toBeInstanceOf(
-          BadRequestException,
-        );
+        const refunding = f.service.refundTransaction(9, original.id, { amount });
+        await expect(refunding).rejects.toBeInstanceOf(BadRequestException);
+        // The amount guard rejects it, not the refund limit of the store.
+        await expect(refunding).rejects.not.toBeInstanceOf(RefundAmountHigherThanTransactionAmountException);
 
+        expect(insertRefund).not.toHaveBeenCalled();
         expect(f.ledgerStore.transactions).toHaveLength(1);
         expect(f.ledgerStore.audits).toHaveLength(0);
       },

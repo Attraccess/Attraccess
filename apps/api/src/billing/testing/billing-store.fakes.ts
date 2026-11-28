@@ -7,6 +7,7 @@ import {
 } from '@attraccess/application-models';
 import type { AuditEvent } from '../../audit/recorder/audit-event';
 import { TransactionScope, UnitOfWork } from '../../database/unit-of-work';
+import { signedRefundAmount } from '../accounting/refund-amount';
 import { BillingConfigurationStore, ResourceRates } from '../ports/billing-configuration.port';
 import {
   BillingAuditFactory,
@@ -14,8 +15,7 @@ import {
   BillingTransactionContext,
   NewBillingTransaction,
   NewRefund,
-  RefundAuditFactory,
-  RefundRejection,
+  RefundOutcome,
   SettleUsageChargeInput,
 } from '../ports/billing-ledger.port';
 
@@ -136,23 +136,19 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
   }
 
   /** Runs synchronously, so concurrent refunds see each other like they do behind the row lock of the database. */
-  insertRefund(
-    input: NewRefund,
-    audit: RefundAuditFactory,
-  ): Promise<{ refund: BillingTransactionRecord } | { rejected: RefundRejection }> {
+  insertRefund(input: NewRefund): Promise<RefundOutcome> {
     const original = this.transactions.find((t) => t.id === input.originalId);
-    if (!original) return Promise.resolve({ rejected: 'not-found' });
+    if (!original) return Promise.resolve({ status: 'rejected', reason: 'not-found' });
     const alreadyRefunded = this.transactions
       .filter((t) => t.refundOfId === original.id)
       .reduce((sum, t) => sum + Math.abs(t.amount), 0);
-    if (alreadyRefunded + input.amount > Math.abs(original.amount)) {
-      return Promise.resolve({ rejected: 'exceeds-refundable' });
-    }
+    const amount = signedRefundAmount(original.amount, alreadyRefunded, input.amount);
+    if (amount === null) return Promise.resolve({ status: 'rejected', reason: 'exceeds-refundable' });
     const refund: BillingTransactionRecord = {
       id: this.nextId++,
       userId: original.userId,
       initiatorId: input.initiatorId,
-      amount: original.amount > 0 ? -input.amount : input.amount,
+      amount,
       status: BillingTransactionStatus.Completed,
       refundOfId: original.id,
       createdAt: NOW,
@@ -160,8 +156,8 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     };
     this.transactions.push(refund);
     this.applyBalance(refund);
-    this.audits.push({ event: audit(refund), context: undefined });
-    return Promise.resolve({ refund });
+    this.audits.push({ event: input.audit(refund), context: undefined });
+    return Promise.resolve({ status: 'refunded', refund });
   }
 
   settleUsageCharge(

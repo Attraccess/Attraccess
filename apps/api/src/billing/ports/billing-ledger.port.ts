@@ -41,6 +41,7 @@ export interface NewRefund {
   initiatorId: number;
   /** The refunded magnitude, positive; the refund carries the opposite sign of the original. */
   amount: number;
+  audit: RefundAuditFactory;
 }
 
 /** Builds the audit event of a refund from the stored refund; recorded inside the refund's transaction. */
@@ -48,6 +49,10 @@ export type RefundAuditFactory = (refund: BillingTransactionRecord) => AuditEven
 
 /** Why {@link BillingLedgerStore.insertRefund} wrote nothing. */
 export type RefundRejection = 'not-found' | 'exceeds-refundable';
+
+export type RefundOutcome =
+  | { status: 'refunded'; refund: BillingTransactionRecord }
+  | { status: 'rejected'; reason: RefundRejection };
 
 export interface SettleUsageChargeInput {
   /** The usage's open (pending) transaction, or null when none exists yet. */
@@ -103,10 +108,7 @@ export interface BillingLedgerStore {
    * one transaction queue on it), sums its earlier refunds, and inserts the completed refund with its audit event only
    * when the refunds together stay within the original's absolute amount. Returns the refund, or why it was refused.
    */
-  insertRefund(
-    input: NewRefund,
-    audit: RefundAuditFactory,
-  ): Promise<{ refund: BillingTransactionRecord } | { rejected: RefundRejection }>;
+  insertRefund(input: NewRefund): Promise<RefundOutcome>;
 
   /**
    * Completes the charge of a usage: updates the open transaction or inserts a completed one, records its audit

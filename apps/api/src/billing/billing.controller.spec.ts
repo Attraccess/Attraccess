@@ -73,9 +73,9 @@ describe('BillingController', () => {
     });
 
     it("forbids another user's transaction without billing.manage", async () => {
-      await expect(fixture.controller.getBillingTransaction(5, 123, fixture.baseReq({ id: 2 }))).rejects.toBeInstanceOf(
-        ForbiddenException,
-      );
+      const reading = fixture.controller.getBillingTransaction(5, 123, fixture.baseReq({ id: 2 }));
+      await expect(reading).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(reading).rejects.toThrow('You are not allowed to get the billing transactions for this user.');
       expect(fixture.service.getTransaction).not.toHaveBeenCalled();
     });
 

@@ -2,6 +2,7 @@ import { BillingTransactionStatus } from '@attraccess/application-models';
 import { BadRequestException } from '@nestjs/common';
 import { BillableUsage } from '../../../billing/charges/billable-usage';
 import { BillingService } from '../../../billing/charges/billing.service';
+import { BillingTransactionNotFoundException } from '../../../billing/errors/billing-transaction-not-found.error';
 import { RefundAmountHigherThanTransactionAmountException } from '../../../billing/errors/refund-amount-higher-than-transaction-amount.error';
 import { LiveNotificationsService } from '../../../billing/live-notifications/live-notifications.service';
 import type { PortBackendFixture, PortConnection, PortDatabase, SeededMember } from './port-fixture';
@@ -183,6 +184,27 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
 
         expect(await balanceOf(userId)).toBe(0);
         expect(await db.countUserTransactions(userId)).toBe(3);
+      });
+
+      it('refunds a charge with the opposite sign and limits it the same way', async () => {
+        const { userId } = await db.seedMember('refund-charge');
+        const original = await topUp(userId, -40);
+
+        const refund = await main.service.refundTransaction(userId, original.id, { amount: 25 });
+        await expect(other.service.refundTransaction(userId, original.id, { amount: 16 })).rejects.toBeInstanceOf(
+          RefundAmountHigherThanTransactionAmountException,
+        );
+        await other.service.refundTransaction(userId, original.id, { amount: 15 });
+
+        expect(refund).toMatchObject({ userId, amount: 25, refundOfId: original.id });
+        expect(await balanceOf(userId)).toBe(0);
+        expect(await db.countUserTransactions(userId)).toBe(3);
+      });
+
+      it('rejects a refund of a transaction that does not exist as not found', async () => {
+        await expect(main.service.refundTransaction(1, 2_000_000_000, { amount: 1 })).rejects.toBeInstanceOf(
+          BillingTransactionNotFoundException,
+        );
       });
 
       it('never refunds more than the transaction when connections refund it at the same time', async () => {

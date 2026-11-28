@@ -127,9 +127,11 @@ export class BillingLedger {
     assertBillingAmount(data.amount);
 
     // The store sums the earlier refunds under a lock on the original, so concurrent refunds cannot exceed it together.
-    const outcome = await this.ledgerStore.insertRefund(
-      { originalId: transactionId, initiatorId: executingUserId, amount: data.amount },
-      (refund) =>
+    const outcome = await this.ledgerStore.insertRefund({
+      originalId: transactionId,
+      initiatorId: executingUserId,
+      amount: data.amount,
+      audit: (refund) =>
         billingTransactionAuditEvent({
           transactionId: refund.id,
           userId: refund.userId,
@@ -138,9 +140,9 @@ export class BillingLedger {
           status: refund.status,
           source: 'refund',
         }),
-    );
-    if ('rejected' in outcome) {
-      throw outcome.rejected === 'not-found'
+    });
+    if (outcome.status === 'rejected') {
+      throw outcome.reason === 'not-found'
         ? new BillingTransactionNotFoundException()
         : new RefundAmountHigherThanTransactionAmountException();
     }

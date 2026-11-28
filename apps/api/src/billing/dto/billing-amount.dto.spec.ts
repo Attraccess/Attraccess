@@ -6,8 +6,11 @@ import { ModifyBalanceDto } from './modify-balance.dto';
 import { RefundTransactionDto } from './refund-transaction.dto';
 import { SumupTopUpDto } from './sumup/top-up.dto';
 
+// The same conversion as the global ValidationPipe (main.bootstrap.ts), so numeric strings are converted as in the app.
 async function amountErrorsFor(dto: new () => object, amount: unknown) {
-  const errors = await validate(plainToInstance(dto, { amount, readerId: 'reader-1' }));
+  const errors = await validate(
+    plainToInstance(dto, { amount, readerId: 'reader-1' }, { enableImplicitConversion: true }),
+  );
   return errors.filter((error) => error.property === 'amount');
 }
 
@@ -18,7 +21,8 @@ const OUT_OF_RANGE = [
   Number.MAX_SAFE_INTEGER + 2,
   1e20,
   Number.NaN,
-  '100',
+  '1.5',
+  'abc',
 ];
 
 describe.each([

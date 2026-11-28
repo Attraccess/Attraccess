@@ -16,10 +16,10 @@ import {
   BillingTransactionContext,
   NewBillingTransaction,
   NewRefund,
-  RefundAuditFactory,
-  RefundRejection,
+  RefundOutcome,
   SettleUsageChargeInput,
 } from '../../../billing/ports/billing-ledger.port';
+import { signedRefundAmount } from '../../../billing/accounting/refund-amount';
 import { TransactionContextResolver } from '../transaction-context';
 import { toTransactionDetail, toTransactionRecord, toUsageReceipt } from './billing-mappers';
 import { findRelations } from '../find-options';
@@ -141,39 +141,33 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
    * the refundOfId foreign key, which FOR UPDATE would block. Concurrent refunds of one transaction queue on the lock,
    * and each one sums the refunds the earlier ones committed.
    */
-  insertRefund(
-    input: NewRefund,
-    audit: RefundAuditFactory,
-  ): Promise<{ refund: BillingTransactionRecord } | { rejected: RefundRejection }> {
+  insertRefund(input: NewRefund): Promise<RefundOutcome> {
     return this.contexts.run(undefined, async (manager, scope) => {
       const original = await manager
         .createQueryBuilder(BillingTransaction, 'original')
         .where('original.id = :id', { id: input.originalId })
         .setLock('for_no_key_update')
         .getOne();
-      if (!original) return { rejected: 'not-found' as const };
+      if (!original) return { status: 'rejected', reason: 'not-found' };
 
       const refunded = await manager
         .createQueryBuilder(BillingTransaction, 'refund')
         .select('COALESCE(SUM(ABS(refund.amount)), 0)', 'total')
         .where('refund.refundOfId = :id', { id: original.id })
         .getRawOne<{ total: string | number }>();
-      const alreadyRefunded = Number(refunded?.total ?? 0);
-      const originalAmount = Number(original.amount);
-      if (alreadyRefunded + input.amount > Math.abs(originalAmount)) {
-        return { rejected: 'exceeds-refundable' as const };
-      }
+      const amount = signedRefundAmount(Number(original.amount), Number(refunded?.total ?? 0), input.amount);
+      if (amount === null) return { status: 'rejected', reason: 'exceeds-refundable' };
 
       const saved = await manager.getRepository(BillingTransaction).save({
         userId: original.userId,
         initiatorId: input.initiatorId,
-        amount: originalAmount > 0 ? -input.amount : input.amount,
+        amount,
         status: BillingTransactionStatus.Completed,
         refundOfId: original.id,
       });
       const refund = toTransactionRecord(saved as BillingTransaction);
-      await this.audit.record(audit(refund), scope);
-      return { refund };
+      await this.audit.record(input.audit(refund), scope);
+      return { status: 'refunded', refund };
     });
   }
 
