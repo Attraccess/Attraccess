@@ -180,6 +180,20 @@ describe('SAML request preparation', () => {
       await expectRefused(callback(value, state.relayState));
     });
 
+    it.each([
+      ['a SAMLRequest in the query', `${callbackUrl}?SAMLRequest=x`, {}],
+      ['a SAMLResponse in the query', `${callbackUrl}?SAMLResponse=x`, {}],
+      ['a posted SAMLRequest', callbackUrl, { SAMLRequest: 'x' }],
+    ])('%s besides the posted SAMLResponse', async (_name, url, extra) => {
+      const started = await startLogin();
+      await expectRefused(
+        request(url, {
+          cookies: { [SamlLoginCookie.NAME]: started.value },
+          body: { SAMLResponse: 'response', RelayState: started.state.relayState, ...extra },
+        }),
+      );
+    });
+
     it('no SAMLResponse, which would otherwise start a new sign-in from the callback', async () => {
       const started = await startLogin();
       await expectRefused(
@@ -207,6 +221,15 @@ describe('SAML request preparation', () => {
       'Invalid redirectTo parameter',
     );
     expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  it.each(['SAMLRequest', 'SAMLResponse'])('rejects a login start carrying a %s in its query', async (name) => {
+    const res = response();
+    await expect(guard.canActivate(context(request(`${loginUrl}?${name}=x`), res))).rejects.toThrow(
+      'Unexpected SAML message',
+    );
+    expect(res.cookie).not.toHaveBeenCalled();
+    expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'guard_rejected' });
   });
 
   it('rejects a redirect target too long to fit in the sign-in cookie', async () => {

@@ -318,6 +318,32 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       expectNoAccountWork();
     });
 
+    it('keeps a failure to build the node-saml instance a server fault, not a refused response', async () => {
+      const { cookie, request } = await startLogin(instances[0]);
+      const req = {
+        url: `/api/auth/sso/SAML/${PROVIDER_ID}/callback`,
+        query: {},
+        cookies: { [SamlLoginCookie.NAME]: cookie },
+        body: { SAMLResponse: answer(request.id), RelayState: request.relayState },
+      } as unknown as SSOSamlRequest;
+      await guard.canActivate(context(req, response()));
+      const passport = instances[1] as unknown as {
+        _options: {
+          getSamlOptions: (r: SSOSamlRequest, done: (e: Error | null, o?: PassportSamlConfig) => void) => void;
+        };
+      };
+      // As MultiSamlStrategy does: the SAML instance is built inside the options callback, here with no IdP cert.
+      const error = await new Promise<Error | null>((resolve) =>
+        passport._options.getSamlOptions(req, (e, options) => {
+          if (e) return resolve(e);
+          new SAML({ ...(options as ConstructorParameters<typeof SAML>[0]), idpCert: '' });
+          resolve(null);
+        }),
+      );
+      expect(error).toEqual(expect.objectContaining({ message: expect.stringMatching(/idpCert/) }));
+      expect(SamlResponseCheck.isRefused(req, error)).toBe(false);
+    });
+
     it('rejects the first tab once a second sign-in started in the same browser', async () => {
       const first = await startLogin(instances[0]);
       const second = await startLogin(instances[0]);

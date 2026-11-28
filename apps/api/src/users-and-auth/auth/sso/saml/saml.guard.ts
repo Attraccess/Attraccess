@@ -22,6 +22,9 @@ import { SamlLoginCookie } from './saml-login-cookie';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
 
+/** True when the URL's query carries a SAML protocol message, which passport-saml would act on. */
+const carriesSamlMessage = (url: URL) => url.searchParams.has('SAMLRequest') || url.searchParams.has('SAMLResponse');
+
 @Injectable()
 export class SSOSamlGuard implements CanActivate {
   private readonly logger = new Logger(SSOSamlGuard.name);
@@ -103,13 +106,19 @@ export class SSOSamlGuard implements CanActivate {
 
   /** Starts a sign-in bound to this browser; the IdP gets an opaque RelayState handle, never the redirect address. */
   private startLogin(req: Request, res: Response, providerId: number, requestURL: URL, appUrl: string): SamlLoginState {
+    if (carriesSamlMessage(requestURL)) {
+      // passport-saml would process the message instead of starting a sign-in.
+      this.logger.warn('Refusing a SAML login start that carries a SAML message in its query');
+      recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
+      throw new BadRequestException('Unexpected SAML message');
+    }
     const rawRedirect = requestURL.searchParams.get('redirectTo');
     let redirectTo: string;
     try {
       redirectTo = rawRedirect ? new URL(rawRedirect, appUrl).toString() : appUrl;
       if (redirectTo.length > SAML_REDIRECT_TO_MAX_LENGTH) throw new Error('redirectTo is too long');
     } catch {
-      this.logger.warn(`Invalid redirectTo provided: ${rawRedirect ?? 'undefined'}`);
+      this.logger.warn(`Invalid redirectTo provided: ${(rawRedirect ?? 'undefined').slice(0, 200)}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
       throw new BadRequestException('Invalid redirectTo parameter');
     }
@@ -131,15 +140,18 @@ export class SSOSamlGuard implements CanActivate {
    * handle it was given. Runs before passport, so nothing about the assertion is processed otherwise.
    */
   private verifyAnsweredLogin(req: Request, state: SamlLoginState | null, providerId: number): SamlLoginState {
-    const body = req.body as { RelayState?: unknown; SAMLResponse?: unknown } | undefined;
+    const body = req.body as { RelayState?: unknown; SAMLResponse?: unknown; SAMLRequest?: unknown } | undefined;
     const relayState = typeof body?.RelayState === 'string' ? body.RelayState : undefined;
+    // SamlLoginCookie.take has already logged why there is no valid cookie, so only the other problems are named.
     let problem: string | undefined;
-    // SamlLoginCookie.take has already logged why there is no valid cookie.
-    if (!state) problem = undefined;
-    else if (state.providerId !== providerId) problem = `cookie is for provider ${state.providerId}`;
-    else if (relayState !== state.relayState) problem = 'RelayState does not match the sign-in cookie';
-    // Without a SAMLResponse passport-saml would start a new sign-in from the callback.
-    else if (typeof body?.SAMLResponse !== 'string' || body.SAMLResponse === '') problem = 'no SAMLResponse posted';
+    if (state && state.providerId !== providerId) problem = `cookie is for provider ${state.providerId}`;
+    else if (state && relayState !== state.relayState) problem = 'RelayState does not match the sign-in cookie';
+    // passport-saml reads query messages first and treats a missing SAMLResponse as a new sign-in, so only a posted
+    // SAMLResponse may reach it.
+    else if (state && (typeof body?.SAMLResponse !== 'string' || body.SAMLResponse === ''))
+      problem = 'no SAMLResponse posted';
+    else if (state && (body?.SAMLRequest !== undefined || carriesSamlMessage(new URL(req.url, 'http://placeholder'))))
+      problem = 'unexpected SAML message besides the posted SAMLResponse';
     if (problem || !state) {
       if (problem) this.logger.warn(`Rejecting SAML callback for provider ${providerId}: ${problem}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'invalid_assertion', this.logger);
