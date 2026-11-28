@@ -3,7 +3,13 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { UserManagementPage } from './index';
-const state = vi.hoisted(() => ({ query: vi.fn(), rows: [] as unknown[], total: 0 }));
+const state = vi.hoisted(() => ({
+  query: vi.fn(),
+  refetch: vi.fn(),
+  rows: [] as unknown[],
+  total: 0,
+  status: 'success' as 'pending' | 'error' | 'success',
+}));
 const roles = [
   { id: 2, key: 'operator', name: 'Operators' },
   { id: 3, key: 'admin', name: 'Admins' },
@@ -28,13 +34,30 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetAllSsoProviders: () => ({ data: [{ id: 8, name: 'Organization login' }] }),
   useFindMany: (query: unknown) => {
     state.query(query);
-    return { data: { data: state.rows, total: state.total }, isFetched: true };
+    if (state.status === 'pending')
+      return { data: undefined, isFetched: false, isPending: true, refetch: state.refetch };
+    if (state.status === 'error') {
+      return {
+        data: undefined,
+        isFetched: true,
+        isPending: false,
+        error: new Error('offline'),
+        refetch: state.refetch,
+      };
+    }
+    return {
+      data: { data: state.rows, total: state.total },
+      isFetched: true,
+      isPending: false,
+      refetch: state.refetch,
+    };
   },
 }));
 beforeEach(() => {
   vi.clearAllMocks();
   state.rows = [];
   state.total = 0;
+  state.status = 'success';
 });
 afterEach(cleanup);
 function Location() {
@@ -148,4 +171,38 @@ it('treats excluding users without SSO as requiring an SSO provider', async () =
   expect(state.query).toHaveBeenLastCalledWith({
     query: expect.objectContaining({ ssoProviderNone: undefined, hasSsoProvider: true }),
   });
+});
+it('shows a loading indicator instead of "No entries found" while the first page loads (ATT-1337)', () => {
+  state.status = 'pending';
+  mount();
+  expect(screen.getByRole('progressbar', { name: 'table.loading' })).toBeInTheDocument();
+  expect(screen.queryByText('No entries found')).not.toBeInTheDocument();
+});
+it('keeps the empty messages for a loaded empty result', () => {
+  const view = mount();
+  expect(screen.getByText('No entries found')).toBeInTheDocument();
+  expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  view.unmount();
+
+  mount('?roleId=3');
+  expect(screen.getByText('empty.role')).toBeInTheDocument();
+});
+it('offers a retry instead of the empty message when loading failed', () => {
+  state.status = 'error';
+  mount();
+  expect(screen.getByText('table.loadError.title')).toBeInTheDocument();
+  expect(screen.queryByText('No entries found')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'table.loadError.retry' }));
+  expect(state.refetch).toHaveBeenCalledTimes(1);
+});
+it('nests no button inside another button and adds a filter from the "Add filter" trigger (ATT-1331)', async () => {
+  const { container } = mount();
+  expect(container.querySelector('button button')).toBeNull();
+  const trigger = screen.getByRole('button', { name: 'filters.add' });
+  expect(trigger).toHaveTextContent('filters.add');
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'filters.emailVerified' }));
+  expect(screen.getByRole('group', { name: 'filters.emailVerified' })).toBeInTheDocument();
+  expect(screen.getByTestId('location').textContent).toContain('filter=emailVerified');
+  expect(container.querySelector('button button')).toBeNull();
 });

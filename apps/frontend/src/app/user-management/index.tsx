@@ -35,7 +35,14 @@ export function UserManagementPage() {
   } = filters;
   const debouncedSearch = useDebounce(search, 500);
 
-  const { data: searchResult, isFetched: isFetchedSearchResult } = useFindMany<PaginatedUsersResponseDto>({
+  const {
+    data: searchResult,
+    isFetched: isFetchedSearchResult,
+    isPending,
+    isFetching,
+    error,
+    refetch,
+  } = useFindMany<PaginatedUsersResponseDto>({
     query: {
       limit: PAGE_SIZE,
       page,
@@ -98,7 +105,15 @@ export function UserManagementPage() {
           }
         />
 
-        <UserTable searchResult={searchResult} roleIds={roleIds} assignRoleId={assignRoleId} />
+        <UserTable
+          searchResult={searchResult}
+          roleIds={roleIds}
+          assignRoleId={assignRoleId}
+          isLoading={isPending}
+          hasLoadError={!!error}
+          isRetrying={!!error && isFetching}
+          onRetry={() => void refetch()}
+        />
 
         {roleIds.length === 1 && isFetchedSearchResult && searchResult?.total === 0 ? (
           <div className="flex justify-center mt-3">

@@ -16,7 +16,13 @@
       "roles": "Roles"
     },
     "ssoLinked": "SSO linked ({{providers}})",
-    "noRoles": "No elevated roles"
+    "noRoles": "No elevated roles",
+    "loadError": {
+      "title": "Could not load the users",
+      "description": "The server could not be reached.",
+      "retry": "Retry"
+    },
+    "loading": "Loading users"
   },
   "actions": {
     "menu": "Settings",
