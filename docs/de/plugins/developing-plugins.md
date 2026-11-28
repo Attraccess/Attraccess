@@ -1413,7 +1413,9 @@ Fremdbibliothek. Setze unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTM
 ein. Die Option maskiert nur eingesetzte Werte: Der Katalogtext selbst und Werte
 in dreifachen Klammern wie `{{{name}}}` werden nie maskiert. Frühere Versionen
 haben Werte standardmäßig maskiert; die bisherige Option `{ escapeValues: false }`
-wird weiterhin akzeptiert, ist aber nicht mehr nötig.
+wird weiterhin akzeptiert, ist aber nicht mehr nötig. `I18nTransComponent`
+ordnet nur die im Katalogtext geschriebenen Tags Komponenten zu; Tag-artiger
+Text in einem Wert, etwa `<bold>`, bleibt reiner Text.
 
 Teile **`@attraccess/plugins-frontend-ui` über Module Federation** mit
 `requiredVersion: '*'`, `import: false` und `generate: false`. Eine eigene Kopie

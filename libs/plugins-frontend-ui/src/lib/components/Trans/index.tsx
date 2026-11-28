@@ -90,8 +90,45 @@ function parseTemplateToTree(template: string): ParsedNode[] {
   return root.children;
 }
 
+// Private-use characters never occur in catalog markup, so a token cannot form or break a tag.
+const TOKEN_START = '\uE000';
+const TOKEN_END = '\uE001';
+const TOKEN_PATTERN = new RegExp(`${TOKEN_START}(\\d+)${TOKEN_END}`, 'g');
+
+interface ShieldedValues {
+  data?: Record<string, unknown>;
+  originals: string[];
+}
+
+/**
+ * Replaces every non-empty string value with a token, so tag-shaped text in a value (a name such as
+ * `R&D <Lab>`) is never parsed as markup. The tokens are swapped back into text nodes after parsing,
+ * so values always render as plain React text, whatever escaping the translator applies.
+ */
+function shieldValues(values?: Record<string, unknown>): ShieldedValues {
+  if (!values) {
+    return { data: values, originals: [] };
+  }
+  const originals: string[] = [];
+  const data: Record<string, unknown> = {};
+  for (const [name, value] of Object.entries(values)) {
+    if (typeof value === 'string' && value !== '') {
+      data[name] = `${TOKEN_START}${originals.length}${TOKEN_END}`;
+      originals.push(value);
+    } else {
+      data[name] = value;
+    }
+  }
+  return { data, originals };
+}
+
+function restoreValues(text: string, originals: string[]): string {
+  return text.replace(TOKEN_PATTERN, (token, index: string) => originals[Number(index)] ?? token);
+}
+
 function renderParsedNodes(
   nodes: ParsedNode[],
+  originals: string[],
   components?: Record<string, React.ReactNode>,
   keyPrefix = 'k',
 ): React.ReactNode[] {
@@ -99,7 +136,7 @@ function renderParsedNodes(
   nodes.forEach((node, index) => {
     const key = `${keyPrefix}-${index}`;
     if (node.type === 'text') {
-      rendered.push(node.text);
+      rendered.push(restoreValues(node.text, originals));
       return;
     }
 
@@ -108,7 +145,7 @@ function renderParsedNodes(
       if (node.selfClosing) {
         rendered.push(React.cloneElement(provided, { key }));
       } else {
-        const children = renderParsedNodes(node.children, components, key);
+        const children = renderParsedNodes(node.children, originals, components, key);
         rendered.push(React.cloneElement(provided, { key }, children));
       }
       return;
@@ -119,7 +156,7 @@ function renderParsedNodes(
       // nothing to render for a self-closing tag without mapping
       return;
     }
-    rendered.push(...renderParsedNodes(node.children, components, key));
+    rendered.push(...renderParsedNodes(node.children, originals, components, key));
   });
   return rendered;
 }
@@ -127,7 +164,8 @@ function renderParsedNodes(
 export function I18nTransComponent(props: TransProps) {
   const { i18nKey, values, components, t } = props;
 
-  const translation = useMemo(() => t(i18nKey, values), [t, i18nKey, values]);
+  const shielded = useMemo(() => shieldValues(values), [values]);
+  const translation = useMemo(() => t(i18nKey, shielded.data), [t, i18nKey, shielded]);
   const tree = useMemo(() => parseTemplateToTree(translation), [translation]);
-  return useMemo(() => renderParsedNodes(tree, components), [tree, components]);
+  return useMemo(() => renderParsedNodes(tree, shielded.originals, components), [tree, shielded, components]);
 }

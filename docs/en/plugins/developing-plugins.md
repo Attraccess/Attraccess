@@ -1668,7 +1668,9 @@ third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`
 The option escapes only interpolated values: the catalog text itself, and values
 in triple-stache placeholders such as `{{{name}}}`, are never escaped. Earlier
 library versions HTML-escaped values by default; the old
-`{ escapeValues: false }` opt-out is still accepted but no longer needed. For
+`{ escapeValues: false }` opt-out is still accepted but no longer needed.
+`I18nTransComponent` maps only the tags written in the catalog text to
+components; tag-shaped text in a value, such as `<bold>`, stays plain text. For
 retained local messages, store `{ key: 'saved', data: { name } }` and render
 `tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
 
