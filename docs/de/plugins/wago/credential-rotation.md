@@ -28,7 +28,13 @@ Wiederholungen erhalten eine neue Übergabefrist, wobei Passwort und Token erhal
 
 Jede beanspruchte Registrierung hat eine UUID `credentialEpoch`, die vor der Übergabe des Claims gespeichert und
 in Rotationsanfragen und Bestätigungen zurückgegeben wird. Eine neue Enrollment-Epoche setzt die Rotationsrevision der Laufzeit zurück; abweichende Epochen können sie nicht rotieren.
-Ältere beanspruchte Registrierungen ohne Epoche müssen zuerst sicher neu registriert werden.
+Der Claim sendet die Epoche an die Laufzeit, die sie mit ihren Zugangsdaten speichert.
+Steuerungen, die beansprucht wurden, bevor der Claim die Epoche enthielt, melden
+`credential-rotation-v1` nicht. Mit verwaltetem SSH-Zugang schreibt ihre erste Rotation die
+Epoche und neue Zugangsdaten über SSH, wie bei einem Wechsel des MQTT-Servers: Die Laufzeit
+startet einmal neu, und ihre Ausgänge folgen währenddessen ihren Richtlinien bei
+Verbindungsverlust. Spätere Rotationen laufen über MQTT. Ohne verwalteten Zugang schlägt die
+Rotation mit der Aufforderung fehl, die Steuerung zu entfernen und erneut in Betrieb zu nehmen.
 Ein Claim mit derselben Epoche kann bereits rotierte Zugangsdaten nicht durch ein altes Passwort ersetzen.
 Besitzer manueller Claims können zusätzlich `claim-expiry-v1` nutzen: `expiresAt` muss ein
 kanonischer ISO-Zeitstempel in der Zukunft sein, höchstens 60 Sekunden entfernt.

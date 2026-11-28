@@ -31,7 +31,13 @@ Retries get a fresh handoff deadline while preserving the password and token.
 Each claimed registration has a UUID `credentialEpoch`, persisted before claim
 handoff and echoed in rotation requests and acknowledgements. A fresh enrollment
 epoch resets the runtime rotation revision; mismatched epochs cannot rotate it.
-Older claimed registrations without an epoch must be safely re-enrolled first.
+The claim sends the epoch to the runtime, which stores it with its credentials.
+Controllers claimed before the claim carried the epoch do not advertise
+`credential-rotation-v1`. With managed SSH access, their first rotation writes the
+epoch and new credentials over SSH, the same way as an MQTT server change: the runtime
+restarts once, and its outputs follow their disconnect policies meanwhile. Later
+rotations use MQTT. Without managed access, rotation fails with a message that asks you
+to remove the controller and commission it again.
 A same-epoch claim cannot replace already rotated credentials with an old password.
 Manual claim owners can additionally use `claim-expiry-v1`: `expiresAt` must be a
 canonical future ISO timestamp no more than 60 seconds away.
