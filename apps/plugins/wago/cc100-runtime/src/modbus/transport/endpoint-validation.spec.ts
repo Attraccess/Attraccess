@@ -63,11 +63,11 @@ describe('ATT-1059 independent review regressions', () => {
           path: segment === 'trailing' ? `${c.path}/` : c.path.replace('/dev/', `/dev/${segment}/`),
         };
         await expect(new QueuedModbusTransport(aliasFirst ? alias : c, exchange, 0).request(1, pdu)).rejects.toThrow();
-        await expect(new QueuedModbusTransport(aliasFirst ? c : alias, exchange, 0).request(1, pdu)).rejects.toMatchObject(
-          {
-            code: 'modbus_rtu_quarantined',
-          },
-        );
+        await expect(
+          new QueuedModbusTransport(aliasFirst ? c : alias, exchange, 0).request(1, pdu),
+        ).rejects.toMatchObject({
+          code: 'modbus_rtu_quarantined',
+        });
         expect(exchange).toHaveBeenCalledTimes(1);
       }
     },

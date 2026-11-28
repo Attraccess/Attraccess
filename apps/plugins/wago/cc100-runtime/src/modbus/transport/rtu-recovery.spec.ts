@@ -126,7 +126,10 @@ describe('RTU bus recovery after a quarantining failure (injected exchange, no d
     it.each([
       { failure: 'a lost reply', first: hang },
       { failure: 'a corrupted reply', first: (async () => Buffer.from([1, 3, 2, 0, 99, 0, 0])) as SerialExchange },
-      { failure: 'a serial error', first: (async () => Promise.reject(new Error('serial read timeout'))) as SerialExchange },
+      {
+        failure: 'a serial error',
+        first: (async () => Promise.reject(new Error('serial read timeout'))) as SerialExchange,
+      },
     ])('is retried once after $failure instead of quarantining the bus', async ({ first }) => {
       const serial = jest.fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>().mockImplementationOnce(first);
       serial.mockResolvedValue(readReply);

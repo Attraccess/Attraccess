@@ -275,7 +275,12 @@ describe('WagoService connection monitoring', () => {
 
   it.each([
     { runtime: 'a runtime without the fast heartbeat', capabilities: '["heartbeat"]', fresh: 89_000, stale: 91_000 },
-    { runtime: 'a fast-heartbeat runtime', capabilities: '["heartbeat","heartbeat-10s-v1"]', fresh: 24_000, stale: 26_000 },
+    {
+      runtime: 'a fast-heartbeat runtime',
+      capabilities: '["heartbeat","heartbeat-10s-v1"]',
+      fresh: 24_000,
+      stale: 26_000,
+    },
   ])('marks $runtime stale after its own silence limit', async ({ capabilities, fresh, stale }) => {
     const { service } = await createService([{ ...controller(), trustState: 'claimed' as const, capabilities }]);
     const heartbeatAt = jest.spyOn(service.diagnostics, 'heartbeatAt');

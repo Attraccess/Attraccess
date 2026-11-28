@@ -164,9 +164,9 @@ function connectOperational(state: SimulatorState): void {
   // Current main requires pairingCode; keeping it (and the connection identity) on the options object also
   // permits older runtime bases whose structural interface omits those fields.
   let currentCredentials = state.credentials;
-  const reconnectCredentials: NonNullable<ConstructorParameters<typeof WagoRuntime>[0]['reconnectCredentials']> = async (
-    next,
-  ) => {
+  const reconnectCredentials: NonNullable<
+    ConstructorParameters<typeof WagoRuntime>[0]['reconnectCredentials']
+  > = async (next) => {
     await operationalRuntime.setConnected(false);
     await new Promise<void>((resolve) => operationalClient.end(false, () => resolve()));
     currentCredentials = next;

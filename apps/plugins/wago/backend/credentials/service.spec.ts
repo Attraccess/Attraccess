@@ -415,7 +415,10 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     it('needs no delivery once the runtime offers rotation, or before a fresh heartbeat says what it offers', async () => {
       await expect(service.epochDelivery(1)).resolves.toBeNull();
       await withoutRotation();
-      await storage.tables.controllers.update({ id: 1 }, { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() });
+      await storage.tables.controllers.update(
+        { id: 1 },
+        { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() },
+      );
       await expect(service.epochDelivery(1)).resolves.toBeNull();
     });
   });

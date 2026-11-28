@@ -4,12 +4,7 @@ import { type PluginContext } from '@attraccess/plugins-backend-sdk';
 
 import { WagoService } from '../controllers/service';
 
-import {
-  PLUGIN_CONTEXT,
-  MAX_CACHE_ENTRIES,
-  MAX_PENDING_DISPATCHES,
-  MAX_RETIRED_STREAMS,
-} from './model';
+import { PLUGIN_CONTEXT, MAX_CACHE_ENTRIES, MAX_PENDING_DISPATCHES, MAX_RETIRED_STREAMS } from './model';
 
 import { WAGO_EVENT_NODE_TYPE } from './state-nodes';
 
@@ -85,9 +80,7 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
     const stateTimestamp = stream?.stateTimestamp;
     const connectionAge = stateTimestamp === undefined ? NaN : Date.now() - stateTimestamp;
     const connectionStale =
-      !Number.isFinite(connectionAge) ||
-      connectionAge < -CONTROLLER_CLOCK_TOLERANCE_MS ||
-      connectionAge > staleAfter;
+      !Number.isFinite(connectionAge) || connectionAge < -CONTROLLER_CLOCK_TOLERANCE_MS || connectionAge > staleAfter;
     return {
       stale,
       offline,

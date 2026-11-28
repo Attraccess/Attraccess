@@ -181,11 +181,7 @@ function validCanonicalState(data: Record<string, unknown>): boolean {
   );
 }
 
-export function freshness(
-  timestamp: string | null | undefined,
-  now = Date.now(),
-  maxAge = STALE_AFTER_MS,
-): Freshness {
+export function freshness(timestamp: string | null | undefined, now = Date.now(), maxAge = STALE_AFTER_MS): Freshness {
   if (!timestamp) return 'missing';
   const time = sourceTime(timestamp);
   if (time === null) return 'invalid';

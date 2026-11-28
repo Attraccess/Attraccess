@@ -65,7 +65,11 @@ describe('WagoRuntime startup and connection policy', () => {
     const pulsed = {
       ...pulsedSnapshot,
       logicalChannels: [
-        { ...pulsedSnapshot.logicalChannels[0], pulse: { durationMs: 60_000 }, disconnectPolicy: { mode: 'hold' as const } },
+        {
+          ...pulsedSnapshot.logicalChannels[0],
+          pulse: { durationMs: 60_000 },
+          disconnectPolicy: { mode: 'hold' as const },
+        },
       ],
     };
     await transport.send(desired, { protocolVersion: 1, revision: 1, contentHash: hash(pulsed), snapshot: pulsed });
@@ -109,7 +113,10 @@ describe('WagoRuntime startup and connection policy', () => {
 
   describe('a managed runtime whose image the server has not confirmed', () => {
     const imageId = `sha256:${'a'.repeat(64)}`;
-    const start = async (disconnectPolicy: Snapshot['logicalChannels'][number]['disconnectPolicy'], outage?: number) => {
+    const start = async (
+      disconnectPolicy: Snapshot['logicalChannels'][number]['disconnectPolicy'],
+      outage?: number,
+    ) => {
       const store = new JsonStateStore(`/tmp/wago-policy-${Date.now()}-${Math.random()}.json`);
       const configured = { ...snapshot, logicalChannels: [{ ...snapshot.logicalChannels[0], disconnectPolicy }] };
       await store.save({

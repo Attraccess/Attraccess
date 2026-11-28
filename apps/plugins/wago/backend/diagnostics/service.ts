@@ -72,6 +72,11 @@ export function own<T>(values: Record<string, T>, key: string): T | undefined {
   return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : undefined;
 }
 
+/** Whether an output with these capabilities can still run a command node's operation (`set` or `pulse`). */
+function runsCommand(capabilities: string[] | undefined, action: unknown): boolean {
+  return !!capabilities?.includes('output') && capabilities.includes('pulse') === (action === 'pulse');
+}
+
 /** A resource flow is owned by its resource, a global flow by itself. */
 function referenceOwner(node: { resourceId: number | null; flowId?: number | null }): string {
   return node.flowId != null ? `flow ${node.flowId}` : `resource ${node.resourceId}`;
@@ -96,7 +101,6 @@ export function diagnosticReferences(
     data: Record<string, unknown>;
   }>,
   channelIds: string[],
-  revision: number | null,
   capabilities?: Record<string, string[]>,
 ) {
   return nodes.map((node) => {
@@ -130,11 +134,7 @@ export function diagnosticReferences(
           : `/resources/${node.resourceId}/flows?node=${encodeURIComponent(node.id)}`,
       invalid:
         !channelIds.includes(channelId) ||
-        (control &&
-          (node.data.expectedConfigurationRevision !== revision ||
-            (capabilities &&
-              (!own(capabilities, channelId)?.includes('output') ||
-                (node.data.action === 'pulse' && !own(capabilities, channelId)?.includes('pulse')))))),
+        (control && !!capabilities && !runsCommand(own(capabilities, channelId), node.data.action)),
       conflict: conflicting.length > 0,
       conflictResourceIds,
       conflictFlowIds,
@@ -219,7 +219,6 @@ export class WagoDiagnosticsService {
     const references = diagnosticReferences(
       nodes.slice(0, 1000).map(withFlow),
       appliedSnapshot?.logicalChannels.map((channel) => channel.id) ?? [],
-      applied?.revision ?? null,
       Object.fromEntries(appliedSnapshot?.logicalChannels.map((channel) => [channel.id, channel.capabilities]) ?? []),
     );
     return {
@@ -401,7 +400,6 @@ export class WagoDiagnosticsService {
         const references = diagnosticReferences(
           [...controllerNodes, ...(conflictNodesByControllerId.get(controllerId) ?? [])],
           appliedSnapshot?.logicalChannels.map((channel) => channel.id) ?? [],
-          applied?.revision ?? null,
           Object.fromEntries(
             appliedSnapshot?.logicalChannels.map((channel) => [channel.id, channel.capabilities]) ?? [],
           ),

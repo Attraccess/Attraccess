@@ -4,6 +4,8 @@
   "Channel behavior or physical assignment changed. Existing flow commands may behave differently.": "Kanalverhalten oder physische Zuordnung geändert. Vorhandene Ablaufbefehle können sich anders verhalten.",
   "Channel removed. Existing flow references may fail.": "Kanal entfernt. Vorhandene Ablaufreferenzen können fehlschlagen.",
   "An input used by this channel as a guard or feedback changed.": "Ein von diesem Kanal als Freigabebedingung oder Rückmeldung verwendeter Eingang wurde geändert.",
+  "Channel behavior or physical assignment changed. Existing flow commands may behave differently. This channel's command nodes will fail until they are corrected.": "Kanalverhalten oder physische Zuordnung geändert. Vorhandene Ablaufbefehle können sich anders verhalten. Die Befehlsknoten dieses Kanals schlagen fehl, bis sie korrigiert werden.",
+  "Channel removed. Existing flow references may fail. This channel's command nodes will fail until they are corrected.": "Kanal entfernt. Vorhandene Ablaufreferenzen können fehlschlagen. Die Befehlsknoten dieses Kanals schlagen fehl, bis sie korrigiert werden.",
   "select DO1–DO4 or DI1–DI8": "Wähle DO1–DO4 oder DI1–DI8",
   "each digital terminal can have only one physical assignment": "Jede digitale Klemme darf nur eine physische Zuordnung haben",
   "each digital terminal can be assigned to only one logical channel": "Jede digitale Klemme darf nur einem logischen Kanal zugeordnet sein",

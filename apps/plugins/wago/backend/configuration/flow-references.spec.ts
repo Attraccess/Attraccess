@@ -62,18 +62,48 @@ describe('configuration flow impacts', () => {
     expect(findNodes).toHaveBeenCalledWith({ typePrefix: 'plugin.wago.', dataEquals: { controllerId: 1 } });
   });
 
-  it('warns about revision-pinned commands even when the snapshot is unchanged', async () => {
-    findNodes.mockClear();
-    await expect(configurationFlowImpacts(context, 1, previous, previous)).resolves.toEqual([
-      expect.objectContaining({
-        channelId: 'lock',
-        message: expect.stringContaining('Reopen and save'),
-        references: [
-          { resourceId: 4, flowId: null, flowName: null, nodeId: 'guarded-command', nodeType: 'plugin.wago.command' },
-        ],
+  it('reports nothing for an unchanged snapshot, whatever flows use it', async () => {
+    await expect(configurationFlowImpacts(context, 1, previous, previous)).resolves.toEqual([]);
+  });
+
+  /** The same configuration with another disconnect value on the commanded output. */
+  const reconfigured = {
+    ...previous,
+    logicalChannels: previous.logicalChannels.map((channel) =>
+      channel.id === 'lock' ? { ...channel, disconnectPolicy: { mode: 'hold' as const } } : channel,
+    ),
+  };
+
+  it.each([
+    { change: 'keeps the command valid', current: reconfigured, fails: false },
+    {
+      change: 'removes the commanded output',
+      current: { ...previous, logicalChannels: previous.logicalChannels.slice(0, 1) },
+      fails: true,
+    },
+    {
+      change: 'makes the output pulsed',
+      current: {
+        ...previous,
+        logicalChannels: previous.logicalChannels.map((channel) =>
+          channel.id === 'lock'
+            ? { ...channel, capabilities: ['output' as const, 'pulse' as const], pulse: { durationMs: 100 } }
+            : channel,
+        ),
+      },
+      fails: true,
+    },
+  ])('says command nodes will fail only when a change that $change', async ({ current, fails }) => {
+    findNodes.mockResolvedValueOnce([
+      flowNode({
+        id: 'switch-command',
+        resourceId: 4,
+        type: 'plugin.wago.command',
+        data: { controllerId: 1, channelId: 'lock', action: 'set' },
       }),
     ]);
-    expect(findNodes).toHaveBeenCalledTimes(1);
+    const [impact] = await configurationFlowImpacts(context, 1, previous, current);
+    expect(impact.message.includes('command nodes will fail')).toBe(fails);
   });
 
   it('reports global-flow nodes with their flow and no resource', async () => {
@@ -87,7 +117,7 @@ describe('configuration flow impacts', () => {
         data: { controllerId: 1, channelId: 'lock' },
       }),
     ]);
-    const impacts = await configurationFlowImpacts(context, 1, previous, previous);
+    const impacts = await configurationFlowImpacts(context, 1, previous, reconfigured);
     expect(impacts[0].references).toEqual([
       {
         resourceId: null,
