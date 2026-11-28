@@ -76,6 +76,30 @@ describe('administration audit policy', () => {
     expect(projectAdministrationAuditEvent({ ...event, details: Object.create({ host: 'hidden' }) })).toBeNull();
   });
 
+  it('accepts a plugin startup failure from the system, with a known phase and no error text', () => {
+    const failure: AdministrationAuditEvent = {
+      action: 'plugin.startup_failed',
+      actorId: null,
+      subjectType: 'plugin-package',
+      subjectId: 7,
+      outcome: 'failed',
+      details: {
+        pluginId: 'abc123',
+        pluginName: '@attraccess/plugin-wago',
+        pluginVersion: '1.2.0',
+        failurePhase: 'application-bootstrap',
+        restartRequested: 1,
+      },
+    };
+    expect(projectAdministrationAuditEvent(failure)).toEqual(failure);
+    for (const failurePhase of ['import', 'migration', 'module-init'])
+      expect(
+        projectAdministrationAuditEvent({ ...failure, details: { ...failure.details, failurePhase } }),
+      ).not.toBeNull();
+    for (const details of [{ failurePhase: 'runtime' }, { error: 'connect mqtt://user:secret@broker failed' }])
+      expect(projectAdministrationAuditEvent({ ...failure, details: { ...failure.details, ...details } })).toBeNull();
+  });
+
   it('rejects incorrect targets and incomplete or inconsistent principals', () => {
     for (const invalid of [
       { actorId: 0 },

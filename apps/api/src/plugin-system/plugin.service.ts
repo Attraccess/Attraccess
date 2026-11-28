@@ -1,7 +1,5 @@
 import { BadRequestException, Logger } from '@nestjs/common';
 
-import { spawn } from 'child_process';
-
 import { existsSync, readdirSync, readFileSync } from 'fs';
 
 import { mkdir, mkdtemp, rm, rmdir, rename } from 'fs/promises';
@@ -20,7 +18,8 @@ import { type PluginManifestInfo } from '@attraccess/plugins-backend-sdk';
 
 import { assertBundleCompatible, assertManifestCompatible } from './runtime/plugin-compatibility';
 import { assertInstallableNamespace } from './plugin-storage/storage-loader';
-import { INTERNAL_PLUGIN_DIRECTORIES, PluginBootGuard } from './runtime/boot-guard';
+import { INTERNAL_PLUGIN_DIRECTORIES, PluginBootGuard, type PluginFailurePhase } from './runtime/boot-guard';
+import { restartProcess } from './runtime/restart-process';
 import { markPluginRestartRequired, resetPendingPluginChanges } from './runtime/restart-required';
 import { snapshotRunningFrontend } from './runtime/frontend-snapshots';
 import { PluginSandboxService } from './plugin-sandbox.service';
@@ -95,11 +94,8 @@ export class PluginService {
     return withRequiringPlugins(plugins, new Set(unlicensed.map((manifest) => manifest.name)));
   }
 
-  /**
-   * Records the error that prevented the guarded startup from completing so the
-   * next process can show the actionable cause rather than a generic warning.
-   */
-  public static recordBootFailure(error: unknown): void {
+  /** Quarantines the plugins behind a failed startup; true when a restart gets further (see PluginBootGuard). */
+  public static recordBootFailure(error: unknown): boolean {
     return PluginBootGuard.recordBootFailure(getImplementationClass().PLUGIN_PATH, error);
   }
 
@@ -111,11 +107,12 @@ export class PluginService {
    * Persist a failed plugin outside its package. A subsequent process must never
    * retry code which already prevented the host from starting.
    */
-  public static quarantinePlugin(manifest: LoadedPluginManifest, error: Error): void {
+  public static quarantinePlugin(manifest: LoadedPluginManifest, error: Error, phase?: PluginFailurePhase): void {
     const key = `${manifest.name}@${manifest.version}`;
     getImplementationClass().setPluginLoadError(key, error);
     try {
-      PluginBootGuard.quarantinePluginDirectory(getImplementationClass().PLUGIN_PATH, manifest.pluginDirectory, error);
+      const pluginPath = getImplementationClass().PLUGIN_PATH;
+      PluginBootGuard.quarantinePluginDirectory(pluginPath, manifest.pluginDirectory, error, phase);
     } catch (persistenceError) {
       getImplementationClass().logger.error(`Failed to persist quarantine for ${key}`, persistenceError as Error);
     }
@@ -187,22 +184,13 @@ export class PluginService {
       );
   }
 
-  protected restartApp() {
-    PluginService.logger.log('Restarting app');
-    if (PluginService.RESTART_BY_EXIT_FLAG) {
-      PluginService.logger.log('Restarting app by exiting');
-      process.exit();
-    }
+  /** Usable before the application exists, for example when it failed to initialize. */
+  public static restartProcess(exitCode?: number): never {
+    return restartProcess(getImplementationClass().RESTART_BY_EXIT_FLAG, exitCode);
+  }
 
-    // restart app by starting a new process
-    PluginService.logger.log('Restarting app by starting a new process');
-    const subprocess = spawn(process.argv[0], process.argv.slice(1), {
-      detached: true,
-      stdio: 'inherit',
-    });
-    subprocess.unref();
-    PluginService.logger.log('New process started, exiting current process');
-    process.exit();
+  protected restartApp() {
+    PluginService.restartProcess();
   }
 
   public requestRestart(): void {

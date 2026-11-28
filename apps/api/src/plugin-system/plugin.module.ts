@@ -1,6 +1,15 @@
-import { Global, Inject, Module, DynamicModule, FactoryProvider, Type, Logger } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Module,
+  DynamicModule,
+  FactoryProvider,
+  INestApplicationContext,
+  Type,
+  Logger,
+} from '@nestjs/common';
 
-import { ModuleRef } from '@nestjs/core';
+import { ModuleRef, ModulesContainer } from '@nestjs/core';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -61,6 +70,8 @@ import {
   unregisterReaderUi,
 } from './runtime/reader-ui-wiring';
 import { loadPluginEntryExports } from './runtime/module-loader';
+import { attributePluginLifecycleHooks } from './runtime/lifecycle-attribution';
+import { PluginStartupFailureAuditService } from './plugin-startup-failure-audit.service';
 
 import { PluginMqttService } from './plugin-mqtt.service';
 
@@ -134,6 +145,8 @@ export class PluginModule {
 
   protected static pluginManifests: LoadedPluginManifest[];
 
+  protected static readonly moduleOwners = new Map<symbol, string>();
+
   protected static moduleRef: ModuleRef | null = null;
 
   protected static eventsRef: EventEmitter2 | null = null;
@@ -156,6 +169,7 @@ export class PluginModule {
           PluginEventsService,
           PluginMqttService,
           NpmPluginService,
+          PluginStartupFailureAuditService,
           PluginAdministrationService,
           PluginUninstallService,
           PluginClassificationService,
@@ -222,12 +236,14 @@ export class PluginModule {
                 imports: [...(module.imports ?? []), ...requiredModules],
               }
             : module;
-          modulesByName.set(manifest.name, configured);
-          pluginModules.push(configured);
+          // Dependants import the same object, so Nest sees one module that carries the owner marker.
+          const owned = getImplementationClass().markModuleOwner(manifest, configured);
+          modulesByName.set(manifest.name, owned);
+          pluginModules.push(owned);
         }
       } catch (error) {
         this.logger.error(`Error loading plugin ${manifest.name}`, error);
-        PluginService.quarantinePlugin(manifest, error as Error);
+        PluginService.quarantinePlugin(manifest, error as Error, 'import');
         queueReaderUiLoadFailure(
           manifest.name,
           (manifest.permissions ?? []).includes(PluginPermission.ACCESS_HOOKS),
@@ -245,6 +261,7 @@ export class PluginModule {
         PluginEventsService,
         PluginMqttService,
         NpmPluginService,
+        PluginStartupFailureAuditService,
         PluginAdministrationService,
         PluginUninstallService,
         PluginClassificationService,
@@ -260,6 +277,22 @@ export class PluginModule {
       exports: [PluginEventsService, PLUGIN_RESOURCE_VISIBILITY_HOST],
       controllers: [PluginController],
     };
+  }
+
+  /** Adds the marker provider by which {@link attributeLifecycleHooks} finds the plugin's root module. */
+  protected static markModuleOwner(
+    manifest: LoadedPluginManifest,
+    module: DynamicModule | Type<unknown>,
+  ): DynamicModule {
+    const definition = typeof module === 'function' ? { module } : module;
+    const marker = Symbol(`plugin-owner:${manifest.pluginDirectory}`);
+    getImplementationClass().moduleOwners.set(marker, manifest.pluginDirectory);
+    return { ...definition, providers: [...(definition.providers ?? []), { provide: marker, useValue: null }] };
+  }
+
+  /** Makes a failing plugin lifecycle hook name its plugin. Call before the application initializes. */
+  public static attributeLifecycleHooks(app: Pick<INestApplicationContext, 'get'>): void {
+    attributePluginLifecycleHooks(app.get(ModulesContainer, { strict: false }), getImplementationClass().moduleOwners);
   }
 
   protected static loadPluginModule(manifest: LoadedPluginManifest): DynamicModule {

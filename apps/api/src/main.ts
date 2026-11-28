@@ -20,8 +20,11 @@ async function main() {
   } catch (error) {
     flushBootstrapLogs();
     logger.error('Failed to bootstrap application', error.stack);
-    pluginService?.recordBootFailure(error);
+    // A newly disabled plugin: restart, so the API comes up without it.
+    const restart = pluginService?.recordBootFailure(error) ?? false;
+    if (restart) logger.error('Restarting without the plugin(s) disabled above.');
     await shutdownProcessLogging();
+    if (restart) pluginService.restartProcess(1);
     process.exit(1);
   }
 }

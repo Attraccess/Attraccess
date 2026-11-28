@@ -38,7 +38,7 @@ jest.mock('./plugin-system/license/startup-license', () => ({
   evaluateStartupLicense: jest.fn(async () => ({ valid: true, modules: ['wago'] })),
 }));
 jest.mock('./plugin-system/plugin.module', () => ({
-  PluginModule: { configure: jest.fn(), resetHostReferences: jest.fn() },
+  PluginModule: { configure: jest.fn(), resetHostReferences: jest.fn(), attributeLifecycleHooks: jest.fn() },
 }));
 jest.mock('./plugin-system/npm-plugin.service', () => ({ NpmPluginService: { recoverBackups: jest.fn() } }));
 jest.mock('./plugin-system/plugin-migration.service', () => ({
@@ -355,7 +355,8 @@ describe('API bootstrap ordering and configuration', () => {
     const error = new Error('migration failed');
     datasource.runMigrations.mockRejectedValue(error);
     await expect(bootstrap()).rejects.toThrow('migration failed');
-    expect(PluginService.recordBootFailure).toHaveBeenCalledWith(error);
+    // main.ts records the failure once, for this and for a failing app.init() alike.
+    expect(PluginService.recordBootFailure).not.toHaveBeenCalled();
     expect(app.close).toHaveBeenCalledTimes(2);
     expect(app.setGlobalPrefix).not.toHaveBeenCalled();
   });

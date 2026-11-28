@@ -372,6 +372,8 @@ export async function bootstrap() {
   });
   try {
     bootstrapLogger.log('Main application instance created.');
+    // Before app.init() runs the lifecycle hooks, so a throwing plugin is identified.
+    if (shouldGuardPluginLifecycle) PluginModule.attributeLifecycleHooks(app);
 
     configureBootstrapHttp(app, appConfig, bootstrapLogger);
 
@@ -403,7 +405,6 @@ export async function bootstrap() {
       } catch (error) {
         bootstrapLogger.error('Failed to run database migrations');
         bootstrapLogger.error(error);
-        PluginService.recordBootFailure(error);
         throw error;
       }
     }

@@ -118,4 +118,20 @@ describe('plugin dependency activation', () => {
       error: expect.stringContaining('z-core failed migrations'),
     });
   });
+
+  it('tells dependants of a plugin disabled before the migrations that it failed to load', async () => {
+    fixture('a-provider', ['z-core']);
+    fixture('z-core');
+    PluginService.quarantinePlugin(
+      PluginService.getPlugins().find((plugin) => plugin.name === 'z-core'),
+      new Error('Disabled because it failed during startup: no broker'),
+    );
+    jest.spyOn(PluginMigrationService, 'runUpMigrations').mockResolvedValue(null);
+    await PluginMigrationService.runPendingUpMigrationsForAllPlugins();
+    PluginModule.forRoot();
+    expect(PluginService.getPluginsWithLoadStatus().find(({ name }) => name === 'a-provider')).toMatchObject({
+      status: 'error',
+      error: expect.stringContaining('Required plugin z-core failed to load'),
+    });
+  });
 });
