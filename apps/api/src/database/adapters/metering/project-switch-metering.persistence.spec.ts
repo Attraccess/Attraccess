@@ -2,6 +2,7 @@ import {
   BillingTransaction,
   Project,
   Resource,
+  ResourceMeter,
   ResourceMeteringSegment,
   ResourceMeteringSession,
   ResourceUsage,
@@ -53,6 +54,8 @@ describe('Metering a project switch', () => {
   const end = (user = 0) => scope.usage.endSession(1, scope.users[user], {} as never);
   const charged = async (usageId: number) => Math.abs((await scope.items(usageId)).transaction.amount);
   const meterSessions = () => scope.source.getRepository(ResourceMeteringSession).find({ order: { usageId: 'ASC' } });
+  /** What the resource page asks billing admins to retry or waive. */
+  const unsettled = async () => (await scope.metering.getStatus(1)).unsettled;
   const failSwitchFlow = () => {
     const real = scope.flows.runFlow.getMockImplementation() as (...args: unknown[]) => Promise<unknown[]>;
     scope.flows.runFlow.mockImplementation(async (...args: unknown[]) => {
@@ -139,17 +142,20 @@ describe('Metering a project switch', () => {
       counter = 112;
       await end();
       expect(
-        (await meterSessions()).map(({ usageId, status, consumedValue, failureReason }) => ({
+        (await meterSessions()).map(({ usageId, status, consumedValue, chargeCredits, failureReason }) => ({
           usageId,
           status,
           consumedValue,
+          chargeCredits: Number(chargeCredits),
           failureReason,
         })),
       ).toEqual([
         {
           usageId: first.id,
-          status: ResourceMeteringSessionStatus.Failed,
-          consumedValue: null,
+          // Nothing of it can ever be billed, so nobody has to retry or waive it.
+          status: ResourceMeteringSessionStatus.Settled,
+          consumedValue: '0',
+          chargeCredits: 0,
           failureReason:
             'The meter could not be read at the project switch (meter offline); ' +
             'consumption since its last reading is counted after the switch',
@@ -158,8 +164,59 @@ describe('Metering a project switch', () => {
           usageId: second.id,
           status: ResourceMeteringSessionStatus.Settled,
           consumedValue: '12000000000',
+          chargeCredits: 0,
           failureReason: null,
         },
+      ]);
+      expect(await unsettled()).toEqual([]);
+      // The receipt of the part does not claim a total it never had.
+      expect((await scope.items(first.id)).items).toEqual([
+        expect.objectContaining({ meterQuantity: null, unitPrice: 0 }),
+      ]);
+    });
+
+    it.each(['shared', 'per-session'] as const)(
+      'keeps what was measured of a tracking-only meter (%s) on the part before an unreadable switch',
+      async (allocation) => {
+        await setUpMeter();
+        await scope.source.getRepository(ResourceMeter).update(1, { allocation });
+        await scope.metering.setRate(1, 1, 0);
+        const first = await start();
+        await scope.metering.report(1, 1, { kind: 'reading', value: '103' });
+        scope.onCollect = async () => {
+          throw new Error('meter offline');
+        };
+
+        const second = await switchProject();
+
+        expect(await unsettled()).toEqual([]);
+        readCounter();
+        counter = 112;
+        await end();
+        expect(
+          (await meterSessions()).map(({ usageId, status, consumedValue }) => [usageId, status, consumedValue]),
+        ).toEqual([
+          [first.id, ResourceMeteringSessionStatus.Settled, '3000000000'],
+          [second.id, ResourceMeteringSessionStatus.Settled, '9000000000'],
+        ]);
+      },
+    );
+
+    it('keeps a tracking-only session that was already compromised on the list, with its reason', async () => {
+      await setUpMeter();
+      await scope.metering.setRate(1, 1, 0);
+      const first = await start();
+      await scope.source
+        .getRepository(ResourceMeteringSession)
+        .update({ usageId: first.id }, { compromisedReason: 'The counter was reset' });
+      scope.onCollect = async () => {
+        throw new Error('meter offline');
+      };
+
+      await switchProject();
+
+      expect(await unsettled()).toEqual([
+        expect.objectContaining({ usageId: first.id, status: 'failed', reason: 'The counter was reset' }),
       ]);
     });
 
@@ -394,12 +451,14 @@ describe('Metering a project switch', () => {
         const continuation = await unreadSwitch(2);
 
         expect((await meterSessions()).find((session) => session.usageId === own.id)).toMatchObject({
-          status: ResourceMeteringSessionStatus.Failed,
-          consumedValue: null,
+          status: ResourceMeteringSessionStatus.Settled,
+          consumedValue: '0',
+          chargeCredits: 0,
           failureReason:
             'The meter could not be read at the project switch (meter offline); ' +
             'consumption since its last reading is counted after the switch',
         });
+        expect(await unsettled()).toEqual([]);
         expect((await scope.items(own.id)).items.map((item) => item.allocation)).not.toContainEqual(
           expect.objectContaining({ pending: true }),
         );

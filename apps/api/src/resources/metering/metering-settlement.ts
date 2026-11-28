@@ -3,6 +3,7 @@ import { Logger, ConflictException } from '@nestjs/common';
 import {
   BillingAllocationRecord,
   ResourceMeteringOperationRecord,
+  ResourceMeteringSessionPatch,
   ResourceMeteringSessionRecord,
   ResourceMeteringSessionStatus,
 } from '@attraccess/application-models';
@@ -38,6 +39,23 @@ export type MeterFinal =
   { status: 'ready'; operationId: string } | { status: 'unavailable'; reason: string; atProjectSwitch?: boolean };
 
 export type FinalCollection = { status: 'not-metered' } | { status: 'collected'; meters: Record<string, MeterFinal> };
+
+/**
+ * A tracking-only meter that could not be read at a project switch leaves nothing to retry or waive: it charges
+ * nothing, and the continuation counts on from its last reading. The part is settled with what was measured until
+ * then; `failureReason` keeps why its total is incomplete. A compromised session stays on the list with its reason.
+ */
+function settledUnread(session: ResourceMeteringSessionRecord, final: MeterFinal): ResourceMeteringSessionPatch | null {
+  if (final.status !== 'unavailable' || !final.atProjectSwitch) return null;
+  if (session.creditsPerUnit !== 0 || session.compromisedReason) return null;
+  return {
+    status: ResourceMeteringSessionStatus.Settled,
+    consumedValue: session.latestValue ?? '0',
+    chargeCredits: 0,
+    failureReason: unreadAtProjectSwitch(final.reason),
+    settledAt: new Date(),
+  };
+}
 
 export class MeteringSettlement {
   public constructor(
@@ -257,7 +275,10 @@ export class MeteringSettlement {
       );
       await this.store.updateSession(
         session.id,
-        { status: ResourceMeteringSessionStatus.Failed, failureReason: unreadAtProjectSwitch(final.reason) },
+        settledUnread(session, final) ?? {
+          status: ResourceMeteringSessionStatus.Failed,
+          failureReason: unreadAtProjectSwitch(final.reason),
+        },
         context,
       );
       return;
@@ -434,7 +455,7 @@ export class MeteringSettlement {
       const unrecoverable = superseded || !!session.compromisedReason;
       await this.store.updateSession(
         session.id,
-        {
+        settledUnread(session, final) ?? {
           status: unrecoverable ? ResourceMeteringSessionStatus.Failed : ResourceMeteringSessionStatus.Pending,
           failureReason: unreadReason(session, final, superseded),
         },
