@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -94,6 +94,41 @@ describe('WallsPage', () => {
     mount();
     expect(await screen.findByText('Could not load the status walls')).toBeInTheDocument();
     expect(screen.getByText('offline')).toBeInTheDocument();
+  });
+
+  it('offers a retry instead of the empty list when loading fails, and shows the walls once it works', async () => {
+    const user = userEvent.setup();
+    api.listWalls.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([wall(1, 'Workshop hall')]);
+    mount();
+
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('data-cy', 'status-wall-retry');
+    expect(screen.queryByText('No status walls yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+
+    await user.click(retry);
+
+    expect(await screen.findByText('Workshop hall')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load the status walls')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(api.listWalls).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the loaded walls listed when a later refetch fails', async () => {
+    api.listWalls.mockResolvedValueOnce([wall(1, 'Workshop hall')]).mockRejectedValueOnce(new Error('offline'));
+    mount();
+    expect(await screen.findByText('Workshop hall')).toBeInTheDocument();
+
+    // A window refocus refetches the list; this time the server is unreachable.
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    expect(await screen.findByText('Could not load the status walls')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    expect(screen.getByText('Workshop hall')).toBeInTheDocument();
+    act(() => focusManager.setFocused(undefined));
   });
 
   it('shows the link of a newly created wall', async () => {

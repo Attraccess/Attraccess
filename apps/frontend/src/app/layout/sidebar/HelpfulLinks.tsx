@@ -10,6 +10,7 @@ import {
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
+import { useActiveSidebarHref } from './useActiveSidebarHref';
 import { CollapsedGroupDropdown } from './CollapsedGroupDropdown';
 import { NavLink } from './NavLink';
 import { useSidebarEndNavigation } from './useSidebarEndNavigation';
@@ -21,6 +22,7 @@ interface HelpfulLinksProps {
 export function HelpfulLinks({ isCollapsed }: HelpfulLinksProps) {
   const { t } = useTranslations({ en, de });
   const { sidebarEndGroups, sidebarEndSoloItems } = useSidebarEndNavigation();
+  const activeHref = useActiveSidebarHref();
 
   return (
     <div className="py-4">
@@ -65,6 +67,7 @@ export function HelpfulLinks({ isCollapsed }: HelpfulLinksProps) {
                         icon={<item.icon size={16} aria-hidden />}
                         label={t('endItems.groups.' + group.translationKey + '.items.' + item.translationKey)}
                         isExternal={item.isExternal}
+                        isActive={item.path === activeHref}
                         indent
                       />
                     ))}
@@ -82,6 +85,7 @@ export function HelpfulLinks({ isCollapsed }: HelpfulLinksProps) {
             label={t('endItems.' + item.translationKey)}
             data-cy={`sidebar-nav-${item.path?.replace('/', '')}`}
             isExternal={item.isExternal}
+            isActive={item.path === activeHref}
             collapsed={isCollapsed}
           />
         ))}

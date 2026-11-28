@@ -4,6 +4,11 @@
       "title": "Resource not found",
       "description": "The requested resource could not be found or you don't have permission to view it.",
       "backToResources": "Back to Resources"
+    },
+    "loadFailed": {
+      "title": "Could not load this resource",
+      "description": "The server could not be reached or reported an error. It will try again automatically.",
+      "retry": "Retry"
     }
   },
   "tabs": {

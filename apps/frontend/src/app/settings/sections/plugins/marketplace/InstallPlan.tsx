@@ -3,7 +3,7 @@ import type {
   PluginDependencyPlanDto,
   ResolvedPluginDependencyDto,
 } from '@attraccess/react-query-client';
-import { Alert, AlertContent, AlertDescription, AlertTitle, ModalBody } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle, Checkbox, Label, ModalBody } from '@heroui/react';
 import { dependencyError } from '../dependencies/dependencyError';
 import { DependencyPlanDetails } from '../dependencies/DependencyPlanDetails';
 import { PluginClassificationBadge } from '../PluginClassificationBadge';
@@ -55,10 +55,14 @@ export function InstallPlan({
               loading={isResolvingDependencies}
             />
           ) : null}
-          <label className="flex gap-2 text-sm">
-            <input type="checkbox" checked={approved} onChange={(event) => onApprovedChange(event.target.checked)} />
-            {t('marketplace.installApproval')}
-          </label>
+          <Checkbox isSelected={approved} onChange={onApprovedChange} data-cy="marketplace-install-approval">
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <Label className="text-sm">{t('marketplace.installApproval')}</Label>
+            </Checkbox.Content>
+          </Checkbox>
           <p className="text-warning text-sm">{t('marketplace.restartWarning')}</p>
           {failure ? (
             <Alert status="danger">

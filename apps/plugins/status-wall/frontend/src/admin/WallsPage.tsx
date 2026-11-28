@@ -1,6 +1,7 @@
 import { PageHeader, StatusAlert, StatusDialog, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@heroui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MonitorIcon, PlusIcon } from 'lucide-react';
+import { MonitorIcon, PlusIcon, RotateCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { deleteWall, listWalls, regenerateWallLink, type Wall } from '../api';
 import { useStatusWallTranslations } from '../i18n';
@@ -57,23 +58,37 @@ export function WallsPage() {
       />
 
       {walls.error && (
-        <StatusAlert status="danger" title={t('page.loadFailed')}>
-          {walls.error.message}
-        </StatusAlert>
+        // A failed load is not an empty list: never show "No status walls yet" for it. Walls that
+        // were already loaded stay listed under the alert when only a later refetch failed.
+        <div className="sw:flex sw:flex-col sw:items-start sw:gap-3">
+          <StatusAlert status="danger" title={t('page.loadFailed')}>
+            {walls.error.message}
+          </StatusAlert>
+          <Button
+            variant="secondary"
+            size="sm"
+            isPending={walls.isFetching}
+            onPress={() => void walls.refetch()}
+            data-cy="status-wall-retry"
+          >
+            <RotateCwIcon className="sw:h-4 sw:w-4" />
+            {t('page.retry')}
+          </Button>
+        </div>
       )}
 
-      {walls.isPending ? (
-        <TableDataLoadingIndicator />
-      ) : (
+      {walls.data ? (
         <WallsTable
-          walls={walls.data ?? []}
+          walls={walls.data}
           busyId={action.isPending ? (action.variables?.wall.id ?? null) : null}
           onShowLink={setLinkWall}
           onEdit={openForm}
           onRegenerate={(wall) => run('regenerate', wall)}
           onDelete={(wall) => run('delete', wall)}
         />
-      )}
+      ) : walls.isPending ? (
+        <TableDataLoadingIndicator />
+      ) : null}
 
       <WallFormModal
         isOpen={formOpen}

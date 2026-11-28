@@ -13,6 +13,7 @@ import {
   History as HistoryIcon,
   Users,
   WrenchIcon,
+  RotateCwIcon,
 } from 'lucide-react';
 import { memo, ReactNode, JSX, useRef } from 'react';
 import { ResourceQrCode } from '../qrcode/index';
@@ -23,11 +24,27 @@ import { useAuth } from '../../../../hooks/useAuth';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { useDeleteOneResource, useGetOneResourceById, useGetAllResourcesKey } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { PageAction, PageHeader, RoutedTabs, activeRoutedTab, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  PageAction,
+  PageHeader,
+  RoutedTabs,
+  StatusAlert,
+  activeRoutedTab,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { useQrCodeAction } from '../useQrCodeAction';
 import de from '../resourceDetails.de.json';
 import en from '../resourceDetails.en.json';
 import { DashboardPinTargetContext, resourcePinTarget } from '../../../dashboard/pinTarget';
+import { isForbiddenError } from '../../../../api/isForbiddenError';
+import { isNotFoundError } from '../../../../api/isNotFoundError';
+import { useLastQueryError } from '../../../../api/useLastQueryError';
+
+/** How often the page asks again while the resource could not be loaded for a reason other than 404/403. */
+export const RESOURCE_LOAD_RETRY_INTERVAL_MS = 10_000;
+
+// A machine hidden from the viewer answers 404 (ATT-843), so 403 and 404 both mean "not found" here.
+const isMissingResourceError = (error: unknown) => isNotFoundError(error) || isForbiddenError(error);
 
 export const TAB_ICONS: Record<ResourceTabKey, JSX.Element> = {
   overview: <Gauge className="w-4 h-4" />,
@@ -64,9 +81,18 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
 
   const {
     data: resource,
-    isLoading: isLoadingResource,
+    isPending: isPendingResource,
     error: resourceError,
-  } = useGetOneResourceById({ path: { id: resourceId } });
+    isFetching: isFetchingResource,
+    refetch: refetchResource,
+  } = useGetOneResourceById({ path: { id: resourceId } }, undefined, {
+    // Keep asking while the API is unreachable or failing, so the page recovers on its own (ATT-1333).
+    refetchInterval: (query) =>
+      query.state.error && !isMissingResourceError(query.state.error) ? RESOURCE_LOAD_RETRY_INTERVAL_MS : false,
+  });
+
+  // Kept through retries and polls, which clear `error` while they run.
+  const loadError = useLastQueryError(resourceError, resource !== undefined, resourceId);
 
   const deleteResource = useDeleteOneResource();
 
@@ -95,7 +121,8 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     }
   };
 
-  if (isLoadingResource) {
+  // `isPending`, not `isLoading`: an offline browser pauses the query (pending, not fetching).
+  if (isPendingResource && !loadError) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Spinner color="accent" data-cy="resource-details-loading-spinner" />
@@ -103,7 +130,36 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     );
   }
 
-  if (resourceError || !resource) {
+  // A failed background refetch keeps the loaded page; only an unloaded resource shows the load error.
+  if (loadError && !resource && !isMissingResourceError(loadError)) {
+    return (
+      <div
+        className="max-w-xl mx-auto px-4 flex flex-col items-center justify-center gap-4 min-h-screen"
+        data-cy="resource-details-load-error"
+      >
+        <StatusAlert status="danger" title={t('error.loadFailed.title')}>
+          {t('error.loadFailed.description')}
+        </StatusAlert>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button
+            variant="secondary"
+            isPending={isFetchingResource}
+            onPress={() => void refetchResource()}
+            data-cy="resource-details-retry-button"
+          >
+            <RotateCwIcon className="w-4 h-4" />
+            {t('error.loadFailed.retry')}
+          </Button>
+          <Button variant="ghost" onPress={() => navigate('/resources')} data-cy="back-to-resources-button">
+            <ArrowLeft className="w-4 h-4" />
+            {t('error.resourceNotFound.backToResources')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isMissingResourceError(resourceError) || !resource) {
     return (
       <div className="max-w-7xl mx-auto px-4 flex flex-col items-center justify-center min-h-screen">
         <h2 className="text-xl font-semibold mb-2">{t('error.resourceNotFound.title')}</h2>
