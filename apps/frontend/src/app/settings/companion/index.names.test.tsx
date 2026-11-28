@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { CompanionSettingsPage } from './index';
 
+// Separate from index.test.tsx, which mocks translations: this renders the real catalog and I18nTransComponent.
+
 const deviceName = 'R&D <Lab> <bold>PC</bold>';
 
 vi.mock('@attraccess/react-query-client', () => ({

@@ -136,7 +136,8 @@ interface TranslationOptions {
    * HTML-escape interpolated values. Defaults to `false`: translations are rendered as React text (or other
    * plain text) and React escapes that itself, so `R&D <Lab>` shows as typed. Set `true` only when the result is
    * inserted as HTML, such as `dangerouslySetInnerHTML` or an HTML string handed to a third-party API; never put
-   * unescaped `t()` output into an HTML sink.
+   * unescaped `t()` output into an HTML sink. Code that parses the result as markup (tags, markdown, rich text)
+   * counts as one too; `I18nTransComponent` handles its values itself.
    */
   escapeValues?: boolean;
 }

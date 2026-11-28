@@ -30,8 +30,9 @@ user-entered names, identifiers and protocol values.
 Interpolated values are inserted unescaped, because React escapes text itself:
 `R&D <Lab>` shows as typed. Pass `useTranslations(translations, { escapeValues: true })`
 only when the result is inserted as HTML (for example `dangerouslySetInnerHTML`);
-never put unescaped `t()` output into an HTML sink. `I18nTransComponent` maps only
-the tags written in the catalog to components; tag-shaped text in a value stays text.
+never put unescaped `t()` output into an HTML sink, which includes code that parses
+it as markup. `I18nTransComponent` maps only the tags written in the catalog to
+components; tag-shaped text in a value, nested ones included, stays text.
 
 The host and plugin federation configurations must share
 `@attraccess/plugins-frontend-ui`. The official plugin build helper configures

@@ -6,7 +6,9 @@ import { I18nTransComponent } from './index';
 
 afterEach(cleanup);
 it('renders nested mapped tags and passes interpolation values to the translator', () => {
-  const t = vi.fn(() => 'Hello <strong>bold <link>link</link></strong>!<break/>');
+  const t = vi.fn(
+    (_key: string, data?: Record<string, unknown>) => `Hello <strong>${data?.name} <link>link</link></strong>!<break/>`,
+  );
   const { container } = render(
     <I18nTransComponent
       i18nKey="greeting"
@@ -15,11 +17,11 @@ it('renders nested mapped tags and passes interpolation values to the translator
       components={{ strong: <strong />, link: <a href="/docs">Placeholder</a>, break: <br /> }}
     />,
   );
-  expect(t).toHaveBeenCalledWith('greeting', { name: expect.not.stringContaining('Maker') });
+  expect(t).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('link', { name: 'link' })).toHaveAttribute('href', '/docs');
-  expect(container.querySelector('strong')).toHaveTextContent('bold link');
+  expect(container.querySelector('strong')?.textContent).toBe('Maker link');
   expect(container.querySelector('br')).not.toBeNull();
-  expect(container.textContent).toBe('Hello bold link!');
+  expect(container.textContent).toBe('Hello Maker link!');
 });
 it.each([
   ['plain text', 'plain text'],
@@ -34,6 +36,8 @@ it.each([
 
 const deleteMessages = {
   message: 'Delete <bold>{{name}}</bold>?',
+  pair: '<bold>{{a}}</bold> and {{b}} and {{a}}',
+  owner: 'Owned by <bold>{{user.name}}</bold>: {{#each tags}}[{{this}}]{{/each}}',
   plural: { one: '<bold>{{count}}</bold> item: {{name}}', many: '{{count}} items' },
 };
 const deleteCatalog = { en: deleteMessages, de: deleteMessages };
@@ -64,6 +68,37 @@ it.each([
 it('renders values as plain text even with a translator that HTML-escapes', () => {
   const { container } = renderDeleteMessage('R&D <Lab>', true);
   expect(container.querySelector('strong')?.textContent).toBe('R&D <Lab>');
+  expect(container.textContent).toBe('Delete R&D <Lab>?');
+});
+
+it('restores several values, and the same value twice, in their places', () => {
+  const { result } = renderHook(() => useTranslations(deleteCatalog));
+  const { container } = render(
+    <I18nTransComponent
+      i18nKey="pair"
+      values={{ a: '<bold>A</bold>', b: 'B & <b>' }}
+      t={result.current.t}
+      components={{ bold: <strong /> }}
+    />,
+  );
+  expect(container.querySelectorAll('strong')).toHaveLength(1);
+  expect(container.textContent).toBe('<bold>A</bold> and B & <b> and <bold>A</bold>');
+});
+
+it('keeps tag-shaped text in nested object and array values as text', () => {
+  const { result } = renderHook(() => useTranslations(deleteCatalog));
+  const { container } = render(
+    <I18nTransComponent
+      i18nKey="owner"
+      values={{ user: { name: 'Mac <bold>pwned</bold> <x>' }, tags: ['a<b>', '<bold>z</bold>'] }}
+      t={result.current.t}
+      components={{ bold: <strong /> }}
+    />,
+  );
+  const strongs = container.querySelectorAll('strong');
+  expect(strongs).toHaveLength(1);
+  expect(strongs[0].textContent).toBe('Mac <bold>pwned</bold> <x>');
+  expect(container.textContent).toBe('Owned by Mac <bold>pwned</bold> <x>: [a<b>][<bold>z</bold>]');
 });
 
 it('passes numbers through so plural forms and counts still work', () => {

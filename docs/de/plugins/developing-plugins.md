@@ -1410,12 +1410,15 @@ erscheint also genau so, wie er eingegeben wurde; React maskiert den Text beim
 Rendern. Übergib `{ escapeValues: true }` nur, wenn der übersetzte Text als HTML
 eingefügt wird, etwa über `dangerouslySetInnerHTML` oder als HTML-String für eine
 Fremdbibliothek. Setze unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTML`
-ein. Die Option maskiert nur eingesetzte Werte: Der Katalogtext selbst und Werte
+ein; Code, der `t()`-Ausgaben als Markup auswertet (Tags, Markdown, Rich Text),
+zählt ebenfalls als HTML. Die Option maskiert nur eingesetzte Werte: Der Katalogtext selbst und Werte
 in dreifachen Klammern wie `{{{name}}}` werden nie maskiert. Frühere Versionen
 haben Werte standardmäßig maskiert; die bisherige Option `{ escapeValues: false }`
 wird weiterhin akzeptiert, ist aber nicht mehr nötig. `I18nTransComponent`
 ordnet nur die im Katalogtext geschriebenen Tags Komponenten zu; Tag-artiger
-Text in einem Wert, etwa `<bold>`, bleibt reiner Text.
+Text in einem Wert, etwa `<bold>`, bleibt reiner Text, auch in verschachtelten
+Objekten und Arrays. Seine Vorlagen dürfen Werte nur einsetzen, nicht in Helfern
+vergleichen.
 
 Teile **`@attraccess/plugins-frontend-ui` über Module Federation** mit
 `requiredVersion: '*'`, `import: false` und `generate: false`. Eine eigene Kopie

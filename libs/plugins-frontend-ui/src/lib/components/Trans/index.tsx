@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { TFunction } from '../../i18n';
 
 interface TransProps {
-  // Included for API parity; not used by current t() implementation
+  // Accepted for API parity and ignored; pass `count` inside `values` to select a plural form.
   count?: number;
   i18nKey: string;
   values?: Record<string, unknown>;
@@ -101,25 +101,33 @@ interface ShieldedValues {
 }
 
 /**
- * Replaces every non-empty string value with a token, so tag-shaped text in a value (a name such as
- * `R&D <Lab>`) is never parsed as markup. The tokens are swapped back into text nodes after parsing,
- * so values always render as plain React text, whatever escaping the translator applies.
+ * Replaces every non-empty string value, also inside plain objects and arrays (`{{user.name}}`, `{{#each}}`), with a
+ * token, so tag-shaped text in a value (a name such as `R&D <Lab>`) is never parsed as markup. The tokens are swapped
+ * back into text nodes after parsing, so values always render as plain React text, whatever escaping the translator
+ * applies. Templates may only insert such values, not compare or transform them: a helper would see the token.
  */
 function shieldValues(values?: Record<string, unknown>): ShieldedValues {
   if (!values) {
     return { data: values, originals: [] };
   }
   const originals: string[] = [];
-  const data: Record<string, unknown> = {};
-  for (const [name, value] of Object.entries(values)) {
-    if (typeof value === 'string' && value !== '') {
-      data[name] = `${TOKEN_START}${originals.length}${TOKEN_END}`;
+  const shield = (value: unknown): unknown => {
+    if (typeof value === 'string') {
+      if (value === '') {
+        return value;
+      }
       originals.push(value);
-    } else {
-      data[name] = value;
+      return `${TOKEN_START}${originals.length - 1}${TOKEN_END}`;
     }
-  }
-  return { data, originals };
+    if (Array.isArray(value)) {
+      return value.map(shield);
+    }
+    if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+      return Object.fromEntries(Object.entries(value).map(([key, nested]) => [key, shield(nested)]));
+    }
+    return value;
+  };
+  return { data: shield(values) as Record<string, unknown>, originals };
 }
 
 function restoreValues(text: string, originals: string[]): string {

@@ -1664,13 +1664,17 @@ Interpolated values are inserted as plain text, so a name such as `R&D <Lab>`
 reads exactly as entered; React escapes the text when rendering it. Pass
 `{ escapeValues: true }` only when the translated string is inserted as HTML,
 for example through `dangerouslySetInnerHTML` or an HTML string for a
-third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`.
+third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`;
+code that parses `t()` output as markup (tags, markdown, rich text) counts as
+HTML too.
 The option escapes only interpolated values: the catalog text itself, and values
 in triple-stache placeholders such as `{{{name}}}`, are never escaped. Earlier
 library versions HTML-escaped values by default; the old
 `{ escapeValues: false }` opt-out is still accepted but no longer needed.
 `I18nTransComponent` maps only the tags written in the catalog text to
-components; tag-shaped text in a value, such as `<bold>`, stays plain text. For
+components; tag-shaped text in a value, such as `<bold>`, stays plain text,
+also in nested objects and arrays. Its templates may only insert values, not
+compare them in helpers. For
 retained local messages, store `{ key: 'saved', data: { name } }` and render
 `tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
 
