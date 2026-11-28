@@ -71,14 +71,10 @@ export interface Props {
 export function VariablesModal(props: Props) {
   const { resourceId } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t, tExists } = useTranslations(
-    {
-      en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-      de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-    },
-    { escapeValues: false },
-  );
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
+  });
   const formatDateTime = useDateTimeFormatter({ showSeconds: false });
   const toast = useToastMessage();
   const queryClient = useQueryClient();

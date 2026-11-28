@@ -148,6 +148,19 @@ it('unarchives archived projects and confirms deletion before navigating away', 
   expect(screen.getByText('Project list')).toBeTruthy();
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Project successfully deleted' }));
 });
+it('shows a project name with HTML characters as typed in the delete dialog and toast (ATT-1105)', async () => {
+  state.project!.name = 'R&D <Lab>';
+  mount();
+  await action('Delete Project');
+  const dialog = await screen.findByRole('alertdialog');
+  expect(within(dialog).getByText('Delete R&D <Lab>?')).toBeTruthy();
+  expect(dialog.textContent).not.toMatch(/&amp;|&lt;|&gt;/);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete Project' }));
+  act(() => state.callbacks.remove.onSuccess());
+  expect(state.success).toHaveBeenCalledWith(
+    expect.objectContaining({ description: 'The project R&D <Lab> was successfully deleted' }),
+  );
+});
 it('routes owners to the team page and forwards ownership to all team controls', async () => {
   mount();
   await action('Team members');

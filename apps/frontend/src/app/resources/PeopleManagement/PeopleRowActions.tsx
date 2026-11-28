@@ -38,8 +38,7 @@ export function PeopleRowActions(props: Readonly<PeopleRowActionsProps>) {
     onChangeIntroduction,
     onRevokeIntroducer,
   } = props;
-  // React escapes the output; escaping the username again would show `&amp;` in the confirmations.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   // The confirm dialog keeps a snapshot of its content, so the comment is read from a ref when confirmed.
   const commentRef = useRef('');
   const setComment = useCallback((comment: string) => {

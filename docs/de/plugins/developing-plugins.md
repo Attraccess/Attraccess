@@ -1405,6 +1405,13 @@ zurück. Benutzereingaben und Protokollkennungen bleiben unverändert. Speichere
 für Meldungen im React-Zustand Übersetzungsschlüssel und Parameter statt bereits
 übersetzter Texte, damit sie beim Sprachwechsel ebenfalls aktualisiert werden.
 
+Interpolierte Werte werden als reiner Text eingesetzt, ein Name wie `R&D <Lab>`
+erscheint also genau so, wie er eingegeben wurde; React maskiert den Text beim
+Rendern. Übergib `{ escapeValues: true }` nur, wenn der übersetzte Text als HTML
+eingefügt wird, etwa über `dangerouslySetInnerHTML` oder als HTML-String für eine
+Fremdbibliothek. Setze unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTML`
+ein.
+
 Teile **`@attraccess/plugins-frontend-ui` über Module Federation** mit
 `requiredVersion: '*'`, `import: false` und `generate: false`. Eine eigene Kopie
 würde einen separaten Sprachzustand erzeugen. Die gemeinsame Konfiguration

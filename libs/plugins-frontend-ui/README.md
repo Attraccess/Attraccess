@@ -27,6 +27,11 @@ keys fall back to English. Use the returned `language` for locale-dependent
 date and number formatting. Translate labels and explanatory text; retain
 user-entered names, identifiers and protocol values.
 
+Interpolated values are inserted unescaped, because React escapes text itself:
+`R&D <Lab>` shows as typed. Pass `useTranslations(translations, { escapeValues: true })`
+only when the result is inserted as HTML (for example `dangerouslySetInnerHTML`);
+never put unescaped `t()` output into an HTML sink.
+
 The host and plugin federation configurations must share
 `@attraccess/plugins-frontend-ui`. The official plugin build helper configures
 this as a host-owned singleton with no remote fallback. Bundling a private

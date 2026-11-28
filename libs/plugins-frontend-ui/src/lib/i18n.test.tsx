@@ -63,17 +63,47 @@ it('uses English for an unsupported detected locale so host and plugins can stil
   expect(result.current.t('title')).toBe('Devices');
 });
 
-it('preserves names in React text and retranslates retained message descriptors', () => {
+const HTML_NAME = 'R&D <Lab> "Jappy\'s"';
+const ESCAPE_CATALOG = {
+  en: { saved: 'Saved {{name}}', items: { one: 'One item in {{name}}', many: '{{count}} items in {{name}}' } },
+  de: { saved: '{{name}} gespeichert', items: { one: 'Ein Teil in {{name}}', many: '{{count}} Teile in {{name}}' } },
+};
+
+it('inserts values verbatim by default, because React escapes text itself (ATT-1105)', () => {
+  const { result } = renderHook(() => useTranslations(ESCAPE_CATALOG));
+  expect(result.current.t('saved', { name: HTML_NAME })).toBe(`Saved ${HTML_NAME}`);
+  expect(result.current.tMessage({ key: 'saved', data: { name: HTML_NAME } })).toBe(`Saved ${HTML_NAME}`);
+  expect(result.current.t('items', { count: 1, name: HTML_NAME })).toBe(`One item in ${HTML_NAME}`);
+  expect(result.current.t('items', { count: 3, name: HTML_NAME })).toBe(`3 items in ${HTML_NAME}`);
+  expect(result.current.t('saved', { name: HTML_NAME })).not.toMatch(/&(amp|lt|gt|quot|#x27);/);
+});
+
+it('HTML-escapes values, quotes included, only when escapeValues is true', () => {
+  const { result } = renderHook(() => useTranslations(ESCAPE_CATALOG, { escapeValues: true }));
+  const escaped = 'R&amp;D &lt;Lab&gt; &quot;Jappy&#x27;s&quot;';
+  expect(result.current.t('saved', { name: HTML_NAME })).toBe(`Saved ${escaped}`);
+  expect(result.current.tMessage({ key: 'saved', data: { name: HTML_NAME } })).toBe(`Saved ${escaped}`);
+  expect(result.current.t('items', { count: 3, name: HTML_NAME })).toBe(`3 items in ${escaped}`);
+});
+
+it('keeps accepting escapeValues: false from plugins built against the old default', () => {
+  const { result } = renderHook(() => useTranslations(ESCAPE_CATALOG, { escapeValues: false }));
+  expect(result.current.t('saved', { name: HTML_NAME })).toBe(`Saved ${HTML_NAME}`);
+});
+
+it('keeps the escaped and unescaped templates of one string apart', () => {
+  const { result } = renderHook(() => ({
+    plain: useTranslations(ESCAPE_CATALOG),
+    html: useTranslations(ESCAPE_CATALOG, { escapeValues: true }),
+  }));
+  expect(result.current.html.t('saved', { name: '<b>' })).toBe('Saved &lt;b&gt;');
+  expect(result.current.plain.t('saved', { name: '<b>' })).toBe('Saved <b>');
+  expect(result.current.html.t('saved', { name: '<b>' })).toBe('Saved &lt;b&gt;');
+});
+
+it('retranslates retained message descriptors and keeps literal server errors', () => {
   const message = { key: 'saved', data: { name: 'R&D <Workshop>' } };
-  const { result } = renderHook(() =>
-    useTranslations(
-      {
-        en: { saved: 'Saved {{name}}' },
-        de: { saved: '{{name}} gespeichert' },
-      },
-      { escapeValues: false },
-    ),
-  );
+  const { result } = renderHook(() => useTranslations(ESCAPE_CATALOG));
   expect(result.current.tMessage(message)).toBe('Saved R&D <Workshop>');
   act(() => result.current.setLanguage('de'));
   expect(result.current.tMessage(message)).toBe('R&D <Workshop> gespeichert');

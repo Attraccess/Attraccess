@@ -94,14 +94,6 @@ function useTranslationDiagnostics(initialTranslations: { en: Record<string, unk
   }, [initialTranslations]);
 }
 
-// Customize Handlebars escaping: keep quotes/apostrophes as-is, escape only &, <, >
-// This ensures names like Jappy's render correctly while still preventing HTML injection.
-Handlebars.Utils.escapeExpression = (input: unknown): string => {
-  const str = String(input ?? '');
-  // Order matters: escape & first to avoid double escaping
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-};
-
 export const I18N_LANGUAGE_STORAGE_KEY = 'language';
 type TranslationRecord = Record<string, unknown>;
 
@@ -140,7 +132,12 @@ export interface TranslationMessage {
   data?: Record<string, unknown>;
 }
 interface TranslationOptions {
-  /** Disable only for React text rendering, never for messages rendered as HTML. */
+  /**
+   * HTML-escape interpolated values. Defaults to `false`: translations are rendered as React text (or other
+   * plain text) and React escapes that itself, so `R&D <Lab>` shows as typed. Set `true` only when the result is
+   * inserted as HTML, such as `dangerouslySetInnerHTML` or an HTML string handed to a third-party API; never put
+   * unescaped `t()` output into an HTML sink.
+   */
   escapeValues?: boolean;
 }
 interface TExistsOptions {
@@ -193,7 +190,7 @@ export function useTranslations(
         return ABSOLUTE_FALLBACK_TRANSLATION;
       }
 
-      const template = compileTemplate(translation, options.escapeValues === false);
+      const template = compileTemplate(translation, options.escapeValues !== true);
       return template(data);
     },
     [getTranslationRaw, options.escapeValues],
