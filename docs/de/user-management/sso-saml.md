@@ -1,4 +1,5 @@
 # SAML einrichten
+
 <!-- llms-description: So legen Sie einen SAML-SSO-Anbieter an und konfigurieren ihn, inklusive Service-Provider-Metadaten und Test der Anmeldung. -->
 
 SAML (Security Assertion Markup Language) wird häufig in Unternehmens- und Bildungsumgebungen eingesetzt.
@@ -9,10 +10,31 @@ SAML (Security Assertion Markup Language) wird häufig in Unternehmens- und Bild
 - Ein SAML-fähiger Identity Provider
 - Berechtigung **Systemkonfiguration verwalten**
 
-SAML-Status-Cookies verwenden immer `Secure`, `HttpOnly` und `SameSite=Lax`. Die
-Attraccess-Website muss HTTPS verwenden, auch bei lokalen Installationen. Wenn TLS
-an einem Reverse Proxy endet, konfigurieren Sie `TRUST_PROXY` für diesen Proxy,
-damit Attraccess sichere Anfragen erkennt. Über HTTP wird kein SAML-Status-Cookie gesetzt.
+Attraccess muss über HTTPS erreichbar sein, auch bei lokalen Installationen. Eine
+SAML-Anmeldung ist mit dem Cookie `__Host-saml-login` (`Secure`, `HttpOnly`,
+`SameSite=None`, 10 Minuten gültig) an den Browser gebunden, der sie gestartet hat. Über
+HTTP verwirft der Browser dieses Cookie, und die SAML-Anmeldung schlägt fehl.
+
+## So funktioniert die Anmeldung
+
+- **Die Anmeldung muss in Attraccess beginnen**, mit der Anbieter-Schaltfläche auf der
+  Anmeldeseite. Attraccess akzeptiert eine Assertion nur als Antwort auf eine
+  Anmeldeanfrage, die dieser Browser gestartet hat, und nur einmal. Eine beim Identity
+  Provider gestartete Anmeldung (IdP-initiiertes SSO, zum Beispiel App-Kacheln oder
+  „Meine Apps“-Portale) wird abgelehnt.
+- **Eine offene Anmeldung läuft nach 10 Minuten ab.** Wer im selben Browser eine zweite
+  SAML-Anmeldung startet, bricht die erste ab; schließen Sie die Anmeldung im neuesten Tab ab.
+- **Der Identity Provider muss `RelayState` unverändert zurückgeben und mit
+  `InResponseTo` antworten.** Alle SAML-2.0-Identity-Provider tun das bei einer vom
+  Service Provider gestarteten Anmeldung. Attraccess sendet als `RelayState` einen
+  Zufallswert, keine Adresse.
+- Nach der Anmeldung kehren Sie zu der Seite zurück, auf der Sie die Anmeldung gestartet haben.
+
+> [!NOTE]
+> Schlägt jede SAML-Anmeldung direkt nach dem Identity Provider fehl, prüfen Sie, ob er
+> `InResponseTo` in die signierte Assertion (`SubjectConfirmationData`) schreibt oder die
+> ganze Antwort signiert. Ein `InResponseTo`, das nur in einer unsignierten Antwort steht,
+> wird nicht akzeptiert.
 
 ## Anbieter anlegen
 
@@ -92,6 +114,8 @@ Konfigurieren Sie Ihren SAML-Identity-Provider mit diesen Werten:
 | **Binding**            | HTTP-POST                                                      |
 
 ## Testen
+
+Starten Sie den Test in Attraccess: Eine Anmeldung aus dem Portal des Identity Providers wird abgelehnt.
 
 1. Melden Sie sich ab
 2. Klicken Sie auf der Anmeldeseite auf die SAML-Anbieter-Schaltfläche

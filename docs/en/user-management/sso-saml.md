@@ -1,4 +1,5 @@
 # SAML Setup
+
 <!-- llms-description: How to create and configure a SAML SSO provider, including service provider metadata and testing the login. -->
 
 SAML (Security Assertion Markup Language) is commonly used in enterprise and educational environments.
@@ -9,10 +10,28 @@ SAML (Security Assertion Markup Language) is commonly used in enterprise and edu
 - A SAML-capable identity provider
 - **Manage System Configuration** permission
 
-SAML state cookies always use `Secure`, `HttpOnly`, and `SameSite=Lax`. The Attraccess
-site must use HTTPS, including local installations. When TLS terminates at a reverse
-proxy, configure `TRUST_PROXY` for that proxy so Attraccess recognizes secure requests.
-Plain HTTP requests do not receive a SAML state cookie.
+Attraccess must be served over HTTPS, including local installations. A SAML sign-in is
+bound to the browser that started it with a `__Host-saml-login` cookie (`Secure`,
+`HttpOnly`, `SameSite=None`, valid for 10 minutes). Over plain HTTP the browser drops
+this cookie and SAML sign-in fails.
+
+## How Sign-in Works
+
+- **Sign-in must start in Attraccess**, with the provider button on the login page.
+  Attraccess accepts an assertion only as the answer to a sign-in request this browser
+  started, and only once. Sign-in started at the identity provider (IdP-initiated SSO,
+  for example app tiles or "My Apps" portals) is rejected.
+- **A pending sign-in expires after 10 minutes.** Starting a second SAML sign-in in the
+  same browser cancels the first one; finish the sign-in in the newest tab.
+- **The identity provider must return `RelayState` unchanged and answer with
+  `InResponseTo`.** All SAML 2.0 identity providers do this for sign-in started by the
+  service provider. Attraccess sends a random value as `RelayState`, not an address.
+- After signing in, you return to the page where you started the sign-in.
+
+> [!NOTE]
+> If every SAML sign-in fails right after the identity provider, check that it puts
+> `InResponseTo` into the signed assertion (`SubjectConfirmationData`) or signs the whole
+> response. An `InResponseTo` that is only on an unsigned response is not accepted.
 
 ## Creating a Provider
 
@@ -92,6 +111,8 @@ Configure your SAML identity provider with these values:
 | **Binding**            | HTTP-POST                                                       |
 
 ## Testing
+
+Start the test from Attraccess: signing in from the identity provider's portal is rejected.
 
 1. Log out
 2. Click the SAML provider button on the login page
