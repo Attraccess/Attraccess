@@ -59,12 +59,16 @@ export class PluginMigrationService {
   }
 
   /**
-   * The compiled storage declaration of an installed plugin, or null when it declares none. Throws for a malformed
-   * declaration (outside the plugin's namespace, migrations that do not produce the declared tables).
+   * The compiled storage declaration of a plugin, or null when it declares none. The bundle is read from
+   * `sourceDirectory` (the installed plugins by default). Throws for a malformed declaration (outside the plugin's
+   * namespace, migrations that do not produce the declared tables).
    */
-  public static loadStorage(manifest: LoadedPluginManifest): CompiledPluginStorage | null {
+  public static loadStorage(
+    manifest: LoadedPluginManifest,
+    sourceDirectory = PluginService.PLUGIN_PATH,
+  ): CompiledPluginStorage | null {
     if (!getImplementationClass().hasStorage(manifest)) return null;
-    return loadPluginStorage(manifest, PluginService.PLUGIN_PATH, storagePluginNames(PluginService.getPlugins()));
+    return loadPluginStorage(manifest, sourceDirectory, storagePluginNames(PluginService.getPlugins()));
   }
 
   /**
@@ -73,9 +77,8 @@ export class PluginMigrationService {
    * disk to know which tables are its own; a declaration that conflicts with another plugin's namespace drops nothing.
    */
   public static async dropStorage(manifest: LoadedPluginManifest): Promise<boolean> {
-    const storage = getImplementationClass().loadStorage(manifest);
+    const storage = getImplementationClass().checkStorageDeclaration(manifest);
     if (!storage) return false;
-    assertStorageNamesFree(storage);
     await getImplementationClass().engine().dropAll(storage);
     getImplementationClass().logger.log(`Dropped the storage of plugin "${manifest.name}".`);
     return true;
@@ -171,16 +174,16 @@ export class PluginMigrationService {
   }
 
   /**
-   * Compiles the storage declaration of a package that is not installed yet and checks its names against the loaded
-   * plugins, as the host does when it loads the plugin. Changes nothing; throws for a declaration this host refuses.
-   * Returns null when the package declares no storage. The license plays no part.
+   * Compiles the storage declaration of a plugin (by default the installed one; for a package that is not installed
+   * yet, its unpacked directory) and checks its names against the loaded plugins, as the host does when it loads the
+   * plugin. Changes nothing; throws for a declaration this host refuses. Returns null when the package declares no
+   * storage. The license plays no part.
    */
   public static checkStorageDeclaration(
     manifest: LoadedPluginManifest,
-    sourceDirectory: string,
+    sourceDirectory = PluginService.PLUGIN_PATH,
   ): CompiledPluginStorage | null {
-    if (!getImplementationClass().hasStorage(manifest)) return null;
-    const storage = loadPluginStorage(manifest, sourceDirectory, storagePluginNames(PluginService.getPlugins()));
+    const storage = getImplementationClass().loadStorage(manifest, sourceDirectory);
     if (storage) assertStorageNamesFree(storage);
     return storage;
   }

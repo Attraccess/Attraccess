@@ -146,6 +146,99 @@ describe('NpmPluginService host compatibility', () => {
     expect(isPluginRestartRequired()).toBe(false);
   });
 
+  /** What a refused fresh install must leave: no state, no files, no restart. */
+  function expectNothingInstalled(service: NpmPluginService) {
+    expect(existsSync(join(fixture.root, '.npm-plugin-state.json'))).toBe(false);
+    expect(readdirSync(fixture.root)).toEqual([]);
+    expect(service.listInstalled()).toEqual([]);
+    expect(PluginService.prototype.requestRestart).not.toHaveBeenCalled();
+    expect(isPluginRestartRequired()).toBe(false);
+  }
+
+  const invalidStorage =
+    'Installation blocked: Plugin "@attraccess/legacy" storage declaration is invalid: physicalName ' +
+    '"plugin_legacy_things" must start with "plugin_attraccess_legacy_" or "attraccess_legacy_"';
+
+  it('refuses at install a package whose registry metadata (as npm serves it) passed the plan', async () => {
+    const tarball = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      backendSource: storageBackend('plugin_legacy_things'),
+    });
+    const service = serviceServing(
+      { '1.2.3': tarball },
+      { '1.2.3': versionEntry('1.2.3', tarball, ['PLUGIN_STORAGE']) },
+    );
+    const plan = await service.installPlan(name, '1.2.3');
+    expect(plan.plugins).toEqual([expect.objectContaining({ name, action: 'install' })]);
+
+    const install = service.install(name, '1.2.3', undefined, undefined, plan.token);
+
+    await expect(install).rejects.toBeInstanceOf(BadRequestException);
+    await expect(install).rejects.toThrow(invalidStorage);
+    expectNothingInstalled(service);
+  });
+
+  it('refuses a license-gated package whose storage declaration the host would refuse, without a license', async () => {
+    const tarball = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      attraccess: { license: { required: true, modules: ['legacy'] } },
+      backendSource: storageBackend('plugin_legacy_things'),
+    });
+    const service = serviceServing({ '1.2.3': tarball });
+
+    await expect(service.install(name, '1.2.3')).rejects.toThrow(invalidStorage);
+    expectNothingInstalled(service);
+  });
+
+  it('does not read the storage declaration of a package without the PLUGIN_STORAGE permission', async () => {
+    const tarball = await fixture.packageTarball(name, [], { backendSource: storageBackend('plugin_legacy_things') });
+    const service = serviceServing({ '1.2.3': tarball });
+
+    await expect(service.install(name, '1.2.3')).resolves.toMatchObject({ name, version: '1.2.3' });
+  });
+
+  it('refuses a dependency tree when a dependency has a storage declaration the host would refuse', async () => {
+    const root = '@attraccess/root';
+    const dependency = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      backendSource: storageBackend('plugin_legacy_things'),
+    });
+    const rootTarball = await fixture.packageTarball(root, [], {
+      attraccess: { dependencies: [{ name, version: '^1.0.0', required: true }] },
+    });
+    const service = serviceServing({});
+    const archives: Record<string, Buffer> = { [`${name}/1.2.3`]: dependency, [`${root}/1.2.3`]: rootTarball };
+    const entry = (packageName: string, permissions: string[], attraccess = {}) => ({
+      ...versionEntry('1.2.3', archives[`${packageName}/1.2.3`], permissions, attraccess),
+      name: packageName,
+      dist: {
+        tarball: `${packageName}/1.2.3`,
+        shasum: createHash('sha1').update(archives[`${packageName}/1.2.3`]).digest('hex'),
+      },
+    });
+    const metadata: Record<string, unknown> = {
+      [name]: { versions: { '1.2.3': entry(name, ['PLUGIN_STORAGE']) } },
+      [root]: {
+        versions: {
+          '1.2.3': entry(root, [], {
+            displayName: root,
+            dependencies: [{ name, version: '^1.0.0', required: true }],
+          }),
+        },
+      },
+    };
+    jest.spyOn(npmInternals(service).catalog, 'packageMetadata').mockImplementation(async (n) => metadata[n] as never);
+    jest.spyOn(npmInternals(service).registry, 'download').mockImplementation(async (url) => archives[url]);
+    const plan = await service.installPlan(root, '1.2.3');
+    expect(plan.plugins.map(({ name: planned, action }) => [planned, action])).toEqual([
+      [name, 'install'],
+      [root, 'install'],
+    ]);
+
+    const install = service.install(root, '1.2.3', undefined, undefined, plan.token);
+
+    await expect(install).rejects.toBeInstanceOf(BadRequestException);
+    await expect(install).rejects.toThrow(invalidStorage);
+    expectNothingInstalled(service);
+  });
+
   it('installs a package whose storage declaration the host accepts', async () => {
     const tarball = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
       backendSource: storageBackend(),
@@ -177,6 +270,22 @@ describe('NpmPluginService host compatibility', () => {
     );
 
     expect(service.listInstalled()).toEqual([expect.objectContaining({ name, version: '1.2.3' })]);
+  });
+
+  it('plans a package from a distribution-only registry without loading its code; the install refuses it', async () => {
+    const tarball = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      backendSource: storageBackend('plugin_legacy_things'),
+    });
+    // Without `attraccess` in the metadata the plan reads the package from its tarball.
+    const service = serviceServing({ '1.2.3': tarball });
+    const declaration = jest.spyOn(PluginMigrationService, 'checkStorageDeclaration');
+
+    const plan = await service.installPlan(name, '1.2.3');
+
+    expect(plan.plugins).toEqual([expect.objectContaining({ name, action: 'install' })]);
+    expect(declaration).not.toHaveBeenCalled();
+    await expect(service.install(name, '1.2.3', undefined, undefined, plan.token)).rejects.toThrow(invalidStorage);
+    expectNothingInstalled(service);
   });
 
   it.each([
