@@ -14,7 +14,7 @@ import {
 } from '@heroui/react';
 import en from './en.json';
 import de from './de.json';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   UseGetBillingBalanceKeyFn,
   useGetBillingConfiguration,
@@ -32,11 +32,13 @@ import API_ERROR_TRANSLATIONS_EN from '../../../../../../global-translations/api
 
 interface Props {
   children: (onOpen: () => void) => React.ReactNode;
+  /** The owner of the transaction: a billing manager refunds transactions of other users. */
+  userId: number;
   transactionId: number;
 }
 
 export function RefundModal(props: Props) {
-  const { children, transactionId } = props;
+  const { children, userId, transactionId } = props;
 
   const { t, tExists } = useTranslations({
     en: {
@@ -53,27 +55,29 @@ export function RefundModal(props: Props) {
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: transaction } = useGetBillingTransaction({ path: { transactionId } });
+  const { hasPermission } = useAuth();
+  const canRefund = hasPermission('billing.manage');
+
+  // Only billing managers see the refund action, so nobody else loads the transaction for it.
+  const { data: transaction } = useGetBillingTransaction({ path: { userId, transactionId } }, undefined, {
+    enabled: canRefund,
+  });
 
   const [amount, setAmount] = useState(0);
 
-  const { hasPermission } = useAuth();
-
-  useEffect(() => {
-    if (!transaction) {
-      return;
+  // Every opening starts from the full transaction amount, so an edit that was cancelled is not kept.
+  const openWithFullAmount = useCallback(() => {
+    if (transaction) {
+      setAmount(Math.abs(transaction.amount));
     }
-
-    setAmount(Math.abs(transaction.amount));
-  }, [transaction]);
+    open();
+  }, [open, transaction]);
 
   const { mutate: refundTransaction, isPending: isRefunding } = useRefundTransaction(undefined, {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [useGetBillingTransactionsKey] });
-      queryClient.invalidateQueries({ queryKey: UseGetBillingTransactionKeyFn({ path: { transactionId } }) });
-      queryClient.invalidateQueries({
-        queryKey: UseGetBillingBalanceKeyFn({ path: { userId: transaction?.userId ?? 0 } }),
-      });
+      queryClient.invalidateQueries({ queryKey: UseGetBillingTransactionKeyFn({ path: { userId, transactionId } }) });
+      queryClient.invalidateQueries({ queryKey: UseGetBillingBalanceKeyFn({ path: { userId } }) });
       close();
     },
     onError: (error) => {
@@ -87,12 +91,14 @@ export function RefundModal(props: Props) {
   });
 
   const onSubmit = useCallback(() => {
+    // Enter in the amount field submits too, and it is not blocked by the pending button: never refund twice.
+    if (isRefunding) return;
     refundTransaction({ path: { transactionId }, body: { amount } });
-  }, [refundTransaction, amount, transactionId]);
+  }, [refundTransaction, amount, transactionId, isRefunding]);
 
   const { data: configuration } = useGetBillingConfiguration();
 
-  if (!hasPermission('billing.manage')) {
+  if (!canRefund) {
     return null;
   }
 
@@ -102,19 +108,26 @@ export function RefundModal(props: Props) {
 
   return (
     <>
-      {children && children(open)}
+      {children && children(openWithFullAmount)}
       <StandardDrawer isOpen={isOpen} onOpenChange={setOpen}>
         <DrawerHeader>
           <DrawerHeading className="text-lg font-semibold">{t('title')}</DrawerHeading>
         </DrawerHeader>
 
         <DrawerBody>
-          <Form onSubmit={onSubmit} className="flex flex-col gap-4">
+          <Form
+            onSubmit={(event) => {
+              // Enter submits the form: without this the browser reloads the page and loses the selected user.
+              event.preventDefault();
+              onSubmit();
+            }}
+            className="flex flex-col gap-4"
+          >
             <NumberField
               aria-label={t('inputs.amount')}
               value={dbCurrencyToUserCurrency(amount, configuration.minorUnit)}
               onChange={(value) => setAmount(userCurrencyToDbCurrency(value, configuration.minorUnit))}
-              minValue={0}
+              minValue={dbCurrencyToUserCurrency(1, configuration.minorUnit)}
               maxValue={dbCurrencyToUserCurrency(Math.abs(transaction.amount), configuration.minorUnit)}
             >
               <NumberFieldGroup>

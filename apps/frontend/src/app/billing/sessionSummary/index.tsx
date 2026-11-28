@@ -26,10 +26,10 @@ export function SessionBillingSummary() {
   const displayedTransaction = transaction ?? lastTransaction.current;
   // Live updates include the receipt fields but do not load the session/resource relations.
   const { data: details } = useGetBillingTransaction(
-    { path: { transactionId: displayedTransaction?.id ?? 0 } },
+    { path: { userId: user?.id ?? 0, transactionId: displayedTransaction?.id ?? 0 } },
     undefined,
     {
-      enabled: !!transaction,
+      enabled: !!transaction && !!user,
     },
   );
   const {

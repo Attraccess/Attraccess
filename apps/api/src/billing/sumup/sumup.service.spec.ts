@@ -2,6 +2,7 @@ import { billingTransactionAuditEvent } from '../../audit/policies/billing';
 import { registerSumUpServiceFixture } from './service.test-fixture';
 import { SumupTransactionEventType } from '../dto/sumup/sumup-transaction-callback.dto';
 import { BadRequestException } from '@nestjs/common';
+import { MAX_BILLING_AMOUNT } from '../billing-amount';
 import { SUMUP_TOPUP_TRANSACTION_PREFIX } from './sumup.service';
 import { BillingTransactionStatus } from '@attraccess/application-models';
 
@@ -154,6 +155,19 @@ describe('SumUpService', () => {
         new BadRequestException('Amount must be an integer (multiply by currency minor unit)'),
       );
     });
+
+    it.each([0, -5, MAX_BILLING_AMOUNT + 1, Number.MAX_SAFE_INTEGER + 2, 1e20, Number.NaN])(
+      'rejects the out-of-range amount %s before any checkout or write',
+      async (amount) => {
+        fixture.withApiKey();
+        fixture.billingService.getConfiguration.mockResolvedValue({ currency: 'EUR', minorUnit: 2 });
+
+        await expect(fixture.service.topUpWithReader(1, 'rid', amount)).rejects.toBeInstanceOf(BadRequestException);
+
+        expect(fixture.mockReadersCreateCheckout).not.toHaveBeenCalled();
+        expect(fixture.ledgerStore.insertTransaction).not.toHaveBeenCalled();
+      },
+    );
 
     it('creates checkout, saves transaction, and notifies', async () => {
       fixture.withApiKey();
