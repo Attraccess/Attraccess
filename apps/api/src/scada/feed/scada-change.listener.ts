@@ -14,6 +14,7 @@ import {
   ResourceUsageSessionEndedEvent,
   ResourceUsageSessionTakenOverEvent,
 } from '../../resources/usage/events/resource-usage.events';
+import { LICENSE_KEY_CHANGED_EVENT } from '../../settings/constants';
 import { ScadaPluginDataChangedEvent } from '../plugin-data/scada-plugin-data-changed.event';
 import { ScadaFeedManager } from './scada-feed.manager';
 
@@ -71,9 +72,13 @@ export class ScadaChangeListener {
     );
   }
 
-  /** Connection settings changed or the server is gone: the feed's session follows. */
+  /**
+   * Connection settings changed or the server is gone: the feed's session follows. A new license starts or ends
+   * the feeds without waiting for the reconcile.
+   */
   @OnEvent(MqttServerChangedEvent.EVENT_NAME)
-  async onMqttServerChanged(): Promise<void> {
+  @OnEvent(LICENSE_KEY_CHANGED_EVENT)
+  async onFeedsAffected(): Promise<void> {
     await this.feeds.configChanged();
   }
 
