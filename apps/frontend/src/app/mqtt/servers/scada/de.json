@@ -1,0 +1,56 @@
+{
+  "title": "SCADA-Feed (Sparkplug B)",
+  "description": "Veröffentlicht den aktuellen Zustand aller Ressourcen als Sparkplug-B-Edge-Node auf diesem MQTT-Server, für SCADA-Systeme wie WAGO VC Hub oder Ignition.",
+  "notLicensed": "Deine Lizenz enthält das SCADA-Modul nicht. Ergänze das Modul in deiner Lizenz, um den Feed zu nutzen.",
+  "enabled": "SCADA-Feed veröffentlichen",
+  "groupId": "Group-ID",
+  "edgeNodeId": "Edge-Node-ID",
+  "primaryHostId": "Primary-Host-ID (optional)",
+  "primaryHostIdDescription": "Birth-Nachrichten werden nur gesendet, solange diese Sparkplug-Host-Anwendung sich als online meldet.",
+  "invalidId": "Verwende 1 bis 64 Zeichen ohne +, / oder #.",
+  "categoriesLabel": "Datenkategorien",
+  "categories": {
+    "resourceState": "Ressourcenzustand",
+    "usageSessions": "Nutzungssitzungen",
+    "releaseDecisions": "Freigabeentscheidungen",
+    "meters": "Zähler & Verbrauch",
+    "maintenance": "Wartung",
+    "deviceHealth": "Gerätezustand"
+  },
+  "pluginCategory": "Plugin: {{name}}",
+  "pluginPersonalNote": "Enthält personenbezogene Daten, die der Einstellung für personenbezogene Daten folgen.",
+  "personalData": "Personenbezogene Daten",
+  "personalDataDescription": "Welche Benutzerangaben der Feed enthält. Sitzungs- und Freigabemetriken nennen Benutzer nur danach.",
+  "personalDataOptions": {
+    "off": "Aus",
+    "pseudonym": "Pseudonym",
+    "name": "Name"
+  },
+  "regenerateSecret": "Pseudonyme neu erzeugen",
+  "regenerateSecretTitle": "Alle Pseudonyme neu erzeugen?",
+  "regenerateSecretMessage": "Jeder Benutzer erhält ein neues Pseudonym. Das SCADA-System kann dann alte und neue Einträge derselben Person nicht mehr verbinden.",
+  "secretRegenerated": "Pseudonyme neu erzeugt",
+  "save": "SCADA-Feed speichern",
+  "saved": "SCADA-Feed gespeichert",
+  "saveFailed": "Der SCADA-Feed konnte nicht gespeichert werden",
+  "loadFailed": "Die Einstellungen des SCADA-Feeds konnten nicht geladen werden.",
+  "status": {
+    "title": "Status des Feeds",
+    "state": {
+      "disabled": "Deaktiviert",
+      "connected": "Verbunden",
+      "waiting_for_host": "Wartet auf Primary Host",
+      "disconnected": "Getrennt"
+    },
+    "bdSeq": "Aktuelle bdSeq",
+    "lastBirth": "Letztes NBIRTH",
+    "never": "Nie",
+    "devices": "Veröffentlichte Geräte",
+    "messages": "Gesendete Nachrichten",
+    "lastError": "Letzter Fehler",
+    "rebirth": "Rebirth jetzt senden",
+    "rebirthRequested": "Rebirth angefordert",
+    "rebirthFailed": "Der Rebirth konnte nicht angefordert werden",
+    "loadFailed": "Der Status des Feeds konnte nicht geladen werden."
+  }
+}

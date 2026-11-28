@@ -1,0 +1,38 @@
+import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useGetLicenseInformation } from '@attraccess/react-query-client';
+import { ScadaFeedForm } from './ScadaFeedForm';
+import { ScadaFeedStatusPanel } from './ScadaFeedStatusPanel';
+import en from './en.json';
+import de from './de.json';
+
+/** The Sparkplug B feed on the MQTT server edit page. It saves on its own, apart from the server form. */
+export function ScadaFeedSection({ mqttServerId }: Readonly<{ mqttServerId: number }>) {
+  const { t } = useTranslations({ en, de });
+  const { data: license } = useGetLicenseInformation();
+
+  // Nothing until the license is known: the settings requests of an unlicensed instance are refused.
+  if (!license) return null;
+  const licensed = license.modules.includes('scada');
+
+  return (
+    <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200" data-cy="scada-feed-section">
+      <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('title')}</h3>
+      <p className="text-sm text-muted">{t('description')}</p>
+      {licensed ? (
+        <>
+          <ScadaFeedForm mqttServerId={mqttServerId} />
+          <ScadaFeedStatusPanel mqttServerId={mqttServerId} />
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-muted" data-cy="scada-feed-not-licensed">
+            {t('notLicensed')}
+          </p>
+          <LabeledSwitch isSelected={false} isDisabled data-cy="scada-feed-enabled">
+            {t('enabled')}
+          </LabeledSwitch>
+        </>
+      )}
+    </section>
+  );
+}

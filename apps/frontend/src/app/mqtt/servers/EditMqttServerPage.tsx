@@ -1,6 +1,7 @@
 import { Checkbox, Description, Form, Input, Label, Spinner, TextField } from '@heroui/react';
 import { EditMqttServerConnectionSection } from './EditMqttServerConnectionSection';
 import { TlsSection } from './TlsSection';
+import { ScadaFeedSection } from './scada/ScadaFeedSection';
 import { Select } from '../../../components/select/index';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MqttMessageExplorer } from '../explorer/MqttMessageExplorer';
@@ -260,6 +261,8 @@ export function EditMqttServerPage() {
           </Button>
         </div>
       </Form>
+
+      {hasPermission('resources.update') && <ScadaFeedSection mqttServerId={server.id} />}
 
       {hasPermission(MQTT_EXPLORER_PERMISSION) && <MqttMessageExplorer mqttServerId={server.id} />}
 

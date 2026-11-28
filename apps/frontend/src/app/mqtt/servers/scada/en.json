@@ -1,0 +1,56 @@
+{
+  "title": "SCADA feed (Sparkplug B)",
+  "description": "Publishes the live state of all resources to this MQTT server as a Sparkplug B edge node, for SCADA systems such as WAGO VC Hub or Ignition.",
+  "notLicensed": "Your license does not include the SCADA module. Add the module to your license to use the feed.",
+  "enabled": "Publish the SCADA feed",
+  "groupId": "Group ID",
+  "edgeNodeId": "Edge node ID",
+  "primaryHostId": "Primary host ID (optional)",
+  "primaryHostIdDescription": "Births are only sent while this Sparkplug host application reports that it is online.",
+  "invalidId": "Use 1 to 64 characters without +, / or #.",
+  "categoriesLabel": "Data categories",
+  "categories": {
+    "resourceState": "Resource state",
+    "usageSessions": "Usage sessions",
+    "releaseDecisions": "Release decisions",
+    "meters": "Meters & consumption",
+    "maintenance": "Maintenance",
+    "deviceHealth": "Device health"
+  },
+  "pluginCategory": "Plugin: {{name}}",
+  "pluginPersonalNote": "Includes personal data, which follows the personal data setting.",
+  "personalData": "Personal data",
+  "personalDataDescription": "Which user information the feed contains. Session and release metrics need this to name a user.",
+  "personalDataOptions": {
+    "off": "Off",
+    "pseudonym": "Pseudonym",
+    "name": "Name"
+  },
+  "regenerateSecret": "Regenerate pseudonyms",
+  "regenerateSecretTitle": "Regenerate all pseudonyms?",
+  "regenerateSecretMessage": "Every user gets a new pseudonym. The SCADA system can then no longer connect old and new records of the same person.",
+  "secretRegenerated": "Pseudonyms regenerated",
+  "save": "Save SCADA feed",
+  "saved": "SCADA feed saved",
+  "saveFailed": "The SCADA feed could not be saved",
+  "loadFailed": "The SCADA feed settings could not be loaded.",
+  "status": {
+    "title": "Feed status",
+    "state": {
+      "disabled": "Disabled",
+      "connected": "Connected",
+      "waiting_for_host": "Waiting for primary host",
+      "disconnected": "Disconnected"
+    },
+    "bdSeq": "Current bdSeq",
+    "lastBirth": "Last NBIRTH",
+    "never": "Never",
+    "devices": "Published devices",
+    "messages": "Messages sent",
+    "lastError": "Last error",
+    "rebirth": "Send rebirth now",
+    "rebirthRequested": "Rebirth requested",
+    "rebirthFailed": "The rebirth could not be requested",
+    "loadFailed": "The feed status could not be loaded."
+  }
+}
