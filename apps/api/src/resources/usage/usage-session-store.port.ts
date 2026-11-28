@@ -170,6 +170,8 @@ export interface UsageSessionStore {
     end: { endTime: Date; endNotes: string | null | undefined },
     context?: TransactionScope,
   ): Promise<boolean>;
+  /** Reports whether the project exists; it cannot be deleted before the unit of work ends. */
+  lockProject(projectId: number, context: TransactionScope): Promise<boolean>;
   /** Books a running session to another project. Reports `false` when it is not running (any more). */
   assignRunningProject(usageId: number, projectId: number | null, context: TransactionScope): Promise<boolean>;
   /** Stores the running time attributed to an ended session. */

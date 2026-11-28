@@ -3,7 +3,9 @@ import type { UsageSession, UsageSessionUser } from '@attraccess/application-mod
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
 import type { ProjectsService } from '../../../projects/projects.service';
+import type { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
 import { NoSessionToSwitchError } from '../errors/no-session-to-switch.error';
+import { SessionProjectChangedError } from '../errors/session-project-changed.error';
 
 /**
  * Which session a project change means and which project it may go to: the same for moving the whole session and for
@@ -28,7 +30,7 @@ export async function findTargetProject(
 export function pickChangeableSession(
   sessions: UsageSession[],
   user: UsageSessionUser,
-  usageId: number | undefined,
+  { usageId, expectedProjectId }: Pick<SwitchUsageSessionProjectDto, 'usageId' | 'expectedProjectId'>,
   projectId: number | null,
 ): UsageSession {
   const session = sessions.find((candidate) =>
@@ -40,6 +42,10 @@ export function pickChangeableSession(
   }
   if (session.usageAction !== ResourceUsageAction.Usage || session.resource?.type !== ResourceType.Machine) {
     throw new BadRequestException('Only running machine sessions can change their project');
+  }
+  // Before the target: whoever saw another project has to look again, also when it is on the target by now.
+  if (expectedProjectId !== undefined && session.projectId !== expectedProjectId) {
+    throw new SessionProjectChangedError();
   }
   if (session.projectId === projectId) {
     throw new BadRequestException('The session already belongs to this project');

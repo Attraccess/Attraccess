@@ -3,6 +3,7 @@ import {
   BillingTransactionItem,
   FormImage,
   FormSubmission,
+  Project,
   Resource,
   ResourceMeter,
   User,
@@ -241,6 +242,18 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
         relations: { resource: true, user: true, project: true },
       }),
     );
+  }
+
+  async lockProject(projectId: number, context: TransactionContext): Promise<boolean> {
+    // FOR KEY SHARE, as the foreign key of a session takes it: it holds off the delete and nothing else.
+    const project = await this.managers
+      .resolve(context)
+      .createQueryBuilder(Project, 'project')
+      .select('project.id')
+      .where('project.id = :projectId', { projectId })
+      .setLock('for_key_share')
+      .getOne();
+    return project !== null;
   }
 
   async assignRunningProject(usageId: number, projectId: number | null, context: TransactionContext): Promise<boolean> {

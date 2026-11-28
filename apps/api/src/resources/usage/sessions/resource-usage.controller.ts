@@ -424,12 +424,22 @@ export class ResourceUsageController {
   @ApiResponse({
     status: 400,
     description:
-      'Bad Request - `mode` is missing or unknown, the session already belongs to this project, a required form is missing or a flow failed; with `split` also: the balance does not cover a new session, or a meter could not be read',
+      'Bad Request - `mode` is missing or unknown, the session already belongs to this project or a required form is missing; with `split` also: the balance does not cover a new session, or a meter could not be read',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized - User is not authenticated' })
   @ApiResponse({ status: 403, description: 'Forbidden - The named session belongs to somebody else' })
   @ApiResponse({ status: 404, description: 'No such running session, or the project is not one of yours' })
-  @ApiResponse({ status: 409, description: 'Conflict - another change of the machine is in progress' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'Conflict - another change of the machine is in progress, or `The project of this session was changed meanwhile`: the session is not on `expectedProjectId`',
+  })
+  @ApiResponse({ status: 422, description: 'A flow of the chosen mode failed (`FLOW_EXECUTION_ERROR`)' })
+  @ApiResponse({
+    status: 503,
+    description:
+      'A device or service a flow of the chosen mode needs failed (`External effect failed`), the machine was busy with another session change for too long (`MachineBusyError`), or the change was interrupted (`SessionChangeInterruptedError`)',
+  })
   async switchSessionProject(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Body() dto: SwitchUsageSessionProjectDto,

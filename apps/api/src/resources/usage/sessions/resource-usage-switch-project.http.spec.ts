@@ -66,6 +66,13 @@ describe('POST /resources/:resourceId/usage/sessions/active/project', () => {
     ['a project that is not a number', { mode: 'split', projectId: 'thesis' }],
     ['a usage id that is not positive', { mode: 'split', projectId: 2, usageId: 0 }],
     // No default: nobody gets a billing behaviour they did not choose.
+    ['expected project 0', { mode: 'split', projectId: 2, expectedProjectId: 0 }],
+    ['a negative expected project', { mode: 'whole-session', projectId: 2, expectedProjectId: -3 }],
+    ['a fractional expected project', { mode: 'split', projectId: 2, expectedProjectId: 1.5 }],
+    ['an expected project that is not a number', { mode: 'split', projectId: 2, expectedProjectId: 'thesis' }],
+    // The conversion of this API turns these into 0, which is no project id either.
+    ['false as the expected project', { mode: 'split', projectId: 2, expectedProjectId: false }],
+    ['an empty expected project', { mode: 'split', projectId: 2, expectedProjectId: '' }],
     ['a missing mode', { projectId: 2 }],
     ['a null mode', { mode: null, projectId: 2 }],
     ['an unknown mode', { mode: 'whole', projectId: 2 }],
@@ -86,6 +93,26 @@ describe('POST /resources/:resourceId/usage/sessions/active/project', () => {
       expect.objectContaining({ mode: 'whole-session', projectId: null }),
       expect.anything(),
     );
+  });
+
+  it.each([[34], [null]])('passes the expected project %p on as it is', async (expectedProjectId) => {
+    const response = await post({ mode: 'split', projectId: 2, expectedProjectId });
+
+    expect(response.status).toBe(201);
+    expect(switchSessionProject.mock.calls[0][2].expectedProjectId).toBe(expectedProjectId);
+  });
+
+  it('expects no project when the field is absent', async () => {
+    await post({ mode: 'split', projectId: 2 });
+
+    expect(switchSessionProject.mock.calls[0][2].expectedProjectId).toBeUndefined();
+  });
+
+  it.each([['7'], [true]])('converts %p as an expected project like as the new one', async (value) => {
+    await post({ mode: 'split', projectId: value, expectedProjectId: value });
+
+    const dto = switchSessionProject.mock.calls[0][2];
+    expect(dto.expectedProjectId).toBe(dto.projectId);
   });
 
   it('accepts a project and a named session', async () => {

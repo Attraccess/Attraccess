@@ -1,7 +1,9 @@
 import { ProjectChangeMode, ResourceFormAction } from '@attraccess/application-models';
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { InsufficientBalanceError } from '../../../../billing/errors/insufficient-balance.error';
+import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
+import { SessionProjectChangedError } from '../../../../resources/usage/errors/session-project-changed.error';
 import { NoSessionToSwitchError } from '../../../../resources/usage/errors/no-session-to-switch.error';
 import { FlowExecutionError } from '../../../../resources/flows/errors/flow-execution.error';
 import { AttractapEventType, type AuthenticatedWebSocket } from '../../websocket.types';
@@ -169,6 +171,53 @@ describe('AttractapProjectSwitchHandler', () => {
     expect(services.resourceUsageService.switchSessionProject).not.toHaveBeenCalled();
   });
 
+  it.each([[7], [null]])('passes the project the reader saw (%p) to the check and the change', async (seen) => {
+    const { services, request } = setUp();
+
+    await request({ expectedProjectId: seen });
+
+    for (const call of [
+      services.resourceUsageService.assertSessionProjectSwitchable,
+      services.resourceUsageService.switchSessionProject,
+    ]) {
+      expect(call.mock.calls[0][2]).toMatchObject({ expectedProjectId: seen });
+    }
+  });
+
+  it('expects no project of a reader that names none', async () => {
+    const { services, request } = setUp();
+
+    await request();
+
+    expect(services.resourceUsageService.assertSessionProjectSwitchable.mock.calls[0][2]).not.toHaveProperty(
+      'expectedProjectId',
+    );
+    expect(services.resourceUsageService.switchSessionProject.mock.calls[0][2]).not.toHaveProperty('expectedProjectId');
+  });
+
+  it.each([[0], [-3], ['7'], [true], [1.5]])('refuses the expected project id %p', async (expectedProjectId) => {
+    const { services, request, replies } = setUp();
+
+    await request({ expectedProjectId });
+
+    expect(replies()[0]).toMatchObject({ error: 'INVALID_PROJECT_ID' });
+    expect(services.resourceUsageService.assertSessionProjectSwitchable).not.toHaveBeenCalled();
+    expect(services.resourceUsageService.switchSessionProject).not.toHaveBeenCalled();
+  });
+
+  it.each(['assertSessionProjectSwitchable', 'switchSessionProject'] as const)(
+    'answers PROJECT_SWITCH_SESSION_CHANGED when %s finds another project than the reader saw',
+    async (step) => {
+      const { services, request, replies } = setUp();
+      services.resourceUsageService[step].mockRejectedValue(new SessionProjectChangedError());
+
+      await request({ expectedProjectId: 3 });
+
+      expect(replies()).toEqual([expect.objectContaining({ error: 'PROJECT_SWITCH_SESSION_CHANGED', requestId: 3 })]);
+      expect(services.resourceListService.sendResourceListToSocket).toHaveBeenCalled();
+    },
+  );
+
   it('waits for the required forms before switching', async () => {
     const { services, request, replies } = setUp();
     services.formsHandler.ensureFormsSatisfied.mockResolvedValue(null);
@@ -219,7 +268,9 @@ describe('AttractapProjectSwitchHandler', () => {
     ['a failed meter reading', new Error('METER_SWITCH_FAILED: "Energy": meter offline'), 'METER_SWITCH_FAILED'],
     // The flow's own message is not for the reader's screen, only the code.
     ['a failed project-switch flow', new FlowExecutionError('Webhook "Booking" answered 500'), 'FLOW_EXECUTION_ERROR'],
-    ['a busy machine', new MachineBusyError(), new MachineBusyError().message],
+    // BUSY is a code the reader has a text for; the server's sentences are not for its screen.
+    ['a busy machine', new MachineBusyError(), 'BUSY'],
+    ['a session that is just being ended or changed', new LifecycleInProgressError(), 'BUSY'],
   ])('answers %s and refreshes the row', async (_case, error, expected) => {
     const { services, request, replies } = setUp();
     services.resourceUsageService.switchSessionProject.mockRejectedValue(error);

@@ -1,7 +1,10 @@
 import { ProjectChangeMode, ResourceFormAction } from '@attraccess/application-models';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InsufficientBalanceError } from '../../../../billing/errors/insufficient-balance.error';
+import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
+import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { NoSessionToSwitchError } from '../../../../resources/usage/errors/no-session-to-switch.error';
+import { SessionProjectChangedError } from '../../../../resources/usage/errors/session-project-changed.error';
 import { SumUpService } from '../../../../billing/sumup/sumup.service';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { UsersService } from '../../../../users-and-auth/users/users.service';
@@ -22,6 +25,18 @@ const FORM_ACTION: Record<ProjectChangeMode, ResourceFormAction> = {
   [ProjectChangeMode.WHOLE_SESSION]: ResourceFormAction.PROJECT_REASSIGN,
   [ProjectChangeMode.SPLIT]: ResourceFormAction.PROJECT_SWITCH,
 };
+
+/** A project id, or null for no project. */
+const isProjectReference = (value: unknown) => value === null || (Number.isSafeInteger(value) && (value as number) > 0);
+
+/** The code of a refusal that is told by its kind: its message is a sentence the reader cannot translate. */
+function refusalCode(error: unknown): string | undefined {
+  // The reader has no text of its own for this code: it shows its general failure on the refreshed row.
+  if (error instanceof SessionProjectChangedError) return 'PROJECT_SWITCH_SESSION_CHANGED';
+  // "Server busy, please try again" on the reader, for example while the session is just being ended.
+  if (error instanceof LifecycleInProgressError || error instanceof MachineBusyError) return 'BUSY';
+  return undefined;
+}
 
 /** `capabilities.projectSwitch` readers: the card holder changes the project of their running session. */
 @Injectable()
@@ -52,7 +67,7 @@ export class AttractapProjectSwitchHandler {
   public async handleSwitchSessionProject(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
-    const { resourceId, usageId, projectId, mode, cardSessionId } = (data.payload ?? {}) as {
+    const { resourceId, usageId, projectId, expectedProjectId, mode, cardSessionId } = (data.payload ?? {}) as {
       resourceId: number;
       /** Whether the whole session moves, or only what is used from now on. */
       mode: ProjectChangeMode;
@@ -60,6 +75,8 @@ export class AttractapProjectSwitchHandler {
       usageId?: number;
       /** Null books the session, or the rest of it, to no project. */
       projectId: number | null;
+      /** The project the reader shows the session on, null for none. Without it the current one is not checked. */
+      expectedProjectId?: number | null;
       cardSessionId?: string;
     };
     const type = AttractapEventType.SWITCH_SESSION_PROJECT;
@@ -80,7 +97,7 @@ export class AttractapProjectSwitchHandler {
       return;
     }
     if (!(await this.resourceActionGuard.validateResourceAction(socket, resourceId, type, requestId))) return;
-    if (projectId !== null && !(Number.isSafeInteger(projectId) && projectId > 0)) {
+    if (!isProjectReference(projectId) || (expectedProjectId !== undefined && !isProjectReference(expectedProjectId))) {
       await reply({ error: 'INVALID_PROJECT_ID' });
       return;
     }
@@ -96,7 +113,12 @@ export class AttractapProjectSwitchHandler {
       return;
     }
 
-    const target = { projectId, mode, ...(Number.isInteger(usageId) ? { usageId } : {}) };
+    const target = {
+      projectId,
+      mode,
+      ...(Number.isInteger(usageId) ? { usageId } : {}),
+      ...(expectedProjectId === undefined ? {} : { expectedProjectId }),
+    };
     const refuse = async (error: unknown) => {
       await this.replyRefusal(resourceId, user.id, reply, error);
       // The refreshed row shows what still runs, and under which project.
@@ -162,6 +184,6 @@ export class AttractapProjectSwitchHandler {
     const message = error instanceof Error ? error.message : String(error);
     this.logger.warn(`Switching the project of a session on resource ${resourceId} failed: ${message}`);
     if (error instanceof NoSessionToSwitchError) await reply({ error: await this.goneSessionCode(resourceId, userId) });
-    else await reply({ error: CODED_REFUSAL.exec(message)?.[1] ?? message });
+    else await reply({ error: refusalCode(error) ?? CODED_REFUSAL.exec(message)?.[1] ?? message });
   }
 }

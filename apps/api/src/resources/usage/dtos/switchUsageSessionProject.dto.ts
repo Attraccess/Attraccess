@@ -40,6 +40,20 @@ export class SwitchUsageSessionProjectDto {
 
   @ApiProperty({
     description:
+      'The project the caller saw the running session on, or null for no project. When it differs from the current project of the session, the change is refused with 409 and nothing happens. Without it the current project is not checked.',
+    required: false,
+    nullable: true,
+    type: Number,
+    example: 34,
+  })
+  // ValidateIf instead of IsOptional: null means "no project" and is a value to compare, only an absent field is skipped
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @IsInt()
+  @IsPositive()
+  expectedProjectId?: number | null;
+
+  @ApiProperty({
+    description:
       "Submissions of the forms required for the chosen mode: the project-reassign action for 'whole-session', project-switch for 'split'",
     required: false,
     type: () => FormSubmissionRequestDto,

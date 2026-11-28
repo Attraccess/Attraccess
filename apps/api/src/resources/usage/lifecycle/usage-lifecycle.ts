@@ -15,6 +15,7 @@ import { TransactionScope, UNIT_OF_WORK, UnitOfWork, runWithRetry } from '../../
 
 import { ResourceUsageLifecycleAbortedEvent } from '../events/resource-usage.events';
 
+import { LifecycleInProgressError } from '../errors/lifecycle-in-progress.error';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { TentativeSessionCancelledError } from '../errors/tentative-session-cancelled.error';
 
@@ -428,7 +429,7 @@ export class UsageLifecycle {
     sharedMachine = false,
   ): Promise<void> {
     if (await this.sessions.isLifecycleBlocked(resourceId, sharedMachine, context)) {
-      throw new ConflictException('A usage lifecycle operation is already in progress for this resource');
+      throw new LifecycleInProgressError();
     }
   }
 

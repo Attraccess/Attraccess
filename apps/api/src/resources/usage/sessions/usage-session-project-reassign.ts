@@ -1,6 +1,6 @@
 import { ResourceFlowNodeType, ResourceFormAction } from '@attraccess/application-models';
 import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
@@ -86,6 +86,10 @@ export class UsageSessionProjectReassign {
       );
       reassigned = await this.lifecycle.transaction(async (scope) => {
         const attempt = await this.lifecycle.getLifecycleAttempt(scope, attemptId, resourceId);
+        // Found before the flow, which may take a while: nothing holds the project back from being deleted meanwhile.
+        if (projectId !== null && !(await this.lifecycle.sessions.lockProject(projectId, scope))) {
+          throw new NotFoundException('Project not found');
+        }
         if (!(await this.lifecycle.sessions.assignRunningProject(session.id, projectId, scope))) {
           throw new SessionChangeInterruptedError();
         }
@@ -129,7 +133,7 @@ export class UsageSessionProjectReassign {
       const sharedMachine = sessionLimit > 1;
       await this.lifecycle.assertLifecycleAvailable(scope, resourceId, sharedMachine);
       const active = await this.records.getActiveSessionsForResource(resourceId, scope);
-      const session = pickChangeableSession(active, user, dto.usageId, projectId);
+      const session = pickChangeableSession(active, user, dto, projectId);
       if (sharedMachine && (await this.lifecycle.sessions.isSessionBeingEnded(session.id, scope))) {
         throw new MachineBusyError();
       }

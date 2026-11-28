@@ -75,7 +75,7 @@ export class UsageSessionProjectSwitch {
   async assertSwitchable(resourceId: number, user: UsageSessionUser, dto: SwitchUsageSessionProjectDto): Promise<void> {
     const projectId = await this.targetProjectId(user, dto);
     const active = await this.records.getActiveSessionsForResource(resourceId);
-    pickChangeableSession(active, user, dto.usageId, projectId);
+    pickChangeableSession(active, user, dto, projectId);
   }
 
   private async targetProjectId(user: UsageSessionUser, dto: SwitchUsageSessionProjectDto): Promise<number | null> {
@@ -169,7 +169,7 @@ export class UsageSessionProjectSwitch {
       const sharedMachine = sessionLimit > 1;
       await this.lifecycle.assertLifecycleAvailable(scope, resourceId, sharedMachine);
       const active = await this.records.getActiveSessionsForResource(resourceId, scope);
-      const previous = pickChangeableSession(active, user, dto.usageId, projectId);
+      const previous = pickChangeableSession(active, user, dto, projectId);
       if (sharedMachine && (await sessions.isSessionBeingEnded(previous.id, scope))) {
         throw new MachineBusyError();
       }

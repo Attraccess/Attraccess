@@ -267,6 +267,11 @@ export class InMemoryUsageSessionStore implements UsageSessionStore {
     return this.withRelations(stored);
   }
 
+  /** This store knows projects by their id only: none of them is ever deleted. */
+  async lockProject(_projectId: number, _context: TransactionScope): Promise<boolean> {
+    return true;
+  }
+
   async assignRunningProject(usageId: number, projectId: number | null, _context: TransactionScope): Promise<boolean> {
     const stored = this.required(usageId);
     if (stored.endTime !== null || stored.lifecyclePending) return false;

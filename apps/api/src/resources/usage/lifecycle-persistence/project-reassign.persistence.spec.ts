@@ -333,6 +333,71 @@ describe('Moving a whole running session to another project', () => {
     expect(await attempts()).toBe(0);
   });
 
+  it('answers "Project not found" when the target is deleted while its flow runs, and changes nothing', async () => {
+    const started = await startInProject();
+    const parked = parkNextFlow();
+    const moving = moveTo(2).catch((error: unknown) => error);
+    await parked.entered;
+
+    await scope.source.getRepository(Project).delete(2);
+    parked.release();
+
+    expect(await moving).toEqual(new NotFoundException('Project not found'));
+    expect(await usages()).toEqual([expect.objectContaining({ id: started.id, projectId: 1, endTime: null })]);
+    expect(await attempts()).toBe(0);
+    await expect(moveTo(3)).resolves.toMatchObject({ projectId: 3 });
+  });
+
+  // The caller says which project they saw the session on; both ways of changing it check that first.
+  describe.each([ProjectChangeMode.WHOLE_SESSION, ProjectChangeMode.SPLIT])('expecting a project (%s)', (mode) => {
+    const changeFrom = (expectedProjectId: number | null | undefined, projectId: number | null) =>
+      scope.usage.switchSessionProject(1, scope.users[0], { mode, projectId, expectedProjectId });
+
+    it.each([
+      ['another project', 3, 2],
+      ['no project', null, 2],
+      // The change somebody else made went where this one wants to go: still not what the caller saw.
+      ['another project than the target it already is on', 3, 1],
+      ['no project, on the target it already is on', null, 1],
+    ])('refuses a session seen on %s and changes nothing', async (_seen, expectedProjectId, target) => {
+      await startInProject();
+      const before = [await usages(), await bills()];
+      scope.flow.runFlow.mockClear();
+
+      const refused = changeFrom(expectedProjectId, target);
+
+      await expect(refused).rejects.toBeInstanceOf(ConflictException);
+      await expect(refused).rejects.toThrow('The project of this session was changed meanwhile');
+      expect(flowRuns()).toEqual([]);
+      expect([await usages(), await bills()]).toEqual(before);
+      expect(await attempts()).toBe(0);
+    });
+
+    it('refuses it already in the check that runs before any form is asked for', async () => {
+      await startInProject();
+
+      await expect(
+        scope.usage.assertSessionProjectSwitchable(1, scope.users[0], { mode, projectId: 2, expectedProjectId: 3 }),
+      ).rejects.toThrow('The project of this session was changed meanwhile');
+    });
+
+    it.each([
+      ['it is on', 1],
+      ['not named', undefined],
+    ])('changes a session whose expected project is the one %s', async (_expected, expectedProjectId) => {
+      await startInProject();
+
+      await expect(changeFrom(expectedProjectId, 2)).resolves.toMatchObject({ projectId: 2 });
+    });
+
+    it('takes null for a session without a project', async () => {
+      await scope.usage.startSession(1, scope.users[0], {});
+
+      await expect(changeFrom(1, 2)).rejects.toThrow('The project of this session was changed meanwhile');
+      await expect(changeFrom(null, 2)).resolves.toMatchObject({ projectId: 2 });
+    });
+  });
+
   it('cleans up after a move cut off by a crash, leaving the session running as it was', async () => {
     const started = await startInProject();
     const { lifecycle } = usageInternals(scope.usage);

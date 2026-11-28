@@ -220,3 +220,18 @@ describe('start-blocked query', () => {
     expect(await controller.startBlocked(5, request)).toEqual({ blocked: true, reason, plugin: 'p' });
   });
 });
+
+it('documents the statuses a refused or failed project change really answers with', () => {
+  const responses = Reflect.getMetadata(
+    'swagger/apiResponse',
+    ResourceUsageController.prototype.switchSessionProject,
+  ) as Record<string, { description: string }>;
+
+  expect(Object.keys(responses).sort()).toEqual(['201', '400', '401', '403', '404', '409', '422', '503']);
+  // A failing flow is not a bad request: it answers like at a start or stop.
+  expect(responses['400'].description).not.toContain('flow');
+  expect(responses['422'].description).toContain('FLOW_EXECUTION_ERROR');
+  expect(responses['503'].description).toContain('External effect failed');
+  expect(responses['503'].description).toContain('MachineBusyError');
+  expect(responses['409'].description).toContain('The project of this session was changed meanwhile');
+});
