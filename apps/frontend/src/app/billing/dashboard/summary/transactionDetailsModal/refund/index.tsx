@@ -55,11 +55,15 @@ export function RefundModal(props: Props) {
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: transaction } = useGetBillingTransaction({ path: { userId, transactionId } });
+  const { hasPermission } = useAuth();
+  const canRefund = hasPermission('billing.manage');
+
+  // Only billing managers see the refund action, so nobody else loads the transaction for it.
+  const { data: transaction } = useGetBillingTransaction({ path: { userId, transactionId } }, undefined, {
+    enabled: canRefund,
+  });
 
   const [amount, setAmount] = useState(0);
-
-  const { hasPermission } = useAuth();
 
   // Every opening starts from the full transaction amount, so an edit that was cancelled is not kept.
   const openWithFullAmount = useCallback(() => {
@@ -87,12 +91,14 @@ export function RefundModal(props: Props) {
   });
 
   const onSubmit = useCallback(() => {
+    // Enter in the amount field submits too, and it is not blocked by the pending button: never refund twice.
+    if (isRefunding) return;
     refundTransaction({ path: { transactionId }, body: { amount } });
-  }, [refundTransaction, amount, transactionId]);
+  }, [refundTransaction, amount, transactionId, isRefunding]);
 
   const { data: configuration } = useGetBillingConfiguration();
 
-  if (!hasPermission('billing.manage')) {
+  if (!canRefund) {
     return null;
   }
 
@@ -121,7 +127,7 @@ export function RefundModal(props: Props) {
               aria-label={t('inputs.amount')}
               value={dbCurrencyToUserCurrency(amount, configuration.minorUnit)}
               onChange={(value) => setAmount(userCurrencyToDbCurrency(value, configuration.minorUnit))}
-              minValue={0}
+              minValue={dbCurrencyToUserCurrency(1, configuration.minorUnit)}
               maxValue={dbCurrencyToUserCurrency(Math.abs(transaction.amount), configuration.minorUnit)}
             >
               <NumberFieldGroup>

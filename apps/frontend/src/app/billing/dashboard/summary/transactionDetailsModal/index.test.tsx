@@ -6,10 +6,15 @@ const state = vi.hoisted(() => ({
   transaction: undefined as Record<string, unknown> | undefined,
   configuration: undefined as { minorUnit: number } | undefined,
   refund: vi.fn(),
+  transactionQuery: vi.fn(),
+  refundUserId: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetBillingTransaction: () => ({ data: state.transaction }),
+  useGetBillingTransaction: (...args: unknown[]) => {
+    state.transactionQuery(...args);
+    return { data: state.transaction };
+  },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -23,7 +28,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('./refund', () => ({
-  RefundModal: ({ children }: { children: (open: () => void) => ReactNode }) => children(state.refund),
+  RefundModal: ({ children, userId }: { children: (open: () => void) => ReactNode; userId: number }) => {
+    state.refundUserId(userId);
+    return children(state.refund);
+  },
 }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -73,6 +81,11 @@ it('shows usage charges, item totals and refund action using minor currency unit
   expect(screen.getByText('8,5')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'actions.refund' }));
   expect(state.refund).toHaveBeenCalledOnce();
+  // The owner reaches both the details query and the refund.
+  expect(state.transactionQuery).toHaveBeenCalledWith({ path: { userId: 5, transactionId: 7 } }, undefined, {
+    enabled: true,
+  });
+  expect(state.refundUserId).toHaveBeenCalledWith(5);
 });
 it('renders a migrated energy item through generic quantity and rate fields', async () => {
   state.transaction = {

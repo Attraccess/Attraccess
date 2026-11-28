@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
   enabled: true,
   loading: false,
   permitted: true,
+  refunding: false,
   transaction: { id: 7, userId: 42, amount: -1234 },
   transactionQuery: vi.fn(),
   configuration: { minorUnit: 2, currency: 'EUR' } as { minorUnit: number; currency: string } | undefined,
@@ -38,7 +39,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: state.configuration }),
   useRefundTransaction: (_mutationKey: unknown, callbacks: (typeof state.callbacks)[string]) => {
     state.callbacks.refund = callbacks;
-    return { mutate: state.refund };
+    return { mutate: state.refund, isPending: state.refunding };
   },
   useGetBillingTransactionsKey: 'transactions',
   UseGetBillingTransactionKeyFn: (input: unknown) => ['transaction', input],
@@ -77,6 +78,7 @@ beforeEach(() => {
   state.enabled = true;
   state.loading = false;
   state.permitted = true;
+  state.refunding = false;
   state.configuration = { minorUnit: 2, currency: 'EUR' };
 });
 afterEach(() => {
@@ -120,7 +122,9 @@ it("submits a billing manager's partial refund of another user's transaction and
       {(open) => <button onClick={open}>Open refund</button>}
     </RefundModal>,
   );
-  expect(state.transactionQuery).toHaveBeenCalledWith({ path: { userId: 42, transactionId: 7 } });
+  expect(state.transactionQuery).toHaveBeenCalledWith({ path: { userId: 42, transactionId: 7 } }, undefined, {
+    enabled: true,
+  });
   fireEvent.click(screen.getByText('Open refund'));
   const amount = screen.getByRole('textbox', { name: 'Amount' });
   expect(amount).toHaveValue('12.34');
@@ -167,6 +171,18 @@ it('submits the refund on Enter without a native form submission that would relo
   expect(fireEvent.submit(form)).toBe(false);
   expect(state.refund).toHaveBeenCalledWith({ path: { transactionId: 7 }, body: { amount: 1234 } });
 });
+it('does not send a second refund on Enter while one is in flight', () => {
+  state.refunding = true;
+  render(
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>,
+  );
+  fireEvent.click(screen.getByText('Open refund'));
+  const form = screen.getByRole('textbox', { name: 'Amount' }).closest('form') as HTMLFormElement;
+  fireEvent.submit(form);
+  expect(state.refund).not.toHaveBeenCalled();
+});
 it('hides refunds without permission or billing configuration', () => {
   state.permitted = false;
   const view = render(
@@ -175,6 +191,10 @@ it('hides refunds without permission or billing configuration', () => {
     </RefundModal>,
   );
   expect(screen.queryByRole('button')).toBeNull();
+  // Without the permission the transaction is not even loaded.
+  expect(state.transactionQuery).toHaveBeenCalledWith({ path: { userId: 5, transactionId: 7 } }, undefined, {
+    enabled: false,
+  });
   view.unmount();
   state.permitted = true;
   state.configuration = undefined;
