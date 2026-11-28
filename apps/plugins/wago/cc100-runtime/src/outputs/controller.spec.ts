@@ -111,7 +111,7 @@ describe('captured pulse shutdown obligations', () => {
     expect(state.pendingPulseChannelIds).toEqual(['channel-1']);
   });
 
-  it('immediately shuts down captured routes removed from the active snapshot during runtime failsafe', async () => {
+  it('immediately shuts down captured routes removed from the active snapshot at a runtime switch-over', async () => {
     jest.useFakeTimers();
     const state: RuntimeState = { outputs: {}, commandIds: [] };
     let active = snapshot;
@@ -127,7 +127,7 @@ describe('captured pulse shutdown obligations', () => {
     await outputs.writeWhileQueued(snapshot.logicalChannels[0], true, undefined, undefined, undefined, 60_000);
     outputs.schedulePulse(snapshot.logicalChannels[0], 60_000);
     active = { version: 1, physicalPoints: [], logicalChannels: [] };
-    await outputs.applyRuntimeUpdateFailsafe();
+    await expect(outputs.applySwitchOver()).resolves.toBe(true);
     expect(write).toHaveBeenLastCalledWith(snapshot.physicalPoints[0], false);
     expect(state.pendingPulseRoutes).toEqual([]);
     expect(jest.getTimerCount()).toBe(0);

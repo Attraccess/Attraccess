@@ -34,11 +34,10 @@ export class WagoRuntime extends RuntimeTelemetry {
       this.outputs.recoverPulses();
       this.loaded = true;
     }
-    if (this.runtimeUpdateRequired || this.runtimeFailsafePending) await this.applyRuntimeUpdateFailsafe();
-    else await this.outputs.applyDisconnectPolicies(this.connected);
+    await this.retryOutputPolicies();
     if (!this.desiredSubscribed) {
       // Desired messages are admitted concurrently on purpose: a runtime-update message must raise its
-      // failsafe while earlier configurations still wait for the update lock, so they are skipped.
+      // gate while earlier configurations still wait for the update lock, so they are skipped.
       // Each one is decoded only under that lock, so at most one parsed configuration is held.
       await this.options.transport.subscribe(this.desiredTopic(), (payload) => this.receiveDesired(payload), {
         maxBytes: MAX_DESIRED_BYTES,
@@ -69,6 +68,7 @@ export class WagoRuntime extends RuntimeTelemetry {
     if (!connected && this.options.runtimeImageId) {
       this.runtimePolicyToken = randomUUID();
       this.runtimeUpdateRequired = true;
+      this.runtimeImageMismatch = false;
     }
     if (!this.loaded) {
       this.connected = connected;
@@ -76,8 +76,7 @@ export class WagoRuntime extends RuntimeTelemetry {
     }
     const transition = this.connectionPolicies.then(async () => {
       this.connected = connected;
-      if (this.runtimeUpdateRequired || this.runtimeFailsafePending) await this.applyRuntimeUpdateFailsafe();
-      else await this.outputs.applyDisconnectPolicies(connected);
+      await this.applyOutputPolicies();
     });
     this.connectionPolicies = transition.catch(() => undefined);
     await transition;

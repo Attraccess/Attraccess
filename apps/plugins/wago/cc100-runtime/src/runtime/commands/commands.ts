@@ -103,7 +103,7 @@ export abstract class RuntimeCommands extends RuntimeConfiguration {
       const failure = await this.outputs.runForCommand(channel.id, async () => {
         if (this.runtimeUpdateRequired || this.runtimeFailsafePending) {
           await this.releaseCommand(command.id);
-          return { error: 'Runtime update required; outputs are held in failsafe', code: 'runtime_update' };
+          return { error: 'Runtime update required; commands resume once the server has confirmed the runtime', code: 'runtime_update' };
         }
         const currentChannel = this.state.accepted?.snapshot.logicalChannels.find(
           (item) => item.id === command.channelId,
@@ -188,7 +188,7 @@ export abstract class RuntimeCommands extends RuntimeConfiguration {
     if (this.configurationPending)
       return { error: 'configuration persistence is in progress', code: 'configuration_busy' };
     if (this.runtimeUpdateRequired || this.runtimeFailsafePending)
-      return { error: 'Runtime update required; outputs are held in failsafe', code: 'runtime_update' };
+      return { error: 'Runtime update required; commands resume once the server has confirmed the runtime', code: 'runtime_update' };
     return undefined;
   }
 

@@ -20,7 +20,10 @@ export abstract class RuntimeTelemetry extends RuntimeStatePublication {
     this.heartbeatPublication = (async () => {
       do {
         this.heartbeatRefreshRequested = false;
-        if (this.runtimeUpdateRequired || this.runtimeFailsafePending) await this.applyRuntimeUpdateFailsafe();
+        if (this.runtimeUpdateRequired || this.runtimeFailsafePending) {
+          this.resyncMeasurements();
+          await this.retryOutputPolicies();
+        }
         try {
           await this.publishOperational('heartbeat', {
             hardwareId: this.options.hardwareId,

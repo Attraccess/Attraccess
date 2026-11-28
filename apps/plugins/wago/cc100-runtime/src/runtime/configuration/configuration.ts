@@ -23,7 +23,7 @@ function parseDesired(payload: Buffer): DesiredMessage | undefined {
 
 /**
  * Only the runtime policy fields of a desired message, so the parsed configuration is not kept alive
- * while the failsafe waits for the configuration lock.
+ * while the policy waits for the configuration lock.
  */
 function runtimePolicy(payload: Buffer) {
   const desired = parseDesired(payload);
@@ -38,7 +38,7 @@ function runtimePolicy(payload: Buffer) {
 
 export abstract class RuntimeConfiguration extends RuntimeDiscovery {
   async receiveDesired(payload: Buffer): Promise<void> {
-    // Runtime policy is applied before the configuration lock, because its failsafe takes that lock
+    // Runtime policy is applied before the configuration lock, because applying it takes that lock
     // itself. Only a message that can carry the policy field is decoded here: the key either appears
     // literally or is spelled with a \u escape. Everything else is decoded under the lock, so updates
     // waiting their turn never hold a parsed configuration.
@@ -129,8 +129,11 @@ export abstract class RuntimeConfiguration extends RuntimeDiscovery {
     if (!policy) return false;
     if (typeof policy.runtimeImageId !== 'string' || !/^sha256:[a-f0-9]{64}$/.test(policy.runtimeImageId)) return true;
     if (this.options.runtimeImageId && policy.runtimePolicyToken !== this.runtimePolicyToken) return true;
-    this.runtimeUpdateRequired = policy.runtimeImageId !== this.options.runtimeImageId;
-    if (this.runtimeUpdateRequired || this.runtimeFailsafePending) await this.applyRuntimeUpdateFailsafe();
+    this.runtimeImageMismatch = policy.runtimeImageId !== this.options.runtimeImageId;
+    this.runtimeUpdateRequired = this.runtimeImageMismatch;
+    this.resyncMeasurements();
+    // Waits for a configuration being applied, so a switch-over acts on the outputs of the revision in force.
+    await this.runConfigurationUpdate(() => this.retryOutputPolicies());
     this.requestStatePublication();
     // Policy-only messages use the existing authenticated configuration ACL.
     return !policy.hasSnapshot;
@@ -142,16 +145,20 @@ export abstract class RuntimeConfiguration extends RuntimeDiscovery {
     ]);
   }
 
-  protected async applyRuntimeUpdateFailsafe(): Promise<void> {
-    this.runtimeFailsafePending = true;
-    this.resyncMeasurements();
-    try {
-      await this.runConfigurationUpdate(() => this.outputs.applyRuntimeUpdateFailsafe());
-      this.runtimeFailsafePending = false;
-    } catch {
-      // The pending shutdown blocks readiness and is retried by heartbeats.
-      // Preserve any matching image approval received while hardware was unavailable.
-    }
+  /**
+   * Brings the outputs in line with the link state. A shutoff that fails stays pending: it blocks readiness and
+   * commands, and heartbeats retry it. Disconnects never wait for the configuration lock.
+   */
+  protected async applyOutputPolicies(): Promise<void> {
+    const applied = this.runtimeImageMismatch
+      ? await this.outputs.applySwitchOver()
+      : await this.outputs.applyDisconnectPolicies(this.connected && !this.runtimeUpdateRequired);
+    this.runtimeFailsafePending = !applied;
+  }
+
+  /** For startup, heartbeats and policy messages: a read-only state volume must not stop them. */
+  protected retryOutputPolicies(): Promise<void> {
+    return this.applyOutputPolicies().catch(() => undefined);
   }
 
   protected async runConfigurationUpdate<T>(operation: () => Promise<T>): Promise<T> {

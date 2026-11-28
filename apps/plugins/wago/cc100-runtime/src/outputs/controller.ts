@@ -1,3 +1,4 @@
+import { OutputDisconnectPolicies } from './disconnect';
 import { OutputRoutingBusyError } from './errors';
 
 import {
@@ -21,7 +22,7 @@ export { OutputRoutingBusyError } from './errors';
 
 export { MAX_PENDING_CHANNEL_WRITES } from './routing';
 
-export class OutputController {
+export class OutputController extends OutputDisconnectPolicies {
   constructor(
     protected readonly options: {
       device: DeviceAdapter;
@@ -32,19 +33,15 @@ export class OutputController {
       publishFault: (channelId: string, error: unknown) => Promise<void>;
       feedbackEnabled?: () => boolean;
     },
-  ) {}
+  ) {
+    super();
+  }
 
   protected readonly uncertainWrites = new Set<string>();
 
   protected readonly pendingCommands = new Map<string, number>();
 
-  protected disconnected = false;
-
-  protected outageGeneration = 0;
-
   protected readonly pulses = new Map<string, Pulse>();
-
-  protected readonly watchdogs = new Map<string, ReturnType<typeof setTimeout>>();
 
   protected readonly channelWrites = new Map<string, Promise<void>>();
 
@@ -87,76 +84,25 @@ export class OutputController {
     }
   }
 
-  async applyDisconnectPolicies(connected: boolean): Promise<void> {
-    if (connected) {
-      this.disconnected = false;
-      this.outageGeneration++;
-      this.watchdogs.forEach(clearTimeout);
-      this.watchdogs.clear();
-      return;
-    }
-    if (this.disconnected) return;
-    this.disconnected = true;
-    const outage = ++this.outageGeneration;
-    const admit = () => {
-      if (!this.disconnected || outage !== this.outageGeneration) throw new WriteAdmissionError('outage_ended');
-    };
-    let stateSaveFailed = false;
-    for (const channel of this.options.getSnapshot()?.logicalChannels ?? []) {
-      if (!channel.capabilities.includes('output')) continue;
-      if (channel.disconnectPolicy.mode === 'immediate') {
-        try {
-          await this.write(channel, false);
-        } catch {
-          // Continue the safety shutdown even when durable state cannot be updated for one output.
-          stateSaveFailed = true;
-        }
-      }
-      if (channel.disconnectPolicy.mode === 'watchdog')
-        this.watchdogs.set(
-          channel.id,
-          setTimeout(() => {
-            this.watchdogs.delete(channel.id);
-            void this.ignoreRejection(() =>
-              this.runForChannel(channel.id, async () => {
-                admit();
-                return this.writeWhileQueued(channel, false, undefined, undefined, admit);
-              }),
-            );
-          }, channel.disconnectPolicy.timeoutMs),
-        );
-    }
-    if (stateSaveFailed) await this.options.saveState();
-  }
-
-  /** Runtime updates override hold/watchdog policies and manual ownership. */
-  async applyRuntimeUpdateFailsafe(): Promise<void> {
+  protected cancelFeedbackChecks(): void {
     this.feedbackChecks.forEach(({ timer }) => clearTimeout(timer));
     this.feedbackChecks.clear();
     this.feedbackGenerations.clear();
-    this.watchdogs.forEach(clearTimeout);
-    this.watchdogs.clear();
-    this.options.getState().manualOutputChannelIds = [];
-    let failed = false;
-    for (const channel of this.options.getSnapshot()?.logicalChannels ?? []) {
-      if (!channel.capabilities.includes('output')) continue;
-      try {
-        if (await this.write(channel, false)) this.clearPulse(channel.id);
-        else failed = true;
-      } catch {
-        failed = true;
-      }
-    }
-    for (const [key, pulse] of this.pulses) {
+  }
+
+  /** Ends every running pulse now; false while one of them could not be switched off. */
+  protected async finishPulses(): Promise<boolean> {
+    let finished = true;
+    for (const [key, pulse] of [...this.pulses]) {
       await this.runForChannel(pulse.channel.id, async () => {
         if (this.pulses.get(key) !== pulse) return;
         if (await this.writePulseShutdown(pulse)) {
           clearTimeout(pulse.timer);
           this.pulses.delete(key);
-        } else failed = true;
+        } else finished = false;
       });
     }
-    if (failed) throw new Error('Runtime update could not switch every output off');
+    return finished;
   }
 
   async write(

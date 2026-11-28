@@ -18,7 +18,11 @@ export abstract class RuntimeContext {
 
   protected configurationPending = false;
 
+  /** The server has not confirmed the running image yet, or it requires another one: no commands, config or polling. */
   protected runtimeUpdateRequired: boolean;
+
+  /** The server requires another image: this process is about to be replaced. */
+  protected runtimeImageMismatch = false;
 
   protected runtimeFailsafePending = false;
 
@@ -181,7 +185,8 @@ export abstract class RuntimeContext {
   protected abstract discoveryTopic(): string;
   protected abstract desiredTopic(): string;
   protected abstract commandTopic(): string;
-  protected abstract applyRuntimeUpdateFailsafe(): Promise<void>;
+  protected abstract applyOutputPolicies(): Promise<void>;
+  protected abstract retryOutputPolicies(): Promise<void>;
   protected abstract releaseFailedWrite(id: string, channelId: string): Promise<{ error: string; code: string }>;
   protected abstract releaseCommand(id: string): Promise<void>;
   protected abstract pruneCommandExpiries(): void;
