@@ -20,6 +20,9 @@ const isCompatibilityRefusal = (reason: string) =>
   reason.includes('compatible peer dependency') ||
   reason.includes('/plugins/migrating-to-2');
 
+/** The host read the package and cannot load it, for example because it refuses its storage declaration. */
+const isBlockedPackage = (reason: string) => reason.startsWith('Installation blocked:');
+
 /** Explains an install failure: the server's reason (when given) followed by the likeliest next step. */
 export function describeInstallFailure(error: unknown, t: TFunction): string {
   const response = error && typeof error === 'object' ? (error as { status?: number }) : null;
@@ -29,12 +32,14 @@ export function describeInstallFailure(error: unknown, t: TFunction): string {
       ? t('marketplace.installPermissionHelp')
       : reason?.startsWith('Cannot POST')
         ? t('marketplace.installRouteHelp')
-        : reason && isCompatibilityRefusal(reason)
+        : reason && (isCompatibilityRefusal(reason) || isBlockedPackage(reason))
           ? t('marketplace.installCompatibilityHelp')
           : response?.status === 404
             ? t('marketplace.installVersionHelp')
             : response?.status === 500
               ? t('marketplace.installServerHelp')
               : t('marketplace.installRetryHelp');
-  return [reason, nextStep].filter(Boolean).join(' ');
+  // Storage errors end in a quoted name; end the sentence before the next step.
+  const sentence = reason && isBlockedPackage(reason) && !/[.!?]$/.test(reason) ? `${reason}.` : reason;
+  return [sentence, nextStep].filter(Boolean).join(' ');
 }

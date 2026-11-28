@@ -20,6 +20,21 @@ describe('describeInstallFailure', () => {
     );
   });
 
+  it('maps a package the host blocks to the compatibility remedy instead of a registry retry', () => {
+    const reason =
+      'Installation blocked: Plugin "x" storage declaration is invalid: physicalName "plugin_x_a" must start with ' +
+      '"plugin_attraccess_x_" or "attraccess_x_"';
+    expect(describeInstallFailure({ status: 400, body: { message: reason } }, t)).toBe(
+      `${reason}. [marketplace.installCompatibilityHelp]`,
+    );
+  });
+
+  it('does not double the full stop of a blocked package reason', () => {
+    expect(describeInstallFailure({ status: 400, body: { message: 'Installation blocked: no.' } }, t)).toBe(
+      'Installation blocked: no. [marketplace.installCompatibilityHelp]',
+    );
+  });
+
   it('joins validation message lists', () => {
     expect(describeInstallFailure({ status: 400, body: { message: ['a', 'b'] } }, t)).toBe(
       'a; b [marketplace.installRetryHelp]',
