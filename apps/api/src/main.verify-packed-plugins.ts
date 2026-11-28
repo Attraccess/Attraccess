@@ -5,11 +5,11 @@
  *
  * - `pnpm nx run api:verify-packed-plugins` takes the tarballs the `pack` targets left in the plugin dist folders: what
  *   this checkout would publish. It runs on pull requests, nightly and at release.
- * - `pnpm nx run api:verify-published-plugins --dist-tag=<tag> [--expect=<name>@<version>,…]` downloads the builds a
- *   dist-tag of registry.npmjs.org points at: what users get from the marketplace. The first guard cannot see these: a
- *   package published from an older commit can be one this host refuses. A package or dist-tag that is not on npm is
- *   skipped and named. `--expect` lists what the run has just published; the guard waits until npm serves those
- *   versions, because npm's CDN can lag behind a publish. It runs nightly (`next` and `latest` in jobs of their own,
+ * - `pnpm nx run api:verify-published-plugins --dist-tag=<tag> [--replaced=<name>@<version>,…]` downloads the builds
+ *   a dist-tag of registry.npmjs.org points at: what users get from the marketplace. The first guard cannot see these:
+ *   a package published from an older commit can be one this host refuses. A package or dist-tag that is not on npm is
+ *   skipped and named. `--replaced` names what the run has just published, with the version the dist-tag named before;
+ *   the guard waits until npm no longer serves that version, because npm's CDN can lag behind a publish. It runs nightly (`next` and `latest` in jobs of their own,
  *   without blocking the publish) and at release (`latest`, in a read-only job the image builds wait for).
  *
  * Install goes through `NpmPluginService.install` with no spec (so the host channel decides, as in the marketplace);
@@ -146,9 +146,9 @@ async function publishedPlugin(downloaded: DownloadedPlugin, distTag: string): P
 }
 
 /** The build of every official plugin that `distTag` points at on npm. The install verifies npm's integrity data. */
-async function readPublishedPlugins(distTag: string, expected: Map<string, string>): Promise<Selection> {
+async function readPublishedPlugins(distTag: string, replaced: Map<string, string | null>): Promise<Selection> {
   const projects = pluginProjects().map((project) => ({ project, name: npmName(project) }));
-  const { downloaded, skipped, failures } = await collectPublishedPlugins(projects, distTag, expected);
+  const { downloaded, skipped, failures } = await collectPublishedPlugins(projects, distTag, replaced);
   const plugins: GuardedPlugin[] = [];
   for (const found of downloaded) {
     try {
@@ -315,7 +315,7 @@ async function main(): Promise<{ failures: string[]; notes: string[] }> {
   const selection =
     source.source === 'packed'
       ? await readPackedPlugins()
-      : await readPublishedPlugins(source.distTag, source.expected);
+      : await readPublishedPlugins(source.distTag, source.replaced);
   const channel = source.source === 'npm' && source.distTag !== 'next' ? 'latest' : 'next';
   return { failures: await verify(selection, channel), notes: selection.notes };
 }

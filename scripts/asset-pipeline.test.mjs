@@ -175,7 +175,7 @@ function runStep(step, bin, env = {}) {
   return { ...result, output: fs.readFileSync(output, 'utf8').trim() };
 }
 
-/** The publish step's `published` output, with a fake publish plan that "publishes" `plan` (and writes it to --out). */
+/** The publish step's `replaced` output, with a fake publish plan that "publishes" `plan` (and writes it to --out). */
 function publishedOutput(step, plan) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'publish-plan-'));
   try {
@@ -193,11 +193,11 @@ function publishedOutput(step, plan) {
   }
 }
 
-/** A plan where wago and shelly were published and matter was skipped. */
+/** A plan where wago (replacing 0.2.0) and shelly (new on the dist-tag) were published and matter was skipped. */
 const examplePlan = [
-  { name: '@attraccess/plugin-wago', publish: true, version: '0.2.2' },
-  { name: '@attraccess/plugin-matter', publish: false },
-  { name: '@attraccess/plugin-shelly', publish: true, version: '0.3.0' },
+  { name: '@attraccess/plugin-wago', publish: true, version: '0.2.2', publishedVersion: '0.2.0' },
+  { name: '@attraccess/plugin-matter', publish: false, publishedVersion: '0.5.0' },
+  { name: '@attraccess/plugin-shelly', publish: true, version: '0.3.0', publishedVersion: null },
 ];
 
 /** The checks that run code downloaded from npm: read-only, and nothing they touch is saved for later jobs. */
@@ -217,7 +217,7 @@ function assertReadOnlyNpmCheck(job, name) {
   assert.equal(
     check.run,
     `pnpm nx run api:verify-published-plugins --dist-tag=${check.env.DIST_TAG ? '"$DIST_TAG"' : 'latest'} ` +
-      '${PUBLISHED:+"--expect=$PUBLISHED"}',
+      '${REPLACED:+"--replaced=$REPLACED"}',
     name,
   );
   return check;
@@ -252,16 +252,16 @@ test('nightly checks each published dist-tag after publishing, without gating an
   assert.equal(check.name, 'Check published plugin packages (${{ matrix.dist-tag }})');
   const step = assertReadOnlyNpmCheck(check, 'nightly');
   assert.equal(step.env.DIST_TAG, '${{ matrix.dist-tag }}');
-  // The nightly publishes `next` only; that check waits for the versions it published.
-  assert.equal(step.env.PUBLISHED, "${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.published || '' }}");
+  // The nightly publishes `next` only; that check waits past the versions its publish replaced.
+  assert.equal(step.env.REPLACED, "${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}");
   const publish = jobs['publish-plugins'];
-  assert.equal(publish.outputs.published, '${{ steps.publish.outputs.published }}');
+  assert.equal(publish.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
   assert.equal(
     publishedOutput(
       publish.steps.find((s) => s.id === 'publish'),
       examplePlan,
     ),
-    'published=@attraccess/plugin-wago@0.2.2,@attraccess/plugin-shelly@0.3.0',
+    'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@',
   );
 });
 
@@ -356,18 +356,17 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
   assert.deepEqual(checkJob.needs, ['plugins']);
   assert.equal(checkJob.if, "${{ !cancelled() && needs.plugins.result == 'success' }}");
   const check = assertReadOnlyNpmCheck(checkJob, 'release');
-  assert.equal(check.env.PUBLISHED, '${{ needs.plugins.outputs.published }}');
-  assert.equal(plugins.outputs.published, '${{ steps.publish.outputs.published }}');
+  assert.equal(check.env.REPLACED, '${{ needs.plugins.outputs.replaced }}');
+  assert.equal(plugins.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
   assert.equal(step.id, 'publish');
-  assert.equal(
-    publishedOutput(step, examplePlan),
-    'published=@attraccess/plugin-wago@0.2.2,@attraccess/plugin-shelly@0.3.0',
-  );
-  assert.equal(publishedOutput(step, [examplePlan[1]]), 'published=');
+  assert.equal(publishedOutput(step, examplePlan), 'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@');
+  assert.equal(publishedOutput(step, [examplePlan[1]]), 'replaced=');
   assert.ok(!plugins.steps.some((s) => /verify-published-plugins/.test(s.run ?? '')), 'no npm code in the plugins job');
   for (const image of ['containerize', 'balena']) {
     assert.ok(release.jobs[image].needs.includes('plugins'), image);
     assert.ok(release.jobs[image].needs.includes('check-npm-plugins'), image);
+    // A check reported as cancelled (for example timed out) would get past `!failure()`.
+    assert.match(release.jobs[image].if, / && needs\.check-npm-plugins\.result == 'success'$/, image);
   }
   for (const file of fs.readdirSync('.github/workflows')) {
     const text = fs.readFileSync(`.github/workflows/${file}`, 'utf8');

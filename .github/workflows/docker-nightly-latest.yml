@@ -182,7 +182,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      published: ${{ steps.publish.outputs.published }}
+      replaced: ${{ steps.publish.outputs.replaced }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -195,13 +195,13 @@ jobs:
       - name: Build official plugin packages
         run: pnpm nx run-many --target=build --projects=tag:type:plugin,plugins-backend-sdk
       # Publishes what npm lacks: every plugin whose inputs changed since the commit recorded on its `next`
-      # version, including changes merged in earlier runs that failed. Never moves `next` backwards. `published` lists
-      # what it published as name@version, for check-npm-plugins to wait for.
+      # version, including changes merged in earlier runs that failed. Never moves `next` backwards. `replaced` lists
+      # each package it published with the version `next` named before, for check-npm-plugins to wait past.
       - name: Publish nightly official plugin packages
         id: publish
         run: |
           node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --out="$RUNNER_TEMP/plugin-publish-plan.json"
-          echo "published=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.version)"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
+          echo "replaced=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.publishedVersion // "")"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
 
   # What users get from the marketplace: the plugin builds npm serves, loaded into this commit's host, one job per
   # dist-tag so that each shows its own result. They run after the publish and no job needs them, so they block no
@@ -218,7 +218,7 @@ jobs:
         dist-tag: [next, latest]
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # This job runs code downloaded from npm: no publishing identity, no registry, cache or repository writes.
+    # This job runs code downloaded from npm: no publishing identity, no write tokens, and no pnpm cache to save.
     permissions:
       contents: read
     env:
@@ -241,8 +241,8 @@ jobs:
         env:
           DIST_TAG: ${{ matrix.dist-tag }}
           # The nightly publishes on `next` only.
-          PUBLISHED: ${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.published || '' }}
-        run: pnpm nx run api:verify-published-plugins --dist-tag="$DIST_TAG" ${PUBLISHED:+"--expect=$PUBLISHED"}
+          REPLACED: ${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}
+        run: pnpm nx run api:verify-published-plugins --dist-tag="$DIST_TAG" ${REPLACED:+"--replaced=$REPLACED"}
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml

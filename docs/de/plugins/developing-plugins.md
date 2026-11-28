@@ -1363,8 +1363,8 @@ ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfu
 Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits
 veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published
 plugin packages“, nach dem Job `plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer
-Veröffentlichung wartet die Prüfung, bis npm die gerade veröffentlichte Version ausliefert (der Cache von npm kann
-einige Minuten nachhängen), bevor sie sie installiert.
+Veröffentlichung wartet die Prüfung (bis zu 10 Minuten), bis npm die ersetzte Version nicht mehr ausliefert, denn der
+Cache von npm kann einige Minuten nachhängen.
 
 PR-Builds laden die ZIPs als Artefakte hoch (mit Sticky-PR-Kommentar); Releases
 hängen sie als Release-Assets an.

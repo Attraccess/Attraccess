@@ -92,7 +92,7 @@ jobs:
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
     outputs:
-      published: ${{ steps.publish.outputs.published }}
+      replaced: ${{ steps.publish.outputs.replaced }}
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -126,12 +126,13 @@ jobs:
       # Releases own the `latest` dist-tag (what the marketplace shows and installs). The base is the commit
       # recorded on `latest`; a nightly `latest` counts as never released. The published version is the plugin's
       # package.json version without its prerelease suffix.
-      # `published` lists what it published as name@version, for check-npm-plugins to wait for.
+      # `replaced` lists each package it published with the version `latest` named before, for check-npm-plugins to
+      # wait past.
       - name: Publish changed official plugin packages
         id: publish
         run: |
           node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --out="$RUNNER_TEMP/plugin-publish-plan.json"
-          echo "published=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.version)"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
+          echo "replaced=$(jq -r '[.plan[] | select(.publish) | "\(.name)@\(.publishedVersion // "")"] | join(",")' "$RUNNER_TEMP/plugin-publish-plan.json")" >> "$GITHUB_OUTPUT"
 
   # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged. The
   # image builds need this job, so a release that cannot load its marketplace plugins ships no image. It runs code
@@ -163,8 +164,8 @@ jobs:
           pnpm-cache: 'false'
       - name: Load the latest plugin packages from npm in a real host
         env:
-          PUBLISHED: ${{ needs.plugins.outputs.published }}
-        run: pnpm nx run api:verify-published-plugins --dist-tag=latest ${PUBLISHED:+"--expect=$PUBLISHED"}
+          REPLACED: ${{ needs.plugins.outputs.replaced }}
+        run: pnpm nx run api:verify-published-plugins --dist-tag=latest ${REPLACED:+"--replaced=$REPLACED"}
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
@@ -183,7 +184,8 @@ jobs:
 
   containerize:
     needs: [build, plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
-    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
+    # The npm check must have passed, also when GitHub reports a timed-out check as cancelled rather than failed.
+    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -251,7 +253,8 @@ jobs:
 
   balena:
     needs: [build, plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
-    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
+    # The npm check must have passed, also when GitHub reports a timed-out check as cancelled rather than failed.
+    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

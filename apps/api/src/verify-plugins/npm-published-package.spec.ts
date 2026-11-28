@@ -12,7 +12,11 @@ describe('downloadPublishedPackage', () => {
       const queue = answers[String(url)];
       return (queue.length > 1 ? queue.shift() : queue[0])();
     });
-    return { fetch: fetch as unknown as typeof globalThis.fetch, wait: jest.fn().mockResolvedValue(undefined) };
+    return {
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      wait: jest.fn().mockResolvedValue(undefined),
+      now: jest.fn(() => 0),
+    };
   }
   const json = (body: unknown) => () => new Response(JSON.stringify(body));
   const status = (code: number) => () => new Response('', { status: code });
@@ -119,32 +123,46 @@ describe('downloadPublishedPackage', () => {
     );
   });
 
-  it('waits until npm serves the version this run published', async () => {
+  describe('after this run published the package', () => {
     const before = { 'dist-tags': { latest: '1.2.2' }, versions: { '1.2.2': { dist } } };
-    const using = registry({ [documentUrl]: [json(before), json(before), json(packument)], [dist.tarball]: [bytes] });
 
-    await expect(downloadPublishedPackage(name, 'latest', { expectedVersion: '1.2.3', using })).resolves.toMatchObject({
-      version: '1.2.3',
+    it('waits until npm no longer serves the version the publish replaced', async () => {
+      const using = registry({ [documentUrl]: [json(before), json(before), json(packument)], [dist.tarball]: [bytes] });
+
+      await expect(
+        downloadPublishedPackage(name, 'latest', { catchUp: { replaced: '1.2.2', deadline: Infinity }, using }),
+      ).resolves.toMatchObject({ version: '1.2.3' });
+      expect(using.fetch).toHaveBeenCalledTimes(4);
+      expect(using.wait).toHaveBeenCalledTimes(2);
     });
-    expect(using.fetch).toHaveBeenCalledTimes(4);
-  });
 
-  it('gives up on a version npm never serves, as a registry problem naming both versions', async () => {
-    const using = registry({ [documentUrl]: [json(packument)] });
+    it('takes a newer build an overlapping run published instead', async () => {
+      const newer = { 'dist-tags': { latest: '1.2.4' }, versions: { '1.2.4': { dist } } };
+      const using = registry({ [documentUrl]: [json(newer)], [dist.tarball]: [bytes] });
 
-    const download = downloadPublishedPackage(name, 'latest', { expectedVersion: '1.2.4', using });
+      await expect(
+        downloadPublishedPackage(name, 'latest', { catchUp: { replaced: '1.2.2', deadline: Infinity }, using }),
+      ).resolves.toMatchObject({ version: '1.2.4' });
+      expect(using.wait).not.toHaveBeenCalled();
+    });
 
-    await expect(download).rejects.toBeInstanceOf(RegistryUnavailableError);
-    await expect(download).rejects.toThrow(
-      /still serves @attraccess\/plugin-demo@1\.2\.3 as "latest".*published 1\.2\.4/,
-    );
-  });
+    it('does not skip a first publish that npm does not list yet', async () => {
+      const using = registry({ [documentUrl]: [status(404), json(packument)], [dist.tarball]: [bytes] });
 
-  it('does not skip a published package that npm does not list yet', async () => {
-    const using = registry({ [documentUrl]: [status(404), json(packument)], [dist.tarball]: [bytes] });
+      await expect(
+        downloadPublishedPackage(name, 'latest', { catchUp: { replaced: null, deadline: Infinity }, using }),
+      ).resolves.toMatchObject({ version: '1.2.3' });
+    });
 
-    await expect(downloadPublishedPackage(name, 'latest', { expectedVersion: '1.2.3', using })).resolves.toMatchObject({
-      version: '1.2.3',
+    it('gives up at the deadline, as a registry problem', async () => {
+      const using = registry({ [documentUrl]: [json(before)] });
+      using.now.mockReturnValueOnce(0).mockReturnValue(10);
+
+      const download = downloadPublishedPackage(name, 'latest', { catchUp: { replaced: '1.2.2', deadline: 5 }, using });
+
+      await expect(download).rejects.toBeInstanceOf(RegistryUnavailableError);
+      await expect(download).rejects.toThrow(/still serves @attraccess\/plugin-demo@1\.2\.2 as "latest"/);
+      expect(using.fetch).toHaveBeenCalledTimes(2);
     });
   });
 });

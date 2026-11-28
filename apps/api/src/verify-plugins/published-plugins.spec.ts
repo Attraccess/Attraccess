@@ -6,22 +6,22 @@ describe('guardSource', () => {
     expect(guardSource([])).toEqual({ source: 'packed' });
   });
 
-  it('checks a dist-tag on npm with the versions this run published', () => {
+  it('checks a dist-tag on npm with the versions this run replaced', () => {
     expect(
       guardSource([
         '--source=npm',
         '--dist-tag=latest',
-        '--expect=@attraccess/plugin-wago@0.2.2,@attraccess/plugin-shelly@0.3.0',
+        '--replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@',
       ]),
     ).toEqual({
       source: 'npm',
       distTag: 'latest',
-      expected: new Map([
-        ['@attraccess/plugin-wago', '0.2.2'],
-        ['@attraccess/plugin-shelly', '0.3.0'],
+      replaced: new Map([
+        ['@attraccess/plugin-wago', '0.2.0'],
+        ['@attraccess/plugin-shelly', null],
       ]),
     });
-    expect(guardSource(['--source=npm', '--dist-tag=next'])).toMatchObject({ expected: new Map() });
+    expect(guardSource(['--source=npm', '--dist-tag=next'])).toMatchObject({ replaced: new Map() });
   });
 
   it.each([
@@ -29,13 +29,14 @@ describe('guardSource', () => {
     [['--source=npm']],
     [['--source=npm', '--dist-tag=']],
     [['--source=packed', '--dist-tag=next']],
-    [['--expect=@attraccess/plugin-wago@0.2.2']],
+    [['--replaced=@attraccess/plugin-wago@0.2.2']],
+    [['--source=npm', '--dist-tag=next', '--expect=x@1']],
   ])('refuses %j with the usage', (args) => {
     expect(() => guardSource(args)).toThrow(USAGE);
   });
 
-  it('refuses an expected package without a version', () => {
-    expect(() => guardSource(['--source=npm', '--dist-tag=latest', '--expect=@attraccess/plugin-wago'])).toThrow(
+  it('refuses a replaced package without its @', () => {
+    expect(() => guardSource(['--source=npm', '--dist-tag=latest', '--replaced=@attraccess/plugin-wago'])).toThrow(
       '"@attraccess/plugin-wago" is not <name>@<version>',
     );
   });
@@ -61,13 +62,30 @@ describe('collectPublishedPlugins', () => {
     expect(result.failures).toEqual([]);
   });
 
-  it('passes the version this run published to the download', async () => {
+  it('waits for the packages this run published, with one deadline for all of them', async () => {
+    const download = jest.fn(async () => found('0.2.2'));
+    const replaced = new Map<string, string | null>([
+      ['@attraccess/plugin-wago', '0.2.0'],
+      ['@attraccess/plugin-shelly', null],
+    ]);
+
+    await collectPublishedPlugins(projects, 'latest', replaced, download, () => 1_000);
+
+    const deadline = 1_000 + 10 * 60_000;
+    expect(download).toHaveBeenCalledWith('@attraccess/plugin-wago', 'latest', {
+      catchUp: { replaced: '0.2.0', deadline },
+    });
+    expect(download).toHaveBeenCalledWith('@attraccess/plugin-shelly', 'latest', {
+      catchUp: { replaced: null, deadline },
+    });
+  });
+
+  it('does not wait for packages this run did not publish', async () => {
     const download = jest.fn(async () => found('0.2.2'));
 
-    await collectPublishedPlugins(projects, 'latest', new Map([['@attraccess/plugin-wago', '0.2.2']]), download);
+    await collectPublishedPlugins(projects, 'latest', new Map(), download);
 
-    expect(download).toHaveBeenCalledWith('@attraccess/plugin-wago', 'latest', { expectedVersion: '0.2.2' });
-    expect(download).toHaveBeenCalledWith('@attraccess/plugin-shelly', 'latest', { expectedVersion: undefined });
+    expect(download).toHaveBeenCalledWith('@attraccess/plugin-wago', 'latest', { catchUp: undefined });
   });
 
   it('reports a package it could not download and goes on with the others', async () => {
