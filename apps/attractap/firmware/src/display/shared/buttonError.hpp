@@ -29,6 +29,8 @@ public:
               std::function<void()> onPress = nullptr);
     void clear();
     lv_obj_t *target() const { return button; }
+    // Whether the skin still has its button's size (a layout change can resize the button under it).
+    bool fitsTarget();
 
 private:
     lv_obj_t *button = nullptr;

@@ -302,10 +302,14 @@ void ReaderWorkflow::testMaintenance()
     State::setUserLanguage(true, "de"); pump();
 
     // Without a session to end, and without a stop button for a card holder who cannot report: full width.
+    // The stop button's row, empty and hidden then; the button sits last in the details instead.
+    const auto stopRow = [&] { return lv_obj_get_parent(lv_obj_get_parent(requireLabel(lv_screen_active(), "Sitzung beenden"))); };
     maintenanceList(Scenario{});
     auto *alone = buttonOf(lv_screen_active(), "Problem melden");
     assert(lv_obj_is_visible(alone) && lv_obj_get_width(alone) == lv_obj_get_width(lv_obj_get_parent(alone)));
     assert(lv_obj_get_height(alone) == 50);
+    assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN) && lv_obj_get_parent(alone) != stopRow());
+    assert(lv_obj_get_index(alone) == static_cast<int32_t>(lv_obj_get_child_count(lv_obj_get_parent(alone))) - 1);
     Scenario noReport = ownSession; noReport.canRequest = false;
     maintenanceList(noReport);
     auto *wide = buttonOf(lv_screen_active(), "Sitzung beenden");
@@ -323,6 +327,7 @@ void ReaderWorkflow::testMaintenance()
         const auto buttons = areaOf(doorRow), below = areaOf(reportButton);
         assert(below.y1 - buttons.y2 - 1 == 10); // only the gap between rows
         assert(lv_area_get_width(&below) == lv_area_get_width(&buttons));
+        assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN));
     };
     Scenario doorWithFlow{true}; doorWithFlow.door = true;
     maintenanceList(doorWithFlow);
@@ -336,6 +341,21 @@ void ReaderWorkflow::testMaintenance()
     // Back on a machine the button leaves the door controls again.
     maintenanceList(ownSession);
     expectBesideStop("Sitzung beenden", "Problem melden");
+
+    // An error on the button keeps covering it exactly when a refresh moves it into the row.
+    maintenanceList(Scenario{});
+    click("Problem melden");
+    Display::maintenanceReasonScreen.setText("Lampe flackert");
+    click("Senden");
+    actionReply(create, R"("error":"REQUEST_FAILED")");
+    maintenanceList(Scenario{});
+    maintenanceList(ownSession);
+    {
+        auto *moved = buttonOf(lv_screen_active(), "Problem melden");
+        assert(lv_obj_get_parent(moved) == stopRow() && label(lv_screen_active(), warned("Meldung nicht gesendet").c_str()));
+        auto *skin = lv_obj_get_child(moved, -1);
+        assert(lv_obj_get_width(skin) == lv_obj_get_width(moved) && lv_obj_get_width(moved) < lv_obj_get_width(stopRow()));
+    }
 
     // The unsent text belongs to its card holder and resource: somebody else who cancels an empty reason screen, or
     // who ends their own session there, leaves it in place.
@@ -396,6 +416,15 @@ void ReaderWorkflow::testMaintenance()
     assert(label(lv_screen_active(), "Meldung nicht gesendet"));
     assert(label(lv_screen_active(), "Hier können Sie kein Problem mehr melden."));
     display.capture(output, "maintenance-15-report-no-longer-allowed");
+    clearStatus();
+    // The same when the license lost its maintenance module.
+    maintenanceList(Scenario{});
+    openReport();
+    Display::maintenanceReasonScreen.setText("Spiegel verschmutzt");
+    click("Senden");
+    actionReply(create, R"("error":"MAINTENANCE_NOT_LICENSED")");
+    maintenanceList(hidden);
+    assert(label(lv_screen_active(), "Hier können Sie kein Problem mehr melden."));
     clearStatus();
 
     // Without the right to request maintenance (a maintainer, or no license) there is no button.

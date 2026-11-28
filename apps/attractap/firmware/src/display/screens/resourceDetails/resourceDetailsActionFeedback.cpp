@@ -108,7 +108,8 @@ void ResourceDetailsScreen::applyActionError()
       this->dropActionError();
       return;
    }
-   if (this->actionError.target() == button)
+   // A refresh can move the button or change its width ("Report a problem" beside the stop button): skin it again.
+   if (this->actionError.target() == button && this->actionError.fitsTarget())
    {
       return;
    }
