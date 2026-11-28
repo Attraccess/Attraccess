@@ -196,18 +196,23 @@ jobs:
         run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next
 
   # What users get from the marketplace: the plugin builds npm serves, loaded into this commit's host. It runs after
-  # the publish and no job needs it, so it blocks no publishing; it only turns the run red. `latest` stays red while a
-  # release's plugins cannot be loaded by main, until a release publishes ones that can.
+  # the publish and no job needs it, so it blocks no publishing; it only turns the run red. `latest` fails in every
+  # nightly that publishes until a release publishes plugins main can load; a scheduled run on a commit that is already
+  # published skips the check.
   check-npm-plugins:
     name: Check published plugin packages
     needs: [publish-plugins]
     if: ${{ !cancelled() && needs.publish-plugins.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # This job runs code downloaded from npm: no publishing identity, no registry or cache writes.
+    permissions:
+      contents: read
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

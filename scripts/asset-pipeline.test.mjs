@@ -182,6 +182,9 @@ test('nightly checks the published plugin packages after publishing them, withou
   assert.equal(latest.if, '${{ !cancelled() }}', 'a failing next check must not hide latest');
   assert.ok(check.steps.some((step) => step.uses === './.github/actions/start-postgres'));
   assert.ok(check.env.TEST_DATABASE_URL);
+  // It runs code downloaded from npm, so it gets no publishing identity and writes nowhere.
+  assert.deepEqual(check.permissions, { contents: 'read' });
+  assert.equal(check.env.NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN, '${{ secrets.NX_CACHE_TOKEN_RO }}');
 });
 
 test('a nightly where only the npm package check failed counts as published', () => {
@@ -191,18 +194,26 @@ test('a nightly where only the npm package check failed counts as published', ()
 
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nightly-changes-'));
   try {
-    // `gh run list` prints the runs, `gh run view <id>` the jobs of a run that neither succeeded nor were skipped.
+    // `gh run list` prints the runs. `gh run view <id> ... --jq <filter>` (the filter is the last argument) applies the
+    // workflow's own filter to the run's jobs, so the filter is tested too.
     fs.writeFileSync(
       path.join(directory, 'gh'),
-      '#!/bin/sh\nif [ "$2" = list ]; then cat "$FAKE/runs"; else cat "$FAKE/jobs-$3"; fi\n',
+      '#!/bin/sh\nif [ "$2" = list ]; then cat "$FAKE/runs"; exit; fi\n' +
+        'id=$3\nfor filter in "$@"; do :; done\nexec jq -r "$filter" "$FAKE/jobs-$id"\n',
       { mode: 0o755 },
     );
-    const changed = (runs, failedJobs = {}) => {
+    const run = (runs, notSucceeded = {}) => {
       fs.writeFileSync(path.join(directory, 'runs'), runs.join('\n'));
-      for (const [id, names] of Object.entries(failedJobs)) fs.writeFileSync(path.join(directory, `jobs-${id}`), names);
+      // Every run also has a job that succeeded and one that was skipped; neither may count as unfinished.
+      const usual = { lint: 'success', 'attractap-lab-hil': 'skipped' };
+      for (const [id, conclusions] of Object.entries(notSucceeded)) {
+        const jobList = Object.entries({ ...usual, ...conclusions }).map(([name, conclusion]) => ({ name, conclusion }));
+        fs.writeFileSync(path.join(directory, `jobs-${id}`), JSON.stringify({ jobs: jobList }));
+      }
       const output = path.join(directory, 'output');
       fs.writeFileSync(output, '');
-      const result = spawnSync('bash', ['-eo', 'pipefail', '-c', step.run], {
+      // The shell GitHub uses for a `run` step without `shell:`.
+      return spawnSync('bash', ['-e', '-c', step.run], {
         encoding: 'utf8',
         env: {
           ...process.env,
@@ -216,18 +227,34 @@ test('a nightly where only the npm package check failed counts as published', ()
           GITHUB_OUTPUT: output,
         },
       });
-      assert.equal(result.status, 0, result.stderr);
-      return fs.readFileSync(output, 'utf8').trim();
     };
+    const changed = (runs, notSucceeded) => {
+      const result = run(runs, notSucceeded);
+      assert.equal(result.status, 0, result.stderr);
+      return fs.readFileSync(path.join(directory, 'output'), 'utf8').trim();
+    };
+    const npmCheck = step.env.NON_GATING_JOB;
 
     assert.equal(changed(['1 head success']), 'changed=false');
     assert.equal(changed(['1 older success']), 'changed=true');
     assert.equal(changed([]), 'changed=true');
-    assert.equal(changed(['2 head failure'], { 2: step.env.NON_GATING_JOB }), 'changed=false');
+    assert.equal(changed(['2 head failure'], { 2: { [npmCheck]: 'failure' } }), 'changed=false');
     // Anything else that failed is tried again, also next to the npm check.
-    assert.equal(changed(['2 head failure'], { 2: 'containerize' }), 'changed=true');
-    assert.equal(changed(['2 head failure'], { 2: `containerize,${step.env.NON_GATING_JOB}` }), 'changed=true');
-    assert.equal(changed(['2 head cancelled', '1 older success'], { 2: '' }), 'changed=true');
+    assert.equal(changed(['2 head failure'], { 2: { containerize: 'failure' } }), 'changed=true');
+    assert.equal(
+      changed(['2 head failure'], { 2: { containerize: 'failure', [npmCheck]: 'failure' } }),
+      'changed=true',
+    );
+    // A failed publish skips the npm check.
+    assert.equal(
+      changed(['2 head failure'], { 2: { 'publish-plugins': 'failure', [npmCheck]: 'skipped' } }),
+      'changed=true',
+    );
+    assert.equal(changed(['2 head cancelled', '1 older success'], { 2: {} }), 'changed=true');
+    // Without the jobs of a run the step fails instead of guessing.
+    const unknown = run(['3 head failure']);
+    assert.notEqual(unknown.status, 0);
+    assert.equal(fs.readFileSync(path.join(directory, 'output'), 'utf8'), '');
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
