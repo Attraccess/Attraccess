@@ -139,6 +139,34 @@ it("submits a billing manager's partial refund of another user's transaction and
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['balance', { path: { userId: 42 } }] });
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
+it('opens the refund drawer with the full transaction amount again after a cancelled edit', async () => {
+  render(
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>,
+  );
+  fireEvent.click(screen.getByText('Open refund'));
+  const amount = screen.getByRole('textbox', { name: 'Amount' });
+  fireEvent.change(amount, { target: { value: '5.25' } });
+  fireEvent.blur(amount);
+  fireEvent.keyDown(amount, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(screen.getByText('Open refund'));
+  expect(screen.getByRole('textbox', { name: 'Amount' })).toHaveValue('12.34');
+  expect(state.refund).not.toHaveBeenCalled();
+});
+it('submits the refund on Enter without a native form submission that would reload the page', () => {
+  render(
+    <RefundModal userId={42} transactionId={7}>
+      {(open) => <button onClick={open}>Open refund</button>}
+    </RefundModal>,
+  );
+  fireEvent.click(screen.getByText('Open refund'));
+  const form = screen.getByRole('textbox', { name: 'Amount' }).closest('form') as HTMLFormElement;
+  // fireEvent returns false when a handler called preventDefault.
+  expect(fireEvent.submit(form)).toBe(false);
+  expect(state.refund).toHaveBeenCalledWith({ path: { transactionId: 7 }, body: { amount: 1234 } });
+});
 it('hides refunds without permission or billing configuration', () => {
   state.permitted = false;
   const view = render(
