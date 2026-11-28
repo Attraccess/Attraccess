@@ -47,5 +47,16 @@
   },
   "rfidCards": {
     "manage": "Manage RFID Cards"
-  }
+  },
+  "notFound": {
+    "title": "User not found",
+    "description": "This user does not exist or was deleted.",
+    "backToUsers": "Back to users"
+  },
+  "loadError": {
+    "title": "Could not load this user",
+    "description": "The server could not be reached or reported an error.",
+    "retry": "Retry"
+  },
+  "loading": "Loading user"
 }

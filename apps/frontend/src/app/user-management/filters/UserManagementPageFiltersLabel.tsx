@@ -1,13 +1,6 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import {
-  Button,
-  CloseButton,
-  Dropdown,
-  DropdownItem,
-  DropdownMenu,
-  DropdownPopover,
-  DropdownTrigger,
-} from '@heroui/react';
+import { CloseButton, cn, Dropdown, DropdownItem, DropdownMenu, DropdownPopover, DropdownTrigger } from '@heroui/react';
+import { buttonVariants } from '@heroui/styles';
 import { useListRoles } from '@attraccess/react-query-client';
 import { PlusIcon } from 'lucide-react';
 import { Select } from '../../../components/select/index';
@@ -214,11 +207,18 @@ export function UserManagementPageFiltersLabel({ filters }: UserManagementPageFi
       ))}
       {activeFilters.length < FILTER_KEYS.length ? (
         <Dropdown>
-          <DropdownTrigger>
-            <Button size="sm" variant="ghost" aria-label={t('filters.add')}>
-              <PlusIcon size={14} />
-              {activeFilters.length === 0 ? t('filters.add') : null}
-            </Button>
+          {/* DropdownTrigger renders the button itself; a Button inside it nested <button>s (ATT-1331).
+            HeroUI's .dropdown__trigger sets display:inline-block, so re-assert the centering as utilities. */}
+          <DropdownTrigger
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm', isIconOnly: activeFilters.length > 0 }),
+              'inline-flex items-center justify-center gap-2',
+            )}
+            aria-label={t('filters.add')}
+            data-cy="user-management-add-filter"
+          >
+            <PlusIcon size={14} />
+            {activeFilters.length === 0 ? t('filters.add') : null}
           </DropdownTrigger>
           <DropdownPopover>
             <DropdownMenu aria-label={t('filters.add')}>

@@ -7,7 +7,8 @@
     "description": "Big-screen pages that show at a glance which machines are ready, in use or under maintenance. Screens open them by link, without signing in.",
     "create": "New status wall",
     "empty": "No status walls yet",
-    "loadFailed": "Could not load the status walls"
+    "loadFailed": "Could not load the status walls",
+    "retry": "Retry"
   },
   "table": { "name": "Name", "shows": "Shows" },
   "selection": {
