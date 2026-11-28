@@ -137,6 +137,13 @@ export class NpmPackagePreparation {
         } catch (error) {
           throw new BadRequestException(`Replacement blocked: ${(error as Error).message}`);
         }
+      } else {
+        // A package whose storage this host refuses would only fail to load after the restart.
+        try {
+          PluginMigrationService.checkStorageDeclaration(manifest as LoadedPluginManifest, source);
+        } catch (error) {
+          throw new BadRequestException(`Installation blocked: ${(error as Error).message}`);
+        }
       }
 
       const publisher = registryPublisher(packageVersion) ?? registryPublisher(metadata);

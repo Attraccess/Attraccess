@@ -171,6 +171,21 @@ export class PluginMigrationService {
   }
 
   /**
+   * Compiles the storage declaration of a package that is not installed yet and checks its names against the loaded
+   * plugins, as the host does when it loads the plugin. Changes nothing; throws for a declaration this host refuses.
+   * Returns null when the package declares no storage. The license plays no part.
+   */
+  public static checkStorageDeclaration(
+    manifest: LoadedPluginManifest,
+    sourceDirectory: string,
+  ): CompiledPluginStorage | null {
+    if (!getImplementationClass().hasStorage(manifest)) return null;
+    const storage = loadPluginStorage(manifest, sourceDirectory, storagePluginNames(PluginService.getPlugins()));
+    if (storage) assertStorageNamesFree(storage);
+    return storage;
+  }
+
+  /**
    * A replacement may only activate when the database can be brought to its shape without losing data: the recorded
    * versions must be known to the new release, and an unfinished 1.x history must be completed first. Changes
    * nothing; throws a PluginStorageMigrationRefused naming the reason.
@@ -179,10 +194,8 @@ export class PluginMigrationService {
     manifest: LoadedPluginManifest,
     sourceDirectory: string,
   ): Promise<void> {
-    if (!getImplementationClass().hasStorage(manifest)) return;
-    const storage = loadPluginStorage(manifest, sourceDirectory, storagePluginNames(PluginService.getPlugins()));
+    const storage = getImplementationClass().checkStorageDeclaration(manifest, sourceDirectory);
     if (!storage) return;
-    assertStorageNamesFree(storage);
     await getImplementationClass().engine().assess(storage);
   }
 

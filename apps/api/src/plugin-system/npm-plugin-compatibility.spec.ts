@@ -5,6 +5,8 @@ import { join } from 'path';
 import { NpmPluginService } from './npm-plugin.service';
 import { setupNpmPluginFixture } from './npm-plugin.test-fixture';
 import { PluginMigrationService } from './plugin-migration.service';
+import { PluginService } from './plugin.service';
+import { isPluginRestartRequired } from './runtime/restart-required';
 import { npmInternals } from './npm/fixtures/compose.test-fixture';
 jest.mock('dns/promises', () => ({ lookup: jest.fn() }));
 
@@ -107,6 +109,74 @@ describe('NpmPluginService host compatibility', () => {
     expect(existsSync(join(fixture.root, '.npm-plugin-state.json'))).toBe(false);
     expect(visibleEntries()).toEqual(['attraccess-legacy']);
     expect(service.listInstalled()).toEqual([]);
+  });
+
+  /** A CommonJS backend entry declaring one table, as the host names it or as a 1.x release did (`physicalName`). */
+  const storageBackend = (physicalName?: string) => `
+    const { definePluginStorage, f, step, table } = require('@attraccess/plugins-backend-sdk');
+    const things = table({ id: f.id() }, ${JSON.stringify({ physicalName })});
+    module.exports = {
+      default: {
+        storage: definePluginStorage({
+          tables: { things },
+          migrations: [{ version: 1, name: 'baseline', steps: [step.createTable('things', things)] }],
+          ${physicalName ? "adoption: { legacyMigrations: ['Baseline1700000000000'] }," : ''}
+        }),
+      },
+    };
+  `;
+
+  it('refuses a fresh install whose storage declaration the host would refuse, before any state or file', async () => {
+    const tarball = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      backendSource: storageBackend('plugin_legacy_things'),
+    });
+    const service = serviceServing({ '1.2.3': tarball });
+
+    const install = service.install(name, '1.2.3');
+
+    await expect(install).rejects.toBeInstanceOf(BadRequestException);
+    await expect(install).rejects.toThrow(
+      'Installation blocked: Plugin "@attraccess/legacy" storage declaration is invalid: physicalName ' +
+        '"plugin_legacy_things" must start with "plugin_attraccess_legacy_" or "attraccess_legacy_"',
+    );
+    expect(existsSync(join(fixture.root, '.npm-plugin-state.json'))).toBe(false);
+    expect(readdirSync(fixture.root)).toEqual([]);
+    expect(service.listInstalled()).toEqual([]);
+    expect(PluginService.prototype.requestRestart).not.toHaveBeenCalled();
+    expect(isPluginRestartRequired()).toBe(false);
+  });
+
+  it('installs a package whose storage declaration the host accepts', async () => {
+    const tarball = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      backendSource: storageBackend(),
+    });
+    const service = serviceServing({ '1.2.3': tarball });
+
+    await expect(service.install(name, '1.2.3')).resolves.toMatchObject({ name, version: '1.2.3' });
+
+    expect(service.listInstalled()).toEqual([expect.objectContaining({ name, version: '1.2.3' })]);
+  });
+
+  it('keeps the replacement message for a replacement whose storage declaration the host refuses', async () => {
+    const current = await fixture.packageTarball(name);
+    const replacement = await fixture.packageTarball(name, ['PLUGIN_STORAGE'], {
+      version: '1.3.0',
+      backendSource: storageBackend('plugin_legacy_things'),
+    });
+    const service = serviceServing(
+      { '1.2.3': current, '1.3.0': replacement },
+      {
+        '1.2.3': versionEntry('1.2.3', current, []),
+        '1.3.0': versionEntry('1.3.0', replacement, ['PLUGIN_STORAGE']),
+      },
+    );
+    await service.install(name, '1.2.3');
+
+    await expect(service.replaceInstalled(name, '1.3.0', ['PLUGIN_STORAGE'])).rejects.toThrow(
+      /^Replacement blocked: Plugin "@attraccess\/legacy" storage declaration is invalid: physicalName/,
+    );
+
+    expect(service.listInstalled()).toEqual([expect.objectContaining({ name, version: '1.2.3' })]);
   });
 
   it.each([
