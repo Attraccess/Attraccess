@@ -198,9 +198,10 @@ MIPI DSI on a 20-pin flex, 77 x 80 mm: it does not fit; using it would be a new 
     turn round the loop (`simulate`: no closed copper, the loop's inductance unchanged).
 - **Buzzer** BZ701 fires sideways, towards the lower board edge (port on the side facing U701): leave an opening
   nearby.
-- **LEDs** need a diffuser in front of the windows: the tap tile's white body. A channel 2.3 mm wide and 2.5 mm deep
-  runs round the ring in the tile's back, over the windows, and leaves 2.8 mm of white ABS to the visible rim, which
-  is 2 mm wide (20.4 to 22.4 mm from the tile's centre).
+- **LEDs** need a diffuser in front of the windows: the tap tile's white body. A channel runs round the ring in the
+  tile's back, over the windows, 15 to 21.8 mm from the tile's centre, under a roof 1.2 mm thick. A matrix of 348 dots
+  (1 mm, 1.6 mm grid, four rows) goes into the roof from the channel and stops 0.2 mm under the visible face, a white
+  ring from 14.5 to 22.4 mm ([Case](hardware/touch-p4/case.md)).
 - **NFC.** No metal (screws, plates, shielded cable) inside or right behind the loop.
 
 ### Case fit
@@ -565,8 +566,8 @@ in ([Bring-up plan](hardware/touch-p4/bring-up.md)).
 ## LED ring
 
 16 SK6812MINI-E, reverse mounted: each shines through a window in the board into the tap tile's white body, a light
-guide that lies flat on the display side round the loop. The case puts the tile's white rim, 2 mm wide (20.4 to
-22.4 mm from the centre), straight over the ring.
+guide that lies flat on the display side round the loop. The case puts the tile's white ring, 7.9 mm wide (14.5 to
+22.4 mm from the centre) and filled with a dot matrix, over the ring.
 
 - **Ring.** A square 21.4 mm from the tile's centre (43, 117) on every side. That is as tight as the loop allows: the
   windows keep the 1.03 mm from the loop's copper (18.75 mm from the centre above and below) that the old top row had;
@@ -575,9 +576,10 @@ guide that lies flat on the display side round the loop. The case puts the tile'
   corner, so the spacing stays the same round the corners (two LEDs 5.35 mm either side of each corner). Through
   white ABS a spot blurs into its neighbours when the LEDs are no more than about twice its thickness apart. The pitch
   was chosen against a solid tile, about 5 mm of white: 10.7 mm is at that limit, 12 LEDs (14.3 mm) would show spots,
-  20 (8.6 mm) would add four more parts for little. The tile now has a channel 2.3 x 2.5 mm over the LEDs and 2.8 mm of
-  white to the rim; the channel's walls carry the light sideways between the LEDs ([Case](hardware/touch-p4/case.md)).
-  A first print with the board shows whether the rim is even; the firmware can even out what is left by dimming.
+  20 (8.6 mm) would add four more parts for little. The tile now has a channel under the whole dot ring and a roof of
+  1.2 mm whose dots stop 0.2 mm under the face; the channel carries the light sideways between the LEDs and inwards
+  to the inner rows ([Case](hardware/touch-p4/case.md)). A first print with the board shows whether the ring is even;
+  the firmware can even out what is left by dimming.
   Nothing sits on a corner: an LED there would collide with the DC terminal and leave no room for the antenna feeds.
 - **Data line.** In the chain's order, LED 0 is the top left one seen from the component side; the chain runs
   clockwise in that view, so counter-clockwise for the user in front, starting top right. LED k is D701 + k for k up to
@@ -845,7 +847,7 @@ contacts inside a metal connector shell.
 | Ethernet and PoE | inside the case; plug enclosed | coupling-plane only | jack magnetics 1500 V RMS (HanRun), PHY 12 kV contact (IP101G); D103 SMAJ58A and the isolated module; shield through C410 1 nF / 3 kV | isolated |
 | Display glass, face | 0.55 mm glass | 8 kV air | the arc stops on the glass | no gap |
 | Display edges, flex behind | 0.25 mm seam round the glass; flex at the lower edge | 8 kV air | touch lines (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 at the connector; metal back grounded on the four pads; tape over the flex ([installation manual](hardware/touch-p4/installation-manual.md)) | 15 kV air |
-| Tap tile, its seam | the tile, in a 45.2 mm square opening of faceplate and cap with a 0.2 mm seam all round: the most-touched spot | 8 kV air on the tile and all round the seam | no part. Behind the seam: 2.4 mm through faceplate and cap wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre), 2.9 mm down to the board. The ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the centre, their edge at the flange's edge: about 6 mm of air from the seam, ground pour beside them as close. LEDs (SK6812MINI-E 2 kV HBM) under the tile's body. Loop shunted to ground by its matching | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
+| Tap tile, its seam | the tile, in a 45.2 mm square opening of faceplate and cap with a 0.2 mm seam all round: the most-touched spot | 8 kV air on the tile and all round the seam | no part. Behind the seam: 2.4 mm through faceplate and cap wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre), 2.9 mm down to the board. The ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the centre, their edge at the flange's edge: about 6 mm of air from the seam, ground pour beside them as close. LEDs (SK6812MINI-E 2 kV HBM) under the tile's body; the dots over them stay closed by a 0.2 mm skin. Loop shunted to ground by its matching | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
 | Buzzer holes, lock screws, faceplate seams | holes near the buzzer, two floating M3 screws, the faceplate's edges | 8 kV air; 4 kV contact on screws | none on the board (buzzer and FET unrated) | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
 | Wi-Fi antenna | inside the case behind the top wall | 8 kV air at the seam | no ESD part on the RF line (module leaves D2 unfitted, datasheet fig. 8-1); 1.8 mm behind the top wall, 4.7 mm behind the front, no conductive path out | not shown; pre-test at bring-up |
 | Buttons and test points | service only | left out as service | CHIP_PU 10 k + 1 uF + supervisor; BOOT behind 1 k | service |
