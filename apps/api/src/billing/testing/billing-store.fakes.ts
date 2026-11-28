@@ -13,6 +13,9 @@ import {
   BillingLedgerStore,
   BillingTransactionContext,
   NewBillingTransaction,
+  NewRefund,
+  RefundAuditFactory,
+  RefundRejection,
   SettleUsageChargeInput,
 } from '../ports/billing-ledger.port';
 
@@ -130,6 +133,35 @@ export class FakeBillingLedgerStore implements BillingLedgerStore {
     this.applyBalance(record);
     if (options.audit) this.audits.push({ event: options.audit(record.id), context: options.context });
     return Promise.resolve(record);
+  }
+
+  /** Runs synchronously, so concurrent refunds see each other like they do behind the row lock of the database. */
+  insertRefund(
+    input: NewRefund,
+    audit: RefundAuditFactory,
+  ): Promise<{ refund: BillingTransactionRecord } | { rejected: RefundRejection }> {
+    const original = this.transactions.find((t) => t.id === input.originalId);
+    if (!original) return Promise.resolve({ rejected: 'not-found' });
+    const alreadyRefunded = this.transactions
+      .filter((t) => t.refundOfId === original.id)
+      .reduce((sum, t) => sum + Math.abs(t.amount), 0);
+    if (alreadyRefunded + input.amount > Math.abs(original.amount)) {
+      return Promise.resolve({ rejected: 'exceeds-refundable' });
+    }
+    const refund: BillingTransactionRecord = {
+      id: this.nextId++,
+      userId: original.userId,
+      initiatorId: input.initiatorId,
+      amount: original.amount > 0 ? -input.amount : input.amount,
+      status: BillingTransactionStatus.Completed,
+      refundOfId: original.id,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    this.transactions.push(refund);
+    this.applyBalance(refund);
+    this.audits.push({ event: audit(refund), context: undefined });
+    return Promise.resolve({ refund });
   }
 
   settleUsageCharge(

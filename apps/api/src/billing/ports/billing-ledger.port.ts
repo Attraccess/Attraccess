@@ -35,6 +35,20 @@ export interface NewBillingTransactionItem {
 /** Builds the audit event of a write once its transaction id is known; recorded inside the same transaction. */
 export type BillingAuditFactory = (transactionId: number) => AuditEvent;
 
+export interface NewRefund {
+  /** The transaction being refunded. */
+  originalId: number;
+  initiatorId: number;
+  /** The refunded magnitude, positive; the refund carries the opposite sign of the original. */
+  amount: number;
+}
+
+/** Builds the audit event of a refund from the stored refund; recorded inside the refund's transaction. */
+export type RefundAuditFactory = (refund: BillingTransactionRecord) => AuditEvent;
+
+/** Why {@link BillingLedgerStore.insertRefund} wrote nothing. */
+export type RefundRejection = 'not-found' | 'exceeds-refundable';
+
 export interface SettleUsageChargeInput {
   /** The usage's open (pending) transaction, or null when none exists yet. */
   existing: BillingTransactionRecord | null;
@@ -83,6 +97,16 @@ export interface BillingLedgerStore {
     input: NewBillingTransaction,
     options?: { context?: BillingTransactionContext; audit?: BillingAuditFactory },
   ): Promise<BillingTransactionRecord>;
+
+  /**
+   * Refunds part or all of a transaction in one atomic unit: locks the original row (FOR NO KEY UPDATE, so refunds of
+   * one transaction queue on it), sums its earlier refunds, and inserts the completed refund with its audit event only
+   * when the refunds together stay within the original's absolute amount. Returns the refund, or why it was refused.
+   */
+  insertRefund(
+    input: NewRefund,
+    audit: RefundAuditFactory,
+  ): Promise<{ refund: BillingTransactionRecord } | { rejected: RefundRejection }>;
 
   /**
    * Completes the charge of a usage: updates the open transaction or inserts a completed one, records its audit

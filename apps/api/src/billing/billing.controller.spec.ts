@@ -63,15 +63,45 @@ describe('BillingController', () => {
   });
 
   describe('getBillingTransaction', () => {
-    it('always scopes transaction details to the authenticated user', async () => {
-      fixture.service.getTransaction.mockResolvedValue(null);
+    it('returns the own transaction, looked up for the path user', async () => {
+      fixture.service.getTransaction.mockResolvedValue(record({ id: 123, userId: 2 }));
+
+      const result = await fixture.controller.getBillingTransaction(2, 123, fixture.baseReq({ id: 2 }));
+
+      expect(fixture.service.getTransaction).toHaveBeenCalledWith(123, 2);
+      expect(json(result)).toMatchObject({ id: 123, userId: 2 });
+    });
+
+    it("forbids another user's transaction without billing.manage", async () => {
+      await expect(fixture.controller.getBillingTransaction(5, 123, fixture.baseReq({ id: 2 }))).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(fixture.service.getTransaction).not.toHaveBeenCalled();
+    });
+
+    it("returns another user's transaction to a billing manager, scoped to that user and not the requester", async () => {
+      fixture.service.getTransaction.mockResolvedValue(record({ id: 123, userId: 5 }));
 
       const result = await fixture.controller.getBillingTransaction(
+        5,
         123,
         fixture.baseReq({ id: 2, effectivePermissions: new Set(['billing.manage']) }),
       );
 
-      expect(fixture.service.getTransaction).toHaveBeenCalledWith(123, 2);
+      expect(fixture.service.getTransaction).toHaveBeenCalledWith(123, 5);
+      expect(json(result)).toMatchObject({ id: 123, userId: 5 });
+    });
+
+    it('returns null when the transaction does not belong to the path user', async () => {
+      fixture.service.getTransaction.mockResolvedValue(null);
+
+      const result = await fixture.controller.getBillingTransaction(
+        5,
+        123,
+        fixture.baseReq({ id: 2, effectivePermissions: new Set(['billing.manage']) }),
+      );
+
+      expect(fixture.service.getTransaction).toHaveBeenCalledWith(123, 5);
       expect(result).toBeNull();
     });
   });

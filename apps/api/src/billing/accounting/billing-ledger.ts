@@ -12,6 +12,7 @@ import { AuditRecorder } from '../../audit/recorder/audit-event';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
 import { MetricsService } from '../../metrics/metrics.service';
 import { PaginationOptions } from '../../types/request';
+import { assertBillingAmount } from '../billing-amount';
 import { BillingConfigurationDto } from '../dto/configuration.dto';
 import { RefundTransactionDto } from '../dto/refund-transaction.dto';
 import { Currency, SetBillingConfigurationDto } from '../dto/set-configuration.dto';
@@ -72,13 +73,11 @@ export class BillingLedger {
     amount: number,
     failOnInsufficientBalance = true,
   ): Promise<BillingTransactionRecord> {
+    assertBillingAmount(amount);
+
     const currentBalance = await this.ledgerStore.getBalance(userId);
     if (currentBalance === null) {
       throw new UserNotFoundException(userId);
-    }
-
-    if (amount % 1 !== 0) {
-      throw new BadRequestException('Amount must be an integer (multiply by currency minor unit)');
     }
 
     const amountIsNegative = amount < 0;
@@ -122,47 +121,34 @@ export class BillingLedger {
     transactionId: number,
     data: RefundTransactionDto,
   ): Promise<BillingTransactionDetail | null> {
-    const transaction = await this.getTransaction(transactionId);
-
-    if (!transaction) {
-      throw new BillingTransactionNotFoundException();
-    }
-
     if (data.amount <= 0) {
       throw new BadRequestException('Amount must be greater than 0');
     }
+    assertBillingAmount(data.amount);
 
-    if (data.amount > Math.abs(transaction.amount)) {
-      throw new RefundAmountHigherThanTransactionAmountException();
+    // The store sums the earlier refunds under a lock on the original, so concurrent refunds cannot exceed it together.
+    const outcome = await this.ledgerStore.insertRefund(
+      { originalId: transactionId, initiatorId: executingUserId, amount: data.amount },
+      (refund) =>
+        billingTransactionAuditEvent({
+          transactionId: refund.id,
+          userId: refund.userId,
+          initiatorId: executingUserId,
+          amount: refund.amount,
+          status: refund.status,
+          source: 'refund',
+        }),
+    );
+    if ('rejected' in outcome) {
+      throw outcome.rejected === 'not-found'
+        ? new BillingTransactionNotFoundException()
+        : new RefundAmountHigherThanTransactionAmountException();
     }
+    const { refund } = outcome;
 
-    const refundAmount = transaction.amount > 0 ? -data.amount : data.amount;
+    bestEffortPush(this.liveNotificationsService.notifyTransactionUpdate(refund), this.logger, `refund ${refund.id}`);
 
-    const refundTransaction = await this.ledgerStore.insertTransaction({
-      userId: transaction.userId,
-      initiatorId: executingUserId,
-      amount: refundAmount,
-      status: BillingTransactionStatus.Completed,
-      refundOfId: transaction.id,
-    });
-
-    bestEffortPush(
-      this.liveNotificationsService.notifyTransactionUpdate(refundTransaction),
-      this.logger,
-      `refund ${refundTransaction.id}`,
-    );
-    void this.auditService.record(
-      billingTransactionAuditEvent({
-        transactionId: refundTransaction.id,
-        userId: refundTransaction.userId,
-        initiatorId: executingUserId,
-        amount: refundTransaction.amount,
-        status: refundTransaction.status,
-        source: 'refund',
-      }),
-    );
-
-    return await this.getTransaction(refundTransaction.id);
+    return await this.getTransaction(refund.id);
   }
 
   async setConfiguration(nextConfigurationData: SetBillingConfigurationDto): Promise<BillingConfigurationDto> {

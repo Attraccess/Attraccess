@@ -241,12 +241,21 @@ export class BillingController {
   @Get('/users/:userId/billing/transactions/:transactionId')
   @Auth()
   @ApiOperation({ summary: 'Get a billing transaction for a user', operationId: 'getBillingTransaction' })
-  @ApiResponse({ status: 200, description: 'The billing transaction for the user.', type: BillingTransactionDto })
+  @ApiResponse({
+    status: 200,
+    description: 'The billing transaction for the user, or null when the user has no transaction with this ID.',
+    type: BillingTransactionDto,
+  })
   async getBillingTransaction(
+    @Param('userId', ParseIntPipe) userId: number,
     @Param('transactionId', ParseIntPipe) transactionId: number,
     @Req() request: AuthenticatedRequest,
   ): Promise<BillingTransactionDto> {
-    const transaction = await this.billingService.getTransaction(transactionId, request.user.id);
+    if (userId !== request.user.id && !request.user.effectivePermissions?.has('billing.manage')) {
+      throw new ForbiddenException('You are not allowed to get the billing transactions for this user.');
+    }
+
+    const transaction = await this.billingService.getTransaction(transactionId, userId);
     return transaction ? toBillingTransactionDto(transaction) : (transaction as null);
   }
 

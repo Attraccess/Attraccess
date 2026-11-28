@@ -26,6 +26,7 @@ import { LiveNotificationsService } from '../live-notifications/live-notificatio
 import { Cron, CronExpression } from '@nestjs/schedule';
 
 import { SumupTransactionCallbackDto, SumupTransactionEventType } from '../dto/sumup/sumup-transaction-callback.dto';
+import { assertBillingAmount } from '../billing-amount';
 import { bestEffortPush } from '../live-notifications/best-effort-push';
 import { BILLING_LEDGER_STORE, BillingLedgerStore } from '../ports/billing-ledger.port';
 import { SUMUP_CREDENTIAL_STORE, SumUpCredentialStore } from '../ports/sumup-credentials.port';
@@ -281,8 +282,9 @@ export class SumUpService {
   }
 
   async topUpWithReader(userId: number, readerId: string, amount: number): Promise<BillingTransactionRecord> {
-    if (amount % 1 !== 0) {
-      throw new BadRequestException('Amount must be an integer (multiply by currency minor unit)');
+    assertBillingAmount(amount);
+    if (amount < 1) {
+      throw new BadRequestException('Amount must be greater than 0');
     }
 
     const { currency, minorUnit } = await this.billingService.getConfiguration();

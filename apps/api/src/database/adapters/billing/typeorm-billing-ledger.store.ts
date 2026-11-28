@@ -15,6 +15,9 @@ import {
   BillingLedgerStore,
   BillingTransactionContext,
   NewBillingTransaction,
+  NewRefund,
+  RefundAuditFactory,
+  RefundRejection,
   SettleUsageChargeInput,
 } from '../../../billing/ports/billing-ledger.port';
 import { TransactionContextResolver } from '../transaction-context';
@@ -131,6 +134,47 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
       await this.audit.record(options.audit(saved.id), options.context);
     }
     return toTransactionRecord(saved as BillingTransaction);
+  }
+
+  /**
+   * The original row is locked FOR NO KEY UPDATE, not FOR UPDATE: the refund insert takes a KEY SHARE lock on it through
+   * the refundOfId foreign key, which FOR UPDATE would block. Concurrent refunds of one transaction queue on the lock,
+   * and each one sums the refunds the earlier ones committed.
+   */
+  insertRefund(
+    input: NewRefund,
+    audit: RefundAuditFactory,
+  ): Promise<{ refund: BillingTransactionRecord } | { rejected: RefundRejection }> {
+    return this.contexts.run(undefined, async (manager, scope) => {
+      const original = await manager
+        .createQueryBuilder(BillingTransaction, 'original')
+        .where('original.id = :id', { id: input.originalId })
+        .setLock('for_no_key_update')
+        .getOne();
+      if (!original) return { rejected: 'not-found' as const };
+
+      const refunded = await manager
+        .createQueryBuilder(BillingTransaction, 'refund')
+        .select('COALESCE(SUM(ABS(refund.amount)), 0)', 'total')
+        .where('refund.refundOfId = :id', { id: original.id })
+        .getRawOne<{ total: string | number }>();
+      const alreadyRefunded = Number(refunded?.total ?? 0);
+      const originalAmount = Number(original.amount);
+      if (alreadyRefunded + input.amount > Math.abs(originalAmount)) {
+        return { rejected: 'exceeds-refundable' as const };
+      }
+
+      const saved = await manager.getRepository(BillingTransaction).save({
+        userId: original.userId,
+        initiatorId: input.initiatorId,
+        amount: originalAmount > 0 ? -input.amount : input.amount,
+        status: BillingTransactionStatus.Completed,
+        refundOfId: original.id,
+      });
+      const refund = toTransactionRecord(saved as BillingTransaction);
+      await this.audit.record(audit(refund), scope);
+      return { refund };
+    });
   }
 
   settleUsageCharge(
