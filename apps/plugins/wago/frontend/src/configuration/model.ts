@@ -160,17 +160,23 @@ export function addDigitalChannel(
   };
 }
 
-export function fieldLabel(field: string, t?: TFunction) {
+/** The translation key and English text that label a configuration data field, if any. */
+function fieldLabelEntry(field: string): { key: string; fallback: string } | undefined {
   const normalized = field.replace(/\[\d+\]/g, '');
   for (const candidate of [normalized, normalized.split('.').at(-1) ?? normalized]) {
     const key = candidate.replaceAll('.', '_');
     const fallback = englishFields[key as keyof typeof englishFields];
-    if (typeof fallback === 'string') return t ? t(`fields.${key}`) : fallback;
+    if (typeof fallback === 'string') return { key: `fields.${key}`, fallback };
     const modbusFallback = englishModbus[key as keyof typeof englishModbus];
     if (typeof modbusFallback === 'string' && !modbusFallback.includes('{{'))
-      return t ? t(`modbus.${key}`) : modbusFallback;
+      return { key: `modbus.${key}`, fallback: modbusFallback };
   }
   return undefined;
+}
+
+export function fieldLabel(field: string, t?: TFunction) {
+  const entry = fieldLabelEntry(field);
+  return entry && (t ? t(entry.key) : entry.fallback);
 }
 
 export function changeLabel(
@@ -324,11 +330,18 @@ function readableObject(
     const name = 'id' in value && typeof value.id === 'string' ? names[value.id] : undefined;
     return `${name ? `${name}: ` : ''}CC100 ${digitalTerminalLabel(value.channel)}`;
   }
+  // A nested key labelled like its parent (disconnectPolicy.mode: "On disconnect") would repeat that label.
+  const parentLabel = field ? fieldLabelEntry(field)?.fallback : undefined;
   return Object.entries(value)
-    .map(
-      ([key, item]) =>
-        `${fieldLabel(field ? `${field}.${key}` : key, t) ?? (key === 'id' ? (t ? t('fields.name') : 'Name') : words(key))}: ${['name', 'host', 'path'].includes(key) && typeof item === 'string' ? item : readableValue(item, names, t, key, context)}`,
-    )
+    .map(([key, item]) => {
+      const text =
+        ['name', 'host', 'path'].includes(key) && typeof item === 'string'
+          ? item
+          : readableValue(item, names, t, key, context);
+      const path = field ? `${field}.${key}` : key;
+      if (parentLabel !== undefined && fieldLabelEntry(path)?.fallback === parentLabel) return text;
+      return `${fieldLabel(path, t) ?? (key === 'id' ? (t ? t('fields.name') : 'Name') : words(key))}: ${text}`;
+    })
     .join('; ');
 }
 
