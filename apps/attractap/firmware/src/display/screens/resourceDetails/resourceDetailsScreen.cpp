@@ -327,8 +327,7 @@ void ResourceDetailsScreen::setResourceAndUsageDetails(const API::ResourceBrief 
       ButtonClickEventData *evt = new ButtonClickEventData{this, BUTTON_CLICK_TYPE_FLOW_BUTTON, {}};
       strlcpy(evt->flowButtonId, fb.id, API::MAX_FLOW_BUTTON_ID_LEN);
       this->flowButtons.emplace_back(fb.id, flowButton);
-      lv_obj_add_event_cb(flowButton, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, evt);
-      lv_obj_add_event_cb(flowButton, &ResourceDetailsScreen::onContainerDelete, LV_EVENT_DELETE, evt);
+      bindClickEvent(flowButton, evt);
 
       lv_obj_t *labelForFlowButton = lv_label_create(flowButton);
       lv_obj_set_width(labelForFlowButton, LV_SIZE_CONTENT);
@@ -584,9 +583,7 @@ void ResourceDetailsScreen::rebuildOtherSessions(bool visible)
       lv_obj_add_flag(button, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
       lv_obj_remove_flag(button, LV_OBJ_FLAG_SCROLLABLE);
       DisplayTheme::button(button, DisplayTheme::dangerSoft(), DisplayTheme::danger());
-      ButtonClickEventData *evt = new ButtonClickEventData{this, BUTTON_CLICK_TYPE_STOP_SESSION, {}, session->id};
-      lv_obj_add_event_cb(button, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, evt);
-      lv_obj_add_event_cb(button, &ResourceDetailsScreen::onContainerDelete, LV_EVENT_DELETE, evt);
+      bindClickEvent(button, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_STOP_SESSION, {}, session->id});
       lv_obj_t *label = lv_label_create(button);
       lv_obj_set_width(label, lv_pct(100));
       lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);

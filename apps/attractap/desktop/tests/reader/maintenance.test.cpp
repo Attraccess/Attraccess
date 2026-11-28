@@ -316,6 +316,24 @@ void ReaderWorkflow::testMaintenance()
     assert(lv_obj_get_width(wide) == lv_obj_get_width(lv_obj_get_parent(wide)));
     assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Problem melden")));
 
+    // LVGL does not free user data: a button must hand its click data to a second (delete) handler, or every visit of
+    // the details leaks it.
+    const auto freesClickData = [](lv_obj_t *button) {
+        std::vector<void *> seen;
+        for (uint32_t i = 0; i < lv_obj_get_event_count(button); ++i) {
+            void *data = lv_event_dsc_get_user_data(lv_obj_get_event_dsc(button, i));
+            if (!data) continue;
+            if (std::find(seen.begin(), seen.end(), data) != seen.end()) return true;
+            seen.push_back(data);
+        }
+        return false;
+    };
+    maintenanceList(ownSession);
+    assert(freesClickData(buttonOf(lv_screen_active(), "Sitzung beenden")));
+    assert(freesClickData(buttonOf(lv_screen_active(), "Problem melden")));
+    maintenanceList(Scenario{});
+    assert(freesClickData(buttonOf(lv_screen_active(), "Ressource verwenden")));
+
     // A door: directly below its action buttons, before anything else (here also a flow button).
     const auto expectBelowDoorButtons = [&](FirmwareI18n::Message action) {
         auto *door = buttonOf(lv_screen_active(), FirmwareI18n::messageText(action, "de"));
@@ -328,6 +346,9 @@ void ReaderWorkflow::testMaintenance()
         assert(below.y1 - buttons.y2 - 1 == 10); // only the gap between rows
         assert(lv_area_get_width(&below) == lv_area_get_width(&buttons));
         assert(lv_obj_has_flag(stopRow(), LV_OBJ_FLAG_HIDDEN));
+        // Lock, unlock and open: all three exist on every door, hidden or not.
+        assert(lv_obj_get_child_count(doorRow) == 3);
+        for (uint32_t i = 0; i < 3; ++i) assert(freesClickData(lv_obj_get_child(doorRow, i)));
     };
     Scenario doorWithFlow{true}; doorWithFlow.door = true;
     maintenanceList(doorWithFlow);
