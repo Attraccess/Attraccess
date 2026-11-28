@@ -265,6 +265,17 @@ const plugin: PluginBackendModule = {
 export default plugin;
 ```
 
+### Errors during startup
+
+A throw or a rejected promise in `onModuleInit` or `onApplicationBootstrap`, of any class of your module or of a module
+it imports, **disables your plugin**: Attraccess restarts without it and shows the message under **Settings → Plugins**
+(see [A plugin that fails during startup](plugins/installing-plugins.md#a-plugin-that-fails-during-startup)).
+
+Do not let a missing optional resource, such as an MQTT server that is not configured or a broker that cannot be
+reached, throw out of these hooks. Catch the error, then report it through [resource health](#resource-health) or the
+log, and keep running. This also covers errors of host services you await. A promise you start without awaiting it, a
+timer or an event handler is not covered: an error there is yours to catch.
+
 ### The PluginContext
 
 `register(context)` receives a `PluginContext` — your gateway to the host:

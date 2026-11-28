@@ -324,6 +324,19 @@ Ein Backend-Plugin kann:
 3. Erstellen und verpacken Sie Ihr Plugin
 4. Laden Sie es über die [Plugins](plugins/installing-plugins.md)-Seite hoch
 
+### Fehler beim Start
+
+Ein geworfener Fehler oder ein abgelehntes Promise in `onModuleInit` oder `onApplicationBootstrap`, in einer Klasse
+Ihres Moduls oder eines davon importierten Moduls, **deaktiviert Ihr Plugin**: Attraccess startet ohne es neu und zeigt
+die Meldung unter **Einstellungen → Plugins** (siehe [Ein Plugin, das beim Start
+fehlschlägt](plugins/installing-plugins.md#ein-plugin-das-beim-start-fehlschlägt)).
+
+Eine fehlende optionale Ressource, etwa ein nicht eingerichteter MQTT-Server oder ein nicht erreichbarer Broker, sollte
+aus diesen Hooks keinen Fehler werfen. Fangen Sie den Fehler ab, melden Sie ihn über die
+[Ressourcen-Gesundheit](#ressourcen-gesundheit) oder das Log und laufen Sie weiter. Das gilt auch für Fehler von
+Host-Diensten, auf die Sie warten. Ein Promise, auf das Sie nicht warten, ein Timer oder ein Event-Handler ist davon
+nicht erfasst: Fehler dort müssen Sie selbst abfangen.
+
 ### Backend-Plugins verpacken
 
 Ein Backend-Plugin läuft **innerhalb** des Attraccess-Serverprozesses und teilt sich die NestJS-Laufzeit und den Event-Bus des Hosts. Damit das funktioniert, muss Ihr Build _dieselben_ Kopien dieser Pakete verwenden, die der Host bereits geladen hat -- er darf keine eigenen mitbündeln.
