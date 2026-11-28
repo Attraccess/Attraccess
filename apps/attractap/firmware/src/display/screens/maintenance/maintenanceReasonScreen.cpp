@@ -56,13 +56,17 @@ void MaintenanceReasonScreen::build()
     }, LV_EVENT_CLICKED, this);
 
     lv_obj_t *buttons = ResultLayout::createButtonRow(screen);
-    ResultLayout::createButton(buttons, FirmwareI18n::Message::Cancel, DisplayTheme::primary(), true, [](lv_event_t *e) {
+    // Two equal buttons from edge to edge, like the text area and the keyboard.
+    lv_obj_set_width(buttons, lv_pct(100));
+    lv_obj_t *cancelButton = ResultLayout::createButton(buttons, FirmwareI18n::Message::Cancel, DisplayTheme::primary(), true, [](lv_event_t *e) {
         static_cast<MaintenanceReasonScreen *>(lv_event_get_user_data(e))->cancel();
     }, this);
     confirmButton = ResultLayout::createButton(buttons, config.confirmLabel, DisplayTheme::primary(), false, [](lv_event_t *e) {
         static_cast<MaintenanceReasonScreen *>(lv_event_get_user_data(e))->confirm();
     }, this);
     lv_obj_set_style_opa(confirmButton, LV_OPA_50, LV_PART_MAIN | LV_STATE_DISABLED);
+    lv_obj_set_flex_grow(cancelButton, 1);
+    lv_obj_set_flex_grow(confirmButton, 1);
 
     // The hide key only hides the keyboard: unlike in the form editor, discarding here would also abort the stop.
     keyboard = TextEditor::createKeyboard(screen, [](lv_event_t *e) {

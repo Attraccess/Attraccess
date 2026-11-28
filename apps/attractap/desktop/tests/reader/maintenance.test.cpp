@@ -95,6 +95,18 @@ void ReaderWorkflow::testMaintenance()
     Display::maintenanceReasonScreen.setText("  Säge stumpf  ");
     assert(!lv_obj_has_state(buttonOf(lv_screen_active(), "Weiter"), LV_STATE_DISABLED));
     pump(300); // the button finishes its enable animation
+    {
+        // The buttons span the same width as the text area, in equal halves.
+        lv_obj_t *textArea = nullptr;
+        for (uint32_t i = 0; i < lv_obj_get_child_count(lv_screen_active()); ++i)
+            if (lv_obj_check_type(lv_obj_get_child(lv_screen_active(), i), &lv_textarea_class))
+                textArea = lv_obj_get_child(lv_screen_active(), i);
+        assert(textArea);
+        const auto field = areaOf(textArea), left = areaOf(buttonOf(lv_screen_active(), "Abbrechen")),
+                   right = areaOf(buttonOf(lv_screen_active(), "Weiter"));
+        assert(left.x1 == field.x1 && right.x2 == field.x2);
+        assert(std::abs(lv_area_get_width(&left) - lv_area_get_width(&right)) <= 1);
+    }
     display.capture(output, "maintenance-02-reason");
     click("Weiter");
     assert(server.count(stop) == stops + 2 && sentReason() == "Säge stumpf");
