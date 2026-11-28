@@ -394,7 +394,7 @@ void ReaderWorkflow::testMaintenance()
     Scenario hidden; hidden.canRequest = false; hidden.ask = false;
     maintenanceList(hidden);
     assert(label(lv_screen_active(), "Meldung nicht gesendet"));
-    assert(label(lv_screen_active(), "Hier kannst du kein Problem mehr melden."));
+    assert(label(lv_screen_active(), "Hier können Sie kein Problem mehr melden."));
     display.capture(output, "maintenance-15-report-no-longer-allowed");
     clearStatus();
 

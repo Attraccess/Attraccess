@@ -20,7 +20,7 @@ inline constexpr Entry maintenanceCatalog[] = {
     {Message::ReportNotSent, "Meldung nicht gesendet", "Report not sent"},
     {Message::ReportNotSentAfterStop, "Meldung nicht gesendet. Bitte erneut melden.", "Report not sent. Please report it again."},
     {Message::SessionAlreadyEndedReportAgain, "Die Sitzung war schon beendet. Bitte erneut melden.", "The session had already ended. Please report it again."},
-    {Message::ReportNoLongerAllowed, "Hier kannst du kein Problem mehr melden.", "You can no longer report a problem here."},
+    {Message::ReportNoLongerAllowed, "Hier können Sie kein Problem mehr melden.", "You can no longer report a problem here."},
 };
 static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
                       sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
