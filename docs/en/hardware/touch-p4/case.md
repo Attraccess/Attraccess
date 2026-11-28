@@ -195,11 +195,10 @@ The hardware (heat-set inserts, screws, tape, cable ties) is listed in the
   `apps/attractap/hardware/touch-p4`. In SolidCraft 0.45.0 the option that lays parts on their print face
   has no effect, so the script turns each part with a temporary move before the export.
 - **Manual scenes**: `manual/attractap-manual-scenes.sc` is a copy of the design with extra bodies
-  for illustration; print files never come from it. It, the renders on this page and the manual's
-  figures still show the display frame without its floor (before 28 November 2026) and an earlier depth stack: a cap 0.64 mm deeper, with the display 2 mm off the board,
-  and the display flex's earlier route through the board below the display. They also still show the
-  old front with light windows, LED diffusers and inlays in the cap, from before the faceplate and the
-  tap tile (27 November 2026).
+  for illustration; print files never come from it. After a change to the design, build it again with
+  `manual/tools/scene_file.py`, then render the manual's figures with `manual/tools/scenes.py render all` and
+  the renders on this page with `manual/tools/case_renders.py`. The drilling template (`manual/tools/drill.py`)
+  is drawn from numbers in the script: change them by hand when the dock changes.
 
 The scripts are plain Python without dependencies; run them with `python3 -I`. The exception is
 `cad/tools/mock_board.py`, which needs numpy, scipy and manifold3d; `uv run` fetches them. They drive SolidCraft
@@ -210,8 +209,10 @@ files for it, and use `rsvg-convert` for labels.
 | --- | --- |
 | `cad/tools/export_parts.py` | STEP, 3MF and STL files of cap, faceplate, tap tile, dock, display frame, mock display and assembly |
 | `cad/tools/mock_board.py` | STEP, 3MF and STL files of the mock board, from the board with its component models |
-| `manual/tools/scenes.py`, `scenelib.py` | Scenes, cameras and labels of the manual's figures |
-| `manual/tools/gen_hardware.py`, `gen_strain_relief.py`, `gen_wall_route.py` | Step files that add screws, inserts, cables and cable ties to the manual's scene file |
+| `manual/tools/scene_file.py` | The manual's scene file, from the design with the parts' colours and the illustration bodies |
+| `manual/tools/gen_hardware.py`, `gen_strain_relief.py`, `gen_wall_route.py` | Step files that add screws, inserts, cables and cable ties to the manual's scene file; `scene_file.py` runs them |
+| `manual/tools/scenes.py`, `scenelib.py` | The manual's figures: scenes, cameras, renders and labels (`scenes.py render all`) |
+| `manual/tools/case_renders.py` | The renders on this page (`docs/_media/hardware/touch-p4/case/`) and the manual's figure 10, from the render setups saved in the design |
 | `manual/tools/drill.py` | The drilling template |
 | `manual/tools/build_pdf.py` | The manual PDFs (`docs/_media/hardware/touch-p4/attractap-installation-manual-en.pdf` and `-de.pdf`) from the English and German manual pages; needs a Chromium-based browser |
 

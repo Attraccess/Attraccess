@@ -39,11 +39,10 @@
   "manual-figures": {
     "sources": [
       "apps/attractap/hardware/touch-p4/case/manual/attractap-manual-scenes.sc",
-      "apps/attractap/hardware/touch-p4/case/manual/tools/{scenes,scenelib,gen_hardware,gen_strain_relief,gen_wall_route,drill}.py",
-      "apps/attractap/hardware/touch-p4/case/manual/tools/*.json"
+      "apps/attractap/hardware/touch-p4/case/manual/tools/{scene_file,scenes,scenelib,gen_hardware,gen_strain_relief,gen_wall_route,drill,case_renders}.py"
     ],
-    "outputs": ["docs/_media/hardware/touch-p4/manual/**"],
-    "command": "render the figures with apps/attractap/hardware/touch-p4/case/manual/tools/scenes.py (see docs/en/hardware/touch-p4/case.md), then node scripts/check-generated.mjs --stamp manual-figures"
+    "outputs": ["docs/_media/hardware/touch-p4/manual/**", "docs/_media/hardware/touch-p4/case/**"],
+    "command": "in apps/attractap/hardware/touch-p4/case/manual/tools: python3 -I scene_file.py, python3 -I scenes.py render all, python3 -I drill.py, python3 -I case_renders.py (see docs/en/hardware/touch-p4/case.md), then node scripts/check-generated.mjs --stamp manual-figures"
   },
   "manual-pdf": {
     "sources": [

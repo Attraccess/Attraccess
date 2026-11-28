@@ -1,28 +1,11 @@
-"""Second batch for the manual's scene file: the strain-relief features of the design
-(tie saddles in the cap, tie fins and taller cable gate in the stand) re-applied to the
-scene copy, plus illustration-only bodies (re-routed bottom cable, cable ties, desk cable)."""
+"""Second batch for the manual's scene file: illustration-only bodies for the strain relief (re-routed bottom cable,
+cable ties, desk cable). The tie saddles in the cap, the tie fins and the cable gate in the stand are in the design."""
 import json, math, os, tempfile
 # Folder for the generated step files. SolidCraft's MCP server only reads files from the folders it allows (its
 # session temp folder is one), so point SOLIDCRAFT_WORK at such a folder. The default is the system temp folder.
 T = os.path.join(os.environ.get("SOLIDCRAFT_WORK") or tempfile.gettempdir(), "")
 steps = []
 def add(cmd, **p): steps.append({"command": cmd, "params": p})
-
-# ---- design features, identical to the master design ----
-for tag, cx, outer, inner in (("Eth", -34.8, [(-45.3, -5.3), (-45.3, 0.3), (-39.7, 0.3)], [(-27.7, -4.5), (-27.7, 0.3), (-32.5, 0.3)]),
-                              ("Dc", 36.8, [(45.3, -5.3), (45.3, 0.3), (39.7, 0.3)], [(27.7, -4.5), (27.7, 0.3), (32.5, 0.3)])):
-    add("solid.box", center=[cx, -101.15, "(11.2 + z_in + 0.3) / 2"], length=5.2, width=11.6, height="z_in + 0.3 - 11.2",
-        operation="join", targets=["Cap"], name=f"TieSaddle{tag}Block")
-    add("solid.box", center=[cx, -100.35, "(14 + z_in) / 2"], length=7.2, width=4.5, height="z_in - 14",
-        operation="cut", targets=["Cap"], name=f"TieSaddle{tag}Tunnel")
-    add("sketch.create", plane={"origin": [0, -98.1, "z_in"], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, name=f"TieRampSketch{tag}")
-    add("sketch.line", points=[list(p) for p in outer], closed=True)
-    add("sketch.line", points=[list(p) for p in inner], closed=True)
-    add("sketch.constraint.fix", entities=[f"l{i}" for i in range(1, 7)])
-    add("sketch.solve"); add("sketch.finish")
-    add("solid.extrude", sketch=f"TieRampSketch{tag}", distance=4.5, operation="join", targets=["Cap"], name=f"TieRamps{tag}")
-# the stand's cable gate and tie fins: the same steps that were applied to the master design
-steps += json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "stand-steps.json")))["commands"][:-1]
 
 # ---- desk frame of the stand: u along the desk towards the front, v up from the desk ----
 C = (-21.28, -136.99); B = (-117.19, 0.0)
@@ -71,11 +54,7 @@ nylon += ["Cable tie (stand)", "Cable tie (stand) head"]
 
 add("appearance.assign", bodies=dark, color="#2B2F36")
 add("appearance.assign", bodies=nylon, color="#F4F1E8")
-add("browser.visibility", visible=False, items=["TieRampSketchEth", "TieRampSketchDc", "StandCableGateSketch", "StandTieFinRSketch", "StandTieFinLSketch",
-                                                "StandTieSlotSketch", "HwTieStandBandSketch", "HwTieStandHeadSketch"])
-for b in ("Cap", "Stand", "Cable tie (cap)", "Cable tie (stand)"): add("measure", body=b, summary=True)
-add("inspect.interference", bodies=["Cap", "Stand", "Dock", "Cable tie (cap)", "Cable tie (cap) head", "Cable tie (stand)", "Cable tie (stand) head"] + dark
-    + ["attractap-touch-p4-unsaved-export-lowFx6_PCB", "Ethernet plug (ref)", "RJ45 jack (ref)"])
+add("browser.visibility", visible=False, items=["HwTieStandBandSketch", "HwTieStandHeadSketch"])
 json.dump({"commands": steps}, open(T + "hw2-steps.json", "w"), indent=1)
 print(len(steps), "steps;", "dark:", dark, "nylon:", nylon)
 print("desk cable pts:", W(-3.2, 24, VC), W(-3.2, -16, VC))

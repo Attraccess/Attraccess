@@ -51,9 +51,9 @@ Die Platinenschrauben sind M3 × 4. Frühere Stücklisten nannten M3 × 6, aber 
 
 Sechs Einschmelzmuttern kommen in die Kappe, ein Magnet ins Dock und fünf in die Kappe, die Scheiben auf die Frontplatte, dann die Tap-Kachel in die Kappe. Erledigen Sie alle Arbeiten mit Hitze, bevor Elektronik auf dem Tisch liegt, und halten Sie die Magnete vom Lötkolben und den losen Einschmelzmuttern fern.
 
-![Kappe mit der Vorderseite nach unten, vier kurze Einschmelzmuttern über den Platinen-Schraubdomen, zwei Standard-Einschmelzmuttern vor der unteren Wand und die beiden Sättel für Kabelbinder markiert](../../../_media/hardware/touch-p4/manual/02-inserts.png)
+![Kappe mit der Vorderseite nach unten, vier kurze Einschmelzmuttern über den Platinen-Schraubdomen, fünf Magnete über ihren Domen, die Tap-Kachel über ihrer Öffnung, zwei Standard-Einschmelzmuttern vor der unteren Wand und die beiden Sättel für Kabelbinder markiert](../../../_media/hardware/touch-p4/manual/02-inserts.png)
 
-Die kurzen Einschmelzmuttern gehen direkt von oben in die Schraubdome. Die beiden Standard-Einschmelzmuttern gehen durch die Löcher in der unteren Wand. Die beiden Sättel neben den unteren Aussparungen nehmen keine Einschmelzmutter auf; sie halten später einen Kabelbinder.
+Die kurzen Einschmelzmuttern gehen direkt von oben in die Schraubdome. Die beiden Standard-Einschmelzmuttern gehen durch die Löcher in der unteren Wand. Die beiden Sättel neben den unteren Aussparungen nehmen keine Einschmelzmutter auf; sie halten später einen Kabelbinder. Die Magnete und die Tap-Kachel kommen nach den Einschmelzmuttern.
 
 1. Legen Sie die Kappe mit der Vorderseite nach unten auf ein weiches Tuch, die Innenseite zeigt nach oben.
 2. Heizen Sie den Lötkolben auf etwa 250 °C auf.
@@ -70,9 +70,9 @@ Die kurzen Einschmelzmuttern gehen direkt von oben in die Schraubdome. Die beide
 
 Alles wird von hinten in die Kappe mit der Vorderseite nach unten gelegt, in dieser Reihenfolge: Display auf seinem Rahmen, Platine, vier Schrauben. Bei der Ethernet-Version brauchen Platine und Display vorher je einen Vorbereitungsschritt.
 
-![Explosionsansicht des Stapels: Kappe, Display, Displayrahmen, Platine und vier Schrauben](../../../_media/hardware/touch-p4/manual/03-reader-stack.png)
+![Explosionsansicht des Stapels: Kappe mit der Tap-Kachel darin, Display, Klebeband, Displayrahmen, Platine und vier Schrauben](../../../_media/hardware/touch-p4/manual/03-reader-stack.png)
 
-Alles ist in der Reihenfolge, in der es eingesetzt wird, aus der Kappe herausgehoben dargestellt, das unterste zuerst.
+Alles ist in der Reihenfolge, in der es eingesetzt wird, aus der Kappe herausgehoben dargestellt, das unterste zuerst. Das Klebeband ist getrennt vom Rahmen gezeichnet; es klebt auf dem Boden des Rahmens.
 
 1. Nur Ethernet-Version: Drehen Sie die Platine so, dass die Seite ohne Bauteile zu Ihnen zeigt. Die Lötpins der Ethernet-Buchse stehen in einer Ecke heraus: 16 Pins, zwei breitere Schirmlaschen und zwei Kunststoffzapfen. Kürzen Sie jeden davon mit Elektronik-Seitenschneidern auf 1 mm. Schneiden Sie oberhalb des Lötkegels, nicht durch ihn hindurch.
 2. Nur Ethernet-Version: Legen Sie das Display mit dem Glas nach unten hin, das Flexkabel zeigt zu Ihnen. Kleben Sie ein Stück Polyimidband von 25 × 30 mm auf die Metallrückseite in die Ecke unten rechts, bündig mit der Unterkante, und falten Sie 2 mm davon um die rechte Seitenkante des Metalls. Das ist die Ecke, die über den gekürzten Pins liegen wird; zwei davon führen 48 V.
@@ -128,7 +128,7 @@ Schnitt durch die Oberkante. Der Haken der Kappe sitzt hinter der Leiste des Doc
 
 Schnitt durch eine Sicherungsschraube. Sie geht durch die untere Wand und die Zunge des Docks in die Einschmelzmutter in der Sicherungsleiste.
 
-![Ansicht von unten: zwei Sicherungsschrauben unter ihren Zugangslöchern, ein Kabel tritt durch die untere Aussparung aus](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
+![Ansicht von unten: zwei Sicherungsschrauben unter ihren Zugangslöchern, ein Kabel tritt durch die untere Aussparung aus, und die Kerbe zum Abheben der Frontplatte](../../../_media/hardware/touch-p4/manual/08-lock-from-below.png)
 
 Die Ansicht von unten, mit den Sicherungsschrauben aus ihren Löchern herausgezogen gezeichnet und einem Kabel, das durch die untere Aussparung austritt.
 
@@ -209,15 +209,14 @@ Nichts davon wurde an echten Teilen geprüft. Jeder Punkt kann einen Schritt ode
 - [ ] **Einschmelzmuttern in den Platinen-Schraubdomen.** Ihre Löcher reichen in die Frontwand und lassen 1,1 mm davon stehen. Prüfen Sie beim ersten Druck, dass die Front nach dem Einpressen der Einschmelzmuttern keine Spuren zeigt.
 - [ ] **Boden des Displayrahmens.** Neu am 28.11.2026 und nur im CAD geprüft: der Boden auf die ganze Metallrückseite geklebt, die Tasche um das LCD (0,4 mm pro Seite) und der Rand im Fenster (0,1 mm pro Seite). Die Höhe des Glases ergibt sich jetzt aus den 3,5 mm des Displays und dem 0,2-mm-Klebeband: Ein dickeres oder dünneres Band hebt oder senkt das Glas um den Unterschied.
 - [ ] **Abstand und Flexkabel des Displays.** Der Boden des Rahmens und sein Klebeband halten das Display 1,7 mm von der Platine entfernt; das gefaltete Flexkabel mit seinem Chip liegt in diesem Spalt (siehe das [Gehäuse](hardware/touch-p4/case.md#noch-nicht-geprüft)). Prüfen Sie mit dem echten Panel, dass der Teil mit dem Chip flach auf der Rückseite des Displays liegt und dass das Flexkabel seinen Anschluss durch den Schlitz erreicht.
-- [ ] **Dock-Magnet.** Mit am Dock hängendem Leser muss die Platine „am Dock“ melden und „ab“, sobald er weggehoben wird. Die Abbildungen zeigen den Ring des Magneten noch nicht.
+- [ ] **Dock-Magnet.** Mit am Dock hängendem Leser muss die Platine „am Dock“ melden und „ab“, sobald er weggehoben wird.
 - [ ] **Dock-Platte und Näherungssensor.** Die Platine misst auch das Infrarotlicht, das die Platte des Docks reflektiert. Was sie am Dock liest, mit jeder verwendeten Dock-Farbe, und ob Licht auf dem Gehäuse den Wert verändert, ist noch nicht gemessen (siehe die Inbetriebnahmenotizen der Platine).
-- [ ] **Abbildungen.** Die Abbildungen zeigen das Gehäuse vor der Änderung seiner Tiefe: Die Kappe war 1,2 mm tiefer. Sie zeigen auch noch den alten Displayrahmen, ohne seinen Boden. Die Schritte sind dieselben.
 - [ ] **Buchsenpins hinter dem Display.** Auf 1 mm gekürzt sollten sie 0,5 mm oder mehr Abstand zur Metallrückseite des Displays halten. Messen Sie, wie weit die Pins einer eingelöteten Buchse herausstehen, und prüfen Sie den Abstand bei eingebautem Display.
 - [ ] **Höhe des PoE-Moduls.** Angenommen 10 mm.
 - [ ] **Schwenkbewegung beim Einhängen.** In CAD kollisionsfrei bei fünf Winkeln zwischen 7° und geschlossen, nachdem die Zunge des Docks am 19. Nov. 2026 angeschrägt wurde. Docks, die vorher geslict wurden, müssen neu geslict werden.
 - [ ] **Zugentlastung.** Die Kabelbinder-Sättel in der Kappe und die Kabelbinder-Rippen im Ständer wurden am 19. Nov. 2026 hinzugefügt und sind nur in CAD geprüft. Fädeln Sie beim ersten Druck einen Kabelbinder ein und ziehen Sie am Kabel. Die Kabelaussparung des Ständers wurde in derselben Änderung auf 11 mm erhöht; vorher war sie für ein Ethernet-Kabel zu niedrig. Kappen und Ständer, die vorher geslict wurden, müssen neu geslict werden.
 - [ ] **Kabelweg in die Wand.** Am 19. Nov. 2026 modelliert, mit einem 5,5-mm-Ethernet-Kabel bei 18 mm Biegeradius und einer 3,5-mm-Stromleitung; in CAD kollidiert nichts. Mit echten Kabeln nicht erprobt. Der Weg aus einer Unterputzdose ist nicht modelliert.
-- [ ] **Frontplatte und Tap-Kachel.** Neu am 27. Nov. 2026 und nur im CAD geprüft; die Kachel wurde am selben Tag für den Ring aus 16 LEDs der Platine vergrößert. Wie gleichmäßig und hell der Punktring der Kachel leuchtet (die Punktmatrix ist neu am 28. Nov. 2026, ihre Decke wird noch probegedruckt), und ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Seit dem 28. Nov. 2026 sitzt die vierte Platinenschraube unter der Kachel, in einer Zunge der Platine neben dem Ethernet-Stecker, statt neben der Kachel; nur im CAD geprüft. Die Abbildungen zeigen beide Teile noch nicht.
-- [ ] **Magnete der Frontplatte.** Am 27. Nov. 2026 hinzugefügt, nur im CAD geprüft. Wie fest die fünf Magnete die Frontplatte halten (geschätzt 3 bis 5 N je Magnet), ob sie sich an der Kerbe mit einem Fingernagel abheben lässt und ob die Brücke über jeder Tasche in der Front der Kappe geschlossen druckt. Mit dem Leser abseits des Docks muss die Platine weiterhin „ab“ melden: Geschätzt fügen die Magnete der Frontplatte am Hall-Schalter höchstens 0,24 mT hinzu, und er schaltet frühestens unter 0,5 mT aus. Die Abbildungen zeigen die Magnete und die Kerbe noch nicht.
+- [ ] **Frontplatte und Tap-Kachel.** Neu am 27. Nov. 2026 und nur im CAD geprüft; die Kachel wurde am selben Tag für den Ring aus 16 LEDs der Platine vergrößert. Wie gleichmäßig und hell der Punktring der Kachel leuchtet (die Punktmatrix ist neu am 28. Nov. 2026, ihre Decke wird noch probegedruckt), und ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Seit dem 28. Nov. 2026 sitzt die vierte Platinenschraube unter der Kachel, in einer Zunge der Platine neben dem Ethernet-Stecker, statt neben der Kachel; nur im CAD geprüft.
+- [ ] **Magnete der Frontplatte.** Am 27. Nov. 2026 hinzugefügt, nur im CAD geprüft. Wie fest die fünf Magnete die Frontplatte halten (geschätzt 3 bis 5 N je Magnet), ob sie sich an der Kerbe mit einem Fingernagel abheben lässt und ob die Brücke über jeder Tasche in der Front der Kappe geschlossen druckt. Mit dem Leser abseits des Docks muss die Platine weiterhin „ab“ melden: Geschätzt fügen die Magnete der Frontplatte am Hall-Schalter höchstens 0,24 mT hinzu, und er schaltet frühestens unter 0,5 mT aus.
 - [ ] **Passung der Einschmelzmuttern.** Die gedruckten Löcher sind 4,0 mm für gängige M3-Einschmelzmuttern. Prüfen Sie sie gegen die Einschmelzmuttern, die Sie kaufen.
 - [ ] **Betrieb im Freien.** Es gibt keine Dichtungen; die Buzzerlöcher und Kabelaussparungen sind offen, und ABS+ altert im Sonnenlicht. Behandeln Sie es als nur für Innenräume: Eine abgedichtete Variante bräuchte außerdem ein auf die im Freien erlaubten Kanäle beschränktes WLAN.

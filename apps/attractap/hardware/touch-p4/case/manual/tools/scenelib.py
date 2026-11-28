@@ -28,24 +28,28 @@ def rot(p, origin, axis, deg):
     return add(origin, r)
 
 # ---------- bodies ----------
-INLAYS = ["Tap inlay", "Keyhole inlay", "Wordmark inlay"] + [f"Wordmark inlay ({i})" for i in range(2, 11)]
+WORDMARK = ["Wordmark inlay"] + [f"Wordmark inlay ({i})" for i in range(2, 11)]
+TILE = ["Tile", "Tile top", "Tile inlay", "Tile keyhole"]
 PCB_BODY = "attractap-touch-p4-unsaved-export-lowFx6_PCB"
 G = {
-    "cap": (["Cap"] + INLAYS, [-47.4, -109.25, 3], [47.4, 57.05, 24.4]),
-    "display": (["Display lens (ref)", "LCD module (ref)"], [-42.15, -42.15, 20.5], [42.15, 42.15, 24.3]),
-    "frame": (["Display frame"], [-44.5, -42.4, 18.5], [44.5, 41.7, 22.7]),
-    "diffusers": (["LED diffuser", "LED diffuser (2)"], [-19.5, -92.85, 18.7], [19.5, -43.6, 24.3]),
+    "cap": (["Cap"], [-47.4, -109.25, 3], [47.4, 57.05, 22.8]),
+    "faceplate": (["Faceplate", "Faceplate stripe", "Faceplate washer (ref)"] + WORDMARK, [-47.4, -109.25, 22.1], [47.4, 57.05, 23.8]),
+    "fp_magnets": (["Faceplate magnet (ref)"], [-44.5, -93, 18.7], [44.5, 53.8, 21.7]),
+    "tile": (TILE, [-23.6, -91.45, 18.5], [23.6, -44.25, 25.6]),
+    "display": (["Display lens (ref)", "LCD module (ref)"], [-42.12, -42.12, 20.2], [42.12, 42.12, 23.7]),
+    "frame": (["Display frame"], [-44.5, -42.4, 18.5], [44.5, 42.3, 22.05]),
+    "tape": (["Frame tape (render prop)"], [-37.4, -40.25, 20.0], [37.4, 36.35, 20.2]),
     "pcb": ([PCB_BODY, "RJ45 jack (ref)", "PoE module (ref)", "Capacitor C103 (ref)", "USB-C (ref)", "DC jack (ref)",
-             "WAGO terminal (ref)", "Buzzer (ref)", "ESP32-C6 module (ref)", "Reset button (ref)", "Boot button (ref)"],
+             "WAGO terminal (ref)", "Buzzer (ref)", "ESP32-C5 module (ref)", "Reset button (ref)", "Boot button (ref)"],
             [-43, -94.35, 3.4], [43, 49.15, 18.5]),
-    "pcb_screws": ([f"PCB screw {i}" for i in range(1, 5)], [-41.8, -93.05, 14.7], [41.8, 48.45, 20.9]),
-    "pcb_inserts": ([f"PCB insert {i}" for i in range(1, 5)], [-41.4, -92.65, 18.5], [41.4, 48.05, 21.5]),
+    "pcb_screws": ([f"PCB screw {i}" for i in range(1, 5)], [-41.8, -93.65, 14.7], [41.8, 48.45, 20.9]),
+    "pcb_inserts": ([f"PCB insert {i}" for i in range(1, 5)], [-41.4, -93.25, 18.5], [41.4, 48.05, 21.5]),
     "lock_inserts": (["Lock insert R", "Lock insert L"], [-22.4, -102.85, 9.6], [22.4, -97.15, 14.4]),
     "lock_screws": (["Lock screw R", "Lock screw L"], [-22.9, -106.45, 9.1], [22.9, -98.45, 14.9]),
-    "wall_screws": ([f"Wall screw {i}" for i in range(1, 6)], [-34, -92, -37.3], [38, 40, 2.7]),
+    "wall_screws": ([f"Wall screw {i}" for i in range(1, 6)], [-34, -92.5, -37.3], [38, 40, 2.7]),
     "stand_screws": ([f"Stand screw {i}" for i in range(1, 5)], [-32.9, -42.9, -6.3], [32.9, 38.9, 1.7]),
     "stand_inserts": ([f"Stand insert {i}" for i in range(1, 5)], [-32.4, -42.4, -5.7], [32.4, 38.4, 0]),
-    "dock": (["Dock"], [-46.6, -108.45, 0], [46.6, 56.25, 19]),
+    "dock": (["Dock", "Dock magnet (ref)"], [-46.6, -108.45, 0], [46.6, 56.25, 19]),
     "stand": (["Stand"], [-40, -117.19, -136.99], [40, 43.22, 0]),
     "wall": (["Wall (render prop)"], [-125, -171, -14], [125, 119, 0]),
     "plug": (["Ethernet plug (ref)"], [-39.8, -73.6, 6.15], [-27.8, -43.6, 14.15]),
@@ -61,8 +65,24 @@ G = {
     "desk": (["Desk (render prop)"], None, None),
     "screen": (["Screen image (render prop)"], None, None),
 }
-READER = ["cap", "display", "frame", "diffusers", "pcb", "pcb_screws", "pcb_inserts", "lock_inserts"]
+READER = ["cap", "faceplate", "fp_magnets", "tile", "display", "frame", "tape", "pcb", "pcb_screws", "pcb_inserts", "lock_inserts"]
 ALL = list(G.keys())
+
+# Colours of the parts the design leaves without one, and the faceplate with the wordmark (the letters cut out of it and
+# filled with the inlays, as in attractap-faceplate-logo.3mf). Used for the manual's scene file and the case renders.
+WHITE, BLUE, BLACK = "#EFECE4", "#256D7B", "#1C1E21"
+LOOK = [
+    {"command": "appearance.assign", "params": {"bodies": ["Faceplate"], "color": BLUE}},
+    {"command": "appearance.assign", "params": {"bodies": ["Faceplate stripe", "Tile inlay", "Tile keyhole"], "color": WHITE}},
+    {"command": "appearance.assign", "params": {"bodies": ["Tile"], "color": "#F6F4EC"}},
+    {"command": "appearance.assign", "params": {"bodies": ["Tile top"], "color": BLACK}},
+    {"command": "appearance.assign", "params": {"bodies": [PCB_BODY], "color": "#1F6B43"}},
+    {"command": "appearance.assign", "params": {"bodies": ["ESP32-C5 module (ref)"], "color": "#3A3F44"}},
+    {"command": "appearance.assign", "params": {"bodies": ["Faceplate magnet (ref)", "Dock magnet (ref)", "Faceplate washer (ref)"],
+                                                "color": "#B4B9C0", "pbr": {"metallic": 1.0, "roughness": 0.4, "dielectric_ior": 1.5}}},
+    {"command": "solid.combine", "params": {"name": "FaceplateLogo", "target": "Faceplate", "tools": WORDMARK, "operation": "cut",
+                                            "keep_tools": True}},
+]
 
 def corners(lo, hi):
     return [[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
@@ -213,6 +233,7 @@ class Scene:
         o.append('</g></svg>')
         return "\n".join(o)
     def compose(s, png_path, out_png):
-        svg_path = os.path.splitext(out_png)[0] + ".svg"
+        """Labels over the raw render png_path, as an SVG next to it; rsvg-convert turns it into out_png."""
+        svg_path = os.path.splitext(png_path)[0] + "-labels.svg"
         open(svg_path, "w").write(s.svg(os.path.basename(png_path)))
         return svg_path

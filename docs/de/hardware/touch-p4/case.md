@@ -202,11 +202,10 @@ Die Hardware (Einschmelzmuttern, Schrauben, Klebeband, Kabelbinder) ist in der
   Druckfläche legt, ohne Wirkung; deshalb dreht das Skript jedes Teil vor dem Export mit einer
   vorübergehenden Verschiebung.
 - **Szenen der Anleitung**: `manual/attractap-manual-scenes.sc` ist eine Kopie des Designs mit zusätzlichen
-  Körpern zur Illustration; Druckdateien kommen nie daraus. Sie, die Renderings auf dieser Seite und die
-  Abbildungen der Anleitung zeigen noch den Displayrahmen ohne seinen Boden (vor dem 28. November 2026) und einen früheren Tiefenaufbau: eine um 0,64 mm tiefere Kappe, mit dem
-  Display 2 mm von der Platine entfernt, und den früheren Weg des Display-Flexkabels durch die Platine unterhalb des
-  Displays. Außerdem zeigen sie noch die alte Front mit Lichtfenstern, LED-Diffusoren und Einlagen in der Kappe,
-  von vor der Frontplatte und der Tap-Kachel (27. November 2026).
+  Körpern zur Illustration; Druckdateien kommen nie daraus. Bauen Sie sie nach einer Änderung am Design mit
+  `manual/tools/scene_file.py` neu, rendern Sie dann die Abbildungen der Anleitung mit `manual/tools/scenes.py render all`
+  und die Renderings auf dieser Seite mit `manual/tools/case_renders.py`. Die Bohrschablone (`manual/tools/drill.py`)
+  wird aus Zahlen im Skript gezeichnet: Ändern Sie sie von Hand, wenn sich das Dock ändert.
 
 Die Skripte sind reines Python ohne Abhängigkeiten; führen Sie sie mit `python3 -I` aus. Die Ausnahme ist
 `cad/tools/mock_board.py`, das numpy, scipy und manifold3d braucht; `uv run` holt sie. Sie steuern
@@ -217,8 +216,10 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
 | --- | --- |
 | `cad/tools/export_parts.py` | STEP-, 3MF- und STL-Dateien von Kappe, Frontplatte, Tap-Kachel, Dock, Displayrahmen, Display-Attrappe und Baugruppe |
 | `cad/tools/mock_board.py` | STEP-, 3MF- und STL-Dateien der Platinen-Attrappe, aus der Platine mit ihren Bauteilmodellen |
-| `manual/tools/scenes.py`, `scenelib.py` | Szenen, Kameras und Beschriftungen der Abbildungen der Anleitung |
-| `manual/tools/gen_hardware.py`, `gen_strain_relief.py`, `gen_wall_route.py` | Step-Dateien, die der Szenendatei der Anleitung Schrauben, Einschmelzmuttern, Kabel und Kabelbinder hinzufügen |
+| `manual/tools/scene_file.py` | Die Szenendatei der Anleitung, aus dem Design mit den Farben der Teile und den Körpern zur Illustration |
+| `manual/tools/gen_hardware.py`, `gen_strain_relief.py`, `gen_wall_route.py` | Step-Dateien, die der Szenendatei der Anleitung Schrauben, Einschmelzmuttern, Kabel und Kabelbinder hinzufügen; `scene_file.py` führt sie aus |
+| `manual/tools/scenes.py`, `scenelib.py` | Die Abbildungen der Anleitung: Szenen, Kameras, Renderings und Beschriftungen (`scenes.py render all`) |
+| `manual/tools/case_renders.py` | Die Renderings auf dieser Seite (`docs/_media/hardware/touch-p4/case/`) und Abbildung 10 der Anleitung, aus den im Design gespeicherten Render-Setups |
 | `manual/tools/drill.py` | Die Bohrschablone |
 | `manual/tools/build_pdf.py` | Die PDFs der Anleitung (`docs/_media/hardware/touch-p4/attractap-installation-manual-en.pdf` und `-de.pdf`) aus der englischen und der deutschen Seite der Anleitung; braucht einen Chromium-basierten Browser |
 
