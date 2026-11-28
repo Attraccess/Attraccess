@@ -1,6 +1,7 @@
 import { PageHeader, StatusAlert, StatusDialog, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@heroui/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MonitorIcon, PlusIcon } from 'lucide-react';
+import { MonitorIcon, PlusIcon, RotateCwIcon } from 'lucide-react';
 import { useState } from 'react';
 import { deleteWall, listWalls, regenerateWallLink, type Wall } from '../api';
 import { useStatusWallTranslations } from '../i18n';
@@ -56,14 +57,19 @@ export function WallsPage() {
         ]}
       />
 
-      {walls.error && (
-        <StatusAlert status="danger" title={t('page.loadFailed')}>
-          {walls.error.message}
-        </StatusAlert>
-      )}
-
-      {walls.isPending ? (
+      {walls.isPending || (walls.error && walls.isFetching) ? (
         <TableDataLoadingIndicator />
+      ) : walls.error ? (
+        // A failed load is not an empty list: never show "No status walls yet" for it.
+        <div className="sw:flex sw:flex-col sw:items-start sw:gap-3">
+          <StatusAlert status="danger" title={t('page.loadFailed')}>
+            {walls.error.message}
+          </StatusAlert>
+          <Button variant="secondary" size="sm" onPress={() => void walls.refetch()} data-cy="status-wall-retry">
+            <RotateCwIcon className="sw:h-4 sw:w-4" />
+            {t('page.retry')}
+          </Button>
+        </div>
       ) : (
         <WallsTable
           walls={walls.data ?? []}

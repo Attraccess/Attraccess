@@ -96,6 +96,24 @@ describe('WallsPage', () => {
     expect(screen.getByText('offline')).toBeInTheDocument();
   });
 
+  it('offers a retry instead of the empty list when loading fails, and shows the walls once it works', async () => {
+    const user = userEvent.setup();
+    api.listWalls.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([wall(1, 'Workshop hall')]);
+    mount();
+
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('data-cy', 'status-wall-retry');
+    expect(screen.queryByText('No status walls yet')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+
+    await user.click(retry);
+
+    expect(await screen.findByText('Workshop hall')).toBeInTheDocument();
+    expect(screen.queryByText('Could not load the status walls')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    expect(api.listWalls).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the link of a newly created wall', async () => {
     const user = userEvent.setup();
     api.listWalls.mockResolvedValue([]);
