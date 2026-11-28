@@ -11,7 +11,7 @@ Open **Devices** → **Flows** in the sidebar (`/devices/flows`). You need the `
 
 The list shows each global flow with its name, an on/off switch, the number of nodes, and buttons to open it in the editor, to change its name and description, or to delete it (deleting asks for confirmation). **New flow** opens a dialog for a name and an optional description. You can change both later with the details button in the list or in the editor header.
 
-Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows the flow's name and on/off switch above the canvas, together with this note: _Runs for every resource; a failing or slow global flow affects starts and stops on all machines._
+Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows the flow's name and on/off switch above the canvas, together with this note: _Runs for every resource; a failing or slow global flow affects starts, stops and project changes on all machines._
 
 ## Properties of a Global Flow
 
@@ -104,7 +104,7 @@ All other triggers (health, maintenance, MQTT, Companion, variables, plugins, no
 
 ### Shared-Machine Warnings
 
-The warning on the resource settings page for machines that allow several simultaneous sessions also lists enabled global flows. It reports flows whose start, stop or takeover triggers reach an effect node without an `activeSessions` check. Global flows appear with their name and link to `/devices/flows/:flowId`.
+The warning on the resource settings page for machines that allow several simultaneous sessions also lists enabled global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Global flows appear with their name and link to `/devices/flows/:flowId`.
 
 ## Example: Webhook on Every Session Start
 

@@ -191,7 +191,7 @@ export class ResourceFlowsController {
   @ApiOperation({
     summary: 'Get flows that ignore the number of active sessions',
     description:
-      'Lists the session start, stop and takeover triggers that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node checking activeSessions. Relevant when several people may use the machine at the same time.',
+      'Lists the session start, stop, takeover and project change triggers that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node checking activeSessions. Relevant when several people may use the machine at the same time.',
     operationId: 'getSharedMachineFlowWarnings',
   })
   @ApiResponse({

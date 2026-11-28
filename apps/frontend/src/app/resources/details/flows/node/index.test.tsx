@@ -85,6 +85,12 @@ describe('AttraccessNode', () => {
     flowContext.resourceId = 1;
   });
 
+  it('exposes the full title as a tooltip, as the card cuts long titles off', () => {
+    render(<AttraccessNode schema={schema} tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(screen.getByText('Resource was active')).toHaveAttribute('title', 'Resource was active');
+  });
+
   it('names the reason a node is unsupported by the kind of flow', () => {
     const resourceOnly = { ...schema, supportedFlowScopes: ['resource'] } as ResourceFlowNodeSchemaDto;
     flowContext.owner = { kind: 'global', flowId: 3 };

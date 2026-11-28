@@ -36,7 +36,7 @@ Here are some common examples:
 
 ## Resource Flows and Global Flows
 
-A **resource flow** belongs to one resource and reacts to that resource's events. A [**global flow**](flows/global-flows.md) is not tied to a resource: administrators create it under **Devices** → **Flows**, and it reacts to events from any resource, for example to notify a channel whenever any machine starts. Global flows use the same editor and nodes, but they run inside every start and stop, so a failing or slow global flow affects all machines.
+A **resource flow** belongs to one resource and reacts to that resource's events. A [**global flow**](flows/global-flows.md) is not tied to a resource: administrators create it under **Devices** → **Flows**, and it reacts to events from any resource, for example to notify a channel whenever any machine starts. Global flows use the same editor and nodes, but they run inside every start, stop and project change, so a failing or slow global flow affects all machines.
 
 ## Creating Your First Flow
 

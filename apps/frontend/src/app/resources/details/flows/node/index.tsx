@@ -208,7 +208,9 @@ export function AttraccessNode(props: Props) {
               <Card.Header className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center min-w-0">
-                    <span className="font-bold text-sm truncate">{nodeTitle}</span>
+                    <span className="font-bold text-sm truncate" title={nodeTitle}>
+                      {nodeTitle}
+                    </span>
                   </div>
                   {!previewMode && (
                     <Tooltip>

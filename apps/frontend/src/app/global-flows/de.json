@@ -30,7 +30,7 @@
   "editor": {
     "loadError": "Dieser Flow konnte nicht geladen werden.",
     "noticeTitle": "Globaler Flow",
-    "notice": "Läuft für jede Ressource; ein fehlerhafter oder langsamer globaler Flow wirkt sich auf Starts und Stopps an allen Maschinen aus.",
+    "notice": "Läuft für jede Ressource; ein fehlerhafter oder langsamer globaler Flow wirkt sich auf Starts, Stopps und Projektwechsel an allen Maschinen aus.",
     "enabled": "Aktiv",
     "editDetails": "Details bearbeiten"
   }

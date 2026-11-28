@@ -23,6 +23,7 @@ export function CatalogRow({ node, tNodeTranslations, onSelect }: Props) {
   const def = getDomainDef(domain);
   const Icon = def.icon;
   const { icon: DirIcon, label: dirLabel } = DIRECTION_ICON[node.direction];
+  const name = node.schema.label ?? tNodeTranslations('nodes.' + node.schema.type + '.title');
   const description = node.schema.description ?? tNodeTranslations('nodes.' + node.schema.type + '.description');
 
   const handleDragStart = (e: DragEvent<HTMLButtonElement>) => {
@@ -42,8 +43,8 @@ export function CatalogRow({ node, tNodeTranslations, onSelect }: Props) {
         <Icon className="w-4 h-4" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block text-sm font-medium truncate">
-          {node.schema.label ?? tNodeTranslations('nodes.' + node.schema.type + '.title')}
+        <span className="block text-sm font-medium truncate" title={name}>
+          {name}
         </span>
         <span className="block text-xs text-muted truncate" title={description}>
           {description}

@@ -207,3 +207,14 @@ it('stores "Not required" as false, and keeps an override that still changes ano
     },
   });
 });
+
+// With five override columns the table scrolls below 1440 px, so the row menu has to stay in view.
+it('pins the actions column to the right edge, on an opaque background', () => {
+  mount();
+  const row = screen.getByRole('row', { name: /Own checklist/ });
+  const cell = within(row).getByRole('button', { name: 'Actions for Own checklist' }).closest('td');
+  const header = screen.getAllByRole('columnheader').at(-1);
+
+  expect(cell).toHaveClass('sticky', 'right-0', 'bg-surface');
+  expect(header).toHaveClass('sticky', 'right-0', 'bg-surface-secondary');
+});

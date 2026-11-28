@@ -39,6 +39,11 @@ describe('CatalogRow', () => {
     expect(screen.getByText('User-triggered start')).toHaveAttribute('title', 'User-triggered start');
   });
 
+  it('exposes the full name as a tooltip, as long names are cut off before what tells them apart', () => {
+    render(<CatalogRow node={node} tNodeTranslations={tStub} onSelect={vi.fn()} />);
+    expect(screen.getByText('Button')).toHaveAttribute('title', 'Button');
+  });
+
   it('renders a plugin-provided name and description without i18n', () => {
     const pluginNode: CatalogNode = {
       ...node,

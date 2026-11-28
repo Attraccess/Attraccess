@@ -36,7 +36,7 @@ Hier sind einige häufige Beispiele:
 
 ## Ressourcen-Flows und globale Flows
 
-Ein **Ressourcen-Flow** gehört zu einer Ressource und reagiert auf deren Ereignisse. Ein [**globaler Flow**](flows/global-flows.md) ist an keine Ressource gebunden: Administratoren erstellen ihn unter **Geräte** → **Flows**, und er reagiert auf Ereignisse jeder Ressource, zum Beispiel um einen Kanal zu benachrichtigen, sobald eine beliebige Maschine startet. Globale Flows nutzen denselben Editor und dieselben Knoten, laufen aber innerhalb jedes Starts und Stopps; ein fehlerhafter oder langsamer globaler Flow beeinträchtigt daher alle Maschinen.
+Ein **Ressourcen-Flow** gehört zu einer Ressource und reagiert auf deren Ereignisse. Ein [**globaler Flow**](flows/global-flows.md) ist an keine Ressource gebunden: Administratoren erstellen ihn unter **Geräte** → **Flows**, und er reagiert auf Ereignisse jeder Ressource, zum Beispiel um einen Kanal zu benachrichtigen, sobald eine beliebige Maschine startet. Globale Flows nutzen denselben Editor und dieselben Knoten, laufen aber innerhalb jedes Starts, Stopps und Projektwechsels; ein fehlerhafter oder langsamer globaler Flow beeinträchtigt daher alle Maschinen.
 
 ## Ihren ersten Flow erstellen
 
