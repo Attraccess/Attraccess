@@ -56,6 +56,14 @@ void ButtonError::onDeleted(lv_event_t *e)
     self->skin = nullptr;
 }
 
+bool ButtonError::fitsTarget()
+{
+    if (!button || !skin)
+        return false;
+    lv_obj_update_layout(button);
+    return lv_obj_get_width(skin) == lv_obj_get_width(button) && lv_obj_get_height(skin) == lv_obj_get_height(button);
+}
+
 void ButtonError::show(lv_obj_t *target, const FirmwareI18n::Text &text, uint32_t durationMs, std::function<void()> onPress)
 {
     if (!target)
