@@ -60,7 +60,8 @@ describe('SAML sign-in from a real browser', () => {
     let apiPort = 0;
     proxy = createHttpsServer({ cert: tls.cert, key: tls.key }, (req, res) => {
       const upstream = httpRequest(
-        { host: '127.0.0.1', port: apiPort, method: req.method, path: req.url, headers: req.headers },
+        // No keep-alive pool: every upstream connection ends with its request, so nothing holds the API open.
+        { host: '127.0.0.1', port: apiPort, method: req.method, path: req.url, headers: req.headers, agent: false },
         (answer) => {
           res.writeHead(answer.statusCode ?? 502, answer.headers);
           answer.pipe(res);
@@ -148,15 +149,26 @@ describe('SAML sign-in from a real browser', () => {
   });
   afterEach(async () => context?.close());
   afterAll(async () => {
-    await browser?.close();
-    for (const server of [proxy, pages, idpServer, app?.getHttpServer() as Server | undefined]) {
+    // Bounded steps: a lingering connection must not hang the suite, and the log names the step.
+    const step = async (name: string, run: () => Promise<unknown>) => {
+      let timer: NodeJS.Timeout | undefined;
+      const timedOut = new Promise<'timeout'>((resolve) => (timer = setTimeout(() => resolve('timeout'), 15_000)));
+      const result = await Promise.race([run().then(() => 'done' as const), timedOut]);
+      clearTimeout(timer);
+      if (result === 'timeout') process.stderr.write(`teardown step "${name}" did not finish within 15s\n`);
+    };
+    await step('browser', async () => browser?.close());
+    for (const [name, server] of [
+      ['proxy', proxy],
+      ['pages', pages],
+      ['idp', idpServer],
+    ] as const) {
       server?.closeAllConnections();
+      await step(name, () => new Promise((resolve) => (server ? server.close(resolve) : resolve(undefined))));
     }
-    await Promise.all(
-      [proxy, pages, idpServer].map((s) => new Promise((resolve) => (s ? s.close(resolve) : resolve(0)))),
-    );
-    await app?.close();
-    if (db?.isInitialized) await db.destroy();
+    (app?.getHttpServer() as Server | undefined)?.closeAllConnections();
+    await step('app', async () => app?.close());
+    await step('db', async () => (db?.isInitialized ? db.destroy() : undefined));
     await disposeStorage();
   }, 90_000);
 
