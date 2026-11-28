@@ -19,7 +19,7 @@
     "noRoles": "No elevated roles",
     "loadError": {
       "title": "Could not load the users",
-      "description": "The server could not be reached.",
+      "description": "The server could not be reached or reported an error.",
       "retry": "Retry"
     },
     "loading": "Loading users"

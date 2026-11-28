@@ -7,7 +7,7 @@
     },
     "loadFailed": {
       "title": "Could not load this resource",
-      "description": "The server could not be reached. It will try again automatically.",
+      "description": "The server could not be reached or reported an error. It will try again automatically.",
       "retry": "Retry"
     }
   },

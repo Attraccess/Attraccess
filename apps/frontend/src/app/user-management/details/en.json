@@ -55,7 +55,7 @@
   },
   "loadError": {
     "title": "Could not load this user",
-    "description": "The server could not be reached.",
+    "description": "The server could not be reached or reported an error.",
     "retry": "Retry"
   },
   "loading": "Loading user"

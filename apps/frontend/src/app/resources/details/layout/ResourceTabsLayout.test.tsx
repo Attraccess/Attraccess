@@ -38,7 +38,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     state.queryOptions = queryOptions;
     return {
       data: state.resource,
-      isLoading: state.loading,
+      isPending: state.loading,
       error: state.error,
       isFetching: state.fetching,
       refetch: state.refetch,
@@ -71,7 +71,10 @@ function Location() {
   return <output>{useLocation().pathname}</output>;
 }
 function mount(path = '/resources/7') {
-  return render(
+  return render(tree(path));
+}
+function tree(path = '/resources/7') {
+  return (
     <MemoryRouter initialEntries={[path]}>
       <Location />
       <Routes>
@@ -81,7 +84,7 @@ function mount(path = '/resources/7') {
         </Route>
         <Route path="/resources" element={<p>Resource list</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 async function action(label: string) {
@@ -196,6 +199,28 @@ it.each([404, 403])('still reports a %i as a missing resource', (status) => {
   mount();
   expect(screen.getByRole('heading', { name: 'Resource not found' })).toBeTruthy();
   expect(screen.queryByText('Could not load this resource')).toBeNull();
+});
+it('keeps the load error, with Retry busy, while a poll or retry runs (ATT-1333)', () => {
+  state.resource = undefined;
+  state.error = new TypeError('Failed to fetch');
+  const view = mount();
+  // TanStack Query puts a query without data back to pending and clears its error while it refetches.
+  state.error = undefined;
+  state.loading = true;
+  state.fetching = true;
+  view.rerender(tree());
+  expect(screen.getByText('Could not load this resource')).toBeTruthy();
+  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeNull();
+  expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+});
+it('shows the spinner, not "Resource not found", while an offline browser holds the first load (ATT-1333)', () => {
+  // Offline, TanStack Query pauses the query: pending, not fetching, no error.
+  state.resource = undefined;
+  state.loading = true;
+  state.fetching = false;
+  mount();
+  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeTruthy();
+  expect(screen.queryByText('Resource not found')).toBeNull();
 });
 it('keeps the loaded page when a background refetch fails', () => {
   state.error = new TypeError('Failed to fetch');

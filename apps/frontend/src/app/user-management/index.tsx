@@ -8,6 +8,7 @@ import { SimplePagination } from '../../components/simplePagination/index';
 import { UserManagementPageFiltersLabel } from './filters/UserManagementPageFiltersLabel';
 import { useUserManagementFilters } from './filters/useUserManagementFilters';
 import { UserTable } from './components/UserTable';
+import { useLastQueryError } from '../../api/useLastQueryError';
 import en from './en.json';
 import de from './de.json';
 
@@ -34,6 +35,21 @@ export function UserManagementPage() {
     startRoleAssignment,
   } = filters;
   const debouncedSearch = useDebounce(search, 500);
+  const usersQuery = {
+    limit: PAGE_SIZE,
+    page,
+    search: debouncedSearch,
+    roleIds,
+    excludeRoleIds,
+    roleMatch,
+    emailVerified: emailVerified === null ? undefined : emailVerified === 'true',
+    ssoProviderIds,
+    excludeSsoProviderIds,
+    ssoProviderNone: ssoProviderNone || undefined,
+    hasSsoProvider: hasSsoProvider || undefined,
+    ssoProviderMatch,
+    includeRoles: true,
+  };
 
   const {
     data: searchResult,
@@ -43,22 +59,10 @@ export function UserManagementPage() {
     error,
     refetch,
   } = useFindMany<PaginatedUsersResponseDto>({
-    query: {
-      limit: PAGE_SIZE,
-      page,
-      search: debouncedSearch,
-      roleIds,
-      excludeRoleIds,
-      roleMatch,
-      emailVerified: emailVerified === null ? undefined : emailVerified === 'true',
-      ssoProviderIds,
-      excludeSsoProviderIds,
-      ssoProviderNone: ssoProviderNone || undefined,
-      hasSsoProvider: hasSsoProvider || undefined,
-      ssoProviderMatch,
-      includeRoles: true,
-    },
+    query: usersQuery,
   });
+  // Kept through a retry, which clears `error` while it runs; a new page, search or filter drops it.
+  const loadError = useLastQueryError(error, searchResult !== undefined, JSON.stringify(usersQuery));
 
   const totalPages = searchResult?.total ? Math.ceil(searchResult.total / PAGE_SIZE) : 1;
   return (
@@ -109,9 +113,10 @@ export function UserManagementPage() {
           searchResult={searchResult}
           roleIds={roleIds}
           assignRoleId={assignRoleId}
-          isLoading={isPending}
-          hasLoadError={!!error}
-          isRetrying={!!error && isFetching}
+          isLoading={isPending && !loadError}
+          // A loaded page whose background refetch failed keeps its rows or its empty message.
+          hasLoadError={!!loadError && !searchResult}
+          isRetrying={!!loadError && isFetching}
           onRetry={() => void refetch()}
         />
 

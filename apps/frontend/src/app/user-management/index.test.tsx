@@ -8,7 +8,9 @@ const state = vi.hoisted(() => ({
   refetch: vi.fn(),
   rows: [] as unknown[],
   total: 0,
-  status: 'success' as 'pending' | 'error' | 'success',
+  status: 'success' as 'pending' | 'error' | 'retrying' | 'success',
+  // One object, as TanStack Query keeps the same error between renders.
+  loadError: new Error('offline'),
 }));
 const roles = [
   { id: 2, key: 'operator', name: 'Operators' },
@@ -36,12 +38,15 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.query(query);
     if (state.status === 'pending')
       return { data: undefined, isFetched: false, isPending: true, refetch: state.refetch };
+    // TanStack Query puts a query without data back to pending and clears its error while it refetches.
+    if (state.status === 'retrying')
+      return { data: undefined, isFetched: true, isPending: true, isFetching: true, refetch: state.refetch };
     if (state.status === 'error') {
       return {
         data: undefined,
         isFetched: true,
         isPending: false,
-        error: new Error('offline'),
+        error: state.loadError,
         refetch: state.refetch,
       };
     }
@@ -64,13 +69,16 @@ function Location() {
   const location = useLocation();
   return <output data-testid="location">{location.pathname + location.search}</output>;
 }
-function mount(search = '') {
-  return render(
+function tree(search = '') {
+  return (
     <MemoryRouter initialEntries={['/users' + search]}>
       <UserManagementPage />
       <Location />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+function mount(search = '') {
+  return render(tree(search));
 }
 it('restores role, email and SSO filters from the URL and removes only the selected category', () => {
   mount('?q=alex&roleId=2&roleId=invalid&roleMatch=all&emailVerified=false&ssoProviderId=8');
@@ -194,6 +202,15 @@ it('offers a retry instead of the empty message when loading failed', () => {
   expect(screen.queryByText('No entries found')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'table.loadError.retry' }));
   expect(state.refetch).toHaveBeenCalledTimes(1);
+});
+it('keeps the load error, with Retry busy, while the retry runs', () => {
+  state.status = 'error';
+  const view = mount();
+  state.status = 'retrying';
+  view.rerender(tree());
+  expect(screen.getByText('table.loadError.title')).toBeInTheDocument();
+  expect(screen.queryByRole('progressbar', { name: 'table.loading' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /table.loadError.retry/ })).toHaveAttribute('data-pending', 'true');
 });
 it('nests no button inside another button and adds a filter from the "Add filter" trigger (ATT-1331)', async () => {
   const { container } = mount();

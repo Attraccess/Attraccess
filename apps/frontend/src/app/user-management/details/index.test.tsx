@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
   providers: [] as Record<string, unknown>[],
   loading: false,
   userLoading: false,
+  userFetching: false,
   userError: undefined as unknown,
   refetchUser: vi.fn(),
   remove: vi.fn(),
@@ -36,8 +37,8 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useGetOneUserById: () => ({
     data: state.user,
-    isLoading: state.userLoading,
-    isFetching: false,
+    isPending: state.userLoading,
+    isFetching: state.userFetching,
     error: state.userError,
     refetch: state.refetchUser,
   }),
@@ -85,14 +86,17 @@ function Location() {
   return <output>{useLocation().pathname}</output>;
 }
 function show(path = '/users/7') {
-  return render(
+  return render(tree(path));
+}
+function tree(path = '/users/7') {
+  return (
     <MemoryRouter initialEntries={[path]}>
       <Location />
       <Routes>
         <Route path="/users/:id" element={<UserManagementDetailsPage />} />
         <Route path="/users" element={<div>User list</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 beforeEach(() => {
@@ -107,6 +111,7 @@ beforeEach(() => {
     providers: [],
     loading: false,
     userLoading: false,
+    userFetching: false,
     userError: undefined,
   });
 });
@@ -147,6 +152,27 @@ it('offers a retry when the user could not be loaded for another reason', () => 
   expect(screen.getByText('loadError.description')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'loadError.retry' }));
   expect(state.refetchUser).toHaveBeenCalledTimes(1);
+});
+it('keeps the load error, with Retry busy, while the retry runs', () => {
+  state.user = undefined;
+  state.userError = new TypeError('Failed to fetch');
+  const view = show();
+  // TanStack Query puts a query without data back to pending and clears its error while it refetches.
+  state.userError = undefined;
+  state.userLoading = true;
+  state.userFetching = true;
+  view.rerender(tree());
+  expect(screen.getByText('loadError.description')).toBeTruthy();
+  expect(screen.queryByLabelText('loading')).toBeNull();
+  expect(screen.getByRole('button', { name: /loadError.retry/ })).toHaveAttribute('data-pending', 'true');
+});
+it('shows the spinner, not "User not found", while an offline browser holds the first load', () => {
+  // Offline, TanStack Query pauses the query: pending, not fetching, no error.
+  state.user = undefined;
+  state.userLoading = true;
+  show();
+  expect(screen.getByLabelText('loading')).toBeTruthy();
+  expect(screen.queryByText('notFound.title')).toBeNull();
 });
 it('combines assigned roles without exposing unassigned permissions, grouped by category', () => {
   state.roles = [

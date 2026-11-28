@@ -37,6 +37,7 @@ import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.d
 import { useAuth } from '../../../hooks/useAuth';
 import { getSsoManagedPermissionKeys, hasConfiguredPermissionMapping } from '@attraccess/shared';
 import { isNotFoundError } from '../../../api/isNotFoundError';
+import { useLastQueryError } from '../../../api/useLastQueryError';
 import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
 
@@ -52,11 +53,13 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
 
   const {
     data: user,
-    isLoading: isLoadingUser,
+    isPending: isPendingUser,
     isFetching: isFetchingUser,
     error: userError,
     refetch: refetchUser,
   } = useGetOneUserById({ path: { id } });
+  // Kept through a retry, which clears `error` while it runs.
+  const loadError = useLastQueryError(userError, user !== undefined, id);
   const { data: license } = useGetLicenseInformation();
   const ssoProviders = useSsoProviders();
 
@@ -144,23 +147,23 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   });
 
   // Never render the page around a missing user: its title would read "<username> (ID: )" (ATT-1330).
-  if (isNotFoundError(userError)) {
+  if (isNotFoundError(userError) || (!user && isNotFoundError(loadError))) {
     return <UserNotFound />;
   }
 
   if (!user) {
-    if (isLoadingUser) {
+    if (loadError) {
+      return <UserLoadError isRetrying={isFetchingUser} onRetry={() => void refetchUser()} />;
+    }
+    // `isPending`, not `isLoading`: an offline browser pauses the query (pending, not fetching).
+    if (isPendingUser) {
       return (
         <div className="flex justify-center py-12">
           <Spinner aria-label={t('loading')} data-cy="user-details-loading" />
         </div>
       );
     }
-    return userError ? (
-      <UserLoadError isRetrying={isFetchingUser} onRetry={() => void refetchUser()} />
-    ) : (
-      <UserNotFound />
-    );
+    return <UserNotFound />;
   }
 
   return (

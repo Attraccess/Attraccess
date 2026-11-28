@@ -38,6 +38,7 @@ import en from '../resourceDetails.en.json';
 import { DashboardPinTargetContext, resourcePinTarget } from '../../../dashboard/pinTarget';
 import { isForbiddenError } from '../../../../api/isForbiddenError';
 import { isNotFoundError } from '../../../../api/isNotFoundError';
+import { useLastQueryError } from '../../../../api/useLastQueryError';
 
 /** How often the page asks again while the resource could not be loaded for a reason other than 404/403. */
 export const RESOURCE_LOAD_RETRY_INTERVAL_MS = 10_000;
@@ -80,7 +81,7 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
 
   const {
     data: resource,
-    isLoading: isLoadingResource,
+    isPending: isPendingResource,
     error: resourceError,
     isFetching: isFetchingResource,
     refetch: refetchResource,
@@ -89,6 +90,9 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     refetchInterval: (query) =>
       query.state.error && !isMissingResourceError(query.state.error) ? RESOURCE_LOAD_RETRY_INTERVAL_MS : false,
   });
+
+  // Kept through retries and polls, which clear `error` while they run.
+  const loadError = useLastQueryError(resourceError, resource !== undefined, resourceId);
 
   const deleteResource = useDeleteOneResource();
 
@@ -117,7 +121,8 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
     }
   };
 
-  if (isLoadingResource) {
+  // `isPending`, not `isLoading`: an offline browser pauses the query (pending, not fetching).
+  if (isPendingResource && !loadError) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Spinner color="accent" data-cy="resource-details-loading-spinner" />
@@ -126,7 +131,7 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
   }
 
   // A failed background refetch keeps the loaded page; only an unloaded resource shows the load error.
-  if (resourceError && !resource && !isMissingResourceError(resourceError)) {
+  if (loadError && !resource && !isMissingResourceError(loadError)) {
     return (
       <div
         className="max-w-xl mx-auto px-4 flex flex-col items-center justify-center gap-4 min-h-screen"

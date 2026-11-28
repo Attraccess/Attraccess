@@ -7,7 +7,7 @@
     },
     "loadFailed": {
       "title": "Diese Ressource konnte nicht geladen werden",
-      "description": "Der Server ist nicht erreichbar. Es wird automatisch erneut versucht.",
+      "description": "Der Server ist nicht erreichbar oder hat einen Fehler gemeldet. Es wird automatisch erneut versucht.",
       "retry": "Erneut versuchen"
     }
   },
