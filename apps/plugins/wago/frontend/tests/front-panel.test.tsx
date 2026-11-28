@@ -428,8 +428,10 @@ describe('front panel', () => {
     const dialog = await openApplyReview();
     const confirm = within(dialog).getByRole('button', { name: 'Apply to controller' });
     await waitFor(() => expect(confirm.hasAttribute('disabled')).toBe(false));
+    const draftLoads = api.getDraft.mock.calls.length;
     fireEvent.click(confirm);
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(api.getDraft.mock.calls.length).toBeGreaterThan(draftLoads));
     expect(screen.getByText('Could not apply configuration')).toBeTruthy();
     expect(screen.getByText('Failed to publish WAGO command: Error: broker offline')).toBeTruthy();
     expect(screen.getByText('Unapplied changes')).toBeTruthy();
@@ -450,9 +452,12 @@ describe('front panel', () => {
     act(() => trigger.focus());
     fireEvent.click(trigger);
     await waitFor(() => expect(api.review).toHaveBeenCalledTimes(1));
+    // A disabled button drops focus in the browser (jsdom keeps it), so this is what guards the focus return.
     expect(trigger.hasAttribute('disabled')).toBe(false);
     expect(document.activeElement).toBe(trigger);
     fireEvent.click(trigger);
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(api.validate).toHaveBeenCalledTimes(1);
     expect(api.review).toHaveBeenCalledTimes(1);
     await act(async () => finishReview({ draft: { ...draft, reviewedHash: 'reviewed' }, impacts: [] }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Apply configuration?' });
@@ -541,6 +546,20 @@ describe('front panel page actions', () => {
     await waitFor(() => expect(screen.queryByText('Unapplied changes')).toBeNull());
     expect(api.save).toHaveBeenCalledWith(1, snapshot, expect.anything(), expect.anything());
     expect(api.publish).not.toHaveBeenCalled();
+  });
+
+  it('disables Apply to controller without a spinner while discarding', async () => {
+    api.getDraft.mockResolvedValue(dirtyDraft);
+    let finishSave: (value: unknown) => void = () => undefined;
+    api.save.mockImplementationOnce(() => new Promise((resolve) => (finishSave = resolve)));
+    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    await screen.findByText('Unapplied changes');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+    const apply = screen.getByRole('button', { name: 'Apply to controller' });
+    expect(apply.hasAttribute('disabled')).toBe(true);
+    expect(apply.hasAttribute('data-pending')).toBe(false);
+    await act(async () => finishSave({ ...draft, revision: 7 }));
   });
 
   it('lists every reason the controller rejected the applied configuration', async () => {

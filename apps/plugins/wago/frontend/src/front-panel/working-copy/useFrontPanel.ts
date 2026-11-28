@@ -29,6 +29,8 @@ export interface FrontPanelWorkingCopy {
   dirty: boolean;
   conflict: boolean;
   busy: boolean;
+  /** Only the apply mutation is running (validate → review → publish). */
+  applying: boolean;
   pending: boolean;
   review: ConfigurationReview | null;
   errorKey: string | null;
@@ -248,6 +250,7 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     dirty,
     conflict,
     busy,
+    applying: apply.isPending,
     pending,
     review,
     errorKey,
