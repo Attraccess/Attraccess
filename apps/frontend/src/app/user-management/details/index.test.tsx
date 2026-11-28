@@ -142,7 +142,9 @@ it('offers a retry when the user could not be loaded for another reason', () => 
   state.userError = new TypeError('Failed to fetch');
   show();
   expect(screen.queryByText('notFound.title')).toBeNull();
-  expect(screen.getAllByText('loadError.title').length).toBeGreaterThan(0);
+  // The header carries the title once; the alert below it only explains the cause.
+  expect(screen.getAllByText('loadError.title')).toHaveLength(1);
+  expect(screen.getByText('loadError.description')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'loadError.retry' }));
   expect(state.refetchUser).toHaveBeenCalledTimes(1);
 });

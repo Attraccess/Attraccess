@@ -14,7 +14,7 @@ export function UserNotFound() {
     <div data-cy="user-not-found">
       <PageHeader title={t('notFound.title')} backTo="/users" />
       <div className="flex flex-col items-center gap-4 py-12 text-center">
-        <p className="text-default-500">{t('notFound.description')}</p>
+        <p className="text-muted">{t('notFound.description')}</p>
         <Button variant="ghost" onPress={() => navigate('/users')} data-cy="user-not-found-back-button">
           <ArrowLeft className="w-4 h-4" />
           {t('notFound.backToUsers')}

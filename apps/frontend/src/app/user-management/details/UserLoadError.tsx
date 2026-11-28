@@ -17,9 +17,8 @@ export function UserLoadError({ isRetrying, onRetry }: UserLoadErrorProps) {
     <div data-cy="user-load-error">
       <PageHeader title={t('loadError.title')} backTo="/users" />
       <div className="flex flex-col items-start gap-3">
-        <StatusAlert status="danger" title={t('loadError.title')}>
-          {t('loadError.description')}
-        </StatusAlert>
+        {/* The page header already carries the title; the alert only says why. */}
+        <StatusAlert status="danger">{t('loadError.description')}</StatusAlert>
         <Button variant="secondary" isPending={isRetrying} onPress={onRetry} data-cy="user-details-retry-button">
           <RotateCwIcon className="w-4 h-4" />
           {t('loadError.retry')}
