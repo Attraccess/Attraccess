@@ -1,10 +1,6 @@
 import { PluginStorageUniqueViolation } from '@attraccess/plugins-backend-sdk';
 import type { WagoStorage } from '../storage';
-
-/** A lease deadline as epoch milliseconds; no deadline (no lease) is 0, which every `now` has passed. */
-export function leaseEnd(leaseUntil: Date | null | undefined): number {
-  return leaseUntil ? leaseUntil.getTime() : 0;
-}
+import { leaseEnd } from '../storage/lease';
 
 /**
  * Lease table shared by commissioning, managed SSH and runtime updates, keyed by pinned device identity. Every state

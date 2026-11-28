@@ -22,6 +22,8 @@ import { WagoController } from '../controllers/entity';
 
 import { WagoDeviceOperations } from '../runtime/device-operations';
 
+import { leaseEnd } from '../storage/lease';
+
 import { WagoManagedAccess } from '../runtime/managed/access.entity';
 
 import { WagoManagedRuntimeService } from '../runtime/managed/service';
@@ -49,7 +51,6 @@ import { openWagoStorage, type WagoStorage } from '../storage';
 import { assertCommissioningBroker } from '../commissioning/delivery/preflight';
 
 import { networkStatus } from './status';
-import { leaseEnd } from '../runtime/device-operations';
 
 import { sharesCredentialDestination } from './credential-destination';
 

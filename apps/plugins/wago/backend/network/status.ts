@@ -1,7 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 
 import type { WagoStorage } from '../storage';
-import { leaseEnd } from '../runtime/device-operations';
+import { leaseEnd } from '../storage/lease';
 
 export async function networkStatus(storage: WagoStorage, controllerId: number) {
   const controller = await storage.controllers.get(controllerId);
