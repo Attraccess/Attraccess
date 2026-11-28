@@ -337,6 +337,54 @@ void ReaderWorkflow::testMaintenance()
     maintenanceList(ownSession);
     expectBesideStop("Sitzung beenden", "Problem melden");
 
+    // The unsent text belongs to its card holder and resource: somebody else who cancels an empty reason screen, or
+    // who ends their own session there, leaves it in place.
+    const auto openReport = [&] {
+        if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+        click("Problem melden");
+        assert(enteringReason());
+    };
+    const auto signInAs = [&](const char *name, const Scenario &scenario) {
+        clearStatus();
+        if (label(lv_screen_active(), "Abmelden")) click("Abmelden");
+        username = name;
+        login(false);
+        maintenanceList(scenario);
+    };
+    const std::string owner = username;
+    maintenanceList(Scenario{});
+    openReport();
+    Display::maintenanceReasonScreen.setText("Riemen locker");
+    click("Senden");
+    actionReply(create, R"("error":"REQUEST_FAILED")");
+    maintenanceList(Scenario{});
+    signInAs("robin", Scenario{});
+    openReport();
+    assert(Display::maintenanceReasonScreen.reason().empty());
+    click("Abbrechen");
+    signInAs("robin", ownSession);
+    if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+    click("Sitzung beenden");
+    click("Maschine ist in Ordnung");
+    actionReply(stop, R"("success":true,"durationSeconds":60,"endedOwnSession":true)");
+    assert(lv_screen_active() == Display::sessionSummaryScreen.getScreen());
+    display.touch = {1, 1, true}; pump(); display.touch.pressed = false; pump();
+    signInAs(owner.c_str(), Scenario{});
+    openReport();
+    assert(Display::maintenanceReasonScreen.reason() == "Riemen locker");
+    // Back to the details without discarding it, to check that the owner's own session ending without it does.
+    Display::returnFromTransient(); pump();
+    maintenanceList(ownSession);
+    if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+    click("Sitzung beenden");
+    click("Maschine ist in Ordnung");
+    actionReply(stop, R"("success":true,"durationSeconds":60,"endedOwnSession":true)");
+    display.touch = {1, 1, true}; pump(); display.touch.pressed = false; pump();
+    signInAs(owner.c_str(), Scenario{});
+    openReport();
+    assert(Display::maintenanceReasonScreen.reason().empty());
+    click("Abbrechen");
+
     // Without the right to request maintenance (a maintainer, or no license) there is no button.
     Scenario maintainer; maintainer.canRequest = false; maintainer.ask = false;
     maintenanceList(maintainer);

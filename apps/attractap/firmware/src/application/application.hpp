@@ -168,6 +168,8 @@ private:
     void cancelMaintenanceInput();
     void continueStopAfterCheck(const std::string &reason);
     void sendProblemReport(const std::string &reason);
+    // Whether the kept reason is the signed-in card holder's, for the resource of the open maintenance screens.
+    bool maintenanceReasonDraftFits() const;
     void clearMaintenanceReasonDraft();
     // Forgets the start or stop in progress: its type, target, takeover flag, estimate and chosen session.
     void resetPendingAction();

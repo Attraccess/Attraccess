@@ -50,8 +50,7 @@ void Application::openProblemReport() {
 
 void Application::openMaintenanceReason(const FirmwareI18n::Text &confirmLabel,
                                         std::function<void(const std::string &)> onConfirm) {
-  const bool draftFits = this->maintenanceReasonDraftResourceId == this->maintenanceResourceId &&
-                         this->maintenanceReasonDraftUser == this->cardAuthenticationData.username;
+  const bool draftFits = this->maintenanceReasonDraftFits();
   Display::maintenanceReasonScreen.configure(
       {this->resourceNameOf(this->maintenanceResourceId), confirmLabel,
        [this, onConfirm = std::move(onConfirm)](const std::string &reason) {
@@ -65,16 +64,22 @@ void Application::openMaintenanceReason(const FirmwareI18n::Text &confirmLabel,
   Display::transitionToScreen(&Display::maintenanceReasonScreen);
 }
 
+bool Application::maintenanceReasonDraftFits() const {
+  return this->maintenanceReasonDraftResourceId == this->maintenanceResourceId &&
+         this->maintenanceReasonDraftUser == this->cardAuthenticationData.username;
+}
+
 void Application::clearMaintenanceReasonDraft() {
   this->maintenanceReasonDraft.clear();
   this->maintenanceReasonDraftUser.clear();
   this->maintenanceReasonDraftResourceId = 0;
 }
 
-// Cancel keeps the session running; nothing is sent, and a kept reason is discarded.
+// Cancel keeps the session running; nothing is sent, and the kept reason the screen showed is discarded. Somebody
+// else's, or one of another resource, was never shown here and stays.
 void Application::cancelMaintenanceInput() {
   this->returnToListAfterAction = false;
-  this->clearMaintenanceReasonDraft();
+  if (this->maintenanceReasonDraftFits()) this->clearMaintenanceReasonDraft();
   Display::returnFromTransient();
 }
 

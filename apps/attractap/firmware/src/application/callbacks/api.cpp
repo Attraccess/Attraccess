@@ -232,11 +232,14 @@ void Application::setupActionCallbacks()
       auto *payload = static_cast<Payload *>(data);
       auto *self = payload->self;
       const auto &result = payload->result;
-      // A filed request needs no kept reason any more, nor does a session of its resource that ended without one.
-      if (result.success &&
-          (result.type == "CREATE_MAINTENANCE_REQUEST" || result.maintenanceRequestFiled > 0 ||
-           (result.type == "STOP_RESOURCE_USAGE_SESSION" && result.maintenanceRequestFiled < 0 &&
-            self->pendingActionResourceId == self->maintenanceReasonDraftResourceId)))
+      // A filed request needs no kept reason any more, nor does the owner's own session of its resource that ended
+      // without one.
+      const bool ownSessionEndedWithoutRequest =
+          result.type == "STOP_RESOURCE_USAGE_SESSION" && result.maintenanceRequestFiled < 0 && result.hasOwnership &&
+          result.endedOwnSession && self->pendingActionResourceId == self->maintenanceReasonDraftResourceId &&
+          self->cardAuthenticationData.username == self->maintenanceReasonDraftUser;
+      if (result.success && (result.type == "CREATE_MAINTENANCE_REQUEST" || result.maintenanceRequestFiled > 0 ||
+                             ownSessionEndedWithoutRequest))
         self->clearMaintenanceReasonDraft();
       // While a usage form is open the server refuses its fields or pages as a START error
       // without a request id, also in stop flows: that is the form failing, not the action.
