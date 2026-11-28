@@ -4,6 +4,11 @@
       "title": "Ressource nicht gefunden",
       "description": "Die angefragte Ressource konnte nicht gefunden werden oder Sie haben keine Berechtigung, sie anzuzeigen.",
       "backToResources": "Zurück zu Ressourcen"
+    },
+    "loadFailed": {
+      "title": "Diese Ressource konnte nicht geladen werden",
+      "description": "Der Server ist nicht erreichbar. Es wird automatisch erneut versucht.",
+      "retry": "Erneut versuchen"
     }
   },
   "tabs": {
