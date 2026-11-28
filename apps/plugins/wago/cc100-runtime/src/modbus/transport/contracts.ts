@@ -18,4 +18,7 @@ export const READ_FUNCTION_CODES = new Set([0x01, 0x02, 0x03, 0x04]);
 
 export const MAX_RECOVERY_DELAY_MS = 60_000;
 
+/** Further attempts of a failed RTU read before its bus is quarantined. Writes are never repeated. */
+export const RTU_READ_RETRIES = 1;
+
 export type BusRecovery = { delayMs: number; probe: () => Promise<void> };
