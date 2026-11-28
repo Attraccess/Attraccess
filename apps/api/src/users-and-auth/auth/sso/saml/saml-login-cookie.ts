@@ -4,6 +4,7 @@ import * as crypto from 'crypto';
 import { CookieOptions, Request, Response } from 'express';
 import { AppConfigType } from '../../../../config/app.config';
 import { SAML_LOGIN_LIFETIME_MS, SamlLoginState } from './saml.types';
+import { SignedCookieValue } from '../signed-cookie-value';
 
 /**
  * The cookie that binds a SAML sign-in to the browser that started it.
@@ -13,18 +14,19 @@ import { SAML_LOGIN_LIFETIME_MS, SamlLoginState } from './saml.types';
  * on the same registrable domain cannot plant its own sign-in. One pending sign-in per browser: starting another
  * overwrites it. It is single use: the callback clears it whatever the outcome.
  *
- * Value: base64url(JSON(state)) + "." + HMAC-SHA256(data, AUTH_SESSION_SECRET), like the OIDC state cookie.
+ * Value: a {@link SignedCookieValue} keyed with AUTH_SESSION_SECRET, like the OIDC state cookie.
  */
 @Injectable()
 export class SamlLoginCookie {
   static readonly NAME = '__Host-saml-login';
   private static readonly OPTIONS: CookieOptions = { httpOnly: true, secure: true, sameSite: 'none', path: '/' };
   private readonly logger = new Logger(SamlLoginCookie.name);
-  private readonly secret: string;
+  private readonly cookieValue: SignedCookieValue;
 
   constructor(configService: ConfigService) {
-    this.secret = configService.get<AppConfigType>('app')?.AUTH_SESSION_SECRET ?? '';
-    if (!this.secret) {
+    const secret = configService.get<AppConfigType>('app')?.AUTH_SESSION_SECRET ?? '';
+    this.cookieValue = new SignedCookieValue(secret);
+    if (!secret) {
       this.logger.error('AUTH_SESSION_SECRET is not configured — SAML sign-in cookies use an empty signing key.');
     }
   }
@@ -39,7 +41,7 @@ export class SamlLoginCookie {
       redirectTo,
       expiresAt: Date.now() + SAML_LOGIN_LIFETIME_MS,
     };
-    response.cookie(SamlLoginCookie.NAME, this.sign(state), {
+    response.cookie(SamlLoginCookie.NAME, this.cookieValue.sign(state), {
       ...SamlLoginCookie.OPTIONS,
       maxAge: SAML_LOGIN_LIFETIME_MS,
     });
@@ -71,7 +73,8 @@ export class SamlLoginCookie {
 
   /**
    * Takes back the cookie {@link start} added to this response, for a start that failed before the identity provider
-   * was asked. A sign-in the browser already had pending stays as it was.
+   * was asked. A sign-in the browser already had pending stays as it was. Works only while the headers are unsent,
+   * which holds for the passport guard's `handleRequest`.
    */
   withdraw(response: Response): void {
     const header = response.getHeader('Set-Cookie');
@@ -83,33 +86,16 @@ export class SamlLoginCookie {
     else response.removeHeader('Set-Cookie');
   }
 
-  private hmac(data: string): string {
-    return crypto.createHmac('sha256', this.secret).update(data).digest('base64url');
-  }
-
-  private sign(state: SamlLoginState): string {
-    const data = Buffer.from(JSON.stringify(state)).toString('base64url');
-    return `${data}.${this.hmac(data)}`;
-  }
-
   private verify(value: string): SamlLoginState | null {
-    const dot = value.lastIndexOf('.');
-    if (dot === -1) return null;
-    const data = value.slice(0, dot);
-    const expected = Buffer.from(this.hmac(data));
-    const actual = Buffer.from(value.slice(dot + 1));
-    if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) return null;
-    try {
-      const state = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as Partial<SamlLoginState>;
-      const valid =
-        typeof state.providerId === 'number' &&
-        typeof state.requestId === 'string' &&
-        typeof state.relayState === 'string' &&
-        typeof state.redirectTo === 'string' &&
-        typeof state.expiresAt === 'number';
-      return valid ? (state as SamlLoginState) : null;
-    } catch {
-      return null;
-    }
+    const state = this.cookieValue.verify(value) as Partial<SamlLoginState> | null;
+    const valid =
+      typeof state === 'object' &&
+      state !== null &&
+      typeof state.providerId === 'number' &&
+      typeof state.requestId === 'string' &&
+      typeof state.relayState === 'string' &&
+      typeof state.redirectTo === 'string' &&
+      typeof state.expiresAt === 'number';
+    return valid ? (state as SamlLoginState) : null;
   }
 }

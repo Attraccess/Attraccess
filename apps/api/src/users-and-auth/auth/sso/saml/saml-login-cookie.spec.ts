@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { SamlLoginCookie } from './saml-login-cookie';
+import { SignedCookieValue } from '../signed-cookie-value';
 
 /** Just enough of an Express response to keep Set-Cookie headers the way Express does. */
 function fakeResponse(existing: string[] = []) {
@@ -44,5 +45,36 @@ describe('SamlLoginCookie.withdraw', () => {
     const { res, setCookies } = fakeResponse();
     expect(() => cookie.withdraw(res)).not.toThrow();
     expect(setCookies()).toBeUndefined();
+  });
+});
+
+describe('SamlLoginCookie.take', () => {
+  const cookie = new SamlLoginCookie({ get: () => ({ AUTH_SESSION_SECRET: 'secret' }) } as unknown as ConfigService);
+  const take = (value: unknown) =>
+    cookie.take(
+      { cookies: { [SamlLoginCookie.NAME]: value } } as unknown as Request,
+      {
+        clearCookie: jest.fn(),
+      } as unknown as Response,
+    );
+  const valid = {
+    providerId: 1,
+    requestId: '_id',
+    relayState: 'handle',
+    redirectTo: 'https://app.example.test/',
+    expiresAt: Date.now() + 60_000,
+  };
+
+  it('returns the sign-in a correctly signed cookie names', () => {
+    expect(take(new SignedCookieValue('secret').sign(valid))).toEqual(valid);
+  });
+
+  it.each([
+    ['a field of the wrong type', { ...valid, providerId: '1' }],
+    ['a missing field', { ...valid, requestId: undefined }],
+    ['null', null],
+    ['a string', 'state'],
+  ])('refuses a correctly signed cookie with %s', (_name, payload) => {
+    expect(take(new SignedCookieValue('secret').sign(payload))).toBeNull();
   });
 });
