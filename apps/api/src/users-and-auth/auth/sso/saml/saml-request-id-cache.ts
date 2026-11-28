@@ -1,7 +1,7 @@
 import type { CacheItem, CacheProvider } from '@node-saml/node-saml';
 import type { SessionStore } from '../../session-store/session-store';
 import { SAML_LOGIN_LIFETIME_MS } from './saml.types';
-import { markSamlStoreFailure } from './saml-response-check';
+import { SamlResponseCheck } from './saml-response-check';
 
 /**
  * node-saml's request-ID and assertion-replay cache, kept in the shared {@link SessionStore} (Valkey or the
@@ -32,23 +32,23 @@ export class SamlRequestIdCache implements CacheProvider {
     const createdAt = Date.now();
     const saved = await this.store
       .putEphemeralState(this.key(key), value, createdAt + SAML_LOGIN_LIFETIME_MS)
-      .catch(markSamlStoreFailure);
+      .catch(SamlResponseCheck.storeFailure);
     return saved ? { value, createdAt } : null;
   }
 
   async getAsync(key: string): Promise<string | null> {
-    return this.isBound(key) ? this.store.getEphemeralState(this.key(key)).catch(markSamlStoreFailure) : null;
+    return this.isBound(key) ? this.store.getEphemeralState(this.key(key)).catch(SamlResponseCheck.storeFailure) : null;
   }
 
   async consumeAsync(key: string): Promise<string | null> {
-    return this.isBound(key) ? this.store.takeLogoutState(this.key(key)).catch(markSamlStoreFailure) : null;
+    return this.isBound(key) ? this.store.takeLogoutState(this.key(key)).catch(SamlResponseCheck.storeFailure) : null;
   }
 
   async removeAsync(key: string | null): Promise<string | null> {
-    return this.isBound(key) ? this.store.takeLogoutState(this.key(key)).catch(markSamlStoreFailure) : null;
+    return this.isBound(key) ? this.store.takeLogoutState(this.key(key)).catch(SamlResponseCheck.storeFailure) : null;
   }
 
   async saveIfAbsentAsync(key: string, value: string, expiresAtMs: number): Promise<boolean> {
-    return this.store.putEphemeralState(this.key(key), value, expiresAtMs).catch(markSamlStoreFailure);
+    return this.store.putEphemeralState(this.key(key), value, expiresAtMs).catch(SamlResponseCheck.storeFailure);
   }
 }

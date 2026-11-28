@@ -1,6 +1,6 @@
 import { ExecutionContext, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { SSOProviderType } from '@attraccess/application-models';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import {
@@ -10,7 +10,8 @@ import {
   recordSsoLoginFailure,
 } from '../sso-metrics';
 import { SamlLoginCookie } from './saml-login-cookie';
-import { isRefusedSamlResponse } from './saml-response-check';
+import { SamlResponseCheck } from './saml-response-check';
+import { SSOSamlRequest } from './saml.types';
 
 @Injectable()
 export class SSOSamlPassportGuard extends AuthGuard('sso-saml') {
@@ -31,16 +32,16 @@ export class SSOSamlPassportGuard extends AuthGuard('sso-saml') {
     status?: unknown,
   ): TUser {
     const http = context.switchToHttp();
-    const request = http.getRequest<Request | undefined>();
-    const path = typeof request?.url === 'string' ? new URL(request.url, 'http://placeholder').pathname : '';
+    const request = http.getRequest<SSOSamlRequest | undefined>();
+    const phase = request?.ssoSamlOptions?.phase;
 
-    if (err && path.endsWith('/login')) {
+    if (err && phase === 'login') {
       // The identity provider was never asked, so the sign-in cookie SSOSamlGuard just set names nothing.
       const response = http.getResponse<Response | undefined>();
       if (typeof response?.getHeader === 'function') this.loginCookie.withdraw(response);
     }
 
-    if (path.endsWith('/callback') && isRefusedSamlResponse(request, err)) {
+    if (phase === 'callback' && SamlResponseCheck.isRefused(request, err)) {
       // A refused response is a failed sign-in, not a server fault.
       this.logger.warn(`Rejected SAML response: ${err.message}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'invalid_assertion', this.logger);

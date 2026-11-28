@@ -20,7 +20,12 @@ export interface SamlLoginState {
   expiresAt: number;
 }
 
+/** Longest accepted `redirectTo`: it travels in the sign-in cookie, which browsers drop beyond about 4 KB. */
+export const SAML_REDIRECT_TO_MAX_LENGTH = 2048;
+
 export interface SSOSamlRequestOptions {
+  /** Which SAML endpoint this request is: the sign-in start or the identity provider's answer. */
+  phase: 'login' | 'callback';
   providerId: number;
   samlConfiguration: SsoSamlConfigurationRecord;
   callbackUrl: string;

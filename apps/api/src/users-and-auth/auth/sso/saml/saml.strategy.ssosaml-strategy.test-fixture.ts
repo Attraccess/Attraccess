@@ -54,6 +54,7 @@ export function registerSsosamlStrategyFixture() {
 
     return {
       ssoSamlOptions: {
+        phase: 'callback',
         providerId,
         samlConfiguration,
         callbackUrl: `https://api.example.com/auth/sso/SAML/${providerId}/callback`,

@@ -89,6 +89,7 @@ function makeSamlConfig(overrides: Partial<SSOProviderSAMLConfiguration> = {}): 
 function makeSamlRequest(config: SSOProviderSAMLConfiguration, providerId = 1): SSOSamlRequest {
   return {
     ssoSamlOptions: {
+      phase: 'callback',
       providerId,
       samlConfiguration: config,
       callbackUrl: `https://api.attraccess.example.com/api/auth/sso/SAML/${providerId}/callback`,

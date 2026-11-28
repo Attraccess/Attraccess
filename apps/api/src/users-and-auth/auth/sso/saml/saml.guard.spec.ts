@@ -71,6 +71,7 @@ describe('SAML request preparation', () => {
     expect(sso.getProviderByTypeAndIdWithConfiguration).toHaveBeenCalledWith(SSOProviderType.SAML, 7);
     expect(req).toMatchObject({
       ssoSamlOptions: {
+        phase: 'login',
         providerId: 7,
         samlConfiguration: configuration,
         callbackUrl: `https://access.example${callbackUrl}`,
@@ -136,6 +137,16 @@ describe('SAML request preparation', () => {
       );
       return `${forged}.${signature}`;
     };
+    /** Refused with 401, the cookie cleared, counted once, and no sign-in handed on to passport. */
+    async function expectRefused(req: object) {
+      const res = response();
+      await expect(guard.canActivate(context(req, res))).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(res.clearCookie).toHaveBeenCalledWith('__Host-saml-login', expect.objectContaining({ path: '/' }));
+      expect(inc).toHaveBeenCalledTimes(1);
+      expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'invalid_assertion' });
+      expect(stateOf(req)).toBeUndefined();
+    }
+
     it.each([
       ['no cookie', () => undefined, (state: SamlLoginState) => state.relayState],
       ['an unsigned cookie', (value: string) => value.split('.')[0], (state: SamlLoginState) => state.relayState],
@@ -146,38 +157,36 @@ describe('SAML request preparation', () => {
       ['no RelayState', (value: string) => value, () => undefined],
     ])('%s', async (_name, cookie, relayState) => {
       const started = await startLogin();
-      const res = response();
-      const req = callback(cookie(started.value), relayState(started.state));
-      await expect(guard.canActivate(context(req, res))).rejects.toBeInstanceOf(UnauthorizedException);
-      expect(res.clearCookie).toHaveBeenCalledWith('__Host-saml-login', expect.objectContaining({ path: '/' }));
-      expect(inc).toHaveBeenCalledTimes(1);
-      expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'invalid_assertion' });
-      expect(stateOf(req)).toBeUndefined();
+      await expectRefused(callback(cookie(started.value), relayState(started.state)));
     });
 
     it('an expired sign-in', async () => {
       const started = await startLogin();
       jest.spyOn(Date, 'now').mockReturnValue(started.state.expiresAt);
-      await expect(
-        guard.canActivate(context(callback(started.value, started.state.relayState))),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expectRefused(callback(started.value, started.state.relayState));
     });
 
     it('a sign-in started with another provider', async () => {
       const started = await startLogin(`/api/auth/sso/${SSOProviderType.SAML}/8/login`);
-      await expect(
-        guard.canActivate(context(callback(started.value, started.state.relayState))),
-      ).rejects.toBeInstanceOf(UnauthorizedException);
+      await expectRefused(callback(started.value, started.state.relayState));
     });
 
     it('a cookie signed with another key', async () => {
-      const started = await startLogin();
       const other = new SamlLoginCookie({ get: () => ({ AUTH_SESSION_SECRET: 'other' }) } as unknown as ConfigService);
       const res = response();
-      other.start(res as never, 7, 'https://evil.example/');
+      const state = other.start(res as never, 7, 'https://evil.example/');
       const [, value] = res.cookie.mock.calls[0];
-      await expect(guard.canActivate(context(callback(value, started.state.relayState)))).rejects.toBeInstanceOf(
-        UnauthorizedException,
+      // Its own RelayState, so only the signature can refuse it.
+      await expectRefused(callback(value, state.relayState));
+    });
+
+    it('no SAMLResponse, which would otherwise start a new sign-in from the callback', async () => {
+      const started = await startLogin();
+      await expectRefused(
+        request(callbackUrl, {
+          cookies: { [SamlLoginCookie.NAME]: started.value },
+          body: { RelayState: started.state.relayState },
+        }),
       );
     });
   });
@@ -195,6 +204,15 @@ describe('SAML request preparation', () => {
   it('rejects an invalid redirect target before starting a sign-in', async () => {
     const res = response();
     await expect(guard.canActivate(context(request(`${loginUrl}?redirectTo=http%3A%2F%2F%5B`), res))).rejects.toThrow(
+      'Invalid redirectTo parameter',
+    );
+    expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  it('rejects a redirect target too long to fit in the sign-in cookie', async () => {
+    const res = response();
+    const long = encodeURIComponent(`/resources?q=${'x'.repeat(2100)}`);
+    await expect(guard.canActivate(context(request(`${loginUrl}?redirectTo=${long}`), res))).rejects.toThrow(
       'Invalid redirectTo parameter',
     );
     expect(res.cookie).not.toHaveBeenCalled();

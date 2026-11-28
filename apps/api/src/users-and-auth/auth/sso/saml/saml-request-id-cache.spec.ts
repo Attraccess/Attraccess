@@ -1,5 +1,6 @@
 import { SamlRequestIdCache } from './saml-request-id-cache';
 import { SAML_LOGIN_LIFETIME_MS } from './saml.types';
+import { SamlResponseCheck } from './saml-response-check';
 import type { SessionStore } from '../../session-store/session-store';
 
 describe('SamlRequestIdCache', () => {
@@ -44,5 +45,32 @@ describe('SamlRequestIdCache', () => {
   it('records received assertions once, until they expire', async () => {
     await expect(cache().saveIfAbsentAsync('["assertion","idp","_a"]', 'at', 123)).resolves.toBe(true);
     expect(store.putEphemeralState).toHaveBeenCalledWith('saml-login:4:["assertion","idp","_a"]', 'at', 123);
+  });
+
+  it('reports an assertion it has already seen', async () => {
+    store.putEphemeralState.mockResolvedValueOnce(false);
+    await expect(cache().saveIfAbsentAsync('["assertion","idp","_a"]', 'at', 123)).resolves.toBe(false);
+  });
+
+  it('tags store faults, so they are not taken for a refused response', async () => {
+    const fault = () => Promise.reject(new Error('connection terminated'));
+    store.putEphemeralState.mockImplementationOnce(fault).mockImplementationOnce(fault);
+    store.getEphemeralState.mockImplementationOnce(fault);
+    store.takeLogoutState.mockImplementationOnce(fault);
+    const validating = {};
+    SamlResponseCheck.validating(validating);
+    for (const call of [
+      () => cache().saveAsync('_id', 'instant'),
+      () => cache().saveIfAbsentAsync('k', 'v', 1),
+      () => cache('_id').getAsync('_id'),
+      () => cache('_id').consumeAsync('_id'),
+    ]) {
+      const error = await call().then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      expect(error).toBeInstanceOf(Error);
+      expect(SamlResponseCheck.isRefused(validating, error)).toBe(false);
+    }
   });
 });

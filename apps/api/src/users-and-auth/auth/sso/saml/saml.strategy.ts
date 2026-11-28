@@ -23,7 +23,7 @@ import { SAML_LOGIN_LIFETIME_MS, SSOSamlRequest, SSOSamlRequestOptions } from '.
 
 import { SamlRequestIdCache } from './saml-request-id-cache';
 
-import { markSamlResponseValidated, markSamlResponseValidating } from './saml-response-check';
+import { SamlResponseCheck } from './saml-response-check';
 
 import { SESSION_STORE, SessionStore } from '../../session-store/session-store';
 
@@ -57,9 +57,11 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       try {
         const samlOptions = SSOSamlStrategy.buildPassportConfig(moduleRef, requestOptions, bootstrapLogger);
         // From here until validate() runs, node-saml checks the posted response (see saml-response-check.ts).
-        markSamlResponseValidating(req);
+        SamlResponseCheck.validating(req);
         return done(null, samlOptions);
       } catch (error) {
+        // Thrown synchronously: the options or the node-saml instance could not be built, so no response was checked.
+        SamlResponseCheck.reset(req);
         const reason = error instanceof Error ? error.message : 'Unknown error';
         bootstrapLogger.error(`Failed to build SAML options: ${reason}`);
         return done(error instanceof Error ? error : new Error(reason));
@@ -87,14 +89,14 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
   }
 
   /** Logs the cause, records the failure metric and rejects the login with the given error. */
-  protected rejectLogin(logMessage: string, error: Error): never {
-    this.logger.error(logMessage);
+  protected rejectLogin(logMessage: string, error: Error, level: 'error' | 'warn' = 'error'): never {
+    this.logger[level](logMessage);
     this.recordFailure(error);
     throw error;
   }
 
   async validate(req: SSOSamlRequest, profile: SamlProfile): Promise<AuthenticatedSessionUser> {
-    markSamlResponseValidated(req);
+    SamlResponseCheck.validated(req);
     const requestOptions = req?.ssoSamlOptions;
     if (!requestOptions?.samlConfiguration)
       this.rejectLogin('SAML configuration missing on request', new BadRequestException('Missing SAML configuration'));
@@ -105,6 +107,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
       this.rejectLogin(
         'SAML assertion does not answer the sign-in this browser started',
         new UnauthorizedException('SAML assertion does not answer the sign-in this browser started'),
+        'warn',
       );
 
     const config = requestOptions.samlConfiguration;
@@ -283,7 +286,7 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
   /** Provider settings shared by sign-in and Single Logout. */
   static buildProviderConfig(
     moduleRef: ModuleRef,
-    requestOptions: SSOSamlRequestOptions,
+    requestOptions: Omit<SSOSamlRequestOptions, 'phase' | 'loginState'>,
     logger: Logger,
   ): PassportSamlConfig {
     const config = requestOptions.samlConfiguration;

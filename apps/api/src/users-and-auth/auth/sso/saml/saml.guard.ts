@@ -17,7 +17,7 @@ import {
   SSOProviderNotFoundException,
 } from '../errors';
 import { LicenseModuleType, LicenseService } from '../../../../license/license.service';
-import { SamlLoginState, SSOSamlRequest } from './saml.types';
+import { SAML_REDIRECT_TO_MAX_LENGTH, SamlLoginState, SSOSamlRequest } from './saml.types';
 import { SamlLoginCookie } from './saml-login-cookie';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
@@ -88,6 +88,7 @@ export class SSOSamlGuard implements CanActivate {
 
     const samlRequest = req as SSOSamlRequest;
     samlRequest.ssoSamlOptions = {
+      phase: isCallback ? 'callback' : 'login',
       providerId,
       samlConfiguration: provider.samlConfiguration,
       callbackUrl: callbackURL.toString(),
@@ -106,6 +107,7 @@ export class SSOSamlGuard implements CanActivate {
     let redirectTo: string;
     try {
       redirectTo = rawRedirect ? new URL(rawRedirect, appUrl).toString() : appUrl;
+      if (redirectTo.length > SAML_REDIRECT_TO_MAX_LENGTH) throw new Error('redirectTo is too long');
     } catch {
       this.logger.warn(`Invalid redirectTo provided: ${rawRedirect ?? 'undefined'}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
@@ -129,14 +131,17 @@ export class SSOSamlGuard implements CanActivate {
    * handle it was given. Runs before passport, so nothing about the assertion is processed otherwise.
    */
   private verifyAnsweredLogin(req: Request, state: SamlLoginState | null, providerId: number): SamlLoginState {
-    const body = req.body as { RelayState?: unknown } | undefined;
+    const body = req.body as { RelayState?: unknown; SAMLResponse?: unknown } | undefined;
     const relayState = typeof body?.RelayState === 'string' ? body.RelayState : undefined;
     let problem: string | undefined;
-    if (!state) problem = 'no valid sign-in cookie';
+    // SamlLoginCookie.take has already logged why there is no valid cookie.
+    if (!state) problem = undefined;
     else if (state.providerId !== providerId) problem = `cookie is for provider ${state.providerId}`;
     else if (relayState !== state.relayState) problem = 'RelayState does not match the sign-in cookie';
+    // Without a SAMLResponse passport-saml would start a new sign-in from the callback.
+    else if (typeof body?.SAMLResponse !== 'string' || body.SAMLResponse === '') problem = 'no SAMLResponse posted';
     if (problem || !state) {
-      this.logger.warn(`Rejecting SAML callback for provider ${providerId}: ${problem}`);
+      if (problem) this.logger.warn(`Rejecting SAML callback for provider ${providerId}: ${problem}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'invalid_assertion', this.logger);
       throw new UnauthorizedException('This SAML sign-in was not started in this browser or has expired');
     }
