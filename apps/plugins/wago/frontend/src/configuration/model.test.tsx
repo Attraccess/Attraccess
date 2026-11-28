@@ -78,6 +78,7 @@ describe.each([
     baudRate: 'Baud rate: 9600',
     profileVersion: 'Profile version: 1',
     modbus: 'Modbus',
+    connections: 'Connections',
     modbusDevice: 'Modbus: Modbus device: Main meter',
     guard: 'Guard: Guard input: enable; Guard condition: On',
   },
@@ -89,6 +90,7 @@ describe.each([
     baudRate: 'Baudrate: 9600',
     profileVersion: 'Profilversion: 1',
     modbus: 'Modbus',
+    connections: 'Verbindungen',
     modbusDevice: 'Modbus: Modbus-Gerät: Main meter',
     guard: 'Freigabe: Freigabeeingang: enable; Freigabebedingung: Ein',
   },
@@ -127,6 +129,15 @@ describe.each([
       result.current.t,
     );
     expect(label).toBe(expected.modbus);
+    expect(
+      changeLabel(
+        { path: '$.modbus.connections', previous: [], current: [] },
+        snapshot,
+        snapshot,
+        {},
+        result.current.t,
+      ),
+    ).toBe(expected.connections);
     const render = translations(expected.language);
     const point = { id: 'reading', hardwareProfile: 'modbus', channel: 0, modbus: { deviceId: 'meter' } };
     expect(render('$.physicalPoints[id:reading]', point)).toContain(expected.modbusDevice);

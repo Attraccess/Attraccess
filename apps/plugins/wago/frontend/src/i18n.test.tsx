@@ -600,7 +600,10 @@ it('has an English and German catalog entry for every literal WAGO translation k
   const english = leaves(wagoTranslations.en as Record<string, unknown>);
   const german = leaves(wagoTranslations.de as Record<string, unknown>);
   const exists = (catalog: Record<string, string>, key: string) =>
-    key in catalog || Object.keys(catalog).some((entry) => entry.startsWith(`${key}_`) || entry.startsWith(`${key}.`));
+    key in catalog ||
+    Object.keys(catalog).some((entry) =>
+      new RegExp(`^${key.replaceAll('.', '\\.')}[._](zero|one|two|few|many|other)$`).test(entry),
+    );
   const sources = (directory: string): string[] =>
     readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory()
