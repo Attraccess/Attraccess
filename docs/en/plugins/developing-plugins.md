@@ -1981,6 +1981,12 @@ so they share the workspace toolchain, caching and CI.
     at install or load time. The nightly `publish-plugins` job and the release's publish step run only after it passed.
     Run it locally after `pnpm nx run-many --target=pack --projects=tag:type:plugin`; it needs PostgreSQL and an
     administrative `TEST_DATABASE_URL`.
+  - **Published-package guard:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` runs the same install
+    and boot check on the builds that a dist-tag points at on npm, which is what users get from the marketplace; a
+    package published from an older commit can be one the current host refuses. A package or dist-tag that npm does not
+    have is skipped and named. The nightly runs it for `next` and `latest` after publishing, in a job of its own that
+    blocks no publishing but turns the run red (`latest` stays red until a release publishes plugins this host loads).
+    The release runs it for `latest` after its publish, in the job the image builds need.
   - Preview the plan locally against the real registry with
     `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (or `--channel=latest`); add
     `--out=plan.json` for the machine-readable plan.

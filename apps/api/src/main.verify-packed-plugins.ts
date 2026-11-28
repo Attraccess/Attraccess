@@ -1,13 +1,20 @@
 /**
- * CI guard: loads every packed official plugin (`pack` output of the `tag:type:plugin` projects) in a real API host
- * under its npm package name, the way a host installs it from the marketplace. Built by
- * `webpack.config.verify-plugins.js` and run by `pnpm nx run api:verify-packed-plugins`; it never ships.
+ * CI guard: loads every official plugin (the `tag:type:plugin` projects) in a real API host under its npm package
+ * name, the way a host installs it from the marketplace. Built by `webpack.config.verify-plugins.js`; it never ships.
+ * It has two sources for the packages:
+ *
+ * - `pnpm nx run api:verify-packed-plugins` takes the tarballs the `pack` targets left in the plugin dist folders: what
+ *   this checkout would publish. It runs on pull requests, nightly and at release.
+ * - `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` downloads the builds a dist-tag of registry.npmjs.org
+ *   points at: what users get from the marketplace. The first guard cannot see these: a package published from an older
+ *   commit can be one this host refuses. A package or dist-tag that is not on npm is skipped and named. It runs nightly
+ *   (`latest` and `next`, without blocking the publish) and at release (`latest`, before the image is built).
  *
  * Install goes through `NpmPluginService.install` with no spec (so the host channel decides, as in the marketplace);
  * only the registry's network I/O is answered from the tarballs. Then the host's own `bootstrap()` runs (core and
- * plugin migrations on PostgreSQL, plugin discovery, `AppModule`) and every plugin has to be loaded without a load
- * error or quarantine. `pack-test` only inspects the tarball, so it cannot see what the host refuses at install or load
- * time, for example storage declarations that are invalid under the npm package name.
+ * plugin migrations on PostgreSQL, plugin discovery, `AppModule`) and every installed plugin has to be loaded without
+ * a load error or quarantine. `pack-test` only inspects the tarball, so it cannot see what the host refuses at install
+ * or load time, for example storage declarations that are invalid under the npm package name.
  *
  * Licensed plugins load because this script grants the license modules they declare; the host's license check is not
  * part of it, but their storage compilation and migrations run.
@@ -16,22 +23,23 @@
  * creates and drops a database of its own.
  */
 import { createHash, randomBytes } from 'crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { Client } from 'pg';
 import * as tar from 'tar';
+import { parseArgs } from 'util';
+import { downloadPublishedPackage, NPM_REGISTRY, type NpmDist } from './verify-plugins/npm-published-package';
 
 const REPO_ROOT = resolve(__dirname, '../../..');
 const PLUGINS_ROOT = join(REPO_ROOT, 'apps/plugins');
-const REGISTRY = 'https://registry.npmjs.org';
-
-type PackedPlugin = {
+type GuardedPlugin = {
   name: string;
   version: string;
+  /** Names the checked build in the output. */
+  label: string;
   tarball: Buffer;
-  integrity: string;
-  shasum: string;
+  dist: Pick<NpmDist, 'integrity' | 'shasum'>;
   manifest: Record<string, unknown>;
   licenseModules: string[];
 };
@@ -42,8 +50,8 @@ type PluginManifest = Record<string, unknown> & {
   attraccess?: { license?: { modules?: string[] } };
 };
 
-/** One packed tarball per official plugin project. A plugin without one fails loudly: it would go unchecked. */
-async function readPackedPlugins(): Promise<PackedPlugin[]> {
+/** The official plugin projects: those tagged `type:plugin`. */
+function pluginProjects(): string[] {
   const projects = readdirSync(PLUGINS_ROOT, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && existsSync(join(PLUGINS_ROOT, entry.name, 'project.json')))
     .map((entry) => entry.name)
@@ -53,52 +61,94 @@ async function readPackedPlugins(): Promise<PackedPlugin[]> {
       };
       return project.tags?.includes('type:plugin');
     });
-  const packed: PackedPlugin[] = [];
-  for (const project of projects) packed.push(await readPackedPlugin(project));
-  return packed;
+  if (projects.length === 0) throw new Error('no official plugin projects found');
+  return projects;
 }
 
-/** The tarball the `pack` target of `project` left in its dist folder, checked to carry the plugin's npm name. */
-async function readPackedPlugin(project: string): Promise<PackedPlugin> {
-  const dist = join(PLUGINS_ROOT, project, 'dist');
-  const files = existsSync(dist) ? readdirSync(dist).filter((file) => file.endsWith('.tgz')) : [];
-  if (files.length !== 1)
-    throw new Error(`apps/plugins/${project}/dist has ${files.length} tarballs; run the pack target of ${project}`);
-  const tarball = readFileSync(join(dist, files[0]));
-  const unpacked = mkdtempSync(join(tmpdir(), 'packed-plugin-'));
+const npmName = (project: string) => `@attraccess/plugin-${project}`;
+
+async function packageJsonOf(tarball: Buffer): Promise<PluginManifest> {
+  const unpacked = mkdtempSync(join(tmpdir(), 'guarded-plugin-'));
   try {
-    await tar.x({ file: join(dist, files[0]), cwd: unpacked, filter: (path) => path === 'package/package.json' });
-    const manifest = JSON.parse(readFileSync(join(unpacked, 'package/package.json'), 'utf8')) as PluginManifest;
-    // The marketplace installs official plugins under this name, and their storage names derive from it.
-    if (manifest.name !== `@attraccess/plugin-${project}`)
-      throw new Error(`apps/plugins/${project} packs as ${manifest.name}, not @attraccess/plugin-${project}`);
-    return {
-      name: manifest.name,
-      version: manifest.version,
-      tarball,
-      integrity: `sha512-${createHash('sha512').update(tarball).digest('base64')}`,
-      shasum: createHash('sha1').update(tarball).digest('hex'),
-      manifest,
-      licenseModules: manifest.attraccess?.license?.modules ?? [],
-    };
+    const file = join(unpacked, 'package.tgz');
+    writeFileSync(file, tarball);
+    await tar.x({ file, cwd: unpacked, filter: (path) => path === 'package/package.json' });
+    return JSON.parse(readFileSync(join(unpacked, 'package/package.json'), 'utf8')) as PluginManifest;
   } finally {
     rmSync(unpacked, { recursive: true, force: true });
   }
 }
 
-function tarballUrl(plugin: PackedPlugin): string {
-  return `${REGISTRY}/${plugin.name}/-/${plugin.name.split('/')[1]}-${plugin.version}.tgz`;
+/** The plugin in `tarball`, checked to carry the npm name of its project. */
+async function guardedPlugin(project: string, tarball: Buffer, dist: GuardedPlugin['dist']): Promise<GuardedPlugin> {
+  const manifest = await packageJsonOf(tarball);
+  // The marketplace installs official plugins under this name, and their storage names derive from it.
+  if (manifest.name !== npmName(project))
+    throw new Error(`apps/plugins/${project} packs as ${manifest.name}, not ${npmName(project)}`);
+  return {
+    name: manifest.name,
+    version: manifest.version,
+    label: `${manifest.name}@${manifest.version}`,
+    tarball,
+    dist,
+    manifest,
+    licenseModules: manifest.attraccess?.license?.modules ?? [],
+  };
 }
 
-/** The registry document npm serves for the package: the tarball is both its `latest` and its `next` build. */
-function registryDocument(plugin: PackedPlugin) {
+/** The tarball the `pack` target of `project` left in its dist folder. A plugin without one would go unchecked. */
+async function readPackedPlugin(project: string): Promise<GuardedPlugin> {
+  const dist = join(PLUGINS_ROOT, project, 'dist');
+  const files = existsSync(dist) ? readdirSync(dist).filter((file) => file.endsWith('.tgz')) : [];
+  if (files.length !== 1)
+    throw new Error(`apps/plugins/${project}/dist has ${files.length} tarballs; run the pack target of ${project}`);
+  const tarball = readFileSync(join(dist, files[0]));
+  return guardedPlugin(project, tarball, {
+    integrity: `sha512-${createHash('sha512').update(tarball).digest('base64')}`,
+    shasum: createHash('sha1').update(tarball).digest('hex'),
+  });
+}
+
+async function readPackedPlugins(): Promise<GuardedPlugin[]> {
+  const packed: GuardedPlugin[] = [];
+  for (const project of pluginProjects()) packed.push(await readPackedPlugin(project));
+  return packed;
+}
+
+/** The build of every official plugin that `distTag` points at on npm. The install verifies npm's integrity data. */
+async function readPublishedPlugins(distTag: string): Promise<GuardedPlugin[]> {
+  const published: GuardedPlugin[] = [];
+  for (const project of pluginProjects()) {
+    const found = await downloadPublishedPackage(npmName(project), distTag);
+    if ('missing' in found) {
+      // eslint-disable-next-line no-console
+      console.log(`Skipping ${npmName(project)} (dist-tag ${distTag}): ${found.missing}.`);
+      continue;
+    }
+    const { integrity, shasum } = found.dist;
+    const plugin = await guardedPlugin(project, found.tarball, { integrity, shasum });
+    published.push({ ...plugin, label: `${plugin.label} (dist-tag ${distTag})` });
+  }
+  // A mistyped dist-tag would otherwise pass without checking anything.
+  if (published.length === 0) throw new Error(`no official plugin has the dist-tag "${distTag}" on npm`);
+  // eslint-disable-next-line no-console
+  console.log(`Checking ${published.map((plugin) => plugin.label).join(', ')}.`);
+  return published;
+}
+
+function tarballUrl(plugin: GuardedPlugin): string {
+  return `${NPM_REGISTRY}/${plugin.name}/-/${plugin.name.split('/')[1]}-${plugin.version}.tgz`;
+}
+
+/** The registry document served for the package: the tarball is both its `latest` and its `next` build. */
+function registryDocument(plugin: GuardedPlugin) {
   return {
     name: plugin.name,
     'dist-tags': { latest: plugin.version, next: plugin.version },
     versions: {
       [plugin.version]: {
         ...plugin.manifest,
-        dist: { tarball: tarballUrl(plugin), integrity: plugin.integrity, shasum: plugin.shasum },
+        dist: { ...plugin.dist, tarball: tarballUrl(plugin) },
       },
     },
     time: { [plugin.version]: new Date().toISOString() },
@@ -130,14 +180,14 @@ async function withDatabase<T>(work: (url: string) => Promise<T>): Promise<T> {
 }
 
 /** The environment of the host under test. Must be complete before any host module loads. */
-function prepareHostEnvironment(workDir: string, databaseUrl: string): string {
+function prepareHostEnvironment(workDir: string, databaseUrl: string, channel: 'latest' | 'next'): string {
   const pluginDir = join(workDir, 'plugins');
   Object.assign(process.env, {
     DATABASE_URL: databaseUrl,
     DATABASE_TYPE: 'postgres',
     PLUGIN_DIR: pluginDir,
     STORAGE_ROOT: join(workDir, 'storage'),
-    ATTRACCESS_PLUGIN_CHANNEL: 'next',
+    ATTRACCESS_PLUGIN_CHANNEL: channel,
     AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET || 'verify-packed-plugins-session-secret-0123456789',
   });
   // Any non-empty value of DISABLE_PLUGINS, even "false", disables plugins.
@@ -145,16 +195,16 @@ function prepareHostEnvironment(workDir: string, databaseUrl: string): string {
   return pluginDir;
 }
 
-function lookUp(plugins: Map<string, PackedPlugin>, url: string): PackedPlugin {
+function lookUp(plugins: Map<string, GuardedPlugin>, url: string): GuardedPlugin {
   const plugin = plugins.get(url);
   if (!plugin) throw new Error(`unexpected registry request ${url}`);
   return plugin;
 }
 
 /** Answers the registry's network I/O from the tarballs. Nothing else of the install is replaced. */
-async function answerRegistryFromTarballs(plugins: PackedPlugin[]): Promise<void> {
+async function answerRegistryFromTarballs(plugins: GuardedPlugin[]): Promise<void> {
   const { NpmRegistryAccess } = await import('./plugin-system/npm/registry-access');
-  const documents = new Map(plugins.map((plugin) => [`${REGISTRY}/${encodeURIComponent(plugin.name)}`, plugin]));
+  const documents = new Map(plugins.map((plugin) => [`${NPM_REGISTRY}/${encodeURIComponent(plugin.name)}`, plugin]));
   const downloads = new Map(plugins.map((plugin) => [tarballUrl(plugin), plugin]));
   NpmRegistryAccess.prototype.getJson = async (url: string) => registryDocument(lookUp(documents, url));
   NpmRegistryAccess.prototype.download = async (url: string) => lookUp(downloads, url).tarball;
@@ -163,46 +213,48 @@ async function answerRegistryFromTarballs(plugins: PackedPlugin[]): Promise<void
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** A fresh install of every plugin, with no spec, the way the marketplace installs it. */
-async function installAll(plugins: PackedPlugin[], pluginDir: string): Promise<string[]> {
+async function installAll(plugins: GuardedPlugin[], pluginDir: string) {
   const { NpmPluginService } = await import('./plugin-system/npm-plugin.service');
   const { PluginService } = await import('./plugin-system/plugin.service');
   // Installing asks the host to restart; this process keeps going.
   PluginService.prototype.requestRestart = () => undefined;
   PluginService.configure({ PLUGIN_DIR: pluginDir, RESTART_BY_EXIT: false });
   const installer = new NpmPluginService(settingsStore as never);
+  const installed: GuardedPlugin[] = [];
   const failures: string[] = [];
   for (const plugin of plugins) {
     try {
       const plan = await installer.installPlan(plugin.name, undefined);
       await installer.install(plugin.name, undefined, undefined, undefined, plan.token);
+      installed.push(plugin);
     } catch (error) {
-      failures.push(`${plugin.name}: install failed: ${errorText(error)}`);
+      failures.push(`${plugin.label}: install failed: ${errorText(error)}`);
     }
   }
-  return failures;
+  return { installed, failures };
 }
 
 /** Test only: grants the license modules the plugins declare. The rest of the license gate stays as it is. */
-async function grantDeclaredLicenses(plugins: PackedPlugin[]): Promise<void> {
+async function grantDeclaredLicenses(plugins: GuardedPlugin[]): Promise<void> {
   const { PluginService } = await import('./plugin-system/plugin.service');
   const setSnapshot = PluginService.setLicenseSnapshot;
   const modules = plugins.flatMap((plugin) => plugin.licenseModules);
   PluginService.setLicenseSnapshot = () => setSnapshot.call(PluginService, { valid: true, modules });
 }
 
-async function loadFailures(plugins: PackedPlugin[]): Promise<string[]> {
+async function loadFailures(plugins: GuardedPlugin[]): Promise<string[]> {
   const { PluginService } = await import('./plugin-system/plugin.service');
   const loaded = new Map(PluginService.getPluginsWithLoadStatus().map((manifest) => [manifest.name, manifest]));
   return plugins.flatMap((plugin) => {
     const manifest = loaded.get(plugin.name);
-    if (!manifest) return [`${plugin.name}: not discovered by the host`];
-    if (manifest.status !== 'loaded') return [`${plugin.name}: status ${manifest.status}: ${manifest.error}`];
-    return PluginService.isPluginQuarantined(manifest) ? [`${plugin.name}: quarantined`] : [];
+    if (!manifest) return [`${plugin.label}: not discovered by the host`];
+    if (manifest.status !== 'loaded') return [`${plugin.label}: status ${manifest.status}: ${manifest.error}`];
+    return PluginService.isPluginQuarantined(manifest) ? [`${plugin.label}: quarantined`] : [];
   });
 }
 
 /** Boots the host with its own `bootstrap()` and reports the plugins it did not load. */
-async function bootHost(plugins: PackedPlugin[]): Promise<string[]> {
+async function bootHost(plugins: GuardedPlugin[]): Promise<string[]> {
   await grantDeclaredLicenses(plugins);
   const { bootstrap } = await import('./main.bootstrap');
   const { app } = await bootstrap();
@@ -214,33 +266,45 @@ async function bootHost(plugins: PackedPlugin[]): Promise<string[]> {
   }
 }
 
-async function verify(): Promise<string[]> {
-  const plugins = await readPackedPlugins();
-  if (plugins.length === 0) throw new Error('no official plugin projects found');
+/** Which packages to check: the packed tarballs, or what a dist-tag on npm points at. */
+function distTagFromArguments(): string | undefined {
+  const { values } = parseArgs({ options: { source: { type: 'string' }, 'dist-tag': { type: 'string' } } });
+  const distTag = values['dist-tag'];
+  if (values.source === 'npm' && distTag) return distTag;
+  if (values.source === undefined && distTag === undefined) return undefined;
+  throw new Error('usage: [--source=npm --dist-tag=<tag>]; without arguments the packed tarballs are checked');
+}
+
+/** Installs every plugin and boots the host with those it installed, so that one refusal does not hide another. */
+async function verify(plugins: GuardedPlugin[], channel: 'latest' | 'next'): Promise<string[]> {
   const workDir = mkdtempSync(join(tmpdir(), 'packed-plugins-host-'));
   try {
     return await withDatabase(async (databaseUrl) => {
-      const pluginDir = prepareHostEnvironment(workDir, databaseUrl);
+      const pluginDir = prepareHostEnvironment(workDir, databaseUrl, channel);
       await answerRegistryFromTarballs(plugins);
-      const failures = await installAll(plugins, pluginDir);
-      return failures.length > 0 ? failures : bootHost(plugins);
+      const { installed, failures } = await installAll(plugins, pluginDir);
+      return installed.length > 0 ? [...failures, ...(await bootHost(installed))] : failures;
     });
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
 }
 
-verify().then(
+async function main(): Promise<string[]> {
+  const distTag = distTagFromArguments();
+  if (distTag === undefined) return verify(await readPackedPlugins(), 'next');
+  return verify(await readPublishedPlugins(distTag), distTag === 'next' ? 'next' : 'latest');
+}
+
+main().then(
   (failures) => {
     if (failures.length > 0) {
       // eslint-disable-next-line no-console
-      console.error(
-        `Packed plugins that a real host does not load:\n${failures.map((line) => `  - ${line}`).join('\n')}`,
-      );
+      console.error(`Plugins that a real host does not load:\n${failures.map((line) => `  - ${line}`).join('\n')}`);
       process.exit(1);
     }
     // eslint-disable-next-line no-console
-    console.log('All packed official plugins install and load in a real host.');
+    console.log('All checked official plugins install and load in a real host.');
     process.exit(0);
   },
   (error) => {

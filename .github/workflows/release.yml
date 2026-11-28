@@ -126,6 +126,10 @@ jobs:
       # package.json version without its prerelease suffix.
       - name: Publish changed official plugin packages
         run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest
+      # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged.
+      # The image builds need this job, so a release that cannot load its marketplace plugins ships no image.
+      - name: Load the latest plugin packages from npm in a real host
+        run: pnpm nx run api:verify-published-plugins --dist-tag=latest
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml

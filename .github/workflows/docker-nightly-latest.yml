@@ -25,7 +25,9 @@ permissions:
 jobs:
   # Decides whether this run tests on the readers and publishes. A scheduled run
   # on a commit that already passed has nothing new, so it leaves the readers
-  # free; a commit whose last run failed is tried again. Manual runs always go.
+  # free; a commit whose last run failed is tried again. A run where only
+  # check-npm-plugins failed published everything, so it counts as passed.
+  # Manual runs always go.
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -33,10 +35,12 @@ jobs:
     outputs:
       changed: ${{ steps.check.outputs.changed }}
     steps:
-      - name: Compare with the last green nightly
+      - name: Compare with the last published nightly
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # The name of the check-npm-plugins job.
+          NON_GATING_JOB: Check published plugin packages
         run: |
           if [ "$GITHUB_REF" != refs/heads/main ]; then
             echo "::error::The nightly publishes from main only; dispatch it on main"
@@ -44,8 +48,20 @@ jobs:
           fi
           changed=true
           if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-            last="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow docker-nightly-latest.yml \
-              --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+            runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow docker-nightly-latest.yml \
+              --branch main --status completed --limit 30 --json databaseId,headSha,conclusion \
+              --jq '.[] | "\(.databaseId) \(.headSha) \(.conclusion)"')"
+            last=""
+            while read -r id sha conclusion; do
+              [ -n "$id" ] || break
+              if [ "$conclusion" != success ]; then
+                unfinished="$(gh run view "$id" --repo "$GITHUB_REPOSITORY" --json jobs \
+                  --jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name] | join(",")')"
+                [ "$unfinished" = "$NON_GATING_JOB" ] || continue
+              fi
+              last="$sha"
+              break
+            done <<< "$runs"
             if [ "$last" = "$GITHUB_SHA" ]; then
               changed=false
               echo "::notice::$GITHUB_SHA already passed a nightly; skipping the lab readers and publishing"
@@ -178,6 +194,35 @@ jobs:
       # version, including changes merged in earlier runs that failed. Never moves `next` backwards.
       - name: Publish nightly official plugin packages
         run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next
+
+  # What users get from the marketplace: the plugin builds npm serves, loaded into this commit's host. It runs after
+  # the publish and no job needs it, so it blocks no publishing; it only turns the run red. `latest` stays red while a
+  # release's plugins cannot be loaded by main, until a release publishes ones that can.
+  check-npm-plugins:
+    name: Check published plugin packages
+    needs: [publish-plugins]
+    if: ${{ !cancelled() && needs.publish-plugins.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_TYPE: postgres
+      DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
+      TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/start-postgres
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
+      - name: Load the next plugin packages from npm in a real host
+        run: pnpm nx run api:verify-published-plugins --dist-tag=next
+      # Also when `next` failed.
+      - name: Load the latest plugin packages from npm in a real host
+        if: ${{ !cancelled() }}
+        run: pnpm nx run api:verify-published-plugins --dist-tag=latest
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
