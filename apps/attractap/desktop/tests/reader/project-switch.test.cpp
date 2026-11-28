@@ -68,8 +68,10 @@ void ReaderWorkflow::testProjectSwitch()
         server.push("SWITCH_SESSION_PROJECT", "{\"requestId\":" + std::to_string(id) + "," + body + "}");
         pump();
     };
+    // A real tap: unlike click(), it restarts the sign-in countdown as the card holder's own touch does, so the
+    // journeys do not have to fit into one countdown on a slow host.
     const auto openPicker = [&] {
-        click("Projekt wechseln");
+        touchCentre(buttonOf(lv_screen_active(), "Projekt wechseln"));
         assert(lv_screen_active() == Display::projectSelectScreen.getScreen());
         projects();
         assert(label(lv_screen_active(), "Kein Projekt"));
@@ -129,12 +131,12 @@ void ReaderWorkflow::testProjectSwitch()
         runningList(continued);
         openPicker();
         click("Kein Projekt");
-        assert(label(lv_screen_active(), "Alles seit dem letzten Wechsel ohne Projekt"));
+        assert(label(lv_screen_active(), "Alles seit der letzten Aufteilung wird ohne Projekt gebucht"));
         display.capture(output, "project-switch-10-choice-continuation");
         click("Abbrechen");
         openPicker();
         click("Zweitprojekt");
-        assert(label(lv_screen_active(), "Alles seit dem letzten Wechsel geht an Zweitprojekt"));
+        assert(label(lv_screen_active(), "Alles seit der letzten Aufteilung geht an Zweitprojekt"));
         click("Abbrechen");
         runningList({true, 0, nullptr});
         openPicker();
@@ -142,6 +144,10 @@ void ReaderWorkflow::testProjectSwitch()
         assert(label(lv_screen_active(), "Zeit bisher bleibt ohne Projekt"));
         click("Abbrechen");
         runningList({});
+        openPicker();
+        click("Kein Projekt");
+        assert(label(lv_screen_active(), "Alles bisher wird ohne Projekt gebucht"));
+        click("Abbrechen");
     }
 
     // The whole session: the same record moves, the required forms are those of this choice.
@@ -152,6 +158,7 @@ void ReaderWorkflow::testProjectSwitch()
         const auto request = server.last("SWITCH_SESSION_PROJECT");
         assert(std::string(request["data"]["payload"]["mode"].as<const char *>()) == "whole-session");
         assert(request["data"]["payload"]["projectId"].as<int>() == 43 && request["data"]["payload"]["usageId"].as<int>() == 9);
+        assert(request["data"]["payload"]["expectedProjectId"].as<int>() == 42);
     }
     server.push("RESOURCE_USAGE_FORM_REQUEST",
                 "{\"requestId\":" + std::to_string(requestIdOf("SWITCH_SESSION_PROJECT")) +
@@ -173,6 +180,13 @@ void ReaderWorkflow::testProjectSwitch()
         const auto request = server.last("SWITCH_SESSION_PROJECT");
         assert(std::string(request["data"]["payload"]["mode"].as<const char *>()) == "whole-session");
         assert(request["data"]["payload"]["projectId"].as<int>() == 43 && request["data"]["payload"]["usageId"].as<int>() == 9);
+        assert(request["data"]["payload"]["expectedProjectId"].as<int>() == 42);
+    }
+    // A request already sent is left alone, also when the moved row of a whole change arrives before its answer.
+    {
+        const auto cancelsBefore = server.count("RESOURCE_USAGE_FORM_CANCEL");
+        runningList({true, 43, "Zweitprojekt"});
+        assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == cancelsBefore);
     }
     reply(R"("success":true,"usageId":9,"projectName":"Zweitprojekt")");
     runningList({true, 43, "Zweitprojekt"});
@@ -191,6 +205,7 @@ void ReaderWorkflow::testProjectSwitch()
         const auto payload = request["data"]["payload"];
         assert(payload["resourceId"].as<int>() == 1 && payload["usageId"].as<int>() == 9);
         assert(payload["projectId"].as<int>() == 43);
+        assert(payload["expectedProjectId"].as<int>() == 42);
         assert(std::string(payload["mode"].as<const char *>()) == "split");
     }
     reply(R"("success":true,"usageId":10,"projectName":"Zweitprojekt")");
@@ -210,6 +225,7 @@ void ReaderWorkflow::testProjectSwitch()
         assert(!payload["projectId"].is<int>() && payload["projectId"].isNull());
         std::string text; serializeJson(payload, text);
         assert(text.find("\"projectId\":null") != std::string::npos);
+        assert(payload["expectedProjectId"].as<int>() == 43);
     }
     reply(R"("success":true,"usageId":11,"projectName":null)");
     runningList({true, 0, nullptr});
@@ -223,6 +239,13 @@ void ReaderWorkflow::testProjectSwitch()
     // Required forms: shown with the reader's usage form flow, then the same switch is sent again.
     pick("Werkstattprojekt");
     assert(server.count("SWITCH_SESSION_PROJECT") == splitsFrom + 3);
+    // A session without a project is expected to still have none: an explicit null, not a missing field.
+    const auto expectsNoProject = [&] {
+        const auto request = server.last("SWITCH_SESSION_PROJECT");
+        std::string text; serializeJson(request["data"]["payload"], text);
+        return text.find("\"expectedProjectId\":null") != std::string::npos;
+    };
+    assert(expectsNoProject());
     const auto formRequestId = server.last("SWITCH_SESSION_PROJECT")["data"]["payload"]["requestId"].as<uint32_t>();
     server.push("RESOURCE_USAGE_FORM_REQUEST",
                 "{\"requestId\":" + std::to_string(formRequestId) +
@@ -244,6 +267,7 @@ void ReaderWorkflow::testProjectSwitch()
     {
         const auto request = server.last("SWITCH_SESSION_PROJECT");
         assert(request["data"]["payload"]["projectId"].as<int>() == 42 && request["data"]["payload"]["usageId"].as<int>() == 9);
+        assert(expectsNoProject());
     }
     reply(R"("success":true,"usageId":12,"projectName":"Werkstattprojekt")");
     runningList({});
@@ -370,6 +394,46 @@ void ReaderWorkflow::testProjectSwitch()
     }
     assert(fullyVisible("Sitzung beenden"));
     display.capture(output, "project-switch-07-long-name");
+    // On the choice screen both subtitles stay inside their buttons, in either language and for the longest wordings.
+    // Only a name that is too long ends in dots.
+    {
+        const auto shownWhole = [](const char *title) {
+            lv_obj_t *button = buttonOf(lv_screen_active(), title);
+            assert(button && lv_obj_get_child_count(button) == 2);
+            lv_obj_t *effect = lv_obj_get_child(button, 1);
+            assert(LayoutCheck::inside(areaOf(lv_obj_get_child(button, 0)), areaOf(button)));
+            assert(LayoutCheck::inside(areaOf(effect), areaOf(button)));
+            const std::string text = lv_label_get_text(effect);
+            return text.size() < 3 || text.compare(text.size() - 3, 3, "...") != 0;
+        };
+        openPicker(); // restarts the sign-in countdown
+        click("Abbrechen");
+        for (const char *language : {"de", "en"}) {
+            State::setUserLanguage(true, language);
+            const bool german = std::string(language) == "de";
+            for (const bool continuation : {false, true}) {
+                for (const std::string &project : {std::string(), std::string("Werkstattprojekt"), std::string(longName)}) {
+                    Display::projectChangeModeScreen.configure({.resourceName = "Laser", .currentProjectName = project,
+                        .newProjectName = project, .continuation = continuation, .onChoose = nullptr, .onCancel = nullptr});
+                    if (!Display::isActive(&Display::projectChangeModeScreen))
+                        Display::transitionToScreen(&Display::projectChangeModeScreen);
+                    pump();
+                    const bool whole = shownWhole(german ? "Ganze Sitzung" : "Whole session");
+                    const bool split = shownWhole(german ? "Ab jetzt" : "From now on");
+                    assert(project == longName || (whole && split));
+                    const std::string name = std::string("project-switch-11-choice-") + language +
+                        (continuation ? "-continuation-" : "-") +
+                        (project.empty() ? "none" : project == longName ? "long" : "named");
+                    display.capture(output, name.c_str());
+                }
+            }
+        }
+        State::setUserLanguage(true, "de");
+        Display::returnFromTransient();
+        pump();
+        assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
+    }
+
     // A short name after a long one is shown in full again.
     runningList({true, 43, "Zweitprojekt", 9, true});
     assert(label(lv_screen_active(), "Projekt: Zweitprojekt"));
@@ -426,6 +490,56 @@ void ReaderWorkflow::testProjectSwitch()
     // The row requested after the cancel unblocks the details.
     runningList({true, 43, "Zweitprojekt", 21});
     assert(label(lv_screen_active(), "Projekt: Zweitprojekt"));
+
+    // So do they when the session was moved as a whole elsewhere, to another project or to the one picked here. The
+    // record stays the same, but sending the answers would override that change, or book the time so far to another
+    // project than the choice named.
+    for (const auto &[scope, action] : {std::pair{"Ganze Sitzung", "project-reassign"},
+                                        std::pair{"Ab jetzt", "project-switch"}}) {
+        for (const Running &movedTo : {Running{true, 44, "Drittprojekt", 9}, Running{true, 43, "Zweitprojekt", 9}}) {
+            runningList({});
+            openPicker();
+            pick("Zweitprojekt", scope);
+            server.push("RESOURCE_USAGE_FORM_REQUEST",
+                        "{\"requestId\":" + std::to_string(requestIdOf("SWITCH_SESSION_PROJECT")) +
+                            R"(,"resourceId":1,"action":")" + action +
+                            R"(","forms":[{"id":8,"name":"Wechselprotokoll","fieldCount":1}]})");
+            pump();
+            runningList({});
+            assert(lv_screen_active() == Display::formsScreen.getScreen());
+            const auto sentBefore = server.count("SWITCH_SESSION_PROJECT");
+            const auto cancelsBefore = server.count("RESOURCE_USAGE_FORM_CANCEL");
+            runningList(movedTo);
+            assert(onDetails() && label(lv_screen_active(), (std::string("Projekt: ") + movedTo.projectName).c_str()));
+            assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == cancelsBefore + 1);
+            const auto cancel = server.last("RESOURCE_USAGE_FORM_CANCEL");
+            assert(std::string(cancel["data"]["payload"]["action"].as<const char *>()) == action);
+            assert(server.count("SWITCH_SESSION_PROJECT") == sentBefore);
+            // The row requested after the cancel unblocks the details.
+            runningList(movedTo);
+        }
+    }
+    // A whole move that overtakes the first request: the forms still open, and sending them names the project the
+    // card holder saw, so the server can refuse the change.
+    runningList({});
+    openPicker();
+    pick("Zweitprojekt", "Ganze Sitzung");
+    runningList({true, 44, "Drittprojekt", 9});
+    server.push("RESOURCE_USAGE_FORM_REQUEST",
+                "{\"requestId\":" + std::to_string(requestIdOf("SWITCH_SESSION_PROJECT")) +
+                    R"(,"resourceId":1,"action":"project-reassign","forms":[{"id":7,"name":"Projektkorrektur","fieldCount":1}]})");
+    pump();
+    server.push("RESOURCE_USAGE_FORM_FIELDS", R"({"resourceId":1,"action":"project-reassign","formId":7,"offset":0,"totalFieldCount":1,"fields":[{"id":6,"name":"Grund","type":"text","isRequired":true,"value":"Vertippt"}]})");
+    pump();
+    click("Absenden");
+    server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"project-reassign","formId":7,"offset":0,"valid":true,"errors":[]})");
+    pump();
+    assert(server.last("SWITCH_SESSION_PROJECT")["data"]["payload"]["expectedProjectId"].as<int>() == 42);
+    reply(R"("error":"PROJECT_SWITCH_SESSION_CHANGED")");
+    runningList({true, 44, "Drittprojekt", 9});
+    assert(onDetails() && label(lv_screen_active(), warned("Fehlgeschlagen – erneut tippen").c_str()));
+    assert(label(lv_screen_active(), "Projekt: Drittprojekt"));
+    pump(4500);
 
     // A switch already sent is left alone: the refreshed row may arrive before its answer.
     openPicker();

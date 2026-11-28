@@ -59,8 +59,8 @@ void ProjectChangeModeScreen::build()
 
     createChoice(column, FirmwareI18n::Message::WholeSession,
                  config.continuation
-                     ? effectText(FirmwareI18n::Message::SinceLastChangeGoesTo,
-                                  FirmwareI18n::Message::SinceLastChangeGoesToNoProject, config.newProjectName)
+                     ? effectText(FirmwareI18n::Message::SinceLastSplitGoesTo,
+                                  FirmwareI18n::Message::SinceLastSplitGoesToNoProject, config.newProjectName)
                      : effectText(FirmwareI18n::Message::EverythingGoesTo,
                                   FirmwareI18n::Message::EverythingGoesToNoProject, config.newProjectName),
                  true, &ProjectChangeModeScreen::onWholeSession);

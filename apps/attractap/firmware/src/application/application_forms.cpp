@@ -410,7 +410,7 @@ void Application::finishFormFlow() {
     this->api.stopResourceUsageSession(this->pendingActionResourceId, this->pendingActionUsageId);
   } else if (this->pendingActionType == PENDING_ACTION_SWITCH_PROJECT) {
     this->api.switchSessionProject(this->pendingActionResourceId, this->pendingActionUsageId, this->pendingActionProjectId,
-                                   this->pendingProjectChangeMode);
+                                   this->projectSwitchFromProjectId, this->pendingProjectChangeMode);
   } else {
     this->handleFormsCancel();
   }

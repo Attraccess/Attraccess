@@ -187,7 +187,10 @@ public:
                                    uint32_t estimatedDurationMinutes = 0);
     // Moves the automatic end of the card holder's own session (usageId 0) later: by a step in minutes, or `toMax`.
     // Changes the project of the card holder's running session, of all of it or from now on; 0 means no project.
-    void switchSessionProject(uint32_t resourceId, uint32_t usageId, uint32_t projectId, ProjectChangeMode mode);
+    // `expectedProjectId`: the project the card holder saw the session on (0: none); the server refuses the change
+    // when the session is on another one by now.
+    void switchSessionProject(uint32_t resourceId, uint32_t usageId, uint32_t projectId, uint32_t expectedProjectId,
+                              ProjectChangeMode mode);
     void extendResourceUsageSession(uint32_t resourceId, uint32_t usageId, uint32_t extendByMinutes, bool toMax);
 
     // Reader UI (ATT-1187)

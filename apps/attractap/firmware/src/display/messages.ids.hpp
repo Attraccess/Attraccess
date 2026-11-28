@@ -302,8 +302,8 @@ enum class Message {
     SecureConversionBootloader, SecureConversionDontUnplug, SecureConversionRestartHint,
     ChangeProject, NoProject, CurrentProjectLine, SwitchingProject, ProjectChanged, PleaseCompleteBeforeSwitchingProject,
     ErrorMeterSwitchFailed, ProjectNotChanged, ErrorSwitchSessionGone,
-    WholeSession, FromNowOn, EverythingGoesTo, EverythingGoesToNoProject, SinceLastChangeGoesTo,
-    SinceLastChangeGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
+    WholeSession, FromNowOn, EverythingGoesTo, EverythingGoesToNoProject, SinceLastSplitGoesTo,
+    SinceLastSplitGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

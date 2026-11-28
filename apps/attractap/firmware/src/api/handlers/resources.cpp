@@ -90,7 +90,8 @@ void API::extendResourceUsageSession(uint32_t resourceId, uint32_t usageId, uint
     this->sendResourceAction("EXTEND_RESOURCE_USAGE_SESSION", payload);
 }
 
-void API::switchSessionProject(uint32_t resourceId, uint32_t usageId, uint32_t projectId, ProjectChangeMode mode)
+void API::switchSessionProject(uint32_t resourceId, uint32_t usageId, uint32_t projectId, uint32_t expectedProjectId,
+                               ProjectChangeMode mode)
 {
     this->logger.info("Switching the project of the running session");
     JsonDocument doc;
@@ -101,6 +102,8 @@ void API::switchSessionProject(uint32_t resourceId, uint32_t usageId, uint32_t p
     // Null books the session, or the rest of it, to no project.
     if (projectId != 0) payload["projectId"] = projectId;
     else payload["projectId"] = nullptr;
+    if (expectedProjectId != 0) payload["expectedProjectId"] = expectedProjectId;
+    else payload["expectedProjectId"] = nullptr;
     CardSessionIdBuf cardSession;
     if (copyCardSessionId(cardSession)) payload["cardSessionId"] = cardSession;
     this->sendResourceAction("SWITCH_SESSION_PROJECT", payload);

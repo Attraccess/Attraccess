@@ -217,6 +217,22 @@ int main(int argc, char **argv)
         assert(switchReply["data"]["payload"]["error"] == "INVALID_PROJECT_CHANGE_MODE");
         assert(printer()["ownProjectId"] == 2);
     }
+    // The reader names the project the card holder saw (null: none). A session moved meanwhile is refused in both
+    // modes, also when it is on the picked project by now.
+    const auto changeExpecting = [&](const char *mode, const char *projectId, const char *expected) {
+        changeProject(mode, runningId, (std::string(projectId) + ",\"expectedProjectId\":" + expected).c_str());
+    };
+    for (const char *mode : {"\"whole-session\"", "\"split\""}) {
+        for (const auto &[projectId, expected] : {std::pair{"1", "3"}, std::pair{"1", "null"}, std::pair{"2", "1"}}) {
+            changeExpecting(mode, projectId, expected);
+            assert(switchReply["data"]["payload"]["error"] == "PROJECT_SWITCH_SESSION_CHANGED");
+            assert(printer()["ownProjectId"] == 2 && printer()["ownUsageSession"]["id"].as<uint32_t>() == runningId);
+        }
+    }
+    changeExpecting("\"whole-session\"", "null", "2");
+    assert(switchReply["data"]["payload"]["success"] == true && printer()["ownProjectId"] == 0);
+    changeExpecting("\"whole-session\"", "2", "null");
+    assert(switchReply["data"]["payload"]["success"] == true && printer()["ownProjectId"] == 2);
     const auto annId = printer()["ownUsageSession"]["id"].as<uint32_t>();
     tap("B2B2B2B2"); startPrinter();
     assert(printer()["activeSessionCount"] == 2 && printer()["canStart"] == false);

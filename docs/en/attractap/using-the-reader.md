@@ -64,7 +64,7 @@ If the change is refused, the session keeps its project:
 - **Ab jetzt** only: a meter cannot be read. The button shows **⚠ Zähler nicht lesbar. Projekt unverändert.** (Meter not readable. Project unchanged.)
 - **Ab jetzt** only: the balance does not cover a new session where the resource [charges a split like one](billing/configuration.md#charging-when-a-session-is-split-between-projects). The reader reports [insufficient balance](#results-messages-and-low-balance)
 - Your session ended just as you made your choice: a warning screen titled **Projekt nicht gewechselt** (Project not changed) says **Ihre Sitzung läuft nicht mehr.** (Your session is no longer running.) Tap **OK** or wait.
-- Other refusals, such as a failed flow, show no specific reason: the button shows **⚠ Fehlgeschlagen – erneut tippen** (⚠ Failed – tap to retry)
+- Other refusals, such as a failed flow or a project that was changed elsewhere just as you made your choice, show no specific reason: the button shows **⚠ Fehlgeschlagen – erneut tippen** (⚠ Failed – tap to retry)
 
 If **Projekt wechseln** is already gone when the reloaded status appears, for example because the session ended meanwhile, any other reason a button would show moves to the [**Etwas ist schiefgelaufen** (Something went wrong) screen](#results-messages-and-low-balance).
 

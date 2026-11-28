@@ -40,8 +40,9 @@ void Application::closeStaleProjectSwitch(const API::ResourceBrief &resource) {
   const uint32_t resourceId = open ? this->projectSwitchResourceId : this->pendingActionResourceId;
   const uint32_t usageId = open ? this->projectSwitchUsageId : this->pendingActionUsageId;
   if (resource.id != resourceId) return;
-  // Moving the whole session elsewhere keeps its record; the picker and the choice would describe the old project.
-  const bool moved = open && resource.ownProjectId != this->projectSwitchFromProjectId;
+  // Moving the whole session elsewhere keeps its record; the picker and the choice would describe the old project,
+  // and answering the forms would override that move or split under another project than the choice named.
+  const bool moved = resource.ownProjectId != this->projectSwitchFromProjectId;
   if (resource.canSwitchProject && resource.ownUsageId == usageId && !moved) return;
   if (open) this->cancelProjectPicker();
   else this->handleFormsCancel();
@@ -105,6 +106,6 @@ void Application::startProjectSwitch(uint32_t resourceId, uint32_t usageId, uint
   this->pendingProjectChangeMode = mode;
   this->hasPendingFormRequest = false;
   this->formFlowSubmitted = false;
-  this->api.switchSessionProject(resourceId, usageId, projectId, mode);
+  this->api.switchSessionProject(resourceId, usageId, projectId, this->projectSwitchFromProjectId, mode);
 }
 #endif

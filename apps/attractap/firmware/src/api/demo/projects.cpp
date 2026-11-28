@@ -73,10 +73,14 @@ void DemoWebsocket::handleSwitchProject(JsonObjectConst payload)
                     own = &session;
             }
     // The server's replies (project-switch.handler.ts): a named record that a switch replaced while the card holder's
-    // session runs on is a changed session, not a missing one.
+    // session runs on is a changed session, not a missing one. So is a session no longer on the project the reader
+    // expects; without that field there is nothing to compare.
+    const JsonVariantConst expected = payload["expectedProjectId"];
+    const bool movedMeanwhile = own && !expected.isUnbound() && (expected | 0u) != own->projectId;
     const char *refusal = !split && mode != "whole-session" ? "INVALID_PROJECT_CHANGE_MODE"
                           : projectId > DEMO_PROJECT_COUNT ? "Project not found"
                           : !own ? (ownRuns ? "PROJECT_SWITCH_SESSION_CHANGED" : "NoOwnActiveSessionError")
+                          : movedMeanwhile ? "PROJECT_SWITCH_SESSION_CHANGED"
                           : own->projectId == projectId ? "The session already belongs to this project"
                                                         : nullptr;
     if (refusal)
