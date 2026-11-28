@@ -5,10 +5,12 @@
  *
  * - `pnpm nx run api:verify-packed-plugins` takes the tarballs the `pack` targets left in the plugin dist folders: what
  *   this checkout would publish. It runs on pull requests, nightly and at release.
- * - `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` downloads the builds a dist-tag of registry.npmjs.org
- *   points at: what users get from the marketplace. The first guard cannot see these: a package published from an older
- *   commit can be one this host refuses. A package or dist-tag that is not on npm is skipped and named. It runs nightly
- *   (`latest` and `next`, without blocking the publish) and at release (`latest`, before the image is built).
+ * - `pnpm nx run api:verify-published-plugins --dist-tag=<tag> [--expect=<name>@<version>,…]` downloads the builds a
+ *   dist-tag of registry.npmjs.org points at: what users get from the marketplace. The first guard cannot see these: a
+ *   package published from an older commit can be one this host refuses. A package or dist-tag that is not on npm is
+ *   skipped and named. `--expect` lists what the run has just published; the guard waits until npm serves those
+ *   versions, because npm's CDN can lag behind a publish. It runs nightly (`next` and `latest` in jobs of their own,
+ *   without blocking the publish) and at release (`latest`, in a read-only job the image builds wait for).
  *
  * Install goes through `NpmPluginService.install` with no spec (so the host channel decides, as in the marketplace);
  * only the registry's network I/O is answered from the tarballs. Then the host's own `bootstrap()` runs (core and
@@ -28,8 +30,8 @@ import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { Client } from 'pg';
 import * as tar from 'tar';
-import { parseArgs } from 'util';
-import { downloadPublishedPackage, NPM_REGISTRY, type NpmDist } from './verify-plugins/npm-published-package';
+import { NPM_REGISTRY, type NpmDist } from './verify-plugins/npm-published-package';
+import { collectPublishedPlugins, guardSource, USAGE, type DownloadedPlugin } from './verify-plugins/published-plugins';
 
 const REPO_ROOT = resolve(__dirname, '../../..');
 const PLUGINS_ROOT = join(REPO_ROOT, 'apps/plugins');
@@ -67,6 +69,8 @@ function pluginProjects(): string[] {
 
 const npmName = (project: string) => `@attraccess/plugin-${project}`;
 
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 async function packageJsonOf(tarball: Buffer): Promise<PluginManifest> {
   const unpacked = mkdtempSync(join(tmpdir(), 'guarded-plugin-'));
   try {
@@ -79,16 +83,26 @@ async function packageJsonOf(tarball: Buffer): Promise<PluginManifest> {
   }
 }
 
-/** The plugin in `tarball`, checked to carry the npm name of its project. */
-async function guardedPlugin(project: string, tarball: Buffer, dist: GuardedPlugin['dist']): Promise<GuardedPlugin> {
+/** The plugin in `tarball`, checked to carry the npm name of its project. `from` says where the tarball came from. */
+async function guardedPlugin(
+  project: string,
+  tarball: Buffer,
+  dist: GuardedPlugin['dist'],
+  from: { distTag: string } | 'packed',
+): Promise<GuardedPlugin> {
   const manifest = await packageJsonOf(tarball);
   // The marketplace installs official plugins under this name, and their storage names derive from it.
   if (manifest.name !== npmName(project))
-    throw new Error(`apps/plugins/${project} packs as ${manifest.name}, not ${npmName(project)}`);
+    throw new Error(
+      from === 'packed'
+        ? `apps/plugins/${project} packs as ${manifest.name}, not ${npmName(project)}`
+        : `the tarball npm serves for ${npmName(project)} (dist-tag ${from.distTag}) is named ${manifest.name}`,
+    );
+  const label = `${manifest.name}@${manifest.version}`;
   return {
     name: manifest.name,
     version: manifest.version,
-    label: `${manifest.name}@${manifest.version}`,
+    label: from === 'packed' ? label : `${label} (dist-tag ${from.distTag})`,
     tarball,
     dist,
     manifest,
@@ -103,37 +117,53 @@ async function readPackedPlugin(project: string): Promise<GuardedPlugin> {
   if (files.length !== 1)
     throw new Error(`apps/plugins/${project}/dist has ${files.length} tarballs; run the pack target of ${project}`);
   const tarball = readFileSync(join(dist, files[0]));
-  return guardedPlugin(project, tarball, {
-    integrity: `sha512-${createHash('sha512').update(tarball).digest('base64')}`,
-    shasum: createHash('sha1').update(tarball).digest('hex'),
-  });
+  return guardedPlugin(
+    project,
+    tarball,
+    {
+      integrity: `sha512-${createHash('sha512').update(tarball).digest('base64')}`,
+      shasum: createHash('sha1').update(tarball).digest('hex'),
+    },
+    'packed',
+  );
 }
 
-async function readPackedPlugins(): Promise<GuardedPlugin[]> {
-  const packed: GuardedPlugin[] = [];
-  for (const project of pluginProjects()) packed.push(await readPackedPlugin(project));
-  return packed;
+/** The plugins to check, the failures found before the host is involved, and lines for the closing summary. */
+type Selection = { plugins: GuardedPlugin[]; failures: string[]; notes: string[] };
+
+async function readPackedPlugins(): Promise<Selection> {
+  const plugins: GuardedPlugin[] = [];
+  for (const project of pluginProjects()) plugins.push(await readPackedPlugin(project));
+  return { plugins, failures: [], notes: [] };
+}
+
+async function publishedPlugin(downloaded: DownloadedPlugin, distTag: string): Promise<GuardedPlugin> {
+  const { integrity, shasum } = downloaded.dist;
+  const plugin = await guardedPlugin(downloaded.project, downloaded.tarball, { integrity, shasum }, { distTag });
+  if (plugin.version !== downloaded.version)
+    throw new Error(`${plugin.label}: npm serves it as version ${downloaded.version}`);
+  return plugin;
 }
 
 /** The build of every official plugin that `distTag` points at on npm. The install verifies npm's integrity data. */
-async function readPublishedPlugins(distTag: string): Promise<GuardedPlugin[]> {
-  const published: GuardedPlugin[] = [];
-  for (const project of pluginProjects()) {
-    const found = await downloadPublishedPackage(npmName(project), distTag);
-    if ('missing' in found) {
-      // eslint-disable-next-line no-console
-      console.log(`Skipping ${npmName(project)} (dist-tag ${distTag}): ${found.missing}.`);
-      continue;
+async function readPublishedPlugins(distTag: string, expected: Map<string, string>): Promise<Selection> {
+  const projects = pluginProjects().map((project) => ({ project, name: npmName(project) }));
+  const { downloaded, skipped, failures } = await collectPublishedPlugins(projects, distTag, expected);
+  const plugins: GuardedPlugin[] = [];
+  for (const found of downloaded) {
+    try {
+      plugins.push(await publishedPlugin(found, distTag));
+    } catch (error) {
+      failures.push(`${found.name} (dist-tag ${distTag}): ${errorText(error)}`);
     }
-    const { integrity, shasum } = found.dist;
-    const plugin = await guardedPlugin(project, found.tarball, { integrity, shasum });
-    published.push({ ...plugin, label: `${plugin.label} (dist-tag ${distTag})` });
   }
-  // A mistyped dist-tag would otherwise pass without checking anything.
-  if (published.length === 0) throw new Error(`no official plugin has the dist-tag "${distTag}" on npm`);
+  const notes = [
+    `Checked on dist-tag ${distTag}: ${plugins.map((plugin) => plugin.label).join(', ') || 'nothing'}.`,
+    ...(skipped.length > 0 ? [`Skipped, not on npm: ${skipped.join('; ')}.`] : []),
+  ];
   // eslint-disable-next-line no-console
-  console.log(`Checking ${published.map((plugin) => plugin.label).join(', ')}.`);
-  return published;
+  console.log(notes.join('\n'));
+  return { plugins, failures, notes };
 }
 
 function tarballUrl(plugin: GuardedPlugin): string {
@@ -210,8 +240,6 @@ async function answerRegistryFromTarballs(plugins: GuardedPlugin[]): Promise<voi
   NpmRegistryAccess.prototype.download = async (url: string) => lookUp(downloads, url).tarball;
 }
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 /** A fresh install of every plugin, with no spec, the way the marketplace installs it. */
 async function installAll(plugins: GuardedPlugin[], pluginDir: string) {
   const { NpmPluginService } = await import('./plugin-system/npm-plugin.service');
@@ -266,50 +294,51 @@ async function bootHost(plugins: GuardedPlugin[]): Promise<string[]> {
   }
 }
 
-/** Which packages to check: the packed tarballs, or what a dist-tag on npm points at. */
-function distTagFromArguments(): string | undefined {
-  const { values } = parseArgs({ options: { source: { type: 'string' }, 'dist-tag': { type: 'string' } } });
-  const distTag = values['dist-tag'];
-  if (values.source === 'npm' && distTag) return distTag;
-  if (values.source === undefined && distTag === undefined) return undefined;
-  throw new Error('usage: [--source=npm --dist-tag=<tag>]; without arguments the packed tarballs are checked');
-}
-
 /** Installs every plugin and boots the host with those it installed, so that one refusal does not hide another. */
-async function verify(plugins: GuardedPlugin[], channel: 'latest' | 'next'): Promise<string[]> {
+async function verify({ plugins, failures: found }: Selection, channel: 'latest' | 'next'): Promise<string[]> {
+  if (plugins.length === 0) return found;
   const workDir = mkdtempSync(join(tmpdir(), 'packed-plugins-host-'));
   try {
     return await withDatabase(async (databaseUrl) => {
       const pluginDir = prepareHostEnvironment(workDir, databaseUrl, channel);
       await answerRegistryFromTarballs(plugins);
       const { installed, failures } = await installAll(plugins, pluginDir);
-      return installed.length > 0 ? [...failures, ...(await bootHost(installed))] : failures;
+      return [...found, ...failures, ...(installed.length > 0 ? await bootHost(installed) : [])];
     });
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
 }
 
-async function main(): Promise<string[]> {
-  const distTag = distTagFromArguments();
-  if (distTag === undefined) return verify(await readPackedPlugins(), 'next');
-  return verify(await readPublishedPlugins(distTag), distTag === 'next' ? 'next' : 'latest');
+async function main(): Promise<{ failures: string[]; notes: string[] }> {
+  const source = guardSource(process.argv.slice(2));
+  const selection =
+    source.source === 'packed'
+      ? await readPackedPlugins()
+      : await readPublishedPlugins(source.distTag, source.expected);
+  const channel = source.source === 'npm' && source.distTag !== 'next' ? 'latest' : 'next';
+  return { failures: await verify(selection, channel), notes: selection.notes };
 }
 
 main().then(
-  (failures) => {
+  ({ failures, notes }) => {
+    // The host's boot output comes in between; repeat what was checked and skipped at the end.
+    const summary = notes.join('\n');
     if (failures.length > 0) {
       // eslint-disable-next-line no-console
-      console.error(`Plugins that a real host does not load:\n${failures.map((line) => `  - ${line}`).join('\n')}`);
+      console.error(
+        `${summary}\nPlugins that a real host does not load:\n${failures.map((line) => `  - ${line}`).join('\n')}`,
+      );
       process.exit(1);
     }
     // eslint-disable-next-line no-console
-    console.log('All checked official plugins install and load in a real host.');
+    console.log(`${summary}\nAll checked official plugins install and load in a real host.`.trim());
     process.exit(0);
   },
   (error) => {
+    // A usage error needs no stack trace.
     // eslint-disable-next-line no-console
-    console.error(error);
+    console.error(errorText(error).includes(USAGE) ? errorText(error) : error);
     process.exit(1);
   },
 );
