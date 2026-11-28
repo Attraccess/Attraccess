@@ -183,10 +183,27 @@ export class WagoControllerApi {
     if (force !== undefined && force !== 'true' && force !== 'false')
       throw new BadRequestException('force must be true or false');
     const forced = force === 'true';
-    // The audit covers the device cleanup too, so a removal that stopped part-way is recorded as failed.
-    await this.audit.run(wagoAuditPrincipal(request), id, forced ? 'forced_unclaim' : 'unclaim', {}, () =>
-      this.commissioning.removeControllerSafely(id, (assertOwned) => this.wago.remove(id, assertOwned), forced),
-    );
+    // The audit covers the device cleanup, so a removal that stops there is recorded as failed. Once the registration
+    // is gone the removal happened: a later error in tidying up its records is reported, but does not undo that.
+    let removed = false;
+    let cleanupFailure: { error: unknown } | undefined;
+    await this.audit.run(wagoAuditPrincipal(request), id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+      try {
+        await this.commissioning.removeControllerSafely(
+          id,
+          async (assertOwned) => {
+            const hardwareId = await this.wago.remove(id, assertOwned);
+            removed = true;
+            return hardwareId;
+          },
+          forced,
+        );
+      } catch (error) {
+        if (!removed) throw error;
+        cleanupFailure = { error };
+      }
+    });
+    if (cleanupFailure) throw cleanupFailure.error;
   }
 
   @Auth('resources.update')

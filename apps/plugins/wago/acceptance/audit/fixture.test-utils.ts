@@ -19,6 +19,7 @@ import type { WagoController } from '../../backend/controllers/entity';
 import { WagoCredentialRotationService } from '../../backend/credentials/service';
 import { WagoRuntimeArtifactsService } from '../../backend/runtime/artifacts/service';
 import { WagoControllerApi } from '../../backend/controllers/controller';
+import { WagoNetworkChangeService } from '../../backend/network/service';
 import { WagoService } from '../../backend/controllers/service';
 import type { WagoConfigurationSnapshot } from '../../backend/configuration/model';
 import { SessionPermissionSync } from '../../../../api/src/users-and-auth/auth/sso/session-permission-sync';
@@ -151,6 +152,8 @@ export class AuditFixtureState {
         { provide: WagoCommissioningService, useValue: this.commissioning },
         { provide: WagoCredentialRotationService, useFactory: () => new WagoCredentialRotationService(this.context) },
         { provide: Symbol.for('attraccess.plugin.context'), useValue: this.context },
+        // Only a controller claimed without a credential epoch rotates through a network change.
+        { provide: WagoNetworkChangeService, useValue: { apply: jest.fn() } },
         { provide: SessionService, useValue: { validateSession: async () => null } },
         { provide: TwoFactorService, useValue: { getStatus: async () => ({ required: false }) } },
         {
@@ -194,6 +197,16 @@ export class AuditFixtureState {
       .send(body);
   }
   remove(id: number) {
+    // Removal first cleans up the CC100 over managed SSH. That has its own specs; here the device step succeeds, so
+    // these scenarios cover the audit and the server-side removal behind it.
+    Reflect.set(this.commissioning, 'managedRuntime', {
+      assertNetworkSettled: async () => undefined,
+      assertRemovable: async () => undefined,
+      decommission: async () => undefined,
+      retire: async () => undefined,
+      forgetAccess: async () => undefined,
+      hasAccess: async () => false,
+    });
     return httpRequest(this.app.getHttpServer())
       .delete(`/wago/controllers/${id}`)
       .set('Authorization', 'Bearer fixture-token');
