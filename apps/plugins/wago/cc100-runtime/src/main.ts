@@ -1,4 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { connect, type MqttClient } from 'mqtt';
+import { HEARTBEAT_INTERVAL_MS, MQTT_KEEPALIVE_SECONDS } from '../../shared/capabilities';
+import { lastWill } from './runtime/identity/last-will';
 import { CC100_MODBUS_PROFILE_ID, CC100_SERIAL_PATH, isCc100HardwareProfile } from '../../shared/hardware-profile';
 import { Cc100OnboardIoAdapter } from './io/adapters';
 import { ModbusDeviceRouter } from './modbus/routing/adapter';
@@ -48,8 +51,12 @@ async function start(): Promise<void> {
 function connectRuntime(credentials?: DiscoveryClaim): void {
   const prefix = credentials?.prefix ?? defaultPrefix;
   const username = credentials?.username ?? required('WAGO_MQTT_USERNAME');
+  const connectionIdentity = { streamId: randomUUID(), connection: 1 };
   client = connect(mqttUrl, {
     clientId: username,
+    keepalive: MQTT_KEEPALIVE_SECONDS,
+    // Only the permanent identity may publish below the controller topic; discovery registers no will.
+    ...(credentials ? { will: lastWill(prefix, hardwareId, connectionIdentity) } : {}),
     username,
     password: credentials?.password ?? required('WAGO_MQTT_PASSWORD'),
     ...(mqttUrl.startsWith('mqtts://') && process.env.WAGO_MQTT_TLS_INSECURE === 'true'
@@ -68,6 +75,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     pairingCode,
     enrollmentSecret,
     runtimeImageId: process.env.WAGO_RUNTIME_IMAGE_ID,
+    connectionIdentity,
     store,
     transport,
     device: adapter,
@@ -148,7 +156,10 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
       }
       if (connected && credentials) await runtime.acknowledgeCredentialRotation(credentials);
       started = true;
-      heartbeatTimer = setInterval(() => void handleAsync(() => runtime.publishHeartbeat()), 30_000).unref();
+      heartbeatTimer = setInterval(
+        () => void handleAsync(() => runtime.publishHeartbeat()),
+        HEARTBEAT_INTERVAL_MS,
+      ).unref();
       // The router applies each measurement's minimum interval; this is only the scheduler tick.
       measurementTimer = setInterval(
         () => void handleAsync(() => runtime.publishMeasurements()),
@@ -163,6 +174,11 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
   activeClient.on('connect', () => void handleAsync(initializeOnConnect));
   activeClient.on('close', () => {
     if (activeClient === client) runLed.set('disconnected');
+    // The next CONNECT carries these options: its will and messages name the new connection.
+    if (credentials) {
+      connectionIdentity.connection += 1;
+      activeClient.options.will = lastWill(prefix, hardwareId, connectionIdentity);
+    }
     applyConnectionState(false);
   });
   activeClient.on('connect', () => applyConnectionState(true));

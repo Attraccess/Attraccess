@@ -2,7 +2,7 @@ export const mqttUrl = required('WAGO_MQTT_URL');
 
 export const prefix = process.env.WAGO_MQTT_PREFIX ?? 'attraccess/wago';
 export const capabilities = parseCapabilities(process.env.WAGO_CAPABILITIES);
-export const heartbeatInterval = interval('WAGO_HEARTBEAT_INTERVAL_MS', 30_000);
+export const heartbeatInterval = interval('WAGO_HEARTBEAT_INTERVAL_MS', 10_000);
 export const measurementInterval = interval('WAGO_MEASUREMENT_INTERVAL_MS', 5_000);
 
 export function credentials(prefix: string): { clientId: string; username: string; password: string } {

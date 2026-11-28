@@ -28,6 +28,8 @@ export type OperationalStream = {
   exhausted?: boolean;
   retired: Set<string>;
   sequences: Map<WagoOperationalMessage['category'], number>;
+  /** The newest MQTT connection of this stream, from runtimes that number them. */
+  connection?: number;
 };
 
 export type Waiter = (state?: CachedState, cancel?: boolean) => void;
@@ -45,8 +47,6 @@ export const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 export const STREAM_A = '11111111-1111-4111-8111-111111111111';
 
 export const STREAM_B = '22222222-2222-4222-8222-222222222222';
-
-export const STALE_AFTER_MS = 90_000;
 
 export class FlowSubscriptionError extends Error {
   constructor(readonly mqttError: unknown) {

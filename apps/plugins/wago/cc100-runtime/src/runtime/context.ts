@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { OutputController } from '../outputs/controller';
 import { DiscoveryClaim } from './identity/protocol';
+import { type ConnectionIdentity } from './identity/last-will';
 import {
   type DeviceAdapter,
   type MessageSlot,
@@ -30,7 +31,7 @@ export abstract class RuntimeContext {
 
   protected measurementsPending = false;
 
-  protected readonly streamId = randomUUID();
+  protected readonly streamId: string;
 
   protected connectionPolicies = Promise.resolve();
 
@@ -115,10 +116,13 @@ export abstract class RuntimeContext {
       transport: Transport;
       device: DeviceAdapter;
       reconnectCredentials?: (credentials: DiscoveryClaim) => Promise<void>;
+      /** Shared with the transport owner, which counts the connections and registers each one's last will. */
+      connectionIdentity?: ConnectionIdentity;
       /** Observes every evaluated readiness, including unchanged/unpublished ones. */
       onReadiness?: (readiness: { connected: boolean; configurationAccepted: boolean; ready: boolean }) => void;
     },
   ) {
+    this.streamId = options.connectionIdentity?.streamId ?? randomUUID();
     this.runtimeUpdateRequired = options.runtimeImageId !== undefined;
     if (options.runtimeImageId !== undefined && !/^sha256:[a-f0-9]{64}$/.test(options.runtimeImageId))
       throw new Error('Invalid runtime image identity');

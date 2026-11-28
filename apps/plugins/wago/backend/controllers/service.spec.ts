@@ -58,7 +58,7 @@ describe('WagoService connection monitoring', () => {
       .spyOn(service as unknown as { onHeartbeat(id: string, payload: Buffer): Promise<void> }, 'onHeartbeat')
       .mockResolvedValue(undefined);
     await service.refreshNetworkConnection(1);
-    expect(context.mqtt.subscribe).toHaveBeenCalledTimes(6);
+    expect(context.mqtt.subscribe).toHaveBeenCalledTimes(7);
     expect(jest.mocked(context.mqtt.subscribe).mock.calls.every(([serverId]) => serverId === 3)).toBe(true);
     const topic = 'attraccess/wago/v1/controllers/cc100-01/heartbeat',
       payload = Buffer.from('device-heartbeat');
@@ -165,7 +165,7 @@ describe('WagoService connection monitoring', () => {
     await handlers.get(topic)?.({ serverId: 3, topic, payload: Buffer.from('fresh heartbeat') });
 
     expect(heartbeat).toHaveBeenCalledWith('cc100-01', Buffer.from('fresh heartbeat'));
-    expect(handlers.size).toBe(6);
+    expect(handlers.size).toBe(7);
     expect(context.logger.warn).toHaveBeenCalledWith(expect.stringContaining('during startup'));
   });
 
@@ -272,6 +272,47 @@ describe('WagoService connection monitoring', () => {
       expect(service.isRuntimeUpdateRequired(1)).toBe(false);
     },
   );
+
+  it.each([
+    { runtime: 'a runtime without the fast heartbeat', capabilities: '["heartbeat"]', fresh: 89_000, stale: 91_000 },
+    { runtime: 'a fast-heartbeat runtime', capabilities: '["heartbeat","heartbeat-10s-v1"]', fresh: 24_000, stale: 26_000 },
+  ])('marks $runtime stale after its own silence limit', async ({ capabilities, fresh, stale }) => {
+    const { service } = await createService([{ ...controller(), trustState: 'claimed' as const, capabilities }]);
+    const heartbeatAt = jest.spyOn(service.diagnostics, 'heartbeatAt');
+    heartbeatAt.mockReturnValue(new Date(Date.now() - fresh).toISOString());
+    expect((await service.list())[0].connectivity).toBe('online');
+    heartbeatAt.mockReturnValue(new Date(Date.now() - stale).toISOString());
+    expect((await service.list())[0].connectivity).toBe('stale');
+  });
+
+  it('marks a controller stale as soon as its last will arrives, until a newer connection is heard', async () => {
+    const { service } = await createService([{ ...controller(), trustState: 'claimed' as const }]);
+    const streamId = '11111111-1111-4111-8111-111111111111';
+    let sequence = 0;
+    const heartbeat = (connection: number) =>
+      service.diagnostics.ingest(
+        1,
+        'heartbeat',
+        Buffer.from(
+          JSON.stringify({ timestamp: new Date().toISOString(), streamId, sequence: ++sequence, connection }),
+        ),
+      );
+    const will = (connection: number, id = streamId) =>
+      service.diagnostics.ingest(1, 'last-will', Buffer.from(JSON.stringify({ streamId: id, connection })));
+    const connectivity = async () => (await service.list())[0].connectivity;
+
+    expect(heartbeat(1)).toBe(true);
+    expect(await connectivity()).toBe('online');
+    expect(will(1, '22222222-2222-4222-8222-222222222222')).toBe(false);
+    expect(await connectivity()).toBe('online');
+    expect(will(1)).toBe(true);
+    expect(await connectivity()).toBe('stale');
+    heartbeat(2);
+    expect(await connectivity()).toBe('online');
+    // The broker may deliver the old connection's will after the runtime has already reconnected.
+    expect(will(1)).toBe(false);
+    expect(await connectivity()).toBe('online');
+  });
 
   it('lists heartbeat times and connectivity without deep-copying each controller diagnostics', async () => {
     const { service } = await createService([

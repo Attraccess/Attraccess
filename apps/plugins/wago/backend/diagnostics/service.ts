@@ -9,6 +9,7 @@ import type { WagoDiagnostics } from '../../diagnostics-types';
 import { type WagoResourceDiagnostics } from '../../diagnostics-types';
 import { configurationHash, validateSnapshot, type WagoConfigurationSnapshot } from '../configuration/model';
 import { freshness } from './store';
+import { staleAfterMs } from '../controllers/presence';
 import { safeValidationSummaries } from './validation';
 import { WagoConfigurationDraft } from '../configuration/draft.entity';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
@@ -188,17 +189,20 @@ export class WagoDiagnosticsService {
     const snapshot = latest ? (JSON.parse(latest.snapshot) as WagoConfigurationSnapshot) : null;
     const appliedSnapshot = applied ? (JSON.parse(applied.snapshot) as WagoConfigurationSnapshot) : null;
     const heartbeatAt = runtime.heartbeatAt ?? controller.lastHeartbeatAt;
-    const heartbeatFreshness = freshness(heartbeatAt);
+    const staleAfter = staleAfterMs(controller.capabilities);
+    const heartbeatFreshness = freshness(heartbeatAt, Date.now(), staleAfter);
+    const connectionLost = this.wago.diagnostics.connectionLost(controllerId);
     const expected = latest?.state === 'rejected' ? applied : latest;
     const revisionMismatch =
       !!expected &&
       (applied?.revision !== expected.revision ||
         runtime.revision !== expected.revision ||
         (runtime.activeStream !== undefined && runtime.contentHash !== expected.contentHash));
+    const stateFreshness = freshness(runtime.stateSourceAt, Date.now(), staleAfter);
     const connected =
-      runtime.connected === false
+      runtime.connected === false || connectionLost
         ? false
-        : heartbeatFreshness === 'fresh' || freshness(runtime.stateSourceAt) === 'fresh';
+        : heartbeatFreshness === 'fresh' || stateFreshness === 'fresh';
     // Disabled channels are never polled or published; filter them out before the channel cut so the
     // enabled ones, which the runtime bounds to the same 256, are always all listed.
     const configuredChannels = (appliedSnapshot ?? snapshot)?.logicalChannels ?? [];
@@ -227,7 +231,7 @@ export class WagoDiagnosticsService {
           ? 'untrusted'
           : runtimeUpdate
             ? 'runtime_update'
-            : runtime.connected === false
+            : runtime.connected === false || connectionLost
               ? 'disconnected'
               : connected
                 ? 'online'
@@ -241,7 +245,7 @@ export class WagoDiagnosticsService {
       ...runtimeStreamSummary(runtime),
       configuration: configurationSummary(draft, latest, applied, runtime, revisionMismatch),
       manualOutputChannelIds:
-        !runtimeUpdate && connected && !revisionMismatch && freshness(runtime.stateSourceAt) === 'fresh'
+        !runtimeUpdate && connected && !revisionMismatch && stateFreshness === 'fresh'
           ? (runtime.manualOutputChannelIds ?? []).filter((id) =>
               appliedSnapshot?.logicalChannels.some(
                 (channel) => channel.id === id && channel.capabilities.includes('output'),
@@ -277,7 +281,7 @@ export class WagoDiagnosticsService {
                           ? 'configuration-mismatch'
                           : own(runtime.faults, channel.id)
                             ? 'recent-fault'
-                            : freshness(runtime.stateSourceAt) !== 'fresh'
+                            : stateFreshness !== 'fresh'
                               ? 'state-source-unavailable-or-stale'
                               : value.streamId !== runtime.activeStream
                                 ? 'old-or-legacy-stream'
@@ -307,7 +311,7 @@ export class WagoDiagnosticsService {
         'Hardware readiness remains unknown. Legacy samples have no source time and are never current.',
         'Diagnostics retain at most 256 enabled channels, 50 recent events and 15 minutes in this process. Disabled channels are listed without samples.',
         'Flow links select the affected node. Diagnostics warnings do not block resource usage; required flow nodes determine gating.',
-        'The MQTT SDK exposes neither retained-message flags nor broker connection events. Source age is bounded to 90 seconds; immediate broker-disconnect detection is unavailable.',
+        'The MQTT SDK exposes neither retained-message flags nor broker connection events. A controller counts as stale after 25 seconds of silence (90 seconds for runtimes without the fast heartbeat), or as soon as the broker publishes its last will.',
         'Stream tracking keeps at most 16 retired boot stream IDs per controller and six category counters, and fails closed when exhausted. Replayed source times never become receipt times.',
       ],
     };

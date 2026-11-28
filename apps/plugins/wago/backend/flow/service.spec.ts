@@ -380,6 +380,82 @@ describe('WagoFlowService schemas and dispatch', () => {
     await expect(waiting).resolves.toBeNull();
   });
 
+  describe('presence of a fast-heartbeat runtime', () => {
+    const root = 'attraccess/wago/v1/controllers/cc100-01';
+    let sequence = 0;
+    async function createFast(capabilities = '["heartbeat-10s-v1","last-will-v1"]') {
+      const created = await createService();
+      await created.tables.controllers.update({ id: 1 }, { capabilities });
+      await created.service.refresh();
+      const state = (value: boolean, connection = 1) =>
+        created.service['onMessage'](
+          2,
+          'attraccess/wago',
+          `${root}/state`,
+          Buffer.from(
+            JSON.stringify({
+              streamId: STREAM_A,
+              sequence: ++sequence,
+              connection,
+              timestamp: new Date().toISOString(),
+              connected: true,
+              revision: 1,
+              contentHash: 'hash',
+              outputs: { door: value },
+            }),
+          ),
+        );
+      const lastWill = (connection: number, streamId: string = STREAM_A) =>
+        created.service['onMessage'](
+          2,
+          'attraccess/wago',
+          `${root}/last-will`,
+          Buffer.from(JSON.stringify({ streamId, connection })),
+        );
+      const wait = () =>
+        created.service.wait({ controllerId: 1, channelId: 'door', category: 'state', equals: true, timeoutMs: 100 });
+      return { ...created, state, lastWill, wait };
+    }
+
+    it.each([
+      { capabilities: '["heartbeat-10s-v1"]', silence: 26_000, matches: false },
+      { capabilities: '[]', silence: 26_000, matches: true },
+      { capabilities: '[]', silence: 91_000, matches: false },
+    ])('wait-for-state after $silence ms with $capabilities', async ({ capabilities, silence, matches }) => {
+      const { state, wait } = await createFast(capabilities);
+      await state(true);
+      await jest.advanceTimersByTimeAsync(silence);
+      const waiting = wait();
+      await jest.advanceTimersByTimeAsync(100);
+      expect(Boolean(await waiting)).toBe(matches);
+    });
+
+    it('stops matching cached values on the last will and matches again after a reconnect', async () => {
+      const { state, lastWill, wait } = await createFast();
+      await state(true);
+      await lastWill(1, STREAM_B);
+      await expect(wait()).resolves.not.toBeNull();
+      await lastWill(1);
+      const waiting = wait();
+      await jest.advanceTimersByTimeAsync(100);
+      await expect(waiting).resolves.toBeNull();
+      await state(true, 2);
+      await lastWill(1);
+      await expect(wait()).resolves.not.toBeNull();
+    });
+
+    it('dispatches an unchanged state repeated by heartbeats only about every 30 s, and changes at once', async () => {
+      const { state, trigger } = await createFast();
+      for (let repeat = 0; repeat < 4; repeat++) {
+        await state(true);
+        await jest.advanceTimersByTimeAsync(10_000);
+      }
+      expect(trigger).toHaveBeenCalledTimes(2);
+      await state(false);
+      expect(trigger).toHaveBeenCalledTimes(3);
+    });
+  });
+
   it('cancels pending state waits during shutdown', async () => {
     const { service } = await createService();
     const waiting = service.wait({

@@ -27,6 +27,7 @@ import { type PluginAuditPrincipal, type PluginMqttSubscription } from '@attracc
 import { MqttSubscriptionError } from './model';
 
 import { runtimeSupportErrors } from '../configuration/channel-enabled';
+import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 
 import { WagoServiceState } from './state';
 
@@ -293,6 +294,7 @@ export abstract class WagoRegistry extends WagoServiceState {
         'configuration/reported',
         'acknowledgements',
         'heartbeat',
+        LAST_WILL_TOPIC,
       ]) {
         subscriptions.push(
           await this.subscribeMqtt(serverId, `${root}/${suffix}`, async (message) => {

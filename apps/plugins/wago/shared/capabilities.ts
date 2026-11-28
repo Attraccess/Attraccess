@@ -15,3 +15,18 @@ export type DropReason = (typeof DROP_REASONS)[number];
  * it also still enforces the older, lower configuration limits.
  */
 export const CHANNEL_ENABLED_CAPABILITY = 'channel-enabled-v1';
+
+/**
+ * The runtime sends a heartbeat (and its state) every `HEARTBEAT_INTERVAL_MS`, so the server may call it stale much
+ * sooner than a runtime without this capability.
+ */
+export const FAST_HEARTBEAT_CAPABILITY = 'heartbeat-10s-v1';
+export const HEARTBEAT_INTERVAL_MS = 10_000;
+
+/**
+ * The runtime registers an MQTT last will on `<controller>/last-will`. The broker publishes it when the connection
+ * ends without a disconnect packet, at the latest one and a half keepalives after the controller vanishes.
+ */
+export const LAST_WILL_CAPABILITY = 'last-will-v1';
+export const LAST_WILL_TOPIC = 'last-will';
+export const MQTT_KEEPALIVE_SECONDS = 10;

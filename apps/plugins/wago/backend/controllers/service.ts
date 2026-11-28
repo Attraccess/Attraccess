@@ -9,7 +9,9 @@ import {
 
 import { PluginContext } from '@attraccess/plugins-backend-sdk';
 
-import { PLUGIN_CONTEXT, ENROLLMENT_RETRY_MS, STALE_AFTER_MS, MAX_PENDING_CONFIGURATION_REPORTS } from './model';
+import { PLUGIN_CONTEXT, ENROLLMENT_RETRY_MS, MAX_PENDING_CONFIGURATION_REPORTS } from './model';
+
+import { staleAfterMs } from './presence';
 
 import { WagoController } from './entity';
 
@@ -216,7 +218,11 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
   protected connectivity(controller: WagoController): WagoControllerSummary['connectivity'] {
     if (controller.trustState === 'untrusted') return 'untrusted';
     const heartbeatAt = this.diagnostics.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt;
-    if (freshness(heartbeatAt, Date.now(), STALE_AFTER_MS) !== 'fresh') return 'stale';
+    if (
+      this.diagnostics.connectionLost(controller.id) ||
+      freshness(heartbeatAt, Date.now(), staleAfterMs(controller.capabilities)) !== 'fresh'
+    )
+      return 'stale';
     if (this.isRuntimeUpdateRequired(controller.id)) {
       const policy = this.runtimePolicies.get(controller.id);
       return policy?.observed && policy.desired !== policy.observed ? 'runtime_update' : 'runtime_check';

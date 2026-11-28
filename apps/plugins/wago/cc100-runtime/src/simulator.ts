@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createSimulatorTransport } from './simulator/transport';
 import { loadSimulatorIdentity } from './simulator/identity';
 import { registerSimulatorInspection } from './simulator/inspection';
@@ -136,7 +137,18 @@ function connectEnrollment(): void {
 
 function connectOperational(state: SimulatorState): void {
   if (!state.credentials) throw new Error('permanent MQTT credentials are required');
+  const operationalPrefix = state.operationalPrefix ?? prefix;
+  const connectionIdentity = { streamId: randomUUID(), connection: 1 };
+  // Inlined like the runtime's `lastWill`, which an older runtime base does not have.
+  const will = () => ({
+    topic: `${operationalPrefix}/v1/controllers/${hardwareId}/last-will`,
+    payload: Buffer.from(JSON.stringify(connectionIdentity)),
+    qos: 1 as const,
+    retain: false,
+  });
   const operationalClient = connect(mqttUrl, {
+    keepalive: 10,
+    will: will(),
     clientId: state.credentials.username,
     username: state.credentials.username,
     password: state.credentials.password,
@@ -149,7 +161,8 @@ function connectOperational(state: SimulatorState): void {
   const runtimeOptions: ConstructorParameters<typeof WagoRuntime>[0] & { pairingCode: string } = {
     hardwareId,
     pairingCode,
-    prefix: state.operationalPrefix ?? prefix,
+    prefix: operationalPrefix,
+    connectionIdentity,
     store,
     transport: createSimulatorTransport(operationalClient, scenario),
     device,
@@ -189,6 +202,8 @@ function connectOperational(state: SimulatorState): void {
   });
   operationalClient.on('close', () => {
     connectionGeneration++;
+    connectionIdentity.connection++;
+    operationalClient.options.will = will();
     timers.forEach(clearInterval);
     timers = [];
     // Safety shutdown must not wait for pending MQTT subscriptions or PUBACKs.

@@ -19,6 +19,7 @@ import { canonicalEnvelope, sourceTime, validEnvelope } from '../diagnostics/env
 
 import { hash, isValidHardwareId } from './model';
 import { MAX_STORED_SEQUENCE } from '../storage';
+import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 
 import { WagoController } from './entity';
 
@@ -343,7 +344,7 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
           return;
         }
         for (const controller of claimedControllers) {
-          for (const suffix of ['state', 'measurements', 'faults']) {
+          for (const suffix of ['state', 'measurements', 'faults', LAST_WILL_TOPIC]) {
             replacements.push(
               await this.subscribeMqtt(
                 serverId,

@@ -11,8 +11,6 @@ export const MAX_PENDING_CONFIGURATION_REPORTS = 100;
 
 export const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 
-export const STALE_AFTER_MS = 90_000;
-
 export function unsafePathSegment(segment: string): boolean {
   return segment === '__proto__' || segment === 'constructor' || segment === 'prototype';
 }

@@ -6,13 +6,15 @@ import { WagoService } from '../controllers/service';
 
 import {
   PLUGIN_CONTEXT,
-  STALE_AFTER_MS,
   MAX_CACHE_ENTRIES,
   MAX_PENDING_DISPATCHES,
   MAX_RETIRED_STREAMS,
 } from './model';
 
 import { WAGO_EVENT_NODE_TYPE } from './state-nodes';
+
+import { parseLastWill, STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
+import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 
 import { CachedState, OperationalStream } from './model';
 
@@ -25,7 +27,12 @@ import { loadLatestAppliedRevisions } from '../configuration/latest-applied';
 
 import { type WagoControllerRow } from '../storage';
 
-import { type WagoOperationalMessage, parseOperationalMessage } from '../protocol/index';
+import {
+  type WagoOperationalMessage,
+  parseOperationalMessage,
+  normalizeOperationalPrefix,
+  CONFIGURATION_PROTOCOL_VERSION,
+} from '../protocol/index';
 
 import { WagoFlowQueries } from './queries';
 
@@ -68,8 +75,11 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
     connectionStale: boolean;
     available: boolean;
   } {
+    const staleAfter = staleAfterMs(this.controllerByHardwareId.get(state.hardwareId)?.controller.capabilities);
     const age = Date.now() - Date.parse(state.timestamp);
-    const stale = !Number.isFinite(age) || age < -CONTROLLER_CLOCK_TOLERANCE_MS || age > STALE_AFTER_MS;
+    // Only state is repeated with every heartbeat; an unchanged measurement is re-sent every 30 s.
+    const sampleStaleAfter = state.category === 'state' ? staleAfter : STALE_AFTER_MS;
+    const stale = !Number.isFinite(age) || age < -CONTROLLER_CLOCK_TOLERANCE_MS || age > sampleStaleAfter;
     const offline = state.offline === true || this.offlineControllers.has(state.controllerId);
     const stream = this.streams.get(state.controllerId);
     const stateTimestamp = stream?.stateTimestamp;
@@ -77,7 +87,7 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
     const connectionStale =
       !Number.isFinite(connectionAge) ||
       connectionAge < -CONTROLLER_CLOCK_TOLERANCE_MS ||
-      connectionAge > STALE_AFTER_MS;
+      connectionAge > staleAfter;
     return {
       stale,
       offline,
@@ -235,12 +245,44 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
       if (oldest) this.cache.delete(oldest);
     }
     this.waitersByKey.get(cacheKey)?.forEach((wake) => wake(state));
+    if (this.repeatsDispatchedState(controller, cacheKey, state)) return;
     if (this.dispatches.length >= MAX_PENDING_DISPATCHES) {
       this.context.logger.warn(`Dropping excess WAGO flow dispatch for ${controller.hardwareId}`);
       return;
     }
     this.dispatches.push({ state, previous });
     if (!this.dispatching) void this.dispatch();
+  }
+
+  /**
+   * A fast-heartbeat runtime repeats its unchanged state every 10 s. Event nodes keep seeing such a repeat about every
+   * 30 s, as with other runtimes, instead of running three times as often.
+   */
+  protected repeatsDispatchedState(controller: WagoControllerRow, cacheKey: string, state: CachedState): boolean {
+    if (state.category !== 'state' || staleAfterMs(controller.capabilities) === STALE_AFTER_MS) return false;
+    const last = this.dispatchedStates.get(cacheKey);
+    if (last && last.value === state.value && last.streamId === state.streamId && state.receivedAt - last.at < 25_000)
+      return true;
+    this.dispatchedStates.set(cacheKey, { value: state.value, streamId: state.streamId, at: state.receivedAt });
+    return false;
+  }
+
+  /** The broker published the controller's last will: nothing cached from that connection is current any more. */
+  protected applyLastWill(serverId: number, prefix: string, topic: string, payload: Buffer): void {
+    const root = `${normalizeOperationalPrefix(prefix)}/v${CONFIGURATION_PROTOCOL_VERSION}/controllers/`;
+    if (!topic.startsWith(root) || !topic.endsWith(`/${LAST_WILL_TOPIC}`)) return;
+    const entry = this.controllerByHardwareId.get(topic.slice(root.length, -LAST_WILL_TOPIC.length - 1));
+    const will = parseLastWill(payload);
+    if (!entry || entry.serverId !== serverId || !will) return;
+    const { id } = entry.controller;
+    const stream = this.streams.get(id);
+    if (stream?.active.toLowerCase() !== will.streamId || (stream.connection ?? 0) > will.connection) return;
+    this.offlineControllers.add(id);
+    for (const [key, state] of this.cache)
+      if (state.controllerId === id) {
+        state.invalidated = true;
+        this.dispatchedStates.delete(key);
+      }
   }
 
   protected applyState(
@@ -254,7 +296,8 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
       this.offlineControllers.has(controller.id) ||
       this.unavailableHardware.has(controller.id) ||
       this.unavailableConfiguration.has(controller.id) ||
-      (stream.stateTimestamp !== undefined && Date.now() - stream.stateTimestamp > STALE_AFTER_MS);
+      (stream.stateTimestamp !== undefined &&
+        Date.now() - stream.stateTimestamp > staleAfterMs(controller.capabilities));
     stream.stateTimestamp = eventTime;
     if (event.connected) this.offlineControllers.delete(controller.id);
     else this.offlineControllers.add(controller.id);
@@ -334,11 +377,13 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
         `WAGO event sequence gap for ${controller.hardwareId}: ${previous} to ${event.sequence}`,
       );
     stream.sequences.set(event.category, event.sequence);
+    if (event.connection !== undefined) stream.connection = Math.max(stream.connection ?? 0, event.connection);
     stream.latestSourceTime = Math.max(stream.latestSourceTime, eventTime);
     return stream;
   }
 
   protected async processMessage(serverId: number, prefix: string, topic: string, payload: Buffer): Promise<void> {
+    if (topic.endsWith(`/${LAST_WILL_TOPIC}`)) return this.applyLastWill(serverId, prefix, topic, payload);
     let parsed: ReturnType<typeof parseOperationalMessage>;
     try {
       parsed = parseOperationalMessage(prefix, topic, payload);

@@ -2,6 +2,8 @@ import { BOUNDED_MESSAGES_CAPABILITY, DROP_REASONS, type DropReason } from '../.
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
 import { parseControllerJson } from '../protocol/index';
 import type { DiagnosticStream } from './envelope';
+import { parseLastWill, STALE_AFTER_MS } from '../controllers/presence';
+import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 import {
   admitEnvelope,
   CANONICAL_UNITS,
@@ -36,6 +38,9 @@ export interface RuntimeDiagnostics extends DiagnosticStream {
   /** Messages the controller dropped by reason; only from runtimes that advertise bounded messages. */
   dropCounts?: Record<DropReason, number>;
   legacyHeartbeatSequence?: number;
+  /** The newest MQTT connection heard from the active stream, and the one the last will reported as gone. */
+  connection?: number;
+  lostConnection?: number;
   connected?: boolean;
   hardwareAvailable?: boolean;
   revision?: number;
@@ -176,7 +181,11 @@ function validCanonicalState(data: Record<string, unknown>): boolean {
   );
 }
 
-export function freshness(timestamp: string | null | undefined, now = Date.now(), maxAge = 90_000): Freshness {
+export function freshness(
+  timestamp: string | null | undefined,
+  now = Date.now(),
+  maxAge = STALE_AFTER_MS,
+): Freshness {
   if (!timestamp) return 'missing';
   const time = sourceTime(timestamp);
   if (time === null) return 'invalid';
@@ -350,7 +359,11 @@ export class WagoDiagnosticsStore {
         state.manualOutputChannelIds = undefined;
         state.revision = undefined;
         state.contentHash = undefined;
+        state.connection = undefined;
+        state.lostConnection = undefined;
       }
+      if (Number.isSafeInteger(data.connection))
+        state.connection = Math.max(state.connection ?? 0, data.connection as number);
     } else if (state.activeStream && !['heartbeat', 'configuration/reported'].includes(kind)) {
       if (kind === 'state' && data.connected === false) {
         state.connected = false;
@@ -363,8 +376,27 @@ export class WagoDiagnosticsStore {
     return true;
   }
 
+  /** Marks the active stream's connection as gone; a will of an earlier stream or connection changes nothing. */
+  private ingestLastWill(id: number, payload: Buffer): boolean {
+    const will = parseLastWill(payload);
+    const state = this.controllers.get(id);
+    if (!will || !state || state.activeStream !== will.streamId || (state.connection ?? 0) > will.connection)
+      return false;
+    state.lostConnection = will.connection;
+    state.touched = this.now();
+    return true;
+  }
+
+  /** True while the last will of the controller's newest connection is the latest news from it. */
+  connectionLost(id: number): boolean {
+    this.prune();
+    const state = this.controllers.get(id);
+    return state?.lostConnection !== undefined && (state.connection ?? 0) <= state.lostConnection;
+  }
+
   ingest(id: number, kind: string, payload: Buffer): boolean {
     this.prune();
+    if (kind === LAST_WILL_TOPIC) return this.ingestLastWill(id, payload);
     let data: Record<string, unknown>;
     try {
       data = parseControllerJson(payload, 'diagnostic message') as Record<string, unknown>;
