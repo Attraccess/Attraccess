@@ -129,5 +129,6 @@
     "disableSectionNamed": "Bereich deaktivieren: {{section}}",
     "required": "Bleibt aktiviert: wird von {{outputs}} als Freigabe oder Rückmeldung verwendet."
   },
-  "readingNotConfigured": "Nicht konfiguriert"
+  "readingNotConfigured": "Nicht konfiguriert",
+  "controller": "Steuerung {{id}}"
 }

@@ -1,5 +1,7 @@
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 // Integration test: verify the independent plugin catalogs against the same host language store.
 // eslint-disable-next-line @nx/enforce-module-boundaries
@@ -591,6 +593,31 @@ it.each([
   expect(Object.keys(german).sort()).toEqual(Object.keys(english).sort());
   for (const [key, value] of Object.entries(english)) {
     expect(german[key].match(/\{\{[^}]+\}\}/g)?.sort() ?? [], key).toEqual(value.match(/\{\{[^}]+\}\}/g)?.sort() ?? []);
+  }
+});
+
+it('has an English and German catalog entry for every literal WAGO translation key', () => {
+  const english = leaves(wagoTranslations.en as Record<string, unknown>);
+  const german = leaves(wagoTranslations.de as Record<string, unknown>);
+  const exists = (catalog: Record<string, string>, key: string) =>
+    key in catalog || Object.keys(catalog).some((entry) => entry.startsWith(`${key}_`) || entry.startsWith(`${key}.`));
+  const sources = (directory: string): string[] =>
+    readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory()
+        ? sources(join(directory, entry.name))
+        : /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)
+          ? [join(directory, entry.name)]
+          : [],
+    );
+  const keys = new Set(
+    sources(import.meta.dirname).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/\bt\(\s*'([A-Za-z]+\.[\w.]+)'/g)].map((match) => match[1]),
+    ),
+  );
+  expect(keys.size).toBeGreaterThan(100);
+  for (const key of keys) {
+    expect(exists(english, key), key).toBe(true);
+    expect(exists(german, key), key).toBe(true);
   }
 });
 

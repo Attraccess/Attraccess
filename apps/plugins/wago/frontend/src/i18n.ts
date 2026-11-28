@@ -5,8 +5,6 @@ import en from './en.json';
 import de from './de.json';
 import commissioningEn from './commissioning.en.json';
 import commissioningDe from './commissioning.de.json';
-import editorEn from './editor.en.json';
-import editorDe from './editor.de.json';
 import revisionsEn from './revisions.en.json';
 import revisionsDe from './revisions.de.json';
 import artifactsEn from './artifacts.en.json';
@@ -134,7 +132,6 @@ export const wagoTranslations = {
     ...en,
     runtimeManagement: managedRuntimeEn,
     commissioningUI: commissioningEn,
-    editor: editorEn,
     revisions: revisionsEn,
     artifacts: artifactsEn,
     diagnostics: diagnosticsEn,
@@ -151,7 +148,6 @@ export const wagoTranslations = {
     ...de,
     runtimeManagement: managedRuntimeDe,
     commissioningUI: commissioningDe,
-    editor: editorDe,
     revisions: revisionsDe,
     artifacts: artifactsDe,
     diagnostics: diagnosticsDe,

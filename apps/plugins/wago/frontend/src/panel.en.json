@@ -129,5 +129,6 @@
     "disableSectionNamed": "Disable section: {{section}}",
     "required": "Stays enabled: used as guard or feedback by {{outputs}}."
   },
-  "readingNotConfigured": "Not configured"
+  "readingNotConfigured": "Not configured",
+  "controller": "Controller {{id}}"
 }
