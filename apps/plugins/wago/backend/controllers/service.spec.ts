@@ -232,7 +232,7 @@ describe('WagoService connection monitoring', () => {
         value: true,
         expectedConfigurationRevision: 1,
       }),
-    ).rejects.toThrow('Runtime update required');
+    ).rejects.toThrow('runtime is being checked or replaced');
     expect(context.mqtt.publish).not.toHaveBeenCalled();
     const desired = `sha256:${'a'.repeat(64)}`;
     await service.setRuntimePolicy(1, desired, `sha256:${'b'.repeat(64)}`, 'connection-token');

@@ -19,6 +19,8 @@
   "updateLabel": "Update:",
   "waiting": "Abgleich ausstehend",
   "desired": "Zielversion:",
+  "rebuildSkipped": "Aktuell (gleiche Version; neuer Build nicht installiert)",
+  "installedBuild": "Installierter Build:",
   "failure": "Letzter Fehler: {{failure}}.",
   "retryAfter": "Erneuter Versuch ab {{date}}.",
   "cleanup": "Software bestätigt; die Bereinigung wird ab {{date}} erneut versucht.",

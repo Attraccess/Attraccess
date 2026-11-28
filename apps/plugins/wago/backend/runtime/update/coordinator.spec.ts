@@ -197,6 +197,64 @@ describe('durable managed runtime reconciliation', () => {
     },
   );
 
+  describe('a current record before its recheck deadline', () => {
+    const upToDate = (runtimeVersion: string) => ({
+      imageId: desired.imageId,
+      runtimeVersion,
+      managed: true,
+      claimed: true,
+      compatible: true,
+      online: true,
+    });
+    beforeEach(async () => {
+      host.inspect.mockResolvedValue(upToDate('0.1.0'));
+      await coordinator.reconcile(1);
+      host.inspect.mockClear();
+      now += 30_000;
+    });
+
+    it('stays deferred while the controller reports the recorded build and version', async () => {
+      expect(await coordinator.reconcile(1, false, desired.imageId, '0.1.0')).toBe('deferred');
+    });
+
+    it('is due at once when the server would install another image for the reported version', async () => {
+      // The same desired image, but the controller now runs a version the recorded build does not belong to.
+      expect(await coordinator.reconcile(1, false, desired.imageId, '0.0.9')).toBe('deferred');
+      rows.set(1, { ...rows.get(1)!, currentImageId: release('a').imageId });
+      expect(await coordinator.reconcile(1, false, release('a').imageId, '0.0.9')).toBe('settled');
+      expect(host.inspect).toHaveBeenCalledTimes(1);
+    });
+
+    it('is rechecked at once when a reconnect or an administrator retries', async () => {
+      expect(await coordinator.reconcile(1, true, desired.imageId, '0.1.0')).toBe('settled');
+      expect(host.inspect).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('marks preparing an unchanged runtime as a check, and a rollout as an update', async () => {
+    const phases: Array<[string, boolean | undefined]> = [];
+    audit.mockImplementation(async (record: RuntimeUpdateRecord) => {
+      phases.push([record.phase, record.verificationOnly]);
+    });
+    host.prepare = jest.fn<
+      ReturnType<NonNullable<ManagedRuntimeUpdateHost['prepare']>>,
+      Parameters<NonNullable<ManagedRuntimeUpdateHost['prepare']>>
+    >(async () => undefined);
+    await coordinator.reconcile(1);
+    expect(phases).toContainEqual(['preparing', false]);
+    phases.length = 0;
+    host.inspect.mockResolvedValue({
+      imageId: desired.imageId,
+      managed: true,
+      claimed: true,
+      compatible: true,
+      online: true,
+    });
+    await coordinator.reconcile(1, true);
+    expect(phases).toContainEqual(['preparing', true]);
+    expect(rows.get(1)?.phase).toBe('current');
+  });
+
   it('rechecks current runtime health when its bounded steady-state deadline expires', async () => {
     await coordinator.reconcile(1);
     host.inspect.mockClear();

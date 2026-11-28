@@ -19,6 +19,8 @@
   "updateLabel": "Update:",
   "waiting": "Waiting for reconciliation",
   "desired": "Desired image:",
+  "rebuildSkipped": "Up to date (same version; rebuild not installed)",
+  "installedBuild": "Installed build:",
   "failure": "Last failure: {{failure}}.",
   "retryAfter": "Retry after {{date}}.",
   "cleanup": "Runtime accepted; cleanup needs a retry after {{date}}.",

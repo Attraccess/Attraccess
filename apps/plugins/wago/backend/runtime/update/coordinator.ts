@@ -38,6 +38,24 @@ export const CURRENT_RECHECK_MS = 5 * 60_000;
 
 export const OPERATION_MS = 25 * 60_000;
 
+/**
+ * A current record is due before its recheck deadline when the controller reports another image than the recorded one,
+ * or when the recorded build is no longer what this server would install for the reported runtime version.
+ */
+function dueCurrent(
+  record: RuntimeUpdateRecord,
+  desired: BuildRuntimeArtifact,
+  observed: { imageId?: string; runtimeVersion?: string },
+): boolean {
+  if (record.phase !== 'current') return false;
+  const installed = record.currentImageId ?? record.desiredImageId;
+  if (observed.imageId !== undefined && observed.imageId !== installed) return true;
+  return (
+    observed.runtimeVersion !== undefined &&
+    runtimeTargetImageId(desired, { imageId: installed, runtimeVersion: observed.runtimeVersion }) !== installed
+  );
+}
+
 export * from './contracts';
 
 export { runtimeTargetImageId } from '../target-image';
@@ -85,6 +103,7 @@ export class WagoRuntimeUpdateCoordinator {
     controllerId: number,
     retry = false,
     observedImageId?: string,
+    observedRuntimeVersion?: string,
   ): Promise<'busy' | 'deferred' | 'settled'> {
     if (!Number.isSafeInteger(controllerId) || controllerId <= 0) throw new Error('Invalid controller ID');
     if (this.stopped || this.running.has(controllerId) || this.running.size >= this.concurrency) return 'busy';
@@ -95,7 +114,8 @@ export class WagoRuntimeUpdateCoordinator {
     try {
       acquired = await this.store.acquire(controllerId, owner, this.now(), this.now() + LEASE_MS);
       if (!acquired) return 'busy';
-      return await this.reconcileOwned(controllerId, retry, observedImageId, lease);
+      const observed = { imageId: observedImageId, runtimeVersion: observedRuntimeVersion };
+      return await this.reconcileOwned(controllerId, retry, observed, lease);
     } finally {
       clearTimeout(timer);
       operation.abort();
@@ -112,7 +132,7 @@ export class WagoRuntimeUpdateCoordinator {
   protected async reconcileOwned(
     controllerId: number,
     retry: boolean,
-    observedImageId: string | undefined,
+    observed: { imageId?: string; runtimeVersion?: string },
     lease: RuntimeUpdateLease,
   ): Promise<'deferred' | 'settled'> {
     const { operation, assertOwned, persist, acknowledge } = lease;
@@ -124,11 +144,12 @@ export class WagoRuntimeUpdateCoordinator {
     if (record && active.has(record.phase)) return await this.recoverInterrupted(controllerId, record, lease);
     const desired = await this.desired();
     assertOwned();
-    const contradictedCurrent =
-      record?.phase === 'current' &&
-      observedImageId !== undefined &&
-      observedImageId !== (record.currentImageId ?? record.desiredImageId);
-    if (record && !contradictedCurrent && record.desiredImageId === desired.imageId && record.retryAt > this.now())
+    if (
+      record &&
+      !dueCurrent(record, desired, observed) &&
+      record.desiredImageId === desired.imageId &&
+      record.retryAt > this.now()
+    )
       return 'deferred';
     const attempt = (record?.desiredImageId === desired.imageId ? record.attempt : 0) + 1;
     let inspection: RuntimeUpdateInspection;
@@ -148,8 +169,10 @@ export class WagoRuntimeUpdateCoordinator {
       await persist(record);
       return 'settled';
     }
-    if (!(await this.prepareHost(controllerId, desired, record, lease, attempt))) return 'settled';
     const targetImageId = runtimeTargetImageId(desired, inspection);
+    // Preparing an unchanged runtime only checks it; the status must not present that as an update.
+    record.verificationOnly = inspection.imageId === targetImageId;
+    if (!(await this.prepareHost(controllerId, desired, record, lease, attempt))) return 'settled';
     if (inspection.imageId === targetImageId)
       return await this.verifyExisting(
         controllerId,

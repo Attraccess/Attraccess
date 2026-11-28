@@ -4,7 +4,11 @@ export async function advanceRuntimeRetry(
   retry: boolean,
   persist: (record: RuntimeUpdateRecord) => Promise<void>,
 ): Promise<void> {
-  if (retry && record && (['blocked', 'failed', 'recovery_required'].includes(record.phase) || record.cleanupRetryAt)) {
+  if (
+    retry &&
+    record &&
+    (['blocked', 'failed', 'recovery_required', 'current'].includes(record.phase) || record.cleanupRetryAt)
+  ) {
     // Administrator retry only advances deadlines under the shared lease;
     // retained rollback/acceptance receipts still run before new work.
     record.retryAt = 0;

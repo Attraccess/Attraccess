@@ -132,12 +132,23 @@ export abstract class WagoRegistry extends WagoServiceState {
     this.runtimeUpdateBlocks.add(controllerId);
   }
 
-  isRuntimeUpdateRequired(controllerId: number): boolean {
+  setRuntimeSwitchOver(controllerId: number, switching: boolean): void {
+    if (switching) this.runtimeSwitchOvers.add(controllerId);
+    else this.runtimeSwitchOvers.delete(controllerId);
+  }
+
+  /** Why commands wait: a runtime is being replaced, or the running one is not confirmed yet. Null: they do not. */
+  runtimeGate(controllerId: number): 'runtime_check' | 'runtime_update' | null {
+    if (this.runtimeSwitchOvers.has(controllerId)) return 'runtime_update';
     const policy = this.runtimePolicies.get(controllerId);
-    return (
-      this.runtimeUpdateBlocks.has(controllerId) ||
-      (!!this.runtimeStatusHandler && (!policy || policy.desired !== policy.observed))
-    );
+    if (policy?.observed && policy.desired !== policy.observed) return 'runtime_update';
+    return this.runtimeUpdateBlocks.has(controllerId) || (!!this.runtimeStatusHandler && !policy)
+      ? 'runtime_check'
+      : null;
+  }
+
+  isRuntimeUpdateRequired(controllerId: number): boolean {
+    return this.runtimeGate(controllerId) !== null;
   }
 
   registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void {

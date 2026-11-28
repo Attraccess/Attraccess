@@ -185,7 +185,8 @@ export class WagoDiagnosticsService {
       }),
     ]);
     const runtime = this.wago.diagnostics.read(controllerId);
-    const runtimeUpdate = this.wago.isRuntimeUpdateRequired?.(controllerId) ?? false;
+    const runtimeGate = this.wago.runtimeGate?.(controllerId) ?? null;
+    const runtimeUpdate = runtimeGate !== null;
     const snapshot = latest ? (JSON.parse(latest.snapshot) as WagoConfigurationSnapshot) : null;
     const appliedSnapshot = applied ? (JSON.parse(applied.snapshot) as WagoConfigurationSnapshot) : null;
     const heartbeatAt = runtime.heartbeatAt ?? controller.lastHeartbeatAt;
@@ -228,8 +229,8 @@ export class WagoDiagnosticsService {
       connectivity:
         controller.trustState !== 'claimed'
           ? 'untrusted'
-          : runtimeUpdate
-            ? 'runtime_update'
+          : runtimeGate
+            ? runtimeGate
             : runtime.connected === false || connectionLost
               ? 'disconnected'
               : connected

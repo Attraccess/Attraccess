@@ -382,10 +382,11 @@ describe('managed cutover and reboot evidence', () => {
         deliveryToken: null,
       });
       if (remoteStatus === 'new-server-runtime') {
+        // A newer server runtime does not stop the installed one: only its switch-over will ask for the new image.
         await service['refreshRuntimePolicy'](1);
         expect(service['wago'].setRuntimePolicy).toHaveBeenLastCalledWith(
           1,
-          artifact.imageId,
+          `sha256:${'0'.repeat(64)}`,
           `sha256:${'0'.repeat(64)}`,
           undefined,
         );

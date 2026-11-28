@@ -10,9 +10,9 @@ import { commissioningVerification } from '../../commissioning/sessions/verifica
 
 import { ManagementSetupReason, LiveHeartbeat } from './contracts';
 
-import { RuntimeUpdateError, runtimeTargetImageId } from '../update/coordinator';
+import { RuntimeUpdateError, type RuntimeUpdateRecord } from '../update/coordinator';
 
-import { BuildRuntimeArtifact } from '../artifacts/build';
+import { isSwitchingOver, requiredRuntimeImage } from '../update/switch-over';
 
 import { WagoManagedRuntimeAccess } from './access';
 
@@ -97,7 +97,8 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
               if (this.heartbeats.has(controller.id)) await this.refreshRuntimePolicy(controller.id);
               if (!(await this.completeEnrolment(controller))) return;
               this.verifyingControllers.add(controller.id);
-              await this.coordinator.reconcile(controller.id, false, this.heartbeats.get(controller.id)?.imageId);
+              const heartbeat = this.heartbeats.get(controller.id);
+              await this.coordinator.reconcile(controller.id, false, heartbeat?.imageId, heartbeat?.runtimeVersion);
               this.reconciliationFailures.delete(controller.id);
             } catch (error) {
               this.reconciliationFailures.set(
@@ -120,33 +121,26 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
     if (!heartbeat) return;
     const controller = await this.controllers.findOne({ where: { id, trustState: 'claimed' } });
     if (controller && (await this.completeEnrolment(controller)))
-      await this.coordinator.reconcile(id, true, heartbeat.imageId);
+      await this.coordinator.reconcile(id, true, heartbeat.imageId, heartbeat.runtimeVersion);
   }
 
   protected async refreshRuntimePolicy(id: number): Promise<LiveHeartbeat | undefined> {
     await this.assertNetworkSettled(id);
-    let desired: BuildRuntimeArtifact;
-    try {
-      desired = await this.desired();
-    } catch {
-      throw new RuntimeUpdateError('runtime_assets');
-    }
     const heartbeat = this.heartbeats.get(id);
     if (!heartbeat || this.destroyed) return;
     const access = await this.latestAccess(id);
     // Verified enrollment needs a ready runtime before management can be hardened.
     // Confirm its running image during bootstrap; the server still blocks commands
-    // until management is complete and the bundled image policy can be enforced.
+    // until management is complete.
     const enrolling = access?.state === 'verified' || access?.state === 'recovery_required';
-    const controller = await this.controllers.findOne({ where: { id, trustState: 'claimed' } });
+    const row = await this.updates.get(id);
+    const update = row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null;
+    this.wago.setRuntimeSwitchOver?.(id, isSwitchingOver(update));
+    // The running runtime is confirmed unless an update has reached its switch-over, so it keeps working (and the
+    // confirmation needs no runtime artifact) while a new one is prepared and transferred.
     await this.wago.setRuntimePolicy?.(
       id,
-      enrolling
-        ? heartbeat.imageId
-        : runtimeTargetImageId(desired, {
-            imageId: heartbeat.imageId,
-            runtimeVersion: heartbeat.runtimeVersion ?? controller?.runtimeVersion,
-          }),
+      (!enrolling && requiredRuntimeImage(update)) || heartbeat.imageId,
       heartbeat.imageId,
       heartbeat.runtimePolicyToken,
     );

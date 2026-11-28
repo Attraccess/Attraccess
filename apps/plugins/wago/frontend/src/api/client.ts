@@ -216,6 +216,10 @@ export interface RuntimeUpdateStatus {
       | 'failed'
       | 'current';
     desiredImageId: string;
+    /** The installed image once the record is current; differs from the desired one after a same-version rebuild. */
+    currentImageId?: string;
+    /** The attempt only checks the installed runtime; nothing is transferred or restarted. */
+    verificationOnly?: boolean;
     desiredRuntimeVersion?: string;
     previousRuntimeVersion?: string | null;
     previousImageId: string | null;

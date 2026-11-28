@@ -51,6 +51,8 @@ export interface RuntimeUpdateRecord {
   desiredImageId: string;
   desiredRuntimeVersion?: string;
   currentImageId?: string;
+  /** This attempt only checks the installed runtime; nothing is transferred or restarted. */
+  verificationOnly?: boolean;
   previousRuntimeVersion?: string | null;
   desiredDigest: string;
   buildId: string;

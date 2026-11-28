@@ -1,6 +1,7 @@
 import { Chip, Label, ProgressBar } from '@heroui/react';
 import type { RuntimeUpdateStatus, WagoController } from '../api/client';
 import { useWagoTranslations } from '../i18n';
+import { isRebuildSkipped } from './isRebuildSkipped';
 
 const activePhases = new Set(['preparing', 'staging', 'activating', 'verifying', 'accepting', 'recovering']);
 
@@ -50,6 +51,7 @@ function runtimeUpdateActive(
     !unavailable &&
     (!status || status.management === 'managed') &&
     !status?.blocker &&
+    !update?.verificationOnly &&
     (activePhases.has(update?.phase ?? '') ||
       (required && !waitingForController && (!update || update.phase === 'current')))
   );
@@ -138,7 +140,14 @@ export function RuntimeUpdateSummary({
       )}
       {!active && !completed && update && update.phase !== 'current' && (
         <p role="status" className="wg:truncate wg:text-xs">
-          {t(`runtimeManagement.phases.${update.phase}`)}
+          {update.verificationOnly && update.phase === 'preparing'
+            ? t('connectivity.runtime_check')
+            : t(`runtimeManagement.phases.${update.phase}`)}
+        </p>
+      )}
+      {!state.required && update && isRebuildSkipped(update) && (
+        <p role="status" className={compact ? 'wg:text-xs wg:text-muted' : 'wg:text-sm wg:text-muted'}>
+          {t('runtimeManagement.rebuildSkipped')}
         </p>
       )}
     </div>

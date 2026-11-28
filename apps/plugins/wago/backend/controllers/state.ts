@@ -101,6 +101,9 @@ export abstract class WagoServiceState {
 
   protected readonly runtimeUpdateBlocks = new Set<number>();
 
+  /** Controllers whose runtime is being replaced right now. */
+  protected readonly runtimeSwitchOvers = new Set<number>();
+
   protected readonly commands = new WagoCommandHandler({
     context: this.context,
     controllers: () => this.controllers,
@@ -108,7 +111,7 @@ export abstract class WagoServiceState {
       const controller = await this.claimedController(id);
       if (this.isRuntimeUpdateRequired(id))
         throw new ConflictException(
-          'Runtime update required; outputs are held in failsafe until the server runtime is installed',
+          'The controller runtime is being checked or replaced; try again when the controller is online again',
         );
       return controller;
     },
@@ -203,6 +206,10 @@ export abstract class WagoServiceState {
   abstract isRuntimeUpdateRequired(controllerId: number): boolean;
 
   abstract blockRuntime(controllerId: number): void;
+
+  abstract setRuntimeSwitchOver(controllerId: number, switching: boolean): void;
+
+  abstract runtimeGate(controllerId: number): 'runtime_check' | 'runtime_update' | null;
 
   abstract setRuntimePolicy(
     controllerId: number,

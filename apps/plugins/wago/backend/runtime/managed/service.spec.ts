@@ -234,6 +234,70 @@ describe('managed enrolment and durable credential lifecycle', () => {
     });
   });
 
+  describe('the image a running controller is told to run', () => {
+    const running = `sha256:${'1'.repeat(64)}`;
+    const next = `sha256:${'2'.repeat(64)}`;
+    const policy = jest.fn();
+    const switchOver = jest.fn();
+
+    async function report(imageId: string, update?: Record<string, unknown>) {
+      if (update) {
+        await store.tables.runtimeUpdates.delete({ controllerId: 1 });
+        await store.tables.runtimeUpdates.insert({ controllerId: 1, metadata: JSON.stringify(update) });
+      }
+      service['heartbeats'].set(1, {
+        imageId,
+        runtimeVersion: '0.0.1',
+        streamId: '00000000-0000-4000-8000-000000000001',
+        timestamp: Date.now(),
+        receivedAt: Date.now(),
+        runtimePolicyToken: 'token',
+      });
+      await service['refreshRuntimePolicy'](1);
+    }
+
+    beforeEach(() => {
+      policy.mockClear();
+      switchOver.mockClear();
+      Object.assign(service['wago'], { setRuntimePolicy: policy, setRuntimeSwitchOver: switchOver });
+    });
+
+    it('confirms the running image straight after a server start, without needing the runtime artifact', async () => {
+      // The first heartbeat after a restart must not wait for the bundle: nothing about the controller changed.
+      jest.spyOn(service['artifacts'], 'current').mockRejectedValue(new Error('assets are still loading'));
+      await report(running);
+      expect(policy).toHaveBeenCalledWith(1, running, running, 'token');
+      expect(switchOver).toHaveBeenCalledWith(1, false);
+    });
+
+    it.each(['blocked', 'preparing', 'staging', 'failed'])(
+      'keeps confirming the old runtime while an update is %s',
+      async (phase) => {
+        await report(running, { phase, desiredImageId: next, previousImageId: running });
+        expect(policy).toHaveBeenCalledWith(1, running, running, 'token');
+        expect(switchOver).toHaveBeenCalledWith(1, false);
+      },
+    );
+
+    it.each(['activating', 'verifying', 'accepting'])(
+      'requires the new image from the switch-over on (%s) and holds commands',
+      async (phase) => {
+        await report(running, { phase, desiredImageId: next, previousImageId: running });
+        expect(policy).toHaveBeenLastCalledWith(1, next, running, 'token');
+        await report(next);
+        expect(policy).toHaveBeenLastCalledWith(1, next, next, 'token');
+        expect(switchOver).toHaveBeenCalledWith(1, true);
+      },
+    );
+
+    it.each(['recovering', 'recovery_required'])('confirms only the previous runtime while %s', async (phase) => {
+      await report(next, { phase, desiredImageId: next, previousImageId: running });
+      expect(policy).toHaveBeenLastCalledWith(1, running, next, 'token');
+      await report(running);
+      expect(policy).toHaveBeenLastCalledWith(1, running, running, 'token');
+    });
+  });
+
   it('persists authenticated ciphertext before remote mutation and rotates per enrolment', async () => {
     const execute = jest.fn(async (_script: string) => {
       const envelope = await storedEnvelope(store);

@@ -223,11 +223,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       freshness(heartbeatAt, Date.now(), staleAfterMs(controller.capabilities)) !== 'fresh'
     )
       return 'stale';
-    if (this.isRuntimeUpdateRequired(controller.id)) {
-      const policy = this.runtimePolicies.get(controller.id);
-      return policy?.observed && policy.desired !== policy.observed ? 'runtime_update' : 'runtime_check';
-    }
-    return 'online';
+    return this.runtimeGate(controller.id) ?? 'online';
   }
 
   protected async publishRevision(

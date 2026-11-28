@@ -6,6 +6,7 @@ import { useWagoTranslations } from '../i18n';
 import runtimeMessages from '../managed-runtime.en.json';
 import { RuntimeRecoveryControls, type RuntimeRecoveryAction } from './RuntimeRecoveryControls';
 import { RuntimeUpdateDetailsAlert } from './RuntimeUpdateDetailsAlert';
+import { RuntimeUpdatePhaseLabel } from './RuntimeUpdatePhaseLabel';
 import { RuntimeUpdateProgress } from './RuntimeUpdateProgress';
 import { RuntimeUpdateSummary } from './RuntimeUpdateSummary';
 import { useRuntimeFailureMessages } from './useRuntimeFailureMessages';
@@ -121,11 +122,10 @@ export function RuntimeUpdateDetails({ target }: { target: ManagedAccessTarget }
       <p>
         {t('runtimeManagement.updateLabel')}{' '}
         <strong>
-          {status.runtimeUpdateRequired && status.update?.phase === 'current'
-            ? t('connectivity.runtime_update')
-            : status.update
-              ? t(`runtimeManagement.phases.${status.update.phase}`)
-              : t('runtimeManagement.waiting')}
+          <RuntimeUpdatePhaseLabel
+            status={status}
+            connectivity={'controller' in target ? target.controller.connectivity : undefined}
+          />
         </strong>
       </p>
       {status.update && <RuntimeUpdateProgress update={status.update} />}
