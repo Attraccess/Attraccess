@@ -26,7 +26,7 @@
   "invert": "Eingang invertieren",
   "pollIntervalMs": "Abfrageintervall (ms)",
   "pulse": "Impuls",
-  "guard": "Freigabebedingung",
+  "guard": "Freigabe",
   "feedback": "Rückmeldung",
   "measurement": "Messwert",
   "range": "Erwarteter Bereich",

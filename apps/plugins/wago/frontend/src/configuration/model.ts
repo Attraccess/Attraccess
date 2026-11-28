@@ -206,7 +206,8 @@ export function changeLabel(
   if (!match) {
     if (change.path === '$') return t ? t('fields.configuration') : 'Configuration';
     const field = change.path.replace(/^\$\./, '');
-    return fieldLabel(field, t) ?? words(field);
+    // Only a top-level section (`$.modbus`) is a data field; other unmatched paths keep their full location.
+    return (/^\w+$/.test(field) ? fieldLabel(field, t) : undefined) ?? words(field);
   }
   const collection = match[1] as 'logicalChannels' | 'physicalPoints';
   const item = after[collection][Number(match[2])] ?? before?.[collection][Number(match[2])];

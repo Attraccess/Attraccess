@@ -44,6 +44,7 @@ const channel: Channel = {
   profile: 'generic-digital-output',
   capabilities: ['output'],
   disconnectPolicy: { mode: 'watchdog', timeoutMs: 5000 },
+  guard: { channelId: 'enable', when: 'on' },
 };
 const snapshot: WagoConfigurationSnapshot = {
   ...emptyConfiguration,
@@ -78,6 +79,7 @@ describe.each([
     profileVersion: 'Profile version: 1',
     modbus: 'Modbus',
     modbusDevice: 'Modbus: Modbus device: Main meter',
+    guard: 'Guard: Guard input: enable; Guard condition: On',
   },
   {
     language: 'de' as const,
@@ -88,6 +90,7 @@ describe.each([
     profileVersion: 'Profilversion: 1',
     modbus: 'Modbus',
     modbusDevice: 'Modbus: Modbus-Gerät: Main meter',
+    guard: 'Freigabe: Freigabeeingang: enable; Freigabebedingung: Ein',
   },
 ])('readable configuration values in $language', (expected) => {
   it('labels a nested value once when it shares its parent label', () => {
@@ -95,6 +98,8 @@ describe.each([
     const added = render('$.logicalChannels[id:door]', channel);
     expect(added).toContain(expected.channel);
     expect(added).not.toContain(`${expected.disconnect}: ${expected.disconnect}`);
+    expect(added).toContain(expected.guard);
+    expect(added).not.toMatch(/(?:^|; )([^:;]+): \1:/);
     expect(render('$.logicalChannels[0].disconnectPolicy', channel.disconnectPolicy)).toBe(expected.policy);
   });
 
@@ -125,6 +130,15 @@ describe.each([
     const render = translations(expected.language);
     const point = { id: 'reading', hardwareProfile: 'modbus', channel: 0, modbus: { deviceId: 'meter' } };
     expect(render('$.physicalPoints[id:reading]', point)).toContain(expected.modbusDevice);
+  });
+
+  it('keeps the full location of a rejection path outside the configuration sections', () => {
+    const { result } = renderHook(() => useWagoTranslations());
+    act(() => useTranslationState.setState({ language: expected.language }));
+    const path = 'snapshot.logicalChannels[1].physicalPointId';
+    expect(
+      changeLabel({ path, previous: undefined, current: undefined }, snapshot, snapshot, {}, result.current.t),
+    ).toBe(words(path));
   });
 
   it('labels the RTU baud rate and device profile version', () => {
