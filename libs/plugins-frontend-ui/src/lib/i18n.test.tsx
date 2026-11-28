@@ -63,7 +63,7 @@ it('uses English for an unsupported detected locale so host and plugins can stil
   expect(result.current.t('title')).toBe('Devices');
 });
 
-const HTML_NAME = 'R&D <Lab> "Jappy\'s"';
+const HTML_NAME = 'R&D <Lab> "Jappy\'s" `a=b`';
 const ESCAPE_CATALOG = {
   en: { saved: 'Saved {{name}}', items: { one: 'One item in {{name}}', many: '{{count}} items in {{name}}' } },
   de: { saved: '{{name}} gespeichert', items: { one: 'Ein Teil in {{name}}', many: '{{count}} Teile in {{name}}' } },
@@ -78,9 +78,9 @@ it('inserts values verbatim by default, because React escapes text itself (ATT-1
   expect(result.current.t('saved', { name: HTML_NAME })).not.toMatch(/&(amp|lt|gt|quot|#x27);/);
 });
 
-it('HTML-escapes values, quotes included, only when escapeValues is true', () => {
+it("HTML-escapes values with Handlebars' standard escaping, quotes included, only when escapeValues is true", () => {
   const { result } = renderHook(() => useTranslations(ESCAPE_CATALOG, { escapeValues: true }));
-  const escaped = 'R&amp;D &lt;Lab&gt; &quot;Jappy&#x27;s&quot;';
+  const escaped = 'R&amp;D &lt;Lab&gt; &quot;Jappy&#x27;s&quot; &#x60;a&#x3D;b&#x60;';
   expect(result.current.t('saved', { name: HTML_NAME })).toBe(`Saved ${escaped}`);
   expect(result.current.tMessage({ key: 'saved', data: { name: HTML_NAME } })).toBe(`Saved ${escaped}`);
   expect(result.current.t('items', { count: 3, name: HTML_NAME })).toBe(`3 items in ${escaped}`);
@@ -98,6 +98,7 @@ it('keeps the escaped and unescaped templates of one string apart', () => {
   }));
   expect(result.current.html.t('saved', { name: '<b>' })).toBe('Saved &lt;b&gt;');
   expect(result.current.plain.t('saved', { name: '<b>' })).toBe('Saved <b>');
+  // Ask the escaped hook again: the unescaped compile above must not have replaced its cached template.
   expect(result.current.html.t('saved', { name: '<b>' })).toBe('Saved &lt;b&gt;');
 });
 

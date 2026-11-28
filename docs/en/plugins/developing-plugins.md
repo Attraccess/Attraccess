@@ -1665,10 +1665,12 @@ reads exactly as entered; React escapes the text when rendering it. Pass
 `{ escapeValues: true }` only when the translated string is inserted as HTML,
 for example through `dangerouslySetInnerHTML` or an HTML string for a
 third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`.
-Earlier library versions HTML-escaped values by default; the old
+The option escapes only interpolated values: the catalog text itself, and values
+in triple-stache placeholders such as `{{{name}}}`, are never escaped. Earlier
+library versions HTML-escaped values by default; the old
 `{ escapeValues: false }` opt-out is still accepted but no longer needed. For
-retained local messages, store `{ key: 'saved', data: { name } }` and render `tMessage(message)`. Literal
-server errors passed to `tMessage` are preserved.
+retained local messages, store `{ key: 'saved', data: { name } }` and render
+`tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
 
 **Share `@attraccess/plugins-frontend-ui` through module federation.** Bundling
 a private copy creates a separate language store and prevents automatic switching.
