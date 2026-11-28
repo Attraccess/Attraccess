@@ -77,15 +77,19 @@ describe('buildPlugFile', () => {
     const body = { positions: new Float32Array([-27, -27, -0.8, 27, 27, -0.8, 0, 0, 60.8]), triangleCount: 1 };
     const cover = { positions: new Float32Array([-23, -23, 43, 23, 23, 43, 0, 0, 60.8]), triangleCount: 1 };
     const [bodyOffset, coverOffset] = plateOffsets(body, cover);
-    expect(bodyOffset[0]).toBe(0);
+    // Body moved from x, y = -27 to the 10 mm margin and down onto the plate.
+    expect(bodyOffset[0]).toBeCloseTo(37, 5);
+    expect(bodyOffset[1]).toBeCloseTo(37, 5);
     expect(bodyOffset[2]).toBeCloseTo(0.8, 5);
-    expect(coverOffset[0]).toBeCloseTo(27 + 10 + 23, 5);
-    // Flipped, the cover's top at z = 60.8 lands on the plate and its skirt rises to 17.8.
+    // Cover 10 mm right of the body (which ends at x = 64): its min x of -23 lands at 74.
+    expect(coverOffset[0]).toBeCloseTo(10 + 54 + 10 + 23, 5);
+    // Flipped, y = 23 becomes the lowest y and lands on the margin; the top at z = 60.8 on the plate.
+    expect(coverOffset[1]).toBeCloseTo(33, 5);
     expect(coverOffset[2]).toBeCloseTo(60.8, 5);
 
     const xml = strFromU8(unzipSync(buildPlugFile({ ...render, body, cover }, '3mf'))['3D/3dmodel.model']);
-    expect(xml).toContain('<item objectid="2" transform="1 0 0 0 1 0 0 0 1 0.0000 0.0000 0.8000" />');
-    expect(xml).toContain('<item objectid="3" transform="1 0 0 0 -1 0 0 0 -1 60.0000 0.0000 60.8000" />');
+    expect(xml).toContain('<item objectid="2" transform="1 0 0 0 1 0 0 0 1 37.0000 37.0000 0.8000" />');
+    expect(xml).toContain('<item objectid="3" transform="1 0 0 0 -1 0 0 0 -1 97.0000 33.0000 60.8000" />');
   });
 
   it('puts the two STLs into a ZIP', () => {

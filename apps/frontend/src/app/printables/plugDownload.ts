@@ -39,21 +39,26 @@ export function plugScadSource(source: string, config: PlugConfig): string {
 
 /** Gap between body and cover on the build plate, in mm. */
 const PLATE_GAP = 10;
+/** Distance of both parts from the plate's corner, in mm. */
+const PLATE_MARGIN = 10;
 
 /**
- * Build-plate positions for body and cover: both standing on z = 0, the cover beside the body and
- * upside down. The meshes come out of OpenSCAD assembled (the cover sits inside the body's bore),
- * and slicers keep a 3MF's positions, so without this the two parts would overlap. Upside down,
- * the cover's flat top ring lies on the plate; the right way up, the ring's underside would be a
- * ceiling over the cavity that needs supports inside it.
+ * Build-plate positions for body and cover: both standing on z = 0 in the plate's positive
+ * quadrant (slicers such as Bambu Studio put a 3MF's origin at the plate corner and refuse parts
+ * that hang off it), the cover beside the body and upside down. The meshes come out of OpenSCAD
+ * assembled around the z axis, with the cover inside the body's bore, so without this the parts
+ * would overlap and stick out past the plate's edge. Upside down, the cover's flat top ring lies
+ * on the plate; the right way up, the ring's underside would be a ceiling over the cavity that
+ * needs supports inside it.
  */
 export function plateOffsets(body: Mesh, cover: Mesh): [[number, number, number], [number, number, number]] {
   const b = boundingBox(body);
   const c = boundingBox(cover);
   return [
-    [0, 0, -b.min[2]],
-    // Flipped 180° about X, the cover's top (max z) becomes its lowest point, at -max z.
-    [b.max[0] + PLATE_GAP - c.min[0], 0, c.max[2]],
+    [PLATE_MARGIN - b.min[0], PLATE_MARGIN - b.min[1], -b.min[2]],
+    // Flipped 180° about X, y and z change sign: the cover's top (max z) lands on the plate and
+    // its max y becomes its lowest y.
+    [PLATE_MARGIN + b.max[0] - b.min[0] + PLATE_GAP - c.min[0], PLATE_MARGIN + c.max[1], c.max[2]],
   ];
 }
 
