@@ -287,6 +287,8 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
             username: prepared.credential.username,
             password: prepared.credential.password,
             configuration: prepared.configuration,
+            // The runtime stores it with the credentials; without it, it never offers credential rotation.
+            credentialEpoch: prepared.controller.credentialEpoch,
             acknowledgementToken,
             ...(manual ? { expiresAt: manual.expiresAt } : {}),
           }),

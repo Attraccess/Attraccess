@@ -18,6 +18,7 @@ import { WagoAudit, wagoAuditPrincipal } from '../audit/index';
 import { commissioningPrincipal } from '../commissioning/audit';
 import { WagoCommissioningService } from '../commissioning/service';
 import { WagoCredentialRotationService } from '../credentials/service';
+import { WagoNetworkChangeService } from '../network/service';
 import { WagoService } from './service';
 
 export type CommissioningAttemptInput = {
@@ -49,6 +50,7 @@ export class WagoControllerApi {
     @Inject(WagoCommissioningService) protected readonly commissioning: WagoCommissioningService,
     @Inject(WagoCredentialRotationService) protected readonly credentialRotation: WagoCredentialRotationService,
     @Inject(Symbol.for('attraccess.plugin.context')) context?: PluginContext,
+    @Inject(WagoNetworkChangeService) protected readonly network?: WagoNetworkChangeService,
   ) {
     this.audit = new WagoAudit(context as PluginContext);
   }
@@ -201,6 +203,15 @@ export class WagoControllerApi {
       throw new BadRequestException('Explicit credential rotation consent is required');
     if (body.retry !== undefined && typeof body.retry !== 'boolean')
       throw new BadRequestException('Invalid rotation retry flag');
+    const delivery = body.retry === true ? null : await this.credentialRotation.epochDelivery(id);
+    if (delivery) {
+      // The network change takes the controller's operation lease itself.
+      const principal = wagoAuditPrincipal(request);
+      return this.audit.run(principal, id, 'credential_rotation', {}, async () => {
+        await this.network.apply(id, delivery, principal);
+        return this.credentialRotation.status(id);
+      });
+    }
     const settings = await this.wago.getSettings();
     return this.commissioning.operateControllerSafely(
       id,

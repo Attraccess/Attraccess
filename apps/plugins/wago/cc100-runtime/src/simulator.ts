@@ -71,6 +71,7 @@ function connectEnrollment(): void {
                 password: string;
                 configuration?: { namespace?: string };
                 acknowledgementToken?: string;
+                credentialEpoch?: string;
               };
               if (
                 typeof claim?.username !== 'string' ||
@@ -90,7 +91,11 @@ function connectEnrollment(): void {
               try {
                 const claimedState: SimulatorState = {
                   ...(await store.load()),
-                  credentials: { username: claim.username, password: claim.password },
+                  credentials: {
+                    username: claim.username,
+                    password: claim.password,
+                    ...(typeof claim.credentialEpoch === 'string' ? { credentialEpoch: claim.credentialEpoch } : {}),
+                  },
                   operationalPrefix,
                 };
                 await store.save(claimedState);
@@ -156,9 +161,24 @@ function connectOperational(state: SimulatorState): void {
   client = operationalClient;
   operationalClient.on('error', logConnectionError);
   device.restore(state.accepted?.snapshot, state.outputs);
-  // Current main requires pairingCode; keeping it on the options object also
-  // permits the older runtime base whose structural interface omits that field.
-  const runtimeOptions: ConstructorParameters<typeof WagoRuntime>[0] & { pairingCode: string } = {
+  // Current main requires pairingCode; keeping it (and the connection identity) on the options object also
+  // permits older runtime bases whose structural interface omits those fields.
+  let currentCredentials = state.credentials;
+  const reconnectCredentials: NonNullable<ConstructorParameters<typeof WagoRuntime>[0]['reconnectCredentials']> = async (
+    next,
+  ) => {
+    await operationalRuntime.setConnected(false);
+    await new Promise<void>((resolve) => operationalClient.end(false, () => resolve()));
+    currentCredentials = next;
+    operationalClient.options.password = next.password;
+    operationalClient.reconnect();
+  };
+  const runtimeOptions: ConstructorParameters<typeof WagoRuntime>[0] & {
+    pairingCode: string;
+    connectionIdentity: { streamId: string; connection: number };
+  } = {
+    // Only a claim that carried an epoch can rotate, so older fixtures never need the rotation topic.
+    ...(state.credentials.credentialEpoch ? { reconnectCredentials } : {}),
     hardwareId,
     pairingCode,
     prefix: operationalPrefix,
@@ -189,6 +209,7 @@ function connectOperational(state: SimulatorState): void {
           await operationalRuntime.setConnected(false);
           return;
         }
+        await operationalRuntime.acknowledgeCredentialRotation(currentCredentials);
         process.stdout.write(`WAGO CC100 simulator connected as ${hardwareId}\n`);
         timers.forEach(clearInterval);
         if (scenario !== 'stale-heartbeat' && scenario !== 'offline')

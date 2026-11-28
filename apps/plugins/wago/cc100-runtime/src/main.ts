@@ -82,6 +82,9 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     reconnectCredentials: async (next) => {
       if (activeClient !== client) throw new Error('Credential handoff connection is no longer active');
       await runtime.setConnected(false);
+      // End the old session first: `reconnect()` on a live client leaves its socket open, and the broker's takeover
+      // then reports a close after the new connection is up. A clean disconnect also discards its last will.
+      await new Promise<void>((resolve) => activeClient.end(false, () => resolve()));
       credentials = next;
       activeClient.options.username = next.username;
       activeClient.options.password = next.password;

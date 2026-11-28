@@ -382,4 +382,41 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     expect(persisted.credentials?.password).toBe(credential.password);
     expect((await row())?.encryptedCredentials).toBeNull();
   });
+
+  describe('a controller claimed without a credential epoch', () => {
+    const withoutRotation = () => storage.tables.controllers.update({ id: 1 }, { capabilities: '["heartbeat"]' });
+    const manage = (state: 'managed' | 'verified') =>
+      storage.tables.managedAccess.insert({
+        sessionId: 5,
+        controllerId: 1,
+        host: '10.0.0.7',
+        fingerprint: 'SHA256:fixture',
+        token: 'a'.repeat(32),
+        state,
+        encryptedCredentials: 'sealed',
+        keyFingerprint: 'SHA256:key',
+      });
+
+    it('receives it over managed SSH by re-applying its current broker', async () => {
+      await withoutRotation();
+      await manage('managed');
+      await expect(service.epochDelivery(1)).resolves.toEqual({ targetHost: '10.0.0.7', mqttServerId: 2 });
+    });
+
+    it.each(['without managed access', 'while managed access is incomplete'])(
+      'is told to be commissioned again %s',
+      async (variant) => {
+        await withoutRotation();
+        if (variant !== 'without managed access') await manage('verified');
+        await expect(service.epochDelivery(1)).rejects.toThrow('commission it again');
+      },
+    );
+
+    it('needs no delivery once the runtime offers rotation, or before a fresh heartbeat says what it offers', async () => {
+      await expect(service.epochDelivery(1)).resolves.toBeNull();
+      await withoutRotation();
+      await storage.tables.controllers.update({ id: 1 }, { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() });
+      await expect(service.epochDelivery(1)).resolves.toBeNull();
+    });
+  });
 });

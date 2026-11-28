@@ -10,6 +10,8 @@ import { connectAsync, type MqttClient } from 'mqtt';
 import { MemoryDeviceAdapter } from '../cc100-runtime/src/io/adapters';
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { JsonStateStore, WagoRuntime, type DiscoveryClaim, type Transport } from '../cc100-runtime/src/runtime';
+import type { WagoService } from '../backend/controllers/service';
+import { controller, createWagoServiceFixture } from '../backend/wago-service.test-fixture';
 
 jest.setTimeout(120_000);
 
@@ -103,6 +105,43 @@ describe('credential reconnect against an owned OrbStack RabbitMQ fixture', () =
     }
   });
 
+  /** Claims the fixture controller with the production backend and returns the claim message it publishes. */
+  async function claimThroughBackend(): Promise<{ claim: Buffer; credentialEpoch: string }> {
+    const services: WagoService[] = [];
+    const { service, context, tables } = await createWagoServiceFixture(
+      services,
+      [{ ...controller(), hardwareId: 'rotation-fixture', fingerprint: 'fixture' }],
+      [
+        {
+          id: 3,
+          mqttServerId: 2,
+          hardwareId: 'rotation-fixture',
+          secretHash: 'unused',
+          identity: 'wago-enrollment-fixture',
+          createdAt: new Date().toISOString(),
+          expiresAt: new Date(Date.now() + 60_000).toISOString(),
+          consumedAt: null,
+          revokedAt: null,
+        },
+      ],
+    );
+    Object.assign(context, {
+      getMqttServerConfig: async () => ({ host: '127.0.0.1', port: 1883, useTls: false }),
+      getMqttCredentialProvisioning: () => ({
+        availableProviders: async () => ['fixture'],
+        provision: async () => ({ username: identity, password: 'old-fixture' }),
+        revoke: async () => undefined,
+      }),
+    });
+    await service.claim(1, 'Rotation fixture', 'fixture');
+    const published = (context.mqtt.publish as jest.Mock).mock.calls.find(([, topic]) =>
+      String(topic).endsWith('/claim'),
+    );
+    const credentialEpoch = (await tables.controllers.get(1))?.credentialEpoch as string;
+    services.forEach((created) => created.onModuleDestroy());
+    return { claim: Buffer.from(published?.[2] as string), credentialEpoch };
+  }
+
   it('acknowledges only after persisting and authenticating with the broker-rotated password', async () => {
     const administrator = await connectAsync(mqttUrl, {
       username: 'fixture',
@@ -120,15 +159,9 @@ describe('credential reconnect against an owned OrbStack RabbitMQ fixture', () =
     clients.push(client);
     const topic = 'attraccess/wago/v1/controllers/rotation-fixture/credentials/rotate';
     const token = 'a'.repeat(43);
-    const credentialEpoch = randomUUID();
     const store = new JsonStateStore(join(directory, 'state.json'));
-    let authenticated: DiscoveryClaim = {
-      username: identity,
-      password: 'old-fixture',
-      prefix: 'attraccess/wago',
-      credentialEpoch,
-    };
-    await store.save({ credentials: authenticated, outputs: {}, commandIds: [] });
+    const { claim, credentialEpoch } = await claimThroughBackend();
+    let authenticated: DiscoveryClaim;
     const transport: Transport = {
       publish: async (topic, payload, options) => {
         await client.publishAsync(topic, JSON.stringify(payload), { qos: 1, retain: options?.retain });
@@ -151,6 +184,7 @@ describe('credential reconnect against an owned OrbStack RabbitMQ fixture', () =
       reconnectCredentials: async (credentials) => {
         expect((await store.load()).credentials).toEqual(credentials);
         await runtime.setConnected(false);
+        await new Promise<void>((resolve) => client.end(false, () => resolve()));
         authenticated = credentials;
         client.options.username = credentials.username;
         client.options.password = credentials.password;
@@ -161,6 +195,10 @@ describe('credential reconnect against an owned OrbStack RabbitMQ fixture', () =
       reconnects++;
       void runtime.acknowledgeCredentialRotation(authenticated);
     });
+    // The runtime learns its credential epoch only from the claim the backend actually publishes.
+    const claimed = await runtime.receiveDiscoveryClaim(claim);
+    expect(claimed).toMatchObject({ username: identity, password: 'old-fixture', credentialEpoch });
+    authenticated = claimed as DiscoveryClaim;
     await runtime.start();
     const acknowledgement = new Promise<Record<string, unknown>>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Fixture rotation acknowledgement timed out')), 15_000);

@@ -178,6 +178,11 @@ export class SimulatorFixture {
           this.identities.set(request.username, { password, ...request.topicPolicy });
           return { username: request.username, password };
         },
+        rotate: async (request) => {
+          const password = `rotated-${request.username}`;
+          this.identities.set(request.username, { password, ...request.topicPolicy });
+          return { username: request.username, password };
+        },
         revoke: async (request) => {
           this.identities.delete(request.username);
           if (this.disconnectOnRevoke)
@@ -190,10 +195,10 @@ export class SimulatorFixture {
         publish: async (_server, topic, payload, options) => {
           await this.mqtt.publishAsync(topic, payload, options);
         },
-        subscribe: async (_server, topic, listener) => {
+        subscribe: async (serverId, topic, listener) => {
           const handler = (received: string, payload: Buffer, packet) => {
             if (this.matches(topic, received))
-              Promise.resolve(listener({ topic: received, payload, retain: packet.retain })).catch((error) =>
+              Promise.resolve(listener({ serverId, topic: received, payload, retain: packet.retain })).catch((error) =>
                 this.errors.push(String(error)),
               );
           };
@@ -201,6 +206,10 @@ export class SimulatorFixture {
           await this.mqtt.subscribeAsync(topic, { qos: 1 });
           return { unsubscribe: () => this.mqtt.off('message', handler) };
         },
+      },
+      secrets: {
+        encrypt: (value: string) => Buffer.from(value).toString('base64'),
+        decrypt: (value: string) => Buffer.from(value, 'base64').toString(),
       },
       logger: { warn: () => undefined },
     } as unknown as PluginContext;

@@ -8,6 +8,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { randomBytes } from 'node:crypto';
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
 import { sourceTime } from '../diagnostics/envelope';
+import { STALE_AFTER_MS } from '../controllers/presence';
 import { normalizeOperationalPrefix, parseControllerJson } from '../protocol/index';
 import { WagoAudit } from '../audit/index';
 import { openWagoStorage, type WagoControllerRow, type WagoCredentialRotationRow } from '../storage';
@@ -160,6 +161,26 @@ export class WagoCredentialRotationService {
       guard.signal.removeEventListener('abort', reject);
       subscription?.unsubscribe();
     }
+  }
+
+  /**
+   * A controller claimed before the claim carried its credential epoch never offers rotation over MQTT. Its first
+   * rotation goes over managed SSH instead: re-applying the current broker provisions a new password and writes it,
+   * with an epoch, into the controller's state. Returns that change, or null when MQTT rotation applies.
+   */
+  async epochDelivery(controllerId: number): Promise<{ targetHost: string; mqttServerId: number } | null> {
+    const controller = await this.tables.controllers.get(controllerId);
+    if (controller?.trustState !== 'claimed' || !controller.mqttServerId || controller.compatibilityError) return null;
+    // Only a permanent heartbeat says what the claimed runtime offers; discovery never advertises rotation.
+    const heartbeatAt = sourceTime(controller.lastHeartbeatAt);
+    if (heartbeatAt === null || Date.now() - heartbeatAt >= STALE_AFTER_MS) return null;
+    if (controller.capabilities.includes(`"${CAPABILITY}"`)) return null;
+    const access = await this.tables.managedAccess.findOne({ where: { controllerId, state: 'managed' } });
+    if (!access)
+      throw new ConflictException(
+        'This controller was claimed without a credential epoch and has no automatic SSH access to receive one. Remove it and commission it again to rotate its credentials.',
+      );
+    return { targetHost: access.host, mqttServerId: controller.mqttServerId };
   }
 
   async rotate(
