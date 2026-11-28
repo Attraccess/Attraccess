@@ -86,8 +86,9 @@ function resetTestFixture(scope: SetupScope) {
       scope.requests.push({ url, body: options?.body as string | undefined });
       const isInstall = url.endsWith('/deliver');
       const isRecovery = url.endsWith('/recover');
+      const isRestart = url.endsWith('/enrollment/restart');
       const data =
-        isInstall || isRecovery
+        isInstall || isRecovery || isRestart
           ? scope.activeSession
           : url.endsWith('/management')
             ? null
@@ -308,6 +309,44 @@ describe('FW31 software support boundary', () => {
     mount();
     expect(screen.getByText(/CODESYS is active/)).toBeTruthy();
     expect(screen.queryByText(/Controller preparation verified CODESYS stopped and permanently disabled/)).toBeNull();
+  });
+});
+
+describe('starting an expired enrolment again', () => {
+  const restarts = () => requests.filter(({ url }) => url.endsWith('/enrollment/restart'));
+  const expireEnrollment = (enrollmentExpiresAt: string) => {
+    activeSession.state = 'awaiting_discovery';
+    activeSession.runtimeRecoveryAvailable = true;
+    activeSession.enrollmentExpiresAt = enrollmentExpiresAt;
+  };
+
+  it('sends the delivered runtime a new enrolment with the factory login', async () => {
+    expireEnrollment(new Date(Date.now() - 1000).toISOString());
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Start enrolment again' }));
+    await waitFor(() => expect(restarts()).toHaveLength(1));
+    expect(JSON.parse(restarts()[0].body ?? '{}')).toEqual({
+      confirmInstall: true,
+      temporarySsh: { username: 'root', password: 'wago' },
+    });
+  });
+
+  it('uses a different SSH login when one was entered', async () => {
+    expireEnrollment(new Date(Date.now() - 1000).toISOString());
+    mount();
+    fillRecoveryCredentials();
+    fireEvent.click(screen.getByRole('button', { name: 'Start enrolment again' }));
+    await waitFor(() => expect(restarts()).toHaveLength(1));
+    expect(JSON.parse(restarts()[0].body ?? '{}').temporarySsh).toEqual({
+      username: 'recovery-operator',
+      password: 'recovery-secret',
+    });
+  });
+
+  it('is not offered while the enrolment is still valid', () => {
+    expireEnrollment(new Date(Date.now() + 60_000).toISOString());
+    mount();
+    expect(screen.queryByRole('button', { name: 'Start enrolment again' })).toBeNull();
   });
 });
 

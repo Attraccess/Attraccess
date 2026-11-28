@@ -103,6 +103,44 @@ export class WagoCommandHandler {
     });
   }
 
+  /** Errors in the optional settings of a command: how it completes and what a failure does. */
+  private optionErrors(config: WagoCommandConfig): Array<{ field: string; message: string; value?: unknown }> {
+    const errors: Array<{ field: string; message: string; value?: unknown }> = [];
+    const parsedTimeout = positiveInteger(config.acknowledgementTimeoutSeconds);
+    if (
+      config.completionBehavior !== undefined &&
+      config.completionBehavior !== 'dispatch' &&
+      config.completionBehavior !== 'acknowledged'
+    )
+      errors.push({
+        field: 'completionBehavior',
+        message: 'Completion must be publish only or wait for acknowledgement.',
+        value: config.completionBehavior,
+      });
+    if (!positiveInteger(config.acknowledgementTimeoutSeconds) && config.acknowledgementTimeoutSeconds !== undefined)
+      errors.push({
+        field: 'acknowledgementTimeoutSeconds',
+        message: 'Acknowledgement timeout must be a positive number of seconds.',
+        value: config.acknowledgementTimeoutSeconds,
+      });
+    if (parsedTimeout !== undefined && parsedTimeout > MAX_COMMAND_TIMEOUT_SECONDS)
+      errors.push({
+        field: 'acknowledgementTimeoutSeconds',
+        message: `Acknowledgement timeout must not exceed ${MAX_COMMAND_TIMEOUT_SECONDS} seconds.`,
+        value: config.acknowledgementTimeoutSeconds,
+      });
+    if (
+      config.failureBehavior !== undefined &&
+      !['fail-flow', 'failure-output', 'log-and-continue'].includes(config.failureBehavior as string)
+    )
+      errors.push({
+        field: 'failureBehavior',
+        message: 'Select a supported failure policy.',
+        value: config.failureBehavior,
+      });
+    return errors;
+  }
+
   protected parse(
     config: WagoCommandConfig,
     manual = false,
@@ -145,37 +183,7 @@ export class WagoCommandHandler {
         message: 'A configuration revision is required.',
         value: config.expectedConfigurationRevision,
       });
-    if (
-      config.completionBehavior !== undefined &&
-      config.completionBehavior !== 'dispatch' &&
-      config.completionBehavior !== 'acknowledged'
-    )
-      errors.push({
-        field: 'completionBehavior',
-        message: 'Completion must be publish only or wait for acknowledgement.',
-        value: config.completionBehavior,
-      });
-    if (!positiveInteger(config.acknowledgementTimeoutSeconds) && config.acknowledgementTimeoutSeconds !== undefined)
-      errors.push({
-        field: 'acknowledgementTimeoutSeconds',
-        message: 'Acknowledgement timeout must be a positive number of seconds.',
-        value: config.acknowledgementTimeoutSeconds,
-      });
-    if (parsedTimeout !== undefined && parsedTimeout > MAX_COMMAND_TIMEOUT_SECONDS)
-      errors.push({
-        field: 'acknowledgementTimeoutSeconds',
-        message: `Acknowledgement timeout must not exceed ${MAX_COMMAND_TIMEOUT_SECONDS} seconds.`,
-        value: config.acknowledgementTimeoutSeconds,
-      });
-    if (
-      config.failureBehavior !== undefined &&
-      !['fail-flow', 'failure-output', 'log-and-continue'].includes(config.failureBehavior as string)
-    )
-      errors.push({
-        field: 'failureBehavior',
-        message: 'Select a supported failure policy.',
-        value: config.failureBehavior,
-      });
+    errors.push(...this.optionErrors(config));
     if (errors.length) return { errors };
     return {
       value: {
