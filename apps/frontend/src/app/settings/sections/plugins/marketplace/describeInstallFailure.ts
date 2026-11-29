@@ -20,6 +20,16 @@ const isCompatibilityRefusal = (reason: string) =>
   reason.includes('compatible peer dependency') ||
   reason.includes('/plugins/migrating-to-2');
 
+/** The host read the package and cannot load it, for example because it refuses its storage declaration. */
+const isBlockedPackage = (reason: string) => reason.startsWith('Installation blocked:');
+
+/**
+ * Ends the server's reason as a sentence before the next step. A reason that ends in a link stays as it is: a full
+ * stop would become part of the copied address.
+ */
+const asSentence = (reason: string) =>
+  /[.!?]$/.test(reason) || /\bhttps?:\/\/\S+$/.test(reason) ? reason : `${reason}.`;
+
 /** Explains an install failure: the server's reason (when given) followed by the likeliest next step. */
 export function describeInstallFailure(error: unknown, t: TFunction): string {
   const response = error && typeof error === 'object' ? (error as { status?: number }) : null;
@@ -29,12 +39,14 @@ export function describeInstallFailure(error: unknown, t: TFunction): string {
       ? t('marketplace.installPermissionHelp')
       : reason?.startsWith('Cannot POST')
         ? t('marketplace.installRouteHelp')
-        : reason && isCompatibilityRefusal(reason)
-          ? t('marketplace.installCompatibilityHelp')
-          : response?.status === 404
-            ? t('marketplace.installVersionHelp')
-            : response?.status === 500
-              ? t('marketplace.installServerHelp')
-              : t('marketplace.installRetryHelp');
-  return [reason, nextStep].filter(Boolean).join(' ');
+        : reason && isBlockedPackage(reason)
+          ? t('marketplace.installBlockedHelp')
+          : reason && isCompatibilityRefusal(reason)
+            ? t('marketplace.installCompatibilityHelp')
+            : response?.status === 404
+              ? t('marketplace.installVersionHelp')
+              : response?.status === 500
+                ? t('marketplace.installServerHelp')
+                : t('marketplace.installRetryHelp');
+  return [reason && asSentence(reason), nextStep].filter(Boolean).join(' ');
 }

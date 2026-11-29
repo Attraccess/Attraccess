@@ -265,6 +265,8 @@ Wenn ein Plugin nicht wie erwartet funktioniert:
 - Pruefen Sie die Server-Logs auf Fehlermeldungen im Zusammenhang mit dem Plugin
 - Kontaktieren Sie den Plugin-Entwickler fuer Unterstuetzung
 
+Eine Installation, die mit `Installation blocked: …` fehlschlägt, installiert nichts: Ihre Attraccess-Version akzeptiert das Paket nicht, zum Beispiel seine [Speicherdeklaration](plugins/plugin-storage.md). Installieren Sie eine für Ihre Attraccess-Version gebaute Version des Plugins oder fragen Sie beim Herausgeber nach.
+
 ## Siehe auch
 
 - [Plugins Ueberblick](plugins/overview.md) -- Was sind Plugins?

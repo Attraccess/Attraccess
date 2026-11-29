@@ -1371,6 +1371,19 @@ prüft nur den Tarball und sieht daher nicht, was ein Host bei Installation oder
 `pnpm nx run-many --target=pack --projects=tag:type:plugin` aus; sie braucht PostgreSQL und eine administrative
 `TEST_DATABASE_URL`.
 
+**Prüfung der veröffentlichten Pakete:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` führt dieselbe
+Installations- und Startprüfung mit den Builds aus, auf die ein Dist-Tag auf npm zeigt, also mit dem, was Nutzer aus
+dem Marktplatz erhalten. Ein Paket, das aus einem älteren Commit veröffentlicht wurde, kann der aktuelle Host ablehnen.
+Ein Paket oder Dist-Tag, das es auf npm nicht gibt, wird übersprungen und genannt. Der nächtliche Workflow prüft nach
+`publish-plugins` jedes Dist-Tag in einem eigenen Job, „Check published plugin packages (next)“ und „(latest)“; diese
+Jobs blockieren keine Veröffentlichung, färben den Lauf aber rot. Sind die Builds auf npm solche, die der Host von main
+ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfung dieses Dist-Tags in jedem nächtlichen
+Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits
+veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published
+plugin packages“, nach dem Job `plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer
+Veröffentlichung wartet die Prüfung (bis zu 10 Minuten), bis npm die ersetzte Version nicht mehr ausliefert, denn der
+Cache von npm kann einige Minuten nachhängen.
+
 PR-Builds laden die ZIPs als Artefakte hoch (mit Sticky-PR-Kommentar); Releases
 hängen sie als Release-Assets an.
 
