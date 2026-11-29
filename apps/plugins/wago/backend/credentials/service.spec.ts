@@ -297,7 +297,9 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     const rejected = expect(operation).rejects.toBeInstanceOf(WagoCredentialRotationUncertainError);
     await started;
     const payload = JSON.parse(publish.mock.calls[0][2]);
-    expect(Date.parse(payload.expiresAt) - Date.now()).toBeLessThanOrEqual(30_000);
+    // Installed runtimes reject an expiry more than 30 s ahead of their own clock, which may run 5 s behind.
+    expect(Date.parse(payload.expiresAt) - (Date.now() - 5_000)).toBeLessThanOrEqual(30_000);
+    expect(Date.parse(payload.expiresAt) - Date.now()).toBeGreaterThanOrEqual(20_000);
     await jest.advanceTimersByTimeAsync(30_000);
     await rejected;
     finish();

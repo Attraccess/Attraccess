@@ -147,7 +147,8 @@ export class WagoCredentialRotationService {
               credentialEpoch: row.credentialEpoch,
               revision: row.revision,
               token: row.token,
-              expiresAt: new Date(expiry).toISOString(),
+              // The runtime ignores an expiry more than WAIT_MS ahead of its own clock, which may run behind.
+              expiresAt: new Date(Math.min(expiry, Date.now() + WAIT_MS - CONTROLLER_CLOCK_TOLERANCE_MS)).toISOString(),
             }),
             { qos: 1, retain: false },
           );
