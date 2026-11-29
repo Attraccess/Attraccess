@@ -173,13 +173,19 @@ export class ResourceFormsService {
   protected mapOverride(override: FormResourceOverrideRecord): FormResourceOverrideDto {
     const dto = new FormResourceOverrideDto();
     dto.disabled = override.disabled;
-    Object.assign(dto, formFlagValues((flag) => override[flag]));
+    Object.assign(
+      dto,
+      formFlagValues((flag) => override[flag]),
+    );
     return dto;
   }
 
   protected mapFlags(flags: FormRequiredFlags): FormRequiredFlagsDto {
     const dto = new FormRequiredFlagsDto();
-    Object.assign(dto, formFlagValues((flag) => flags[flag]));
+    Object.assign(
+      dto,
+      formFlagValues((flag) => flags[flag]),
+    );
     return dto;
   }
 
@@ -269,7 +275,10 @@ export class ResourceFormsService {
     response.updatedAt = form.updatedAt;
     response.name = form.name;
     response.scope = form.scope;
-    Object.assign(response, formFlagValues((flag) => form[flag]));
+    Object.assign(
+      response,
+      formFlagValues((flag) => form[flag]),
+    );
     response.resourceId = form.resourceId;
     response.groupId = form.groupId;
     response.fields = (form.fields ?? [])

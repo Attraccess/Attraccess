@@ -130,10 +130,17 @@ export type UsageSessionWithParties = UsageSession & {
 export type UsageLifecycleKind = 'start' | 'end' | 'takeover' | 'project-switch' | 'project-reassign';
 
 /** Attempts that change the project of a running session: split (`project-switch`) or whole (`project-reassign`). */
-export const PROJECT_CHANGE_KINDS = ['project-switch', 'project-reassign'] as const satisfies readonly UsageLifecycleKind[];
+export const PROJECT_CHANGE_KINDS = [
+  'project-switch',
+  'project-reassign',
+] as const satisfies readonly UsageLifecycleKind[];
 
 /** Attempts that end a published usage at their transition time: a stop, a takeover and a split. */
-export const USAGE_ENDING_KINDS = ['end', 'takeover', 'project-switch'] as const satisfies readonly UsageLifecycleKind[];
+export const USAGE_ENDING_KINDS = [
+  'end',
+  'takeover',
+  'project-switch',
+] as const satisfies readonly UsageLifecycleKind[];
 
 /**
  * Attempts that may move a meter to another usage. Moving a whole session to another project starts and ends no usage,
