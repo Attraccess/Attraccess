@@ -13,38 +13,50 @@ interface ProjectChangeModeFieldProps {
   resourceId: number;
   /** The running session the dialog changes. */
   usage: ResourceUsage;
+  /** Name of the chosen project; `null` for "No project", `undefined` while nothing new is chosen. */
+  targetProjectName: string | null | undefined;
   value: ProjectChangeMode;
   onChange: (value: ProjectChangeMode) => void;
   isDisabled: boolean;
+}
+
+/** The record of a continuation starts at the last split: the parts before it keep their projects. */
+function wholeSessionText(usage: ResourceUsage) {
+  if (!usage.previousUsageId) return 'whole';
+  const isToday = new Date(usage.startTime).toDateString() === new Date().toDateString();
+  return isToday ? 'wholeSinceSplit' : 'wholeSinceSplitOtherDay';
 }
 
 /** Whether the whole running session moves to the new project, or only what is used from now on. */
 export function ProjectChangeModeField({
   resourceId,
   usage,
+  targetProjectName,
   value,
   onChange,
   isDisabled,
 }: Readonly<ProjectChangeModeFieldProps>) {
-  const { t } = useTranslations({ en, de });
-  const isToday = new Date(usage.startTime).toDateString() === new Date().toDateString();
+  // Project names are rendered as React text, which escapes them already.
+  const { t } = useTranslations({ en, de }, { escapeValues: false });
   const formatDate = useDateTimeFormatter({ showTime: false });
   const formatTime = useDateTimeFormatter({ showDate: false });
   const { data: billing } = useGetResourceBillingConfiguration({ path: { resourceId } });
   const chargesNewSession = billing?.configuration.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION;
 
+  // "No project" has a sentence of its own; before a choice the texts speak of "the new project".
+  const toProject = targetProjectName === null ? 'noProject' : 'project';
+  const target = targetProjectName ?? t('mode.newProject');
   const descriptions: Record<ProjectChangeMode, string> = {
-    // The record of a continuation starts at the last split: the parts before it keep their projects.
-    [ProjectChangeMode.WHOLE_SESSION]: usage.previousUsageId
-      ? t(`mode.descriptions.${isToday ? 'wholeSinceSplit' : 'wholeSinceSplitOtherDay'}`, {
-          // Date and time apart: each language joins them with its own words.
-          date: String(formatDate(usage.startTime)),
-          time: String(formatTime(usage.startTime)),
-        })
-      : t('mode.descriptions.whole'),
+    [ProjectChangeMode.WHOLE_SESSION]: t(`mode.descriptions.${wholeSessionText(usage)}.${toProject}`, {
+      target,
+      // Date and time apart: each language joins them with its own words.
+      date: String(formatDate(usage.startTime)),
+      time: String(formatTime(usage.startTime)),
+    }),
+    // A session without a project cannot be moved to "No project", so that sentence does not exist.
     [ProjectChangeMode.SPLIT]: usage.project
-      ? t('mode.descriptions.split', { project: usage.project.name })
-      : t('mode.descriptions.splitUnassigned'),
+      ? t(`mode.descriptions.split.${toProject}`, { project: usage.project.name, target })
+      : t('mode.descriptions.splitUnassigned.project', { target }),
   };
 
   return (

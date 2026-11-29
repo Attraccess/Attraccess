@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { FormSubmissionRequestDto, ProjectChangeMode, ResourceUsage } from '@attraccess/react-query-client';
+import {
+  FormSubmissionRequestDto,
+  ProjectChangeMode,
+  ResourceUsage,
+  useFindManyProjects,
+} from '@attraccess/react-query-client';
 import { ProjectsSelect } from '../../../../../components/projectsSelect';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
 import { useSwitchSessionProject } from './useSwitchSessionProject';
@@ -22,6 +27,12 @@ const FORM_ACTION = {
   [ProjectChangeMode.WHOLE_SESSION]: 'project-reassign',
   [ProjectChangeMode.SPLIT]: 'project-switch',
 } as const;
+
+/** The name of the chosen project, `null` for "No project", `undefined` while the list does not have it. */
+function projectName(projectId: number | null, projects: ReadonlyArray<{ id: number; name: string }> | undefined) {
+  if (projectId === null) return null;
+  return projects?.find((project) => project.id === projectId)?.name;
+}
 
 /**
  * Picks the new project of the running session ("No project" is a choice of its own) and whether the whole session
@@ -60,6 +71,9 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
 
   // The current project is not offered; nothing else is a switch either.
   const unchanged = selected === undefined || selected === currentProjectId;
+  // The list the select shows, from the same cache.
+  const { data: projects } = useFindManyProjects({ query: {} });
+  const targetProjectName = unchanged ? undefined : projectName(selected, projects?.data);
 
   const confirm = async () => {
     if (unchanged) return;
@@ -118,6 +132,7 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
               <ProjectChangeModeField
                 resourceId={resourceId}
                 usage={openedFor}
+                targetProjectName={targetProjectName}
                 value={mode}
                 onChange={setMode}
                 isDisabled={isBusy}

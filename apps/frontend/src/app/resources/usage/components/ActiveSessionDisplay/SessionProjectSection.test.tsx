@@ -27,7 +27,11 @@ vi.mock('../../../../../components/networkRestriction/NetworkRestrictedHint', ()
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  useTranslations: () => ({ t: (key: string) => key, tExists: () => true }),
+  // Shows which project a description names.
+  useTranslations: () => ({
+    t: (key: string, data?: { target?: string }) => (data?.target ? `${key} → ${data.target}` : key),
+    tExists: () => true,
+  }),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   ProjectChangeMode: { WHOLE_SESSION: 'whole-session', SPLIT: 'split' },
@@ -153,8 +157,34 @@ describe('switching the project of the running session', () => {
 
     expect(modeOption('whole-session')).toBeChecked();
     expect(modeOption('split')).not.toBeChecked();
-    expect(screen.getByText('mode.descriptions.whole')).toBeInTheDocument();
-    expect(screen.getByText('mode.descriptions.split')).toBeInTheDocument();
+    expect(screen.getByText('mode.descriptions.whole.project → mode.newProject')).toBeInTheDocument();
+    expect(screen.getByText('mode.descriptions.split.project → mode.newProject')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['the picked project', 'pick other', 'project → Boat'],
+    ['"No project"', 'pick none', 'noProject → mode.newProject'],
+  ])('names %s in what each choice does', async (_name, pick, text) => {
+    const user = userEvent.setup();
+    mount(current);
+    await openAndPick(user, pick);
+
+    expect(screen.getByText(`mode.descriptions.whole.${text}`)).toBeInTheDocument();
+    expect(screen.getByText(`mode.descriptions.split.${text}`)).toBeInTheDocument();
+  });
+
+  it('preselects the whole session again when the dialog is opened after a split was chosen', async () => {
+    const user = userEvent.setup();
+    mount(current);
+    await openAndPick(user);
+    await user.click(modeOption('split'));
+    await user.click(screen.getByRole('button', { name: 'dialog.cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'change' }));
+
+    expect(modeOption('whole-session')).toBeChecked();
+    expect(confirmButton('whole-session')).toBeInTheDocument();
   });
 
   it('says that the whole session of a continuation only reaches back to the last split', async () => {
@@ -162,8 +192,8 @@ describe('switching the project of the running session', () => {
     render(section({ ...usage(current), previousUsageId: 21, startTime: new Date().toISOString() } as ResourceUsage));
     await user.click(screen.getByRole('button', { name: 'change' }));
 
-    expect(screen.getByText('mode.descriptions.wholeSinceSplit')).toBeInTheDocument();
-    expect(screen.queryByText('mode.descriptions.whole')).not.toBeInTheDocument();
+    expect(screen.getByText(/^mode\.descriptions\.wholeSinceSplit\.project/)).toBeInTheDocument();
+    expect(screen.queryByText(/^mode\.descriptions\.whole\./)).not.toBeInTheDocument();
   });
 
   it('warns about the new fee only for a split on a machine that charges it like a new session', async () => {

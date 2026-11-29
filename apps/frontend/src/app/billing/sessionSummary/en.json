@@ -6,10 +6,10 @@
   "loading": "Loading billing total",
   "loadError": "Could not load the billing currency.",
   "retry": "Try again",
-  "allParts": "This includes every part of the session, before and after each project change.",
+  "allParts": "This includes every part of the session, before and after each split.",
   "part": {
     "title": "Project changed",
-    "total": "Charge for the part before the change",
-    "continues": "Your session was not ended by the change: it continued. This amount covers only the part that ended."
+    "total": "Charge for the part before the split",
+    "continues": "The split did not end your session: it continued. This amount covers only the part that ended."
   }
 }

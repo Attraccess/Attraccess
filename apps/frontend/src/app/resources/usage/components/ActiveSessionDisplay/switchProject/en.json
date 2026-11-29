@@ -9,7 +9,7 @@
     "placeholder": "Choose a project",
     "cancel": "Cancel",
     "confirm": {
-      "whole-session": "Change whole session",
+      "whole-session": "Move whole session",
       "split": "Split session"
     },
     "replaced": {
@@ -106,12 +106,27 @@
       "split": "Split from now"
     },
     "descriptions": {
-      "whole": "Everything used in this session so far, and from now on, is booked to the new project.",
-      "wholeSinceSplit": "Everything used since the last split at {{time}}, and from now on, is booked to the new project. Earlier parts keep their projects.",
-      "wholeSinceSplitOtherDay": "Everything used since the last split on {{date}} at {{time}}, and from now on, is booked to the new project. Earlier parts keep their projects.",
-      "split": "Usage so far stays on {{project}} and is billed now; the session continues under the new project.",
-      "splitUnassigned": "Usage so far stays without a project and is billed now; the session continues under the new project."
+      "whole": {
+        "project": "Everything used in this session so far, and from now on, is booked to {{target}}.",
+        "noProject": "Everything used in this session so far, and from now on, is no longer booked to a project."
+      },
+      "wholeSinceSplit": {
+        "project": "Everything used since the last split at {{time}}, and from now on, is booked to {{target}}. Earlier parts keep their projects.",
+        "noProject": "Everything used since the last split at {{time}}, and from now on, is no longer booked to a project. Earlier parts keep their projects."
+      },
+      "wholeSinceSplitOtherDay": {
+        "project": "Everything used since the last split on {{date}} at {{time}}, and from now on, is booked to {{target}}. Earlier parts keep their projects.",
+        "noProject": "Everything used since the last split on {{date}} at {{time}}, and from now on, is no longer booked to a project. Earlier parts keep their projects."
+      },
+      "split": {
+        "project": "Usage so far stays on {{project}} and is billed now; the session continues under {{target}}.",
+        "noProject": "Usage so far stays on {{project}} and is billed now; the session continues without a project."
+      },
+      "splitUnassigned": {
+        "project": "Usage so far stays without a project and is billed now; the session continues under {{target}}."
+      }
     },
+    "newProject": "the new project",
     "newSessionFee": "On this machine, the new part is charged like a new session, including any fee per usage."
   }
 }

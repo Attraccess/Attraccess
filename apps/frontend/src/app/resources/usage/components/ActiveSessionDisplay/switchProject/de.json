@@ -9,7 +9,7 @@
     "placeholder": "Projekt wählen",
     "cancel": "Abbrechen",
     "confirm": {
-      "whole-session": "Ganze Sitzung wechseln",
+      "whole-session": "Ganze Sitzung umbuchen",
       "split": "Sitzung aufteilen"
     },
     "replaced": {
@@ -106,12 +106,27 @@
       "split": "Ab jetzt aufteilen"
     },
     "descriptions": {
-      "whole": "Alles, was in dieser Sitzung bisher genutzt wurde, und alles ab jetzt wird dem neuen Projekt zugeordnet.",
-      "wholeSinceSplit": "Alles seit der letzten Aufteilung um {{time}} und alles ab jetzt wird dem neuen Projekt zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
-      "wholeSinceSplitOtherDay": "Alles seit der letzten Aufteilung am {{date}} um {{time}} und alles ab jetzt wird dem neuen Projekt zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
-      "split": "Die bisherige Nutzung bleibt bei {{project}} und wird jetzt abgerechnet; die Sitzung läuft unter dem neuen Projekt weiter.",
-      "splitUnassigned": "Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter dem neuen Projekt weiter."
+      "whole": {
+        "project": "Alles, was in dieser Sitzung bisher genutzt wurde, und alles ab jetzt wird {{target}} zugeordnet.",
+        "noProject": "Alles, was in dieser Sitzung bisher genutzt wurde, und alles ab jetzt wird keinem Projekt mehr zugeordnet."
+      },
+      "wholeSinceSplit": {
+        "project": "Alles seit der letzten Aufteilung um {{time}} und alles ab jetzt wird {{target}} zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
+        "noProject": "Alles seit der letzten Aufteilung um {{time}} und alles ab jetzt wird keinem Projekt mehr zugeordnet. Frühere Abschnitte behalten ihre Projekte."
+      },
+      "wholeSinceSplitOtherDay": {
+        "project": "Alles seit der letzten Aufteilung am {{date}} um {{time}} und alles ab jetzt wird {{target}} zugeordnet. Frühere Abschnitte behalten ihre Projekte.",
+        "noProject": "Alles seit der letzten Aufteilung am {{date}} um {{time}} und alles ab jetzt wird keinem Projekt mehr zugeordnet. Frühere Abschnitte behalten ihre Projekte."
+      },
+      "split": {
+        "project": "Die bisherige Nutzung bleibt bei {{project}} und wird jetzt abgerechnet; die Sitzung läuft unter {{target}} weiter.",
+        "noProject": "Die bisherige Nutzung bleibt bei {{project}} und wird jetzt abgerechnet; die Sitzung läuft ohne Projekt weiter."
+      },
+      "splitUnassigned": {
+        "project": "Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter {{target}} weiter."
+      }
     },
+    "newProject": "dem neuen Projekt",
     "newSessionFee": "An dieser Maschine wird der neue Abschnitt wie eine neue Sitzung abgerechnet, einschließlich einer Gebühr pro Nutzung."
   }
 }
