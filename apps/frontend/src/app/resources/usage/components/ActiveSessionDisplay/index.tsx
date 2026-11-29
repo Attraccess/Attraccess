@@ -1,5 +1,5 @@
 import { recordUsefulAction } from '../../../../../components/DonationPrompt/usefulAction';
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { ButtonGroup, Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, DropdownPopover } from '@heroui/react';
 import { SessionStatusCard } from '../SessionStatusCard';
 import { buttonVariants } from '@heroui/styles';
@@ -109,6 +109,11 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
     activeSessionResponse?.usages?.find((usage) => usage.id === usageId) ??
     (activeSessionResponse?.usage?.id === usageId ? activeSessionResponse.usage : undefined);
 
+  // The record the session runs as now: a project split made elsewhere continues it in a new one, also while the
+  // check or the forms of an end are open. Every record of one session has the same start time; a new session does not.
+  const runningRef = useRef({ usageId, startTime });
+  runningRef.current = { usageId, startTime };
+
   const runEndSession = useCallback(
     async (body: { notes?: string }) => {
       const checkAnswer = await requestMaintenanceCheck(myUsage?.userId);
@@ -124,9 +129,18 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         throw error;
       }
 
-      endSession.mutate({ path: { resourceId }, body: { ...body, ...checkAnswer, usageId, formSubmissions } });
+      const running = runningRef.current;
+      endSession.mutate({
+        path: { resourceId },
+        body: {
+          ...body,
+          ...checkAnswer,
+          usageId: running.startTime === startTime ? running.usageId : usageId,
+          formSubmissions,
+        },
+      });
     },
-    [endSession, myUsage?.userId, requestForms, requestMaintenanceCheck, resourceId, usageId],
+    [endSession, myUsage?.userId, requestForms, requestMaintenanceCheck, resourceId, startTime, usageId],
   );
 
   const immediatelyEndSession = useCallback(() => {
