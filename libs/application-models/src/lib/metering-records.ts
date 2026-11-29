@@ -1,5 +1,6 @@
 import type { BillingAllocationRecord } from './billing-ledger';
 import type { BillingTransactionStatus } from './billing-transaction';
+import type { ProjectSwitchCharging } from './project-switch-charging';
 import type { ResourceMeteringSessionStatus } from './resource-metering';
 import type { UsageMeterRate } from './usage-session';
 
@@ -154,6 +155,8 @@ export interface MeteringUsageRecord {
   billingFactor: number | null;
   /** The part this usage continues after a project switch; null or absent on any other usage. */
   previousUsageId?: number | null;
+  /** How a continuation is charged against the parts before it; null or absent on any other usage. */
+  projectSwitchCharging?: ProjectSwitchCharging | null;
 }
 
 /** A usage with the billing factor of its user, for charging a late meter correction. */

@@ -91,6 +91,7 @@ export const toUsage = (row: ResourceUsage): MeteringUsageRecord => ({
   meterRates: row.meterRates,
   billingFactor: row.billingFactor,
   previousUsageId: row.previousUsageId,
+  projectSwitchCharging: row.projectSwitchCharging,
 });
 
 export const toAttempt = (row: ResourceUsageLifecycleAttempt): MeteringLifecycleAttempt => ({

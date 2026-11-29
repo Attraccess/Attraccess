@@ -1,3 +1,4 @@
+import { ProjectSwitchCharging } from '@attraccess/application-models';
 import type { ResourceMeterRecord, ResourceMeteringSessionRecord } from '@attraccess/application-models';
 import { partMeterCharge, partMeterDiscount } from './continued-meter-charge';
 import { MeteringCatalog } from './metering-catalog';
@@ -71,7 +72,8 @@ describe('ATT-1421: the meter charge of the parts of a switched session', () => 
     expect(sessionShare(shared, 2).solo).toBe(false);
   });
 
-  it('shows a running part what it is billed so far, rounded with the earlier parts', async () => {
+  /** The meter list of a machine whose running usage `usage` holds a session of its own with 0.46 units. */
+  const listRunningPart = async (usage: Record<string, unknown>) => {
     const meter = {
       id: 1,
       resourceId: 1,
@@ -93,15 +95,33 @@ describe('ATT-1421: the meter charge of the parts of a switched session', () => 
     const findContinuedMeterConsumption = jest.fn().mockResolvedValue(units('0.46'));
     const store = {
       listMeters: jest.fn().mockResolvedValue([meter]),
-      findRunningUsages: jest.fn().mockResolvedValue([{ id: 2, resourceId: 1, meterRates: null }]),
+      findRunningUsages: jest.fn().mockResolvedValue([{ id: 2, resourceId: 1, meterRates: null, ...usage }]),
       findSessionLimit: jest.fn().mockResolvedValue(1),
       findRunningSessions: jest.fn().mockResolvedValue([session]),
       findContinuedMeterConsumption,
     } as unknown as MeteringStore;
-
     const [listed] = await new MeteringCatalog(store).listMeters(1);
+    return { listed, findContinuedMeterConsumption };
+  };
 
-    expect(listed.session).toMatchObject({ usageId: 2, chargeCredits: 1 });
-    expect(findContinuedMeterConsumption).toHaveBeenCalledWith(2, 1, 1, undefined);
+  it.each([{}, { previousUsageId: 1, projectSwitchCharging: ProjectSwitchCharging.CONTINUE }])(
+    'shows a running part what it is billed so far, rounded with the earlier parts (%p)',
+    async (usage) => {
+      const { listed, findContinuedMeterConsumption } = await listRunningPart(usage);
+
+      expect(listed.session).toMatchObject({ usageId: 2, chargeCredits: 1 });
+      expect(findContinuedMeterConsumption).toHaveBeenCalledWith(2, 1, 1, undefined);
+    },
+  );
+
+  it.each([
+    { previousUsageId: null },
+    { previousUsageId: 1, projectSwitchCharging: ProjectSwitchCharging.CONTINUE_PER_PART_ROUNDING },
+    { previousUsageId: 1, projectSwitchCharging: ProjectSwitchCharging.NEW_SESSION },
+  ])('does not look for earlier parts of a usage that rounds on its own (%p)', async (usage) => {
+    const { listed, findContinuedMeterConsumption } = await listRunningPart(usage);
+
+    expect(listed.session).toMatchObject({ usageId: 2, chargeCredits: 0 });
+    expect(findContinuedMeterConsumption).not.toHaveBeenCalled();
   });
 });

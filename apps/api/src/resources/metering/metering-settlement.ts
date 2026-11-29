@@ -15,7 +15,12 @@ import { TransactionScope, UnitOfWork } from '../../database/unit-of-work';
 import { LiveNotificationsService } from '../../billing/live-notifications/live-notifications.service';
 
 import type { MeteringStore } from './metering-store.port';
-import { partMeterCharge, partMeterDiscount, priorConsumptionOf } from './continued-meter-charge';
+import {
+  partMeterCharge,
+  partMeterDiscount,
+  priorConsumptionOf,
+  priorConsumptionOfUsage,
+} from './continued-meter-charge';
 import { meterCharge, formatMeterValue } from './quantity';
 import { sessionShare } from './segment-charges';
 
@@ -212,7 +217,7 @@ export class MeteringSettlement {
     const segments = await this.store.findUsageSegments(session.meterId, usage, context);
     if (segments.some((segment) => segment.status === 'abandoned')) return 'abandoned' as const;
     if (!segments.length || segments.some((segment) => segment.status !== 'closed')) return null;
-    const prior = await priorConsumptionOf(this.store, session, context);
+    const prior = await priorConsumptionOfUsage(this.store, usage, session, context);
     const share = sessionShare(segments, usage.id, prior);
     return {
       share,
