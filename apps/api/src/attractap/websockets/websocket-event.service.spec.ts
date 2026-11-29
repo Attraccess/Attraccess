@@ -125,12 +125,20 @@ describe('WebSocketEventService', () => {
     }
 
     it.each([
-      ['moved as a whole', new ResourceUsageProjectReassignedEvent(12, 42, 3, 1, 2, new Date())],
-      ['split', new ResourceUsageProjectSwitchedEvent(12, 42, 3, 4, 1, 2, new Date())],
-    ])('sends the readers of the machine a new list when it is %s', async (_how, event) => {
+      [
+        'moved as a whole',
+        ResourceUsageProjectReassignedEvent.EVENT_NAME,
+        new ResourceUsageProjectReassignedEvent(12, 42, 3, 1, 2, new Date()),
+      ],
+      [
+        'split',
+        ResourceUsageProjectSwitchedEvent.EVENT_NAME,
+        new ResourceUsageProjectSwitchedEvent(12, 42, 3, 4, 1, 2, new Date()),
+      ],
+    ])('sends the readers of the machine a new list when it is %s', async (_how, eventName, event) => {
       const { app, events } = await listening();
 
-      await events.emitAsync((event.constructor as { EVENT_NAME: string }).EVENT_NAME, event);
+      await events.emitAsync(eventName, event);
 
       expect(gateway.sendResourceListToReadersWithResources.mock.calls).toEqual([[[12]]]);
       await app.close();
