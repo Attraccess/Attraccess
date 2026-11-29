@@ -115,7 +115,8 @@ export class PluginBootGuard {
     if (affected.length === 0) {
       if (PluginBootGuard.readBootGuard(pluginPath).length > 0) {
         PluginBootGuard.logger.error(
-          'Could not attribute the startup failure to a plugin; no plugins were quarantined.',
+          'Could not attribute the startup failure to a plugin. Nothing is disabled now; the next start disables ' +
+            'every plugin that was active in this one.',
         );
       }
       return false;
@@ -123,8 +124,9 @@ export class PluginBootGuard {
 
     const added = affected.filter((pluginDirectory) => !PluginBootGuard.pluginFailures.has(pluginDirectory));
     if (added.length === 0) {
+      const labels = affected.map((pluginDirectory) => PluginBootGuard.pluginLabel(pluginPath, pluginDirectory));
       PluginBootGuard.logger.error(
-        `The startup failure points to already disabled plugin(s) ${affected.join(', ')}; not restarting.`,
+        `The startup failure points to already disabled plugin(s) ${labels.join(', ')}; not restarting.`,
       );
       return false;
     }
@@ -138,9 +140,7 @@ export class PluginBootGuard {
         phase,
         pendingAudit: { operationId: randomUUID(), restartRequested: true },
       });
-      PluginBootGuard.logger.error(
-        `Disabling plugin ${PluginBootGuard.pluginLabel(pluginPath, pluginDirectory)}. ${message}`,
-      );
+      PluginBootGuard.logger.error(`Plugin ${PluginBootGuard.pluginLabel(pluginPath, pluginDirectory)}: ${message}`);
     }
     try {
       PluginBootGuard.writeFailures(pluginPath, [...PluginBootGuard.pluginFailures.values()]);
@@ -158,7 +158,7 @@ export class PluginBootGuard {
   }
 
   /** The plugin's name for the log: the directory of an npm installation only encodes it. */
-  private static pluginLabel(pluginPath: string, pluginDirectory: string): string {
+  static pluginLabel(pluginPath: string, pluginDirectory: string): string {
     try {
       const { name } = JSON.parse(readFileSync(join(pluginPath, pluginDirectory, 'plugin.json'), 'utf8'));
       if (typeof name === 'string' && name !== pluginDirectory) return `${name} (directory ${pluginDirectory})`;
@@ -168,12 +168,20 @@ export class PluginBootGuard {
     return pluginDirectory;
   }
 
+  /**
+   * The plugin an attributed hook names, otherwise the one whose code is the innermost stack frame in a plugin. Only
+   * frame lines count: the message may quote a path (a missing file of another plugin), and a plugin that called into
+   * its dependency is not the one that failed.
+   */
   private static attributeBootFailure(pluginPath: string, error: unknown): string[] {
     if (error instanceof PluginStartupError) return [error.pluginDirectory];
-    const stack = error instanceof Error ? (error.stack ?? '') : '';
-    return PluginBootGuard.readBootGuard(pluginPath).filter((pluginDirectory) =>
-      stack.includes(join(pluginPath, pluginDirectory) + sep),
-    );
+    const stack = error instanceof Error && typeof error.stack === 'string' ? error.stack : '';
+    const guarded = PluginBootGuard.readBootGuard(pluginPath);
+    for (const frame of stack.split('\n').filter((line) => /^\s+at\s/.test(line))) {
+      const owner = guarded.find((pluginDirectory) => frame.includes(join(pluginPath, pluginDirectory) + sep));
+      if (owner) return [owner];
+    }
+    return [];
   }
 
   static clearBootGuard(pluginPath: string): void {

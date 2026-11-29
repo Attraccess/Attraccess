@@ -62,7 +62,8 @@ export class PluginStartupFailureAuditService implements OnApplicationBootstrap 
         PluginBootGuard.completeFailureAudit(PluginService.PLUGIN_PATH, pluginDirectory, operationId);
       } catch (error) {
         // The marker stays for a later startup.
-        this.logger.warn(`Could not audit the startup failure of ${pluginDirectory}: ${(error as Error).message}`);
+        const plugin = PluginBootGuard.pluginLabel(PluginService.PLUGIN_PATH, pluginDirectory);
+        this.logger.warn(`Could not audit the startup failure of ${plugin}: ${(error as Error).message}`);
       }
     }
   }

@@ -61,7 +61,7 @@ describe('PluginBootGuard boot failures', () => {
 
     PluginBootGuard.recordBootFailure(root, hookError('npm-abc'));
 
-    expect(log).toHaveBeenCalledWith(expect.stringContaining(`Disabling plugin ${label}. Disabled because`));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(`Plugin ${label}: Disabled because`));
   });
 
   it('leaves out the class name when there is none', () => {
@@ -90,6 +90,30 @@ describe('PluginBootGuard boot failures', () => {
       }),
     ]);
     expect(failures()[0]).not.toHaveProperty('phase');
+  });
+
+  it('takes the innermost plugin frame of the stack, not a path quoted in the message', () => {
+    startBoot(['dependant', 'dependency', 'named']);
+    const error = new Error(`ENOENT: no such file '${join(root, 'named', 'plugin.json')}'`);
+    error.stack = [
+      `Error: ENOENT: no such file '${join(root, 'named', 'plugin.json')}'`,
+      '    at readFileSync (node:fs:1:1)',
+      `    at Dependency.read (${join(root, 'dependency', 'dist', 'index.js')}:1:1)`,
+      `    at new Dependant (${join(root, 'dependant', 'dist', 'index.js')}:1:1)`,
+    ].join('\n');
+
+    expect(PluginBootGuard.recordBootFailure(root, error)).toBe(true);
+
+    expect(failures().map((failure: { pluginDirectory: string }) => failure.pluginDirectory)).toEqual(['dependency']);
+  });
+
+  it('attributes nothing to a plugin only quoted in the message', () => {
+    startBoot(['named']);
+    const error = new Error('host failed');
+    error.stack = `Error: cannot read ${join(root, 'named', 'plugin.json')}\n    at Host.start (/app/main.js:1:1)`;
+
+    expect(PluginBootGuard.recordBootFailure(root, error)).toBe(false);
+    expect(guardExists()).toBe(true);
   });
 
   it('keeps the guard for a failure nobody caused, so the next start disables every active plugin', () => {

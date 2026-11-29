@@ -22,7 +22,11 @@ async function main() {
     logger.error('Failed to bootstrap application', error.stack);
     // A newly disabled plugin: restart, so the API comes up without it.
     const restart = pluginService?.recordBootFailure(error) ?? false;
-    if (restart) logger.error('Restarting without the plugin(s) disabled above.');
+    // Logged here: the logging is closed by the time the restart runs.
+    if (restart) {
+      const how = pluginService.restartsByExit() ? 'by exiting' : 'by starting a new process';
+      logger.error(`Restarting without the plugin(s) disabled above, ${how}.`);
+    }
     await shutdownProcessLogging();
     if (restart) pluginService.restartProcess(1);
     process.exit(1);

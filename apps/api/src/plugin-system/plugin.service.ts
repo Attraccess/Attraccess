@@ -184,6 +184,11 @@ export class PluginService {
       );
   }
 
+  /** Whether a restart exits and leaves starting the API again to the supervisor (Docker, systemd). */
+  public static restartsByExit(): boolean {
+    return getImplementationClass().RESTART_BY_EXIT_FLAG === true;
+  }
+
   /** Usable before the application exists, for example when it failed to initialize. */
   public static restartProcess(exitCode?: number): never {
     return restartProcess(getImplementationClass().RESTART_BY_EXIT_FLAG, exitCode);

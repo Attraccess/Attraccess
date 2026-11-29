@@ -35,6 +35,7 @@ describe('main', () => {
               calls.push('recorded');
               return recordBootFailure();
             }),
+            restartsByExit: () => restartByExit,
             restartProcess: (code: number) => {
               calls.push('restart');
               expect(() => restartProcess(restartByExit, code)).toThrow('process.exit');
