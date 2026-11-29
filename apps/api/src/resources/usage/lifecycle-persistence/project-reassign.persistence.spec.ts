@@ -362,6 +362,25 @@ describe('Moving a whole running session to another project', () => {
     expect(await attempts()).toBe(0);
   });
 
+  it.each([ProjectChangeMode.WHOLE_SESSION, ProjectChangeMode.SPLIT])(
+    'reports nothing when the automatic end meets a pending change (%s), which then goes through',
+    async (mode) => {
+      await scope.source.getRepository(Resource).update(1, { maxSessionDurationMinutes: 480 });
+      const started = await startInProject();
+      await scope.source.getRepository(ResourceUsage).update(started.id, { autoEndAt: new Date(Date.now() - 60_000) });
+      const parked = parkNextFlow();
+      const changing = change(mode, 2);
+      await parked.entered;
+
+      // Not a failure to log: the session is busy with its project change, the next run ends what is left running.
+      await expect(scope.usage.endSessionAutomatically(1, started.id)).resolves.toBeNull();
+      parked.release();
+
+      await expect(changing).resolves.toMatchObject({ projectId: 2, endTime: null });
+      expect(await attempts()).toBe(0);
+    },
+  );
+
   it('answers "Project not found" when the target is deleted while its flow runs, and changes nothing', async () => {
     const started = await startInProject();
     const parked = parkNextFlow();

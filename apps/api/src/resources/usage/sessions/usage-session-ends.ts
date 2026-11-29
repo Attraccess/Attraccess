@@ -260,7 +260,7 @@ export class UsageSessionEnds {
   /**
    * Ends a session whose automatic end has passed, as the system: the end form is skipped, the stop flows run and
    * the bill settles as for any end. Returns `null` when there was nothing to end: another instance or a manual stop
-   * got there first, or the session was extended meanwhile.
+   * got there first, or the session was extended meanwhile; also while its project is being changed (either mode).
    */
   async endSessionAutomatically(resourceId: number, usageId: number): Promise<UsageSession | null> {
     const session = await this.findEndableSession(resourceId, usageId);
@@ -282,6 +282,8 @@ export class UsageSessionEnds {
       if (error instanceof SessionNoLongerDueError) return null;
       // A manual stop that won the race leaves nothing to report.
       if (!(await this.findEndableSession(resourceId, usageId))) return null;
+      // Neither does a project change of the session that is under way: the next run ends what it leaves running.
+      if (await this.lifecycle.sessions.isSessionBeingSwitched(usageId)) return null;
       throw error;
     }
   }
