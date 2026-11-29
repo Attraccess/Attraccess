@@ -2,6 +2,8 @@ import { BillingTransactionStatus } from '@attraccess/application-models';
 import { BadRequestException } from '@nestjs/common';
 import { BillableUsage } from '../../../billing/charges/billable-usage';
 import { BillingService } from '../../../billing/charges/billing.service';
+import { BillingTransactionNotFoundException } from '../../../billing/errors/billing-transaction-not-found.error';
+import { RefundAmountHigherThanTransactionAmountException } from '../../../billing/errors/refund-amount-higher-than-transaction-amount.error';
 import { LiveNotificationsService } from '../../../billing/live-notifications/live-notifications.service';
 import type { PortBackendFixture, PortConnection, PortDatabase, SeededMember } from './port-fixture';
 
@@ -168,6 +170,91 @@ export function describeBillingLedgerConformance(fixture: PortBackendFixture): v
       expect(await db.countUsageTransactions(usageId)).toBe(0);
       expect(await balanceOf(member.userId)).toBe(0);
     }, 60_000);
+
+    describe('refunds', () => {
+      it('adds sequential refunds up and rejects the one that exceeds the transaction', async () => {
+        const { userId } = await db.seedMember('refund-seq');
+        const original = await topUp(userId, 50);
+
+        await main.service.refundTransaction(userId, original.id, { amount: 30 });
+        await other.service.refundTransaction(userId, original.id, { amount: 20 });
+        await expect(main.service.refundTransaction(userId, original.id, { amount: 1 })).rejects.toBeInstanceOf(
+          RefundAmountHigherThanTransactionAmountException,
+        );
+
+        expect(await balanceOf(userId)).toBe(0);
+        expect(await db.countUserTransactions(userId)).toBe(3);
+      });
+
+      it('refunds a charge with the opposite sign and limits it the same way', async () => {
+        const { userId } = await db.seedMember('refund-charge');
+        const original = await topUp(userId, -40);
+
+        const refund = await main.service.refundTransaction(userId, original.id, { amount: 25 });
+        await expect(other.service.refundTransaction(userId, original.id, { amount: 16 })).rejects.toBeInstanceOf(
+          RefundAmountHigherThanTransactionAmountException,
+        );
+        await other.service.refundTransaction(userId, original.id, { amount: 15 });
+
+        expect(refund).toMatchObject({ userId, amount: 25, refundOfId: original.id });
+        expect(await balanceOf(userId)).toBe(0);
+        expect(await db.countUserTransactions(userId)).toBe(3);
+      });
+
+      it('rejects a refund of a transaction that does not exist as not found', async () => {
+        await expect(main.service.refundTransaction(1, 2_000_000_000, { amount: 1 })).rejects.toBeInstanceOf(
+          BillingTransactionNotFoundException,
+        );
+      });
+
+      it('never refunds more than the transaction when connections refund it at the same time', async () => {
+        const { userId } = await db.seedMember('refund-race');
+        const original = await topUp(userId, 50);
+        const writers = [main, other];
+
+        const outcomes = await Promise.allSettled(
+          Array.from({ length: 5 }, (_, index) =>
+            writers[index % 2].service.refundTransaction(userId, original.id, { amount: 20 }),
+          ),
+        );
+
+        const rejected = outcomes.filter((outcome) => outcome.status === 'rejected') as PromiseRejectedResult[];
+        expect(outcomes.length - rejected.length).toBe(2);
+        for (const { reason } of rejected) {
+          expect(reason).toBeInstanceOf(RefundAmountHigherThanTransactionAmountException);
+        }
+        expect(await balanceOf(userId)).toBe(10);
+        expect(await db.countUserTransactions(userId)).toBe(3);
+      }, 60_000);
+
+      it('records the refund audit inside the refund transaction: a failed audit leaves no refund', async () => {
+        const { userId } = await db.seedMember('refund-audit');
+        const original = await topUp(userId, 50);
+        const record = jest.spyOn(main.ports.audit, 'record');
+        const openWhenRecorded: boolean[] = [];
+        try {
+          record.mockImplementation(async (_event, scope) => {
+            openWhenRecorded.push(Boolean(scope?.isOpen));
+            return {} as never;
+          });
+          record.mockRejectedValueOnce(new Error('audit store down'));
+          await expect(main.service.refundTransaction(userId, original.id, { amount: 20 })).rejects.toThrow(
+            'audit store down',
+          );
+          expect(await balanceOf(userId)).toBe(50);
+          expect(await db.countUserTransactions(userId)).toBe(1);
+
+          await main.service.refundTransaction(userId, original.id, { amount: 20 });
+          expect(record.mock.calls[1][0]).toMatchObject({
+            details: expect.objectContaining({ source: 'refund', amount: -20 }),
+          });
+          expect(openWhenRecorded).toEqual([true]);
+          expect(await balanceOf(userId)).toBe(30);
+        } finally {
+          record.mockRestore();
+        }
+      });
+    });
 
     describe('independent accounts are not forced through an application-wide lock', () => {
       /** Holds a unit of work on `userId` open on the main connection until the returned release is called. */

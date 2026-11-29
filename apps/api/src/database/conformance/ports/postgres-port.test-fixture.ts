@@ -23,10 +23,10 @@ import { postgresBackend } from '../../postgres/postgres-backend';
 import { postgresFixture } from '../postgres.test-fixture';
 import { conformanceTokenHash, PortBackendFixture, PortConnection, PortDatabase } from './port-fixture';
 
-/** Records nothing: the audit store has its own suite; billing only needs a recorder that accepts the event. */
-const silentAudit: AuditRecorder = { record: async () => ({}) as never };
-
 function connectPorts(source: DataSource): PortConnection {
+  // Records nothing: the audit store has its own suite; billing only needs a recorder that accepts the event. One per
+  // connection, so a suite can watch or fail the audit of one connection's writes.
+  const silentAudit: AuditRecorder = { record: async () => ({}) as never };
   const unitOfWork = postgresBackend.createUnitOfWork(source);
   const contexts = new TransactionContextResolver(source, unitOfWork);
   return {

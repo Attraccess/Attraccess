@@ -33,11 +33,11 @@ export function SessionBillingSummary() {
   const endedAtSwitch = switched?.continues === true;
   // Live updates include the receipt fields but do not load the session/resource relations.
   const { data: details } = useGetBillingTransaction(
-    { path: { transactionId: displayedTransaction?.id ?? 0 } },
+    { path: { userId: user?.id ?? 0, transactionId: displayedTransaction?.id ?? 0 } },
     undefined,
     {
       // A last part without a charge announces its removed pending bill, which cannot be read.
-      enabled: transaction?.status === BillingTransactionStatus.COMPLETED,
+      enabled: transaction?.status === BillingTransactionStatus.COMPLETED && !!user,
     },
   );
   const {

@@ -6,10 +6,15 @@ const state = vi.hoisted(() => ({
   transaction: undefined as Record<string, unknown> | undefined,
   configuration: undefined as { minorUnit: number } | undefined,
   refund: vi.fn(),
+  transactionQuery: vi.fn(),
+  refundUserId: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetBillingTransaction: () => ({ data: state.transaction }),
+  useGetBillingTransaction: (...args: unknown[]) => {
+    state.transactionQuery(...args);
+    return { data: state.transaction };
+  },
   useGetBillingConfiguration: () => ({ data: state.configuration }),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -23,7 +28,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('./refund', () => ({
-  RefundModal: ({ children }: { children: (open: () => void) => ReactNode }) => children(state.refund),
+  RefundModal: ({ children, userId }: { children: (open: () => void) => ReactNode; userId: number }) => {
+    state.refundUserId(userId);
+    return children(state.refund);
+  },
 }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,7 +41,7 @@ beforeEach(() => {
 afterEach(cleanup);
 it('opens through its trigger and shows loading until data arrives', async () => {
   render(
-    <TransactionDetailsModal transactionId={7}>
+    <TransactionDetailsModal userId={5} transactionId={7}>
       {(open) => <button onClick={open}>Open transaction</button>}
     </TransactionDetailsModal>,
   );
@@ -62,7 +70,7 @@ it('shows usage charges, item totals and refund action using minor currency unit
       { id: 2, name: 'Custom fee', description: 'Setup', quantity: 1, unitPrice: 100 },
     ],
   };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('type.resourceUsage')).toBeTruthy();
   expect(screen.getByText('-7,5')).toBeTruthy();
   expect(screen.getByText('Lathe')).toBeTruthy();
@@ -73,6 +81,11 @@ it('shows usage charges, item totals and refund action using minor currency unit
   expect(screen.getByText('8,5')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'actions.refund' }));
   expect(state.refund).toHaveBeenCalledOnce();
+  // The owner reaches both the details query and the refund.
+  expect(state.transactionQuery).toHaveBeenCalledWith({ path: { userId: 5, transactionId: 7 } }, undefined, {
+    enabled: true,
+  });
+  expect(state.refundUserId).toHaveBeenCalledWith(5);
 });
 it('renders a migrated energy item through generic quantity and rate fields', async () => {
   state.transaction = {
@@ -94,7 +107,7 @@ it('renders a migrated energy item through generic quantity and rate fields', as
       },
     ],
   };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('items.meterDescription')).toBeTruthy();
   expect(screen.getByText('Energy (kWh)')).toBeTruthy();
   expect(screen.queryByText('metering:s:o')).toBeNull();
@@ -112,7 +125,7 @@ it.each([
 ])('classifies %s transactions and handles empty item lists', async (_name, fields, label) => {
   state.configuration = { minorUnit: 0 };
   state.transaction = { id: 7, createdAt: '2026-01-02', ...fields };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText(label)).toBeTruthy();
   expect(screen.getByText('items.empty')).toBeTruthy();
   expect(screen.getByText('status.' + fields.status)).toBeTruthy();
@@ -128,9 +141,9 @@ it('falls back to usage ID and closes when the controlled open flag changes', as
     items: [],
   };
   const closed = vi.fn();
-  const view = render(<TransactionDetailsModal transactionId={7} isOpen onClose={closed} />);
+  const view = render(<TransactionDetailsModal userId={5} transactionId={7} isOpen onClose={closed} />);
   expect(await screen.findByText('Usage #8')).toBeTruthy();
-  view.rerender(<TransactionDetailsModal transactionId={7} isOpen={false} onClose={closed} />);
+  view.rerender(<TransactionDetailsModal userId={5} transactionId={7} isOpen={false} onClose={closed} />);
   expect(closed).toHaveBeenCalled();
 });
 
@@ -150,7 +163,7 @@ it('preserves generic meter precision and user names that match system labels', 
       },
     ],
   };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('9.007.199.254.740.993,123456789')).toBeTruthy();
   expect(screen.getByText('usage')).toBeTruthy();
   expect(screen.queryByText('items.system.usage')).toBeNull();
@@ -173,7 +186,7 @@ it('preserves every cent in a large captured meter rate', async () => {
       },
     ],
   };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('90.071.992.547.409,91')).toBeTruthy();
 });
 
@@ -194,7 +207,7 @@ it('preserves exact nonzero subtotals, aggregate totals and the settled amount',
       { id: 2, name: 'Additional fee', quantity: 2, unitPrice: 1 },
     ],
   };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('-90.071.992.547.409,91')).toBeTruthy();
   expect(screen.getByText('90.071.992.547.409,89')).toBeTruthy();
   expect(screen.getByText('90.071.992.547.409,91')).toBeTruthy();
@@ -218,7 +231,7 @@ it('distinguishes unavailable final evidence from a free zero reading and system
       { id: 2, name: 'Free Heartbeats', quantity: 1, unitPrice: 0, meterQuantity: '0', meterCreditsPerUnit: 0 },
     ],
   };
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   expect(await screen.findByText('items.unavailable')).toBeTruthy();
   expect(screen.getAllByText('items.meterUnavailable').length).toBeGreaterThan(0);
   expect(screen.getByText('usage')).toBeTruthy();
@@ -273,7 +286,7 @@ it('shows the shared marker and breakdown only for allocated items', async () =>
       },
     ],
   };
-  render(<TransactionDetailsModal transactionId={9} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={9} isOpen />);
   expect(await screen.findByText('shared')).toBeTruthy();
   expect(screen.getAllByText('shared')).toHaveLength(1);
   expect(screen.getByText('items.meterSharedDescription')).toBeTruthy();
@@ -314,7 +327,7 @@ it('shows no rate for a shared running-time charge', async () => {
       },
     ],
   };
-  render(<TransactionDetailsModal transactionId={9} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={9} isOpen />);
   expect(await screen.findByText('shared')).toBeTruthy();
   const cells = screen.getByText('shared').closest('tr')?.querySelectorAll('td');
   expect(cells?.[2].textContent).toBe('0:01:30');
@@ -339,7 +352,7 @@ it('explains a pending shared meter share instead of an unavailable reading', as
       },
     ],
   };
-  render(<TransactionDetailsModal transactionId={9} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={9} isOpen />);
   expect(await screen.findByText('items.pending')).toBeTruthy();
   expect(screen.getAllByText('items.meterPending').length).toBeGreaterThan(0);
   expect(screen.queryByText('items.meterUnavailable')).toBeNull();
