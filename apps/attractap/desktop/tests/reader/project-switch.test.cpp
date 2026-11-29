@@ -392,6 +392,11 @@ void ReaderWorkflow::testProjectSwitch()
         const std::string shownText = lv_label_get_text(line);
         assert(shownText.size() > 3 && shownText.compare(shownText.size() - 3, 3, "...") == 0);
     }
+    // The project controls sit between the automatic end and the row of the stop button.
+    {
+        const auto top = [](const char *caption) { return areaOf(buttonOf(lv_screen_active(), caption)).y1; };
+        assert(top("Verlängern") < top("Projekt wechseln") && top("Projekt wechseln") < top("Sitzung beenden"));
+    }
     assert(fullyVisible("Sitzung beenden"));
     display.capture(output, "project-switch-07-long-name");
     // On the choice screen both subtitles stay inside their buttons, in either language and for the longest wordings.
