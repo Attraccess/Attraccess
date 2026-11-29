@@ -1,16 +1,16 @@
 """Exports the files of the case's parts from the design: cap, faceplate (plain and with the wordmark), tap tile, dock,
-display frame, mock display and the whole assembly.
+display frame, desk stand, mock display and the whole assembly.
 
     python3 -I export_parts.py [design.sc] [output folder]
 
 Run it after a change to the design, for example to `disp_gap`, `disp_t`, `lens_t` or the dock's magnet holder. The
-stand is not exported here; its files stay as they are. The mock board's files come from `mock_board.py`.
+mock board's files come from `mock_board.py`.
 
 STEP files keep the parts where they are in the design. 3MF and STL files are laid on the print face with the centre of
 mass over the origin: SolidCraft 0.45.0 ignores `lay_on_print_faces`, so each part is moved before its export. The
 moves happen in a copy of the design in memory; the design file is not changed.
 """
-import json, os, shutil, subprocess, sys, tempfile
+import json, math, os, shutil, subprocess, sys, tempfile
 
 CAD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = shutil.which("solidcraft-cli") or "/Applications/SolidCraft.app/Contents/MacOS/solidcraft-cli"
@@ -49,13 +49,20 @@ def groups(design):
     plate_y = (body["Faceplate"]["bbox"]["min"][1] + body["Faceplate"]["bbox"]["max"][1]) / 2
     tile_y = (body["Tile"]["bbox"]["min"][1] + body["Tile"]["bbox"]["max"][1]) / 2
     tile_back = body["Tile"]["bbox"]["min"][2]
+    # the stand is a wedge drawn in StandOuterSketch: its dock face at z 0 from y -117.19 to 45, its desk face from
+    # (y -117.19, z 0) to (y -21.28, z -136.99). A turn about X by the desk face's angle lays that face flat.
+    tilt = math.atan2(136.99, 117.19 - 21.28)
+    _, stand_y, stand_z = body["Stand"]["center_of_mass"]
+    stand_lay = [-body["Stand"]["center_of_mass"][0], -(stand_y * math.cos(tilt) - stand_z * math.sin(tilt)),
+                 117.19 * math.sin(tilt)]
     # the faceplate with the wordmark: the letters are cut out of it and filled with the inlays
     logo = {"command": "solid.combine", "params": {"name": "FaceplateLogo", "target": "Faceplate", "tools": wordmark,
                                                    "operation": "cut", "keep_tools": True}}
     return [
         [export("attractap-cap.step", ["Cap"]), export("attractap-faceplate.step", faceplate),
          export("attractap-tile.step", tile), export("attractap-display-frame.step", ["Display frame"]),
-         export("attractap-dock.step", ["Dock"]), export("attractap-assembly.step", assembly)],
+         export("attractap-dock.step", ["Dock"]), export("attractap-stand.step", ["Stand"]),
+         export("attractap-assembly.step", assembly)],
         [logo, export("attractap-faceplate-logo.step", faceplate + wordmark)],
         # the cap lies on its front face, centred
         [move(["Cap"], "CapLay", translate=[0, 0, body["Cap"]["bbox"]["max"][2]], **face_down),
@@ -73,6 +80,9 @@ def groups(design):
          export("attractap-tile.3mf", tile, **FINE)],
         # the dock lies on its back, as it is in the design
         [move(["Dock"], "DockCentre", translate=centred("Dock")), export("attractap-dock.3mf", ["Dock"], **FINE)],
+        # the stand lies on its desk face
+        [move(["Stand"], "StandLay", translate=stand_lay, origin=[0, 0, 0], axis=[1, 0, 0], angle=f"{math.degrees(tilt)} deg"),
+         export("attractap-stand.3mf", ["Stand"], **FINE)],
         # the frame lies on its board side
         [move(["Display frame"], "FrameLay", translate=centred("Display frame")),
          export("attractap-display-frame.3mf", ["Display frame"], **FINE)],
