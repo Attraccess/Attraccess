@@ -1,4 +1,5 @@
 #include "workflow.hpp"
+#include "display/theme.hpp"
 
 namespace {
 // The first label under `root` whose text starts with `prefix`; dot truncation changes the end of a label's text.
@@ -139,6 +140,14 @@ void ReaderWorkflow::testProjectSwitch()
     assert(label(lv_screen_active(), "Alles bisher wird Zweitprojekt zugeordnet"));
     assert(label(lv_screen_active(), "Bisherige Zeit bleibt bei Werkstattprojekt"));
     assert(areaOf(buttonOf(lv_screen_active(), "Ganze Sitzung")).y1 < areaOf(buttonOf(lv_screen_active(), "Ab jetzt")).y1);
+    {
+        // The whole session is the highlighted choice; "from now on" is not.
+        const auto filled = [](const char *caption) {
+            return lv_color_eq(lv_obj_get_style_bg_color(buttonOf(lv_screen_active(), caption), LV_PART_MAIN),
+                               DisplayTheme::primary());
+        };
+        assert(filled("Ganze Sitzung") && !filled("Ab jetzt"));
+    }
     display.capture(output, "project-switch-09-choice");
     click("Abbrechen");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
@@ -636,18 +645,28 @@ void ReaderWorkflow::testProjectSwitch()
         assert(onDetails());
     }
     // Refusals the reader has no text of its own for show the general failure on the button, and the session keeps
-    // running: a switch made elsewhere continued the named record (the row now names the continuation), or a
-    // project-switch flow failed.
-    for (const auto &[code, rowAfter] : {std::pair{"PROJECT_SWITCH_SESSION_CHANGED", Running{true, 43, "Zweitprojekt", 30}},
-                                         std::pair{"FLOW_EXECUTION_ERROR", Running{}}}) {
+    // running: a switch made elsewhere continued the named record (the row now names the continuation), or a flow of
+    // either choice failed and the project stays as it was.
+    struct Refusal {
+        const char *code;
+        Running rowAfter;
+        const char *scope;
+        const char *mode;
+    };
+    for (const auto &[code, rowAfter, scope, mode] :
+         {Refusal{"PROJECT_SWITCH_SESSION_CHANGED", Running{true, 43, "Zweitprojekt", 30}, "Ab jetzt", "split"},
+          Refusal{"FLOW_EXECUTION_ERROR", Running{}, "Ab jetzt", "split"},
+          Refusal{"FLOW_EXECUTION_ERROR", Running{}, "Ganze Sitzung", "whole-session"}}) {
         runningList({});
         openPicker();
-        pick("Zweitprojekt");
+        pick("Zweitprojekt", scope);
+        assert(std::string(server.last("SWITCH_SESSION_PROJECT")["data"]["payload"]["mode"].as<const char *>()) == mode);
         reply((std::string(R"("error":")") + code + R"(")").c_str());
         runningList(rowAfter);
         assert(onDetails());
         assert(label(lv_screen_active(), warned("Fehlgeschlagen – erneut tippen").c_str()));
         assert(label(lv_screen_active(), (std::string("Projekt: ") + rowAfter.projectName).c_str()));
+        assert(!label(lv_screen_active(), "Projekt gewechselt"));
         pump(4500);
         assert(lv_obj_is_visible(requireLabel(lv_screen_active(), "Projekt wechseln")));
     }
