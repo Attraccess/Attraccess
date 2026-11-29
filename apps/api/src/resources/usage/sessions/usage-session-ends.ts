@@ -29,6 +29,7 @@ import { TentativeSessionCancelledError } from '../errors/tentative-session-canc
 import { ProjectSwitchPendingError } from '../errors/project-switch-pending.error';
 
 import { MachineBusyError } from '../errors/machine-busy.error';
+import { LifecycleInProgressError } from '../errors/lifecycle-in-progress.error';
 
 import {
   ActiveSessionCounts,
@@ -282,8 +283,9 @@ export class UsageSessionEnds {
       if (error instanceof SessionNoLongerDueError) return null;
       // A manual stop that won the race leaves nothing to report.
       if (!(await this.findEndableSession(resourceId, usageId))) return null;
-      // Neither does a project change of the session that is under way: the next run ends what it leaves running.
-      if (await this.lifecycle.sessions.isSessionBeingSwitched(usageId)) return null;
+      // Neither does a project change of the session that is under way and held this end up: the next run ends what
+      // it leaves running. Other failures are still reported.
+      if (heldUpByChange(error) && (await this.lifecycle.sessions.isSessionBeingSwitched(usageId))) return null;
       throw error;
     }
   }
@@ -452,4 +454,13 @@ export class UsageSessionEnds {
     const endingIds = await this.lifecycle.sessions.findSessionIdsBeingEnded(resourceId, context);
     return sessions.filter((session) => !endingIds.has(session.id));
   }
+}
+
+/** The refusals a pending lifecycle change gives an end that meets it. */
+function heldUpByChange(error: unknown): boolean {
+  return (
+    error instanceof LifecycleInProgressError ||
+    error instanceof ProjectSwitchPendingError ||
+    error instanceof MachineBusyError
+  );
 }
