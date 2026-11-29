@@ -21,9 +21,9 @@ inline constexpr Entry projectSwitchCatalog[] = {
     {Message::WholeSession, "Ganze Sitzung", "Whole session"},
     {Message::FromNowOn, "Ab jetzt", "From now on"},
     {Message::EverythingGoesTo, "Alles bisher wird {0} zugeordnet", "Everything so far goes to {0}"},
-    {Message::EverythingGoesToNoProject, "Alles bisher wird keinem Projekt zugeordnet", "Everything so far goes without a project"},
+    {Message::EverythingGoesToNoProject, "Alles bisher wird keinem Projekt zugeordnet", "Everything so far is no longer booked to a project"},
     {Message::SinceLastSplitGoesTo, "Alles seit der letzten Aufteilung wird {0} zugeordnet", "Everything since the last split goes to {0}"},
-    {Message::SinceLastSplitGoesToNoProject, "Alles seit der letzten Aufteilung wird keinem Projekt zugeordnet", "Everything since the last split goes without a project"},
+    {Message::SinceLastSplitGoesToNoProject, "Alles seit der letzten Aufteilung wird keinem Projekt zugeordnet", "Everything since the last split is no longer booked to a project"},
     {Message::TimeSoFarStaysOn, "Bisherige Zeit bleibt bei {0}", "Time so far stays on {0}"},
     {Message::TimeSoFarStaysWithoutProject, "Bisherige Zeit bleibt ohne Projekt", "Time so far stays without a project"},
 };
