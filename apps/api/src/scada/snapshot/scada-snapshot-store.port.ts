@@ -1,14 +1,20 @@
 import type { UsageSessionEndReason } from '@attraccess/application-models';
 
 export interface ScadaSessionRow {
+  /** The session's id: its first usage record, which a project switch keeps. */
   id: number;
+  /** The usage record the session runs on now. */
+  usageId: number;
   userId: number | null;
   startTime: Date;
   projectId: number | null;
   projectName: string | null;
   supervised: boolean;
+  /** Per meter id: what the records a project switch closed consumed, in billionths. */
+  earlierConsumption: Record<number, string>;
 }
 
+/** A whole session that ended: `id` and `startTime` are the first part's, the rest the last part's. */
 export interface ScadaEndedSessionRow {
   id: number;
   userId: number | null;

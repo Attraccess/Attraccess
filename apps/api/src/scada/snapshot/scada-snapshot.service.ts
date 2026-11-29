@@ -27,7 +27,7 @@ import { SCADA_ACTIVE_PLUGINS, type ScadaActivePlugins } from '../plugin-data/sc
 import { nodeMetrics } from './node-metrics';
 import { publishedPerson } from './person';
 import { pluginDeviceMetrics, readerMetrics } from './device-metrics';
-import { resourceMetrics } from './resource-metrics';
+import { resourceMetrics, withEarlierConsumption } from './resource-metrics';
 import { pluginIncluded } from './plugin-metrics';
 import type { ScadaPublishOptions } from './metric-writer';
 import {
@@ -229,8 +229,10 @@ export class ScadaSnapshotService {
     try {
       const values = new Map<number, number>();
       for (const meter of (await this.metering.getLive(row.id)).meters) {
-        const own = meter.sessions.find((session) => session.usageId === current.id);
-        if (own?.latestValue != null) values.set(meter.id, Number(own.latestValue));
+        const own = meter.sessions.find((session) => session.usageId === current.usageId);
+        if (own?.latestValue != null) {
+          values.set(meter.id, withEarlierConsumption(own.latestValue, current.earlierConsumption[meter.id]));
+        }
       }
       return values;
     } catch (error) {

@@ -57,6 +57,7 @@ import { handOverMeters, returnToSwitchedSession } from './metering-handover';
 
 import { recordMeterUpdate } from './meter-audit';
 import { sleepSeconds } from './sleep-seconds';
+import { KeyedQueue } from './keyed-queue';
 
 export type { MeterProblem } from './metering-definition';
 
@@ -97,7 +98,8 @@ export class ResourceMeteringService implements OnModuleInit {
 
   protected readonly segments: MeteringSegments;
 
-  protected readonly queues = new Map<number, Promise<unknown>>();
+  /** Per resource: one metering request at a time. */
+  protected readonly queue = new KeyedQueue<number>();
 
   /** Freshness bound per pending operation. Pending operations never survive a restart, so memory is enough. */
   protected readonly freshAfter = new Map<string, Date>();
@@ -143,7 +145,7 @@ export class ResourceMeteringService implements OnModuleInit {
     kind: MeteringOperationKind,
     options: { trigger: ResourceFlowNodeType; timeoutSeconds: number; freshAfter?: Date },
   ): Promise<ResourceMeteringOperationRecord> {
-    return this.enqueue(session.resourceId, async () => {
+    return this.queue.run(session.resourceId, async () => {
       // The cron listed its meters earlier: a meter archived meanwhile gets no further request. This check is not
       // locked, so an archive right after it still lets one request out; `complete()` then refuses its reply.
       if (!archivedMeterAccepts(kind) && (await this.store.findMeterById(session.meterId))?.archivedAt)
@@ -219,17 +221,6 @@ export class ResourceMeteringService implements OnModuleInit {
   }
 
   // ---- operations -------------------------------------------------------------------------------
-
-  protected enqueue<T>(resourceId: number, work: () => Promise<T>): Promise<T> {
-    const next = (this.queues.get(resourceId) ?? Promise.resolve()).catch(() => undefined).then(work);
-    this.queues.set(resourceId, next);
-    void next
-      .catch(() => undefined)
-      .finally(() => {
-        if (this.queues.get(resourceId) === next) this.queues.delete(resourceId);
-      });
-    return next;
-  }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async collectInterimReadings(): Promise<void> {

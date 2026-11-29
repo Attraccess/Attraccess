@@ -11,6 +11,8 @@ import { ResourceOperatingStateChangedEvent } from '../../resources/operating-in
 import { ResourceReleaseDecisionEvent } from '../../resources/release-decisions/release-decision.event';
 import {
   ResourceSessionStartedEvent,
+  ResourceUsageProjectReassignedEvent,
+  ResourceUsageProjectSwitchedEvent,
   ResourceUsageSessionEndedEvent,
   ResourceUsageSessionTakenOverEvent,
 } from '../../resources/usage/events/resource-usage.events';
@@ -64,6 +66,9 @@ export class ScadaChangeListener {
   @OnEvent(ResourceOperatingStateChangedEvent.EVENT_NAME)
   @OnEvent(ResourceMaintenanceChangedEvent.EVENT_NAME)
   @OnEvent(ResourceMaintenanceRequestCreatedEvent.EVENT_NAME)
+  // The running session continues under another project: no session ends or starts.
+  @OnEvent(ResourceUsageProjectSwitchedEvent.EVENT_NAME)
+  @OnEvent(ResourceUsageProjectReassignedEvent.EVENT_NAME)
   onResourceEvent(event: { resourceId: number }): void {
     this.resource(event.resourceId);
   }

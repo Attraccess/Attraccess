@@ -11,7 +11,16 @@ const inUse = (id: number): ScadaResourceRow =>
   resourceRow({
     id,
     activeSessions: [
-      { id: id * 10, userId: null, startTime: new Date(0), projectId: null, projectName: null, supervised: false },
+      {
+        id: id * 10,
+        usageId: id * 10,
+        earlierConsumption: {},
+        userId: null,
+        startTime: new Date(0),
+        projectId: null,
+        projectName: null,
+        supervised: false,
+      },
     ],
     meters: [{ id: 1, name: 'Energy', lifetimeValue: '0', observedAt: null }],
   });

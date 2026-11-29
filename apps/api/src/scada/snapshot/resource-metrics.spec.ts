@@ -17,7 +17,7 @@ function personalInput(personalData: ScadaPersonalData, secret = 'feed-secret') 
   const session = { userId: SECRET_ID, projectId: null, projectName: null, startTime: at };
   return resourceInput({
     row: resourceRow({
-      activeSessions: [{ id: 1, supervised: true, ...session }],
+      activeSessions: [{ id: 1, usageId: 1, earlierConsumption: {}, supervised: true, ...session }],
       lastSession: { id: 2, endTime: at, endReason: 'user', ...session },
     }),
     counters: [counter({ lastUserId: SECRET_ID })],
@@ -44,7 +44,20 @@ describe('resource metrics', () => {
   it.each([
     [{}, 'free', 0],
     [
-      { activeSessions: [{ id: 1, userId: 1, startTime: at, projectId: null, projectName: null, supervised: false }] },
+      {
+        activeSessions: [
+          {
+            id: 1,
+            usageId: 1,
+            earlierConsumption: {},
+            userId: 1,
+            startTime: at,
+            projectId: null,
+            projectName: null,
+            supervised: false,
+          },
+        ],
+      },
       'in_use',
       1,
     ],

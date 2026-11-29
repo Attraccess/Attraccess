@@ -32,6 +32,10 @@ export interface ResourceMetricsInput {
 const BILLIONTHS = 1_000_000_000;
 export const meterNumber = (billionths: string): number => Number(billionths) / BILLIONTHS;
 
+/** A running part's consumption plus what the parts before a project switch consumed, without floating point noise. */
+export const withEarlierConsumption = (running: string, earlierBillionths = '0'): number =>
+  Math.round(Number(running) * BILLIONTHS + Number(earlierBillionths)) / BILLIONTHS;
+
 export function resourceStatus(row: ScadaResourceRow): ScadaResourceStatus {
   if (row.maintenance) return 'maintenance';
   if (row.unhealthyReasons) return 'out_of_order';
