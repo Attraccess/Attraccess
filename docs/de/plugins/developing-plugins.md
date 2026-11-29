@@ -418,7 +418,7 @@ nennt.
 | `CARD_AUTHENTICATION`    | `context.cards` -- NFC-Karten an eigenen Geräten des Plugins mit den Attraccess-Kartenschlüsseln authentifizieren; das Plugin erhält die Karte und ihren Besitzer, nie die Schlüssel. Siehe [Kartenauthentifizierung für Plugins](plugins/card-authentication.md).                                     |
 | `READER_DEVICES`         | `context.readers` -- eigene Kartenleser des Plugins registrieren; eine daran authentifizierte Karte führt die Aktion des Readers auf seiner zugewiesenen Ressource für den Karteninhaber aus, mit denselben Prüfungen wie an einem Attractap-Reader. Siehe [Plugin-Reader](plugins/plugin-readers.md). |
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` -- eigene Gesundheitseinträge des Plugins an Ressourcen setzen und entfernen. Siehe [Ressourcen-Gesundheit](#ressourcen-gesundheit).                                                                                                                                          |
-| `PUBLISH_SCADA_DATA` | `context.scada` -- eigene Daten deines Plugins für SCADA-Systeme veröffentlichen. Siehe [SCADA-Feed-Daten](#scada-feed-daten). |
+| `PUBLISH_SCADA_DATA`     | `context.scada` -- eigene Daten Ihres Plugins für SCADA-Systeme veröffentlichen. Siehe [SCADA-Feed-Daten](#scada-feed-daten).                                                                                                                                                                          |
 
 `context.manifest` und `context.logger` sind immer verfügbar und benötigen
 keine Berechtigung. Dasselbe gilt für `context.hostVersion`: die Version des
@@ -446,7 +446,7 @@ Einige Hinweise zur Grenze:
 
 ### SCADA-Feed-Daten
 
-Attraccess veröffentlicht einen [Sparkplug-B-Feed](mqtt/sparkplug-b.md) für SCADA-Systeme. Mit `PUBLISH_SCADA_DATA` ergänzt `context.scada` eigene typisierte Daten deines Plugins, an Ressourcen und an eigenen Geräten.
+Attraccess veröffentlicht einen [Sparkplug-B-Feed](mqtt/sparkplug-b.md) für SCADA-Systeme. Mit `PUBLISH_SCADA_DATA` ergänzt `context.scada` eigene typisierte Daten Ihres Plugins, an Ressourcen und an eigenen Geräten.
 
 ```ts
 const target = { deviceKey: 'cc100-1' }; // oder { resourceId: 42 }
@@ -467,17 +467,17 @@ const declared = await context.scada.list(); // nach einem Neustart abgleichen
 await context.scada.remove(target);
 ```
 
-- Ein **Ressourcen-Ziel** ergänzt die Metriken am Gerät `resource-<id>` als `Plugins/<pluginName>/<name>`. Ein **Geräteschlüssel** erzeugt ein eigenes Gerät `plugin-<pluginName>-<key>` mit den Metriken unter deinen Namen. Gib ihm eine Metrik `Info/Name`.
+- Ein **Ressourcen-Ziel** ergänzt die Metriken am Gerät `resource-<id>` als `Plugins/<pluginName>/<name>`. Ein **Geräteschlüssel** erzeugt ein eigenes Gerät `plugin-<pluginName>-<key>` mit den Metriken unter Ihren Namen. Geben Sie ihm eine Metrik `Info/Name`.
 - Typen sind `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` und `DateTime` (ein `Date` oder UTC-Millisekunden). `null` veröffentlicht eine Metrik ohne Wert. `Int64` und `UInt64` nehmen sichere Ganzzahlen; Zeichenketten haben höchstens 1024 Zeichen.
-- Ein Name hat höchstens 128 Zeichen: Segmente aus Buchstaben, Ziffern, Leerzeichen, `_`, `.` und `-`, die jeweils mit Buchstabe oder Ziffer beginnen, getrennt durch `/`. Ein Geräteschlüssel hat 1 bis 64 Zeichen aus `A-Z`, `a-z`, `0-9`, `_`, `.` und `-` und beginnt mit Buchstabe oder Ziffer. Ein Ziel fasst bis zu 100 Metriken.
-- Metriken des Kerns oder anderer Plugins kannst du nicht schreiben. An Ressourcen werden Namen abgelehnt, die wie ein Namensraum des Kerns beginnen (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` und die weiteren) oder mit `Plugins/`. Am eigenen Gerät werden `Plugins/`, `Node Control/` und `bdSeq` abgelehnt.
+- Ein Name hat höchstens 128 Zeichen: Segmente aus Buchstaben, Ziffern, Leerzeichen, `_`, `.` und `-`, die jeweils mit Buchstabe oder Ziffer beginnen, getrennt durch `/`. Ein Geräteschlüssel hat 1 bis 64 Zeichen aus `A-Z`, `a-z`, `0-9`, `_`, `.` und `-` und beginnt mit Buchstabe oder Ziffer. Ein Ziel fasst bis zu 100 Metriken. Ein Plugin kann bis zu 1000 Ziele deklarieren: Für ein neues Ziel darüber hinaus wirft `define()`, bereits vorhandene Ziele lassen sich weiterhin neu deklarieren. Entfernen Sie nicht mehr benötigte Ziele mit `remove()`.
+- Metriken des Kerns oder anderer Plugins können Sie nicht schreiben. An Ressourcen werden Namen abgelehnt, die wie ein Namensraum des Kerns beginnen (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` und die weiteren) oder mit `Plugins/`. Am eigenen Gerät werden `Plugins/`, `Node Control/` und `bdSeq` abgelehnt.
 - `define` ersetzt die Metriken des Ziels und behält die Werte von Metriken, deren Name und Typ gleich bleiben. Wird eine veröffentlichte Metrik hinzugefügt, entfernt oder bekommt einen anderen Typ, erhält das Gerät eine neue Birth-Nachricht. `set` ändert nur die übergebenen Werte; eine Änderung wird als Gerätedaten veröffentlicht. Eine nicht deklarierte Metrik, ein falscher Werttyp, ein ungültiger Name oder Schlüssel wirft einen Fehler. Eine nicht vorhandene Ressource wird übersprungen.
 - `description` braucht je einen nicht leeren englischen und deutschen Text mit höchstens 500 Zeichen.
-- `personal: true` kennzeichnet einen Wert, der eine Person nennt oder beschreibt. Er wird nur veröffentlicht, wenn die Einstellung *Personenbezogene Daten* des Feeds nicht *Aus* ist. Attraccess **kann ihn weder prüfen noch pseudonymisieren**: kennzeichne also jeden Wert, der jemanden identifizieren könnte, und veröffentliche gegebenenfalls ein eigenes Pseudonym.
-- Der Host speichert Definitionen und Werte: Birth und Rebirth fragen dein Plugin nie erneut, und sie überstehen Neustarts. Jede API-Instanz nutzt dieselben Werte. Die Aufrufe gelingen unabhängig davon, ob ein Feed aktiviert oder lizenziert ist.
-- Betreiber können die Daten deines Plugins je Feed abschalten. Ein deaktiviertes Plugin oder eine Version ohne `PUBLISH_SCADA_DATA` verschwindet aus dem Feed; beim Deinstallieren werden seine Daten gelöscht. Wird eine Ressource gelöscht, wird auch gelöscht, was Plugins an ihr deklariert haben.
-- Deine Metrik-Namen und -Typen sind dein Vertrag mit den SCADA-Projekten, die darauf aufbauen. Benenne oder typisiere sie nicht leichtfertig um.
-- Optional im Kontext: ältere Hosts bieten `context.scada` nicht; prüfe vor der Nutzung. Ein Host, der `PUBLISH_SCADA_DATA` nicht kennt, lehnt ein Manifest damit ab, setze also `attraccessVersion.min` passend.
+- `personal: true` kennzeichnet einen Wert, der eine Person nennt oder beschreibt. Er wird nur veröffentlicht, wenn die Einstellung _Personenbezogene Daten_ des Feeds nicht _Aus_ ist. Attraccess **kann ihn weder prüfen noch pseudonymisieren**: Kennzeichnen Sie also jeden Wert, der jemanden identifizieren könnte, und veröffentlichen Sie gegebenenfalls ein eigenes Pseudonym. Hat Ihr Plugin auch nur eine personenbezogene Metrik, sind seine Daten in jedem Feed aus, bis ein Betreiber sie in den Datenkategorien einschaltet.
+- Der Host speichert Definitionen und Werte: Birth und Rebirth fragen Ihr Plugin nie erneut, und sie überstehen Neustarts. Jede API-Instanz nutzt dieselben Werte. Die Aufrufe gelingen unabhängig davon, ob ein Feed aktiviert oder lizenziert ist.
+- Betreiber können die Daten Ihres Plugins je Feed abschalten. Ein deaktiviertes Plugin oder eine Version ohne `PUBLISH_SCADA_DATA` verschwindet aus dem Feed; beim Deinstallieren werden seine Daten gelöscht. Wird eine Ressource gelöscht, wird auch gelöscht, was Plugins an ihr deklariert haben.
+- Ihre Metrik-Namen und -Typen sind Ihr Vertrag mit den SCADA-Projekten, die darauf aufbauen. Benennen oder typisieren Sie sie nicht leichtfertig um.
+- Optional im Kontext: ältere Hosts bieten `context.scada` nicht; prüfen Sie es vor der Nutzung. Ein Host, der `PUBLISH_SCADA_DATA` nicht kennt, lehnt ein Manifest damit ab, setzen Sie also `attraccessVersion.min` passend.
 
 ### Ressourcen-Gesundheit
 

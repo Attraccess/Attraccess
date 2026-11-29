@@ -244,7 +244,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Server einrichten](https://docs.attraccess.org/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server.
 - [Nachrichten-Explorer](https://docs.attraccess.org/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden.
 - [Beispiele](https://docs.attraccess.org/de/mqtt/examples.md): Praktische MQTT-Beispiele: Maschinensteuerung über Relais, Sensordaten empfangen und MQTT in Flows für Nutzungsereignisse.
-- [SCADA-Feed (Sparkplug B)](https://docs.attraccess.org/de/mqtt/sparkplug-b.md): So veröffentlichst du den aktuellen Zustand aller Ressourcen als Sparkplug-B-Edge-Node für SCADA-Systeme wie WAGO VC Hub oder Ignition, mit vollständiger Metrik-Referenz und Stabilitätsregeln.
+- [SCADA-Feed (Sparkplug B)](https://docs.attraccess.org/de/mqtt/sparkplug-b.md): So veröffentlichen Sie den aktuellen Zustand aller Ressourcen als Sparkplug-B-Edge-Node für SCADA-Systeme wie WAGO VC Hub oder Ignition, mit vollständiger Metrik-Referenz und Stabilitätsregeln.
 
 ## Deutsch: Abrechnung
 - [Überblick](https://docs.attraccess.org/de/billing/overview.md): Stellt die Abrechnung vor: Credits werden bei Ressourcennutzung abgezogen; Credit-System, Zahlungsintegration und nötige Berechtigung.

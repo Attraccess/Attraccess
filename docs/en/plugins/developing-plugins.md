@@ -307,7 +307,7 @@ awaiting it, a timer or an event handler is not covered: an error there is yours
 | `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                  | `CARD_AUTHENTICATION`    |
 | `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).              | `REPORT_RESOURCE_HEALTH` |
 | `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md). | `READER_DEVICES`         |
-| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                  | `PUBLISH_SCADA_DATA`     |
+| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                   | `PUBLISH_SCADA_DATA`     |
 
 > [!IMPORTANT]
 > A plugin has no database access. Keep data of your own in declared tables through `context.storage`
@@ -341,7 +341,7 @@ naming the missing permission.
 | `CARD_AUTHENTICATION`    | `context.cards` — authenticate NFC cards held to your plugin's own devices with the Attraccess card keys; your plugin gets the card and its owner, never the keys. See [Card Authentication for Plugins](plugins/card-authentication.md).           |
 | `READER_DEVICES`         | `context.readers` — register your plugin's own card readers; a card authenticated on one runs its action on its assigned resource for the card owner, with the same checks as an Attractap reader. See [Plugin Readers](plugins/plugin-readers.md). |
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` — set and clear your plugin's own health entries on resources. See [Resource health](#resource-health).                                                                                                                    |
-| `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems. See [SCADA feed data](#scada-feed-data).                                                                                                                                        |
+| `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems. See [SCADA feed data](#scada-feed-data).                                                                                                                                         |
 
 ### SCADA feed data
 
@@ -368,11 +368,11 @@ await context.scada.remove(target);
 
 - A **resource target** adds the metrics to the device `resource-<id>` as `Plugins/<pluginName>/<name>`. A **device key** creates your own device `plugin-<pluginName>-<key>`, with the metrics under your names. Give it an `Info/Name` metric.
 - Types are `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` and `DateTime` (a `Date` or UTC milliseconds). `null` publishes a metric without a value. `Int64` and `UInt64` take safe integers; strings have at most 1024 characters.
-- A name has at most 128 characters: segments of letters, digits, spaces, `_`, `.` and `-`, each starting with a letter or digit, separated by `/`. A device key has 1 to 64 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, starting with a letter or digit. A target holds up to 100 metrics.
+- A name has at most 128 characters: segments of letters, digits, spaces, `_`, `.` and `-`, each starting with a letter or digit, separated by `/`. A device key has 1 to 64 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, starting with a letter or digit. A target holds up to 100 metrics. A plugin can declare up to 1000 targets: `define()` throws for a new target beyond that, while targets you already have can still be declared again. Remove targets you no longer need with `remove()`.
 - You cannot write core metrics or another plugin's metrics. On a resource, names that start like a core namespace (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` and the others) or `Plugins/` are refused. On your own device, `Plugins/`, `Node Control/` and `bdSeq` are refused.
 - `define` replaces the target's metrics and keeps the values of metrics whose name and type stay. Adding, removing or retyping a published metric gives the device a new birth. `set` changes only the values you pass; a change is published as device data. Setting a metric you did not declare, a wrong value type, an invalid name or key throws. A resource that does not exist is skipped.
 - `description` needs a non-empty English and German text of at most 500 characters each.
-- `personal: true` marks a value that names or describes a person. It is only published while the feed's *Personal data* setting is not *Off*. Attraccess **cannot check or pseudonymize** it, so mark every value that could identify somebody, and consider publishing your own pseudonym.
+- `personal: true` marks a value that names or describes a person. It is only published while the feed's _Personal data_ setting is not _Off_. Attraccess **cannot check or pseudonymize** it, so mark every value that could identify somebody, and consider publishing your own pseudonym. If even one of your metrics is personal, your plugin's data is off in every feed until an operator switches it on in the data categories.
 - The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
 - Operators can switch your plugin's data off per feed. Disabling the plugin, or a version of it without `PUBLISH_SCADA_DATA`, takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it.
 - Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
