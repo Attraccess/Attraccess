@@ -1,0 +1,229 @@
+<!-- ============================================================ 6 -->
+<section class="step" id="wifi" data-title="Wi-Fi (ESP32-C5)">
+  <div class="eyebrow">Step 6 · Sheet WiFi</div>
+  <h2>Wi-Fi co-processor: ESP32-C5-MINI-1 over SDIO</h2>
+  <p class="lead">The C5 runs esp-hosted and is the P4's Wi-Fi adapter and Bluetooth controller. Certified module
+  (EU-type examination certificate, FCC ID 2AC7Z-ESPC5MINI1) with its own dual-band PCB antenna, in the board's
+  top-left corner over a cut in the board edge.</p>
+
+  <div class="viewer sch" data-sheet="WiFi" data-focus="U301,R301,R302,C303,R303,R304,R305,R306,R307,R308,R309,C301,C302" data-title="Module, SDIO pull-ups, reset"></div>
+  <div class="viewer sch" data-sheet="WiFi" data-focus="U302,L301,C304,C305,C306,R310,R311,R312" data-title="Module supply U302"></div>
+
+  <h3>SDIO bus (P4 slot 0, GPIO39–44)</h3>
+  <ul class="tight">
+    <li>Six lines on B.Cu over In4, 0.15 mm (49 &Omega;), each 40.3 mm pad to pad, equal within 0.01 mm; 22 &Omega;
+      <button class="ref" data-ref="R304">R304</button> on the clock at the P4; ground fill both sides of the clock,
+      stitched every 2.5 mm. 51 k pull-ups to the module's rail.</li>
+    <li><b>Deviation:</b> Espressif says "SDIO traces do not cross layers". Each line changes layer twice (both
+      chips are on F.Cu, and F.Cu between them is taken by the core converter). Both changes are between two
+      ground planes with a ground via within 0.7–1.7 mm. Simulated: clock/data within 0.18 ns, round trip
+      1.01 ns, leaving the P4 5.0 ns at 50 MHz.</li>
+    <li>Reset: GPIO45 through 1 k into EN (10 k / 1 µF RC). Supply never switched (a known esp-hosted failure
+      mode with switched supplies).</li>
+    <li>Recovery: C5 USB is unusable (its D+/D- are SDIO D2/D3); UART0, GPIO28 (boot), EN on labelled test points.</li>
+  </ul>
+
+  <h3>Antenna placement</h3>
+  <p>Espressif's preferred position 3 is the top-right corner with the antenna out over the edge. There we have
+  USB-C, its protection and a mounting hole; out over the edge would need a 7 mm taller case. So: top-left, over
+  a 6 mm deep cut (11.5 mm beyond the open end), keep-out on all six layers for 15 mm beside it. Full-wave model
+  (openEMS) with a stand-in inverted-F of the same size and kind (Espressif doesn't publish theirs):</p>
+  <div class="chart" data-chart="antenna"></div>
+  <ul class="tight">
+    <li>Within 3 dB of position 3 in every channel; at 2.4 GHz the loss is mostly matching. The cut and keep-out
+      pull the resonance down 54 MHz, the case 50 MHz more: channel 13 sits on the upper edge of the match.</li>
+    <li>The display's metal back changes almost nothing. A metal wall behind costs 1.1–1.7 dB at 2.4 GHz.</li>
+  </ul>
+
+  <h3>Heat at the module</h3>
+  <p>The module's 85 °C rating is for the air right outside it. In a 40 °C room, typical use: 57–67 °C (USB) to
+  63–77 °C (PoE); sending 50 % of the time on PoE: 66–86 °C. So the firmware caps the transmit share at 40 % per
+  minute. Estimate &plusmn;40 %, measured at bring-up.</p>
+
+  <div class="viewer brd" data-layer="back" data-focus="U301,U201,R304" data-title="SDIO bus on the back layer (mirrored: seen from the display side)"></div>
+  <div class="parts" data-match="^(U30[12]|L301|R3\d\d|C3\d\d)$"></div>
+  <div class="files">
+    <a href="guide/sch/attractap-touch-p4-WiFi.svg">WiFi sheet (SVG)</a>
+    <a href="source/scripts/bootstrap/routes_sdio.py">routes_sdio.py</a>
+    <a href="source/sim/wifi_antenna.py">wifi_antenna.py (openEMS)</a>
+    <a href="docs/design-notes.html#wi-fi">Docs: Wi-Fi</a>
+  </div>
+
+  <div class="review" data-sec="wifi">
+    <h3>Review: Wi-Fi</h3>
+    <div class="q" data-q="sdio"><div class="qt">SDIO with two layer changes per line (between GND planes, ground via nearby, equal via counts). Real risk at 40–50 MHz, or fine?</div></div>
+    <div class="q" data-q="sdio-r"><div class="qt">Series resistor only on the clock (Espressif suggests reserving one per line; their own board has none). Would you add 0 &Omega; placeholders on CMD/D0–D3?</div></div>
+    <div class="q" data-q="ant"><div class="qt">Antenna in the top-left over a 6 mm cut instead of Espressif's position 3. Acceptable, or worth moving USB-C to get the preferred corner?</div></div>
+    <div class="q" data-q="c5-straps"><div class="qt">C5 strapping pins (GPIO28 pull-up, GPIO27/26/25/2/3 open, GPIO7 held by the SDIO pull-up). Anything that could boot it in the wrong mode?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="step" id="eth" data-title="Ethernet and PoE isolation">
+  <div class="eyebrow">Step 7 · Sheets Ethernet, Power</div>
+  <h2>Ethernet (lan version) and PoE isolation</h2>
+  <p class="lead">Wiring follows Espressif's ESP32-P4-Function-EV-Board: IP101GRI with a 25 MHz crystal, the PHY
+  drives the 50 MHz RMII clock, PHY address 1, centre taps to ground through 100 nF (voltage-mode PHY).</p>
+
+  <div class="viewer sch" data-sheet="Ethernet" data-focus="U401,Y401,C406,C407,R407,R408,R409,R410,FB401" data-title="PHY"></div>
+  <div class="viewer sch" data-sheet="Ethernet" data-focus="J401,C408,C409,C410,R411,R412,R413" data-title="Jack, centre taps, shield"></div>
+
+  <ul class="tight">
+    <li><b>Pair polarity</b>: the jack datasheet prints no &plusmn;; derived from its winding dots (pin 1 RD+, 2 RD&minus;,
+      5 TD+, 6 TD&minus;). Pairs 0.155 mm / 1.115 mm gap = 100 &Omega; diff (field solver 100.5 / 99.1 &Omega;).</li>
+    <li><b>RMII</b>: 40–48 mm, clock 59 mm, 2–4 vias. No series resistors on TX (no room); simulated overshoot
+      0.13 V at default drive, 0.6–0.8 V at the strongest &rarr; firmware keeps default drive.</li>
+    <li><b>PHY reset</b> on an IO expander pin, pulsed by firmware before use (no RC reset).</li>
+    <li><b>Crystal</b> 25 MHz rated 50 &Omega; ESR vs the PHY's 40 &Omega; ask: first suspect if Ethernet fails cold.</li>
+  </ul>
+
+  <h3>PoE isolation (48 V side)</h3>
+  <ul class="tight">
+    <li>Custom DRC rule: 3 mm from PoE-class copper to every other net, on every layer; keep-outs stop other
+      layers' pours. <code>sim/isolation.py</code> measures along each layer and through the board on every
+      build. This revision: <b>3.01 mm along a layer and 3.01 mm through the board</b> at the least (good for
+      4.0 kV peak in air, IEC 60664-1; the 1500 V RMS test reaches 2.1 kV). Between the jack's own PoE and signal
+      pins HanRun's spacing is 2.3 mm.</li>
+    <li>No copper on any layer under the module's barrier (Silvertel Ag9900 fig. 23 band).</li>
+    <li>Barrier capacitor <button class="ref" data-ref="C102">C102</button> Murata GA352QR7GF102KW01L 1 nF X1/Y2,
+      4.5 mm pad gap; shield to ground via <button class="ref" data-ref="C410">C410</button> 1 nF/3 kV + R413.</li>
+    <li>No 48 V track on B.Cu (faces the display); jack lines run on In2.</li>
+  </ul>
+
+  <div class="viewer brd" data-layer="in2" data-focus="J401,U102,U401,C102" data-title="Ethernet / PoE corner, In2"></div>
+  <div class="parts" data-match="^(U401|Y401|J401|FB401|R4\d\d|C4\d\d|U102|C102|C103|D103|FB10[23])$"></div>
+  <div class="files">
+    <a href="guide/sch/attractap-touch-p4-Ethernet.svg">Ethernet sheet (SVG)</a>
+    <a href="source/sim/isolation.py">isolation.py</a>
+    <a href="source/kicad/attractap-touch-p4.kicad_dru">kicad_dru (3 mm rule)</a>
+    <a href="docs/design-notes.html#poe-isolation">Docs: PoE isolation</a>
+  </div>
+
+  <div class="review" data-sec="eth">
+    <h3>Review: Ethernet and PoE</h3>
+    <div class="q" data-q="eth-pairs"><div class="qt">Pair routing and polarity derivation, centre-tap termination (100 nF to ground) for a voltage-mode IP101 with a PoE-capable jack. Correct?</div></div>
+    <div class="q" data-q="eth-rmii"><div class="qt">RMII without TX series resistors (drive strength held low in firmware). Would you insist on resistors?</div></div>
+    <div class="q" data-q="poe-iso"><div class="qt">Isolation: 3 mm rule on copper, ~2 mm at the jack's own pin 10, Y2 barrier cap, tape at the LCD. Enough for the 802.3 §33.4.1 test? Anything you would change?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="step" id="nfc" data-title="NFC (PN532 + loop)">
+  <div class="eyebrow">Step 8 · Sheet NFC</div>
+  <h2>NFC: PN532, matching network, PCB loop</h2>
+  <p class="lead">4-turn loop, 35 &times; 37 mm, 0.5 mm track at 0.9 mm pitch, on the display side, centred on the
+  tap tile at (43, 117). The PN532 block sits below the display, its transmitter pins facing the loop.</p>
+
+  <div class="viewer sch" data-sheet="NFC" data-focus="L501,L502,C512,C513,C514,C515,C516,C517,C518,C519,R504,R505,R506,R507,C520,C521,ANT501" data-title="EMC filter, matching, damping, receive path"></div>
+  <div class="viewer sch" data-sheet="NFC" data-focus="U501,Y501,C510,C511,FB501,FB502,FB503,C501,C503,C505" data-title="PN532 and supplies"></div>
+
+  <div class="tw"><table>
+    <tr><th>Stage</th><th>Values</th></tr>
+    <tr><td>EMC filter</td><td>560 nH + 220 pF per side, corner 14.3 MHz</td></tr>
+    <tr><td>Matching</td><td>series 39 pF, parallel 180 pF + 10 pF</td></tr>
+    <tr><td>Damping</td><td>1.5 &Omega; per leg, Q &asymp; 25</td></tr>
+    <tr><td>Receive</td><td>3.9 k / 1 nF / 1 k to VMID (NXP's reference 2.7 k gave 3.8 Vpp at 1.25 µH)</td></tr>
+    <tr><td>Host interface</td><td>I2C (I0 high, I1 low per NXP app note)</td></tr>
+  </table></div>
+
+  <h3>Loop simulated from the routed copper (PEEC, incl. eddy currents in the pours)</h3>
+  <div class="tw"><table>
+    <tr><th>Case</th><th class="num">L (µH)</th><th class="num">R (&Omega;)</th></tr>
+    <tr><td>free air (Wheeler 1.239, current-sheet 1.313)</td><td class="num">1.269</td><td class="num">1.20</td></tr>
+    <tr><td>on the board, wood/stone wall</td><td class="num">1.250</td><td class="num">1.23</td></tr>
+    <tr><td>on the board, metal wall 18 mm behind</td><td class="num">1.200</td><td class="num">1.24</td></tr>
+    <tr><td>metal bridging the gap in the surrounding copper</td><td class="num">1.076</td><td class="num">1.32</td></tr>
+  </table></div>
+  <div class="chart" data-chart="nfc"></div>
+  <ul class="tight">
+    <li>Field: 4.2 A/m at a card on the case (3.4 on metal), ISO 14443 asks 1.5–7.5; 1.5 A/m reached 19 mm out
+      (15 mm on metal). Transmitter runs at 41 of 100 mA, so there is room for more range.</li>
+    <li><b>Shorted turns</b>: the copper round the loop is open in one 2.5 mm gap on all layers, and the LED ring's 5 V
+      rail is open there too. The LED <i>data</i> line must cross that gap and would close a turn (2.9 V
+      induced): it passes through a low-pass <button class="ref" data-ref="R709">R709</button> 2.2 k /
+      <button class="ref" data-ref="C727">C727</button> 39 pF, leaving 0.4 V of carrier and adding 31–103 ns to the
+      edges (77 ns margin left on the SK6812's timing). <code>simulate</code> checks every net for closed copper.</li>
+    <li>Values are starting values: tune with a VNA on an assembled unit with the display fitted; the lan version
+      separately with the cable plugged in.</li>
+  </ul>
+
+  <div class="viewer brd" data-layer="back" data-focus="ANT501,R709,C727,U501" data-title="Loop and LED ring, display side (mirrored)"></div>
+  <div class="parts" data-match="^(U501|Y501|L50\d|C5\d\d|R5\d\d|FB50\d|ANT501|R709|C727)$"></div>
+  <div class="files">
+    <a href="guide/sch/attractap-touch-p4-NFC.svg">NFC sheet (SVG)</a>
+    <a href="source/sim/nfc_loop.py">nfc_loop.py</a>
+    <a href="source/sim/nfc_match.py">nfc_match.py</a>
+    <a href="source/sim/shorted_turn.py">shorted_turn.py</a>
+    <a href="docs/design-notes.html#nfc">Docs: NFC</a>
+  </div>
+
+  <div class="review" data-sec="nfc">
+    <h3>Review: NFC</h3>
+    <div class="q" data-q="nfc-match"><div class="qt">Matching topology and values (EMC filter at 14.3 MHz, 39 pF series, 190 pF parallel, 1.5 &Omega; damping, 3.9 k receive divider). Reasonable starting point?</div></div>
+    <div class="q" data-q="nfc-env"><div class="qt">Environment: Ethernet plug/cable 8 mm from the loop (lan), DC terminal 6 mm, two 100 µF aluminium cans near the loop's edge. Would you expect detuning beyond what the matching tolerates (1.08–1.27 µH)?</div></div>
+    <div class="q" data-q="nfc-led"><div class="qt">LED data line crossing the loop gap through 2.2 k / 39 pF. Clever or asking for trouble? Alternative?</div></div>
+    <div class="q" data-q="nfc-fields"><div class="qt">Anything else close to the loop you'd worry about (feeds 25 mm long, PN532 placement)?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="step" id="display" data-title="Display and backlight">
+  <div class="eyebrow">Step 9 · Sheet Display</div>
+  <h2>Display interface, backlight, IO expander</h2>
+  <p class="lead">RGB565 parallel into a 40-pin 0.5 mm flex; the board uses 16 data lines (blue and red LSBs tied
+  to ground). Touch (GT911) and panel init (SPI via IO expander) on I2C0.</p>
+  <div class="viewer sch" data-sheet="Display" data-focus="J601,RN601,RN602,RN603,RN604,RN605,U603,U604" data-title="Connector, series arrays, ESD on touch lines"></div>
+  <div class="viewer sch" data-sheet="Display" data-focus="U601,L601,D601,C605,C606,C607,R603,R604,U602,C608" data-title="Backlight boost and IO expander"></div>
+  <ul class="tight">
+    <li>Backlight: <button class="ref" data-ref="U601">U601</button> AP3032 boost, 4S2P LEDs at 39 mA (13 V), PWM from GPIO26 at 25–40 kHz.</li>
+    <li>IO expander <button class="ref" data-ref="U602">U602</button> TCA9554 (0x20): panel SPI, PHY reset, DC/PoE-present inputs, hall switch.</li>
+    <li>Touch lines get USBLC6-2SC6 arrays (<button class="ref" data-ref="U603">U603</button>, <button class="ref" data-ref="U604">U604</button>) at the connector: the flex sits at the display's edge seam (8 kV air target).</li>
+    <li>Panel sources: a common type (Hongxiangrui HXR040WQI pinout, same as the Waveshare ESP32-S3-Touch-LCD-4). No fixed part number: we will agree on one with a supplier and check every batch.</li>
+  </ul>
+  <div class="parts" data-match="^(J601|RN60\d|U60\d|L601|D601|C60\d|R60\d)$"></div>
+  <div class="files"><a href="guide/sch/attractap-touch-p4-Display.svg">Display sheet (SVG)</a><a href="docs/design-notes.html#display-mounting-and-flex">Docs: display</a></div>
+  <div class="review" data-sec="display">
+    <h3>Review: display</h3>
+    <div class="q" data-q="disp-if"><div class="qt">Display interface: series resistor arrays, pin-order inversion (pin k = 41&minus;k), 16-bit with LSBs grounded. Anything wrong?</div></div>
+    <div class="q" data-q="disp-bl"><div class="qt">Backlight boost (AP3032, 39 mA into 4S2P). Open-LED protection and inrush OK?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="step" id="ui" data-title="LED ring, buzzer, tamper">
+  <div class="eyebrow">Step 10 · Sheet UI</div>
+  <h2>LED ring, buzzer, tamper sensors</h2>
+  <p class="lead">16 reverse-mounted SK6812MINI-E shine through windows in the board into the printed tap tile's
+  white body. Ring 21.4 mm from the tile's centre on every side, 10.7 mm pitch.</p>
+  <div class="viewer sch" data-sheet="UI" data-focus="U701,R701,R705,C701,D701,D702,D703,D704,D705,D706,D707,R709,C727" data-title="Level shifter and first half of the chain"></div>
+  <div class="viewer sch" data-sheet="UI" data-focus="U705,R708,C724,C725,C726" data-title="LED supply switch"></div>
+  <div class="viewer sch" data-sheet="UI" data-focus="BZ701,Q701,D709,R702,R703,R704,C702,U702,U703,U704,C711,C712,C713,C714,C715,R706,R707" data-title="Buzzer and tamper sensors"></div>
+
+  <h3>LED supply</h3>
+  <ul class="tight">
+    <li><b>Switch</b> <button class="ref" data-ref="U705">U705</button> TPS2553 (constant-current, not latch-off),
+      R708 91 k &rarr; 255 / 292 / 334 mA (min/typ/max incl. 1 %). The minimum stays 23 % above the 208 mA the ring
+      draws at the firmware limit. In overload the ring dims rather than going dark.</li>
+    <li><b>PWM peaks</b>: the LEDs' 1.2 kHz PWM drifts into step; mixed colours then draw up to 3&times; average.
+      C725 + C726 (2 &times; 100 µF) carry the part above the switch limit: worst case the ring stays &ge; 3.98 V
+      (LED minimum 3.7 V).</li>
+    <li>EN tied on (no free MCU pin reachable); 16 mA idle cost accepted.</li>
+  </ul>
+  <h3>Tamper detection (firmware does not read them yet)</h3>
+  <div class="tw"><table>
+    <tr><th>Sensor</th><th>Detects</th></tr>
+    <tr><td><button class="ref" data-ref="U702">U702</button> LIS2DH12 (I2C 0x19)</td><td>knocks, drilling, tilt, being torn off</td></tr>
+    <tr><td><button class="ref" data-ref="U704">U704</button> VCNL4040 (I2C 0x60)</td><td>dock plate 13.9 mm behind (940 nm), light inside the case</td></tr>
+    <tr><td><button class="ref" data-ref="U703">U703</button> DRV5032FA hall switch</td><td>10 &times; 3 mm magnet in the dock: 22 mT on the dock (16 mT worst case), needs 4.8 mT</td></tr>
+  </table></div>
+  <div class="viewer brd" data-layer="front" data-focus="U705,U701,C725,C726,BZ701,U702,U703,U704" data-title="UI parts, component side"></div>
+  <div class="parts" data-match="^(U70\d|D7\d\d|C7\d\d|R7\d\d|Q701|BZ701)$"></div>
+  <div class="files"><a href="guide/sch/attractap-touch-p4-UI.svg">UI sheet (SVG)</a><a href="docs/design-notes.html#led-ring">Docs: LED ring</a><a href="docs/design-notes.html#tamper-detection">Docs: tamper</a></div>
+  <div class="review" data-sec="ui">
+    <h3>Review: LEDs, buzzer, tamper</h3>
+    <div class="q" data-q="led-sw"><div class="qt">LED supply: TPS2553 at ~0.3 A plus 200 µF bulk to ride PWM peaks. Sound? Any concern with SK6812 on a rail that can reach 5.5 V?</div></div>
+    <div class="q" data-q="buzzer"><div class="qt">Buzzer drive (AO3400A, flyback diode, 10 &Omega; series to cap the coil voltage at high rail). OK?</div></div>
+    <div class="q" data-q="tamper"><div class="qt">Tamper concept (accelerometer + IR proximity to the dock + hall switch). Useful? Any simpler way?</div></div>
+  </div>
+</section>
+

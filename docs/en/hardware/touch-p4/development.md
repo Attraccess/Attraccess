@@ -23,6 +23,7 @@ sim/                        field and circuit simulations of the routed board
 case/                       3D-printable case, see the case page
 fab/jlcpcb/                 the JLCPCB upload package (in git)
 tools/pcb.sh                the commands behind the Nx targets
+review/                     package for an outside design review: guide, its build, feedback parser
 ```
 
 The case and its files: [case](hardware/touch-p4/case.md).
@@ -275,6 +276,47 @@ Check before paying:
   U204, U302, U601, U703, U704 and Y501 number their pins as JLCPCB's library does. D107 is
   bidirectional. **Check every polarised part in the preview again before each order:** a new part
   number or a library change at JLCPCB can turn a part without any check here noticing.
+
+## External design review
+
+For a reviewer outside the project, `review/` builds one zip: `guide.html`, which walks through the board
+block by block (part choices and reasons, the schematic section, the place on the board, simulation charts,
+questions), with the KiCad project, the case, the JLCPCB package, the simulations and these docs as HTML.
+It works offline in a browser.
+
+```bash
+bash apps/attractap/hardware/touch-p4/review/build.sh /tmp/p4-review    # writes .../attractap-touch-p4-review.zip
+```
+
+It needs KiCad 10, uv and ngspice (version 45 works; 47 hangs on `sim/powerup.cir`, so set `NGSPICE` to
+another one). It runs `simulate` and takes 10 to 15 minutes. On macOS `kicad-cli` can hang at start when
+privacy settings keep it out of `~/Documents`; the script gives it a folder of its own
+(`KICAD_DOCUMENTS_HOME`).
+
+| File in `review/` | What it does |
+|---|---|
+| `guide/` | The guide's source: `shell.html` with `style.css`, the steps in `steps/` and the script in `js/` (one script, joined in file-name order), which `build.py` joins into one `guide.html`. Its text is written by hand: when the design changes, update the figures it quotes |
+| `build.sh` | The whole chain: SVGs of every sheet and layer, `simulate`, waveforms, positions, package, zip |
+| `positions.py`, `waves.py` | Part positions on sheets and board; chart data from the SPICE decks and the NFC model |
+| `build.py` | Puts the package together and renders the docs to HTML |
+| `parse_feedback.py` | Reads a reviewer's answers back (below) |
+| `package-readme.txt` | The package's `README.txt` |
+
+The reviewer answers the questions at the end of each step, comments on any element of the guide (text, table
+row, chart, parts-list line, or a spot pinned on a schematic or board view) and exports everything as one
+Markdown file. That file is readable as it is and also carries the full state, so the reviewer can load it again
+to continue. To process it:
+
+```bash
+python3 -I apps/attractap/hardware/touch-p4/review/parse_feedback.py feedback.md          # JSON
+python3 -I apps/attractap/hardware/touch-p4/review/parse_feedback.py feedback.md --text   # readable list
+```
+
+The JSON lists `answers` (step, question, Looks good / Question / Issue / Skip, note) and `comments` (step,
+the element it is on, quoted text, pin with sheet or layer and position in board millimetres, text) plus the
+free-text fields. Pin positions use the coordinates of this page (board top left, component side). Read it
+against the commit the package was built from: a comment on text that has changed since still carries the
+element's label.
 
 ## Releasing a revision
 

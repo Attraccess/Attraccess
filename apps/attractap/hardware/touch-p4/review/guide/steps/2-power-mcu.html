@@ -1,0 +1,170 @@
+<!-- ============================================================ 3 -->
+<section class="step" id="power-in" data-title="Power inputs and OR-ing">
+  <div class="eyebrow">Step 3 · Sheet Power</div>
+  <h2>Power inputs: DC, USB-C, PoE onto one 5 V rail</h2>
+  <p class="lead">Three sources, each behind a switch that blocks reverse current, feed <code>+5V</code>. The
+  highest one feeds the board; an unplugged connector stays at 0 V.</p>
+
+  <div class="tw"><table>
+    <tr><th>Source</th><th>Path</th><th>Switch onto +5V</th></tr>
+    <tr><td>DC 12–24 V (barrel 5.5/2.1 or WAGO 250 terminal)</td><td>PTC <button class="ref" data-ref="F102">F102</button> 1.1 A &rarr; bidirectional TVS <button class="ref" data-ref="D107">D107</button> SMBJ28CA &rarr; reverse diode <button class="ref" data-ref="D105">D105</button> SS310 100 V &rarr; C117 2.2 µF/100 V + C120 47 µF electrolytic &rarr; L103 &rarr; TVS <button class="ref" data-ref="D106">D106</button> &rarr; buck <button class="ref" data-ref="U104">U104</button> AP63205 (5 V, 2 A)</td><td>Ideal diode <button class="ref" data-ref="U107">U107</button> LM74700-Q1 + <button class="ref" data-ref="Q102">Q102</button> IRLML0030</td></tr>
+    <tr><td>USB-C (service port, flashing/debug)</td><td><button class="ref" data-ref="J101">J101</button>, ESD <button class="ref" data-ref="U101">U101</button> USBLC6-2SC6, VBUS TVS <button class="ref" data-ref="D101">D101</button></td><td>eFuse <button class="ref" data-ref="U105">U105</button> TPS259470A: soft start, 1.8–2.2 A limit, UV/OV lockout, reverse blocking</td></tr>
+    <tr><td>PoE 802.3af (lan version)</td><td>Jack centre taps &rarr; FB102/FB103, TVS <button class="ref" data-ref="D103">D103</button> &rarr; isolated module <button class="ref" data-ref="U102">U102</button> DP9900M-5V</td><td>Ideal diode <button class="ref" data-ref="U106">U106</button> + <button class="ref" data-ref="Q101">Q101</button></td></tr>
+  </table></div>
+
+  <div class="viewer sch" data-sheet="Power" data-focus="J102,J103,F102,D107,D105,C117,C120,L103,D106,U104,C112,C113,L102,R103,R113" data-title="DC input chain and 5 V buck"></div>
+  <div class="viewer sch" data-sheet="Power" data-focus="J101,U101,D101,F101,FB101,U105,R107,R108,R109,R110,C118,R104" data-title="USB-C and eFuse"></div>
+  <div class="viewer sch" data-sheet="Power" data-focus="U102,D103,FB102,FB103,C102,C103,C104,U106,Q101,U107,Q102,C119" data-title="PoE module and ideal diodes"></div>
+
+  <h3>Why these choices</h3>
+  <ul class="tight">
+    <li><b>Ideal diodes / eFuse instead of Schottky OR-ing</b>: millivolts of drop; no back-feed. Bleed resistors
+      R104 (VBUS) and R105 (DC converter output) 4.7 k hold an unplugged source near 0 V against the switches'
+      leakage (a USB-C host wants VBUS &lt; 0.8 V before it switches on).</li>
+    <li><b>The rail follows its source</b> (no diode drop), so <code>+5V</code> can reach 5.5 V from a compliant
+      USB source. The eFuse OVLO is set by a 0.1 % divider (R107 330 k, R108 29.4 k, R109 97.6 k) to
+      <b>5.53–5.74 V</b>, below the 6.0 V abs-max of the TLV62569 and PN532. 1 % parts could have cut off a
+      compliant source.</li>
+    <li><b>DC input TVS</b>: both SMBJ28 parts stand off 28 V and conduct from 31.1 V; the converter is rated 35 V
+      continuous, 40 V for 0.4 s. C120's ESR damps the plug-in ring; without it the converter would see 38 V.</li>
+    <li><b>Surge</b>: EN 301 489-1 asks no surge on a DC power port; access-control customers expect EN 50130-4,
+      whose line-to-earth surge through 42 &Omega; is what is simulated below.</li>
+    <li><b>PoE</b>: nothing but the TVS may sit across the PoE input (detection signature). The module needs a
+      minimum load of 100 mA, which the board exceeds with the backlight on.</li>
+  </ul>
+
+  <div class="chart" data-chart="hotplug"></div>
+  <div class="chart" data-chart="surge"></div>
+  <div class="note"><b>Known gap, found while preparing this package:</b> the surge deck does not converge in
+  most cases. Of the 16 runs behind the report (4 supply voltages &times; &plusmn;1 kV &times; 2 ESR &times; 2 inductor
+  states), only 28 V / &minus;1 kV with low ESR runs to the end; the others stop after nanoseconds to 0.3 ms. The report
+  in step 17 still prints <code>ok</code> for all of them: the 24 V and 26.4 V lines read 0.0 V and one TVS current is
+  nonsensical. The design notes give 39.6 V at most at the converter (limit 40 V); <b>treat the surge margin as
+  unverified</b> until we fix the deck and make an aborted run count as a failure. The plug-in simulation above is not
+  affected.</div>
+  <div class="chart" data-chart="switchover"></div>
+
+  <div class="viewer brd" data-layer="front" data-focus="U104,U105,U106,U107,U102,J101,J102,J103,F102,D105,C120" data-title="Where the power path sits"></div>
+  <div class="parts" data-match="^(J10[123]|F10\d|D10\d|U10[124567]|Q10[12]|L10[23]|C10[1-4]|C11[2-9]|C120|C121|R10[3-9]|R11[03]|FB10\d)$"></div>
+
+  <div class="files">
+    <a href="guide/sch/attractap-touch-p4-Power.svg">Power sheet (SVG)</a>
+    <a href="source/kicad/attractap-touch-p4-power.kicad_sch">power.kicad_sch</a>
+    <a href="source/sim/dc_hotplug.cir">dc_hotplug.cir</a>
+    <a href="source/sim/dc_surge.cir">dc_surge.cir</a>
+    <a href="source/sim/switchover.cir">switchover.cir</a>
+    <a href="docs/design-notes.html#power">Docs: power</a>
+  </div>
+
+  <div class="review" data-sec="power-in">
+    <h3>Review: power inputs</h3>
+    <div class="q" data-q="dc-chain"><div class="qt">DC input chain (PTC, bidirectional TVS, 100 V series Schottky, 2.2 µF + 47 µF, pi filter, second TVS, AP63205). Is the order and are the ratings right? Would you add a common-mode choke now?</div></div>
+    <div class="q" data-q="dc-tvs"><div class="qt">SMBJ28 TVS (clamping starts at 31.1 V) in front of a converter rated 35 V / 40 V for 0.4 s: comfortable or too tight? Is 28 V the right stand-off for "12 or 24 V supplies"?</div></div>
+    <div class="q" data-q="efuse"><div class="qt">USB eFuse OVLO at 5.53–5.74 V with 0.1 % divider. The +5V rail can then reach ~5.5 V, right at the SK6812's 5.5 V abs-max. Acceptable?</div></div>
+    <div class="q" data-q="oring"><div class="qt">LM74700 + IRLML0030 ideal diodes for DC and PoE; eFuse for USB. Any hot-swap or reverse-current scenario you think we missed (e.g. PoE + USB both present, PoE module whistling at no load)?</div></div>
+    <div class="q" data-q="poe-input"><div class="qt">PoE front end: DP9900M module, SMAJ58A TVS, ferrite beads, no other capacitance across the input. Anything missing for 802.3af detection/classification or for surge on long cables?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="step" id="power-rails" data-title="Rails, budget, power-up">
+  <div class="eyebrow">Step 4 · Sheets Power, MCU_Power, WiFi</div>
+  <h2>3.3 V, core and Wi-Fi rails; power budget; power-up</h2>
+  <div class="tw"><table>
+    <tr><th>Rail</th><th>Regulator</th><th>Loads</th></tr>
+    <tr><td>+3V3</td><td><button class="ref" data-ref="U103">U103</button> TLV62569 2 A, 2.2 µH, R111 100 k / R112 22.1 k = 3.315 V, C108 12 pF feed-forward</td><td>P4, PHY, sensors, panel logic, core converter</td></tr>
+    <tr><td>+3V3_WIFI</td><td><button class="ref" data-ref="U302">U302</button> TLV62569, same circuit, always on</td><td>ESP32-C5 module only (asks for 0.6 A and carries 33 µF itself)</td></tr>
+    <tr><td>VDD_HP 1.1 V</td><td><button class="ref" data-ref="U202">U202</button> TLV62569 from +3V3, enabled by the P4; 499 k / 499 k / 22 pF network per Espressif HDG</td><td>P4 core. Must be this part: converters with output discharge keep the P4 from waking</td></tr>
+    <tr><td>Supervisor</td><td><button class="ref" data-ref="U204">U204</button> TLV803S 2.93 V, 120–280 ms</td><td>holds CHIP_PU low</td></tr>
+  </table></div>
+
+  <div class="viewer sch" data-sheet="Power" data-focus="U103,L101,C105,C106,C107,C108,C109,C111,R111,R112,R106" data-title="3.3 V converter U103"></div>
+  <div class="viewer sch" data-sheet="MCU_Power" data-focus="U202,L201,R204,R205,R206,C232,C233,C234,C235,C236" data-title="Core converter U202 (1.1 V)"></div>
+
+  <h3>Output capacitance against TI's limit</h3>
+  <p>TI proves 2.2 µH with up to 2 &times; 22 µF; TI's E2E guidance takes 1.2 &times; that = 52.8 µF effective as
+  the limit. Every capacitor on the rail counts, with DC-bias derating (Samsung data at 3.3 V). +3V3 has
+  44.5 µF; +3V3_WIFI 47.2 µF including the module's own 33.4 µF. That is why the module got its own converter:
+  on U103 it would have been ~82 µF. The loop crossover is not published, so bring-up does a 0.1–1 A load step
+  with and without C108.</p>
+
+  <h3>Power budget at the 5 V rail</h3>
+  <div class="chart" data-chart="budget"></div>
+  <ul class="tight">
+    <li>"Sizing" = what the makers ask the supply to deliver; "maximum" = highest consumption they state. Total
+      1.05 A max / 1.63 A sizing with two firmware rules: <b>all LEDs together &le; 192 mA</b> and <b>no beep while
+      the NFC field is on</b>.</li>
+    <li>A current-limited switch (<button class="ref" data-ref="U705">U705</button> TPS2553, 255–334 mA) holds the
+      LED ring whatever the firmware does.</li>
+    <li>On USB alone the firmware keeps the board within 500 mA (LEDs and buzzer off, backlight &le; 30 %). CC
+      pins are not read (no free ADC pin reachable) &mdash; accepted deviation.</li>
+  </ul>
+
+  <h3>Power-up from USB</h3>
+  <div class="chart" data-chart="powerup"></div>
+  <p style="font-size:13px;color:var(--mut)">Model: the supervisor delay is shortened to 2 ms to keep the run short; the real part holds 120–280 ms. Inrush: 3.8 A for microseconds into C101 (10 µF, what USB 2.0 §7.2.4.1 allows), then 47 mA while the eFuse ramps at 0.91 V/ms.</p>
+
+  <div class="parts" data-match="^(U103|U202|U204|U302|L101|L201|L301|C10[5-9]|C111|R11[12]|R106|R20[4-6]|C23[2-6]|R31[0-2]|C30[1-6])$"></div>
+  <div class="files">
+    <a href="guide/sch/attractap-touch-p4-MCU_Power.svg">MCU_Power sheet (SVG)</a>
+    <a href="source/sim/powerup.cir">powerup.cir</a>
+    <a href="docs/design-notes.html#power-budget">Docs: power budget</a>
+  </div>
+
+  <div class="review" data-sec="power-rails">
+    <h3>Review: rails and budget</h3>
+    <div class="q" data-q="buck-cap"><div class="qt">TLV62569 output capacitance near TI's limit (44.5 / 47.2 µF effective vs 52.8 µF). Would you add margin (e.g. drop a capacitor, change the inductor) or trust the bring-up load step?</div></div>
+    <div class="q" data-q="budget"><div class="qt">Power budget and the firmware rules it relies on (LED limit, buzzer-or-NFC, USB-only 500 mA). Comfortable relying on firmware here, given the hardware limits behind each (LED switch, eFuse)?</div></div>
+    <div class="q" data-q="seq"><div class="qt">Power-up order: both 3.3 V converters start together; C5 EN RC (10 k / 1 µF) delays the module; supervisor holds the P4 120–280 ms. Any sequencing issue with the P4's VDD_HP coming from a converter the P4 itself enables?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="step" id="mcu" data-title="MCU (ESP32-P4)">
+  <div class="eyebrow">Step 5 · Sheets MCU, MCU_Power</div>
+  <h2>ESP32-P4: straps, clock, flash, decoupling</h2>
+  <p class="lead">Checked against Espressif's HDG v2.0, datasheet v0.7 and the ESP32-P4-Function-EV-Board
+  schematic. The P4 is a 0.35 mm pitch QFN-104; that pitch drives most layout compromises on this board.</p>
+
+  <div class="viewer sch" data-sheet="MCU" data-focus="U201" data-title="ESP32-P4 pins"></div>
+  <div class="viewer sch" data-sheet="MCU" data-focus="Y201,C238,C239,U203,C237,R207,R208,SW201,SW202,R211,C240,U204,R217" data-title="Crystal, flash, reset, boot"></div>
+  <div class="viewer sch" data-sheet="MCU_Power" data-focus="C201,C209,C213,C226,C231,C219,C222" data-title="Supply decoupling"></div>
+
+  <ul class="tight">
+    <li><b>Straps</b>: GPIO35 high via 10 k, low via BOOT; GPIO36 high via 1.5 k (download mode needs it);
+      GPIO34 high via 10 k. GPIO35 is also RMII_TXD1 &mdash; the BOOT button hangs behind <button class="ref" data-ref="R217">R217</button>
+      1 k placed at the line, so the 50 MHz line has no long stub.</li>
+    <li><b>Crystal</b> <button class="ref" data-ref="Y201">Y201</button> 40 MHz &plusmn;10 ppm, 2016; load caps 12 pF
+      for CL 9 pF and an estimated 3 pF stray (Espressif's board implies 4 pF &rarr; 10 pF). Turned 45° so both
+      lines pass the ground pad; tracks 6.5 / 6.8 mm (target 5 mm: deviation).</li>
+    <li><b>Flash</b> <button class="ref" data-ref="U203">U203</button> W25Q128JVSIQ (alt. GD25Q128E).</li>
+    <li><b>Reset</b>: 10 k + 1 µF (HDG values) plus supervisor U204.</li>
+  </ul>
+
+  <h3>Decoupling: copper path from pin to its capacitor</h3>
+  <div class="chart" data-chart="decoupling"></div>
+  <div class="note"><b>Accepted deviation (review item 5.3, graded C+):</b> only 4 of 21 supply pins meet the
+  target. 21 supply pins at 0.35 mm pitch: only every other pin can have a via in the pad row, one 0402 fits per
+  1.05 mm, and the signal escapes need that room. Every pin has a via inside the pad row into the 3.3 V plane or
+  the core pour; simulated, the board adds 1.1–2.4 nH above 30 MHz, about what the package adds. 0201 on the back
+  side would need a second assembly side and sit under the display. Bring-up runs a 1 h CPU+PSRAM stress test,
+  cold and warm. <b>This is the single item we most want an opinion on.</b></div>
+
+  <div class="viewer brd" data-layer="front" data-focus="U201,Y201,U203,U202,L201,C208,C222,C206" data-title="MCU area, component side" data-zoom="4"></div>
+  <div class="parts" data-match="^(U20[1-4]|Y201|SW20[12]|L201|R20\d|R21\d|C2\d\d)$"></div>
+  <div class="files">
+    <a href="guide/sch/attractap-touch-p4-MCU.svg">MCU sheet (SVG)</a>
+    <a href="docs/firmware-port.html">Pin map and firmware rules</a>
+    <a href="docs/design-notes.html#decoupling-at-the-mcu">Docs: decoupling</a>
+    <a href="source/scripts/layout_report.py">layout_report.py</a>
+  </div>
+
+  <div class="review" data-sec="mcu">
+    <h3>Review: MCU</h3>
+    <div class="q" data-q="decoup"><div class="qt">Decoupling at the P4 (paths 1.3–13.7 mm, via-in-row to planes). Would you accept this for rev A, or is it worth a second assembly side / P4 module / rerouting now?</div></div>
+    <div class="q" data-q="straps"><div class="qt">Strapping (GPIO34/35/36) shared with RMII lines and BOOT behind 1 k. Any boot-mode risk while the PHY powers up and drives those lines?</div></div>
+    <div class="q" data-q="xtal"><div class="qt">40 MHz crystal: 12 pF load caps for an estimated 3 pF stray, tracks 6.5/6.8 mm. Would you start at 10 pF instead?</div></div>
+    <div class="q" data-q="core"><div class="qt">Core converter per Espressif's checklist (TLV62569, 499 k / 499 k / 22 pF, 2 &times; 22 µF). Anything odd?</div></div>
+  </div>
+</section>
+
