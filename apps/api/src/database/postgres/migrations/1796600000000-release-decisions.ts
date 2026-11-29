@@ -1,6 +1,9 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-/** Release decision counters per resource, outcome and reason, and how a usage session ended (ATT-1445). */
+/**
+ * Release decision counters per resource, outcome and reason, how a usage session ended, and an index for the newest
+ * ended session of a resource that skips door actions (ATT-1445).
+ */
 export class ReleaseDecisions1796600000000 implements MigrationInterface {
   name = 'ReleaseDecisions1796600000000';
 
@@ -15,9 +18,13 @@ export class ReleaseDecisions1796600000000 implements MigrationInterface {
     await queryRunner.query(
       `ALTER TABLE "release_decision_counter" ADD CONSTRAINT "FK_2b9d1a228ba32eaa8b2e3e6a96f" FOREIGN KEY ("lastUserId") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE NO ACTION`,
     );
+    await queryRunner.query(
+      `CREATE INDEX "IDX_resource_usage_ended_sessions" ON "resource_usage" ("resourceId", "endTime", "id") WHERE "usageAction" = 'usage' AND "endTime" IS NOT NULL AND "lifecyclePending" = false`,
+    );
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP INDEX "IDX_resource_usage_ended_sessions"`);
     await queryRunner.query(`DROP TABLE "release_decision_counter"`);
     await queryRunner.query(`ALTER TABLE "resource_usage" DROP COLUMN "endReason"`);
   }

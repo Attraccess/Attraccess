@@ -37,6 +37,10 @@ import { User } from './user.entity';
   where: '"autoEndAt" IS NOT NULL AND "endTime" IS NULL',
 })
 @Index('IDX_resource_usage_previous_usage', ['previousUsageId'], { unique: true })
+// The newest ended session of a resource: door actions are ended rows too and must not be walked through.
+@Index('IDX_resource_usage_ended_sessions', ['resourceId', 'endTime', 'id'], {
+  where: `"usageAction" = 'usage' AND "endTime" IS NOT NULL AND "lifecyclePending" = false`,
+})
 @Entity()
 export class ResourceUsage {
   @Column({ type: 'bigint', nullable: true })

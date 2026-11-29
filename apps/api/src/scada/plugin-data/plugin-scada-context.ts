@@ -3,7 +3,7 @@ import type { PluginScadaContext } from '@attraccess/plugins-backend-sdk';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { ScadaPluginDataChangedEvent } from './scada-plugin-data-changed.event';
 import type { ScadaPluginDataStore, ScadaPluginDataTarget } from './scada-plugin-data-store.port';
-import { metricDefinitions, metricValue, targetOf } from './scada-plugin-validation';
+import { assertTargetAllowed, metricDefinitions, metricValue, targetOf } from './scada-plugin-validation';
 
 export interface PluginScadaHost {
   store: ScadaPluginDataStore;
@@ -35,11 +35,13 @@ export function createPluginScadaContext(pluginName: string, getHost: () => Plug
     queue = run.catch(() => undefined);
     return run;
   };
-  const announce = ({ resourceId }: ScadaPluginDataTarget) =>
+  const announce = ({ resourceId }: ScadaPluginDataTarget, everywhere = false) =>
     getHost().events.emit(
       ScadaPluginDataChangedEvent.EVENT_NAME,
-      new ScadaPluginDataChangedEvent(pluginName, resourceId),
+      new ScadaPluginDataChangedEvent(pluginName, resourceId, everywhere),
     );
+  const personal = (metrics: readonly { personal: boolean }[] | undefined) =>
+    metrics?.some((metric) => metric.personal) ?? false;
 
   return {
     async define(definition) {
@@ -49,8 +51,11 @@ export function createPluginScadaContext(pluginName: string, getHost: () => Plug
         const { store } = getHost();
         const previous = await store.find(pluginName, target);
         if (previous && JSON.stringify(previous.metrics) === JSON.stringify(metrics)) return;
+        // Each birth and reconcile reads and publishes every target: their number stays bounded.
+        if (!previous) assertTargetAllowed(await store.countTargets(pluginName));
         const saved = await store.save({ pluginName, ...target, metrics, values: keptValues(previous, metrics) });
-        if (saved) announce(target);
+        // A plugin with personal metrics is off by default in every feed, on all of its targets.
+        if (saved) announce(target, personal(previous?.metrics) !== personal(metrics));
       });
     },
 
@@ -87,7 +92,9 @@ export function createPluginScadaContext(pluginName: string, getHost: () => Plug
     async remove(target) {
       const resolved = targetOf(target);
       await inOrder(async () => {
-        if (await getHost().store.delete(pluginName, resolved)) announce(resolved);
+        const { store } = getHost();
+        const previous = await store.find(pluginName, resolved);
+        if (await store.delete(pluginName, resolved)) announce(resolved, personal(previous?.metrics));
       });
     },
   };

@@ -28,6 +28,7 @@ import { nodeMetrics } from './node-metrics';
 import { publishedPerson } from './person';
 import { pluginDeviceMetrics, readerMetrics } from './device-metrics';
 import { resourceMetrics } from './resource-metrics';
+import { pluginIncluded } from './plugin-metrics';
 import type { ScadaPublishOptions } from './metric-writer';
 import {
   SCADA_SNAPSHOT_STORE,
@@ -47,10 +48,17 @@ interface SnapshotScope {
   pluginDevices: boolean;
 }
 
+/** Resources whose live consumption is read at the same time: each read is a few queries. */
+const CONSUMPTION_READS_AT_ONCE = 8;
+/** Conflicts already warned about; past this many the memory starts over, so a warning may come again. */
+const MAX_REMEMBERED_CONFLICTS = 1000;
+
 /** Reads the current state from the database and turns it into the metrics of the edge node and its devices. */
 @Injectable()
 export class ScadaSnapshotService {
   private readonly logger = new Logger('ScadaSnapshot');
+  /** Each plugin id conflict is logged once, not on every snapshot. */
+  private readonly warnedConflicts = new Set<string>();
 
   constructor(
     @Inject(SCADA_SNAPSHOT_STORE) private readonly store: ScadaSnapshotStore,
@@ -75,21 +83,29 @@ export class ScadaSnapshotService {
     const resourceIds = new Set(dirty.resourceIds);
     const readers = dirty.readerIds.size > 0;
     // A reader going on or offline changes the reader counts of its resources.
-    if (readers) {
-      for (const reader of await this.store.readers()) {
-        if (reader.kind === 'attractap' && dirty.readerIds.has(reader.id)) {
-          reader.resourceIds.forEach((id) => resourceIds.add(id));
-        }
+    const readerRows = readers ? await this.store.readers() : undefined;
+    for (const reader of readerRows ?? []) {
+      if (reader.kind === 'attractap' && dirty.readerIds.has(reader.id)) {
+        reader.resourceIds.forEach((id) => resourceIds.add(id));
       }
     }
-    return this.read(settings, { resourceIds: [...resourceIds], readers, pluginDevices: dirty.pluginDevices });
+    return this.read(
+      settings,
+      { resourceIds: [...resourceIds], readers, pluginDevices: dirty.pluginDevices },
+      readerRows,
+    );
   }
 
-  private async read(settings: ScadaSnapshotSettings, scope: SnapshotScope): Promise<ScadaSnapshot> {
+  /** `loadedReaders`: the readers the caller already read for this snapshot. */
+  private async read(
+    settings: ScadaSnapshotSettings,
+    scope: SnapshotScope,
+    loadedReaders?: ScadaReaderRow[],
+  ): Promise<ScadaSnapshot> {
     const health = settings.categories.deviceHealth;
     const [rows, readerRows, stats, totals] = await Promise.all([
       this.store.resources(scope.resourceIds),
-      this.store.readers(),
+      loadedReaders ?? this.store.readers(),
       this.store.stats(),
       this.decisions.totals(),
     ]);
@@ -176,6 +192,12 @@ export class ScadaSnapshotService {
         },
         pluginData: dataOf.get(row.id) ?? [],
         person,
+        onNameConflict: (name: string, pluginNames: string[]) =>
+          this.warnConflict(
+            `metric ${name} of ${row.id}`,
+            `the metric ${name} of ${resourceDeviceId(row.id)}`,
+            pluginNames,
+          ),
       };
       devices.set(resourceDeviceId(row.id), resourceMetrics(input, settings));
     }
@@ -188,21 +210,33 @@ export class ScadaSnapshotService {
   ): Promise<Map<number, Map<number, number>>> {
     const result = new Map<number, Map<number, number>>();
     if (!settings.categories.meters) return result;
-    for (const row of rows) {
-      const [current] = row.activeSessions;
-      if (!current || row.meters.length === 0) continue;
-      try {
-        const values = new Map<number, number>();
-        for (const meter of (await this.metering.getLive(row.id)).meters) {
-          const own = meter.sessions.find((session) => session.usageId === current.id);
-          if (own?.latestValue != null) values.set(meter.id, Number(own.latestValue));
-        }
-        result.set(row.id, values);
-      } catch (error) {
-        this.logger.warn(`Could not read the consumption of resource ${row.id}: ${(error as Error).message}`);
+    const pending = rows.filter((row) => row.activeSessions.length > 0 && row.meters.length > 0);
+    // A few at a time: one after the other, a workshop with many machines in use would take a second per snapshot.
+    const worker = async () => {
+      for (let row = pending.shift(); row; row = pending.shift()) {
+        const values = await this.liveConsumption(row);
+        if (values) result.set(row.id, values);
       }
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(CONSUMPTION_READS_AT_ONCE, pending.length) }, worker));
     return result;
+  }
+
+  /** Per meter, what the resource's newest running session consumed so far; undefined when it cannot be read. */
+  private async liveConsumption(row: ScadaResourceRow): Promise<Map<number, number> | undefined> {
+    const [current] = row.activeSessions;
+    if (!current) return undefined;
+    try {
+      const values = new Map<number, number>();
+      for (const meter of (await this.metering.getLive(row.id)).meters) {
+        const own = meter.sessions.find((session) => session.usageId === current.id);
+        if (own?.latestValue != null) values.set(meter.id, Number(own.latestValue));
+      }
+      return values;
+    } catch (error) {
+      this.logger.warn(`Could not read the consumption of resource ${row.id}: ${(error as Error).message}`);
+      return undefined;
+    }
   }
 
   private addReaders(
@@ -220,11 +254,38 @@ export class ScadaSnapshotService {
     }
   }
 
+  /**
+   * Plugin names and device keys may contain `-`: plugin `wago-cc100` with key `7` and plugin `wago` with key
+   * `cc100-7` are both `plugin-wago-cc100-7`. Such a device is published for neither plugin, so one plugin can never
+   * replace another's device.
+   */
   private async addPluginDevices(devices: ScadaSnapshot['devices'], settings: ScadaSnapshotSettings): Promise<void> {
-    for (const record of await this.activeData({ devicesOnly: true })) {
-      const metrics = pluginDeviceMetrics(record, settings);
-      if (metrics.size > 0) devices.set(pluginDeviceId(record.pluginName, record.deviceKey as string), metrics);
+    // Only what would be published: a plugin that is off blocks nobody.
+    const published = (await this.activeData({ devicesOnly: true })).filter((record) =>
+      pluginIncluded(record, settings),
+    );
+    const byId = groupBy<ScadaPluginDataRecord, string>(published, (record) =>
+      pluginDeviceId(record.pluginName, record.deviceKey as string),
+    );
+    for (const [id, records] of byId) {
+      if (records.length > 1) {
+        this.warnConflict(`device ${id}`, `the device ${id}`, [...new Set(records.map((r) => r.pluginName))].sort());
+        continue;
+      }
+      const metrics = pluginDeviceMetrics(records[0], settings);
+      if (metrics.size > 0) devices.set(id, metrics);
     }
+  }
+
+  private warnConflict(key: string, what: string, pluginNames: string[]): void {
+    const remembered = `${key}|${pluginNames.join('|')}`;
+    if (this.warnedConflicts.has(remembered)) return;
+    if (this.warnedConflicts.size >= MAX_REMEMBERED_CONFLICTS) this.warnedConflicts.clear();
+    this.warnedConflicts.add(remembered);
+    this.logger.warn(
+      `The plugins ${pluginNames.join(', ')} all declare ${what}: it is left out of the SCADA feed until one of ` +
+        'them renames it',
+    );
   }
 
   /** Only what plugins that run declared: a disabled or removed plugin's metrics leave the feed. */
@@ -234,8 +295,8 @@ export class ScadaSnapshotService {
   }
 }
 
-function groupBy<T>(items: T[], key: (item: T) => number): Map<number, T[]> {
-  const groups = new Map<number, T[]>();
+function groupBy<T, K = number>(items: T[], key: (item: T) => K): Map<K, T[]> {
+  const groups = new Map<K, T[]>();
   for (const item of items) {
     const group = groups.get(key(item));
     if (group) group.push(item);

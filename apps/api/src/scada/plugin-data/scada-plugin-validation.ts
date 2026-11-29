@@ -86,6 +86,16 @@ export function metricDefinitions(
   });
 }
 
+/** A new target is refused once the plugin has as many as the limit allows; one it already has can be redeclared. */
+export function assertTargetAllowed(declared: number): void {
+  if (declared >= PLUGIN_SCADA_LIMITS.targetsPerPlugin) {
+    throw new Error(
+      `A plugin can declare SCADA metrics for at most ${PLUGIN_SCADA_LIMITS.targetsPerPlugin} targets; remove ` +
+        'targets it no longer needs first',
+    );
+  }
+}
+
 const INT32 = 2 ** 31;
 
 const integer = (value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): number | undefined =>

@@ -37,6 +37,8 @@ export const PLUGIN_SCADA_LIMITS = {
   metricsPerTarget: 100,
   descriptionLength: 500,
   stringValueLength: 1024,
+  /** Targets (resources and devices of its own) one plugin can declare; a target it already has can be redeclared. */
+  targetsPerPlugin: 1000,
 } as const;
 
 export type PluginScadaTarget = { resourceId: number } | { deviceKey: string };
@@ -64,7 +66,8 @@ export type PluginScadaValue = boolean | number | string | Date | null;
 export interface PluginScadaContext {
   /**
    * Declares the metrics of a target. Declaring the same set again changes nothing; values of metrics that keep
-   * their name and type stay. A resource that does not exist is skipped. An invalid name, type or key throws.
+   * their name and type stay. A resource that does not exist is skipped. An invalid name, type or key throws, and so
+   * does a new target beyond {@link PLUGIN_SCADA_LIMITS}`.targetsPerPlugin`.
    */
   define(definition: PluginScadaDefinition): Promise<void>;
 

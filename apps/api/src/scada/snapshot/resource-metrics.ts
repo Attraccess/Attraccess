@@ -11,7 +11,7 @@ import {
   type ScadaResourceStatus,
 } from '../catalogue/scada-catalogue';
 import { MetricWriter, type ScadaPublishOptions } from './metric-writer';
-import { addPluginMetrics } from './plugin-metrics';
+import { addPluginMetrics, publishedPluginMetrics } from './plugin-metrics';
 import type { ScadaResourceRow } from './scada-snapshot-store.port';
 import type { MetricSet } from './scada-snapshot.types';
 import { readableMaintenanceReason } from './maintenance-reason';
@@ -25,6 +25,8 @@ export interface ResourceMetricsInput {
   pluginData: ScadaPluginDataRecord[];
   /** The published form of a user, following the feed's privacy setting. */
   person: (userId: number | null) => string;
+  /** Told about a plugin metric name several plugins arrive at; none of them is published. */
+  onNameConflict?: (name: string, pluginNames: string[]) => void;
 }
 
 const BILLIONTHS = 1_000_000_000;
@@ -100,6 +102,34 @@ function writeMeters(writer: MetricWriter, { row, sessionConsumption }: Resource
   }
 }
 
+const pluginMetricName = (pluginName: string, name: string) => `Plugins/${pluginName}/${name}`;
+
+/**
+ * What plugins declared for the resource. Plugin names may contain `/` (`@acme/x` with `y`, and `@acme` with `x/y`):
+ * a name two plugins arrive at would let one replace the other's value, so neither is published.
+ */
+function writePluginMetrics(writer: MetricWriter, input: ResourceMetricsInput, options: ScadaPublishOptions): void {
+  const owners = new Map<string, Set<string>>();
+  // Only what would be published: a plugin that is off blocks nobody.
+  for (const record of input.pluginData) {
+    for (const metric of publishedPluginMetrics(record, options)) {
+      const name = pluginMetricName(record.pluginName, metric.name);
+      owners.set(name, (owners.get(name) ?? new Set()).add(record.pluginName));
+    }
+  }
+  const conflicts = new Set<string>();
+  for (const [name, pluginNames] of owners) {
+    if (pluginNames.size < 2) continue;
+    conflicts.add(name);
+    input.onNameConflict?.(name, [...pluginNames].sort());
+  }
+  const declared = new MetricWriter({}, options);
+  addPluginMetrics(declared, input.pluginData, options, pluginMetricName);
+  for (const [name, metric] of declared.metrics) {
+    if (!conflicts.has(name)) writer.add(name, metric.type, metric.value);
+  }
+}
+
 function writeMaintenance(writer: MetricWriter, row: ScadaResourceRow): void {
   writer.set('Maintenance/Active', row.maintenance !== null);
   writer.set('Maintenance/Reason', readableMaintenanceReason(row.maintenance?.reason ?? ''));
@@ -122,6 +152,6 @@ export function resourceMetrics(input: ResourceMetricsInput, options: ScadaPubli
   writeMaintenance(writer, row);
   writer.set('Readers/Total', input.readers.total);
   writer.set('Readers/Online', input.readers.online);
-  addPluginMetrics(writer, input.pluginData, options, (pluginName, name) => `Plugins/${pluginName}/${name}`);
+  writePluginMetrics(writer, input, options);
   return writer.metrics;
 }

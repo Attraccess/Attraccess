@@ -46,6 +46,10 @@ export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
     return row ? toRecord(row) : null;
   }
 
+  countTargets(pluginName: string): Promise<number> {
+    return this.data.countBy({ pluginName });
+  }
+
   async save(record: ScadaPluginDataRecord): Promise<boolean> {
     if (record.resourceId !== null && !(await this.resourceExists(record.resourceId))) return false;
     await this.data.upsert({ ...record, targetKey: targetKey(record) }, ['pluginName', 'targetKey']);

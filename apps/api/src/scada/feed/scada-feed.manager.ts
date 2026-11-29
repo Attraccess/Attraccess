@@ -12,7 +12,10 @@ import { ClusterService } from '../../cluster/cluster.service';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { LicenseError, LicenseModuleType, LicenseService } from '../../license/license.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../mqtt/mqtt-server-store.port';
+import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
+import { effectivePluginCategories } from '../snapshot/plugin-metrics';
 import { ScadaSnapshotService } from '../snapshot/scada-snapshot.service';
+import type { ScadaSnapshotSource } from '../snapshot/scada-snapshot.types';
 import { toDirty, type ScadaChange } from './scada-change';
 import { SCADA_FEED_STORE, type ScadaFeedStore } from './scada-feed-store.port';
 import { ScadaFeedRunner, type ScadaFeedTarget } from './scada-feed-runner';
@@ -52,6 +55,7 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
     private readonly encryption: EncryptionService,
     private readonly license: LicenseService,
     private readonly cluster: ClusterService,
+    @Inject(SCADA_PLUGIN_DATA_STORE) private readonly pluginData: ScadaPluginDataStore,
     @Optional() @Inject(SCADA_TIMING) timing?: Partial<ScadaTiming>,
   ) {
     this.timing = { ...SCADA_TIMING_DEFAULTS, ...timing };
@@ -172,17 +176,27 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
       store: this.feeds,
       lock: this.lock,
       connect: (url, options) => connect(url, options),
-      source: (feed: ScadaFeedRecord) =>
-        this.snapshots.source({
-          categories: feed.categories,
-          pluginCategories: feed.pluginCategories,
-          personalData: feed.personalData,
-          pseudonymSecret: this.encryption.decrypt(feed.pseudonymSecret),
-        }),
+      source: (feed: ScadaFeedRecord) => this.snapshotSource(feed),
       instanceId: this.cluster.instanceId,
       timing: this.timing,
       logger: this.logger,
     });
+  }
+
+  /** Plugin defaults are resolved on every read: a plugin can begin to declare personal metrics at any time. */
+  private snapshotSource(feed: ScadaFeedRecord): ScadaSnapshotSource {
+    const pseudonymSecret = this.encryption.decrypt(feed.pseudonymSecret);
+    const source = async () =>
+      this.snapshots.source({
+        categories: feed.categories,
+        pluginCategories: effectivePluginCategories(feed.pluginCategories, await this.pluginData.contributors()),
+        personalData: feed.personalData,
+        pseudonymSecret,
+      });
+    return {
+      full: async () => (await source()).full(),
+      partial: async (dirty) => (await source()).partial(dirty),
+    };
   }
 
   private deliver(change: ScadaChange): void {

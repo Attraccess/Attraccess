@@ -25,8 +25,11 @@ import type {
 } from '../../../scada/snapshot/scada-snapshot-store.port';
 import { activeUsageSql, activeUsageWhere } from '../usage/active-usage-queries';
 
-/** The newest ended session of each resource, one index lookup per resource. */
-const LAST_SESSIONS = `
+/**
+ * The newest ended session of each resource, one lookup per resource in IDX_resource_usage_ended_sessions. Its WHERE
+ * repeats the index's condition: door actions are ended rows too, and a door has many.
+ */
+export const LAST_SESSIONS = `
   SELECT "last".* FROM unnest($1::int[]) AS "wanted"("resourceId")
   CROSS JOIN LATERAL (
     SELECT u."id", u."resourceId", u."userId", u."startTime", u."endTime", u."projectId",

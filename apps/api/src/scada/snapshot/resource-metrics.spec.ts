@@ -59,7 +59,11 @@ describe('resource metrics', () => {
   });
 
   it('publishes no user data at all while personal data is off', () => {
-    const metrics = resourceMetrics(personalInput(ScadaPersonalData.OFF), options());
+    // The plugin is switched on: it has personal metrics, so it would otherwise be off as a whole.
+    const metrics = resourceMetrics(
+      personalInput(ScadaPersonalData.OFF),
+      options({ pluginCategories: { acme: true } }),
+    );
     expect([...metrics.keys()].filter((name) => /User$|Badge/.test(name))).toEqual([]);
     const payload = encoded(metrics);
     for (const secret of ['zed.secretuser', 'Zebulon', 'Quixote', String(SECRET_ID)]) {
@@ -88,7 +92,10 @@ describe('resource metrics', () => {
 
   it('publishes the display name in name mode, and personal plugin metrics', () => {
     const metrics = values(
-      resourceMetrics(personalInput(ScadaPersonalData.NAME), options({ personalData: ScadaPersonalData.NAME })),
+      resourceMetrics(
+        personalInput(ScadaPersonalData.NAME),
+        options({ personalData: ScadaPersonalData.NAME, pluginCategories: { acme: true } }),
+      ),
     );
     expect(metrics['Session/User']).toBe('Zebulon Quixote');
     expect(metrics['Plugins/acme/Badge']).toBe('Zebulon Quixote');
@@ -177,5 +184,41 @@ describe('resource metrics', () => {
       'Maintenance/Reason': 'Filter',
       'Maintenance/OpenRequests': 2,
     });
+  });
+
+  it('publishes no plugin metric whose name two plugins arrive at, and says which', () => {
+    const declared = (pluginName: string, name: string, value: number) => ({
+      pluginName,
+      resourceId: 7,
+      deviceKey: null,
+      metrics: [{ name, type: 'Double' as const, personal: false, description: { en: 'a', de: 'a' } }],
+      values: { [name]: value },
+    });
+    const onNameConflict = jest.fn();
+    const metrics = values(
+      resourceMetrics(
+        resourceInput({
+          pluginData: [declared('@acme/x', 'y', 1), declared('@acme', 'x/y', 2), declared('@acme/z', 'y', 3)],
+          onNameConflict,
+        }),
+        options(),
+      ),
+    );
+
+    expect(metrics['Plugins/@acme/x/y']).toBeUndefined();
+    expect(metrics['Plugins/@acme/z/y']).toBe(3);
+    expect(onNameConflict).toHaveBeenCalledTimes(1);
+    expect(onNameConflict).toHaveBeenCalledWith('Plugins/@acme/x/y', ['@acme', '@acme/x']);
+
+    // A plugin that is switched off publishes nothing, so it blocks nobody.
+    onNameConflict.mockClear();
+    const withOneOff = values(
+      resourceMetrics(
+        resourceInput({ pluginData: [declared('@acme/x', 'y', 1), declared('@acme', 'x/y', 2)], onNameConflict }),
+        options({ pluginCategories: { '@acme': false } }),
+      ),
+    );
+    expect(withOneOff['Plugins/@acme/x/y']).toBe(1);
+    expect(onNameConflict).not.toHaveBeenCalled();
   });
 });

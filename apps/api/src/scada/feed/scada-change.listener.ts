@@ -83,9 +83,9 @@ export class ScadaChangeListener {
 
   @OnEvent(ScadaPluginDataChangedEvent.EVENT_NAME)
   onPluginData(event: ScadaPluginDataChangedEvent): void {
-    this.feeds.changed(
-      event.resourceId === null ? { kind: 'plugin-device', ids: [] } : { kind: 'resource', ids: [event.resourceId] },
-    );
+    if (event.everywhere) this.feeds.changed({ kind: 'all', ids: [] });
+    else if (event.resourceId === null) this.feeds.changed({ kind: 'plugin-device', ids: [] });
+    else this.feeds.changed({ kind: 'resource', ids: [event.resourceId] });
   }
 
   /**

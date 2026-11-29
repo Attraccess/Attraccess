@@ -1,5 +1,5 @@
 import type { ScadaMetricValue, ScadaPluginDataRecord } from '@attraccess/application-models';
-import type { PluginScadaMetricDefinition } from '@attraccess/plugins-backend-sdk';
+import { PLUGIN_SCADA_LIMITS, type PluginScadaMetricDefinition } from '@attraccess/plugins-backend-sdk';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { createPluginScadaContext, retirePluginScada, unretirePluginScada } from './plugin-scada-context';
 import { ScadaPluginDataChangedEvent } from './scada-plugin-data-changed.event';
@@ -13,6 +13,7 @@ function fakeStore(existingResources: number[] = [1]) {
     list: async (filter = {}) =>
       [...records.values()].filter((record) => !filter.pluginName || record.pluginName === filter.pluginName),
     find: async (plugin, target) => structuredClone(records.get(keyOf(plugin, target)) ?? null),
+    countTargets: async (plugin) => [...records.values()].filter((record) => record.pluginName === plugin).length,
     save: async (record) => {
       if (record.resourceId !== null && !existingResources.includes(record.resourceId)) return false;
       records.set(keyOf(record.pluginName, record), structuredClone(record));
@@ -112,6 +113,21 @@ describe('context.scada', () => {
     await expect(scada.set(target, { Other: 1 })).rejects.toThrow(/not declared/);
   });
 
+  it('announces a change everywhere when a target gains or loses personal metrics', async () => {
+    const { scada, changes } = setUp();
+    const target = { resourceId: 1 };
+    await scada.define({ target, metrics: [metric('On')] });
+    await scada.define({ target, metrics: [metric('On'), { ...metric('Holder', 'String'), personal: true }] });
+    await scada.define({
+      target,
+      metrics: [metric('On'), { ...metric('Holder', 'String'), personal: true }, metric('B')],
+    });
+    await scada.remove(target);
+    await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('On')] });
+    await scada.remove({ deviceKey: 'a' });
+    expect(changes.map((change) => change.everywhere)).toEqual([false, true, false, true, false, false]);
+  });
+
   it('keeps the values of metrics a new definition keeps', async () => {
     const { scada, records } = setUp();
     await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('a'), metric('b')] });
@@ -139,6 +155,26 @@ describe('context.scada', () => {
     await expect(other.set({ deviceKey: 'a' }, { a: true })).rejects.toThrow(/define/);
     expect(await other.list()).toEqual([]);
     expect(records.size).toBe(1);
+  });
+
+  it('refuses a new target beyond the limit, but lets the plugin redeclare the ones it has', async () => {
+    const { scada, store, events, records } = setUp();
+    for (let key = 0; key < PLUGIN_SCADA_LIMITS.targetsPerPlugin; key++) {
+      await scada.define({ target: { deviceKey: `d${key}` }, metrics: [metric('a')] });
+    }
+
+    await expect(scada.define({ target: { deviceKey: 'one-more' }, metrics: [metric('a')] })).rejects.toThrow(
+      /at most 1000 targets/,
+    );
+    await expect(scada.define({ target: { resourceId: 1 }, metrics: [metric('a')] })).rejects.toThrow(/at most/);
+    await scada.define({ target: { deviceKey: 'd0' }, metrics: [metric('a'), metric('b')] });
+    expect(records.get(keyOf('acme', { resourceId: null, deviceKey: 'd0' }))?.metrics).toHaveLength(2);
+    // The limit is per plugin.
+    await createPluginScadaContext('other', () => ({ store, events })).define({
+      target: { deviceKey: 'one-more' },
+      metrics: [metric('a')],
+    });
+    expect(records.size).toBe(PLUGIN_SCADA_LIMITS.targetsPerPlugin + 1);
   });
 
   it('ignores an uninstalled plugin', async () => {

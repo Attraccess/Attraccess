@@ -5,5 +5,7 @@ export class ScadaPluginDataChangedEvent {
   constructor(
     public readonly pluginName: string,
     public readonly resourceId: number | null,
+    /** Whether the plugin has personal metrics may have changed, and with it its default in every feed. */
+    public readonly everywhere = false,
   ) {}
 }
