@@ -276,13 +276,22 @@ def test_use_second_resource_by_touch(api, admin, reader, resource, laser, emula
         usage = wait_for_usage(api, admin, laser["id"], lambda usage: usage is not None)
         assert usage["userId"] == users["alice"], usage
         screenshot("touch-session")
-        hooks.tap_text("End session", timeout=10)
+        end_own_session(hooks)
         wait_for_usage(api, admin, laser["id"], lambda usage: usage is None)
     finally:
         # Ending a session signs the user out; otherwise tap the button.
         time.sleep(2)
         if signed_in(hooks):
             sign_out(hooks)
+
+
+def end_own_session(hooks):
+    """Tap "End session" and answer the "Is the machine OK?" check that comes before the stop.
+
+    The check is on by default, for everybody who may report a problem but does not manage maintenance.
+    """
+    hooks.tap_text("End session", timeout=10)
+    hooks.tap_text("Machine is OK", timeout=10)
 
 
 def wait_for_usage(api, admin, resource_id, done, timeout=20):
