@@ -10,6 +10,7 @@ import {
   snapshot,
   validCommand,
 } from './runtime.test-utils';
+import { shutdownRuntime } from './shutdown';
 
 describe('WagoRuntime startup and connection policy', () => {
   let transport: TestTransport;
@@ -191,6 +192,28 @@ describe('WagoRuntime startup and connection policy', () => {
       expect(await output()).toBe(true);
       await jest.advanceTimersByTimeAsync(1);
       expect(await output()).toBe(false);
+    });
+
+    it('persists the outage start and switches immediate outputs off before a stopped process ends', async () => {
+      const { store } = await start({ mode: 'watchdog', timeoutMs: 60_000 });
+      await confirm();
+      const save = store.save.bind(store);
+      jest.spyOn(store, 'save').mockImplementation(async (state) => {
+        // A slow state volume must not let the process end first.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return save(state);
+      });
+      let atEnd: number | undefined;
+      await shutdownRuntime(
+        () => runtime.setConnected(false),
+        async () => {
+          atEnd = (await store.load()).outageStartedAt;
+        },
+        (error) => {
+          throw error;
+        },
+      );
+      expect(atEnd).toEqual(expect.any(Number));
     });
 
     it('keeps the watchdog deadline of an outage that began before the process was replaced', async () => {

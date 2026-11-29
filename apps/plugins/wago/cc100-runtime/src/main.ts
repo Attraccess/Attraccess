@@ -8,6 +8,7 @@ import { ModbusDeviceRouter } from './modbus/routing/adapter';
 import { JsonStateStore, WagoRuntime, type DiscoveryClaim } from './runtime';
 import { MAX_CLAIM_BYTES } from './runtime/limits';
 import { RunLed } from './io/status-led';
+import { shutdownRuntime } from './shutdown';
 import { MqttTransport } from './transport/mqtt';
 
 const hardwareId = required('WAGO_HARDWARE_ID');
@@ -30,6 +31,7 @@ let client: MqttClient | undefined;
 let heartbeatTimer: NodeJS.Timeout | undefined;
 let measurementTimer: NodeJS.Timeout | undefined;
 let inputTimer: NodeJS.Timeout | undefined;
+let disconnectRuntime: (() => Promise<void>) | undefined;
 const runLed = new RunLed();
 runLed.set('starting');
 
@@ -93,6 +95,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     onReadiness: ({ connected, configurationAccepted, ready }) =>
       runLed.set(ready ? 'ready' : !connected ? 'disconnected' : !configurationAccepted ? 'unconfigured' : 'fault'),
   });
+  disconnectRuntime = () => runtime.setConnected(false);
   // Outputs follow their disconnect policies from process start, even while the broker is unreachable.
   if (credentials) void handleAsync(() => runtime.restore());
   let initialized = false;
@@ -194,7 +197,9 @@ process.on('SIGTERM', () => {
   if (measurementTimer) clearInterval(measurementTimer);
   if (inputTimer) clearInterval(inputTimer);
   runLed.stop();
-  client?.end(true, () => process.exit(0));
+  const activeClient = client;
+  const end = activeClient && (() => new Promise<void>((resolve) => activeClient.end(true, () => resolve())));
+  void shutdownRuntime(disconnectRuntime, end, logRuntimeError).finally(() => process.exit(0));
 });
 
 function required(name: string): string {

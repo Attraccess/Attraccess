@@ -206,6 +206,7 @@ storage cannot hold both images, the previous runtime is removed first.
 The new runtime does not switch an output on before the server has confirmed it and it
 runs an accepted configuration revision. `hold` outputs are not written during the
 restart; whether they physically keep their level depends on the I/O hardware. A `watchdog` deadline that started before the restart continues, it does not start over. The restarted runtime enforces the policies as soon as it starts, even while the broker is unreachable.
+While no runtime process is running, nothing enforces a deadline: a `watchdog` timeout that ends in that time switches its output off only when the runtime starts again. When a connected runtime is stopped, the outage counts from the stop; after a crash it counts from the restart.
 Failed output shutdowns keep readiness false and are retried while heartbeat and update
 communication continue. Device-side gating requires this runtime version; older installed images acquire it through their first automatic update. During that first update from a version before 0.3.14, the old image still switches every output off at switch-over, `hold` outputs included.
 
