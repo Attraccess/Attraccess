@@ -45,6 +45,7 @@ import { type BuildRuntimeArtifact } from '../artifacts/build';
 import { admitEnvelope, emptyStream } from '../../diagnostics/envelope';
 
 import { WagoManagedRuntimeServiceState } from './state';
+import { STALE_AFTER_MS } from '../../controllers/presence';
 
 export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeServiceState {
   networkChanged(controllerId: number): void {
@@ -130,15 +131,20 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     if (update?.token) throw new ConflictException('Finish runtime update recovery before restoring the previous SSH access');
   }
 
-  /** Removal would orphan broker credentials that a network change has not retired yet. */
+  /** Removal would orphan broker credentials or an address that a network change has not finished with yet. */
   async assertRemovable(controllerId: number): Promise<void> {
+    await this.assertNetworkSettled(controllerId);
     if (await this.storage.mqttCredentialRetirements.count({ controllerId }))
       throw new ConflictException('Retire previous broker credentials before removing this controller.');
   }
 
-  /** Stops automatic management of a removed controller. The encrypted recovery password stays retained. */
+  /**
+   * Stops automatic management of a removed controller and drops its runtime update state. The encrypted recovery
+   * password stays retained.
+   */
   async retire(controllerId: number): Promise<void> {
     await this.access.update({ controllerId }, { state: 'retired' });
+    await this.updates.delete({ controllerId });
     this.heartbeats.delete(controllerId);
   }
 
@@ -406,7 +412,7 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
         previous.streamId !== heartbeat.streamId ||
         previous.imageId !== heartbeat.imageId ||
         previous.runtimeVersion !== heartbeat.runtimeVersion ||
-        heartbeat.receivedAt - previous.receivedAt > 90_000
+        heartbeat.receivedAt - previous.receivedAt > STALE_AFTER_MS
       ) {
         this.wago.blockRuntime?.(id);
         if (!this.connectingControllers.has(id) && this.connectingControllers.size < 200) {

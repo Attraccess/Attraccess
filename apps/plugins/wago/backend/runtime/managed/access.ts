@@ -12,7 +12,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import { restoreManagementKey } from '../../management/key';
 
-import { installerPublicKey } from './provisioning/installer';
+import { MANAGED_HELPER_PROTOCOL, installerPublicKey, signInstaller } from './provisioning/installer';
 
 import { managedHostHelper } from './provisioning/helper';
 
@@ -34,7 +34,9 @@ import {
   stockRootPasswordScript,
 } from '../decommission';
 
-import { decommissionFailure } from '../decommission-failure';
+import { decommissionFailure, noManagedAccessFailure } from '../decommission-failure';
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollment {
   protected async prove(access: WagoManagedAccess, signal?: AbortSignal) {
@@ -201,17 +203,7 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
       // result through restored pinned root access before trying the old key again.
       if (!(await this.retirementProbe(access.host, access.fingerprint, password))) {
         await this.connection(access, `access-restore ${access.token}`, operation.signal);
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        const deadline = Date.now() + 30_000;
-        let restored = false;
-        while (!operation.signal.aborted && Date.now() < deadline) {
-          if (await this.rootProbe(access.host, access.fingerprint, password)) {
-            restored = true;
-            break;
-          }
-          await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
-        if (!restored)
+        if ((await this.awaitRootLogin(access, [password], operation.signal, 30_000)) === null)
           throw new ConflictException('Bootstrap SSH restoration is unverified; retry administrator recovery');
         await this.operations.assertOwned(access.fingerprint, owner);
         await this.connection(access, `access-retire ${access.token}`, operation.signal).catch(() => undefined);
@@ -240,7 +232,8 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
    */
   async decommission(controllerId: number, guard: CommissioningOperationGuard): Promise<void> {
     const access = await this.latestAccess(controllerId);
-    if (!access || !this.rootProbe || !this.rootExecutor)
+    if (!access) throw noManagedAccessFailure();
+    if (!this.rootProbe || !this.rootExecutor)
       throw decommissionFailure('looking up the managed SSH access of this controller');
     let recoveryPassword: string;
     try {
@@ -248,10 +241,7 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     } catch {
       throw decommissionFailure('reading the stored recovery credentials');
     }
-    // An outdated helper would restore SSH with that version's script. Best effort: it only works while managed.
-    await this.desired()
-      .then((desired) => this.updateHost().prepare(controllerId, desired, guard.signal))
-      .catch(() => undefined);
+    await this.updateRestoreHelper(access, guard.signal);
     // Automatic management must not harden or update the device while it is being undone.
     await this.access.update({ sessionId: access.sessionId }, { state: 'retiring' });
     const password = await this.restoreBootstrapLogin(access, recoveryPassword, guard);
@@ -262,7 +252,8 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
     const run = async (step: string, script: string, login = password) => {
       await guard.assertOwned();
       const output = await this.rootExecutor!(access.host, access.fingerprint, login, script).catch(() => '');
-      if (output !== 'OK\n') throw decommissionFailure(step);
+      // Bootstrap SSH is back, so an earlier step or attempt may already have changed the CC100.
+      if (output !== 'OK\n') throw decommissionFailure(step, true);
     };
     await run('removing the runtime, its image and its credentials', runtimeRemovalScript());
     await run('removing the managed SSH user and keys', managementRemovalScript(access.token));
@@ -283,16 +274,65 @@ export abstract class WagoManagedRuntimeAccess extends WagoManagedRuntimeEnrollm
       () => true,
       () => false,
     );
+    return this.awaitRootLogin(
+      access,
+      [recoveryPassword, WAGO_STOCK_ROOT_PASSWORD],
+      guard.signal,
+      restoring ? 30_000 : 0,
+      guard.assertOwned,
+    );
+  }
+
+  /**
+   * Waits up to `wait` ms after an `access-restore` for root to accept one of the candidate passwords and returns it,
+   * or null. Without a wait it probes once, for a controller whose bootstrap SSH is already back.
+   */
+  private async awaitRootLogin(
+    access: WagoManagedAccess,
+    candidates: string[],
+    signal: AbortSignal,
+    wait: number,
+    assertOwned: () => Promise<void> = async () => undefined,
+  ): Promise<string | null> {
     // The controller restores its SSH policy a moment after it acknowledged the request.
-    if (restoring) await new Promise((resolve) => setTimeout(resolve, 3000));
-    const deadline = Date.now() + (restoring ? 30_000 : 0);
-    do {
-      await guard.assertOwned();
-      for (const candidate of [recoveryPassword, WAGO_STOCK_ROOT_PASSWORD])
+    if (wait) await sleep(3000);
+    const deadline = Date.now() + wait;
+    while (!signal.aborted) {
+      await assertOwned();
+      for (const candidate of candidates)
         if (await this.rootProbe!(access.host, access.fingerprint, candidate)) return candidate;
-      if (Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 1000));
-    } while (Date.now() < deadline);
+      if (Date.now() >= deadline) break;
+      await sleep(1000);
+    }
     return null;
+  }
+
+  /**
+   * The SSH restore runs the installed helper's script, and older helpers left FW31 without sshd, so an outdated helper
+   * is replaced first and the removal stops if that fails. A helper that does not answer is not checked: the managed
+   * restore cannot run through it either, and an earlier attempt may already have removed it.
+   */
+  private async updateRestoreHelper(access: WagoManagedAccess, signal: AbortSignal): Promise<void> {
+    const pattern = new RegExp(`^${MANAGED_HELPER_PROTOCOL}\\n([a-f0-9]{64})\\n`);
+    const installed = () =>
+      this.connection(access, `inspect ${access.token}`, signal).then((output) => pattern.exec(output)?.[1]);
+    let digest: string | undefined;
+    try {
+      digest = await installed();
+    } catch {
+      return;
+    }
+    try {
+      const helper = managedHostHelper(await this.desired());
+      const current = createHash('sha256').update(helper).digest('hex');
+      if (digest === current) return;
+      const signature = signInstaller(this.credentials(access).installerPrivateKey, access.token, helper);
+      const header = `installer-publish ${access.token} ${current} ${Buffer.byteLength(helper)} ${signature}`;
+      if ((await this.connection(access, header, signal, Buffer.from(helper))) !== 'OK\n') throw new Error();
+      if ((await installed()) !== current) throw new Error();
+    } catch {
+      throw decommissionFailure('updating the SSH restore helper');
+    }
   }
 
   /** Used only inside an audited commissioning recovery and its device lock.

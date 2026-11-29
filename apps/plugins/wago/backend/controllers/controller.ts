@@ -174,6 +174,7 @@ export class WagoControllerApi {
 
   // Removal resets the CC100's root password and deletes its management access, like commissioning in reverse.
   @Auth('system.settings.manage')
+  @NotAnMcpTool('Host lifecycle: decommissions the PLC and resets its root password')
   @Delete('controllers/:id')
   async removeController(
     @Param('id', ParseIntPipe) id: number,

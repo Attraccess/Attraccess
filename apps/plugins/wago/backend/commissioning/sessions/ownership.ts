@@ -10,7 +10,7 @@ import { CommissioningSessionResponse } from '../model';
 
 import { WagoCommissioningRecovery } from '../delivery/recovery';
 
-import { decommissionFailure } from '../../runtime/decommission-failure';
+import { noManagedAccessFailure } from '../../runtime/decommission-failure';
 
 export abstract class WagoCommissioningOwnership extends WagoCommissioningRecovery {
   async claimDiscovered(controller: {
@@ -121,7 +121,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
     // Only a claimed controller carries our credentials and management access.
     const decommission = !force && controller.trustState === 'claimed';
     if (!sessions.length) {
-      if (decommission) throw decommissionFailure('looking up how this controller was commissioned');
+      if (decommission) throw noManagedAccessFailure();
       await remove(async () => undefined);
       return;
     }
@@ -132,7 +132,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
       await assertOwned();
       await this.managedRuntime?.assertRemovable(id);
       if (decommission) {
-        if (!this.managedRuntime) throw decommissionFailure('looking up the managed SSH access of this controller');
+        if (!this.managedRuntime) throw noManagedAccessFailure();
         await this.managedRuntime.decommission(id, guard);
       }
       const hardwareId = await remove(assertOwned);
@@ -147,8 +147,9 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
             if (!security || (!security.recoveryRequired && !['key_enrolled', 'hardened'].includes(security.state)))
               session.managementControllerId = null;
           }
-          // The verified cleanup removed everything these journals and credentials refer to.
-          if (decommission) {
+          // The verified cleanup removed everything these journals and credentials refer to, except a management key
+          // on a non-root account: that session stays so the key can still be recovered and removed.
+          if (decommission && !session.managementControllerId) {
             await assertOwned();
             await this.sessions.delete({ id: session.id });
             return;
@@ -162,8 +163,9 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
             session.state = 'revoked';
             session.pairingCode = null;
             session.progressStep = 'Controller registration removed';
-            session.progressDetail =
-              'Credentials revoked. Retained runtime, Docker and management recovery remain available; removal did not uninstall the controller runtime.';
+            session.progressDetail = decommission
+              ? 'Controller cleaned up. The SSH management key on its non-root account remains; recover the saved management access to remove it.'
+              : 'Credentials revoked. Retained runtime, Docker and management recovery remain available; removal did not uninstall the controller runtime.';
             await this.save(session, 'controller_removed_recovery_retained');
           } else {
             await assertOwned();
