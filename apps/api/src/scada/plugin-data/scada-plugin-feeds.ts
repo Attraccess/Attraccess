@@ -80,6 +80,6 @@ export class ScadaPluginFeeds {
   }
 
   private describe(feed: ScadaFeedRecord, secret: string): PluginScadaFeed {
-    return { id: feed.mqttServerId, personalData: feed.personalData, version: feedVersion(secret, feed.personalData) };
+    return { id: feed.mqttServerId, personalData: feed.personalData, version: feedVersion(secret, feed) };
   }
 }

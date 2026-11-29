@@ -196,7 +196,7 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
         categories: feed.categories,
         pluginCategories: effectivePluginCategories(feed.pluginCategories, await this.pluginData.contributors()),
         personalData: feed.personalData,
-        pluginFeed: { id: feed.mqttServerId, version: feedVersion(pseudonymSecret, feed.personalData) },
+        pluginFeed: { id: feed.mqttServerId, version: feedVersion(pseudonymSecret, feed) },
         pseudonymSecret,
       });
     return {

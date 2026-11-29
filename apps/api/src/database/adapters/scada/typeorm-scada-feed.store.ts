@@ -15,6 +15,7 @@ function toRecord(row: ScadaFeed): ScadaFeedRecord {
     categories: row.categories,
     pluginCategories: row.pluginCategories,
     personalData: row.personalData,
+    personalDataRevision: row.personalDataRevision,
     pseudonymSecret: row.pseudonymSecret,
     bdSeq: row.bdSeq,
     revision: row.revision,
@@ -52,8 +53,15 @@ export class TypeOrmScadaFeedStore implements ScadaFeedStore {
     await this.feeds
       .createQueryBuilder()
       .update()
-      .set({ ...settings, revision: () => '"revision" + 1' })
+      .set({
+        ...settings,
+        revision: () => '"revision" + 1',
+        // PostgreSQL reads the row as it was before this update, so this compares the old setting with the new one.
+        personalDataRevision: () =>
+          '"personalDataRevision" + CASE WHEN "personalData" = :nextPersonalData THEN 0 ELSE 1 END',
+      })
       .where({ mqttServerId })
+      .setParameter('nextPersonalData', settings.personalData)
       .execute();
     return toRecord(await this.feeds.findOneByOrFail({ mqttServerId }));
   }

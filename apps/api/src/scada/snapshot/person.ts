@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { ScadaPersonalData } from '@attraccess/application-models';
+import { ScadaPersonalData, type ScadaFeedRecord } from '@attraccess/application-models';
 import { formatUserDisplayName } from '@attraccess/shared';
 import type { ScadaUserName } from './scada-snapshot-store.port';
 
@@ -13,8 +13,10 @@ const pseudonymOf = (secret: string, value: string): string =>
  * Names what the values plugins write for a feed depend on: its setting and its pseudonyms. A user id is a number, so
  * this never equals anybody's pseudonym.
  */
-export const feedVersion = (secret: string, personalData: ScadaPersonalData): string =>
-  pseudonymOf(secret, `feed-version:${personalData}`);
+export const feedVersion = (
+  secret: string,
+  { personalData, personalDataRevision }: Pick<ScadaFeedRecord, 'personalData' | 'personalDataRevision'>,
+): string => pseudonymOf(secret, `feed-version:${personalData}:${personalDataRevision}`);
 
 /** How a user appears in the feed. Empty without a user, and always empty while personal data is off. */
 export function publishedPerson(

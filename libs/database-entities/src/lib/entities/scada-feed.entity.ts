@@ -34,6 +34,9 @@ export class ScadaFeed {
   @Column({ type: 'varchar', default: ScadaPersonalData.OFF })
   personalData!: ScadaPersonalData;
 
+  @Column({ type: 'integer', default: 0 })
+  personalDataRevision!: number;
+
   /** Encrypted with the EncryptionService. */
   @Column({ type: 'text' })
   pseudonymSecret!: string;

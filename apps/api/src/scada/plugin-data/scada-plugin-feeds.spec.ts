@@ -7,7 +7,13 @@ import { ScadaPluginFeeds } from './scada-plugin-feeds';
 function setUp() {
   const records: ScadaFeedRecord[] = [];
   const feed = (mqttServerId: number, personalData: ScadaPersonalData) =>
-    records.push({ mqttServerId, personalData, enabled: true, pseudonymSecret: `secret-${mqttServerId}` } as never);
+    records.push({
+      mqttServerId,
+      personalData,
+      personalDataRevision: 0,
+      enabled: true,
+      pseudonymSecret: `secret-${mqttServerId}`,
+    } as never);
   const store = {
     listEnabled: async () => records.filter((record) => record.enabled).map((record) => ({ ...record })),
     find: async (id: number) => records.find((record) => record.mqttServerId === id) ?? null,
@@ -37,7 +43,7 @@ describe('ScadaPluginFeeds', () => {
     expect(await feeds.pseudonym(two, 42)).toBeNull();
   });
 
-  it('versions a feed by its setting and its pseudonym secret', async () => {
+  it('versions a feed by its setting, how often that changed, and its pseudonym secret', async () => {
     const { feeds, feed, records } = setUp();
     feed(1, ScadaPersonalData.NAME);
     const versions = [(await feeds.list())[0].version];
@@ -45,10 +51,14 @@ describe('ScadaPluginFeeds', () => {
     versions.push((await feeds.list())[0].version);
     records[0].pseudonymSecret = 'regenerated';
     versions.push((await feeds.list())[0].version);
+    // Back to the first setting, as the second change of the setting.
+    Object.assign(records[0], { personalData: ScadaPersonalData.NAME, personalDataRevision: 2 });
+    records[0].pseudonymSecret = 'secret-1';
+    versions.push((await feeds.list())[0].version);
 
-    expect(new Set(versions).size).toBe(3);
+    expect(new Set(versions).size).toBe(4);
     expect(await feeds.current({ id: 1, version: versions[0] })).toBeNull();
-    expect(await feeds.current({ id: 1, version: versions[2] })).toMatchObject({ personalData: 'pseudonym' });
+    expect(await feeds.current({ id: 1, version: versions[3] })).toMatchObject({ personalData: 'name' });
   });
 
   it('tells a watcher the feeds at once and then only what changed, until it stops', async () => {

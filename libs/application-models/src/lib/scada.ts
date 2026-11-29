@@ -49,6 +49,8 @@ export interface ScadaFeedRecord {
   /** Per plugin name; a plugin without an entry is on, unless some of its metrics are personal. */
   pluginCategories: Record<string, boolean>;
   personalData: ScadaPersonalData;
+  /** Raised by every change of `personalData`, so a plugin's values of an earlier setting never count again. */
+  personalDataRevision: number;
   pseudonymSecret: string;
   /** Birth/death sequence of the last connection; -1 before the first one. */
   bdSeq: number;
