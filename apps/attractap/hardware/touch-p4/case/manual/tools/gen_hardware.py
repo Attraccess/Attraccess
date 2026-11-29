@@ -8,7 +8,7 @@ def add(cmd, **p): steps.append({"command": cmd, "params": p})
 
 pcb = [(39.0, 45.65), (-39.0, 45.65), (25.6, -90.85), (-27.0, -90.85)]      # the PCB bosses (PcbBoss1..4)
 wallh = [(30, 36), (-30, 36), (30, -48.5), (-30, -48.5), (34, -88)]          # the dock's wall holes
-standh = [(30, 36), (-30, 36), (30, -40), (-30, -40)]                     # the stand's inserts
+standh = [(30, 36), (-30, 36), (30, -48.5), (-30, -48.5)]                     # the stand's inserts
 brass, steel = [], []
 
 # PCB inserts (short, 3 mm) and screws M3x4
