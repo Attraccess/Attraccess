@@ -52,7 +52,7 @@
     "unknown": "Status unbekannt",
     "runtime_check": "Software wird geprüft",
     "runtime_update": "Software-Update",
-    "disconnected": "getrennt"
+    "disconnected": "Getrennt"
   },
   "commissioning": {
     "awaiting_delivery": "Installation ausstehend",
@@ -86,7 +86,8 @@
   "remove": {
     "title": "Steuerung entfernen",
     "question": "{{name}} aus Attraccess entfernen?",
-    "description": "Attraccess räumt zuerst den CC100 auf: Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Danach werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Exportiere oder notiere die Konfiguration vorher. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, wird hier nichts gelöscht und du kannst es erneut versuchen.",
+    "description": "Attraccess räumt zuerst den CC100 auf. Alle Ausgänge werden ausgeschaltet. Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Dann werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Danach kann sich jeder im Netz mit dem Werkspasswort anmelden; ändere es oder halte den CC100 in einem geschützten Netz. Notiere vorher die Konfiguration; sie kann nicht wiederhergestellt werden. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten und du kannst es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann bereits teilweise aufgeräumt sein und nicht mehr arbeiten.",
+    "unmanagedDescription": "Attraccess hat keinen verwalteten SSH-Zugang zu diesem CC100, kann ihn daher nicht aufräumen: Das Entfernen bricht mit einem Fehler ab, und die Registrierung bleibt erhalten. Verwende „Löschen erzwingen“, um die Registrierung zu löschen, ohne das Gerät anzufassen.",
     "error": "Steuerung konnte nicht entfernt werden.",
     "keep": "Steuerung behalten",
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",

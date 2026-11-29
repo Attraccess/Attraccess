@@ -13,7 +13,7 @@ export function RuntimeUpdateProgress({ update }: { update: NonNullable<RuntimeU
   return (
     <>
       <p>
-        {t(isRebuildSkipped(update) ? 'runtimeManagement.installedBuild' : 'runtimeManagement.desired')}{' '}
+        {t(isRebuildSkipped(update) ? 'runtimeManagement.installedImage' : 'runtimeManagement.desired')}{' '}
         <code className="wg:break-all">{isRebuildSkipped(update) ? update.currentImageId : update.desiredImageId}</code>
       </p>
       {update.failure && (

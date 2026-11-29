@@ -105,11 +105,11 @@ it('hides "View progress" once enrollment is verified, keeping configuration and
   expect(onResume).not.toHaveBeenCalled();
 });
 
-it('explains the destructive re-enrolment required for legacy controllers', async () => {
+it('explains the destructive re-enrollment required for legacy controllers', async () => {
   mount();
   await openDetails();
   await screen.findByText('Setup complete');
-  expect(await screen.findByText('Re-enrolment required')).toBeTruthy();
+  expect(await screen.findByText('Re-enrollment required')).toBeTruthy();
   expect(screen.getByText(/wipes applications, data and configuration/)).toBeTruthy();
   expect(screen.getByRole('dialog')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Runtime updates' })).toBeNull();
@@ -410,7 +410,7 @@ it('keeps an offline update failure visible without replacing connectivity with 
 });
 
 it.each(['failed', 'blocked', 'recovery_required'])(
-  'offers a runtime retry for a managed controller in %s without retrying enrolment',
+  'offers a runtime retry for a managed controller in %s without retrying enrollment',
   async (phase) => {
     getUpdateStatus.mockResolvedValue({
       management: 'managed',
@@ -425,7 +425,7 @@ it.each(['failed', 'blocked', 'recovery_required'])(
   },
 );
 
-it('offers managed access retry for an enrolment requiring recovery', async () => {
+it('offers managed access retry for an enrollment requiring recovery', async () => {
   getUpdateStatus.mockResolvedValue({
     management: 'recovery_required',
     sessionId: 7,
@@ -699,27 +699,34 @@ it('keeps the remove confirmation open and shows why removing failed', async () 
   fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
   const confirm = await screen.findByRole('alertdialog');
   fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
-  expect(await within(confirm).findByText('An active operation blocks removal.')).toBeTruthy();
+  expect((await within(confirm).findByRole('alert')).textContent).toContain('An active operation blocks removal.');
+  // A retry clears the previous error first.
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
+  await waitFor(() => expect(removeController).toHaveBeenCalledTimes(2));
+  expect(await within(confirm).findAllByText('An active operation blocks removal.')).toHaveLength(1);
   fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(screen.getByRole('dialog')).toBeTruthy();
 });
 
-it('offers force delete only after a removal failed, and warns before it skips the device cleanup', async () => {
+it('offers force delete for a managed controller only after a removal failed, and warns before it skips the cleanup', async () => {
+  getUpdateStatus.mockResolvedValue({ management: 'verified', sessionId: 7, update: null });
   removeController.mockRejectedValueOnce(new Error('Removal stopped while verifying the removal.'));
   removeController.mockResolvedValue(undefined);
   mountWithActions([controller], [session]);
   const drawer = await openDetails();
+  await within(drawer).findByText('Secure update access:', { exact: false });
   expect(within(drawer).queryByRole('button', { name: 'Force delete' })).toBeNull();
   fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
   const confirm = await screen.findByRole('alertdialog');
   expect(within(confirm).getByText(/restores factory SSH with the stock root password/)).toBeTruthy();
+  expect(within(confirm).getByText(/All outputs are switched off/)).toBeTruthy();
   fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
   await within(confirm).findByText('Removal stopped while verifying the removal.');
   fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-  // The reason stays visible next to the way out of it.
-  expect(within(drawer).getByText('Removal stopped while verifying the removal.')).toBeTruthy();
+  // The error showed where the removal was confirmed; the drawer does not repeat it.
+  expect(within(drawer).queryByText('Removal stopped while verifying the removal.')).toBeNull();
   fireEvent.click(within(drawer).getByRole('button', { name: 'Force delete' }));
   const force = await screen.findByRole('alertdialog', { name: 'Delete without cleaning up the CC100?' });
   expect(within(force).getByText(/may need a factory reset/)).toBeTruthy();
@@ -729,21 +736,54 @@ it('offers force delete only after a removal failed, and warns before it skips t
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 });
 
+it('offers force delete up front for a controller without managed SSH access', async () => {
+  removeController.mockResolvedValue(undefined);
+  mountWithActions([controller], [session]);
+  const drawer = await openDetails();
+  const forceButton = await within(drawer).findByRole('button', { name: 'Force delete' });
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
+  const confirm = await screen.findByRole('alertdialog');
+  expect(within(confirm).getByText(/has no managed SSH access to this CC100/)).toBeTruthy();
+  expect(within(confirm).queryByText(/restores factory SSH/)).toBeNull();
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  fireEvent.click(forceButton);
+  const force = await screen.findByRole('alertdialog', { name: 'Delete without cleaning up the CC100?' });
+  fireEvent.click(within(force).getByRole('button', { name: 'Force delete' }));
+  await waitFor(() => expect(removeController).toHaveBeenCalledWith(1, true));
+  expect(removeController).toHaveBeenCalledTimes(1);
+});
+
+it('shows a failed force delete inside its dialog', async () => {
+  removeController.mockRejectedValue(new Error('The controller registration is locked.'));
+  mountWithActions([controller], [session]);
+  const drawer = await openDetails();
+  fireEvent.click(await within(drawer).findByRole('button', { name: 'Force delete' }));
+  const force = await screen.findByRole('alertdialog', { name: 'Delete without cleaning up the CC100?' });
+  fireEvent.click(within(force).getByRole('button', { name: 'Force delete' }));
+  expect((await within(force).findByRole('alert')).textContent).toContain('The controller registration is locked.');
+  expect(screen.getAllByText('The controller registration is locked.')).toHaveLength(1);
+  fireEvent.click(within(force).getByRole('button', { name: 'Keep controller' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(within(drawer).queryByText('The controller registration is locked.')).toBeNull();
+  expect(within(drawer).getByRole('button', { name: 'Force delete' })).toBeTruthy();
+});
+
 it('does not offer force delete when the server refused the user', async () => {
   removeController.mockRejectedValueOnce(new PluginApiError('Insufficient permissions', 403));
   mountWithActions([controller], [session]);
   const drawer = await openDetails();
+  await within(drawer).findByRole('button', { name: 'Force delete' });
   fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
   const confirm = await screen.findByRole('alertdialog');
   fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
   await within(confirm).findByText('Insufficient permissions');
   fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-  expect(within(drawer).getByText('Insufficient permissions')).toBeTruthy();
   expect(within(drawer).queryByRole('button', { name: 'Force delete' })).toBeNull();
 });
 
-it('resumes an unfinished enrolment from the details drawer', async () => {
+it('resumes an unfinished enrollment from the details drawer', async () => {
   const pending = { ...session, state: 'awaiting_delivery' } as CommissioningSession;
   const { onResume, onConfigure } = mountWithActions([], [pending]);
   const drawer = await openDetails('fixture');

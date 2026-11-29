@@ -312,7 +312,7 @@ describe('FW31 software support boundary', () => {
   });
 });
 
-describe('starting an expired enrolment again', () => {
+describe('starting an expired enrollment again', () => {
   const restarts = () => requests.filter(({ url }) => url.endsWith('/enrollment/restart'));
   const expireEnrollment = (enrollmentExpiresAt: string) => {
     activeSession.state = 'awaiting_discovery';
@@ -320,10 +320,10 @@ describe('starting an expired enrolment again', () => {
     activeSession.enrollmentExpiresAt = enrollmentExpiresAt;
   };
 
-  it('sends the delivered runtime a new enrolment with the factory login', async () => {
+  it('sends the delivered runtime a new enrollment with the factory login', async () => {
     expireEnrollment(new Date(Date.now() - 1000).toISOString());
     mount();
-    fireEvent.click(screen.getByRole('button', { name: 'Start enrolment again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start enrollment again' }));
     await waitFor(() => expect(restarts()).toHaveLength(1));
     expect(JSON.parse(restarts()[0].body ?? '{}')).toEqual({
       confirmInstall: true,
@@ -335,7 +335,7 @@ describe('starting an expired enrolment again', () => {
     expireEnrollment(new Date(Date.now() - 1000).toISOString());
     mount();
     fillRecoveryCredentials();
-    fireEvent.click(screen.getByRole('button', { name: 'Start enrolment again' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start enrollment again' }));
     await waitFor(() => expect(restarts()).toHaveLength(1));
     expect(JSON.parse(restarts()[0].body ?? '{}').temporarySsh).toEqual({
       username: 'recovery-operator',
@@ -343,10 +343,10 @@ describe('starting an expired enrolment again', () => {
     });
   });
 
-  it('is not offered while the enrolment is still valid', () => {
+  it('is not offered while the enrollment is still valid', () => {
     expireEnrollment(new Date(Date.now() + 60_000).toISOString());
     mount();
-    expect(screen.queryByRole('button', { name: 'Start enrolment again' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start enrollment again' })).toBeNull();
   });
 });
 

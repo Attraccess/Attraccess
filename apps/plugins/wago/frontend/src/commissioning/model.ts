@@ -40,7 +40,7 @@ export function canRecover(session: CommissioningSession) {
   return session.runtimeRecoveryAvailable === true;
 }
 
-/** A delivered runtime whose enrolment ran out before the controller connected can be enrolled again. */
+/** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */
 export function canRestartEnrollment(session: CommissioningSession, now = Date.now()) {
   return (
     session.state === 'awaiting_discovery' &&
