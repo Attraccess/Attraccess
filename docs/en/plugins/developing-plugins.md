@@ -382,13 +382,11 @@ await scada.remove(target);
 
 #### Personal values in the SCADA feed
 
-There is one feed per MQTT server, and each has its own _Personal data_ setting: _Off_, _Pseudonym_ or _Name_. So a personal value has no single right form. You write it once for each feed, in the form that feed asks for:
+There is one feed per MQTT server, and each has its own _Personal data_ setting: _Off_, _Pseudonym_ or _Name_. So a personal value has no single right form. You write it once for each feed, in the form its `feed.personalData` asks for. This is what you write with `setPersonal(feed, …)`:
 
-| Setting (`feed.personalData`) | What you write with `setPersonal(feed, …)`                                                                                    |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `off`                         | Nothing. The feed leaves your personal metrics out, and a write for it does nothing.                                          |
-| `pseudonym`                   | No name, and nothing else that identifies a person. Refer to a user only by `pseudonym(feed, userId)`, for example in a text. |
-| `name`                        | The value with names.                                                                                                         |
+- `off`: nothing. The feed leaves your personal metrics out, and a write for it does nothing.
+- `pseudonym`: no name, and nothing else that identifies a person. Refer to a user only by `pseudonym(feed, userId)`, for example in a text.
+- `name`: the value with names.
 
 ```ts
 // `target` declares the metric `Holder` like any other, with personal: true.

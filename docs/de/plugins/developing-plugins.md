@@ -483,13 +483,11 @@ await scada.remove(target);
 
 #### Personenbezogene Werte im SCADA-Feed
 
-Je MQTT-Server gibt es einen Feed, und jeder hat seine eigene Einstellung _Personenbezogene Daten_: _Aus_, _Pseudonym_ oder _Name_. Ein personenbezogener Wert hat deshalb nicht die eine richtige Form. Sie schreiben ihn einmal je Feed, so wie dieser Feed ihn verlangt:
+Je MQTT-Server gibt es einen Feed, und jeder hat seine eigene Einstellung _Personenbezogene Daten_: _Aus_, _Pseudonym_ oder _Name_. Ein personenbezogener Wert hat deshalb nicht die eine richtige Form. Sie schreiben ihn einmal je Feed, so wie dessen `feed.personalData` ihn verlangt. Das schreiben Sie mit `setPersonal(feed, …)`:
 
-| Einstellung (`feed.personalData`) | Was Sie mit `setPersonal(feed, …)` schreiben                                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `off`                             | Nichts. Der Feed lässt Ihre personenbezogenen Metriken weg, und ein Schreiben für ihn bewirkt nichts.                                      |
-| `pseudonym`                       | Keinen Namen und nichts anderes, das eine Person identifiziert. Nennen Sie Benutzer nur mit `pseudonym(feed, userId)`, etwa in einem Text. |
-| `name`                            | Den Wert mit Namen.                                                                                                                        |
+- `off`: nichts. Der Feed lässt Ihre personenbezogenen Metriken weg, und ein Schreiben für ihn bewirkt nichts.
+- `pseudonym`: keinen Namen und nichts anderes, das eine Person identifiziert. Nennen Sie Benutzer nur mit `pseudonym(feed, userId)`, etwa in einem Text.
+- `name`: den Wert mit Namen.
 
 ```ts
 // `target` deklariert die Metrik `Holder` wie jede andere, mit personal: true.
