@@ -51,6 +51,12 @@ const coreCapabilities = (capabilities: PluginReaderCapabilities): ReaderCapabil
   actions: capabilities.actions as ReaderAction[],
 });
 
+const sameList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((value, index) => value === b[index]);
+
+const sameCapabilities = (stored: PluginReaderRecord['capabilities'], next: PluginReaderCapabilities): boolean =>
+  sameList(stored.resourceTypes, next.resourceTypes) && sameList(stored.actions, next.actions);
+
 function toReader(row: PluginReaderRecord): PluginReader {
   return {
     deviceId: row.deviceId,
@@ -107,21 +113,27 @@ export class PluginReadersService {
     await this.decisions?.denied({ resourceId, userId, origin: 'plugin_reader' }, reason);
   }
 
-  /** A card nobody knows, held to a plugin reader that serves a resource, is a refused release. */
+  /** A card nobody knows, held to a plugin reader that serves a resource, is a refused release. Never rejects. */
   async countUnknownCard(pluginId: string, deviceId: string): Promise<void> {
-    const reader = await this.findReader(pluginId, deviceId);
-    if (reader?.resourceId != null) await this.countRefusal(reader.resourceId, null, 'unknown_card');
+    try {
+      const reader = await this.findReader(pluginId, deviceId);
+      if (reader?.resourceId != null) await this.countRefusal(reader.resourceId, null, 'unknown_card');
+    } catch (error) {
+      this.logger.warn(`Could not count an unknown card of plugin ${pluginId}: ${(error as Error).message}`);
+    }
   }
 
   private findReader(pluginId: string, deviceId: string): Promise<PluginReaderRecord | null> {
     return this.store.find(pluginId, deviceId);
   }
 
-  /** Every write goes through here, so each one also announces that the readers changed. */
-  private serialize<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.writes.then(work, work);
+  /** Every write goes through here; one that calls `changed` (it changed a stored row) announces it. */
+  private serialize<T>(work: (changed: () => void) => Promise<T>): Promise<T> {
+    let didChange = false;
+    const step = () => work(() => (didChange = true));
+    const run = this.writes.then(step, step);
     this.writes = run.then(
-      () => this.events?.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(null)),
+      () => didChange && this.events?.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(null)),
       () => undefined,
     );
     return run;
@@ -134,39 +146,57 @@ export class PluginReadersService {
   }
 
   async register(pluginId: string, deviceId: string, changes: Required<PluginReaderChanges>): Promise<PluginReader> {
-    return this.serialize(async () => {
+    return this.serialize(async (changed) => {
       const existing = await this.findReader(pluginId, deviceId);
-      if (existing) return this.applyChanges(existing, changes);
+      if (existing) return this.applyChanges(existing, changes, changed);
       if ((await this.store.count(pluginId)) >= PLUGIN_READER_LIMITS.maxReaders) {
         throw new PluginReaderError(
           'LIMIT_REACHED',
           `A plugin can register at most ${PLUGIN_READER_LIMITS.maxReaders} readers`,
         );
       }
-      return toReader(await this.store.create({ pluginId, deviceId, ...changes }));
+      const created = await this.store.create({ pluginId, deviceId, ...changes });
+      changed();
+      return toReader(created);
     });
   }
 
   async update(pluginId: string, deviceId: string, changes: PluginReaderChanges): Promise<PluginReader> {
-    return this.serialize(async () => this.applyChanges(await this.requireReader(pluginId, deviceId), changes));
+    return this.serialize(async (changed) =>
+      this.applyChanges(await this.requireReader(pluginId, deviceId), changes, changed),
+    );
   }
 
-  /** Narrowed capabilities that no longer allow the assigned resource unassign it. */
-  private async applyChanges(reader: PluginReaderRecord, changes: PluginReaderChanges): Promise<PluginReader> {
+  /**
+   * Narrowed capabilities that no longer allow the assigned resource unassign it. Only what differs is stored: a
+   * reader registered again unchanged (every plugin start) writes nothing.
+   */
+  private async applyChanges(
+    reader: PluginReaderRecord,
+    changes: PluginReaderChanges,
+    changed: () => void,
+  ): Promise<PluginReader> {
     const patch: PluginReaderRecordChanges = {};
-    if (changes.name !== undefined) patch.name = changes.name;
+    if (changes.name !== undefined && changes.name !== reader.name) patch.name = changes.name;
     if (changes.capabilities !== undefined) {
-      patch.capabilities = changes.capabilities;
+      if (!sameCapabilities(reader.capabilities, changes.capabilities)) patch.capabilities = changes.capabilities;
       if (reader.resourceId !== null) {
         const resource = await this.store.findResource(reader.resourceId);
         if (!resource || !canAssign(coreCapabilities(changes.capabilities), resource)) patch.resourceId = null;
       }
     }
-    return toReader(await this.store.update(reader.id, patch));
+    if (Object.keys(patch).length === 0) return toReader(reader);
+    const updated = await this.store.update(reader.id, patch);
+    changed();
+    return toReader(updated);
   }
 
   async remove(pluginId: string, deviceId: string): Promise<void> {
-    await this.serialize(() => this.store.delete(pluginId, deviceId));
+    await this.serialize(async (changed) => {
+      if (!(await this.findReader(pluginId, deviceId))) return;
+      await this.store.delete(pluginId, deviceId);
+      changed();
+    });
   }
 
   async get(pluginId: string, deviceId: string): Promise<PluginReader | null> {
@@ -179,7 +209,7 @@ export class PluginReadersService {
   }
 
   async assignResource(pluginId: string, deviceId: string, resourceId: number): Promise<PluginReader> {
-    return this.serialize(async () => {
+    return this.serialize(async (changed) => {
       const reader = await this.requireReader(pluginId, deviceId);
       const resource = await this.store.findResource(resourceId);
       if (!resource) throw new PluginReaderError('RESOURCE_NOT_FOUND', `No resource with id ${resourceId}`);
@@ -189,14 +219,20 @@ export class PluginReadersService {
           `The reader's capabilities do not allow resource ${resourceId}`,
         );
       }
-      return toReader(await this.store.update(reader.id, { resourceId }));
+      if (reader.resourceId === resourceId) return toReader(reader);
+      const updated = await this.store.update(reader.id, { resourceId });
+      changed();
+      return toReader(updated);
     });
   }
 
   async unassignResource(pluginId: string, deviceId: string): Promise<PluginReader> {
-    return this.serialize(async () => {
+    return this.serialize(async (changed) => {
       const reader = await this.requireReader(pluginId, deviceId);
-      return toReader(reader.resourceId === null ? reader : await this.store.update(reader.id, { resourceId: null }));
+      if (reader.resourceId === null) return toReader(reader);
+      const updated = await this.store.update(reader.id, { resourceId: null });
+      changed();
+      return toReader(updated);
     });
   }
 
@@ -210,7 +246,11 @@ export class PluginReadersService {
 
   /** Uninstall: the plugin's readers and their assignments go. Disabling keeps them. */
   async deleteAllForPlugin(pluginId: string): Promise<void> {
-    await this.serialize(() => this.store.deleteAllOfPlugin(pluginId));
+    await this.serialize(async (changed) => {
+      if ((await this.store.count(pluginId)) === 0) return;
+      await this.store.deleteAllOfPlugin(pluginId);
+      changed();
+    });
   }
 
   /** Consumes the handle first, so it is spent on every outcome. */
@@ -231,9 +271,10 @@ export class PluginReadersService {
       }
     }
     const reader = await this.findReader(pluginId, deviceId);
-    // An invalid handle is no tap: nobody asked to be let in.
-    if (card && reader?.resourceId != null) {
-      await this.countRefusal(reader.resourceId, card.userId, reason === 'BUSY' ? 'in_use' : 'other');
+    // An invalid handle is no tap: nobody asked to be let in. BUSY means the reader still handles another tap (usually
+    // a double tap), which counts its own attempt.
+    if (card && reason !== 'BUSY' && reader?.resourceId != null) {
+      await this.countRefusal(reader.resourceId, card.userId, 'other');
     }
     return this.finishTap(pluginId, reader, card, refusal(reason));
   }

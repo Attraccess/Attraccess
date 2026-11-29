@@ -231,10 +231,13 @@ export class AttractapCardHandler implements OnModuleInit {
     });
   }
 
-  /** A card nobody knows, tapped at a reader of the resource, is a refused release. */
+  /** A card nobody knows, tapped at a reader of the resource, is a refused release. Counting never fails the tap. */
   private async countUnknownCard(socket: AuthenticatedWebSocket, resourceId: number): Promise<void> {
     if (!this.releaseDecisions || socket.readerId == null) return;
-    const reader = await this.attractapService.findReaderById(socket.readerId);
+    const reader = await this.attractapService.findReaderById(socket.readerId).catch((error: Error) => {
+      this.logger.warn(`Could not count an unknown card at reader ${socket.readerId}: ${error.message}`);
+      return null;
+    });
     // The reader sends the resource id: only one of its own resources is counted.
     if (!reader?.resources?.some((resource) => resource.id === resourceId)) return;
     await this.releaseDecisions.denied({ resourceId, userId: null, origin: 'reader' }, 'unknown_card');
