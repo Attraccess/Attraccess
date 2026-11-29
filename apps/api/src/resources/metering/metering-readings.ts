@@ -171,7 +171,7 @@ export class MeteringReadings {
       },
       scope,
     );
-    this.observed(meter.resourceId);
+    this.announceObservation(scope, meter.resourceId);
     await this.store.updateSession(
       session.id,
       { baselineValue: baseline, source: report.source ?? session.source },
@@ -332,7 +332,7 @@ export class MeteringReadings {
       },
       scope,
     );
-    this.observed(meter.resourceId);
+    this.announceObservation(scope, meter.resourceId);
     if (session && sessionTotal !== null)
       await this.store.updateSession(
         session.id,
@@ -344,6 +344,15 @@ export class MeteringReadings {
         scope,
       );
     return { total: (sessionTotal ?? value).toString(), observedAt };
+  }
+
+  /**
+   * Announces the new meter value once the unit of work committed: a listener that reads it earlier (the SCADA feed)
+   * would still see the old value while the transaction, for example a flow run's, is open. A rollback announces
+   * nothing.
+   */
+  protected announceObservation(scope: TransactionContext, resourceId: number): void {
+    scope.afterCommit(() => this.observed(resourceId));
   }
 
   protected async assertFreshObservation(
