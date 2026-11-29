@@ -26,6 +26,9 @@ RADIO_DROP = "CARD_REMOVED"
 SESSION_TIMEOUT_SECONDS = 30
 SIGN_OUT = ("Sign out", "Abmelden")
 IDLE_SCREEN = "ResourceListScreen"
+# "Is the machine OK?", asked before the card holder's own session ends (askMaintenanceCheckOnSessionEnd, on by default).
+CHECK_SCREEN = "MaintenanceCheckScreen"
+MACHINE_OK = "Machine is OK"
 
 
 def present(emulator, profile):
@@ -285,13 +288,19 @@ def test_use_second_resource_by_touch(api, admin, reader, resource, laser, emula
             sign_out(hooks)
 
 
-def end_own_session(hooks):
-    """Tap "End session" and answer the "Is the machine OK?" check that comes before the stop.
+def ask_to_end_session(hooks):
+    """Tap "End session" and wait for the "Is the machine OK?" check that comes before the own session ends.
 
     The check is on by default, for everybody who may report a problem but does not manage maintenance.
     """
     hooks.tap_text("End session", timeout=10)
-    hooks.tap_text("Machine is OK", timeout=10)
+    hooks.wait_for(MACHINE_OK, screen=CHECK_SCREEN, timeout=10)
+
+
+def end_own_session(hooks):
+    """End the card holder's own session by touch, answering that the machine is OK."""
+    ask_to_end_session(hooks)
+    hooks.tap_text(MACHINE_OK)
 
 
 def wait_for_usage(api, admin, resource_id, done, timeout=20):
