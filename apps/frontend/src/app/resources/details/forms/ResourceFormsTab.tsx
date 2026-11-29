@@ -146,7 +146,7 @@ export function ResourceFormsTab() {
                 renderEmptyState={() => <EmptyState message={t('resourceTab.empty')} />}
               >
                 {(item) => (
-                  <TableRow id={item.form.id}>
+                  <TableRow id={item.form.id} className="group">
                     <TableCell className="px-2">
                       <span className="font-medium">{item.form.name}</span>
                     </TableCell>
@@ -179,8 +179,9 @@ export function ResourceFormsTab() {
                         />
                       </TableCell>
                     ))}
-                    {/* Opaque, and shaded towards the columns that can scroll behind it. */}
-                    <TableCell className="sticky right-0 z-10 bg-surface px-2 shadow-[-10px_0_10px_-10px_rgb(0_0_0/0.35)]">
+                    {/* Opaque, and shaded towards the columns that can scroll behind it. The row hover mixes HeroUI's
+                        translucent tint (surface at 40% on the table) into one opaque colour. */}
+                    <TableCell className="sticky right-0 z-10 bg-surface px-2 shadow-[-10px_0_10px_-10px_rgb(0_0_0/0.35)] group-hover:bg-[color-mix(in_srgb,var(--surface)_40%,var(--surface-secondary))]">
                       <TableRowActions
                         itemName={item.form.name}
                         data-cy={`resource-form-actions-${item.form.id}`}
