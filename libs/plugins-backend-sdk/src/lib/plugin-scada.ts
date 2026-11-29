@@ -9,6 +9,10 @@
  *
  * The host keeps definitions and values, so a birth or a rebirth never asks the plugin again; they survive a restart
  * until the plugin changes or removes them. The calls succeed whether or not any feed is enabled or licensed.
+ *
+ * Personal metrics follow each feed's _Personal data_ setting. There is one feed per MQTT server, and feeds can be set
+ * differently, so the plugin writes a personal value once per feed, in the form that feed's setting asks for
+ * (`watchFeeds`, `pseudonym`, `setPersonal`). A feed publishes only what was written for it under its present setting.
  */
 
 export const PLUGIN_SCADA_METRIC_TYPES = [
@@ -43,13 +47,29 @@ export const PLUGIN_SCADA_LIMITS = {
 
 export type PluginScadaTarget = { resourceId: number } | { deviceKey: string };
 
+/** A feed's _Personal data_ setting: no personal data, a pseudonym per person, or names. */
+export type PluginScadaPersonalData = 'off' | 'pseudonym' | 'name';
+
+/** An enabled feed, as far as personal values depend on it. */
+export interface PluginScadaFeed {
+  /** The ID of the feed's MQTT server. */
+  id: number;
+  personalData: PluginScadaPersonalData;
+  /**
+   * Changes whenever the values written for this feed stop being valid: with the setting, and when the operator
+   * regenerates the feed's pseudonyms. Treat it as opaque.
+   */
+  version: string;
+}
+
 export interface PluginScadaMetricDefinition {
   name: string;
   type: PluginScadaMetricType;
   description: { en: string; de: string };
   /**
-   * The value names or describes a person. Such a metric is only published while the feed publishes personal data.
-   * The host cannot check or pseudonymize the value, so mark every metric that could identify someone.
+   * The value names or describes a person. Such a metric is written per feed with `setPersonal`, never with `set`,
+   * and is only published while the feed publishes personal data. The host cannot check the value, so mark every
+   * metric that could identify someone.
    */
   personal: boolean;
 }
@@ -72,10 +92,41 @@ export interface PluginScadaContext {
   define(definition: PluginScadaDefinition): Promise<void>;
 
   /**
-   * Sets values of declared metrics; the others keep theirs. A change reaches the feed as device data. A resource that
-   * does not exist is skipped. A metric that was not declared, or a value that does not fit its type, throws.
+   * Sets values of declared metrics that are not personal; the others keep theirs. A change reaches the feed as device
+   * data. A resource that does not exist is skipped. A metric that was not declared or is personal, or a value that
+   * does not fit its type, throws.
    */
   set(target: PluginScadaTarget, values: Record<string, PluginScadaValue>): Promise<void>;
+
+  /** The enabled feeds. */
+  feeds(): Promise<PluginScadaFeed[]>;
+
+  /**
+   * Calls `listener` with the enabled feeds soon after this call, and again whenever they change: a feed is switched
+   * on or off, its _Personal data_ setting changes, or its pseudonyms are regenerated. Write the personal values of
+   * every feed again then. Runs on every API instance. An error of the listener is logged. Returns the way to stop.
+   * Call it from `onApplicationBootstrap` or later.
+   */
+  watchFeeds(listener: (feeds: PluginScadaFeed[]) => void | Promise<void>): () => void;
+
+  /**
+   * The code a `pseudonym` feed publishes instead of this user, the same as in Attraccess's own user metrics. Each
+   * feed has its own codes. Null unless `feed` is still current and set to `pseudonym`.
+   */
+  pseudonym(feed: PluginScadaFeed, userId: number): Promise<string | null>;
+
+  /**
+   * Sets values of declared personal metrics for one feed, written the way `feed.personalData` asks: with
+   * `pseudonym`, no name, and nothing else that identifies a person, except codes from `pseudonym()`. Until a value
+   * is set for a feed under its present setting, the feed publishes the metric without a value. Does nothing for a
+   * feed that is set to `off` or has changed since you got `feed`. Otherwise it fails like `set`; a metric that is
+   * not personal throws.
+   */
+  setPersonal(
+    feed: PluginScadaFeed,
+    target: PluginScadaTarget,
+    values: Record<string, PluginScadaValue>,
+  ): Promise<void>;
 
   /** Removes the target's metrics. A device of the plugin's own leaves the feed. */
   remove(target: PluginScadaTarget): Promise<void>;

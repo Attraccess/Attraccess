@@ -177,11 +177,19 @@ export class TypeOrmScadaSnapshotStore implements ScadaSnapshotStore {
       this.manager,
       [...chains.values()].flatMap((chain) => chain.partIds),
     );
-    for (const { resourceId, sessionStartTime, previousUsageId: _, ...session } of ended) {
-      const row = rows.get(resourceId);
-      const chain = chains.get(session.id);
+    for (const last of ended) {
+      const row = rows.get(last.resourceId);
+      const chain = chains.get(last.id);
       if (!row || !chain) continue;
-      row.lastSession = { ...session, id: chain.firstId, startTime: sessionStartTime ?? session.startTime };
+      row.lastSession = {
+        id: chain.firstId,
+        userId: last.userId,
+        startTime: last.sessionStartTime ?? last.startTime,
+        endTime: last.endTime,
+        projectId: last.projectId,
+        projectName: last.projectName,
+        endReason: last.endReason,
+      };
       row.lastSessionConsumption = summedConsumption(consumed, chain.partIds);
     }
   }

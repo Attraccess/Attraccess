@@ -1,4 +1,4 @@
-import type { ScadaMetricValue, ScadaPluginMetricRecord } from '@attraccess/application-models';
+import type { ScadaMetricValue, ScadaPluginFeedValues, ScadaPluginMetricRecord } from '@attraccess/application-models';
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 import { Resource } from './resource.entity';
 
@@ -31,6 +31,10 @@ export class ScadaPluginData {
 
   @Column({ type: 'jsonb', default: {} })
   values!: Record<string, ScadaMetricValue>;
+
+  /** The values of personal metrics, per MQTT server id of the feed they were written for. */
+  @Column({ type: 'jsonb', default: {} })
+  feedValues!: Record<string, ScadaPluginFeedValues>;
 
   @UpdateDateColumn({ type: 'timestamptz' })
   updatedAt!: Date;

@@ -8,6 +8,7 @@ import type {
 import type { Type } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { createPluginScadaContext } from '../../scada/plugin-data/plugin-scada-context';
+import { ScadaPluginFeeds } from '../../scada/plugin-data/scada-plugin-feeds';
 import {
   SCADA_PLUGIN_DATA_STORE,
   type ScadaPluginDataStore,
@@ -55,6 +56,7 @@ export function createHostScadaContext(pluginName: string, host: PluginHostRefs)
   return createPluginScadaContext(pluginName, () => ({
     store: host.get<ScadaPluginDataStore>(SCADA_PLUGIN_DATA_STORE),
     events: host.get(EventEmitter2),
+    feeds: host.get(ScadaPluginFeeds),
   }));
 }
 

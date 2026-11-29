@@ -31,6 +31,7 @@ const device = (pluginName: string, deviceKey: string): ScadaPluginDataRecord =>
   deviceKey,
   metrics: [{ name: 'Online', type: 'Boolean', personal: false, description: { en: 'a', de: 'a' } }],
   values: { Online: true },
+  feedValues: {},
 });
 
 function setUp(

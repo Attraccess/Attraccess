@@ -9,7 +9,7 @@ export class ScadaFeed1796600000001 implements MigrationInterface {
       `CREATE TABLE "scada_feed" ("mqttServerId" integer NOT NULL, "enabled" boolean NOT NULL DEFAULT false, "groupId" text NOT NULL, "edgeNodeId" text NOT NULL, "primaryHostId" text, "categories" jsonb NOT NULL, "pluginCategories" jsonb NOT NULL DEFAULT '{}', "personalData" character varying NOT NULL DEFAULT 'off', "pseudonymSecret" text NOT NULL, "bdSeq" integer NOT NULL DEFAULT '-1', "revision" integer NOT NULL DEFAULT '0', "status" jsonb, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "PK_2a4ebd9c4ba4ea3a588147fe288" PRIMARY KEY ("mqttServerId"))`,
     );
     await queryRunner.query(
-      `CREATE TABLE "scada_plugin_data" ("pluginName" character varying NOT NULL, "targetKey" character varying NOT NULL, "resourceId" integer, "deviceKey" character varying, "metrics" jsonb NOT NULL, "values" jsonb NOT NULL DEFAULT '{}', "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "PK_6a6389a3d5c7ccb1ff814f37de8" PRIMARY KEY ("pluginName", "targetKey"))`,
+      `CREATE TABLE "scada_plugin_data" ("pluginName" character varying NOT NULL, "targetKey" character varying NOT NULL, "resourceId" integer, "deviceKey" character varying, "metrics" jsonb NOT NULL, "values" jsonb NOT NULL DEFAULT '{}', "feedValues" jsonb NOT NULL DEFAULT '{}', "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(), CONSTRAINT "PK_6a6389a3d5c7ccb1ff814f37de8" PRIMARY KEY ("pluginName", "targetKey"))`,
     );
     await queryRunner.query(`CREATE INDEX "IDX_scada_plugin_data_resource" ON "scada_plugin_data" ("resourceId")`);
     await queryRunner.query(

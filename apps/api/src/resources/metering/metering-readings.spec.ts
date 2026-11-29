@@ -21,7 +21,7 @@ const idleStore = (overrides: Partial<Record<keyof MeteringStore, jest.Mock>> = 
     findMeter: jest.fn().mockResolvedValue(meter),
     findRunningUsages: jest.fn().mockResolvedValue([]),
     findSessionLimit: jest.fn().mockResolvedValue(1),
-    findAnyLifecycleAttempt: jest.fn().mockResolvedValue(null),
+    findMeterBoundaryAttempt: jest.fn().mockResolvedValue(null),
     findOperation: jest.fn().mockResolvedValue(null),
     findPendingSessionIds: jest.fn().mockResolvedValue([]),
     recordMeterObservation: jest.fn().mockResolvedValue(undefined),

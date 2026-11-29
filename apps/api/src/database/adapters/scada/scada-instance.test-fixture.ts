@@ -16,6 +16,7 @@ import { TypeOrmScadaSnapshotStore } from './typeorm-scada-snapshot.store';
 import { tryAdvisoryLock } from '../../postgres/postgres-advisory-lock';
 import { LicenseError } from '../../../license/license.service';
 import { ScadaFeedManager } from '../../../scada/feed/scada-feed.manager';
+import { ScadaPluginFeeds } from '../../../scada/plugin-data/scada-plugin-feeds';
 import type { ScadaTiming } from '../../../scada/feed/scada-timing';
 import { ScadaSnapshotService } from '../../../scada/snapshot/scada-snapshot.service';
 
@@ -34,6 +35,7 @@ export interface ScadaTestInstance {
   feeds: TypeOrmScadaFeedStore;
   snapshots: ScadaSnapshotService;
   pluginData: TypeOrmScadaPluginDataStore;
+  pluginFeeds: ScadaPluginFeeds;
 }
 
 export interface ScadaTestWorld {
@@ -66,6 +68,12 @@ export function createScadaInstance(
     { getUrl: async () => 'https://attraccess.example' } as never,
     { get: () => ({ VERSION: '9.9.9' }) } as never,
   );
+  // `enc-<n>:<password>` stands for one of the many ciphertexts of a password.
+  const encryption = {
+    decrypt: (value: string) => value,
+    decryptIfEncrypted: (value: string) => value.replace(/^enc-\d+:/, ''),
+  } as never;
+  const pluginFeeds = new ScadaPluginFeeds(feeds, encryption);
   const manager = new ScadaFeedManager(
     feeds,
     new TypeOrmMqttServerStore(source.getRepository(MqttServer)),
@@ -74,11 +82,7 @@ export function createScadaInstance(
         tryAdvisoryLock({ url: world.databaseUrl, ssl: 'off' }, [SCADA_LEADER_LOCK_NAMESPACE, id], onLost, 500),
     },
     snapshots,
-    // `enc-<n>:<password>` stands for one of the many ciphertexts of a password.
-    {
-      decrypt: (value: string) => value,
-      decryptIfEncrypted: (value: string) => value.replace(/^enc-\d+:/, ''),
-    } as never,
+    encryption,
     {
       verifyLicense: async () => {
         if (world.license.failure) throw world.license.failure;
@@ -88,7 +92,8 @@ export function createScadaInstance(
     } as never,
     cluster,
     pluginData,
+    pluginFeeds,
     { ...FAST_TIMING, ...timing },
   );
-  return { manager, cluster, feeds, snapshots, pluginData };
+  return { manager, cluster, feeds, snapshots, pluginData, pluginFeeds };
 }

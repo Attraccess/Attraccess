@@ -30,7 +30,8 @@ function personalInput(personalData: ScadaPersonalData, secret = 'feed-secret') 
           { name: 'Badge', type: 'String', personal: true, description: { en: 'a', de: 'a' } },
           { name: 'Temperature', type: 'Double', personal: false, description: { en: 'a', de: 'a' } },
         ],
-        values: { Badge: 'Zebulon Quixote', Temperature: 20.5 },
+        values: { Temperature: 20.5 },
+        feedValues: { 1: { version: 'v1', values: { Badge: 'Zebulon Quixote' } } },
       },
     ],
     person: publishedPerson(personalData, secret, new Map([[SECRET_ID, SECRET_USER]])),
@@ -206,6 +207,7 @@ describe('resource metrics', () => {
       deviceKey: null,
       metrics: [{ name, type: 'Double' as const, personal: false, description: { en: 'a', de: 'a' } }],
       values: { [name]: value },
+      feedValues: {},
     });
     const onNameConflict = jest.fn();
     const metrics = values(

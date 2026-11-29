@@ -1,10 +1,11 @@
 import { Attractap, Resource, ResourceMeter } from '@attraccess/database-entities';
-import { ResourceType } from '@attraccess/application-models';
-import type { PluginScadaMetricDefinition } from '@attraccess/plugins-backend-sdk';
+import { ResourceType, ScadaPersonalData } from '@attraccess/application-models';
+import type { PluginScadaFeed, PluginScadaMetricDefinition } from '@attraccess/plugins-backend-sdk';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { READER_METRICS, RESOURCE_METRICS } from './catalogue/scada-catalogue';
 import { ScadaChangeListener } from './feed/scada-change.listener';
 import { createPluginScadaContext } from './plugin-data/plugin-scada-context';
+import { pseudonym } from './snapshot/person';
 import { ScadaPluginDataChangedEvent } from './plugin-data/scada-plugin-data-changed.event';
 import type { ScadaTestInstance } from '../database/adapters/scada/scada-instance.test-fixture';
 import { eventually, sleep, type Received } from './testing/scada-host.test-fixture';
@@ -29,7 +30,11 @@ describe('SCADA feed devices on a real broker', () => {
     events.on(ScadaPluginDataChangedEvent.EVENT_NAME, (event: ScadaPluginDataChangedEvent) =>
       listener.onPluginData(event),
     );
-    return createPluginScadaContext('acme', () => ({ store: instance.pluginData, events }));
+    return createPluginScadaContext('acme', () => ({
+      store: instance.pluginData,
+      events,
+      feeds: instance.pluginFeeds,
+    }));
   };
 
   const metric = (name: string, type: PluginScadaMetricDefinition['type']): PluginScadaMetricDefinition => ({
@@ -110,6 +115,49 @@ describe('SCADA feed devices on a real broker', () => {
     expect(data.metrics.get('Readers/Total')?.value).toBe(0);
     await sleep(400);
     expect(t.host.unread).toEqual([]);
+  });
+
+  it('never publishes what a plugin wrote for another Personal data setting', async () => {
+    t.world.activePlugins.add('acme');
+    const instance = t.start();
+    const scada = acmeScada(instance);
+    const device = 'plugin-acme-booking';
+    const target = { deviceKey: 'booking' };
+    await scada.define({ target, metrics: [{ ...metric('Holder', 'String'), personal: true }] });
+    // What a plugin does: write each feed the way its setting asks, and again whenever the feeds change.
+    const written: PluginScadaFeed[][] = [];
+    const stop = scada.watchFeeds(async (feeds) => {
+      for (const feed of feeds) {
+        const holder = feed.personalData === 'name' ? 'Zebulon' : await scada.pseudonym(feed, t.userId);
+        if (holder) await scada.setPersonal(feed, target, { Holder: `booked by ${holder}` });
+      }
+      written.push(feeds);
+    });
+
+    await t.enable(instance, { personalData: ScadaPersonalData.NAME, pluginCategories: { acme: true } });
+    const named = (message: Received) => message.metrics.get('Holder')?.value === 'booked by Zebulon';
+    await eventually(() => t.host.messages.some((m) => m.device === device && named(m)), 'the name');
+    const [stale] = written.at(-1) as PluginScadaFeed[];
+    t.host.skip();
+
+    await t.enable(instance, { personalData: ScadaPersonalData.PSEUDONYM, pluginCategories: { acme: true } });
+    // A write for the setting the feed no longer has is dropped.
+    await scada.setPersonal(stale, target, { Holder: 'booked by Zebulon' });
+    const code = pseudonym('secret', t.userId);
+    await eventually(
+      () => t.host.messages.some((m) => m.metrics.get('Holder')?.value === `booked by ${code}`),
+      'the pseudonym',
+    );
+    expect(t.host.unread.filter(named)).toEqual([]);
+
+    // Off: nothing personal, whatever is stored.
+    stop();
+    t.host.skip();
+    await t.enable(instance, { personalData: ScadaPersonalData.OFF, pluginCategories: { acme: true } });
+    const { node } = await t.births([`resource-${t.resourceId}`]);
+    expect(node).toBeDefined();
+    await sleep(400);
+    expect(t.host.unread.filter((message) => message.device === device && message.metrics.has('Holder'))).toEqual([]);
   });
 
   it('births, updates, rebirths and kills what a plugin publishes, and drops it when the plugin stops', async () => {

@@ -24,6 +24,7 @@ describe('TypeOrmScadaPluginDataStore on real PostgreSQL', () => {
     deviceKey: null,
     metrics: [metric('Power'), metric('Temperature')],
     values: {},
+    feedValues: {},
     ...changes,
   });
 
@@ -76,6 +77,25 @@ describe('TypeOrmScadaPluginDataStore on real PostgreSQL', () => {
     await store.save(record({ metrics: [metric('Power')], values: {} }));
 
     expect(await store.list()).toEqual([record({ metrics: [metric('Power')], values: {} })]);
+  });
+
+  it('keeps what was written for each feed apart, and drops what an earlier version of a feed had', async () => {
+    const [one, other] = [newStore(), newStore()];
+    const target = { resourceId, deviceKey: null };
+    await one.save(record());
+
+    await Promise.all([
+      one.mergeFeedValues('acme', target, { id: 1, version: 'a' }, { Power: 1 }),
+      other.mergeFeedValues('acme', target, { id: 2, version: 'b' }, { Power: 2 }),
+    ]);
+    await other.mergeFeedValues('acme', target, { id: 1, version: 'a' }, { Temperature: 3 });
+    expect((await one.find('acme', target))?.feedValues).toEqual({
+      1: { version: 'a', values: { Power: 1, Temperature: 3 } },
+      2: { version: 'b', values: { Power: 2 } },
+    });
+
+    await one.mergeFeedValues('acme', target, { id: 1, version: 'c' }, { Temperature: 4 });
+    expect((await one.find('acme', target))?.feedValues[1]).toEqual({ version: 'c', values: { Temperature: 4 } });
   });
 
   it('saves nothing for an unknown or deleted resource', async () => {

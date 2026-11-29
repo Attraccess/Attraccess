@@ -19,6 +19,7 @@ import {
   SCADA_ACTIVE_PLUGINS,
   type ScadaActivePlugins,
 } from './plugin-data/scada-active-plugins';
+import { ScadaPluginFeeds } from './plugin-data/scada-plugin-feeds';
 import { ScadaSnapshotService } from './snapshot/scada-snapshot.service';
 
 /** Refused and license-blocked plugins contribute nothing. */
@@ -42,6 +43,7 @@ const activePlugins: ScadaActivePlugins = {
   controllers: [ScadaFeedController],
   providers: [
     ScadaSnapshotService,
+    ScadaPluginFeeds,
     ScadaFeedManager,
     ScadaChangeListener,
     ScadaFeedSettingsService,

@@ -18,6 +18,7 @@ function toRecord(row: ScadaPluginData): ScadaPluginDataRecord {
     deviceKey: row.deviceKey,
     metrics: row.metrics,
     values: row.values,
+    feedValues: row.feedValues,
   };
 }
 
@@ -65,6 +66,25 @@ export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
       `UPDATE "scada_plugin_data" SET "values" = "values" || $3::jsonb, "updatedAt" = now()
        WHERE "pluginName" = $1 AND "targetKey" = $2`,
       [pluginName, targetKey(target), JSON.stringify(values)],
+    );
+  }
+
+  async mergeFeedValues(
+    pluginName: string,
+    target: ScadaPluginDataTarget,
+    feed: { id: number; version: string },
+    values: Record<string, ScadaMetricValue>,
+  ): Promise<void> {
+    // Values of an earlier version of the feed are dropped, not merged: they were written for another setting.
+    await this.data.query(
+      `UPDATE "scada_plugin_data"
+       SET "feedValues" = "feedValues" || jsonb_build_object($3::text, jsonb_build_object(
+             'version', $4::text,
+             'values', CASE WHEN "feedValues" -> $3::text ->> 'version' = $4::text
+                            THEN "feedValues" -> $3::text -> 'values' ELSE '{}'::jsonb END || $5::jsonb)),
+           "updatedAt" = now()
+       WHERE "pluginName" = $1 AND "targetKey" = $2`,
+      [pluginName, targetKey(target), String(feed.id), feed.version, JSON.stringify(values)],
     );
   }
 

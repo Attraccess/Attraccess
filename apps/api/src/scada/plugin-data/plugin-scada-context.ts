@@ -1,13 +1,15 @@
 import type { ScadaPluginDataRecord } from '@attraccess/application-models';
-import type { PluginScadaContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginScadaContext, PluginScadaTarget, PluginScadaValue } from '@attraccess/plugins-backend-sdk';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { ScadaPluginDataChangedEvent } from './scada-plugin-data-changed.event';
 import type { ScadaPluginDataStore, ScadaPluginDataTarget } from './scada-plugin-data-store.port';
-import { assertTargetAllowed, metricDefinitions, metricValue, targetOf } from './scada-plugin-validation';
+import type { ScadaPluginFeeds } from './scada-plugin-feeds';
+import { assertTargetAllowed, feedOf, metricDefinitions, metricValue, targetOf } from './scada-plugin-validation';
 
 export interface PluginScadaHost {
   store: ScadaPluginDataStore;
   events: EventEmitter2;
+  feeds: ScadaPluginFeeds;
 }
 
 /** Plugins uninstalled since the last restart: their runtime keeps running until then, and its writes are ignored. */
@@ -16,13 +18,55 @@ const retiredPlugins = new Set<string>();
 export const retirePluginScada = (pluginName: string): void => void retiredPlugins.add(pluginName);
 export const unretirePluginScada = (pluginName: string): void => void retiredPlugins.delete(pluginName);
 
-const keptValues = (previous: ScadaPluginDataRecord | null, metrics: ScadaPluginDataRecord['metrics']) =>
-  Object.fromEntries(
-    metrics.flatMap((metric) => {
-      const before = previous?.metrics.find((entry) => entry.name === metric.name && entry.type === metric.type);
-      return before && previous && metric.name in previous.values ? [[metric.name, previous.values[metric.name]]] : [];
-    }),
+type Metrics = ScadaPluginDataRecord['metrics'];
+type Values = ScadaPluginDataRecord['values'];
+
+/** What stays of the values when a target is declared again: those of metrics that keep name, type and `personal`. */
+function keptValues(
+  previous: ScadaPluginDataRecord | null,
+  metrics: Metrics,
+): Pick<ScadaPluginDataRecord, 'values' | 'feedValues'> {
+  const kept = new Set(
+    metrics
+      .filter((metric) =>
+        previous?.metrics.some(
+          (before) => before.name === metric.name && before.type === metric.type && before.personal === metric.personal,
+        ),
+      )
+      .map((metric) => metric.name),
   );
+  const keep = (values: Values): Values =>
+    Object.fromEntries(Object.entries(values).filter(([name]) => kept.has(name)));
+  return {
+    values: keep(previous?.values ?? {}),
+    feedValues: Object.fromEntries(
+      Object.entries(previous?.feedValues ?? {}).map(([id, written]) => [
+        id,
+        { version: written.version, values: keep(written.values) },
+      ]),
+    ),
+  };
+}
+
+/** The values to store, converted to their metrics' types. Throws for what does not fit the call. */
+function storableValues(record: ScadaPluginDataRecord, entries: [string, unknown][], personal: boolean) {
+  return entries.map(([name, value]) => {
+    const metric = record.metrics.find((entry) => entry.name === name);
+    if (!metric) throw new Error(`SCADA metric "${name}" was not declared`);
+    if (metric.personal !== personal) {
+      throw new Error(
+        personal
+          ? `SCADA metric "${name}" is not personal: set it for all feeds with set()`
+          : `SCADA metric "${name}" is personal: set it for each feed with setPersonal()`,
+      );
+    }
+    return [name, metricValue(metric, value)] as const;
+  });
+}
+
+/** The entries that differ from what is stored. */
+const changesTo = (stored: Values, next: ReturnType<typeof storableValues>) =>
+  next.filter(([name, value]) => (stored[name] ?? null) !== value);
 
 /**
  * `context.scada` of one plugin. Everything is stored under the plugin's name, so it can neither read nor write
@@ -42,6 +86,31 @@ export function createPluginScadaContext(pluginName: string, getHost: () => Plug
     );
   const personal = (metrics: readonly { personal: boolean }[] | undefined) =>
     metrics?.some((metric) => metric.personal) ?? false;
+  /** The steps `set` and `setPersonal` share; `store` says whether it changed anything. */
+  const write = async (
+    target: PluginScadaTarget,
+    values: Record<string, PluginScadaValue>,
+    store: (
+      into: ScadaPluginDataStore,
+      record: ScadaPluginDataRecord,
+      resolved: ScadaPluginDataTarget,
+      entries: [string, unknown][],
+    ) => Promise<boolean>,
+  ): Promise<void> => {
+    const resolved = targetOf(target);
+    // Copied now: the caller may change its object while earlier calls run.
+    const entries: [string, unknown][] = Object.entries({ ...values });
+    await inOrder(async () => {
+      const { store: data } = getHost();
+      const record = await data.find(pluginName, resolved);
+      if (!record) {
+        // An unknown resource was skipped by define, and is skipped here too.
+        if (resolved.resourceId !== null && !(await data.resourceExists(resolved.resourceId))) return;
+        throw new Error(`Declare the SCADA metrics of ${JSON.stringify(target)} with define() before setting them`);
+      }
+      if (await store(data, record, resolved, entries)) announce(resolved);
+    });
+  };
 
   return {
     async define(definition) {
@@ -53,34 +122,50 @@ export function createPluginScadaContext(pluginName: string, getHost: () => Plug
         if (previous && JSON.stringify(previous.metrics) === JSON.stringify(metrics)) return;
         // Each birth and reconcile reads and publishes every target: their number stays bounded.
         if (!previous) assertTargetAllowed(await store.countTargets(pluginName));
-        const saved = await store.save({ pluginName, ...target, metrics, values: keptValues(previous, metrics) });
+        const saved = await store.save({ pluginName, ...target, metrics, ...keptValues(previous, metrics) });
         // A plugin with personal metrics is off by default in every feed, on all of its targets.
         if (saved) announce(target, personal(previous?.metrics) !== personal(metrics));
       });
     },
 
     async set(target, values) {
-      const resolved = targetOf(target);
-      // Copied now: the caller may change its object while earlier calls run.
-      const entries = Object.entries({ ...values });
-      await inOrder(async () => {
-        const { store } = getHost();
-        const record = await store.find(pluginName, resolved);
-        if (!record) {
-          // An unknown resource was skipped by define, and is skipped here too.
-          if (resolved.resourceId !== null && !(await store.resourceExists(resolved.resourceId))) return;
-          throw new Error(`Declare the SCADA metrics of ${JSON.stringify(target)} with define() before setting them`);
-        }
-        const changed = entries.flatMap(([name, value]) => {
-          const metric = record.metrics.find((entry) => entry.name === name);
-          if (!metric) throw new Error(`SCADA metric "${name}" was not declared`);
-          const next = metricValue(metric, value);
-          return (record.values[name] ?? null) === next ? [] : [[name, next] as const];
-        });
-        if (changed.length === 0) return;
+      await write(target, values, async (store, record, resolved, entries) => {
+        const changed = changesTo(record.values, storableValues(record, entries, false));
+        if (changed.length === 0) return false;
         await store.mergeValues(pluginName, resolved, Object.fromEntries(changed));
-        announce(resolved);
+        return true;
       });
+    },
+
+    async setPersonal(feed, target, values) {
+      const ref = feedOf(feed);
+      await write(target, values, async (store, record, resolved, entries) => {
+        const next = storableValues(record, entries, true);
+        // Nothing is stored for a feed without personal data, or one that changed since the plugin saw it.
+        const current = await getHost().feeds.current(ref);
+        if (!current || current.personalData === 'off') return false;
+        const written = record.feedValues[ref.id];
+        const stored = written?.version === ref.version ? written.values : {};
+        const changed = changesTo(stored, next);
+        if (changed.length === 0) return false;
+        await store.mergeFeedValues(pluginName, resolved, ref, Object.fromEntries(changed));
+        return true;
+      });
+    },
+
+    feeds: () => getHost().feeds.list(),
+
+    watchFeeds(listener) {
+      return getHost().feeds.watch(pluginName, (feeds) =>
+        retiredPlugins.has(pluginName) ? undefined : listener(feeds),
+      );
+    },
+
+    async pseudonym(feed, userId) {
+      if (!Number.isSafeInteger(userId) || userId <= 0) {
+        throw new Error(`SCADA pseudonym: ${JSON.stringify(userId)} is not a user id`);
+      }
+      return getHost().feeds.pseudonym(feedOf(feed), userId);
     },
 
     async list() {

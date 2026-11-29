@@ -34,9 +34,19 @@ export function addPluginMetrics(
 ): void {
   for (const record of [...records].sort((a, b) => a.pluginName.localeCompare(b.pluginName))) {
     for (const metric of publishedPluginMetrics(record, options)) {
-      writer.add(metricName(record.pluginName, metric.name), metric.type, record.values[metric.name] ?? null);
+      const values = metric.personal ? valuesForFeed(record, options.pluginFeed) : record.values;
+      writer.add(metricName(record.pluginName, metric.name), metric.type, values[metric.name] ?? null);
     }
   }
+}
+
+/**
+ * What the plugin wrote for this feed under its present setting. A value written for another feed, or before the
+ * setting or the pseudonyms changed, may say more than this feed may publish.
+ */
+function valuesForFeed(record: ScadaPluginDataRecord, feed: ScadaPublishOptions['pluginFeed']) {
+  const written = record.feedValues[feed.id];
+  return written?.version === feed.version ? written.values : {};
 }
 
 /** The metrics of a record that go into the feed under these settings. */
@@ -45,6 +55,5 @@ export function publishedPluginMetrics(
   options: ScadaPublishOptions,
 ): ScadaPluginDataRecord['metrics'] {
   if (!pluginIncluded(record, options)) return [];
-  // The host cannot pseudonymize a plugin's value: personal metrics are all or nothing.
   return record.metrics.filter((metric) => !metric.personal || options.personalData !== ScadaPersonalData.OFF);
 }

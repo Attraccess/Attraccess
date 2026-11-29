@@ -89,7 +89,7 @@ Keep in mind:
 
 - Pseudonyms are still personal data under the GDPR.
 - The free texts `Health/Reason` and `Maintenance/Reason` are entered by administrators, flows or plugins. A maintenance request converted without a new reason copies the text its reporter wrote into `Maintenance/Reason`. These texts are not treated as personal data and are published whenever their category is on. Do not write names into them. The same applies to resource, meter, reader and project names.
-- A plugin that marks some of its metrics as personal is off until you switch it on in the data categories. Even then, its personal metrics are only published while personal data is not _Off_. Attraccess cannot check or pseudonymize them: in _Pseudonym_ mode a plugin's personal value is sent as the plugin set it. This relies on the plugin being honest about what is personal.
+- A plugin that marks some of its metrics as personal is off until you switch it on in the data categories. Even then, its personal metrics are only published while personal data is not _Off_. Attraccess tells plugins each feed's setting, and a plugin writes its personal values separately for each feed: with names for _Name_, and without them for _Pseudonym_, using the same pseudonyms as the user metrics. A feed only publishes what was written for it under its present setting; until then, and again after you change the setting or regenerate pseudonyms, such a metric has no value. Attraccess cannot check what a plugin writes, so this relies on the plugin being honest about what is personal and what is anonymous.
 
 ## Release decisions
 

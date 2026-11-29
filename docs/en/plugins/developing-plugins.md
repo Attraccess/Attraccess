@@ -372,11 +372,41 @@ await context.scada.remove(target);
 - You cannot write core metrics or another plugin's metrics. On a resource, names that start like a core namespace (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` and the others) or `Plugins/` are refused. On your own device, `Plugins/`, `Node Control/` and `bdSeq` are refused.
 - `define` replaces the target's metrics and keeps the values of metrics whose name and type stay. Adding, removing or retyping a published metric gives the device a new birth. `set` changes only the values you pass; a change is published as device data. Setting a metric you did not declare, a wrong value type, an invalid name or key throws. A resource that does not exist is skipped.
 - `description` needs a non-empty English and German text of at most 500 characters each.
-- `personal: true` marks a value that names or describes a person. It is only published while the feed's _Personal data_ setting is not _Off_. Attraccess **cannot check or pseudonymize** it, so mark every value that could identify somebody, and consider publishing your own pseudonym. If even one of your metrics is personal, your plugin's data is off in every feed until an operator switches it on in the data categories.
+- `personal: true` marks a value that names or describes a person. You write it per feed, see [personal values](#personal-values-in-the-scada-feed). Mark every value that could identify somebody. If even one of your metrics is personal, your plugin's data is off in every feed until an operator switches it on in the data categories.
 - The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
 - Operators can switch your plugin's data off per feed. Disabling the plugin, or a version of it without `PUBLISH_SCADA_DATA`, takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it.
 - Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
 - Optional on the context: older hosts do not provide `context.scada`; check before use. A host that does not know `PUBLISH_SCADA_DATA` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
+
+#### Personal values in the SCADA feed
+
+There is one feed per MQTT server, and each has its own _Personal data_ setting: _Off_, _Pseudonym_ or _Name_. So a personal value has no single right form. You write it once for each feed, in the form that feed asks for:
+
+| `feed.personalData` | What you write with `setPersonal(feed, …)`                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `off`               | Nothing. The feed leaves your personal metrics out, and a write for it does nothing.                                          |
+| `pseudonym`         | No name, and nothing else that identifies a person. Refer to a user only by `pseudonym(feed, userId)`, for example in a text. |
+| `name`              | The value with names.                                                                                                         |
+
+```ts
+// A personal metric is declared like any other, with personal: true.
+const publish = async (feeds: PluginScadaFeed[]) => {
+  for (const feed of feeds) {
+    if (feed.personalData === 'off') continue;
+    const who = feed.personalData === 'name' ? holderName : await scada.pseudonym(feed, holderUserId);
+    if (who === null) continue; // the feed changed meanwhile; you are called again
+    await scada.setPersonal(feed, target, { Holder: `Booked by ${who}` });
+  }
+};
+const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
+```
+
+- `watchFeeds(listener)` calls your listener with the enabled feeds soon after you register it, and again whenever one is switched on or off, its setting changes, or its pseudonyms are regenerated. `feeds()` returns the same list once. The listener runs on every API instance. If it throws, the error is logged and it is called again at the next check, within about a minute.
+- When your own data changes (another person books the machine), write it again for every feed from `feeds()`.
+- `pseudonym(feed, userId)` returns the code the feed also uses in Attraccess's own user metrics, so a SCADA system can tell that both mean the same person. Each feed has its own codes: never reuse a code or a pseudonymous text of one feed for another. It returns `null` unless the feed is set to `pseudonym` and unchanged since you got it.
+- A feed publishes only what you wrote for it under its present setting. After a change, and for a new feed, your personal metrics have no value until you write them again. `setPersonal` with an outdated `feed` does nothing, so a late write cannot put a name into a feed that has switched to pseudonyms.
+- `set()` throws for a personal metric, and `setPersonal()` for any other. To clear a personal value, write `null` with `setPersonal()`.
+- Attraccess **cannot check** what you write. Whether a _Pseudonym_ feed stays free of names depends on your plugin.
 
 ### Resource health
 

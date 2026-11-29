@@ -192,7 +192,7 @@ export const PLUGIN_PERMISSION_DESCRIPTIONS: Record<PluginPermission, string> = 
     "Register the plugin's own card readers and assign each one a resource its capabilities allow (today an access-only door); a card authenticated on a reader runs its action on that resource for the card owner, with the same checks as an Attractap reader.",
   [PluginPermission.REPORT_RESOURCE_HEALTH]: "Set and clear the plugin's own health entries on resources.",
   [PluginPermission.PUBLISH_SCADA_DATA]:
-    "Publish the plugin's own data, on resources and on its own devices, to connected SCADA systems.",
+    "Publish the plugin's own data, on resources and on its own devices, to connected SCADA systems, and learn the pseudonym a SCADA feed uses for a user.",
 };
 
 /**

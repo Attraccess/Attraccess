@@ -8,6 +8,7 @@ export const options = (changes: Partial<ScadaPublishOptions> = {}): ScadaPublis
   categories: allCategories(),
   pluginCategories: {},
   personalData: ScadaPersonalData.OFF,
+  pluginFeed: { id: 1, version: 'v1' },
   ...changes,
 });
 

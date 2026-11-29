@@ -11,6 +11,8 @@ export interface ScadaPublishOptions {
   categories: ScadaCategories;
   pluginCategories: Record<string, boolean>;
   personalData: ScadaPersonalData;
+  /** Which values plugins wrote for personal metrics belong to this feed, in its present setting. */
+  pluginFeed: { id: number; version: string };
 }
 
 /** Collects the metrics of one device, leaving out what the feed's categories and privacy setting exclude. */

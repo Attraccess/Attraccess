@@ -11,7 +11,8 @@ const record = (pluginName: string, resourceId: number, personal: boolean): Scad
   resourceId,
   deviceKey: null,
   metrics: personal ? [metric('Badge', true)] : [metric('Mode', false)],
-  values: personal ? { Badge: 'Zebulon Quixote' } : { Mode: 'auto' },
+  values: personal ? {} : { Mode: 'auto' },
+  feedValues: personal ? { 1: { version: 'v1', values: { Badge: 'Zebulon Quixote' } } } : {},
 });
 
 /** Two resources of one plugin: only the first carries a personal metric. */
@@ -56,9 +57,20 @@ describe('plugin metrics', () => {
     expect(publish({ acme: true }, ScadaPersonalData.OFF, 2)).toEqual({ 'Plugins/acme/Mode': 'auto' });
   });
 
-  // Documented: the host cannot pseudonymize what a plugin set, so the value goes out unchanged.
-  it('publishes a personal plugin metric unchanged in pseudonym mode', () => {
-    expect(publish({ acme: true }, ScadaPersonalData.PSEUDONYM, 1)['Plugins/acme/Badge']).toBe('Zebulon Quixote');
+  it.each([
+    ['another feed', { id: 2, version: 'v1' }],
+    ['an earlier setting of this feed', { id: 1, version: 'v2' }],
+  ])('publishes a personal metric without a value when it was written for %s', (_what, pluginFeed) => {
+    const publishOptions = options({
+      personalData: ScadaPersonalData.PSEUDONYM,
+      pluginCategories: { acme: true },
+      pluginFeed,
+    });
+    const writer = new MetricWriter({}, publishOptions);
+    // A shared value of a personal metric is never published either.
+    const stored = { ...record('acme', 1, true), values: { Badge: 'Zebulon Quixote' } };
+    addPluginMetrics(writer, [stored], publishOptions, (plugin, name) => name);
+    expect([...writer.metrics.values()].map(({ name, value }) => [name, value])).toEqual([['Badge', null]]);
   });
 
   it('lets a switched off plugin without personal metrics stay off', () => {

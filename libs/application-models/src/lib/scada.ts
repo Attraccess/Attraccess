@@ -82,5 +82,14 @@ export interface ScadaPluginDataRecord {
   resourceId: number | null;
   deviceKey: string | null;
   metrics: ScadaPluginMetricRecord[];
+  /** The values of the metrics that are not personal. */
+  values: Record<string, ScadaMetricValue>;
+  /** Per MQTT server id: the values of personal metrics, written for that feed. */
+  feedValues: Record<string, ScadaPluginFeedValues>;
+}
+
+export interface ScadaPluginFeedValues {
+  /** The feed version the plugin wrote them for; the feed publishes them only while it still has it. */
+  version: string;
   values: Record<string, ScadaMetricValue>;
 }

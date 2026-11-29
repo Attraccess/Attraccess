@@ -4,6 +4,7 @@ import {
   PLUGIN_SCADA_LIMITS,
   PLUGIN_SCADA_METRIC_NAME_PATTERN,
   PLUGIN_SCADA_METRIC_TYPES,
+  type PluginScadaFeed,
   type PluginScadaMetricDefinition,
   type PluginScadaTarget,
 } from '@attraccess/plugins-backend-sdk';
@@ -18,6 +19,15 @@ const RESOURCE_RESERVED = new Set(
 );
 /** A plugin's own device names itself (`Info/Name`); only what Sparkplug and other plugins own is reserved there. */
 const DEVICE_RESERVED = new Set(['plugins', rootOf(REBIRTH_METRIC), rootOf(BD_SEQ_METRIC)]);
+
+/** The parts of a feed a plugin hands back that the host relies on. */
+export function feedOf(feed: PluginScadaFeed): { id: number; version: string } {
+  const { id, version } = (feed ?? {}) as { id?: unknown; version?: unknown };
+  if (!Number.isSafeInteger(id) || typeof version !== 'string') {
+    throw new Error('SCADA feed is invalid: pass one that feeds() or watchFeeds() gave you');
+  }
+  return { id: id as number, version };
+}
 
 export function targetOf(target: PluginScadaTarget): ScadaPluginDataTarget {
   const { resourceId, deviceKey } = (target ?? {}) as { resourceId?: unknown; deviceKey?: unknown };

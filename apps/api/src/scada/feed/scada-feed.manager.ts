@@ -13,6 +13,8 @@ import { EncryptionService } from '../../encryption/encryption.service';
 import { LicenseError, LicenseModuleType, LicenseService } from '../../license/license.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../mqtt/mqtt-server-store.port';
 import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
+import { ScadaPluginFeeds } from '../plugin-data/scada-plugin-feeds';
+import { feedVersion } from '../snapshot/person';
 import { effectivePluginCategories } from '../snapshot/plugin-metrics';
 import { ScadaSnapshotService } from '../snapshot/scada-snapshot.service';
 import type { ScadaSnapshotSource } from '../snapshot/scada-snapshot.types';
@@ -56,6 +58,7 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
     private readonly license: LicenseService,
     private readonly cluster: ClusterService,
     @Inject(SCADA_PLUGIN_DATA_STORE) private readonly pluginData: ScadaPluginDataStore,
+    private readonly pluginFeeds: ScadaPluginFeeds,
     @Optional() @Inject(SCADA_TIMING) timing?: Partial<ScadaTiming>,
   ) {
     this.timing = { ...SCADA_TIMING_DEFAULTS, ...timing };
@@ -124,6 +127,8 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
   private async applySettings(): Promise<void> {
     if (this.shuttingDown) return;
     const enabled = await this.feeds.listEnabled();
+    // Every instance comes here after a change, also by way of the reconcile: its plugins hear of it.
+    void this.pluginFeeds.refresh();
     this.anyFeed = enabled.length > 0;
     const targets = new Map<number, ScadaFeedTarget>();
     if (this.anyFeed && (await this.isLicensed())) {
@@ -191,6 +196,7 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
         categories: feed.categories,
         pluginCategories: effectivePluginCategories(feed.pluginCategories, await this.pluginData.contributors()),
         personalData: feed.personalData,
+        pluginFeed: { id: feed.mqttServerId, version: feedVersion(pseudonymSecret, feed.personalData) },
         pseudonymSecret,
       });
     return {

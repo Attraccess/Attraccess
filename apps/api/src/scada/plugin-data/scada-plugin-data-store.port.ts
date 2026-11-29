@@ -23,6 +23,13 @@ export interface ScadaPluginDataStore {
     target: ScadaPluginDataTarget,
     values: Record<string, ScadaMetricValue>,
   ): Promise<void>;
+  /** Like `mergeValues`, for the values written for one feed; those of another version of it are dropped. */
+  mergeFeedValues(
+    pluginName: string,
+    target: ScadaPluginDataTarget,
+    feed: { id: number; version: string },
+    values: Record<string, ScadaMetricValue>,
+  ): Promise<void>;
   /** Whether the resource exists and is not deleted. */
   resourceExists(resourceId: number): Promise<boolean>;
   /** Which plugins contribute metrics, and whether any of theirs are personal. */
