@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { commissioningCommandTimeout } from './progress';
 
-import { runtimeBundleStreamReceiver } from '../../runtime/install';
+import { LOW_STORAGE_FALLBACK_MARKER, runtimeBundleStreamReceiver } from '../../runtime/install';
 
 import { SSH_TIMEOUT_MS } from '../model';
 
@@ -176,14 +176,14 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
     return operation();
   }
 
-  protected sudoRunScript(
+  protected async sudoRunScript(
     host: string,
     fingerprint: string,
     credential: TemporarySshCredential,
     script: string,
     limits?: SshRunLimits,
   ): Promise<string> {
-    return this.sudoRun(
+    const output = await this.sudoRun(
       host,
       fingerprint,
       credential,
@@ -191,6 +191,11 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
       Buffer.from(script).toString('base64'),
       limits,
     );
+    if (output.includes(LOW_STORAGE_FALLBACK_MARKER))
+      this.context.logger?.warn(
+        `WAGO controller ${host} had too little Docker storage for two images: the previous runtime was removed before the new image was loaded.`,
+      );
+    return output;
   }
 
   protected sudoRun(

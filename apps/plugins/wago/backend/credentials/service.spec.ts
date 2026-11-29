@@ -414,14 +414,23 @@ describe('credential rotation with in-memory storage and fixture broker transpor
       },
     );
 
-    it('needs no delivery once the runtime offers rotation, or before a fresh heartbeat says what it offers', async () => {
+    it('needs no delivery once the runtime offers rotation, even before a fresh heartbeat', async () => {
       await expect(service.epochDelivery(1)).resolves.toBeNull();
-      await withoutRotation();
       await storage.tables.controllers.update(
         { id: 1 },
         { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() },
       );
       await expect(service.epochDelivery(1)).resolves.toBeNull();
+    });
+
+    it('is told to bring the controller online, not to update its runtime, without a fresh heartbeat', async () => {
+      await withoutRotation();
+      await manage('managed');
+      await storage.tables.controllers.update(
+        { id: 1 },
+        { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() },
+      );
+      await expect(service.epochDelivery(1)).rejects.toThrow('must be online');
     });
   });
 });

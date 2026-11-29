@@ -8,7 +8,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { randomBytes } from 'node:crypto';
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
 import { sourceTime } from '../diagnostics/envelope';
-import { STALE_AFTER_MS } from '../controllers/presence';
+import { STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
 import { normalizeOperationalPrefix, parseControllerJson } from '../protocol/index';
 import { WagoAudit } from '../audit/index';
 import { openWagoStorage, type WagoControllerRow, type WagoCredentialRotationRow } from '../storage';
@@ -55,7 +55,9 @@ export function assertRotationController(
   // Retry only delivers an already rotated credential; allow recovery without a fresh heartbeat.
   if (
     !retry &&
-    (heartbeatAt === null || heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS || now - heartbeatAt >= 90_000)
+    (heartbeatAt === null ||
+      heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS ||
+      now - heartbeatAt >= staleAfterMs(capabilities))
   )
     throw new ConflictException('Wait for a fresh permanent controller heartbeat before rotating credentials.');
 }
@@ -174,12 +176,16 @@ export class WagoCredentialRotationService {
     if (controller?.trustState !== 'claimed' || !controller.mqttServerId || controller.compatibilityError) return null;
     // Only a permanent heartbeat says what the claimed runtime offers; discovery never advertises rotation.
     const heartbeatAt = sourceTime(controller.lastHeartbeatAt);
-    if (heartbeatAt === null || Date.now() - heartbeatAt >= STALE_AFTER_MS) return null;
     if (controller.capabilities.includes(`"${CAPABILITY}"`)) return null;
+    // Rotation over MQTT would only say the runtime lacks the capability; the real precondition is a heartbeat.
+    if (heartbeatAt === null || Date.now() - heartbeatAt >= STALE_AFTER_MS)
+      throw new ConflictException(
+        'The controller must be online to rotate its credentials. Try again when it is online.',
+      );
     const access = await this.tables.managedAccess.findOne({ where: { controllerId, state: 'managed' } });
     if (!access)
       throw new ConflictException(
-        'This controller was claimed without a credential epoch and has no automatic SSH access to receive one. Remove it and commission it again to rotate its credentials.',
+        'This controller was set up by an older Attraccess version and has no automatic SSH access, so its credentials cannot be rotated. Remove it (use Force delete if removal stops) and commission it again.',
       );
     return { targetHost: access.host, mqttServerId: controller.mqttServerId };
   }

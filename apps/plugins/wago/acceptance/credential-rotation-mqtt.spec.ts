@@ -197,6 +197,8 @@ describe('credential reconnect against an owned OrbStack RabbitMQ fixture', () =
     });
     // The runtime learns its credential epoch only from the claim the backend actually publishes.
     const claimed = await runtime.receiveDiscoveryClaim(claim);
+    // toMatchObject would also pass with both epochs undefined.
+    expect(credentialEpoch).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(claimed).toMatchObject({ username: identity, password: 'old-fixture', credentialEpoch });
     authenticated = claimed as DiscoveryClaim;
     await runtime.start();

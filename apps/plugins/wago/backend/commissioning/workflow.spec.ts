@@ -575,7 +575,9 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       return session.hardwareId;
     };
     // Without a way to clean up the device, only force delete removes a claimed controller.
-    await expect(service.removeControllerSafely(controller.id, remove)).rejects.toThrow('use Force delete');
+    await expect(service.removeControllerSafely(controller.id, remove)).rejects.toThrow(
+      'This controller has no managed SSH access, so Attraccess cannot clean up the CC100. Use Force delete;',
+    );
     expect(await storage.tables.controllers.get(controller.id)).not.toBeNull();
     await service.removeControllerSafely(controller.id, remove, true);
     const retained = (await service.list())[0];
@@ -629,6 +631,33 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       expect(order).toEqual([]);
       expect(await storage.tables.controllers.get(9)).not.toBeNull();
       expect(await sessions().get(session.id)).not.toBeNull();
+    });
+
+    it('keeps a session whose SSH management key on a non-root account is still enrolled', async () => {
+      await storage.tables.management.insert({
+        controllerId: 9,
+        metadataJson: JSON.stringify({
+          target: { controllerId: 9, host: session.targetHost, hostKeyFingerprint: session.hostKeyFingerprint },
+          state: 'key_enrolled',
+          inspection: null,
+          mode: null,
+          exceptions: [],
+          support: 'qualification_required',
+          reviewToken: null,
+          reviewedAt: null,
+          transaction: null,
+          keyFingerprint: null,
+          failure: null,
+        }),
+      });
+      await sessions().update({ id: session.id }, { managementControllerId: 9 });
+      await service.removeControllerSafely(9, remove);
+      expect(order).toEqual(['decommission', 'remove', 'retire', 'forget']);
+      expect(await sessions().get(session.id)).toMatchObject({
+        state: 'revoked',
+        managementControllerId: 9,
+        progressDetail: expect.stringContaining('SSH management key on its non-root account remains'),
+      });
     });
 
     it('does not touch the device on force delete and keeps the recovery credentials', async () => {
@@ -740,15 +769,22 @@ describe('commissioning workflows with in-memory storage and mocked device trans
         .mockImplementation((async (_host, _pin, _credential, script: string) =>
           script.includes("printf 'epoch=") ? clockOutput() : '') as never);
 
-    beforeEach(() =>
+    const imageId = `sha256:${'b'.repeat(64)}`;
+
+    beforeEach(() => {
+      artifacts.current.mockResolvedValue({
+        digest,
+        imageId,
+        manifest: { hardware: { profile: 'cc100-751-9301-fw31-digital-rtu-v1' } },
+      });
       wago.createEnrollment.mockResolvedValueOnce({
         id: 8,
         password: 'second-bootstrap-fixture',
         username: 'second',
         claimSecret: 'second-claim-fixture',
         expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
-      }),
-    );
+      });
+    });
 
     it('issues a new enrolment and redelivers it to the installed runtime', async () => {
       await waitFor(new Date(Date.now() - 1000).toISOString());
@@ -762,6 +798,29 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       const redelivery = remote.mock.calls.at(-1)?.[3] as string;
       expect(redelivery).toContain('No open runtime installation to enrol again');
       expect(redelivery).toContain(token);
+      // The installed release: its image identity, announced to the runtime and checked on the controller.
+      expect(redelivery).toContain(`= '${imageId}' || fail 'The installed runtime image is not the current release'`);
+      const environment = /printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d > "\$config\/runtime\.env\.next"/.exec(
+        redelivery,
+      );
+      expect(Buffer.from(environment?.[1] ?? '', 'base64').toString()).toContain(`WAGO_RUNTIME_IMAGE_ID=${imageId}\n`);
+      expect(redelivery).toContain('/dev/ttySTM1');
+      expect(artifacts.acquire).not.toHaveBeenCalled();
+    });
+
+    it('is refused, before touching the controller or its enrolment, after the runtime release changed', async () => {
+      await waitFor(new Date(Date.now() - 1000).toISOString());
+      artifacts.current.mockResolvedValue({ digest: 'f'.repeat(64), imageId, manifest: { hardware: {} } });
+      const remote = remoteScripts();
+      wago.createEnrollment.mockClear();
+      wago.revokeEnrollmentById.mockClear();
+      await expect(service.restartEnrollment(session.id, input, principal)).rejects.toThrow(
+        'clean up the installation and start the commissioning again',
+      );
+      expect(remote).not.toHaveBeenCalled();
+      expect(wago.createEnrollment).not.toHaveBeenCalled();
+      expect(wago.revokeEnrollmentById).not.toHaveBeenCalled();
+      expect((await storedSession(session.id)).enrollmentId).toBe(7);
     });
 
     it('is refused while the current enrolment can still be used', async () => {

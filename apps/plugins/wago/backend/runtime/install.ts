@@ -305,6 +305,9 @@ ${boundedDocker()}
 docker run -d --pull=never --name attraccess-wago --restart no --env-file "$config/runtime.env" ${wagoHardwareDeploymentDockerArgs(testRoot, profile)} -v "$data:/var/lib/attraccess-wago" "$@" "$runtime_image"`;
 }
 
+/** Printed on stdout when the previous runtime had to be removed before the new image could be loaded. */
+export const LOW_STORAGE_FALLBACK_MARKER = 'WAGO_LOW_STORAGE_FALLBACK=replace-before-load';
+
 export function installScript(
   image: string,
   testRoot: string,
@@ -353,6 +356,7 @@ else
     ${runtimeImageLoadShell('$tx')}
   else
     echo 'Low Docker storage: replacing the previous runtime before loading the new image' >&2
+    echo '${LOW_STORAGE_FALLBACK_MARKER}'
   fi
 fi
 touch "$tx/prepared"

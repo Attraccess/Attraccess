@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { WAGO_DOUT } from '../host/hardware-deployment';
 import {
+  LOW_STORAGE_FALLBACK_MARKER,
   runtimeBundleAcceptScript,
   runtimeBundleInstallScript,
   runtimeBundleRecoveryAcknowledgementScript,
@@ -153,7 +154,9 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
 
   it('loads the new image while the previous runtime still runs', () => {
     prior();
-    expect(install().status).toBe(0);
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain(LOW_STORAGE_FALLBACK_MARKER);
     order('load ', 'stop ');
   });
 
@@ -162,6 +165,7 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     const result = install('storage');
     expect(result.status).toBe(0);
     expect(result.stderr).toContain('Low Docker storage');
+    expect(result.stdout).toContain(LOW_STORAGE_FALLBACK_MARKER);
     order('stop ', 'load ');
     expect(fixture.containers().map((c) => c.id)).toEqual(['new-id']);
   });
@@ -177,9 +181,14 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
   });
 
   describe('replacing an expired enrolment', () => {
-    const redeliver = (fault = '') =>
-      fixture.run(runtimeEnrollmentRedeliveryScript('NEW=second enrollment', undefined, token, fixture.root), fault);
+    const installedImageId = `sha256:${'c'.repeat(64)}`;
+    const redeliver = (fault = '', imageId: string | undefined = installedImageId) =>
+      fixture.run(
+        runtimeEnrollmentRedeliveryScript('NEW=second enrollment', undefined, token, imageId, fixture.root),
+        fault,
+      );
     const deliver = () => {
+      fixture.file('loaded-image-id', installedImageId);
       rmSync(join(fixture.root, config, 'runtime.env.next'));
       fixture.file(config + '/docker-provision/token', token);
       fixture.file(config + '/docker-provision/mode', 'destructive');
@@ -208,6 +217,14 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
       expect(redeliver().stderr).toContain('already been claimed');
       expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
       expect(fixture.read(data + '/state.json')).toContain('claimed');
+    });
+
+    it('refuses an installed image other than the one the new enrolment announces', () => {
+      deliver();
+      const result = redeliver('', `sha256:${'d'.repeat(64)}`);
+      expect(result.stderr).toContain('not the current release');
+      expect(fixture.read(config + '/runtime.env')).toBe('NEW=enrollment');
+      expect(redeliver('', undefined).status).toBe(0);
     });
 
     it('can be run again after a failed start', () => {

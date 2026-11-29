@@ -1,8 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { rm } from 'node:fs/promises';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { runtimeEnrollmentRedeliveryScript } from '../../runtime/delivery';
-import { type Cc100HardwareProfile } from '../../../shared/hardware-profile';
 import { auditCommissioning, type CommissioningPrincipal } from '../audit';
 import { requireDeliveryCredentials, type CommissioningSessionResponse, type DeliveryInput } from '../model';
 import { WagoCommissioningProgress } from '../sessions/lifecycle';
@@ -18,6 +16,10 @@ export interface IssuedEnrollment {
   environment: string;
   caPem: string | undefined;
 }
+
+/** Shown when the server's runtime release is no longer the one installed on the controller. */
+const RESTART_RELEASE_CHANGED =
+  'The runtime release changed after this controller was installed. Enrolment was not restarted; clean up the installation and start the commissioning again.';
 
 /** A session still waiting for its controller although its enrollment can no longer be used. */
 export function enrollmentExpired(session: WagoCommissioningSession, now = Date.now()): boolean {
@@ -97,7 +99,7 @@ export abstract class WagoCommissioningEnrollment extends WagoCommissioningProgr
             if (!broker) throw new ConflictException('MQTT server not found');
             assertCommissioningBroker(broker);
             const pairingCode = this.decryptVerifier(session);
-            const bundle = await this.acquireRuntimeBundle(session);
+            const release = await this.installedRuntimeRelease(session);
             const recoveryPassword = await this.managedRuntime?.commissioningRecoveryPassword?.(session);
             const credential = recoveryPassword ? { username: 'root', password: recoveryPassword } : supplied;
             try {
@@ -111,12 +113,7 @@ export abstract class WagoCommissioningEnrollment extends WagoCommissioningProgr
                 throw new ConflictException('Controller UTC could not be confirmed. Enrolment was not restarted.');
               await this.revokeSessionEnrollment(session);
               clock.assertFresh();
-              const enrollment = await this.issueEnrollment(
-                session,
-                broker,
-                pairingCode,
-                (bundle as { imageId?: string }).imageId,
-              );
+              const enrollment = await this.issueEnrollment(session, broker, pairingCode, release.imageId);
               await this.sudoRunScript(
                 session.targetHost,
                 session.hostKeyFingerprint,
@@ -125,8 +122,9 @@ export abstract class WagoCommissioningEnrollment extends WagoCommissioningProgr
                   enrollment.environment,
                   enrollment.caPem,
                   session.deliveryToken,
+                  release.imageId,
                   '',
-                  bundle.hardwareProfile as Cc100HardwareProfile,
+                  release.manifest.hardware.profile,
                 ),
                 { timeoutMs: 12 * 60_000, maxOutputBytes: 4096 },
               );
@@ -144,12 +142,22 @@ export abstract class WagoCommissioningEnrollment extends WagoCommissioningProgr
               await this.save(session, 'enrollment_restart_failed');
               if (error instanceof ConflictException) throw error;
               return this.toResponse(session);
-            } finally {
-              await rm(bundle.directory, { recursive: true, force: true });
             }
           }),
         ),
       (result) => result.failureReason === null,
     );
+  }
+
+  /**
+   * The release delivered to this session, read without extracting its bundle. The runtime restarts the image it
+   * already loaded, so a server release that changed since delivery would make it report an image that is not running.
+   */
+  private async installedRuntimeRelease(session: WagoCommissioningSession) {
+    if (!this.artifacts) throw new ConflictException('Bundled CC100 runtime is unavailable.');
+    const release = await this.artifacts.current();
+    if (!release || !session.runtimeArtifactDigest || release.digest !== session.runtimeArtifactDigest)
+      throw new ConflictException(RESTART_RELEASE_CHANGED);
+    return release;
   }
 }
