@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { PROJECT_CHANGE_FORM_ACTION } from '@attraccess/application-models';
 import {
   FormSubmissionRequestDto,
   ProjectChangeMode,
@@ -21,12 +22,6 @@ interface SwitchProjectDialogProps {
   usage: ResourceUsage;
   onClose: () => void;
 }
-
-/** The forms each way of changing the project asks for. */
-const FORM_ACTION = {
-  [ProjectChangeMode.WHOLE_SESSION]: 'project-reassign',
-  [ProjectChangeMode.SPLIT]: 'project-switch',
-} as const;
 
 /** The name of the chosen project, `null` for "No project", `undefined` while the list does not have it. */
 function projectName(projectId: number | null, projects: ReadonlyArray<{ id: number; name: string }> | undefined) {
@@ -80,7 +75,7 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
     setIsCollectingForms(true);
     let formSubmissions: FormSubmissionRequestDto[];
     try {
-      formSubmissions = await requestForms(FORM_ACTION[mode]);
+      formSubmissions = await requestForms(PROJECT_CHANGE_FORM_ACTION[mode]);
     } catch (error) {
       if ((error as Error).message === 'user_cancelled_forms') return;
       switchProject.reportError(error);
