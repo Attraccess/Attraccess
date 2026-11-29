@@ -8,9 +8,15 @@ class FakeClient extends EventEmitter {
   async subscribeAsync() {
     return [];
   }
-  async publishAsync() {}
-  async endAsync() {}
-  end() {}
+  async publishAsync() {
+    return undefined;
+  }
+  async endAsync() {
+    this.connected = false;
+  }
+  end() {
+    this.connected = false;
+  }
 }
 
 describe('ScadaFeedRunner reconnects', () => {

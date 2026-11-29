@@ -357,6 +357,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         skipNoteNotification: true,
         auditOrigin: { id: null, authenticationMethod: null },
         followProjectSwitch: true,
+        endedByFlow: true,
       },
     );
   });

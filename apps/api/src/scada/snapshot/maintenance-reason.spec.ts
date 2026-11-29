@@ -1,4 +1,4 @@
-import { ResourceMaintenanceScheduleTriggerType, UsageDurationUnit } from '@attraccess/database-entities';
+import { ResourceMaintenanceScheduleTriggerType, UsageDurationUnit } from '@attraccess/application-models';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { MaintenanceResourceEvaluation } from '../../resources/maintenances/evaluation/resource-evaluation';
