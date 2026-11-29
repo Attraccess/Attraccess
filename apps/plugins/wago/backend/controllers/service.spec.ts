@@ -247,6 +247,30 @@ describe('WagoService connection monitoring', () => {
     expect((await service.list())[0].connectivity).toBe('online');
   });
 
+  // A policy naming an empty image would make that runtime drop the whole message, configuration included.
+  it('sends no runtime policy to a runtime that reports no image ID', async () => {
+    const { service, context, tables } = await createService([{ ...controller(), trustState: 'claimed' }]);
+    service.registerRuntimeStatusHandler(() => undefined);
+    await tables.configurationRevisions.insert({
+      controllerId: 1,
+      revision: 1,
+      snapshot: '{}',
+      contentHash: 'hash',
+      state: 'published',
+      publishedAt: '2026-01-01T00:00:00.000Z',
+    });
+    const publish = jest.mocked(context.mqtt.publish);
+    await service.setRuntimePolicy(1, '', '', 'boot-token');
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(publish.mock.calls[0][2] as string)).toEqual({
+      protocolVersion: expect.anything(),
+      revision: 1,
+      contentHash: 'hash',
+      snapshot: {},
+    });
+    expect(service.isRuntimeUpdateRequired(1)).toBe(false);
+  });
+
   it.each([1, 2])(
     'retries runtime policy after publication %s fails without unblocking commands',
     async (failedPublication) => {

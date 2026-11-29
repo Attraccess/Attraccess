@@ -37,6 +37,8 @@ import { parseConfigurationReport } from '../configuration/model';
 
 import { requireRuntimeSupport } from '../configuration/channel-enabled';
 
+import { runtimePolicyFields } from './runtime-policy-fields';
+
 import { WagoSubscriptions } from './subscriptions';
 
 export { WagoCredentialOperationUncertainError } from './model';
@@ -246,12 +248,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
       configurationDesiredTopic(settings.operationalPrefix ?? 'attraccess/wago', controller.hardwareId),
       JSON.stringify({
         protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
-        ...(runtimePolicy
-          ? {
-              runtimeImageId: runtimePolicy.desired,
-              runtimePolicyToken: runtimePolicy.runtimePolicyToken,
-            }
-          : {}),
+        ...runtimePolicyFields(runtimePolicy),
         revision: revision.revision,
         contentHash: revision.contentHash,
         snapshot: JSON.parse(revision.snapshot),

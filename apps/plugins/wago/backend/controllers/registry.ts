@@ -27,6 +27,8 @@ import { type PluginAuditPrincipal, type PluginMqttSubscription } from '@attracc
 import { MqttSubscriptionError } from './model';
 
 import { runtimeSupportErrors } from '../configuration/channel-enabled';
+
+import { runtimePolicyFields } from './runtime-policy-fields';
 import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 
 import { WagoServiceState } from './state';
@@ -92,12 +94,13 @@ export abstract class WagoRegistry extends WagoServiceState {
     if (!controller.mqttServerId) return;
     const settings = await this.getSettings();
     const topic = configurationDesiredTopic(settings.operationalPrefix, controller.hardwareId);
-    await this.context.mqtt.publish(
-      controller.mqttServerId,
-      topic,
-      JSON.stringify({ runtimeImageId: desired, runtimePolicyToken }),
-      { qos: 1, retain: false },
-    );
+    if (desired)
+      await this.context.mqtt.publish(
+        controller.mqttServerId,
+        topic,
+        JSON.stringify(runtimePolicyFields({ desired, runtimePolicyToken })),
+        { qos: 1, retain: false },
+      );
     // Replay configuration skipped by the boot-time runtime gate, without creating a revision. It passes
     // the same runtime gate as a publication: a runtime that cannot run it would only reject it.
     const revision = await this.revisions.findOne({
@@ -116,8 +119,7 @@ export abstract class WagoRegistry extends WagoServiceState {
         topic,
         JSON.stringify({
           protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
-          runtimeImageId: desired,
-          runtimePolicyToken,
+          ...runtimePolicyFields({ desired, runtimePolicyToken }),
           revision: replay.revision,
           contentHash: replay.contentHash,
           snapshot: JSON.parse(replay.snapshot),
