@@ -26,6 +26,9 @@ RADIO_DROP = "CARD_REMOVED"
 SESSION_TIMEOUT_SECONDS = 30
 SIGN_OUT = ("Sign out", "Abmelden")
 IDLE_SCREEN = "ResourceListScreen"
+# "Is the machine OK?", asked before the card holder's own session ends (askMaintenanceCheckOnSessionEnd, on by default).
+CHECK_SCREEN = "MaintenanceCheckScreen"
+MACHINE_OK = "Machine is OK"
 
 
 def present(emulator, profile):
@@ -276,13 +279,25 @@ def test_use_second_resource_by_touch(api, admin, reader, resource, laser, emula
         usage = wait_for_usage(api, admin, laser["id"], lambda usage: usage is not None)
         assert usage["userId"] == users["alice"], usage
         screenshot("touch-session")
-        hooks.tap_text("End session", timeout=10)
+        end_own_session(hooks)
         wait_for_usage(api, admin, laser["id"], lambda usage: usage is None)
     finally:
         # Ending a session signs the user out; otherwise tap the button.
         time.sleep(2)
         if signed_in(hooks):
             sign_out(hooks)
+
+
+def ask_to_end_session(hooks):
+    """Tap "End session" and wait for the question the reader asks before the own session ends."""
+    hooks.tap_text("End session", timeout=10)
+    hooks.wait_for(MACHINE_OK, screen=CHECK_SCREEN, timeout=10)
+
+
+def end_own_session(hooks):
+    """End the card holder's own session by touch, answering that the machine is OK."""
+    ask_to_end_session(hooks)
+    hooks.tap_text(MACHINE_OK)
 
 
 def wait_for_usage(api, admin, resource_id, done, timeout=20):

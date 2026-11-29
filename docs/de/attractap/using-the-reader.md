@@ -101,6 +101,8 @@ Mit dem Lizenzmodul maintenance fragt der Leser **Ist die Maschine in Ordnung?**
 - **Wartung nötig** öffnet ein Textfeld mit der Bildschirmtastatur. Beschreiben Sie das Problem (3 bis 500 Zeichen) und tippen Sie auf **Weiter**. Die Sitzung endet, und das Wartungsteam wird benachrichtigt.
 - **Abbrechen** lässt die Sitzung weiterlaufen.
 
+Die Sitzung endet erst, wenn Sie antworten. Gehen Sie einfach weg, meldet der Leser Sie nach [30 Sekunden ohne Bedienung](#zum-schluss-abmelden) ab, und die Sitzung läuft weiter.
+
 Die Formulare zum Nutzungsende folgen auf die Antwort; danach fragt der Leser nicht erneut. Die Zusammenfassung oder die Bestätigung zeigt **Wartungsteam benachrichtigt**, oder **Meldung nicht gesendet. Bitte erneut melden.**, wenn die Sitzung beendet wurde, die Anfrage aber nicht erstellt werden konnte. Wird die Sitzung an anderer Stelle beendet, während Sie den Grund eingeben, zeigt der Leser **Meldung nicht gesendet** und bittet Sie, das Problem erneut zu melden. Beim Beenden einer fremden Sitzung wird nie gefragt.
 
 ### Zusammenfassung zum Nutzungsende
