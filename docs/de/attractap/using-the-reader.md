@@ -44,7 +44,7 @@ Um die Maschinennutzung einem Projekt zuzuordnen, öffnen Sie über den Namen de
 
 ### Das Projekt einer laufenden Sitzung wechseln
 
-An einem Touch-Leser mit aktueller Firmware (Fähigkeit **projectSwitch**) zeigen die Details Ihrer eigenen laufenden Sitzung **Projekt: …** und **Projekt wechseln**. Die Schaltfläche erscheint, wenn die Sitzung bereits ein Projekt hat oder Sie eines zum Wechseln haben.
+An einem Touch-Leser mit aktueller Firmware (Fähigkeit **projectSwitch**) zeigen die Details Ihrer eigenen laufenden Sitzung **Projekt: …** und **Projekt wechseln** oberhalb von **Sitzung beenden**, gegebenenfalls unter der Zeit des [automatischen Stopps](#sitzungsdauer-und-verlängern). Die Schaltfläche erscheint, wenn die Sitzung bereits ein Projekt hat oder Sie eines zum Wechseln haben.
 
 1. Öffnen Sie über den Namen der Maschine deren Details und tippen Sie auf **Projekt wechseln**
 2. Wählen Sie ein Projekt aus der Liste (sie lässt sich durchsuchen und blättern), oder tippen Sie neben der Überschrift auf **Kein Projekt**. Die aktuelle Auswahl ist nicht wählbar.
@@ -64,6 +64,7 @@ Wird der Wechsel abgelehnt, behält die Sitzung ihr Projekt:
 - Nur **Ab jetzt**: Ein Zähler ist nicht lesbar. Die Schaltfläche zeigt **⚠ Zähler nicht lesbar. Projekt unverändert.**
 - Nur **Ab jetzt**: Das Guthaben reicht nicht für eine neue Sitzung, wenn die Ressource [eine Aufteilung wie eine solche abrechnet](billing/configuration.md#abrechnung-beim-aufteilen-einer-sitzung-auf-projekte). Der Leser meldet [zu geringes Guthaben](#ergebnisse-meldungen-und-niedriges-guthaben)
 - Ihre Sitzung wurde genau während Ihrer Auswahl beendet: Ein Warnbildschirm mit der Überschrift **Projekt nicht gewechselt** meldet **Ihre Sitzung läuft nicht mehr.** Tippen Sie auf **OK** oder warten Sie.
+- Die Maschine oder Ihre Sitzung ist mit einer anderen Änderung beschäftigt, etwa weil die Sitzung gerade beendet wird: Die Schaltfläche zeigt **⚠ Server ausgelastet, bitte erneut versuchen**
 - Andere Ablehnungen, etwa ein fehlgeschlagener Ablauf oder ein genau während Ihrer Auswahl anderswo geändertes Projekt, nennen keinen genauen Grund: Die Schaltfläche zeigt **⚠ Fehlgeschlagen – erneut tippen**
 
 Ist **Projekt wechseln** schon verschwunden, wenn der neu geladene Status erscheint, etwa weil die Sitzung inzwischen beendet wurde, wechselt jeder andere Grund, den eine Schaltfläche zeigen würde, auf den [Bildschirm **Etwas ist schiefgelaufen**](#ergebnisse-meldungen-und-niedriges-guthaben).

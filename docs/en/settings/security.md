@@ -142,7 +142,7 @@ When it is on, Attraccess decides for every HTTP request whether the caller come
 
 | Action | What it covers |
 |--------|----------------|
-| Start session | Start a usage session |
+| Start session | Start a usage session, or [change the project of a running one](resources/usage-tracking.md#changing-the-project-of-a-running-session) (web and API) |
 | Take over session | Start a session with takeover |
 | End session | End a session (your own or another user's) |
 | Open door / Unlock door / Unlatch door / Lock door | The door controls of a resource |

@@ -44,7 +44,7 @@ To record machine usage against a project, tap the machine's name to open its de
 
 ### Change the project of a running session
 
-On a Touch reader with current firmware (the capability **projectSwitch**), the details of your own running session show **Projekt: …** and **Projekt wechseln** (Change project). The button is offered when the session already has a project or you have one to switch to.
+On a Touch reader with current firmware (the capability **projectSwitch**), the details of your own running session show **Projekt: …** and **Projekt wechseln** (Change project) above **Sitzung beenden** (End session), below the time of the [automatic stop](#session-duration-and-extending) if there is one. The button is offered when the session already has a project or you have one to switch to.
 
 1. Tap the machine's name to open its details, then tap **Projekt wechseln**
 2. Pick a project from the list (it can be searched and paged), or tap **Kein Projekt** (No project) next to the title. The current choice cannot be picked.
@@ -64,6 +64,7 @@ If the change is refused, the session keeps its project:
 - **Ab jetzt** only: a meter cannot be read. The button shows **⚠ Zähler nicht lesbar. Projekt unverändert.** (Meter not readable. Project unchanged.)
 - **Ab jetzt** only: the balance does not cover a new session where the resource [charges a split like one](billing/configuration.md#charging-when-a-session-is-split-between-projects). The reader reports [insufficient balance](#results-messages-and-low-balance)
 - Your session ended just as you made your choice: a warning screen titled **Projekt nicht gewechselt** (Project not changed) says **Ihre Sitzung läuft nicht mehr.** (Your session is no longer running.) Tap **OK** or wait.
+- The machine or your session is busy with another change, for example while the session is just being ended: the button shows **⚠ Server ausgelastet, bitte erneut versuchen** (⚠ Server busy, please try again)
 - Other refusals, such as a failed flow or a project that was changed elsewhere just as you made your choice, show no specific reason: the button shows **⚠ Fehlgeschlagen – erneut tippen** (⚠ Failed – tap to retry)
 
 If **Projekt wechseln** is already gone when the reloaded status appears, for example because the session ended meanwhile, any other reason a button would show moves to the [**Etwas ist schiefgelaufen** (Something went wrong) screen](#results-messages-and-low-balance).

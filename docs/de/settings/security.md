@@ -142,7 +142,7 @@ Ist sie an, entscheidet Attraccess für jede HTTP-Anfrage, ob der Aufrufer aus e
 
 | Aktion | Was sie umfasst |
 |--------|-----------------|
-| Sitzung starten | Eine Nutzungssitzung starten |
+| Sitzung starten | Eine Nutzungssitzung starten oder [das Projekt einer laufenden wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln) (Web und API) |
 | Sitzung übernehmen | Eine Sitzung mit Übernahme starten |
 | Sitzung beenden | Eine Sitzung beenden (die eigene oder die eines anderen Nutzers) |
 | Tür öffnen / Tür aufschließen / Falle öffnen / Tür abschließen | Die Türsteuerung einer Ressource |

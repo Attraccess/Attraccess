@@ -126,7 +126,7 @@ When a resource is no longer in the new scope, its overrides for this form are r
 
 1. Open the resource's **Settings** → **Forms**
 2. Use the switch next to the form to turn it off or on for this resource
-3. To change when the form is required on this resource only, choose **Inherit**, **Required** or **Not required** for Session Start, Session Takeover and Session End
+3. To change when the form is required on this resource only, choose **Inherit**, **Required** or **Not required** for Session Start, Session Takeover, Session End, Project switch (split) and Project change (whole session)
 
 ## Viewing Submissions
 

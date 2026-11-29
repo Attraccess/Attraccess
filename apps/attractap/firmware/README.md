@@ -394,8 +394,9 @@ with `capabilities.projectSwitch: true` in their firmware info; the server refus
 
 Required forms of the chosen mode go through the same `RESOURCE_USAGE_FORM_REQUEST` exchange as a start (action
 `project-reassign` for `whole-session`, `project-switch` for `split`). A session no longer on `expectedProjectId` is
-refused with `PROJECT_SWITCH_SESSION_CHANGED`, both before forms are asked for and when the change is made. After a
-refusal the server resends the resource's row; after a change, made on the reader or elsewhere, the whole list. The
+refused with `PROJECT_SWITCH_SESSION_CHANGED`, both before forms are asked for and when the change is made. When the
+change itself is refused, the server resends the resource's row (a request rejected as invalid, or from a reader
+without the capability, only gets the error); after a change, made on the reader or elsewhere, the whole list. The
 picker, the choice and the forms close when their session ends, is split or is moved to another project elsewhere.
 Neither choice runs start, stop or takeover flows, so the machine keeps running and the reader shows the original start
 time.

@@ -44,7 +44,7 @@ A trigger in a global flow fires **once per matching event**, for any resource o
 
 | Trigger                                                    | Fires for                                                                                                         |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Usage started, stopped, takeover                           | Every machine                                                                                                     |
+| Usage started, stopped, takeover; both project changes     | Every machine                                                                                                     |
 | Door locked, unlocked, unlatched                           | Every door                                                                                                        |
 | No activity                                                | Every machine with an active session, checked once per minute against the node's **Minimum inactivity (minutes)** |
 | Health changed                                             | Every resource, on a real status change                                                                           |
@@ -81,17 +81,17 @@ Nodes that act on a resource -- End active session, Add billing item, Record act
 ## Execution and Blocking
 
 > [!WARNING]
-> Global flows run **inside** starts, stops and takeovers. A failing or slow global flow affects every machine.
+> Global flows run **inside** starts, stops, takeovers and project changes. A failing or slow global flow affects every machine.
 
-For usage started, stopped and takeover, and for door events, the matching trigger nodes of all enabled global flows run in the **same run** as the resource's own flow:
+For usage started, stopped and takeover, for **Project switched (split)** and **Project changed (whole session)**, and for door events, the matching trigger nodes of all enabled global flows run in the **same run** as the resource's own flow:
 
 - same transaction and the same per-machine session-change turn
 - concurrently with the resource's own flow, and awaited together
 
 This has the same consequences as a node in the machine's own flow:
 
-- A global node with failure behavior **Fail flow**, or an error without a failure output, aborts and rolls back the start, stop or takeover.
-- A slow global flow (Wait, Send HTTP request without a timeout, Wait for MQTT message) delays the start or stop on every machine.
+- A global node with failure behavior **Fail flow**, or an error without a failure output, aborts and rolls back the start, stop, takeover or project change.
+- A slow global flow (Wait, Send HTTP request without a timeout, Wait for MQTT message) delays the start, stop or project change on every machine.
 
 Set the failure behavior of external actions in global flows deliberately, for example **Log and continue** for notifications. See [Failure behavior](flows/node-types.md#failure-behavior).
 

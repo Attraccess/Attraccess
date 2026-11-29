@@ -60,21 +60,23 @@ You can keep editing after loading a template without saving. The download alway
 
 ### Resource usage
 
-| Field                            | Description                                                                |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| Resource ID / Resource Name      | The resource that was used                                                 |
-| User ID / User Name              | The user of the session                                                    |
-| **User Email**                   | Email address of the user                                                  |
-| **User External ID**             | The external identifier of the user (e.g. from your SSO provider)          |
-| Start Time / End Time            | Formatted for your locale (also available as ISO timestamps)               |
-| Usage in Minutes / Hours         | Length of the session                                                      |
-| Exact Session Duration (ms)      | Session length in milliseconds                                             |
-| Operating Duration (ms, session) | Operating time attributed to the session (if operating data is available)  |
-| Operating Data Status            | Whether the operating duration is final, provisional, or unavailable       |
-| Start Notes / End Notes          | Notes entered at the start and end of the session                          |
-| Supervisor ID / Supervisor Name  | The supervising user, if any                                               |
-| **Supervisor Email**             | Email address of the supervising user                                      |
-| **Resource metadata: \<key\>**   | One field for every metadata key found on the resources in the loaded rows |
+| Field                                      | Description                                                                                                                        |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Resource ID / Resource Name                | The resource that was used                                                                                                         |
+| User ID / User Name                        | The user of the session                                                                                                            |
+| **User Email**                             | Email address of the user                                                                                                          |
+| **User External ID**                       | The external identifier of the user (e.g. from your SSO provider)                                                                  |
+| Start Time / End Time                      | Formatted for your locale (also available as ISO timestamps)                                                                       |
+| Usage in Minutes / Hours                   | Length of the session                                                                                                              |
+| Exact Session Duration (ms)                | Session length in milliseconds                                                                                                     |
+| Operating Duration (ms, session)           | Operating time attributed to the session (if operating data is available)                                                          |
+| Operating Data Status                      | Whether the operating duration is final, provisional, or unavailable                                                               |
+| Start Notes / End Notes                    | Notes entered at the start and end of the session                                                                                  |
+| Supervisor ID / Supervisor Name            | The supervising user, if any                                                                                                       |
+| **Supervisor Email**                       | Email address of the supervising user                                                                                              |
+| Session ID                                 | The ID of the usage record                                                                                                         |
+| Continued from Session ID (project switch) | The ID of the previous part, on a record created by a [project split](resources/usage-tracking.md#split-from-now); otherwise empty |
+| **Resource metadata: \<key\>**             | One field for every metadata key found on the resources in the loaded rows                                                         |
 
 ### Resource hours summary
 
@@ -83,7 +85,7 @@ One row per resource: every resource with at least one usage session or one reco
 | Field                             | Description                                                                                                                                                                                  |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Resource ID / Resource Name       | The resource                                                                                                                                                                                 |
-| Sessions                          | Number of usage sessions that overlap the range                                                                                                                                              |
+| Sessions                          | Number of usage sessions that overlap the range; a session [split between projects](resources/usage-tracking.md#split-from-now) counts once                                                  |
 | Person Hours                      | The durations of all sessions added up. Sessions that run at the same time count each                                                                                                        |
 | Machine Hours with a Session      | Time in which at least one session was running. Overlapping sessions count once                                                                                                              |
 | Machine Running Time (Hours)      | Time the machine was recorded as running, with or without a session. Empty if the resource has no operating data                                                                             |
