@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   rebirth: vi.fn(),
   feedRequests: vi.fn(),
+  toastError: vi.fn(),
+  onUpdateError: undefined as ((error: Error) => void) | undefined,
   feed: {
     enabled: false,
     groupId: 'Attraccess',
@@ -53,13 +55,16 @@ vi.mock('@attraccess/react-query-client', () => ({
   useScadaFeedGetKey: 'scada-feed',
   useScadaFeedStatus: () => ({ data: mocks.status, isError: false }),
   useScadaFeedStatusKey: 'scada-feed-status',
-  useScadaFeedUpdate: () => ({ mutate: mocks.update, isPending: false }),
+  useScadaFeedUpdate: (_client: unknown, options: { onError: (error: Error) => void }) => {
+    mocks.onUpdateError = options.onError;
+    return { mutate: mocks.update, isPending: false };
+  },
   useScadaFeedRegeneratePseudonymSecret: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useScadaFeedRebirth: () => ({ mutate: mocks.rebirth, isPending: false }),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('../../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToastMessage: () => ({ success: vi.fn(), error: mocks.toastError }),
 }));
 
 beforeEach(() => {
@@ -108,6 +113,19 @@ describe('SCADA feed section', () => {
 
     expect(screen.getByText('Use 1 to 64 characters without +, / or #, and not only spaces.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save SCADA feed' })).toBeDisabled();
+  });
+
+  it("reports a refused save with the server's message, not the HTTP status text", () => {
+    render(<ScadaFeedSection mqttServerId={7} />);
+
+    mocks.onUpdateError?.(
+      Object.assign(new Error('Bad Request'), { body: { message: 'The database is not reachable' } }),
+    );
+
+    expect(mocks.toastError).toHaveBeenCalledWith({
+      title: 'The SCADA feed could not be saved',
+      description: 'The database is not reachable',
+    });
   });
 
   it('shows the feed status and sends a rebirth', async () => {

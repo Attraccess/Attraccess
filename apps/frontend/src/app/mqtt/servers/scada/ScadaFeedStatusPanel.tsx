@@ -2,6 +2,7 @@ import { Card, Chip } from '@heroui/react';
 import { Button, DateTimeDisplay, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ScadaFeedState, useScadaFeedRebirth, useScadaFeedStatus } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../components/toastProvider';
+import { getApiErrorMessage } from '../../../../utils/apiError';
 import en from './en.json';
 import de from './de.json';
 
@@ -21,7 +22,7 @@ export function ScadaFeedStatusPanel({ mqttServerId }: Readonly<{ mqttServerId: 
   const { data: status, isError } = useScadaFeedStatus({ path }, undefined, { refetchInterval: REFRESH_MS });
   const rebirth = useScadaFeedRebirth(undefined, {
     onSuccess: () => success({ title: t('status.rebirthRequested') }),
-    onError: (err: Error) => showError({ title: t('status.rebirthFailed'), description: err.message }),
+    onError: (err: Error) => showError({ title: t('status.rebirthFailed'), description: getApiErrorMessage(err) }),
   });
 
   if (isError) return <p className="text-sm text-danger">{t('status.loadFailed')}</p>;

@@ -14,6 +14,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Select } from '../../../../components/select';
 import { useToastMessage } from '../../../../components/toastProvider';
+import { getApiErrorMessage } from '../../../../utils/apiError';
 import { ScadaCategoryCheckboxes } from './ScadaCategoryCheckboxes';
 import { ScadaIdField } from './ScadaIdField';
 import { isSparkplugId } from './sparkplugId';
@@ -39,7 +40,7 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
     queryClient.invalidateQueries({ queryKey: [useScadaFeedGetKey] });
     queryClient.invalidateQueries({ queryKey: [useScadaFeedStatusKey] });
   };
-  const failed = (err: Error) => showError({ title: t('saveFailed'), description: err.message });
+  const failed = (err: Error) => showError({ title: t('saveFailed'), description: getApiErrorMessage(err) });
   const update = useScadaFeedUpdate(undefined, {
     onSuccess: () => {
       invalidate();
@@ -58,6 +59,7 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
   if (isError) {
     return (
       <Alert status="danger">
+        <Alert.Indicator />
         <AlertContent>
           <AlertDescription>{t('loadFailed')}</AlertDescription>
         </AlertContent>
