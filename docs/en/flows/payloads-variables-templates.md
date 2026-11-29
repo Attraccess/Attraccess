@@ -76,7 +76,7 @@ On a machine with a limit above 1, starts, stops, takeovers and [project changes
 
 Keep start and stop flows short: a [Wait](flows/node-types.md#wait) node, a [Wait for MQTT Message](flows/node-types.md#wait-for-mqtt-message) node or an [HTTP Request](flows/node-types.md#http-request) without a response timeout makes everyone else on the machine wait, and after 30 seconds they get the **Machine is busy** error.
 
-An [End Usage Session](flows/node-types.md#end-usage-session) node set to **The session of a user** or **All sessions** inside a start or stop flow picks the sessions when it runs and ends them right after that start or stop has finished, before the next start or stop on the machine. The session being started is never among them. If the start or stop fails, these ends are dropped; if a start flow ends its own new session (End Usage Session with **The triggering session**), they still run. In a [project change flow](flows/node-types.md#resource-usage-project-switched), they likewise run after the change, and are dropped if it fails.
+An [End Usage Session](flows/node-types.md#end-usage-session) node set to **The session of a user** or **All sessions** inside a start or stop flow picks the sessions when it runs and ends them right after that start or stop has finished, before the next start or stop on the machine. The session being started is never among them. If the start or stop fails, these ends are dropped; if a start flow ends its own new session (End Usage Session with **The triggering session**), they still run. In a [project change flow](flows/node-types.md#resource-usage-project-switched-split), they likewise run after the change, and are dropped if it fails.
 
 #### Example: power on at the first start, off at the last stop
 

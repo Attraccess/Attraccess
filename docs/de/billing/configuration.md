@@ -33,15 +33,15 @@ Pauschale, beide zeitabhängigen Tarife und der Abrechnungsfaktor des Benutzers 
 
 ## Abrechnung beim Aufteilen einer Sitzung auf Projekte
 
-Die Person, der eine laufende Sitzung gehört, kann [ihr Projekt wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln). Die **ganze Sitzung** zuzuordnen ändert nichts an der Abrechnung: keine neue Gebühr, keine neue Rundung und keine Guthabenprüfung, unabhängig von dieser Einstellung. Die Sitzung wird einmal abgerechnet, wenn sie endet, und zählt für das neue Projekt.
+Die Person, der eine laufende Sitzung gehört, kann [ihr Projekt wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln). Die **ganze Sitzung** einem anderen Projekt zuzuordnen ändert nichts an der Abrechnung: keine neue Gebühr, keine neue Rundung und keine Guthabenprüfung, unabhängig von dieser Einstellung. Die Sitzung wird einmal abgerechnet, wenn sie endet, und zählt für das neue Projekt.
 
 Bei **Ab jetzt aufteilen** wird jeder Abschnitt auf einer eigenen Transaktion desselben Benutzers abgerechnet; „einem Projekt berechnet“ bedeutet, dass er in Nutzungsstatistik, Historie und Exporten dieses Projekts erscheint. **Abrechnung beim Aufteilen einer Sitzung auf Projekte** in den Abrechnungseinstellungen der Ressource legt fest, wie:
 
-| Option                              | Gebühr pro Nutzung              | Rundung von Sitzungs- und Betriebsminuten                                    | Guthabenprüfung beim Teilen |
-| ----------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- | --------------------------- |
-| **Sitzung fortsetzen** (Standard)   | Nur einmal, im ersten Abschnitt | Fortlaufend ab dem ersten Start der Sitzung                                  | Nein                        |
-| **Fortsetzen, je Abschnitt runden** | Nur einmal, im ersten Abschnitt | Jeder Abschnitt rundet selbst auf: bis zu eine zusätzliche Minute je Teilung | Nein                        |
-| **Als neue Sitzung abrechnen**      | In jedem Abschnitt              | Jeder Abschnitt rundet selbst auf                                            | Ja, wie beim Start          |
+| Option                              | Gebühr pro Nutzung              | Rundung von Sitzungs- und Betriebsminuten                                       | Guthabenprüfung bei der Aufteilung |
+| ----------------------------------- | ------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------- |
+| **Sitzung fortsetzen** (Standard)   | Nur einmal, im ersten Abschnitt | Fortlaufend ab dem ersten Start der Sitzung                                     | Nein                               |
+| **Fortsetzen, je Abschnitt runden** | Nur einmal, im ersten Abschnitt | Jeder Abschnitt rundet selbst auf: bis zu eine zusätzliche Minute je Aufteilung | Nein                               |
+| **Als neue Sitzung abrechnen**      | In jedem Abschnitt              | Jeder Abschnitt rundet selbst auf                                               | Ja, wie beim Start                 |
 
 Bei **Sitzung fortsetzen** sind die berechneten Minuten eines Abschnitts die angefangenen Minuten vom ersten Start der Sitzung bis zum Ende des Abschnitts abzüglich derer bis zu seinem Beginn. Alle Abschnitte zusammen kosten daher so viele Zeit-Credits wie eine nicht aufgeteilte Sitzung; auch der Abrechnungsfaktor wird auf die laufende Summe gerundet. Beispiel mit 10 Credits pro Nutzung und 2 Credits pro Minute: Eine Aufteilung nach 2,5 Minuten einer 4-minütigen Sitzung berechnet 10 + 3 × 2 für den ersten und 1 × 2 für den zweiten Abschnitt: 18 Credits, genau wie ohne Aufteilung. Für aufgezeichnete Betriebsminuten gilt dieselbe Regel.
 
