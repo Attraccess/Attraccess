@@ -36,7 +36,7 @@ Controllers claimed before the claim carried the epoch do not advertise
 epoch and new credentials over SSH, the same way as an MQTT server change: the runtime
 restarts once, and its outputs follow their disconnect policies meanwhile. Later
 rotations use MQTT. Without managed access, rotation fails with a message that asks you to remove the controller and commission it again; if removal stops because managed access is missing, use **Force delete** (the CC100 may then need a factory reset).
-The reconnect during an MQTT rotation also applies the disconnect policies.
+The reconnect during an MQTT rotation also applies the disconnect policies. A runtime older than 0.3.14 ignores them: it switches every output off, `hold` outputs included, whenever it restarts or reconnects.
 A same-epoch claim cannot replace already rotated credentials with an old password.
 Manual claim owners can additionally use `claim-expiry-v1`: `expiresAt` must be a
 canonical future ISO timestamp no more than 60 seconds away.

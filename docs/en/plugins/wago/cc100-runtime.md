@@ -207,8 +207,7 @@ The new runtime does not switch an output on before the server has confirmed it 
 runs an accepted configuration revision. `hold` outputs are not written during the
 restart; whether they physically keep their level depends on the I/O hardware. A `watchdog` deadline that started before the restart continues, it does not start over. The restarted runtime enforces the policies as soon as it starts, even while the broker is unreachable.
 Failed output shutdowns keep readiness false and are retried while heartbeat and update
-communication continue. Device-side gating requires this runtime version; older
-installed images acquire it through their first automatic update.
+communication continue. Device-side gating requires this runtime version; older installed images acquire it through their first automatic update. During that first update from a version before 0.3.14, the old image still switches every output off at switch-over, `hold` outputs included.
 
 If the server offers a different build with the same runtime version, an up-to-date
 controller keeps the installed one. The **Details** drawer then shows **Up to date (same
