@@ -15,7 +15,7 @@
   "close": "Close",
   "cleanup": "Clean up failed installation",
   "enrollmentExpired": "Enrolment expired",
-  "enrollmentExpiredDescription": "The enrolment credential expired before the controller connected. Start enrolment again to send the installed runtime a new one. Nothing is transferred again.",
+  "enrollmentExpiredDescription": "The enrolment credential expired before the controller connected. Start enrolment again to send the installed runtime a new one. Attraccess first checks the controller clock and synchronizes it if needed. Nothing is transferred again.",
   "restartEnrollment": "Start enrolment again",
   "keep": "Keep enrollment",
   "confirmingIdentity": "Confirming identity",

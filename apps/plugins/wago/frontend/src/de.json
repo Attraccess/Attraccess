@@ -51,7 +51,8 @@
     "stale": "Keine Rückmeldung",
     "unknown": "Status unbekannt",
     "runtime_check": "Software wird geprüft",
-    "runtime_update": "Software-Update"
+    "runtime_update": "Software-Update",
+    "disconnected": "getrennt"
   },
   "commissioning": {
     "awaiting_delivery": "Installation ausstehend",
@@ -91,7 +92,7 @@
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
     "force": "Löschen erzwingen",
     "forceTitle": "Löschen, ohne den CC100 aufzuräumen?",
-    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Das Gerät behält Laufzeitumgebung, verwalteten SSH-Zugang und das geänderte Root-Passwort und muss deshalb vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden. Die Konfigurationsrevisionen werden gelöscht. Das Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar."
+    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar."
   },
   "configuration": {
     "invalidController": "Ungültige Steuerung.",

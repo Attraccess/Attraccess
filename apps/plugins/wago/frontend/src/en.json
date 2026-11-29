@@ -51,7 +51,8 @@
     "stale": "Not responding",
     "unknown": "Status unknown",
     "runtime_check": "Checking software",
-    "runtime_update": "Software update"
+    "runtime_update": "Software update",
+    "disconnected": "disconnected"
   },
   "commissioning": {
     "awaiting_delivery": "Waiting to install",
@@ -91,7 +92,7 @@
     "unclaimedDescription": "This removes the registration of a controller that was never claimed. Nothing is changed on the CC100.",
     "force": "Force delete",
     "forceTitle": "Delete without cleaning up the CC100?",
-    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device keeps the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. The recovery password stays available in the retained commissioning record."
+    "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. A stored recovery password stays available in the retained commissioning record."
   },
   "configuration": {
     "invalidController": "Invalid controller.",

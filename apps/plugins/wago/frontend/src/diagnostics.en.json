@@ -61,7 +61,7 @@
   "resourceDescription": "Resource usage is not blocked. Fix these in the flow editor.",
   "controllerUnavailable": " — controller unavailable",
   "lookupIncomplete": " — lookup incomplete, more issues may exist",
-  "channelMissing": "channel missing or outdated on the controller",
+  "channelMissing": "channel is missing or no longer supports this node's operation",
   "alsoSwitched": "channel is also switched by",
   "invalidControllers": "{{count}} flow node(s) have no valid controller selected.",
   "openFlow": "Open flow",

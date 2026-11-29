@@ -61,7 +61,7 @@
   "resourceDescription": "Die Ressourcennutzung ist nicht blockiert. Behebe diese Probleme im Ablaufeditor.",
   "controllerUnavailable": " — Steuerung nicht verfügbar",
   "lookupIncomplete": " — Prüfung unvollständig; weitere Probleme möglich",
-  "channelMissing": "Kanal auf der Steuerung fehlt oder ist veraltet",
+  "channelMissing": "Kanal fehlt oder unterstützt die Aktion dieses Knotens nicht mehr",
   "alsoSwitched": "Kanal wird auch geschaltet von",
   "invalidControllers": "Bei {{count}} Ablaufknoten ist keine gültige Steuerung ausgewählt.",
   "openFlow": "Ablauf öffnen",
