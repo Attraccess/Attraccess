@@ -372,6 +372,11 @@ export class EdgeNodeSession {
     this.flushTimer = null;
     this.devices.clear();
     this.state.state = 'disconnected';
+    // mqtt.js closes without an error for some refusals, such as a password without a username.
+    if (!this.state.lastError) {
+      this.state.lastError = 'The connection to the broker closed without an error message';
+      this.options.logger.warn(`SCADA feed connection: ${this.state.lastError}`);
+    }
     this.client?.end(true);
     this.options.onStatus();
     this.options.onClosed();

@@ -81,6 +81,26 @@ describe('EdgeNodeSession', () => {
     expect(client.connected).toBe(false);
   });
 
+  it('gives a reason for a connection that closes without an error', () => {
+    const { client, session } = start();
+
+    client.emit('close');
+
+    expect(session.status).toMatchObject({
+      state: 'disconnected',
+      lastError: 'The connection to the broker closed without an error message',
+    });
+  });
+
+  it("keeps the broker's own error when the connection closes", () => {
+    const { client, session } = start();
+
+    client.emit('error', new Error('Connection refused: Not authorized'));
+    client.emit('close');
+
+    expect(session.status.lastError).toBe('Connection refused: Not authorized');
+  });
+
   it('publishes a change that arrives while the birth is still being read', async () => {
     let release!: () => void;
     const read = new Promise<void>((resolve) => (release = resolve));
