@@ -43,13 +43,14 @@ export function ScadaFeedStatusPanel({ mqttServerId }: Readonly<{ mqttServerId: 
 
   const disabled = status.state === ScadaFeedState.DISABLED;
   const connected = status.state === ScadaFeedState.CONNECTED;
-  const rows: [string, React.ReactNode][] = [
+  // The error is free text: on a narrow screen it takes the whole width, below its label.
+  const rows: [label: string, value: React.ReactNode, wide?: boolean][] = [
     [t('status.bdSeq'), status.bdSeq ?? '-'],
     [t('status.lastBirth'), status.lastBirthAt ? <DateTimeDisplay date={status.lastBirthAt} /> : t('status.never')],
     [t('status.devices'), status.publishedDevices],
     [t('status.messages'), status.messagesSent],
-    ...(status.lastError ? [[t('status.lastError'), status.lastError] as [string, React.ReactNode]] : []),
   ];
+  if (status.lastError) rows.push([t('status.lastError'), status.lastError, true]);
 
   return (
     <Card variant="secondary" data-cy="scada-feed-status">
@@ -66,10 +67,10 @@ export function ScadaFeedStatusPanel({ mqttServerId }: Readonly<{ mqttServerId: 
           </p>
         ) : (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-            {rows.map(([label, value]) => (
+            {rows.map(([label, value, wide]) => (
               <div key={label} className="contents">
-                <dt className="text-muted">{label}</dt>
-                <dd className="wrap-anywhere">{value}</dd>
+                <dt className={wide ? 'text-muted max-sm:col-span-2' : 'text-muted'}>{label}</dt>
+                <dd className={wide ? 'wrap-anywhere max-sm:col-span-2' : 'wrap-anywhere'}>{value}</dd>
               </div>
             ))}
           </dl>
