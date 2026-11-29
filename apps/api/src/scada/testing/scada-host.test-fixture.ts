@@ -8,6 +8,8 @@ export interface DecodedMetric {
   name: string;
   type: string;
   value: unknown;
+  /** UTC milliseconds, null when the metric carries none. */
+  timestamp: number | null;
 }
 
 export interface Received {
@@ -15,6 +17,10 @@ export interface Received {
   type: string;
   device: string | null;
   seq: number | null;
+  /** The payload's UTC milliseconds, null when it carries none. */
+  timestamp: number | null;
+  /** When the host received it (Date.now()). */
+  receivedAt: number;
   metrics: Map<string, DecodedMetric>;
   raw: Buffer;
   qos: number;
@@ -24,22 +30,34 @@ export interface Received {
 const plain = (value: unknown): unknown =>
   value && typeof value === 'object' && 'toNumber' in value ? (value as { toNumber(): number }).toNumber() : value;
 
+// protobufjs leaves an absent field at its prototype default: ask whether the message itself carries it.
+const present = (message: object, field: string): boolean => Object.prototype.hasOwnProperty.call(message, field);
+const optionalNumber = (message: object, field: string): number | null =>
+  present(message, field) ? Number(plain((message as Record<string, unknown>)[field])) : null;
+
 export function decode(topic: string, raw: Buffer, qos = 0, retain = false): Received {
   const [, , type, , device] = topic.split('/');
   const payload = tahu.decodePayload(raw) as {
     seq?: unknown;
-    metrics?: { name: string; type: string; value: unknown }[];
+    timestamp?: unknown;
+    metrics?: { name: string; type: string; value: unknown; timestamp?: unknown }[];
   };
   return {
     topic,
     type,
     device: device ?? null,
-    // protobufjs leaves an absent field at its prototype default: ask whether the message itself carries it.
-    seq: Object.prototype.hasOwnProperty.call(payload, 'seq') ? Number(plain(payload.seq)) : null,
+    seq: optionalNumber(payload, 'seq'),
+    timestamp: optionalNumber(payload, 'timestamp'),
+    receivedAt: Date.now(),
     metrics: new Map(
       (payload.metrics ?? []).map((metric) => [
         metric.name,
-        { name: metric.name, type: metric.type, value: plain(metric.value) },
+        {
+          name: metric.name,
+          type: metric.type,
+          value: plain(metric.value),
+          timestamp: optionalNumber(metric, 'timestamp'),
+        },
       ]),
     ),
     raw,
@@ -97,6 +115,24 @@ export class ScadaHost {
       }
       await sleep(20);
     }
+  }
+
+  /**
+   * The first unread message of each `[type, device]`, in whatever order they arrive; the cursor then moves past the
+   * last of them.
+   */
+  async all(wanted: [type: string, device: string | null][], timeoutMs = 10_000): Promise<Received[]> {
+    const start = this.cursor;
+    const find = ([type, device]: [string, string | null]) =>
+      this.messages.findIndex((message, i) => i >= start && message.type === type && message.device === device);
+    await eventually(
+      () => wanted.every((entry) => find(entry) >= 0),
+      `${wanted.map((entry) => entry.join(' ')).join(', ')}; got ${this.unread.map((m) => `${m.type} ${m.device}`)}`,
+      timeoutMs,
+    );
+    const indexes = wanted.map(find);
+    this.cursor = Math.max(this.cursor, ...indexes.map((index) => index + 1));
+    return indexes.map((index) => this.messages[index]);
   }
 
   close(): Promise<void> {

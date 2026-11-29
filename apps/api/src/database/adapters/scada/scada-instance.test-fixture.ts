@@ -33,23 +33,33 @@ export interface ScadaTestInstance {
   cluster: ClusterService;
   feeds: TypeOrmScadaFeedStore;
   snapshots: ScadaSnapshotService;
+  pluginData: TypeOrmScadaPluginDataStore;
 }
 
 export interface ScadaTestWorld {
   source: DataSource;
   databaseUrl: string;
-  license: { valid: boolean };
+  /** `failure`, when set, is thrown by the license check instead (a database that is away, say). */
+  license: { valid: boolean; failure?: Error };
   activePlugins: Set<string>;
 }
 
 /** One API instance's SCADA feed on real PostgreSQL, wired as the module wires it. */
-export function createScadaInstance(world: ScadaTestWorld, cluster = ClusterService.local()): ScadaTestInstance {
+export function createScadaInstance(
+  world: ScadaTestWorld,
+  cluster = ClusterService.local(),
+  timing: Partial<ScadaTiming> = {},
+): ScadaTestInstance {
   const { source } = world;
   const feeds = new TypeOrmScadaFeedStore(source.getRepository(ScadaFeed));
+  const pluginData = new TypeOrmScadaPluginDataStore(
+    source.getRepository(ScadaPluginData),
+    source.getRepository(Resource),
+  );
   const snapshots = new ScadaSnapshotService(
     new TypeOrmScadaSnapshotStore(source.manager),
     new TypeOrmReleaseDecisionStore(source.getRepository(ReleaseDecisionCounter)),
-    new TypeOrmScadaPluginDataStore(source.getRepository(ScadaPluginData), source.getRepository(Resource)),
+    pluginData,
     { names: () => world.activePlugins },
     { getLive: async () => ({ meters: [] }) } as never,
     cluster,
@@ -71,12 +81,14 @@ export function createScadaInstance(world: ScadaTestWorld, cluster = ClusterServ
     } as never,
     {
       verifyLicense: async () => {
+        if (world.license.failure) throw world.license.failure;
         if (!world.license.valid) throw new LicenseError('no scada module');
         return {} as never;
       },
     } as never,
     cluster,
-    FAST_TIMING,
+    pluginData,
+    { ...FAST_TIMING, ...timing },
   );
-  return { manager, cluster, feeds, snapshots };
+  return { manager, cluster, feeds, snapshots, pluginData };
 }

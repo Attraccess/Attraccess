@@ -1,5 +1,11 @@
 import { ResourceHealthSource, ResourceHealthStatus, ResourceType } from '@attraccess/application-models';
-import { MqttServer, Resource, ResourceIntroduction, ScadaPluginData } from '@attraccess/database-entities';
+import {
+  MqttServer,
+  ReleaseDecisionCounter,
+  Resource,
+  ResourceIntroduction,
+  ScadaPluginData,
+} from '@attraccess/database-entities';
 import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 import { LicenseService, NON_PROFIT_LICENSE_KEY } from '../license/license.service';
 import { ResourceHealthService } from '../resources/health/resource-health.service';
@@ -215,9 +221,14 @@ describe('SCADA feed of the running application', () => {
       values: {},
     });
 
+    // The granted start and the refused one were counted; the counters go with the resource.
+    const counters = app.db.getRepository(ReleaseDecisionCounter);
+    expect(await counters.countBy({ resourceId: resource.id })).toBeGreaterThan(0);
+
     host.skip();
     await app.http.delete(`/api/resources/${resource.id}`).set(browser).expect(200);
     await host.next('DDEATH', device, DDATA_WITHIN_MS);
+    expect(await counters.countBy({ resourceId: resource.id })).toBe(0);
     await eventually(
       async () => (await pluginData.countBy({ resourceId: resource.id })) === 0,
       'the plugin data of the deleted resource to be gone',

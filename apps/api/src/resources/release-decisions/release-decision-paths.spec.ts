@@ -294,6 +294,24 @@ describe('release decisions per path', () => {
       expect(outcomes()).toEqual(denied('not_permitted', 'supervision'));
     });
 
+    // The heuristic covers the last 3 s before the deadline only: an earlier cancel is the user walking away.
+    it.each([
+      [3_001, []],
+      [3_000, denied('not_permitted', 'supervision')],
+    ])('counts a reader cancel %i ms before the deadline as %j', async (lead, expected) => {
+      const { service, request } = setUp();
+      const { requestId, expiresAt } = await request();
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(expiresAt.getTime() - lead);
+      try {
+        await service.cancelReaderRequest(requestId);
+      } finally {
+        clock.mockRestore();
+      }
+      // The decision is counted without being awaited: let it land before looking.
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(outcomes()).toEqual(expected);
+    });
+
     it("leaves the decision to the reader's own start of the request", async () => {
       const { service, request, expire } = setUp();
       const { requestId } = await request();

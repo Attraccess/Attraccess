@@ -1,6 +1,40 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`SCADA metric catalogue keeps every published metric name, type and category 1`] = `
+exports[`SCADA metric catalogue keeps every enum value SCADA projects compare against 1`] = `
+{
+  "endReasons": [
+    "user",
+    "supervisor",
+    "admin",
+    "takeover",
+    "auto_end",
+    "flow",
+  ],
+  "releaseDenialReasons": [
+    "no_introduction",
+    "retraining_required",
+    "maintenance",
+    "out_of_order",
+    "in_use",
+    "not_permitted",
+    "plugin_blocked",
+    "unknown_card",
+    "other",
+  ],
+  "releaseOutcomes": [
+    "granted",
+    "denied",
+  ],
+  "resourceStatusCodes": {
+    "free": 0,
+    "in_use": 1,
+    "maintenance": 3,
+    "out_of_order": 2,
+  },
+}
+`;
+
+exports[`SCADA metric catalogue keeps every published metric name, type, category and personal flag 1`] = `
 [
   "node Info/InstanceUrl String info",
   "node Info/SchemaVersion Int32 info",
@@ -27,7 +61,7 @@ exports[`SCADA metric catalogue keeps every published metric name, type and cate
   "resource LastSession/Meter/<meterId>/Consumption Double meters",
   "resource LastSession/ProjectId Int64 usageSessions",
   "resource LastSession/ProjectName String usageSessions",
-  "resource LastSession/User String usageSessions",
+  "resource LastSession/User String usageSessions personal",
   "resource Maintenance/Active Boolean maintenance",
   "resource Maintenance/Due Boolean maintenance",
   "resource Maintenance/OpenRequests Int32 maintenance",
@@ -53,7 +87,7 @@ exports[`SCADA metric catalogue keeps every published metric name, type and cate
   "resource Release/LastAt DateTime releaseDecisions",
   "resource Release/LastDecision String releaseDecisions",
   "resource Release/LastReason String releaseDecisions",
-  "resource Release/LastUser String releaseDecisions",
+  "resource Release/LastUser String releaseDecisions personal",
   "resource Session/Active Boolean usageSessions",
   "resource Session/ActiveCount Int32 usageSessions",
   "resource Session/Id Int64 usageSessions",
@@ -61,7 +95,7 @@ exports[`SCADA metric catalogue keeps every published metric name, type and cate
   "resource Session/ProjectName String usageSessions",
   "resource Session/StartedAt DateTime usageSessions",
   "resource Session/Supervised Boolean usageSessions",
-  "resource Session/User String usageSessions",
+  "resource Session/User String usageSessions personal",
   "resource State/InMaintenance Boolean resourceState",
   "resource State/InUse Boolean resourceState",
   "resource State/Operating Boolean resourceState",
