@@ -88,6 +88,8 @@ export class ScadaFeedRunner {
     this.stopped = true;
     this.clearTimers();
     return this.enqueue(async () => {
+      // A step that was running when stop was called may have set a timer since.
+      this.clearTimers();
       await this.endSession();
       const lease = this.lease;
       if (!lease) return;
@@ -126,6 +128,11 @@ export class ScadaFeedRunner {
     const lease = await this.dependencies.lock.tryAcquire(this.target.server.id, () => this.loseLead());
     if (!lease) {
       this.scheduleLockRetry();
+      return;
+    }
+    // Stopped while the lock answered: give the lead up at once, without a heartbeat or a session.
+    if (this.stopped) {
+      await lease.release();
       return;
     }
     this.lease = lease;

@@ -44,6 +44,8 @@ export interface EdgeNodeSessionOptions {
   logger: LoggerService;
   /** Changes of this long a window go out together. */
   coalesceMs: number;
+  /** Rebirth requests within this long after the last rebirth they caused wait for its end. Defaults to 2 s. */
+  rebirthMinIntervalMs?: number;
   /** State, birth or error changed. */
   onStatus: () => void;
   /** The connection ended without `stop` being called: the caller opens a new session with a new bdSeq. */
@@ -53,6 +55,22 @@ export interface EdgeNodeSessionOptions {
 const SEQ_MODULUS = 256;
 /** A stop never waits longer than this for the broker. */
 const STOP_TIMEOUT_MS = 2_000;
+const REBIRTH_MIN_INTERVAL_MS = 2_000;
+/** Ignored commands are logged at most once per this long per session; the next line counts the others. */
+const IGNORED_LOG_INTERVAL_MS = 60_000;
+const MAX_LOGGED_TEXT = 100;
+
+/** Untrusted text (a topic, a metric name) for a log line: without control characters and at most 100 characters. */
+export const forLog = (text: string): string => {
+  let out = '';
+  for (const char of text) {
+    const code = char.codePointAt(0) as number;
+    if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) continue;
+    if (out.length >= MAX_LOGGED_TEXT) return `${out}…`;
+    out += char;
+  }
+  return out;
+};
 
 const bounded = (work: Promise<unknown>, ms: number): Promise<void> =>
   new Promise((resolve) => {
@@ -72,7 +90,20 @@ export class EdgeNodeSession {
   private client: MqttClient | null = null;
   private stopped = false;
   private ended = false;
+  /** The birth is complete: data messages may go out. */
   private born = false;
+  /** An NBIRTH went out on this connection, so its end needs the NDEATH. */
+  private announced = false;
+  private birthing = false;
+  /** A requested rebirth runs its birth; when that birth completes, the minimum interval starts. */
+  private rebirthRequested = false;
+  /** The running birth has sent its NBIRTH: a rebirth request now needs a birth of its own. */
+  private birthAnnounced = false;
+  private rebirthAfterBirth = false;
+  private rebirthDoneAt: number | null = null;
+  private rebirthTimer: NodeJS.Timeout | null = null;
+  private ignoredLoggedAt: number | null = null;
+  private ignoredNotLogged = 0;
   private seq = 0;
   private queue: Promise<void> = Promise.resolve();
   private node: MetricSet = new Map();
@@ -115,7 +146,7 @@ export class EdgeNodeSession {
       },
     });
     this.client = client;
-    client.on('connect', () => void this.onConnect().catch((error: Error) => this.fail(error)));
+    client.on('connect', () => void this.onConnect().catch((error: Error) => this.failConnect(client, error)));
     client.on('message', (topic: string, payload: Buffer) => this.onMessage(topic, payload));
     client.on('error', (error: Error) => this.fail(error));
     client.on('close', () => this.onClose());
@@ -129,21 +160,44 @@ export class EdgeNodeSession {
     this.scheduleFlush();
   }
 
-  /** NBIRTH and every DBIRTH again, with the same bdSeq. Nothing while the node waits for its host. */
+  /**
+   * NBIRTH and every DBIRTH again, with the same bdSeq. Nothing while the node waits for its host. A request during a
+   * birth that has already sent its NBIRTH follows that birth (the host may have missed part of it); an earlier one is
+   * covered by it. A request within the minimum interval after the last rebirth waits for its end, together with every
+   * other request in it; none is dropped.
+   */
   rebirth(): void {
-    if (this.born) this.queueBirth();
+    if (this.stopped) return;
+    if (this.birthing) {
+      if (this.birthAnnounced) this.rebirthAfterBirth = true;
+      return;
+    }
+    if (!this.born || this.rebirthTimer) return;
+    const minInterval = this.options.rebirthMinIntervalMs ?? REBIRTH_MIN_INTERVAL_MS;
+    const wait = this.rebirthDoneAt === null ? 0 : this.rebirthDoneAt + minInterval - Date.now();
+    if (wait <= 0) {
+      this.rebirthRequested = true;
+      this.queueBirth();
+      return;
+    }
+    this.rebirthTimer = setTimeout(() => {
+      this.rebirthTimer = null;
+      this.rebirthDoneAt = null;
+      this.rebirth();
+    }, wait);
+    this.rebirthTimer.unref?.();
   }
 
   /** Publishes the NDEATH itself (a clean disconnect discards the Will) and disconnects. */
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
-    if (this.flushTimer) clearTimeout(this.flushTimer);
-    this.flushTimer = null;
+    this.clearTimers();
     const client = this.client;
     this.state.state = 'disconnected';
     if (!client) return;
-    if (this.born && client.connected) {
+    // Also during a birth or rebirth: SCADA knows the node from its NBIRTH and would keep its values otherwise.
+    if (this.announced && client.connected) {
       await bounded(
         client.publishAsync(nodeTopic(this.options.address, 'NDEATH'), this.deathPayload(), {
           qos: 1,
@@ -185,20 +239,34 @@ export class EdgeNodeSession {
       this.onHostState(online);
       return;
     }
-    const { address, logger } = this.options;
+    const { address } = this.options;
     if (topic === nodeTopic(address, 'NCMD')) {
       this.onNodeCommand(payload);
     } else if (topic.startsWith(deviceCommandFilter(address).slice(0, -1))) {
-      logger.log(`Ignored a device command on ${topic}: the SCADA feed is read-only`);
+      this.logIgnored('log', `Ignored a device command on ${forLog(topic)}: the SCADA feed is read-only`);
     }
+  }
+
+  /** Commands come from anyone who may publish on the broker: at most one line per interval, without their text. */
+  private logIgnored(level: 'log' | 'warn', message: string): void {
+    const now = Date.now();
+    if (this.ignoredLoggedAt !== null && now - this.ignoredLoggedAt < IGNORED_LOG_INTERVAL_MS) {
+      this.ignoredNotLogged += 1;
+      return;
+    }
+    const notLogged = this.ignoredNotLogged;
+    this.ignoredLoggedAt = now;
+    this.ignoredNotLogged = 0;
+    const suffix = notLogged ? ` (and ${notLogged} more ignored command messages since the last line)` : '';
+    this.options.logger[level](`${message}${suffix}`);
   }
 
   private onHostState(online: boolean): void {
     if (online) {
-      if (!this.born) this.queueBirth();
+      if (!this.born && !this.birthing) this.queueBirth();
       return;
     }
-    if (!this.born) return;
+    if (!this.announced && !this.birthing && !this.birthQueued) return;
     this.options.logger.log('The primary host went offline: ending the session until it returns');
     // The next session connects with a new bdSeq and waits for the host.
     void this.stop().then(() => this.options.onClosed());
@@ -209,14 +277,14 @@ export class EdgeNodeSession {
     try {
       commands = decodeCommand(payload);
     } catch (error) {
-      this.options.logger.warn(`Ignored an unreadable node command: ${(error as Error).message}`);
+      this.logIgnored('warn', `Ignored an unreadable node command: ${forLog((error as Error).message)}`);
       return;
     }
-    for (const command of commands) {
-      if (command.name === REBIRTH_METRIC && command.booleanValue === true) this.rebirth();
-      else
-        this.options.logger.log(`Ignored the node command "${command.name}": only ${REBIRTH_METRIC} = true is handled`);
-    }
+    const ignored = commands.filter((command) => command.name !== REBIRTH_METRIC || command.booleanValue !== true);
+    if (ignored.length < commands.length) this.rebirth();
+    if (ignored.length === 0) return;
+    const which = ignored.length === 1 ? 'the node command' : `${ignored.length} node commands, the first`;
+    this.logIgnored('log', `Ignored ${which} "${forLog(ignored[0].name)}": only ${REBIRTH_METRIC} = true is handled`);
   }
 
   private enqueue(task: () => Promise<void>): void {
@@ -241,6 +309,24 @@ export class EdgeNodeSession {
 
   private async birth(): Promise<void> {
     this.born = false;
+    this.birthing = true;
+    const requested = this.rebirthRequested;
+    this.rebirthRequested = false;
+    this.rebirthAfterBirth = false;
+    this.birthAnnounced = false;
+    try {
+      await this.publishBirth();
+    } finally {
+      this.birthing = false;
+    }
+    if (this.born && requested) this.rebirthDoneAt = Date.now();
+    if (this.born && this.rebirthAfterBirth) {
+      this.rebirthAfterBirth = false;
+      this.rebirth();
+    }
+  }
+
+  private async publishBirth(): Promise<void> {
     // The full read covers everything marked until now; later marks stay for the next flush.
     this.pending = emptyDirty();
     let snapshot: ScadaSnapshot;
@@ -256,10 +342,13 @@ export class EdgeNodeSession {
     this.node = snapshot.node;
     this.devices.clear();
     this.seq = 0;
-    await this.publish(nodeTopic(this.options.address, 'NBIRTH'), [
+    const nbirth = this.send(nodeTopic(this.options.address, 'NBIRTH'), [
       { name: BD_SEQ_METRIC, type: 'Int64', value: this.options.bdSeq },
       ...snapshot.node.values(),
     ]);
+    // From here on every end of the session needs the NDEATH, even before the birth is complete.
+    if (nbirth) this.announced = this.birthAnnounced = true;
+    await nbirth;
     for (const [deviceId, metrics] of snapshot.devices) {
       if (metrics) await this.publishDevice('DBIRTH', deviceId, [...metrics.values()], metrics);
     }
@@ -338,17 +427,24 @@ export class EdgeNodeSession {
     await this.publish(deviceTopic(this.options.address, type, deviceId), metrics);
   }
 
-  /** QoS 0, not retained. NBIRTH is sequence number 0; every message after it counts up, wrapping after 255. */
   private async publish(topic: string, metrics: SparkplugMetric[]): Promise<void> {
+    await this.send(topic, metrics);
+  }
+
+  /**
+   * QoS 0, not retained. NBIRTH is sequence number 0; every message after it counts up, wrapping after 255. Null when
+   * nothing was handed to the client (stopped or not connected).
+   */
+  private send(topic: string, metrics: SparkplugMetric[]): Promise<void> | null {
     const client = this.client;
-    if (this.stopped || !client?.connected) return;
+    if (this.stopped || !client?.connected) return null;
     const seq = this.seq;
     this.seq = (this.seq + 1) % SEQ_MODULUS;
-    await client.publishAsync(topic, encodePayload({ timestamp: Date.now(), metrics, seq }), {
-      qos: 0,
-      retain: false,
-    });
-    this.state.messagesSent += 1;
+    return client
+      .publishAsync(topic, encodePayload({ timestamp: Date.now(), metrics, seq }), { qos: 0, retain: false })
+      .then(() => {
+        this.state.messagesSent += 1;
+      });
   }
 
   private setState(state: ScadaFeedConnectionState): void {
@@ -363,13 +459,29 @@ export class EdgeNodeSession {
     this.options.onStatus();
   }
 
+  /**
+   * The broker refused a subscription (or the connection broke while subscribing): without its commands the node can
+   * neither birth nor answer a rebirth, so the connection ends and the caller connects again. The error stays.
+   */
+  private failConnect(client: MqttClient, error: Error): void {
+    this.fail(error);
+    if (!this.stopped) client.end(true);
+  }
+
+  private clearTimers(): void {
+    if (this.flushTimer) clearTimeout(this.flushTimer);
+    if (this.rebirthTimer) clearTimeout(this.rebirthTimer);
+    this.flushTimer = null;
+    this.rebirthTimer = null;
+  }
+
   private onClose(): void {
     if (this.stopped || this.ended) return;
     this.ended = true;
     this.stopped = true;
     this.born = false;
-    if (this.flushTimer) clearTimeout(this.flushTimer);
-    this.flushTimer = null;
+    this.announced = false;
+    this.clearTimers();
     this.devices.clear();
     this.state.state = 'disconnected';
     // mqtt.js closes without an error for some refusals, such as a password without a username.
