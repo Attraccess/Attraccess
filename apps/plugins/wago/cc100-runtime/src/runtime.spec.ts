@@ -12,6 +12,24 @@ import {
 } from './runtime.test-utils';
 import { shutdownRuntime } from './shutdown';
 
+type DisconnectPolicy = Snapshot['logicalChannels'][number]['disconnectPolicy'];
+
+/** One output per policy: `load` on DO1, then `load-2` on DO2 and so on. */
+const outputsWith = (...policies: DisconnectPolicy[]): Snapshot => ({
+  ...snapshot,
+  physicalPoints: policies.map((_, index) => ({
+    id: `output-${index + 1}`,
+    hardwareProfile: '751-9301',
+    channel: index,
+  })),
+  logicalChannels: policies.map((disconnectPolicy, index) => ({
+    ...snapshot.logicalChannels[0],
+    id: index ? `load-${index + 1}` : 'load',
+    physicalPointId: `output-${index + 1}`,
+    disconnectPolicy,
+  })),
+});
+
 describe('WagoRuntime startup and connection policy', () => {
   let transport: TestTransport;
 
@@ -115,20 +133,20 @@ describe('WagoRuntime startup and connection policy', () => {
   describe('a managed runtime whose image the server has not confirmed', () => {
     const imageId = `sha256:${'a'.repeat(64)}`;
     const start = async (
-      disconnectPolicy: Snapshot['logicalChannels'][number]['disconnectPolicy'],
+      disconnectPolicy: DisconnectPolicy | DisconnectPolicy[],
       outage?: number,
       boot = () => runtime.start(),
     ) => {
       const store = new JsonStateStore(`/tmp/wago-policy-${Date.now()}-${Math.random()}.json`);
-      const configured = { ...snapshot, logicalChannels: [{ ...snapshot.logicalChannels[0], disconnectPolicy }] };
+      const configured = outputsWith(...[disconnectPolicy].flat());
       await store.save({
         accepted: { revision: 1, contentHash: hash(configured), snapshot: configured },
-        outputs: { load: true },
+        outputs: Object.fromEntries(configured.logicalChannels.map((channel) => [channel.id, true])),
         commandIds: [],
         ...(outage === undefined ? {} : { outageStartedAt: outage }),
       });
       // The register keeps its value while one runtime container replaces another.
-      await device.write(snapshot.physicalPoints[0], true);
+      for (const point of configured.physicalPoints) await device.write(point, true);
       runtime = new WagoRuntime({
         hardwareId: 'cc100-1',
         prefix: 'attraccess/wago',
@@ -150,7 +168,7 @@ describe('WagoRuntime startup and connection policy', () => {
       ).runtimePolicyToken;
     const confirm = (runtimePolicyToken = token()) =>
       transport.send(desired, { runtimeImageId: imageId, runtimePolicyToken });
-    const output = () => device.read(snapshot.physicalPoints[0]);
+    const output = (channel = 0) => device.read({ ...snapshot.physicalPoints[0], channel });
 
     afterEach(() => jest.useRealTimers());
 
@@ -158,6 +176,18 @@ describe('WagoRuntime startup and connection policy', () => {
       const { writes } = await start({ mode: 'immediate' });
       expect(await output()).toBe(false);
       await confirm();
+      expect(writes.mock.calls.filter(([, value]) => value)).toEqual([]);
+    });
+
+    it('never switches on a watchdog output whose timer switched it off before the confirmation', async () => {
+      jest.useFakeTimers();
+      const { writes } = await start({ mode: 'watchdog', timeoutMs: 100 });
+      await runtime.setConnected(true);
+      await jest.advanceTimersByTimeAsync(100);
+      expect(await output()).toBe(false);
+      await confirm();
+      await runtime.publishHeartbeat();
+      expect(await output()).toBe(false);
       expect(writes.mock.calls.filter(([, value]) => value)).toEqual([]);
     });
 
@@ -195,25 +225,59 @@ describe('WagoRuntime startup and connection policy', () => {
     });
 
     it('persists the outage start and switches immediate outputs off before a stopped process ends', async () => {
-      const { store } = await start({ mode: 'watchdog', timeoutMs: 60_000 });
+      const { store } = await start([{ mode: 'watchdog', timeoutMs: 60_000 }, { mode: 'immediate' }]);
       await confirm();
+      await transport.send(commands, validCommand({ id: 'immediate-on', channelId: 'load-2' }));
+      expect(await output(1)).toBe(true);
       const save = store.save.bind(store);
       jest.spyOn(store, 'save').mockImplementation(async (state) => {
         // A slow state volume must not let the process end first.
         await new Promise((resolve) => setTimeout(resolve, 20));
         return save(state);
       });
-      let atEnd: number | undefined;
+      let atEnd: { outageStartedAt?: number; watchdog: unknown; immediate: unknown } | undefined;
       await shutdownRuntime(
         () => runtime.setConnected(false),
         async () => {
-          atEnd = (await store.load()).outageStartedAt;
+          atEnd = {
+            outageStartedAt: (await store.load()).outageStartedAt,
+            watchdog: await output(0),
+            immediate: await output(1),
+          };
         },
         (error) => {
           throw error;
         },
       );
-      expect(atEnd).toEqual(expect.any(Number));
+      expect(atEnd).toEqual({ outageStartedAt: expect.any(Number), watchdog: true, immediate: false });
+    });
+
+    it('switches every output off, whatever its policy, before a removed process ends, and keeps them off', async () => {
+      jest.useFakeTimers();
+      await start([{ mode: 'immediate' }, { mode: 'hold' }, { mode: 'watchdog', timeoutMs: 60_000 }]);
+      await confirm();
+      await transport.send(commands, validCommand({ id: 'immediate-on' }));
+      expect([await output(0), await output(1), await output(2)]).toEqual([true, true, true]);
+      let atEnd: unknown[] = [];
+      await shutdownRuntime(
+        () => runtime.decommission(),
+        async () => {
+          atEnd = [await output(0), await output(1), await output(2)];
+        },
+        (error) => {
+          throw error;
+        },
+      );
+      expect(atEnd).toEqual([false, false, false]);
+      // Nothing switches an output on again while the process ends: no confirmation, command or reconnect.
+      await confirm();
+      await runtime.setConnected(true);
+      await transport.send(commands, validCommand({ id: 'after-removal', channelId: 'load-2' }));
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect([await output(0), await output(1), await output(2)]).toEqual([false, false, false]);
+      expect(transport.published).toContainEqual(
+        expect.objectContaining({ payload: expect.objectContaining({ id: 'after-removal', code: 'runtime_update' }) }),
+      );
     });
 
     it('keeps the watchdog deadline of an outage that began before the process was replaced', async () => {
@@ -271,7 +335,7 @@ describe('WagoRuntime startup and connection policy', () => {
     });
   });
 
-  it('retains image approval while retrying a failed shutoff', async () => {
+  it('gives up a failed startup shutoff once the server confirms the image, keeping that approval', async () => {
     const imageId = `sha256:${'a'.repeat(64)}`;
     const store = new JsonStateStore(`/tmp/wago-policy-retry-${Date.now()}-${Math.random()}.json`);
     await store.save({
@@ -303,18 +367,57 @@ describe('WagoRuntime startup and connection policy', () => {
       runtimeImageId: imageId,
       runtimePolicyToken: heartbeat.runtimePolicyToken,
     });
-    await transport.send(commands, validCommand({ id: 'shutdown-pending' }));
-    expect(transport.published).toContainEqual(
-      expect.objectContaining({ payload: expect.objectContaining({ id: 'shutdown-pending', code: 'runtime_update' }) }),
-    );
-    shutdownAvailable = true;
+    // The confirmation retried the shutoff once more; the server is in charge again and sees the output still on.
+    expect(await device.read(snapshot.physicalPoints[0])).toBe(true);
+    expect(Reflect.get(runtime, 'runtimeUpdateRequired')).toBe(false);
     await runtime.publishHeartbeat();
-    expect(await device.read(snapshot.physicalPoints[0])).toBe(false);
     expect(transport.published.filter((item) => item.topic.endsWith('/state')).at(-1)?.payload).toEqual(
       expect.objectContaining({ readiness: expect.objectContaining({ ready: true }) }),
     );
-    await transport.send(commands, validCommand({ id: 'shutdown-recovered' }));
-    expect(await device.read(snapshot.physicalPoints[0])).toBe(true);
+    await transport.send(commands, validCommand({ id: 'server-in-charge' }));
+    expect(transport.published).toContainEqual(
+      expect.objectContaining({ payload: expect.objectContaining({ id: 'server-in-charge', status: 'accepted' }) }),
+    );
+    shutdownAvailable = true;
+    await transport.send(commands, validCommand({ id: 'server-shutoff', value: false }));
+    expect(await device.read(snapshot.physicalPoints[0])).toBe(false);
+  });
+
+  it('blocks configuration and commands while a shutoff fails during an outage, but not once the link is back', async () => {
+    await transport.send(desired, { protocolVersion: 1, revision: 1, contentHash: hash(snapshot), snapshot });
+    await transport.send(commands, validCommand());
+    const write = device.write.bind(device);
+    let slaveAnswers = false;
+    jest.spyOn(device, 'write').mockImplementation(async (point, value) => {
+      if (!value && !slaveAnswers) throw new Error('Modbus slave does not answer');
+      await write(point, value);
+    });
+    const revision2 = outputsWith({ mode: 'immediate' }, { mode: 'hold' });
+
+    await runtime.setConnected(false);
+    await transport.send(desired, {
+      protocolVersion: 1,
+      revision: 2,
+      contentHash: hash(revision2),
+      snapshot: revision2,
+    });
+    await transport.send(commands, validCommand({ id: 'during-outage', channelId: 'load', value: true }));
+    expect(Reflect.get(runtime, 'state').accepted?.revision).toBe(1);
+    expect(transport.published).toContainEqual(
+      expect.objectContaining({ payload: expect.objectContaining({ id: 'during-outage', code: 'runtime_update' }) }),
+    );
+
+    await runtime.setConnected(true);
+    await transport.send(desired, {
+      protocolVersion: 1,
+      revision: 2,
+      contentHash: hash(revision2),
+      snapshot: revision2,
+    });
+    expect(Reflect.get(runtime, 'state').accepted?.revision).toBe(2);
+    slaveAnswers = true;
+    await transport.send(commands, validCommand({ id: 'reconnected', expectedConfigurationRevision: 2, value: false }));
+    expect(await device.read(snapshot.physicalPoints[0])).toBe(false);
   });
 
   it('publishes the required retained discovery announcement and persists a valid claim', async () => {

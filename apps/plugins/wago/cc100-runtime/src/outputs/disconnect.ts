@@ -46,6 +46,8 @@ export abstract class OutputDisconnectPolicies {
   /**
    * Applies the disconnect policies when the link goes down and cancels pending watchdogs when it is back. Repeated
    * calls never postpone a watchdog; they only retry shutoffs that failed. False while a shutoff is outstanding.
+   * Once the link is back the server is in charge again: a failed shutoff is retried once and then given up, so an
+   * unreachable device cannot block configuration and commands.
    */
   async applyDisconnectPolicies(connected: boolean): Promise<boolean> {
     if (connected) {
@@ -58,7 +60,9 @@ export abstract class OutputDisconnectPolicies {
         delete state.outageStartedAt;
         await this.options.saveState().catch(() => undefined);
       }
-      return this.retryShutoffs();
+      await this.retryShutoffs();
+      this.pendingShutoffs.clear();
+      return true;
     }
     if (this.disconnected) return this.retryShutoffs();
     this.disconnected = true;
@@ -110,6 +114,27 @@ export abstract class OutputDisconnectPolicies {
     const applied = await this.applyDisconnectPolicies(false);
     if (owned) await this.options.saveState();
     return pulsesFinished && applied;
+  }
+
+  /**
+   * The controller is being removed and no server takes it over: every output switches off now, whatever its disconnect
+   * policy. Pulses, watchdogs and feedback checks end. One unreachable output does not delay the others. False while
+   * an output could not be switched off.
+   */
+  async applyDecommission(): Promise<boolean> {
+    this.disconnected = true;
+    this.outageGeneration++;
+    this.watchdogs.forEach(clearTimeout);
+    this.watchdogs.clear();
+    this.cancelFeedbackChecks();
+    const channels = (this.options.getSnapshot()?.logicalChannels ?? []).filter((channel) =>
+      channel.capabilities.includes('output'),
+    );
+    const results = await Promise.all([
+      this.finishPulses().catch(() => false),
+      ...channels.map((channel) => this.write(channel, false).catch(() => false)),
+    ]);
+    return results.every(Boolean);
   }
 
   private expireWatchdog(channel: LogicalChannel, outage: number): void {

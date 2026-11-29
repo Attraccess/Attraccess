@@ -145,11 +145,16 @@ export abstract class RuntimeConfiguration extends RuntimeDiscovery {
     ]);
   }
 
+  /** Set once the controller is being removed: its outputs stay off and the link policies no longer apply. */
+  protected decommissioning = false;
+
   /**
-   * Brings the outputs in line with the link state. A shutoff that fails stays pending: it blocks readiness and
-   * commands, and heartbeats retry it. Disconnects never wait for the configuration lock.
+   * Brings the outputs in line with the link state. While the link is down, a shutoff that fails stays pending: it
+   * blocks readiness and commands, and heartbeats retry it. Once the server confirms the link, it is in charge again
+   * and a shutoff that still fails no longer blocks. Disconnects never wait for the configuration lock.
    */
   protected async applyOutputPolicies(): Promise<void> {
+    if (this.decommissioning) return;
     const applied = this.runtimeImageMismatch
       ? await this.outputs.applySwitchOver()
       : await this.outputs.applyDisconnectPolicies(this.connected && !this.runtimeUpdateRequired);

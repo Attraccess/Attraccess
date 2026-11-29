@@ -3,6 +3,7 @@
  * the factory credentials. The IP address, Docker and the disabled CODESYS runtime stay as they are. Every script is
  * idempotent: a removal that stopped part-way runs all of them again.
  */
+import { WAGO_DOUT } from '../host/hardware-deployment';
 import { wagoShellFilesystemGuard } from '../host/shell/filesystem';
 import { wagoShellStat } from '../host/shell/stat';
 import { boundedDocker, quote } from './install';
@@ -10,6 +11,9 @@ import { boundedDocker, quote } from './install';
 export const WAGO_STOCK_ROOT_PASSWORD = 'wago';
 
 const RUNTIME_REPOSITORY = 'ghcr.io/attraccess/wago-cc100-runtime';
+
+/** Matches `DECOMMISSION_MARKER` of the runtime: with it, a stopping runtime switches every output off. */
+const DECOMMISSION_MARKER = 'decommission';
 
 function header(testRoot: string): string {
   if (testRoot && (!testRoot.startsWith('/') || testRoot === '/' || /[\n']/.test(testRoot)))
@@ -20,13 +24,24 @@ root=${quote(testRoot)}
 fail() { echo "$*" >&2; exit 1; }`;
 }
 
-/** Stops and removes the runtime container, its image, its state with the broker credentials and its boot hook. */
+/**
+ * Stops and removes the runtime container, its image, its state with the broker credentials and its boot hook. No
+ * server takes over a removed controller, so every output is switched off, whatever its disconnect policy.
+ */
 export function runtimeRemovalScript(testRoot = ''): string {
   return `${header(testRoot)}
 config="$root/etc/attraccess-wago"
+data="$root/var/lib/attraccess-wago"
+dout="$root${WAGO_DOUT}"
 ${wagoShellFilesystemGuard({ waitForLock: true })}
 # The supervisor and every boot path start the runtime only while it is enabled.
 rm -f "$config/runtime-enabled" "$root/etc/rc.d/S99_zz_attraccess_wago"
+# Read by the runtime when it is stopped below: it then switches every output off, onboard and Modbus, instead of
+# applying the disconnect policies. The state directory belongs to the runtime, so the marker never follows a link.
+if test -d "$data" && test ! -L "$data"; then
+  rm -f "$data/${DECOMMISSION_MARKER}"
+  (set -C; : > "$data/${DECOMMISSION_MARKER}") || fail 'The runtime could not be told to switch its outputs off'
+fi
 if command -v docker >/dev/null; then
   ${boundedDocker()}
   work=$(mktemp -d "$root/tmp/attraccess-wago-removal.XXXXXX")
@@ -47,7 +62,11 @@ if command -v docker >/dev/null; then
     docker image rm -f "$image" >/dev/null || fail 'The runtime image could not be removed'
   done
 fi
-rm -rf "$root/var/lib/attraccess-wago" "$root/var/lib"/attraccess-wago-* "$root/tmp/attraccess-wago-runtime.tar" "$config"
+# Backstop for a runtime that ignores the marker (before 0.3.14): onboard DO1-DO4 off. Simulators have no register.
+if test -f "$dout" && test -w "$dout"; then
+  printf '0' > "$dout" || fail 'The onboard outputs could not be switched off'
+fi
+rm -rf "$data" "$root/var/lib"/attraccess-wago-* "$root/tmp/attraccess-wago-runtime.tar" "$config"
 sync
 printf 'OK\\n'
 `;

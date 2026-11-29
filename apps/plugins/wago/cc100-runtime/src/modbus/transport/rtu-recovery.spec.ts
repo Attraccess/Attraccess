@@ -1,5 +1,6 @@
 import { QueuedModbusTransport, type SerialExchange } from './transport';
 import { rtuFrame } from '../protocol/protocol';
+import { RTU_RETRY_QUIET_MAX_MS } from './contracts';
 
 describe('RTU bus recovery after a quarantining failure (injected exchange, no device)', () => {
   let bus = 0;
@@ -148,6 +149,67 @@ describe('RTU bus recovery after a quarantining failure (injected exchange, no d
       expect(serial).toHaveBeenCalledTimes(1);
       await jest.advanceTimersByTimeAsync(1);
       await expect(reading).resolves.toBeDefined();
+    });
+
+    it('keeps the quiet period short when the connection allows long timeouts and reconnect delays', async () => {
+      const serial = jest
+        .fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>()
+        .mockRejectedValueOnce(new Error('serial read timeout'))
+        .mockResolvedValue(readReply);
+      const transport = new QueuedModbusTransport({ ...connection(), timeoutMs: 5000, reconnectMs: 60_000 }, serial);
+      const reading = transport.request(1, read);
+      await jest.advanceTimersByTimeAsync(RTU_RETRY_QUIET_MAX_MS - 1);
+      expect(serial).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(1);
+      await expect(reading).resolves.toEqual(Buffer.from([0, 99]));
+      expect(serial).toHaveBeenCalledTimes(2);
+    });
+
+    it('quarantines without a retry when the configuration changes after the failed attempt', async () => {
+      let current = true;
+      const serial = jest
+        .fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>()
+        .mockImplementationOnce(async () => {
+          current = false;
+          throw new Error('serial read timeout');
+        })
+        .mockResolvedValue(readReply);
+      const transport = new QueuedModbusTransport(connection(), serial);
+      const reading = transport.request(1, read, () => current).catch((e: Error) => e);
+      await settle();
+      expect(await reading).toEqual(expect.any(Error));
+      expect(serial).toHaveBeenCalledTimes(1);
+      await expect(transport.request(1, read)).rejects.toThrow('quarantin');
+    });
+
+    it('honours a larger retry count', async () => {
+      const serial = jest
+        .fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>()
+        .mockImplementationOnce(hang)
+        .mockImplementationOnce(hang)
+        .mockResolvedValue(readReply);
+      const reading = new QueuedModbusTransport(connection(), serial, 2).request(1, read);
+      await jest.advanceTimersByTimeAsync(4 * 25);
+      await expect(reading).resolves.toEqual(Buffer.from([0, 99]));
+      expect(serial).toHaveBeenCalledTimes(3);
+    });
+
+    it('recovers through a probe after the read and its retry both failed', async () => {
+      const serial = jest
+        .fn<ReturnType<SerialExchange>, Parameters<SerialExchange>>()
+        .mockImplementationOnce(hang)
+        .mockImplementationOnce(hang)
+        .mockResolvedValue(readReply);
+      const transport = new QueuedModbusTransport(connection(), serial);
+      const first = transport.request(1, read).catch((e: Error) => e);
+      // Attempt, quiet period, retry: 3 × 25 ms.
+      await jest.advanceTimersByTimeAsync(75);
+      expect(await first).toEqual(expect.objectContaining({ code: 'modbus_rtu_quarantined' }));
+      expect(serial).toHaveBeenCalledTimes(2);
+      await expect(transport.request(1, read)).rejects.toThrow('quarantin');
+      await jest.advanceTimersByTimeAsync(50);
+      expect(serial).toHaveBeenCalledTimes(3); // the probe
+      await expect(transport.request(1, read)).resolves.toEqual(Buffer.from([0, 99]));
     });
 
     it('quarantines the bus when the retry fails too', async () => {

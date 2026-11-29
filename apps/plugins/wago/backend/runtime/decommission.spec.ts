@@ -1,6 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
+import { WAGO_DOUT } from '../host/hardware-deployment';
 import {
   decommissionVerificationScript,
   managementRemovalScript,
@@ -75,6 +76,32 @@ describe('decommissioning scripts against isolated FW31 fixtures', () => {
     expect(run(runtimeRemovalScript(fixture.root))).toMatchObject({ status: 0, stdout: 'OK\n' });
   });
 
+  it('tells the runtime to switch every output off before stopping it, and switches the onboard outputs off', () => {
+    installedRuntime();
+    // Records whether the marker was in place when the runtime received its stop signal.
+    renameSync(join(fixture.root, 'bin/docker'), join(fixture.root, 'bin/docker-real'));
+    fixture.file(
+      'bin/docker',
+      `#!/bin/sh
+case " $* " in *" stop "*) test -f "$FIXTURE_ROOT/var/lib/attraccess-wago/decommission" && : > "$FIXTURE_ROOT/marked-at-stop" ;; esac
+exec "$FIXTURE_ROOT/bin/docker-real" "$@"
+`,
+      0o700,
+    );
+    fixture.file(WAGO_DOUT, '13');
+    expect(run(runtimeRemovalScript(fixture.root))).toMatchObject({ status: 0, stdout: 'OK\n' });
+    expect(present('marked-at-stop')).toBe(true);
+    expect(fixture.read(WAGO_DOUT)).toBe('0');
+    expect(present('var/lib/attraccess-wago')).toBe(false);
+  });
+
+  it('removes the runtime of a controller without an onboard output register', () => {
+    installedRuntime();
+    rmSync(join(fixture.root, WAGO_DOUT));
+    expect(run(runtimeRemovalScript(fixture.root))).toMatchObject({ status: 0, stdout: 'OK\n' });
+    expect(present(WAGO_DOUT)).toBe(false);
+  });
+
   it.each(['docker-list-failed', 'stop-failed', 'remove-stuck', 'image-remove-failed'])(
     'keeps the runtime state when Docker reports %s, so removal can be retried',
     (fault) => {
@@ -82,6 +109,8 @@ describe('decommissioning scripts against isolated FW31 fixtures', () => {
       const failed = run(runtimeRemovalScript(fixture.root), fault);
       expect(failed.status).not.toBe(0);
       expect(present('var/lib/attraccess-wago/state.json')).toBe(true);
+      // A runtime that survived the failed stop still switches every output off when it is stopped later.
+      expect(present('var/lib/attraccess-wago/decommission')).toBe(true);
       // The runtime can no longer be restarted by the supervisor or at boot.
       expect(present('etc/attraccess-wago/runtime-enabled')).toBe(false);
       expect(run(runtimeRemovalScript(fixture.root))).toMatchObject({ status: 0, stdout: 'OK\n' });

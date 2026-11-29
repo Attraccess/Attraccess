@@ -8,7 +8,7 @@ import { ModbusDeviceRouter } from './modbus/routing/adapter';
 import { JsonStateStore, WagoRuntime, type DiscoveryClaim } from './runtime';
 import { MAX_CLAIM_BYTES } from './runtime/limits';
 import { RunLed } from './io/status-led';
-import { shutdownRuntime } from './shutdown';
+import { endSession, shutdownPolicy, shutdownRuntime } from './shutdown';
 import { MqttTransport } from './transport/mqtt';
 
 const hardwareId = required('WAGO_HARDWARE_ID');
@@ -32,6 +32,7 @@ let heartbeatTimer: NodeJS.Timeout | undefined;
 let measurementTimer: NodeJS.Timeout | undefined;
 let inputTimer: NodeJS.Timeout | undefined;
 let disconnectRuntime: (() => Promise<void>) | undefined;
+let decommissionRuntime: (() => Promise<void>) | undefined;
 const runLed = new RunLed();
 runLed.set('starting');
 
@@ -86,7 +87,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
       await runtime.setConnected(false);
       // End the old session first: `reconnect()` on a live client leaves its socket open, and the broker's takeover
       // then reports a close after the new connection is up. A clean disconnect also discards its last will.
-      await new Promise<void>((resolve) => activeClient.end(false, () => resolve()));
+      await endSession(activeClient);
       credentials = next;
       activeClient.options.username = next.username;
       activeClient.options.password = next.password;
@@ -96,6 +97,7 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
       runLed.set(ready ? 'ready' : !connected ? 'disconnected' : !configurationAccepted ? 'unconfigured' : 'fault'),
   });
   disconnectRuntime = () => runtime.setConnected(false);
+  decommissionRuntime = () => runtime.decommission();
   // Outputs follow their disconnect policies from process start, even while the broker is unreachable.
   if (credentials) void handleAsync(() => runtime.restore());
   let initialized = false;
@@ -199,7 +201,9 @@ process.on('SIGTERM', () => {
   runLed.stop();
   const activeClient = client;
   const end = activeClient && (() => new Promise<void>((resolve) => activeClient.end(true, () => resolve())));
-  void shutdownRuntime(disconnectRuntime, end, logRuntimeError).finally(() => process.exit(0));
+  // A removal marks the state volume first: then every output switches off instead of following its policy.
+  const stop = shutdownPolicy(statePath, { disconnect: disconnectRuntime, decommission: decommissionRuntime });
+  void shutdownRuntime(stop, end, logRuntimeError).finally(() => process.exit(0));
 });
 
 function required(name: string): string {

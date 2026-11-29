@@ -16,8 +16,25 @@ export class WagoRuntime extends RuntimeTelemetry {
    * during an outage still applies the disconnect policies, including a watchdog deadline that is already running.
    */
   public async restore(): Promise<void> {
-    if (!this.loaded) await (this.loading ??= this.load().finally(() => (this.loading = undefined)));
+    await this.ensureLoaded();
     await this.retryOutputPolicies();
+  }
+
+  /**
+   * The controller is being removed and its process stops for good: every output switches off, whatever its disconnect
+   * policy, and from now on nothing (commands, configurations, a confirmed image) switches one on again. Rejects when
+   * an output could not be switched off.
+   */
+  public async decommission(): Promise<void> {
+    this.decommissioning = true;
+    this.runtimeFailsafePending = true;
+    this.runtimeUpdateRequired = true;
+    await this.ensureLoaded();
+    if (!(await this.outputs.applyDecommission())) throw new Error('An output could not be switched off for removal');
+  }
+
+  private async ensureLoaded(): Promise<void> {
+    if (!this.loaded) await (this.loading ??= this.load().finally(() => (this.loading = undefined)));
   }
 
   private loading?: Promise<void>;

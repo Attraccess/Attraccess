@@ -9,6 +9,7 @@ import {
   ModbusTransport,
   READ_FUNCTION_CODES,
   RTU_READ_RETRIES,
+  RTU_RETRY_QUIET_MAX_MS,
   SerialExchange,
   TransactionAdmission,
 } from './contracts';
@@ -27,20 +28,21 @@ export class QueuedModbusTransport implements ModbusTransport {
     private readonly readRetries = RTU_READ_RETRIES,
   ) {}
   /**
-   * A retry may only use the bus once the failed exchange released it, and after a quiet period in which a late reply
-   * can still arrive (the next exchange discards it). False when the exchange never settles.
+   * A retry may only use the bus once the failed exchange released it, and after a short quiet period in which a late
+   * reply can still arrive (the next exchange discards it). The bus queue, including shutoff writes, waits meanwhile.
+   * False when the exchange never settles.
    */
   private async settledForRetry(teardown: Promise<unknown> | undefined): Promise<boolean> {
-    const quiet = Math.max(this.connection.timeoutMs, this.connection.reconnectMs);
+    const teardownLimit = Math.max(this.connection.timeoutMs, this.connection.reconnectMs);
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stuck = Symbol('stuck');
     const outcome = await Promise.race([
       teardown,
-      new Promise((resolve) => (timer = setTimeout(() => resolve(stuck), quiet))),
+      new Promise((resolve) => (timer = setTimeout(() => resolve(stuck), teardownLimit))),
     ]);
     clearTimeout(timer);
     if (outcome === stuck) return false;
-    await new Promise((resolve) => setTimeout(resolve, quiet));
+    await new Promise((resolve) => setTimeout(resolve, Math.min(this.connection.timeoutMs, RTU_RETRY_QUIET_MAX_MS)));
     return true;
   }
 
