@@ -83,4 +83,8 @@ export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
   async deleteAllOfPlugin(pluginName: string): Promise<void> {
     await this.data.delete({ pluginName });
   }
+
+  async deleteAllOfResource(resourceId: number): Promise<void> {
+    await this.data.delete({ resourceId });
+  }
 }

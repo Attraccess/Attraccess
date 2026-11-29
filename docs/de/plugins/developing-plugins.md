@@ -475,7 +475,7 @@ await context.scada.remove(target);
 - `description` braucht je einen nicht leeren englischen und deutschen Text mit höchstens 500 Zeichen.
 - `personal: true` kennzeichnet einen Wert, der eine Person nennt oder beschreibt. Er wird nur veröffentlicht, wenn die Einstellung *Personenbezogene Daten* des Feeds nicht *Aus* ist. Attraccess **kann ihn weder prüfen noch pseudonymisieren**: kennzeichne also jeden Wert, der jemanden identifizieren könnte, und veröffentliche gegebenenfalls ein eigenes Pseudonym.
 - Der Host speichert Definitionen und Werte: Birth und Rebirth fragen dein Plugin nie erneut, und sie überstehen Neustarts. Jede API-Instanz nutzt dieselben Werte. Die Aufrufe gelingen unabhängig davon, ob ein Feed aktiviert oder lizenziert ist.
-- Betreiber können die Daten deines Plugins je Feed abschalten. Ein deaktiviertes Plugin verschwindet aus dem Feed; beim Deinstallieren werden seine Daten gelöscht.
+- Betreiber können die Daten deines Plugins je Feed abschalten. Ein deaktiviertes Plugin verschwindet aus dem Feed; beim Deinstallieren werden seine Daten gelöscht. Wird eine Ressource gelöscht, wird auch gelöscht, was Plugins an ihr deklariert haben.
 - Deine Metrik-Namen und -Typen sind dein Vertrag mit den SCADA-Projekten, die darauf aufbauen. Benenne oder typisiere sie nicht leichtfertig um.
 - Optional im Kontext: ältere Hosts bieten `context.scada` nicht; prüfe vor der Nutzung. Ein Host, der `PUBLISH_SCADA_DATA` nicht kennt, lehnt ein Manifest damit ab, setze also `attraccessVersion.min` passend.
 

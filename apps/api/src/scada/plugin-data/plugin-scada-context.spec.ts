@@ -25,6 +25,7 @@ function fakeStore(existingResources: number[] = [1]) {
     contributors: async () => [],
     delete: async (plugin, target) => records.delete(keyOf(plugin, target)),
     deleteAllOfPlugin: async () => undefined,
+    deleteAllOfResource: async () => undefined,
   };
   return { store, records };
 }

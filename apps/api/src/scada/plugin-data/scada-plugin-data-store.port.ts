@@ -28,6 +28,8 @@ export interface ScadaPluginDataStore {
   /** True when there was something to delete. */
   delete(pluginName: string, target: ScadaPluginDataTarget): Promise<boolean>;
   deleteAllOfPlugin(pluginName: string): Promise<void>;
+  /** What every plugin declared on a resource. */
+  deleteAllOfResource(resourceId: number): Promise<void>;
 }
 
 export const SCADA_PLUGIN_DATA_STORE = Symbol.for('attraccess.scada.plugin-data-store');

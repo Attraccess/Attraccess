@@ -1,5 +1,5 @@
 import { ResourceHealthSource, ResourceHealthStatus, ResourceType } from '@attraccess/application-models';
-import { MqttServer, Resource, ResourceIntroduction } from '@attraccess/database-entities';
+import { MqttServer, Resource, ResourceIntroduction, ScadaPluginData } from '@attraccess/database-entities';
 import { GenericContainer, Wait, type StartedTestContainer } from 'testcontainers';
 import { LicenseService, NON_PROFIT_LICENSE_KEY } from '../license/license.service';
 import { ResourceHealthService } from '../resources/health/resource-health.service';
@@ -205,9 +205,24 @@ describe('SCADA feed of the running application', () => {
     const metric = `Meter/${meter.body.id}/Value`;
     expect((await dataWith(device, metric)).metrics.get(metric)?.value).toBe(2.5);
 
+    const pluginData = app.db.getRepository(ScadaPluginData);
+    await pluginData.save({
+      pluginName: 'qa',
+      targetKey: `resource:${resource.id}`,
+      resourceId: resource.id,
+      deviceKey: null,
+      metrics: [],
+      values: {},
+    });
+
     host.skip();
     await app.http.delete(`/api/resources/${resource.id}`).set(browser).expect(200);
     await host.next('DDEATH', device, DDATA_WITHIN_MS);
+    await eventually(
+      async () => (await pluginData.countBy({ resourceId: resource.id })) === 0,
+      'the plugin data of the deleted resource to be gone',
+      DDATA_WITHIN_MS,
+    );
 
     // Shutting the API down says goodbye before the database goes.
     host.skip();

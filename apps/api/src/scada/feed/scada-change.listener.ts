@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { ReaderDeletedEvent, ReaderUpdatedEvent } from '../../attractap/events';
 import { MqttServerChangedEvent } from '../../mqtt/mqtt-server-changed.event';
@@ -16,12 +16,28 @@ import {
 } from '../../resources/usage/events/resource-usage.events';
 import { LICENSE_KEY_CHANGED_EVENT } from '../../settings/constants';
 import { ScadaPluginDataChangedEvent } from '../plugin-data/scada-plugin-data-changed.event';
+import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
 import { ScadaFeedManager } from './scada-feed.manager';
 
 /** Turns domain events of this instance into changes of the feed. */
 @Injectable()
 export class ScadaChangeListener {
-  constructor(private readonly feeds: ScadaFeedManager) {}
+  private readonly logger = new Logger(ScadaChangeListener.name);
+
+  constructor(
+    private readonly feeds: ScadaFeedManager,
+    @Inject(SCADA_PLUGIN_DATA_STORE) private readonly pluginData: ScadaPluginDataStore,
+  ) {}
+
+  /** A deleted resource takes what plugins published on it along: a resource cannot be restored. */
+  @OnEvent(ResourceChangedEvent.EVENT_NAME)
+  async onResourceDeleted({ resourceId }: ResourceChangedEvent): Promise<void> {
+    try {
+      if (!(await this.pluginData.resourceExists(resourceId))) await this.pluginData.deleteAllOfResource(resourceId);
+    } catch (error) {
+      this.logger.error(`Could not delete the plugin data of resource ${resourceId}: ${(error as Error).message}`);
+    }
+  }
 
   @OnEvent(ResourceSessionStartedEvent.EVENT_NAME)
   onSessionStarted(event: ResourceSessionStartedEvent): void {
