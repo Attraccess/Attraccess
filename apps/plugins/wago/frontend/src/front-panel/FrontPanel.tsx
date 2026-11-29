@@ -64,7 +64,7 @@ export function FrontPanel({ controllerId, onClose, onHistory }: FrontPanelProps
         </div>
         <PageHeader
           title={t('panel.title')}
-          subtitle={`WAGO / ${panel.diagnostics.data?.name ?? t('editor.controller', { id: controllerId })}`}
+          subtitle={`WAGO / ${panel.diagnostics.data?.name ?? t('panel.controller', { id: controllerId })}`}
           noMargin
         />
       </header>

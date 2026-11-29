@@ -70,7 +70,6 @@
   "applyError": "Konfiguration konnte nicht angewendet werden",
   "readError": "Diese Konfiguration konnte nicht gelesen werden.",
   "loadError": "Controller-Konfiguration konnte nicht geladen werden.",
-  "loading": "Controller-Konfiguration wird geladen",
   "rejected": "Der Controller hat diese Konfiguration abgelehnt. Einstellungen korrigieren und erneut anwenden.",
   "conflict": "Die gespeicherte Konfiguration wurde während der Bearbeitung geändert.",
   "conflictHint": "Änderungen verwerfen, um die aktuellen Controller-Einstellungen zu laden und erneut anzuwenden.",
@@ -89,7 +88,6 @@
   "high": "HIGH (ein)",
   "low": "LOW (aus)",
   "noAppliedOutputs": "In der angewendeten Konfiguration sind keine Ausgänge konfiguriert.",
-  "flowImpactTitle": "Bestehende Flows können betroffen sein",
   "flowImpactHint": "Diese Änderungen betreffen {{count}} konfigurierte Kanäle. Zum Anwenden müssen die Auswirkungen auf bestehende Flows bestätigt werden.",
   "flowReferences": "{{count}} Flow-Verknüpfungen",
   "leaveTitle": "Mit nicht angewendeten Änderungen verlassen?",
@@ -131,5 +129,6 @@
     "disableSectionNamed": "Bereich deaktivieren: {{section}}",
     "required": "Bleibt aktiviert: wird von {{outputs}} als Freigabe oder Rückmeldung verwendet."
   },
-  "readingNotConfigured": "Nicht konfiguriert"
+  "readingNotConfigured": "Nicht konfiguriert",
+  "controller": "Steuerung {{id}}"
 }
