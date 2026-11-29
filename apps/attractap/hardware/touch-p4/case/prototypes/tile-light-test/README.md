@@ -28,6 +28,12 @@ Print as the case's tile. Lay it on its back, black top and white body, with no 
 - **Plates:** a prime tower makes every tile on a plate share its layer heights, so the layer heights above suit all
   three variants.
 
+## Light studies
+
+[`studies/`](studies/README.md) holds the follow-up: other light designs than the dot ring (light lines, windows,
+clear inserts), a simulator to compare them, and their print files. Two lines of light (study E, and E2 with wider
+lines) are the favourites so far. Also temporary.
+
 ## Trying a tile without the board
 
 [`tile-led-tester.html`](tile-led-tester.html) turns a phone into the board's LED ring. It draws the 16 SK6812MINI-E

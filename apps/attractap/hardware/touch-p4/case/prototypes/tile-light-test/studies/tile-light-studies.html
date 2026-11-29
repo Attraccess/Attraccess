@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tap Tile Light Studies</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a lab bench. One control strip, then a grid of tile studies, each a live render + layer section + print notes. */
+:root {
+  --bg: #eef2f2; --surface: #ffffff; --sunk: #e3e9ea; --fg: #172326; --muted: #566a6e; --line: #cdd8da;
+  --accent: #2c6c77; --accent-fg: #ffffff; --warn: #9a5b00; --ok: #2d7a46;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1517; --surface: #152023; --sunk: #0b1113; --fg: #e2ebec; --muted: #93a8ac; --line: #26363a;
+  --accent: #6db4c0; --accent-fg: #0b1416; --warn: #e0a54a; --ok: #6cc489; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1517; --surface: #152023; --sunk: #0b1113; --fg: #e2ebec; --muted: #93a8ac; --line: #26363a;
+  --accent: #6db4c0; --accent-fg: #0b1416; --warn: #e0a54a; --ok: #6cc489; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.5; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+h2 { font-size: 1.3rem; }
+h3 { font-size: 1.08rem; }
+p { margin: 0; }
+.lede { max-width: 72ch; color: var(--muted); display: grid; gap: 8px; }
+.lede-box > summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+.lede-box .lede { margin-top: 8px; }
+.lede strong { color: var(--fg); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.86em; }
+.controls { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-right: 4px; }
+button.chip { font: 500 0.85rem var(--body); border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+button.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+button.sw { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+button.sw[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; gap: 20px; }
+.card:not(.on) { display: none; }
+@media (min-width: 860px) { .card { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: none; } }
+.pager { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; }
+.wrap > * { min-width: 0; }
+.picks { display: flex; gap: 6px; overflow-x: auto; flex: 1; min-width: 0; padding-block: 2px; scrollbar-width: thin; }
+.picks button { white-space: nowrap; font-family: var(--mono); }
+.picks button .nm { font-family: var(--body); color: inherit; opacity: 0.8; margin-left: 6px; }
+.step { flex: none; }
+.counter { font: 500 0.8rem var(--mono); color: var(--muted); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.card.ref { border-style: dashed; }
+.stage { background: #1a1d1e; position: relative; }
+.stage canvas { display: block; width: 100%; aspect-ratio: 1; max-width: 100%; }
+.tagrow { position: absolute; left: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.tag { font: 500 0.7rem var(--mono); padding: 2px 7px; border-radius: 6px; background: rgba(10,14,15,0.72); color: #e6eeee; }
+.tag.new { background: rgba(214,160,40,0.9); color: #1b1400; }
+.tag.v-out { background: rgba(120,40,40,0.9); color: #ffe9e6; }
+.tag.v-like { background: rgba(40,120,70,0.92); color: #eafff0; }
+.tag.v-issue { background: rgba(170,110,20,0.92); color: #fff6e0; }
+.tag.v-next { background: rgba(60,90,160,0.92); color: #eef3ff; }
+.body { padding: 16px 18px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.head { display: flex; align-items: baseline; gap: 10px; }
+.letter { font: 700 1.25rem var(--display); color: var(--accent); }
+.sum { color: var(--fg); }
+dl { margin: 0; display: grid; grid-template-columns: 5.4em 1fr; gap: 6px 10px; font-size: 0.9rem; }
+dt { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; padding-top: 2px; }
+dd { margin: 0; min-width: 0; }
+details { border-top: 1px solid var(--line); padding-top: 8px; }
+summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); font-weight: 500; }
+.section { overflow-x: auto; margin-top: 8px; }
+.section svg { display: block; width: 100%; min-width: 300px; height: auto; }
+.section svg text { fill: var(--muted); font: 9px var(--mono); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; border: 1px solid var(--line); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; display: grid; gap: 12px; }
+.panel ul, .panel ol { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 80ch; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+.note { font-size: 0.82rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:12px">
+    <h1>Tap Tile Light Studies</h1>
+    <details class="lede-box"><summary>About these mocks</summary>
+    <div class="lede">
+      <p>Attractap Touch P4, tap tile. The light designs still in the running, rendered as a mock: the 16 LEDs where the board has them (four per side, 21.4 mm out, at ±5.35 and ±16.05 mm; none in the corners), the 2 mm dots on the 3 mm grid, the 29 mm black plinth with its white outline and keyhole, all to scale. The <strong>0.4 mm skin stays</strong> wherever light comes through a face.</p>
+      <p>Variants already ruled out (today's dots, the mask layer behind them) are gone. Use the buttons, the list or the arrow keys to step through the rest.</p>
+      <p class="note">These are hand-tuned guesses to compare looks, not an optical simulation. Brightness between variants is only roughly comparable.</p>
+    </div>
+    </details>
+  </header>
+
+  <div class="controls" role="toolbar" aria-label="Light controls">
+    <nav class="pager" aria-label="Variants">
+      <button class="chip step" id="prev" type="button" aria-label="Previous variant">← Prev</button>
+      <div class="picks" id="picks" role="tablist"></div>
+      <button class="chip step" id="next" type="button" aria-label="Next variant">Next →</button>
+    </nav>
+    <div class="group" id="pat"><span class="label">LED pattern</span></div>
+    <div class="group" id="col"><span class="label">Colour</span></div>
+    <div class="group" id="amb"><span class="label">Room</span></div>
+  </div>
+
+
+  <div class="grid" id="grid"></div>
+
+  <div class="legend" aria-label="Section legend">
+    <span><i style="background:#ecebe5"></i>White ABS</span>
+    <span><i style="background:#1d1f21"></i>Black ABS</span>
+    <span><i style="background:#a9d6e3"></i>Transparent ABS</span>
+    <span><i style="background:#f4c542"></i>LED</span>
+    <span><i style="background:#2f6b3a"></i>Board</span>
+    <span><i style="background:#2f6f7a"></i>Faceplate</span>
+    <span>Sections run from the tile's centre (left) out to its edge (right), as cut through the middle of one side.</span>
+  </div>
+
+  <div class="cols">
+    <section class="panel">
+      <h2>Results so far (29 Nov 2026)</h2>
+      <ul>
+        <li><strong>Out:</strong> <b>A</b> and <b>A2</b>. Dots with a mask layer did not look right.</li>
+        <li><strong>Favourite so far:</strong> <b>E2</b>, two 1.4 mm lines, possibly with D's halo (<b>E2+D</b>).</li>
+        <li><strong>Liked a lot:</strong> <b>E</b>, the two light lines. <b>E1</b>, <b>E2</b> and <b>E3</b> try one line, wider lines and a single band.</li>
+        <li><strong>Nice look, poor print:</strong> <b>F</b>. Its 4.8 mm windows are too wide for the 0.4 mm skin to bridge, leaving holes. <b>F2</b> narrows them, <b>F3</b> adds ribs under the skin. In transparent ABS the windows fill solid and the problem goes away.</li>
+        <li><strong>Still printing:</strong> the two-part <b>C</b>, <b>D</b>, <b>G</b> and <b>H</b> (frames in ABS, clear PLA inserts).</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+const RES = 220, SPAN = 52, HALF = SPAN / 2, AA = SPAN / RES, OUT = 440;
+const WHITE = [0.93, 0.92, 0.885], BLACK = [0.085, 0.09, 0.095], TEAL = [0.17, 0.39, 0.44], CLEAR = [0.74, 0.79, 0.8], GREY = [0.55, 0.56, 0.56];
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const cov = d => clamp(0.5 - d / AA, 0, 1);
+const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+function sdBox(x, y, hx, hy, r) {
+  const qx = Math.abs(x) - hx + r, qy = Math.abs(y) - hy + r;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+}
+
+// LEDs from the board (D701–D717, SK6812MINI-E reverse mount), relative to the NFC antenna ANT501 at (103, 147):
+// four per side, 21.4 mm out, at ±5.35 and ±16.05 mm along the side; none in the corners. Clockwise from top centre, viewed from the front.
+const LEDS = [[5.35, 21.4], [16.05, 21.4], [21.4, 16.05], [21.4, 5.35], [21.4, -5.35], [21.4, -16.05], [16.05, -21.4], [5.35, -21.4],
+  [-5.35, -21.4], [-16.05, -21.4], [-21.4, -16.05], [-21.4, -5.35], [-21.4, 5.35], [-21.4, 16.05], [-16.05, 21.4], [-5.35, 21.4]];
+
+function geo(x, y) {
+  const g = { x, y };
+  g.cheb = Math.max(Math.abs(x), Math.abs(y));
+  g.sdTile = sdBox(x, y, 22.4, 22.4, 3.2);
+  g.sdPl = sdBox(x, y, 14.5, 14.5, 2.6);
+  g.tile = cov(g.sdTile); g.pl = cov(g.sdPl);
+  // dots: 2 mm on a 3 mm lattice, rows at 16.5 and 19.5, outer corners dropped (92 dots)
+  const gx = Math.round((x - 1.5) / 3) * 3 + 1.5, gy = Math.round((y - 1.5) / 3) * 3 + 1.5;
+  const m = Math.max(Math.abs(gx), Math.abs(gy));
+  const valid = (Math.abs(m - 16.5) < 0.01 || Math.abs(m - 19.5) < 0.01) && !(Math.abs(gx) > 19 && Math.abs(gy) > 19);
+  g.dotR = valid ? Math.hypot(x - gx, y - gy) : 99;
+  g.dot = valid ? cov(g.dotR - 1.0) : 0;
+  g.outline = cov(Math.abs(sdBox(x, y, 11.9, 11.9, 2.2)) - 0.6);
+  const circ = Math.hypot(x, y - 2.2) - 3.0;
+  const t = clamp((y + 6.4) / 7.4, 0, 1), w = 2.6 + (1.4 - 2.6) * t;
+  const stem = Math.max(Math.abs(x) - w, Math.max(-6.4 - y, y - 1.0));
+  g.key = cov(Math.min(circ, stem));
+  g.stripe = y < -21 ? cov(Math.abs(x) - 0.6) : 0;
+  g.channel = g.cheb >= 15 && g.cheb <= 21.8;
+  g.ring = g.tile * (1 - g.pl);
+  g.line1 = cov(Math.abs(sdBox(x, y, 16.5, 16.5, 3.0)) - 0.45);
+  g.line2 = cov(Math.abs(sdBox(x, y, 19.5, 19.5, 4.2)) - 0.45);
+  g.sd1 = Math.abs(sdBox(x, y, 16.5, 16.5, 3.0)); g.sd2 = Math.abs(sdBox(x, y, 19.5, 19.5, 4.2)); g.sdMid = Math.abs(sdBox(x, y, 18, 18, 3.6));
+  g.wide1 = cov(g.sd1 - 0.7); g.wide2 = cov(g.sd2 - 0.7);           // E2: two 1.4 mm lines
+  g.mid09 = cov(g.sdMid - 0.45); g.mid18 = cov(g.sdMid - 0.9);       // E1: one 0.9 mm line, E3: one 1.8 mm band
+  // segments for F: window band 16–20 mm, split between the nearest LEDs by 1.2 mm walls (mitred in the corners)
+  let d1 = 1e9, d2 = 1e9, i1 = -1;
+  for (let i = 0; i < 16; i++) { const d = Math.hypot(x - LEDS[i][0], y - LEDS[i][1]); if (d < d1) { d2 = d1; d1 = d; i1 = i; } else if (d < d2) d2 = d; }
+  g.cell = i1; g.wall = cov(0.6 - (d2 - d1) / 2); g.cellCov = cov(Math.abs(g.cheb - 18) - 2.0) * g.wall;
+  g.cellNarrow = cov(Math.abs(g.cheb - 18) - 1.2) * g.wall;          // F2: 2.4 mm band
+  const along = Math.abs(x) > Math.abs(y) ? y : x, rp = Math.abs((((along / 2) % 1) + 1) % 1 - 0.5) * 2; // ribs every 2 mm
+  g.rib = clamp((0.2 - rp) / 0.08, 0, 1);                             // F3: 0.4 mm ribs under the skin
+  const ix = x * 0.7071 + y * 0.7071, iy = x * 0.7071 - y * 0.7071, P = 2.4;
+  const lx = Math.abs((((ix / P) % 1) + 1) % 1 - 0.5), ly = Math.abs((((iy / P) % 1) + 1) % 1 - 0.5);
+  g.infill = Math.max(clamp((lx - 0.38) / 0.08, 0, 1), clamp((ly - 0.38) / 0.08, 0, 1));
+  return g;
+}
+
+function baseAlb(g, v) {
+  let face = v.face ? v.face(g) : WHITE;
+  let col = mix(TEAL, face, g.tile);
+  col = mix(col, WHITE, g.stripe * (1 - g.tile));
+  col = mul(col, 1 - 0.3 * Math.exp(-Math.abs(g.sdTile) / 0.12));
+  if (!v.noShadow) {
+    const sdS = sdBox(g.x - 0.45, g.y + 0.65, 14.5, 14.5, 2.6);
+    if (g.sdPl > 0) col = mul(col, 1 - 0.26 * Math.exp(-Math.max(sdS, 0) / 0.9) * g.tile);
+  }
+  let pc = mix(BLACK, [0.2, 0.21, 0.22], Math.exp(-Math.max(-g.sdPl, 0) / 0.45));
+  const outlineCol = v.outlineCol || [0.9, 0.89, 0.86];
+  pc = mix(pc, outlineCol, g.outline);
+  pc = mix(pc, [0.9, 0.89, 0.86], g.key);
+  return mix(col, pc, g.pl);
+}
+
+const G = (g, i, s) => { const dx = g.x - LEDS[i][0], dy = g.y - LEDS[i][1]; return Math.exp(-(dx * dx + dy * dy) / (2 * s * s)); };
+
+const V = [
+  { id: "E2D", letter: "E2+D", name: "Wide lines with halo", verdict: ["like", "favourite"], tags: ["needs transparent", "CAD: D + slots"], isNew: true,
+    sum: "E2's two 1.4 mm lines plus D's halo: light also spills out under the black plinth's step and washes the face around it.",
+    off: "Two clear grey lines in the ring and a thin clear line round the foot of the black square.",
+    lit: "The plinth seems to float on a soft glow, with two bold tracks of light running round it.",
+    print: "D's transparent ring under the plinth's edge (channel inner edge at about 14 mm), plus E2's two 1.4 mm slots under the 0.4 mm skin and the mask layer in the roof. Test now as D's two-part frame with the slots cut, and a clear PLA insert.",
+    risk: "The halo and the lines share the same 16 LEDs; the halo is fed from the channel's inner side, the lines from above, so the balance may need the slot width or the ring width tuned.",
+    face: g => { const d = g.sdPl; if (d >= 0 && d < 0.5) return CLEAR; return mul(WHITE, g.channel ? 0.94 - 0.06 * Math.max(g.wide1, g.wide2) : 1); },
+    emit: g => {
+      const out = [];
+      if (g.sdPl >= 0 && g.tile > 0) { const d = g.sdPl; out.push(d < 0.5 ? { t: 0.6, s: 6, f: 0.35 } : { t: 0.22 * Math.exp(-(d - 0.5) / 1.4) * g.tile, s: 6, f: 0.35 }); }
+      const l = Math.max(g.wide1, g.wide2); if (l > 0 && g.ring) out.push({ t: 0.45 * l, s: 3.8, f: 0.12 });
+      return out.length ? out : null;
+    },
+    section: "E2D" },
+  { id: "E2", letter: "E2", name: "Two wide lines", verdict: ["next", "variation"], tags: ["white + black", "CAD: slots"],
+    sum: "E with the two lines widened from 0.9 to 1.4 mm.",
+    off: "Two clearer grey lines in the ring.",
+    lit: "The same two tracks as E, bolder and easier to see from a distance or in daylight.",
+    print: "Two 1.4 mm slots at 16.5 and 19.5 mm under the 0.4 mm skin, mask layer as in A. 1.4 mm still bridges well (the 2 mm dots did).",
+    risk: "Wider slots are a little dimmer per area, and the gap between the lines shrinks to 1.6 mm.",
+    face: g => mul(WHITE, g.channel ? 0.94 - 0.06 * Math.max(g.wide1, g.wide2) : 1),
+    emit: g => { const l = Math.max(g.wide1, g.wide2); return l > 0 && g.ring ? { t: 0.5 * l, s: 3.8, f: 0.12 } : null; },
+    section: "E2" },
+  { id: "E", letter: "E", name: "Light lines", verdict: ["like", "printed: liked"], tags: ["white + black", "CAD: slots"],
+    sum: "Two continuous rounded-square lines in place of the two dot rows, with the mask layer from A behind them.",
+    off: "Two fine grey lines in the white ring, echoing the plinth's outline.",
+    lit: "Two clean lines of light. A spinner reads as a comet running round the tile instead of hopping dots.",
+    print: "Slots 0.9 mm wide under the same 0.4 mm skin. Narrow slots bridge more easily than 2 mm dots. Mask layer as in A.",
+    risk: "The lines are brightest next to each LED; with 10.7 mm spacing the brightness will ripple along them.",
+    face: g => mul(WHITE, g.channel ? 0.94 - 0.06 * Math.max(g.line1, g.line2) : 1),
+    emit: g => { const l = Math.max(g.line1, g.line2); return l > 0 && g.ring ? { t: 0.55 * l, s: 3.8, f: 0.12 } : null; },
+    section: "E" },
+  { id: "E1", letter: "E1", name: "One line", verdict: ["next", "variation"], tags: ["white + black", "CAD: slot"],
+    sum: "E with a single 0.9 mm line in the middle of the channel (18 mm out) instead of two.",
+    off: "One fine grey line in the white ring, centred between the plinth and the edge.",
+    lit: "A single thin line of light. Quieter than E; a spinner reads as one comet on one track.",
+    print: "One 0.9 mm slot under the 0.4 mm skin, mask layer as in A. Bridges as easily as E.",
+    risk: "All the light goes through one line, so it is brighter than each of E's lines, and the ripple between LEDs may show more.",
+    face: g => mul(WHITE, g.channel ? 0.94 - 0.06 * g.mid09 : 1),
+    emit: g => g.mid09 > 0 && g.ring ? { t: 0.62 * g.mid09, s: 3.8, f: 0.12 } : null,
+    section: "E1" },
+  { id: "E3", letter: "E3", name: "One band", verdict: ["next", "variation"], tags: ["white + black", "CAD: slot"],
+    sum: "A single 1.8 mm band in the middle of the channel: between E's lines and F's segments.",
+    off: "One soft grey band in the ring.",
+    lit: "A continuous ribbon of light with no walls. Reads like F without the segment breaks.",
+    print: "One 1.8 mm slot at 18 mm under the 0.4 mm skin, mask layer as in A. 1.8 mm is still under the 2 mm the dots already bridge.",
+    risk: "The widest bridge of the E family. Brightness ripples between LEDs the most, since nothing splits the light.",
+    face: g => mul(WHITE, g.channel ? 0.94 - 0.06 * g.mid18 : 1),
+    emit: g => g.mid18 > 0 && g.ring ? { t: 0.5 * g.mid18, s: 3.6, f: 0.12 } : null,
+    section: "E3" },
+  { id: "F", letter: "F", name: "16 segments", verdict: ["issue", "printed: gaps in skin"], tags: ["white + black", "CAD: septa"],
+    sum: "One window per LED, with black walls in the channel between them. Each LED lights exactly its own segment.",
+    off: "Faint segment outlines under the white face.",
+    lit: "Crisp, even segments. Progress, spinner and error states read clearly; no light bleeds into the next segment.",
+    print: "Septa across the channel between LEDs. Filament change to black for everything below the roof makes channel and septa black. 0.4 mm skin over each window, mask layer as in A.",
+    risk: "Windows of about 9 × 4 mm need supports or a bridge under the skin; the corner walls run diagonally, between the two LEDs nearest each corner. The firmware's animations would be 16-step.",
+    face: g => mul(WHITE, 1 - 0.06 * g.cellCov),
+    emit: g => g.cellCov > 0 && g.ring ? { t: 0.58 * g.cellCov, cell: g.cell, s: 3 } : null,
+    section: "F" },
+  { id: "F2", letter: "F2", name: "Narrow segments", verdict: ["next", "print fix"], tags: ["white + black", "CAD: septa"],
+    sum: "F with the windows narrowed from 4.8 to 2.4 mm, so the skin bridges half the distance.",
+    off: "Sixteen thin segment outlines in the ring.",
+    lit: "Sixteen bars of light instead of panels. Still one per LED with black walls between.",
+    print: "Same as F, with the window band 16.8–19.2 mm. Black below the roof, mask layer as in A, 0.4 mm skin.",
+    risk: "2.4 mm is still a little wider than the 2 mm dots, so check the skin; ironing the top helps.",
+    face: g => mul(WHITE, 1 - 0.06 * g.cellNarrow),
+    emit: g => g.cellNarrow > 0 && g.ring ? { t: 0.6 * g.cellNarrow, cell: g.cell, s: 3 } : null,
+    section: "F2" },
+  { id: "F3", letter: "F3", name: "Ribbed segments", verdict: ["next", "print fix"], tags: ["white + black", "CAD: septa + ribs"],
+    sum: "F's full windows, with 0.4 mm white ribs every 2 mm under the skin so it never bridges more than 1.6 mm.",
+    off: "Faint segment outlines with fine stripes inside them.",
+    lit: "F's segments, with the ribs showing as faint darker stripes across each one.",
+    print: "Same as F, plus ribs across each window from the roof's underside up to the skin (z 4.1–4.9 mm).",
+    risk: "How visible the stripes are depends on the white: in white ABS they will show a little; in transparent ABS hardly at all.",
+    face: g => mul(WHITE, 1 - 0.06 * g.cellCov * (1 - 0.5 * g.rib)),
+    emit: g => g.cellCov > 0 && g.ring ? { t: 0.58 * g.cellCov * (1 - 0.45 * g.rib), cell: g.cell, s: 3 } : null,
+    section: "F3" },
+  { id: "D", letter: "D", name: "Halo step", tags: ["needs transparent", "CAD: clear ring"], isNew: true,
+    sum: "Light comes out sideways under the black plinth's 1.8 mm step and washes the white face. Leaking light is the look.",
+    off: "A thin clear line round the foot of the black square. White ring stays plain, no dots.",
+    lit: "A soft glow hugging the black square, fading out across the white face. Like a cove light; the plinth seems to float.",
+    print: "A transparent ring, 0.6 mm wide, under the plinth's edge, from the channel up to the black top. The channel's inner edge moves from 15 to about 14 mm. Solid white roof with a mask layer over the rest.",
+    risk: "Only the step's 1.8 mm height lets light out, so brightness depends on how well the clear ring is fed. Dust in the step.",
+    face: g => { const d = g.sdPl; return d >= 0 && d < 0.5 ? CLEAR : WHITE; },
+    noShadow: false,
+    emit: g => {
+      if (g.sdPl < 0 || g.tile <= 0) return null;
+      const d = g.sdPl;
+      if (d < 0.5) return { t: 0.75, s: 6, f: 0.35 };
+      return { t: 0.3 * Math.exp(-(d - 0.5) / 1.5) * g.tile, s: 6, f: 0.35 };
+    },
+    section: "D" },
+  { id: "H", letter: "H", name: "Outline, halo and lines", tags: ["needs transparent", "CAD: C + D + E"], isNew: true,
+    sum: "C, D and E together: the plinth's outline glows, light spills out under its step, and two lines run round the ring.",
+    off: "Today's tile with a thin clear line at the plinth's foot and two fine grey lines in the ring.",
+    lit: "Three layers of light from the centre out: outline, halo, lines. The plinth's own clear body feeds both the outline and the halo, so C and D share one light guide.",
+    print: "Core and plinth raise in transparent ABS, its side wall left bare at the 1.8 mm step. Black top with the outline as a 0.4 mm white window. Ring roof as in E: mask layer and two 0.9 mm slots under the 0.4 mm skin.",
+    risk: "The same 16 LEDs feed three outlets, so each is dimmer than on its own. The slots take light first, nearest the LEDs; the guide inward may need wider openings from the channel to balance it.",
+    face: g => { const d = g.sdPl; if (d >= 0 && d < 0.5) return CLEAR; return mul(WHITE, g.channel ? 0.94 - 0.06 * Math.max(g.line1, g.line2) : 1); },
+    emit: g => {
+      const out = [];
+      if (g.outline > 0 && g.pl > 0) out.push({ t: 0.5 * g.outline, s: 8, f: 0.5 });
+      if (g.sdPl >= 0 && g.tile > 0) { const d = g.sdPl; out.push(d < 0.5 ? { t: 0.6, s: 6, f: 0.35 } : { t: 0.2 * Math.exp(-(d - 0.5) / 1.4) * g.tile, s: 6, f: 0.35 }); }
+      const l = Math.max(g.line1, g.line2); if (l > 0 && g.ring) out.push({ t: 0.48 * l, s: 3.8, f: 0.12 });
+      return out.length ? out : null;
+    },
+    section: "H" },
+  { id: "C", letter: "C", name: "Lit outline", tags: ["needs transparent", "CAD: light guide"], isNew: true,
+    sum: "Light the white rounded square on the plinth instead of the ring. The ring becomes plain white with no dots.",
+    off: "Exactly today's look without the dots: white ring, black plinth, white outline.",
+    lit: "A glowing rounded square framing the keyhole. Any stray light is hidden under black. Fixes the 'why is the white line dark' oddity.",
+    print: "The plinth's white raise and the core print in transparent ABS as a light guide from the channel inward. Black top over it, the outline inlay as a 0.4 mm white window. Mask layer (A) in the ring roof.",
+    risk: "Light has to travel about 9 mm inward, so it gets dimmer and evens out. The LEDs could also feed the keyhole the same way.",
+    emit: g => g.outline > 0 && g.pl > 0 ? { t: 0.62 * g.outline, s: 8, f: 0.5 } : null,
+    section: "C" },
+  { id: "G", letter: "G", name: "Light panel", tags: ["needs transparent", "CAD: solid guide"], isNew: true,
+    sum: "Stop fighting the leak: the whole white ring becomes an evenly lit panel round the black plinth.",
+    off: "Today's tile without dots: plain white ring.",
+    lit: "The whole ring glows. Calm, very visible from afar, nothing internal shows because the guide is solid.",
+    print: "Channel filled with transparent ABS at 100 % infill as a light guide, 0.8 mm white face over it. No dots, no supports in the channel.",
+    risk: "Brighter over each LED unless the guide is thick enough to mix; a black dot printed over each LED can flatten it.",
+    emit: g => g.ring > 0 && g.sdPl > 0 ? { t: 0.32 * g.ring, s: 6.5, f: 0.6 } : null,
+    section: "G" },
+];
+
+// ---------- precompute per-variant maps ----------
+const N = RES * RES;
+for (const v of V) {
+  v.alb = new Float32Array(N * 3);
+  v.maps = Array.from({ length: 16 }, () => new Float32Array(N));
+  for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) {
+    const x = (i + 0.5) / RES * SPAN - HALF, y = HALF - (j + 0.5) / RES * SPAN, p = j * RES + i;
+    const g = geo(x, y);
+    const a = baseAlb(g, v);
+    v.alb[p * 3] = a[0]; v.alb[p * 3 + 1] = a[1]; v.alb[p * 3 + 2] = a[2];
+    const e0 = v.emit(g);
+    if (!e0) continue;
+    for (const e of Array.isArray(e0) ? e0 : [e0]) for (let k = 0; k < 16; k++) {
+      if (e.cell !== undefined) { v.maps[k][p] += k === e.cell ? e.t * (0.72 + 0.28 * G(g, k, e.s)) * 1.6 : 0; }
+      else v.maps[k][p] += e.t * (G(g, k, e.s) + e.f / 16);
+    }
+  }
+}
+
+// ---------- controls ----------
+const PATTERNS = [["steady", "Steady"], ["spinner", "Spinner"], ["breathe", "Breathe"], ["progress", "Progress"], ["success", "Card OK"], ["error", "Denied"], ["off", "Off"]];
+const COLOURS = [["white", [1, 0.96, 0.9]], ["teal", [0.2, 0.85, 1]], ["green", [0.2, 1, 0.35]], ["amber", [1, 0.6, 0.1]], ["blue", [0.3, 0.42, 1]], ["red", [1, 0.16, 0.1]]];
+const ROOMS = [["office", "Bright", 1.0], ["dim", "Dim", 0.45], ["dark", "Dark", 0.1]];
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const state = { pat: reduce ? "steady" : "spinner", col: "teal", amb: "dim" };
+function mkGroup(id, items, key, render) {
+  const el = document.getElementById(id);
+  for (const it of items) { const b = render(it); b.id = `${key}-${it[0]}`; b.setAttribute("aria-pressed", state[key] === it[0]);
+    b.addEventListener("click", () => { state[key] = it[0]; el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); dirty = true; });
+    el.appendChild(b); }
+}
+mkGroup("pat", PATTERNS, "pat", ([, l]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = l; return b; });
+mkGroup("col", COLOURS, "col", ([n, c]) => { const b = document.createElement("button"); b.className = "sw"; b.title = n; b.setAttribute("aria-label", `${n} light`); b.style.background = `rgb(${c.map(v => Math.round(v * 255)).join(",")})`; return b; });
+mkGroup("amb", ROOMS, "amb", ([, l]) => { const b = document.createElement("button"); b.className = "chip"; b.textContent = l; return b; });
+
+// ---------- sections (schematic, mm) ----------
+const MAT = { white: "#ecebe5", black: "#1d1f21", clear: "#a9d6e3", air: "none", pcb: "#2f6b3a", led: "#f4c542", teal: "#2f6f7a", glow: "rgba(255,214,90,0.75)" };
+function sec(kind) {
+  const R = [];
+  const r = (x, z, w, h, m) => R.push([x, z, w, h, m]);
+  r(10.5, -0.8, 12.7, 0.8, "pcb"); r(20.9, 0, 1.0, 0.5, "led");
+  r(22.4, 2.6, 0.8, 1.0, "teal");
+  const roofHoles = (w = 2, cs = [16.5, 19.5]) => cs.forEach(c => r(c - w / 2, 2.4, w, 0.8, "air"));
+  const plinth = (raise = "white", top = "black", outline = "white") => { r(10.5, 3.6, 4, 1.0, raise); r(10.5, 4.6, 4, 0.8, top); r(11.3, 5.0, 1.2, 0.4, outline); };
+  const glow = [];
+  switch (kind) {
+    case "ref": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); roofHoles(); plinth();
+      glow.push([16.5, 3.6, 2], [19.5, 3.6, 2], [18, 3.6, 6.8, 0.25]); break;
+    case "A": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black"); roofHoles(); plinth();
+      glow.push([16.5, 3.6, 2], [19.5, 3.6, 2]); break;
+    case "H": r(10.5, 0, 4.5, 3.6, "clear"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(15, 2.6, 7.4, 0.2, "black"); roofHoles(0.9); plinth("clear", "black", "white"); r(11.3, 4.6, 1.2, 0.4, "clear");
+      glow.push([11.9, 5.4, 1.2], [15.2, 4.1, 1.4, 0.8, "side"], [16.5, 3.6, 0.9], [19.5, 3.6, 0.9]); break;
+    case "C": r(10.5, 0, 4.5, 3.6, "clear"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(15, 2.6, 7.4, 0.2, "black"); plinth("clear", "black", "white"); r(11.3, 4.6, 1.2, 0.4, "clear");
+      glow.push([11.9, 5.4, 1.2]); break;
+    case "D": r(10.5, 0, 3.4, 3.6, "white"); r(13.9, 0.0, 0.6, 4.6, "clear"); r(21.8, 0, 0.6, 3.6, "white"); r(14.5, 2.4, 7.3, 1.2, "white"); r(14.5, 2.6, 7.9, 0.2, "black");
+      r(10.5, 3.6, 3.4, 1.0, "white"); r(10.5, 4.6, 4.0, 0.8, "black"); r(11.3, 5.0, 1.2, 0.4, "white");
+      glow.push([15.2, 3.75, 1.4, 0.8, "side"]); break;
+    case "E": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black"); roofHoles(0.9); plinth();
+      glow.push([16.5, 3.6, 0.9], [19.5, 3.6, 0.9]); break;
+    case "F": r(10.5, 0, 4.5, 2.4, "black"); r(10.5, 2.4, 4.5, 1.2, "white"); r(21.8, 0, 0.6, 2.4, "black"); r(21.8, 2.4, 0.6, 1.2, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black"); r(15.9, 2.4, 4.2, 0.8, "air"); plinth();
+      glow.push([18, 3.6, 4.2]); break;
+    case "E1": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black"); roofHoles(0.9, [18]); plinth();
+      glow.push([18, 3.6, 0.9]); break;
+    case "E2": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black"); roofHoles(1.4); plinth();
+      glow.push([16.5, 3.6, 1.4], [19.5, 3.6, 1.4]); break;
+    case "E2D": r(10.5, 0, 3.4, 3.6, "white"); r(13.9, 0.0, 0.6, 4.6, "clear"); r(21.8, 0, 0.6, 3.6, "white"); r(14.5, 2.4, 7.3, 1.2, "white"); r(14.5, 2.6, 7.9, 0.2, "black"); roofHoles(1.4);
+      r(10.5, 3.6, 3.4, 1.0, "white"); r(10.5, 4.6, 4.0, 0.8, "black"); r(11.3, 5.0, 1.2, 0.4, "white");
+      glow.push([15.2, 3.75, 1.4, 0.8, "side"], [16.5, 3.6, 1.4], [19.5, 3.6, 1.4]); break;
+    case "E3": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black"); roofHoles(1.8, [18]); plinth();
+      glow.push([18, 3.6, 1.8]); break;
+    case "F2": case "F3": r(10.5, 0, 4.5, 2.4, "black"); r(10.5, 2.4, 4.5, 1.2, "white"); r(21.8, 0, 0.6, 2.4, "black"); r(21.8, 2.4, 0.6, 1.2, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black");
+      if (kind === "F2") { r(16.8, 2.4, 2.4, 0.8, "air"); glow.push([18, 3.6, 2.4]); } else { r(15.9, 2.4, 4.2, 0.8, "air"); glow.push([18, 3.6, 4.2]); }
+      plinth(); break;
+    case "G": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 0.8, 6.8, 2.0, "clear"); r(14.5, 2.8, 7.9, 0.8, "white"); plinth();
+      glow.push([18.4, 3.6, 7.8]); break;
+  }
+  const S = 24, X0 = 10.5, X1 = 23.4, Z0 = -0.9, Z1 = 5.9, W = (X1 - X0) * S + 20, H = (Z1 - Z0) * S + 22;
+  const tx = x => 10 + (x - X0) * S, tz = z => 6 + (Z1 - z) * S;
+  let s = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="Layer section">`;
+  for (const [x, z, w, h, m] of R) {
+    if (m === "air") s += `<rect x="${tx(x)}" y="${tz(z + h)}" width="${w * S}" height="${h * S}" fill="var(--surface)"/>`;
+    else s += `<rect x="${tx(x)}" y="${tz(z + h)}" width="${w * S}" height="${h * S}" fill="${MAT[m]}" stroke="rgba(0,0,0,0.25)" stroke-width="0.5"/>`;
+  }
+  for (const gl of glow) {
+    const [cx, z, w, a, mode] = gl;
+    if (mode === "side") s += `<ellipse cx="${tx(cx)}" cy="${tz(z)}" rx="${w * S * 0.6}" ry="${a * S * 0.5}" fill="${MAT.glow}"/>`;
+    else s += `<ellipse cx="${tx(cx)}" cy="${tz(z) - 3}" rx="${w * S / 2}" ry="5" fill="${MAT.glow}" opacity="${a ?? 1}"/>`;
+  }
+  s += `<line x1="${tx(X0)}" y1="${tz(3.6)}" x2="${tx(X1)}" y2="${tz(3.6)}" stroke="currentColor" stroke-dasharray="2 3" stroke-width="0.6" opacity="0.35"/>`;
+  s += `<text x="${tx(X0)}" y="${H - 2}">centre side</text><text x="${tx(X1) - 2}" y="${H - 2}" text-anchor="end">tile edge</text>`;
+  s += `<text x="${tx(14.6)}" y="${tz(5.55)}">plinth 1.8</text>`;
+  return s + "</svg>";
+}
+
+// ---------- cards ----------
+const grid = document.getElementById("grid");
+for (const v of V) {
+  const card = document.createElement("article");
+  card.className = "card" + (v.ref ? " ref" : "");
+  card.innerHTML = `
+    <div class="stage"><canvas width="${OUT}" height="${OUT}" aria-label="Mock render of variant ${v.letter}, ${v.name}"></canvas>
+      <div class="tagrow">${v.verdict ? `<span class="tag v-${v.verdict[0]}">${v.verdict[1]}</span>` : ""}${v.isNew ? '<span class="tag new">no dots</span>' : ""}${v.tags.map(t => `<span class="tag">${t}</span>`).join("")}</div></div>
+    <div class="body">
+      <div class="head"><span class="letter">${v.letter}</span><h3>${v.name}</h3></div>
+      <p class="sum">${v.sum}</p>
+      <dl><dt>Off</dt><dd>${v.off}</dd><dt>Lit</dt><dd>${v.lit}</dd><dt>Print</dt><dd>${v.print}</dd><dt>Watch</dt><dd>${v.risk}</dd></dl>
+      <details><summary>Layer section</summary><div class="section">${sec(v.section)}</div></details>
+    </div>`;
+  grid.appendChild(card);
+  v.canvas = card.querySelector("canvas"); v.ctx = v.canvas.getContext("2d");
+  v.img = new OffscreenCanvasLike(RES, RES); v.em = new OffscreenCanvasLike(RES, RES); v.tiny = new OffscreenCanvasLike(44, 44);
+  v.visible = true;
+}
+let dirty = true, last = 0;
+// ---------- one variant at a time ----------
+const picks = document.getElementById("picks");
+let cur = 0;
+V.forEach((v, i) => {
+  const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.setAttribute("role", "tab");
+  b.innerHTML = `${v.letter}<span class="nm">${v.name}</span>`; b.addEventListener("click", () => show(i)); v.pick = b; picks.appendChild(b);
+});
+function show(i, fromHash) {
+  cur = (i + V.length) % V.length;
+  V.forEach((v, k) => { v.canvas.closest(".card").classList.toggle("on", k === cur); v.pick.setAttribute("aria-selected", k === cur); v.pick.setAttribute("aria-pressed", k === cur); v.visible = k === cur; });
+  const pb = V[cur].pick; picks.scrollTo({ left: pb.offsetLeft - picks.offsetLeft - (picks.clientWidth - pb.offsetWidth) / 2, behavior: "smooth" });
+  if (!fromHash) { try { history.replaceState(null, "", "#" + V[cur].id); } catch {} }
+  dirty = true;
+}
+document.getElementById("prev").addEventListener("click", () => show(cur - 1));
+document.getElementById("next").addEventListener("click", () => show(cur + 1));
+addEventListener("keydown", e => { if (e.target.closest("input,textarea")) return; if (e.key === "ArrowLeft") show(cur - 1); if (e.key === "ArrowRight") show(cur + 1); });
+const fromHash = () => { const k = V.findIndex(v => v.id === location.hash.slice(1)); if (k >= 0) show(k, true); };
+addEventListener("hashchange", fromHash);
+function OffscreenCanvasLike(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; c.c2 = c.getContext("2d"); c.id_ = c.c2.createImageData(w, h); return c; }
+show(0, true); fromHash();
+
+// ---------- animation ----------
+const w = new Float32Array(16);
+function weights(t) {
+  let col = COLOURS.find(c => c[0] === state.col)[1];
+  const p = state.pat;
+  for (let i = 0; i < 16; i++) w[i] = 0;
+  if (p === "steady") w.fill(1);
+  else if (p === "spinner") { const head = (t * 14) % 16; for (let i = 0; i < 16; i++) { const d = (head - i + 16) % 16; w[i] = d < 7 ? Math.pow(1 - d / 7, 1.6) : 0; } }
+  else if (p === "breathe") w.fill(0.08 + 0.92 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 3.2)));
+  else if (p === "progress") { const ph = (t % 4.2) / 3.2; for (let i = 0; i < 16; i++) w[i] = clamp(ph * 16 - i, 0, 1) * (t % 4.2 > 3.9 ? 0 : 1); }
+  else if (p === "success") { col = [0.2, 1, 0.35]; const ph = t % 2.6; w.fill(ph < 0.12 ? ph / 0.12 : ph < 1.4 ? 1 : Math.max(0, 1 - (ph - 1.4) / 0.6)); }
+  else if (p === "error") { col = [1, 0.16, 0.1]; const ph = t % 1.8; w.fill((ph < 0.25 || (ph > 0.45 && ph < 0.7)) ? 1 : 0); }
+  return col;
+}
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const animated = !["steady", "off"].includes(state.pat);
+  if (!dirty && !animated) return;
+  if (ts - last < 33) return; last = ts; dirty = false;
+  const t = ts / 1000, col = weights(t), amb = ROOMS.find(r => r[0] === state.amb)[2];
+  const active = []; for (let k = 0; k < 16; k++) if (w[k] > 0.003) active.push(k);
+  for (const v of V) {
+    if (!v.visible) continue;
+    const d = v.img.id_.data, de = v.em.id_.data, alb = v.alb, maps = v.maps;
+    for (let p = 0; p < N; p++) {
+      let e = 0; for (let a = 0; a < active.length; a++) { const k = active[a]; e += w[k] * maps[k][p]; }
+      const ev = e > 0 ? 1 - Math.exp(-2.1 * e) : 0;
+      const q = p * 4, r3 = p * 3;
+      const er = ev * col[0], eg = ev * col[1], eb = ev * col[2];
+      d[q] = 255 * Math.min(1, alb[r3] * amb + er); d[q + 1] = 255 * Math.min(1, alb[r3 + 1] * amb + eg); d[q + 2] = 255 * Math.min(1, alb[r3 + 2] * amb + eb); d[q + 3] = 255;
+      de[q] = 255 * er; de[q + 1] = 255 * eg; de[q + 2] = 255 * eb; de[q + 3] = 255;
+    }
+    v.img.c2.putImageData(v.img.id_, 0, 0); v.em.c2.putImageData(v.em.id_, 0, 0);
+    const c = v.ctx; c.globalCompositeOperation = "source-over"; c.globalAlpha = 1; c.imageSmoothingEnabled = true; c.imageSmoothingQuality = "high";
+    c.drawImage(v.img, 0, 0, OUT, OUT);
+    v.tiny.c2.clearRect(0, 0, 44, 44); v.tiny.c2.drawImage(v.em, 0, 0, 44, 44);
+    c.globalCompositeOperation = "lighter"; c.globalAlpha = 0.55 + 0.35 * (1 - amb); c.drawImage(v.tiny, 0, 0, OUT, OUT);
+    c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+  }
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</html>

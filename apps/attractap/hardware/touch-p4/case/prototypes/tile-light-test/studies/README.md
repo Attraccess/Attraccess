@@ -1,0 +1,63 @@
+# Tap tile light studies (temporary)
+
+**Temporary.** These files are only for choosing the light design of the tap tile. None of them is part of the
+case or of a build. Once a design is chosen and moved into the case CAD (`case/cad`), delete this folder together
+with the rest of `tile-light-test/`.
+
+The studies replace the tile's dot ring with other ways of letting the 16 LEDs through. Each study keeps the case
+tile's outline, plinth and 0.4 mm skin. Notches in the flange, cut from the back, tell the prints apart.
+
+## Where things stand (29 Nov 2026)
+
+| Study | Notches | What it is | Status |
+| --- | --- | --- | --- |
+| A | 1 | the case's dots, black mask at z 4.3-4.5 | printed, ruled out |
+| A2 | 2 | dots, mask on the channel ceiling | printed, ruled out |
+| E | 3 | two 0.9 mm light lines at 16.5 mm (r 3.0) and 19.5 mm (r 4.2) | printed, liked a lot |
+| F | 4 | 16 windows, 4.8 mm wide | printed; looks nice, but the 0.4 mm skin does not bridge 4.8 mm (gaps) |
+| C | frame 1 | lit outline around the plinth, clear insert | two-part test printed, not judged yet |
+| D | frame 2 | halo step around the plinth, clear insert | two-part test printed, not judged yet |
+| H | frame 3 | C + D + E lines, clear insert | two-part test printed, not judged yet |
+| G | frame 4 | whole channel as a light panel, clear insert | two-part test printed, not judged yet |
+| **E2** | 5 | E with 1.4 mm lines | **current favourite**; sliced, not printed yet |
+| **E2D** | frame 6 | E2 lines plus D's halo (uses D's clear insert and D's cap) | candidate; sliced, not printed yet |
+
+The two-part tests (C, D, G, H, E2D) have a clear insert printed in transparent PLA on the A1 mini and a frame and
+cap in ABS on the H2S. The next step is transparent ABS: then the clear part and the frame can be one print, and
+E2 / E2D can be tried with a transparent skin.
+
+## Files
+
+- [`tile-light-studies.html`](tile-light-studies.html): the simulator. It renders every study still in the running
+  with the board's LED positions, lets you step through them (Prev / Next, the list, or the arrow keys), and shows
+  each one's layer section. Open it in a browser; it needs the network only for its fonts.
+- `print/`: sliced Bambu Studio projects for the H2S (black filament 1, white filament 2, Smooth PEI plate,
+  `bed_type: hot_plate`). The reheat fix below is already applied.
+  - `h2s-plate2-frames-C-D-H-G.3mf`: frames C, D, H, tile G, and caps C, D, H printed face down (about 90 min).
+  - `h2s-plate3-E2-E2D.3mf`: tile E2 with its plinth parts and the E2D frame (about 71 min).
+- `inserts/`: the clear inserts as STL (`C`, `D`, `G`, `H`) and the four on one A1 mini plate
+  (`a1mini-plate-C-D-H-G.stl`). E2D uses the D insert. Slice with `scripts/process-inserts.json` (0.2 mm, 100 %
+  infill, supports from the plate only, no brim).
+- `scripts/`: the generators. Run each Python script with `scripts/py.sh`, which supplies Python with trimesh,
+  manifold3d and shapely from nixpkgs. The source is always the case tile, `case/cad/attractap-tile.3mf`.
+  - `build_variants.py <tile.3mf> <outdir>`: A, A2, E, F.
+  - `build_clear.py <tile.3mf> <outdir>`: frames, clear inserts and caps for C, D, G, H.
+  - `build_e2.py <tile.3mf> <outdir>`: E2 and E2D.
+  - `make_plate.py`, `make_plate2.py`, `make_plate3.py <stldir> <out.3mf>`: the unsliced H2S plates, with layer
+    height ranges, support settings and support blockers per object.
+  - `insert_plate.py`: the A1 mini insert plate (run from the folder that holds `clear/`).
+  - `process-020-lighttest.json`: the H2S process used to slice the plates.
+  - `mqtt_pub.py`, `watch_hms.py`, `payload-example.json`: starting a print on the H2S over LAN MQTT, and watching
+    it for the fatal 0500_0300_0001_000A error. Pass the printer's access code as a file; never commit it.
+
+## Printing on the H2S
+
+1. Check the plate on the camera (chamber light on): it must be empty, and the light-blue Smooth PEI plate.
+2. Upload the sliced 3MF over FTPS (port 990, user `bblp`).
+3. Start it with `mqtt_pub.py` and a copy of `payload-example.json`: set `file`, `url`, `subtask_name`, a new
+   `task_id` / `project_id` / `subtask_id`, and `md5` (the uppercase MD5 of `Metadata/plate_1.gcode`, also in
+   `Metadata/plate_1.gcode.md5`). Keep `ams_mapping` `[1, 0]`: black in slot 2, white in slot 1.
+
+**Reheat fix** for a freshly sliced plate: in `Metadata/plate_1.gcode`, replace each `M104 T<n> S<t> N0 W` with
+`M109 S<t>`, then write the new uppercase MD5 into `Metadata/plate_1.gcode.md5`. Bambu Studio 02.09.01.70 writes
+the `M104 ... W` reheat at colour changes, and the print-safety check of the `bambu-h2s` MCP rejects it.

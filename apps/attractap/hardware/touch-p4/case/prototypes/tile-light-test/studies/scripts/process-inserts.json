@@ -1,0 +1,13 @@
+{
+ "type": "process",
+ "name": "inserts clear",
+ "from": "User",
+ "inherits": "0.20mm Standard @BBL A1M",
+ "sparse_infill_density": "100%",
+ "sparse_infill_pattern": "zig-zag",
+ "enable_support": "1",
+ "support_type": "normal(auto)",
+ "support_on_build_plate_only": "1",
+ "wall_loops": "2",
+ "brim_type": "no_brim"
+}
