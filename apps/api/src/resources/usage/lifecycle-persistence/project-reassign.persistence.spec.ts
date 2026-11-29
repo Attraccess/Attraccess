@@ -154,6 +154,35 @@ describe('Moving a whole running session to another project', () => {
     ]);
   });
 
+  it("hands its flow the new project like the old one, without the owner's profile or the caller's access", async () => {
+    await startInProject();
+    const projects = Reflect.get(usageInternals(scope.usage).projectChanges, 'projectsService') as {
+      findOneById: jest.Mock;
+    };
+    const stored = await scope.source.getRepository(Project).findOneByOrFail({ id: 2 });
+    // The membership check reads the project with its owner and the caller's access.
+    projects.findOneById.mockResolvedValueOnce({
+      ...stored,
+      description: stored.description ?? null,
+      logo: stored.logo ?? null,
+      archivedAt: stored.archivedAt ?? null,
+      owner: { id: 1, username: 'owner', creditBalance: 1234, billingFactor: 0.5, externalIdentifier: 'ext-1' },
+      access: { role: 'owner', canEdit: true },
+    });
+    scope.flow.runFlow.mockClear();
+
+    await moveTo(2);
+
+    const payload = scope.flow.runFlow.mock.calls[0][2] as {
+      previousProject: Record<string, unknown>;
+      newProject: Record<string, unknown>;
+    };
+    expect(payload.newProject).toMatchObject({ id: 2, name: 'New project' });
+    expect(payload.newProject).not.toHaveProperty('owner');
+    expect(payload.newProject).not.toHaveProperty('access');
+    expect(Object.keys(payload.newProject).sort()).toEqual(Object.keys(payload.previousProject).sort());
+  });
+
   it('asks for the forms of the chosen mode only and keeps them on the running record', async () => {
     const started = await startInProject();
     const { resourceFormsService } = usageInternals(scope.usage).projectReassign as unknown as {

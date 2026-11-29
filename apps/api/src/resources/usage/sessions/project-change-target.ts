@@ -1,5 +1,5 @@
 import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
-import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
+import type { ProjectRecord, UsageSession, UsageSessionUser } from '@attraccess/application-models';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 
 import type { ProjectsService } from '../../../projects/projects.service';
@@ -12,15 +12,24 @@ import { SessionProjectChangedError } from '../errors/session-project-changed.er
  * splitting it.
  */
 
+/**
+ * The project as a usage's `project` relation carries it. The flows get it like that: the project as the membership
+ * check reads it also carries its owner's profile and the caller's access, which are nobody else's business.
+ */
+export function toPlainProject(project: ProjectRecord): ProjectRecord {
+  const { id, createdAt, updatedAt, archivedAt, name, description, logo } = project;
+  return { id, createdAt, updatedAt, archivedAt, name, description, logo };
+}
+
 /** The new project, or null for none. A person can only choose a project they are a member of. */
 export async function findTargetProject(
   projects: ProjectsService,
   user: UsageSessionUser,
   projectId: number | null | undefined,
-) {
+): Promise<ProjectRecord | null> {
   if (projectId === undefined) throw new BadRequestException('Project assignment is required');
   // The same membership check as at the start; resolved before the transaction, as it reads on its own connection.
-  return projectId === null ? null : await projects.findOneById(user.id, projectId);
+  return projectId === null ? null : toPlainProject(await projects.findOneById(user.id, projectId));
 }
 
 /**
