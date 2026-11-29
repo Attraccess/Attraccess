@@ -89,12 +89,17 @@ describe('a plugin that fails during startup', () => {
   });
 
   it('disables the dependency that failed, not the dependant whose module imports it', async () => {
-    writePlugin('core', `await null; throw new Error('core broke');`);
+    writePlugin(
+      'core',
+      `await null; const error = new Error('core broke'); error.stack = 'Error\\n    at host'; throw error;`,
+    );
     writePlugin('addon', '', ['core']);
 
     const first = await startHost();
     const error = await first.init().catch((failure: unknown) => failure);
 
+    // Attributed by the hook, not by the stack: nothing in it names a plugin.
+    expect(error).toMatchObject({ name: 'PluginStartupError', pluginDirectory: 'core' });
     expect(PluginService.recordBootFailure(error)).toBe(true);
 
     const second = await startHost();

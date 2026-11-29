@@ -11,10 +11,11 @@ async function main() {
     const { PluginService } = await import('./plugin-system/plugin.service');
     pluginService = PluginService;
     const { bootstrap, startListening } = await import('./main.bootstrap');
-    const { app, port, globalPrefix, nodeEnv, shouldGuardPluginLifecycle } = await bootstrap();
+    const { app, port, globalPrefix, nodeEnv, shouldGuardPluginLifecycle, restoreLifecycleHooks } = await bootstrap();
     app.enableShutdownHooks(['SIGINT', 'SIGTERM']);
     // Plugin lifecycle hooks run during initialization, before socket binding.
     await app.init();
+    restoreLifecycleHooks?.();
     if (shouldGuardPluginLifecycle) PluginService.clearBootGuard();
     await startListening(app, port, globalPrefix, nodeEnv);
   } catch (error) {

@@ -39,6 +39,9 @@ function moduleOf(metadata: Omit<DynamicModule, 'module'> = {}, name = 'FixtureM
   return { module: type, ...metadata };
 }
 
+/** Puts the hooks of the last boot() back, as main.ts does after app.init(). */
+let restoreHooks: () => void = () => undefined;
+
 /** Boots a host with the given plugins, whose root modules carry the owner marker like PluginModule adds it. */
 async function boot(plugins: Record<string, DynamicModule>, hostImports: DynamicModule[] = []) {
   const owners = new Map<symbol, string>();
@@ -50,7 +53,7 @@ async function boot(plugins: Record<string, DynamicModule>, hostImports: Dynamic
     return module;
   });
   const app = await Test.createTestingModule({ imports: [...hostImports, ...roots] }).compile();
-  attributePluginLifecycleHooks(app.get(ModulesContainer, { strict: false }), owners);
+  restoreHooks = attributePluginLifecycleHooks(app.get(ModulesContainer, { strict: false }), owners);
   return app;
 }
 
@@ -115,16 +118,54 @@ describe('attributePluginLifecycleHooks', () => {
     await app.close();
   });
 
-  it('puts the original hook back once Nest has called it', async () => {
-    const Failing = failing('onModuleInit', 'throws');
-    const app = await boot({ broken: moduleOf({ providers: [Failing] }) });
+  it('puts the original hooks back once the application has initialized', async () => {
+    class OwnHook {
+      onModuleInit = () => undefined;
+      readonly ownHook = this.onModuleInit;
+    }
+    const Failing = failing('onApplicationBootstrap', 'throws');
+    const app = await boot({ plugin: moduleOf({ providers: [OwnHook, Failing] }) });
+    const own = app.get(OwnHook, { strict: false });
+    expect(own.onModuleInit).not.toBe(own.ownHook);
 
     expect(await failureOf(app)).toBeInstanceOf(PluginStartupError);
+    restoreHooks();
 
     // A later call by the plugin itself gets its own error, with its own type and fields.
-    const instance = app.get(Failing, { strict: false }) as { onModuleInit(): void };
-    expect(() => instance.onModuleInit()).toThrow(expect.not.objectContaining({ pluginDirectory: 'broken' }));
-    expect(Object.hasOwn(instance, 'onModuleInit')).toBe(false);
+    const instance = app.get(Failing, { strict: false }) as { onApplicationBootstrap(): void };
+    expect(Object.hasOwn(instance, 'onApplicationBootstrap')).toBe(false);
+    expect(() => instance.onApplicationBootstrap()).toThrow(expect.not.objectContaining({ pluginDirectory: 'plugin' }));
+    expect(own.onModuleInit).toBe(own.ownHook);
+  });
+
+  it('keeps attributing until then, also when Nest calls the same instance twice', async () => {
+    let calls = 0;
+    class Twice {
+      onModuleInit() {
+        if (++calls === 2) throw hostError();
+      }
+    }
+    Injectable()(Twice);
+    const plugin = moduleOf({
+      providers: [Twice, { provide: 'twice-again', useFactory: (twice: Twice) => twice, inject: [Twice] }],
+    });
+
+    expect(await failureOf(await boot({ broken: plugin }))).toMatchObject({ pluginDirectory: 'broken' });
+    expect(calls).toBe(2);
+  });
+
+  it('leaves the wrapper of an instance the plugin froze meanwhile', async () => {
+    class Freezing {
+      onModuleInit() {
+        Object.freeze(this);
+      }
+    }
+    const app = await boot({ plugin: moduleOf({ providers: [Freezing] }) });
+
+    await app.init();
+
+    expect(() => restoreHooks()).not.toThrow();
+    await app.close();
   });
 
   it('names the plugin even when it rejects with a value that cannot be turned into a string', async () => {
@@ -142,10 +183,15 @@ describe('attributePluginLifecycleHooks', () => {
     });
   });
 
-  it('refuses to guess when the application root module is not where Nest puts it', () => {
+  it.each([
+    ['missing', false],
+    ['a plugin root', true],
+  ])('refuses to guess when the module where Nest puts the application root is %s', (_case, pluginFirst) => {
     const marker = Symbol('broken');
     const container = new ModulesContainer();
-    container.set('plugin-root', { providers: new Map([[marker, {}]]), imports: new Set() } as never);
+    const fake = (providers: Map<unknown, unknown>) => ({ providers, imports: new Set() }) as never;
+    if (pluginFirst) container.set('core', fake(new Map()));
+    container.set('plugin-root', fake(new Map([[marker, {}]])));
 
     expect(() => attributePluginLifecycleHooks(container, new Map([[marker, 'broken']]))).toThrow(
       'the application root module was not found',

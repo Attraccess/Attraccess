@@ -372,8 +372,10 @@ export async function bootstrap() {
   });
   try {
     bootstrapLogger.log('Main application instance created.');
-    // Before app.init() runs the lifecycle hooks, so a throwing plugin is identified.
-    if (shouldGuardPluginLifecycle) PluginModule.attributeLifecycleHooks(app);
+    // Before app.init() runs the lifecycle hooks, so a throwing plugin is identified; undone once they have run.
+    const restoreLifecycleHooks = shouldGuardPluginLifecycle
+      ? PluginModule.attributeLifecycleHooks(app)
+      : () => undefined;
 
     configureBootstrapHttp(app, appConfig, bootstrapLogger);
 
@@ -421,6 +423,7 @@ export async function bootstrap() {
       port,
       nodeEnv: appConfig.NODE_ENV,
       shouldGuardPluginLifecycle,
+      restoreLifecycleHooks,
     };
   } catch (error) {
     await closeAfterStartupFailure(app, bootstrapLogger);

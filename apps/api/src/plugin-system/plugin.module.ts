@@ -277,9 +277,9 @@ export class PluginModule {
     };
   }
 
-  /** Makes a failing plugin lifecycle hook name its plugin. Call before the application initializes. */
-  public static attributeLifecycleHooks(app: Pick<INestApplicationContext, 'get'>): void {
-    PluginModuleOwners.attribute(app);
+  /** Makes a failing plugin lifecycle hook name its plugin; call the result once the application initialized. */
+  public static attributeLifecycleHooks(app: Pick<INestApplicationContext, 'get'>): () => void {
+    return PluginModuleOwners.attribute(app);
   }
 
   protected static loadPluginModule(manifest: LoadedPluginManifest): DynamicModule {

@@ -84,4 +84,25 @@ describe('main', () => {
     expect(calls).toEqual(['recorded', 'logs closed', 'exit 1']);
     expect(spawn).not.toHaveBeenCalled();
   });
+
+  it('puts the plugin hooks back once the application has initialized, before it listens', async () => {
+    const calls: string[] = [];
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock('./plugin-system/plugin.service', () => ({
+        PluginService: { clearBootGuard: () => calls.push('guard cleared') },
+      }));
+      jest.doMock('./main.bootstrap', () => ({
+        bootstrap: async () => ({
+          app: { enableShutdownHooks: jest.fn(), init: async () => calls.push('init') },
+          shouldGuardPluginLifecycle: true,
+          restoreLifecycleHooks: () => calls.push('hooks restored'),
+        }),
+        startListening: async () => calls.push('listening'),
+      }));
+      await import('./main');
+      while (!calls.includes('listening')) await new Promise((resolve) => setImmediate(resolve));
+    });
+
+    expect(calls).toEqual(['init', 'hooks restored', 'guard cleared', 'listening']);
+  });
 });

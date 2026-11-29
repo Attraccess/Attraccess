@@ -14,20 +14,24 @@ const HOOKS: ReadonlyArray<[hook: string, phase: PluginLifecyclePhase]> = [
 
 /**
  * Wraps the startup hooks of every instance a plugin's Nest modules contribute, so a throw or rejection carries the
- * owning plugin whatever its stack says. Call between NestFactory.create() and app.init().
+ * owning plugin whatever its stack says. Call between NestFactory.create() and app.init(), and the returned function
+ * once app.init() has finished: it puts the original hooks back, so later calls by a plugin get its own errors.
  *
  * `owners` maps the marker provider token of each plugin's root module to its plugin directory. A plugin owns its
  * root module and what that imports, except global modules, modules the host reaches without going through a plugin,
  * and other plugins' root modules. A module or instance that several plugins (or the host) share is nobody's:
  * quarantining a guessed plugin could disable a healthy one.
  */
-export function attributePluginLifecycleHooks(container: ModulesContainer, owners: ReadonlyMap<symbol, string>): void {
+export function attributePluginLifecycleHooks(
+  container: ModulesContainer,
+  owners: ReadonlyMap<symbol, string>,
+): () => void {
   const modules = [...container.values()];
   const roots = new Map<NestModule, string>();
   for (const module of modules) {
     for (const [token, directory] of owners) if (module.providers.has(token)) roots.set(module, directory);
   }
-  if (roots.size === 0) return;
+  if (roots.size === 0) return () => undefined;
 
   // Nest's own order: its internal core module first, then the application's root module. If that ever changes,
   // guessing could blame a plugin for a host module: attribute nothing, the stack trace still applies.
@@ -53,10 +57,14 @@ export function attributePluginLifecycleHooks(container: ModulesContainer, owner
       instances.set(instance, (instances.get(instance) ?? new Set()).add(owner));
     }
   }
+  const restorers: Array<() => void> = [];
   for (const [instance, owning] of instances) {
     const [owner] = owning;
-    if (owning.size === 1 && owner !== null) wrapHooks(instance, owner);
+    if (owning.size === 1 && owner !== null) restorers.push(...wrapHooks(instance, owner));
   }
+  return () => {
+    for (const restore of restorers.splice(0)) restore();
+  };
 }
 
 /** `start` and every module it imports, directly or not, through modules that pass `include`. */
@@ -82,10 +90,12 @@ function instancesOf(module: NestModule): object[] {
     .filter((instance): instance is object => typeof instance === 'object' && instance !== null);
 }
 
-function wrapHooks(instance: object, pluginDirectory: string): void {
+function wrapHooks(instance: object, pluginDirectory: string): Array<() => void> {
+  const restorers: Array<() => void> = [];
   for (const [hook, phase] of HOOKS) {
     try {
-      wrapHook(instance, hook, phase, pluginDirectory);
+      const restore = wrapHook(instance, hook, phase, pluginDirectory);
+      if (restore) restorers.push(restore);
     } catch (error) {
       // A frozen instance or a throwing getter keeps its hook; a failure there falls back to the stack trace.
       new Logger('PluginLifecycleAttribution').warn(
@@ -93,23 +103,24 @@ function wrapHooks(instance: object, pluginDirectory: string): void {
       );
     }
   }
+  return restorers;
 }
 
-/**
- * Nest calls each hook once while the application initializes. The first call puts the original method back, so a
- * later call by the plugin itself gets its own method and its own errors.
- */
-function wrapHook(instance: object, hook: string, phase: PluginLifecyclePhase, pluginDirectory: string): void {
+/** Wraps one hook; returns what puts the original back. */
+function wrapHook(
+  instance: object,
+  hook: string,
+  phase: PluginLifecyclePhase,
+  pluginDirectory: string,
+): (() => void) | undefined {
   const original = (instance as Record<string, unknown>)[hook];
-  if (typeof original !== 'function') return;
+  if (typeof original !== 'function') return undefined;
   const constructorName = instance.constructor?.name;
   const className = constructorName && constructorName !== 'Object' ? constructorName : undefined;
   const attributed = (error: unknown) =>
     error instanceof PluginStartupError ? error : new PluginStartupError(pluginDirectory, phase, className, error);
   const own = Object.getOwnPropertyDescriptor(instance, hook);
   const wrapped = function (this: unknown, ...args: unknown[]): unknown {
-    if (own) Object.defineProperty(instance, hook, own);
-    else delete (instance as Record<string, unknown>)[hook];
     try {
       const result = original.apply(this, args);
       if (typeof (result as PromiseLike<unknown> | undefined)?.then !== 'function') return result;
@@ -121,4 +132,13 @@ function wrapHook(instance: object, hook: string, phase: PluginLifecyclePhase, p
     }
   };
   Object.defineProperty(instance, hook, { value: wrapped, configurable: true, writable: true });
+  return () => {
+    try {
+      if ((instance as Record<string, unknown>)[hook] !== wrapped) return;
+      if (own) Object.defineProperty(instance, hook, own);
+      else delete (instance as Record<string, unknown>)[hook];
+    } catch {
+      // A plugin froze its instance meanwhile: the wrapper stays, which only changes the type of a later error.
+    }
+  };
 }

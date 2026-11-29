@@ -24,7 +24,7 @@ describe('PluginModuleOwners', () => {
     // Only the plugin's root: the application root, which Nest puts second, is missing.
     container.set('plugin-root', { providers: new Map([[marker, {}]]), imports: new Set() } as never);
 
-    expect(() => PluginModuleOwners.attribute({ get: () => container } as never)).not.toThrow();
+    expect(PluginModuleOwners.attribute({ get: () => container } as never)()).toBeUndefined();
     expect(() =>
       PluginModuleOwners.attribute({
         get: () => {

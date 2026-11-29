@@ -23,13 +23,20 @@ export class PluginStartupError extends Error {
  * an object that cannot be turned into a string, and this must not throw instead of naming the plugin.
  */
 function describe(cause: unknown): { message: string; stack?: string } {
-  try {
-    const { message, stack } = (cause ?? {}) as Partial<Error>;
-    return {
-      message: typeof message === 'string' ? message : String(cause),
-      stack: typeof stack === 'string' ? stack : undefined,
-    };
-  } catch {
-    return { message: 'The plugin failed with a value that cannot be shown.' };
-  }
+  const read = <T>(get: () => T): T | undefined => {
+    try {
+      return get();
+    } catch {
+      return undefined;
+    }
+  };
+  const message = read(() => (cause as Partial<Error> | null | undefined)?.message);
+  const stack = read(() => (cause as Partial<Error> | null | undefined)?.stack);
+  return {
+    message:
+      typeof message === 'string'
+        ? message
+        : (read(() => String(cause)) ?? 'The plugin failed with a value that cannot be shown.'),
+    stack: typeof stack === 'string' ? stack : undefined,
+  };
 }

@@ -18,18 +18,20 @@ export class PluginModuleOwners {
   }
 
   /**
-   * Makes a failing plugin lifecycle hook name its plugin. Call before the application initializes. Never throws:
-   * without attribution a failure falls back to the stack trace, which is better than not starting at all.
+   * Makes a failing plugin lifecycle hook name its plugin. Call before the application initializes, and the returned
+   * function once it has. Never throws: without attribution a failure falls back to the stack trace, which is better
+   * than not starting at all.
    */
-  static attribute(app: Pick<INestApplicationContext, 'get'>): void {
+  static attribute(app: Pick<INestApplicationContext, 'get'>): () => void {
     try {
-      attributePluginLifecycleHooks(app.get(ModulesContainer, { strict: false }), PluginModuleOwners.owners);
+      return attributePluginLifecycleHooks(app.get(ModulesContainer, { strict: false }), PluginModuleOwners.owners);
     } catch (error) {
       PluginModuleOwners.logger.warn(
         `Plugin lifecycle hooks are not attributed; a failing hook is found by its stack trace only: ${
           (error as Error)?.message ?? error
         }`,
       );
+      return () => undefined;
     }
   }
 }
