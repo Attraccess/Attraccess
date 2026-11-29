@@ -1,5 +1,12 @@
-import { AttraccessUser, EmptyState, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
+  AttraccessUser,
+  EmptyState,
+  StatusAlert,
+  TableDataLoadingIndicator,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
   Chip,
   Table,
   TableBody,
@@ -13,7 +20,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@heroui/react';
-import { KeyIcon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
+import { KeyIcon, RotateCwIcon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PaginatedUsersResponseDto, SsoProvider, useListRoles, User, UserRole } from '@attraccess/react-query-client';
@@ -30,9 +37,23 @@ interface UserTableProps {
   searchResult: PaginatedUsersResponseDto | undefined;
   roleIds: number[];
   assignRoleId: number | undefined;
+  /** No response for the current page, search and filters has arrived yet. */
+  isLoading: boolean;
+  /** The current query failed; the body offers a retry instead of claiming there are no users. */
+  hasLoadError: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
 }
 
-export function UserTable({ searchResult, roleIds, assignRoleId }: UserTableProps) {
+export function UserTable({
+  searchResult,
+  roleIds,
+  assignRoleId,
+  isLoading,
+  hasLoadError,
+  isRetrying,
+  onRetry,
+}: UserTableProps) {
   const { t } = useTranslations({ en, de });
   const { roleName } = useRbacCatalogTranslations();
   const navigate = useNavigate();
@@ -63,7 +84,25 @@ export function UserTable({ searchResult, roleIds, assignRoleId }: UserTableProp
           <TableBody
             items={(searchResult?.data ?? []) as User[]}
             renderEmptyState={() =>
-              roleIds.length ? (
+              isLoading ? (
+                <TableDataLoadingIndicator label={t('table.loading')} />
+              ) : hasLoadError ? (
+                <div className="flex flex-col items-center gap-3 py-4" data-cy="user-management-load-error">
+                  <StatusAlert status="danger" title={t('table.loadError.title')}>
+                    {t('table.loadError.description')}
+                  </StatusAlert>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    isPending={isRetrying}
+                    onPress={onRetry}
+                    data-cy="user-management-retry-button"
+                  >
+                    <RotateCwIcon className="w-4 h-4" />
+                    {t('table.loadError.retry')}
+                  </Button>
+                </div>
+              ) : roleIds.length ? (
                 <EmptyState
                   message={t('empty.role', {
                     role: roles?.find((role) => role.id === roleIds[0])?.name ?? roleIds[0],

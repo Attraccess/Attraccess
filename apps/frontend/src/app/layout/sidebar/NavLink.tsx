@@ -1,6 +1,6 @@
 import { Chip, cn } from '@heroui/react';
 import { ExternalLink } from 'lucide-react';
-import { NavLink as RouterNavLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import React from 'react';
 
 export interface NavLinkProps {
@@ -12,6 +12,8 @@ export interface NavLinkProps {
   indent?: boolean;
   badgeCount?: number;
   collapsed?: boolean;
+  /** Whether this is the current page's entry; the sidebar picks a single one with `activeSidebarHref`. */
+  isActive?: boolean;
   'data-cy'?: string;
 }
 
@@ -24,6 +26,7 @@ export function NavLink({
   indent,
   badgeCount,
   collapsed,
+  isActive,
   ...rest
 }: NavLinkProps) {
   const resolvedTarget = target ?? (isExternal ? '_blank' : undefined);
@@ -60,22 +63,21 @@ export function NavLink({
   }
 
   return (
-    <RouterNavLink
+    <Link
       {...rest}
       to={href}
       target={resolvedTarget}
-      className={({ isActive }) =>
-        cn(
-          className,
-          isActive &&
-            'border-l-accent bg-accent-soft text-accent-soft-foreground font-semibold hover:bg-accent-soft-hover',
-        )
-      }
+      aria-current={isActive ? 'page' : undefined}
+      className={cn(
+        className,
+        isActive &&
+          'border-l-accent bg-accent-soft text-accent-soft-foreground font-semibold hover:bg-accent-soft-hover',
+      )}
       title={collapsed ? label : undefined}
     >
       <span className={collapsed ? '' : 'mr-3'}>{icon}</span>
       {!collapsed && <span className="flex-1">{label}</span>}
       {badge}
-    </RouterNavLink>
+    </Link>
   );
 }

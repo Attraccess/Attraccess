@@ -7,6 +7,7 @@ import { ResourceUsageController } from './resource-usage.controller';
 import { ResourceUsageService } from './resource-usage.service';
 import { ResourceActivityVisibilityService } from '../authorization/resource-activity-visibility.service';
 import { SessionEndNotifier } from '../pre-start/session-end-notifier.service';
+import { SessionEndMaintenanceRequests } from './session-end-maintenance-requests';
 import { PreStartService } from '../pre-start/pre-start.service';
 import { ResourceListVisibilityService } from '../../visibility/resource-list-visibility.service';
 
@@ -37,6 +38,7 @@ describe('POST /resources/:resourceId/usage/sessions/active/project', () => {
         { provide: ResourceActivityVisibilityService, useValue: {} },
         { provide: PreStartService, useValue: {} },
         { provide: SessionEndNotifier, useValue: {} },
+        { provide: SessionEndMaintenanceRequests, useValue: {} },
         { provide: NetworkRestrictionService, useValue: { assertAllowed: jest.fn() } },
       ],
     })

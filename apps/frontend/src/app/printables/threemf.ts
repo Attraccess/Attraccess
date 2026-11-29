@@ -6,6 +6,10 @@ export interface ThreeMfPart {
   /** `#RRGGBB`. */
   color: string;
   mesh: Mesh;
+  /** Where the build item places the object, in mm. Omitted: the mesh's own coordinates. */
+  offset?: [number, number, number];
+  /** Turns the object upside down (180° about X) before `offset` applies. */
+  flipped?: boolean;
 }
 
 const CORE_NS = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02';
@@ -63,11 +67,18 @@ export function buildThreeMf(parts: ThreeMfPart[]): Uint8Array<ArrayBuffer> {
   const objects = parts
     .map(
       (part, index) =>
-        `<object id="${index + 2}" type="model" pid="1" pindex="${index}">${meshXml(part.mesh)}</object>`,
+        `<object id="${index + 2}" name="${escapeXml(part.name)}" type="model" pid="1" pindex="${index}">${meshXml(part.mesh)}</object>`,
     )
     .join('');
 
-  const items = parts.map((_, index) => `<item objectid="${index + 2}" />`).join('');
+  const items = parts
+    .map(({ offset, flipped }, index) => {
+      if (!offset && !flipped) return `<item objectid="${index + 2}" />`;
+      const rotation = flipped ? '1 0 0 0 -1 0 0 0 -1' : '1 0 0 0 1 0 0 0 1';
+      const translation = (offset ?? [0, 0, 0]).map((v) => v.toFixed(4)).join(' ');
+      return `<item objectid="${index + 2}" transform="${rotation} ${translation}" />`;
+    })
+    .join('');
 
   const model = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="${CORE_NS}">

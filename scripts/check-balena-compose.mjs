@@ -5,13 +5,14 @@
 // engine accepts but balena rejects only at release time, after all other CI is green.
 import { readFileSync } from 'node:fs';
 import { parse } from '@balena/compose-parser';
+import { backupGateProblems } from './balena-backup-gate.mjs';
 
 const file = process.argv[2] ?? 'docker-compose.balena.yml';
 
 try {
   // Our own file, read like `balena push` reads it on the pushing machine: env_file is followed. Since v1.0.0 the
   // parser only does that when asked to trust the file.
-  await parse(file, { hostEnvironment: true });
+  const { services } = await parse(file, { hostEnvironment: true });
   // Rules the parser cannot see: balena does not interpolate ${VAR:-default} (ATT-593), and the stack must carry its
   // own PostgreSQL and backup sidecar instead of the retired Duplicati.
   const source = readFileSync(file, 'utf8');
@@ -28,6 +29,7 @@ try {
   if (!/^ {2}attraccess:[\s\S]*?depends_on:\s*\n\s+- postgres/m.test(code)) {
     problems.push('the attraccess service must depend on postgres (short form)');
   }
+  problems.push(...backupGateProblems({ services, code, dockerfile: readFileSync('Dockerfile', 'utf8') }));
   if (problems.length) throw new Error(problems.join('\n  '));
   console.log(`✓ ${file} is balena-compatible`);
 } catch (err) {

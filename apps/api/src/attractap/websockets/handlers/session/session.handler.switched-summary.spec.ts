@@ -24,6 +24,7 @@ describe('AttractapSessionHandler end summary of a switched session', () => {
       formsHandler: { ensureFormsSatisfied: jest.fn().mockResolvedValue([]), clearFormDraft: jest.fn() },
       cardSessions: { resume: jest.fn(), hold: jest.fn().mockReturnValue(() => undefined) },
       startGate: { afterStop: jest.fn() },
+      endMaintenanceRequests: { fileAfterEnd: jest.fn() },
       billingService,
     });
     return { handler, socket };

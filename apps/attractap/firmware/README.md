@@ -376,7 +376,7 @@ Compatibility: an older reader ignores the new list fields and never sends `esti
 server sends none of the fields, so the reader shows nothing new. `EXTEND_RESOURCE_USAGE_SESSION` is only sent to a
 server that put `autoEndInSeconds` in the list.
 
-## Project switch protocol (2.16.0)
+## Project switch protocol (2.17.0)
 
 The card holder can change the project of their own running machine session without stopping the machine
 (ATT-1421): **Projekt wechseln** in the session area of the details screen opens the project picker (search, paging,

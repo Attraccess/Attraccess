@@ -1,8 +1,8 @@
 #pragma once
 
-#include "messages.catalog.secure-conversion.hpp"
+#include "messages.catalog.maintenance.hpp"
 
-// Texts for switching the project of a running session (ATT-1421). They follow the secure conversion texts in the
+// Texts for switching the project of a running session (ATT-1421). They follow the maintenance request texts in the
 // Message enum, in this order, and close it.
 namespace FirmwareI18n {
 inline constexpr Entry projectSwitchCatalog[] = {
@@ -31,7 +31,7 @@ static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeo
                       sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
                       sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
                       sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(projectSwitchCatalog) / sizeof(Entry) ==
+                      sizeof(maintenanceCatalog) / sizeof(Entry) + sizeof(projectSwitchCatalog) / sizeof(Entry) ==
                   static_cast<size_t>(Message::Count),
               "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

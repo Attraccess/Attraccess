@@ -1,6 +1,6 @@
-// Changing the project of the card holder's running session (ATT-1421): the project picker, the choice between moving
-// the whole session and splitting it from now on, then the request, which goes through the usage form flow like a
-// start or a stop.
+// The project picker, for the project of a start and for changing the project of the card holder's running session
+// (ATT-1421). A change goes on to the choice between moving the whole session and splitting it from now on, then to the
+// request, which goes through the usage form flow like a start or a stop.
 // FEATURE: application-session
 
 #include "application.hpp"
@@ -8,6 +8,56 @@
 #include <string>
 
 #ifdef HAS_LVGL_DISPLAY
+void Application::openProjects() {
+  this->projectSwitchUsageId = 0;
+  Display::projectSelectScreen.setSwitchTarget(false);
+  Display::projectSelectScreen.setSelectedProject(this->selectedProjectId);
+  Display::projectSelectScreen.setResourceName(this->resourceNameOf(this->selectedResourceId));
+  Display::projectSelectScreen.begin();
+  Display::transitionToScreen(&Display::projectSelectScreen);
+}
+
+bool Application::requestProjectsPage(uint32_t page, const std::string &search) {
+  if (page == 0) {
+    page = 1;
+  }
+  return this->api.requestProjectsOfUser(page, search);
+}
+
+void Application::clearProjectSelection() {
+  this->clearSelectedProject();
+  this->projectSwitchUsageId = 0;
+  lv_lock();
+  Display::projectSelectScreen.resetProjectsSearch();
+  lv_unlock();
+  this->projectsCurrentPage = 1;
+  this->projectsTotalCount = 0;
+  this->projectsHasMore = false;
+  this->projectsOfUserResponse.count = 0;
+  this->projectsOfUserResponse.page = 1;
+  this->projectsOfUserResponse.total = 0;
+  this->projectsOfUserResponse.limit = API::MAX_PROJECTS_PER_PAGE;
+  this->projectsOfUserResponse.hasMore = false;
+  this->projectsOfUserResponse.search.clear();
+  this->projectsOfUserResponseUpdated = true;
+ }
+
+void Application::clearSelectedProject() {
+  this->selectedProjectId = 0;
+  this->selectedProjectName.clear();
+  lv_lock();
+  Display::resourceDetailsScreen.setSelectedProject(0, nullptr);
+  lv_unlock();
+}
+
+void Application::handleProjectSelection(uint32_t projectId,
+                                         const std::string &projectName) {
+  this->selectedProjectId = projectId;
+  this->selectedProjectName = projectName;
+  Display::resourceDetailsScreen.setSelectedProject(projectId,
+                                                    projectName.c_str());
+}
+
 void Application::openProjectSwitch() {
   for (uint16_t i = 0; i < this->resourceList.count; ++i) {
     const auto &resource = this->resourceList.items[i];

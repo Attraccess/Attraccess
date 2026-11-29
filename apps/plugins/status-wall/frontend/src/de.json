@@ -7,7 +7,8 @@
     "description": "Seiten für große Bildschirme, die auf einen Blick zeigen, welche Maschinen frei, in Benutzung oder in Wartung sind. Bildschirme öffnen sie per Link, ohne Anmeldung.",
     "create": "Neue Statuswand",
     "empty": "Noch keine Statuswände",
-    "loadFailed": "Die Statuswände konnten nicht geladen werden"
+    "loadFailed": "Die Statuswände konnten nicht geladen werden",
+    "retry": "Erneut versuchen"
   },
   "table": { "name": "Name", "shows": "Zeigt" },
   "selection": {

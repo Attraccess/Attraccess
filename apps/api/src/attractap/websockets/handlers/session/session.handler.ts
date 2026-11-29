@@ -41,6 +41,7 @@ import { ResourceActionGuard } from '../resource-action.guard';
 import { ResourceListService } from '../resource-list/resource-list.service';
 
 import { formatCredits } from '@attraccess/shared';
+import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
 
 import { ResourceFormAction } from '@attraccess/application-models';
 
@@ -96,6 +97,9 @@ export class AttractapSessionHandler {
 
   @Inject(ResourceOperatingAttributionService)
   protected operatingAttributionService: ResourceOperatingAttributionService;
+
+  @Inject(SessionEndMaintenanceRequests)
+  protected endMaintenanceRequests: SessionEndMaintenanceRequests;
 
   public async handleResourceUsageStats(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     const { resourceId } = data.payload ?? {};
@@ -508,10 +512,12 @@ export class AttractapSessionHandler {
   public async handleStopResourceUsageSession(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
-    const { resourceId, usageId } = data.payload as {
+    const { resourceId, usageId, maintenanceRequest } = data.payload as {
       resourceId: number;
       /** Force-stop of a chosen session of someone else; without it the card holder's own session ends. */
       usageId?: number;
+      /** The "Is the machine OK?" answer; the reader resends it with the STOP that follows the end forms. */
+      maintenanceRequest?: unknown;
     };
     this.resumeCardSession(socket, data);
 
@@ -556,11 +562,17 @@ export class AttractapSessionHandler {
         )
         .finally(releaseCardSession);
       this.formsHandler.clearFormDraft(socket, resourceId, ResourceFormAction.END);
+      const maintenanceRequestFiled = await this.endMaintenanceRequests.fileAfterEnd(
+        resourceId,
+        user.id,
+        maintenanceRequest,
+      );
       const summary = await sessionEndSummary(this.billingService, this.logger, usage, user.id);
       await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, {
         success: true,
         endedOwnSession: usage?.userId === user.id,
         ...summary,
+        ...(maintenanceRequestFiled === undefined ? {} : { maintenanceRequestFiled }),
       } satisfies StopResourceUsageSessionPayload);
       if (usage?.userId === user.id) {
         void this.startGate.afterStop(socket, { resourceId, userId: user.id, sessionId: usage.id });

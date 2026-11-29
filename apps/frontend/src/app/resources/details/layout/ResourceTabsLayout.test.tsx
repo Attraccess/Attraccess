@@ -17,6 +17,9 @@ const state = vi.hoisted(() => ({
   showError: vi.fn(),
   invalidate: vi.fn(),
   qr: vi.fn(),
+  refetch: vi.fn(),
+  fetching: false,
+  queryOptions: undefined as undefined | { refetchInterval?: (query: { state: { error: unknown } }) => number | false },
 }));
 vi.mock('../../../../hooks/useAuth', () => ({
   useAuth: () => ({
@@ -31,7 +34,16 @@ vi.mock('../../../../components/toastProvider', () => ({
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useGetOneResourceById: () => ({ data: state.resource, isLoading: state.loading, error: state.error }),
+  useGetOneResourceById: (_options: unknown, _key: unknown, queryOptions: typeof state.queryOptions) => {
+    state.queryOptions = queryOptions;
+    return {
+      data: state.resource,
+      isPending: state.loading,
+      error: state.error,
+      isFetching: state.fetching,
+      refetch: state.refetch,
+    };
+  },
   useDeleteOneResource: () => ({ mutateAsync: state.remove }),
   useGetAllResourcesKey: 'resources',
   useResourceIntroducersIsIntroducer: () => ({ data: { isIntroducer: false } }),
@@ -49,6 +61,7 @@ beforeEach(() => {
   state.resource = createMockResource({ id: 7, name: 'Printer' });
   state.loading = false;
   state.error = undefined;
+  state.fetching = false;
   state.remove.mockResolvedValue(undefined);
   if (!Element.prototype.getAnimations)
     Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
@@ -58,7 +71,10 @@ function Location() {
   return <output>{useLocation().pathname}</output>;
 }
 function mount(path = '/resources/7') {
-  return render(
+  return render(tree(path));
+}
+function tree(path = '/resources/7') {
+  return (
     <MemoryRouter initialEntries={[path]}>
       <Location />
       <Routes>
@@ -68,7 +84,7 @@ function mount(path = '/resources/7') {
         </Route>
         <Route path="/resources" element={<p>Resource list</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 async function action(label: string) {
@@ -156,4 +172,82 @@ it('shows the not-found page, not the cached machine, once the machine answers 4
   expect(screen.queryByText('Secret notes')).toBeNull();
   expect(screen.queryByRole('tab')).toBeNull();
   expect(screen.queryByText('Resource content')).toBeNull();
+});
+const apiError = (status: number) =>
+  new ApiError(
+    { method: 'GET', url: '/api/resources/7' },
+    { url: '/api/resources/7', ok: false, status, statusText: String(status), body: undefined },
+    String(status),
+  );
+it.each([
+  { kind: 'a network failure', error: new TypeError('Failed to fetch') },
+  { kind: 'a 503', error: apiError(503) },
+])('reports $kind as a load error with retry, not as a missing resource (ATT-1333)', ({ error }) => {
+  state.resource = undefined;
+  state.error = error;
+  mount();
+  expect(screen.getByText('Could not load this resource')).toBeTruthy();
+  expect(screen.queryByText('Resource not found')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(state.refetch).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: /Back to resources/i }));
+  expect(screen.getByText('Resource list')).toBeTruthy();
+});
+it.each([404, 403])('still reports a %i as a missing resource', (status) => {
+  state.resource = undefined;
+  state.error = apiError(status);
+  mount();
+  expect(screen.getByRole('heading', { name: 'Resource not found' })).toBeTruthy();
+  expect(screen.queryByText('Could not load this resource')).toBeNull();
+});
+it('keeps the load error, with Retry busy, while a poll or retry runs (ATT-1333)', () => {
+  state.resource = undefined;
+  state.error = new TypeError('Failed to fetch');
+  const view = mount();
+  // TanStack Query puts a query without data back to pending and clears its error while it refetches.
+  state.error = undefined;
+  state.loading = true;
+  state.fetching = true;
+  view.rerender(tree());
+  expect(screen.getByText('Could not load this resource')).toBeTruthy();
+  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeNull();
+  expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+});
+it('keeps "Resource not found" while a 404 resource is fetched again', () => {
+  state.resource = undefined;
+  state.error = apiError(404);
+  const view = mount();
+  state.error = undefined;
+  state.loading = true;
+  state.fetching = true;
+  view.rerender(tree());
+  expect(screen.getByRole('heading', { name: 'Resource not found' })).toBeTruthy();
+  expect(screen.queryByText('Could not load this resource')).toBeNull();
+});
+it('shows the spinner, not "Resource not found", while an offline browser holds the first load (ATT-1333)', () => {
+  // Offline, TanStack Query pauses the query: pending, not fetching, no error.
+  state.resource = undefined;
+  state.loading = true;
+  state.fetching = false;
+  mount();
+  expect(document.querySelector('[data-cy="resource-details-loading-spinner"]')).toBeTruthy();
+  expect(screen.queryByText('Resource not found')).toBeNull();
+});
+it('keeps the loaded page when a background refetch fails', () => {
+  state.error = new TypeError('Failed to fetch');
+  mount();
+  expect(screen.getByText('Printer')).toBeTruthy();
+  expect(screen.getByText('Resource content')).toBeTruthy();
+  expect(screen.queryByText('Could not load this resource')).toBeNull();
+  expect(screen.queryByText('Resource not found')).toBeNull();
+});
+it('polls only while the resource fails for a reason other than 404 or 403', () => {
+  mount();
+  const interval = state.queryOptions?.refetchInterval;
+  if (!interval) throw new Error('The resource query sets no refetchInterval');
+  expect(interval({ state: { error: null } })).toBe(false);
+  expect(interval({ state: { error: apiError(404) } })).toBe(false);
+  expect(interval({ state: { error: apiError(403) } })).toBe(false);
+  expect(interval({ state: { error: new TypeError('Failed to fetch') } })).toBe(10_000);
+  expect(interval({ state: { error: apiError(502) } })).toBe(10_000);
 });

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { SsoProviderType } from '@attraccess/react-query-client';
+import { ApiError, SsoProviderType } from '@attraccess/react-query-client';
 import { UserManagementDetailsPage } from './index';
 const state = vi.hoisted(() => ({
   user: undefined as Record<string, unknown> | undefined,
@@ -19,6 +19,10 @@ const state = vi.hoisted(() => ({
   assignments: [] as { roleId: number }[],
   providers: [] as Record<string, unknown>[],
   loading: false,
+  userLoading: false,
+  userFetching: false,
+  userError: undefined as unknown,
+  refetchUser: vi.fn(),
   remove: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
@@ -31,7 +35,13 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetOneUserById: () => ({ data: state.user }),
+  useGetOneUserById: () => ({
+    data: state.user,
+    isPending: state.userLoading,
+    isFetching: state.userFetching,
+    error: state.userError,
+    refetch: state.refetchUser,
+  }),
   useGetLicenseInformation: () => ({ data: { modules: ['sso', 'attractap'] } }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
@@ -76,14 +86,17 @@ function Location() {
   return <output>{useLocation().pathname}</output>;
 }
 function show(path = '/users/7') {
-  return render(
+  return render(tree(path));
+}
+function tree(path = '/users/7') {
+  return (
     <MemoryRouter initialEntries={[path]}>
       <Location />
       <Routes>
         <Route path="/users/:id" element={<UserManagementDetailsPage />} />
         <Route path="/users" element={<div>User list</div>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 beforeEach(() => {
@@ -97,6 +110,9 @@ beforeEach(() => {
     assignments: [],
     providers: [],
     loading: false,
+    userLoading: false,
+    userFetching: false,
+    userError: undefined,
   });
 });
 afterEach(cleanup);
@@ -105,8 +121,75 @@ it('rejects non-numeric routes and renders a pending user safely', () => {
   expect(screen.getByText('Not found')).toBeTruthy();
   view.unmount();
   state.user = undefined;
+  state.userLoading = true;
   show();
   expect(screen.queryByText('Permission editor')).toBeNull();
+  expect(screen.getByLabelText('loading')).toBeTruthy();
+  expect(screen.queryByText(/\(ID: /)).toBeNull();
+  expect(screen.queryByRole('heading')).toBeNull();
+});
+it('shows "User not found" with a way back to the list for an unknown numeric id (ATT-1330)', () => {
+  state.user = undefined;
+  state.userError = new ApiError(
+    { method: 'GET', url: '/api/users/9999' },
+    { url: '/api/users/9999', ok: false, status: 404, statusText: 'Not Found', body: undefined },
+    'Not Found',
+  );
+  show('/users/9999');
+  expect(screen.getByRole('heading', { name: 'notFound.title' })).toBeTruthy();
+  expect(screen.queryByText(/\(ID: /)).toBeNull();
+  expect(screen.queryByText('Permission editor')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'notFound.backToUsers' }));
+  expect(screen.getByText('User list')).toBeTruthy();
+});
+it('offers a retry when the user could not be loaded for another reason', () => {
+  state.user = undefined;
+  state.userError = new TypeError('Failed to fetch');
+  show();
+  expect(screen.queryByText('notFound.title')).toBeNull();
+  // The header carries the title once; the alert below it only explains the cause.
+  expect(screen.getAllByText('loadError.title')).toHaveLength(1);
+  expect(screen.getByText('loadError.description')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'loadError.retry' }));
+  expect(state.refetchUser).toHaveBeenCalledTimes(1);
+});
+it('keeps "User not found" while a 404 user is fetched again', () => {
+  state.user = undefined;
+  state.userError = new ApiError(
+    { method: 'GET', url: '/api/users/9999' },
+    { url: '/api/users/9999', ok: false, status: 404, statusText: 'Not Found', body: undefined },
+    'Not Found',
+  );
+  const view = show('/users/9999');
+  // A focus refetch puts the query back to pending and clears its error while it runs.
+  state.userError = undefined;
+  state.userLoading = true;
+  state.userFetching = true;
+  view.rerender(tree('/users/9999'));
+  expect(screen.getByRole('heading', { name: 'notFound.title' })).toBeTruthy();
+  expect(screen.queryByText('loadError.description')).toBeNull();
+  expect(screen.queryByLabelText('loading')).toBeNull();
+});
+it('keeps the load error, with Retry busy, while the retry runs', () => {
+  state.user = undefined;
+  state.userError = new TypeError('Failed to fetch');
+  const view = show();
+  // TanStack Query puts a query without data back to pending and clears its error while it refetches.
+  state.userError = undefined;
+  state.userLoading = true;
+  state.userFetching = true;
+  view.rerender(tree());
+  expect(screen.getByText('loadError.description')).toBeTruthy();
+  expect(screen.queryByLabelText('loading')).toBeNull();
+  expect(screen.getByRole('button', { name: /loadError.retry/ })).toHaveAttribute('data-pending', 'true');
+});
+it('shows the spinner, not "User not found", while an offline browser holds the first load', () => {
+  // Offline, TanStack Query pauses the query: pending, not fetching, no error.
+  state.user = undefined;
+  state.userLoading = true;
+  show();
+  expect(screen.getByLabelText('loading')).toBeTruthy();
+  expect(screen.queryByText('notFound.title')).toBeNull();
 });
 it('combines assigned roles without exposing unassigned permissions, grouped by category', () => {
   state.roles = [

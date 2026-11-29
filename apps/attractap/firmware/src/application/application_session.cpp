@@ -60,11 +60,16 @@ void Application::handleResourceListUpdate(
     Display::resourceDetailsScreen.hideActionProgress();
     if (!this->actionCompletionMessage.empty() && !this->billingSummaryShown) {
       // Back on the list when the action was started there; routing does that once the screen is done.
-      this->showStatus(StatusScreen::success(this->actionCompletionMessage,
-                                             FirmwareI18n::Text::literal(this->completionSubject) /* i18n-data: Server-supplied resource or project name, or the localized NoProject text; preserve exact contents. */),
-                       this->returnToListAfterAction);
+      if (this->actionCompletionIsWarning)
+        this->showStatus(StatusScreen::warning(this->actionCompletionMessage, FirmwareI18n::Message::ReportNotSentAfterStop),
+                         this->returnToListAfterAction);
+      else
+        this->showStatus(StatusScreen::success(this->actionCompletionMessage,
+                                               FirmwareI18n::Text::literal(this->completionSubject) /* i18n-data: Server-supplied resource or project name, or the localized NoProject text; preserve exact contents. */),
+                         this->returnToListAfterAction);
     }
     this->billingSummaryShown = false;
+    this->actionCompletionIsWarning = false;
     this->returnToListAfterAction = false;
     this->actionCompletionMessage.clear();
   }
@@ -80,47 +85,6 @@ void Application::selectResource(const API::ResourceBrief &resource) {
   this->selectedResourceId = resource.id;
   this->restartResourceSelectionTimeout();
   this->selectedResourceChanged = true;
-}
-
-bool Application::requestProjectsPage(uint32_t page, const std::string &search) {
-  if (page == 0) {
-    page = 1;
-  }
-  return this->api.requestProjectsOfUser(page, search);
-}
-
-void Application::clearProjectSelection() {
-  this->clearSelectedProject();
-  this->projectSwitchUsageId = 0;
-  lv_lock();
-  Display::projectSelectScreen.resetProjectsSearch();
-  lv_unlock();
-  this->projectsCurrentPage = 1;
-  this->projectsTotalCount = 0;
-  this->projectsHasMore = false;
-  this->projectsOfUserResponse.count = 0;
-  this->projectsOfUserResponse.page = 1;
-  this->projectsOfUserResponse.total = 0;
-  this->projectsOfUserResponse.limit = API::MAX_PROJECTS_PER_PAGE;
-  this->projectsOfUserResponse.hasMore = false;
-  this->projectsOfUserResponse.search.clear();
-  this->projectsOfUserResponseUpdated = true;
- }
-
-void Application::clearSelectedProject() {
-  this->selectedProjectId = 0;
-  this->selectedProjectName.clear();
-  lv_lock();
-  Display::resourceDetailsScreen.setSelectedProject(0, nullptr);
-  lv_unlock();
-}
-
-void Application::handleProjectSelection(uint32_t projectId,
-                                         const std::string &projectName) {
-  this->selectedProjectId = projectId;
-  this->selectedProjectName = projectName;
-  Display::resourceDetailsScreen.setSelectedProject(projectId,
-                                                    projectName.c_str());
 }
 
 void Application::handleTouch(int16_t x, int16_t y) {
@@ -187,6 +151,7 @@ void Application::resetSessionOnDisconnect() {
   this->returnToListAfterAction = false;
   this->waitingForResourceRefresh = false;
   this->actionCompletionMessage.clear();
+  this->actionCompletionIsWarning = false;
   Display::formsScreen.resetForm();
   this->billingSummaryShown = false;
   this->topUpPending = false;
@@ -375,6 +340,13 @@ void Application::handleResourceDetailsButtonClick(
     break;
   }
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION:
+    if (!this->maintenanceCheckAnswered) {
+      this->pendingActionMaintenanceReason.clear();
+      if (this->asksMaintenanceCheck(evt.usageId)) {
+        this->openMaintenanceCheck(evt.usageId);
+        break;
+      }
+    }
     this->pendingUiAction = "STOP_RESOURCE_USAGE_SESSION";
     this->showReaderActionProgress(FirmwareI18n::Message::EndingUsage);
     this->beginActionPause();
@@ -385,7 +357,8 @@ void Application::handleResourceDetailsButtonClick(
     this->pendingActionUsageId = evt.usageId;
     this->hasPendingFormRequest = false;
     this->formFlowSubmitted = false;
-    this->api.stopResourceUsageSession(this->selectedResourceId, evt.usageId);
+    this->api.stopResourceUsageSession(this->selectedResourceId, evt.usageId,
+                                       this->pendingActionMaintenanceReason.c_str());
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOCK_DOOR:
     this->pendingUiAction = "LOCK_DOOR";
@@ -415,6 +388,9 @@ void Application::handleResourceDetailsButtonClick(
     this->showReaderActionProgress(FirmwareI18n::Message::RunningAction);
     this->beginActionPause();
     this->api.triggerFlowButton(this->selectedResourceId, evt.flowButtonId);
+    break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_REPORT_PROBLEM:
+    this->openProblemReport();
     break;
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOGOUT:
     this->logoutReader();
@@ -575,15 +551,6 @@ void Application::handleExtend(uint32_t minutes, bool toMax) {
   this->hasPendingFormRequest = false;
   this->formFlowSubmitted = false;
   this->api.extendResourceUsageSession(this->selectedResourceId, this->extendUsageId, minutes, toMax);
-}
-
-void Application::openProjects() {
-  this->projectSwitchUsageId = 0;
-  Display::projectSelectScreen.setSwitchTarget(false);
-  Display::projectSelectScreen.setSelectedProject(this->selectedProjectId);
-  Display::projectSelectScreen.setResourceName(this->resourceNameOf(this->selectedResourceId));
-  Display::projectSelectScreen.begin();
-  Display::transitionToScreen(&Display::projectSelectScreen);
 }
 
 #endif

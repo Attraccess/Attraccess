@@ -60,6 +60,8 @@ export enum AttractapEventType {
   STOP_RESOURCE_USAGE_SESSION = 'STOP_RESOURCE_USAGE_SESSION',
   /** Reader → server (capabilities.projectSwitch): continue the card holder's session under another project. */
   SWITCH_SESSION_PROJECT = 'SWITCH_SESSION_PROJECT',
+  /** Reader → server: the card holder reports a problem ({ resourceId, reason }); answered with success or error. */
+  CREATE_MAINTENANCE_REQUEST = 'CREATE_MAINTENANCE_REQUEST',
   /** Reader → server (capabilities.sessionDuration): move the automatic end of the card holder's session later. */
   EXTEND_RESOURCE_USAGE_SESSION = 'EXTEND_RESOURCE_USAGE_SESSION',
   LOCK_DOOR = 'LOCK_DOOR',

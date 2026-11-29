@@ -83,9 +83,9 @@ function CurrentPath() {
   return <output aria-label="Current path">{useLocation().pathname}</output>;
 }
 
-function renderSidebar(isCollapsed = false) {
+function renderSidebar(isCollapsed = false, path = '/resources') {
   return render(
-    <MemoryRouter initialEntries={['/resources']}>
+    <MemoryRouter initialEntries={[path]}>
       <Providers>
         <Sidebar isOpen toggleSidebar={vi.fn()} isCollapsed={isCollapsed} toggleCollapsed={vi.fn()} />
         <CurrentPath />
@@ -368,6 +368,42 @@ describe('plugin sidebar placement', () => {
     } finally {
       error.mockRestore();
     }
+  });
+});
+
+describe('active sidebar entry (ATT-1443)', () => {
+  const reservations: PluginSidebarItem[] = [
+    { label: 'My reservations', path: '/reservations' },
+    { label: 'Manage reservations', path: '/reservations/manage' },
+  ];
+  const activeLinks = () =>
+    screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+      .map((link) => link.textContent);
+
+  it.each([
+    { path: '/reservations/manage', active: 'Manage reservations' },
+    { path: '/reservations', active: 'My reservations' },
+    { path: '/reservations/42', active: 'My reservations' },
+    { path: '/resources/7/history', active: 'Resources' },
+    // Routes match regardless of case, so the highlight does too.
+    { path: '/Reservations/Manage', active: 'Manage reservations' },
+    // The helpful links below the main navigation share the one highlight.
+    { path: '/changelog', active: 'Changelog' },
+  ])('highlights only $active at $path', ({ path, active }) => {
+    state.items = reservations;
+    renderSidebar(false, path);
+
+    expect(activeLinks()).toEqual([active]);
+    expect(screen.getByRole('link', { name: active })).toHaveClass('bg-accent-soft');
+  });
+
+  it('highlights nothing on a page without an entry', () => {
+    state.items = reservations;
+    renderSidebar(false, '/reservationsX');
+
+    expect(activeLinks()).toEqual([]);
   });
 });
 
