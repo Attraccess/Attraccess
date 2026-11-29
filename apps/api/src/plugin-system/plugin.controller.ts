@@ -12,6 +12,7 @@ import {
   Res,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
   Query,
 } from '@nestjs/common';
@@ -55,6 +56,8 @@ import { UploadPluginDto } from './dto/uploadPlugin.dto';
 import { LoadedPluginManifest } from './plugin.manifest';
 
 import { arePluginsDisabled } from './plugins-disabled';
+
+import { OptionalSessionGuard } from './optional-session.guard';
 
 import {
   frontendAssetSegments,
@@ -318,15 +321,19 @@ export class PluginController {
   }
 
   @Get()
+  @UseGuards(OptionalSessionGuard)
   @ApiOperation({ summary: 'Get all plugins', operationId: 'getPlugins' })
   @ApiResponse({
     status: 200,
     description: 'The list of all plugins',
     type: [LoadedPluginManifest],
   })
-  getAllPlugins() {
+  getAllPlugins(@Req() req: Partial<AuthenticatedRequest>) {
     // A removed plugin runs until the restart, but it is gone for the admin and its frontend files are: not listed.
-    return PluginService.getPluginsWithLoadStatus().filter((plugin) => !isPluginRemoved(plugin.id));
+    const plugins = PluginService.getPluginsWithLoadStatus().filter((plugin) => !isPluginRemoved(plugin.id));
+    // An error text quotes whatever failed, which may be a broker URL with its password: only plugin managers read it.
+    if (req.user?.effectivePermissions?.has('system.plugins.manage')) return plugins;
+    return plugins.map((plugin) => ({ ...plugin, error: null }));
   }
 
   @Get('status')
