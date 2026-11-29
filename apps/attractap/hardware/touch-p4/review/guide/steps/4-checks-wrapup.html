@@ -1,0 +1,250 @@
+<!-- ============================================================ 11 -->
+<section class="step" id="esd" data-title="ESD and EMC">
+  <div class="eyebrow">Step 11</div>
+  <h2>ESD per port and EMC targets</h2>
+  <p class="lead">Target: EN 301 489-1 (parts 3 and 17), &plusmn;4 kV contact / &plusmn;8 kV air, criterion B, on everything
+  that can be touched. Cable ports get transients and surge, not ESD.</p>
+  <div class="tw"><table>
+    <tr><th>Port / surface</th><th>Protection</th><th>Status</th></tr>
+    <tr><td>USB-C (service only)</td><td>USBLC6-2SC6 on D+/D&minus;, SMAJ5.0A on VBUS, shell to ground</td><td><span class="pill ok">shown</span></td></tr>
+    <tr><td>DC jack / terminal</td><td>SMBJ28CA at the connector, then 2.2 µF + 47 µF</td><td><span class="pill ok">shown</span></td></tr>
+    <tr><td>Ethernet / PoE</td><td>jack magnetics 1500 V, PHY 12 kV, SMAJ58A, isolated module, shield via 1 nF/3 kV</td><td><span class="pill ok">isolated</span></td></tr>
+    <tr><td>Display glass and edges</td><td>arc stops on glass; touch lines USBLC6 at connector; metal back grounded on four pads</td><td><span class="pill ok">shown</span></td></tr>
+    <tr><td>Tap tile seam (most touched)</td><td>no part; ~6 mm air/surface from seam to the ring's 5 V vias</td><td><span class="pill q">not shown</span></td></tr>
+    <tr><td>Buzzer holes, lock screws</td><td>none</td><td><span class="pill q">not shown</span></td></tr>
+    <tr><td>Wi-Fi antenna</td><td>none on RF; 1.8 mm behind the top wall</td><td><span class="pill q">pre-test</span></td></tr>
+  </table></div>
+  <div class="files"><a href="docs/compliance.html">Docs: CE and market checklist</a><a href="docs/spec.html">Docs: specification</a></div>
+  <div class="review" data-sec="esd">
+    <h3>Review: ESD / EMC</h3>
+    <div class="q" data-q="esd-tile"><div class="qt">Tap tile seam: no ESD part, relying on ~6 mm of air/plastic to the LED 5 V vias. Would you expect it to pass 8 kV air? What would you add?</div></div>
+    <div class="q" data-q="emc-dc"><div class="qt">DC input without a common-mode choke (clip-on ferrite as first remedy if the lab finds cable emission). Reasonable bet?</div></div>
+    <div class="q" data-q="emc-other"><div class="qt">Anything else you would expect to fail a pre-compliance scan (switch nodes, RGB bus, backlight PWM, LED data)?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="step" id="layout" data-title="Layout and fabrication">
+  <div class="eyebrow">Step 12</div>
+  <h2>Layout quality and fabrication margins</h2>
+  <div class="viewer brd" data-layer="front" data-focus="" data-title="Layers (use the buttons to switch)"></div>
+
+  <h3>Controlled impedance (outer layers over their plane)</h3>
+  <div class="tw"><table>
+    <tr><th>Line</th><th>Width / gap (mm)</th><th class="num">JLCPCB calculator</th><th class="num">2D field solver</th><th class="num">Closed form</th></tr>
+    <tr><td>USB pair, differential (target 90)</td><td>0.14 / 0.15</td><td class="num">90.4 &Omega;</td><td class="num">90.9 &Omega;</td><td class="num">91.9 &Omega;</td></tr>
+    <tr><td>Ethernet line alone</td><td>0.155</td><td class="num">50.3 &Omega;</td><td class="num">51.2 &Omega;</td><td class="num">48.9 &Omega;</td></tr>
+    <tr><td>Ethernet pair, differential (target 100)</td><td>0.155 / 1.115</td><td class="num">100.1 &Omega;</td><td class="num">100.5 / 99.1 &Omega;</td><td class="num">97.8 &Omega;</td></tr>
+  </table></div>
+
+  <h3>Switching converter hot loops (measured on the routed board)</h3>
+  <div class="tw"><table>
+    <tr><th>Converter</th><th>Input cap</th><th class="num">Loop area</th><th class="num">Switch-node copper</th></tr>
+    <tr><td>U104 AP63205, DC &rarr; 5 V</td><td>C113 2.2 µF</td><td class="num">6.3 mm²</td><td class="num">10.1 mm²</td></tr>
+    <tr><td>U103 TLV62569, 5 &rarr; 3.3 V</td><td>C107 100 nF</td><td class="num">2.6 mm²</td><td class="num">7.4 mm²</td></tr>
+    <tr><td>U302 TLV62569, Wi-Fi rail</td><td>C305 100 nF</td><td class="num">1.1 mm²</td><td class="num">7.4 mm²</td></tr>
+    <tr><td>U202 TLV62569, 3.3 &rarr; 1.1 V</td><td>C232 10 µF</td><td class="num">1.3 mm²</td><td class="num">3.7 mm²</td></tr>
+    <tr><td>U601 AP3032, backlight boost</td><td>C606 1 µF</td><td class="num">0.3 mm²</td><td class="num">5.5 mm²</td></tr>
+  </table></div>
+
+  <h3>Features at JLCPCB's limits</h3>
+  <div class="tw"><table>
+    <tr><th>Feature</th><th class="num">Board</th><th class="num">JLCPCB</th><th>Why</th></tr>
+    <tr><td>Track width</td><td class="num">0.112</td><td class="num">0.09</td><td>autorouter neck-downs at fine pitch</td></tr>
+    <tr><td>SMD pad to pad, two nets</td><td class="num">0.150</td><td class="num">0.15</td><td>P4's 0.35 mm pitch with Espressif's pads</td></tr>
+    <tr><td>Solder mask web</td><td class="num">0.100</td><td class="num">0.10</td><td>same pins; green is the only colour with a 0.10 web</td></tr>
+    <tr><td>Via hole / pad</td><td class="num">0.20 / 0.45</td><td class="num">price step</td><td>smallest via without surcharge</td></tr>
+    <tr><td>Silkscreen line / text</td><td class="num">0.15 / 1.0</td><td class="num">0.15 / 1.0</td><td>to fit designators</td></tr>
+  </table></div>
+  <p style="font-size:13px;color:var(--mut)">Routing: critical nets hand-routed by script and locked (48 V, Ethernet pairs, DC chain, SDIO, LED ring, MCU fan-out), then Freerouting, then a grid router for the rest. Every ground pad has a via to a plane; stitching every 5 mm (2.5 mm at the top edge and round the Wi-Fi module). JLCPCB fills and caps all vias on 6-layer boards (four via-in-pad at the MCU's corner rely on that).</p>
+  <div class="files">
+    <a href="source/fab/jlcpcb/attractap-touch-p4-gerbers.zip">Gerbers</a>
+    <a href="source/fab/jlcpcb/attractap-touch-p4-fab.pdf">Fab drawing</a>
+    <a href="source/fab/jlcpcb/attractap-touch-p4-assembly.pdf">Assembly drawing</a>
+    <a href="source/scripts/fab_margins.py">fab_margins.py</a>
+    <a href="source/scripts/bootstrap/board_setup.py">board_setup.py (net classes)</a>
+    <a href="docs/review.html#layout-rules">Docs: layout rules</a>
+  </div>
+  <div class="review" data-sec="layout">
+    <h3>Review: layout and fab</h3>
+    <div class="q" data-q="lay-general"><div class="qt">General impression of the copper: return paths, plane splits, stitching, anything that looks wrong at a glance?</div></div>
+    <div class="q" data-q="lay-hot"><div class="qt">Hot loops of the five converters: any you'd re-place (e.g. U104's 6.3 mm²)?</div></div>
+    <div class="q" data-q="lay-fab"><div class="qt">Features at the fab limit (0.15 mm pad gap, 0.10 mm mask web at the P4). Would you expect yield problems at JLCPCB?</div></div>
+    <div class="q" data-q="lay-asm"><div class="qt">Assembly: paste windows on exposed pads, thermal spokes on 0402/0603, reverse-mount LEDs in milled windows, THT parts hand-soldered. Anything you'd change?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="step" id="thermal" data-title="Heat">
+  <div class="eyebrow">Step 13</div>
+  <h2>Heat in the closed case</h2>
+  <p class="lead">A 1 mm-cell plate model with textbook still-air coefficients, &plusmn;40 %. Hand check: 3.4 W over
+  0.0107 m² gives 31 K, within 3 % of the model.</p>
+  <div class="chart" data-chart="thermal"></div>
+  <p>At 40 °C on PoE: display 64 °C (limit 70), air round the PoE module 71 °C (85), air outside the Wi-Fi module
+  63–77 °C (85). The display and PoE module have less margin than the estimate's accuracy. "Everything on for a long
+  time" is beyond what the case can shed; firmware dims LEDs then backlight above ~80 °C at the chip.</p>
+  <div class="files"><a href="source/sim/thermal.py">thermal.py</a><a href="docs/design-notes.html#heat-in-the-closed-case">Docs: heat</a></div>
+  <div class="review" data-sec="thermal">
+    <h3>Review: thermal</h3>
+    <div class="q" data-q="therm"><div class="qt">3.5 W in a sealed printed case on a wall, display at ~64 °C in a 40 °C room. Would you add vents, or accept with the firmware derating?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="step" id="parts" data-title="Parts, BOM, cost">
+  <div class="eyebrow">Step 14</div>
+  <h2>Parts, sourcing and cost</h2>
+  <p class="lead">All parts at JLCPCB/LCSC where possible; every IC has a lifecycle status and most have a checked
+  alternate. Stock and prices read November 2026.</p>
+  <div class="chart" data-chart="cost"></div>
+  <h3>Sourcing risks</h3>
+  <div class="tw"><table>
+    <tr><th>Part</th><th>Risk</th></tr>
+    <tr><td>ESP32-P4NRW32X (U201)</td><td>None stocked at JLCPCB/LCSC; global sourcing or consignment, several weeks. Must be the X (v3.x).</td></tr>
+    <tr><td>ESP32-C5-MINI-1-N4-V1.2 (U301)</td><td>Only stocked C5 module with a PCB antenna; a few hundred.</td></tr>
+    <tr><td>PN532 (U501)</td><td>NXP: NRND. Tokmas second source not yet proven with our firmware. JLCPCB draws the two a quarter turn apart.</td></tr>
+    <tr><td>DP9900M-5V (U102)</td><td>A few dozen in stock, falling; Silvertel Ag9905M as alternate (check height).</td></tr>
+    <tr><td>Display panel</td><td>Commodity, no guaranteed part number.</td></tr>
+  </table></div>
+  <h3>Full parts list (lan version)</h3>
+  <p style="font-size:13px;color:var(--mut)">Filter: <input class="find" id="bomFilter" placeholder="ref, value, maker…"> <label style="margin-left:10px"><input type="checkbox" id="bomIc"> ICs, modules, connectors only</label></p>
+  <div class="parts" data-match="*" id="bomAll"></div>
+  <div class="files">
+    <a href="source/fab/jlcpcb/parts-list-lan.csv">parts-list-lan.csv</a>
+    <a href="source/fab/jlcpcb/parts-list-wifi.csv">parts-list-wifi.csv</a>
+    <a href="source/fab/jlcpcb/bom-lan.csv">bom-lan.csv (JLCPCB)</a>
+    <a href="source/fab/jlcpcb/cpl-lan.csv">cpl-lan.csv</a>
+    <a href="docs/parts.html">Docs: parts and sourcing</a>
+  </div>
+  <div class="review" data-sec="parts">
+    <h3>Review: parts</h3>
+    <div class="q" data-q="parts-choice"><div class="qt">Any part you'd swap for reliability, availability or cost? (Especially the Tokmas PN532, HanRun jack, OPSCO SK6812MINI-E, Huaneng buzzer.)</div></div>
+    <div class="q" data-q="parts-ratings"><div class="qt">Spot-check ratings in the parts list (voltage on MLCCs, dielectrics, resistor power). Anything under-rated?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="step" id="case" data-title="Case">
+  <div class="eyebrow">Step 15</div>
+  <h2>The 3D-printed case</h2>
+  <p class="lead">A cap (front shell) carries the display and the board and hooks onto a dock screwed to the wall
+  or to a desk stand. A magnetic 1 mm faceplate covers the front; the tap tile over the NFC loop doubles as the
+  light guide for the LED ring. ABS+. Nothing beyond test pieces has been printed with the current revision.</p>
+  <div class="shots">
+    <figure><img class="shot" src="guide/media/case/02-wall-front.png" alt="Front view"><figcaption>Front</figcaption></figure>
+    <figure><img class="shot" src="guide/media/case/03-wall-underside.png" alt="Underside"><figcaption>Underside: cable notch and lock screws</figcaption></figure>
+    <figure><img class="shot" src="guide/media/case/06-open-back.png" alt="Open back"><figcaption>Cap and dock apart</figcaption></figure>
+    <figure><img class="shot" src="guide/media/case/04-desk-front.png" alt="Desk stand"><figcaption>On the desk stand (35°)</figcaption></figure>
+    <figure><img class="shot" src="guide/media/manual/03-reader-stack.png" alt="Reader stack"><figcaption>Stack: faceplate, cap, display frame, display, board, dock</figcaption></figure>
+    <figure><img class="shot" src="guide/media/manual/06-cleat-cutaway.png" alt="Cleat cutaway"><figcaption>Cap hooks onto a 45° cleat and swings shut</figcaption></figure>
+  </div>
+  <h3>Fit against the board (checked in CAD with every part's 3D model)</h3>
+  <div class="tw"><table>
+    <tr><th>Part</th><th>Height</th><th>Nearest case part</th><th>Gap</th></tr>
+    <tr><td>J401 RJ45</td><td>13.95 max; shield springs 15.21 &plusmn; 0.5</td><td>dock plate at 13.9, 0.8 mm recess + window</td><td>0.90 (0.70 at max)</td></tr>
+    <tr><td>U102 DP9900M</td><td>13.35 &plusmn; 0.5</td><td>dock plate, 0.8 mm recess</td><td>1.35 (0.80 at max)</td></tr>
+    <tr><td>J103 WAGO 250-202</td><td>13.2</td><td>dock plate</td><td>0.70</td></tr>
+    <tr><td>J401 pins, display side</td><td>1.45 unclipped</td><td>LCD metal back at 1.7</td><td>0.25; 0.7 clipped to 1 mm</td></tr>
+  </table></div>
+  <h3>Files</h3>
+  <div class="files">
+    <a href="source/case/cad/attractap-assembly.step">Full assembly (STEP)</a>
+    <a href="source/case/cad/attractap-cap.step">Cap</a>
+    <a href="source/case/cad/attractap-dock.step">Dock</a>
+    <a href="source/case/cad/attractap-display-frame.step">Display frame</a>
+    <a href="source/case/cad/attractap-tile.step">Tap tile</a>
+    <a href="source/case/cad/attractap-faceplate.step">Faceplate</a>
+    <a href="source/case/cad/attractap-stand.step">Desk stand</a>
+    <a href="source/case/cad/attractap-mock-pcb.step">Mock board</a>
+    <a href="source/case/board/attractap-touch-p4.step">Bare board</a>
+    <a href="source/case/cad/attractap-touch-case.sc">Design file (SolidCraft)</a>
+    <a href="guide/media/attractap-installation-manual-en.pdf">Installation manual (PDF)</a>
+    <a href="docs/case.html">Docs: case</a>
+  </div>
+  <p style="font-size:13px;color:var(--mut)">3MF print files are next to each STEP in <code>source/case/cad/</code>.</p>
+  <div class="review" data-sec="case">
+    <h3>Review: case</h3>
+    <div class="q" data-q="case-fit"><div class="qt">Clearances of 0.7–0.9 mm between the tallest parts and the dock plate (at the makers' max heights). Enough for FDM tolerances?</div></div>
+    <div class="q" data-q="case-mount"><div class="qt">Mounting concept (cleat + two lock screws, heat-set inserts 1.1 mm behind the front face). Any weak spot?</div></div>
+    <div class="q" data-q="case-display"><div class="qt">Display held by tape on its metal back in a printed frame, clamped by the board. Robust enough against presses and drops?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="step" id="limits" data-title="Known limitations">
+  <div class="eyebrow">Step 16</div>
+  <h2>Known limitations and open points</h2>
+  <p class="lead">Where the board knowingly falls short of a target, and what only a built board can settle. If
+  you think one of these should not have been accepted, say so.</p>
+  <div class="tw"><table>
+    <tr><th>Deviation</th><th>Reached</th><th>Why</th></tr>
+    <tr><td>MCU decoupling (5.3)</td><td>4 of 21 pins within 3/5 mm</td><td>0.35 mm pitch, one assembly side</td></tr>
+    <tr><td>Crystal tracks (5.5)</td><td>6.5 / 6.8 mm vs 5 mm</td><td>Espressif's 4.5 mm min distance takes most of it</td></tr>
+    <tr><td>USB-only current</td><td>fixed 500 mA in firmware</td><td>CC pins not routed to an ADC</td></tr>
+    <tr><td>PoE headroom when hot</td><td>13 % at 85 °C (42 % to 70 °C)</td><td>LED limit raised to 192 mA</td></tr>
+    <tr><td>Features at fab limits (6.2)</td><td>5 at the limit, none below</td><td>P4 land pattern, silkscreen</td></tr>
+    <tr><td>Wi-Fi antenna placement (9.3)</td><td>top-left over a cut, within 3 dB of position 3</td><td>USB-C and a hole in the preferred corner</td></tr>
+    <tr><td>SDIO layer changes (5.2)</td><td>2 per line, between GND planes</td><td>core converter between the chips</td></tr>
+    <tr><td>ESD at tile seam, buzzer, screws (9.1)</td><td>not shown</td><td>no datasheet gives the air path</td></tr>
+  </table></div>
+  <details class="tbl" open><summary>Open points for bring-up</summary>
+    <ul class="tight">
+      <li>Display flex fold and reach (one sample measured; S-bend length calculated, not tried).</li>
+      <li>MCU stability with the decoupling as routed; crystal frequency.</li>
+      <li>NFC loop tuning and range; Tokmas PN532 with our firmware.</li>
+      <li>Wi-Fi range; esp-hosted link at 40/50 MHz (CRC errors, timeouts).</li>
+      <li>PoE isolation on an assembled unit; heat after an hour on the wall.</li>
+      <li>Hot-plugging a 24 V supply with thick cable; 3.3 V converter load step.</li>
+    </ul>
+  </details>
+  <h3>Our own grading (as of November 2026)</h3>
+  <div class="tw"><table id="grades"></table></div>
+  <div class="files"><a href="docs/limitations.html">Docs: limitations</a><a href="docs/review.html">Docs: review criteria</a><a href="docs/bring-up.html">Docs: bring-up plan</a></div>
+  <div class="review" data-sec="limits">
+    <h3>Review: deviations</h3>
+    <div class="q" data-q="lim-accept"><div class="qt">Is there a deviation above you would not accept for rev A?</div></div>
+    <div class="q" data-q="lim-bringup"><div class="qt">Is anything missing from the bring-up plan that you'd measure on the first board?</div></div>
+  </div>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="step" id="sims" data-title="Simulation report">
+  <div class="eyebrow">Step 17</div>
+  <h2>Full simulation report</h2>
+  <p class="lead">The raw output of <code>tools/pcb.sh simulate</code> for this revision: every line marked
+  <code>ok</code>/<code>FAIL</code> compares a result with a datasheet or standard limit. Models are simple (no IBIS or
+  SPICE models from the makers); nothing has been measured.</p>
+  <pre class="rep" id="simrep"></pre>
+  <div class="files"><a href="source/fab/reports/simulation.txt">simulation.txt</a><a href="source/sim/run.py">sim/run.py</a><a href="docs/simulations.html">Docs: simulations</a></div>
+</section>
+
+<!-- ============================================================ 18 -->
+<section class="step" id="finder" data-title="Part finder">
+  <div class="eyebrow">Tool</div>
+  <h2>Find any part</h2>
+  <p>Type a reference designator to see its parts-list line, its place on the schematic and on the board.</p>
+  <p><input class="find" id="findRef" placeholder="e.g. U105" autocomplete="off"> <span id="findInfo" style="font-size:13px;color:var(--mut)"></span></p>
+  <div class="viewer sch" id="findSch" data-sheet="Power" data-focus="" data-title="Schematic"></div>
+  <div class="viewer brd" id="findBrd" data-layer="front" data-focus="" data-title="Board"></div>
+</section>
+
+<!-- ============================================================ 19 -->
+<section class="step" id="finish" data-title="Wrap-up and export">
+  <div class="eyebrow">Last step</div>
+  <h2>Wrap-up</h2>
+  <div class="review" data-sec="finish">
+    <h3>Overall</h3>
+    <div class="q" data-q="go"><div class="qt">Would you order rev A as it is (5–10 boards), after small fixes, or not yet?</div></div>
+    <div class="free"><label>Top three things you would change</label><textarea data-free="top3" rows="4"></textarea></div>
+    <div class="free"><label>Anything else (questions, ideas, things we did not ask about)</label><textarea data-free="other" rows="4"></textarea></div>
+  </div>
+  <div id="orphans"></div>
+  <p style="margin-top:16px"><button class="btn on exportBtn">Export feedback (.md)</button>
+  <button class="btn loadBtn">Continue from file…</button>
+  <button class="btn" id="copyBtn">Copy as text</button>
+  <button class="btn" id="resetBtn">Clear my answers</button></p>
+  <p style="font-size:13px;color:var(--mut)">The exported file is both the feedback to send us and a progress file: load it
+  with "Continue from file…" to keep working on it, also in another browser or on another computer.</p>
+</section>
+

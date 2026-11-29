@@ -23,6 +23,7 @@ sim/                        field and circuit simulations of the routed board
 case/                       3D-printable case, see the case page
 fab/jlcpcb/                 the JLCPCB upload package (in git)
 tools/pcb.sh                the commands behind the Nx targets
+review/                     package for an outside design review: guide, its build, feedback parser
 ```
 
 Das Gehäuse und seine Dateien: [Gehäuse](hardware/touch-p4/case.md).
@@ -282,6 +283,47 @@ Vor dem Bezahlen prüfen:
   bidirektional. **Vor jeder Bestellung jedes gepolte Bauteil erneut in der Vorschau prüfen:** eine neue
   Teilenummer oder eine Änderung in JLCPCBs Bibliothek kann ein Bauteil drehen, ohne dass eine Prüfung hier
   es bemerkt.
+
+## Externe Designprüfung
+
+Für einen Prüfer außerhalb des Projekts baut `review/` ein Zip: `guide.html`, das die Platine Block für Block
+durchgeht (Bauteilwahl und Gründe, der Schaltplanausschnitt, die Stelle auf der Platine, Simulationsdiagramme,
+Fragen), dazu das KiCad-Projekt, das Gehäuse, das JLCPCB-Paket, die Simulationen und diese Dokumentation als
+HTML. Es läuft offline im Browser.
+
+```bash
+bash apps/attractap/hardware/touch-p4/review/build.sh /tmp/p4-review    # schreibt .../attractap-touch-p4-review.zip
+```
+
+Es braucht KiCad 10, uv und ngspice (Version 45 geht; 47 hängt bei `sim/powerup.cir`, dann `NGSPICE` auf eine
+andere setzen). Es führt `simulate` aus und dauert 10 bis 15 Minuten. Unter macOS kann `kicad-cli` beim Start
+hängen, wenn die Datenschutzeinstellungen es aus `~/Documents` aussperren; das Skript gibt ihm einen eigenen
+Ordner (`KICAD_DOCUMENTS_HOME`).
+
+| Datei in `review/` | Was sie tut |
+|---|---|
+| `guide/` | Die Quelle des Leitfadens: `shell.html` mit `style.css`, die Schritte in `steps/` und das Skript in `js/` (ein Skript, in Dateinamen-Reihenfolge verbunden), die `build.py` zu einer `guide.html` zusammenfügt. Sein Text ist von Hand geschrieben: ändert sich das Design, die zitierten Werte nachziehen |
+| `build.sh` | Die ganze Kette: SVGs aller Blätter und Lagen, `simulate`, Kurven, Positionen, Paket, Zip |
+| `positions.py`, `waves.py` | Bauteilpositionen auf Blättern und Platine; Diagrammdaten aus den SPICE-Decks und dem NFC-Modell |
+| `build.py` | Stellt das Paket zusammen und setzt die Dokumentation in HTML um |
+| `parse_feedback.py` | Liest die Antworten eines Prüfers zurück (unten) |
+| `package-readme.txt` | Die `README.txt` des Pakets |
+
+Der Prüfer beantwortet die Fragen am Ende jedes Schritts, kommentiert jedes Element des Leitfadens (Text,
+Tabellenzeile, Diagramm, Stücklistenzeile oder eine auf einer Schaltplan- oder Platinenansicht angeheftete
+Stelle) und exportiert alles als eine Markdown-Datei. Die Datei ist so lesbar und trägt zugleich den vollen
+Stand, sodass der Prüfer sie wieder laden und weitermachen kann. Zum Auswerten:
+
+```bash
+python3 -I apps/attractap/hardware/touch-p4/review/parse_feedback.py feedback.md          # JSON
+python3 -I apps/attractap/hardware/touch-p4/review/parse_feedback.py feedback.md --text   # lesbare Liste
+```
+
+Das JSON enthält `answers` (Schritt, Frage, Looks good / Question / Issue / Skip, Notiz) und `comments`
+(Schritt, das Element, zitierter Text, Pin mit Blatt oder Lage und Position in Platinen-Millimetern, Text) sowie
+die Freitextfelder. Pin-Positionen nutzen die Koordinaten dieser Seite (Platine oben links, Bestückungsseite).
+Gegen den Commit lesen, aus dem das Paket gebaut wurde: ein Kommentar zu inzwischen geändertem Text trägt
+weiterhin die Beschriftung des Elements.
 
 ## Eine Revision freigeben
 
