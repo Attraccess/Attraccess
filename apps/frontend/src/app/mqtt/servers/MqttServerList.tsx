@@ -30,8 +30,7 @@ import { PluginSlot } from '../../plugins/PluginSlot';
 import { MQTT_SERVER_LIST_ROW_SLOT, MqttServerSlotContext } from '../mqtt.slots';
 
 export function MqttServerList() {
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();

@@ -89,6 +89,7 @@
     "installPermissionHelp": "Sign in with a role that can manage plugins, then try again.",
     "installRouteHelp": "Reload Attraccess to pick up the latest client. If this persists, check that the frontend and API are running the same version.",
     "installCompatibilityHelp": "Choose a plugin version compatible with this Attraccess version.",
+    "installBlockedHelp": "This plugin build cannot be installed on this Attraccess version. Install a newer release of the plugin when one is published, or ask its publisher.",
     "installVersionHelp": "Refresh the marketplace and choose an available version.",
     "installServerHelp": "Check the API server logs for the install error, then retry.",
     "installRetryHelp": "Check the registry connection and try again."
@@ -116,6 +117,7 @@
     "viewError": "View load error for {{pluginName}}",
     "errorTitle": "{{pluginName}} failed to load",
     "errorDescription": "The server reported this error during startup:",
+    "errorUnavailable": "The reason is not loaded yet. Close this dialog and open it again.",
     "close": "Close",
     "retry": "Retry and restart",
     "retrySuccess": "The plugin will be retried when the app restarts.",

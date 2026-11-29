@@ -1,4 +1,5 @@
 #include "workflow.hpp"
+#include "freed-pointers.hpp"
 
 // Maintenance requests on the reader: "Report a problem" and the "Is the machine OK?" check before the card holder's
 // own session ends. The production API parser, details, screens and action flow run against hand-written payloads.
@@ -316,6 +317,30 @@ void ReaderWorkflow::testMaintenance()
     assert(lv_obj_get_width(wide) == lv_obj_get_width(lv_obj_get_parent(wide)));
     assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Problem melden")));
 
+    // LVGL does not free user data. Leaving the details destroys the screen, which must free what its buttons carry.
+    const auto expectFreedOnLeaving = [&](const std::vector<lv_obj_t *> &buttons) {
+        FreedPointers::reset();
+        for (auto *button : buttons) {
+            bool carriesData = false;
+            for (uint32_t i = 0; i < lv_obj_get_event_count(button); ++i)
+                if (void *data = lv_event_dsc_get_user_data(lv_obj_get_event_dsc(button, i))) {
+                    FreedPointers::watch(data);
+                    carriesData = true;
+                }
+            assert(carriesData);
+        }
+        assert(FreedPointers::pending() >= static_cast<int>(buttons.size()));
+        click(LV_SYMBOL_LEFT);
+        pump(1000);
+        assert(FreedPointers::pending() == 0);
+        click("Laser");
+        assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
+    };
+    maintenanceList(ownSession);
+    expectFreedOnLeaving({buttonOf(lv_screen_active(), "Sitzung beenden"), buttonOf(lv_screen_active(), "Problem melden")});
+    maintenanceList(Scenario{});
+    expectFreedOnLeaving({buttonOf(lv_screen_active(), "Ressource verwenden")});
+
     // A door: directly below its action buttons, before anything else (here also a flow button).
     const auto expectBelowDoorButtons = [&](FirmwareI18n::Message action) {
         auto *door = buttonOf(lv_screen_active(), FirmwareI18n::messageText(action, "de"));
@@ -338,6 +363,12 @@ void ReaderWorkflow::testMaintenance()
     maintenanceList(accessOnlyDoor);
     expectBelowDoorButtons(FirmwareI18n::Message::Open);
     display.capture(output, "maintenance-14-door-access-only");
+    {
+        // Lock, unlock and open: all three exist on every door, hidden or not.
+        auto *doorRow = lv_obj_get_parent(buttonOf(lv_screen_active(), FirmwareI18n::messageText(FirmwareI18n::Message::Open, "de")));
+        assert(lv_obj_get_child_count(doorRow) == 3);
+        expectFreedOnLeaving({lv_obj_get_child(doorRow, 0), lv_obj_get_child(doorRow, 1), lv_obj_get_child(doorRow, 2)});
+    }
     // Back on a machine the button leaves the door controls again.
     maintenanceList(ownSession);
     expectBesideStop("Sitzung beenden", "Problem melden");

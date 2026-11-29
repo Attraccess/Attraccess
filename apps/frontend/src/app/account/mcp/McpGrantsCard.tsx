@@ -39,8 +39,7 @@ interface McpGrantsCardProps {
 
 /** The AI apps the user connected through OAuth, with their permissions, and a way to revoke each one. */
 export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const { showToast } = useToastMessage();
   const { permissionLabel } = useRbacCatalogTranslations();
   const {

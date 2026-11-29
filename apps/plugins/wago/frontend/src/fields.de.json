@@ -26,7 +26,7 @@
   "invert": "Eingang invertieren",
   "pollIntervalMs": "Abfrageintervall (ms)",
   "pulse": "Impuls",
-  "guard": "Freigabebedingung",
+  "guard": "Freigabe",
   "feedback": "Rückmeldung",
   "measurement": "Messwert",
   "range": "Erwarteter Bereich",
@@ -51,6 +51,7 @@
   "notConfigured": "Nicht konfiguriert",
   "measurement_unit": "Messwerteinheit",
   "measurement_kind": "Messwertart",
+  "modbus": "Modbus",
   "hardwareProfile": "Hardwareprofil",
   "modbus_deviceId": "Modbus-Gerät",
   "modbus_measurementId": "Modbus-Messwert",
@@ -64,6 +65,5 @@
   "configuration": "Konfiguration",
   "channelTitle": "Kanal {{index}}",
   "pointTitle": "Physischer Punkt {{index}}",
-  "externalAssignment": "{{name}} · externe Zuordnung ({{profile}})",
   "enabled": "Kanal aktiviert"
 }

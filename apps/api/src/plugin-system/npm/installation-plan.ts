@@ -189,7 +189,8 @@ export class NpmInstallationPlan {
       let value: unknown = published;
       if (published?.attraccess === undefined) {
         // Distribution-only registries require inspecting the verified tarball
-        // before dependency versions and permissions can be confirmed.
+        // before dependency versions and permissions can be confirmed. Only read
+        // it: the install (or replacement) checks its storage declaration.
         const prepared = await this.preparation.prepareInstallFromRegistry(
           packageName,
           version,
@@ -198,6 +199,8 @@ export class NpmInstallationPlan {
           [],
           version,
           metadata,
+          undefined,
+          true,
         );
         try {
           value = { ...JSON.parse(readFileSync(join(prepared.source, 'package.json'), 'utf8')), dist: published.dist };

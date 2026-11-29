@@ -1,4 +1,13 @@
-import { Global, Inject, Module, DynamicModule, FactoryProvider, Type, Logger } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Module,
+  DynamicModule,
+  FactoryProvider,
+  INestApplicationContext,
+  Type,
+  Logger,
+} from '@nestjs/common';
 
 import { ModuleRef } from '@nestjs/core';
 
@@ -61,6 +70,8 @@ import {
   unregisterReaderUi,
 } from './runtime/reader-ui-wiring';
 import { loadPluginEntryExports } from './runtime/module-loader';
+import { PluginModuleOwners } from './runtime/plugin-module-owners';
+import { PluginStartupFailureAuditService } from './plugin-startup-failure-audit.service';
 
 import { PluginMqttService } from './plugin-mqtt.service';
 
@@ -156,6 +167,7 @@ export class PluginModule {
           PluginEventsService,
           PluginMqttService,
           NpmPluginService,
+          PluginStartupFailureAuditService,
           PluginAdministrationService,
           PluginUninstallService,
           PluginClassificationService,
@@ -222,12 +234,14 @@ export class PluginModule {
                 imports: [...(module.imports ?? []), ...requiredModules],
               }
             : module;
-          modulesByName.set(manifest.name, configured);
-          pluginModules.push(configured);
+          // Dependants import the same object, so Nest sees one module that carries the owner marker.
+          const owned = PluginModuleOwners.mark(manifest.pluginDirectory, configured);
+          modulesByName.set(manifest.name, owned);
+          pluginModules.push(owned);
         }
       } catch (error) {
         this.logger.error(`Error loading plugin ${manifest.name}`, error);
-        PluginService.quarantinePlugin(manifest, error as Error);
+        PluginService.quarantinePlugin(manifest, error as Error, 'import');
         queueReaderUiLoadFailure(
           manifest.name,
           (manifest.permissions ?? []).includes(PluginPermission.ACCESS_HOOKS),
@@ -245,6 +259,7 @@ export class PluginModule {
         PluginEventsService,
         PluginMqttService,
         NpmPluginService,
+        PluginStartupFailureAuditService,
         PluginAdministrationService,
         PluginUninstallService,
         PluginClassificationService,
@@ -260,6 +275,11 @@ export class PluginModule {
       exports: [PluginEventsService, PLUGIN_RESOURCE_VISIBILITY_HOST],
       controllers: [PluginController],
     };
+  }
+
+  /** Makes a failing plugin lifecycle hook name its plugin; call the result once the application initialized. */
+  public static attributeLifecycleHooks(app: Pick<INestApplicationContext, 'get'>): () => void {
+    return PluginModuleOwners.attribute(app);
   }
 
   protected static loadPluginModule(manifest: LoadedPluginManifest): DynamicModule {

@@ -1,10 +1,11 @@
-import { randomBytes } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
 
-import { join } from 'path';
+import { join, sep } from 'path';
 
 import { LoadedPluginManifest } from '../plugin.manifest';
+import { PluginStartupError } from './plugin-startup-error';
 
 import { Logger } from '@nestjs/common';
 
@@ -18,7 +19,33 @@ export const PLUGIN_FAILURES_FILE = '.plugin-failures.json';
 
 export const PLUGIN_BOOT_GUARD_FILE = '.plugin-boot-guard.json';
 
-export type PluginFailure = { pluginDirectory: string; message: string };
+/** The startup hooks of a plugin's Nest instances whose failure can be attributed to it. */
+export type PluginLifecyclePhase = 'module-init' | 'application-bootstrap';
+
+export const PLUGIN_FAILURE_PHASES = ['import', 'migration', 'module-init', 'application-bootstrap'] as const;
+
+export type PluginFailurePhase = (typeof PLUGIN_FAILURE_PHASES)[number];
+
+/** Everything but the directory and message is optional: files written by earlier versions have neither. */
+export type PluginFailure = {
+  pluginDirectory: string;
+  message: string;
+  phase?: PluginFailurePhase;
+  /** Set until a completed boot has written the `plugin.startup_failed` audit entry. */
+  pendingAudit?: { operationId: string; restartRequested: boolean };
+};
+
+const HOOK_NAMES: Record<PluginLifecyclePhase, string> = {
+  'module-init': 'onModuleInit',
+  'application-bootstrap': 'onApplicationBootstrap',
+};
+
+function startupFailureMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!(error instanceof PluginStartupError)) return `Disabled because it failed during startup: ${message}`;
+  const location = HOOK_NAMES[error.phase] + (error.className ? ` in ${error.className}` : '');
+  return `Disabled because it failed during startup (${location}): ${message}`;
+}
 
 /**
  * The boot guard and quarantine of plugins that kept the host from starting. It owns the quarantine state and its
@@ -77,25 +104,84 @@ export class PluginBootGuard {
   }
 
   /**
-   * Records the error that prevented the guarded startup from completing so the
-   * next process can show the actionable cause rather than a generic warning.
+   * Quarantines the plugins that caused the error which stopped the guarded startup: the one an attributed lifecycle
+   * hook names, otherwise those the stack trace points into. The boot guard is then cleared, so the next startup
+   * disables nothing else. Without a new quarantine the guard stays, which disables every plugin it lists.
+   *
+   * @returns whether a new quarantine was persisted, so that restarting gets further than this startup did.
    */
-  static recordBootFailure(pluginPath: string, error: unknown): void {
-    const active = PluginBootGuard.readBootGuard(pluginPath);
-    if (active.length === 0) return;
-
-    const message = error instanceof Error ? error.message : String(error);
-    const stack = error instanceof Error ? (error.stack ?? '') : '';
-    const affected = active.filter((pluginDirectory) => stack.includes(join(pluginPath, pluginDirectory)));
+  static recordBootFailure(pluginPath: string, error: unknown): boolean {
+    const affected = PluginBootGuard.attributeBootFailure(pluginPath, error);
     if (affected.length === 0) {
-      PluginBootGuard.logger.error('Could not attribute the startup failure to a plugin; no plugins were quarantined.');
-      return;
+      if (PluginBootGuard.readBootGuard(pluginPath).length > 0) {
+        PluginBootGuard.logger.error(
+          'Could not attribute the startup failure to a plugin. Nothing is disabled now; the next start disables ' +
+            'every plugin that was active in this one.',
+        );
+      }
+      return false;
     }
 
-    for (const pluginDirectory of affected) {
-      PluginBootGuard.pluginFailures.set(pluginDirectory, { pluginDirectory, message });
+    const added = affected.filter((pluginDirectory) => !PluginBootGuard.pluginFailures.has(pluginDirectory));
+    if (added.length === 0) {
+      const labels = affected.map((pluginDirectory) => PluginBootGuard.pluginLabel(pluginPath, pluginDirectory));
+      PluginBootGuard.logger.error(
+        `The startup failure points to already disabled plugin(s) ${labels.join(', ')}; not restarting.`,
+      );
+      return false;
     }
-    PluginBootGuard.writeFailures(pluginPath, [...PluginBootGuard.pluginFailures.values()]);
+
+    const message = startupFailureMessage(error);
+    const phase = error instanceof PluginStartupError ? error.phase : undefined;
+    for (const pluginDirectory of added) {
+      PluginBootGuard.pluginFailures.set(pluginDirectory, {
+        pluginDirectory,
+        message,
+        phase,
+        pendingAudit: { operationId: randomUUID(), restartRequested: true },
+      });
+      PluginBootGuard.logger.error(`Plugin ${PluginBootGuard.pluginLabel(pluginPath, pluginDirectory)}: ${message}`);
+    }
+    try {
+      PluginBootGuard.writeFailures(pluginPath, [...PluginBootGuard.pluginFailures.values()]);
+    } catch (persistenceError) {
+      // A restart would run the same code again, forever.
+      PluginBootGuard.logger.error('Failed to persist the quarantine; not restarting.', persistenceError as Error);
+      return false;
+    }
+    try {
+      PluginBootGuard.clearBootGuard(pluginPath);
+    } catch (guardError) {
+      PluginBootGuard.logger.error('Failed to clear the plugin boot guard', guardError as Error);
+    }
+    return true;
+  }
+
+  /** The plugin's name for the log: the directory of an npm installation only encodes it. */
+  static pluginLabel(pluginPath: string, pluginDirectory: string): string {
+    try {
+      const { name } = JSON.parse(readFileSync(join(pluginPath, pluginDirectory, 'plugin.json'), 'utf8'));
+      if (typeof name === 'string' && name !== pluginDirectory) return `${name} (directory ${pluginDirectory})`;
+    } catch {
+      // The directory is all there is to say.
+    }
+    return pluginDirectory;
+  }
+
+  /**
+   * The plugin an attributed hook names, otherwise the one whose code is the innermost stack frame in a plugin. Only
+   * frame lines count: the message may quote a path (a missing file of another plugin), and a plugin that called into
+   * its dependency is not the one that failed.
+   */
+  private static attributeBootFailure(pluginPath: string, error: unknown): string[] {
+    if (error instanceof PluginStartupError) return [error.pluginDirectory];
+    const stack = error instanceof Error && typeof error.stack === 'string' ? error.stack : '';
+    const guarded = PluginBootGuard.readBootGuard(pluginPath);
+    for (const frame of stack.split('\n').filter((line) => /^\s+at\s/.test(line))) {
+      const owner = guarded.find((pluginDirectory) => frame.includes(join(pluginPath, pluginDirectory) + sep));
+      if (owner) return [owner];
+    }
+    return [];
   }
 
   static clearBootGuard(pluginPath: string): void {
@@ -112,9 +198,39 @@ export class PluginBootGuard {
     PluginBootGuard.bootGuardSignalHandlers = {};
   }
 
-  static quarantinePluginDirectory(pluginPath: string, pluginDirectory: string, error: Error): void {
-    PluginBootGuard.pluginFailures.set(pluginDirectory, { pluginDirectory, message: error.message });
+  /** With a `phase` the quarantine is a boot failure, which the next completed boot records in the audit log. */
+  static quarantinePluginDirectory(
+    pluginPath: string,
+    pluginDirectory: string,
+    error: Error,
+    phase?: PluginFailurePhase,
+  ): void {
+    PluginBootGuard.pluginFailures.set(pluginDirectory, {
+      pluginDirectory,
+      message: error.message,
+      ...(phase ? { phase, pendingAudit: { operationId: randomUUID(), restartRequested: false } } : {}),
+    });
     PluginBootGuard.writeFailures(pluginPath, [...PluginBootGuard.pluginFailures.values()]);
+  }
+
+  /** The quarantines whose audit entry is still to be written. */
+  static pendingFailureAudits(): PluginFailure[] {
+    return [...PluginBootGuard.pluginFailures.values()].filter((failure) => failure.pendingAudit);
+  }
+
+  /** Drops the audit marker, unless the plugin has been quarantined again in the meantime. */
+  static completeFailureAudit(pluginPath: string, pluginDirectory: string, operationId: string): void {
+    const failure = PluginBootGuard.pluginFailures.get(pluginDirectory);
+    if (failure?.pendingAudit?.operationId !== operationId) return;
+    const completed = { ...failure };
+    delete completed.pendingAudit;
+    PluginBootGuard.pluginFailures.set(pluginDirectory, completed);
+    try {
+      PluginBootGuard.writeFailures(pluginPath, [...PluginBootGuard.pluginFailures.values()]);
+    } catch (error) {
+      PluginBootGuard.pluginFailures.set(pluginDirectory, failure);
+      throw error;
+    }
   }
 
   static isQuarantined(pluginDirectory: string): boolean {

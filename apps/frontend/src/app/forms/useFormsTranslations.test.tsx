@@ -9,7 +9,7 @@ it('resolves the shared API error texts that toast.apiError looks up under "api"
   expect(result.current.t('editor.save')).toBe('Save form');
 });
 
-it('leaves escaping to React, so a form called "A & B" is not shown as "A &amp; B"', () => {
+it('shows a form called "A & B" as typed, because React escapes text itself', () => {
   const { result } = renderHook(() => useFormsTranslations());
   expect(result.current.t('editor.deleteConfirmTitle', { formName: 'A & B' })).toBe('Delete A & B?');
 });

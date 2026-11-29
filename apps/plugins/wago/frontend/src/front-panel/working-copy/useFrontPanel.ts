@@ -29,6 +29,8 @@ export interface FrontPanelWorkingCopy {
   dirty: boolean;
   conflict: boolean;
   busy: boolean;
+  /** Only the apply mutation is running (validate → review → publish). */
+  applying: boolean;
   pending: boolean;
   review: ConfigurationReview | null;
   errorKey: string | null;
@@ -190,6 +192,8 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     },
     onError: (error) => {
       setBackendError(error instanceof Error ? error.message : String(error));
+      // Close the review so the error alert is visible; the working copy and editing mode stay.
+      setReview(null);
       void draft.refetch();
     },
   });
@@ -246,6 +250,7 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
     dirty,
     conflict,
     busy,
+    applying: apply.isPending,
     pending,
     review,
     errorKey,

@@ -31,6 +31,7 @@
     "wireVersion": "Wire version",
     "received": "Received",
     "supported": "Supported combination",
+    "supportedNote": "Plugin and sidecar versions are compared by major.minor.patch; a prerelease or nightly suffix is ignored.",
     "combination": "Attraccess {{attraccess}}, plugin {{plugin}}, sidecar {{sidecar}}, matter.js {{matterJs}}",
     "loadError": "The status could not be loaded.",
     "lastKnown": "{{label}} (last known)"
@@ -106,7 +107,7 @@
       "incompatible_format": "This file is not a backup in a supported format.",
       "incompatible_schema": "The backup uses a storage schema version that this installation cannot restore.",
       "incompatible_migration": "The backup was made with a different plugin database version. Install the plugin version that created it.",
-      "incompatible_version": "The plugin version must match the version that created the backup. Install that version first.",
+      "incompatible_version": "The backup was made with a Matter plugin, sidecar or matter.js release that this installation does not support. Install a plugin with the same major.minor.patch as the one that created the backup first.",
       "stage_failed": "The sidecar could not prepare the backup. Your installation was left unchanged.",
       "fabric_exists": "The sidecar already has a fabric.",
       "recovery_not_required": "The fabric does not need recovery any more.",

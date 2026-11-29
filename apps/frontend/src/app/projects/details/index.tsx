@@ -32,20 +32,16 @@ export function ProjectDetailsPage() {
   const navigate = useNavigate();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t, tExists } = useTranslations(
-    {
-      en: {
-        ...en,
-        api: API_ERROR_TRANSLATIONS_EN,
-      },
-      de: {
-        ...de,
-        api: API_ERROR_TRANSLATIONS_DE,
-      },
+  const { t, tExists } = useTranslations({
+    en: {
+      ...en,
+      api: API_ERROR_TRANSLATIONS_EN,
     },
-    { escapeValues: false },
-  );
+    de: {
+      ...de,
+      api: API_ERROR_TRANSLATIONS_DE,
+    },
+  });
 
   const { data: project } = useFindOneProject({ path: { id: projectId } }, undefined, {
     enabled: hasValidProjectId,

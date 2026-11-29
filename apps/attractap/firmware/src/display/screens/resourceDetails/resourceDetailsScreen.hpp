@@ -166,6 +166,8 @@ private:
     std::function<void(uint32_t, const std::string &)> projectSelectionCallback;
     static void onButtonClick(lv_event_t *e);
     static void onContainerDelete(lv_event_t *e);
+    // The button takes over data and frees it when it is deleted.
+    void bindClickEvent(lv_obj_t *button, ButtonClickEventData *data);
     static void onProjectsButtonClick(lv_event_t *e);
     static void onClearProjectSelectionClick(lv_event_t *e);
 

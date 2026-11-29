@@ -27,8 +27,7 @@ interface SSOProvidersTableProps {
 }
 
 export const SSOProvidersTable = ({ providers, onEdit, onDelete }: SSOProvidersTableProps) => {
-  // React escapes the output; escaping again would put `&amp;` into a name like `A & B`.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
 
   if (!providers || providers.length === 0) {
     return (

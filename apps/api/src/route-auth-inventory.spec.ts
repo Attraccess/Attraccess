@@ -58,7 +58,7 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     credential: 'none',
   },
   'PluginController.getAllPlugins': {
-    reason: 'plugin names and load status needed before sign-in; no activity or access data',
+    reason: 'plugin names and load status needed before sign-in; error texts only for signed-in plugin managers',
     credential: 'none',
   },
   'PluginController.getFrontendPluginFile': {

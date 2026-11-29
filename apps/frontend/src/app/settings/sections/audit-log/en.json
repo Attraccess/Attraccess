@@ -224,6 +224,7 @@
     "plugin.zip_uploaded": "Plugin archive uploaded",
     "plugin.zip_deleted": "Plugin archive deleted",
     "plugin.retry_requested": "Plugin retry requested",
+    "plugin.startup_failed": "Plugin startup failed",
     "plugin.restart_requested": "Plugin restart requested",
     "billing.transaction.updated": "Billing transaction updated",
     "meter_charge.waived": "Meter charge waived",
@@ -370,6 +371,7 @@
     "activationOutcome": "Activation result",
     "pendingChanges": "Pending plugin changes",
     "restartRequested": "Restart requested",
+    "failurePhase": "Failure phase",
     "rollbackOutcome": "Rollback result",
     "updateOverride": "Package update policy",
     "candidate": "Available version",
@@ -475,6 +477,12 @@
     "allocation": {
       "shared": "Shared and split",
       "per-session": "Measured per session"
+    },
+    "failurePhase": {
+      "import": "Loading the plugin",
+      "migration": "Database migration",
+      "module-init": "onModuleInit",
+      "application-bootstrap": "onApplicationBootstrap"
     }
   },
   "eventType": "Event type",

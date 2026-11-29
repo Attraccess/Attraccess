@@ -28,14 +28,10 @@ export function ConfirmDeleteAccount() {
   const navigate = useNavigate();
   const [error, setError] = useState<{ message: TranslationMessage; retryable: boolean } | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
-  // Values only end up as React text, which escapes them already.
-  const { t, tMessage, tExists } = useTranslations(
-    {
-      en: { ...en, apiErrors: { ...API_ERROR_TRANSLATIONS_EN, ...en.apiErrors } },
-      de: { ...de, apiErrors: { ...API_ERROR_TRANSLATIONS_DE, ...de.apiErrors } },
-    },
-    { escapeValues: false },
-  );
+  const { t, tMessage, tExists } = useTranslations({
+    en: { ...en, apiErrors: { ...API_ERROR_TRANSLATIONS_EN, ...en.apiErrors } },
+    de: { ...de, apiErrors: { ...API_ERROR_TRANSLATIONS_DE, ...de.apiErrors } },
+  });
 
   const token = useMemo(() => query.get('token'), [query]);
   const email = useMemo(() => query.get('email'), [query]);

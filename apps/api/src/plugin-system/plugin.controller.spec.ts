@@ -87,9 +87,27 @@ describe('PluginController', () => {
   it('returns every discovered plugin enriched with load status', () => {
     const plugins = [frontendPlugin('a'), frontendPlugin('b')];
     jest.spyOn(PluginService, 'getDiscoveredPlugins').mockReturnValue(plugins);
-    expect(controller.getAllPlugins()).toEqual(
+    expect(controller.getAllPlugins(req)).toEqual(
       plugins.map((plugin) => ({ ...plugin, refused: false, status: 'unknown', error: null })),
     );
+  });
+
+  it.each([
+    ['anonymous callers', {}, null],
+    ['users who cannot manage plugins', { user: { effectivePermissions: new Set(['users.manage']) } }, null],
+    [
+      'plugin managers',
+      { user: { effectivePermissions: new Set(['system.plugins.manage']) } },
+      'mqtt://user:secret@host',
+    ],
+  ])('shows the load error to %s as %p', (_caller, request, expected) => {
+    jest
+      .spyOn(PluginService, 'getPluginsWithLoadStatus')
+      .mockReturnValue([{ ...frontendPlugin('failed'), status: 'error', error: 'mqtt://user:secret@host' }]);
+
+    expect(controller.getAllPlugins(request as never)).toEqual([
+      expect.objectContaining({ name: 'failed', status: 'error', error: expected }),
+    ]);
   });
 
   it('reports when plugins are globally disabled', () => {
@@ -188,7 +206,7 @@ describe('PluginController', () => {
       .mockReturnValue([frontendPlugin('kept'), frontendPlugin('removed')]);
     markPluginRemoved('removed');
 
-    expect(controller.getAllPlugins().map((plugin) => plugin.id)).toEqual(['kept']);
+    expect(controller.getAllPlugins(req).map((plugin) => plugin.id)).toEqual(['kept']);
   });
 
   describe('getFrontendPluginFile', () => {

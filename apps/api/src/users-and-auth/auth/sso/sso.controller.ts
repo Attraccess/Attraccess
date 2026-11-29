@@ -63,6 +63,8 @@ import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
 
 import { SSOSamlGuard } from './saml/saml.guard';
 
+import type { SSOSamlRequest } from './saml/saml.types';
+
 import { SsoAccountLinkService } from './account-linking/sso-account-link.service';
 
 import { discoveryPathSegment, discoveryUrl, requestDiscoveryJson } from './providers/discovery-client';
@@ -528,14 +530,12 @@ export class SSOController {
   @UseFilters(AccountLinkingExceptionFilter)
   async samlLoginCallback(
     @Req() request: AuthenticatedRequest,
-    @Query('redirectTo') redirectTo: string,
-    @Body('RelayState') relayState: string,
-    @Query('RelayState') relayStateQuery: string,
     @Res({ passthrough: true }) response: Response,
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
-    const defaultRedirect = await this.settingsService.getUrl();
-    const target = redirectTo || relayState || relayStateQuery || defaultRedirect;
+    // Only the address remembered in this browser's verified sign-in cookie; RelayState is an opaque handle.
+    const fromLogin = (request as unknown as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
+    const target = fromLogin || (await this.settingsService.getUrl());
     this.metricsService.authSsoLoginTotal.inc({ provider_type: 'saml' });
     return this.finalizeLogin(request, response, target, providerId ? parseProviderId(providerId) : undefined);
   }

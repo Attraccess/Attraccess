@@ -1,14 +1,48 @@
-import { COMPATIBILITY_TABLE } from '@attraccess/matter-contract';
+import { COMPATIBILITY_TABLE, releaseLine } from '@attraccess/matter-contract';
 import { checkAdmission, versionedRefusal } from './admission';
 import { SIMULATED_MATTER_VERSION, validHeaders } from './testing/harness';
 
 const running = { sidecar: COMPATIBILITY_TABLE[0].sidecar, matterJs: SIMULATED_MATTER_VERSION };
 const headers = (overrides: Record<string, string | undefined> = {}) => validHeaders(overrides);
+/** The table's release line, e.g. `0.5.1` for `0.5.1-alpha.0`, and its neighbours. */
+const line = releaseLine(running.sidecar) ?? 'invalid table entry';
+const [major, minor, patch] = line.split('.').map(Number);
+const previousPatch = `${major}.${minor}.${patch - 1}`;
+const nextPatch = `${major}.${minor}.${patch + 1}-alpha.0`;
 
 describe('checkAdmission', () => {
   it('admits the supported combination, including Attraccess prereleases', () => {
     expect(checkAdmission(headers(), running)).toEqual({ ok: true });
     expect(checkAdmission(headers({ 'x-attraccess-version': '2.1.0-rc.1' }), running)).toEqual({ ok: true });
+  });
+
+  it.each(['', '-nightly.1211.1'])('admits the plugin version npm publishes (release line + "%s")', (suffix) => {
+    const published = headers({ 'x-matter-plugin-version': `${line}${suffix}` });
+    expect(checkAdmission(published, running)).toEqual({ ok: true });
+    expect(checkAdmission(published, { ...running, matterJs: `${running.matterJs}-other` })).toMatchObject({
+      ok: false,
+      code: 'incompatible_release',
+    });
+  });
+
+  it('compares both sidecar versions on the release line too', () => {
+    // The plugin sends the table's sidecar version; the running sidecar may carry another suffix.
+    expect(checkAdmission(headers(), { ...running, sidecar: `${line}-nightly.1.1` })).toEqual({ ok: true });
+    expect(checkAdmission(headers({ 'x-matter-sidecar-version': line }), { ...running, sidecar: line })).toEqual({
+      ok: true,
+    });
+    expect(checkAdmission(headers(), { ...running, sidecar: nextPatch })).toMatchObject({
+      ok: false,
+      code: 'incompatible_release',
+    });
+  });
+
+  it('reports a version the header pattern rejects as malformed, even on the right release line', () => {
+    expect(checkAdmission(headers({ 'x-matter-plugin-version': `v${line}` }), running)).toMatchObject({
+      ok: false,
+      code: 'incompatible_release',
+      details: { received: { plugin: null }, problems: ['plugin:malformed'] },
+    });
   });
 
   it.each([[undefined], ['abc'], ['2'], ['0'], ['1.0']])('rejects wire version %p with 426 semantics', (wire) => {
@@ -20,6 +54,8 @@ describe('checkAdmission', () => {
     ['attraccess too old', { 'x-attraccess-version': '1.11.0' }],
     ['attraccess next major', { 'x-attraccess-version': '3.0.0' }],
     ['plugin mismatch', { 'x-matter-plugin-version': '9.9.9' }],
+    ['plugin of the previous patch', { 'x-matter-plugin-version': previousPatch }],
+    ['plugin of the next patch', { 'x-matter-plugin-version': nextPatch }],
     ['sidecar mismatch', { 'x-matter-sidecar-version': '9.9.9' }],
     ['attraccess missing', { 'x-attraccess-version': undefined }],
     ['plugin missing', { 'x-matter-plugin-version': undefined }],
