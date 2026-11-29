@@ -7,8 +7,12 @@ import {
 } from '../../../database/adapters/usage/lifecycle-fixtures/setup.test-fixture';
 import { createUsageLifecyclePersistenceAroundExternalFlowsFixture } from '../../../database/adapters/usage/lifecycle-fixtures/state.test-fixture';
 import type { ResourceUsageService } from '../sessions/resource-usage.service';
-import { forkUsageInstance, usageInternals } from '../sessions/fixtures/compose.test-fixture';
-import { someoneWaitsForALock } from '../sessions/fixtures/switch-signals.test-fixture';
+import {
+  otherInstance as otherInstanceOf,
+  parkNextFlow as parkNextFlowOf,
+  parkTransactionAt as parkTransactionAtOf,
+  settledOrBlocked as settledOrBlockedOf,
+} from './project-change-races.test-fixture';
 
 jest.setTimeout(60_000);
 
@@ -23,40 +27,9 @@ describe('Switching the project of a running session while other changes race it
   const switchTo = (service: ResourceUsageService, projectId: number | null, usageId: number) =>
     service.switchSessionProject(1, scope.users[0], { mode: ProjectChangeMode.SPLIT, projectId, usageId });
 
-  /** Another API instance on the same database, with its own queue and no common turn: it sees only the database. */
-  const otherInstance = () =>
-    forkUsageInstance(scope.usage, (turns) =>
-      Reflect.set(turns, 'sessionChangeQueue', new (Reflect.get(turns, 'sessionChangeQueue').constructor)()),
-    );
-
-  const gate = () => {
-    let release!: () => void;
-    const released = new Promise<void>((resolve) => (release = resolve));
-    let enter!: () => void;
-    const entered = new Promise<void>((resolve) => (enter = resolve));
-    const pass = () => {
-      enter();
-      return released;
-    };
-    return { entered, release, pass };
-  };
-
-  /** Parks the next flow run inside the flow; `entered` resolves once the change is waiting there. */
-  const parkNextFlow = () => {
-    const parked = gate();
-    scope.flow.runFlow.mockImplementationOnce(parked.pass);
-    return parked;
-  };
-
-  /** Holds the transaction that records `action` open, with every row it locked or changed until then. */
-  const parkTransactionAt = (action: string) => {
-    const parked = gate();
-    const { audit } = usageInternals(scope.usage).projectSwitch as unknown as { audit: { record: jest.Mock } };
-    audit.record.mockImplementation(async (event: { action: string }) => {
-      if (event.action === action) await parked.pass();
-    });
-    return parked;
-  };
+  const otherInstance = () => otherInstanceOf(scope);
+  const parkNextFlow = () => parkNextFlowOf(scope);
+  const parkTransactionAt = (action: string) => parkTransactionAtOf(scope, action);
 
   /** At most one published session is open, nothing stays pending, and an ended chain has no open continuation. */
   const expectOneConsistentOutcome = async () => {
@@ -165,15 +138,7 @@ describe('Switching the project of a running session while other changes race it
   });
 
   describe('inside the commit of the switch', () => {
-    /** Resolves once `racing` has settled or waits for a row lock of the parked switch, whichever comes first. */
-    const settledOrBlocked = async (racing: Promise<unknown>) => {
-      let settled = false;
-      void racing.finally(() => (settled = true));
-      const blocked = () => someoneWaitsForALock(scope.source);
-      for (let tries = 0; tries < 200 && !settled && !(await blocked()); tries++) {
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-    };
+    const settledOrBlocked = (racing: Promise<unknown>) => settledOrBlockedOf(scope, racing);
 
     /** Starts a switch and holds it after the old part ended and the continuation was published, before commit. */
     const switchHeldAtCommit = async () => {

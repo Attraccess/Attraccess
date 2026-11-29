@@ -307,6 +307,7 @@ describe('Moving a whole running session to another project', () => {
 
   it.each([
     ['a stop', () => scope.usage.endSession(1, scope.users[0], {})],
+    ['a takeover', () => scope.usage.startSession(1, scope.users[1], { forceTakeOver: true })],
     ['a split', () => change(ProjectChangeMode.SPLIT, 3)],
     ['another move', () => moveTo(3)],
   ])('refuses %s while the move is pending, and the move still commits', async (_name, other) => {
@@ -329,8 +330,8 @@ describe('Moving a whole running session to another project', () => {
     const stopping = scope.usage.endSession(1, scope.users[0], {});
     await parked.entered;
 
-    // The queue of the machine may let the move wait for the stop: then nothing is left to change.
-    const moving = expect(moveTo(2)).rejects.toThrow();
+    // A machine for one person runs a change at once, without waiting for the turn of the stop: the stop refuses it.
+    const moving = expect(moveTo(2)).rejects.toBeInstanceOf(ConflictException);
     parked.release();
     await stopping;
     await moving;
