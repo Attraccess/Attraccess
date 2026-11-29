@@ -182,8 +182,7 @@ with at most two updates active.
 New connections and changed image identities request reconciliation immediately,
 including when an earlier current-image checkpoint still has a recheck deadline.
 Controllers whose image differs from this server build use the dedicated
-**Software update** status. Manual commands, flow commands and current flow samples
-remain unavailable during a mismatch, including after rollback to an older image.
+**Software update** status. A mismatch alone does not block anything. Manual commands, flow commands and current flow samples are unavailable from switch-over until the new runtime is verified and accepted, during a rollback until the previous runtime is back, and while the running runtime is not yet confirmed.
 After a server restart, **Checking software** means the running image is awaiting
 confirmation; this alone does not queue an update. Controllers without a fresh
 heartbeat show **Not responding**, including while an update is pending.
@@ -202,13 +201,11 @@ The running runtime then ends active pulses, releases manual ownership and appli
 every output's disconnect policy before it is replaced. Attraccess refuses commands
 from switch-over until the new runtime is verified and accepted. During commissioning,
 the new image is likewise loaded before the previous runtime is stopped. If Docker's
-storage cannot hold both images, the previous runtime is removed first and the
-installation log records `Low Docker storage`.
+storage cannot hold both images, the previous runtime is removed first.
 
 The new runtime does not switch an output on before the server has confirmed it and it
 runs an accepted configuration revision. `hold` outputs are not written during the
-restart; whether they physically keep their level depends on the I/O hardware. A
-`watchdog` deadline that started before the restart continues, it does not start over.
+restart; whether they physically keep their level depends on the I/O hardware. A `watchdog` deadline that started before the restart continues, it does not start over. The restarted runtime enforces the policies as soon as it starts, even while the broker is unreachable.
 Failed output shutdowns keep readiness false and are retried while heartbeat and update
 communication continue. Device-side gating requires this runtime version; older
 installed images acquire it through their first automatic update.
@@ -536,7 +533,7 @@ It publishes with QoS 1:
 - `state` retained, including connection state, accepted revision/hash, and output states
 - `heartbeat` every 10 seconds (followed by `state`) with hardware ID, pairing code, protocol/runtime versions, capabilities, and a sequence value
 - `last-will`, published by the broker for the runtime when its connection is lost without a disconnect
-- `measurements` every 5 seconds for configured measurement channels
+- `measurements` for configured measurement channels: on change, and at least about every 30 seconds
 - `faults` when a measurement read or device write fails
 - `acknowledgements` for accepted, duplicate, or rejected commands
 
@@ -573,7 +570,7 @@ On the **Inputs & outputs** front panel, select an output terminal to choose its
 
 The existing version 1 snapshot format is retained. The `pulse` capability and positive `pulse.durationMs` together define pulsed behavior; output channels without either are switched. Inconsistent pulse settings are rejected by both API and runtime configuration validation. The command wire actions remain `set` (with a boolean `value`) and `pulse`.
 
-**Existing flows:** set commands on pulsed channels are now invalid, including set-off. They are not automatically converted. Validation flags the node, and execution rejects it before publication. Explicitly select **Trigger pulse**, or change the channel to switched behavior, publish that configuration, and select the matching operation in the node. Manual commands use the same restrictions. Updated CC100 runtimes also reject incompatible direct MQTT commands with `unsupported_operation`; deploying the plugin alone does not update a controller's installed runtime. Internal pulse shutdown and disconnect handling still turn outputs off.
+**Existing flows:** set commands on pulsed channels are now invalid, including set-off. They are not automatically converted. Validation flags the node, and execution rejects it before publication. Explicitly select **Trigger pulse**, or change the channel to switched behavior, publish that configuration, and select the matching operation in the node. Manual commands use the same restrictions. Updated CC100 runtimes also reject incompatible direct MQTT commands with `unsupported_operation`; deploying the plugin alone does not update a controller's installed runtime. Internal pulse shutdown and the `immediate` and `watchdog` disconnect policies still turn outputs off.
 
 Event, read, and wait nodes put their result in `wago`, preserving the incoming payload. For example, `wago.value` contains a boolean state or numeric measurement, with freshness and availability information in `wago.available`, `wago.stale`, and `wago.offline` when a sample exists. Missing samples return `wago.available: false`; read nodes route missing or unavailable samples to `unavailable`, and waits only match available samples. Measurement values and comparisons use [wire units](plugins/wago/measurement-contract.md).
 

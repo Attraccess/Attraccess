@@ -121,12 +121,12 @@ currently retained history.
 
 ## Wired HTTP lifecycles
 
-| Route                                                   | Action             | Success boundary                                                                                                                    |
-| ------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `POST controllers/:id/claim`                            | `wago.claim`       | Existing `claim` service resolves after credential dispatch; does not assert controller acknowledgement.                            |
-| `DELETE controllers/:id`                                | `wago.unclaim`     | Existing `remove` resolves after revocation/removal. Later commissioning-history cleanup failure does not erase successful unclaim. |
-| `POST controllers/:id/configuration/publish`            | `wago.publication` | Existing publication resolves; completion includes returned `revision`. Does not assert controller application.                     |
-| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`    | Publication resolves; includes requested `sourceRevision` and newly returned `revision`.                                            |
+| Route                                                   | Action             | Success boundary                                                                                                                                                                                                                                     |
+| ------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST controllers/:id/claim`                            | `wago.claim`       | Existing `claim` service resolves after credential dispatch; does not assert controller acknowledgement.                                                                                                                                             |
+| `DELETE controllers/:id`                                | `wago.unclaim`     | Existing `remove` resolves after revocation/removal. With `?force=true` the action is `wago.forced_unclaim`; a normal removal succeeds only after the device cleanup. Later commissioning-history cleanup failure does not erase successful unclaim. |
+| `POST controllers/:id/configuration/publish`            | `wago.publication` | Existing publication resolves; completion includes returned `revision`. Does not assert controller application.                                                                                                                                      |
+| `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`    | Publication resolves; includes requested `sourceRevision` and newly returned `revision`.                                                                                                                                                             |
 
 Each operation records `attempted` followed by `succeeded` or `failed`, sharing
 one generated UUID operation ID. A service rejection is rethrown unchanged to the

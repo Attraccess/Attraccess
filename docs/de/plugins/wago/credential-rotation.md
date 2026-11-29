@@ -9,14 +9,14 @@ bis zu 30 Sekunden darauf, dass sich der Controller mit den gespeicherten Zugang
 Nur diese Bestätigung der Wiederverbindung schließt `wago.credential_rotation` ab. Die API
 liefert eine Rotationsrevision und einen Zustand zurück, niemals das Passwort oder das Wiederherstellungs-Token.
 
-Die Operation setzt die Laufzeitfähigkeit `credential-rotation-v1` voraus. Die Topic-Richtlinie des Brokers
+Die Rotation über MQTT setzt die Laufzeitfähigkeit `credential-rotation-v1` voraus. Meldet eine beanspruchte Steuerung mit aktuellem Heartbeat und verwaltetem SSH-Zugang die Fähigkeit nicht, gleich aus welchem Grund, läuft die Rotation stattdessen über SSH (siehe unten). Die Topic-Richtlinie des Brokers
 muss dem Controller erlauben, `<namespace>/v1/controllers/<hardwareId>/credentials/rotate` zu abonnieren und unter seinem
 eigenen Controller-Namespace zu veröffentlichen. Die erstmalige Bereitstellung der Zugangsdaten muss dieses
 Abonnement enthalten. Wird dieses optionale Abonnement bei einem Upgrade einer bestehenden Laufzeit verweigert, laufen
 gewöhnliche Telemetrie und Befehlsstart weiter; die Laufzeit hält ihre Rotationsfähigkeit zurück und versucht das Abonnement
-bei der Wiederverbindung erneut. Aktualisieren Sie die Broker-ACL und verbinden Sie neu, bevor Sie rotieren. Die Rotationsanfrage wird nie gehalten (retained); die Abschlussbestätigung
+bei der Wiederverbindung erneut. Aktualisieren Sie die Broker-ACL und verbinden Sie neu, bevor Sie die Rotation aufrufen. Die Rotationsanfrage wird nie gehalten (retained); die Abschlussbestätigung
 wird gehalten und enthält nur ihre Registrierungsepoche, Revision, das Korrelations-Token und den Status
-`reconnected`. Ältere Laufzeiten scheitern bei der Zulassung, bevor das Broker-Passwort geändert wird.
+`reconnected`. Ohne diesen SSH-Weg scheitern ältere Laufzeiten bei der Zulassung, bevor das Broker-Passwort geändert wird.
 
 Die Laufzeit speichert die neuen Zugangsdaten und die Rotationsrevision, bevor sie
 ihren bestehenden MQTT-Client neu verbindet. So bleibt die Ausgangsverwaltung auf derselben Laufzeitinstanz.
@@ -33,8 +33,8 @@ Steuerungen, die beansprucht wurden, bevor der Claim die Epoche enthielt, melden
 `credential-rotation-v1` nicht. Mit verwaltetem SSH-Zugang schreibt ihre erste Rotation die
 Epoche und neue Zugangsdaten über SSH, wie bei einem Wechsel des MQTT-Servers: Die Laufzeit
 startet einmal neu, und ihre Ausgänge folgen währenddessen ihren Richtlinien bei
-Verbindungsverlust. Spätere Rotationen laufen über MQTT. Ohne verwalteten Zugang schlägt die
-Rotation mit der Aufforderung fehl, die Steuerung zu entfernen und erneut in Betrieb zu nehmen.
+Verbindungsverlust. Spätere Rotationen laufen über MQTT. Ohne verwalteten Zugang schlägt die Rotation mit der Aufforderung fehl, die Steuerung zu entfernen und erneut in Betrieb zu nehmen; bricht das Entfernen ab, weil der verwaltete Zugang fehlt, verwenden Sie **Löschen erzwingen** (der CC100 muss dann eventuell auf Werkseinstellungen zurückgesetzt werden).
+Auch beim Neuverbinden während einer Rotation über MQTT greifen die Richtlinien bei Verbindungsverlust.
 Ein Claim mit derselben Epoche kann bereits rotierte Zugangsdaten nicht durch ein altes Passwort ersetzen.
 Besitzer manueller Claims können zusätzlich `claim-expiry-v1` nutzen: `expiresAt` muss ein
 kanonischer ISO-Zeitstempel in der Zukunft sein, höchstens 60 Sekunden entfernt.

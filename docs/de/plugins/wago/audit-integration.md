@@ -124,7 +124,7 @@ die aktuell aufbewahrte Historie.
 | Route                                                   | Aktion             | Erfolgsgrenze                                                                                                                       |
 | ------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `POST controllers/:id/claim`                            | `wago.claim`       | Der vorhandene Dienst `claim` schließt nach dem Versand der Zugangsdaten ab; bestätigt nicht den Empfang durch den Controller.      |
-| `DELETE controllers/:id`                                | `wago.unclaim`     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht. |
+| `DELETE controllers/:id`                                | `wago.unclaim`     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Mit `?force=true` heißt die Aktion `wago.forced_unclaim`; das normale Entfernen gelingt erst nach dem Aufräumen des Geräts. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht. |
 | `POST controllers/:id/configuration/publish`            | `wago.publication` | Die vorhandene Veröffentlichung schließt ab; der Abschluss enthält die zurückgegebene `revision`. Bestätigt nicht die Anwendung durch den Controller. |
 | `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`    | Die Veröffentlichung schließt ab; enthält die angeforderte `sourceRevision` und die neu zurückgegebene `revision`.                  |
 
