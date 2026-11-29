@@ -42,6 +42,7 @@ import { ResourceListService } from '../resource-list/resource-list.service';
 
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
 import { formatMeterRate } from './format-meter-rate';
+import { startSupervisionFlow } from './start-supervision-flow';
 
 import { ResourceFormAction } from '@attraccess/application-models';
 
@@ -363,15 +364,9 @@ export class AttractapSessionHandler {
       return;
     }
 
-    // Two-card supervision (ATT-493): if a supervisor card was validated for this socket, attribute
-    // the session to that supervisor. The requester stays as `user` (verifiedUserId). Only a flow the
-    // reader started for this very user counts: a web-started flow is approved on the server, and an
-    // approval for someone else must not carry over to whoever is logged in now.
-    const current = socket.state.supervisionFlow;
-    const flow =
-      current && !current.webInitiated && current.resourceId === resourceId && current.requesterUserId === userId
-        ? current
-        : null;
+    // If a supervisor card was validated for this socket, the session is attributed to that supervisor; the
+    // requester stays `user`.
+    const flow = startSupervisionFlow(socket, resourceId, userId);
     const supervisorUserId = flow?.approvedSupervisorUserId ?? undefined;
 
     // This start decides the attempt of the supervision request the reader opened.
