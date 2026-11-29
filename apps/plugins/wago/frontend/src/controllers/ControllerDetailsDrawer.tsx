@@ -1,3 +1,4 @@
+import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { ConfirmableButton, StandardDrawer, StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
 import { useRef, useState } from 'react';
@@ -32,8 +33,9 @@ export function ControllerDetailsDrawer({
     controller?.trustState === 'claimed' ? { controller } : session?.managedAccessAvailable ? { session } : null;
   const removeMutation = useRemoveControllerMutation();
   const removeMessage = useRef<RemoveControllerMessageHandle>(null);
-  // Why the last removal stopped. It also unlocks force delete.
+  // Why the last removal stopped. It also unlocks force delete, unless the server refused the user.
   const [removalError, setRemovalError] = useState<string | null>(null);
+  const [forceAvailable, setForceAvailable] = useState(false);
   const remove = async (id: number, force = false) => {
     removeMessage.current?.showError(null);
     try {
@@ -43,6 +45,7 @@ export function ControllerDetailsDrawer({
       const message = error instanceof Error ? error.message : t('remove.error');
       removeMessage.current?.showError(message);
       setRemovalError(message);
+      setForceAvailable(!(error instanceof PluginApiError && [401, 403].includes(error.status)));
       throw error;
     }
   };
@@ -141,7 +144,7 @@ export function ControllerDetailsDrawer({
             }}
           />
         )}
-        {controller?.trustState === 'claimed' && removalError && (
+        {controller?.trustState === 'claimed' && forceAvailable && (
           <ConfirmableButton
             label={t('remove.force')}
             status="error"

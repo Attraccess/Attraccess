@@ -1,3 +1,4 @@
+import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -726,6 +727,20 @@ it('offers force delete only after a removal failed, and warns before it skips t
   fireEvent.click(within(force).getByRole('button', { name: 'Force delete' }));
   await waitFor(() => expect(removeController).toHaveBeenLastCalledWith(1, true));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+});
+
+it('does not offer force delete when the server refused the user', async () => {
+  removeController.mockRejectedValueOnce(new PluginApiError('Insufficient permissions', 403));
+  mountWithActions([controller], [session]);
+  const drawer = await openDetails();
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
+  const confirm = await screen.findByRole('alertdialog');
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Remove controller' }));
+  await within(confirm).findByText('Insufficient permissions');
+  fireEvent.click(within(confirm).getByRole('button', { name: 'Keep controller' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(within(drawer).getByText('Insufficient permissions')).toBeTruthy();
+  expect(within(drawer).queryByRole('button', { name: 'Force delete' })).toBeNull();
 });
 
 it('resumes an unfinished enrolment from the details drawer', async () => {
