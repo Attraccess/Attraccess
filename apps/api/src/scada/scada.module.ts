@@ -12,19 +12,16 @@ import { ScadaFeedController } from './config/scada-feed.controller';
 import { ScadaFeedSettingsService } from './config/scada-feed-settings.service';
 import { ScadaChangeListener } from './feed/scada-change.listener';
 import { ScadaFeedManager } from './feed/scada-feed.manager';
-import { SCADA_ACTIVE_PLUGINS, type ScadaActivePlugins } from './plugin-data/scada-active-plugins';
+import {
+  publishingPluginNames,
+  SCADA_ACTIVE_PLUGINS,
+  type ScadaActivePlugins,
+} from './plugin-data/scada-active-plugins';
 import { ScadaSnapshotService } from './snapshot/scada-snapshot.service';
 
-/** The plugins the startup lets run: refused and license-blocked ones contribute nothing. */
+/** Refused and license-blocked plugins contribute nothing. */
 const activePlugins: ScadaActivePlugins = {
-  names() {
-    const blocked = PluginService.licenseBlockedPluginNames();
-    return new Set(
-      PluginService.getPlugins()
-        .map((plugin) => plugin.name)
-        .filter((name) => !blocked.has(name)),
-    );
-  },
+  names: () => publishingPluginNames(PluginService.getPlugins(), PluginService.licenseBlockedPluginNames()),
 };
 
 /** The Sparkplug B edge node: one feed per MQTT server that has it switched on. */

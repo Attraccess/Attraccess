@@ -374,7 +374,7 @@ await context.scada.remove(target);
 - `description` needs a non-empty English and German text of at most 500 characters each.
 - `personal: true` marks a value that names or describes a person. It is only published while the feed's *Personal data* setting is not *Off*. Attraccess **cannot check or pseudonymize** it, so mark every value that could identify somebody, and consider publishing your own pseudonym.
 - The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
-- Operators can switch your plugin's data off per feed. Disabling the plugin takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it.
+- Operators can switch your plugin's data off per feed. Disabling the plugin, or a version of it without `PUBLISH_SCADA_DATA`, takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it.
 - Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
 - Optional on the context: older hosts do not provide `context.scada`; check before use. A host that does not know `PUBLISH_SCADA_DATA` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
 
