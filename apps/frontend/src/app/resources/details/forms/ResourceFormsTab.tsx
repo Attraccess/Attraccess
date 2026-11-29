@@ -130,11 +130,11 @@ export function ResourceFormsTab() {
                 </TableColumn>
                 <TableColumn className="px-2">{t('resourceTab.columns.source')}</TableColumn>
                 <TableColumn className="px-2">{t('resourceTab.columns.enabled')}</TableColumn>
-                <TableColumn className="px-2">{t('resourceTab.columns.start')}</TableColumn>
-                <TableColumn className="px-2">{t('resourceTab.columns.takeover')}</TableColumn>
-                <TableColumn className="px-2">{t('resourceTab.columns.end')}</TableColumn>
-                <TableColumn className="px-2">{t('resourceTab.columns.projectSwitch')}</TableColumn>
-                <TableColumn className="px-2">{t('resourceTab.columns.projectReassign')}</TableColumn>
+                {OVERRIDE_FLAGS.map(([action]) => (
+                  <TableColumn key={action} id={action} className="px-2">
+                    {t(`resourceTab.columns.${action}`)}
+                  </TableColumn>
+                ))}
                 {/* Pinned: the table scrolls below 1440 px and the row menu must stay in reach. */}
                 <TableColumn className="sticky right-0 z-10 bg-surface-secondary px-2">
                   <TableActionsColumnHeader />

@@ -218,3 +218,20 @@ it('pins the actions column to the right edge, on an opaque background', () => {
   expect(cell).toHaveClass('sticky', 'right-0', 'bg-surface');
   expect(header).toHaveClass('sticky', 'right-0', 'bg-surface-secondary');
 });
+
+// The headers come from the same list as the cells, so a new action cannot get a cell without its header.
+it('heads each override column with its action, in the order of the cells', () => {
+  mount();
+
+  expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+    'Form',
+    'Source',
+    'Enabled',
+    'Start',
+    'Takeover',
+    'End',
+    'Project switch (split)',
+    'Project change (whole session)',
+    'Actions',
+  ]);
+});
