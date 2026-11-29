@@ -116,6 +116,7 @@
     "viewError": "View load error for {{pluginName}}",
     "errorTitle": "{{pluginName}} failed to load",
     "errorDescription": "The server reported this error during startup:",
+    "errorUnavailable": "The reason is not loaded yet. Close this dialog and open it again.",
     "close": "Close",
     "retry": "Retry and restart",
     "retrySuccess": "The plugin will be retried when the app restarts.",

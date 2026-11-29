@@ -473,6 +473,12 @@
     "allocation": {
       "shared": "Geteilt und aufgeteilt",
       "per-session": "Pro Sitzung gemessen"
+    },
+    "failurePhase": {
+      "import": "Laden des Plugins",
+      "migration": "Datenbankmigration",
+      "module-init": "onModuleInit",
+      "application-bootstrap": "onApplicationBootstrap"
     }
   },
   "eventType": "Ereignistyp",
