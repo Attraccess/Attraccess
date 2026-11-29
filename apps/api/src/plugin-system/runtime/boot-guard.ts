@@ -138,7 +138,9 @@ export class PluginBootGuard {
         phase,
         pendingAudit: { operationId: randomUUID(), restartRequested: true },
       });
-      PluginBootGuard.logger.error(`Disabling plugin ${pluginDirectory}. ${message}`);
+      PluginBootGuard.logger.error(
+        `Disabling plugin ${PluginBootGuard.pluginLabel(pluginPath, pluginDirectory)}. ${message}`,
+      );
     }
     try {
       PluginBootGuard.writeFailures(pluginPath, [...PluginBootGuard.pluginFailures.values()]);
@@ -153,6 +155,17 @@ export class PluginBootGuard {
       PluginBootGuard.logger.error('Failed to clear the plugin boot guard', guardError as Error);
     }
     return true;
+  }
+
+  /** The plugin's name for the log: the directory of an npm installation only encodes it. */
+  private static pluginLabel(pluginPath: string, pluginDirectory: string): string {
+    try {
+      const { name } = JSON.parse(readFileSync(join(pluginPath, pluginDirectory, 'plugin.json'), 'utf8'));
+      if (typeof name === 'string' && name !== pluginDirectory) return `${name} (directory ${pluginDirectory})`;
+    } catch {
+      // The directory is all there is to say.
+    }
+    return pluginDirectory;
   }
 
   private static attributeBootFailure(pluginPath: string, error: unknown): string[] {

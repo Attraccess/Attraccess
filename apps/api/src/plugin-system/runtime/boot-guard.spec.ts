@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { Logger } from '@nestjs/common';
 
 import type { LoadedPluginManifest } from '../plugin.manifest';
 import { PLUGIN_BOOT_GUARD_FILE, PLUGIN_FAILURES_FILE, PluginBootGuard } from './boot-guard';
@@ -47,6 +48,20 @@ describe('PluginBootGuard boot failures', () => {
     startBoot();
     expect(PluginBootGuard.isQuarantined('broken')).toBe(true);
     expect(PluginBootGuard.isQuarantined('healthy')).toBe(false);
+  });
+
+  it.each([
+    ['{"name":"attraccess-plugin-wago"}', 'attraccess-plugin-wago (directory npm-abc)'],
+    ['not json', 'npm-abc'],
+  ])('names the plugin in the log although its directory only encodes the name (%s)', (manifest, label) => {
+    mkdirSync(join(root, 'npm-abc'));
+    writeFileSync(join(root, 'npm-abc', 'plugin.json'), manifest);
+    const log = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    startBoot(['npm-abc']);
+
+    PluginBootGuard.recordBootFailure(root, hookError('npm-abc'));
+
+    expect(log).toHaveBeenCalledWith(expect.stringContaining(`Disabling plugin ${label}. Disabled because`));
   });
 
   it('leaves out the class name when there is none', () => {
