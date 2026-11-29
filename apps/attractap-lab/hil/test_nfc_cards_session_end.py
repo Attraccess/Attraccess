@@ -16,6 +16,7 @@ from test_nfc_cards import (
 )
 
 REASON_SCREEN = "MaintenanceReasonScreen"
+SUMMARY_SCREEN = "SessionSummaryScreen"
 # Typed key by key on the reader's keyboard; the reader asks for at least three characters.
 REASON = "saw"
 
@@ -74,7 +75,9 @@ def test_needs_maintenance_files_a_request_and_ends_the_session(api, admin, lase
     assert running_usage(api, admin, laser["id"]) == laser_session, "the session ended before the reason"
     hooks.tap_text("Next")
     try:
-        hooks.wait_for("Maintainers have been notified", match="contains", timeout=20)
+        hooks.wait_for(screen=SUMMARY_SCREEN, timeout=20)
+        # The widget hooks list only what can be touched, not the summary's texts: the picture shows what it says.
+        screenshot("session-end-filed")
         wait_for_usage(api, admin, laser["id"], lambda usage: usage is None)
         created = new_requests(api, admin, laser["id"], before)
         assert [request["reason"] for request in created] == [REASON], created
