@@ -15,7 +15,7 @@ Der Feed ist **nur lesend**. Attraccess verarbeitet genau einen Befehl, `Node Co
 
 | Feld | Standard | Beschreibung |
 |---|---|---|
-| Group-ID | `Attraccess` | Sparkplug-Gruppe. 1 bis 64 Zeichen ohne `+`, `/` oder `#`. |
+| Group-ID | `Attraccess` | Sparkplug-Gruppe. 1 bis 64 Zeichen ohne `+`, `/` oder `#`, nicht nur Leerzeichen. |
 | Edge-Node-ID | aus der Instanz-URL | Name dieser Attraccess-Instanz in der Gruppe. Gleiche Regeln. |
 | Primary-Host-ID | leer | Die Host-ID deiner SCADA-Host-Anwendung. Ist sie gesetzt, sendet Attraccess Birth-Nachrichten nur, solange dieser Host sich als online meldet. |
 | Datenkategorien | alle an | Welche Daten der Feed enthält, siehe [Kategorien](#kategorien). |
@@ -25,7 +25,7 @@ Jede Änderung startet die Sitzung des Edge-Nodes neu: ein NDEATH, danach neue B
 
 ### Abonnieren mit VC Hub oder Ignition
 
-- Richte den Sparkplug-Konsumenten (VC Hub oder Ignition mit dem Modul MQTT Engine) auf denselben Broker, mit Zugangsdaten, die `spBv1.0/#` lesen und `spBv1.0/<group>/NCMD/#` schreiben dürfen.
+- Richte den Sparkplug-Konsumenten (VC Hub oder Ignition mit dem Modul MQTT Engine) auf denselben Broker, mit Zugangsdaten, die `spBv1.0/#` lesen und `spBv1.0/<group>/NCMD/#` schreiben dürfen. Ein Primary Host muss zusätzlich `spBv1.0/STATE/<hostId>` veröffentlichen dürfen.
 - Attraccess verwendet Metrik-**Namen**, keine Aliase und keine Templates.
 - Ein später gestarteter Konsument erhält den vollständigen Zustand, indem er `Node Control/Rebirth = true` schreibt. Ein Primary Host erhält ihn automatisch: trage seine Host-ID als **Primary-Host-ID** ein.
 - Das Broker-Konto von Attraccess muss `spBv1.0/<group>/#` veröffentlichen und `spBv1.0/<group>/NCMD/<node>`, `spBv1.0/<group>/DCMD/<node>/+` und bei einem Primary Host `spBv1.0/STATE/<hostId>` und `STATE/<hostId>` abonnieren dürfen.
@@ -84,14 +84,14 @@ Ressourcen-Metriken sind in Kategorien gruppiert. Die Metriken einer deaktiviert
 Beachte:
 
 - Pseudonyme sind im Sinne der DSGVO weiterhin personenbezogene Daten.
-- Die Freitexte `Health/Reason` und `Maintenance/Reason` werden von Administratoren, Flows oder Plugins eingegeben. Sie gelten nicht als personenbezogen und werden veröffentlicht, sobald ihre Kategorie aktiv ist. Schreibe keine Namen hinein. Das gilt auch für Namen von Ressourcen, Zählern, Lesern und Projekten.
+- Die Freitexte `Health/Reason` und `Maintenance/Reason` werden von Administratoren, Flows oder Plugins eingegeben. Wird eine Wartungsanfrage ohne neuen Grund in eine Wartung umgewandelt, übernimmt `Maintenance/Reason` den Text der meldenden Person. Diese Texte gelten nicht als personenbezogen und werden veröffentlicht, sobald ihre Kategorie aktiv ist. Schreibe keine Namen hinein. Das gilt auch für Namen von Ressourcen, Zählern, Lesern und Projekten.
 - Metriken, die ein Plugin als personenbezogen markiert, werden nur veröffentlicht, wenn personenbezogene Daten nicht *Aus* sind. Attraccess kann sie weder prüfen noch pseudonymisieren: im Modus *Pseudonym* wird der Wert so gesendet, wie das Plugin ihn gesetzt hat. Das setzt voraus, dass das Plugin ehrlich angibt, was personenbezogen ist.
 
 ## Freigabeentscheidungen
 
-Jeder Versuch, eine Sitzung zu starten oder zu übernehmen (Web, API, Attractap-Leser, Plugin-Leser oder Aufsichtsanfrage), wird genau einmal mit seinem endgültigen Ergebnis gezählt. Eine Türfreigabe (entriegeln, Falle ziehen, öffnen) zählt ebenfalls, Verriegeln nicht. Bricht der Benutzer den Versuch bei einer Rückfrage ab, zählt er weder als gewährt noch als abgelehnt. Die Zähler überstehen Neustarts, gelten für alle API-Instanzen, werden vom Feed nie zurückgesetzt und mit der Ressource gelöscht.
+Jeder Versuch, eine Sitzung zu starten oder zu übernehmen (Web, API, Attractap-Leser, Plugin-Leser oder Aufsichtsanfrage), wird genau einmal mit seinem endgültigen Ergebnis gezählt. Eine Türfreigabe (entriegeln, Falle ziehen, öffnen) zählt ebenfalls, Verriegeln nicht. Bricht der Benutzer den Versuch bei einer Rückfrage ab, zählt er weder als gewährt noch als abgelehnt. Eine abgelehnte oder nicht rechtzeitig beantwortete Aufsichtsanfrage zählt als `not_permitted`. Eine Aufsichtsanfrage, die die anfragende Person abbricht oder die nicht eingerichtet werden kann (z. B. der gewählte Leser ist offline oder belegt, oder eine andere ihrer Anfragen wartet noch an einem Leser), wird nicht gezählt. Die Zähler überstehen Neustarts, gelten für alle API-Instanzen, werden vom Feed nie zurückgesetzt und mit der Ressource gelöscht.
 
-Karten-Tipps an Lesern, die keinen Start anfragen, sind keine Versuche, mit einer Ausnahme: eine unbekannte Karte an einem Leser der Ressource zählt als `unknown_card`.
+Karten-Tipps an Lesern, die keinen Start anfragen, sind keine Versuche, mit einer Ausnahme: eine unbekannte Karte an einem Leser der Ressource zählt als `unknown_card`. Eine deaktivierte Karte, die schon bei der Prüfung am Leser abgewiesen wird, wird daher nicht gezählt.
 
 Attraccess bewertet nicht, ob eine Entscheidung richtig war. Vergleiche die Zähler in deinem SCADA- oder Auswertungssystem mit deinen eigenen Vergleichsdaten.
 
@@ -176,7 +176,7 @@ Nur veröffentlicht, wenn *Personenbezogene Daten* nicht *Aus* ist und *Nutzungs
 | `Release/Denied/MaintenanceCount` | UInt64 | Abgelehnt als `maintenance`: Ressource in Wartung |
 | `Release/Denied/OutOfOrderCount` | UInt64 | Abgelehnt als `out_of_order`: Ressource meldet sich als defekt |
 | `Release/Denied/InUseCount` | UInt64 | Abgelehnt als `in_use`: belegt, voll, oder der Benutzer hat dort schon eine Sitzung |
-| `Release/Denied/NotPermittedCount` | UInt64 | Abgelehnt als `not_permitted`: anderweitig nicht erlaubt: Aufsichts- und Übernahmeregeln, Netzwerkbeschränkung, abgelehnte oder unbeantwortete Aufsichtsanfrage, deaktivierte Karte an einem Plugin-Leser |
+| `Release/Denied/NotPermittedCount` | UInt64 | Abgelehnt als `not_permitted`: anderweitig nicht erlaubt: Aufsichts- und Übernahmeregeln, Netzwerkbeschränkung, abgelehnte oder unbeantwortete Aufsichtsanfrage, Auslösen an einem Plugin-Leser abgelehnt, weil die Karte oder ihr Besitzer nach der Kartenprüfung deaktiviert wurde |
 | `Release/Denied/PluginBlockedCount` | UInt64 | Abgelehnt als `plugin_blocked`: ein Plugin hat den Start abgelehnt, z. B. wegen einer Reservierung oder außerhalb erlaubter Zeiten |
 | `Release/Denied/UnknownCardCount` | UInt64 | Abgelehnt als `unknown_card`: eine unbekannte Karte wurde an einem Leser der Ressource vorgehalten |
 | `Release/Denied/OtherCount` | UInt64 | Abgelehnt als `other`: jeder andere Fehler, z. B. zu wenig Guthaben oder ein fehlschlagender Start-Flow |

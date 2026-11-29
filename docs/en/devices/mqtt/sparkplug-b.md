@@ -15,7 +15,7 @@ The feed is **read-only**. Attraccess handles one command, `Node Control/Rebirth
 
 | Field | Default | Description |
 |---|---|---|
-| Group ID | `Attraccess` | Sparkplug group. 1 to 64 characters without `+`, `/` or `#`. |
+| Group ID | `Attraccess` | Sparkplug group. 1 to 64 characters without `+`, `/` or `#`, and not only spaces. |
 | Edge node ID | from the instance URL | Name of this Attraccess instance in the group. Same rules. |
 | Primary host ID | empty | The host ID of your SCADA host application. When set, Attraccess publishes births only while that host reports online. |
 | Data categories | all on | Which data the feed contains, see [categories](#categories). |
@@ -25,7 +25,7 @@ Every change restarts the edge node session: an NDEATH, then new birth messages.
 
 ### Subscribing with VC Hub or Ignition
 
-- Point the Sparkplug consumer (VC Hub, or Ignition with the MQTT Engine module) at the same broker, with credentials that may read `spBv1.0/#` and write `spBv1.0/<group>/NCMD/#`.
+- Point the Sparkplug consumer (VC Hub, or Ignition with the MQTT Engine module) at the same broker, with credentials that may read `spBv1.0/#` and write `spBv1.0/<group>/NCMD/#`. A primary host also needs to publish `spBv1.0/STATE/<hostId>`.
 - Attraccess uses metric **names**; it uses no aliases and no templates.
 - A consumer that starts later gets the full state by writing `Node Control/Rebirth = true`. A consumer that is the primary host gets it automatically: enter its host ID as **Primary host ID**.
 - The broker account Attraccess uses needs to publish `spBv1.0/<group>/#` and subscribe to `spBv1.0/<group>/NCMD/<node>`, `spBv1.0/<group>/DCMD/<node>/+` and, with a primary host, `spBv1.0/STATE/<hostId>` and `STATE/<hostId>`.
@@ -84,14 +84,14 @@ Resource metrics are grouped by category. The metrics of a switched-off category
 Keep in mind:
 
 - Pseudonyms are still personal data under the GDPR.
-- The free texts `Health/Reason` and `Maintenance/Reason` are entered by administrators, flows or plugins. They are not treated as personal data and are published whenever their category is on. Do not write names into them. The same applies to resource, meter, reader and project names.
+- The free texts `Health/Reason` and `Maintenance/Reason` are entered by administrators, flows or plugins. A maintenance request converted without a new reason copies the text its reporter wrote into `Maintenance/Reason`. These texts are not treated as personal data and are published whenever their category is on. Do not write names into them. The same applies to resource, meter, reader and project names.
 - Plugin metrics that a plugin marks as personal are only published while personal data is not *Off*. Attraccess cannot check or pseudonymize them: in *Pseudonym* mode a plugin's personal value is sent as the plugin set it. This relies on the plugin being honest about what is personal.
 
 ## Release decisions
 
-Every attempt to start or take over a session, from the web, the API, an Attractap reader, a plugin reader or a supervision request, is counted exactly once with its final outcome. Releasing a door (unlock, unlatch, open) counts too; locking does not. An attempt the user cancels at a question is neither granted nor denied. The counters survive restarts, are shared by all API instances, are never reset by the feed, and are deleted with the resource.
+Every attempt to start or take over a session, from the web, the API, an Attractap reader, a plugin reader or a supervision request, is counted exactly once with its final outcome. Releasing a door (unlock, unlatch, open) counts too; locking does not. An attempt the user cancels at a question is neither granted nor denied. A supervision request that is rejected, or that nobody answers in time, counts as `not_permitted`. A supervision request that the requester cancels, or that cannot be set up (for example the chosen reader is offline or busy, or another request of theirs is still waiting at a reader), is not counted. The counters survive restarts, are shared by all API instances, are never reset by the feed, and are deleted with the resource.
 
-Reader taps that never ask for a start are not attempts, with one exception: an unknown card on a reader of the resource counts as `unknown_card`.
+Reader taps that never ask for a start are not attempts, with one exception: an unknown card on a reader of the resource counts as `unknown_card`. A deactivated card that is already refused when the reader authenticates it is therefore not counted.
 
 Attraccess does not judge whether a decision was correct. Compare the counters with your own ground truth in your SCADA or reporting system.
 
@@ -176,7 +176,7 @@ Published only while *Personal data* is not *Off* and *Usage sessions* is on.
 | `Release/Denied/MaintenanceCount` | UInt64 | Denied as `maintenance`: the resource is in maintenance |
 | `Release/Denied/OutOfOrderCount` | UInt64 | Denied as `out_of_order`: the resource reports itself unhealthy |
 | `Release/Denied/InUseCount` | UInt64 | Denied as `in_use`: busy, full, or the user already has a session on it |
-| `Release/Denied/NotPermittedCount` | UInt64 | Denied as `not_permitted`: forbidden otherwise: supervision and takeover rules, network restriction, rejected or unanswered supervision request, deactivated card on a plugin reader |
+| `Release/Denied/NotPermittedCount` | UInt64 | Denied as `not_permitted`: forbidden otherwise: supervision and takeover rules, network restriction, rejected or unanswered supervision request, a plugin reader tap refused because the card or its owner was disabled after the card was authenticated |
 | `Release/Denied/PluginBlockedCount` | UInt64 | Denied as `plugin_blocked`: a plugin refused the start, for example a reservation or a time outside the allowed hours |
 | `Release/Denied/UnknownCardCount` | UInt64 | Denied as `unknown_card`: an unknown card was tapped on a reader of the resource |
 | `Release/Denied/OtherCount` | UInt64 | Denied as `other`: any other failure, for example insufficient balance or a failing start flow |
