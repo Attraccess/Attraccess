@@ -221,6 +221,40 @@ describe('switching the project of the running session', () => {
     expect(confirmButton()).toBeDisabled();
   });
 
+  // A browser drops the focus of a button that gets disabled to the page body, out of reach of Escape.
+  it('moves the focus to Cancel when the warning disables the confirm button holding it', async () => {
+    const user = userEvent.setup();
+    const view = mount(current);
+    await openAndPick(user);
+    confirmButton().focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(state.mutate).toHaveBeenCalledTimes(1));
+
+    // The refused change: the request has failed and the session turns out to have changed.
+    view.rerender(section(usage({ id: 9, name: 'Plane' })));
+
+    expect(screen.getByRole('button', { name: 'dialog.cancel' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('moves the focus to Cancel only after the forms are done with', async () => {
+    let submit: (forms: never[]) => void = () => undefined;
+    state.requestForms.mockReturnValue(new Promise((resolve) => (submit = resolve)));
+    const user = userEvent.setup();
+    const view = mount(current);
+    await openAndPick(user);
+    confirmButton().focus();
+    await user.keyboard('{Enter}');
+
+    view.rerender(section(usage({ id: 9, name: 'Plane' })));
+    // The forms modal is on top: the dialog underneath leaves the focus alone.
+    expect(screen.getByRole('button', { name: 'dialog.cancel' })).not.toHaveFocus();
+    await act(async () => submit([]));
+
+    expect(screen.getByRole('button', { name: 'dialog.cancel' })).toHaveFocus();
+  });
+
   it('keeps the project when the forms are cancelled', async () => {
     state.requestForms.mockRejectedValue(new Error('user_cancelled_forms'));
     const user = userEvent.setup();

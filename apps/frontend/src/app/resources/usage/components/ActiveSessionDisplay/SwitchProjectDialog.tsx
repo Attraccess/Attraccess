@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { FormSubmissionRequestDto, ProjectChangeMode, ResourceUsage } from '@attraccess/react-query-client';
@@ -50,6 +50,13 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
   hasChangedRef.current = hasChanged;
   // Not while the request runs: the live update of this dialog's own switch can arrive before its answer.
   const isReplaced = !switchProject.isPending && hasChanged;
+
+  // The warning disables the confirm button, which drops the focus it holds to the page, out of reach of Escape.
+  // Not while busy: the forms are on top then, and Cancel cannot take the focus.
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (isReplaced && !isBusy) cancelRef.current?.focus();
+  }, [isReplaced, isBusy]);
 
   // The current project is not offered; nothing else is a switch either.
   const unchanged = selected === undefined || selected === currentProjectId;
@@ -120,7 +127,7 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
         </ModalBody>
         {/* Wraps on narrow phones: the German buttons do not fit next to each other at 360 px. */}
         <ModalFooter className="flex-wrap">
-          <Button variant="tertiary" isDisabled={isBusy} onPress={onClose}>
+          <Button ref={cancelRef} variant="tertiary" isDisabled={isBusy} onPress={onClose}>
             {t('dialog.cancel')}
           </Button>
           <Button
