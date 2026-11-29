@@ -418,6 +418,7 @@ export class SupervisionService {
     if (!request) {
       return;
     }
+    this.releases.cancelledAtReader(request);
     // Fail rather than just mark settled: a web-initiated request (ATT-816) has a caller blocked on it.
     // `reason` lets the caller hear what actually killed it instead of a generic timeout.
     this.settlement.settle(request, {

@@ -282,6 +282,18 @@ describe('release decisions per path', () => {
       expect(outcomes()).toEqual(denied('not_permitted', 'supervision'));
     });
 
+    it("counts the reader's own timeout, which arrives just before the deadline, as unanswered", async () => {
+      const { service, request } = setUp();
+      const { requestId, expiresAt } = await request();
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(expiresAt.getTime() - 500);
+      try {
+        await service.cancelReaderRequest(requestId);
+      } finally {
+        clock.mockRestore();
+      }
+      expect(outcomes()).toEqual(denied('not_permitted', 'supervision'));
+    });
+
     it("leaves the decision to the reader's own start of the request", async () => {
       const { service, request, expire } = setUp();
       const { requestId } = await request();

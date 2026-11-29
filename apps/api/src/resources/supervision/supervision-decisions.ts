@@ -3,6 +3,9 @@ import type { ReleaseDecisionService } from '../release-decisions/release-decisi
 import { releaseDenialReason } from '../release-decisions/release-denial-reason';
 import type { StoredSupervisionRequest } from './supervision-store';
 
+/** How long before the deadline a reader's cancel is taken for its own timeout. */
+const READER_TIMEOUT_LEAD_MS = 3_000;
+
 /** The release decisions of supervision requests that never reach a start. */
 export class SupervisionDecisions {
   constructor(private readonly decisions?: ReleaseDecisionService) {}
@@ -14,6 +17,14 @@ export class SupervisionDecisions {
   /** A request nobody approved counts as refused, unless the reader's own start already decided it. */
   unapproved(request: StoredSupervisionRequest): void {
     if (!request.startAttempted) void this.denied(request.resourceId, request.requester.id);
+  }
+
+  /**
+   * The reader starts its timer before it sends the request, so its timeout arrives shortly before the deadline
+   * here: nobody answered, which counts like an expiry. An earlier cancel decides nothing.
+   */
+  cancelledAtReader(request: StoredSupervisionRequest): void {
+    if (Date.now() >= request.expiresAt - READER_TIMEOUT_LEAD_MS) this.unapproved(request);
   }
 
   /** Runs the checks of a new request; a refusal ends that attempt. */
