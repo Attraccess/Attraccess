@@ -1,5 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { SCADA_CATEGORIES, type ScadaFeedRecord, type ScadaFeedSettings } from '@attraccess/application-models';
+import {
+  SCADA_CATEGORIES,
+  type MqttServerRecord,
+  type ScadaFeedRecord,
+  type ScadaFeedSettings,
+} from '@attraccess/application-models';
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { AUDIT_RECORDER, AuditActor, AuditDetails, AuditRecorder } from '../../audit/recorder/audit-event';
 import { EncryptionService } from '../../encryption/encryption.service';
@@ -10,6 +15,7 @@ import { SCADA_FEED_STORE, type ScadaFeedStore } from '../feed/scada-feed-store.
 import { SCADA_STATUS_STALE_MS } from '../feed/scada-timing';
 import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
 import { ScadaFeedDto, ScadaFeedState, ScadaFeedStatusDto, UpdateScadaFeedDto } from './dtos/scada-feed.dto';
+import { scadaFeedConflict } from './scada-feed-conflict';
 import { defaultEdgeNodeId, defaultFeedSettings } from './scada-feed-defaults';
 
 const MAX_PLUGIN_ENTRIES = 200;
@@ -74,6 +80,7 @@ export class ScadaFeedSettingsService {
       pluginCategories: pluginCategories(dto.pluginCategories),
       personalData: dto.personalData,
     };
+    if (next.enabled) await this.assertNoConflict(server, next);
     const saved = await this.feeds.saveSettings(mqttServerId, next, this.newSecret());
     await this.record(actor, 'mqtt_server.scada_updated', mqttServerId, auditDetails(server.name, next));
     await this.manager.configChanged();
@@ -123,6 +130,16 @@ export class ScadaFeedSettingsService {
     }
     await this.record(actor, 'mqtt_server.scada_secret_regenerated', mqttServerId, { serverName: server.name });
     await this.manager.configChanged();
+  }
+
+  private async assertNoConflict(server: MqttServerRecord, settings: ScadaFeedSettings): Promise<void> {
+    const servers = new Map((await this.servers.listServers()).map((entry) => [entry.id, entry]));
+    const others = (await this.feeds.listEnabled()).flatMap((feed) => {
+      const other = servers.get(feed.mqttServerId);
+      return other && other.id !== server.id ? [{ ...feed, server: other }] : [];
+    });
+    const conflict = scadaFeedConflict({ ...settings, server }, others);
+    if (conflict) throw new ConflictException(conflict);
   }
 
   private newSecret(): string {

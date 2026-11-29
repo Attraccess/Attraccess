@@ -30,6 +30,7 @@ export class ScadaFeedController {
   @ApiResponse({ status: 400, description: 'Invalid settings' })
   @ApiResponse({ status: 403, description: 'The license does not include the scada module' })
   @ApiResponse({ status: 404, description: 'MQTT server not found' })
+  @ApiResponse({ status: 409, description: 'Another enabled feed uses this node or MQTT client ID on the same broker' })
   update(
     @Param('serverId', ParseIntPipe) serverId: number,
     @Body() dto: UpdateScadaFeedDto,

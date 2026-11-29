@@ -23,6 +23,8 @@ The feed is **read-only**. Attraccess handles one command, `Node Control/Rebirth
 
 Every change restarts the edge node session: an NDEATH, then new birth messages. The status panel shows whether the node is connected or waiting for its primary host, the current `bdSeq`, the last NBIRTH, the number of devices and messages, and the last error. **Send rebirth now** sends all birth messages again.
 
+Every enabled feed on a broker needs its own identity. Attraccess refuses to enable a feed that would use the same group and edge node ID, or the same MQTT client ID (the server's client ID plus the edge node ID), as another enabled feed on the same host and port. It cannot check this for other installations or for a second address of the same broker. If two clients share a client ID, the broker keeps throwing one of them off: the feed then reconnects at growing intervals, and the status shows that the connection closed.
+
 ### Subscribing with VC Hub or Ignition
 
 - Point the Sparkplug consumer (VC Hub, or Ignition with the MQTT Engine module) at the same broker, with credentials that may read `spBv1.0/#` and write `spBv1.0/<group>/NCMD/#`. A primary host also needs to publish `spBv1.0/STATE/<hostId>`.
@@ -112,8 +114,8 @@ The type is the Sparkplug data type.
 | `Stats/ResourcesInUse` | Int32 | Resources with at least one running session |
 | `Stats/ActiveSessions` | Int32 | Running usage sessions |
 | `Stats/ReadersOnline` | Int32 | Attractap readers that are connected |
-| `Release/GrantedCount` | UInt64 | Granted attempts over all resources. Category *Release decisions*. |
-| `Release/DeniedCount` | UInt64 | Denied attempts over all resources. Category *Release decisions*. |
+| `Release/GrantedCount` | UInt64 | Granted attempts over all resources. It drops when a resource is deleted, together with that resource's attempts. Category *Release decisions*. |
+| `Release/DeniedCount` | UInt64 | Denied attempts over all resources. It drops when a resource is deleted. Category *Release decisions*. |
 
 ### Resource devices: always
 

@@ -2,6 +2,7 @@ import type { MqttServerRecord, ScadaFeedRecord } from '@attraccess/application-
 import type { LoggerService } from '@nestjs/common';
 import { buildMqttConnectionSettings } from '../../mqtt/mqtt-connection-options';
 import { EdgeNodeSession, type ScadaMqttConnector } from '../edge/edge-node-session';
+import { feedClientId } from './feed-client-id';
 import type { ScadaDirty, ScadaSnapshotSource } from '../snapshot/scada-snapshot.types';
 import type { ScadaFeedStore } from './scada-feed-store.port';
 import type { ScadaLeaderLease, ScadaLeaderLock } from './scada-leader-lock.port';
@@ -49,6 +50,7 @@ export class ScadaFeedRunner {
   private reconnectTimer: NodeJS.Timeout | null = null;
   private heartbeat: NodeJS.Timeout | null = null;
   private reconnectDelay: number;
+  private connectedSince: number | null = null;
   private queue: Promise<void> = Promise.resolve();
   private stopped = false;
   private lastError: string | null = null;
@@ -152,7 +154,7 @@ export class ScadaFeedRunner {
     // The lead may have been lost while the database answered.
     if (!this.lease || this.stopped) return;
     const settings = buildMqttConnectionSettings(server, server.password, {
-      clientId: `${server.clientId || 'attraccess'}-spb-${feed.edgeNodeId}`,
+      clientId: feedClientId(server, feed.edgeNodeId),
       clean: true,
       reconnectPeriod: 0,
       resubscribe: false,
@@ -175,18 +177,25 @@ export class ScadaFeedRunner {
         if (lastError) this.lastError = lastError;
         if (state === 'connected') {
           this.lastError = null;
-          this.reconnectDelay = this.dependencies.timing.reconnectMinMs;
+          this.connectedSince ??= Date.now();
         }
         void this.writeStatus();
       },
       onClosed: () => {
         if (this.session !== session) return;
         this.session = null;
+        // Only a connection that lasted starts over quickly: a client that keeps throwing this one off (the same
+        // client ID elsewhere) would otherwise get a new birth every second.
+        const { reconnectMinMs, reconnectMaxMs } = this.dependencies.timing;
+        if (this.connectedSince !== null && Date.now() - this.connectedSince >= reconnectMaxMs) {
+          this.reconnectDelay = reconnectMinMs;
+        }
         void this.writeStatus();
         this.scheduleRetry();
       },
     });
     this.session = session;
+    this.connectedSince = null;
     session.start();
   }
 

@@ -23,6 +23,8 @@ Der Feed ist **nur lesend**. Attraccess verarbeitet genau einen Befehl, `Node Co
 
 Jede Änderung startet die Sitzung des Edge-Nodes neu: ein NDEATH, danach neue Birth-Nachrichten. Die Statusanzeige zeigt, ob der Node verbunden ist oder auf seinen Primary Host wartet, die aktuelle `bdSeq`, das letzte NBIRTH, die Anzahl der Geräte und Nachrichten sowie den letzten Fehler. **Rebirth jetzt senden** schickt alle Birth-Nachrichten erneut.
 
+Jeder aktivierte Feed auf einem Broker braucht eine eigene Identität. Attraccess lässt einen Feed nicht aktivieren, der dieselbe Gruppen- und Edge-Node-ID oder dieselbe MQTT-Client-ID (Client-ID des Servers plus Edge-Node-ID) wie ein anderer aktivierter Feed auf demselben Host und Port nutzen würde. Für andere Installationen oder eine zweite Adresse desselben Brokers lässt sich das nicht prüfen. Teilen sich zwei Clients eine Client-ID, trennt der Broker immer wieder einen von beiden: der Feed verbindet sich dann in wachsenden Abständen neu, und der Status zeigt, dass die Verbindung geschlossen wurde.
+
 ### Abonnieren mit VC Hub oder Ignition
 
 - Richte den Sparkplug-Konsumenten (VC Hub oder Ignition mit dem Modul MQTT Engine) auf denselben Broker, mit Zugangsdaten, die `spBv1.0/#` lesen und `spBv1.0/<group>/NCMD/#` schreiben dürfen. Ein Primary Host muss zusätzlich `spBv1.0/STATE/<hostId>` veröffentlichen dürfen.
@@ -112,8 +114,8 @@ Der Typ ist der Sparkplug-Datentyp.
 | `Stats/ResourcesInUse` | Int32 | Ressourcen mit mindestens einer laufenden Sitzung |
 | `Stats/ActiveSessions` | Int32 | Laufende Nutzungssitzungen |
 | `Stats/ReadersOnline` | Int32 | Verbundene Attractap-Leser |
-| `Release/GrantedCount` | UInt64 | Gewährte Versuche über alle Ressourcen. Kategorie *Freigabeentscheidungen*. |
-| `Release/DeniedCount` | UInt64 | Abgelehnte Versuche über alle Ressourcen. Kategorie *Freigabeentscheidungen*. |
+| `Release/GrantedCount` | UInt64 | Gewährte Versuche über alle Ressourcen. Sinkt, wenn eine Ressource gelöscht wird, um deren Versuche. Kategorie *Freigabeentscheidungen*. |
+| `Release/DeniedCount` | UInt64 | Abgelehnte Versuche über alle Ressourcen. Sinkt, wenn eine Ressource gelöscht wird. Kategorie *Freigabeentscheidungen*. |
 
 ### Ressourcen-Geräte: immer
 
