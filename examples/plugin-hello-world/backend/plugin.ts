@@ -42,10 +42,15 @@ class HelloWorldService implements OnModuleInit {
       );
     });
 
-    await this.context.mqtt.subscribe(1, 'hello-world/ping', ({ payload }) => {
-      this.context.logger.log(`Received MQTT greeting: ${payload.toString()}`);
-    });
-    await this.context.mqtt.publish(1, 'hello-world/ping', 'Hello from the plugin!');
+    // MQTT is optional here. An error thrown from onModuleInit would disable the whole plugin, so catch it.
+    try {
+      await this.context.mqtt.subscribe(1, 'hello-world/ping', ({ payload }) => {
+        this.context.logger.log(`Received MQTT greeting: ${payload.toString()}`);
+      });
+      await this.context.mqtt.publish(1, 'hello-world/ping', 'Hello from the plugin!');
+    } catch (error) {
+      this.context.logger.warn(`MQTT server 1 is not usable, so there is no greeting: ${(error as Error).message}`);
+    }
   }
 
   // Read host data through the neutral `hostData` lookups: no repository, no entity, no database engine in

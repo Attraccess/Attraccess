@@ -73,6 +73,8 @@ Open the admin **Plugins** page, click **Upload Plugin**, and select
 - `GET /hello-world/greetings` returns a greeting per user.
 - The `/hello-world` page is reachable in the app for any logged-in user.
 - Starting a resource usage session logs a line from the plugin's event handler.
+- With an MQTT server of ID 1, the plugin logs the greeting it sends itself. Without a usable one it logs a warning and
+  does everything else: an optional dependency must not make `onModuleInit` throw, which would disable the plugin.
 
 ## Notes
 
