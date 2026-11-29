@@ -21,8 +21,7 @@ type OpenDialog = Pick<PairingDialogProps, 'pairingId' | 'presetTargetReaderId'>
 
 /** Actions of a reader record whose pairing was removed: pair it again or delete it. */
 function RecordActions(props: Readonly<{ reader: Attractap; pair: ReactNode }>) {
-  // React escapes the output; escaping the reader name again would show `&amp;` in the confirmation.
-  const { t } = useTranslations({ de, en }, { escapeValues: false });
+  const { t } = useTranslations({ de, en });
   const { reader } = props;
   const queryClient = useQueryClient();
   const toast = useToastMessage();

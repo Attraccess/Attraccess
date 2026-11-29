@@ -49,14 +49,10 @@ import de from './de.json';
 import en from './en.json';
 
 export function AttractapList() {
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t } = useTranslations(
-    {
-      de,
-      en,
-    },
-    { escapeValues: false },
-  );
+  const { t } = useTranslations({
+    de,
+    en,
+  });
 
   const { data: license } = useGetLicenseInformation();
 

@@ -73,8 +73,7 @@ function ResourceTabsLayoutInner({ resourceId, children }: { resourceId: number;
   const { success, error: showError } = useToastMessage();
   const { confirmationDialog } = useQrCodeAction({ resourceId });
 
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
 
   const canUpdateResources = hasPermission('resources.update');
   const canDeleteResources = hasPermission('resources.delete');

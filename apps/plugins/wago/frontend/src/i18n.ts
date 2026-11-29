@@ -166,7 +166,7 @@ export const wagoTranslations = {
 };
 
 export const useWagoTranslations = () => {
-  const translations = useTranslations(wagoTranslations, { escapeValues: false });
+  const translations = useTranslations(wagoTranslations);
   const translateBackendMessage = (message: string | null | undefined, referenceNames?: Record<string, string>) => {
     if (!message) return '';
     for (const { pattern, key, parameters, referenceParameter } of serverMessagePatterns) {

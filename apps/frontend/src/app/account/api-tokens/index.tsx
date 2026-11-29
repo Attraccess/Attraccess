@@ -59,8 +59,7 @@ export interface CreatedApiToken extends ApiToken {
 export const PAGE_SIZE = 10;
 
 export function ApiTokensCard({ availablePermissions }: { availablePermissions: string[] }) {
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const { showToast } = useToastMessage();
   const { permissionLabel, permissionDescription, permissionCategory } = useRbacCatalogTranslations();
   const { data: allPermissions } = useListPermissions();
