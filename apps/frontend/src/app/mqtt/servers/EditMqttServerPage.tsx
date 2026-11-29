@@ -12,6 +12,7 @@ import { Button, LabeledSwitch, PageHeader, PasswordInput, useTranslations } fro
 import { MqttManagementPort, parseManagementPort } from './managementPort';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
+import { getApiErrorMessage } from '../../../utils/apiError';
 import en from './translations/edit/en.json';
 import de from './translations/edit/de.json';
 import { useState, useEffect } from 'react';
@@ -91,7 +92,8 @@ export function EditMqttServerPage() {
     onError: (err: Error) => {
       showError({
         title: t('errorGeneric'),
-        description: err.message || t('failedToUpdate'),
+        // The server says why it refused, for example a SCADA feed that would collide.
+        description: getApiErrorMessage(err) || t('failedToUpdate'),
       });
     },
   });

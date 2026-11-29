@@ -162,10 +162,28 @@ describe('SCADA feed of the running application', () => {
     const refused = await dataWith(device, 'Release/DeniedCount');
     expect(refused.metrics.get('Release/LastReason')?.value).toBe('in_use');
 
+    // A project switch, split or whole, changes the project of the running session: nothing ends or starts.
+    const running = await app.db.query(`SELECT "id" FROM "resource_usage" WHERE "resourceId" = $1`, [resource.id]);
+    const project = await app.http.post('/api/projects').set(browser).send({ name: 'Rocket' }).expect(201);
+    for (const [mode, projectId, name] of [
+      ['split', project.body.id, 'Rocket'],
+      ['whole-session', null, ''],
+    ] as const) {
+      host.skip();
+      await app.http.post(`${usage}/sessions/active/project`).set(browser).send({ mode, projectId }).expect(201);
+      const switched = await dataWith(device, 'Session/ProjectName');
+      expect(switched.metrics.get('Session/ProjectName')?.value).toBe(name);
+      expect(Number(switched.metrics.get('Session/ProjectId')?.value)).toBe(projectId ?? 0);
+      // Device data carries only what changed.
+      expect([...switched.metrics.keys()].sort()).toEqual(['Session/ProjectId', 'Session/ProjectName']);
+    }
+
     host.skip();
     await app.http.put(`${usage}/end`).set(browser).send({}).expect(200);
     const ended = await dataWith(device, 'LastSession/Id');
     expect(ended.metrics.get('LastSession/EndReason')?.value).toBe('user');
+    // The whole session, under the id it started with, although the split made a second record.
+    expect(Number(ended.metrics.get('LastSession/Id')?.value)).toBe(running[0].id);
 
     host.skip();
     const maintenance = await app.http
@@ -234,6 +252,29 @@ describe('SCADA feed of the running application', () => {
       'the plugin data of the deleted resource to be gone',
       DDATA_WITHIN_MS,
     );
+
+    // Editing a server must not move its feed onto another feed's broker with the same identity.
+    const spare = await app.db.getRepository(MqttServer).save({ name: 'Spare', host: broker.getHost(), port: 1 });
+    await app.http.put(`/api/mqtt/servers/${spare.id}/scada`).set(browser).send(settings).expect(200);
+    const moved = await app.http
+      .put(`/api/mqtt/servers/${spare.id}`)
+      .set(browser)
+      .send({ port: broker.getMappedPort(1883) })
+      .expect(409);
+    expect(moved.body.message).toContain('already publishes this group ID and edge node ID to the same broker');
+    expect(await app.db.getRepository(MqttServer).findOneByOrFail({ id: spare.id })).toMatchObject({ port: 1 });
+    // Any other edit is never held up, and neither is a server whose feed is off.
+    await app.http.put(`/api/mqtt/servers/${spare.id}`).set(browser).send({ name: 'Spare broker' }).expect(200);
+    await app.http
+      .put(`/api/mqtt/servers/${spare.id}/scada`)
+      .set(browser)
+      .send({ ...settings, enabled: false })
+      .expect(200);
+    await app.http
+      .put(`/api/mqtt/servers/${spare.id}`)
+      .set(browser)
+      .send({ port: broker.getMappedPort(1883) })
+      .expect(200);
 
     // Shutting the API down says goodbye before the database goes.
     host.skip();
