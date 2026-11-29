@@ -6,6 +6,7 @@ import {
   AlertContent,
   AlertDescription,
   Chip,
+  cn,
   Spinner,
   Table,
   TableBody,
@@ -22,6 +23,8 @@ import {
   Button,
   EmptyState,
   LabeledSwitch,
+  PINNED_ACTIONS_CELL_CLASS,
+  PINNED_ACTIONS_COLUMN_CLASS,
   TableActionsColumnHeader,
   TableRowActions,
 } from '@attraccess/plugins-frontend-ui';
@@ -136,7 +139,7 @@ export function ResourceFormsTab() {
                   </TableColumn>
                 ))}
                 {/* Pinned: the table scrolls below 1440 px and the row menu must stay in reach. */}
-                <TableColumn className="sticky right-0 z-10 bg-surface-secondary px-2">
+                <TableColumn className={cn(PINNED_ACTIONS_COLUMN_CLASS, 'px-2')}>
                   <TableActionsColumnHeader />
                 </TableColumn>
               </TableHeader>
@@ -179,9 +182,7 @@ export function ResourceFormsTab() {
                         />
                       </TableCell>
                     ))}
-                    {/* Opaque, and shaded towards the columns that can scroll behind it. The row hover mixes HeroUI's
-                        translucent tint (surface at 40% on the table) into one opaque colour. */}
-                    <TableCell className="sticky right-0 z-10 bg-surface px-2 shadow-[-10px_0_10px_-10px_rgb(0_0_0/0.35)] [tr:hover_&]:bg-[color-mix(in_srgb,var(--surface)_40%,var(--surface-secondary))]">
+                    <TableCell className={cn(PINNED_ACTIONS_CELL_CLASS, 'px-2')}>
                       <TableRowActions
                         itemName={item.form.name}
                         data-cy={`resource-form-actions-${item.form.id}`}
