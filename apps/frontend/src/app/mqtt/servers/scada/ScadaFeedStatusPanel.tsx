@@ -66,11 +66,12 @@ export function ScadaFeedStatusPanel({ mqttServerId }: Readonly<{ mqttServerId: 
             {t('status.disabledHint')}
           </p>
         ) : (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          // Long labels wrap at 60 %: at their full width they would squeeze the values to a few characters.
+          <dl className="grid grid-cols-[fit-content(60%)_1fr] gap-x-4 gap-y-1 text-sm">
             {rows.map(([label, value, wide]) => (
               <div key={label} className="contents">
                 <dt className={wide ? 'text-muted max-sm:col-span-2' : 'text-muted'}>{label}</dt>
-                <dd className={wide ? 'wrap-anywhere max-sm:col-span-2' : 'wrap-anywhere'}>{value}</dd>
+                <dd className={wide ? 'wrap-anywhere max-sm:col-span-2' : undefined}>{value}</dd>
               </div>
             ))}
           </dl>
