@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { flowNode, hostDataWithFlows } from '../persistence.test-utils';
 import { configurationFlowImpacts } from './flow-references';
@@ -104,6 +106,44 @@ describe('configuration flow impacts', () => {
     ]);
     const [impact] = await configurationFlowImpacts(context, 1, previous, current);
     expect(impact.message.includes('command nodes will fail')).toBe(fails);
+  });
+
+  it('has a German text for every impact message, with and without failing command nodes', async () => {
+    const german = JSON.parse(
+      readFileSync(join(__dirname, '../../frontend/src/server-messages.de.json'), 'utf8'),
+    ) as Record<string, string>;
+    const guardMoved = {
+      ...previous,
+      physicalPoints: previous.physicalPoints.map((point) => (point.id === 'in' ? { ...point, channel: 5 } : point)),
+    };
+    const changes = [
+      guardMoved,
+      reconfigured,
+      { ...previous, logicalChannels: previous.logicalChannels.slice(0, 1) },
+      {
+        ...previous,
+        logicalChannels: previous.logicalChannels.map((channel) =>
+          channel.id === 'lock' ? { ...channel, enabled: false as const } : channel,
+        ),
+      },
+    ];
+    const messages = new Set<string>();
+    for (const current of changes)
+      for (const action of ['set', 'pulse']) {
+        findNodes.mockResolvedValueOnce([
+          flowNode({
+            id: 'command',
+            resourceId: 4,
+            type: 'plugin.wago.command',
+            data: { controllerId: 1, channelId: 'lock', action },
+          }),
+        ]);
+        for (const impact of await configurationFlowImpacts(context, 1, previous, current))
+          messages.add(impact.message);
+      }
+    // Each base message appears both alone and with the failing-commands suffix.
+    expect([...messages].filter((message) => message.includes('command nodes will fail'))).toHaveLength(4);
+    expect([...messages].filter((message) => !german[message])).toEqual([]);
   });
 
   it('reports global-flow nodes with their flow and no resource', async () => {

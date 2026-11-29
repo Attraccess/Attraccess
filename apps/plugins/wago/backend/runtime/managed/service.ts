@@ -32,6 +32,7 @@ import {
 import { MANAGED_HELPER_PROTOCOL, signInstaller } from './provisioning/installer';
 
 import { isSwitchingOver } from '../update/switch-over';
+import { STALE_AFTER_MS } from '../../controllers/presence';
 
 import { WagoManagedRuntimeReconciliation } from './reconciliation';
 
@@ -427,9 +428,9 @@ export class WagoManagedRuntimeService
               (activation?.imageId === imageId && heartbeat.streamId !== activation.previousStreamId)) &&
             heartbeat.timestamp > freshSince &&
             heartbeat.receivedAt > freshSince &&
-            Date.now() - heartbeat.receivedAt < 90_000 &&
+            Date.now() - heartbeat.receivedAt < STALE_AFTER_MS &&
             state?.timestamp > freshSince &&
-            Date.now() - state.timestamp < 90_000 &&
+            Date.now() - state.timestamp < STALE_AFTER_MS &&
             state.streamId === heartbeat.streamId &&
             state.ready
           )
@@ -509,7 +510,7 @@ export class WagoManagedRuntimeService
           );
         });
         if (saved !== 1) throw new Error('Update lease lost');
-        this.wago.setRuntimeSwitchOver?.(record.controllerId, isSwitchingOver(record));
+        this.applySavedSwitchOver(record.controllerId, isSwitchingOver(record));
       },
       release: async (_id, owner) => {
         const fingerprint = owners.get(owner);

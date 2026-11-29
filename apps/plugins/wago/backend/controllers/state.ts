@@ -111,7 +111,7 @@ export abstract class WagoServiceState {
       const controller = await this.claimedController(id);
       if (this.isRuntimeUpdateRequired(id))
         throw new ConflictException(
-          'The controller runtime is being checked or replaced; try again when the controller is online again',
+          'The controller runtime is being checked or replaced; try again when the controller is online again.',
         );
       return controller;
     },

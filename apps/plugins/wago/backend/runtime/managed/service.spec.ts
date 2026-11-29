@@ -296,6 +296,62 @@ describe('managed enrolment and durable credential lifecycle', () => {
       await report(running);
       expect(policy).toHaveBeenLastCalledWith(1, running, running, 'token');
     });
+
+    it('does not hold commands again from a read that a coordinator save overtook', async () => {
+      await store.tables.runtimeUpdates.insert({
+        controllerId: 1,
+        metadata: JSON.stringify({ phase: 'accepting', desiredImageId: next, previousImageId: running }),
+      });
+      const updates = service['updates'];
+      const read = updates.get.bind(updates);
+      jest.spyOn(updates, 'get').mockImplementationOnce(async (id) => {
+        const row = await read(id);
+        // The coordinator saves the accepted update while the policy refresh still reads the old record.
+        service['applySavedSwitchOver'](1, false);
+        return row;
+      });
+      await report(next);
+      expect(switchOver.mock.calls).toEqual([[1, false]]);
+      // A later refresh that reads the record after the save applies it again.
+      await report(next);
+      expect(switchOver).toHaveBeenLastCalledWith(1, true);
+    });
+  });
+
+  describe('activating a new runtime', () => {
+    const running = `sha256:${'1'.repeat(64)}`;
+    const policy = jest.fn();
+    const connection = jest.fn();
+
+    beforeEach(() => {
+      policy.mockReset();
+      connection.mockReset().mockResolvedValue('OK\n');
+      service['wago'].setRuntimePolicy = policy;
+      service['connection'] = connection;
+      jest.spyOn(service as unknown as { required: () => Promise<unknown> }, 'required').mockResolvedValue({});
+      service['heartbeats'].set(1, {
+        imageId: running,
+        runtimeVersion: '0.0.1',
+        streamId: '00000000-0000-4000-8000-000000000001',
+        timestamp: Date.now(),
+        receivedAt: Date.now(),
+        runtimePolicyToken: 'token',
+      });
+    });
+
+    it('tells the old runtime about the switch-over before the activate script runs', async () => {
+      await service['updateHost']().activate(1, 'activation', artifact, new AbortController().signal);
+      expect(policy).toHaveBeenCalledWith(1, artifact.imageId, running, 'token');
+      expect(connection).toHaveBeenCalledWith({}, 'activate activation', expect.any(AbortSignal));
+      expect(policy.mock.invocationCallOrder[0]).toBeLessThan(connection.mock.invocationCallOrder[0]);
+    });
+
+    it('still activates and warns when the switch-over cannot be published', async () => {
+      policy.mockRejectedValue(new Error('broker unavailable'));
+      await service['updateHost']().activate(1, 'activation', artifact, new AbortController().signal);
+      expect(context.logger.warn).toHaveBeenCalledWith('Could not announce the runtime switch-over to CC100 1.');
+      expect(connection).toHaveBeenCalledWith({}, 'activate activation', expect.any(AbortSignal));
+    });
   });
 
   it('persists authenticated ciphertext before remote mutation and rotates per enrolment', async () => {

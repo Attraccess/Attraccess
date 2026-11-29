@@ -7,8 +7,8 @@ export const STALE_AFTER_MS = 90_000;
 /** The same for a runtime that advertises the fast heartbeat: two missed 10 s heartbeats and some transit time. */
 export const FAST_STALE_AFTER_MS = 25_000;
 
-/** `capabilities` as a list or as the JSON text a controller row stores. */
-export function staleAfterMs(capabilities: string | readonly string[] | null | undefined): number {
+/** Whether the runtime advertises the 10 s heartbeat. `capabilities` as a list or as the JSON text a row stores. */
+export function hasFastHeartbeat(capabilities: string | readonly string[] | null | undefined): boolean {
   let list: unknown = capabilities;
   if (typeof capabilities === 'string') {
     try {
@@ -17,7 +17,12 @@ export function staleAfterMs(capabilities: string | readonly string[] | null | u
       list = [];
     }
   }
-  return Array.isArray(list) && list.includes(FAST_HEARTBEAT_CAPABILITY) ? FAST_STALE_AFTER_MS : STALE_AFTER_MS;
+  return Array.isArray(list) && list.includes(FAST_HEARTBEAT_CAPABILITY);
+}
+
+/** `capabilities` as a list or as the JSON text a controller row stores. */
+export function staleAfterMs(capabilities: string | readonly string[] | null | undefined): number {
+  return hasFastHeartbeat(capabilities) ? FAST_STALE_AFTER_MS : STALE_AFTER_MS;
 }
 
 /** The connection a controller's MQTT last will names, or null for a payload that is not one. */

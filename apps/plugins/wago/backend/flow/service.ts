@@ -8,7 +8,7 @@ import { PLUGIN_CONTEXT, MAX_CACHE_ENTRIES, MAX_PENDING_DISPATCHES, MAX_RETIRED_
 
 import { WAGO_EVENT_NODE_TYPE } from './state-nodes';
 
-import { parseLastWill, STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
+import { hasFastHeartbeat, parseLastWill, STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
 import { LAST_WILL_TOPIC } from '../../shared/capabilities';
 
 import { CachedState, OperationalStream } from './model';
@@ -30,6 +30,12 @@ import {
 } from '../protocol/index';
 
 import { WagoFlowQueries } from './queries';
+
+/**
+ * How long a fast-heartbeat runtime's unchanged repeat of a dispatched state or fault is not dispatched again. It is
+ * below the 30 s heartbeat of other runtimes, so event nodes see such a repeat about every 30 s either way.
+ */
+export const FAST_REPEAT_REDISPATCH_MS = 25_000;
 
 @Injectable()
 export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, OnModuleDestroy {
@@ -235,7 +241,10 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
     this.cache.set(cacheKey, state);
     if (this.cache.size > MAX_CACHE_ENTRIES) {
       const oldest = this.cache.keys().next().value;
-      if (oldest) this.cache.delete(oldest);
+      if (oldest) {
+        this.cache.delete(oldest);
+        this.dispatchedStates.delete(oldest);
+      }
     }
     this.waitersByKey.get(cacheKey)?.forEach((wake) => wake(state));
     if (this.repeatsDispatchedState(controller, cacheKey, state)) return;
@@ -248,15 +257,24 @@ export class WagoFlowService extends WagoFlowQueries implements OnModuleInit, On
   }
 
   /**
-   * A fast-heartbeat runtime repeats its unchanged state every 10 s. Event nodes keep seeing such a repeat about every
-   * 30 s, as with other runtimes, instead of running three times as often.
+   * A fast-heartbeat runtime repeats its unchanged state, and any read fault it still has, every 10 s. Event nodes keep
+   * seeing such a repeat about every 30 s, as with other runtimes, instead of running three times as often.
    */
   protected repeatsDispatchedState(controller: WagoControllerRow, cacheKey: string, state: CachedState): boolean {
-    if (state.category !== 'state' || staleAfterMs(controller.capabilities) === STALE_AFTER_MS) return false;
+    if ((state.category !== 'state' && state.category !== 'fault') || !hasFastHeartbeat(controller.capabilities))
+      return false;
+    // A fault message carries its own timestamp and sequence; it is unchanged when its code and text are.
+    const fault = state.value as { code?: unknown; message?: unknown };
+    const value = state.category === 'fault' ? JSON.stringify([fault.code, fault.message]) : state.value;
     const last = this.dispatchedStates.get(cacheKey);
-    if (last && last.value === state.value && last.streamId === state.streamId && state.receivedAt - last.at < 25_000)
+    if (
+      last &&
+      last.value === value &&
+      last.streamId === state.streamId &&
+      state.receivedAt - last.at < FAST_REPEAT_REDISPATCH_MS
+    )
       return true;
-    this.dispatchedStates.set(cacheKey, { value: state.value, streamId: state.streamId, at: state.receivedAt });
+    this.dispatchedStates.set(cacheKey, { value, streamId: state.streamId, at: state.receivedAt });
     return false;
   }
 

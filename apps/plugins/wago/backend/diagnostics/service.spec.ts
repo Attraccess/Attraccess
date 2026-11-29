@@ -13,12 +13,15 @@ describe('diagnostic references', () => {
     id,
     resourceId,
     type: `plugin.wago.${type}`,
-    data: { channelId, expectedConfigurationRevision: 2 },
+    data: { channelId, action: 'set', expectedConfigurationRevision: 2 },
   });
+  const relay = (capabilities: string[] = ['output'], settings: Record<string, unknown> = {}) => [
+    { id: 'relay', capabilities, ...settings },
+  ];
   it('warns only for cross-resource control and links every invalid node to its real flow', () => {
     const refs = diagnosticReferences(
       [node('a', 1), node('b', 2), node('c', 3, 'read'), node('d', 4, 'event', 'deleted')],
-      ['relay'],
+      relay(),
     );
     expect(refs.map((ref) => ref.conflict)).toEqual([true, true, false, false]);
     // A stored revision never invalidates a node; only its deleted channel does.
@@ -26,26 +29,42 @@ describe('diagnostic references', () => {
     expect(refs[3]).toMatchObject({ nodeId: 'd', href: '/resources/4/flows?node=d' });
   });
   it('does not conflict for read/event references or control on the same resource', () => {
-    const refs = diagnosticReferences([node('a', 1), node('b', 1), node('c', 2, 'read')], ['relay']);
+    const refs = diagnosticReferences([node('a', 1), node('b', 1), node('c', 2, 'read')], relay());
     expect(refs.every((ref) => !ref.conflict && !ref.invalid)).toBe(true);
   });
   it('marks control references invalid when output capability was removed', () => {
-    expect(diagnosticReferences([node('a', 1)], ['relay'], { relay: ['input'] })[0].invalid).toBe(true);
+    expect(diagnosticReferences([node('a', 1)], relay(['input']))[0].invalid).toBe(true);
+  });
+  it('marks control references on a disabled channel invalid but keeps read references valid', () => {
+    const refs = diagnosticReferences([node('a', 1), node('b', 1, 'read')], relay(['output'], { enabled: false }));
+    expect(refs.map((ref) => ref.invalid)).toEqual([true, false]);
+  });
+  it('marks a command without a supported operation invalid, as execution refuses it', () => {
+    const command = { ...node('a', 1), data: { channelId: 'relay' } };
+    expect(diagnosticReferences([command], relay())[0].invalid).toBe(true);
   });
   it.each([
     { action: 'set', capabilities: ['output'], invalid: false },
     { action: 'set', capabilities: ['output', 'pulse'], invalid: true },
     { action: 'pulse', capabilities: ['output', 'pulse'], invalid: false },
     { action: 'pulse', capabilities: ['output'], invalid: true },
-  ])('marks a $action command on $capabilities invalid: $invalid', ({ action, capabilities, invalid }) => {
-    const command = { ...node('a', 1), data: { channelId: 'relay', action } };
-    expect(diagnosticReferences([command], ['relay'], { relay: capabilities })[0].invalid).toBe(invalid);
-  });
+    // Settings count too, like at execution: invalid pulse settings and legacy pulse settings without the capability.
+    { action: 'pulse', capabilities: ['output', 'pulse'], pulse: { durationMs: 0 }, invalid: true },
+    { action: 'set', capabilities: ['output'], pulse: { durationMs: 500 }, invalid: true },
+    { action: 'release', capabilities: ['output'], invalid: true },
+  ])(
+    'marks a $action command on $capabilities (pulse $pulse) invalid: $invalid',
+    ({ action, capabilities, pulse, invalid }) => {
+      const command = { ...node('a', 1), data: { channelId: 'relay', action } };
+      const settings = { pulse: pulse ?? (capabilities.includes('pulse') ? { durationMs: 500 } : undefined) };
+      expect(diagnosticReferences([command], relay(capabilities, settings))[0].invalid).toBe(invalid);
+    },
+  );
   it('validates and detects conflicts using complete channel IDs', () => {
     const channelId = 'channel-'.repeat(20);
     const refs = diagnosticReferences(
       [node('a', 1, 'command', channelId), node('b', 2, 'command', channelId)],
-      [channelId],
+      [{ id: channelId, capabilities: ['output'] }],
     );
     expect(refs.every((ref) => !ref.invalid && ref.conflict)).toBe(true);
   });
@@ -55,16 +74,16 @@ describe('diagnostic references', () => {
       resourceId: null,
       flowId,
       type: `plugin.wago.${type}`,
-      data: { channelId, expectedConfigurationRevision: 2 },
+      data: { channelId, action: 'set', expectedConfigurationRevision: 2 },
     });
     it('links global-flow nodes to the global flow editor', () => {
-      const [reference] = diagnosticReferences([globalNode('a b', 3)], ['relay']);
+      const [reference] = diagnosticReferences([globalNode('a b', 3)], relay());
       expect(reference).toMatchObject({ resourceId: null, flowId: 3, href: '/devices/flows/3?node=a%20b' });
     });
     it('names the global flow of a reference', () => {
       const [named, resource] = diagnosticReferences(
         [{ ...globalNode('a', 3), flow: { name: 'Power off all' } }, node('r', 4)],
-        ['relay'],
+        relay(),
       );
       expect(named).toMatchObject({ flowId: 3, flowName: 'Power off all' });
       expect(resource).toMatchObject({ flowId: null, flowName: null });
@@ -72,18 +91,18 @@ describe('diagnostic references', () => {
     it('conflicts a global flow with resource flows and other global flows but not with itself', () => {
       const refs = diagnosticReferences(
         [globalNode('g1', 1), globalNode('g1b', 1), globalNode('g2', 2), node('r', 4)],
-        ['relay'],
+        relay(),
       );
       expect(refs.map((ref) => ref.conflict)).toEqual([true, true, true, true]);
       expect(refs[0]).toMatchObject({ conflictResourceIds: [4], conflictFlowIds: [2] });
       expect(refs[3]).toMatchObject({ conflictResourceIds: [], conflictFlowIds: [1, 2] });
-      const same = diagnosticReferences([globalNode('g1', 1), globalNode('g1b', 1)], ['relay']);
+      const same = diagnosticReferences([globalNode('g1', 1), globalNode('g1b', 1)], relay());
       expect(same.every((ref) => !ref.conflict)).toBe(true);
     });
   });
   it('encodes node IDs as a single query parameter', () => {
     const id = 'node /?#&+%';
-    const [reference] = diagnosticReferences([node(id, 1)], ['relay']);
+    const [reference] = diagnosticReferences([node(id, 1)], relay());
     const url = new URL(reference.href, 'https://example.test');
     expect(url.pathname).toBe('/resources/1/flows');
     expect(url.searchParams.get('node')).toBe(id);
@@ -421,7 +440,7 @@ describe('controller diagnostics', () => {
         id: 'node',
         resourceId: 1,
         type: 'plugin.wago.command',
-        data: { channelId: 'io', expectedConfigurationRevision: 2 },
+        data: { channelId: 'io', action: 'set', expectedConfigurationRevision: 2 },
       }),
     ]);
     const result = await service.get(1);

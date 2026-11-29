@@ -1,5 +1,6 @@
 import { CANONICAL_MEASUREMENT_UNITS, MILLI_MEASUREMENT_UNITS } from '../../measurement-contract';
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
+import { STALE_AFTER_MS } from '../controllers/presence';
 
 /** Diagnostic consumer projection of the ATT-979 envelope; not a producer or flow protocol parser. */
 export const DIAGNOSTIC_CATEGORIES = [
@@ -66,9 +67,10 @@ export function admitEnvelope(
   if (state.retiredStreams.includes(stream) || state.trackingExhausted) return 'rejected';
   const restart = state.activeStream !== stream;
   if (restart) {
+    // A stream may only start with a message that would not already count as stale.
     if (
       !(category === 'heartbeat' || (category === 'state' && data.connected === true)) ||
-      now - timestamp > 90_000 ||
+      now - timestamp > STALE_AFTER_MS ||
       timestamp < state.lastSourceTime
     )
       return 'rejected';

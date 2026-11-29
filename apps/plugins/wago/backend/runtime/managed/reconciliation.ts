@@ -13,10 +13,20 @@ import { ManagementSetupReason, LiveHeartbeat } from './contracts';
 import { RuntimeUpdateError, type RuntimeUpdateRecord } from '../update/coordinator';
 
 import { isSwitchingOver, requiredRuntimeImage } from '../update/switch-over';
+import { staleAfterMs } from '../../controllers/presence';
 
 import { WagoManagedRuntimeAccess } from './access';
 
 export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntimeAccess {
+  /** Counts the update coordinator's saves per controller, so a policy refresh never applies an older read. */
+  private readonly switchOverSaves = new Map<number, number>();
+
+  /** The update coordinator saved a record; its phase decides whether commands wait for the switch-over. */
+  protected applySavedSwitchOver(controllerId: number, switching: boolean) {
+    this.switchOverSaves.set(controllerId, (this.switchOverSaves.get(controllerId) ?? 0) + 1);
+    this.wago.setRuntimeSwitchOver?.(controllerId, switching);
+  }
+
   protected async securityAudit(
     id: number,
     action: 'root_recovery' | 'security_apply' | 'security_recover',
@@ -65,13 +75,15 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
       return 'session';
     if (!this.rootProbe) return 'server_setup';
     const proof = this.heartbeats.get(controller.id);
-    if (!proof || Date.now() - proof.receivedAt > 90_000) return 'connection';
+    const staleAfter = staleAfterMs(controller.capabilities);
+    if (!proof || Date.now() - proof.receivedAt > staleAfter) return 'connection';
     const state = this.readiness.observe(
       controller.mqttServerId,
       controller.hardwareId,
       (await this.wago.getSettings()).operationalPrefix,
     );
-    if (!state || state.streamId !== proof.streamId || Date.now() - state.timestamp > 90_000) return 'runtime_state';
+    if (!state || state.streamId !== proof.streamId || Date.now() - state.timestamp > staleAfter)
+      return 'runtime_state';
     const verification = await commissioningVerification(this.context, session, state);
     if (!verification.permanentConnection) return 'connection';
     if (!verification.enrollmentRevoked) return 'enrollment_credentials';
@@ -133,9 +145,12 @@ export abstract class WagoManagedRuntimeReconciliation extends WagoManagedRuntim
     // Confirm its running image during bootstrap; the server still blocks commands
     // until management is complete.
     const enrolling = access?.state === 'verified' || access?.state === 'recovery_required';
+    const saves = this.switchOverSaves.get(id);
     const row = await this.updates.get(id);
     const update = row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null;
-    this.wago.setRuntimeSwitchOver?.(id, isSwitchingOver(update));
+    // A coordinator save that finished while this read was in flight already set the flag from a newer record; setting
+    // it from this read could block commands again after the update became current.
+    if (this.switchOverSaves.get(id) === saves) this.wago.setRuntimeSwitchOver?.(id, isSwitchingOver(update));
     // The running runtime is confirmed unless an update has reached its switch-over, so it keeps working (and the
     // confirmation needs no runtime artifact) while a new one is prepared and transferred.
     await this.wago.setRuntimePolicy?.(

@@ -1,6 +1,6 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
-import { outputBehavior, supportsOutputAction } from '../../channel-behavior';
+import { commandActionError, outputBehavior } from '../../channel-behavior';
 import { type WagoConfigurationSnapshot } from '../configuration/model';
 import { commandTopic, parseControllerJson } from '../protocol/index';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
@@ -358,22 +358,15 @@ export class WagoCommandHandler {
     if (manual && revision.revision !== expectedConfigurationRevision)
       return invalid(
         'expectedConfigurationRevision',
-        'The controller configuration changed. Reload the controller and try again.',
+        'The controller configuration changed. Reload the page and try again.',
       );
     const snapshot = JSON.parse(revision.snapshot) as WagoConfigurationSnapshot;
-    const channel = snapshot.logicalChannels.find((item) => item.id === channelId);
-    if (!channel) return invalid('channelId', 'The selected Logical Channel no longer exists.');
-    if (!channel.capabilities.includes('output') || channel.enabled === false)
-      return invalid('channelId', 'The selected Logical Channel no longer supports output commands.');
-    if (action !== 'release' && !supportsOutputAction(channel, action))
-      return invalid(
-        'action',
-        outputBehavior(channel) === 'pulsed'
-          ? action === 'set'
-            ? 'This channel is configured as pulsed. Reopen this node and explicitly select Trigger pulse, or change the channel to switched behavior and publish it.'
-            : 'This pulsed channel has invalid pulse settings. Correct and publish its controller configuration.'
-          : 'This channel is configured as switched. Reopen this node and explicitly select Turn on / turn off, or change the channel to pulsed behavior and publish it.',
-      );
+    const channelError = commandActionError(
+      snapshot.logicalChannels.find((item) => item.id === channelId),
+      action,
+      manual,
+    );
+    if (channelError) return invalid(channelError.field, channelError.message);
     return { errors: [], revision: revision.revision };
   }
 

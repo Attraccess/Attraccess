@@ -418,6 +418,7 @@ describe('WagoFlowService schemas and dispatch', () => {
     }
 
     it.each([
+      { capabilities: '["heartbeat-10s-v1"]', silence: 24_000, matches: true },
       { capabilities: '["heartbeat-10s-v1"]', silence: 26_000, matches: false },
       { capabilities: '[]', silence: 26_000, matches: true },
       { capabilities: '[]', silence: 91_000, matches: false },
@@ -453,6 +454,104 @@ describe('WagoFlowService schemas and dispatch', () => {
       expect(trigger).toHaveBeenCalledTimes(2);
       await state(false);
       expect(trigger).toHaveBeenCalledTimes(3);
+    });
+
+    const fault = (service: WagoFlowService, code: string) =>
+      service['onMessage'](
+        2,
+        'attraccess/wago',
+        `${root}/faults`,
+        Buffer.from(
+          JSON.stringify({
+            streamId: STREAM_A,
+            sequence: ++sequence,
+            timestamp: new Date().toISOString(),
+            channelId: 'door',
+            code,
+            message: 'The output could not be read.',
+          }),
+        ),
+      );
+
+    it.each([
+      { capabilities: '["heartbeat-10s-v1"]', dispatched: 2 },
+      { capabilities: '[]', dispatched: 4 },
+    ])(
+      'dispatches an unchanged fault repeated every 10 s $dispatched times in 40 s with $capabilities',
+      async ({ capabilities, dispatched }) => {
+        const { service, state, trigger } = await createFast(capabilities);
+        await state(true);
+        trigger.mockClear();
+        for (let repeat = 0; repeat < 4; repeat++) {
+          await fault(service, 'read_failed');
+          await jest.advanceTimersByTimeAsync(10_000);
+        }
+        expect(trigger).toHaveBeenCalledTimes(dispatched);
+        // Another fault is news at once.
+        await fault(service, 'write_failed');
+        expect(trigger).toHaveBeenCalledTimes(dispatched + 1);
+      },
+    );
+
+    it('forgets the dispatched repeats together with the cached values they belong to', async () => {
+      const { service, state, setApplied } = await createFast();
+      await state(true);
+      await fault(service, 'read_failed');
+      expect(service['dispatchedStates'].size).toBe(2);
+      await setApplied([]);
+      await service.refresh();
+      expect(service['cache'].size).toBe(0);
+      expect(service['dispatchedStates'].size).toBe(0);
+    });
+
+    it('keeps a measurement sample of a fast runtime for 90 s, as long as heartbeats keep the controller current', async () => {
+      const { service, state, setApplied } = await createFast();
+      await setApplied([
+        {
+          ...revision,
+          snapshot: JSON.stringify({
+            logicalChannels: [
+              { id: 'door', capabilities: ['output'] },
+              { id: 'power', capabilities: ['measurement'] },
+            ],
+          }),
+        } as WagoConfigurationRevision,
+      ]);
+      await service.refresh();
+      await state(true);
+      await service['onMessage'](
+        2,
+        'attraccess/wago',
+        `${root}/measurements`,
+        Buffer.from(
+          JSON.stringify({
+            streamId: STREAM_A,
+            sequence: ++sequence,
+            timestamp: new Date().toISOString(),
+            channelId: 'power',
+            value: 1000,
+            unit: 'milliwatt',
+            kind: 'live',
+          }),
+        ),
+      );
+      const heartbeats = async (duration: number) => {
+        for (let elapsed = 0; elapsed < duration; elapsed += 10_000) {
+          await jest.advanceTimersByTimeAsync(10_000);
+          await state(true);
+        }
+      };
+      const resolves = async () => {
+        const waiting = service.wait({ controllerId: 1, channelId: 'power', category: 'measurement', timeoutMs: 100 });
+        await jest.advanceTimersByTimeAsync(100);
+        return Boolean(await waiting);
+      };
+      await heartbeats(30_000);
+      // Older than the 25 s stale rule of the controller, but a measurement is only re-sent every 30 s.
+      await expect(resolves()).resolves.toBe(true);
+      await heartbeats(60_000);
+      await jest.advanceTimersByTimeAsync(1_000);
+      await expect(resolves()).resolves.toBe(false);
     });
   });
 

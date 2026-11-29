@@ -5,10 +5,23 @@ import { createWagoTestStorage } from '../storage/testing';
 import type { WagoConfigurationRevision } from '../configuration/revision.entity';
 import { WagoCommandHandler } from './handler';
 
-type Channel = { id: string; capabilities: string[]; pulse?: { durationMs: number }; enabled?: false };
+type Channel = {
+  id: string;
+  capabilities: string[];
+  physicalPointId?: string;
+  disconnectPolicy?: { mode: string; timeoutMs?: number };
+  invert?: boolean;
+  pulse?: { durationMs: number };
+  enabled?: false;
+};
 
 describe('a saved command node across configuration revisions', () => {
-  const lamp: Channel = { id: 'lamp', capabilities: ['output'] };
+  const lamp: Channel = {
+    id: 'lamp',
+    capabilities: ['output'],
+    physicalPointId: 'do-1',
+    disconnectPolicy: { mode: 'hold' },
+  };
   const lock: Channel = { id: 'lock', capabilities: ['output', 'pulse'], pulse: { durationMs: 500 } };
   const publish = jest.fn();
   let applied: WagoConfigurationRevision;
@@ -57,7 +70,13 @@ describe('a saved command node across configuration revisions', () => {
     await handler.execute(savedNode);
     expect(sentRevision()).toBe(2);
 
-    apply(3, [{ ...lamp, capabilities: ['output'] }], { lamp: 'Renamed lamp' });
+    // Moved to another physical output, inverted, with another disconnect policy, and the pulsed lock removed.
+    apply(
+      3,
+      [{ ...lamp, physicalPointId: 'do-2', invert: true, disconnectPolicy: { mode: 'watchdog', timeoutMs: 5000 } }],
+      { lamp: 'Renamed lamp' },
+    );
+    await expect(handler.validate(savedNode)).resolves.toEqual([]);
     await handler.execute(savedNode);
     expect(sentRevision()).toBe(3);
   });
@@ -81,12 +100,33 @@ describe('a saved command node across configuration revisions', () => {
       channels: [{ ...lock, id: 'lamp' }],
       message: 'configured as pulsed',
     },
+    {
+      change: 'its channel is disabled',
+      channels: [{ ...lamp, enabled: false as const }],
+      message: 'no longer supports output commands',
+    },
   ])('fails clearly, without publishing, once $change', async ({ channels, message }) => {
     apply(2, channels);
     await expect(handler.validate(savedNode)).resolves.toEqual([
       expect.objectContaining({ message: expect.stringContaining(message) }),
     ]);
     await expect(handler.execute(savedNode)).rejects.toThrow(message);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { change: 'its output becomes switched', channel: { id: 'lock', capabilities: ['output'] }, message: 'switched' },
+    {
+      change: 'its pulse settings become invalid',
+      channel: { ...lock, pulse: { durationMs: 0 } },
+      message: 'invalid pulse settings',
+    },
+  ])('refuses a pulse node at execution, without publishing, once $change', async ({ channel, message }) => {
+    const node = { controllerId: 1, channelId: 'lock', action: 'pulse', completionBehavior: 'dispatch' };
+    await handler.execute(node);
+    publish.mockClear();
+    apply(2, [lamp, channel]);
+    await expect(handler.execute(node)).rejects.toThrow(message);
     expect(publish).not.toHaveBeenCalled();
   });
 

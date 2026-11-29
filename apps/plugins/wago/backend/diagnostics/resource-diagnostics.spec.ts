@@ -68,7 +68,7 @@ describe('resource diagnostics', () => {
       id: 'relay-on',
       resourceId: 42,
       type: 'plugin.wago.command',
-      data: { controllerId: 1, channelId: 'do1', expectedConfigurationRevision: 2 },
+      data: { controllerId: 1, channelId: 'do1', action: 'set', expectedConfigurationRevision: 2 },
     });
     findNodes.mockResolvedValueOnce([node]).mockResolvedValueOnce([node]);
     revisions.find.mockClear();

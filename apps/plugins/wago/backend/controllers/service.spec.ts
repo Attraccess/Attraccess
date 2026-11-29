@@ -247,6 +247,48 @@ describe('WagoService connection monitoring', () => {
     expect((await service.list())[0].connectivity).toBe('online');
   });
 
+  it('holds commands during a runtime switch-over even while the running image matches its policy', async () => {
+    const claimed = { ...controller(), trustState: 'claimed' as const, lastHeartbeatAt: new Date().toISOString() };
+    const { service, context, tables } = await createService([claimed]);
+    service.registerRuntimeStatusHandler(() => undefined);
+    await tables.configurationRevisions.insert({
+      controllerId: 1,
+      revision: 1,
+      snapshot: JSON.stringify({ logicalChannels: [{ id: 'load', capabilities: ['output'] }] }),
+      contentHash: 'hash',
+      state: 'applied',
+      publishedAt: '2026-01-01T00:00:00.000Z',
+    });
+    const image = `sha256:${'a'.repeat(64)}`;
+    await service.setRuntimePolicy(1, image, image, 'connection-token');
+    jest.mocked(context.mqtt.publish).mockClear();
+    const command = { channelId: 'load', action: 'set', value: true, expectedConfigurationRevision: 1 };
+    const principal = { userId: 7, authenticationMethod: 'session' as const };
+
+    service.setRuntimeSwitchOver(1, true);
+    expect(service.runtimeGate(1)).toBe('runtime_update');
+    expect((await service.list())[0].connectivity).toBe('runtime_update');
+    // A manual command is audited as failed; it never reaches the controller.
+    await expect(service.manualCommand(1, command, principal)).resolves.toMatchObject({
+      result: 'transport_failure',
+    });
+    await expect(service.executeCommand({ ...command, controllerId: 1 })).rejects.toThrow(
+      'runtime is being checked or replaced',
+    );
+    expect(context.mqtt.publish).not.toHaveBeenCalled();
+
+    service.setRuntimeSwitchOver(1, false);
+    expect(service.runtimeGate(1)).toBeNull();
+    expect((await service.list())[0].connectivity).toBe('online');
+    await service.executeCommand({ ...command, controllerId: 1, completionBehavior: 'dispatch' });
+    expect(context.mqtt.publish).toHaveBeenCalledWith(
+      2,
+      expect.stringContaining('commands'),
+      expect.any(String),
+      expect.anything(),
+    );
+  });
+
   // A policy naming an empty image would make that runtime drop the whole message, configuration included.
   it('sends no runtime policy to a runtime that reports no image ID', async () => {
     const { service, context, tables } = await createService([{ ...controller(), trustState: 'claimed' }]);

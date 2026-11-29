@@ -9,7 +9,7 @@ import type { WagoDiagnostics } from '../../diagnostics-types';
 import { type WagoResourceDiagnostics } from '../../diagnostics-types';
 import { configurationHash, validateSnapshot, type WagoConfigurationSnapshot } from '../configuration/model';
 import { freshness } from './store';
-import { staleAfterMs } from '../controllers/presence';
+import { FAST_STALE_AFTER_MS, STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
 import { safeValidationSummaries } from './validation';
 import { WagoConfigurationDraft } from '../configuration/draft.entity';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
@@ -18,6 +18,7 @@ import { loadLatestAppliedRevisions } from '../configuration/latest-applied';
 import { WagoService } from '../controllers/service';
 import { channelEnabled, MAX_CONFIGURATION_ITEMS } from '../../shared/configuration-limits';
 import { MAX_CHANNELS } from './store';
+import { commandActionError, type CommandChannel } from '../../channel-behavior';
 
 export function configurationRejections(
   latest: WagoConfigurationRevision | null,
@@ -72,11 +73,6 @@ export function own<T>(values: Record<string, T>, key: string): T | undefined {
   return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : undefined;
 }
 
-/** Whether an output with these capabilities can still run a command node's operation (`set` or `pulse`). */
-function runsCommand(capabilities: string[] | undefined, action: unknown): boolean {
-  return !!capabilities?.includes('output') && capabilities.includes('pulse') === (action === 'pulse');
-}
-
 /** A resource flow is owned by its resource, a global flow by itself. */
 function referenceOwner(node: { resourceId: number | null; flowId?: number | null }): string {
   return node.flowId != null ? `flow ${node.flowId}` : `resource ${node.resourceId}`;
@@ -100,9 +96,10 @@ export function diagnosticReferences(
     type: string;
     data: Record<string, unknown>;
   }>,
-  channelIds: string[],
-  capabilities?: Record<string, string[]>,
+  /** The applied configuration's channels, disabled ones included. */
+  channels: Array<CommandChannel & { id: string }>,
 ) {
+  const channelsById = new Map(channels.map((channel) => [channel.id, channel]));
   return nodes.map((node) => {
     const channelId = typeof node.data.channelId === 'string' ? node.data.channelId : '';
     const control = node.type === 'plugin.wago.command';
@@ -132,9 +129,10 @@ export function diagnosticReferences(
         flowId !== null
           ? `/devices/flows/${flowId}?node=${encodeURIComponent(node.id)}`
           : `/resources/${node.resourceId}/flows?node=${encodeURIComponent(node.id)}`,
-      invalid:
-        !channelIds.includes(channelId) ||
-        (control && !!capabilities && !runsCommand(own(capabilities, channelId), node.data.action)),
+      // A command node is invalid exactly when its execution would be refused (same rule as the command handler).
+      invalid: control
+        ? commandActionError(channelsById.get(channelId), node.data.action) !== null
+        : !channelsById.has(channelId),
       conflict: conflicting.length > 0,
       conflictResourceIds,
       conflictFlowIds,
@@ -217,11 +215,7 @@ export class WagoDiagnosticsService {
         capabilities: channel.capabilities,
         availability: 'disabled' as const,
       }));
-    const references = diagnosticReferences(
-      nodes.slice(0, 1000).map(withFlow),
-      appliedSnapshot?.logicalChannels.map((channel) => channel.id) ?? [],
-      Object.fromEntries(appliedSnapshot?.logicalChannels.map((channel) => [channel.id, channel.capabilities]) ?? []),
-    );
+    const references = diagnosticReferences(nodes.slice(0, 1000).map(withFlow), appliedSnapshot?.logicalChannels ?? []);
     return {
       controllerId,
       generatedAt: new Date().toISOString(),
@@ -311,7 +305,7 @@ export class WagoDiagnosticsService {
         'Hardware readiness remains unknown. Legacy samples have no source time and are never current.',
         'Diagnostics retain at most 256 enabled channels, 50 recent events and 15 minutes in this process. Disabled channels are listed without samples.',
         'Flow links select the affected node. Diagnostics warnings do not block resource usage; required flow nodes determine gating.',
-        'The MQTT SDK exposes neither retained-message flags nor broker connection events. A controller counts as stale after 25 seconds of silence (90 seconds for runtimes without the fast heartbeat), or as soon as the broker publishes its last will.',
+        `The MQTT SDK exposes neither retained-message flags nor broker connection events. A controller counts as stale after ${FAST_STALE_AFTER_MS / 1000} seconds of silence (${STALE_AFTER_MS / 1000} seconds for runtimes without the fast heartbeat), or as soon as the broker publishes its last will.`,
         'Stream tracking keeps at most 16 retired boot stream IDs per controller and six category counters, and fails closed when exhausted. Replayed source times never become receipt times.',
       ],
     };
@@ -400,10 +394,7 @@ export class WagoDiagnosticsService {
         const controllerNodes = localNodes.filter((node) => node.data.controllerId === controllerId);
         const references = diagnosticReferences(
           [...controllerNodes, ...(conflictNodesByControllerId.get(controllerId) ?? [])],
-          appliedSnapshot?.logicalChannels.map((channel) => channel.id) ?? [],
-          Object.fromEntries(
-            appliedSnapshot?.logicalChannels.map((channel) => [channel.id, channel.capabilities]) ?? [],
-          ),
+          appliedSnapshot?.logicalChannels ?? [],
         )
           .filter((reference) => reference.flowId === null && reference.resourceId === resourceId)
           .map((reference) => ({
