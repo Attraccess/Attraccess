@@ -65,6 +65,8 @@ vi.mock('../SessionNotesModal', () => ({
     isOpen ? <button onClick={() => onConfirm('some notes')}>Confirm notes</button> : null,
 }));
 vi.mock('../ActiveSessionDisplay/flowButtons', () => ({ FlowButtons: () => null }));
+// Changing the project has its own tests next to the component.
+vi.mock('../ActiveSessionDisplay/SessionProjectSection', () => ({ SessionProjectSection: () => null }));
 vi.mock('../../../../plugins/PluginSlot', () => ({ PluginSlot: () => null }));
 
 const renderActive = () =>
@@ -115,6 +117,30 @@ describe('"Is the machine OK?" before ending your own session', () => {
 
     await waitFor(() => expect(state.end).toHaveBeenCalledTimes(1));
     expect(endBody()).toEqual({ usageId: 22, formSubmissions: [], maintenanceRequest: { reason: 'Blade is dull' } });
+  });
+
+  const START = '2026-08-27T10:00:00.000Z';
+  it.each([
+    // A split made elsewhere continues the same session, which started at the same time, in a new record.
+    ['the continuation of a session that was split while it asked', 31, START, 31],
+    // A new session is not the one the person asked to end: the old id is sent, which the API refuses.
+    ['never a new session that started while it asked', 31, '2026-08-27T11:00:00.000Z', 22],
+  ])('ends %s', async (_case, usageId, startTime, endedUsageId) => {
+    const view = renderActive();
+    press('endSession');
+    await screen.findByRole('heading', { name: 'title' });
+
+    view.rerender(<ActiveSessionDisplay resourceId={5} usageId={usageId} startTime={startTime} />);
+    press('needsMaintenance');
+    fireEvent.change(screen.getByRole('textbox', { name: /reasonLabel/ }), { target: { value: 'Blade is dull' } });
+    press('continue');
+
+    await waitFor(() => expect(state.end).toHaveBeenCalledTimes(1));
+    expect(endBody()).toEqual({
+      usageId: endedUsageId,
+      formSubmissions: [],
+      maintenanceRequest: { reason: 'Blade is dull' },
+    });
   });
 
   it('comes after the notes of "End with notes"', async () => {

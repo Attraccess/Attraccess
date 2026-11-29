@@ -1,5 +1,6 @@
 import { ResourceMeteringSegment, ResourceMeteringSession, ResourceUsage } from '@attraccess/database-entities';
-import { EntityManager, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
+import { METER_BOUNDARY_KINDS } from '@attraccess/application-models';
+import { EntityManager, In, IsNull, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 import type { SegmentWindowUsage } from '../../../resources/metering/metering-store.port';
 
 /** Segment boundaries carry the device's observation time, which may run somewhat ahead of or behind ours. */
@@ -27,6 +28,12 @@ export async function segmentsOfUsage(
   });
   return segments.filter((segment) => segment.participants.some((participant) => participant.usageId === usage.id));
 }
+
+/** The lifecycle attempts of a resource that may move a meter to another usage (see METER_BOUNDARY_KINDS). */
+export const meterBoundaryAttemptsOf = (resourceId: number) => ({
+  resourceId,
+  kind: In([...METER_BOUNDARY_KINDS]),
+});
 
 /** The usages of a resource that have not ended, published or not. */
 export function openUsageRows(manager: EntityManager, resourceId: number): Promise<ResourceUsage[]> {

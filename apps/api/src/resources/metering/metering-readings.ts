@@ -40,6 +40,12 @@ function observationTime(report: Extract<MeteringReport, { kind: 'reading' }>): 
   return observedAt;
 }
 
+export class MeteringTimeoutError extends MeteringOperationError {
+  constructor(seconds: number) {
+    super(`The metering flow did not reply within ${seconds}s`);
+  }
+}
+
 /** The consumption a reading adds since the meter's previous observation. */
 function readingDelta(
   meter: ResourceMeterRecord,
@@ -215,7 +221,7 @@ export class MeteringReadings {
     meter: ResourceMeterRecord,
   ): Promise<void> {
     const { usages } = await findActiveMeterSessions(this.store, operation.resourceId, [meter.id], scope);
-    const attempt = await this.store.existsLifecycleAttempt(operation.resourceId, scope);
+    const attempt = await this.store.existsMeterBoundaryAttempt(operation.resourceId, scope);
     // Free meters may skip initialization or lose their session after a failed start.
     // Their fresh lifetime polls are valid while usage stays unchanged, but a
     // reply must not cross a usage boundary or bypass an active meter session.
@@ -471,7 +477,7 @@ export class MeteringReadings {
       return only?.accounting === 'own' ? only : null;
     }
     // One session at a time: a lifecycle that may change the meter's owner makes the reading ambiguous.
-    const busy = await this.store.findAnyLifecycleAttempt(resourceId, scope);
+    const busy = await this.store.findMeterBoundaryAttempt(resourceId, scope);
     if (busy && busy.id !== lifecycleAttemptId) throw new ConflictException('METER_LIFECYCLE_BUSY');
     if (!busy) return byMeter.get(meter.id)?.[0]?.session ?? null;
     const usage = busy.candidateUsageId ?? busy.previousUsageId;

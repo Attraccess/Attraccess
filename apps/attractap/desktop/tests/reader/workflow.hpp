@@ -229,6 +229,7 @@ struct ReaderWorkflow
     void testParallelSessions();
     void testSessionDuration();
     void testMaintenance();
+    void testProjectSwitch();
     void testWallClock();
     void testTimeouts();
     void testUiPlugins();

@@ -6,9 +6,14 @@ import {
   type UsageSession as ResourceUsage,
   type UserRecord as User,
 } from '@attraccess/application-models';
+import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
+import { Test } from '@nestjs/testing';
 import { ResourceEventsService } from './resource-events.service';
+import { RESOURCE_STORE } from '../resource-store.port';
 import {
   ResourceSessionStartedEvent,
+  ResourceUsageProjectReassignedEvent,
+  ResourceUsageProjectSwitchedEvent,
   ResourceUsageSessionEndedEvent,
   ResourceUsageSessionExtendedEvent,
   ResourceUsageSessionTakenOverEvent,
@@ -329,5 +334,61 @@ describe('session and health events', () => {
       },
     });
     sub.unsubscribe();
+  });
+});
+
+// ATT-1421: viewers refetch the running session when its project changes, either way; the owner hears it too.
+describe('project changes of a running session', () => {
+  /** The service in a module with the app's event emitter, so an emitted event reaches it through @OnEvent. */
+  async function following() {
+    const store = {
+      existingIds: jest.fn(async (ids: number[]) => ids.filter((id) => id === 1)),
+      findCapacity: jest.fn(async () => ({ id: 1, type: ResourceType.Machine, maxParallelSessions: 1 })),
+      countActiveSessions: jest.fn(async () => 1),
+    };
+    const moduleRef = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
+      providers: [ResourceEventsService, { provide: RESOURCE_STORE, useValue: store }],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    await app.init();
+    const callback = jest.fn();
+    const sub = (await app.get(ResourceEventsService).subscribeResource(1)).subscribe(callback);
+    await flush();
+    callback.mockClear();
+    return { app, sub, callback, events: app.get(EventEmitter2) };
+  }
+
+  it.each([
+    [
+      ResourceUsageProjectReassignedEvent.EVENT_NAME,
+      new ResourceUsageProjectReassignedEvent(1, 42, 3, 1, 2, new Date()),
+    ],
+    [
+      ResourceUsageProjectSwitchedEvent.EVENT_NAME,
+      new ResourceUsageProjectSwitchedEvent(1, 42, 3, 4, 1, 2, new Date()),
+    ],
+  ])('sends %s with the slot state, naming only the owner', async (eventType, event) => {
+    const { app, sub, callback, events } = await following();
+
+    events.emit(eventType, event);
+    await flush();
+
+    expect(callback.mock.calls).toEqual([
+      [
+        {
+          data: {
+            eventType,
+            resourceId: 1,
+            inUse: true,
+            activeSessionCount: 1,
+            maxParallelSessions: 1,
+            ownerUserId: 42,
+          },
+        },
+      ],
+    ]);
+    sub.unsubscribe();
+    await app.close();
   });
 });

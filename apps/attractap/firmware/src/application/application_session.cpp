@@ -65,7 +65,7 @@ void Application::handleResourceListUpdate(
                          this->returnToListAfterAction);
       else
         this->showStatus(StatusScreen::success(this->actionCompletionMessage,
-                                               FirmwareI18n::Text::literal(this->completedResourceName) /* i18n-data: Server-supplied resource name; preserve exact contents. */),
+                                               FirmwareI18n::Text::literal(this->completionSubject) /* i18n-data: Server-supplied resource or project name, or the localized NoProject text; preserve exact contents. */),
                          this->returnToListAfterAction);
     }
     this->billingSummaryShown = false;
@@ -85,46 +85,6 @@ void Application::selectResource(const API::ResourceBrief &resource) {
   this->selectedResourceId = resource.id;
   this->restartResourceSelectionTimeout();
   this->selectedResourceChanged = true;
-}
-
-bool Application::requestProjectsPage(uint32_t page, const std::string &search) {
-  if (page == 0) {
-    page = 1;
-  }
-  return this->api.requestProjectsOfUser(page, search);
-}
-
-void Application::clearProjectSelection() {
-  this->clearSelectedProject();
-  lv_lock();
-  Display::projectSelectScreen.resetProjectsSearch();
-  lv_unlock();
-  this->projectsCurrentPage = 1;
-  this->projectsTotalCount = 0;
-  this->projectsHasMore = false;
-  this->projectsOfUserResponse.count = 0;
-  this->projectsOfUserResponse.page = 1;
-  this->projectsOfUserResponse.total = 0;
-  this->projectsOfUserResponse.limit = API::MAX_PROJECTS_PER_PAGE;
-  this->projectsOfUserResponse.hasMore = false;
-  this->projectsOfUserResponse.search.clear();
-  this->projectsOfUserResponseUpdated = true;
- }
-
-void Application::clearSelectedProject() {
-  this->selectedProjectId = 0;
-  this->selectedProjectName.clear();
-  lv_lock();
-  Display::resourceDetailsScreen.setSelectedProject(0, nullptr);
-  lv_unlock();
-}
-
-void Application::handleProjectSelection(uint32_t projectId,
-                                         const std::string &projectName) {
-  this->selectedProjectId = projectId;
-  this->selectedProjectName = projectName;
-  Display::resourceDetailsScreen.setSelectedProject(projectId,
-                                                    projectName.c_str());
 }
 
 void Application::handleTouch(int16_t x, int16_t y) {
@@ -245,6 +205,7 @@ void Application::updateSelectedResourceDetails() {
       if (this->extendTargets(resource)) Display::extendSessionScreen.update(resource);
       else Display::returnFromTransient();
     }
+    this->closeStaleProjectSwitch(resource);
     const bool personalized = resource.accessKnown && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
     const bool legacy = !resource.accessKnown && this->authenticationResourceId == resource.id;
     Display::resourceDetailsScreen.setUserDetails({
@@ -256,6 +217,7 @@ void Application::updateSelectedResourceDetails() {
       personalized && resource.canEndOtherSessions,
       personalized,
       this->cardAuthenticationData.displayName});
+    if (!this->waitingForResourceRefresh) Display::resourceDetailsScreen.keepActionErrorOnItsButton();
     return;
   }
   // The selected resource was removed while the user was looking at it.
@@ -439,6 +401,9 @@ void Application::handleResourceDetailsButtonClick(
     this->returnToListAfterAction = false;
     this->clearSelectedProject();
     break;
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_SWITCH_PROJECT:
+    this->openProjectSwitch();
+    break;
   }
 }
 
@@ -586,13 +551,6 @@ void Application::handleExtend(uint32_t minutes, bool toMax) {
   this->hasPendingFormRequest = false;
   this->formFlowSubmitted = false;
   this->api.extendResourceUsageSession(this->selectedResourceId, this->extendUsageId, minutes, toMax);
-}
-
-void Application::openProjects() {
-  Display::projectSelectScreen.setSelectedProject(this->selectedProjectId);
-  Display::projectSelectScreen.setResourceName(this->resourceNameOf(this->selectedResourceId));
-  Display::projectSelectScreen.begin();
-  Display::transitionToScreen(&Display::projectSelectScreen);
 }
 
 #endif

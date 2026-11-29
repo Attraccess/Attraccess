@@ -5,7 +5,7 @@ import {
   ResourceUsage,
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
-import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
+import { ResourceType, ResourceUsageAction, USAGE_ENDING_KINDS } from '@attraccess/application-models';
 import type { OperatingIntervalRecord, OperatingTimelineSession } from '@attraccess/application-models';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, LessThan, MoreThan, Not } from 'typeorm';
@@ -207,7 +207,7 @@ export class TypeOrmOperatingTimelineStore implements OperatingTimelineStore {
       .resolve(context)
       .getRepository(ResourceUsageLifecycleAttempt)
       .find({
-        where: { resourceId: In(resourceIds), kind: In(['end', 'takeover']) },
+        where: { resourceId: In(resourceIds), kind: In([...USAGE_ENDING_KINDS]) },
         select: { previousUsageId: true, transitionTime: true },
       });
     return new Map(

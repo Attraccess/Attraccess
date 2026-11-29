@@ -11,7 +11,7 @@ Open **Devices** → **Flows** in the sidebar (`/devices/flows`). You need the `
 
 The list shows each global flow with its name, an on/off switch, the number of nodes, and buttons to open it in the editor, to change its name and description, or to delete it (deleting asks for confirmation). **New flow** opens a dialog for a name and an optional description. You can change both later with the details button in the list or in the editor header.
 
-Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows the flow's name and on/off switch above the canvas, together with this note: _Runs for every resource; a failing or slow global flow affects starts and stops on all machines._
+Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows the flow's name and on/off switch above the canvas, together with this note: _Runs for every resource; a failing or slow global flow affects starts, stops and project changes on all machines._
 
 ## Properties of a Global Flow
 
@@ -44,7 +44,7 @@ A trigger in a global flow fires **once per matching event**, for any resource o
 
 | Trigger                                                    | Fires for                                                                                                         |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Usage started, stopped, takeover                           | Every machine                                                                                                     |
+| Usage started, stopped, takeover; both project changes     | Every machine                                                                                                     |
 | Door locked, unlocked, unlatched                           | Every door                                                                                                        |
 | No activity                                                | Every machine with an active session, checked once per minute against the node's **Minimum inactivity (minutes)** |
 | Health changed                                             | Every resource, on a real status change                                                                           |
@@ -81,17 +81,17 @@ Nodes that act on a resource -- End active session, Add billing item, Record act
 ## Execution and Blocking
 
 > [!WARNING]
-> Global flows run **inside** starts, stops and takeovers. A failing or slow global flow affects every machine.
+> Global flows run **inside** starts, stops, takeovers and project changes. A failing or slow global flow affects every machine.
 
-For usage started, stopped and takeover, and for door events, the matching trigger nodes of all enabled global flows run in the **same run** as the resource's own flow:
+For usage started, stopped and takeover, for **Project switched (split)** and **Project changed (whole session)**, and for door events, the matching trigger nodes of all enabled global flows run in the **same run** as the resource's own flow:
 
 - same transaction and the same per-machine session-change turn
 - concurrently with the resource's own flow, and awaited together
 
 This has the same consequences as a node in the machine's own flow:
 
-- A global node with failure behavior **Fail flow**, or an error without a failure output, aborts and rolls back the start, stop or takeover.
-- A slow global flow (Wait, Send HTTP request without a timeout, Wait for MQTT message) delays the start or stop on every machine.
+- A global node with failure behavior **Fail flow**, or an error without a failure output, aborts and rolls back the start, stop, takeover or project change.
+- A slow global flow (Wait, Send HTTP request without a timeout, Wait for MQTT message) delays the start, stop or project change on every machine.
 
 Set the failure behavior of external actions in global flows deliberately, for example **Log and continue** for notifications. See [Failure behavior](flows/node-types.md#failure-behavior).
 
@@ -104,7 +104,7 @@ All other triggers (health, maintenance, MQTT, Companion, variables, plugins, no
 
 ### Shared-Machine Warnings
 
-The warning on the resource settings page for machines that allow several simultaneous sessions also lists enabled global flows. It reports flows whose start, stop or takeover triggers reach an effect node without an `activeSessions` check. Global flows appear with their name and link to `/devices/flows/:flowId`.
+The warning on the resource settings page for machines that allow several simultaneous sessions also lists enabled global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Global flows appear with their name and link to `/devices/flows/:flowId`.
 
 ## Example: Webhook on Every Session Start
 

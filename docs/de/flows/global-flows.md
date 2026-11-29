@@ -11,7 +11,7 @@ Globale Flows nutzen denselben [Flow-Editor](flows/flow-editor.md), dieselben [P
 
 Die Liste zeigt jeden globalen Flow mit Name, Ein/Aus-Schalter, Anzahl der Knoten sowie Schaltflächen zum Öffnen im Editor, zum Ändern von Name und Beschreibung und zum Löschen (Löschen verlangt eine Bestätigung). **Neuer Flow** öffnet einen Dialog für Name und optionale Beschreibung. Beides lässt sich später über die Schaltfläche für die Details in der Liste oder in der Kopfzeile des Editors ändern.
 
-Jeder Flow öffnet sich in einem eigenen Editor unter `/devices/flows/:flowId`. Der Editor zeigt über der Arbeitsfläche Name und Ein/Aus-Schalter des Flows sowie den Hinweis: _Läuft für jede Ressource; ein fehlerhafter oder langsamer globaler Flow wirkt sich auf Starts und Stopps an allen Maschinen aus._
+Jeder Flow öffnet sich in einem eigenen Editor unter `/devices/flows/:flowId`. Der Editor zeigt über der Arbeitsfläche Name und Ein/Aus-Schalter des Flows sowie den Hinweis: _Läuft für jede Ressource; ein fehlerhafter oder langsamer globaler Flow wirkt sich auf Starts, Stopps und Projektwechsel an allen Maschinen aus._
 
 ## Eigenschaften eines globalen Flows
 
@@ -44,7 +44,7 @@ Ein Trigger in einem globalen Flow löst **einmal pro passendem Ereignis** aus, 
 
 | Trigger                                             | Löst aus für                                                                                                      |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Nutzung gestartet, beendet, übernommen              | Jede Maschine                                                                                                     |
+| Nutzung gestartet, beendet, übernommen; Projektwechsel | Jede Maschine                                                                                                     |
 | Tür verriegelt, entriegelt, Falle geöffnet          | Jede Tür                                                                                                          |
 | Keine Aktivität                                     | Jede Maschine mit aktiver Sitzung, einmal pro Minute geprüft mit der **Mindestinaktivität (Minuten)** des Knotens |
 | Gesundheitsstatus geändert                          | Jede Ressource, bei einer echten Statusänderung                                                                   |
@@ -81,17 +81,17 @@ Knoten, die auf eine Ressource wirken -- Aktive Sitzung beenden, Abrechnungs Pos
 ## Ausführung und Blockierung
 
 > [!WARNING]
-> Globale Flows laufen **innerhalb** von Starts, Stopps und Übernahmen. Ein fehlerhafter oder langsamer globaler Flow beeinträchtigt jede Maschine.
+> Globale Flows laufen **innerhalb** von Starts, Stopps, Übernahmen und Projektwechseln. Ein fehlerhafter oder langsamer globaler Flow beeinträchtigt jede Maschine.
 
-Bei Nutzung gestartet, beendet und übernommen sowie bei Tür-Ereignissen laufen die passenden Trigger-Knoten aller aktivierten globalen Flows im **selben Durchlauf** wie der eigene Flow der Ressource:
+Bei Nutzung gestartet, beendet und übernommen, bei **Projekt gewechselt (Aufteilung)** und **Projekt geändert (ganze Sitzung)** sowie bei Tür-Ereignissen laufen die passenden Trigger-Knoten aller aktivierten globalen Flows im **selben Durchlauf** wie der eigene Flow der Ressource:
 
 - gleiche Transaktion und derselbe Sitzungswechsel, auf den weitere Sitzungswechsel an dieser Maschine warten
 - gleichzeitig mit dem eigenen Flow der Ressource, und es wird gemeinsam darauf gewartet
 
 Das hat dieselben Folgen wie ein Knoten im eigenen Flow der Maschine:
 
-- Ein globaler Knoten mit Fehlerverhalten **Flow abbrechen** oder ein Fehler ohne Fehlerausgang bricht den Start, das Ende oder die Übernahme ab und macht sie rückgängig.
-- Ein langsamer globaler Flow (Warten, HTTP-Anfrage senden ohne Timeout, Auf MQTT-Nachricht warten) verzögert Start oder Ende an jeder Maschine.
+- Ein globaler Knoten mit Fehlerverhalten **Flow abbrechen** oder ein Fehler ohne Fehlerausgang bricht den Start, das Ende, die Übernahme oder den Projektwechsel ab und macht den Vorgang rückgängig.
+- Ein langsamer globaler Flow (Warten, HTTP-Anfrage senden ohne Timeout, Auf MQTT-Nachricht warten) verzögert Start, Ende oder Projektwechsel an jeder Maschine.
 
 Wählen Sie das Fehlerverhalten externer Aktionen in globalen Flows bewusst, z. B. **Protokollieren und fortsetzen** für Benachrichtigungen. Siehe [Fehlerverhalten](flows/node-types.md#fehlerverhalten).
 
@@ -104,7 +104,7 @@ Alle anderen Trigger (Gesundheit, Wartung, MQTT, Companion, Variablen, Plugins, 
 
 ### Warnungen für gemeinsam genutzte Maschinen
 
-Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen listet auch aktivierte globale Flows auf. Sie meldet Flows, deren Start-, Ende- oder Übernahme-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Globale Flows erscheinen mit ihrem Namen und verlinken auf `/devices/flows/:flowId`.
+Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen listet auch aktivierte globale Flows auf. Sie meldet Flows, deren Start-, Ende-, Übernahme- oder Projektwechsel-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Globale Flows erscheinen mit ihrem Namen und verlinken auf `/devices/flows/:flowId`.
 
 ## Beispiel: Webhook bei jedem Sitzungsstart
 

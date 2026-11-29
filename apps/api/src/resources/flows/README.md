@@ -41,7 +41,7 @@ Deletes the complete flow configuration for a resource, removing all nodes and e
 GET /resources/:resourceId/flow/shared-machine-warnings
 ```
 
-Lists the session start, stop and takeover triggers that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node that checks `activeSessions`. The resource settings page shows it in the "Resource type and behavior" section when the limit is raised above 1.
+Lists the session start, stop, takeover and project change triggers that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node that checks `activeSessions`. The resource settings page shows it in the "Resource type and behavior" section when the limit is raised above 1.
 
 ## Session Counts
 

@@ -1,4 +1,5 @@
 # API-Referenz
+
 <!-- llms-description: Beschreibt die REST-API mit OpenAPI-Dokumentation, generiertem API-Client und React-Query-Hooks, Authentifizierung und wichtigen Modulen. -->
 
 Attraccess stellt eine REST-API für alle Operationen bereit. Die API ist vollständig mit der OpenAPI-(Swagger-)Spezifikation dokumentiert.
@@ -35,10 +36,10 @@ Für das React-Frontend werden TanStack-Query-Hooks automatisch in der Bibliothe
 
 **Wichtige Dateien:**
 
-| Datei | Beschreibung |
-|-------|-------------|
-| `schemas.gen.ts` | Generierte Anfrage-/Antwort-Schemas |
-| `types.gen.ts` | Generierte TypeScript-Typdefinitionen |
+| Datei            | Beschreibung                          |
+| ---------------- | ------------------------------------- |
+| `schemas.gen.ts` | Generierte Anfrage-/Antwort-Schemas   |
+| `types.gen.ts`   | Generierte TypeScript-Typdefinitionen |
 
 Diese Hooks übernehmen Datenabruf, Caching und Zustandsverwaltung automatisch.
 
@@ -51,17 +52,17 @@ Die API verwendet **Session-Cookies** zur Authentifizierung. Wenn Sie sich über
 
 ## Wichtige API-Module
 
-| Modul | Basispfad | Beschreibung |
-|-------|-----------|-------------|
-| **Auth** | `/api/auth` | Anmeldung, Abmeldung, Registrierung, SSO |
-| **Users** | `/api/users` | Benutzerverwaltung |
-| **Resources** | `/api/resources` | Ressourcen-CRUD, Nutzungssitzungen |
-| **Projects** | `/api/projects` | Projektverwaltung |
-| **Settings** | `/api/settings` | Systemkonfiguration |
-| **Attractap** | `/api/attractap` | RFID-Leser-Verwaltung |
-| **MQTT** | `/api/mqtt` | MQTT-Server-Konfiguration |
-| **Billing** | `/api/billing` | Abrechnung und Transaktionen |
-| **Plugins** | `/api/plugins` | Plugin-Verwaltung |
+| Modul         | Basispfad        | Beschreibung                             |
+| ------------- | ---------------- | ---------------------------------------- |
+| **Auth**      | `/api/auth`      | Anmeldung, Abmeldung, Registrierung, SSO |
+| **Users**     | `/api/users`     | Benutzerverwaltung                       |
+| **Resources** | `/api/resources` | Ressourcen-CRUD, Nutzungssitzungen       |
+| **Projects**  | `/api/projects`  | Projektverwaltung                        |
+| **Settings**  | `/api/settings`  | Systemkonfiguration                      |
+| **Attractap** | `/api/attractap` | RFID-Leser-Verwaltung                    |
+| **MQTT**      | `/api/mqtt`      | MQTT-Server-Konfiguration                |
+| **Billing**   | `/api/billing`   | Abrechnung und Transaktionen             |
+| **Plugins**   | `/api/plugins`   | Plugin-Verwaltung                        |
 
 ## Attractap-WebSocket: Sitzung beenden
 
@@ -72,13 +73,31 @@ Bei Erfolg enthält die Antwort `success: true` und `endedOwnSession: boolean`: 
 `billingSummary?: { amount: number, total: string }` erscheint nur für eine eigene Gebühr ungleich null. `amount` nutzt die Datenbank-Währungseinheiten; `total` ist der bestehende formatierte Währungs-/Credits-Text und wird unverändert angezeigt. Ein Fehler beim Laden der Gebühr macht das erfolgreiche Beenden nicht zum Fehler und entfernt Dauer/Eigentümer nicht. Neue Firmware akzeptiert ganze Dauern von 0–4294967295 und nutzt die bisherige Rückmeldung bei fehlenden oder ungültigen Zusammenfassungsdaten. Ältere Firmware ignoriert die zusätzlichen Felder.
 
 ```json
-{"event":"EVENT","data":{"type":"STOP_RESOURCE_USAGE_SESSION","payload":{"success":true,"requestId":42,"endedOwnSession":true,"durationSeconds":1440,"billingSummary":{"amount":290,"total":"2,90 EUR"}}}}
+{
+  "event": "EVENT",
+  "data": {
+    "type": "STOP_RESOURCE_USAGE_SESSION",
+    "payload": {
+      "success": true,
+      "requestId": 42,
+      "endedOwnSession": true,
+      "durationSeconds": 1440,
+      "billingSummary": { "amount": 290, "total": "2,90 EUR" }
+    }
+  }
+}
 ```
 
 Antwort ohne Gebühr (einschließlich Nullbeträgen):
 
 ```json
-{"event":"EVENT","data":{"type":"STOP_RESOURCE_USAGE_SESSION","payload":{"success":true,"requestId":43,"endedOwnSession":true,"durationSeconds":1440}}}
+{
+  "event": "EVENT",
+  "data": {
+    "type": "STOP_RESOURCE_USAGE_SESSION",
+    "payload": { "success": true, "requestId": 43, "endedOwnSession": true, "durationSeconds": 1440 }
+  }
+}
 ```
 
 **Wartungsabfrage.** Ein Leser, der „Ist die Maschine in Ordnung?“ gefragt und „Wartung nötig“ als Antwort bekommen hat, ergänzt den STOP-Payload um `maintenanceRequest: { reason: string }` (3–2000 Zeichen) und sendet dieselbe Antwort mit dem STOP nach den Endformularen erneut. Der Server legt die Anfrage im Namen der Karteninhaberin oder des Karteninhabers erst an, wenn die Sitzung beendet ist; ein fehlgeschlagenes Beenden legt nichts an. Die Erfolgsantwort enthält dann `maintenanceRequestFiled: boolean`. Der Wert ist `false` ohne das Lizenzmodul für Wartung, bei einem ungültigen Grund oder wenn das Anlegen fehlschlug; die Sitzung ist trotzdem beendet. Ohne `maintenanceRequest` fehlt das Feld. Der Web-Aufruf zum Beenden (`PUT /api/resources/{resourceId}/usage/end`) nimmt dasselbe `maintenanceRequest` an und antwortet mit demselben Feld; anders als der STOP des Lesers lehnt er einen Grund außerhalb von 3–2000 Zeichen mit `400` ab, und die Sitzung läuft weiter. Der Server verlangt die Antwort nie.
@@ -95,10 +114,10 @@ Maschinen können eine **maximale Sitzungsdauer** haben und eine **Dauerschätzu
 
 **Starten.** `POST /api/resources/{resourceId}/usage/start` akzeptiert das optionale `estimatedDurationMinutes` (1–43200). Bei Ressourcen ohne verlangte Schätzung wird es ignoriert. Fehler sind `400` mit einem maschinenlesbaren `code`:
 
-| Code | Bedeutung |
-|------|-----------|
-| `SESSION_DURATION_ESTIMATE_REQUIRED` | Die Ressource verlangt eine Schätzung und die Anfrage hat keine. Der Body nennt `maxSessionDurationMinutes` (oder `null`). |
-| `SESSION_DURATION_ESTIMATE_EXCEEDS_MAXIMUM` | Die Schätzung liegt über der maximalen Sitzungsdauer. |
+| Code                                        | Bedeutung                                                                                                                  |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_DURATION_ESTIMATE_REQUIRED`        | Die Ressource verlangt eine Schätzung und die Anfrage hat keine. Der Body nennt `maxSessionDurationMinutes` (oder `null`). |
+| `SESSION_DURATION_ESTIMATE_EXCEEDS_MAXIMUM` | Die Schätzung liegt über der maximalen Sitzungsdauer.                                                                      |
 
 > [!WARNING]
 > API-Token- und MCP-Clients, die Sitzungen starten, scheitern mit `SESSION_DURATION_ESTIMATE_REQUIRED` bei jeder Ressource, bei der ein Admin **Dauerschätzung verlangen** einschaltet. Senden Sie dort `estimatedDurationMinutes`. Das gilt auch für eine Anfrage auf einen beaufsichtigten Start (`POST /api/resources/{resourceId}/usage/supervision/request`): Der Server prüft die Schätzung bei der Anfrage, nicht erst bei der Freigabe durch die Aufsicht.
@@ -111,11 +130,11 @@ Maschinen können eine **maximale Sitzungsdauer** haben und eine **Dauerschätzu
 
 `usageId` ist optional; `extendByMinutes` ist 60, 120, 240, 360, 720 oder 1440; `toMax` (Boolean) ersetzt es. Ohne `usageId` wird die eigene Sitzung verlängert. Der Sitzungsbesitzer und alle, die die Sitzung beenden dürfen, können sie verlängern. `toMax: true` setzt exakt Start plus maximale Sitzungsdauer. Die Antwort ist die Sitzung mit neuem `autoEndAt`; die Änderung wird im Audit-Log festgehalten (`usage_session.extended`) und an die Web-App und die Leser gesendet. Fehler sind `400` mit einem `code` (oder `403`, wenn Sie die Sitzung nicht beenden dürfen); es wird nichts gekürzt:
 
-| Code | Bedeutung |
-|------|-----------|
-| `SESSION_EXTENSION_EXCEEDS_MAXIMUM` | Das neue Ende läge nach `maxAutoEndAt` (oder der Grenze von 30 Tagen). Der Body enthält `maxAutoEndAt`. |
-| `SESSION_EXTENSION_NOT_POSSIBLE` | Die Sitzung hat kein automatisches Ende, ihr Ende ist schon erreicht, die Sitzung wird gerade beendet, oder `toMax` bei einer Maschine ohne maximale Sitzungsdauer. |
-| `SESSION_EXTENSION_INVALID` | Weder ein erlaubtes `extendByMinutes` noch `toMax` wurde gesendet. |
+| Code                                | Bedeutung                                                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_EXTENSION_EXCEEDS_MAXIMUM` | Das neue Ende läge nach `maxAutoEndAt` (oder der Grenze von 30 Tagen). Der Body enthält `maxAutoEndAt`.                                                             |
+| `SESSION_EXTENSION_NOT_POSSIBLE`    | Die Sitzung hat kein automatisches Ende, ihr Ende ist schon erreicht, die Sitzung wird gerade beendet, oder `toMax` bei einer Maschine ohne maximale Sitzungsdauer. |
+| `SESSION_EXTENSION_INVALID`         | Weder ein erlaubtes `extendByMinutes` noch `toMax` wurde gesendet.                                                                                                  |
 
 **Automatisches Ende.** Ein Job beendet Sitzungen, die `autoEndAt` erreicht haben, als System, normalerweise innerhalb einer Minute: Endformulare werden übersprungen, Stopp-Flows laufen, die Abrechnung bleibt unverändert, und die Endnotiz lautet „Automatically ended: maximum session time reached“ oder „Automatically ended: estimated duration elapsed“. Der Audit-Eintrag enthält den Endgrund (`auto_maximum` oder `auto_estimate`).
 
@@ -126,6 +145,46 @@ Ein Leser meldet in `READER_FIRMWARE_INFO` `capabilities.sessionDuration: true`,
 `START_RESOURCE_USAGE_SESSION` akzeptiert das optionale `estimatedDurationMinutes`; der Server prüft es wie bei einem Web-Start. Ein Start von einem Leser ohne diese Fähigkeit wird nie wegen einer fehlenden Schätzung abgelehnt: Das Ende ist die maximale Sitzungsdauer, ohne Maximum die Standardschätzung (60 Minuten, wenn nicht gesetzt).
 
 `EXTEND_RESOURCE_USAGE_SESSION` mit `payload: { resourceId, usageId?, extendByMinutes?, toMax?, requestId? }` verlängert die Sitzung des Karteninhabers nach denselben Identitätsregeln wie ein Stopp. Die Antwort ist `{ success: true, usageId }` oder `{ error }` mit den oben genannten Codes. Der Leser erhält eine neue Ressourcenliste, auch wenn die Sitzung anderswo verlängert wurde.
+
+## Projektwechsel
+
+`POST /api/resources/{resourceId}/usage/sessions/active/project` ordnet Ihre eigene laufende Maschinensitzung einem anderen Ihrer Projekte oder keinem Projekt zu, ohne die Maschine anzuhalten (siehe [Das Projekt einer laufenden Sitzung wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln)). Der Inhalt:
+
+```json
+{ "mode": "whole-session", "projectId": 12, "usageId": 123, "formSubmissions": [] }
+```
+
+`mode` ist erforderlich und hat keinen Standardwert:
+
+| `mode`          | Was passiert                                                                                                                                                              | Antwort (`201`)                                                      | Formulare und Flow-Auslöser                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `whole-session` | Nur das Projekt des laufenden Nutzungseintrags ändert sich. Nichts wird abgelesen oder abgerechnet. Frühere Abschnitte einer aufgeteilten Sitzung behalten ihre Projekte. | Derselbe Eintrag                                                     | `project-reassign`, `input.resource.usage.project-reassigned` |
+| `split`         | Der laufende Eintrag endet und behält sein Projekt; im selben Augenblick beginnt eine Fortsetzung.                                                                        | Die Fortsetzung; ihr `previousUsageId` nennt den beendeten Abschnitt | `project-switch`, `input.resource.usage.project-switched`     |
+
+`projectId` ist ein Projekt, in dem Sie Mitglied sind, oder `null` für kein Projekt. `usageId` ist optional und benennt die laufende Sitzung, damit eine inzwischen beendete oder aufgeteilte Sitzung nicht mit ihrer Nachfolgerin verwechselt wird. `expectedProjectId` ist ebenfalls optional: das Projekt, auf dem Sie die Sitzung gesehen haben, oder `null` für kein Projekt. Ist die Sitzung inzwischen auf einem anderen Projekt, etwa weil die ganze Sitzung anderswo gewechselt wurde, wird der Wechsel mit `409` abgewiesen, auch wenn sie bereits auf `projectId` ist; kein Flow läuft und nichts ändert sich. Ohne das Feld wird das aktuelle Projekt nicht geprüft. `formSubmissions` beantwortet die für die Aktion der gewählten Art erforderlichen Formulare. Schlägt ein erforderlicher Flow oder bei `split` eine Zählerablesung oder die Guthabenprüfung fehl, ändert sich nichts. Für beendete Sitzungen gilt weiterhin `PUT /api/resources/{resourceId}/usage/sessions/{usageId}/project`. Fehler:
+
+| Status | Bedeutung                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `400`  | `mode` fehlt oder ist unbekannt, `projectId` fehlt oder ist keine positive ganze Zahl, die Sitzung gehört bereits zu diesem Projekt, sie ist keine laufende Maschinensitzung oder ein erforderliches Formular fehlt. Bei `split` zusätzlich: Das Guthaben reicht nicht für eine neue Sitzung (wenn die Ressource eine Aufteilung wie eine solche abrechnet), oder ein abgerechneter Zähler war nicht lesbar (`METER_SWITCH_FAILED`). |
+| `403`  | Die mit `usageId` benannte Sitzung gehört jemand anderem (nur die Person, der sie gehört, kann sie ändern), oder die Netzwerkbeschränkung für den Sitzungsstart greift.                                                                                                                                                                                                                                                              |
+| `404`  | Keine laufende Sitzung von Ihnen an der Ressource, oder das Projekt existiert nicht (mehr) bzw. Sie sind kein Mitglied.                                                                                                                                                                                                                                                                                                              |
+| `409`  | Eine andere Änderung an den Sitzungen der Maschine läuft gerade, oder die Sitzung hat sich während des Wechsels geändert: Versuchen Sie es erneut. Oder `The project of this session was changed meanwhile`: Die Sitzung ist nicht auf `expectedProjectId`; lesen Sie sie neu, bevor Sie entscheiden.                                                                                                                                |
+| `422`  | Ein Flow der gewählten Art ist fehlgeschlagen (`FLOW_EXECUTION_ERROR`).                                                                                                                                                                                                                                                                                                                                                              |
+| `503`  | Ein Gerät oder Dienst, den ein Flow der gewählten Art braucht, ist fehlgeschlagen (`External effect failed`), die Maschine war zu lange mit einer anderen Sitzungsänderung beschäftigt (`MachineBusyError`), oder der Wechsel wurde unterbrochen (`SessionChangeInterruptedError`).                                                                                                                                                  |
+
+`GET /api/billing/usages/{usageId}/running-part` liefert, wie der laufende Abschnitt einer Fortsetzung abgerechnet wird, um seine Kosten zu schätzen: `flatCredits` (die Gebühr pro Nutzung dieses Abschnitts, `0`, wenn ein früherer Abschnitt sie bezahlt hat), `roundingStartTime` (ab hier werden Minuten gezählt) und `priorCredits` (was frühere Abschnitte derselben Rundung berechnet haben, vor dem Abrechnungsfaktor). Es antwortet der Person, der die Sitzung gehört, Abrechnungs- und Ressourcenverwaltenden; allen anderen und für eine nicht laufende Sitzung antwortet es mit `404`.
+
+## Attractap-WebSocket: Projektwechsel
+
+Ein Leser meldet in `READER_FIRMWARE_INFO` `capabilities.projectSwitch: true`, wenn er das Projekt einer laufenden Sitzung wechseln kann. Nur solche Leser erhalten die folgenden Felder und dürfen das Ereignis senden; andere werden mit `PROJECT_SWITCH_NOT_SUPPORTED` abgewiesen.
+
+| Richtung       | Ereignis                 | Payload                                                                                                                                                                                                                                                                                                                              |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Server → Leser | `RESOURCE_LIST`          | pro Maschine mit einer laufenden Sitzung des Karteninhabers: `canSwitchProject: true`, `ownProjectId` (Zahl oder `null`), `ownProjectName` (Text oder `null`) und `ownSessionContinued` (ob der laufende Eintrag eine Aufteilung fortsetzt). Fehlt, wenn die Sitzung kein Projekt hat und der Karteninhaber keines zum Wechseln hat. |
+| Leser → Server | `SWITCH_SESSION_PROJECT` | `resourceId`, `usageId` (die angezeigte laufende Sitzung), `mode` (`whole-session` oder `split`, erforderlich), `projectId` (Zahl oder `null` für kein Projekt), `expectedProjectId` (optional: das Projekt, auf dem der Leser die Sitzung anzeigt, Zahl oder `null`), `cardSessionId`, `requestId`                                  |
+| Server → Leser | `SWITCH_SESSION_PROJECT` | `success: true` mit `usageId` (der laufende Eintrag: bei `whole-session` unverändert, bei `split` die Fortsetzung) und `projectName` (oder `null`), oder `error`                                                                                                                                                                     |
+
+Fehlercodes: `PROJECT_SWITCH_NOT_SUPPORTED`, `INVALID_PROJECT_ID`, `INVALID_PROJECT_CHANGE_MODE`, `USER_NOT_FOUND`, `INSUFFICIENT_BALANCE` (mit `sumUpEnabled`), `METER_SWITCH_FAILED`, `FLOW_EXECUTION_ERROR`, `PROJECT_SWITCH_SESSION_CHANGED` (die benannte Sitzung läuft nicht mehr, aber eine andere Sitzung des Karteninhabers, etwa die Fortsetzung nach einer anderswo vorgenommenen Aufteilung, oder die Sitzung ist nicht auf `expectedProjectId`; geprüft, bevor Formulare abgefragt werden, und erneut beim Wechsel), `BUSY` (die Sitzung wird gerade beendet oder geändert, oder die Maschine war zu lange beschäftigt), `NoOwnActiveSessionError` (keine Sitzung des Karteninhabers läuft mehr); jede andere Ablehnung enthält die Meldung des Servers. Erforderliche Formulare der gewählten Art laufen über denselben Formularaustausch wie ein Start. Wird der Wechsel selbst abgelehnt, erhält der Leser eine neue Zeile der Ressource (eine als ungültig abgewiesene Anfrage oder eine von einem Leser ohne diese Fähigkeit erhält nur den Fehler), nach einem Wechsel, ob dort oder anderswo, eine neue Ressourcenliste.
 
 ## Clients neu generieren
 

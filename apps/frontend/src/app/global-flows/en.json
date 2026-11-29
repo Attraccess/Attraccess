@@ -30,7 +30,7 @@
   "editor": {
     "loadError": "This flow could not be loaded.",
     "noticeTitle": "Global flow",
-    "notice": "Runs for every resource; a failing or slow global flow affects starts and stops on all machines.",
+    "notice": "Runs for every resource; a failing or slow global flow affects starts, stops and project changes on all machines.",
     "enabled": "Enabled",
     "editDetails": "Edit details"
   }

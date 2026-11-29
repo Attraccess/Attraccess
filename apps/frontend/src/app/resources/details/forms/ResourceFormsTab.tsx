@@ -6,6 +6,7 @@ import {
   AlertContent,
   AlertDescription,
   Chip,
+  cn,
   Spinner,
   Table,
   TableBody,
@@ -22,6 +23,8 @@ import {
   Button,
   EmptyState,
   LabeledSwitch,
+  PINNED_ACTIONS_CELL_CLASS,
+  PINNED_ACTIONS_COLUMN_CLASS,
   TableActionsColumnHeader,
   TableRowActions,
 } from '@attraccess/plugins-frontend-ui';
@@ -125,13 +128,18 @@ export function ResourceFormsTab() {
           <TableScrollContainer>
             <TableContent aria-label={t('resourceTab.tableLabel')}>
               <TableHeader>
-                <TableColumn isRowHeader>{t('resourceTab.columns.name')}</TableColumn>
-                <TableColumn>{t('resourceTab.columns.source')}</TableColumn>
-                <TableColumn>{t('resourceTab.columns.enabled')}</TableColumn>
-                <TableColumn>{t('resourceTab.columns.start')}</TableColumn>
-                <TableColumn>{t('resourceTab.columns.takeover')}</TableColumn>
-                <TableColumn>{t('resourceTab.columns.end')}</TableColumn>
-                <TableColumn>
+                <TableColumn isRowHeader className="px-2">
+                  {t('resourceTab.columns.name')}
+                </TableColumn>
+                <TableColumn className="px-2">{t('resourceTab.columns.source')}</TableColumn>
+                <TableColumn className="px-2">{t('resourceTab.columns.enabled')}</TableColumn>
+                {OVERRIDE_FLAGS.map(([action]) => (
+                  <TableColumn key={action} id={action} className="px-2">
+                    {t(`resourceTab.columns.${action}`)}
+                  </TableColumn>
+                ))}
+                {/* Pinned: the table scrolls below 1440 px and the row menu must stay in reach. */}
+                <TableColumn className={cn(PINNED_ACTIONS_COLUMN_CLASS, 'px-2')}>
                   <TableActionsColumnHeader />
                 </TableColumn>
               </TableHeader>
@@ -142,10 +150,10 @@ export function ResourceFormsTab() {
               >
                 {(item) => (
                   <TableRow id={item.form.id}>
-                    <TableCell>
+                    <TableCell className="px-2">
                       <span className="font-medium">{item.form.name}</span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-2">
                       <Chip
                         variant="soft"
                         color={scopeChipColor(item.source)}
@@ -154,7 +162,7 @@ export function ResourceFormsTab() {
                         {sourceLabel(item)}
                       </Chip>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="px-2">
                       <LabeledSwitch
                         aria-label={t('resourceTab.toggle', { name: item.form.name })}
                         isSelected={!item.disabled}
@@ -164,7 +172,7 @@ export function ResourceFormsTab() {
                       />
                     </TableCell>
                     {OVERRIDE_FLAGS.map(([action, flag]) => (
-                      <TableCell key={action}>
+                      <TableCell key={action} className="px-2">
                         <OverrideSelect
                           item={item}
                           action={action}
@@ -174,7 +182,7 @@ export function ResourceFormsTab() {
                         />
                       </TableCell>
                     ))}
-                    <TableCell>
+                    <TableCell className={cn(PINNED_ACTIONS_CELL_CLASS, 'px-2')}>
                       <TableRowActions
                         itemName={item.form.name}
                         data-cy={`resource-form-actions-${item.form.id}`}

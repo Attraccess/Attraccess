@@ -1,4 +1,5 @@
 import type { BillingTransactionRecord } from './billing-ledger';
+import type { ProjectSwitchCharging } from './project-switch-charging';
 import { ResourceFormAction } from './form';
 import type { ProjectRecord } from './project-record';
 import type { FormFieldRecord, FormRecord } from './resource-form-records';
@@ -88,6 +89,12 @@ export interface UsageSession {
   /** Minutes between start and end, -1 while the session runs. Computed by the database. */
   usageInMinutes: number;
   projectId: number | null;
+  /** Set on a continuation: the part this one continues after a project switch. */
+  previousUsageId: number | null;
+  /** The charging mode in effect at the switch that created this continuation; null for every other session. */
+  projectSwitchCharging: ProjectSwitchCharging | null;
+  /** On a continuation, when the session it continues started; null otherwise. */
+  sessionStartTime: Date | null;
   /** A pending reservation is never visible: it is neither finalized nor counted in any duration. */
   isFinalized: boolean;
   lifecyclePending: boolean;
@@ -120,7 +127,39 @@ export type UsageSessionWithParties = UsageSession & {
   user: UsageSessionUserRecord | null;
 };
 
-export type UsageLifecycleKind = 'start' | 'end' | 'takeover';
+export type UsageLifecycleKind = 'start' | 'end' | 'takeover' | 'project-switch' | 'project-reassign';
+
+/** Attempts that change the project of a running session: split (`project-switch`) or whole (`project-reassign`). */
+export const PROJECT_CHANGE_KINDS = [
+  'project-switch',
+  'project-reassign',
+] as const satisfies readonly UsageLifecycleKind[];
+
+/** Attempts that end a published usage at their transition time: a stop, a takeover and a split. */
+export const USAGE_ENDING_KINDS = [
+  'end',
+  'takeover',
+  'project-switch',
+] as const satisfies readonly UsageLifecycleKind[];
+
+/**
+ * Attempts that may move a meter to another usage. Moving a whole session to another project starts and ends no usage,
+ * so every meter stays where it is while that is pending.
+ */
+export const METER_BOUNDARY_KINDS = [
+  'start',
+  'end',
+  'takeover',
+  'project-switch',
+] as const satisfies readonly UsageLifecycleKind[];
+
+/** Whether the attempt changes the project of a running session, in either mode. */
+export const isProjectChangeKind = (kind: UsageLifecycleKind): boolean =>
+  (PROJECT_CHANGE_KINDS as readonly UsageLifecycleKind[]).includes(kind);
+
+/** Whether the attempt may move a meter to another usage (see METER_BOUNDARY_KINDS). */
+export const isMeterBoundaryKind = (kind: UsageLifecycleKind): boolean =>
+  (METER_BOUNDARY_KINDS as readonly UsageLifecycleKind[]).includes(kind);
 
 export interface UsageFormAnswer {
   value: string;
@@ -155,9 +194,9 @@ export interface UsageLifecycleAttempt {
   id: string;
   resourceId: number;
   kind: UsageLifecycleKind;
-  /** The tentative session a start or takeover prepared. */
+  /** The tentative session a start, takeover or project switch prepared. */
   candidateUsageId: number | null;
-  /** The published session a stop or takeover is about to end. */
+  /** The published session a stop, takeover or project switch is about to end. */
   previousUsageId: number | null;
   transitionTime: Date;
   formSubmissions: UsageFormSubmissionDraft[];

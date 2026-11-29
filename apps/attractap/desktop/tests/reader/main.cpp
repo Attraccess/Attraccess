@@ -34,6 +34,7 @@ void runJourney(ReaderWorkflow &workflow, bool timeKnown)
     workflow.testParallelSessions();
     workflow.testSessionDuration();
     workflow.testMaintenance();
+    workflow.testProjectSwitch();
     workflow.testRefusedCardSuppression();
     if (!timeKnown) workflow.testWallClock();
 }

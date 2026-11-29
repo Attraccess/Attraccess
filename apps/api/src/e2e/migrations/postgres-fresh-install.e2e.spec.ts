@@ -55,6 +55,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'ResourceMeterArchive1796400000002',
       'ResourceMaintenanceCheck1796500000000',
       'NfcCardUniqueUid1796500000100',
+      'ProjectSwitch1796500000200',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(

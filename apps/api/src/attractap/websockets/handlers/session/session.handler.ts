@@ -32,6 +32,8 @@ import { AttractapFormsHandler } from '../forms/forms.handler';
 
 import { ReaderStartGate } from './reader-start-gate.service';
 
+import { sessionEndSummary } from './session-end-summary';
+
 import { CardSessionService } from '../ui/card-session.service';
 
 import { ResourceActionGuard } from '../resource-action.guard';
@@ -40,7 +42,6 @@ import { ResourceListService } from '../resource-list/resource-list.service';
 
 import { formatCredits } from '@attraccess/shared';
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
-import { readerBillingSummary } from './reader-billing-summary';
 
 import { ResourceFormAction } from '@attraccess/application-models';
 
@@ -561,24 +562,16 @@ export class AttractapSessionHandler {
         )
         .finally(releaseCardSession);
       this.formsHandler.clearFormDraft(socket, resourceId, ResourceFormAction.END);
-      const start = usage?.startTime ? new Date(usage.startTime).getTime() : NaN;
-      const end = usage?.endTime ? new Date(usage.endTime).getTime() : NaN;
-      const durationSeconds =
-        Number.isFinite(start) && Number.isFinite(end) ? Math.max(0, Math.floor((end - start) / 1000)) : undefined;
       const maintenanceRequestFiled = await this.endMaintenanceRequests.fileAfterEnd(
         resourceId,
         user.id,
         maintenanceRequest,
       );
-      const billingSummary =
-        usage?.userId === user.id
-          ? await readerBillingSummary(this.billingService, this.logger, usage.id, user.id)
-          : undefined;
+      const summary = await sessionEndSummary(this.billingService, this.logger, usage, user.id);
       await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, {
         success: true,
         endedOwnSession: usage?.userId === user.id,
-        ...(durationSeconds !== undefined ? { durationSeconds } : {}),
-        ...(billingSummary ? { billingSummary } : {}),
+        ...summary,
         ...(maintenanceRequestFiled === undefined ? {} : { maintenanceRequestFiled }),
       } satisfies StopResourceUsageSessionPayload);
       if (usage?.userId === user.id) {

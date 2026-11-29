@@ -34,13 +34,33 @@ Runs during a usage start. No settings. Payload contains the new usage session's
 
 Type: `input.resource.usage.stopped` · Machines
 
-Runs during a usage stop. No settings. Payload contains the outgoing session, submitted forms, stop fields such as `endTime` and `endNotes`, and [`activeSessions`](flows/payloads-variables-templates.md#active-sessions-on-shared-machines). Example: switch off a relay or add a billing item before settlement. It does not run for a session that ends through a takeover; see [Resource Usage Takeover](flows/node-types.md#resource-usage-takeover).
+Runs during a usage stop. No settings. Payload contains the outgoing session, submitted forms, stop fields such as `endTime` and `endNotes`, and [`activeSessions`](flows/payloads-variables-templates.md#active-sessions-on-shared-machines). Example: switch off a relay or add a billing item before settlement. It does not run for a session that ends through a takeover; see [Resource Usage Takeover](flows/node-types.md#resource-usage-takeover). After a [project split](flows/node-types.md#resource-usage-project-switched-split) it runs once, for the last part only: `startTime` is that part's start, while `sessionStartTime` is the start of the whole session (`null` if it was never split). See [What a trigger provides](flows/payloads-variables-templates.md#what-a-trigger-provides).
 
 ### Resource Usage Takeover
 
 Type: `input.resource.usage.takeover` · Machines
 
 Runs when an active session is taken over. No settings. Payload contains the outgoing usage session plus `newUser`, `oldUser`, `takeOverTime` and `activeSessions` (always 1 to 1). Use `{{newUser.username}}` for the incoming owner. A takeover uses this trigger instead of the ordinary Usage Started trigger. The outgoing session ends here, and **Usage Stopped** does not run for it. Add billing items for the outgoing session (for example consumables you normally add on stop) with [**Add billing item**](flows/node-types.md#set-billing-items) in this flow; they are billed on the outgoing session. If stop charges should also apply to takeovers, add the same billing branch to both triggers. The takeover payload has no `endTime` or `endNotes` (use `takeOverTime`), and its `formSubmissions` are the new user's takeover form answers, not stop form answers, so a copied branch must read its values from there. Do not copy physical effects such as switching a relay off onto this trigger, because the machine stays in use by the new user.
+
+### Resource Usage Project Switched (split)
+
+Type: `input.resource.usage.project-switched` · Machines
+
+The editor calls it **Project switched (split)**. Runs when the owner of a running session [splits it between projects](resources/usage-tracking.md#changing-the-project-of-a-running-session) with **Split from now**. No settings. The machine keeps running: **Usage Started**, **Usage Stopped** and **Usage Takeover** do not run, so a flow that must also react to a project change needs this trigger and **Resource Usage Project Reassigned**. Do not switch power off here.
+
+The payload contains the part that ends (`id` is its ID) plus `previousUsageId` (the same), `newUsageId` (the continuation), `previousProjectId` and `newProjectId` (`null` without a project), `previousProject`, `newProject`, `switchTime`, `activeSessions` (the same before and after) and `formSubmissions` with the answers to the [project switch forms](forms/overview.md). [**Add billing item**](flows/node-types.md#set-billing-items) adds to the part that ends.
+
+If this flow fails, the whole switch is refused and the session keeps running under the old project. [**End usage session**](flows/node-types.md#end-usage-session) with **The triggering session** is refused for the same reason (it would stop a machine that keeps running); **The session of a user** and **All sessions** end the chosen sessions after the switch, the switched one as its continuation.
+
+### Resource Usage Project Reassigned
+
+Type: `input.resource.usage.project-reassigned` · Machines
+
+The editor calls it **Project changed (whole session)**. Runs when the owner of a running session [moves the whole session](resources/usage-tracking.md#changing-the-project-of-a-running-session) to another project. No settings. The usage record keeps running; nothing starts, stops or is billed. **Project switched (split)** does not run then. Do not switch power off here.
+
+The payload contains the running session (as it was before the change) plus `usageId`, `previousProjectId` and `newProjectId` (`null` without a project), `previousProject`, `newProject`, `changeTime`, `activeSessions` (the same before and after) and `formSubmissions` with the answers to the [whole-session project change forms](forms/overview.md). [**Add billing item**](flows/node-types.md#set-billing-items) adds to the running session.
+
+If this flow fails, the change is refused and the session keeps its project. [**End usage session**](flows/node-types.md#end-usage-session) with **The triggering session** is refused for the same reason; **The session of a user** and **All sessions** end the chosen sessions after the change.
 
 ### Door Unlocked
 
@@ -438,7 +458,7 @@ Type: `output.resource.metering.report` · Resource flows only
 
 Reports values in collection branches and ordinary flows, including outside sessions. A reply in a collection branch must match the requested meter. No unit is required. The first unsolicited cumulative reading establishes a baseline; subsequent increases update lifetime consumption. Increments directly increase consumption. During an active session, accepted increases also update that session's total. A configured observed-at template that renders empty fails; final readings must be fresh. The catalog exposes no outgoing connection.
 
-A reading pushed outside a metering run to a meter set to **Measured per session** must name the usage it belongs to: in a session lifecycle flow (start, stop, takeover) the lifecycle's usage is used, otherwise set **Usage ID** to a template that renders a usage ID, such as `{{ id }}` in a flow started by **Usage started** or **Usage stopped**, or `{{ metering.usageId }}` in a metering flow. A **Usage ID** that names a different usage than the lifecycle the flow runs in is rejected. With more than one running session, a reading that names no usage is rejected with a flow error and never guessed. Readings of a **Shared and split** meter belong to the meter and need no usage ID. See [Meters on shared machines](flows/energy-metering.md#meters-on-shared-machines).
+A reading pushed outside a metering run to a meter set to **Measured per session** must name the usage it belongs to: in a session lifecycle flow (start, stop, takeover, project change) the lifecycle's usage is used (in a **Project switched (split)** flow, the continuation), otherwise set **Usage ID** to a template that renders a usage ID, such as `{{ id }}` in a flow started by **Usage started** or **Usage stopped**, or `{{ metering.usageId }}` in a metering flow. A **Usage ID** that names a different usage than the lifecycle the flow runs in is rejected. With more than one running session, a reading that names no usage is rejected with a flow error and never guessed. Readings of a **Shared and split** meter belong to the meter and need no usage ID. See [Meters on shared machines](flows/energy-metering.md#meters-on-shared-machines).
 
 Example after **MQTT Send Message** with a reply topic whose reply content is `{"heartbeats":1500}`: choose **Heartbeats**, mode **total**, value `{{response.payload.heartbeats}}`. See [Meters](flows/energy-metering.md) for baselines and retries.
 

@@ -11,12 +11,13 @@ import {
   User,
 } from '@attraccess/database-entities';
 import {
+  RESOURCE_FORM_REQUIRED_FLAG,
   ResourceFormAction,
   effectiveFormFlags,
+  formFlagValues,
   type ApplicableFormRecord,
   type FormFieldRecord,
   type FormRecord,
-  type FormRequiredFlags,
   type FormResourceOverrideRecord,
   type FormScope,
   type FormSubmissionListRecord,
@@ -53,9 +54,7 @@ const toFormRecord = (form: Form): FormRecord => ({
   updatedAt: form.updatedAt,
   name: form.name,
   scope: form.scope,
-  isRequiredOnResourceUsageStart: form.isRequiredOnResourceUsageStart,
-  isRequiredOnResourceUsageTakeOver: form.isRequiredOnResourceUsageTakeOver,
-  isRequiredOnResourceUsageEnd: form.isRequiredOnResourceUsageEnd,
+  ...formFlagValues((flag) => form[flag]),
   resourceId: form.resourceId,
   groupId: form.groupId,
   deletedAt: form.deletedAt,
@@ -67,18 +66,10 @@ const toOverrideRecord = (override: FormResourceOverride): FormResourceOverrideR
   formId: override.formId,
   resourceId: override.resourceId,
   disabled: override.disabled,
-  isRequiredOnResourceUsageStart: override.isRequiredOnResourceUsageStart,
-  isRequiredOnResourceUsageTakeOver: override.isRequiredOnResourceUsageTakeOver,
-  isRequiredOnResourceUsageEnd: override.isRequiredOnResourceUsageEnd,
+  ...formFlagValues((flag) => override[flag]),
   createdAt: override.createdAt,
   updatedAt: override.updatedAt,
 });
-
-const REQUIRED_FLAG = {
-  [ResourceFormAction.START]: 'isRequiredOnResourceUsageStart',
-  [ResourceFormAction.TAKEOVER]: 'isRequiredOnResourceUsageTakeOver',
-  [ResourceFormAction.END]: 'isRequiredOnResourceUsageEnd',
-} as const satisfies Record<ResourceFormAction, keyof FormRequiredFlags>;
 
 const SCOPE_RANK: Record<FormScope, number> = { global: 0, group: 1, resource: 2 };
 
@@ -221,7 +212,7 @@ export class TypeOrmResourceFormStore implements ResourceFormStore {
     action: ResourceFormAction,
     context?: ResourcePersistenceContext,
   ): Promise<FormRecord[]> {
-    const flag = REQUIRED_FLAG[action];
+    const flag = RESOURCE_FORM_REQUIRED_FLAG[action];
     return (await this.findApplicableForResource(resourceId, context))
       .filter((applicable) => !applicable.disabled && applicable.effective[flag])
       .map((applicable) => applicable.form);
@@ -453,6 +444,8 @@ export class TypeOrmResourceFormStore implements ResourceFormStore {
       isRequiredOnResourceUsageStart: form.isRequiredOnResourceUsageStart,
       isRequiredOnResourceUsageTakeOver: form.isRequiredOnResourceUsageTakeOver,
       isRequiredOnResourceUsageEnd: form.isRequiredOnResourceUsageEnd,
+      isRequiredOnResourceUsageProjectSwitch: form.isRequiredOnResourceUsageProjectSwitch,
+      isRequiredOnResourceUsageProjectReassign: form.isRequiredOnResourceUsageProjectReassign,
     };
   }
 

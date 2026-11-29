@@ -1,9 +1,12 @@
+import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { Test, TestingModule } from '@nestjs/testing';
 import { WebSocketEventService } from './websocket-event.service';
 import { AttractapGateway } from './websocket.gateway';
 import { ReaderDeletedEvent, ReaderTimeZoneChangedEvent, ReaderUpdatedEvent } from '../events';
 import {
   ResourceSessionStartedEvent,
+  ResourceUsageProjectReassignedEvent,
+  ResourceUsageProjectSwitchedEvent,
   ResourceUsageSessionEndedEvent,
   ResourceUsageSessionExtendedEvent,
   ResourceUsageSessionTakenOverEvent,
@@ -102,6 +105,44 @@ describe('WebSocketEventService', () => {
     const event = new ResourceUsageSessionExtendedEvent({ id: 3, resourceId: 12 } as never);
     await service.onResourceUsageExtended(event);
     expect(gateway.sendResourceListToReadersWithResources).toHaveBeenCalledWith([12]);
+  });
+
+  // ATT-1421: the reader shows the project of the running session, so both ways of changing it need a new list.
+  describe('when the project of a running session changes', () => {
+    /** The service in a module with the app's event emitter, so an emitted event reaches it through @OnEvent. */
+    async function listening() {
+      const moduleRef = await Test.createTestingModule({
+        imports: [EventEmitterModule.forRoot()],
+        providers: [
+          WebSocketEventService,
+          { provide: AttractapGateway, useValue: gateway },
+          { provide: ResourceGroupsService, useValue: resourceGroupsService },
+        ],
+      }).compile();
+      const app = moduleRef.createNestApplication();
+      await app.init();
+      return { app, events: app.get(EventEmitter2) };
+    }
+
+    it.each([
+      [
+        'moved as a whole',
+        ResourceUsageProjectReassignedEvent.EVENT_NAME,
+        new ResourceUsageProjectReassignedEvent(12, 42, 3, 1, 2, new Date()),
+      ],
+      [
+        'split',
+        ResourceUsageProjectSwitchedEvent.EVENT_NAME,
+        new ResourceUsageProjectSwitchedEvent(12, 42, 3, 4, 1, 2, new Date()),
+      ],
+    ])('sends the readers of the machine a new list when it is %s', async (_how, eventName, event) => {
+      const { app, events } = await listening();
+
+      await events.emitAsync(eventName, event);
+
+      expect(gateway.sendResourceListToReadersWithResources.mock.calls).toEqual([[[12]]]);
+      await app.close();
+    });
   });
 
   describe('onResourceUsageTakenOver', () => {

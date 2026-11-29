@@ -7,9 +7,12 @@ import en from './en.json';
 
 vi.mock('@attraccess/react-query-client', () => ({
   useGetResourceMeteringLive: vi.fn(),
+  useGetRunningPartBilling: () => ({ data: undefined, isError: false }),
   useResourceUsageGetActiveSession: vi.fn(),
 }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+vi.mock('../../../../../hooks/useAuth', () => ({
+  useAuth: () => ({ user: { id: 1 }, hasPermission: () => false }),
+}));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (async () => {

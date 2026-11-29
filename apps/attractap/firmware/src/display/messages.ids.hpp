@@ -303,6 +303,10 @@ enum class Message {
     ReportProblem, MaintenanceCheckTitle, MaintenanceCheckHint, MaintenanceMachineOk, MaintenanceNeeded,
     MaintenanceReasonTitle, MaintenanceReasonPlaceholder, MaintenanceSend, SendingReport, MaintainersNotified,
     ReportNotSent, ReportNotSentAfterStop, SessionAlreadyEndedReportAgain, ReportNoLongerAllowed,
+    ChangeProject, NoProject, CurrentProjectLine, SwitchingProject, ProjectChanged, PleaseCompleteBeforeSwitchingProject,
+    ErrorMeterSwitchFailed, ProjectNotChanged, ErrorSwitchSessionGone,
+    WholeSession, FromNowOn, EverythingGoesTo, EverythingGoesToNoProject, SinceLastSplitGoesTo,
+    SinceLastSplitGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

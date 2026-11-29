@@ -1,6 +1,8 @@
 import {
+  RESOURCE_FORM_REQUIRED_FLAG,
   ResourceFormAction,
   effectiveFormFlags,
+  formFlagValues,
   type ApplicableFormRecord,
   type FormFieldRecord,
   type FormRecord,
@@ -45,12 +47,6 @@ import { RESOURCE_FORM_STORE, type FormFieldInput, type FormInput, type Resource
 import type { TransactionScope } from '../../database/unit-of-work';
 
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
-
-const REQUIRED_FLAG = {
-  [ResourceFormAction.START]: 'isRequiredOnResourceUsageStart',
-  [ResourceFormAction.TAKEOVER]: 'isRequiredOnResourceUsageTakeOver',
-  [ResourceFormAction.END]: 'isRequiredOnResourceUsageEnd',
-} as const satisfies Record<ResourceFormAction, keyof FormRequiredFlags>;
 
 @Injectable()
 export class ResourceFormsService {
@@ -143,9 +139,7 @@ export class ResourceFormsService {
     await this.getFormOrThrow(formId);
     const saved = await this.store.upsertOverride(formId, resourceId, {
       disabled: dto.disabled,
-      isRequiredOnResourceUsageStart: dto.isRequiredOnResourceUsageStart ?? null,
-      isRequiredOnResourceUsageTakeOver: dto.isRequiredOnResourceUsageTakeOver ?? null,
-      isRequiredOnResourceUsageEnd: dto.isRequiredOnResourceUsageEnd ?? null,
+      ...formFlagValues((flag) => dto[flag] ?? null),
     });
     const applicable = saved ? await this.findApplicable(resourceId, formId) : undefined;
     if (!applicable) {
@@ -179,17 +173,19 @@ export class ResourceFormsService {
   protected mapOverride(override: FormResourceOverrideRecord): FormResourceOverrideDto {
     const dto = new FormResourceOverrideDto();
     dto.disabled = override.disabled;
-    dto.isRequiredOnResourceUsageStart = override.isRequiredOnResourceUsageStart;
-    dto.isRequiredOnResourceUsageTakeOver = override.isRequiredOnResourceUsageTakeOver;
-    dto.isRequiredOnResourceUsageEnd = override.isRequiredOnResourceUsageEnd;
+    Object.assign(
+      dto,
+      formFlagValues((flag) => override[flag]),
+    );
     return dto;
   }
 
   protected mapFlags(flags: FormRequiredFlags): FormRequiredFlagsDto {
     const dto = new FormRequiredFlagsDto();
-    dto.isRequiredOnResourceUsageStart = flags.isRequiredOnResourceUsageStart;
-    dto.isRequiredOnResourceUsageTakeOver = flags.isRequiredOnResourceUsageTakeOver;
-    dto.isRequiredOnResourceUsageEnd = flags.isRequiredOnResourceUsageEnd;
+    Object.assign(
+      dto,
+      formFlagValues((flag) => flags[flag]),
+    );
     return dto;
   }
 
@@ -200,7 +196,7 @@ export class ResourceFormsService {
   async getFormsForAction(resourceId: number, action: ResourceFormAction): Promise<FormResponseDto[]> {
     await this.ensureResourceExists(resourceId);
     this.assertSupportedAction(action);
-    const flag = REQUIRED_FLAG[action];
+    const flag = RESOURCE_FORM_REQUIRED_FLAG[action];
     return (await this.store.findApplicableForResource(resourceId))
       .filter((item) => !item.disabled && item.effective[flag])
       .map((item) => this.mapFormResponse({ ...item.form, ...item.effective }));
@@ -244,7 +240,7 @@ export class ResourceFormsService {
   }
 
   protected assertSupportedAction(action: ResourceFormAction): void {
-    if (![ResourceFormAction.START, ResourceFormAction.TAKEOVER, ResourceFormAction.END].includes(action)) {
+    if (!Object.hasOwn(RESOURCE_FORM_REQUIRED_FLAG, action)) {
       throw new BadRequestException(`Unsupported form action: ${action}`);
     }
   }
@@ -279,9 +275,10 @@ export class ResourceFormsService {
     response.updatedAt = form.updatedAt;
     response.name = form.name;
     response.scope = form.scope;
-    response.isRequiredOnResourceUsageStart = form.isRequiredOnResourceUsageStart;
-    response.isRequiredOnResourceUsageTakeOver = form.isRequiredOnResourceUsageTakeOver;
-    response.isRequiredOnResourceUsageEnd = form.isRequiredOnResourceUsageEnd;
+    Object.assign(
+      response,
+      formFlagValues((flag) => form[flag]),
+    );
     response.resourceId = form.resourceId;
     response.groupId = form.groupId;
     response.fields = (form.fields ?? [])
@@ -538,6 +535,8 @@ export class ResourceFormsService {
       isRequiredOnResourceUsageStart: dto.isRequiredOnResourceUsageStart,
       isRequiredOnResourceUsageTakeOver: dto.isRequiredOnResourceUsageTakeOver,
       isRequiredOnResourceUsageEnd: dto.isRequiredOnResourceUsageEnd,
+      isRequiredOnResourceUsageProjectSwitch: dto.isRequiredOnResourceUsageProjectSwitch ?? false,
+      isRequiredOnResourceUsageProjectReassign: dto.isRequiredOnResourceUsageProjectReassign ?? false,
     };
   }
 

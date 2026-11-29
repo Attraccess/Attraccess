@@ -22,11 +22,4 @@ inline constexpr Entry maintenanceCatalog[] = {
     {Message::SessionAlreadyEndedReportAgain, "Die Sitzung war schon beendet. Bitte erneut melden.", "The session had already ended. Please report it again."},
     {Message::ReportNoLongerAllowed, "Hier können Sie kein Problem mehr melden.", "You can no longer report a problem here."},
 };
-static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
-                      sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
-                      sizeof(btSetupCatalog) / sizeof(Entry) + sizeof(sessionDurationCatalog) / sizeof(Entry) +
-                      sizeof(formImagesCatalog) / sizeof(Entry) + sizeof(secureConversionCatalog) / sizeof(Entry) +
-                      sizeof(maintenanceCatalog) / sizeof(Entry) ==
-                  static_cast<size_t>(Message::Count),
-              "every firmware message needs a catalog entry, in enum order");
 } // namespace FirmwareI18n

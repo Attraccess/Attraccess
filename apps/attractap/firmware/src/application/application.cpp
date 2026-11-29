@@ -182,6 +182,7 @@ void Application::finishReaderAction(bool success) {
   this->actionCompletionMessage = success
       ? FirmwareI18n::Text(type == "START_RESOURCE_USAGE_SESSION" ? FirmwareI18n::Message::UsageStarted
       : type == "STOP_RESOURCE_USAGE_SESSION" ? FirmwareI18n::Message::UsageEnded
+      : type == "SWITCH_SESSION_PROJECT" ? FirmwareI18n::Message::ProjectChanged
       : type == "CREATE_MAINTENANCE_REQUEST" ? FirmwareI18n::Message::MaintainersNotified : FirmwareI18n::Message::ActionConfirmed)
       : FirmwareI18n::Text();
   // Keep input blocked until fresh ownership/availability arrives, so a fast

@@ -287,14 +287,14 @@ describe('Flow-defined metering', () => {
       operationsScope.onCollect = collect;
       // Hold each tick at its first await after the interval check until the other tick gets there too.
       const store = operationsScope.metering['store'];
-      const exists = store.existsLifecycleAttempt.bind(store);
+      const exists = store.existsMeterBoundaryAttempt.bind(store);
       let arrived = 0;
       let release = () => undefined as void;
       const together = new Promise<void>((resolve) => {
         release = resolve;
         setTimeout(resolve, 300);
       });
-      jest.spyOn(store, 'existsLifecycleAttempt').mockImplementation(async (resourceId, context) => {
+      jest.spyOn(store, 'existsMeterBoundaryAttempt').mockImplementation(async (resourceId, context) => {
         if (++arrived === 2) release();
         await together;
         return exists(resourceId, context);

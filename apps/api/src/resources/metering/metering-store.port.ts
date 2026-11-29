@@ -106,13 +106,18 @@ export interface MeteringStore {
   lockUsageLifecycle(resourceId: number, context: TransactionContext): Promise<void>;
   findUsages(usageIds: number[], context?: TransactionContext): Promise<MeteringUsageRecord[]>;
   findBillableUsage(usageId: number, context?: TransactionContext): Promise<MeteringBillableUsage | null>;
-  existsLifecycleAttempt(resourceId: number, context?: TransactionContext): Promise<boolean>;
+  /**
+   * Whether a session change that may move a meter to another usage is in progress on the resource: every lifecycle
+   * attempt except moving a whole session to another project.
+   */
+  existsMeterBoundaryAttempt(resourceId: number, context?: TransactionContext): Promise<boolean>;
   findLifecycleAttempt(
     attemptId: string,
     resourceId: number,
     context?: TransactionContext,
   ): Promise<MeteringLifecycleAttempt | null>;
-  findAnyLifecycleAttempt(resourceId: number, context?: TransactionContext): Promise<MeteringLifecycleAttempt | null>;
+  /** One of the attempts `existsMeterBoundaryAttempt` means, or null. */
+  findMeterBoundaryAttempt(resourceId: number, context?: TransactionContext): Promise<MeteringLifecycleAttempt | null>;
   /**
    * Whether a usage of the resource started or ended since `requestedAt`, or a running one holds a metering session
    * of the meter: a reply for an idle collection must not cross such a boundary.
@@ -195,6 +200,17 @@ export interface MeteringStore {
    * charged. Only the display data of the lines changes.
    */
   failSessions(sessionIds: string[], reason: string, context?: TransactionContext): Promise<void>;
+  /**
+   * ATT-1421: the consumption of the meter at `creditsPerUnit` that the earlier parts of `usageId`'s cumulatively
+   * rounded run settled (parts that continue the one before them in `continue` mode, back to the first that rounded
+   * on its own). 0 for a usage that rounds on its own.
+   */
+  findContinuedMeterConsumption(
+    usageId: number,
+    meterId: number,
+    creditsPerUnit: number,
+    context?: TransactionContext,
+  ): Promise<bigint>;
   /** Waives a pending or failed session; null when it was neither (nothing changed). */
   waiveSession(
     resourceId: number,

@@ -12,11 +12,11 @@ All forms are managed under **Devices** → **Forms** in the sidebar (`/forms`).
 2. Click **New form**
 3. Fill in the form settings:
 
-| Setting                                  | Required | Description                                                                                                                  |
-| ---------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Form name**                            | Yes      | A descriptive name for the form (e.g. "Material Usage")                                                                      |
-| **Defaults: when this form is required** | No       | Switches for session start, takeover and session end. A resource can override these defaults.                                |
-| **Scope**                                | Yes      | Where the form applies: **Resource** (pick the resource), **Group** (pick the resource group) or **Global** (every resource) |
+| Setting                                  | Required | Description                                                                                                                                           |
+| ---------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Form name**                            | Yes      | A descriptive name for the form (e.g. "Material Usage")                                                                                               |
+| **Defaults: when this form is required** | No       | Switches for session start, takeover, session end, project switch (split) and project change (whole session). A resource can override these defaults. |
+| **Scope**                                | Yes      | Where the form applies: **Resource** (pick the resource), **Group** (pick the resource group) or **Global** (every resource)                          |
 
 4. Add at least one field (see below)
 5. Click **Save form**
@@ -126,7 +126,7 @@ When a resource is no longer in the new scope, its overrides for this form are r
 
 1. Open the resource's **Settings** → **Forms**
 2. Use the switch next to the form to turn it off or on for this resource
-3. To change when the form is required on this resource only, choose **Inherit**, **Required** or **Not required** for Session Start, Session Takeover and Session End
+3. To change when the form is required on this resource only, choose **Inherit**, **Required** or **Not required** for Session Start, Session Takeover, Session End, Project switch (split) and Project change (whole session)
 
 ## Viewing Submissions
 

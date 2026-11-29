@@ -51,7 +51,8 @@ import {
   updateMeterRow,
 } from './meter-rows';
 import { clearPendingShareMarkers, insertCorrection } from './metering-bill-queries';
-import { openUsageRows, segmentsOfUsage, usageBoundarySince } from './metering-queries';
+import { continuedMeterConsumption, waiveSessionRow } from './metering-session-queries';
+import { meterBoundaryAttemptsOf, openUsageRows, segmentsOfUsage, usageBoundarySince } from './metering-queries';
 import { toAttempt, toMeter, toOperation, toSegment, toSession, toUsage } from './metering-mappers';
 import { EntityManagerResolver } from '../entity-manager-resolver';
 import { findActiveUsages } from '../usage/active-usage-queries';
@@ -206,8 +207,8 @@ export class TypeOrmMeteringStore implements MeteringStore {
     return row?.userId ?? null;
   }
 
-  existsLifecycleAttempt(resourceId: number, context?: TransactionContext): Promise<boolean> {
-    return this.managers.resolve(context).existsBy(ResourceUsageLifecycleAttempt, { resourceId });
+  existsMeterBoundaryAttempt(resourceId: number, context?: TransactionContext): Promise<boolean> {
+    return this.managers.resolve(context).existsBy(ResourceUsageLifecycleAttempt, meterBoundaryAttemptsOf(resourceId));
   }
 
   async findLifecycleAttempt(
@@ -221,11 +222,12 @@ export class TypeOrmMeteringStore implements MeteringStore {
     return row ? toAttempt(row) : null;
   }
 
-  async findAnyLifecycleAttempt(
+  async findMeterBoundaryAttempt(
     resourceId: number,
     context?: TransactionContext,
   ): Promise<MeteringLifecycleAttempt | null> {
-    const row = await this.managers.resolve(context).findOne(ResourceUsageLifecycleAttempt, { where: { resourceId } });
+    const where = meterBoundaryAttemptsOf(resourceId);
+    const row = await this.managers.resolve(context).findOne(ResourceUsageLifecycleAttempt, { where });
     return row ? toAttempt(row) : null;
   }
 
@@ -449,19 +451,17 @@ export class TypeOrmMeteringStore implements MeteringStore {
     at: Date,
     context?: TransactionContext,
   ): Promise<ResourceMeteringSessionRecord | null> {
-    const manager = this.managers.resolve(context);
-    const result = await manager.update(
-      ResourceMeteringSession,
-      {
-        id: sessionId,
-        resourceId,
-        status: In([ResourceMeteringSessionStatus.Pending, ResourceMeteringSessionStatus.Failed]),
-      },
-      { status: ResourceMeteringSessionStatus.Waived, settledAt: at },
-    );
-    if (!result.affected) return null;
-    await clearPendingShareMarkers(manager, [sessionId]);
-    return toSession(await manager.findOneByOrFail(ResourceMeteringSession, { id: sessionId }));
+    const row = await waiveSessionRow(this.managers.resolve(context), resourceId, sessionId, at);
+    return row ? toSession(row) : null;
+  }
+
+  findContinuedMeterConsumption(
+    usageId: number,
+    meterId: number,
+    creditsPerUnit: number,
+    context?: TransactionContext,
+  ): Promise<bigint> {
+    return continuedMeterConsumption(this.managers.resolve(context), usageId, meterId, creditsPerUnit);
   }
 
   // ---- operation ledger -------------------------------------------------------------------------

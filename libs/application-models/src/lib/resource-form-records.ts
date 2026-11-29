@@ -1,4 +1,4 @@
-import type { FormFieldType, FormScope, ResourceFormAction } from './form';
+import { ResourceFormAction, type FormFieldType, type FormScope } from './form';
 
 export interface FormFieldRecord {
   id: number;
@@ -24,6 +24,8 @@ export interface FormRecord {
   isRequiredOnResourceUsageStart: boolean;
   isRequiredOnResourceUsageTakeOver: boolean;
   isRequiredOnResourceUsageEnd: boolean;
+  isRequiredOnResourceUsageProjectSwitch: boolean;
+  isRequiredOnResourceUsageProjectReassign: boolean;
   resourceId: number | null;
   groupId: number | null;
   /** Set when the form was deleted; deleted forms only stay for the history of their submissions. */
@@ -36,6 +38,31 @@ export interface FormRequiredFlags {
   isRequiredOnResourceUsageStart: boolean;
   isRequiredOnResourceUsageTakeOver: boolean;
   isRequiredOnResourceUsageEnd: boolean;
+  isRequiredOnResourceUsageProjectSwitch: boolean;
+  isRequiredOnResourceUsageProjectReassign: boolean;
+}
+
+/** One required flag of a form or an override. */
+export type FormRequiredFlag = keyof FormRequiredFlags;
+
+/** The required flag of each usage action. */
+export const RESOURCE_FORM_REQUIRED_FLAG = {
+  [ResourceFormAction.START]: 'isRequiredOnResourceUsageStart',
+  [ResourceFormAction.TAKEOVER]: 'isRequiredOnResourceUsageTakeOver',
+  [ResourceFormAction.END]: 'isRequiredOnResourceUsageEnd',
+  [ResourceFormAction.PROJECT_SWITCH]: 'isRequiredOnResourceUsageProjectSwitch',
+  [ResourceFormAction.PROJECT_REASSIGN]: 'isRequiredOnResourceUsageProjectReassign',
+} as const satisfies Record<ResourceFormAction, FormRequiredFlag>;
+
+/** Every required flag, one per usage action. */
+export const RESOURCE_FORM_REQUIRED_FLAGS: readonly FormRequiredFlag[] = Object.values(RESOURCE_FORM_REQUIRED_FLAG);
+
+/** One value per required flag, as `value` gives it. */
+export function formFlagValues<T>(value: (flag: FormRequiredFlag) => T): Record<FormRequiredFlag, T> {
+  return Object.fromEntries(RESOURCE_FORM_REQUIRED_FLAGS.map((flag) => [flag, value(flag)])) as Record<
+    FormRequiredFlag,
+    T
+  >;
 }
 
 /** How one resource deviates from a form that applies to it. A `null` flag inherits the form's default. */
@@ -47,6 +74,8 @@ export interface FormResourceOverrideRecord {
   isRequiredOnResourceUsageStart: boolean | null;
   isRequiredOnResourceUsageTakeOver: boolean | null;
   isRequiredOnResourceUsageEnd: boolean | null;
+  isRequiredOnResourceUsageProjectSwitch: boolean | null;
+  isRequiredOnResourceUsageProjectReassign: boolean | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -75,15 +104,7 @@ export interface FormSubmissionListRecord {
 /** The override's flag where it sets one, the form's default otherwise. */
 export function effectiveFormFlags(
   form: FormRequiredFlags,
-  override: Pick<
-    FormResourceOverrideRecord,
-    'isRequiredOnResourceUsageStart' | 'isRequiredOnResourceUsageTakeOver' | 'isRequiredOnResourceUsageEnd'
-  > | null,
+  override: Pick<FormResourceOverrideRecord, FormRequiredFlag> | null,
 ): FormRequiredFlags {
-  return {
-    isRequiredOnResourceUsageStart: override?.isRequiredOnResourceUsageStart ?? form.isRequiredOnResourceUsageStart,
-    isRequiredOnResourceUsageTakeOver:
-      override?.isRequiredOnResourceUsageTakeOver ?? form.isRequiredOnResourceUsageTakeOver,
-    isRequiredOnResourceUsageEnd: override?.isRequiredOnResourceUsageEnd ?? form.isRequiredOnResourceUsageEnd,
-  };
+  return formFlagValues((flag) => override?.[flag] ?? form[flag]);
 }
