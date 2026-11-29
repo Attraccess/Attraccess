@@ -23,7 +23,7 @@
     "supervisorDisplayName": "Aufsicht-Anzeigename",
     "supervisorUsername": "Aufsicht-Name",
     "sessionId": "Sitzungs-ID",
-    "previousUsageId": "Fortsetzung von Sitzungs-ID (Projektwechsel)",
+    "previousUsageId": "Fortsetzung von Sitzungs-ID (Aufteilung)",
     "userEmail": "Benutzer-E-Mail",
     "userExternalIdentifier": "Externe Benutzer-ID",
     "supervisorEmail": "Aufsicht-E-Mail"

@@ -60,23 +60,23 @@ Nach dem Laden einer Vorlage können Sie weiter bearbeiten, ohne zu speichern. D
 
 ### Ressourcen-Nutzung
 
-| Feld                                         | Beschreibung                                                                                                                                                            |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ressourcen-ID / Ressourcen-Name              | Die genutzte Ressource                                                                                                                                                  |
-| Benutzer-ID / Benutzer-Name                  | Der Benutzer der Sitzung                                                                                                                                                |
-| **Benutzer-E-Mail**                          | E-Mail-Adresse des Benutzers                                                                                                                                            |
-| **Externe Benutzer-ID**                      | Die externe Kennung des Benutzers (z. B. von Ihrem SSO-Anbieter)                                                                                                        |
-| Startzeit / Endzeit                          | Passend zu Ihrer Sprache formatiert (auch als ISO-Zeitstempel verfügbar)                                                                                                |
-| Nutzung in Minuten / Stunden                 | Dauer der Sitzung                                                                                                                                                       |
-| Exakte Sitzungsdauer (ms)                    | Sitzungsdauer in Millisekunden                                                                                                                                          |
-| Betriebsdauer (ms, Sitzung)                  | Der Sitzung zugeordnete Betriebszeit (sofern Betriebsdaten vorliegen)                                                                                                   |
-| Status der Betriebsdaten                     | Ob die Betriebsdauer final, vorläufig oder nicht verfügbar ist                                                                                                          |
-| Start-Notizen / End-Notizen                  | Notizen zu Beginn und Ende der Sitzung                                                                                                                                  |
-| Aufsicht-ID / Aufsicht-Name                  | Der beaufsichtigende Benutzer, falls vorhanden                                                                                                                          |
-| **Aufsicht-E-Mail**                          | E-Mail-Adresse des beaufsichtigenden Benutzers                                                                                                                          |
-| Sitzungs-ID                                  | Die ID des Nutzungseintrags                                                                                                                                             |
-| Fortsetzung von Sitzungs-ID (Projektwechsel) | Die ID des vorherigen Abschnitts bei einem Eintrag, der durch eine [Aufteilung auf Projekte](resources/usage-tracking.md#ab-jetzt-aufteilen) entstanden ist; sonst leer |
-| **Ressourcen-Metadaten: \<Schlüssel\>**      | Ein Feld für jeden Metadatenschlüssel, der bei den Ressourcen der geladenen Zeilen vorkommt                                                                             |
+| Feld                                     | Beschreibung                                                                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ressourcen-ID / Ressourcen-Name          | Die genutzte Ressource                                                                                                                                                  |
+| Benutzer-ID / Benutzer-Name              | Der Benutzer der Sitzung                                                                                                                                                |
+| **Benutzer-E-Mail**                      | E-Mail-Adresse des Benutzers                                                                                                                                            |
+| **Externe Benutzer-ID**                  | Die externe Kennung des Benutzers (z. B. von Ihrem SSO-Anbieter)                                                                                                        |
+| Startzeit / Endzeit                      | Passend zu Ihrer Sprache formatiert (auch als ISO-Zeitstempel verfügbar)                                                                                                |
+| Nutzung in Minuten / Stunden             | Dauer der Sitzung                                                                                                                                                       |
+| Exakte Sitzungsdauer (ms)                | Sitzungsdauer in Millisekunden                                                                                                                                          |
+| Betriebsdauer (ms, Sitzung)              | Der Sitzung zugeordnete Betriebszeit (sofern Betriebsdaten vorliegen)                                                                                                   |
+| Status der Betriebsdaten                 | Ob die Betriebsdauer final, vorläufig oder nicht verfügbar ist                                                                                                          |
+| Start-Notizen / End-Notizen              | Notizen zu Beginn und Ende der Sitzung                                                                                                                                  |
+| Aufsicht-ID / Aufsicht-Name              | Der beaufsichtigende Benutzer, falls vorhanden                                                                                                                          |
+| **Aufsicht-E-Mail**                      | E-Mail-Adresse des beaufsichtigenden Benutzers                                                                                                                          |
+| Sitzungs-ID                              | Die ID des Nutzungseintrags                                                                                                                                             |
+| Fortsetzung von Sitzungs-ID (Aufteilung) | Die ID des vorherigen Abschnitts bei einem Eintrag, der durch eine [Aufteilung auf Projekte](resources/usage-tracking.md#ab-jetzt-aufteilen) entstanden ist; sonst leer |
+| **Ressourcen-Metadaten: \<Schlüssel\>**  | Ein Feld für jeden Metadatenschlüssel, der bei den Ressourcen der geladenen Zeilen vorkommt                                                                             |
 
 ### Ressourcen-Stundenübersicht
 

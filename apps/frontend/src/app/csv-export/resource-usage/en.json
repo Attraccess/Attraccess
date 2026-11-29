@@ -23,7 +23,7 @@
     "supervisorDisplayName": "Supervisor Display Name",
     "supervisorUsername": "Supervisor Name",
     "sessionId": "Session ID",
-    "previousUsageId": "Continued from Session ID (project switch)",
+    "previousUsageId": "Continued from Session ID (split)",
     "userEmail": "User Email",
     "userExternalIdentifier": "User External ID",
     "supervisorEmail": "Supervisor Email"

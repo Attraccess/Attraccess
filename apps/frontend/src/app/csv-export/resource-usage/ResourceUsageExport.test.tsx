@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { FieldDefinition } from '../export-config/csv';
 import { ResourceUsageExport } from './index';
 
@@ -34,7 +35,10 @@ let testClient: QueryClient;
 beforeEach(() => {
   testClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useTranslationState.setState({ language: 'en' });
+});
 
 it('offers email, external identifier, notes and resource metadata fields', async () => {
   state.rows = [
@@ -97,4 +101,23 @@ it('offers email, external identifier, notes and resource metadata fields', asyn
     'supervisorUsername',
     'supervisorDisplayName',
   ]);
+});
+
+// Only a split creates a continuation; moving the whole session keeps one record.
+it.each([
+  ['en', 'Continued from Session ID (split)'],
+  ['de', 'Fortsetzung von Sitzungs-ID (Aufteilung)'],
+] as const)('names the field of the previous part after the split in %s', async (language, label) => {
+  useTranslationState.setState({ language });
+  state.rows = [{ id: 12, resourceId: 7, previousUsageId: 11, user: { id: 4 }, usageInMinutes: 1 }];
+  render(
+    <QueryClientProvider client={testClient}>
+      <ResourceUsageExport start={new Date('2026-09-01T00:00:00Z')} end={new Date('2026-09-02T00:00:00Z')} />
+    </QueryClientProvider>,
+  );
+  await screen.findByTestId('export-config');
+
+  const column = state.fields.find((c) => c.key === 'previousUsageId');
+  expect(column?.label).toBe(label);
+  expect(state.items.map((row) => column?.getter(row as never))).toEqual([11]);
 });
