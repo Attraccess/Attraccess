@@ -78,7 +78,8 @@ export function StatusDialog(props: Readonly<StatusDialogProps>) {
               {typeof children === 'string' ? <p className="break-words">{children}</p> : children}
             </AlertDialog.Body>
           )}
-          <AlertDialog.Footer>
+          {/* Long action labels, as in German, move to a second row on a phone instead of leaving the dialog. */}
+          <AlertDialog.Footer className="flex-wrap">
             <Button
               variant={action ? 'tertiary' : 'primary'}
               onPress={onClose}

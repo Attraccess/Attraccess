@@ -32,7 +32,7 @@ class HelloWorldService implements OnModuleInit {
 
   // Subscribe to a typed host event once the plugin's module is initialised.
   // Handler errors are isolated by the host and never break the core flow.
-  async onModuleInit(): Promise<void> {
+  onModuleInit(): void {
     this.context.onEvent(RESOURCE_USAGE_STARTED, ({ resource, user }) => {
       this.context.logger.log(`Resource ${resource.id} usage started by user ${user.id} — hello!`);
       return this.context.flows.trigger(
@@ -42,10 +42,20 @@ class HelloWorldService implements OnModuleInit {
       );
     });
 
-    await this.context.mqtt.subscribe(1, 'hello-world/ping', ({ payload }) => {
-      this.context.logger.log(`Received MQTT greeting: ${payload.toString()}`);
-    });
-    await this.context.mqtt.publish(1, 'hello-world/ping', 'Hello from the plugin!');
+    // MQTT is optional here and slow to fail when the broker cannot be reached. Started without awaiting it, it
+    // neither delays the API's startup nor, by throwing from onModuleInit, disables the whole plugin.
+    void this.greetOverMqtt();
+  }
+
+  private async greetOverMqtt(): Promise<void> {
+    try {
+      await this.context.mqtt.subscribe(1, 'hello-world/ping', ({ payload }) => {
+        this.context.logger.log(`Received MQTT greeting: ${payload.toString()}`);
+      });
+      await this.context.mqtt.publish(1, 'hello-world/ping', 'Hello from the plugin!');
+    } catch (error) {
+      this.context.logger.warn(`MQTT server 1 is not usable, so there is no greeting: ${(error as Error).message}`);
+    }
   }
 
   // Read host data through the neutral `hostData` lookups: no repository, no entity, no database engine in

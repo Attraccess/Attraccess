@@ -222,6 +222,7 @@
     "plugin.zip_uploaded": "Plugin-Archiv hochgeladen",
     "plugin.zip_deleted": "Plugin-Archiv gelöscht",
     "plugin.retry_requested": "Erneuter Plugin-Versuch angefordert",
+    "plugin.startup_failed": "Plugin-Start fehlgeschlagen",
     "plugin.restart_requested": "Plugin-Neustart angefordert",
     "billing.transaction.updated": "Abrechnung geändert",
     "meter_charge.waived": "Zählerkosten erlassen",
@@ -366,6 +367,7 @@
     "activationOutcome": "Aktivierungsergebnis",
     "pendingChanges": "Ausstehende Plugin-Änderungen",
     "restartRequested": "Neustart angefordert",
+    "failurePhase": "Fehlerphase",
     "rollbackOutcome": "Ergebnis der Wiederherstellung",
     "updateOverride": "Update-Regel für dieses Paket",
     "candidate": "Verfügbare Version",
@@ -471,6 +473,12 @@
     "allocation": {
       "shared": "Geteilt und aufgeteilt",
       "per-session": "Pro Sitzung gemessen"
+    },
+    "failurePhase": {
+      "import": "Laden des Plugins",
+      "migration": "Datenbankmigration",
+      "module-init": "onModuleInit",
+      "application-bootstrap": "onApplicationBootstrap"
     }
   },
   "eventType": "Ereignistyp",

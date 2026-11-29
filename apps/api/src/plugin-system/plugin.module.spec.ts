@@ -30,6 +30,7 @@ import { PluginMqttService } from './plugin-mqtt.service';
 import { PluginController } from './plugin.controller';
 import { NpmPluginService } from './npm-plugin.service';
 import { PluginAdministrationService } from './plugin-administration.service';
+import { PluginStartupFailureAuditService } from './plugin-startup-failure-audit.service';
 import { PluginUninstallService } from './plugin-uninstall.service';
 import { PluginClassificationService } from './plugin-classification.service';
 import { SettingsModule } from './../settings/settings.module';
@@ -203,6 +204,7 @@ describe('PluginModule', () => {
         PluginEventsService,
         PluginMqttService,
         NpmPluginService,
+        PluginStartupFailureAuditService,
         PluginAdministrationService,
         PluginUninstallService,
         PluginClassificationService,

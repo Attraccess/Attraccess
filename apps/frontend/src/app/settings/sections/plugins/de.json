@@ -116,6 +116,7 @@
     "viewError": "Ladefehler für {{pluginName}} anzeigen",
     "errorTitle": "{{pluginName}} konnte nicht geladen werden",
     "errorDescription": "Der Server hat beim Start diesen Fehler gemeldet:",
+    "errorUnavailable": "Der Grund ist noch nicht geladen. Schließen Sie diesen Dialog und öffnen Sie ihn erneut.",
     "close": "Schließen",
     "retry": "Erneut versuchen und neu starten",
     "retrySuccess": "Das Plugin wird beim Neustart der App erneut geladen.",

@@ -128,6 +128,8 @@ export class PluginMigrationService {
       PluginService.setPluginLoadError(`${name}@${manifest.version}`, error);
     }
     const ready = new Set<string>();
+    // Plugins this run could not migrate, and their dependents. Anything else a plugin waits for was already disabled.
+    const migrationFailed = new Set<string>();
     // Plugins the license keeps out (and their dependents) run no migrations. PluginModule reports them.
     const licenseBlocked = new Set<string>();
     for (const manifest of plugins) {
@@ -144,9 +146,15 @@ export class PluginMigrationService {
         continue;
       }
       if (failedDependency) {
+        const migrating = migrationFailed.has(failedDependency.name);
+        if (migrating) migrationFailed.add(manifest.name);
         PluginService.setPluginLoadError(
           `${manifest.name}@${manifest.version}`,
-          new Error(`Required plugin ${failedDependency.name} failed migrations; ${manifest.name} is inactive.`),
+          new Error(
+            migrating
+              ? `Required plugin ${failedDependency.name} failed migrations; ${manifest.name} is inactive.`
+              : `Required plugin ${failedDependency.name} failed to load; ${manifest.name} is inactive. Repair or retry the dependency.`,
+          ),
         );
         continue;
       }
@@ -164,8 +172,9 @@ export class PluginMigrationService {
           `Failed to migrate the storage of plugin "${manifest.name}"; the plugin will be flagged as failed.`,
           error as Error,
         );
+        migrationFailed.add(manifest.name);
         await recordNpmBootMigrationOutcome(PluginService.PLUGIN_PATH, manifest.name, manifest.version, 'failed');
-        PluginService.quarantinePlugin(manifest, error as Error);
+        PluginService.quarantinePlugin(manifest, error as Error, 'migration');
       }
     }
   }
