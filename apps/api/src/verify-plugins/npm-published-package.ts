@@ -48,8 +48,13 @@ const causeText = (cause: unknown) => {
   return [error.message, error.cause?.message].filter(Boolean).join(': ');
 };
 
-/** The body of `url`, or null when the registry does not have it (404). Anything else that fails is tried again. */
-async function download<T>(url: string, read: (body: Buffer) => T, { fetch, wait }: Network): Promise<T | null> {
+/** The body of `url`. Anything that fails is tried again; only with `notFound` is a 404 an answer instead. */
+async function download<T>(
+  url: string,
+  read: (body: Buffer) => T,
+  { fetch, wait }: Network,
+  notFound?: () => T,
+): Promise<T> {
   let failure: unknown;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     if (attempt > 1) await wait(attempt * 2_000);
@@ -59,7 +64,7 @@ async function download<T>(url: string, read: (body: Buffer) => T, { fetch, wait
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { 'cache-control': 'no-cache' },
       });
-      if (response.status === 404) return null;
+      if (response.status === 404 && notFound) return notFound();
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       // A body that cannot be read (a proxy's error page, a cut-off response) is tried again too.
       return read(Buffer.from(await response.arrayBuffer()));
@@ -80,7 +85,8 @@ async function packumentServing(
   using: Network,
 ): Promise<Packument | null> {
   for (;;) {
-    const document = await download(`${NPM_REGISTRY}/${encodeURIComponent(name)}`, readPackument, using);
+    const url = `${NPM_REGISTRY}/${encodeURIComponent(name)}`;
+    const document = await download<Packument | null>(url, readPackument, using, () => null);
     const served = document?.['dist-tags']?.[distTag] ?? null;
     if (!catchUp || (served !== null && served !== catchUp.replaced)) return document;
     if (using.now() >= catchUp.deadline)
@@ -106,8 +112,7 @@ export async function downloadPublishedPackage(
   // The install verifies the bytes against npm's integrity data; they must also come from npm itself.
   if (!dist.tarball?.startsWith(`${NPM_REGISTRY}/`))
     throw new Error(`npm lists ${name}@${version} with a tarball outside ${NPM_REGISTRY}: ${dist.tarball}`);
+  // The registry lists the version, so a 404 is a CDN that has not caught up with the publish, not a missing package.
   const tarball = await download(dist.tarball, (body) => body, using);
-  // The registry lists the version, so a tarball it does not serve is its own failure.
-  if (!tarball) throw new RegistryUnavailableError(`npm lists ${dist.tarball} but answers 404 for it`);
   return { version, dist, tarball };
 }

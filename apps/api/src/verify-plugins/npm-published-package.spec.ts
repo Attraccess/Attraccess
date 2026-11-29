@@ -72,10 +72,22 @@ describe('downloadPublishedPackage', () => {
     expect(using.fetch).toHaveBeenCalledTimes(3);
   });
 
+  it('tries a tarball the CDN does not serve yet again', async () => {
+    const using = registry({ [documentUrl]: [json(packument)], [dist.tarball]: [status(404), bytes] });
+
+    await expect(downloadPublishedPackage(name, 'latest', { using })).resolves.toMatchObject({
+      tarball: Buffer.from('tarball'),
+    });
+  });
+
   it('does not skip a listed version whose tarball the registry does not serve', async () => {
     const using = registry({ [documentUrl]: [json(packument)], [dist.tarball]: [status(404)] });
 
-    await expect(downloadPublishedPackage(name, 'latest', { using })).rejects.toBeInstanceOf(RegistryUnavailableError);
+    const download = downloadPublishedPackage(name, 'latest', { using });
+
+    await expect(download).rejects.toBeInstanceOf(RegistryUnavailableError);
+    await expect(download).rejects.toThrow(/demo-1\.2\.3\.tgz in 3 attempts: HTTP 404/);
+    expect(using.fetch).toHaveBeenCalledTimes(4);
   });
 
   it('fails when the dist-tag names a version the registry does not list', async () => {
