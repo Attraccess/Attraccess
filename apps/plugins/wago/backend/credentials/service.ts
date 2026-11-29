@@ -8,7 +8,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { randomBytes } from 'node:crypto';
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
 import { sourceTime } from '../diagnostics/envelope';
-import { STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
+import { STALE_AFTER_MS } from '../controllers/presence';
 import { normalizeOperationalPrefix, parseControllerJson } from '../protocol/index';
 import { WagoAudit } from '../audit/index';
 import { openWagoStorage, type WagoControllerRow, type WagoCredentialRotationRow } from '../storage';
@@ -51,13 +51,14 @@ export function assertRotationController(
     throw new ConflictException('Install a runtime supporting credential-rotation-v1 before rotating credentials.');
   const heartbeatAt = sourceTime(controller.lastHeartbeatAt);
   const now = Date.now();
-  // A discovery announcement cannot establish that the permanent runtime is subscribed.
+  // A discovery announcement cannot establish that the permanent runtime is subscribed. The stored heartbeat is a
+  // checkpoint written about every 30 s, so the fast-heartbeat threshold would refuse healthy controllers.
   // Retry only delivers an already rotated credential; allow recovery without a fresh heartbeat.
   if (
     !retry &&
     (heartbeatAt === null ||
       heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS ||
-      now - heartbeatAt >= staleAfterMs(capabilities))
+      now - heartbeatAt >= STALE_AFTER_MS)
   )
     throw new ConflictException('Wait for a fresh permanent controller heartbeat before rotating credentials.');
 }

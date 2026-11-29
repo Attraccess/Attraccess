@@ -5,6 +5,7 @@ import { MemoryDeviceAdapter } from '../../cc100-runtime/src/io/adapters';
 import type { RuntimeState } from '../../cc100-runtime/src/runtime';
 import { WagoRuntime } from '../../cc100-runtime/src/runtime';
 import { WagoCredentialRotationService, WagoCredentialRotationUncertainError } from './service';
+import { FAST_HEARTBEAT_CAPABILITY } from '../../shared/capabilities';
 
 describe('credential rotation with in-memory storage and fixture broker transport', () => {
   let storage: WagoTestStorage;
@@ -277,6 +278,19 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     expect(publish).not.toHaveBeenCalled();
     expect(record).not.toHaveBeenCalled();
     expect(await row()).toBeNull();
+  });
+
+  it('accepts the stored heartbeat checkpoint of a fast-heartbeat runtime that is older than 25 s', async () => {
+    // The stored heartbeat is written about every 30 s, so the 25 s presence threshold must not apply to it.
+    await updateController({
+      capabilities: JSON.stringify(['credential-rotation-v1', FAST_HEARTBEAT_CAPABILITY]),
+      lastHeartbeatAt: new Date(Date.now() - 40_000).toISOString(),
+    });
+    rotate.mockRejectedValueOnce(new Error('provider stopped here'));
+    await expect(service.rotate(1, 'attraccess/wago', principal, guard())).rejects.not.toThrow(
+      'permanent controller heartbeat',
+    );
+    expect(rotate).toHaveBeenCalled();
   });
 
   it('returns the typed uncertain error when MQTT dispatch stalls past its deadline', async () => {
