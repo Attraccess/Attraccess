@@ -1,6 +1,9 @@
 import { type PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { WagoConfigurationSnapshot } from './model';
 import { configurationImpacts } from './editor';
+import { commandActionError } from '../../channel-behavior';
+
+const FAILING_COMMANDS_MESSAGE = "This channel's command nodes will fail until they are corrected.";
 
 export async function configurationFlowImpacts(
   context: PluginContext,
@@ -25,16 +28,17 @@ export async function configurationFlowImpacts(
     typePrefix: 'plugin.wago.',
     dataEquals: { controllerId },
   });
-  // Commands pin the applied revision, even when their channel is unchanged.
-  for (const node of nodes) {
-    const channelId = node.data?.channelId;
-    if (String(node.type) !== 'plugin.wago.command' || typeof channelId !== 'string' || !channelId) continue;
-    const message =
-      "Publication changes the configuration revision. Reopen and save this channel's command nodes after it applies.";
-    const impact = impacts.find((item) => item.channelId === channelId);
-    if (impact) {
-      if (!impact.message.includes(message)) impact.message += ` ${message}`;
-    } else impacts.push({ channelId, message });
+  // Command nodes follow their channel through any change that leaves it able to run their operation. Every base
+  // message and its suffixed form are keys in frontend/src/server-messages.de.json.
+  for (const impact of impacts) {
+    const next = current.logicalChannels.find((item) => item.id === impact.channelId);
+    const failing = nodes.some(
+      (node) =>
+        String(node.type) === 'plugin.wago.command' &&
+        node.data?.channelId === impact.channelId &&
+        commandActionError(next, node.data.action) !== null,
+    );
+    if (failing) impact.message += ` ${FAILING_COMMANDS_MESSAGE}`;
   }
   return impacts.map((impact) => ({
     ...impact,

@@ -131,12 +131,14 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       }) as never);
       const copy = jest.spyOn(service as never, 'copyTo').mockImplementation((async () => {
         order.push('runtime');
-        expect(wago.createEnrollment).toHaveBeenCalledTimes(1);
+        // The transfer takes minutes; the 15-minute enrolment must not exist yet.
+        expect(wago.createEnrollment).not.toHaveBeenCalled();
       }) as never);
       const result = await service.deliver(session.id, { confirmInstall: true, temporarySsh: credential }, principal);
       if (scenario === 'verified') {
         expect(result.state).toBe('awaiting_discovery');
-        expect(order).toEqual(['inspection', 'correct', 'postcheck', 'runtime']);
+        expect(order).toEqual(['inspection', 'correct', 'postcheck', 'runtime', 'postcheck']);
+        expect(wago.createEnrollment).toHaveBeenCalledTimes(1);
         expect(JSON.parse(result.platformReport ?? 'null').clock).toMatchObject({
           result: 'synchronized',
           action: 'synchronize',
@@ -168,15 +170,17 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       .spyOn(service as never, 'sudoRunScript')
       .mockImplementation((async (_host, _pin, _credential, script: string) =>
         script.includes("printf 'epoch=") ? clockOutput() : '') as never);
+    let revocations = 0;
     jest.spyOn(service as never, 'revokeSessionEnrollment').mockImplementation((async () => {
-      jest.spyOn(Date, 'now').mockReturnValue(now + 10_000);
+      // The application clock jumps while the old enrolment is revoked, right before the new one would be issued.
+      jest.spyOn(Date, 'now').mockReturnValue(now + 10_000 * ++revocations);
     }) as never);
     wago.createEnrollment.mockClear();
-    const copy = jest.spyOn(service as never, 'copyTo');
+    jest.spyOn(service as never, 'copyTo').mockResolvedValue(undefined as never);
     const result = await service.deliver(session.id, { confirmInstall: true, temporarySsh: credential }, principal);
     expect(result.state).toBe('delivery_failed');
+    expect(result.failureReason).toContain('UTC');
     expect(wago.createEnrollment).not.toHaveBeenCalled();
-    expect(copy).not.toHaveBeenCalled();
   });
 
   it('blocks an unfinished preparation before any further host mutation', async () => {
@@ -361,11 +365,13 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     jest.spyOn(service as never, 'copyTo').mockImplementation((async () => {
       artifacts.current.mockResolvedValue({ digest: 'b'.repeat(64) });
     }) as never);
+    wago.createEnrollment.mockClear();
     const result = await service.deliver(session.id, { confirmInstall: true, temporarySsh: credential }, principal);
     expect(result.state).toBe('delivery_failed');
     expect(result.failureReason).toContain('runtime release changed');
     expect((await storedSession(session.id)).deliveryToken).not.toBeNull();
-    expect(wago.revokeEnrollmentById).toHaveBeenCalled();
+    // The obsolete image was only staged: no enrolment was ever created for it.
+    expect(wago.createEnrollment).not.toHaveBeenCalled();
   });
 
   it('allows inactive Docker through staging, then activates before full hardware and capacity checks', async () => {
@@ -477,7 +483,7 @@ describe('commissioning workflows with in-memory storage and mocked device trans
   });
 
   it('resolves the current artifact and carries an existing Docker token into the runtime transaction', async () => {
-    jest
+    const remote = jest
       .spyOn(service as never, 'sudoRunScript')
       .mockImplementation((async (_host, _pin, _credential, script: string) =>
         script.includes("printf 'epoch=")
@@ -497,7 +503,8 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     const delivered = await service.deliver(session.id, { confirmInstall: true, temporarySsh: credential }, principal);
     expect(delivered.state).toBe('awaiting_discovery');
     expect(artifacts.acquire).toHaveBeenCalledWith();
-    const script = copy.mock.calls[0][4] as string;
+    expect(copy.mock.calls[0][4]).toContain(saved.dockerProvisionToken);
+    const script = remote.mock.calls.at(-1)?.[3] as string;
     expect(script).toContain(saved.dockerProvisionToken);
     expect(script).toContain('WAGO_HARDWARE_PROFILE=cc100-751-9301-fw31-digital-v1');
     expect(script).toContain('--user 10001:10001 --cap-drop ALL');
@@ -557,16 +564,22 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     expect(recovered.runtimeRecoveryAvailable).toBeUndefined();
   });
 
-  it('retains tokened recovery after registration removal, without exposing the token', async () => {
+  it('retains tokened recovery after a forced removal, without exposing the token', async () => {
     const controller = await storage.tables.controllers.insert(
       controllerRow({ hardwareId: session.hardwareId, trustState: 'claimed', mqttServerId: 1 }),
     );
     await sessions().update({ id: session.id }, { deliveryToken: 'b'.repeat(32) });
-    await service.removeControllerSafely(controller.id, async (assertOwned) => {
+    const remove = async (assertOwned: () => Promise<void>) => {
       await assertOwned();
       await storage.tables.controllers.delete({ id: controller.id });
       return session.hardwareId;
-    });
+    };
+    // Without a way to clean up the device, only force delete removes a claimed controller.
+    await expect(service.removeControllerSafely(controller.id, remove)).rejects.toThrow(
+      'This controller has no managed SSH access, so Attraccess cannot clean up the CC100. Use Force delete;',
+    );
+    expect(await storage.tables.controllers.get(controller.id)).not.toBeNull();
+    await service.removeControllerSafely(controller.id, remove, true);
     const retained = (await service.list())[0];
     expect(retained).toMatchObject({ state: 'revoked', runtimeRecoveryAvailable: true });
     expect(retained).not.toHaveProperty('deliveryToken');
@@ -577,6 +590,81 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     });
     expect(restored.progressStep).toBe('Runtime installation cleaned up');
     expect(restored.runtimeRecoveryAvailable).toBeUndefined();
+  });
+
+  describe('removing a managed controller', () => {
+    const order: string[] = [];
+    const managedRuntime = () => ({
+      assertNetworkSettled: jest.fn(async () => undefined),
+      assertRemovable: jest.fn(async () => undefined),
+      decommission: jest.fn(async () => void order.push('decommission')),
+      retire: jest.fn(async () => void order.push('retire')),
+      forgetAccess: jest.fn(async () => void order.push('forget')),
+      hasAccess: jest.fn(async () => true),
+    });
+    const remove = async () => {
+      order.push('remove');
+      await storage.tables.controllers.delete({ id: 9 });
+      return session.hardwareId;
+    };
+    let managed: ReturnType<typeof managedRuntime>;
+
+    beforeEach(async () => {
+      order.length = 0;
+      managed = managedRuntime();
+      Reflect.set(service, 'managedRuntime', managed);
+      await storage.tables.controllers.insert(
+        controllerRow({ id: 9, hardwareId: session.hardwareId, trustState: 'claimed', mqttServerId: 1 }),
+      );
+      await sessions().update({ id: session.id }, { deliveryToken: 'b'.repeat(32) });
+    });
+
+    it('cleans up the device before it deletes the registration and everything kept for recovery', async () => {
+      await service.removeControllerSafely(9, remove);
+      expect(order).toEqual(['decommission', 'remove', 'retire', 'forget']);
+      expect(await sessions().get(session.id)).toBeNull();
+    });
+
+    it('deletes nothing when the device cleanup stops', async () => {
+      managed.decommission.mockRejectedValue(new Error('Removal stopped'));
+      await expect(service.removeControllerSafely(9, remove)).rejects.toThrow('Removal stopped');
+      expect(order).toEqual([]);
+      expect(await storage.tables.controllers.get(9)).not.toBeNull();
+      expect(await sessions().get(session.id)).not.toBeNull();
+    });
+
+    it('keeps a session whose SSH management key on a non-root account is still enrolled', async () => {
+      await storage.tables.management.insert({
+        controllerId: 9,
+        metadataJson: JSON.stringify({
+          target: { controllerId: 9, host: session.targetHost, hostKeyFingerprint: session.hostKeyFingerprint },
+          state: 'key_enrolled',
+          inspection: null,
+          mode: null,
+          exceptions: [],
+          support: 'qualification_required',
+          reviewToken: null,
+          reviewedAt: null,
+          transaction: null,
+          keyFingerprint: null,
+          failure: null,
+        }),
+      });
+      await sessions().update({ id: session.id }, { managementControllerId: 9 });
+      await service.removeControllerSafely(9, remove);
+      expect(order).toEqual(['decommission', 'remove', 'retire', 'forget']);
+      expect(await sessions().get(session.id)).toMatchObject({
+        state: 'revoked',
+        managementControllerId: 9,
+        progressDetail: expect.stringContaining('SSH management key on its non-root account remains'),
+      });
+    });
+
+    it('does not touch the device on force delete and keeps the recovery credentials', async () => {
+      await service.removeControllerSafely(9, remove, true);
+      expect(order).toEqual(['remove', 'retire']);
+      expect(await sessions().get(session.id)).toMatchObject({ state: 'revoked' });
+    });
   });
 
   it('retires superseded sessions without deadlocking a queued revocation', async () => {
@@ -607,7 +695,6 @@ describe('commissioning workflows with in-memory storage and mocked device trans
   it('allows session deletion after read-only management inspection without requiring impossible rollback', async () => {
     await storage.tables.management.insert({
       controllerId: 9,
-      leaseUntil: 0,
       metadataJson: JSON.stringify({
         target: {
           controllerId: 9,
@@ -637,7 +724,6 @@ describe('commissioning workflows with in-memory storage and mocked device trans
     );
     await storage.tables.management.insert({
       controllerId: 9,
-      leaseUntil: 0,
       metadataJson: JSON.stringify({
         target: {
           controllerId: 9,
@@ -657,11 +743,114 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       }),
     });
     await sessions().update({ id: session.id }, { managementControllerId: 9 });
-    await service.removeControllerSafely(9, async (assertOwned) => {
-      await assertOwned();
-      await storage.tables.controllers.delete({ id: 9 });
-      return session.hardwareId;
-    });
+    await service.removeControllerSafely(
+      9,
+      async (assertOwned) => {
+        await assertOwned();
+        await storage.tables.controllers.delete({ id: 9 });
+        return session.hardwareId;
+      },
+      true,
+    );
     expect(await service.list()).toEqual([]);
+  });
+
+  describe('starting enrolment again', () => {
+    const token = 'e'.repeat(32);
+    const input = { confirmInstall: true, temporarySsh: credential };
+    const waitFor = (enrollmentExpiresAt: string) =>
+      sessions().update(
+        { id: session.id },
+        { state: 'awaiting_discovery', deliveryToken: token, enrollmentId: 7, enrollmentExpiresAt },
+      );
+    const remoteScripts = () =>
+      jest
+        .spyOn(service as never, 'sudoRunScript')
+        .mockImplementation((async (_host, _pin, _credential, script: string) =>
+          script.includes("printf 'epoch=") ? clockOutput() : '') as never);
+
+    const imageId = `sha256:${'b'.repeat(64)}`;
+
+    beforeEach(() => {
+      artifacts.current.mockResolvedValue({
+        digest,
+        imageId,
+        manifest: { hardware: { profile: 'cc100-751-9301-fw31-digital-rtu-v1' } },
+      });
+      wago.createEnrollment.mockResolvedValueOnce({
+        id: 8,
+        password: 'second-bootstrap-fixture',
+        username: 'second',
+        claimSecret: 'second-claim-fixture',
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      });
+    });
+
+    it('issues a new enrolment and redelivers it to the installed runtime', async () => {
+      await waitFor(new Date(Date.now() - 1000).toISOString());
+      const remote = remoteScripts();
+      wago.createEnrollment.mockClear();
+      wago.revokeEnrollmentById.mockClear();
+      const result = await service.restartEnrollment(session.id, input, principal);
+      expect(result).toMatchObject({ state: 'awaiting_discovery', failureReason: null, enrollmentId: 8 });
+      expect(Date.parse(result.enrollmentExpiresAt as string)).toBeGreaterThan(Date.now());
+      expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(7, expect.any(Function));
+      const redelivery = remote.mock.calls.at(-1)?.[3] as string;
+      expect(redelivery).toContain('No open runtime installation to enrol again');
+      expect(redelivery).toContain(token);
+      // The installed release: its image identity, announced to the runtime and checked on the controller.
+      expect(redelivery).toContain(`= '${imageId}' || fail 'The installed runtime image is not the current release'`);
+      const environment = /printf '%s' '([A-Za-z0-9+/=]+)' \| base64 -d > "\$config\/runtime\.env\.next"/.exec(
+        redelivery,
+      );
+      expect(Buffer.from(environment?.[1] ?? '', 'base64').toString()).toContain(`WAGO_RUNTIME_IMAGE_ID=${imageId}\n`);
+      expect(redelivery).toContain('/dev/ttySTM1');
+      expect(artifacts.acquire).not.toHaveBeenCalled();
+    });
+
+    it('is refused, before touching the controller or its enrolment, after the runtime release changed', async () => {
+      await waitFor(new Date(Date.now() - 1000).toISOString());
+      artifacts.current.mockResolvedValue({ digest: 'f'.repeat(64), imageId, manifest: { hardware: {} } });
+      const remote = remoteScripts();
+      wago.createEnrollment.mockClear();
+      wago.revokeEnrollmentById.mockClear();
+      await expect(service.restartEnrollment(session.id, input, principal)).rejects.toThrow(
+        'clean up the installation and start the commissioning again',
+      );
+      expect(remote).not.toHaveBeenCalled();
+      expect(wago.createEnrollment).not.toHaveBeenCalled();
+      expect(wago.revokeEnrollmentById).not.toHaveBeenCalled();
+      expect((await storedSession(session.id)).enrollmentId).toBe(7);
+    });
+
+    it('is refused while the current enrolment can still be used', async () => {
+      wago.createEnrollment.mockReset();
+      wago.createEnrollment.mockResolvedValue({ id: 7 } as never);
+      await waitFor(new Date(Date.now() + 60_000).toISOString());
+      const remote = remoteScripts();
+      wago.createEnrollment.mockClear();
+      await expect(service.restartEnrollment(session.id, input, principal)).rejects.toThrow('expired enrolment');
+      expect(remote).not.toHaveBeenCalled();
+      expect(wago.createEnrollment).not.toHaveBeenCalled();
+    });
+
+    it('stays available, without a live credential, when the redelivery fails', async () => {
+      await waitFor(new Date(Date.now() - 1000).toISOString());
+      jest.spyOn(service as never, 'sudoRunScript').mockImplementation((async (
+        _host,
+        _pin,
+        _credential,
+        script: string,
+      ) => {
+        if (script.includes("printf 'epoch=")) return clockOutput();
+        throw new Error('secret remote output');
+      }) as never);
+      wago.revokeEnrollmentById.mockClear();
+      const result = await service.restartEnrollment(session.id, input, principal);
+      expect(result).toMatchObject({ state: 'awaiting_discovery', enrollmentId: null, enrollmentExpiresAt: null });
+      expect(result.failureReason).toContain('Starting enrolment again failed');
+      expect(JSON.stringify(result)).not.toContain('secret');
+      expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(8, expect.any(Function));
+    });
   });
 });

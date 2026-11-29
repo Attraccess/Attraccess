@@ -70,6 +70,10 @@ else if(a==='activation-status')console.log(running?'active':'inactive');else pr
 const fs=require('node:fs'),cp=require('node:child_process'),root=process.env.FIXTURE_ROOT,a=process.argv[2],f=process.env.FAULT;
 if(process.env.DOCKER_HOST!=='unix:///var/run/docker.sock'||process.env.DOCKER_CONTEXT)process.exit(99);
 if(!['install','activate'].includes(a))process.exit(99);
+// The real command starts dockerd/containerd, which keep every inherited descriptor: an inherited install.lock would
+// stay locked for as long as Docker runs.
+for(const fd of fs.readdirSync('/proc/self/fd')){let target='';try{target=fs.readlinkSync('/proc/self/fd/'+fd);}catch{}
+ if(target.endsWith('/install.lock')){fs.appendFileSync(root+'/vendor.log','config_docker '+a+' inherited install.lock\\n');process.exit(1);}}
 fs.appendFileSync(root+'/vendor.log','config_docker '+a+'\\n');
 if(f==='docker-'+a+'-failed')process.exit(1);
 if(a==='install'){if(fs.readFileSync(root+'/daemon','utf8')==='running')process.exit(1);process.exit(0);}
@@ -136,10 +140,11 @@ if(args[0]==='container'&&args[1]==='ls'){
   if(fault==='image-list-failed')process.exit(1);
   console.log((fs.existsSync(root+'/images.json')?JSON.parse(fs.readFileSync(root+'/images.json')):[]).join('\\n'));
 }else if(args[0]==='image'&&args[1]==='rm'){
-  if(args.length!==3||fault==='image-remove-failed'||state.some(c=>c.imageId===args[2]))process.exit(1);
+  const target=args.at(-1);
+  if(args.slice(2,-1).some(flag=>flag!=='-f')||fault==='image-remove-failed'||state.some(c=>c.imageId===target))process.exit(1);
   const images=JSON.parse(fs.readFileSync(root+'/images.json'));
-  if(!images.includes(args[2]))process.exit(1);
-  fs.writeFileSync(root+'/images.json',JSON.stringify(images.filter(image=>image!==args[2])));
+  if(!images.includes(target))process.exit(1);
+  fs.writeFileSync(root+'/images.json',JSON.stringify(images.filter(image=>image!==target)));
 }else if(args[0]==='image'&&args[1]==='inspect'){
   if(fault==='inspect-image')process.exit(1);
   if(args.includes('--format'))console.log(args[3]==='{{.Id}}'?fs.readFileSync(root+'/loaded-image-id','utf8'):(fs.existsSync(root+'/loaded-image-platform')?fs.readFileSync(root+'/loaded-image-platform','utf8'):'linux/arm/v7'));

@@ -2,6 +2,7 @@ import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { WagoCommissioningSession } from './session.entity';
 import { openWagoStorage } from '../../storage';
 import type { CommissioningRuntimeState } from '../readiness/readiness';
+import { STALE_AFTER_MS, staleAfterMs } from '../../controllers/presence';
 
 export async function commissioningVerification(
   context: Pick<PluginContext, 'storage'>,
@@ -20,18 +21,21 @@ export async function commissioningVerification(
       })
     : null;
   const heartbeat = controller?.lastHeartbeatAt ? Date.parse(controller.lastHeartbeatAt) : NaN;
+  // The runtime state is republished with every heartbeat, so the controller's own stale rule applies to it. The stored
+  // heartbeat is a checkpoint written about every 30 s, so it keeps the 90 s rule.
+  const staleAfter = staleAfterMs(controller?.capabilities);
   const permanentConnection = Boolean(
     controller?.trustState === 'claimed' &&
     controller.enrollmentId === session.enrollmentId &&
     heartbeat >= Date.parse(session.createdAt) &&
     heartbeat <= Date.now() &&
-    Date.now() - heartbeat < 90_000 &&
+    Date.now() - heartbeat < STALE_AFTER_MS &&
     !controller.compatibilityError,
   );
   const runtimeFresh = Boolean(
     runtime &&
     runtime.timestamp >= Date.parse(session.createdAt) &&
-    Date.now() - runtime.timestamp < 90_000 &&
+    Date.now() - runtime.timestamp < staleAfter &&
     runtime.timestamp <= Date.now(),
   );
   const hardwareReadiness = !runtime

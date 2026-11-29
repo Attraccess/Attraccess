@@ -10,6 +10,8 @@ import { CommissioningSessionResponse } from '../model';
 
 import { WagoCommissioningRecovery } from '../delivery/recovery';
 
+import { noManagedAccessFailure } from '../../runtime/decommission-failure';
+
 export abstract class WagoCommissioningOwnership extends WagoCommissioningRecovery {
   async claimDiscovered(controller: {
     id: number;
@@ -100,10 +102,15 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
     );
   }
 
-  /** The HTTP audit wrapper belongs inside remove(), so removal is audited once by ATT-983. */
+  /**
+   * Removes a controller. A claimed one is decommissioned first: the CC100 gets its factory root password and bootstrap
+   * SSH back, and nothing is deleted here unless that succeeded. `force` deletes the registration without touching the
+   * device and keeps the recovery credentials. The HTTP audit wrapper belongs around remove(), so it is audited once.
+   */
   async removeControllerSafely(
     id: number,
     remove: (assertOwned: () => Promise<void>) => Promise<string>,
+    force = false,
   ): Promise<void> {
     const controller = await openWagoStorage(this.context).controllers.get(id);
     if (!controller) throw new NotFoundException('controller not found');
@@ -111,7 +118,10 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
       where: { hardwareId: controller.hardwareId },
       orderBy: [{ field: 'id', direction: 'desc' }],
     });
+    // Only a claimed controller carries our credentials and management access.
+    const decommission = !force && controller.trustState === 'claimed';
     if (!sessions.length) {
+      if (decommission) throw noManagedAccessFailure();
       await remove(async () => undefined);
       return;
     }
@@ -121,6 +131,10 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
       const assertOwned = guard.assertOwned;
       await assertOwned();
       await this.managedRuntime?.assertRemovable(id);
+      if (decommission) {
+        if (!this.managedRuntime) throw noManagedAccessFailure();
+        await this.managedRuntime.decommission(id, guard);
+      }
       const hardwareId = await remove(assertOwned);
       await this.managedRuntime?.retire(id);
       for (const candidate of await this.sessions.find({ where: { hardwareId } })) {
@@ -133,6 +147,13 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
             if (!security || (!security.recoveryRequired && !['key_enrolled', 'hardened'].includes(security.state)))
               session.managementControllerId = null;
           }
+          // The verified cleanup removed everything these journals and credentials refer to, except a management key
+          // on a non-root account: that session stays so the key can still be recovered and removed.
+          if (decommission && !session.managementControllerId) {
+            await assertOwned();
+            await this.sessions.delete({ id: session.id });
+            return;
+          }
           if (
             session.deliveryToken ||
             session.dockerProvisionToken ||
@@ -142,8 +163,9 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
             session.state = 'revoked';
             session.pairingCode = null;
             session.progressStep = 'Controller registration removed';
-            session.progressDetail =
-              'Credentials revoked. Retained runtime, Docker and management recovery remain available; removal did not uninstall the controller runtime.';
+            session.progressDetail = decommission
+              ? 'Controller cleaned up. The SSH management key on its non-root account remains; recover the saved management access to remove it.'
+              : 'Credentials revoked. Retained runtime, Docker and management recovery remain available; removal did not uninstall the controller runtime.';
             await this.save(session, 'controller_removed_recovery_retained');
           } else {
             await assertOwned();
@@ -151,6 +173,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
           }
         });
       }
+      if (decommission) await this.managedRuntime?.forgetAccess(id);
     });
   }
 

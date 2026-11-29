@@ -31,6 +31,22 @@ root=''
 ${wagoShellStat()}
 base=/etc/attraccess-wago-management
 test -d "$base" && test ! -L "$base" && test "$(stat -c '%u:%g:%a' "$base")" = 0:0:700 || exit 1
+ssh_listening() {
+  cat "$root/proc/net/tcp" "$root/proc/net/tcp6" 2>/dev/null | awk '$4 == "0A" && $2 ~ /:0016$/ { found=1 } END { exit !found }'
+}
+# Looks twice: a daemon that exits right after it started must not count as restored SSH.
+ssh_comes_up() {
+  attempts=0
+  while test "$attempts" -lt 5; do
+    sleep 2
+    if ssh_listening && sleep 3 && ssh_listening; then return 0; fi
+    attempts=$((attempts + 1))
+  done
+  return 1
+}
+start_ssh() {
+  /etc/init.d/dropbear "$1" 7>&- 9>&- && ssh_comes_up
+}
 restore_access() {
   test -f "$base/cutover" && test ! -L "$base/cutover" || return 0
   test ! -f "$base/committed" || return 0
@@ -38,7 +54,16 @@ restore_access() {
   cp "$base/dropbear.previous" /etc/init.d/dropbear.next
   chmod 0755 /etc/init.d/dropbear.next
   sync; mv /etc/init.d/dropbear.next /etc/init.d/dropbear; sync
-  /etc/init.d/dropbear restart 7>&-
+  # The restart was requested over SSH and has left real FW31 hardware without any SSH daemon, although it reported
+  # success. Only a daemon that listens afterwards counts.
+  if ! start_ssh restart; then
+    rm -f /var/run/dropbear.pid
+    if ! start_ssh start; then
+      # Never leave the controller without SSH: keep managed access reachable. The marker stays, so this is retried.
+      /usr/sbin/dropbear -G attraccess -w -s -p 22 -P /var/run/dropbear.pid 7>&- 9>&- || :
+      exit 1
+    fi
+  fi
   rm -f "$base/cutover"; sync
 }
 if test "\${1:-}" = boot; then
@@ -216,8 +241,13 @@ test "$(cat "$base/token")" = ${helperParameters ? '"${token}"' : quote(token)}
 if test -f "$base/cutover"; then
   test -f "$base/dropbear.previous" && test ! -L "$base/dropbear.previous" || exit 1
   rm -f "$base/committed"
-  sync
-  nohup sh -c 'sleep 2; exec "$1" restore' sh "$base/watchdog" 7>&- </dev/null >/dev/null 2>&1 &
+  # Controllers enrolled earlier still have the watchdog of that version; restore with the current one.
+  printf '%s' ${quote(Buffer.from(managedWatchdogScript(testRoot)).toString('base64'))} | base64 -d > "$base/watchdog.next"
+  chmod 0700 "$base/watchdog.next"
+  sync; mv "$base/watchdog.next" "$base/watchdog"; sync
+  # A new session keeps the restore alive when the SSH session that asked for it is torn down.
+  detach=''; if command -v setsid >/dev/null 2>&1; then detach=setsid; fi
+  nohup $detach sh -c 'sleep 2; exec "$1" restore' sh "$base/watchdog" 7>&- 9>&- </dev/null >/dev/null 2>&1 &
 fi
 printf 'OK\\n'
 `,

@@ -304,9 +304,12 @@ describe('on-change measurement publication', () => {
     expect(sampleTimes()).toEqual([0, 5_000, 6_000]);
   });
 
-  it('re-sends after the runtime-update failsafe runs', async () => {
+  it('re-sends after a runtime policy message from the server', async () => {
     await runtime.publishMeasurements();
-    await runtime['applyRuntimeUpdateFailsafe']();
+    // An unmanaged runtime accepts the policy without a connection token; confirm and release the gate again.
+    await transport.send(desired, { runtimeImageId: `sha256:${'b'.repeat(64)}` });
+    runtime['runtimeUpdateRequired'] = false;
+    runtime['runtimeImageMismatch'] = false;
     at(5_000);
     await runtime.publishMeasurements();
 

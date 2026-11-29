@@ -1,6 +1,6 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
-import { outputBehavior, supportsOutputAction } from '../../channel-behavior';
+import { commandActionError, outputBehavior } from '../../channel-behavior';
 import { type WagoConfigurationSnapshot } from '../configuration/model';
 import { commandTopic, parseControllerJson } from '../protocol/index';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
@@ -103,46 +103,10 @@ export class WagoCommandHandler {
     });
   }
 
-  protected parse(
-    config: WagoCommandConfig,
-    manual = false,
-  ):
-    | {
-        value: {
-          controllerId: number;
-          channelId: string;
-          action: 'set' | 'pulse' | 'release';
-          value?: boolean;
-          expectedConfigurationRevision: number;
-          completionBehavior: 'dispatch' | 'acknowledged';
-          acknowledgementTimeoutSeconds: number;
-        };
-      }
-    | { errors: Array<{ field: string; message: string; value?: unknown }> } {
+  /** Errors in the optional settings of a command: how it completes and what a failure does. */
+  private optionErrors(config: WagoCommandConfig): Array<{ field: string; message: string; value?: unknown }> {
     const errors: Array<{ field: string; message: string; value?: unknown }> = [];
-    const controllerId = positiveInteger(config.controllerId);
-    const expectedConfigurationRevision = positiveInteger(config.expectedConfigurationRevision);
-    const channelId = typeof config.channelId === 'string' && config.channelId.trim() ? config.channelId : undefined;
-    const action =
-      config.action === 'set' || config.action === 'pulse' || (manual && config.action === 'release')
-        ? config.action
-        : undefined;
-    const completionBehavior = config.completionBehavior === 'dispatch' ? 'dispatch' : 'acknowledged';
     const parsedTimeout = positiveInteger(config.acknowledgementTimeoutSeconds);
-    const acknowledgementTimeoutSeconds = parsedTimeout ?? DEFAULT_COMMAND_TIMEOUT_SECONDS;
-    if (!controllerId)
-      errors.push({ field: 'controllerId', message: 'A WAGO controller is required.', value: config.controllerId });
-    if (!channelId)
-      errors.push({ field: 'channelId', message: 'A Logical Channel is required.', value: config.channelId });
-    if (!action) errors.push({ field: 'action', message: 'A supported operation is required.', value: config.action });
-    if (action === 'set' && typeof config.value !== 'boolean')
-      errors.push({ field: 'value', message: 'Set state requires a boolean value.', value: config.value });
-    if (!expectedConfigurationRevision)
-      errors.push({
-        field: 'expectedConfigurationRevision',
-        message: 'A configuration revision is required.',
-        value: config.expectedConfigurationRevision,
-      });
     if (
       config.completionBehavior !== undefined &&
       config.completionBehavior !== 'dispatch' &&
@@ -174,6 +138,52 @@ export class WagoCommandHandler {
         message: 'Select a supported failure policy.',
         value: config.failureBehavior,
       });
+    return errors;
+  }
+
+  protected parse(
+    config: WagoCommandConfig,
+    manual = false,
+  ):
+    | {
+        value: {
+          controllerId: number;
+          channelId: string;
+          action: 'set' | 'pulse' | 'release';
+          value?: boolean;
+          /** Manual commands only: the applied revision the operator's controls were built from. */
+          expectedConfigurationRevision?: number;
+          completionBehavior: 'dispatch' | 'acknowledged';
+          acknowledgementTimeoutSeconds: number;
+        };
+      }
+    | { errors: Array<{ field: string; message: string; value?: unknown }> } {
+    const errors: Array<{ field: string; message: string; value?: unknown }> = [];
+    const controllerId = positiveInteger(config.controllerId);
+    // Flow nodes name their channel only; nodes saved earlier still carry a revision, which is ignored.
+    const expectedConfigurationRevision = manual ? positiveInteger(config.expectedConfigurationRevision) : undefined;
+    const channelId = typeof config.channelId === 'string' && config.channelId.trim() ? config.channelId : undefined;
+    const action =
+      config.action === 'set' || config.action === 'pulse' || (manual && config.action === 'release')
+        ? config.action
+        : undefined;
+    const completionBehavior = config.completionBehavior === 'dispatch' ? 'dispatch' : 'acknowledged';
+    const parsedTimeout = positiveInteger(config.acknowledgementTimeoutSeconds);
+    const acknowledgementTimeoutSeconds = parsedTimeout ?? DEFAULT_COMMAND_TIMEOUT_SECONDS;
+    if (!controllerId)
+      errors.push({ field: 'controllerId', message: 'A WAGO controller is required.', value: config.controllerId });
+    if (!channelId)
+      errors.push({ field: 'channelId', message: 'A Logical Channel is required.', value: config.channelId });
+    if (!action) errors.push({ field: 'action', message: 'A supported operation is required.', value: config.action });
+    if (action === 'set' && typeof config.value !== 'boolean')
+      errors.push({ field: 'value', message: 'Set state requires a boolean value.', value: config.value });
+    if (manual && !expectedConfigurationRevision)
+      errors.push({
+        field: 'expectedConfigurationRevision',
+        message: 'A configuration revision is required.',
+        value: config.expectedConfigurationRevision,
+      });
+    errors.push(...this.optionErrors(config));
     if (errors.length) return { errors };
     return {
       value: {
@@ -181,7 +191,7 @@ export class WagoCommandHandler {
         channelId: channelId as string,
         action: action as 'set' | 'pulse',
         ...(action === 'set' ? { value: config.value as boolean } : {}),
-        expectedConfigurationRevision: expectedConfigurationRevision as number,
+        ...(manual ? { expectedConfigurationRevision } : {}),
         completionBehavior,
         acknowledgementTimeoutSeconds,
       },
@@ -251,21 +261,13 @@ export class WagoCommandHandler {
   }
 
   async execute(config: Record<string, unknown>, commandId = randomUUID(), source?: 'manual'): Promise<void> {
-    const errors = await this.validate(config, new Map(), source === 'manual');
+    const { errors, revision } = await this.check(config, new Map(), source === 'manual');
     if (errors.length)
       throw new WagoCommandError(errors.map((error) => error.message).join(' '), 'controller-rejection');
     const parsed = this.parse(config, source === 'manual');
     if ('errors' in parsed)
       throw new WagoCommandError(parsed.errors.map((error) => error.message).join(' '), 'controller-rejection');
-    const {
-      controllerId,
-      channelId,
-      action,
-      value,
-      expectedConfigurationRevision,
-      completionBehavior,
-      acknowledgementTimeoutSeconds,
-    } = parsed.value;
+    const { controllerId, channelId, action, value, completionBehavior, acknowledgementTimeoutSeconds } = parsed.value;
     const controller = await this.dependencies.claimedController(controllerId);
     if (!controller.mqttServerId)
       throw new WagoCommandError(`WAGO controller ${controllerId} has no MQTT server`, 'transport-dispatch');
@@ -279,7 +281,8 @@ export class WagoCommandHandler {
       action,
       ...(action === 'set' ? { value } : {}),
       ...(source ? { source } : {}),
-      expectedConfigurationRevision,
+      // The revision this command was just checked against. The runtime refuses it if another one took over meanwhile.
+      expectedConfigurationRevision: revision,
     });
     const acknowledgement =
       completionBehavior === 'acknowledged'
@@ -326,43 +329,45 @@ export class WagoCommandHandler {
   }
 
   async validate(config: Record<string, unknown>, validationContext = new Map<string, unknown>(), manual = false) {
+    return (await this.check(config, validationContext, manual)).errors;
+  }
+
+  /**
+   * Checks a command against the applied configuration: its output channel must still exist and still be able to run
+   * the operation. Renames and other configuration changes keep a command valid. `revision` is the applied revision
+   * a valid command was checked against.
+   */
+  protected async check(
+    config: Record<string, unknown>,
+    validationContext: Map<string, unknown>,
+    manual: boolean,
+  ): Promise<{ errors: Array<{ field: string; message: string; value?: unknown }>; revision?: number }> {
+    const invalid = (field: string, message: string) => ({ errors: [{ field, message }] });
     const parsed = this.parse(config, manual);
-    if ('errors' in parsed) return parsed.errors;
+    if ('errors' in parsed) return parsed;
     const { controllerId, channelId, action, expectedConfigurationRevision } = parsed.value;
     const controller = await this.cached(validationContext, `wago-controller:${controllerId}`, () =>
       this.dependencies.controllers().get(controllerId),
     );
     if (!controller || controller.trustState !== 'claimed')
-      return [{ field: 'controllerId', message: 'Select a claimed WAGO controller.' }];
+      return invalid('controllerId', 'Select a claimed WAGO controller.');
     const revision = await this.cached(validationContext, `wago-applied-revision:${controllerId}`, () =>
       this.dependencies.appliedRevision(controllerId),
     );
-    if (!revision) return [{ field: 'controllerId', message: 'The controller has no applied configuration revision.' }];
-    if (revision.revision !== expectedConfigurationRevision)
-      return [
-        {
-          field: 'expectedConfigurationRevision',
-          message: 'The controller configuration changed. Reopen the node and save the current revision.',
-        },
-      ];
+    if (!revision) return invalid('controllerId', 'The controller has no applied configuration revision.');
+    if (manual && revision.revision !== expectedConfigurationRevision)
+      return invalid(
+        'expectedConfigurationRevision',
+        'The controller configuration changed. Reload the page and try again.',
+      );
     const snapshot = JSON.parse(revision.snapshot) as WagoConfigurationSnapshot;
-    const channel = snapshot.logicalChannels.find((item) => item.id === channelId);
-    if (!channel) return [{ field: 'channelId', message: 'The selected Logical Channel no longer exists.' }];
-    if (!channel.capabilities.includes('output'))
-      return [{ field: 'channelId', message: 'The selected Logical Channel no longer supports output commands.' }];
-    if (action !== 'release' && !supportsOutputAction(channel, action))
-      return [
-        {
-          field: 'action',
-          message:
-            outputBehavior(channel) === 'pulsed'
-              ? action === 'set'
-                ? 'This channel is configured as pulsed. Reopen this node and explicitly select Trigger pulse, or change the channel to switched behavior and publish it.'
-                : 'This pulsed channel has invalid pulse settings. Correct and publish its controller configuration.'
-              : 'This channel is configured as switched. Reopen this node and explicitly select Turn on / turn off, or change the channel to pulsed behavior and publish it.',
-        },
-      ];
-    return [];
+    const channelError = commandActionError(
+      snapshot.logicalChannels.find((item) => item.id === channelId),
+      action,
+      manual,
+    );
+    if (channelError) return invalid(channelError.field, channelError.message);
+    return { errors: [], revision: revision.revision };
   }
 
   async schema(
@@ -449,12 +454,6 @@ export class WagoCommandHandler {
           : 'Stays on or off until another command or the configured disconnect policy changes it.',
       };
       if (!pulsed) properties.value = { type: 'boolean', title: 'Output on', default: false };
-      properties.expectedConfigurationRevision = {
-        type: 'number',
-        title: 'Configuration revision',
-        default: revision.revision,
-        readOnly: true,
-      };
       properties.completionBehavior = {
         type: 'string',
         title: 'Completion',
@@ -496,15 +495,7 @@ export class WagoCommandHandler {
         names,
       ),
       properties,
-      required: [
-        ...new Set([
-          'controllerId',
-          'channelId',
-          'action',
-          'expectedConfigurationRevision',
-          ...Object.keys(properties),
-        ]),
-      ],
+      required: [...new Set(['controllerId', 'channelId', 'action', ...Object.keys(properties)])],
     };
   }
 

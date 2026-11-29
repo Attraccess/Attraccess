@@ -48,6 +48,8 @@ export type RuntimeState = {
   pendingPulseRoutes?: PulseRoute[];
   commandIds: string[];
   commandExpiries?: Record<string, string>;
+  /** Epoch milliseconds the current link outage began, kept while a disconnect watchdog is running. */
+  outageStartedAt?: number;
   /** Highest reserved operational sequence; skipped unused values are intentional. */
   sequence?: number;
 };
@@ -108,7 +110,7 @@ export class WriteAdmissionError extends Error {
   constructor(readonly code: 'expired' | 'outage_ended' | 'runtime_update') {
     super(
       code === 'runtime_update'
-        ? 'Runtime update required; outputs are held in failsafe'
+        ? 'Runtime update required; commands resume once the server has confirmed the runtime'
         : code === 'expired'
           ? 'command has expired'
           : 'disconnect outage has ended',

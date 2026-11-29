@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { OutputController } from '../outputs/controller';
 import { DiscoveryClaim } from './identity/protocol';
+import { type ConnectionIdentity } from './identity/last-will';
 import {
   type DeviceAdapter,
   type MessageSlot,
@@ -18,7 +19,11 @@ export abstract class RuntimeContext {
 
   protected configurationPending = false;
 
+  /** The server has not confirmed the running image yet, or it requires another one: no commands, config or polling. */
   protected runtimeUpdateRequired: boolean;
+
+  /** The server requires another image: this process is about to be replaced. */
+  protected runtimeImageMismatch = false;
 
   protected runtimeFailsafePending = false;
 
@@ -26,7 +31,7 @@ export abstract class RuntimeContext {
 
   protected measurementsPending = false;
 
-  protected readonly streamId = randomUUID();
+  protected readonly streamId: string;
 
   protected connectionPolicies = Promise.resolve();
 
@@ -111,10 +116,13 @@ export abstract class RuntimeContext {
       transport: Transport;
       device: DeviceAdapter;
       reconnectCredentials?: (credentials: DiscoveryClaim) => Promise<void>;
+      /** Shared with the transport owner, which counts the connections and registers each one's last will. */
+      connectionIdentity?: ConnectionIdentity;
       /** Observes every evaluated readiness, including unchanged/unpublished ones. */
       onReadiness?: (readiness: { connected: boolean; configurationAccepted: boolean; ready: boolean }) => void;
     },
   ) {
+    this.streamId = options.connectionIdentity?.streamId ?? randomUUID();
     this.runtimeUpdateRequired = options.runtimeImageId !== undefined;
     if (options.runtimeImageId !== undefined && !/^sha256:[a-f0-9]{64}$/.test(options.runtimeImageId))
       throw new Error('Invalid runtime image identity');
@@ -181,7 +189,8 @@ export abstract class RuntimeContext {
   protected abstract discoveryTopic(): string;
   protected abstract desiredTopic(): string;
   protected abstract commandTopic(): string;
-  protected abstract applyRuntimeUpdateFailsafe(): Promise<void>;
+  protected abstract applyOutputPolicies(): Promise<void>;
+  protected abstract retryOutputPolicies(): Promise<void>;
   protected abstract releaseFailedWrite(id: string, channelId: string): Promise<{ error: string; code: string }>;
   protected abstract releaseCommand(id: string): Promise<void>;
   protected abstract pruneCommandExpiries(): void;

@@ -17,7 +17,7 @@ import {
 } from './provision';
 import { managedSshFailure } from '../transport/ssh';
 import { generateManagementKey } from '../../../management/key';
-import { runtimeBundleDeliveryScript } from '../../install';
+import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../../delivery';
 
 const artifact: BuildRuntimeArtifact = {
   imageId: `sha256:${'1'.repeat(64)}`,
@@ -189,6 +189,11 @@ describe('fixed managed executor and recovery programs', () => {
         fixture.file('bin/sudo', '#!/bin/sh\nexit 0\n', 0o700);
         fixture.file('etc/sudoers', '#includedir ' + fixture.root + '/etc/sudoers.d\n');
         fixture.file('usr/sbin/dropbear', '#!/bin/sh\necho "Dropbear v2025.88"\n', 0o700);
+        // Restoring SSH only counts once a daemon listens on port 22.
+        fixture.file(
+          'proc/net/tcp',
+          '   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1234\n',
+        );
         fixture.file('etc/sudoers.d/fixture', '');
         fixture.file('etc/init.d/dropbear', '#!/bin/sh\nprintf old-policy >> "$FIXTURE_ROOT/ssh-restarts"\n', 0o755);
         const token = 'a'.repeat(32),
@@ -330,10 +335,8 @@ describe('fixed managed executor and recovery programs', () => {
         fixture.file('etc/attraccess-wago/docker-provision/started', '');
         success(
           fixture.run(
-            runtimeBundleDeliveryScript(
+            runtimeBundleStageScript(
               artifact.image,
-              'MQTT=permanent',
-              null,
               bundle.length,
               createHash('sha256').update(bundle).digest('hex'),
               token,
@@ -343,6 +346,7 @@ describe('fixed managed executor and recovery programs', () => {
             bundle,
           ),
         );
+        success(fixture.run(runtimeBundleDeliveryScript(artifact.image, 'MQTT=permanent', null, token, fixture.root)));
         const helper = managedHostHelper(artifact, fixture.root);
         const management = { token: 'c'.repeat(32), helper, watchdog: managedWatchdogScript(fixture.root) };
         if (lockState === 'bootstrap-refresh') {

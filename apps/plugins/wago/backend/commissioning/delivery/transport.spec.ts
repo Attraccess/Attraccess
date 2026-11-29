@@ -9,6 +9,7 @@ import { WagoService } from '../../controllers/service';
 import { generateManagementKey } from '../../management/key';
 import { MANAGEMENT_INSPECTION_COMMAND, parseManagementInspection } from '../../management/inspection';
 import { WagoManagementProvider } from '../../management/provider';
+import { LOW_STORAGE_FALLBACK_MARKER } from '../../runtime/install';
 
 describe('commissioning SSH transport boundaries', () => {
   afterEach(() => jest.restoreAllMocks());
@@ -145,4 +146,22 @@ describe('commissioning SSH transport boundaries', () => {
     expect(captured.join(' ')).toContain('PasswordAuthentication=no');
     expect(captured.join(' ')).toContain('IdentitiesOnly=yes');
   });
+
+  it.each([
+    [`${LOW_STORAGE_FALLBACK_MARKER}\nRuntime container started; readiness unverified; recovery journal retained\n`, 1],
+    ['Runtime container started; readiness unverified; recovery journal retained\n', 0],
+  ])(
+    'logs on the server when the installation fell back to replacing before loading (%#)',
+    async (output, warnings) => {
+      const warn = jest.fn();
+      const service = new WagoCommissioningService({ logger: { warn } } as unknown as PluginContext, {} as WagoService);
+      jest.spyOn(service as never, 'sudoRun').mockResolvedValue(output as never);
+      await expect(
+        service['sudoRunScript']('192.0.2.1', 'SHA256:fixture', { username: 'root', password: 'fixture-only' }, 'true'),
+      ).resolves.toBe(output);
+      expect(warn).toHaveBeenCalledTimes(warnings);
+      if (warnings)
+        expect(warn.mock.calls[0][0]).toContain('previous runtime was removed before the new image was loaded');
+    },
+  );
 });

@@ -29,6 +29,7 @@ import { DiagnosticStream } from '../../diagnostics/envelope';
 
 import {
   RootAcceptance,
+  RootExecutor,
   RootProbe,
   LiveHeartbeat,
   ManagementSetup,
@@ -104,6 +105,8 @@ export abstract class WagoManagedRuntimeServiceState {
 
   protected rootAcceptance?: RootAcceptance;
 
+  protected rootExecutor?: RootExecutor;
+
   protected retirementProbe?: RootProbe;
 
   protected readonly connections = new Set<AbortController>();
@@ -115,6 +118,8 @@ export abstract class WagoManagedRuntimeServiceState {
   abstract registerPreparationAcceptance(accept: RootAcceptance): void;
 
   abstract registerRetirementProbe(probe: RootProbe): void;
+
+  abstract registerRootExecutor(execute: RootExecutor): void;
 
   abstract bind(sessionId: number, controllerId: number): Promise<void>;
 
@@ -192,6 +197,8 @@ export abstract class WagoManagedRuntimeServiceState {
   abstract retire(controllerId: number): Promise<void>;
 
   abstract assertRemovable(controllerId: number): Promise<void>;
+
+  abstract forgetAccess(controllerId: number): Promise<void>;
 
   protected abstract assertUpdateSettled(controllerId: number): Promise<void>;
 

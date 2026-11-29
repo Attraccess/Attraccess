@@ -255,6 +255,7 @@ export abstract class WagoFlowQueries extends WagoFlowServiceState {
     );
     for (const [key, state] of this.cache)
       if (!validChannels.get(state.controllerId)?.has(state.channelId)) this.cache.delete(key);
+    for (const key of this.dispatchedStates.keys()) if (!this.cache.has(key)) this.dispatchedStates.delete(key);
     const serverIds = new Set(
       controllers
         .map((controller) => controller.mqttServerId ?? settings.defaultMqttServerId)

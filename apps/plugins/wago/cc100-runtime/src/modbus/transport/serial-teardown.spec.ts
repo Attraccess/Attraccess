@@ -69,7 +69,7 @@ describe('RTU production process teardown (injected process, no device)', () => 
   });
   it('denied admission retains the bus until close without authorizing transmission', async () => {
     const c = connection();
-    const bus = new QueuedModbusTransport(c);
+    const bus = new QueuedModbusTransport(c, undefined, 0);
     let current = true;
     let settled = false;
     const result = bus
@@ -115,11 +115,11 @@ describe('RTU production process teardown (injected process, no device)', () => 
   it('quarantines replacements while native teardown is delayed and after the process closes', async () => {
     const c = connection();
     const request = Buffer.from([3, 0, 12, 0, 1]);
-    const transport = new QueuedModbusTransport(c);
+    const transport = new QueuedModbusTransport(c, undefined, 0);
     const result = transport.request(1, request).catch((error: Error) => error);
     await jest.advanceTimersByTimeAsync(25);
     expect(await result).toEqual(expect.objectContaining({ code: 'modbus_rtu_quarantined' }));
-    const replacement = new QueuedModbusTransport(c);
+    const replacement = new QueuedModbusTransport(c, undefined, 0);
     const differentAddress = Buffer.from([3, 0, 22, 0, 1]);
     await expect(replacement.request(1, differentAddress)).rejects.toThrow('quarantin');
     expect(spawn).toHaveBeenCalledTimes(1);

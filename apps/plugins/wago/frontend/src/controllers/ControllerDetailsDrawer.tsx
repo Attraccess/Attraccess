@@ -1,14 +1,17 @@
+import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { ConfirmableButton, StandardDrawer, StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { CommissioningSession } from '../api/client';
 import { useRemoveControllerMutation } from '../api/queries';
 import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
 import { useWagoTranslations } from '../i18n';
 import { NetworkChangeDetails } from '../runtime/NetworkChangeDetails';
 import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
+import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
-import { RemoveControllerMessage, type RemoveControllerMessageHandle } from './RemoveControllerMessage';
+import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
+import { RemoveControllerMessage } from './RemoveControllerMessage';
 import type { TableRowData } from './controllersTableModel';
 import { SessionProgressAction } from './SessionProgressAction';
 
@@ -30,15 +33,27 @@ export function ControllerDetailsDrawer({
   const name = controller?.name ?? session?.controllerName ?? controller?.hardwareId ?? t('controllers.enrollment');
   const target =
     controller?.trustState === 'claimed' ? { controller } : session?.managedAccessAvailable ? { session } : null;
+  const claimed = controller?.trustState === 'claimed';
+  // Without managed SSH access (the same lookup the cleanup uses) removing cannot clean up the device.
+  const runtimeStatus = useRuntimeStatus(target).data;
+  const unmanaged = claimed && runtimeStatus?.management === 'reenrol_required';
   const removeMutation = useRemoveControllerMutation();
-  const removeMessage = useRef<RemoveControllerMessageHandle>(null);
-  const remove = async (id: number) => {
-    removeMessage.current?.showError(null);
+  const removeMessage = useRef<RemovalDialogMessageHandle>(null);
+  const forceMessage = useRef<RemovalDialogMessageHandle>(null);
+  // A failed removal also offers force delete, unless the server refused the user.
+  const [lastFailure, setLastFailure] = useState<'failed' | 'refused' | null>(null);
+  const forceAvailable = claimed && lastFailure !== 'refused' && (unmanaged || lastFailure === 'failed');
+  const remove = async (id: number, force: boolean) => {
+    const dialog = force ? forceMessage : removeMessage;
+    dialog.current?.showError(null);
     try {
-      await removeMutation.mutateAsync(id);
+      await removeMutation.mutateAsync({ id, force });
       onClose();
     } catch (error) {
-      removeMessage.current?.showError(error instanceof Error ? error.message : t('remove.error'));
+      dialog.current?.showError(error instanceof Error ? error.message : t('remove.error'));
+      const refused = error instanceof PluginApiError && [401, 403].includes(error.status);
+      // Hiding force delete while its own dialog is open would unmount the dialog and its error.
+      if (!force) setLastFailure(refused ? 'refused' : 'failed');
       throw error;
     }
   };
@@ -121,11 +136,36 @@ export function ControllerDetailsDrawer({
           <ConfirmableButton
             label={t('common.remove')}
             status="error"
-            onConfirm={() => remove(controller.id)}
+            onConfirm={() => remove(controller.id, false)}
             confirm={{
               title: t('remove.title'),
-              message: <RemoveControllerMessage name={controller.name ?? controller.hardwareId} ref={removeMessage} />,
+              message: (
+                <RemovalDialogMessage ref={removeMessage}>
+                  <RemoveControllerMessage
+                    name={controller.name ?? controller.hardwareId}
+                    claimed={claimed}
+                    unmanaged={unmanaged}
+                  />
+                </RemovalDialogMessage>
+              ),
               confirmLabel: t('remove.title'),
+              cancelLabel: t('remove.keep'),
+            }}
+          />
+        )}
+        {controller && forceAvailable && (
+          <ConfirmableButton
+            label={t('remove.force')}
+            status="error"
+            onConfirm={() => remove(controller.id, true)}
+            confirm={{
+              title: t('remove.forceTitle'),
+              message: (
+                <RemovalDialogMessage ref={forceMessage}>
+                  <p>{t('remove.forceDescription', { name })}</p>
+                </RemovalDialogMessage>
+              ),
+              confirmLabel: t('remove.force'),
               cancelLabel: t('remove.keep'),
             }}
           />

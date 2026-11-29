@@ -183,7 +183,8 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
       }
       const reviewedHash = currentReview.draft.reviewedHash;
       if (!reviewedHash) throw new Error('Review the current configuration draft before publishing it');
-      const result = await publishConfiguration(controllerId, confirmed, reviewedHash);
+      // Forced means the operator confirmed flow impacts; without any there is nothing to override or audit as forced.
+      const result = await publishConfiguration(controllerId, currentReview.impacts.length > 0, reviewedHash);
       setConfiguration(readConfiguration(currentReview.draft));
       setWaitingRevision(result.revision);
       setReview(null);

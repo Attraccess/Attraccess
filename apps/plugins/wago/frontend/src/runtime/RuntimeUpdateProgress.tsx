@@ -1,6 +1,7 @@
 import { StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import type { RuntimeUpdateStatus } from '../api/client';
 import { useWagoTranslations } from '../i18n';
+import { isRebuildSkipped } from './isRebuildSkipped';
 import { useRuntimeFailureMessages } from './useRuntimeFailureMessages';
 
 /** The desired image, last failure, storage shortfall and cleanup schedule of a runtime update. */
@@ -12,7 +13,8 @@ export function RuntimeUpdateProgress({ update }: { update: NonNullable<RuntimeU
   return (
     <>
       <p>
-        {t('runtimeManagement.desired')} <code className="wg:break-all">{update.desiredImageId}</code>
+        {t(isRebuildSkipped(update) ? 'runtimeManagement.installedImage' : 'runtimeManagement.desired')}{' '}
+        <code className="wg:break-all">{isRebuildSkipped(update) ? update.currentImageId : update.desiredImageId}</code>
       </p>
       {update.failure && (
         <p role="status">

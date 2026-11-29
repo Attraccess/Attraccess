@@ -31,6 +31,9 @@ import {
 
 import { MANAGED_HELPER_PROTOCOL, signInstaller } from './provisioning/installer';
 
+import { isSwitchingOver } from '../update/switch-over';
+import { STALE_AFTER_MS } from '../../controllers/presence';
+
 import { WagoManagedRuntimeReconciliation } from './reconciliation';
 
 /** Mutable state of one leased enrolment attempt, read by failure handling and cleanup. */
@@ -400,6 +403,12 @@ export class WagoManagedRuntimeService
           previousStreamId: heartbeat?.streamId,
         });
         this.verifyingControllers.add(id);
+        // Switch-over: the old runtime is told to take its disconnect values before it is replaced. A broker that
+        // cannot deliver this does not stop the update; the new runtime applies the same values when it starts.
+        if (heartbeat)
+          await this.wago
+            .setRuntimePolicy?.(id, artifact.imageId, heartbeat.imageId, heartbeat.runtimePolicyToken)
+            ?.catch(() => this.context.logger.warn(`Could not announce the runtime switch-over to CC100 ${id}.`));
         await command(id, 'activate', token, signal);
       },
       verify: async (id, _token, imageId, since, signal) => {
@@ -419,9 +428,9 @@ export class WagoManagedRuntimeService
               (activation?.imageId === imageId && heartbeat.streamId !== activation.previousStreamId)) &&
             heartbeat.timestamp > freshSince &&
             heartbeat.receivedAt > freshSince &&
-            Date.now() - heartbeat.receivedAt < 90_000 &&
+            Date.now() - heartbeat.receivedAt < STALE_AFTER_MS &&
             state?.timestamp > freshSince &&
-            Date.now() - state.timestamp < 90_000 &&
+            Date.now() - state.timestamp < STALE_AFTER_MS &&
             state.streamId === heartbeat.streamId &&
             state.ready
           )
@@ -490,7 +499,7 @@ export class WagoManagedRuntimeService
         // still held when the metadata is written cannot be taken over in between.
         const saved = await this.context.persistence.transaction(async (scope) => {
           const held = await this.storage.deviceOperations.count(
-            { fingerprint, owner, leaseUntil: { gt: now } },
+            { fingerprint, owner, leaseUntil: { gt: new Date(now) } },
             { scope },
           );
           if (held !== 1) return 0;
@@ -501,6 +510,7 @@ export class WagoManagedRuntimeService
           );
         });
         if (saved !== 1) throw new Error('Update lease lost');
+        this.applySavedSwitchOver(record.controllerId, isSwitchingOver(record));
       },
       release: async (_id, owner) => {
         const fingerprint = owners.get(owner);

@@ -22,6 +22,8 @@ import { WagoController } from '../controllers/entity';
 
 import { WagoDeviceOperations } from '../runtime/device-operations';
 
+import { leaseEnd } from '../storage/lease';
+
 import { WagoManagedAccess } from '../runtime/managed/access.entity';
 
 import { WagoManagedRuntimeService } from '../runtime/managed/service';
@@ -511,7 +513,7 @@ export class WagoNetworkChangeService implements OnModuleDestroy {
   /** Lease check that joins the given transaction. */
   protected async assertLeaseIn(scope: PluginTransactionScope, fingerprint: string, owner: string): Promise<void> {
     const row = await this.storage.deviceOperations.findOne({ where: { fingerprint, owner } }, { scope });
-    if (!row || Number(row.leaseUntil) <= Date.now()) throw new Error('Controller operation ownership lost');
+    if (!row || leaseEnd(row.leaseUntil) <= Date.now()) throw new Error('Controller operation ownership lost');
   }
 
   async status(controllerId: number) {

@@ -1,4 +1,4 @@
-import { Button } from '@attraccess/plugins-frontend-ui';
+import { Button, ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { Accordion } from '@heroui/react';
 import type { RuntimeUpdateStatus } from '../api/client';
 import { useWagoTranslations } from '../i18n';
@@ -54,32 +54,57 @@ export function RuntimeRecoveryControls({
                 </Button>
               )}
             <p className="wg:mb-3 wg:text-sm wg:text-muted">{t('runtimeManagement.recoveryDescription')}</p>
-            <Button
-              fullWidth
-              className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
-              size="sm"
-              variant="secondary"
-              isDisabled={pending || !status.sessionId}
-              onPress={() => (password ? onHidePassword() : onAction('password'))}
-            >
-              {t(password ? 'runtimeManagement.hidePassword' : 'runtimeManagement.revealPassword')}
-            </Button>
+            {password ? (
+              <Button
+                fullWidth
+                className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
+                size="sm"
+                variant="secondary"
+                isDisabled={pending}
+                onPress={onHidePassword}
+              >
+                {t('runtimeManagement.hidePassword')}
+              </Button>
+            ) : (
+              <ConfirmableButton
+                status="warning"
+                label={t('runtimeManagement.revealPassword')}
+                isDisabled={pending || !status.sessionId}
+                onConfirm={() => onAction('password')}
+                buttonProps={{
+                  fullWidth: true,
+                  className: 'wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2',
+                  size: 'sm',
+                }}
+                confirm={{
+                  title: t('runtimeManagement.revealPasswordTitle'),
+                  message: t('runtimeManagement.revealPasswordMessage'),
+                  confirmLabel: t('runtimeManagement.revealPassword'),
+                  cancelLabel: t('common.cancel'),
+                }}
+              />
+            )}
             {password && (
               <code className="wg:break-all" aria-label={t('runtimeManagement.passwordLabel')}>
                 {password}
               </code>
             )}
-            <p className="wg:text-sm wg:text-muted">{t('runtimeManagement.restoreDescription')}</p>
-            <Button
-              fullWidth
-              className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
-              size="sm"
-              variant="secondary"
-              isDisabled={pending || !status.sessionId}
-              onPress={() => onAction('restore')}
-            >
-              {t('runtimeManagement.restore')}
-            </Button>
+            {/* Removing a registered controller restores bootstrap SSH itself; only unfinished setups need this. */}
+            {controllerId === null && (
+              <>
+                <p className="wg:text-sm wg:text-muted">{t('runtimeManagement.restoreDescription')}</p>
+                <Button
+                  fullWidth
+                  className="wg:h-auto wg:min-h-8 wg:whitespace-normal wg:py-2"
+                  size="sm"
+                  variant="secondary"
+                  isDisabled={pending || !status.sessionId}
+                  onPress={() => onAction('restore')}
+                >
+                  {t('runtimeManagement.restore')}
+                </Button>
+              </>
+            )}
           </Accordion.Body>
         </Accordion.Panel>
       </Accordion.Item>

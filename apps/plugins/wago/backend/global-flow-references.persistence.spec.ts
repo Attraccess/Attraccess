@@ -76,7 +76,7 @@ describe('global-flow references over the plugin storage', () => {
       protocolVersion: '1.0.0',
       runtimeVersion: '0.1.0',
       capabilities: '[]',
-      lastSequence: 0,
+      lastSequence: '0',
       lastHeartbeatAt: now,
       lastSeenAt: now,
       createdAt: now,
@@ -128,7 +128,12 @@ describe('global-flow references over the plugin storage', () => {
 
   it('lists global-flow nodes with their name in the publication impacts', async () => {
     const snapshot = { version: 1, physicalPoints: [], logicalChannels: [] } as unknown as WagoConfigurationSnapshot;
-    const [impact] = await configurationFlowImpacts(hostContext, 1, snapshot, snapshot);
+    // Removing the commanded channel is a change that reaches its flow references.
+    const previous = {
+      ...snapshot,
+      logicalChannels: [{ id: 'lock', physicalPointId: 'point', capabilities: ['output'] }],
+    } as unknown as WagoConfigurationSnapshot;
+    const [impact] = await configurationFlowImpacts(hostContext, 1, previous, snapshot);
     expect(impact.references).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ nodeId: 'resource-node', resourceId, flowId: null, flowName: null }),

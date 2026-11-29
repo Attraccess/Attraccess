@@ -49,6 +49,12 @@ export abstract class WagoFlowServiceState {
 
   protected readonly lastDispatchAtByNode = new Map<string, number>();
 
+  /**
+   * The last state value or fault dispatched per cache key, to drop the unchanged repeats of fast heartbeats. Pruned
+   * together with `cache`.
+   */
+  protected readonly dispatchedStates = new Map<string, { value: unknown; streamId: string; at: number }>();
+
   protected dispatching = false;
 
   protected messageQueue: Promise<void> = Promise.resolve();

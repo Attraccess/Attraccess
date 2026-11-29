@@ -33,6 +33,7 @@ export function isRuntimeSource(path) {
       'apps/plugins/wago/backend/host/hardware-deployment.ts',
       'apps/plugins/wago/backend/host/host-io-guard.ts',
       'apps/plugins/wago/backend/runtime/supervisor.ts',
+      'apps/plugins/wago/backend/runtime/delivery.ts',
       'apps/plugins/wago/backend/runtime/install.ts',
       'apps/plugins/wago/backend/runtime/update/shell.ts',
       'apps/plugins/wago/scripts/build-owned-runtime.mjs',

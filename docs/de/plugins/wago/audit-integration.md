@@ -124,7 +124,7 @@ die aktuell aufbewahrte Historie.
 | Route                                                   | Aktion             | Erfolgsgrenze                                                                                                                       |
 | ------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `POST controllers/:id/claim`                            | `wago.claim`       | Der vorhandene Dienst `claim` schließt nach dem Versand der Zugangsdaten ab; bestätigt nicht den Empfang durch den Controller.      |
-| `DELETE controllers/:id`                                | `wago.unclaim`     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht. |
+| `DELETE controllers/:id`                                | `wago.unclaim`     | Der vorhandene Dienst `remove` schließt nach Widerruf/Entfernung ab. Mit `?force=true` heißt die Aktion `wago.forced_unclaim`; das normale Entfernen gelingt erst nach dem Aufräumen des Geräts. Ein späterer Fehler beim Bereinigen der Inbetriebnahme-Historie löscht ein erfolgreiches Unclaim nicht. |
 | `POST controllers/:id/configuration/publish`            | `wago.publication` | Die vorhandene Veröffentlichung schließt ab; der Abschluss enthält die zurückgegebene `revision`. Bestätigt nicht die Anwendung durch den Controller. |
 | `POST controllers/:id/configuration/rollback/:revision` | `wago.rollback`    | Die Veröffentlichung schließt ab; enthält die angeforderte `sourceRevision` und die neu zurückgegebene `revision`.                  |
 
@@ -170,7 +170,7 @@ das Attempt. Das Handle ist prozesslokal, kein persistierter Korrelationszustand
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Automatisches Claim der Inbetriebnahme      | Rufen Sie den Lebenszyklus `claim` um das tatsächliche automatische Claim auf und führen Sie den authentifizierten auslösenden Principal durch Sitzung/Job mit. Der vorhandene dienstinterne Aufruf umgeht den HTTP-Claim-Hook. Synthetisieren Sie nie einen Akteur aus Controller-Daten.                                                                                                                                                                               |
 | Zugangsdatenrotation/manuelle Registrierung | `credential_rotation` / `manual_credential_fallback`; mit der persistierten Controller-ID und dem authentifizierten Principal beginnen, erst nach tatsächlichem Abschluss der Rotation bzw. des Fallbacks abschließen. Ein `Promise<void>`-Vorgang braucht keinen Abschluss-Projektor. Übergeben Sie nie bereitgestellte Zugangsdaten oder manuelle Anweisungen.                                                                                                        |
-| Erzwungene Veröffentlichung                 | `forced_publication`; der Vorgang gibt `WagoRevisionAuditResult` (`{ revision: number }`) zurück.                                                                                                                                                                                                                                                                                                                                                                       |
+| Erzwungene Veröffentlichung                 | `forced_publication`, nur protokolliert, wenn die Veröffentlichung Flow-Auswirkungen hatte, die der Benutzer bestätigt hat; sonst lautet die Aktion `publication`. Der Vorgang gibt `WagoRevisionAuditResult` (`{ revision: number }`) zurück.                                                                                                                                                                                                                                                                                                                                                                       |
 | Bestätigung einer Ablehnung                 | `rejection_acknowledgement`; mit `{ revision }` beginnen, abschließen, wenn die Bestätigung durch den Bediener persistiert ist. Dies ist eine authentifizierte Bedieneraktion, kein roher MQTT-Rejection-/Telemetrie-Callback.                                                                                                                                                                                                                                          |
 | Vorlage anwenden/erneut anwenden            | Wählen Sie `preset_application` oder `preset_reapplication` anhand der tatsächlich persistierten Herkunft unter der Konfigurationssperre. Geben Sie `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) zurück und projizieren Sie diese Felder.                                                                                                                                                                                                       |
 | Hardwareprofil erstellen/ändern             | `profile_creation` / `profile_change`; geben Sie `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`) zurück. Erfassen Sie die Identität aus dem validierten Profil, das in `snapshot.modbus.profiles` eingebettet ist, an der Persistenzgrenze des zuständigen Konfigurationsentwurfs bzw. der Veröffentlichung, nicht aus einem separaten Profildatensatz oder einer lokalen Vorschau.                                         |
@@ -249,17 +249,39 @@ Legacy-Sitzungen ohne gültigen Auslöser dürfen keinen erfinden.
 Dieser Inbetriebnahme-Stack ist älter als die zusammengesetzten Konfigurations-Hooks. Der Integrator
 muss die HTTP-Claim- und sperrgeschützten Konfigurations-Hooks des Integrationszweigs erhalten
 und nicht durch den älteren Controller-/Dienst-Schnappschuss des Inbetriebnahme-Zweigs ersetzen.
-Erhalten Sie beim Unclaim die Besitzprüfungen der Inbetriebnahme und setzen Sie den vorhandenen Audit-
-Wrapper in deren Callback für sicheres Entfernen:
+Beim Unclaim legt die Controller-Route den Audit-Wrapper um das gesamte Entfernen,
+einschließlich des Aufräumens des CC100. Ein Entfernen, das bei diesem Aufräumen abbricht,
+wird daher als fehlgeschlagen protokolliert. Ein normales Entfernen protokolliert `unclaim`;
+`?force=true` protokolliert `forced_unclaim` und lässt das Gerät unberührt:
 
 ```ts
 const principal = wagoAuditPrincipal(request);
-await this.commissioning.removeControllerSafely(id, (assertOwned) =>
-  this.audit.run(principal, id, 'unclaim', {}, () => this.wago.remove(id, assertOwned)),
-);
+let removed = false;
+let cleanupFailure: { error: unknown } | undefined;
+await this.audit.run(principal, id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+  try {
+    await this.commissioning.removeControllerSafely(
+      id,
+      async (assertOwned) => {
+        const hardwareId = await this.wago.remove(id, assertOwned);
+        removed = true;
+        return hardwareId;
+      },
+      forced,
+    );
+  } catch (error) {
+    if (!removed) throw error;
+    cleanupFailure = { error };
+  }
+});
+if (cleanupFailure) throw cleanupFailure.error;
 ```
 
-Dadurch bleibt ein erfolgreiches Unclaim erhalten, auch wenn die anschließende Sitzungsbereinigung fehlschlägt. Setzen Sie
+`removeControllerSafely` behält die Besitzprüfungen der Inbetriebnahme und die Steuerungssperre
+bei und protokolliert selbst nichts, sodass jedes Entfernen genau einmal protokolliert wird.
+Sobald die Registrierung gelöscht ist, gilt das Entfernen als erfolgreich: Ein späterer Fehler
+beim Bereinigen der Inbetriebnahme-Einträge wird an den Aufrufer zurückgegeben, macht das
+Audit-Ereignis aber nicht zu einem Fehlschlag. Setzen Sie
 die Principal-Migration der Inbetriebnahme mit ihrem Verantwortlichen-Stack zusammen; übertragen oder
 duplizieren Sie sie nicht in die Core-Audit-Migration. Das automatische Claim braucht genau einen
 Lebenszyklus, nicht sowohl den Inbetriebnahme-Helfer als auch einen weiteren `WagoAudit`-Wrapper.

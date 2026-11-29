@@ -8,6 +8,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import { randomBytes } from 'node:crypto';
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
 import { sourceTime } from '../diagnostics/envelope';
+import { STALE_AFTER_MS } from '../controllers/presence';
 import { normalizeOperationalPrefix, parseControllerJson } from '../protocol/index';
 import { WagoAudit } from '../audit/index';
 import { openWagoStorage, type WagoControllerRow, type WagoCredentialRotationRow } from '../storage';
@@ -50,11 +51,14 @@ export function assertRotationController(
     throw new ConflictException('Install a runtime supporting credential-rotation-v1 before rotating credentials.');
   const heartbeatAt = sourceTime(controller.lastHeartbeatAt);
   const now = Date.now();
-  // A discovery announcement cannot establish that the permanent runtime is subscribed.
+  // A discovery announcement cannot establish that the permanent runtime is subscribed. The stored heartbeat is a
+  // checkpoint written about every 30 s, so the fast-heartbeat threshold would refuse healthy controllers.
   // Retry only delivers an already rotated credential; allow recovery without a fresh heartbeat.
   if (
     !retry &&
-    (heartbeatAt === null || heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS || now - heartbeatAt >= 90_000)
+    (heartbeatAt === null ||
+      heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS ||
+      now - heartbeatAt >= STALE_AFTER_MS)
   )
     throw new ConflictException('Wait for a fresh permanent controller heartbeat before rotating credentials.');
 }
@@ -146,7 +150,8 @@ export class WagoCredentialRotationService {
               credentialEpoch: row.credentialEpoch,
               revision: row.revision,
               token: row.token,
-              expiresAt: new Date(expiry).toISOString(),
+              // The runtime ignores an expiry more than WAIT_MS ahead of its own clock, which may run behind.
+              expiresAt: new Date(Math.min(expiry, Date.now() + WAIT_MS - CONTROLLER_CLOCK_TOLERANCE_MS)).toISOString(),
             }),
             { qos: 1, retain: false },
           );
@@ -160,6 +165,30 @@ export class WagoCredentialRotationService {
       guard.signal.removeEventListener('abort', reject);
       subscription?.unsubscribe();
     }
+  }
+
+  /**
+   * A controller claimed before the claim carried its credential epoch never offers rotation over MQTT. Its first
+   * rotation goes over managed SSH instead: re-applying the current broker provisions a new password and writes it,
+   * with an epoch, into the controller's state. Returns that change, or null when MQTT rotation applies.
+   */
+  async epochDelivery(controllerId: number): Promise<{ targetHost: string; mqttServerId: number } | null> {
+    const controller = await this.tables.controllers.get(controllerId);
+    if (controller?.trustState !== 'claimed' || !controller.mqttServerId || controller.compatibilityError) return null;
+    // Only a permanent heartbeat says what the claimed runtime offers; discovery never advertises rotation.
+    const heartbeatAt = sourceTime(controller.lastHeartbeatAt);
+    if (controller.capabilities.includes(`"${CAPABILITY}"`)) return null;
+    // Rotation over MQTT would only say the runtime lacks the capability; the real precondition is a heartbeat.
+    if (heartbeatAt === null || Date.now() - heartbeatAt >= STALE_AFTER_MS)
+      throw new ConflictException(
+        'The controller must be online to rotate its credentials. Try again when it is online.',
+      );
+    const access = await this.tables.managedAccess.findOne({ where: { controllerId, state: 'managed' } });
+    if (!access)
+      throw new ConflictException(
+        'This controller was set up by an older Attraccess version and has no automatic SSH access, so its credentials cannot be rotated. Remove it (use Force delete if removal stops) and commission it again.',
+      );
+    return { targetHost: access.host, mqttServerId: controller.mqttServerId };
   }
 
   async rotate(

@@ -656,6 +656,23 @@ it('has an English and German catalog entry for every literal WAGO translation k
 }
 
 {
+  it.each([
+    'Controller UTC could not be confirmed. Enrolment was not restarted.',
+    'Only a delivered runtime with an expired enrolment can be enrolled again.',
+    'The runtime release changed after this controller was installed. Enrolment was not restarted; clean up the installation and start the commissioning again.',
+    'The controller configuration changed. Reload the page and try again.',
+    'The controller runtime is being checked or replaced; try again when the controller is online again.',
+    'The controller must be online to rotate its credentials. Try again when it is online.',
+    'This controller was set up by an older Attraccess version and has no automatic SSH access, so its credentials cannot be rotated. Remove it (use Force delete if removal stops) and commission it again.',
+  ])('translates the refusal: %s', (message) => {
+    const { result } = renderHook(() => useWagoTranslations());
+    act(() => useTranslationState.getState().setLanguage('de'));
+    expect(result.current.tExists(message)).toBe(true);
+    expect(result.current.tBackendMessage(message)).not.toBe(message);
+  });
+}
+
+{
   it('translates the actual shared pulse validation message through the host language store', () => {
     const message = pulseBehaviorError(['output', 'pulse'], { durationMs: 0 });
     const { result } = renderHook(() => useWagoTranslations());

@@ -28,6 +28,9 @@ import { MqttSubscriptionError } from './model';
 
 import { runtimeSupportErrors } from '../configuration/channel-enabled';
 
+import { runtimePolicyFields } from './runtime-policy-fields';
+import { LAST_WILL_TOPIC } from '../../shared/capabilities';
+
 import { WagoServiceState } from './state';
 
 export abstract class WagoRegistry extends WagoServiceState {
@@ -91,12 +94,13 @@ export abstract class WagoRegistry extends WagoServiceState {
     if (!controller.mqttServerId) return;
     const settings = await this.getSettings();
     const topic = configurationDesiredTopic(settings.operationalPrefix, controller.hardwareId);
-    await this.context.mqtt.publish(
-      controller.mqttServerId,
-      topic,
-      JSON.stringify({ runtimeImageId: desired, runtimePolicyToken }),
-      { qos: 1, retain: false },
-    );
+    if (desired)
+      await this.context.mqtt.publish(
+        controller.mqttServerId,
+        topic,
+        JSON.stringify(runtimePolicyFields({ desired, runtimePolicyToken })),
+        { qos: 1, retain: false },
+      );
     // Replay configuration skipped by the boot-time runtime gate, without creating a revision. It passes
     // the same runtime gate as a publication: a runtime that cannot run it would only reject it.
     const revision = await this.revisions.findOne({
@@ -115,8 +119,7 @@ export abstract class WagoRegistry extends WagoServiceState {
         topic,
         JSON.stringify({
           protocolVersion: CONFIGURATION_PROTOCOL_VERSION,
-          runtimeImageId: desired,
-          runtimePolicyToken,
+          ...runtimePolicyFields({ desired, runtimePolicyToken }),
           revision: replay.revision,
           contentHash: replay.contentHash,
           snapshot: JSON.parse(replay.snapshot),
@@ -131,12 +134,23 @@ export abstract class WagoRegistry extends WagoServiceState {
     this.runtimeUpdateBlocks.add(controllerId);
   }
 
-  isRuntimeUpdateRequired(controllerId: number): boolean {
+  setRuntimeSwitchOver(controllerId: number, switching: boolean): void {
+    if (switching) this.runtimeSwitchOvers.add(controllerId);
+    else this.runtimeSwitchOvers.delete(controllerId);
+  }
+
+  /** Why commands wait: a runtime is being replaced, or the running one is not confirmed yet. Null: they do not. */
+  runtimeGate(controllerId: number): 'runtime_check' | 'runtime_update' | null {
+    if (this.runtimeSwitchOvers.has(controllerId)) return 'runtime_update';
     const policy = this.runtimePolicies.get(controllerId);
-    return (
-      this.runtimeUpdateBlocks.has(controllerId) ||
-      (!!this.runtimeStatusHandler && (!policy || policy.desired !== policy.observed))
-    );
+    if (policy?.observed && policy.desired !== policy.observed) return 'runtime_update';
+    return this.runtimeUpdateBlocks.has(controllerId) || (!!this.runtimeStatusHandler && !policy)
+      ? 'runtime_check'
+      : null;
+  }
+
+  isRuntimeUpdateRequired(controllerId: number): boolean {
+    return this.runtimeGate(controllerId) !== null;
   }
 
   registerRuntimeStatusHandler(handler: NonNullable<WagoService['runtimeStatusHandler']>): void {
@@ -159,7 +173,7 @@ export abstract class WagoRegistry extends WagoServiceState {
       protocolVersion: controller.protocolVersion,
       runtimeVersion: controller.runtimeVersion,
       capabilities: controller.capabilities,
-      lastSequence: controller.lastSequence,
+      lastSequence: Number(controller.lastSequence),
       lastHeartbeatAt: this.diagnostics.heartbeatAt(controller.id) ?? controller.lastHeartbeatAt,
       lastSeenAt: controller.lastSeenAt,
       compatibilityError: controller.compatibilityError,
@@ -293,6 +307,7 @@ export abstract class WagoRegistry extends WagoServiceState {
         'configuration/reported',
         'acknowledgements',
         'heartbeat',
+        LAST_WILL_TOPIC,
       ]) {
         subscriptions.push(
           await this.subscribeMqtt(serverId, `${root}/${suffix}`, async (message) => {

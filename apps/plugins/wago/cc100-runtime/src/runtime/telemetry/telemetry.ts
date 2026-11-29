@@ -20,7 +20,10 @@ export abstract class RuntimeTelemetry extends RuntimeStatePublication {
     this.heartbeatPublication = (async () => {
       do {
         this.heartbeatRefreshRequested = false;
-        if (this.runtimeUpdateRequired || this.runtimeFailsafePending) await this.applyRuntimeUpdateFailsafe();
+        if (this.runtimeUpdateRequired || this.runtimeFailsafePending) {
+          this.resyncMeasurements();
+          await this.retryOutputPolicies();
+        }
         try {
           await this.publishOperational('heartbeat', {
             hardwareId: this.options.hardwareId,
@@ -113,7 +116,13 @@ export abstract class RuntimeTelemetry extends RuntimeStatePublication {
       }
       this.categorySequences.set(suffix, nextSequence);
       this.sequence = Math.max(this.sequence, nextSequence);
-      return { timestamp: timestamp ?? new Date().toISOString(), sequence: nextSequence, streamId: this.streamId };
+      const connection = this.options.connectionIdentity?.connection;
+      return {
+        timestamp: timestamp ?? new Date().toISOString(),
+        sequence: nextSequence,
+        streamId: this.streamId,
+        ...(connection === undefined ? {} : { connection }),
+      };
     });
     // Serialize sequence allocation, not broker acknowledgements: an in-flight
     // retained-state publish must not hold up a feedback fault or command ack.

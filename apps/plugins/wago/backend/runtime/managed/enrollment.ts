@@ -32,7 +32,7 @@ import { WagoManagedProvisioningError, type ManagedProvisioningStage } from './p
 
 import { WagoCommissioningSession } from '../../commissioning/sessions/session.entity';
 
-import { Credentials, RootProbe, RootAcceptance, type ManagementSetup } from './contracts';
+import { Credentials, RootExecutor, RootProbe, RootAcceptance, type ManagementSetup } from './contracts';
 
 import { WagoDeviceOperations } from '../device-operations';
 
@@ -45,6 +45,7 @@ import { type BuildRuntimeArtifact } from '../artifacts/build';
 import { admitEnvelope, emptyStream } from '../../diagnostics/envelope';
 
 import { WagoManagedRuntimeServiceState } from './state';
+import { STALE_AFTER_MS } from '../../controllers/presence';
 
 export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeServiceState {
   networkChanged(controllerId: number): void {
@@ -127,22 +128,29 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     await this.assertNetworkSettled(controllerId);
     const row = await this.updates.get(controllerId);
     const update = row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null;
-    if (update?.token) throw new ConflictException('Finish runtime update recovery before removing this controller');
+    if (update?.token) throw new ConflictException('Finish runtime update recovery before restoring the previous SSH access');
   }
 
+  /** Removal would orphan broker credentials or an address that a network change has not finished with yet. */
   async assertRemovable(controllerId: number): Promise<void> {
-    await this.assertUpdateSettled(controllerId);
+    await this.assertNetworkSettled(controllerId);
     if (await this.storage.mqttCredentialRetirements.count({ controllerId }))
       throw new ConflictException('Retire previous broker credentials before removing this controller.');
-    const access = await this.latestAccess(controllerId);
-    if (access && access.state !== 'retired')
-      throw new ConflictException('Restore bootstrap SSH and retire managed access before removing this controller');
   }
 
+  /**
+   * Stops automatic management of a removed controller and drops its runtime update state. The encrypted recovery
+   * password stays retained.
+   */
   async retire(controllerId: number): Promise<void> {
-    await this.assertRemovable(controllerId);
     await this.access.update({ controllerId }, { state: 'retired' });
+    await this.updates.delete({ controllerId });
     this.heartbeats.delete(controllerId);
+  }
+
+  /** After a verified decommission nothing on the controller accepts the stored credentials any more. */
+  async forgetAccess(controllerId: number): Promise<void> {
+    await this.access.delete({ controllerId });
   }
 
   async recoverPassword(sessionId: number, principal: PluginAuditPrincipal): Promise<{ password: string }> {
@@ -351,6 +359,10 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     await this.access.update({ sessionId }, { controllerId });
   }
 
+  registerRootExecutor(execute: RootExecutor): void {
+    this.rootExecutor = execute;
+  }
+
   registerRetirementProbe(probe: RootProbe): void {
     this.retirementProbe = probe;
   }
@@ -400,7 +412,7 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
         previous.streamId !== heartbeat.streamId ||
         previous.imageId !== heartbeat.imageId ||
         previous.runtimeVersion !== heartbeat.runtimeVersion ||
-        heartbeat.receivedAt - previous.receivedAt > 90_000
+        heartbeat.receivedAt - previous.receivedAt > STALE_AFTER_MS
       ) {
         this.wago.blockRuntime?.(id);
         if (!this.connectingControllers.has(id) && this.connectingControllers.size < 200) {

@@ -448,12 +448,8 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       }
       return original(event);
     });
-    // Actual removal succeeds; the subsequent commissioning history write fails.
-    const sessions = state.spy.spied.commissioningSessions;
-    sessions.update.mockImplementation(async (where, patch, options) => {
-      if (patch.state === 'revoked') throw new Error('fixture cleanup failed');
-      return state.storage.tables.commissioningSessions.update(where, patch, options);
-    });
+    // Actual removal succeeds; deleting the commissioning record afterwards fails.
+    state.spy.spied.commissioningSessions.delete.mockRejectedValue(new Error('fixture cleanup failed'));
     await state.remove(controller.id).expect(500);
     await state.lifecycle('unclaim', controller.id);
     expect(await state.storage.tables.controllers.get(controller.id)).toBeNull();
@@ -517,7 +513,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
     expect(JSON.stringify(await state.rows('rollback'))).not.toContain(privateValue);
   });
 
-  it('retains the reused pending revision on repeated forced-publication dispatch failure', async () => {
+  it('retains the reused pending revision when a force without flow impacts repeatedly fails to dispatch', async () => {
     const controller = await state.deliverAndClaim();
     await state.post(`controllers/${controller.id}/configuration/draft`, { snapshot: snapshot }).expect(201);
     await state.post(`controllers/${controller.id}/configuration/review`).expect(201);
@@ -529,7 +525,9 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       where: { controllerId: controller.id },
     });
     expect(revisions).toHaveLength(1);
-    const records = await state.rows('forced_publication');
+    // Nothing was overridden, so these are ordinary publications.
+    expect(await state.rows('forced_publication')).toHaveLength(0);
+    const records = await state.rows('publication');
     expect(records.map((row) => row.outcome)).toEqual(['attempted', 'failed', 'attempted', 'failed']);
     expect(records[1].details).toEqual({ revision: revisions[0].revision });
     expect(records[3].details).toEqual({ revision: revisions[0].revision });

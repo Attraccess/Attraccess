@@ -2,6 +2,18 @@ import { BUILTIN_MODBUS_PROFILES, duplicateProfile } from '../modbus/model';
 import { type WagoConfigurationSnapshot, canonicalSnapshot, configurationHash } from './configuration/model';
 import { fixture, rollback, snapshot } from './configuration-editor.fixture.test-utils';
 
+/** The fixture output with another disconnect value: a change that affects flows using it. */
+const reconfigured: typeof snapshot = {
+  ...snapshot,
+  logicalChannels: [{ ...snapshot.logicalChannels[0], disconnectPolicy: { mode: 'hold' } }],
+};
+
+async function publishReconfigured(service: ReturnType<typeof fixture>['service']) {
+  await service.saveDraft(1, reconfigured);
+  const review = await service.reviewDraft(1);
+  await service.publishDraft(1, true, review.draft.reviewedHash ?? '');
+}
+
 describe('configuration editor service boundaries', () => {
   it('previews and applies local presets without saving or publishing', async () => {
     const { service, drafts, mqtt } = fixture();
@@ -255,7 +267,7 @@ describe('configuration editor service boundaries', () => {
   });
 
   it.each(['unchanged', 'name-only', 'unrelated-input'] as const)(
-    'requires command acknowledgement for %s publication and rollback preview',
+    'needs no acknowledgement for %s publication while command nodes stay valid',
     async (change) => {
       const { service, mqtt, flowQuery } = fixture();
       await service.saveDraft(1, snapshot);
@@ -294,26 +306,49 @@ describe('configuration editor service boundaries', () => {
         presets: [],
       });
       const review = await service.reviewDraft(1);
-      expect(review.impacts).toEqual([
-        expect.objectContaining({ channelId: 'output', message: expect.stringContaining('Reopen and save') }),
-      ]);
+      expect(review.impacts).toEqual([]);
       expect((await service.previewRevision(1, 1)).impacts).toEqual(review.impacts);
-      await expect(service.publishDraft(1)).rejects.toThrow('acknowledge');
-      expect(mqtt.publish).toHaveBeenCalledTimes(1);
-      await service.publishDraft(1, true, review.draft.reviewedHash ?? '');
+      await service.publishDraft(1, false, review.draft.reviewedHash ?? '');
       expect(mqtt.publish).toHaveBeenCalledTimes(2);
     },
   );
+
+  it('requires acknowledgement once a command node would start failing', async () => {
+    const { service, mqtt, flowQuery } = fixture();
+    await service.saveDraft(1, snapshot);
+    await service.reviewDraft(1);
+    await service.publishDraft(1);
+    flowQuery.getMany.mockResolvedValue([
+      {
+        id: 'command-1',
+        resourceId: 2,
+        type: 'plugin.wago.command',
+        data: { controllerId: 1, channelId: 'output', action: 'set' },
+      },
+    ]);
+    await service.saveDraft(1, { ...snapshot, logicalChannels: [] });
+    const review = await service.reviewDraft(1);
+    expect(review.impacts).toEqual([
+      expect.objectContaining({ channelId: 'output', message: expect.stringContaining('command nodes will fail') }),
+    ]);
+    await expect(service.publishDraft(1)).rejects.toThrow('acknowledge');
+    expect(mqtt.publish).toHaveBeenCalledTimes(1);
+    await service.publishDraft(1, true, review.draft.reviewedHash ?? '');
+    expect(mqtt.publish).toHaveBeenCalledTimes(2);
+  });
 
   it('checks newly added command references at publication, not just at review', async () => {
     const { service, mqtt, flowQuery } = fixture();
     await service.saveDraft(1, snapshot);
     await service.reviewDraft(1);
+    await service.publishDraft(1);
+    await service.saveDraft(1, reconfigured);
+    const review = await service.reviewDraft(1);
     flowQuery.getMany.mockResolvedValue([
       { id: 'new-command', resourceId: 2, type: 'plugin.wago.command', data: { controllerId: 1, channelId: 'output' } },
     ]);
-    await expect(service.publishDraft(1)).rejects.toThrow('review');
-    expect(mqtt.publish).not.toHaveBeenCalled();
+    await expect(service.publishDraft(1, true, review.draft.reviewedHash ?? '')).rejects.toThrow('review');
+    expect(mqtt.publish).toHaveBeenCalledTimes(1);
   });
 
   it('does not authorize a failed review or bypass a failed lookup with force', async () => {
@@ -447,6 +482,9 @@ describe('configuration editor service boundaries', () => {
   it('binds forced publication to the reviewed references, independent of query order', async () => {
     const { service, flowQuery, mqtt } = fixture();
     await service.saveDraft(1, snapshot);
+    await service.reviewDraft(1);
+    await service.publishDraft(1);
+    await service.saveDraft(1, reconfigured);
     const node = (id: string) => ({
       id,
       resourceId: 2,
@@ -457,10 +495,10 @@ describe('configuration editor service boundaries', () => {
     const review = await service.reviewDraft(1);
     flowQuery.getMany.mockResolvedValue([node('one'), node('two')]);
     await expect(service.publishDraft(1, true, review.draft.reviewedHash!)).rejects.toThrow('review');
-    expect(mqtt.publish).not.toHaveBeenCalled();
+    expect(mqtt.publish).toHaveBeenCalledTimes(1);
     const refreshed = await service.reviewDraft(1);
     flowQuery.getMany.mockResolvedValue([node('two'), node('one')]);
-    await expect(service.publishDraft(1, true, refreshed.draft.reviewedHash!)).resolves.toMatchObject({ revision: 1 });
+    await expect(service.publishDraft(1, true, refreshed.draft.reviewedHash!)).resolves.toMatchObject({ revision: 2 });
   });
 
   it.each(['current revision', 'current metadata', 'source metadata', 'impact set'])(
@@ -470,6 +508,8 @@ describe('configuration editor service boundaries', () => {
       await service.saveDraft(1, snapshot);
       await service.reviewDraft(1);
       await service.publishDraft(1);
+      // Only a channel that differs between the two revisions has an impact set that can change.
+      if (change === 'impact set') await publishReconfigured(service);
       const preview = await service.previewRevision(1, 1);
       const before = draft();
       const published = await revisions.first();
@@ -514,6 +554,7 @@ describe('configuration editor service boundaries', () => {
       await service.saveDraft(1, snapshot);
       await service.reviewDraft(1);
       await service.publishDraft(1);
+      await publishReconfigured(service);
       const node = (id: string) => ({
         id,
         resourceId: 2,
@@ -606,7 +647,26 @@ describe('configuration editor service boundaries', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
-  it('audits validated forced publication and rollback once with the original revision result', async () => {
+  it.each([
+    { impacts: 'without any impact', change: false, action: 'wago.publication' },
+    { impacts: 'with confirmed impacts', change: true, action: 'wago.forced_publication' },
+  ])('audits a publication requested with force $impacts as $action', async ({ change, action }) => {
+    const { service, audit } = fixture();
+    const principal = { userId: 7, authenticationMethod: 'session' as const };
+    await service.saveDraft(1, snapshot);
+    await service.reviewDraft(1);
+    await service.publishDraft(1);
+    await service.saveDraft(1, change ? reconfigured : snapshot);
+    const review = await service.reviewDraft(1);
+    audit.record.mockClear();
+    await service.publishDraft(1, true, review.draft.reviewedHash ?? '', principal);
+    expect(audit.record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
+      [action, 'attempted'],
+      [action, 'succeeded'],
+    ]);
+  });
+
+  it('audits validated publication and rollback once with the original revision result', async () => {
     const { service, audit, mqtt } = fixture();
     const principal = { userId: 7, authenticationMethod: 'session' as const };
     await service.saveDraft(1, snapshot);
@@ -616,8 +676,8 @@ describe('configuration editor service boundaries', () => {
     const published = await service.publishDraft(1, true, review.draft.reviewedHash!, principal);
     expect(published.revision).toBe(1);
     expect(audit.record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
-      ['wago.forced_publication', 'attempted'],
-      ['wago.forced_publication', 'succeeded'],
+      ['wago.publication', 'attempted'],
+      ['wago.publication', 'succeeded'],
     ]);
     expect(audit.record).toHaveBeenLastCalledWith(expect.objectContaining({ principal, details: { revision: 1 } }));
     const preview = await service.previewRevision(1, 1);

@@ -15,6 +15,8 @@ export type WagoOperationalMessageBase = {
   timestamp: string;
   streamId: string;
   sequence: number;
+  /** The MQTT connection of the stream that published the message; newer runtimes only. */
+  connection?: number;
 };
 
 export type WagoAcknowledgementMessage = WagoOperationalMessageBase & {
@@ -319,8 +321,9 @@ export function parseOperationalMessage(
   if (typeof value.streamId !== 'string' || !value.streamId.trim() || value.streamId.length > 128)
     throw new Error('operational streamId is invalid');
   const streamId = value.streamId;
+  const connection = Number.isSafeInteger(value.connection) ? { connection: value.connection as number } : {};
   if (suffix === 'state') {
-    return { hardwareId, message: parseStateMessage(value, { timestamp, streamId, sequence }) };
+    return { hardwareId, message: parseStateMessage(value, { timestamp, streamId, sequence, ...connection }) };
   }
   if (suffix === 'measurements') {
     return {
@@ -330,6 +333,7 @@ export function parseOperationalMessage(
         timestamp,
         streamId,
         sequence,
+        ...connection,
         ...parseMeasurement(value),
       },
     };

@@ -393,12 +393,19 @@ describe('WagoCommissioningService security and lifecycle', () => {
         expect(result.state).toBe('awaiting_discovery');
         expect(sudo).not.toHaveBeenCalled();
         expect(copy).toHaveBeenCalledTimes(1);
-        expect(install).toHaveBeenCalledTimes(5);
+        // Five checks and preparations, a second clock check after the transfer, then the start with the enrolment.
+        expect(install).toHaveBeenCalledTimes(7);
+        const start = install.mock.calls[6][3] as string;
+        expect(wago.createEnrollment.mock.invocationCallOrder[0]).toBeGreaterThan(copy.mock.invocationCallOrder[0]);
+        // The long transfer carries no secret at all.
+        expect(copy.mock.calls[0][4]).not.toContain(
+          Buffer.from('WAGO_HARDWARE_ID=cc100-test').toString('base64').slice(0, 24),
+        );
         expect((await stored())?.codesysState).toBe('disabled');
         expect(install.mock.calls[0][3]).toBe(runtimeBundleStagingCapacityPreflightScript(bundle.length));
         expect(install.mock.calls[1][3]).toContain('runtime-version=0');
         expect(copy.mock.calls[0][4]).toContain('flock -n 9');
-        expect(copy.mock.calls[0][4]).toContain(
+        expect(start).toContain(
           Buffer.from(
             [
               'WAGO_HARDWARE_ID=cc100-test',
@@ -412,7 +419,7 @@ describe('WagoCommissioningService security and lifecycle', () => {
             ].join('\n'),
           ).toString('base64'),
         );
-        if (caCert) expect(copy.mock.calls[0][4]).toContain(Buffer.from(caCert).toString('base64'));
+        if (caCert) expect(start).toContain(Buffer.from(caCert).toString('base64'));
         expect((await stored())?.pairingCode).toBe('encrypted:v1:opaque-ciphertext');
         for (const value of persisted) {
           expect(value).not.toContain(verifier);

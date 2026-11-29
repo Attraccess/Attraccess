@@ -1,5 +1,6 @@
 import { CANONICAL_MEASUREMENT_UNITS, MILLI_MEASUREMENT_UNITS } from '../../measurement-contract';
 import { CONTROLLER_CLOCK_TOLERANCE_MS } from '../../shared/clock';
+import { STALE_AFTER_MS } from '../controllers/presence';
 
 /** Diagnostic consumer projection of the ATT-979 envelope; not a producer or flow protocol parser. */
 export const DIAGNOSTIC_CATEGORIES = [
@@ -30,6 +31,11 @@ export interface DiagnosticStream {
   watermarks: Record<string, { sequence: number; timestamp: number }>;
   sequenceGaps: number;
   trackingExhausted: boolean;
+  /**
+   * The active stream was already running when this process first heard from the controller (the API restarted, the
+   * controller did not), so the first sequence of each category is a baseline, not a gap from 0.
+   */
+  joinedMidStream?: boolean;
 }
 export function emptyStream(): DiagnosticStream {
   return { lastSourceTime: 0, retiredStreams: [], watermarks: {}, sequenceGaps: 0, trackingExhausted: false };
@@ -61,9 +67,10 @@ export function admitEnvelope(
   if (state.retiredStreams.includes(stream) || state.trackingExhausted) return 'rejected';
   const restart = state.activeStream !== stream;
   if (restart) {
+    // A stream may only start with a message that would not already count as stale.
     if (
       !(category === 'heartbeat' || (category === 'state' && data.connected === true)) ||
-      now - timestamp > 90_000 ||
+      now - timestamp > STALE_AFTER_MS ||
       timestamp < state.lastSourceTime
     )
       return 'rejected';
@@ -75,14 +82,13 @@ export function admitEnvelope(
   const previous = restart ? undefined : state.watermarks[category];
   if (previous && (sequence <= previous.sequence || timestamp < previous.timestamp)) return 'rejected';
   if (restart) {
+    state.joinedMidStream = state.activeStream === undefined;
     if (state.activeStream) state.retiredStreams.push(state.activeStream);
     state.activeStream = stream;
     state.watermarks = {};
   }
-  state.sequenceGaps = Math.min(
-    Number.MAX_SAFE_INTEGER,
-    state.sequenceGaps + Math.max(0, sequence - (previous?.sequence ?? 0) - 1),
-  );
+  const expected = previous ? previous.sequence + 1 : state.joinedMidStream ? sequence : 1;
+  state.sequenceGaps = Math.min(Number.MAX_SAFE_INTEGER, state.sequenceGaps + Math.max(0, sequence - expected));
   state.watermarks[category] = { sequence, timestamp };
   state.lastSourceTime = Math.max(state.lastSourceTime, timestamp);
   return restart ? 'restart' : 'accepted';

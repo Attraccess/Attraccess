@@ -380,6 +380,181 @@ describe('WagoFlowService schemas and dispatch', () => {
     await expect(waiting).resolves.toBeNull();
   });
 
+  describe('presence of a fast-heartbeat runtime', () => {
+    const root = 'attraccess/wago/v1/controllers/cc100-01';
+    let sequence = 0;
+    async function createFast(capabilities = '["heartbeat-10s-v1","last-will-v1"]') {
+      const created = await createService();
+      await created.tables.controllers.update({ id: 1 }, { capabilities });
+      await created.service.refresh();
+      const state = (value: boolean, connection = 1) =>
+        created.service['onMessage'](
+          2,
+          'attraccess/wago',
+          `${root}/state`,
+          Buffer.from(
+            JSON.stringify({
+              streamId: STREAM_A,
+              sequence: ++sequence,
+              connection,
+              timestamp: new Date().toISOString(),
+              connected: true,
+              revision: 1,
+              contentHash: 'hash',
+              outputs: { door: value },
+            }),
+          ),
+        );
+      const lastWill = (connection: number, streamId: string = STREAM_A) =>
+        created.service['onMessage'](
+          2,
+          'attraccess/wago',
+          `${root}/last-will`,
+          Buffer.from(JSON.stringify({ streamId, connection })),
+        );
+      const wait = () =>
+        created.service.wait({ controllerId: 1, channelId: 'door', category: 'state', equals: true, timeoutMs: 100 });
+      return { ...created, state, lastWill, wait };
+    }
+
+    it.each([
+      { capabilities: '["heartbeat-10s-v1"]', silence: 24_000, matches: true },
+      { capabilities: '["heartbeat-10s-v1"]', silence: 26_000, matches: false },
+      { capabilities: '[]', silence: 26_000, matches: true },
+      { capabilities: '[]', silence: 91_000, matches: false },
+    ])('wait-for-state after $silence ms with $capabilities', async ({ capabilities, silence, matches }) => {
+      const { state, wait } = await createFast(capabilities);
+      await state(true);
+      await jest.advanceTimersByTimeAsync(silence);
+      const waiting = wait();
+      await jest.advanceTimersByTimeAsync(100);
+      expect(Boolean(await waiting)).toBe(matches);
+    });
+
+    it('stops matching cached values on the last will and matches again after a reconnect', async () => {
+      const { state, lastWill, wait } = await createFast();
+      await state(true);
+      await lastWill(1, STREAM_B);
+      await expect(wait()).resolves.not.toBeNull();
+      await lastWill(1);
+      const waiting = wait();
+      await jest.advanceTimersByTimeAsync(100);
+      await expect(waiting).resolves.toBeNull();
+      await state(true, 2);
+      await lastWill(1);
+      await expect(wait()).resolves.not.toBeNull();
+    });
+
+    it('dispatches an unchanged state repeated by heartbeats only about every 30 s, and changes at once', async () => {
+      const { state, trigger } = await createFast();
+      for (let repeat = 0; repeat < 4; repeat++) {
+        await state(true);
+        await jest.advanceTimersByTimeAsync(10_000);
+      }
+      expect(trigger).toHaveBeenCalledTimes(2);
+      await state(false);
+      expect(trigger).toHaveBeenCalledTimes(3);
+    });
+
+    const fault = (service: WagoFlowService, code: string) =>
+      service['onMessage'](
+        2,
+        'attraccess/wago',
+        `${root}/faults`,
+        Buffer.from(
+          JSON.stringify({
+            streamId: STREAM_A,
+            sequence: ++sequence,
+            timestamp: new Date().toISOString(),
+            channelId: 'door',
+            code,
+            message: 'The output could not be read.',
+          }),
+        ),
+      );
+
+    it.each([
+      { capabilities: '["heartbeat-10s-v1"]', dispatched: 2 },
+      { capabilities: '[]', dispatched: 4 },
+    ])(
+      'dispatches an unchanged fault repeated every 10 s $dispatched times in 40 s with $capabilities',
+      async ({ capabilities, dispatched }) => {
+        const { service, state, trigger } = await createFast(capabilities);
+        await state(true);
+        trigger.mockClear();
+        for (let repeat = 0; repeat < 4; repeat++) {
+          await fault(service, 'read_failed');
+          await jest.advanceTimersByTimeAsync(10_000);
+        }
+        expect(trigger).toHaveBeenCalledTimes(dispatched);
+        // Another fault is news at once.
+        await fault(service, 'write_failed');
+        expect(trigger).toHaveBeenCalledTimes(dispatched + 1);
+      },
+    );
+
+    it('forgets the dispatched repeats together with the cached values they belong to', async () => {
+      const { service, state, setApplied } = await createFast();
+      await state(true);
+      await fault(service, 'read_failed');
+      expect(service['dispatchedStates'].size).toBe(2);
+      await setApplied([]);
+      await service.refresh();
+      expect(service['cache'].size).toBe(0);
+      expect(service['dispatchedStates'].size).toBe(0);
+    });
+
+    it('keeps a measurement sample of a fast runtime for 90 s, as long as heartbeats keep the controller current', async () => {
+      const { service, state, setApplied } = await createFast();
+      await setApplied([
+        {
+          ...revision,
+          snapshot: JSON.stringify({
+            logicalChannels: [
+              { id: 'door', capabilities: ['output'] },
+              { id: 'power', capabilities: ['measurement'] },
+            ],
+          }),
+        } as WagoConfigurationRevision,
+      ]);
+      await service.refresh();
+      await state(true);
+      await service['onMessage'](
+        2,
+        'attraccess/wago',
+        `${root}/measurements`,
+        Buffer.from(
+          JSON.stringify({
+            streamId: STREAM_A,
+            sequence: ++sequence,
+            timestamp: new Date().toISOString(),
+            channelId: 'power',
+            value: 1000,
+            unit: 'milliwatt',
+            kind: 'live',
+          }),
+        ),
+      );
+      const heartbeats = async (duration: number) => {
+        for (let elapsed = 0; elapsed < duration; elapsed += 10_000) {
+          await jest.advanceTimersByTimeAsync(10_000);
+          await state(true);
+        }
+      };
+      const resolves = async () => {
+        const waiting = service.wait({ controllerId: 1, channelId: 'power', category: 'measurement', timeoutMs: 100 });
+        await jest.advanceTimersByTimeAsync(100);
+        return Boolean(await waiting);
+      };
+      await heartbeats(30_000);
+      // Older than the 25 s stale rule of the controller, but a measurement is only re-sent every 30 s.
+      await expect(resolves()).resolves.toBe(true);
+      await heartbeats(60_000);
+      await jest.advanceTimersByTimeAsync(1_000);
+      await expect(resolves()).resolves.toBe(false);
+    });
+  });
+
   it('cancels pending state waits during shutdown', async () => {
     const { service } = await createService();
     const waiting = service.wait({

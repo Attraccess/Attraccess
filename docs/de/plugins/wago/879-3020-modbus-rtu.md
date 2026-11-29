@@ -201,7 +201,10 @@ strikten MQTT-Kodierung als ganzzahlige Milli-Einheiten ausdrücklich auf drei D
 rauschen (zum Beispiel wird `232.07000732421875 V` zu `232070 mV`), während eigene Profile, die `decimalPlaces` weglassen, exakte Werte behalten.
 Das Runden ist eine Transportauflösung, keine Aussage über die Genauigkeit des Messgeräts.
 
-Ein mehrdeutiger RTU-Timeout oder CRC-Fehler stellt den Bus unter Quarantäne. Fehlgeschlagene Lesevorgänge
+Einen Lesevorgang, der in einem RTU-Timeout oder CRC-Fehler endet, wiederholt die
+Laufzeitumgebung einmal, nachdem der Port geschlossen wurde und der Bus ruhig war.
+Schreibvorgänge werden nie wiederholt. Bleibt der Fehler mehrdeutig, stellt er den
+Bus unter Quarantäne. Fehlgeschlagene Lesevorgänge
 erholen sich nach einer Ruhephase durch eine validierte Lesesonde; korrigierte serielle
 Rahmung, Geräteadresse und Registereinstellungen werden von der Sonde verwendet. Fehlgeschlagene Schreibvorgänge erholen sich nie
 selbst. Fehlerhafte oder alte Messwerte werden nicht als aktuelle Messwerte dargestellt.

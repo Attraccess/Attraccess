@@ -196,7 +196,9 @@ strict integer milli-unit MQTT encoding. This removes float32 representation
 noise (for example, `232.07000732421875 V` becomes `232070 mV`), while custom profiles that omit `decimalPlaces` keep exact values.
 Rounding is a transport resolution, not a claim about the meter's accuracy.
 
-An ambiguous RTU timeout or CRC failure quarantines the bus. Failed reads
+The runtime retries a read that ends in an RTU timeout or CRC failure once, after
+the port has been closed and the bus has been quiet. Writes are never retried. An
+ambiguous failure that remains quarantines the bus. Failed reads
 recover through a validated read probe after a quiet period; corrected serial
 framing, unit and register settings are used by the probe. Failed writes never
 self-recover. Faulted or old samples are not presented as current readings.

@@ -11,8 +11,6 @@ export const MAX_PENDING_CONFIGURATION_REPORTS = 100;
 
 export const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 
-export const STALE_AFTER_MS = 90_000;
-
 export function unsafePathSegment(segment: string): boolean {
   return segment === '__proto__' || segment === 'constructor' || segment === 'prototype';
 }
@@ -98,6 +96,11 @@ export class MqttSubscriptionError extends Error {
 
 export class WagoCredentialOperationUncertainError extends ConflictException {}
 
-export type WagoControllerSummary = Omit<WagoController, 'fingerprint' | 'pairingCodeHash' | 'credentialMqttServerId' | 'credentialEpoch'> & {
+export type WagoControllerSummary = Omit<
+  WagoController,
+  'fingerprint' | 'pairingCodeHash' | 'credentialMqttServerId' | 'credentialEpoch' | 'lastSequence'
+> & {
+  /** Stored as a decimal string of at most 15 digits. */
+  lastSequence: number;
   connectivity: 'online' | 'stale' | 'untrusted' | 'runtime_check' | 'runtime_update';
 };

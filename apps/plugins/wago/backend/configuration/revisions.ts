@@ -85,8 +85,13 @@ export abstract class WagoRevisions extends WagoDrafts {
       onAllocated?.(revision.revision);
       return this.publishRevision(controller, revision);
     };
+    // Forced only when there were impacts to override; `force` without any changed nothing.
     const lifecycle = principal
-      ? new WagoAudit(this.context).begin(principal, controllerId, force ? 'forced_publication' : 'publication')
+      ? new WagoAudit(this.context).begin(
+          principal,
+          controllerId,
+          force && impacts.length > 0 ? 'forced_publication' : 'publication',
+        )
       : undefined;
     const persist = async () => {
       // The draft and the new revision are stored together; the dispatch to the controller follows the commit.

@@ -1,4 +1,5 @@
 # WAGO CC100 Docker Runtime
+
 <!-- llms-description: Configure the WAGO CC100 Docker runtime: terminals and live controls, MQTT server or SSH address changes, and deployment paths. -->
 
 > [!NOTE]
@@ -181,20 +182,37 @@ with at most two updates active.
 New connections and changed image identities request reconciliation immediately,
 including when an earlier current-image checkpoint still has a recheck deadline.
 Controllers whose image differs from this server build use the dedicated
-**Software update** status. Manual commands, flow commands and current flow samples
-remain unavailable during a mismatch, including after rollback to an older image.
+**Software update** status. A mismatch alone does not block anything. Manual commands, flow commands and current flow samples are unavailable from switch-over until the new runtime is verified and accepted, during a rollback until the previous runtime is back, and while the running runtime is not yet confirmed.
 After a server restart, **Checking software** means the running image is awaiting
 confirmation; this alone does not queue an update. Controllers without a fresh
 heartbeat show **Not responding**, including while an update is pending.
 
-The runtime advertises `runtime-update-gate-v1`. It switches every configured output
-off before requesting confirmation at startup and after MQTT disconnection, overriding
-hold/watchdog policies and manual ownership. Until a connection-specific server
-confirmation names the running image, it rejects commands and configuration changes
-and suspends input/measurement polling. Retained confirmations from earlier connections
-cannot release the gate. Failed output shutdowns keep readiness false and are retried
-while heartbeat and update communication continue. Device-side gating requires this
-runtime version; older installed images acquire it through their first automatic update.
+The runtime advertises `runtime-update-gate-v1`. After it starts, and until a
+connection-specific server confirmation names the running image, it rejects commands
+and configuration changes and suspends input and measurement polling. Until then the
+server link counts as down, so every output follows its own
+[disconnect policy](#broker-loss). Retained confirmations from earlier connections
+cannot confirm a new one.
+
+A pending, queued or failed update does not interrupt the installed runtime: it keeps
+accepting commands and running the accepted configuration. The server only asks for
+another image at switch-over, once the new image has been transferred and checked.
+The running runtime then ends active pulses, releases manual ownership and applies
+every output's disconnect policy before it is replaced. Attraccess refuses commands
+from switch-over until the new runtime is verified and accepted. During commissioning,
+the new image is likewise loaded before the previous runtime is stopped. If Docker's
+storage cannot hold both images, the previous runtime is removed first.
+
+The new runtime does not switch an output on before the server has confirmed it and it
+runs an accepted configuration revision. `hold` outputs are not written during the
+restart; whether they physically keep their level depends on the I/O hardware. A `watchdog` deadline that started before the restart continues, it does not start over. The restarted runtime enforces the policies as soon as it starts, even while the broker is unreachable.
+While no runtime process is running, nothing enforces a deadline: a `watchdog` timeout that ends in that time switches its output off only when the runtime starts again. When a connected runtime is stopped, the outage counts from the stop; after a crash it counts from the restart.
+Failed output shutdowns keep readiness false and are retried while heartbeat and update
+communication continue. Device-side gating requires this runtime version; older installed images acquire it through their first automatic update. During that first update from a version before 0.3.14, the old image still switches every output off at switch-over, `hold` outputs included.
+
+If the server offers a different build with the same runtime version, an up-to-date
+controller keeps the installed one. The **Details** drawer then shows **Up to date (same
+version; rebuild not installed)** with the installed image.
 The **Details** drawer explains classified blockers and recovery steps in English and German,
 including missing runtime assets, SSH identity/authentication, CODESYS conflicts,
 storage, transfer, readiness and recovery failures.
@@ -287,21 +305,23 @@ are shown in the controller’s Details drawer; raw SSH output and credentials
 are never included.
 
 The **Recovery tools** section contains **Reveal root password (audited)**,
-an explicit administrator action.
+an explicit administrator action that asks for confirmation.
 It requires a recorded durable audit receipt before decrypting/returning the
 password, sends `Cache-Control: no-store`, and never returns the SSH private key.
 The secret is displayed only until hidden or the recovery section closes. Root SSH is denied
-after cutover. For remote recovery/re-enrolment, **Restore previous SSH access (audited)**
+after cutover. [Removing a registered controller](#remove-a-controller) restores the
+previous SSH policy itself. For a commissioning session without a registered
+controller, **Restore previous SSH access (audited)**
 uses the retained managed key to restore the prior SSH policy, proves the generated
 root password on a fresh pinned connection and retires automatic management. Use
 that recovered password as the next enrolment's temporary credential; the next
 session generates a new key/password, rather than adopting the retired identity.
-Retirement removes the dedicated account's authorized keys only after restored
+A restore only counts once an SSH daemon listens again. If the vendor restart leaves
+none, the CC100 starts it again; if that fails too, managed SSH stays reachable and the
+restore is retried. Retirement removes the dedicated account's authorized keys only after restored
 root access is independently proved. A durable `retiring` state blocks automatic
 updates and key retries until pinned root inspection verifies the removal, even
-after a lost SSH response or server restart. Removal requires that completed
-retirement, retains the recovery session and encrypted record, and refuses an
-update whose rollback/acknowledgement is still pending. Unreadable encrypted
+after a lost SSH response or server restart. Unreadable encrypted
 credentials report recovery-required rather than healthy managed access.
 
 The root-owned helper exposes fixed operations and never evaluates SSH commands
@@ -511,10 +531,13 @@ It publishes with QoS 1:
 
 - `configuration/reported` retained, including revision, content hash, and structured validation errors
 - `state` retained, including connection state, accepted revision/hash, and output states
-- `heartbeat` every 30 seconds with hardware ID, pairing code, protocol/runtime versions, capabilities, and a sequence value
-- `measurements` every 5 seconds for configured measurement channels
+- `heartbeat` every 10 seconds (followed by `state`) with hardware ID, pairing code, protocol/runtime versions, capabilities, and a sequence value
+- `last-will`, published by the broker for the runtime when its connection is lost without a disconnect
+- `measurements` for configured measurement channels: on change, and at least about every 30 seconds
 - `faults` when a measurement read or device write fails
 - `acknowledgements` for accepted, duplicate, or rejected commands
+
+The runtime connects with a 10-second MQTT keepalive and registers the last will (`heartbeat-10s-v1`, `last-will-v1`). The broker publishes it when the connection drops, at the latest about 15 seconds after the controller disappears, and Attraccess marks that connection as lost at once. A controller without a heartbeat counts as stale after 25 seconds; runtimes that do not advertise the 10-second heartbeat keep the previous 90 seconds. Stale controllers are unavailable to flows: **WAGO read state** routes to `unavailable` and **WAGO wait for state** does not match their state samples. Measurement samples keep a 90-second limit. The controller's publish permission for `<namespace>/v1/controllers/<hardwareId>/#` already covers the last-will topic.
 
 Desired snapshots are validated before they are persisted. A rejected snapshot publishes field-level errors in Reported Configuration and leaves the last accepted configuration in place. Inspect the retained `configuration/reported` record after every update and compare its revision and hash with Desired Configuration. Do not send commands until the expected configuration is reported.
 
@@ -531,7 +554,9 @@ Once a controller is claimed and its configuration is applied, the flow catalog 
 | WAGO read state     | Read the latest received state or measurement without sending a controller command. | `output`, `unavailable`                                          |
 | WAGO wait for state | Wait for an available state or measurement to equal a configured value.             | `output`, `timeout`                                              |
 
-Select the controller, the named logical channel, and the operation or event/state category. Command nodes list only output channels and pin the applied configuration revision; reopen and save them after publishing a new revision. Event/read/wait nodes also support input and measurement channels.
+Select the controller, the named logical channel, and the operation or event/state category. Command nodes list only output channels. Event/read/wait nodes also support input and measurement channels.
+
+A command node follows its channel, not a configuration revision: after you rename a channel, change other channels or publish a new revision, the node keeps working without being saved again, in resource flows and global flows alike. Each time it runs, Attraccess checks the applied configuration and sends that revision with the command, so a runtime that has meanwhile accepted another revision refuses it. The node fails before anything is published if the channel was removed or disabled, is no longer an output, or its behaviour no longer matches the operation (for example **Turn on** on a channel that is now pulsed). The impact review before publishing says which command nodes will fail. A changed physical assignment is followed too, so review that impact. Manual commands still require the revision shown in the controls.
 
 The channel's output behavior (switched or pulsed) is authoritative:
 
@@ -545,7 +570,7 @@ On the **Inputs & outputs** front panel, select an output terminal to choose its
 
 The existing version 1 snapshot format is retained. The `pulse` capability and positive `pulse.durationMs` together define pulsed behavior; output channels without either are switched. Inconsistent pulse settings are rejected by both API and runtime configuration validation. The command wire actions remain `set` (with a boolean `value`) and `pulse`.
 
-**Existing flows:** set commands on pulsed channels are now invalid, including set-off. They are not automatically converted. Validation flags the node, and execution rejects it before publication. Explicitly select **Trigger pulse**, or change the channel to switched behavior, publish that configuration, and reopen the node to accept its new revision. Manual commands use the same restrictions. Updated CC100 runtimes also reject incompatible direct MQTT commands with `unsupported_operation`; deploying the plugin alone does not update a controller's installed runtime. Internal pulse shutdown and disconnect handling still turn outputs off.
+**Existing flows:** set commands on pulsed channels are now invalid, including set-off. They are not automatically converted. Validation flags the node, and execution rejects it before publication. Explicitly select **Trigger pulse**, or change the channel to switched behavior, publish that configuration, and select the matching operation in the node. Manual commands use the same restrictions. Updated CC100 runtimes also reject incompatible direct MQTT commands with `unsupported_operation`; deploying the plugin alone does not update a controller's installed runtime. Internal pulse shutdown and the `immediate` and `watchdog` disconnect policies still turn outputs off.
 
 Event, read, and wait nodes put their result in `wago`, preserving the incoming payload. For example, `wago.value` contains a boolean state or numeric measurement, with freshness and availability information in `wago.available`, `wago.stale`, and `wago.offline` when a sample exists. Missing samples return `wago.available: false`; read nodes route missing or unavailable samples to `unavailable`, and waits only match available samples. Measurement values and comparisons use [wire units](plugins/wago/measurement-contract.md).
 
@@ -559,11 +584,13 @@ For example, connect **WAGO event received → WAGO read state → a condition**
 
 ### Broker loss
 
-The runtime marks state disconnected when its MQTT client closes. Each configured output has a Desired Configuration disconnect policy:
+The runtime marks state disconnected when its MQTT client closes. A managed runtime also treats the link as down until the server has confirmed its image. Each configured output has a Desired Configuration disconnect policy:
 
 - `hold`: leave the output unchanged
 - `immediate`: request an immediate transition off
-- `watchdog`: request an off transition after the configured timeout
+- `watchdog`: request an off transition after the configured timeout, counted from the start of the outage, also across a runtime restart
+
+When the link returns, pending watchdogs are cancelled. A runtime update applies the same policies at switch-over.
 
 These are operational controls only, not safety controls. Restore broker connectivity, inspect the retained state and latest heartbeat, then verify the physical outputs before resuming normal operation.
 
@@ -634,3 +661,46 @@ lease; it preserves outstanding rollback and accepted-cleanup receipts and finis
 those before starting a newer image.
 Retirement is checked again after acquiring device ownership, and conditional access
 transitions cannot overwrite durable retirement intent.
+
+A routine check of an unchanged runtime does not start an update. It is shown as
+**Checking software**, and after a server restart controllers are checked again right away.
+
+## Remove a controller
+
+**Remove controller** undoes the commissioning of a claimed CC100 over managed SSH
+before Attraccess deletes anything. It requires `system.settings.manage`, a reachable
+controller with no running operation and no pending MQTT/address change. It:
+
+1. restores the previous SSH policy;
+2. switches every output off, onboard and Modbus, whatever its disconnect policy
+   (`hold` and `watchdog` outputs too), then stops and removes the runtime container,
+   its image, its state and broker credentials, and the boot hook. A runtime older
+   than 0.3.14 leaves its outputs as they are when it stops; for it, removal
+   switches only the onboard outputs DO1-DO4 off after the container has stopped,
+   and Modbus outputs keep their last value;
+3. removes the managed SSH user, its keys, the helper, the sudo rule and the recovery hooks;
+4. resets the root password to the WAGO factory default `wago` and verifies the result.
+
+Then it revokes the broker credentials and deletes the registration, its configuration
+revisions, its commissioning records and the stored recovery credentials. The IP
+address and Docker stay as they are, and CODESYS is not re-enabled. The CC100 can then
+be commissioned again, also by another Attraccess server, with the factory login and
+without a factory reset. Change that password or keep the CC100 on a protected network
+until it is commissioned again.
+
+An SSH management key that the **Management security** panel added to an existing
+non-root account is not removed. Run its recovery in that panel first, which removes
+the key; otherwise Attraccess keeps that commissioning record after the removal so the
+key can still be recovered.
+
+If a step fails, removal stops, nothing is deleted in Attraccess, and the message names
+the step. Every step can be repeated, so fix the cause and remove the controller again.
+After a failed attempt, and right away for a controller without managed SSH access,
+the **Details** drawer also offers **Force delete**: it deletes
+the registration and its configuration revisions and revokes the broker credentials
+without touching the CC100. The device keeps the runtime, the managed SSH access and
+the generated root password and may need a factory reset; the recovery password stays
+available in the retained commissioning record. Controllers without managed SSH access,
+such as manual installations, can only be force deleted. Force delete is audited
+separately from a normal removal. A registration that was never claimed is removed
+without any device access.

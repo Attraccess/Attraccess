@@ -18,6 +18,7 @@ import { WagoAudit, wagoAuditPrincipal } from '../audit/index';
 import { commissioningPrincipal } from '../commissioning/audit';
 import { WagoCommissioningService } from '../commissioning/service';
 import { WagoCredentialRotationService } from '../credentials/service';
+import { WagoNetworkChangeService } from '../network/service';
 import { WagoService } from './service';
 
 export type CommissioningAttemptInput = {
@@ -49,6 +50,7 @@ export class WagoControllerApi {
     @Inject(WagoCommissioningService) protected readonly commissioning: WagoCommissioningService,
     @Inject(WagoCredentialRotationService) protected readonly credentialRotation: WagoCredentialRotationService,
     @Inject(Symbol.for('attraccess.plugin.context')) context?: PluginContext,
+    @Inject(WagoNetworkChangeService) protected readonly network?: WagoNetworkChangeService,
   ) {
     this.audit = new WagoAudit(context as PluginContext);
   }
@@ -170,13 +172,39 @@ export class WagoControllerApi {
     return this.wago.getDraft(id);
   }
 
-  @Delete('controllers/:id') async removeController(
+  // Removal resets the CC100's root password and deletes its management access, like commissioning in reverse.
+  @Auth('system.settings.manage')
+  @NotAnMcpTool('Host lifecycle: decommissions the PLC and resets its root password')
+  @Delete('controllers/:id')
+  async removeController(
     @Param('id', ParseIntPipe) id: number,
     @Req() request: AuthenticatedRequest,
+    @Query('force') force?: string,
   ) {
-    await this.commissioning.removeControllerSafely(id, (assertOwned) =>
-      this.audit.run(wagoAuditPrincipal(request), id, 'unclaim', {}, () => this.wago.remove(id, assertOwned)),
-    );
+    if (force !== undefined && force !== 'true' && force !== 'false')
+      throw new BadRequestException('force must be true or false');
+    const forced = force === 'true';
+    // The audit covers the device cleanup, so a removal that stops there is recorded as failed. Once the registration
+    // is gone the removal happened: a later error in tidying up its records is reported, but does not undo that.
+    let removed = false;
+    let cleanupFailure: { error: unknown } | undefined;
+    await this.audit.run(wagoAuditPrincipal(request), id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+      try {
+        await this.commissioning.removeControllerSafely(
+          id,
+          async (assertOwned) => {
+            const hardwareId = await this.wago.remove(id, assertOwned);
+            removed = true;
+            return hardwareId;
+          },
+          forced,
+        );
+      } catch (error) {
+        if (!removed) throw error;
+        cleanupFailure = { error };
+      }
+    });
+    if (cleanupFailure) throw cleanupFailure.error;
   }
 
   @Auth('resources.update')
@@ -201,6 +229,15 @@ export class WagoControllerApi {
       throw new BadRequestException('Explicit credential rotation consent is required');
     if (body.retry !== undefined && typeof body.retry !== 'boolean')
       throw new BadRequestException('Invalid rotation retry flag');
+    const delivery = body.retry === true ? null : await this.credentialRotation.epochDelivery(id);
+    if (delivery) {
+      // The network change takes the controller's operation lease itself.
+      const principal = wagoAuditPrincipal(request);
+      return this.audit.run(principal, id, 'credential_rotation', {}, async () => {
+        await this.network.apply(id, delivery, principal);
+        return this.credentialRotation.status(id);
+      });
+    }
     const settings = await this.wago.getSettings();
     return this.commissioning.operateControllerSafely(
       id,
@@ -259,6 +296,21 @@ export class WagoControllerApi {
   ) {
     return this.audit.run(wagoAuditPrincipal(request), id, 'claim', {}, () =>
       this.wago.claim(id, body?.name ?? '', body?.verifier ?? '', body?.mqttServerId),
+    );
+  }
+
+  @Auth('system.settings.manage')
+  @Post('commissioning/sessions/:id/enrollment/restart')
+  @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
+  restartEnrollment(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: CommissioningAttemptInput,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.commissioning.restartEnrollment(
+      id,
+      validateCommissioningAttempt(body, 'installation'),
+      commissioningPrincipal(request),
     );
   }
 

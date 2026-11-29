@@ -1,6 +1,6 @@
 {
   "runtime": "attraccess-wago-cc100",
-  "runtimeVersion": "0.3.13",
+  "runtimeVersion": "0.3.14",
   "image": "ghcr.io/attraccess/wago-cc100-runtime:<commit-sha>",
   "imageDigest": "Recorded by the publishing workflow as ghcr.io/attraccess/wago-cc100-runtime:<commit-sha>@sha256:<digest>",
   "protocolVersion": "1.0.0",
@@ -24,7 +24,9 @@
     "runtime-update-gate-v1",
     "bounded-messages-v1",
     "channel-enabled-v1",
-    "measurement-on-change-v1"
+    "measurement-on-change-v1",
+    "heartbeat-10s-v1",
+    "last-will-v1"
   ],
   "security": {
     "arbitraryCodeUpload": false,

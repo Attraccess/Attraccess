@@ -5,6 +5,7 @@ import { MemoryDeviceAdapter } from '../../cc100-runtime/src/io/adapters';
 import type { RuntimeState } from '../../cc100-runtime/src/runtime';
 import { WagoRuntime } from '../../cc100-runtime/src/runtime';
 import { WagoCredentialRotationService, WagoCredentialRotationUncertainError } from './service';
+import { FAST_HEARTBEAT_CAPABILITY } from '../../shared/capabilities';
 
 describe('credential rotation with in-memory storage and fixture broker transport', () => {
   let storage: WagoTestStorage;
@@ -279,6 +280,19 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     expect(await row()).toBeNull();
   });
 
+  it('accepts the stored heartbeat checkpoint of a fast-heartbeat runtime that is older than 25 s', async () => {
+    // The stored heartbeat is written about every 30 s, so the 25 s presence threshold must not apply to it.
+    await updateController({
+      capabilities: JSON.stringify(['credential-rotation-v1', FAST_HEARTBEAT_CAPABILITY]),
+      lastHeartbeatAt: new Date(Date.now() - 40_000).toISOString(),
+    });
+    rotate.mockRejectedValueOnce(new Error('provider stopped here'));
+    await expect(service.rotate(1, 'attraccess/wago', principal, guard())).rejects.not.toThrow(
+      'permanent controller heartbeat',
+    );
+    expect(rotate).toHaveBeenCalled();
+  });
+
   it('returns the typed uncertain error when MQTT dispatch stalls past its deadline', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     let entered!: () => void;
@@ -297,7 +311,9 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     const rejected = expect(operation).rejects.toBeInstanceOf(WagoCredentialRotationUncertainError);
     await started;
     const payload = JSON.parse(publish.mock.calls[0][2]);
-    expect(Date.parse(payload.expiresAt) - Date.now()).toBeLessThanOrEqual(30_000);
+    // Installed runtimes reject an expiry more than 30 s ahead of their own clock, which may run 5 s behind.
+    expect(Date.parse(payload.expiresAt) - (Date.now() - 5_000)).toBeLessThanOrEqual(30_000);
+    expect(Date.parse(payload.expiresAt) - Date.now()).toBeGreaterThanOrEqual(20_000);
     await jest.advanceTimersByTimeAsync(30_000);
     await rejected;
     finish();
@@ -381,5 +397,54 @@ describe('credential rotation with in-memory storage and fixture broker transpor
     });
     expect(persisted.credentials?.password).toBe(credential.password);
     expect((await row())?.encryptedCredentials).toBeNull();
+  });
+
+  describe('a controller claimed without a credential epoch', () => {
+    const withoutRotation = () => storage.tables.controllers.update({ id: 1 }, { capabilities: '["heartbeat"]' });
+    const manage = (state: 'managed' | 'verified') =>
+      storage.tables.managedAccess.insert({
+        sessionId: 5,
+        controllerId: 1,
+        host: '10.0.0.7',
+        fingerprint: 'SHA256:fixture',
+        token: 'a'.repeat(32),
+        state,
+        encryptedCredentials: 'sealed',
+        keyFingerprint: 'SHA256:key',
+      });
+
+    it('receives it over managed SSH by re-applying its current broker', async () => {
+      await withoutRotation();
+      await manage('managed');
+      await expect(service.epochDelivery(1)).resolves.toEqual({ targetHost: '10.0.0.7', mqttServerId: 2 });
+    });
+
+    it.each(['without managed access', 'while managed access is incomplete'])(
+      'is told to be commissioned again %s',
+      async (variant) => {
+        await withoutRotation();
+        if (variant !== 'without managed access') await manage('verified');
+        await expect(service.epochDelivery(1)).rejects.toThrow('commission it again');
+      },
+    );
+
+    it('needs no delivery once the runtime offers rotation, even before a fresh heartbeat', async () => {
+      await expect(service.epochDelivery(1)).resolves.toBeNull();
+      await storage.tables.controllers.update(
+        { id: 1 },
+        { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() },
+      );
+      await expect(service.epochDelivery(1)).resolves.toBeNull();
+    });
+
+    it('is told to bring the controller online, not to update its runtime, without a fresh heartbeat', async () => {
+      await withoutRotation();
+      await manage('managed');
+      await storage.tables.controllers.update(
+        { id: 1 },
+        { lastHeartbeatAt: new Date(Date.now() - 120_000).toISOString() },
+      );
+      await expect(service.epochDelivery(1)).rejects.toThrow('must be online');
+    });
   });
 });

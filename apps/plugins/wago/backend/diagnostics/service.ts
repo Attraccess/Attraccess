@@ -9,6 +9,7 @@ import type { WagoDiagnostics } from '../../diagnostics-types';
 import { type WagoResourceDiagnostics } from '../../diagnostics-types';
 import { configurationHash, validateSnapshot, type WagoConfigurationSnapshot } from '../configuration/model';
 import { freshness } from './store';
+import { FAST_STALE_AFTER_MS, STALE_AFTER_MS, staleAfterMs } from '../controllers/presence';
 import { safeValidationSummaries } from './validation';
 import { WagoConfigurationDraft } from '../configuration/draft.entity';
 import { WagoConfigurationRevision } from '../configuration/revision.entity';
@@ -17,6 +18,7 @@ import { loadLatestAppliedRevisions } from '../configuration/latest-applied';
 import { WagoService } from '../controllers/service';
 import { channelEnabled, MAX_CONFIGURATION_ITEMS } from '../../shared/configuration-limits';
 import { MAX_CHANNELS } from './store';
+import { commandActionError, type CommandChannel } from '../../channel-behavior';
 
 export function configurationRejections(
   latest: WagoConfigurationRevision | null,
@@ -94,10 +96,10 @@ export function diagnosticReferences(
     type: string;
     data: Record<string, unknown>;
   }>,
-  channelIds: string[],
-  revision: number | null,
-  capabilities?: Record<string, string[]>,
+  /** The applied configuration's channels, disabled ones included. */
+  channels: Array<CommandChannel & { id: string }>,
 ) {
+  const channelsById = new Map(channels.map((channel) => [channel.id, channel]));
   return nodes.map((node) => {
     const channelId = typeof node.data.channelId === 'string' ? node.data.channelId : '';
     const control = node.type === 'plugin.wago.command';
@@ -127,13 +129,10 @@ export function diagnosticReferences(
         flowId !== null
           ? `/devices/flows/${flowId}?node=${encodeURIComponent(node.id)}`
           : `/resources/${node.resourceId}/flows?node=${encodeURIComponent(node.id)}`,
-      invalid:
-        !channelIds.includes(channelId) ||
-        (control &&
-          (node.data.expectedConfigurationRevision !== revision ||
-            (capabilities &&
-              (!own(capabilities, channelId)?.includes('output') ||
-                (node.data.action === 'pulse' && !own(capabilities, channelId)?.includes('pulse')))))),
+      // A command node is invalid exactly when its execution would be refused (same rule as the command handler).
+      invalid: control
+        ? commandActionError(channelsById.get(channelId), node.data.action) !== null
+        : !channelsById.has(channelId),
       conflict: conflicting.length > 0,
       conflictResourceIds,
       conflictFlowIds,
@@ -184,21 +183,25 @@ export class WagoDiagnosticsService {
       }),
     ]);
     const runtime = this.wago.diagnostics.read(controllerId);
-    const runtimeUpdate = this.wago.isRuntimeUpdateRequired?.(controllerId) ?? false;
+    const runtimeGate = this.wago.runtimeGate?.(controllerId) ?? null;
+    const runtimeUpdate = runtimeGate !== null;
     const snapshot = latest ? (JSON.parse(latest.snapshot) as WagoConfigurationSnapshot) : null;
     const appliedSnapshot = applied ? (JSON.parse(applied.snapshot) as WagoConfigurationSnapshot) : null;
     const heartbeatAt = runtime.heartbeatAt ?? controller.lastHeartbeatAt;
-    const heartbeatFreshness = freshness(heartbeatAt);
+    const staleAfter = staleAfterMs(controller.capabilities);
+    const heartbeatFreshness = freshness(heartbeatAt, Date.now(), staleAfter);
+    const connectionLost = this.wago.diagnostics.connectionLost(controllerId);
     const expected = latest?.state === 'rejected' ? applied : latest;
     const revisionMismatch =
       !!expected &&
       (applied?.revision !== expected.revision ||
         runtime.revision !== expected.revision ||
         (runtime.activeStream !== undefined && runtime.contentHash !== expected.contentHash));
+    const stateFreshness = freshness(runtime.stateSourceAt, Date.now(), staleAfter);
     const connected =
-      runtime.connected === false
+      runtime.connected === false || connectionLost
         ? false
-        : heartbeatFreshness === 'fresh' || freshness(runtime.stateSourceAt) === 'fresh';
+        : heartbeatFreshness === 'fresh' || stateFreshness === 'fresh';
     // Disabled channels are never polled or published; filter them out before the channel cut so the
     // enabled ones, which the runtime bounds to the same 256, are always all listed.
     const configuredChannels = (appliedSnapshot ?? snapshot)?.logicalChannels ?? [];
@@ -212,12 +215,7 @@ export class WagoDiagnosticsService {
         capabilities: channel.capabilities,
         availability: 'disabled' as const,
       }));
-    const references = diagnosticReferences(
-      nodes.slice(0, 1000).map(withFlow),
-      appliedSnapshot?.logicalChannels.map((channel) => channel.id) ?? [],
-      applied?.revision ?? null,
-      Object.fromEntries(appliedSnapshot?.logicalChannels.map((channel) => [channel.id, channel.capabilities]) ?? []),
-    );
+    const references = diagnosticReferences(nodes.slice(0, 1000).map(withFlow), appliedSnapshot?.logicalChannels ?? []);
     return {
       controllerId,
       generatedAt: new Date().toISOString(),
@@ -225,9 +223,9 @@ export class WagoDiagnosticsService {
       connectivity:
         controller.trustState !== 'claimed'
           ? 'untrusted'
-          : runtimeUpdate
-            ? 'runtime_update'
-            : runtime.connected === false
+          : runtimeGate
+            ? runtimeGate
+            : runtime.connected === false || connectionLost
               ? 'disconnected'
               : connected
                 ? 'online'
@@ -241,7 +239,7 @@ export class WagoDiagnosticsService {
       ...runtimeStreamSummary(runtime),
       configuration: configurationSummary(draft, latest, applied, runtime, revisionMismatch),
       manualOutputChannelIds:
-        !runtimeUpdate && connected && !revisionMismatch && freshness(runtime.stateSourceAt) === 'fresh'
+        !runtimeUpdate && connected && !revisionMismatch && stateFreshness === 'fresh'
           ? (runtime.manualOutputChannelIds ?? []).filter((id) =>
               appliedSnapshot?.logicalChannels.some(
                 (channel) => channel.id === id && channel.capabilities.includes('output'),
@@ -277,7 +275,7 @@ export class WagoDiagnosticsService {
                           ? 'configuration-mismatch'
                           : own(runtime.faults, channel.id)
                             ? 'recent-fault'
-                            : freshness(runtime.stateSourceAt) !== 'fresh'
+                            : stateFreshness !== 'fresh'
                               ? 'state-source-unavailable-or-stale'
                               : value.streamId !== runtime.activeStream
                                 ? 'old-or-legacy-stream'
@@ -307,7 +305,7 @@ export class WagoDiagnosticsService {
         'Hardware readiness remains unknown. Legacy samples have no source time and are never current.',
         'Diagnostics retain at most 256 enabled channels, 50 recent events and 15 minutes in this process. Disabled channels are listed without samples.',
         'Flow links select the affected node. Diagnostics warnings do not block resource usage; required flow nodes determine gating.',
-        'The MQTT SDK exposes neither retained-message flags nor broker connection events. Source age is bounded to 90 seconds; immediate broker-disconnect detection is unavailable.',
+        `The MQTT SDK exposes neither retained-message flags nor broker connection events. A controller counts as stale after ${FAST_STALE_AFTER_MS / 1000} seconds of silence (${STALE_AFTER_MS / 1000} seconds for runtimes without the fast heartbeat), or as soon as the broker publishes its last will.`,
         'Stream tracking keeps at most 16 retired boot stream IDs per controller and six category counters, and fails closed when exhausted. Replayed source times never become receipt times.',
       ],
     };
@@ -396,11 +394,7 @@ export class WagoDiagnosticsService {
         const controllerNodes = localNodes.filter((node) => node.data.controllerId === controllerId);
         const references = diagnosticReferences(
           [...controllerNodes, ...(conflictNodesByControllerId.get(controllerId) ?? [])],
-          appliedSnapshot?.logicalChannels.map((channel) => channel.id) ?? [],
-          applied?.revision ?? null,
-          Object.fromEntries(
-            appliedSnapshot?.logicalChannels.map((channel) => [channel.id, channel.capabilities]) ?? [],
-          ),
+          appliedSnapshot?.logicalChannels ?? [],
         )
           .filter((reference) => reference.flowId === null && reference.resourceId === resourceId)
           .map((reference) => ({

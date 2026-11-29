@@ -88,11 +88,11 @@ describe('WAGO command form', () => {
           oneOf: [{ const: 'door-lock', title: 'Workshop door lock' }, { const: 'lamp' }],
           description: expect.stringContaining('resource 7 / node other-node'),
         },
-        expectedConfigurationRevision: { default: 3, readOnly: true },
         action: { oneOf: [{ const: 'pulse', title: 'Trigger pulse' }], description: expect.stringContaining('500 ms') },
       },
-      required: expect.arrayContaining(['expectedConfigurationRevision']),
     });
+    expect(schema.properties).not.toHaveProperty('expectedConfigurationRevision');
+    expect(schema.required).not.toContain('expectedConfigurationRevision');
     expect(schema.properties).not.toHaveProperty('value');
     expect((schema.properties as Record<string, unknown>).action).not.toHaveProperty('default');
   });
@@ -100,7 +100,7 @@ describe('WAGO command form', () => {
   it('does not expose operations for an input-only channel', async () => {
     const schema = await handler.schema({ controllerId: 1, channelId: 'door-contact' }, 2);
     expect(schema.properties).not.toHaveProperty('action');
-    expect(schema.required).toEqual(expect.arrayContaining(['channelId', 'action', 'expectedConfigurationRevision']));
+    expect(schema.required).toEqual(expect.arrayContaining(['channelId', 'action']));
   });
 
   it('does not offer pulses for non-pulsed outputs', async () => {
@@ -153,7 +153,7 @@ describe('WAGO command form', () => {
     expect(schema.properties).toMatchObject({
       controllerId: { description: expect.stringContaining('wait for the controller') },
     });
-    expect(schema.required).toEqual(expect.arrayContaining(['channelId', 'action', 'expectedConfigurationRevision']));
+    expect(schema.required).toEqual(expect.arrayContaining(['channelId', 'action']));
   });
 
   describe('channel ownership', () => {

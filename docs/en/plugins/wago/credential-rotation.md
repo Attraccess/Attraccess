@@ -9,16 +9,15 @@ up to 30 seconds for the controller to reconnect with the persisted credentials.
 Only that reconnect acknowledgement completes `wago.credential_rotation`. The API
 returns a rotation revision and state, never the password or recovery token.
 
-The operation requires runtime capability `credential-rotation-v1`. Its broker topic
+Rotation over MQTT requires runtime capability `credential-rotation-v1`. If a claimed controller with a current heartbeat and managed SSH access does not advertise it, for any reason, the rotation goes over SSH instead (see below). Its broker topic
 policy must allow the controller to subscribe to
 `<namespace>/v1/controllers/<hardwareId>/credentials/rotate` and publish under its
 own controller namespace. Initial credential provisioning must include this
 subscription. If that optional subscription is denied during an existing runtime
 upgrade, ordinary telemetry and command startup continue; the runtime withholds
-its rotation capability and retries subscription on reconnect. Upgrade the broker
-ACL and reconnect before rotating. The rotation request is never retained; the completion acknowledgement
+its rotation capability and retries subscription on reconnect. Upgrade the broker ACL and reconnect before you call the rotation. The rotation request is never retained; the completion acknowledgement
 is retained and contains only its registration epoch, revision, correlation token, and `reconnected`
-status. Older runtimes fail admission before the broker password changes.
+status. Without that SSH path, older runtimes fail admission before the broker password changes.
 
 The runtime persists the new credentials and rotation revision before reconnecting
 its existing MQTT client. This keeps output management on the same runtime instance.
@@ -31,7 +30,13 @@ Retries get a fresh handoff deadline while preserving the password and token.
 Each claimed registration has a UUID `credentialEpoch`, persisted before claim
 handoff and echoed in rotation requests and acknowledgements. A fresh enrollment
 epoch resets the runtime rotation revision; mismatched epochs cannot rotate it.
-Older claimed registrations without an epoch must be safely re-enrolled first.
+The claim sends the epoch to the runtime, which stores it with its credentials.
+Controllers claimed before the claim carried the epoch do not advertise
+`credential-rotation-v1`. With managed SSH access, their first rotation writes the
+epoch and new credentials over SSH, the same way as an MQTT server change: the runtime
+restarts once, and its outputs follow their disconnect policies meanwhile. Later
+rotations use MQTT. The controller must be online for this first rotation; while it is offline, rotation asks you to try again once it is online. Without managed access, rotation fails with a message that asks you to remove the controller and commission it again; if removal stops because managed access is missing, use **Force delete** (the CC100 may then need a factory reset).
+The reconnect during an MQTT rotation also applies the disconnect policies. A runtime older than 0.3.14 ignores them: it switches every output off, `hold` outputs included, whenever it restarts or reconnects.
 A same-epoch claim cannot replace already rotated credentials with an old password.
 Manual claim owners can additionally use `claim-expiry-v1`: `expiresAt` must be a
 canonical future ISO timestamp no more than 60 seconds away.

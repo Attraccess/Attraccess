@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 class FakeMqtt extends EventEmitter {
   connected = true;
   outgoing = {};
+  options: Record<string, unknown> = {};
   stream = { destroy: jest.fn() };
   removeOutgoingMessage = jest.fn();
   subscribe = jest.fn((_topic, _options, callback) => callback());
@@ -141,12 +142,19 @@ test('enrolls, persists a claim before acknowledgment, and reconnects operationa
   );
   expect(mockStore.save.mock.invocationCallOrder.at(-1)).toBeLessThan(enrollment.end.mock.invocationCallOrder[0]);
   const operational = mockClients[1];
+  const { connect } = await import('mqtt');
+  const [, enrollmentOptions] = jest.mocked(connect).mock.calls[0] as unknown as [string, Record<string, unknown>];
+  expect(enrollmentOptions).not.toHaveProperty('will');
   operational.emit('connect');
   await flush();
   expect(mockRuntime.start).toHaveBeenCalledTimes(1);
   operational.emit('close');
   await flush();
   expect(mockRuntime.setConnected).toHaveBeenLastCalledWith(false);
+  // The next CONNECT announces the next connection, so a late will of this one cannot mark the controller offline.
+  const will = operational.options.will as { topic: string; payload: Buffer };
+  expect(will.topic).toBe('local/wago/v1/controllers/test-device/last-will');
+  expect(JSON.parse(will.payload.toString())).toEqual({ streamId: expect.any(String), connection: 2 });
   operational.emit('connect');
   await flush();
   expect(mockRuntime.start).toHaveBeenCalledTimes(1);
@@ -329,6 +337,13 @@ test('production RTU profile routes Modbus devices and schedules their configure
   await flush();
   await jest.advanceTimersByTimeAsync(100);
   expect(mockRuntime.publishMeasurements).toHaveBeenCalledTimes(1);
+  const { connect } = await import('mqtt');
+  expect(connect).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ keepalive: 10, will: expect.objectContaining({ qos: 1, retain: false }) }),
+  );
+  await jest.advanceTimersByTimeAsync(10_000);
+  expect(mockRuntime.publishHeartbeat).toHaveBeenCalledTimes(1);
 });
 
 export async function boot() {

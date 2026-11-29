@@ -17,6 +17,7 @@ import {
   recoverCommissioningSession,
   removeCommissioningSession,
   removeController,
+  restartCommissioningEnrollment,
   revokeCommissioningSession,
   rollbackConfiguration,
   setSettings,
@@ -220,6 +221,10 @@ export function useRecoverCommissioningSessionMutation() {
   return useCommissioningAttemptMutation(recoverCommissioningSession, 'recovery');
 }
 
+export function useRestartEnrollmentMutation() {
+  return useCommissioningAttemptMutation(restartCommissioningEnrollment, 'installation');
+}
+
 export function useRemoveCommissioningSessionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -234,7 +239,7 @@ export function useRemoveCommissioningSessionMutation() {
 export function useRemoveControllerMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: removeController,
+    mutationFn: ({ id, force }: { id: number; force?: boolean }) => removeController(id, force),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
       await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });

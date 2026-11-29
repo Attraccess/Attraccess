@@ -216,6 +216,10 @@ export interface RuntimeUpdateStatus {
       | 'failed'
       | 'current';
     desiredImageId: string;
+    /** The installed image once the record is current; differs from the desired one after a same-version rebuild. */
+    currentImageId?: string;
+    /** The attempt only checks the installed runtime; nothing is transferred or restarted. */
+    verificationOnly?: boolean;
     desiredRuntimeVersion?: string;
     previousRuntimeVersion?: string | null;
     previousImageId: string | null;
@@ -322,10 +326,18 @@ export const publishConfiguration = (id: number, force: boolean, reviewedHash: s
 export const recoverCommissioningSession = (id: number, input: Parameters<typeof deliverCommissioningSession>[1]) =>
   api.request<CommissioningSession>(`/commissioning/sessions/${id}/recover`, { method: 'POST', body: input });
 
+export const restartCommissioningEnrollment = (id: number, input: Parameters<typeof deliverCommissioningSession>[1]) =>
+  api.request<CommissioningSession>(`/commissioning/sessions/${id}/enrollment/restart`, {
+    method: 'POST',
+    body: input,
+  });
+
 export const removeCommissioningSession = (id: number) =>
   api.request<void>(`/commissioning/sessions/${id}`, { method: 'DELETE' });
 
-export const removeController = (id: number) => api.request<void>(`/controllers/${id}`, { method: 'DELETE' });
+/** `force` deletes the registration without cleaning up the CC100. */
+export const removeController = (id: number, force = false) =>
+  api.request<void>(`/controllers/${id}${force ? '?force=true' : ''}`, { method: 'DELETE' });
 
 export const manualCommand = (id: number, command: ManualCommand) =>
   api.request<{ result: 'acknowledged' | 'rejected' | 'timeout' | 'transport_failure' }>(

@@ -98,6 +98,9 @@ describe('WagoService enrollment and claim lifecycle', () => {
       expect.stringContaining('"desiredTopic":"attraccess/wago/v1/controllers/cc100-01/configuration/desired"'),
       { qos: 1 },
     );
+    const claim = JSON.parse((context.mqtt.publish as jest.Mock).mock.calls[0][2]) as { credentialEpoch: string };
+    expect(claim.credentialEpoch).toMatch(/^[0-9a-f-]{36}$/);
+    expect(claim.credentialEpoch).toBe(test.rows('controllers')[0].credentialEpoch);
     expect(provision).toHaveBeenCalledWith(
       expect.objectContaining({
         topicPolicy: expect.objectContaining({

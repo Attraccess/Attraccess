@@ -234,6 +234,126 @@ describe('managed enrolment and durable credential lifecycle', () => {
     });
   });
 
+  describe('the image a running controller is told to run', () => {
+    const running = `sha256:${'1'.repeat(64)}`;
+    const next = `sha256:${'2'.repeat(64)}`;
+    const policy = jest.fn();
+    const switchOver = jest.fn();
+
+    async function report(imageId: string, update?: Record<string, unknown>) {
+      if (update) {
+        await store.tables.runtimeUpdates.delete({ controllerId: 1 });
+        await store.tables.runtimeUpdates.insert({ controllerId: 1, metadata: JSON.stringify(update) });
+      }
+      service['heartbeats'].set(1, {
+        imageId,
+        runtimeVersion: '0.0.1',
+        streamId: '00000000-0000-4000-8000-000000000001',
+        timestamp: Date.now(),
+        receivedAt: Date.now(),
+        runtimePolicyToken: 'token',
+      });
+      await service['refreshRuntimePolicy'](1);
+    }
+
+    beforeEach(() => {
+      policy.mockClear();
+      switchOver.mockClear();
+      Object.assign(service['wago'], { setRuntimePolicy: policy, setRuntimeSwitchOver: switchOver });
+    });
+
+    it('confirms the running image straight after a server start, without needing the runtime artifact', async () => {
+      // The first heartbeat after a restart must not wait for the bundle: nothing about the controller changed.
+      jest.spyOn(service['artifacts'], 'current').mockRejectedValue(new Error('assets are still loading'));
+      await report(running);
+      expect(policy).toHaveBeenCalledWith(1, running, running, 'token');
+      expect(switchOver).toHaveBeenCalledWith(1, false);
+    });
+
+    it.each(['blocked', 'preparing', 'staging', 'failed'])(
+      'keeps confirming the old runtime while an update is %s',
+      async (phase) => {
+        await report(running, { phase, desiredImageId: next, previousImageId: running });
+        expect(policy).toHaveBeenCalledWith(1, running, running, 'token');
+        expect(switchOver).toHaveBeenCalledWith(1, false);
+      },
+    );
+
+    it.each(['activating', 'verifying', 'accepting'])(
+      'requires the new image from the switch-over on (%s) and holds commands',
+      async (phase) => {
+        await report(running, { phase, desiredImageId: next, previousImageId: running });
+        expect(policy).toHaveBeenLastCalledWith(1, next, running, 'token');
+        await report(next);
+        expect(policy).toHaveBeenLastCalledWith(1, next, next, 'token');
+        expect(switchOver).toHaveBeenCalledWith(1, true);
+      },
+    );
+
+    it.each(['recovering', 'recovery_required'])('confirms only the previous runtime while %s', async (phase) => {
+      await report(next, { phase, desiredImageId: next, previousImageId: running });
+      expect(policy).toHaveBeenLastCalledWith(1, running, next, 'token');
+      await report(running);
+      expect(policy).toHaveBeenLastCalledWith(1, running, running, 'token');
+    });
+
+    it('does not hold commands again from a read that a coordinator save overtook', async () => {
+      await store.tables.runtimeUpdates.insert({
+        controllerId: 1,
+        metadata: JSON.stringify({ phase: 'accepting', desiredImageId: next, previousImageId: running }),
+      });
+      const updates = service['updates'];
+      const read = updates.get.bind(updates);
+      jest.spyOn(updates, 'get').mockImplementationOnce(async (id) => {
+        const row = await read(id);
+        // The coordinator saves the accepted update while the policy refresh still reads the old record.
+        service['applySavedSwitchOver'](1, false);
+        return row;
+      });
+      await report(next);
+      expect(switchOver.mock.calls).toEqual([[1, false]]);
+      // A later refresh that reads the record after the save applies it again.
+      await report(next);
+      expect(switchOver).toHaveBeenLastCalledWith(1, true);
+    });
+  });
+
+  describe('activating a new runtime', () => {
+    const running = `sha256:${'1'.repeat(64)}`;
+    const policy = jest.fn();
+    const connection = jest.fn();
+
+    beforeEach(() => {
+      policy.mockReset();
+      connection.mockReset().mockResolvedValue('OK\n');
+      service['wago'].setRuntimePolicy = policy;
+      service['connection'] = connection;
+      jest.spyOn(service as unknown as { required: () => Promise<unknown> }, 'required').mockResolvedValue({});
+      service['heartbeats'].set(1, {
+        imageId: running,
+        runtimeVersion: '0.0.1',
+        streamId: '00000000-0000-4000-8000-000000000001',
+        timestamp: Date.now(),
+        receivedAt: Date.now(),
+        runtimePolicyToken: 'token',
+      });
+    });
+
+    it('tells the old runtime about the switch-over before the activate script runs', async () => {
+      await service['updateHost']().activate(1, 'activation', artifact, new AbortController().signal);
+      expect(policy).toHaveBeenCalledWith(1, artifact.imageId, running, 'token');
+      expect(connection).toHaveBeenCalledWith({}, 'activate activation', expect.any(AbortSignal));
+      expect(policy.mock.invocationCallOrder[0]).toBeLessThan(connection.mock.invocationCallOrder[0]);
+    });
+
+    it('still activates and warns when the switch-over cannot be published', async () => {
+      policy.mockRejectedValue(new Error('broker unavailable'));
+      await service['updateHost']().activate(1, 'activation', artifact, new AbortController().signal);
+      expect(context.logger.warn).toHaveBeenCalledWith('Could not announce the runtime switch-over to CC100 1.');
+      expect(connection).toHaveBeenCalledWith({}, 'activate activation', expect.any(AbortSignal));
+    });
+  });
+
   it('persists authenticated ciphertext before remote mutation and rotates per enrolment', async () => {
     const execute = jest.fn(async (_script: string) => {
       const envelope = await storedEnvelope(store);
@@ -363,13 +483,19 @@ describe('managed enrolment and durable credential lifecycle', () => {
     const status = await service.status(1);
     expect(status.management).toBe('recovery_required');
     expect(JSON.stringify(status)).not.toContain('corrupt-secret-envelope');
-    await expect(service.assertRemovable(1)).rejects.toThrow('retire managed');
+    service.registerRootExecutor(jest.fn());
+    await expect(
+      service.decommission(1, {
+        assertOwned: async () => undefined,
+        signal: new AbortController().signal,
+        deadline: 0,
+      }),
+    ).rejects.toThrow('reading the stored recovery credentials');
   });
 
   it('retains retirement intent and recovery secrets until remote key removal is independently verified', async () => {
     await service.enrol(session(), async () => 'OK\n', new AbortController().signal);
     await store.tables.managedAccess.update({ sessionId: 1 }, { controllerId: 1, state: 'managed' });
-    await expect(service.assertRemovable(1)).rejects.toThrow('retire managed');
     const probe = jest.fn(async () => false);
     service.registerRetirementProbe(probe);
     await expect(service.restoreAccess(1, principal)).rejects.toThrow('retirement is unverified');
@@ -379,7 +505,6 @@ describe('managed enrolment and durable credential lifecycle', () => {
     probe.mockResolvedValue(true);
     await service.restoreAccess(1, principal);
     expect((await service.sessionStatus(1)).management).toBe('retired');
-    await expect(service.assertRemovable(1)).resolves.toBeUndefined();
     expect(await service.recoverPassword(1, principal)).toEqual({ password: expect.any(String) });
   });
 

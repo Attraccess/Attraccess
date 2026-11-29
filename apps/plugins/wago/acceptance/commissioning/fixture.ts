@@ -18,6 +18,7 @@ import { WagoRuntimeArtifactCatalog } from '../../backend/runtime/artifacts/cata
 import { WagoRuntimeArtifactsService } from '../../backend/runtime/artifacts/service';
 import { WagoArtifactsController } from '../../backend/runtime/artifacts/controller';
 import { WagoControllerApi } from '../../backend/controllers/controller';
+import { WagoNetworkChangeService } from '../../backend/network/service';
 import { WagoCommissioningService } from '../../backend/commissioning/service';
 import { WagoCredentialRotationService } from '../../backend/credentials/service';
 import { WAGO_PRESETS } from '../../backend/configuration/model';
@@ -191,6 +192,8 @@ export async function commissioningFixture() {
         { provide: WagoService, useValue: wago },
         { provide: Symbol.for('attraccess.plugin.context'), useValue: context },
         WagoCredentialRotationService,
+        // These scenarios never rotate through a network change.
+        { provide: WagoNetworkChangeService, useValue: {} },
       ],
     })
       .overrideGuard(DualAuthGuard)
