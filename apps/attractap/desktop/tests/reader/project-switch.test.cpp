@@ -1,5 +1,26 @@
 #include "workflow.hpp"
 
+namespace {
+// The first label under `root` whose text starts with `prefix`; dot truncation changes the end of a label's text.
+lv_obj_t *labelStartingWith(lv_obj_t *root, const std::string &prefix) {
+    if (lv_obj_check_type(root, &lv_label_class) && std::string(lv_label_get_text(root)).rfind(prefix, 0) == 0) return root;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+        if (auto *found = labelStartingWith(lv_obj_get_child(root, i), prefix)) return found;
+    return nullptr;
+}
+
+// Whether the label is tall enough for all lines of the text it holds, so none is cut off without dots.
+bool showsWholeText(lv_obj_t *label) {
+    lv_obj_update_layout(lv_obj_get_screen(label));
+    lv_point_t size;
+    lv_text_get_size(&size, lv_label_get_text(label), lv_obj_get_style_text_font(label, LV_PART_MAIN),
+                     lv_obj_get_style_text_letter_space(label, LV_PART_MAIN),
+                     lv_obj_get_style_text_line_space(label, LV_PART_MAIN), lv_obj_get_content_width(label),
+                     LV_TEXT_FLAG_NONE);
+    return size.y <= lv_obj_get_content_height(label);
+}
+} // namespace
+
 // ATT-1421: the card holder moves their running session to another project. The production API parser, details,
 // project picker, usage form flow and result screens run against hand-written server payloads.
 void ReaderWorkflow::testProjectSwitch()
@@ -55,12 +76,12 @@ void ReaderWorkflow::testProjectSwitch()
         push();
     };
     const auto ended = [] { Running row; row.running = false; return row; }();
-    const auto projects = [&] {
+    const auto projects = [&](const std::string &other) {
         const auto request = server.last("PROJECTS_OF_USER");
         server.push("PROJECTS_OF_USER",
                     R"({"page":1,"limit":4,"total":2,"search":"","requestId":)" +
                         std::to_string(request["data"]["payload"]["requestId"].as<uint32_t>()) +
-                        R"(,"projects":[{"id":42,"name":"Werkstattprojekt"},{"id":43,"name":"Zweitprojekt"}]})");
+                        R"(,"projects":[{"id":42,"name":"Werkstattprojekt"},{"id":43,"name":")" + other + R"("}]})");
         pump();
     };
     const auto reply = [&](const char *body) {
@@ -70,10 +91,10 @@ void ReaderWorkflow::testProjectSwitch()
     };
     // A real tap: unlike click(), it restarts the sign-in countdown as the card holder's own touch does, so the
     // journeys do not have to fit into one countdown on a slow host.
-    const auto openPicker = [&] {
+    const auto openPicker = [&](const std::string &other = "Zweitprojekt") {
         touchCentre(buttonOf(lv_screen_active(), "Projekt wechseln"));
         assert(lv_screen_active() == Display::projectSelectScreen.getScreen());
-        projects();
+        projects(other);
         assert(label(lv_screen_active(), "Kein Projekt"));
     };
     // After the project, the card holder says what the change applies to.
@@ -115,8 +136,8 @@ void ReaderWorkflow::testProjectSwitch()
     openPicker();
     click("Zweitprojekt");
     assert(server.count("SWITCH_SESSION_PROJECT") == sent);
-    assert(label(lv_screen_active(), "Alles bisher geht an Zweitprojekt"));
-    assert(label(lv_screen_active(), "Zeit bisher bleibt bei Werkstattprojekt"));
+    assert(label(lv_screen_active(), "Alles bisher wird Zweitprojekt zugeordnet"));
+    assert(label(lv_screen_active(), "Bisherige Zeit bleibt bei Werkstattprojekt"));
     assert(areaOf(buttonOf(lv_screen_active(), "Ganze Sitzung")).y1 < areaOf(buttonOf(lv_screen_active(), "Ab jetzt")).y1);
     display.capture(output, "project-switch-09-choice");
     click("Abbrechen");
@@ -131,23 +152,48 @@ void ReaderWorkflow::testProjectSwitch()
         runningList(continued);
         openPicker();
         click("Kein Projekt");
-        assert(label(lv_screen_active(), "Alles seit der letzten Aufteilung wird ohne Projekt gebucht"));
+        assert(label(lv_screen_active(), "Alles seit der letzten Aufteilung wird keinem Projekt zugeordnet"));
         display.capture(output, "project-switch-10-choice-continuation");
         click("Abbrechen");
         openPicker();
         click("Zweitprojekt");
-        assert(label(lv_screen_active(), "Alles seit der letzten Aufteilung geht an Zweitprojekt"));
+        assert(label(lv_screen_active(), "Alles seit der letzten Aufteilung wird Zweitprojekt zugeordnet"));
         click("Abbrechen");
         runningList({true, 0, nullptr});
         openPicker();
         click("Zweitprojekt");
-        assert(label(lv_screen_active(), "Zeit bisher bleibt ohne Projekt"));
+        assert(label(lv_screen_active(), "Bisherige Zeit bleibt ohne Projekt"));
         click("Abbrechen");
         runningList({});
         openPicker();
         click("Kein Projekt");
-        assert(label(lv_screen_active(), "Alles bisher wird ohne Projekt gebucht"));
+        assert(label(lv_screen_active(), "Alles bisher wird keinem Projekt zugeordnet"));
         click("Abbrechen");
+    }
+    // The longest choice text: a long project name still shows in full; a longer one ends in dots instead of being
+    // cut off silently.
+    {
+        Running continued;
+        continued.continued = true;
+        runningList(continued);
+        const std::string prefix = "Alles seit der letzten Aufteilung wird ";
+        const std::string longName = "Forschungsprojekt Lasergravur, Holz und Acryl 26"; // 48 characters
+        openPicker(longName);
+        touchCentre(labelStartingWith(lv_screen_active(), "Forschungsprojekt"));
+        lv_obj_t *effect = label(lv_screen_active(), (prefix + longName + " zugeordnet").c_str());
+        assert(effect && showsWholeText(effect));
+        display.capture(output, "project-switch-11-choice-long-name");
+        click("Abbrechen");
+        const std::string longerName = longName + " mit Zusatzmaterial, Gutachten und Nachbearbeitung im Haus";
+        openPicker(longerName);
+        touchCentre(labelStartingWith(lv_screen_active(), "Forschungsprojekt"));
+        effect = labelStartingWith(lv_screen_active(), prefix);
+        assert(effect && showsWholeText(effect));
+        const std::string shown = lv_label_get_text(effect);
+        assert(shown.size() < prefix.size() + longerName.size() && shown.substr(shown.size() - 3) == "...");
+        display.capture(output, "project-switch-12-choice-longer-name");
+        click("Abbrechen");
+        runningList({});
     }
 
     // The whole session: the same record moves, the required forms are those of this choice.

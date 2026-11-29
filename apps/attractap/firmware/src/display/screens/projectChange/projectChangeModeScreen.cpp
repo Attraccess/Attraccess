@@ -6,8 +6,11 @@
 
 namespace
 {
-    constexpr int32_t ChoiceHeight = 104;
+    constexpr int32_t ChoiceHeight = 120;
     constexpr int32_t ChoiceTextWidth = ScreenChrome::ContentWidth - 32;
+    // Three lines keep a long project name whole behind the longest wording ("Alles seit der letzten Aufteilung
+    // wird ... zugeordnet"); a longer one ends in dots.
+    constexpr int32_t EffectLines = 3;
 
     // A sentence naming a project, or its wording for "no project".
     FirmwareI18n::Text effectText(FirmwareI18n::Message named, FirmwareI18n::Message unnamed, const std::string &project)
@@ -43,7 +46,7 @@ void ProjectChangeModeScreen::createChoice(lv_obj_t *parent, FirmwareI18n::Messa
     lv_obj_add_event_cb(button, cb, LV_EVENT_CLICKED, this);
     const lv_color_t color = lv_obj_get_style_text_color(button, LV_PART_MAIN);
     ResultLayout::createText(button, title, &attractap_font_montserrat_latin1_24, color, 1, ChoiceTextWidth);
-    ResultLayout::createText(button, effect, &attractap_font_montserrat_latin1_16, color, 2, ChoiceTextWidth);
+    ResultLayout::createText(button, effect, &attractap_font_montserrat_latin1_16, color, EffectLines, ChoiceTextWidth);
 }
 
 void ProjectChangeModeScreen::build()

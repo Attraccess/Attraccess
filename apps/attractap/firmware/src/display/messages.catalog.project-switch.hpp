@@ -20,12 +20,12 @@ inline constexpr Entry projectSwitchCatalog[] = {
     // The choice of what a project change applies to, and under each choice where the usage goes. {0}: a project.
     {Message::WholeSession, "Ganze Sitzung", "Whole session"},
     {Message::FromNowOn, "Ab jetzt", "From now on"},
-    {Message::EverythingGoesTo, "Alles bisher geht an {0}", "Everything so far goes to {0}"},
-    {Message::EverythingGoesToNoProject, "Alles bisher wird ohne Projekt gebucht", "Everything so far goes to no project"},
-    {Message::SinceLastSplitGoesTo, "Alles seit der letzten Aufteilung geht an {0}", "All since the last split goes to {0}"},
-    {Message::SinceLastSplitGoesToNoProject, "Alles seit der letzten Aufteilung wird ohne Projekt gebucht", "All since the last split goes to no project"},
-    {Message::TimeSoFarStaysOn, "Zeit bisher bleibt bei {0}", "Time so far stays on {0}"},
-    {Message::TimeSoFarStaysWithoutProject, "Zeit bisher bleibt ohne Projekt", "Time so far stays without a project"},
+    {Message::EverythingGoesTo, "Alles bisher wird {0} zugeordnet", "Everything so far goes to {0}"},
+    {Message::EverythingGoesToNoProject, "Alles bisher wird keinem Projekt zugeordnet", "Everything so far goes without a project"},
+    {Message::SinceLastSplitGoesTo, "Alles seit der letzten Aufteilung wird {0} zugeordnet", "Everything since the last split goes to {0}"},
+    {Message::SinceLastSplitGoesToNoProject, "Alles seit der letzten Aufteilung wird keinem Projekt zugeordnet", "Everything since the last split goes without a project"},
+    {Message::TimeSoFarStaysOn, "Bisherige Zeit bleibt bei {0}", "Time so far stays on {0}"},
+    {Message::TimeSoFarStaysWithoutProject, "Bisherige Zeit bleibt ohne Projekt", "Time so far stays without a project"},
 };
 static_assert(sizeof(catalog) / sizeof(Entry) + sizeof(cardRelayCatalog) / sizeof(Entry) +
                       sizeof(networkStatusCatalog) / sizeof(Entry) + sizeof(sessionUsersCatalog) / sizeof(Entry) +
