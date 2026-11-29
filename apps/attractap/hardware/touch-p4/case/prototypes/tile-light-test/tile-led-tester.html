@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tile LED Tester</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: full-screen black canvas with the 16 LEDs at true size; a bottom sheet of controls that hides for testing. */
+:root {
+  --black: #000000;
+  --sheet: #121315;
+  --line: #2a2c30;
+  --text: #e9eaec;
+  --dim: #8d9096;
+  --chip: #1c1e21;
+  --on: #f2f3f5;
+  --on-text: #0b0c0d;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+[hidden] { display: none !important; }
+body { background: var(--black); color: var(--text); font-family: var(--font); overflow: hidden; touch-action: manipulation; }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100%; display: block; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2;
+  background: var(--sheet); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0;
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 14px; max-height: 48%; -webkit-text-size-adjust: 100%; overflow-y: auto;
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#colors { flex-wrap: nowrap; justify-content: space-between; } #colors .label { display: none; }
+.label { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); width: 100%; }
+button.chip {
+  font: 500 17px var(--font); color: var(--text); background: var(--chip); border: 1px solid var(--line);
+  border-radius: 999px; padding: 11px 16px; min-height: 44px; min-width: 44px; cursor: pointer;
+}
+button.chip[aria-pressed="true"] { background: var(--on); color: var(--on-text); border-color: var(--on); }
+button.sw { width: calc((100% - 56px) / 8); height: auto; aspect-ratio: 1; max-width: 48px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+button.sw[aria-pressed="true"] { border-color: var(--on); box-shadow: 0 0 0 2px var(--black) inset; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+.slider { display: grid; grid-template-columns: 96px 1fr 86px; gap: 12px; align-items: center; font-size: 16px; min-height: 44px; }
+.slider span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+input[type=range] { width: 100%; height: 44px; accent-color: var(--on); }
+.hint { font-size: 15px; color: var(--dim); line-height: 1.4; margin: 0; }
+.top { display: flex; align-items: center; gap: 8px; }
+.top .row { flex-wrap: nowrap; margin-left: auto; }
+.top h1 { font-size: 18px; margin: 0; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<canvas id="c" aria-label="Simulated tile LEDs"></canvas>
+
+<div class="sheet" id="sheet">
+  <div class="top">
+    <h1>Tile LEDs</h1>
+    <div class="row">
+      <button class="chip" id="fs" type="button">Fullscreen</button>
+      <button class="chip" id="hide" type="button">Hide controls</button>
+    </div>
+  </div>
+
+  <div class="row" id="modes" role="group" aria-label="Effect">
+    <span class="label">Effect</span>
+  </div>
+  <div class="row" id="chans" role="group" aria-label="Light only inside the channel of">
+    <span class="label">Light only inside the channel of</span>
+    <button class="chip" type="button" data-ch="grid">Grid tile</button>
+    <button class="chip" type="button" data-ch="old">Test plate tiles</button>
+    <button class="chip" type="button" data-ch="off">Everywhere</button>
+  </div>
+  <div class="row" id="colors" role="group" aria-label="Colour">
+    <span class="label">Colour</span>
+  </div>
+
+  <div class="slider"><label for="bri">Brightness</label><input id="bri" type="range" min="10" max="100" value="100"><span id="briV"></span></div>
+  <div class="slider"><label for="spd">Speed</label><input id="spd" type="range" min="25" max="300" value="100"><span id="spdV"></span></div>
+  <div class="slider"><label for="size">LED size</label><input id="size" type="range" min="10" max="140" value="90"><span id="sizeV"></span></div>
+  <div class="slider"><label for="glow">LED glow</label><input id="glow" type="range" min="0" max="60" value="25"><span id="glowV"></span></div>
+
+  <span class="label">Size calibration</span>
+  <div class="slider"><label for="scale">Scale</label><input id="scale" type="range" min="2.5" max="12" step="0.01" value="6"><span id="scaleV"></span></div>
+  <div class="row">
+    <button class="chip" id="guide" type="button" aria-pressed="true">Outline</button>
+    <button class="chip" id="minus" type="button" aria-label="Smaller">−</button>
+    <button class="chip" id="plus" type="button" aria-label="Larger">+</button>
+  </div>
+  <p class="hint" id="fsTip">Safari on iPhone has no fullscreen for pages. To hide the address bar, tap <b>aA</b> in the address bar and choose <b>Hide Toolbar</b>.</p>
+  <p class="hint">Lay the tile face up on the outline and move Scale until the grey square matches its bottom edge (47.2 mm). Then turn the outline off, hide the controls and dim the room. Set the phone to full brightness with auto-brightness, True Tone and Night Shift off. Tap the black area to bring the controls back.</p>
+</div>
+
+<script>
+(() => {
+  const TILE = 47.2, TILE_R = 7;                 // flange: what touches the screen
+  const RING = 21.4, ALONG = [-16.05, -5.35, 5.35, 16.05];
+  // 16 LEDs clockwise from the top-left one (top side, right side, bottom, left)
+  const LEDS = [
+    ...ALONG.map(a => [a, -RING]), ...ALONG.map(a => [RING, a]),
+    ...ALONG.slice().reverse().map(a => [a, RING]), ...ALONG.slice().reverse().map(a => [-RING, a]),
+  ];
+  const N = LEDS.length;
+
+  const COLORS = {
+    White: [255, 255, 255], Warm: [255, 180, 110], Red: [255, 20, 10], Amber: [255, 120, 0],
+    Green: [0, 255, 60], Teal: [0, 230, 200], Blue: [20, 60, 255], Purple: [170, 40, 255],
+  };
+  const MODES = ["Solid", "Breathe", "Spinner", "Chase", "Granted", "Denied", "Rainbow", "Sparkle", "Each LED"];
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("tileled." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("tileled." + k, JSON.stringify(v)); } catch {} },
+  };
+  const st = {
+    mode: store.get("mode", "Spinner"), color: store.get("color", "Teal"),
+    bri: store.get("bri", 100), spd: store.get("spd", 100), glow: store.get("glow3", 30), size: store.get("size2", 90), chan: store.get("chan", "grid"),
+    scale: store.get("scale", 6), guide: store.get("guide", true), panel: true,
+  };
+
+  const $ = id => document.getElementById(id);
+  const cv = $("c"), ctx = cv.getContext("2d"), sheet = $("sheet");
+
+  // controls
+  const modeBox = $("modes"), colBox = $("colors");
+  MODES.forEach(m => { const b = document.createElement("button"); b.className = "chip"; b.type = "button"; b.textContent = m; b.dataset.m = m; modeBox.append(b); });
+  Object.entries(COLORS).forEach(([n, c]) => { const b = document.createElement("button"); b.className = "sw"; b.type = "button"; b.title = n; b.setAttribute("aria-label", n); b.dataset.c = n; b.style.background = `rgb(${c})`; colBox.append(b); });
+  modeBox.addEventListener("click", e => { const m = e.target.dataset?.m; if (m) { st.mode = m; store.set("mode", m); t0 = performance.now(); sync(); } });
+  colBox.addEventListener("click", e => { const c = e.target.dataset?.c; if (c) { st.color = c; store.set("color", c); sync(); } });
+  $("chans").addEventListener("click", e => { const c = e.target.dataset?.ch; if (c) { st.chan = c; store.set("chan", c); sync(); } });
+  for (const k of ["bri", "spd", "glow", "size", "scale"]) {
+    $(k).value = st[k];
+    $(k).addEventListener("input", e => { st[k] = +e.target.value; store.set(({glow: "glow3", size: "size2"})[k] || k, st[k]); sync(); });
+  }
+  $("plus").onclick = () => { st.scale = Math.min(12, +(st.scale + 0.02).toFixed(2)); store.set("scale", st.scale); $("scale").value = st.scale; sync(); };
+  $("minus").onclick = () => { st.scale = Math.max(2.5, +(st.scale - 0.02).toFixed(2)); store.set("scale", st.scale); $("scale").value = st.scale; sync(); };
+  $("guide").onclick = () => { st.guide = !st.guide; store.set("guide", st.guide); sync(); };
+  $("hide").onclick = () => { st.panel = false; sync(); };
+  cv.addEventListener("click", () => { if (!st.panel) { st.panel = true; sync(); } });
+  const canFs = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  $("fs").hidden = !canFs;
+  $("fsTip").hidden = canFs;
+  $("fs").onclick = () => {
+    const el = document.documentElement;
+    try { const r = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.(); r?.catch?.(() => {}); } catch {}
+  };
+
+  let wake = null;
+  async function keepAwake() { try { if (!wake && navigator.wakeLock) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); } } catch {} }
+  document.addEventListener("click", keepAwake);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+
+  function sync() {
+    modeBox.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === st.mode));
+    colBox.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === st.color));
+    $("guide").setAttribute("aria-pressed", st.guide);
+    $("chans").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.ch === st.chan));
+    $("briV").textContent = st.bri + " %"; $("spdV").textContent = (st.spd / 100).toFixed(2) + "×";
+    $("glowV").textContent = (st.glow / 10).toFixed(1) + " mm"; $("sizeV").textContent = (st.size / 10).toFixed(1) + " mm"; $("scaleV").textContent = st.scale.toFixed(2) + " px/mm";
+    sheet.hidden = !st.panel;
+  }
+
+  let W = 0, H = 0, dpr = 1;
+  function resize() { dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; }
+  addEventListener("resize", resize); resize();
+
+  const hsv = (h, s, v) => { const f = n => { const k = (n + h * 6) % 6; return v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))); }; return [f(5) * 255, f(3) * 255, f(1) * 255]; };
+  const sparks = new Float32Array(N);
+
+  // returns [r,g,b,level 0..1] per LED for time t (s)
+  function frame(t) {
+    const c = COLORS[st.color], out = [];
+    for (let i = 0; i < N; i++) {
+      let col = c, lv = 0;
+      switch (st.mode) {
+        case "Solid": lv = 1; break;
+        case "Breathe": lv = 0.08 + 0.92 * (0.5 - 0.5 * Math.cos(t * 2 * Math.PI / 3)) ** 2; break;
+        case "Spinner": { const p = (t * 1.2 * N) % N, d = (p - i + N) % N; lv = d < 6 ? (1 - d / 6) ** 2 : 0; break; }
+        case "Chase": { const p = Math.floor(t * 8) % N; lv = (i % 4 === p % 4) ? 1 : 0.06; break; }
+        case "Granted": { const k = t % 2.4; col = COLORS.Green; const fill = Math.min(1, k / 0.5) * N; lv = k < 1.6 ? (i < fill ? 1 : 0) : 0; break; }
+        case "Denied": { const k = t % 1.8; col = COLORS.Red; lv = (k < 0.18 || (k > 0.36 && k < 0.54)) ? 1 : 0; break; }
+        case "Rainbow": col = hsv(((i / N) + t * 0.25) % 1, 1, 1); lv = 1; break;
+        case "Sparkle": lv = sparks[i]; break;
+        case "Each LED": lv = Math.floor(t * 2) % N === i ? 1 : 0; break;
+      }
+      out.push([col, lv]);
+    }
+    return out;
+  }
+
+  let t0 = performance.now(), last = t0;
+  function draw(now) {
+    const dt = (now - last) / 1000; last = now;
+    const t = (now - t0) / 1000 * st.spd / 100;
+    for (let i = 0; i < N; i++) { sparks[i] *= Math.exp(-dt * 4 * st.spd / 100); if (Math.random() < dt * 1.5 * st.spd / 100) sparks[i] = 1; }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+    const s = st.scale;
+    const panelH = st.panel ? sheet.getBoundingClientRect().height : 0;
+    const cx = W / 2, cy = Math.max((H - panelH) / 2, TILE / 2 * s + 8);
+
+    if (st.guide) {
+      ctx.strokeStyle = "#5a5d63"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(cx - TILE / 2 * s, cy - TILE / 2 * s, TILE * s, TILE * s, TILE_R * s); ctx.stroke();
+      ctx.strokeStyle = "#2c2e32"; ctx.beginPath(); ctx.roundRect(cx - 22.4 * s, cy - 22.4 * s, 44.8 * s, 44.8 * s, 6 * s); ctx.stroke();
+    }
+
+    ctx.globalCompositeOperation = "lighter";
+    ctx.save();
+    const CH = { grid: [22.3, 5.9, 15.0, 3.6], old: [22.3, 5.9, 20.0, 3.6] }[st.chan];
+    if (CH) {
+      const [oh, or, ih, ir] = CH, cp = new Path2D();
+      cp.roundRect(cx - oh * s, cy - oh * s, 2 * oh * s, 2 * oh * s, or * s);
+      cp.roundRect(cx - ih * s, cy - ih * s, 2 * ih * s, 2 * ih * s, ir * s);
+      ctx.clip(cp, "evenodd");
+    }
+    const core = st.size / 20 * s, glow = core + Math.max(0.5, st.glow / 10 * s), b = st.bri / 100;
+    for (const [i, [col, lv]] of frame(t).entries()) {
+      const a = lv * b; if (a < 0.01) continue;
+      const [x, y] = LEDS[i], px = cx + x * s, py = cy + y * s;
+      const g = ctx.createRadialGradient(px, py, 0, px, py, glow);
+      const rgb = col.map(v => Math.round(v)).join(",");
+      g.addColorStop(0, `rgba(${rgb},${a})`);
+      g.addColorStop(core / glow, `rgba(${rgb},${a})`);
+      ctx.fillStyle = `rgba(${rgb},${a})`; ctx.beginPath(); ctx.arc(px, py, core, 0, 2 * Math.PI); ctx.fill();
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      ctx.fillStyle = g; ctx.fillRect(px - glow, py - glow, glow * 2, glow * 2);
+    }
+    ctx.restore();
+    requestAnimationFrame(draw);
+  }
+  sync();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>

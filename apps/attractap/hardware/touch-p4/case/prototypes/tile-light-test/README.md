@@ -27,3 +27,19 @@ Print as the case's tile. Lay it on its back, black top and white body, with no 
   whole layers. Then 0.1 mm to the top.
 - **Plates:** a prime tower makes every tile on a plate share its layer heights, so the layer heights above suit all
   three variants.
+
+## Trying a tile without the board
+
+[`tile-led-tester.html`](tile-led-tester.html) turns a phone into the board's LED ring. It draws the 16 SK6812MINI-E
+at their PCB positions and true size: four per side, 21.4 mm out from the centre, at ±5.35 and ±16.05 mm along each
+side. Open the file on the phone (on an iPhone, AirDrop it and open it in Safari) and lay the tile face up on it.
+
+1. With Outline on, move Scale until the grey square matches the tile's bottom edge (47.2 mm).
+2. Choose where light may show: inside the channel of the case's tile (Grid tile), inside the channel of the older
+   test-plate tiles, or everywhere.
+3. Turn Outline off, hide the controls, and set the phone to full brightness with auto-brightness, True Tone and Night
+   Shift off.
+
+It has nine effects, including the access granted and denied patterns, eight colours, and sliders for brightness,
+speed, LED size and glow. A phone pixel is dimmer and wider than a real LED, so use it to compare tiles with each
+other, not to judge the final brightness. The page needs no network; it keeps its settings in the browser.
