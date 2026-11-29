@@ -9,6 +9,12 @@
 
 #include "resourceDetailsCopy.hpp"
 
+void ResourceDetailsScreen::bindClickEvent(lv_obj_t *button, ButtonClickEventData *data)
+{
+   lv_obj_add_event_cb(button, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, data);
+   lv_obj_add_event_cb(button, &ResourceDetailsScreen::onContainerDelete, LV_EVENT_DELETE, data);
+}
+
 void ResourceDetailsScreen::showDoorButtons(bool accessOnly, bool separateUnlockAndUnlatch)
 {
    if (!this->lockDoorButton || !this->unlockDoorButton || !this->unlatchDoorButton) return;
@@ -45,7 +51,7 @@ void ResourceDetailsScreen::createDoorControls()
    lv_obj_add_flag(lockDoorButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
    lv_obj_remove_flag(lockDoorButton, LV_OBJ_FLAG_SCROLLABLE);
    DisplayTheme::button(lockDoorButton, DisplayTheme::danger(), DisplayTheme::onPrimary());
-   lv_obj_add_event_cb(lockDoorButton, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_LOCK_DOOR, {}});
+   bindClickEvent(lockDoorButton, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_LOCK_DOOR, {}});
 
    lv_obj_t *labelForLockDoorButton = lv_label_create(lockDoorButton);
    lv_obj_set_width(labelForLockDoorButton, LV_SIZE_CONTENT);
@@ -61,7 +67,7 @@ void ResourceDetailsScreen::createDoorControls()
    lv_obj_add_flag(unlockDoorButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
    lv_obj_remove_flag(unlockDoorButton, LV_OBJ_FLAG_SCROLLABLE);
    DisplayTheme::button(unlockDoorButton);
-   lv_obj_add_event_cb(unlockDoorButton, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_UNLOCK_DOOR, {}});
+   bindClickEvent(unlockDoorButton, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_UNLOCK_DOOR, {}});
 
    lv_obj_t *labelForUnlockDoorButton = lv_label_create(unlockDoorButton);
    lv_obj_set_width(labelForUnlockDoorButton, LV_SIZE_CONTENT);
@@ -77,7 +83,7 @@ void ResourceDetailsScreen::createDoorControls()
    lv_obj_add_flag(unlatchDoorButton, LV_OBJ_FLAG_SCROLL_ON_FOCUS);
    lv_obj_remove_flag(unlatchDoorButton, LV_OBJ_FLAG_SCROLLABLE);
    DisplayTheme::button(unlatchDoorButton);
-   lv_obj_add_event_cb(unlatchDoorButton, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_UNLATCH_DOOR, {}});
+   bindClickEvent(unlatchDoorButton, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_UNLATCH_DOOR, {}});
 
    lv_obj_t *labelForUnlatchDoorButton = lv_label_create(unlatchDoorButton);
    lv_obj_set_width(labelForUnlatchDoorButton, LV_SIZE_CONTENT);
@@ -211,7 +217,7 @@ void ResourceDetailsScreen::createSessionControls()
    lv_obj_remove_flag(this->startSessionButton, LV_OBJ_FLAG_SCROLLABLE);
    DisplayTheme::button(this->startSessionButton);
    lv_obj_add_flag(this->startSessionButton, LV_OBJ_FLAG_HIDDEN);
-   lv_obj_add_event_cb(this->startSessionButton, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_START_SESSION, {}});
+   bindClickEvent(this->startSessionButton, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_START_SESSION, {}});
 
    this->startSessionButtonLabel = lv_label_create(this->startSessionButton);
    lv_obj_set_width(this->startSessionButtonLabel, LV_SIZE_CONTENT);
@@ -237,7 +243,7 @@ void ResourceDetailsScreen::createSessionControls()
    lv_obj_remove_flag(this->stopSessionButton, LV_OBJ_FLAG_SCROLLABLE);
    DisplayTheme::button(this->stopSessionButton, DisplayTheme::danger(), DisplayTheme::onPrimary());
    lv_obj_add_flag(this->stopSessionButton, LV_OBJ_FLAG_HIDDEN);
-   lv_obj_add_event_cb(this->stopSessionButton, &ResourceDetailsScreen::onButtonClick, LV_EVENT_CLICKED, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_STOP_SESSION, {}});
+   bindClickEvent(this->stopSessionButton, new ButtonClickEventData{this, BUTTON_CLICK_TYPE_STOP_SESSION, {}});
 
    this->stopSessionButtonLabel = lv_label_create(this->stopSessionButton);
    // Wraps: at half the width a long caption ("End other user's session") needs two lines.
