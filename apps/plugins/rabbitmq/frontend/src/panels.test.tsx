@@ -253,7 +253,8 @@ it('renders overview, nodes and queues and tolerates missing fields', async () =
   render(<RabbitmqStatsPanel mqttServerId={6} />);
   expect(await screen.findByText('3.13.0')).toBeTruthy();
   expect(screen.getByText('1.5 /s')).toBeTruthy();
-  expect(screen.getByText('1.0 MiB / 4.0 MiB')).toBeTruthy();
+  // The nodes table renders its rows after the overview; under CI load that can take a moment.
+  expect(await screen.findByText('1.0 MiB / 4.0 MiB')).toBeTruthy();
   expect(screen.getByText('Alarm active')).toBeTruthy();
   expect(screen.getByText('1d 1h 0m')).toBeTruthy();
   expect(screen.getByText('mqtt-subscription-a')).toBeTruthy();
