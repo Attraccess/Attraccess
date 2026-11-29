@@ -270,7 +270,7 @@ it('distinguishes builds sharing a version and shows failures without an active 
   expect(
     await screen.findByText('/var/lib needs 176.2 MiB; 175.5 MiB is available. At least 0.7 MiB more is needed.'),
   ).toBeTruthy();
-  expect(await screen.findByText(/The previous runtime is running/)).toBeTruthy();
+  expect(await screen.findByText(/The previous runtime stays in service/)).toBeTruthy();
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Retry runtime update' })).toBeNull();
 });

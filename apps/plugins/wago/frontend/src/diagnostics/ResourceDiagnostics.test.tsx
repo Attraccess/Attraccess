@@ -73,7 +73,7 @@ it('groups problems per node, dedupes repeated references, and unmounts on permi
   expect(await screen.findByText('WAGO setup needs attention')).toBeTruthy();
   expect(screen.getAllByRole('link', { name: 'node-1' })).toHaveLength(1);
   expect(screen.getByRole('link', { name: 'node-1' }).getAttribute('href')).toBe('/resources/4/flows');
-  expect(screen.getByText(/channel missing or outdated/)).toBeTruthy();
+  expect(screen.getByText(/channel is missing or no longer supports/)).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Workbench outlet' }).getAttribute('href')).toBe('/resources/9');
   expect(screen.getByRole('link', { name: 'Workshop' }).getAttribute('href')).toBe('/wago/controllers/7/configuration');
   expect(screen.getByText(/2 flow node\(s\) have no valid controller/)).toBeTruthy();

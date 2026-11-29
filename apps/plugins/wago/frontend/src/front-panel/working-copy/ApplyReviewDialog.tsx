@@ -60,9 +60,12 @@ export function ApplyReviewDialog({ panel }: ApplyReviewDialogProps) {
           <ul className="wg:mt-3 wg:flex wg:flex-col wg:gap-2">
             {panel.review?.impacts.map((impact) => (
               <li key={impact.channelId}>
-                {panel.configuration?.metadata.names[impact.channelId] ?? impact.channelId} ·{' '}
-                {t('panel.flowReferences', { count: impact.references.length })}
-                {impact.code === 'channel_disabled' && ` · ${tBackendMessage(impact.message)}`}
+                {/* A removed channel has no name left in the working copy. */}
+                {panel.configuration?.metadata.names[impact.channelId] ??
+                  panel.applied?.metadata.names[impact.channelId] ??
+                  impact.channelId}{' '}
+                · {t('panel.flowReferences', { count: impact.references.length })}
+                <p>{tBackendMessage(impact.message)}</p>
               </li>
             ))}
           </ul>
