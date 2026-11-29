@@ -190,8 +190,8 @@ The hardware (heat-set inserts, screws, tape, cable ties) is listed in the
   - `lens_t`: the cover lens alone. It places only the reference bodies and the frame's rim.
   - `rim_gap`: how far the frame's rim stays under the back of the glass; keep it at 0.3 mm or more.
 - **Export**: after a change, run `cad/tools/export_parts.py`. It writes cap,
-  the faceplate (plain and with the wordmark), tap tile, dock, display frame, mock display and the assembly; stand and mock
-  board are not exported by it. The mock board is made from the KiCad board: `bash tools/pcb.sh export-3d <folder>` where
+  the faceplate (plain and with the wordmark), tap tile, dock, display frame, desk stand, mock display and the assembly; the mock
+  board is not exported by it. The mock board is made from the KiCad board: `bash tools/pcb.sh export-3d <folder>` where
   KiCad 10 is (or in the `kicad10-np` container), then `uv run case/cad/tools/mock_board.py <folder>`, both from
   `apps/attractap/hardware/touch-p4`. In SolidCraft 0.45.0 the option that lays parts on their print face
   has no effect, so the script turns each part with a temporary move before the export.
@@ -208,7 +208,7 @@ files for it, and use `rsvg-convert` for labels.
 
 | Script | What it makes |
 | --- | --- |
-| `cad/tools/export_parts.py` | STEP, 3MF and STL files of cap, faceplate, tap tile, dock, display frame, mock display and assembly |
+| `cad/tools/export_parts.py` | STEP, 3MF and STL files of cap, faceplate, tap tile, dock, display frame, desk stand, mock display and assembly |
 | `cad/tools/mock_board.py` | STEP, 3MF and STL files of the mock board, from the board with its component models |
 | `manual/tools/scene_file.py` | The manual's scene file, from the design with the parts' colours and the illustration bodies |
 | `manual/tools/gen_hardware.py`, `gen_strain_relief.py`, `gen_wall_route.py` | Step files that add screws, inserts, cables and cable ties to the manual's scene file; `scene_file.py` runs them |
