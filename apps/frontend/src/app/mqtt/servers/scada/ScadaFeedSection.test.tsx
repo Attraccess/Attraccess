@@ -106,7 +106,7 @@ describe('SCADA feed section', () => {
 
     await userEvent.type(screen.getByRole('textbox', { name: 'Group ID' }), '/#');
 
-    expect(screen.getByText('Use 1 to 64 characters without +, / or #.')).toBeInTheDocument();
+    expect(screen.getByText('Use 1 to 64 characters without +, / or #, and not only spaces.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save SCADA feed' })).toBeDisabled();
   });
 

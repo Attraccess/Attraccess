@@ -7,7 +7,7 @@
   "edgeNodeId": "Edge-Node-ID",
   "primaryHostId": "Primary-Host-ID (optional)",
   "primaryHostIdDescription": "Birth-Nachrichten werden nur gesendet, solange diese Sparkplug-Host-Anwendung sich als online meldet.",
-  "invalidId": "Verwende 1 bis 64 Zeichen ohne +, / oder #.",
+  "invalidId": "Verwende 1 bis 64 Zeichen ohne +, / oder #, nicht nur Leerzeichen.",
   "categoriesLabel": "Datenkategorien",
   "categories": {
     "resourceState": "Ressourcenzustand",

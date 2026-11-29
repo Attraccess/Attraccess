@@ -7,7 +7,7 @@
   "edgeNodeId": "Edge node ID",
   "primaryHostId": "Primary host ID (optional)",
   "primaryHostIdDescription": "Births are only sent while this Sparkplug host application reports that it is online.",
-  "invalidId": "Use 1 to 64 characters without +, / or #.",
+  "invalidId": "Use 1 to 64 characters without +, / or #, and not only spaces.",
   "categoriesLabel": "Data categories",
   "categories": {
     "resourceState": "Resource state",

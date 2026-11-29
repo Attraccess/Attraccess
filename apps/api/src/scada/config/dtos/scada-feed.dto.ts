@@ -1,40 +1,50 @@
 import { ScadaPersonalData } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsDefined, IsEnum, IsObject, IsString, Matches, ValidateIf, ValidateNested } from 'class-validator';
 
-/** A Sparkplug group, edge node or host id: it is a segment of an MQTT topic. */
-export const SPARKPLUG_ID_PATTERN = /^[^+/#\p{Cc}]{1,64}$/u;
+/** A Sparkplug group, edge node or host id: it is a segment of an MQTT topic. Not only spaces. */
+export const SPARKPLUG_ID_PATTERN = /^(?!\s*$)[^+/#\p{Cc}]{1,64}$/u;
 const ID_MESSAGE = (property: string) => `${property} must be 1 to 64 characters without "+", "/" or "#"`;
+
+/** The global implicit conversion would turn the string "false" into true: only a real boolean is a switch. */
+const AsSent = () => Transform(({ obj, key }) => obj[key]);
 
 export class ScadaCategoriesDto {
   @ApiProperty({ type: Boolean, description: 'Resource status, operating state and health reason' })
+  @AsSent()
   @IsBoolean()
   resourceState!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Running and last ended usage sessions' })
+  @AsSent()
   @IsBoolean()
   usageSessions!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Granted and denied attempts by reason' })
+  @AsSent()
   @IsBoolean()
   releaseDecisions!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Meter values and consumption' })
+  @AsSent()
   @IsBoolean()
   meters!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Active and due maintenance and open requests' })
+  @AsSent()
   @IsBoolean()
   maintenance!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Readers and their connection state' })
+  @AsSent()
   @IsBoolean()
   deviceHealth!: boolean;
 }
 
 export class UpdateScadaFeedDto {
   @ApiProperty({ type: Boolean, description: 'Whether the feed is published to this MQTT server' })
+  @AsSent()
   @IsBoolean()
   enabled!: boolean;
 
