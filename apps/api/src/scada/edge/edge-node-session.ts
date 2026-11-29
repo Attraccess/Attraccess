@@ -214,7 +214,8 @@ export class EdgeNodeSession {
     }
     for (const command of commands) {
       if (command.name === REBIRTH_METRIC && command.booleanValue === true) this.rebirth();
-      else this.options.logger.log(`Ignored the node command "${command.name}": only ${REBIRTH_METRIC} is handled`);
+      else
+        this.options.logger.log(`Ignored the node command "${command.name}": only ${REBIRTH_METRIC} = true is handled`);
     }
   }
 
