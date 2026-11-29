@@ -334,8 +334,12 @@ emulator: card detection, enrollment (DESFire EV2/EV3, NTAG424), login,
 supervision, key reset, and rejected, faulty or removed cards. The reader
 image has the test hooks, so tests also use the touchscreen: they sign out
 with the "Sign out" button instead of waiting for the 30 s session timeout
-(only `test_session_times_out` waits for it), and start and end a session on
-a second resource by touch.
+(only `test_session_times_out` and the unanswered-question test below wait for
+it), and start and end a session on a second resource by touch. Before such a
+session ends, the reader asks "Is the machine OK?": the tests answer it
+(`end_own_session`), and `test_nfc_cards_session_end.py` covers Cancel, "Needs
+maintenance" (reason typed on the on-screen keyboard, request filed) and a
+question nobody answers.
 
 ```sh
 . .tools/esp-idf/export.sh   # or set READER_IMAGE / EMULATOR_IMAGE
@@ -414,6 +418,8 @@ goes to the job summary.
 The tests in `test_nfc_cards.py` build on each other: one whose prerequisite
 (an enrolled card from an earlier test) is missing fails and names it, so
 run that file whole rather than picking single tests from it with `-k`.
+`test_nfc_cards_session_end.py` runs right after it and uses its enrolled
+card: select both with `-k test_nfc_cards`.
 
 `test_power_cycle_stays_paired` switches the reader off, waits (5 s with a
 power button, the driver's 10 s with a power switch), switches it on again and

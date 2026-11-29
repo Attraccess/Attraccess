@@ -101,6 +101,8 @@ With the maintenance license module, the reader asks **Ist die Maschine in Ordnu
 - **Wartung nötig** (Needs maintenance) opens a text field with the on-screen keyboard. Describe the problem (3 to 500 characters) and tap **Weiter** (Next). The session ends, and the maintainers are notified.
 - **Abbrechen** (Cancel) keeps the session running.
 
+The session ends only once you answer. If you walk away, the reader signs you out after [30 seconds without interaction](#sign-out-when-you-are-finished), and the session keeps running.
+
 End-of-use forms follow the answer; the reader does not ask again after them. The session summary or the confirmation says **Wartungsteam benachrichtigt** (Maintainers have been notified), or **Meldung nicht gesendet. Bitte erneut melden.** (Report not sent. Please report it again.) if the session ended but the request could not be filed. If the session is ended elsewhere while you type the reason, the reader says **Meldung nicht gesendet** (Report not sent) and asks you to report the problem again. Ending someone else's session never asks.
 
 ### Session finished summary
