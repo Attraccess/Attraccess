@@ -13,7 +13,9 @@ import { PluginBootGuard } from './runtime/boot-guard';
 describe('PluginStartupFailureAuditService', () => {
   let root: string;
   let record: jest.Mock;
-  let existing: unknown[];
+  /** The operation ids that already have a `plugin.startup_failed` entry. */
+  let existing: string[];
+  let list: jest.Mock;
   let auditSettings: Record<string, string>;
   let readSetting: jest.Mock;
 
@@ -21,7 +23,7 @@ describe('PluginStartupFailureAuditService', () => {
     new PluginStartupFailureAuditService(
       { getPlainSetting: readSetting } as unknown as SettingsStoreService,
       { record } as unknown as AuditRecorder,
-      { list: jest.fn(async () => ({ items: existing })) } as unknown as AuditQueryService,
+      { list } as unknown as AuditQueryService,
     );
 
   /** The completed boot after the one that quarantined the plugin: the quarantine is read from disk. */
@@ -51,6 +53,9 @@ describe('PluginStartupFailureAuditService', () => {
     );
     record = jest.fn(async () => ({ status: 'recorded' }));
     existing = [];
+    list = jest.fn(async (query: { action?: string; operationId?: string }) => ({
+      items: query.action === 'plugin.startup_failed' && existing.includes(query.operationId ?? '') ? [{}] : [],
+    }));
     auditSettings = {};
     readSetting = jest.fn(async (_scope: string, key: string) => auditSettings[key] ?? null);
   });
@@ -109,12 +114,53 @@ describe('PluginStartupFailureAuditService', () => {
   });
 
   it('writes no second entry when only clearing the marker failed', async () => {
-    existing = [{}];
+    const [pending] = PluginBootGuard.pendingFailureAudits();
+    existing = [pending.pendingAudit.operationId];
 
     await nextBoot();
 
     expect(record).not.toHaveBeenCalled();
+    expect(list).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'plugin.startup_failed', operationId: pending.pendingAudit.operationId }),
+    );
     expect(PluginBootGuard.pendingFailureAudits()).toEqual([]);
+  });
+
+  it('still records a new quarantine when an earlier one of the same plugin has its entry', async () => {
+    await nextBoot();
+    const [first] = record.mock.calls[0] as [AuditEvent<'administration'>];
+    existing = [first.operationId];
+    PluginBootGuard.quarantinePluginDirectory(root, 'broken', new Error('failed again'), 'migration');
+
+    await nextBoot();
+
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(record.mock.calls[1][0]).toMatchObject({ details: expect.objectContaining({ failurePhase: 'migration' }) });
+  });
+
+  it('records a failure only the stack trace named with the restart and without a phase', async () => {
+    PluginService.clearPluginQuarantine('broken');
+    PluginBootGuard.beginBootGuard(root, () => [{ pluginDirectory: 'broken' } as never]);
+    const error = new Error('constructor failed');
+    error.stack = `Error: constructor failed\n    at new Service (${join(root, 'broken', 'dist', 'index.js')}:1:1)`;
+    expect(PluginBootGuard.recordBootFailure(root, error)).toBe(true);
+
+    await nextBoot();
+
+    const event = record.mock.calls[0][0] as AuditEvent<'administration'>;
+    expect(event.details).toEqual(expect.objectContaining({ restartRequested: 1 }));
+    expect(event.details).not.toHaveProperty('failurePhase');
+    expect(
+      projectAdministrationAuditEvent({
+        action: event.action,
+        operationId: event.operationId,
+        actorId: null,
+        subjectType: 'plugin-package',
+        subjectId: event.subject.id as number,
+        outcome: 'failed',
+        details: event.details as Record<string, string | number>,
+      }),
+    ).not.toBeNull();
   });
 
   it.each([
