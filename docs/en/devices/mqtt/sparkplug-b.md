@@ -24,7 +24,7 @@ The feed is **read-only**. Attraccess handles one command, `Node Control/Rebirth
 
 Every change restarts the edge node session: an NDEATH, then new birth messages. The status panel shows whether the node is connected or waiting for its primary host, the connection counter `bdSeq`, the last full publish (NBIRTH), the number of devices and of messages sent on this connection, and the last error. **Send rebirth now** sends all birth messages again; it is available while the feed is connected.
 
-Every enabled feed on a broker needs its own identity. Attraccess refuses to enable a feed that would use the same group and edge node ID, or the same MQTT client ID (the server's client ID plus the edge node ID), as another enabled feed on the same host and port. It cannot check this for other installations or for a second address of the same broker. If two clients share a client ID, the broker keeps throwing one of them off: the feed then reconnects at growing intervals, and the status shows that the connection closed.
+Every enabled feed on a broker needs its own identity. Attraccess refuses to enable a feed that would use the same group and edge node ID, or the same MQTT client ID (the server's client ID plus the edge node ID), as another enabled feed on the same host and port. For the same reason it refuses (409) an edit of an MQTT server's host, port or client ID that would do this. It cannot check this for other installations or for a second address of the same broker. If two clients share a client ID, the broker keeps throwing one of them off: the feed then reconnects at growing intervals, and the status shows that the connection closed.
 
 ### Subscribing with VC Hub or Ignition
 
@@ -93,7 +93,7 @@ Keep in mind:
 
 ## Release decisions
 
-Every attempt to start or take over a session, from the web, the API, an Attractap reader, a plugin reader or a supervision request, is counted exactly once with its final outcome. Releasing a door (unlock, unlatch, open) counts too; locking does not. An attempt the user cancels at a question is neither granted nor denied. A supervision request that is rejected, or that nobody answers in time, counts as `not_permitted`. A supervision request that the requester cancels, or that cannot be set up (for example the chosen reader is offline or busy, or another request of theirs is still waiting at a reader), is not counted. The counters survive restarts, are shared by all API instances, are never reset by the feed, and are deleted with the resource.
+Every attempt to start or take over a session, from the web, the API, an Attractap reader, a plugin reader or a supervision request, is counted exactly once with its final outcome. An attempt on a resource the user cannot see, which is answered as if the resource did not exist (404), is not counted. Changing the project of a running session is not an attempt. Releasing a door (unlock, unlatch, open) counts too; locking does not. An attempt the user cancels at a question is neither granted nor denied. A supervision request that is rejected, or that nobody answers in time, counts as `not_permitted`. A supervision request that the requester cancels, or that cannot be set up (for example the chosen reader is offline or busy, or another request of theirs is still waiting at a reader), is not counted. The counters survive restarts, are shared by all API instances, are never reset by the feed, and are deleted with the resource.
 
 Reader taps that never ask for a start are not attempts, with one exception: an unknown card on a reader of the resource counts as `unknown_card`. A deactivated card that is already refused when the reader authenticates it is therefore not counted.
 
@@ -155,6 +155,8 @@ The type is the Sparkplug data type.
 | `LastSession/ProjectId`       | Int64    | Its project, 0 for none                                                                                                                                                        |
 | `LastSession/ProjectName`     | String   | Name of that project                                                                                                                                                           |
 | `LastSession/EndReason`       | String   | `user` (owner), `supervisor`, `admin` (someone else who may end it), `takeover`, `auto_end` (time limit reached) or `flow`. Empty for sessions that ended before this version. |
+
+A session keeps its identity when its [project is changed](end-user/using-resources.md) while it runs, whether the whole session moves or it is split into a part per project. The feed sends only the new `Session/ProjectId` and `Session/ProjectName`: `Session/Id` and `Session/StartedAt` stay, the meters' `SessionConsumption` keeps counting, no session ends or starts, and no release decision is counted. When the session ends, the `LastSession/*` metrics describe all of it: the ID and duration from its first start, the consumption of all parts, and the project and end reason it ended with. After a split, Attraccess stores one usage record per part, so `Session/Id` is the ID of the first record.
 
 #### Personal data
 
