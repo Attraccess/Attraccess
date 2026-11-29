@@ -39,6 +39,7 @@ function fakeStore(existingResources: number[] = [1]) {
     delete: async (plugin, target) => records.delete(keyOf(plugin, target)),
     deleteAllOfPlugin: async () => undefined,
     deleteAllOfResource: async () => undefined,
+    deleteFeedValuesWithoutFeed: async () => undefined,
   };
   return { store, records };
 }

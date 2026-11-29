@@ -41,6 +41,19 @@ export class ScadaChangeListener {
     }
   }
 
+  /**
+   * A deleted MQTT server takes its feed along, and with it what plugins wrote for that feed, which may name
+   * people. Nothing could publish those values again, or remove them.
+   */
+  @OnEvent(MqttServerChangedEvent.EVENT_NAME)
+  async onServerGone(): Promise<void> {
+    try {
+      await this.pluginData.deleteFeedValuesWithoutFeed();
+    } catch (error) {
+      this.logger.error(`Could not delete the plugin values of deleted SCADA feeds: ${(error as Error).message}`);
+    }
+  }
+
   @OnEvent(ResourceSessionStartedEvent.EVENT_NAME)
   onSessionStarted(event: ResourceSessionStartedEvent): void {
     this.resource(event.usage.resourceId);

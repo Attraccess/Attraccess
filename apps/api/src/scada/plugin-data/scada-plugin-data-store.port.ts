@@ -30,6 +30,8 @@ export interface ScadaPluginDataStore {
     feed: { id: number; version: string },
     values: Record<string, ScadaMetricValue>,
   ): Promise<void>;
+  /** Drops what plugins wrote for feeds that are gone with their MQTT server. */
+  deleteFeedValuesWithoutFeed(): Promise<void>;
   /** Whether the resource exists and is not deleted. */
   resourceExists(resourceId: number): Promise<boolean>;
   /** Which plugins contribute metrics, and whether any of theirs are personal. */

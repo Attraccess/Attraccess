@@ -88,6 +88,19 @@ export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
     );
   }
 
+  async deleteFeedValuesWithoutFeed(): Promise<void> {
+    await this.data.query(
+      `UPDATE "scada_plugin_data" AS "data"
+       SET "feedValues" = (
+             SELECT COALESCE(jsonb_object_agg("entry"."key", "entry"."value"), '{}'::jsonb)
+             FROM jsonb_each("data"."feedValues") AS "entry"
+             WHERE "entry"."key" IN (SELECT "mqttServerId"::text FROM "scada_feed"))
+       WHERE EXISTS (
+         SELECT 1 FROM jsonb_object_keys("data"."feedValues") AS "feedId"
+         WHERE "feedId" NOT IN (SELECT "mqttServerId"::text FROM "scada_feed"))`,
+    );
+  }
+
   resourceExists(resourceId: number): Promise<boolean> {
     return this.resources.existsBy({ id: resourceId });
   }

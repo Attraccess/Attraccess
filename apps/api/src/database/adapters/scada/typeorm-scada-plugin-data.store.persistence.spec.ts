@@ -1,7 +1,9 @@
-import { Resource, ScadaPluginData } from '@attraccess/database-entities';
+import { MqttServer, Resource, ScadaFeed, ScadaPluginData } from '@attraccess/database-entities';
 import { ResourceType, type ScadaPluginDataRecord } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
+import { defaultFeedSettings } from '../../../scada/config/scada-feed-defaults';
+import { TypeOrmScadaFeedStore } from './typeorm-scada-feed.store';
 import { TypeOrmScadaPluginDataStore } from './typeorm-scada-plugin-data.store';
 
 describe('TypeOrmScadaPluginDataStore on real PostgreSQL', () => {
@@ -96,6 +98,34 @@ describe('TypeOrmScadaPluginDataStore on real PostgreSQL', () => {
 
     await one.mergeFeedValues('acme', target, { id: 1, version: 'c' }, { Temperature: 4 });
     expect((await one.find('acme', target))?.feedValues[1]).toEqual({ version: 'c', values: { Temperature: 4 } });
+  });
+
+  it('drops what was written for a feed that is gone, and keeps the rest', async () => {
+    const store = newStore();
+    const feeds = new TypeOrmScadaFeedStore(source.getRepository(ScadaFeed));
+    const servers = source.getRepository(MqttServer);
+    const [kept, removed] = await servers.save(
+      ['kept', 'removed'].map((name) => ({ name, host: 'broker.invalid', port: 1883 })),
+    );
+    for (const server of [kept, removed]) {
+      await feeds.saveSettings(server.id, defaultFeedSettings(`node-${server.id}`), 'secret');
+    }
+    const target = { resourceId, deviceKey: null };
+    await store.save(record({ values: { Power: 1 } }));
+    await store.save(record({ pluginName: 'untouched' }));
+    for (const server of [kept, removed]) {
+      await store.mergeFeedValues('acme', target, { id: server.id, version: 'a' }, { Power: server.id });
+    }
+
+    await servers.delete(removed.id);
+    await store.deleteFeedValuesWithoutFeed();
+
+    expect(await store.find('acme', target)).toMatchObject({
+      values: { Power: 1 },
+      feedValues: { [kept.id]: { version: 'a', values: { Power: kept.id } } },
+    });
+    expect(Object.keys((await store.find('acme', target))?.feedValues ?? {})).toEqual([String(kept.id)]);
+    expect((await store.find('untouched', target))?.feedValues).toEqual({});
   });
 
   it('saves nothing for an unknown or deleted resource', async () => {
