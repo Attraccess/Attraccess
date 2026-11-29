@@ -116,6 +116,7 @@ describe('WagoRuntime startup and connection policy', () => {
     const start = async (
       disconnectPolicy: Snapshot['logicalChannels'][number]['disconnectPolicy'],
       outage?: number,
+      boot = () => runtime.start(),
     ) => {
       const store = new JsonStateStore(`/tmp/wago-policy-${Date.now()}-${Math.random()}.json`);
       const configured = { ...snapshot, logicalChannels: [{ ...snapshot.logicalChannels[0], disconnectPolicy }] };
@@ -137,7 +138,7 @@ describe('WagoRuntime startup and connection policy', () => {
         device,
       });
       const writes = jest.spyOn(device, 'write');
-      await runtime.start();
+      await boot();
       return { store, writes };
     };
     const token = () =>
@@ -198,6 +199,27 @@ describe('WagoRuntime startup and connection policy', () => {
       await jest.advanceTimersByTimeAsync(99);
       expect(await output()).toBe(true);
       await jest.advanceTimersByTimeAsync(1);
+      expect(await output()).toBe(false);
+    });
+
+    // The broker may be unreachable when the process is replaced: no connection and no `start` yet.
+    it('enforces the policies of a restarted process before it ever reaches the broker', async () => {
+      jest.useFakeTimers();
+      await start({ mode: 'watchdog', timeoutMs: 1000 }, Date.now() - 900, () => runtime.restore());
+      await jest.advanceTimersByTimeAsync(99);
+      expect(await output()).toBe(true);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(await output()).toBe(false);
+    });
+
+    it('does not restart a running watchdog when the connection starts after the restore', async () => {
+      jest.useFakeTimers();
+      await start({ mode: 'watchdog', timeoutMs: 100 }, undefined, async () => {
+        await Promise.all([runtime.restore(), runtime.restore()]);
+        await jest.advanceTimersByTimeAsync(60);
+        await runtime.start();
+      });
+      await jest.advanceTimersByTimeAsync(40);
       expect(await output()).toBe(false);
     });
 

@@ -11,30 +11,42 @@ export type { DeviceAdapter, RuntimeState, Snapshot, Transport, ValidationError 
 export { JsonStateStore } from './runtime/state-store';
 
 export class WagoRuntime extends RuntimeTelemetry {
+  /**
+   * Loads the persisted state and brings the outputs in line with the link. It needs no broker: a process that restarts
+   * during an outage still applies the disconnect policies, including a watchdog deadline that is already running.
+   */
+  public async restore(): Promise<void> {
+    if (!this.loaded) await (this.loading ??= this.load().finally(() => (this.loading = undefined)));
+    await this.retryOutputPolicies();
+  }
+
+  private loading?: Promise<void>;
+
+  private async load(): Promise<void> {
+    this.state = await this.options.store.load();
+    this.sequence = this.state.sequence ?? 0;
+    this.reservedSequence = this.sequence;
+    this.initialSequence = 0;
+    if (this.state.accepted) {
+      // Keep operating configurations written by older runtime versions alive. New
+      // desired configurations reject invalid measurement metadata, but a persisted
+      // legacy transform is handled by the measurement fault path instead of making
+      // the controller unavailable after a restart.
+      // Limits only gate new revisions, so they are not part of this check.
+      const errors = validateDesired({ protocolVersion: 1, ...this.state.accepted }).filter(
+        ({ code }) => code !== 'invalid_measurement',
+      );
+      if (errors.length) throw new Error('persisted configuration is invalid');
+      this.options.device.configure?.(this.state.accepted.snapshot);
+    }
+    this.outputs.recoverPulses();
+    this.loaded = true;
+  }
+
   public async start(activateConnectionHandling?: () => Promise<void>): Promise<void> {
     // Startup can be interrupted by a missing MQTT acknowledgement. Retry only
     // unfinished subscriptions, preserving the loaded state and sequence counters.
-    if (!this.loaded) {
-      this.state = await this.options.store.load();
-      this.sequence = this.state.sequence ?? 0;
-      this.reservedSequence = this.sequence;
-      this.initialSequence = 0;
-      if (this.state.accepted) {
-        // Keep operating configurations written by older runtime versions alive. New
-        // desired configurations reject invalid measurement metadata, but a persisted
-        // legacy transform is handled by the measurement fault path instead of making
-        // the controller unavailable after a restart.
-        // Limits only gate new revisions, so they are not part of this check.
-        const errors = validateDesired({ protocolVersion: 1, ...this.state.accepted }).filter(
-          ({ code }) => code !== 'invalid_measurement',
-        );
-        if (errors.length) throw new Error('persisted configuration is invalid');
-        this.options.device.configure?.(this.state.accepted.snapshot);
-      }
-      this.outputs.recoverPulses();
-      this.loaded = true;
-    }
-    await this.retryOutputPolicies();
+    await this.restore();
     if (!this.desiredSubscribed) {
       // Desired messages are admitted concurrently on purpose: a runtime-update message must raise its
       // gate while earlier configurations still wait for the update lock, so they are skipped.

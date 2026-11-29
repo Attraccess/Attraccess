@@ -93,6 +93,8 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
     onReadiness: ({ connected, configurationAccepted, ready }) =>
       runLed.set(ready ? 'ready' : !connected ? 'disconnected' : !configurationAccepted ? 'unconfigured' : 'fault'),
   });
+  // Outputs follow their disconnect policies from process start, even while the broker is unreachable.
+  if (credentials) void handleAsync(() => runtime.restore());
   let initialized = false;
   let connected = false;
   let starting = false;
