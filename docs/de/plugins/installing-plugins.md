@@ -33,7 +33,7 @@ der Hinweis und die geänderten Plugins sind aktiv.
   aktualisiertes Plugin läuft in seiner alten Version weiter, und auch seine Seiten bleiben bei dieser Version.
 - Ein entferntes Plugin läuft bis zum Neustart im Hintergrund weiter, wird aber nicht mehr aufgeführt und kann keine
   Lesegeräte mehr anlegen und kein Bluetooth mehr nutzen. Nach dem Entfernen lädt die Seite einmal neu, weil die Seiten des Plugins fehlen.
-- Zwei Aktionen starten Attraccess weiterhin sofort neu: **Erneut versuchen** bei einem Plugin, das nicht geladen
+- Zwei Aktionen starten Attraccess weiterhin sofort neu: **Erneut versuchen und neu starten** bei einem Plugin, das nicht geladen
   werden konnte, und eine Änderung des Lizenzschlüssels, die ändert, welche Plugins geladen werden dürfen (siehe
   [Lizenz fehlt](#lizenz-fehlt)). Ein solcher Neustart übernimmt auch ausstehende Änderungen.
 - Attraccess startet außerdem von selbst neu, wenn [ein Plugin beim Start fehlschlägt](#ein-plugin-das-beim-start-fehlschlägt).
@@ -49,7 +49,8 @@ MQTT-Server fehlt, wird nur dieses Plugin deaktiviert:
 
 1. Dieser Start schlägt fehl, und das Server-Log nennt das Plugin und den Fehler.
 2. Attraccess startet von selbst ohne das Plugin neu. Alle anderen Plugins starten wie gewohnt, außer denen, die es
-   voraussetzen. (Ein Docker-Container beendet sich, und seine Neustartrichtlinie startet ihn wieder.)
+   voraussetzen. (In Docker beendet sich der Container; er startet nur wieder, wenn er eine Neustartrichtlinie wie `unless-stopped`
+   hat.)
 3. **Einstellungen → Plugins** zeigt das Plugin mit dem Status **Laden fehlgeschlagen**. Wählen Sie den Status, um den
    Grund zu lesen, zum Beispiel „Disabled because it failed during startup (onModuleInit in ExampleService): …“.
    Plugins, die es voraussetzen, bleiben inaktiv. Den Grund sehen nur Plugin-Verwalter.
@@ -58,13 +59,13 @@ MQTT-Server fehlt, wird nur dieses Plugin deaktiviert:
    einem weiteren automatischen Neustart.
 
 Ein Plugin, das beim Laden oder bei der Migration seiner Datenbanktabellen fehlschlägt, wird im selben Start ohne
-Neustart deaktiviert. Erfasst das Audit-Log Ereignisse der Verwaltung, zeigt es in beiden Fällen nach einem
+Neustart deaktiviert. Erfasst das Audit-Log den Bereich **Administration**, zeigt es in beiden Fällen nach einem
 abgeschlossenen Start **Plugin-Start fehlgeschlagen** (durch **System oder anonym**), mit Name und Version des Plugins
 und, soweit bekannt, der Phase des Starts. Die Fehlermeldung enthält das Audit-Log nicht: Sie steht nur unter
 **Einstellungen → Plugins** und im Server-Log.
 
 Manchmal bricht ein Start ab, und Attraccess kann nicht erkennen, welches Plugin dafür verantwortlich ist. Die Ursache
-muss gar kein Plugin sein, zum Beispiel wenn der Prozess beendet wurde. Dann deaktiviert Attraccess zunächst nichts und
+muss gar kein Plugin sein, zum Beispiel wenn dem Prozess der Speicher ausging oder der Strom ausfiel. Dann deaktiviert Attraccess zunächst nichts und
 startet nicht von selbst neu: Das muss Ihre Neustartrichtlinie oder Dienstverwaltung tun. Bei diesem nächsten Start
 deaktiviert es alle Plugins, die aktiv waren, mit dem Grund „Plugin was disabled after an incomplete startup with no
 attributable stack frame.“ Beheben Sie die Ursache und aktivieren Sie die Plugins dann mit **Erneut versuchen und neu

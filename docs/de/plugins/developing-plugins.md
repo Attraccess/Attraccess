@@ -334,9 +334,9 @@ Ihr Plugin mit dem Host oder einem anderen Plugin teilt, wird Ihrem Plugin so ni
 Plugin auch nicht am Stacktrace erkennen, kann ein Fehler dort alle aktiven Plugins deaktivieren.
 
 Eine fehlende optionale Abhängigkeit, etwa ein nicht eingerichteter MQTT-Server oder ein nicht erreichbarer Broker,
-sollte aus diesen Hooks keinen Fehler werfen. Fangen Sie den Fehler ab, protokollieren Sie ihn und laufen Sie weiter.
+sollte aus diesen Hooks keinen Fehler werfen. Fangen Sie den Fehler ab, protokollieren Sie ihn und lassen Sie das Plugin weiterlaufen.
 Betrifft er bestimmte Ressourcen, können Sie ihn zusätzlich über die [Ressourcen-Gesundheit](#ressourcen-gesundheit)
-melden. Das gilt auch für Fehler von Host-Diensten, auf die Sie warten. Ein fehlgeschlagenes `context.mqtt.subscribe`
+melden. Das gilt auch für Fehler von Host-Diensten, auf die Sie mit `await` warten. Ein fehlgeschlagenes `context.mqtt.subscribe`
 wiederholt der Host nicht. Brauchen Sie die Nachrichten später, müssen Sie es selbst wiederholen. Ein Aufruf an einen
 nicht erreichbaren Broker schlägt erst nach einigen Sekunden fehl und verzögert den Start, wenn Sie darauf warten. Ein
 Promise, auf das Sie nicht warten, ein Timer oder ein Event-Handler ist davon nicht erfasst: Fehler dort müssen Sie
