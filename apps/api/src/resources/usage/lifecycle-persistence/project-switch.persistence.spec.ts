@@ -290,7 +290,7 @@ describe('Switching the project of a running session', () => {
 
   it('refuses a project the owner is not a member of without touching the session', async () => {
     const started = await startInProject();
-    const projects = Reflect.get(usageInternals(scope.usage).projectSwitch, 'projectsService') as {
+    const projects = Reflect.get(usageInternals(scope.usage).projectChanges, 'projectsService') as {
       findOneById: jest.Mock;
     };
     projects.findOneById.mockRejectedValueOnce(new NotFoundException('Project not found'));

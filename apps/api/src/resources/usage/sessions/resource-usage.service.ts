@@ -36,7 +36,8 @@ import { SessionEndTarget, UsageSessionEnds } from './usage-session-ends';
 import { UsageSessionRecords } from './usage-session-records';
 
 import { UsageSessionProjectReassign } from './usage-session-project-reassign';
-import { SwitchProjectOptions, UsageSessionProjectSwitch } from './usage-session-project-switch';
+import { UsageSessionProjectSwitch } from './usage-session-project-switch';
+import { ProjectChangeOptions, UsageSessionProjectChanges } from './usage-session-project-changes';
 
 import { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
 
@@ -71,6 +72,7 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     private readonly extensions: UsageSessionExtensions,
     private readonly projectSwitch: UsageSessionProjectSwitch,
     private readonly projectReassign: UsageSessionProjectReassign,
+    private readonly projectChanges: UsageSessionProjectChanges,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -218,7 +220,7 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     user: UsageSessionUser,
     dto: SwitchUsageSessionProjectDto,
   ): Promise<void> {
-    return this.projectSwitch.assertSwitchable(resourceId, user, dto);
+    return this.projectChanges.assertChangeable(resourceId, user, dto);
   }
 
   /**
@@ -229,7 +231,7 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     resourceId: number,
     user: UsageSessionUser,
     dto: SwitchUsageSessionProjectDto,
-    options: SwitchProjectOptions = {},
+    options: ProjectChangeOptions = {},
   ): Promise<UsageSession> {
     return dto.mode === ProjectChangeMode.WHOLE_SESSION
       ? this.projectReassign.reassignProject(resourceId, user, dto, options)

@@ -7,6 +7,7 @@ import { SessionChangeTurns } from '../session-change-turns';
 import { UsageDoorActions } from '../usage-door-actions';
 import { UsageSessionEnds } from '../usage-session-ends';
 import { UsageSessionNotifications } from '../usage-session-notifications';
+import { UsageSessionProjectChanges } from '../usage-session-project-changes';
 import { UsageSessionProjectReassign } from '../usage-session-project-reassign';
 import { UsageSessionProjectSwitch } from '../usage-session-project-switch';
 import { UsageSessionRecords } from '../usage-session-records';
@@ -125,12 +126,11 @@ export function composeResourceUsageService(
     deadlines,
     audit as never,
   );
+  const projectChanges = new UsageSessionProjectChanges(lifecycle, ends, records, projectsService as never);
   const projectSwitch = new UsageSessionProjectSwitch(
     lifecycle,
-    ends,
-    records,
+    projectChanges,
     billingService as never,
-    projectsService as never,
     resourceFormsService as never,
     audit as never,
     notifications,
@@ -148,13 +148,12 @@ export function composeResourceUsageService(
     projectSwitch,
     new UsageSessionProjectReassign(
       lifecycle,
-      ends,
-      records,
-      projectsService as never,
+      projectChanges,
       resourceFormsService as never,
       audit as never,
       notifications,
     ),
+    projectChanges,
   );
 }
 
@@ -171,6 +170,7 @@ export function usageInternals(service: ResourceUsageService) {
     extensions: Reflect.get(service, 'extensions') as UsageSessionExtensions,
     projectSwitch: Reflect.get(service, 'projectSwitch') as UsageSessionProjectSwitch,
     projectReassign: Reflect.get(service, 'projectReassign') as UsageSessionProjectReassign,
+    projectChanges: Reflect.get(service, 'projectChanges') as UsageSessionProjectChanges,
     ends,
     turns: Reflect.get(ends, 'turns') as SessionChangeTurns,
   };

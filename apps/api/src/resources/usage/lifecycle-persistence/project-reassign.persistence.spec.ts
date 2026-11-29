@@ -264,7 +264,7 @@ describe('Moving a whole running session to another project', () => {
     await expect(moveTo(1)).rejects.toBeInstanceOf(BadRequestException);
     await expect(moveTo(2, 1, started.id)).rejects.toBeInstanceOf(ForbiddenException);
     await expect(moveTo(2, 1)).rejects.toBeInstanceOf(NotFoundException);
-    const projects = Reflect.get(usageInternals(scope.usage).projectReassign, 'projectsService') as {
+    const projects = Reflect.get(usageInternals(scope.usage).projectChanges, 'projectsService') as {
       findOneById: jest.Mock;
     };
     projects.findOneById.mockRejectedValueOnce(new NotFoundException('Project not found'));

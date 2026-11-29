@@ -11,28 +11,24 @@ import type {
   UsageFormSubmissionDraft,
 } from '@attraccess/application-models';
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 
-import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
+import { AUDIT_RECORDER, AuditRecorder } from '../../../audit/recorder/audit-event';
 import { BillingService } from '../../../billing/charges/billing.service';
 import type { TransactionScope } from '../../../database/unit-of-work';
-import { ProjectsService } from '../../../projects/projects.service';
 import { ResourceFormsService } from '../../forms/forms.service';
 import type { FinalCollection } from '../../metering/resource-metering.service';
 import type { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
-import { MachineBusyError } from '../errors/machine-busy.error';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { ActiveSessionCounts, UsageLifecycle } from '../lifecycle/usage-lifecycle';
 import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
 import { assertNewSessionPayableAfterCharge } from './switch-balance-precheck';
-import { findTargetProject, pickChangeableSession } from './project-change-target';
-import { UsageSessionEnds } from './usage-session-ends';
 import { UsageSessionNotifications } from './usage-session-notifications';
-import { UsageSessionRecords } from './usage-session-records';
-
-export interface SwitchProjectOptions {
-  auditOrigin?: AuditActor;
-}
+import {
+  ProjectChangeOptions,
+  ProjectChangeRun,
+  UsageSessionProjectChanges,
+  projectChangeAuditDetails,
+} from './usage-session-project-changes';
 
 /** A switch that is reserved: the continuation exists but is not visible yet. */
 interface PreparedProjectSwitch {
@@ -52,56 +48,33 @@ interface PreparedProjectSwitch {
 export class UsageSessionProjectSwitch {
   constructor(
     private readonly lifecycle: UsageLifecycle,
-    private readonly ends: UsageSessionEnds,
-    private readonly records: UsageSessionRecords,
+    private readonly changes: UsageSessionProjectChanges,
     private readonly billingService: BillingService,
-    private readonly projectsService: ProjectsService,
     private readonly resourceFormsService: ResourceFormsService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly notifications: UsageSessionNotifications,
   ) {}
 
-  async switchProject(
+  switchProject(
     resourceId: number,
     user: UsageSessionUser,
     dto: SwitchUsageSessionProjectDto,
-    options: SwitchProjectOptions = {},
+    options: ProjectChangeOptions = {},
   ): Promise<UsageSession> {
-    const attemptId = randomUUID();
-    return this.ends.runSessionChange(resourceId, attemptId, () =>
-      this.switchNow(resourceId, user, dto, options, attemptId),
-    );
-  }
-
-  /**
-   * The refusals of a switch that can be told before anything is asked of the person, such as the switch forms. The
-   * switch itself checks again.
-   */
-  async assertSwitchable(resourceId: number, user: UsageSessionUser, dto: SwitchUsageSessionProjectDto): Promise<void> {
-    const projectId = await this.targetProjectId(user, dto);
-    const active = await this.records.getActiveSessionsForResource(resourceId);
-    pickChangeableSession(active, user, dto, projectId);
-  }
-
-  private async targetProjectId(user: UsageSessionUser, dto: SwitchUsageSessionProjectDto): Promise<number | null> {
-    return (await findTargetProject(this.projectsService, user, dto.projectId))?.id ?? null;
+    return this.changes.run(resourceId, user, dto, options, (run) => this.switchNow(resourceId, user, dto, run));
   }
 
   private async switchNow(
     resourceId: number,
     user: UsageSessionUser,
     dto: SwitchUsageSessionProjectDto,
-    options: SwitchProjectOptions,
-    attemptId: string,
+    { attemptId, auditOrigin, projectId }: ProjectChangeRun,
   ): Promise<UsageSession> {
-    const auditOrigin = options.auditOrigin ?? ({ id: user.id, authenticationMethod: 'session' } satisfies AuditActor);
-    const projectId = await this.targetProjectId(user, dto);
     const prepared = await this.prepare(resourceId, user, dto, projectId, attemptId);
     const { previous, continuation, switchTime, formSubmissions } = prepared;
 
-    let switched: UsageSession;
     let chargeTransactionId: number | undefined;
-    try {
+    const switched = await this.changes.abortOnFailure(attemptId, resourceId, async () => {
       // The meter boundary comes first: a meter that cannot be read refuses the switch before any flow ran.
       const final: FinalCollection = await this.lifecycle.handOverMeters(previous.id, continuation.id, switchTime);
       if (continuation.projectSwitchCharging === ProjectSwitchCharging.NEW_SESSION) {
@@ -132,7 +105,7 @@ export class UsageSessionProjectSwitch {
         'project switch',
         { lifecycleAttemptId: attemptId, actorUserId: auditOrigin.id ?? user.id },
       );
-      switched = await this.lifecycle.transaction(async (scope) => {
+      return this.lifecycle.transaction(async (scope) => {
         const committed = await this.commit(scope, resourceId, user, prepared, attemptId, final);
         chargeTransactionId = committed.chargeTransactionId;
         await this.audit.record(
@@ -141,22 +114,13 @@ export class UsageSessionProjectSwitch {
             action: 'usage_session.project_switched',
             actor: auditOrigin,
             subject: { type: 'resource', id: resourceId },
-            details: {
-              usageId: previous.id,
-              newUsageId: continuation.id,
-              usageUserId: previous.userId as number,
-              ...(previous.projectId === null ? {} : { previousProjectId: previous.projectId }),
-              ...(projectId === null ? {} : { projectId }),
-            },
+            details: projectChangeAuditDetails(previous, projectId, { newUsageId: continuation.id }),
           },
           scope,
         );
         return committed.session;
       });
-    } catch (error) {
-      await this.lifecycle.abortLifecycleAttempt(attemptId, resourceId);
-      throw error;
-    }
+    });
     await this.notifications.notifyProjectSwitched(previous, switched, switchTime, chargeTransactionId);
     return switched;
   }
@@ -170,15 +134,13 @@ export class UsageSessionProjectSwitch {
   ): Promise<PreparedProjectSwitch> {
     const { sessions } = this.lifecycle;
     return this.lifecycle.transaction(async (scope) => {
-      const sessionLimit = await this.lifecycle.getSessionLimit(scope, resourceId);
-      const sharedMachine = sessionLimit > 1;
-      await this.lifecycle.assertLifecycleAvailable(scope, resourceId, sharedMachine);
-      const active = await this.records.getActiveSessionsForResource(resourceId, scope);
-      const previous = pickChangeableSession(active, user, dto, projectId);
-      if (sharedMachine && (await sessions.isSessionBeingEnded(previous.id, scope))) {
-        throw new MachineBusyError();
-      }
-
+      const { session: previous, activeSessions } = await this.changes.reserveChangeableSession(
+        scope,
+        resourceId,
+        user,
+        dto,
+        projectId,
+      );
       const switchTime = new Date();
       const { projectSwitchCharging } = await this.billingService.getResourceBillingConfiguration(resourceId, scope);
       const continuation = await sessions.createContinuationSession(
@@ -210,13 +172,7 @@ export class UsageSessionProjectSwitch {
         },
         scope,
       );
-      return {
-        previous,
-        continuation,
-        switchTime,
-        formSubmissions,
-        activeSessions: { before: active.length, after: active.length, limit: sessionLimit },
-      };
+      return { previous, continuation, switchTime, formSubmissions, activeSessions };
     });
   }
 

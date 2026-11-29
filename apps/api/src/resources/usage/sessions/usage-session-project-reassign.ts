@@ -5,21 +5,20 @@ import {
 } from '@attraccess/application-models';
 import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 
-import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
-import { ProjectsService } from '../../../projects/projects.service';
+import { AUDIT_RECORDER, AuditRecorder } from '../../../audit/recorder/audit-event';
 import { ResourceFormsService } from '../../forms/forms.service';
 import type { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
-import { MachineBusyError } from '../errors/machine-busy.error';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { UsageLifecycle } from '../lifecycle/usage-lifecycle';
 import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
-import { findTargetProject, pickChangeableSession } from './project-change-target';
-import { UsageSessionEnds } from './usage-session-ends';
 import { UsageSessionNotifications } from './usage-session-notifications';
-import type { SwitchProjectOptions } from './usage-session-project-switch';
-import { UsageSessionRecords } from './usage-session-records';
+import {
+  ProjectChangeOptions,
+  ProjectChangeRun,
+  UsageSessionProjectChanges,
+  projectChangeAuditDetails,
+} from './usage-session-project-changes';
 
 /**
  * Moves a whole running session to another project: the usage record keeps running and only its project changes, so
@@ -31,36 +30,27 @@ import { UsageSessionRecords } from './usage-session-records';
 export class UsageSessionProjectReassign {
   constructor(
     private readonly lifecycle: UsageLifecycle,
-    private readonly ends: UsageSessionEnds,
-    private readonly records: UsageSessionRecords,
-    private readonly projectsService: ProjectsService,
+    private readonly changes: UsageSessionProjectChanges,
     private readonly resourceFormsService: ResourceFormsService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly notifications: UsageSessionNotifications,
   ) {}
 
-  async reassignProject(
+  reassignProject(
     resourceId: number,
     user: UsageSessionUser,
     dto: SwitchUsageSessionProjectDto,
-    options: SwitchProjectOptions = {},
+    options: ProjectChangeOptions = {},
   ): Promise<UsageSession> {
-    const attemptId = randomUUID();
-    return this.ends.runSessionChange(resourceId, attemptId, () =>
-      this.reassignNow(resourceId, user, dto, options, attemptId),
-    );
+    return this.changes.run(resourceId, user, dto, options, (run) => this.reassignNow(resourceId, user, dto, run));
   }
 
   private async reassignNow(
     resourceId: number,
     user: UsageSessionUser,
     dto: SwitchUsageSessionProjectDto,
-    options: SwitchProjectOptions,
-    attemptId: string,
+    { attemptId, auditOrigin, project, projectId }: ProjectChangeRun,
   ): Promise<UsageSession> {
-    const auditOrigin = options.auditOrigin ?? ({ id: user.id, authenticationMethod: 'session' } satisfies AuditActor);
-    const project = await findTargetProject(this.projectsService, user, dto.projectId);
-    const projectId = project?.id ?? null;
     const { session, changeTime, formSubmissions, activeSessions } = await this.prepare(
       resourceId,
       user,
@@ -69,8 +59,7 @@ export class UsageSessionProjectReassign {
       attemptId,
     );
 
-    let reassigned: UsageSession;
-    try {
+    const reassigned = await this.changes.abortOnFailure(attemptId, resourceId, async () => {
       await this.lifecycle.runUsageFlow(
         undefined,
         resourceId,
@@ -88,7 +77,7 @@ export class UsageSessionProjectReassign {
         'project reassign',
         { lifecycleAttemptId: attemptId, actorUserId: auditOrigin.id ?? user.id },
       );
-      reassigned = await this.lifecycle.transaction(async (scope) => {
+      return this.lifecycle.transaction(async (scope) => {
         const attempt = await this.lifecycle.getLifecycleAttempt(scope, attemptId, resourceId);
         // Found before the flow, which may take a while: nothing holds the project back from being deleted meanwhile.
         if (projectId !== null && !(await this.lifecycle.sessions.lockProject(projectId, scope))) {
@@ -106,21 +95,13 @@ export class UsageSessionProjectReassign {
             action: 'usage_session.project_reassigned',
             actor: auditOrigin,
             subject: { type: 'resource', id: resourceId },
-            details: {
-              usageId: session.id,
-              usageUserId: session.userId as number,
-              ...(session.projectId === null ? {} : { previousProjectId: session.projectId }),
-              ...(projectId === null ? {} : { projectId }),
-            },
+            details: projectChangeAuditDetails(session, projectId),
           },
           scope,
         );
         return this.lifecycle.sessions.findSessionWithRelations(session.id, 'started', scope);
       });
-    } catch (error) {
-      await this.lifecycle.abortLifecycleAttempt(attemptId, resourceId);
-      throw error;
-    }
+    });
     this.notifications.notifyProjectReassigned(session, reassigned, changeTime);
     return reassigned;
   }
@@ -133,15 +114,13 @@ export class UsageSessionProjectReassign {
     attemptId: string,
   ) {
     return this.lifecycle.transaction(async (scope) => {
-      const sessionLimit = await this.lifecycle.getSessionLimit(scope, resourceId);
-      const sharedMachine = sessionLimit > 1;
-      await this.lifecycle.assertLifecycleAvailable(scope, resourceId, sharedMachine);
-      const active = await this.records.getActiveSessionsForResource(resourceId, scope);
-      const session = pickChangeableSession(active, user, dto, projectId);
-      if (sharedMachine && (await this.lifecycle.sessions.isSessionBeingEnded(session.id, scope))) {
-        throw new MachineBusyError();
-      }
-
+      const { session, activeSessions } = await this.changes.reserveChangeableSession(
+        scope,
+        resourceId,
+        user,
+        dto,
+        projectId,
+      );
       const changeTime = new Date();
       const formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
         resourceId,
@@ -165,12 +144,7 @@ export class UsageSessionProjectReassign {
         },
         scope,
       );
-      return {
-        session,
-        changeTime,
-        formSubmissions,
-        activeSessions: { before: active.length, after: active.length, limit: sessionLimit },
-      };
+      return { session, changeTime, formSubmissions, activeSessions };
     });
   }
 }
