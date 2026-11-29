@@ -177,6 +177,8 @@ describe('MatterPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/sidecar 9\.9\.9/)).toBeInTheDocument();
     expect(screen.getByText(/sidecar 0\.5\.1-alpha\.0, matter\.js 0\.18\.0/)).toBeInTheDocument();
+    // The table lists repository versions; the note keeps a published `0.5.1` from looking like the mismatch.
+    expect(screen.getByText(/compared by major\.minor\.patch/)).toBeInTheDocument();
   });
 
   it('says to upgrade Attraccess when the host version is unavailable', async () => {

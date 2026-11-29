@@ -463,7 +463,7 @@ describe('restore wizard', () => {
     ['corrupt', /corrupt or has been modified/],
     ['truncated', /incomplete/],
     ['incompatible_schema', /storage schema version/],
-    ['incompatible_version', /plugin version must match/],
+    ['incompatible_version', /same major\.minor\.patch/],
     ['incompatible_migration', /different plugin database version/],
     ['stage_failed', /could not prepare the backup/],
     ['insecure_transport', /plain HTTP to another machine/],
