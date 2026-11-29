@@ -5,6 +5,7 @@ import { MetricsService } from '../../../metrics/metrics.service';
 import { SSOOIDCPassportGuard } from './oidc/oidc-passport.guard';
 import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
 import { markSsoFailureMetricRecorded } from './sso-metrics';
+import { SamlLoginCookie } from './saml/saml-login-cookie';
 
 describe.each([
   [SSOOIDCPassportGuard, 'oidc'],
@@ -16,7 +17,11 @@ describe.each([
   beforeEach(async () => {
     inc.mockClear();
     const module = await Test.createTestingModule({
-      providers: [Guard, { provide: MetricsService, useValue: { authSsoLoginFailuresTotal: { inc } } }],
+      providers: [
+        Guard,
+        { provide: MetricsService, useValue: { authSsoLoginFailuresTotal: { inc } } },
+        { provide: SamlLoginCookie, useValue: { withdraw: jest.fn() } },
+      ],
     }).compile();
     guard = module.get(Guard);
   });

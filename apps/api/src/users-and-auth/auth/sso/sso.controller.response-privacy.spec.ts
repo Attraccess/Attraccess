@@ -28,9 +28,22 @@ describe('SSO login responses', () => {
   it('a SAML callback with no redirect target and no app URL returns only the public profile', async () => {
     jest.mocked(fixture.module.get(SettingsService).getUrl).mockResolvedValue('');
 
-    const result = await fixture.controller.samlLoginCallback(request(), '', '', '', response(), '2');
+    const result = await fixture.controller.samlLoginCallback(request(), response(), '2');
 
     expect(result).toMatchObject({ authToken: 'mock-session-token' });
     expectNoPrivateAccountFields(result);
+  });
+
+  it('sends a SAML sign-in only to the address in its verified sign-in cookie, never a posted or query one', async () => {
+    const res = response();
+    const req = Object.assign(request(), {
+      query: { redirectTo: 'https://evil.example/q', RelayState: 'https://evil.example/r' },
+      body: { RelayState: 'https://evil.example/b' },
+      ssoSamlOptions: { loginState: { redirectTo: 'https://app.example/resources?ssoLinkToken=old' } },
+    });
+
+    await fixture.controller.samlLoginCallback(req, res, '2');
+
+    expect(res.redirect).toHaveBeenCalledWith('https://app.example/resources');
   });
 });

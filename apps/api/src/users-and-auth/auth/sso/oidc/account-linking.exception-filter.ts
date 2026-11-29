@@ -8,6 +8,7 @@ import { recordSsoLoginFailure } from '../sso-metrics';
 import { ApprovedOriginsService } from '../../../../common/security/approved-origins.service';
 import { SSOProviderType } from '@attraccess/application-models';
 import { SettingsService } from '../../../../settings/settings.service';
+import type { SSOSamlRequest } from '../saml/saml.types';
 
 @Catch(AccountLinkingRequiredException)
 export class AccountLinkingExceptionFilter implements ExceptionFilter {
@@ -23,21 +24,18 @@ export class AccountLinkingExceptionFilter implements ExceptionFilter {
   ) {}
 
   /**
-   * A SAML callback is a cross-site POST without the OIDC state cookie. It goes back to the `redirectTo` query or
-   * RelayState address when that origin is approved for browser sessions, otherwise to the configured application URL.
-   * Unapproved addresses are never used, because the redirect carries the link token.
+   * A SAML callback goes back to the address remembered in this browser's verified sign-in cookie when that origin
+   * is approved for browser sessions, otherwise to the configured application URL. Posted RelayState and query
+   * values are never used, and unapproved addresses neither, because the redirect carries the link token.
    */
   private async samlRedirect(request: Request): Promise<string | undefined> {
-    const body = request.body as { RelayState?: unknown } | undefined;
-    const candidates = [request.query?.redirectTo, body?.RelayState, request.query?.RelayState].filter(
-      (value): value is string => typeof value === 'string' && value.trim().length > 0,
-    );
-    for (const candidate of this.approvedOrigins ? candidates : []) {
+    const candidate = (request as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
+    if (candidate && this.approvedOrigins) {
       try {
         const url = new URL(candidate);
         if (await this.approvedOrigins.isApproved(url.origin, request)) return url.toString();
       } catch {
-        // malformed address: try the next one
+        // malformed address: use the application URL
       }
     }
     return (await this.settingsService?.getUrl()) || undefined;

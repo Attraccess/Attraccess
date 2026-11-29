@@ -32,8 +32,10 @@ describe('AccountLinkingExceptionFilter', () => {
     return { filter, host, response, linkTokens };
   }
 
-  it('redirects a SAML callback to the approved RelayState address with the link token', async () => {
-    const { filter, host, response, linkTokens } = setup({ body: { RelayState: 'https://app.example/?foo=bar' } });
+  const signIn = (redirectTo: string) => ({ ssoSamlOptions: { loginState: { redirectTo } } });
+
+  it('redirects a SAML callback to the approved address of its verified sign-in with the link token', async () => {
+    const { filter, host, response, linkTokens } = setup(signIn('https://app.example/?foo=bar'));
     await filter.catch(exception(SSOProviderType.SAML), host);
     expect(linkTokens.issue).toHaveBeenCalledWith({
       email: 'user@example.com',
@@ -48,7 +50,7 @@ describe('AccountLinkingExceptionFilter', () => {
     expect(target.searchParams.has('foo')).toBe(false);
   });
 
-  it('sends a SAML callback without RelayState to the configured application URL', async () => {
+  it('sends a SAML callback without a verified sign-in to the configured application URL', async () => {
     const { filter, host, response } = setup({ body: { SAMLResponse: 'x' } });
     await filter.catch(exception(SSOProviderType.SAML), host);
     const target = new URL(response.redirect.mock.calls[0][0]);
@@ -57,24 +59,25 @@ describe('AccountLinkingExceptionFilter', () => {
   });
 
   it.each(['https://evil.example/', 'not a url'])(
-    'never redirects to the unapproved or malformed RelayState %p',
-    async (relayState) => {
-      const { filter, host, response } = setup({ body: { RelayState: relayState } });
+    'never redirects to the unapproved or malformed sign-in address %p',
+    async (redirectTo) => {
+      const { filter, host, response } = setup(signIn(redirectTo));
       await filter.catch(exception(SSOProviderType.SAML), host);
       expect(new URL(response.redirect.mock.calls[0][0]).origin).toBe('https://app.example');
     },
   );
 
-  it('checks a SAML redirectTo query like RelayState and prefers it when approved', async () => {
-    const evil = setup({
-      query: { redirectTo: 'https://evil.example/' },
-      body: { RelayState: 'https://app.example/x' },
+  it('ignores a posted RelayState and redirectTo query, even approved ones', async () => {
+    const { filter, host, response } = setup({
+      query: { redirectTo: 'https://app.example/query', RelayState: 'https://app.example/relay-query' },
+      body: { RelayState: 'https://app.example/relay' },
+      ...signIn('https://app.example/from-cookie'),
     });
-    await evil.filter.catch(exception(SSOProviderType.SAML), evil.host);
-    expect(evil.response.redirect.mock.calls[0][0]).toMatch(/^https:\/\/app\.example\/x\?/);
-    const approved = setup({ query: { redirectTo: 'https://app.example/y' } });
-    await approved.filter.catch(exception(SSOProviderType.SAML), approved.host);
-    expect(approved.response.redirect.mock.calls[0][0]).toMatch(/^https:\/\/app\.example\/y\?/);
+    await filter.catch(exception(SSOProviderType.SAML), host);
+    expect(response.redirect.mock.calls[0][0]).toMatch(/^https:\/\/app\.example\/from-cookie\?/);
+    const posted = setup({ body: { RelayState: 'https://app.example/relay' } });
+    await posted.filter.catch(exception(SSOProviderType.SAML), posted.host);
+    expect(new URL(posted.response.redirect.mock.calls[0][0]).pathname).toBe('/home');
   });
 
   it('ignores RelayState for OIDC and answers with JSON when there is no redirect target', async () => {

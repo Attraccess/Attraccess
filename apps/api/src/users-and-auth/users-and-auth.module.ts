@@ -98,6 +98,7 @@ import { SSOOIDCStrategy } from './auth/sso/oidc/oidc.strategy';
 import { SSOSamlPassportGuard } from './auth/sso/saml/saml-passport.guard';
 
 import { SSOSamlGuard } from './auth/sso/saml/saml.guard';
+import { SamlLoginCookie } from './auth/sso/saml/saml-login-cookie';
 
 import { SSOSamlStrategy } from './auth/sso/saml/saml.strategy';
 
@@ -218,6 +219,7 @@ export const sessionStoreProvider = {
     SSOOIDCGuard,
     SSOOIDCPassportGuard,
     SSOSamlGuard,
+    SamlLoginCookie,
     SSOSamlPassportGuard,
     SSOSamlStrategy,
     SSOLinkTokenService,
