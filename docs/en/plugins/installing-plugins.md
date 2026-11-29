@@ -47,21 +47,25 @@ If a plugin's code throws while Attraccess starts, for example because a file or
 only that plugin is disabled:
 
 1. This start fails, and the server log names the plugin and the error.
-2. Attraccess restarts by itself without the plugin. All other plugins start as usual. (A Docker container exits and its
-   restart policy starts it again.)
-3. **Settings → Plugins** shows the plugin as failed to load with the reason, for example "Disabled because it failed
-   during startup (onModuleInit in WagoRuntimeService): …". Plugins that require it stay inactive.
-4. Fix the cause, then choose **Retry** on the plugin. Attraccess enables it and restarts. If it still fails, it is
-   disabled again in the same way, with one more automatic restart.
+2. Attraccess restarts by itself without the plugin. All other plugins start as usual, except those that require it. (A
+   Docker container exits and its restart policy starts it again.)
+3. **Settings → Plugins** shows the plugin with the status **Failed to load**. Select the status to read the reason, for
+   example "Disabled because it failed during startup (onModuleInit in ExampleService): …". Plugins that require it stay
+   inactive. The reason is shown to plugin managers only.
+4. Fix the cause, select the status again and choose **Retry and restart**. Attraccess enables the plugin and restarts.
+   If it still fails, it is disabled again in the same way, with one more automatic restart.
 
 A plugin that fails while it is being loaded or while its database tables are migrated is disabled in the same start,
-without a restart. In both cases the audit log shows **Plugin startup failed**, by the system, with the plugin's name,
-version and, where known, the phase of the startup. The error message itself appears only in **Settings → Plugins** and
-the server log.
+without a restart. In both cases, if the audit log records administration events, it shows **Plugin startup failed**
+(by **System or anonymous**) once a start has completed, with the plugin's name, version and, where known, the phase of
+the startup. The audit log does not contain the error message: it appears only in **Settings → Plugins** and the server
+log.
 
-Sometimes Attraccess cannot tell which plugin stopped the start. It then exits without disabling anything. At the next
-start, it disables every plugin that was active, with the reason "incomplete startup". Use **Retry** to enable them
-again, one by one.
+Sometimes a start stops and Attraccess cannot tell which plugin is responsible. The cause may not be a plugin at all,
+for example if the process was killed. Attraccess then disables nothing at first and does not restart by itself: your
+restart policy or service manager has to start it. At that next start, it disables every plugin that was active, with
+the reason "Plugin was disabled after an incomplete startup with no attributable stack frame." Fix the cause, then use
+**Retry and restart** to enable the plugins again, one by one.
 
 ## Release channels
 
@@ -132,7 +136,7 @@ To turn them off again, switch **Install updates automatically** off and save. W
 
 - The newest version the update step allows. On a nightly host, plugins that request `next` also move to newer nightly builds with **Patch and minor** and **Follow package policy** (with **Patch only** they do not move to newer nightly builds, only to patch releases).
 - **Never installed automatically:** a new major version, a version that asks for more permissions, a deprecated version, a version that is not compatible with the host, an update that would also need other plugins installed or changed, a version published by a different npm user than the installed one (the npm user the registry recorded for each version, not a name the package gives itself; a registry that records none, such as some private registries, cannot be checked this way), any update while the registry no longer lists the installed version, and any version from a registry on another machine that does not use HTTPS. Versions refused for these last two reasons are still announced as updates while automatic updates are off; while they are on, they are not announced and appear only under **Manage version**, where you can install them by hand. Prereleases are not installed either, except for the `next` channel builds of plugins that request `next` on a nightly host, or if `prerelease` was set to `true` through the [API](#api). Install those yourself with **Manage version**.
-- **Failures:** if an update cannot be installed, the installed version stays, the server log names the reason and Attraccess tries that version again after 24 hours at the earliest. A newer version is tried without this pause. If a new version is installed but fails to load or to [start](#a-plugin-that-fails-during-startup) after the restart, it is disabled, and Attraccess starts without it (after one more restart if it failed during startup). Attraccess does not go back to the previous version: **Settings → Plugins** shows the error, and you can choose another version with **Manage version**. A later update is still installed automatically.
+- **Failures:** if an update cannot be installed, the installed version stays, the server log names the reason and Attraccess tries that version again after 24 hours at the earliest. A newer version is tried without this pause. If a new version is installed but fails to load or to [start](#a-plugin-that-fails-during-startup) after the restart, it is disabled, and Attraccess starts without it (after one more restart if it failed during startup). Attraccess does not go back to the previous version: **Settings → Plugins** shows the error, and you can choose another version with **Manage version**. A later update is still installed automatically. That includes the broken version if you go back to an earlier one, so first set the plugin's **Plugin automatic update policy** to **Off** under **Manage version**.
 - **Audit log:** changes to these settings are recorded with the user who made them. Each automatic installation, successful or not, and its activation after the restart are recorded without a user (shown as **System or anonymous**).
 
 ### Settings for a single plugin

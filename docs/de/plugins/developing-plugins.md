@@ -329,13 +329,18 @@ Ein Backend-Plugin kann:
 Ein geworfener Fehler oder ein abgelehntes Promise in `onModuleInit` oder `onApplicationBootstrap`, in einer Klasse
 Ihres Moduls oder eines davon importierten Moduls, **deaktiviert Ihr Plugin**: Attraccess startet ohne es neu und zeigt
 die Meldung unter **Einstellungen → Plugins** (siehe [Ein Plugin, das beim Start
-fehlschlägt](plugins/installing-plugins.md#ein-plugin-das-beim-start-fehlschlägt)).
+fehlschlägt](plugins/installing-plugins.md#ein-plugin-das-beim-start-fehlschlägt)). Ein globales Modul oder eines, das
+Ihr Plugin mit dem Host oder einem anderen Plugin teilt, wird Ihrem Plugin so nicht zugeordnet. Kann Attraccess das
+Plugin auch nicht am Stacktrace erkennen, kann ein Fehler dort alle aktiven Plugins deaktivieren.
 
-Eine fehlende optionale Ressource, etwa ein nicht eingerichteter MQTT-Server oder ein nicht erreichbarer Broker, sollte
-aus diesen Hooks keinen Fehler werfen. Fangen Sie den Fehler ab, melden Sie ihn über die
-[Ressourcen-Gesundheit](#ressourcen-gesundheit) oder das Log und laufen Sie weiter. Das gilt auch für Fehler von
-Host-Diensten, auf die Sie warten. Ein Promise, auf das Sie nicht warten, ein Timer oder ein Event-Handler ist davon
-nicht erfasst: Fehler dort müssen Sie selbst abfangen.
+Eine fehlende optionale Abhängigkeit, etwa ein nicht eingerichteter MQTT-Server oder ein nicht erreichbarer Broker,
+sollte aus diesen Hooks keinen Fehler werfen. Fangen Sie den Fehler ab, protokollieren Sie ihn und laufen Sie weiter.
+Betrifft er bestimmte Ressourcen, können Sie ihn zusätzlich über die [Ressourcen-Gesundheit](#ressourcen-gesundheit)
+melden. Das gilt auch für Fehler von Host-Diensten, auf die Sie warten. Ein fehlgeschlagenes `context.mqtt.subscribe`
+wiederholt der Host nicht. Brauchen Sie die Nachrichten später, müssen Sie es selbst wiederholen. Ein Aufruf an einen
+nicht erreichbaren Broker schlägt erst nach einigen Sekunden fehl und verzögert den Start, wenn Sie darauf warten. Ein
+Promise, auf das Sie nicht warten, ein Timer oder ein Event-Handler ist davon nicht erfasst: Fehler dort müssen Sie
+selbst abfangen.
 
 ### Backend-Plugins verpacken
 
