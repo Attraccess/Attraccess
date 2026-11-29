@@ -95,6 +95,7 @@ describe('findFlowsWithoutSessionCountCheck', () => {
     ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
     ResourceFlowNodeType.INPUT_RESOURCE_USAGE_TAKEOVER,
     ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_SWITCHED,
+    ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_REASSIGNED,
   ])('flags the %s trigger', (trigger) => {
     expect(findFlowsWithoutSessionCountCheck([node('t', trigger), node('h', HTTP)], edges(['t', 'h']))).toEqual([
       {
