@@ -9,7 +9,7 @@ import {
   Logger,
 } from '@nestjs/common';
 
-import { ModuleRef, ModulesContainer } from '@nestjs/core';
+import { ModuleRef } from '@nestjs/core';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -70,7 +70,7 @@ import {
   unregisterReaderUi,
 } from './runtime/reader-ui-wiring';
 import { loadPluginEntryExports } from './runtime/module-loader';
-import { attributePluginLifecycleHooks } from './runtime/lifecycle-attribution';
+import { PluginModuleOwners } from './runtime/plugin-module-owners';
 import { PluginStartupFailureAuditService } from './plugin-startup-failure-audit.service';
 
 import { PluginMqttService } from './plugin-mqtt.service';
@@ -144,8 +144,6 @@ export class PluginModule {
   protected static logger = new Logger('PluginModule');
 
   protected static pluginManifests: LoadedPluginManifest[];
-
-  protected static readonly moduleOwners = new Map<symbol, string>();
 
   protected static moduleRef: ModuleRef | null = null;
 
@@ -237,7 +235,7 @@ export class PluginModule {
               }
             : module;
           // Dependants import the same object, so Nest sees one module that carries the owner marker.
-          const owned = getImplementationClass().markModuleOwner(manifest, configured);
+          const owned = PluginModuleOwners.mark(manifest.pluginDirectory, configured);
           modulesByName.set(manifest.name, owned);
           pluginModules.push(owned);
         }
@@ -279,20 +277,9 @@ export class PluginModule {
     };
   }
 
-  /** Adds the marker provider by which {@link attributeLifecycleHooks} finds the plugin's root module. */
-  protected static markModuleOwner(
-    manifest: LoadedPluginManifest,
-    module: DynamicModule | Type<unknown>,
-  ): DynamicModule {
-    const definition = typeof module === 'function' ? { module } : module;
-    const marker = Symbol(`plugin-owner:${manifest.pluginDirectory}`);
-    getImplementationClass().moduleOwners.set(marker, manifest.pluginDirectory);
-    return { ...definition, providers: [...(definition.providers ?? []), { provide: marker, useValue: null }] };
-  }
-
   /** Makes a failing plugin lifecycle hook name its plugin. Call before the application initializes. */
   public static attributeLifecycleHooks(app: Pick<INestApplicationContext, 'get'>): void {
-    attributePluginLifecycleHooks(app.get(ModulesContainer, { strict: false }), getImplementationClass().moduleOwners);
+    PluginModuleOwners.attribute(app);
   }
 
   protected static loadPluginModule(manifest: LoadedPluginManifest): DynamicModule {

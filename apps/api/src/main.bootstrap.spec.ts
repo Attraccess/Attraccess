@@ -321,6 +321,12 @@ describe('API bootstrap ordering and configuration', () => {
       exclude: expect.arrayContaining(['.well-known/oauth-authorization-server']),
     });
     expect(SwaggerModule.setup).toHaveBeenCalledWith('api', app, expect.any(Function));
+    // Plugin hooks are attributed on the real application, before main.ts runs app.init().
+    expect(PluginModule.attributeLifecycleHooks).toHaveBeenCalledTimes(1);
+    expect(PluginModule.attributeLifecycleHooks).toHaveBeenCalledWith(app);
+    expect(jest.mocked(PluginModule.attributeLifecycleHooks).mock.invocationCallOrder[0]).toBeGreaterThan(
+      jest.mocked(NestFactory.create).mock.invocationCallOrder[1],
+    );
   });
   it('honors migration skips and disabled plugins without opening the database', async () => {
     process.env.SKIP_DATABASE_MIGRATIONS = 'true';
@@ -328,6 +334,7 @@ describe('API bootstrap ordering and configuration', () => {
     const result = await bootstrap();
     expect(result.shouldGuardPluginLifecycle).toBe(false);
     expect(PluginService.beginBootGuard).not.toHaveBeenCalled();
+    expect(PluginModule.attributeLifecycleHooks).not.toHaveBeenCalled();
     expect(PluginService.setLicenseSnapshot).not.toHaveBeenCalled();
     expect(migrateDatabaseAtStartup).not.toHaveBeenCalled();
     expect(PluginMigrationService.runPendingUpMigrationsForAllPlugins).not.toHaveBeenCalled();

@@ -11,10 +11,25 @@ export class PluginStartupError extends Error {
     readonly className: string | undefined,
     readonly cause: unknown,
   ) {
-    // Read by shape: an error created in another realm is no `instanceof Error`.
-    const { message, stack } = (cause ?? {}) as Partial<Error>;
-    super(typeof message === 'string' ? message : String(cause));
+    const { message, stack } = describe(cause);
+    super(message);
     this.name = 'PluginStartupError';
-    if (typeof stack === 'string') this.stack = stack;
+    if (stack !== undefined) this.stack = stack;
+  }
+}
+
+/**
+ * Read by shape: an error created in another realm is no `instanceof Error`. A plugin may reject with anything, even
+ * an object that cannot be turned into a string, and this must not throw instead of naming the plugin.
+ */
+function describe(cause: unknown): { message: string; stack?: string } {
+  try {
+    const { message, stack } = (cause ?? {}) as Partial<Error>;
+    return {
+      message: typeof message === 'string' ? message : String(cause),
+      stack: typeof stack === 'string' ? stack : undefined,
+    };
+  } catch {
+    return { message: 'The plugin failed with a value that cannot be shown.' };
   }
 }

@@ -29,8 +29,11 @@ export function attributePluginLifecycleHooks(container: ModulesContainer, owner
   }
   if (roots.size === 0) return;
 
-  // Nest's own order: its internal core module first, then the application's root module.
-  const hostModules = reachable(modules[1], (module) => !roots.has(module));
+  // Nest's own order: its internal core module first, then the application's root module. If that ever changes,
+  // guessing could blame a plugin for a host module: attribute nothing, the stack trace still applies.
+  const hostRoot = modules[1];
+  if (!hostRoot || roots.has(hostRoot)) throw new Error('the application root module was not found');
+  const hostModules = reachable(hostRoot, (module) => !roots.has(module));
 
   const moduleOwners = new Map<NestModule, Set<string>>();
   for (const [root, directory] of roots) {
@@ -81,28 +84,41 @@ function instancesOf(module: NestModule): object[] {
 
 function wrapHooks(instance: object, pluginDirectory: string): void {
   for (const [hook, phase] of HOOKS) {
-    const original = (instance as Record<string, unknown>)[hook];
-    if (typeof original !== 'function') continue;
-    const constructorName = instance.constructor?.name;
-    const className = constructorName && constructorName !== 'Object' ? constructorName : undefined;
-    const attributed = (error: unknown) =>
-      error instanceof PluginStartupError ? error : new PluginStartupError(pluginDirectory, phase, className, error);
-    const wrapped = function (this: unknown, ...args: unknown[]): unknown {
-      try {
-        const result = original.apply(this, args);
-        if (typeof (result as PromiseLike<unknown> | undefined)?.then !== 'function') return result;
-        return (result as PromiseLike<unknown>).then(undefined, (error: unknown) => {
-          throw attributed(error);
-        });
-      } catch (error) {
-        throw attributed(error);
-      }
-    };
     try {
-      Object.defineProperty(instance, hook, { value: wrapped, configurable: true, writable: true });
+      wrapHook(instance, hook, phase, pluginDirectory);
     } catch (error) {
-      // A frozen instance keeps its hook; a failure there falls back to the stack trace.
-      new Logger('PluginService').warn(`Cannot attribute ${hook} of a plugin instance: ${(error as Error).message}`);
+      // A frozen instance or a throwing getter keeps its hook; a failure there falls back to the stack trace.
+      new Logger('PluginLifecycleAttribution').warn(
+        `Cannot attribute ${hook} of a plugin instance: ${(error as Error)?.message ?? error}`,
+      );
     }
   }
+}
+
+/**
+ * Nest calls each hook once while the application initializes. The first call puts the original method back, so a
+ * later call by the plugin itself gets its own method and its own errors.
+ */
+function wrapHook(instance: object, hook: string, phase: PluginLifecyclePhase, pluginDirectory: string): void {
+  const original = (instance as Record<string, unknown>)[hook];
+  if (typeof original !== 'function') return;
+  const constructorName = instance.constructor?.name;
+  const className = constructorName && constructorName !== 'Object' ? constructorName : undefined;
+  const attributed = (error: unknown) =>
+    error instanceof PluginStartupError ? error : new PluginStartupError(pluginDirectory, phase, className, error);
+  const own = Object.getOwnPropertyDescriptor(instance, hook);
+  const wrapped = function (this: unknown, ...args: unknown[]): unknown {
+    if (own) Object.defineProperty(instance, hook, own);
+    else delete (instance as Record<string, unknown>)[hook];
+    try {
+      const result = original.apply(this, args);
+      if (typeof (result as PromiseLike<unknown> | undefined)?.then !== 'function') return result;
+      return (result as PromiseLike<unknown>).then(undefined, (error: unknown) => {
+        throw attributed(error);
+      });
+    } catch (error) {
+      throw attributed(error);
+    }
+  };
+  Object.defineProperty(instance, hook, { value: wrapped, configurable: true, writable: true });
 }

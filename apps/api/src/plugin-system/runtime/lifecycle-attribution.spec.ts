@@ -115,6 +115,43 @@ describe('attributePluginLifecycleHooks', () => {
     await app.close();
   });
 
+  it('puts the original hook back once Nest has called it', async () => {
+    const Failing = failing('onModuleInit', 'throws');
+    const app = await boot({ broken: moduleOf({ providers: [Failing] }) });
+
+    expect(await failureOf(app)).toBeInstanceOf(PluginStartupError);
+
+    // A later call by the plugin itself gets its own error, with its own type and fields.
+    const instance = app.get(Failing, { strict: false }) as { onModuleInit(): void };
+    expect(() => instance.onModuleInit()).toThrow(expect.not.objectContaining({ pluginDirectory: 'broken' }));
+    expect(Object.hasOwn(instance, 'onModuleInit')).toBe(false);
+  });
+
+  it('names the plugin even when it rejects with a value that cannot be turned into a string', async () => {
+    const provider: Provider = {
+      provide: 'odd',
+      useFactory: () => ({ onApplicationBootstrap: () => Promise.reject(Object.create(null)) }),
+    };
+
+    const error = await failureOf(await boot({ broken: moduleOf({ providers: [provider] }) }));
+
+    expect(error).toMatchObject({
+      pluginDirectory: 'broken',
+      phase: 'application-bootstrap',
+      message: 'The plugin failed with a value that cannot be shown.',
+    });
+  });
+
+  it('refuses to guess when the application root module is not where Nest puts it', () => {
+    const marker = Symbol('broken');
+    const container = new ModulesContainer();
+    container.set('plugin-root', { providers: new Map([[marker, {}]]), imports: new Set() } as never);
+
+    expect(() => attributePluginLifecycleHooks(container, new Map([[marker, 'broken']]))).toThrow(
+      'the application root module was not found',
+    );
+  });
+
   it('names no class for a plain object a factory returned', async () => {
     const provider: Provider = {
       provide: 'cleanup',
