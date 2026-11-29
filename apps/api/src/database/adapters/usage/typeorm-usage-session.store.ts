@@ -3,19 +3,13 @@ import {
   BillingTransactionItem,
   FormImage,
   FormSubmission,
-  Project,
   Resource,
   ResourceMeter,
   User,
   ResourceUsage,
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
-import {
-  FormFieldType,
-  PROJECT_CHANGE_KINDS,
-  ResourceUsageAction,
-  parseFormImageIds,
-} from '@attraccess/application-models';
+import { FormFieldType, ResourceUsageAction, parseFormImageIds } from '@attraccess/application-models';
 import type { SupervisionMode, UsageSessionResource } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
@@ -47,6 +41,7 @@ import {
   findContinuationId,
   inheritDeadline,
 } from './usage-continuations';
+import * as projectChanges from './project-change-queries';
 import { toUsageLifecycleAttempt, toUsageSession } from './usage-session-mapping';
 import { toResourceRecord } from '../resources/resource-mapping';
 import { findRelations } from '../find-options';
@@ -226,44 +221,20 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
   }
 
   async findSessionForProjectChange(resourceId: number, usageId: number): Promise<UsageSession | null> {
-    const session = await this.managers
-      .resolve()
-      .getRepository(ResourceUsage)
-      .findOne({
-        where: { id: usageId, resourceId },
-        relations: { user: true, project: true, resource: true },
-      });
+    const session = await projectChanges.findSessionForProjectChange(this.managers.resolve(), resourceId, usageId);
     return session && toSession(session);
   }
 
   async assignProject(usageId: number, projectId: number | null): Promise<UsageSessionWithParties> {
-    const repository = this.managers.resolve().getRepository(ResourceUsage);
-    await repository.update(usageId, { projectId });
-    return toSessionWithParties(
-      await repository.findOneOrFail({
-        where: { id: usageId },
-        relations: { resource: true, user: true, project: true },
-      }),
-    );
+    return toSessionWithParties(await projectChanges.assignProject(this.managers.resolve(), usageId, projectId));
   }
 
-  async lockProject(projectId: number, context: TransactionContext): Promise<boolean> {
-    // FOR KEY SHARE, as the foreign key of a session takes it: it holds off the delete and nothing else.
-    const project = await this.managers
-      .resolve(context)
-      .createQueryBuilder(Project, 'project')
-      .select('project.id')
-      .where('project.id = :projectId', { projectId })
-      .setLock('for_key_share')
-      .getOne();
-    return project !== null;
+  lockProject(projectId: number, context: TransactionContext): Promise<boolean> {
+    return projectChanges.lockProject(this.managers.resolve(context), projectId);
   }
 
-  async assignRunningProject(usageId: number, projectId: number | null, context: TransactionContext): Promise<boolean> {
-    const result = await this.managers
-      .resolve(context)
-      .update(ResourceUsage, { id: usageId, ...activeUsageWhere() }, { projectId });
-    return result.affected === 1;
+  assignRunningProject(usageId: number, projectId: number | null, context: TransactionContext): Promise<boolean> {
+    return projectChanges.assignRunningProject(this.managers.resolve(context), usageId, projectId);
   }
 
   async findSessionForEvent(usageId: number, context?: TransactionContext): Promise<UsageSessionWithParties | null> {
@@ -349,13 +320,11 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
   }
 
   isSessionBeingSwitched(usageId: number, context?: TransactionContext): Promise<boolean> {
-    return this.managers
-      .resolve(context)
-      .existsBy(ResourceUsageLifecycleAttempt, { kind: In([...PROJECT_CHANGE_KINDS]), previousUsageId: usageId });
+    return projectChanges.isSessionBeingSwitched(this.managers.resolve(context), usageId);
   }
 
   isProjectSwitchPending(resourceId: number): Promise<boolean> {
-    return this.managers.resolve().existsBy(ResourceUsageLifecycleAttempt, { resourceId, kind: In([...PROJECT_CHANGE_KINDS]) });
+    return projectChanges.isProjectSwitchPending(this.managers.resolve(), resourceId);
   }
 
   findContinuationId(usageId: number, context?: TransactionContext): Promise<number | null> {
