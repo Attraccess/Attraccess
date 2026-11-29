@@ -271,7 +271,7 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
   auf die Punktmatrix.
   - Die Decke über dem breiten Kanal druckt sich auf Stützen im Kanal gut (Test vom 28. November). Die Haut
     über den Punkten: 0,2 mm hing durch, 0,4 mm schloss, ist aber dunkel (29. November). In transparentem ABS
-    wiederholen. Am 29. November auf zwei Reihen von Punkten mit 2 mm geändert.
+    wiederholen, mit den Testdrucken in [`case/prototypes/tile-light-test/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/prototypes/tile-light-test). Am 29. November auf zwei Reihen von Punkten mit 2 mm geändert.
   - Wie gleichmäßig und wie hell die Punkte leuchten, die inneren Reihen (bis 6 mm von den LEDs) gegenüber den
     äußeren.
   - Ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Die Rückseite der

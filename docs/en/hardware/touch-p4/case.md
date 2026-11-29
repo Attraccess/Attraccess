@@ -261,7 +261,8 @@ files for it, and use `rsvg-convert` for labels.
 - **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, and on 28 November
   to the dot matrix.
   - The roof over the wide channel prints well on supports in the channel (test of 28 November). The skin
-    over the dots: 0.2 mm sagged, 0.4 mm closed but dim (29 November). Repeat in transparent ABS.
+    over the dots: 0.2 mm sagged, 0.4 mm closed but dim (29 November). Repeat in transparent ABS with the test
+    prints in [`case/prototypes/tile-light-test/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/prototypes/tile-light-test).
     Changed on 29 November to two rows of 2 mm dots.
   - How evenly and how brightly the dots light up, the inner rows (up to 6 mm from the LEDs) against the
     outer ones.
