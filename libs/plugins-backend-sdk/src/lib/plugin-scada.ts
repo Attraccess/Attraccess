@@ -56,8 +56,8 @@ export interface PluginScadaFeed {
   id: number;
   personalData: PluginScadaPersonalData;
   /**
-   * Changes whenever the values written for this feed stop being valid: with the setting, and when the operator
-   * regenerates the feed's pseudonyms. Treat it as opaque.
+   * Changes whenever the values written for this feed stop being valid: with every change of the setting, also back
+   * to an earlier one, and when the operator regenerates the feed's pseudonyms. Treat it as opaque.
    */
   version: string;
 }
@@ -86,8 +86,8 @@ export type PluginScadaValue = boolean | number | string | Date | null;
 export interface PluginScadaContext {
   /**
    * Declares the metrics of a target. Declaring the same set again changes nothing; values of metrics that keep
-   * their name and type stay. A resource that does not exist is skipped. An invalid name, type or key throws, and so
-   * does a new target beyond {@link PLUGIN_SCADA_LIMITS}`.targetsPerPlugin`.
+   * their name, type and `personal` stay. A resource that does not exist is skipped. An invalid name, type or key
+   * throws, and so does a new target beyond {@link PLUGIN_SCADA_LIMITS}`.targetsPerPlugin`.
    */
   define(definition: PluginScadaDefinition): Promise<void>;
 
