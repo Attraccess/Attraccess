@@ -60,7 +60,7 @@ function toLogEntry(message: MqttExplorerLiveMessage, id: number): LogEntry {
 }
 
 const MessageRow = memo(function MessageRow({ entry }: { entry: LogEntry }) {
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const formatNumber = useNumberFormatter();
   const formatTime = useDateTimeFormatter(TIME_ONLY);
   return (
@@ -122,7 +122,7 @@ const SuggestionChips = memo(function SuggestionChips({
   values: string[];
   onPick: (value: string) => void;
 }) {
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   if (values.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('suggestions')}>
@@ -142,7 +142,7 @@ const PublishForm = memo(function PublishForm({
   mqttServerId: number;
   suggestions: string[];
 }) {
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const [topic, setTopic] = useState('');
   const [payload, setPayload] = useState('');
   const [qos, setQos] = useState<0 | 1 | 2>(0);
@@ -272,7 +272,7 @@ export const MqttMessageExplorer = memo(function MqttMessageExplorer({
   topicSuggestions,
   compact = false,
 }: MqttMessageExplorerProps) {
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const formatNumber = useNumberFormatter();
   const visible = usePageVisible();
 

@@ -112,16 +112,16 @@ describe('SSO SAML strategy — validate() integration (e2e)', () => {
   it('throws when nameID is absent from the SAML profile', async () => {
     const config = fixture.makeSamlConfig({ ssoProviderId: 40 });
     const req = fixture.makeSamlRequest(config, 40);
-    const profileNoNameId = { email: 'nonametid@example.com' };
+    const profileNoNameId = fixture.makeSamlProfile({ nameID: undefined, email: 'nonametid@example.com' });
 
-    await expect(fixture.strategy.validate(req, profileNoNameId as never)).rejects.toThrow();
+    await expect(fixture.strategy.validate(req, profileNoNameId as never)).rejects.toThrow('No NameID');
   });
 
   it('throws when email cannot be resolved from the SAML profile', async () => {
     const config = fixture.makeSamlConfig({ ssoProviderId: 41, emailAttributeKeys: [] });
     const req = fixture.makeSamlRequest(config, 41);
-    const profileNoEmail = { nameID: 'no-email-user' };
+    const profileNoEmail = fixture.makeSamlProfile({ nameID: 'no-email-user', email: undefined });
 
-    await expect(fixture.strategy.validate(req, profileNoEmail as never)).rejects.toThrow();
+    await expect(fixture.strategy.validate(req, profileNoEmail as never)).rejects.toThrow('No email');
   });
 });

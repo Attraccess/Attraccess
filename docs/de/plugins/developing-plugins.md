@@ -1405,6 +1405,21 @@ zurück. Benutzereingaben und Protokollkennungen bleiben unverändert. Speichere
 für Meldungen im React-Zustand Übersetzungsschlüssel und Parameter statt bereits
 übersetzter Texte, damit sie beim Sprachwechsel ebenfalls aktualisiert werden.
 
+Interpolierte Werte werden als reiner Text eingesetzt, ein Name wie `R&D <Lab>`
+erscheint also genau so, wie er eingegeben wurde; React maskiert den Text beim
+Rendern. Übergib `{ escapeValues: true }` nur, wenn der übersetzte Text als HTML
+eingefügt wird, etwa über `dangerouslySetInnerHTML` oder als HTML-String für eine
+Fremdbibliothek. Setze unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTML`
+ein; Code, der `t()`-Ausgaben als Markup auswertet (Tags, Markdown, Rich Text),
+zählt ebenfalls als HTML. Die Option maskiert nur eingesetzte Werte: Der Katalogtext selbst und Werte
+in dreifachen Klammern wie `{{{name}}}` werden nie maskiert. Frühere Versionen
+haben Werte standardmäßig maskiert; die bisherige Option `{ escapeValues: false }`
+wird weiterhin akzeptiert, ist aber nicht mehr nötig. `I18nTransComponent`
+ordnet nur die im Katalogtext geschriebenen Tags Komponenten zu; Tag-artiger
+Text in einem Wert, etwa `<bold>`, bleibt reiner Text, auch in verschachtelten
+Objekten und Arrays. Seine Vorlagen dürfen Werte nur einsetzen, nicht in Helfern
+vergleichen.
+
 Teile **`@attraccess/plugins-frontend-ui` über Module Federation** mit
 `requiredVersion: '*'`, `import: false` und `generate: false`. Eine eigene Kopie
 würde einen separaten Sprachzustand erzeugen. Die gemeinsame Konfiguration

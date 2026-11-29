@@ -15,6 +15,7 @@ import { AuthService } from '../auth.service';
 import { SessionService } from '../session.service';
 import { SSOLinkTokenService } from './link-token.service';
 import { OidcCookieStateStore } from './oidc/oidc-cookie-state-store';
+import { SamlLoginCookie } from './saml/saml-login-cookie';
 import { SSOOIDCGuard } from './oidc/oidc.guard';
 import { SSOController } from './sso.controller';
 import { SSOService } from './sso.service';
@@ -208,6 +209,7 @@ export function registerSsoControllerFixture() {
           provide: OidcCookieStateStore,
           useValue: {},
         },
+        { provide: SamlLoginCookie, useValue: {} },
         {
           provide: MetricsService,
           useValue: mockMetricsService,

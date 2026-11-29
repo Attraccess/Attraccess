@@ -289,7 +289,10 @@ def test_use_second_resource_by_touch(api, admin, reader, resource, laser, emula
 
 
 def ask_to_end_session(hooks):
-    """Tap "End session" and wait for the question the reader asks before the own session ends."""
+    """Tap "End session" and wait for the "Is the machine OK?" check that comes before the own session ends.
+
+    The check is on by default, for everybody who may report a problem but does not manage maintenance.
+    """
     hooks.tap_text("End session", timeout=10)
     hooks.wait_for(MACHINE_OK, screen=CHECK_SCREEN, timeout=10)
 

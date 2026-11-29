@@ -1647,7 +1647,7 @@ import en from './en.json';
 import de from './de.json';
 
 export function DevicesPage() {
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   return <h1>{t('title')}</h1>;
 }
 ```
@@ -1660,11 +1660,23 @@ formatting; keep user-entered names and protocol identifiers intact. For status
 messages retained in React state, store the translation key and parameters and
 translate during rendering so existing messages also switch language.
 
-For plain React text, `{ escapeValues: false }` preserves names such as `R&D`
-without displaying HTML entities; React escapes the text when rendering it. Do
-not use this option for translated HTML or `Trans`. For retained local messages,
-store `{ key: 'saved', data: { name } }` and render `tMessage(message)`. Literal
-server errors passed to `tMessage` are preserved.
+Interpolated values are inserted as plain text, so a name such as `R&D <Lab>`
+reads exactly as entered; React escapes the text when rendering it. Pass
+`{ escapeValues: true }` only when the translated string is inserted as HTML,
+for example through `dangerouslySetInnerHTML` or an HTML string for a
+third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`;
+code that parses `t()` output as markup (tags, markdown, rich text) counts as
+HTML too.
+The option escapes only interpolated values: the catalog text itself, and values
+in triple-stache placeholders such as `{{{name}}}`, are never escaped. Earlier
+library versions HTML-escaped values by default; the old
+`{ escapeValues: false }` opt-out is still accepted but no longer needed.
+`I18nTransComponent` maps only the tags written in the catalog text to
+components; tag-shaped text in a value, such as `<bold>`, stays plain text,
+also in nested objects and arrays. Its templates may only insert values, not
+compare them in helpers. For
+retained local messages, store `{ key: 'saved', data: { name } }` and render
+`tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
 
 **Share `@attraccess/plugins-frontend-ui` through module federation.** Bundling
 a private copy creates a separate language store and prevents automatic switching.

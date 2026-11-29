@@ -76,8 +76,8 @@ describe('custom profile', () => {
     const panel = measurementPanel();
     set(panel.getByLabelText('Name'), 'Flow temp');
     set(panel.getByLabelText('Register address (decimal)'), '40');
-    set(panel.getByLabelText('scale'), '0.1');
-    set(panel.getByLabelText('offset'), '-2');
+    set(panel.getByLabelText('Scale'), '0.1');
+    set(panel.getByLabelText('Offset'), '-2');
     set(panel.getByLabelText('Polling interval (ms)'), '1000');
     expect(latest.measurements[0]).toMatchObject({
       name: 'Flow temp',

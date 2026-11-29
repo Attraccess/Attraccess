@@ -30,7 +30,7 @@ export function BusSettings({
     >
       <p className="wg:text-sm wg:text-muted">{t('panel.sharedBus')}</p>
       <OptionSelect
-        label={t('modbus.baud')}
+        label={t('modbus.baudRate')}
         value={String(bus.baudRate)}
         onChange={(value) => setBus({ ...bus, baudRate: Number(value) })}
         options={[1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200].map((value) => ({
