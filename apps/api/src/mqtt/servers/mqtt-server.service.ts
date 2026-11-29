@@ -9,10 +9,10 @@ import { MqttServerChangedEvent } from '../mqtt-server-changed.event';
 import { safeAuditHost } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, AuditActor, AuditDetails, AuditRecorder } from '../../audit/recorder/audit-event';
 
-/** What a connection to the server is opened with (password decrypted). */
+/** What a connection to the server is opened with (password decrypted). The SCADA feed's client ID builds on it. */
 function connectionSettings(server: MqttServerRecord): string {
-  const { host, port, username, password, useTls, caCert, tlsServername, tlsInsecure } = server;
-  return JSON.stringify([host, port, username, password, useTls, caCert, tlsServername, tlsInsecure]);
+  const { host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure } = server;
+  return JSON.stringify([host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure]);
 }
 
 /** Connection metadata only: credentials and certificates are recorded as configured or changed flags. */

@@ -45,6 +45,11 @@ describe('MqttServerService change events', () => {
     expect((await store.findServer(1))?.password).toBe('enc:secret');
   });
 
+  it('announces a new client id, which the SCADA feed connects with', async () => {
+    await service.update(1, { clientId: 'workshop' }, ACTOR);
+    expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+  });
+
   it('announces a deletion', async () => {
     await service.remove(1, ACTOR);
     expect(await store.findServer(1)).toBeNull();
