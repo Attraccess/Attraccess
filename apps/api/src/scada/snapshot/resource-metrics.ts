@@ -14,6 +14,7 @@ import { MetricWriter, type ScadaPublishOptions } from './metric-writer';
 import { addPluginMetrics } from './plugin-metrics';
 import type { ScadaResourceRow } from './scada-snapshot-store.port';
 import type { MetricSet } from './scada-snapshot.types';
+import { readableMaintenanceReason } from './maintenance-reason';
 
 export interface ResourceMetricsInput {
   row: ScadaResourceRow;
@@ -101,7 +102,7 @@ function writeMeters(writer: MetricWriter, { row, sessionConsumption }: Resource
 
 function writeMaintenance(writer: MetricWriter, row: ScadaResourceRow): void {
   writer.set('Maintenance/Active', row.maintenance !== null);
-  writer.set('Maintenance/Reason', row.maintenance?.reason ?? '');
+  writer.set('Maintenance/Reason', readableMaintenanceReason(row.maintenance?.reason ?? ''));
   writer.set('Maintenance/Since', row.maintenance?.since.getTime() ?? null);
   writer.set('Maintenance/Due', row.maintenance?.scheduled ?? false);
   writer.set('Maintenance/OpenRequests', row.openMaintenanceRequests);
