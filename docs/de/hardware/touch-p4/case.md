@@ -42,20 +42,22 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   Flansch sitzt hinter der Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
   - **Licht.** Die 16 LEDs der Platine bilden einen quadratischen Ring, auf jeder Seite 21,4 mm von der Mitte
     der Kachel, 10,7 mm voneinander entfernt. Der weiße Ring um die schwarze Mitte, 7,9 mm breit (14,5 bis
-    22,4 mm von der Mitte), trägt eine Punktmatrix, die aufleuchtet: 348 Punkte von 1 mm in einem Raster von
-    1,6 mm, vier Reihen auf jeder Seite (15,5 bis 21,3 mm von der Mitte). Ihre Ecken springen wie Pixel.
+    22,4 mm von der Mitte), trägt eine Punktmatrix, die aufleuchtet: 92 Punkte von 2 mm in einem Raster von
+    3 mm, zwei Reihen auf jeder Seite (15,5 bis 20,5 mm von der Mitte). Ihre Ecken springen wie Pixel.
   - **Lichtkanal.** Die LEDs leuchten in einen Kanal in der Rückseite der Kachel, der unter den Punkten um den
     ganzen Ring läuft, 15 bis 21,8 mm von der Mitte, mit einer Decke von 1,2 mm (`tile_roof_t`). Jeder Punkt ist
-    ein Sackloch in der Decke, das 0,2 mm unter der Fläche endet (`tile_skin_t`): Das Licht geht durch diese
-    Haut, und die Fläche bleibt geschlossen gegen Schmutz und Feuchtigkeit und zu den LEDs hin
-    (elektrostatische Entladung). Zwischen Kanal und Löchern liegt eine geschlossene Schicht von 0,3 mm
-    (`tile_bridge_t`), damit der Drucker den 6,8 mm breiten Kanal zuerst mit ganzen Brückenbahnen überspannt.
-    Beginnen die Löcher in dieser ersten Schicht, zerschneiden sie die Bahnen, und die Decke hängt durch.
+    ein Sackloch vom Kanal durch die Decke, das 0,4 mm unter der Fläche endet (`tile_skin_t`): Das Licht geht
+    durch diese Haut, und die Fläche bleibt geschlossen gegen Schmutz und Feuchtigkeit und zu den LEDs hin
+    (elektrostatische Entladung). Die Decke wird auf Stützen im Kanal gedruckt; die Haut aus zwei Schichten
+    von 0,2 mm, deren erste die Löcher überbrückt.
   - **Warum Punkte.** In einem Lichttest (28. November 2026, weißes ABS+, eine Handylampe dahinter) ließ eine
     massive Decke von 2,8 mm fast kein Licht durch, 1,2 mm ziemlich viel, 0,6 mm viel. Offene Löcher durch die
     Decke waren am hellsten. Eine Haut von 0,1 oder 0,2 mm über 2,7 mm tiefen Löchern ließ wenig durch; die Haut
     von 0,2 mm über der Decke von 1,2 mm kam an die offenen Löcher heran und verbirgt sie. Punkte über den
-    ganzen Ring statt einem je LED machen das Licht als Muster sichtbar, nicht als 16 Flecken.
+    ganzen Ring statt einem je LED machen das Licht als Muster sichtbar, nicht als 16 Flecken. Am
+    29. November 2026 hing bei den großen Pixeln eine Haut von 0,2 mm (eine Schicht von 0,2 mm) durch und
+    ließ Lücken; die Haut von 0,4 mm schloss, ist in weißem ABS+ aber dunkel. Transparentes ABS für die Kachel
+    kommt noch und erlaubt vielleicht eine dünnere oder hellere Haut.
   - **Kern.** Innerhalb des Rings bleibt die Kachel weiß. In weißem Kunststoff wird Licht gestreut, nicht
     geführt: Ein weißer Kern wirft, was nach innen streut, zum Rand zurück, ein schwarzer würde es schlucken
     und den Rand dunkler machen. Die schwarze Oberseite verdeckt den Kern.
@@ -151,7 +153,7 @@ Jede 3MF-Datei liegt bereits auf ihrer Druckfläche. Drucken Sie sie in ABS+ (si
 | --- | --- | --- | --- | --- | --- |
 | Kappe | [`attractap-cap.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.step) | 1 | RAL 5021 | ihrer Vorderseite |
 | Frontplatte | [`attractap-faceplate.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.3mf), mit Schriftzug [`attractap-faceplate-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.step) | 1 | RAL 5021, Streifen und Schriftzug weiß | ihrer Vorderseite |
-| Tap-Kachel | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Oberseite und Schlüsselloch schwarz, Körper reines Weiß (er führt das Licht der LEDs). Ohne Stützen; Schichten von 0,1 mm über den oberen 3 mm erhalten die Haut von 0,2 mm über den Punkten | ihrer Rückseite |
+| Tap-Kachel | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Oberseite und Schlüsselloch schwarz, Körper reines Weiß (er führt das Licht der LEDs). Stützen im Lichtkanal, nur von der Druckplatte; Schichten von 0,2 mm erhalten die Haut von 0,4 mm über den Punkten als zwei Schichten | ihrer Rückseite |
 | Dock | [`attractap-dock.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.step) | 1 | Marmorweiß | seiner Rückseite |
 | Displayrahmen | [`attractap-display-frame.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.step) | 1 | Beliebig | seiner Platinenseite |
 | Ständer (nur Tisch) | [`attractap-stand.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.step) | 1 | Marmorweiß | seiner Tischseite |
@@ -267,10 +269,9 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
     Buchse endet.
 - **Tap-Kachel und LED-Ring.** Am 27. November 2026 für den Ring aus 16 LEDs der Platine geändert, am 28. November
   auf die Punktmatrix.
-  - Die Decke über dem breiten Kanal. Beim ersten Druck der Punktmatrix begannen die Löcher in der ersten Schicht
-    der Decke, und die Decke hing stark durch. Die Konstruktion überspannt den Kanal jetzt zuerst mit einer
-    geschlossenen Schicht von 0,3 mm; eine am 28. November gedruckte Platte vergleicht sie mit derselben Kachel,
-    auf Stützen im Kanal und ohne diese Schicht gedruckt (`tile_bridge_t` 0). Noch nicht beurteilt.
+  - Die Decke über dem breiten Kanal druckt sich auf Stützen im Kanal gut (Test vom 28. November). Die Haut
+    über den Punkten: 0,2 mm hing durch, 0,4 mm schloss, ist aber dunkel (29. November). In transparentem ABS
+    wiederholen. Am 29. November auf zwei Reihen von Punkten mit 2 mm geändert.
   - Wie gleichmäßig und wie hell die Punkte leuchten, die inneren Reihen (bis 6 mm von den LEDs) gegenüber den
     äußeren.
   - Ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Die Rückseite der
