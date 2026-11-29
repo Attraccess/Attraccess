@@ -1,5 +1,5 @@
 import type { AutoEndReason } from '../session-duration/session-duration.rules';
-import { ResourceFlowNodeType } from '@attraccess/application-models';
+import { ResourceFlowNodeType, isMeterBoundaryKind, isProjectChangeKind } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
   UsageLifecycleAttempt,
@@ -116,11 +116,12 @@ export interface ActiveSessionCounts {
 }
 
 /**
- * The tentative session of a project switch is the running session itself, under another project: cancelling it
- * would run the stop flow of a machine that keeps running. A switch flow that fails refuses the switch instead.
+ * A project change has no tentative session a flow may end. The continuation of a split is the running session itself,
+ * under another project, and moving the whole session creates none: cancelling either would run the stop flow of a
+ * machine that keeps running. A project change flow that fails refuses the change instead.
  */
 function assertCandidateMayBeCancelled(attempt: UsageLifecycleAttempt): void {
-  if (attempt.kind === 'project-switch' || attempt.kind === 'project-reassign') {
+  if (isProjectChangeKind(attempt.kind)) {
     throw new FlowExecutionError(
       'A project change flow cannot end the session being changed; name a user or all sessions to end them after the change',
     );
@@ -259,7 +260,7 @@ export class UsageLifecycle {
     }
     // The session a stop or takeover was about to end keeps running, so it still shares the meter. Moving a whole
     // session to another project never touched its meters.
-    if (attempt.previousUsageId !== null && attempt.kind !== 'project-reassign')
+    if (attempt.previousUsageId !== null && isMeterBoundaryKind(attempt.kind))
       await this.metering?.restoreParticipant(scope, attempt.previousUsageId);
   }
 
