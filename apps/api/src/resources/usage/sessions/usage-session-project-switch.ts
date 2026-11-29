@@ -1,4 +1,9 @@
-import { ProjectSwitchCharging, ResourceFlowNodeType, ResourceFormAction } from '@attraccess/application-models';
+import {
+  PROJECT_CHANGE_FLOW_NODE,
+  PROJECT_CHANGE_FORM_ACTION,
+  ProjectChangeMode,
+  ProjectSwitchCharging,
+} from '@attraccess/application-models';
 import type {
   UsageSession,
   UsageSessionUser,
@@ -112,7 +117,7 @@ export class UsageSessionProjectSwitch {
       await this.lifecycle.runUsageFlow(
         undefined,
         resourceId,
-        ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_SWITCHED,
+        PROJECT_CHANGE_FLOW_NODE[ProjectChangeMode.SPLIT],
         {
           ...usageFlowPayload(previous, formSubmissions),
           switchTime,
@@ -182,7 +187,7 @@ export class UsageSessionProjectSwitch {
       );
       const formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
         resourceId,
-        action: ResourceFormAction.PROJECT_SWITCH,
+        action: PROJECT_CHANGE_FORM_ACTION[ProjectChangeMode.SPLIT],
         submissions: dto.formSubmissions,
         userId: user.id,
         resourceUsageId: continuation.id,

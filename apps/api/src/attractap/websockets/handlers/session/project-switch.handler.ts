@@ -1,4 +1,4 @@
-import { ProjectChangeMode, ResourceFormAction } from '@attraccess/application-models';
+import { PROJECT_CHANGE_FORM_ACTION, ProjectChangeMode } from '@attraccess/application-models';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { InsufficientBalanceError } from '../../../../billing/errors/insufficient-balance.error';
 import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
@@ -19,12 +19,6 @@ import { CardSessionService } from '../ui/card-session.service';
  * text for METER_SWITCH_FAILED. Its firmware has none for FLOW_EXECUTION_ERROR and shows its general failure there.
  */
 const CODED_REFUSAL = /^(METER_SWITCH_FAILED|FLOW_EXECUTION_ERROR)\b/;
-
-/** The forms each way of changing the project asks for. */
-const FORM_ACTION: Record<ProjectChangeMode, ResourceFormAction> = {
-  [ProjectChangeMode.WHOLE_SESSION]: ResourceFormAction.PROJECT_REASSIGN,
-  [ProjectChangeMode.SPLIT]: ResourceFormAction.PROJECT_SWITCH,
-};
 
 /** A project id, or null for no project. */
 const isProjectReference = (value: unknown) => value === null || (Number.isSafeInteger(value) && (value as number) > 0);
@@ -132,7 +126,7 @@ export class AttractapProjectSwitchHandler {
       return;
     }
 
-    const action = FORM_ACTION[mode];
+    const action = PROJECT_CHANGE_FORM_ACTION[mode];
     const formSubmissions = await this.formsHandler.ensureFormsSatisfied({
       socket,
       resourceId,

@@ -1,4 +1,8 @@
-import { ResourceFlowNodeType, ResourceFormAction } from '@attraccess/application-models';
+import {
+  PROJECT_CHANGE_FLOW_NODE,
+  PROJECT_CHANGE_FORM_ACTION,
+  ProjectChangeMode,
+} from '@attraccess/application-models';
 import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -70,7 +74,7 @@ export class UsageSessionProjectReassign {
       await this.lifecycle.runUsageFlow(
         undefined,
         resourceId,
-        ResourceFlowNodeType.INPUT_RESOURCE_USAGE_PROJECT_REASSIGNED,
+        PROJECT_CHANGE_FLOW_NODE[ProjectChangeMode.WHOLE_SESSION],
         {
           ...usageFlowPayload(session, formSubmissions),
           changeTime,
@@ -141,7 +145,7 @@ export class UsageSessionProjectReassign {
       const changeTime = new Date();
       const formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
         resourceId,
-        action: ResourceFormAction.PROJECT_REASSIGN,
+        action: PROJECT_CHANGE_FORM_ACTION[ProjectChangeMode.WHOLE_SESSION],
         submissions: dto.formSubmissions,
         userId: user.id,
         resourceUsageId: session.id,
