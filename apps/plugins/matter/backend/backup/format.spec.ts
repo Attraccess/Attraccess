@@ -253,12 +253,23 @@ describe('backup compatibility', () => {
     ['a dev or ZIP install', '-alpha.0'],
   ])('accepts a backup written by %s of the same release line', (_name, suffix) => {
     const pluginVersion = `${releaseLine(entry.plugin)}${suffix}`;
+    const sidecarVersion = `${releaseLine(entry.sidecar)}${suffix}`;
     expect(reason(() => assertCompatible(header({ pluginVersion }), local))).toBeNull();
     // The sidecar version in the header is compared the same way.
-    expect(reason(() => assertCompatible(header({ pluginVersion, sidecarVersion: pluginVersion }), local))).toBeNull();
+    expect(reason(() => assertCompatible(header({ pluginVersion, sidecarVersion }), local))).toBeNull();
     expect(reason(() => assertCompatible(header({ pluginVersion, matterJsVersion: '0.0.1' }), local))).toBe(
       'incompatible_version',
     );
+  });
+
+  it('refuses a backup of the neighbouring patch release, or with a version the header pattern rejects', () => {
+    const [major, minor, patch] = (releaseLine(entry.plugin) ?? '').split('.').map(Number);
+    for (const version of [`${major}.${minor}.${patch - 1}`, `${major}.${minor}.${patch + 1}-alpha.0`]) {
+      expect(reason(() => assertCompatible(header({ pluginVersion: version }), local))).toBe('incompatible_version');
+      expect(reason(() => assertCompatible(header({ sidecarVersion: version }), local))).toBe('incompatible_version');
+    }
+    const prefixed = `v${releaseLine(entry.plugin)}`;
+    expect(reason(() => assertCompatible(header({ pluginVersion: prefixed }), local))).toBe('incompatible_version');
   });
 
   it('restores a backup of the 1.x/2.0-beta layout onto version 3, which only added nullable columns', () => {

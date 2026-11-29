@@ -362,6 +362,12 @@ describe('compatibility table', () => {
     expect(() => minimumAttraccessVersion({ ...COMPATIBILITY_TABLE[0], attraccess: '<0.0.0' })).toThrow();
   });
 
+  it('lists each plugin release line once, so combinationForPlugin is unambiguous', () => {
+    const lines = COMPATIBILITY_TABLE.map((entry) => releaseLine(entry.plugin));
+    expect(lines).not.toContain(undefined);
+    expect(new Set(lines).size).toBe(COMPATIBILITY_TABLE.length);
+  });
+
   it('recognizes well-formed versions only', () => {
     expect(isWellFormedVersion('1.11.0')).toBe(true);
     expect(isWellFormedVersion('1.11.0-rc.1')).toBe(true);
@@ -396,7 +402,7 @@ describe('client helpers', () => {
     },
   );
 
-  it.each(['0.5.0', '0.5.2', '0.6.0-alpha.0', '1.5.1', '0.5', 'latest', ''])(
+  it.each(['0.5.0', '0.5.2', '0.6.0-alpha.0', '1.5.1', '0.5', 'latest', '', 'v0.5.1', ' 0.5.1', '0.5.1\n'])(
     'does not match another release line or an invalid version: "%s"',
     (version) => {
       expect(combinationForPlugin(version)).toBeUndefined();
@@ -411,6 +417,8 @@ describe('client helpers', () => {
     expect(releaseLine('nope')).toBeUndefined();
     expect(sameRelease('nope', 'nope')).toBe(false);
     expect(sameRelease('', '')).toBe(false);
+    expect(sameRelease(undefined, undefined)).toBe(false);
+    expect(sameRelease(null, '0.5.1')).toBe(false);
   });
 
   it('builds the full header set with a bearer token only when given', () => {

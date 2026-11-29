@@ -33,9 +33,7 @@ function matches(entry: SupportedCombination, received: Record<'attraccess' | 'p
   return (
     received.attraccess !== null &&
     satisfies(received.attraccess, entry.attraccess, { includePrerelease: true }) &&
-    received.plugin !== null &&
     sameRelease(received.plugin, entry.plugin) &&
-    received.sidecar !== null &&
     sameRelease(received.sidecar, entry.sidecar)
   );
 }

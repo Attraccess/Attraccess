@@ -144,8 +144,8 @@ export class FakeSidecar {
   private releaseMatches(req: IncomingMessage): boolean {
     return (
       req.headers[HEADER_WIRE_VERSION] === '1' &&
-      sameRelease(String(req.headers[HEADER_PLUGIN_VERSION]), entry.plugin) &&
-      sameRelease(String(req.headers[HEADER_SIDECAR_VERSION]), this.sidecarVersion) &&
+      sameRelease(req.headers[HEADER_PLUGIN_VERSION], entry.plugin) &&
+      sameRelease(req.headers[HEADER_SIDECAR_VERSION], this.sidecarVersion) &&
       typeof req.headers[HEADER_ATTRACCESS_VERSION] === 'string'
     );
   }
