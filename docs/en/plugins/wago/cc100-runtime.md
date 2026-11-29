@@ -212,7 +212,7 @@ communication continue. Device-side gating requires this runtime version; older 
 
 If the server offers a different build with the same runtime version, an up-to-date
 controller keeps the installed one. The **Details** drawer then shows **Up to date (same
-version; rebuild not installed)** with the installed build.
+version; rebuild not installed)** with the installed image.
 The **Details** drawer explains classified blockers and recovery steps in English and German,
 including missing runtime assets, SSH identity/authentication, CODESYS conflicts,
 storage, transfer, readiness and recovery failures.
@@ -672,8 +672,12 @@ before Attraccess deletes anything. It requires `system.settings.manage`, a reac
 controller with no running operation and no pending MQTT/address change. It:
 
 1. restores the previous SSH policy;
-2. stops and removes the runtime container, its image, its state and broker
-   credentials, and the boot hook;
+2. switches every output off, onboard and Modbus, whatever its disconnect policy
+   (`hold` and `watchdog` outputs too), then stops and removes the runtime container,
+   its image, its state and broker credentials, and the boot hook. A runtime older
+   than 0.3.14 leaves its outputs as they are when it stops; for it, removal
+   switches only the onboard outputs DO1-DO4 off after the container has stopped,
+   and Modbus outputs keep their last value;
 3. removes the managed SSH user, its keys, the helper, the sudo rule and the recovery hooks;
 4. resets the root password to the WAGO factory default `wago` and verifies the result.
 
@@ -684,9 +688,15 @@ be commissioned again, also by another Attraccess server, with the factory login
 without a factory reset. Change that password or keep the CC100 on a protected network
 until it is commissioned again.
 
+An SSH management key that the **Management security** panel added to an existing
+non-root account is not removed. Run its recovery in that panel first, which removes
+the key; otherwise Attraccess keeps that commissioning record after the removal so the
+key can still be recovered.
+
 If a step fails, removal stops, nothing is deleted in Attraccess, and the message names
 the step. Every step can be repeated, so fix the cause and remove the controller again.
-After a failed attempt the **Details** drawer also offers **Force delete**: it deletes
+After a failed attempt, and right away for a controller without managed SSH access,
+the **Details** drawer also offers **Force delete**: it deletes
 the registration and its configuration revisions and revokes the broker credentials
 without touching the CC100. The device keeps the runtime, the managed SSH access and
 the generated root password and may need a factory reset; the recovery password stays

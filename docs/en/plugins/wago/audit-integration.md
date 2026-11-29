@@ -171,7 +171,7 @@ the attempt. The handle is process-local, not persisted correlation state.
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Commissioning automatic claim         | Call `claim` lifecycle around the actual automatic claim, carrying the authenticated initiating principal through the session/job. The existing service-internal call bypasses the HTTP claim hook. Never synthesize an actor from controller data.                                                                                                                                                               |
 | Credential rotation/manual enrollment | `credential_rotation` / `manual_credential_fallback`; begin with persisted controller ID and authenticated principal, finish only after actual rotation/fallback completion. A `Promise<void>` operation needs no completion projector. Never pass provisioned credentials or manual instructions.                                                                                                                |
-| Forced publication                    | `forced_publication`; operation returns `WagoRevisionAuditResult` (`{ revision: number }`).                                                                                                                                                                                                                                                                                                                       |
+| Forced publication                    | `forced_publication`, recorded only when the publication had flow impacts that the user confirmed; otherwise the action is `publication`. The operation returns `WagoRevisionAuditResult` (`{ revision: number }`).                                                                                                                                                                                               |
 | Rejection acknowledgement             | `rejection_acknowledgement`; begin with `{ revision }`, finish when the operator acknowledgement is persisted. This is an authenticated operator action, not a raw MQTT rejection/telemetry callback.                                                                                                                                                                                                             |
 | Preset apply/reapply                  | Select `preset_application` or `preset_reapplication` from actual persisted provenance under the configuration lock. Return `WagoPresetAuditResult` (`presetId`, `channelId`, `before`, `after`) and project those fields.                                                                                                                                                                                        |
 | Hardware Profile create/change        | `profile_creation` / `profile_change`; return `WagoProfileAuditResult` (`profileId: string`, `profileVersion: number`, `before`, `after`). Capture identity from the validated profile embedded in `snapshot.modbus.profiles` at the owning configuration draft/publication persistence boundary, not a separate profile record or a local preview.                                                               |
@@ -251,17 +251,39 @@ legacy sessions without a valid initiator must not invent one.
 That commissioning stack predates the composed configuration hooks. The integrator
 must preserve the integration branch's HTTP claim and locked configuration hooks,
 not replace them with the commissioning branch's older controller/service snapshot.
-For unclaim, preserve commissioning ownership checks and put the existing audit
-wrapper inside its safe-removal callback:
+For unclaim, the controller route puts the audit wrapper around the whole removal,
+including the cleanup of the CC100, so a removal that stops during that cleanup is
+recorded as failed. A normal removal records `unclaim`; `?force=true` records
+`forced_unclaim` and does not touch the device:
 
 ```ts
 const principal = wagoAuditPrincipal(request);
-await this.commissioning.removeControllerSafely(id, (assertOwned) =>
-  this.audit.run(principal, id, 'unclaim', {}, () => this.wago.remove(id, assertOwned)),
-);
+let removed = false;
+let cleanupFailure: { error: unknown } | undefined;
+await this.audit.run(principal, id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+  try {
+    await this.commissioning.removeControllerSafely(
+      id,
+      async (assertOwned) => {
+        const hardwareId = await this.wago.remove(id, assertOwned);
+        removed = true;
+        return hardwareId;
+      },
+      forced,
+    );
+  } catch (error) {
+    if (!removed) throw error;
+    cleanupFailure = { error };
+  }
+});
+if (cleanupFailure) throw cleanupFailure.error;
 ```
 
-This preserves successful unclaim even if subsequent session cleanup fails. Compose
+`removeControllerSafely` keeps the commissioning ownership checks and the controller
+lock and does not audit itself, so every removal is audited once. Once the
+registration is deleted the removal counts as successful: a later failure while
+tidying up commissioning records is returned to the caller but does not turn the
+audit event into a failure. Compose
 the commissioning principal migration with its owner stack; do not transplant or
 duplicate it in the core audit migration. Automatic claim needs exactly one
 lifecycle, not both the commissioning helper and another `WagoAudit` wrapper.
