@@ -212,7 +212,7 @@ export class LoadedPluginManifest extends PluginManifest {
 
   @ApiProperty({
     description:
-      'The error message if the plugin backend failed to load, or what the license is missing for status "license_missing"; otherwise null.',
+      'The error message if the plugin backend failed to load, or what the license is missing for status "license_missing". Only callers with the system.plugins.manage permission receive it; for everyone else, and otherwise, null.',
     nullable: true,
     type: String,
     example: "Cannot find module '@nestjs/common'",

@@ -18,6 +18,11 @@ describe('plugin dependency activation', () => {
     jest.restoreAllMocks();
     rmSync(root, { recursive: true, force: true });
   });
+  /** The persisted quarantine of a plugin, as the next start reads it. */
+  const persistedFailure = (pluginDirectory: string) =>
+    JSON.parse(readFileSync(join(root, '.plugin-failures.json'), 'utf8')).find(
+      (failure: { pluginDirectory: string }) => failure.pluginDirectory === pluginDirectory,
+    );
   const fixture = (name: string, dependencies: string[] = [], fail = false, migrations = false) => {
     mkdirSync(join(root, name, 'dist'), { recursive: true });
     writeFileSync(
@@ -99,6 +104,11 @@ describe('plugin dependency activation', () => {
     });
     expect(statuses.find(({ name }) => name === 'independent').status).toBe('loaded');
     expect(PluginService.isPluginQuarantined(statuses.find(({ name }) => name === 'a-provider'))).toBe(false);
+    // The next completed start records the import failure in the audit log.
+    expect(persistedFailure('z-core')).toMatchObject({
+      phase: 'import',
+      pendingAudit: { operationId: expect.any(String), restartRequested: false },
+    });
   });
   it('runs dependency migrations first and skips dependants after a failed migration', async () => {
     fixture('a-provider', ['z-core'], false, true);
@@ -116,6 +126,26 @@ describe('plugin dependency activation', () => {
     expect(PluginService.getPluginsWithLoadStatus().find(({ name }) => name === 'a-provider')).toMatchObject({
       status: 'error',
       error: expect.stringContaining('z-core failed migrations'),
+    });
+    expect(persistedFailure('z-core')).toMatchObject({
+      phase: 'migration',
+      pendingAudit: { operationId: expect.any(String), restartRequested: false },
+    });
+  });
+
+  it('tells dependants of a plugin disabled before the migrations that it failed to load', async () => {
+    fixture('a-provider', ['z-core']);
+    fixture('z-core');
+    PluginService.quarantinePlugin(
+      PluginService.getPlugins().find((plugin) => plugin.name === 'z-core'),
+      new Error('Disabled because it failed during startup: no broker'),
+    );
+    jest.spyOn(PluginMigrationService, 'runUpMigrations').mockResolvedValue(null);
+    await PluginMigrationService.runPendingUpMigrationsForAllPlugins();
+    PluginModule.forRoot();
+    expect(PluginService.getPluginsWithLoadStatus().find(({ name }) => name === 'a-provider')).toMatchObject({
+      status: 'error',
+      error: expect.stringContaining('Required plugin z-core failed to load'),
     });
   });
 });

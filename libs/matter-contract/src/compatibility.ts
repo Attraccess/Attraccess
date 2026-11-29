@@ -1,18 +1,22 @@
 import { minVersion, satisfies, validRange } from 'semver';
 import { z } from 'zod';
 import { WIRE_VERSION } from './constants';
-import { SEMVER_PATTERN } from './headers';
+import { SEMVER_PATTERN, isWellFormedVersion } from './headers';
 
-const exactVersion = z.string().max(64).regex(SEMVER_PATTERN);
+/** One version, not a range. */
+const singleVersion = z.string().max(64).regex(SEMVER_PATTERN);
 
-/** One exact Matter release is shared by the plugin and the sidecar. */
+/**
+ * One Matter release is shared by the plugin and the sidecar. `plugin` and `sidecar` hold the repository versions and
+ * are matched on their release line (see `sameRelease`); `matterJs` and the wire version are matched exactly.
+ */
 export const supportedCombinationSchema = z.strictObject({
   wireVersion: z.literal(WIRE_VERSION),
   /** A semver range. Release headers are compatibility information, not authentication. */
   attraccess: z.string().min(1).max(64),
-  plugin: exactVersion,
-  sidecar: exactVersion,
-  matterJs: exactVersion,
+  plugin: singleVersion,
+  sidecar: singleVersion,
+  matterJs: singleVersion,
 });
 export type SupportedCombination = z.infer<typeof supportedCombinationSchema>;
 
@@ -20,7 +24,12 @@ export type SupportedCombination = z.infer<typeof supportedCombinationSchema>;
  * The single authoritative list of supported release combinations.
  * Plugin `package.json` (`attraccess.host`) and `plugin.json` (`attraccessVersion.min`) are derived from the
  * first entry's `attraccess` range and must match it; a test enforces that.
- * Every Attraccess, plugin or sidecar release that is not listed here is rejected.
+ * Every Attraccess release outside the ranges, and every plugin or sidecar release line not listed here, is rejected.
+ *
+ * Plugin and sidecar versions are compared on `major.minor.patch` only, because publishing changes the prerelease
+ * suffix: npm `latest` drops `-alpha.0` and nightlies append `-nightly.<run>.<attempt>`, while the sidecar is built
+ * from the repository version. An incompatible plugin or sidecar change therefore needs a new patch (or higher)
+ * number, never only a new prerelease suffix.
  */
 export const COMPATIBILITY_TABLE: readonly SupportedCombination[] = [
   {
@@ -39,9 +48,25 @@ export function minimumAttraccessVersion(combination: SupportedCombination = COM
   return minimum.version;
 }
 
+/**
+ * `major.minor.patch` of a well-formed version (`SEMVER_PATTERN`, as in the release headers), without prerelease and
+ * build metadata; undefined for anything else, including `v0.5.1` or padded strings.
+ */
+export function releaseLine(version: unknown): string | undefined {
+  if (!isWellFormedVersion(version)) return undefined;
+  const [, major, minor, patch] = SEMVER_PATTERN.exec(version) ?? [];
+  return `${major}.${minor}.${patch}`;
+}
+
+/** True when both are well-formed versions with the same `major.minor.patch`. */
+export function sameRelease(a: unknown, b: unknown): boolean {
+  const line = releaseLine(a);
+  return line !== undefined && line === releaseLine(b);
+}
+
 /** The combination the client side (the plugin) is released with, or undefined when its own release is not listed. */
 export function combinationForPlugin(pluginVersion: string): SupportedCombination | undefined {
-  return COMPATIBILITY_TABLE.find((entry) => entry.plugin === pluginVersion);
+  return COMPATIBILITY_TABLE.find((entry) => sameRelease(entry.plugin, pluginVersion));
 }
 
 /** The sidecar release that `COMPATIBILITY_TABLE` pairs with a plugin release. */

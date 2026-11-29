@@ -324,6 +324,24 @@ Ein Backend-Plugin kann:
 3. Erstellen und verpacken Sie Ihr Plugin
 4. Laden Sie es über die [Plugins](plugins/installing-plugins.md)-Seite hoch
 
+### Fehler beim Start
+
+Ein geworfener Fehler oder ein abgelehntes Promise in `onModuleInit` oder `onApplicationBootstrap`, in einer Klasse
+Ihres Moduls oder eines davon importierten Moduls, **deaktiviert Ihr Plugin**: Attraccess startet ohne es neu und zeigt
+die Meldung unter **Einstellungen → Plugins** (siehe [Ein Plugin, das beim Start
+fehlschlägt](plugins/installing-plugins.md#ein-plugin-das-beim-start-fehlschlägt)). Ein globales Modul oder eines, das
+Ihr Plugin mit dem Host oder einem anderen Plugin teilt, wird Ihrem Plugin so nicht zugeordnet. Kann Attraccess das
+Plugin auch nicht am Stacktrace erkennen, kann ein Fehler dort alle aktiven Plugins deaktivieren.
+
+Eine fehlende optionale Abhängigkeit, etwa ein nicht eingerichteter MQTT-Server oder ein nicht erreichbarer Broker,
+sollte aus diesen Hooks keinen Fehler werfen. Fangen Sie den Fehler ab, protokollieren Sie ihn und lassen Sie das Plugin weiterlaufen.
+Betrifft er bestimmte Ressourcen, können Sie ihn zusätzlich über die [Ressourcen-Gesundheit](#ressourcen-gesundheit)
+melden. Das gilt auch für Fehler von Host-Diensten, auf die Sie mit `await` warten. Ein fehlgeschlagenes `context.mqtt.subscribe`
+wiederholt der Host nicht. Brauchen Sie die Nachrichten später, müssen Sie es selbst wiederholen. Ein Aufruf an einen
+nicht erreichbaren Broker schlägt erst nach einigen Sekunden fehl und verzögert den Start, wenn Sie darauf warten. Ein
+Promise, auf das Sie nicht warten, ein Timer oder ein Event-Handler ist davon nicht erfasst: Fehler dort müssen Sie
+selbst abfangen.
+
 ### Backend-Plugins verpacken
 
 Ein Backend-Plugin läuft **innerhalb** des Attraccess-Serverprozesses und teilt sich die NestJS-Laufzeit und den Event-Bus des Hosts. Damit das funktioniert, muss Ihr Build _dieselben_ Kopien dieser Pakete verwenden, die der Host bereits geladen hat -- er darf keine eigenen mitbündeln.
@@ -1353,6 +1371,19 @@ prüft nur den Tarball und sieht daher nicht, was ein Host bei Installation oder
 `pnpm nx run-many --target=pack --projects=tag:type:plugin` aus; sie braucht PostgreSQL und eine administrative
 `TEST_DATABASE_URL`.
 
+**Prüfung der veröffentlichten Pakete:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` führt dieselbe
+Installations- und Startprüfung mit den Builds aus, auf die ein Dist-Tag auf npm zeigt, also mit dem, was Nutzer aus
+dem Marktplatz erhalten. Ein Paket, das aus einem älteren Commit veröffentlicht wurde, kann der aktuelle Host ablehnen.
+Ein Paket oder Dist-Tag, das es auf npm nicht gibt, wird übersprungen und genannt. Der nächtliche Workflow prüft nach
+`publish-plugins` jedes Dist-Tag in einem eigenen Job, „Check published plugin packages (next)“ und „(latest)“; diese
+Jobs blockieren keine Veröffentlichung, färben den Lauf aber rot. Sind die Builds auf npm solche, die der Host von main
+ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfung dieses Dist-Tags in jedem nächtlichen
+Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits
+veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published
+plugin packages“, nach dem Job `plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer
+Veröffentlichung wartet die Prüfung (bis zu 10 Minuten), bis npm die ersetzte Version nicht mehr ausliefert, denn der
+Cache von npm kann einige Minuten nachhängen.
+
 PR-Builds laden die ZIPs als Artefakte hoch (mit Sticky-PR-Kommentar); Releases
 hängen sie als Release-Assets an.
 
@@ -1404,6 +1435,21 @@ für Datums- und Zahlenformatierung. Fehlende deutsche Einträge fallen auf Engl
 zurück. Benutzereingaben und Protokollkennungen bleiben unverändert. Speichere
 für Meldungen im React-Zustand Übersetzungsschlüssel und Parameter statt bereits
 übersetzter Texte, damit sie beim Sprachwechsel ebenfalls aktualisiert werden.
+
+Interpolierte Werte werden als reiner Text eingesetzt, ein Name wie `R&D <Lab>`
+erscheint also genau so, wie er eingegeben wurde; React maskiert den Text beim
+Rendern. Übergib `{ escapeValues: true }` nur, wenn der übersetzte Text als HTML
+eingefügt wird, etwa über `dangerouslySetInnerHTML` oder als HTML-String für eine
+Fremdbibliothek. Setze unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTML`
+ein; Code, der `t()`-Ausgaben als Markup auswertet (Tags, Markdown, Rich Text),
+zählt ebenfalls als HTML. Die Option maskiert nur eingesetzte Werte: Der Katalogtext selbst und Werte
+in dreifachen Klammern wie `{{{name}}}` werden nie maskiert. Frühere Versionen
+haben Werte standardmäßig maskiert; die bisherige Option `{ escapeValues: false }`
+wird weiterhin akzeptiert, ist aber nicht mehr nötig. `I18nTransComponent`
+ordnet nur die im Katalogtext geschriebenen Tags Komponenten zu; Tag-artiger
+Text in einem Wert, etwa `<bold>`, bleibt reiner Text, auch in verschachtelten
+Objekten und Arrays. Seine Vorlagen dürfen Werte nur einsetzen, nicht in Helfern
+vergleichen.
 
 Teile **`@attraccess/plugins-frontend-ui` über Module Federation** mit
 `requiredVersion: '*'`, `import: false` und `generate: false`. Eine eigene Kopie

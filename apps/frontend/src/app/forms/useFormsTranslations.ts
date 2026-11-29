@@ -5,15 +5,11 @@ import de from './de.json';
 import en from './en.json';
 
 /**
- * The forms strings plus the shared API error texts under `api`, so `toast.apiError` finds a message. React escapes
- * the output; escaping names again would show `A &amp; B`.
+ * The forms strings plus the shared API error texts under `api`, so `toast.apiError` finds a message.
  */
 export function useFormsTranslations() {
-  return useTranslations(
-    {
-      en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-      de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-    },
-    { escapeValues: false },
-  );
+  return useTranslations({
+    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
+  });
 }

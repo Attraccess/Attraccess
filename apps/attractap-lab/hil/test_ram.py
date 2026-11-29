@@ -24,7 +24,9 @@ from attractap_lab.workflow import send_reader_wifi
 from conftest import PERIPHERAL, PIN, PROFILE, read_heap, record_heap
 from heap_floors import floors
 from test_ble import control, heap_without_ble, run
-from test_nfc_cards import dismiss_popup, enroll, login, present, signed_in, sign_out, wait_for_usage, wait_idle
+from test_nfc_cards import (
+    dismiss_popup, end_own_session, enroll, login, present, signed_in, sign_out, wait_for_usage, wait_idle,
+)
 
 ITERATIONS = int(os.environ.get("HIL_RAM_ITERATIONS", "20"))
 
@@ -218,7 +220,7 @@ def test_busy_day(api, admin, reader, resource, laser, emulator, users, state, h
                 wait_for_usage(api, admin, laser["id"], lambda usage: usage is not None)
                 if ble_on:
                     lock_exchange()
-                hooks.tap_text("End session", timeout=10)
+                end_own_session(hooks)
                 wait_for_usage(api, admin, laser["id"], lambda usage: usage is None)
                 time.sleep(2)
                 dismiss_popup(hooks)

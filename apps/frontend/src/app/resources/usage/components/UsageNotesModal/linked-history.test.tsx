@@ -99,7 +99,7 @@ it('opens the billing modal from usage and returns to the original usage drawer 
 });
 
 it('opens existing usage details from billing, then closes back to billing', async () => {
-  render(<TransactionDetailsModal transactionId={7} isOpen />);
+  render(<TransactionDetailsModal userId={5} transactionId={7} isOpen />);
   fireEvent.click(await screen.findByRole('button', { name: 'Open usage details' }));
   expect(screen.getByText('Cleaned the machine')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /^Close$/ }));

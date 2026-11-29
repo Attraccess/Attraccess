@@ -9,8 +9,11 @@ import {
   WIRE_VERSION,
   buildError,
   buildRequestHeaders,
+  combinationForPlugin,
   expectedSidecarVersion,
   isHostSupported,
+  releaseLine,
+  sameRelease,
   capabilityReportSchema,
   clientMessageSchema,
   commandRequestSchema,
@@ -359,6 +362,12 @@ describe('compatibility table', () => {
     expect(() => minimumAttraccessVersion({ ...COMPATIBILITY_TABLE[0], attraccess: '<0.0.0' })).toThrow();
   });
 
+  it('lists each plugin release line once, so combinationForPlugin is unambiguous', () => {
+    const lines = COMPATIBILITY_TABLE.map((entry) => releaseLine(entry.plugin));
+    expect(lines).not.toContain(undefined);
+    expect(new Set(lines).size).toBe(COMPATIBILITY_TABLE.length);
+  });
+
   it('recognizes well-formed versions only', () => {
     expect(isWellFormedVersion('1.11.0')).toBe(true);
     expect(isWellFormedVersion('1.11.0-rc.1')).toBe(true);
@@ -380,6 +389,36 @@ describe('client helpers', () => {
     expect(isHostSupported(entry.plugin, '2.0.0-beta.0')).toBe(true);
     expect(isHostSupported(entry.plugin, '1.10.0')).toBe(false);
     expect(isHostSupported('9.9.9', '1.11.0')).toBe(false);
+  });
+
+  it.each(['0.5.1', '0.5.1-alpha.0', '0.5.1-nightly.1211.1', '0.5.1+abc'])(
+    'matches the published plugin version %s to the 0.5.1 table entry',
+    (version) => {
+      expect(combinationForPlugin(version)).toBe(COMPATIBILITY_TABLE[0]);
+      expect(expectedSidecarVersion(version)).toBe('0.5.1-alpha.0');
+      expect(isHostSupported(version, '2.0.0')).toBe(true);
+      expect(releaseLine(version)).toBe('0.5.1');
+      expect(sameRelease(version, '0.5.1-alpha.0')).toBe(true);
+    },
+  );
+
+  it.each(['0.5.0', '0.5.2', '0.6.0-alpha.0', '1.5.1', '0.5', 'latest', '', 'v0.5.1', ' 0.5.1', '0.5.1\n'])(
+    'does not match another release line or an invalid version: "%s"',
+    (version) => {
+      expect(combinationForPlugin(version)).toBeUndefined();
+      expect(expectedSidecarVersion(version)).toBeUndefined();
+      expect(isHostSupported(version, '2.0.0')).toBe(false);
+      expect(sameRelease(version, '0.5.1-alpha.0')).toBe(false);
+      expect(sameRelease('0.5.1-alpha.0', version)).toBe(false);
+    },
+  );
+
+  it('never treats two invalid versions as the same release', () => {
+    expect(releaseLine('nope')).toBeUndefined();
+    expect(sameRelease('nope', 'nope')).toBe(false);
+    expect(sameRelease('', '')).toBe(false);
+    expect(sameRelease(undefined, undefined)).toBe(false);
+    expect(sameRelease(null, '0.5.1')).toBe(false);
   });
 
   it('builds the full header set with a bearer token only when given', () => {

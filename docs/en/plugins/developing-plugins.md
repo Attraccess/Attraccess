@@ -265,6 +265,21 @@ const plugin: PluginBackendModule = {
 export default plugin;
 ```
 
+### Errors during startup
+
+A throw or a rejected promise in `onModuleInit` or `onApplicationBootstrap`, of any class of your module or of a module
+it imports, **disables your plugin**: Attraccess restarts without it and shows the message under **Settings → Plugins**
+(see [A plugin that fails during startup](plugins/installing-plugins.md#a-plugin-that-fails-during-startup)). A global
+module, or one your plugin shares with the host or another plugin, is not assigned to your plugin this way. If Attraccess
+cannot tell the plugin from the stack trace either, a failure there can disable all active plugins.
+
+Do not let a missing optional dependency, such as an MQTT server that is not configured or a broker that cannot be
+reached, throw out of these hooks. Catch the error, log it and keep running. If it affects particular resources, you can
+also report it through [resource health](#resource-health). This also covers errors of host services you await. The host
+does not retry a failed `context.mqtt.subscribe`, so retry it yourself if you need the messages later. A call to a broker
+that cannot be reached takes several seconds to fail, and delays the startup if you await it. A promise you start without
+awaiting it, a timer or an event handler is not covered: an error there is yours to catch.
+
 ### The PluginContext
 
 `register(context)` receives a `PluginContext` — your gateway to the host:
@@ -1647,7 +1662,7 @@ import en from './en.json';
 import de from './de.json';
 
 export function DevicesPage() {
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   return <h1>{t('title')}</h1>;
 }
 ```
@@ -1660,11 +1675,23 @@ formatting; keep user-entered names and protocol identifiers intact. For status
 messages retained in React state, store the translation key and parameters and
 translate during rendering so existing messages also switch language.
 
-For plain React text, `{ escapeValues: false }` preserves names such as `R&D`
-without displaying HTML entities; React escapes the text when rendering it. Do
-not use this option for translated HTML or `Trans`. For retained local messages,
-store `{ key: 'saved', data: { name } }` and render `tMessage(message)`. Literal
-server errors passed to `tMessage` are preserved.
+Interpolated values are inserted as plain text, so a name such as `R&D <Lab>`
+reads exactly as entered; React escapes the text when rendering it. Pass
+`{ escapeValues: true }` only when the translated string is inserted as HTML,
+for example through `dangerouslySetInnerHTML` or an HTML string for a
+third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`;
+code that parses `t()` output as markup (tags, markdown, rich text) counts as
+HTML too.
+The option escapes only interpolated values: the catalog text itself, and values
+in triple-stache placeholders such as `{{{name}}}`, are never escaped. Earlier
+library versions HTML-escaped values by default; the old
+`{ escapeValues: false }` opt-out is still accepted but no longer needed.
+`I18nTransComponent` maps only the tags written in the catalog text to
+components; tag-shaped text in a value, such as `<bold>`, stays plain text,
+also in nested objects and arrays. Its templates may only insert values, not
+compare them in helpers. For
+retained local messages, store `{ key: 'saved', data: { name } }` and render
+`tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
 
 **Share `@attraccess/plugins-frontend-ui` through module federation.** Bundling
 a private copy creates a separate language store and prevents automatic switching.
@@ -1981,6 +2008,16 @@ so they share the workspace toolchain, caching and CI.
     at install or load time. The nightly `publish-plugins` job and the release's publish step run only after it passed.
     Run it locally after `pnpm nx run-many --target=pack --projects=tag:type:plugin`; it needs PostgreSQL and an
     administrative `TEST_DATABASE_URL`.
+  - **Published-package guard:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` runs the same install
+    and boot check on the builds that a dist-tag points at on npm, which is what users get from the marketplace; a
+    package published from an older commit can be one the current host refuses. A package or dist-tag that npm does not
+    have is skipped and named. After `publish-plugins`, the nightly runs one job per dist-tag, "Check published
+    plugin packages (next)" and "(latest)"; they block no publishing but turn the run red. When the builds on npm are
+    ones main's host refuses (for example after a storage rule change), that dist-tag's check fails in every nightly
+    that publishes until a release publishes builds it loads; a scheduled run on an already published commit skips
+    the check. The release checks `latest` in its own job, "Check published plugin packages", after the `plugins`
+    job, with read-only permissions; the image builds wait for it. After a publish, the check waits (up to 10 minutes)
+    until npm no longer serves the version the publish replaced, because npm's cache can lag a few minutes.
   - Preview the plan locally against the real registry with
     `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (or `--channel=latest`); add
     `--out=plan.json` for the machine-readable plan.

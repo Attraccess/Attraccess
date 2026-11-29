@@ -94,6 +94,9 @@ export function StatusCard({ status, canManage }: Readonly<{ status: ConnectionS
               </>
             )}
             <p className="mt:font-medium">{t('status.supported')}</p>
+            <p className="mt:text-sm" data-cy="matter-supported-note">
+              {t('status.supportedNote')}
+            </p>
             <ul className="mt:list-disc mt:pl-5">
               {status.supported.map((entry) => (
                 <Combination key={`${entry.plugin}-${entry.sidecar}`} entry={entry} />

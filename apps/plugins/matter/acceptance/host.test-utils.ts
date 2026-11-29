@@ -70,7 +70,13 @@ function loadPlugin(source: PluginSource) {
 }
 
 export async function bootHost(
-  options: { hostVersion?: string | undefined; source?: PluginSource; storage?: InMemoryPluginStorage } = {},
+  options: {
+    hostVersion?: string | undefined;
+    /** The manifest version, which an npm install takes from the published package. */
+    pluginVersion?: string;
+    source?: PluginSource;
+    storage?: InMemoryPluginStorage;
+  } = {},
 ): Promise<Host> {
   const plugin = loadPlugin(options.source ?? 'source');
   resetPluginAuditRegistry(); // the registry is process-wide: a second boot in one test starts clean
@@ -97,7 +103,12 @@ export async function bootHost(
   const sink = (level: string) => (message: unknown) => logs.push(`${level}: ${String(message)}`);
   const context = {
     hostVersion: 'hostVersion' in options ? options.hostVersion : HOST_VERSION,
-    manifest: { id: PLUGIN_ID, name: 'matter', version: COMPATIBILITY_TABLE[0].plugin, pluginDirectory: 'matter' },
+    manifest: {
+      id: PLUGIN_ID,
+      name: 'matter',
+      version: options.pluginVersion ?? COMPATIBILITY_TABLE[0].plugin,
+      pluginDirectory: 'matter',
+    },
     storage: storage.storage,
     persistence: storage.persistence,
     audit: createPluginAuditContext(PLUGIN_ID, () => new PluginAuditHost(recorder)),

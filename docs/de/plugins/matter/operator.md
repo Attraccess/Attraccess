@@ -160,6 +160,8 @@ Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events` mit nicht unters
 
 Die Fehlermeldung ist englisch, weil sie Teil des Vertrags ist. Fehlerhafte oder fehlende Release-Werte werden nie zurückgegeben; sie erscheinen als `null` in `received` und stehen in `problems` (zum Beispiel `plugin:malformed`).
 
+Plugin- und Sidecar-Versionen werden nach `major.minor.patch` verglichen; ein Prerelease- oder Nightly-Suffix wird ignoriert. Das npm-Release `0.5.1` und Nightly-Builds wie `0.5.1-nightly.<run>.<attempt>` funktionieren daher mit einem Sidecar, der `0.5.1-alpha.0` meldet. Plugin-Pakete und Sidecars, die vor Einführung dieser Regel (ATT-1374) gebaut wurden, vergleichen weiterhin die vollständige Version, sodass eine Mischung aus alt und neu als `incompatible` erscheint. Ein alter Sidecar meldet dasselbe `0.5.1-alpha.0` und ist an der Version nicht zu erkennen: Vergleichen Sie `build.commit` aus `/version` mit dem Commit des installierten Plugin-Pakets (`gitHead` oder `attraccess.publishedCommit` im npm-Paket, zum Beispiel `npm view @attraccess/plugin-matter@<version> gitHead`). Bauen Sie den Sidecar immer aus diesem Commit (`git checkout <commit>`, dann [Bauen und starten](#bauen-und-starten)).
+
 So beheben Sie es: Vergleichen Sie `received` mit `supported` und bringen Sie Attraccess, das Matter-Plugin oder den Sidecar **per Update oder Downgrade** auf einen Stand, bei dem alle drei einer unterstützten Kombination entsprechen. Mit `/version` sehen Sie, was der Sidecar ausführt. Eine falsche Wire-Version liefert HTTP 426 und nennt die unterstützte Version. Es gibt keinen Fallback auf eine andere Wire-Version: Ein nicht passender Sidecar braucht ein Update oder Downgrade.
 
 ## Herunterfahren

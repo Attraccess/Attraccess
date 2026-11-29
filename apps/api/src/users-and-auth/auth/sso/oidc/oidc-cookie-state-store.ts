@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
+import { SignedCookieValue } from '../signed-cookie-value';
 import { Request, Response } from 'express';
 import { AppConfigType } from '../../../../config/app.config';
 import { SettingsService } from '../../../../settings/settings.service';
@@ -58,15 +59,16 @@ interface OidcStateCookiePayload {
 @Injectable()
 export class OidcCookieStateStore {
   private readonly logger = new Logger(OidcCookieStateStore.name);
-  private readonly secret: string;
+  private readonly cookieValue: SignedCookieValue;
 
   constructor(
     private readonly settingsService: SettingsService,
     private readonly configService: ConfigService,
   ) {
     const appConfig = this.configService.get<AppConfigType>('app');
-    this.secret = appConfig?.AUTH_SESSION_SECRET ?? '';
-    if (!this.secret) {
+    const secret = appConfig?.AUTH_SESSION_SECRET ?? '';
+    this.cookieValue = new SignedCookieValue(secret);
+    if (!secret) {
       this.logger.error('AUTH_SESSION_SECRET is not configured — OIDC state cookies will use an empty signing key.');
     }
   }
@@ -106,7 +108,7 @@ export class OidcCookieStateStore {
         const secure = url?.startsWith('https://') ?? false;
         const res = (req as Request & { res: Response }).res;
 
-        res.cookie(OIDC_STATE_COOKIE_NAME, this.signPayload(payload), {
+        res.cookie(OIDC_STATE_COOKIE_NAME, this.cookieValue.sign(payload), {
           httpOnly: true,
           secure,
           sameSite: 'lax', // always lax — must survive the IdP cross-site redirect
@@ -144,7 +146,7 @@ export class OidcCookieStateStore {
       });
     }
 
-    const payload = this.verifyAndParse(cookieValue);
+    const payload = this.cookieValue.verify(cookieValue) as OidcStateCookiePayload | null;
     if (!payload) {
       this.logger.warn('OIDC state cookie HMAC verification failed — possible tampering or key rotation');
       return cb(null, false as unknown as null, {
@@ -172,37 +174,5 @@ export class OidcCookieStateStore {
     }
 
     cb(null, ctx, payload.appState);
-  }
-
-  // ─── Private helpers ──────────────────────────────────────────────────────
-
-  private signPayload(payload: OidcStateCookiePayload): string {
-    const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
-    const sig = crypto.createHmac('sha256', this.secret).update(data).digest('base64url');
-    return `${data}.${sig}`;
-  }
-
-  private verifyAndParse(value: string): OidcStateCookiePayload | null {
-    const dotIdx = value.lastIndexOf('.');
-    if (dotIdx === -1) return null;
-
-    const data = value.slice(0, dotIdx);
-    const sig = value.slice(dotIdx + 1);
-
-    try {
-      const expected = Buffer.from(crypto.createHmac('sha256', this.secret).update(data).digest('base64url'));
-      const actual = Buffer.from(sig);
-
-      if (expected.length !== actual.length) return null;
-      if (!crypto.timingSafeEqual(expected, actual)) return null;
-    } catch {
-      return null;
-    }
-
-    try {
-      return JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as OidcStateCookiePayload;
-    } catch {
-      return null;
-    }
   }
 }

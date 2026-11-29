@@ -131,7 +131,7 @@ def test_new_tap_gets_a_new_card_session(api, admin, reader, resource, laser, em
 
 def test_action_carries_and_resumes_the_card_session(api, admin, reader, resource, laser, emulator, users, cards, hooks, wire):
     """A reader action sent while signed in carries the card session id and works (usage starts)."""
-    from test_nfc_cards import wait_for_usage
+    from test_nfc_cards import end_own_session, wait_for_usage
     idle_reader(hooks)
     session_id, _ = tap_and_get_session(reader, emulator, hooks, wire, "alice")
     try:
@@ -147,7 +147,7 @@ def test_action_carries_and_resumes_the_card_session(api, admin, reader, resourc
         replies = [m for m in wire.since(mark) if m.get("dir") == "s2r" and isinstance(m.get("payload"), dict)
                    and m["payload"].get("error") in ("USER_NOT_AUTHENTICATED", "CARD_SESSION_INVALID")]
         assert not replies, replies
-        hooks.tap_text("End session", timeout=10)
+        end_own_session(hooks)
         wait_for_usage(api, admin, laser["id"], lambda usage: usage is None)
     finally:
         time.sleep(2)

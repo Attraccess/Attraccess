@@ -59,12 +59,16 @@ export class PluginMigrationService {
   }
 
   /**
-   * The compiled storage declaration of an installed plugin, or null when it declares none. Throws for a malformed
-   * declaration (outside the plugin's namespace, migrations that do not produce the declared tables).
+   * The compiled storage declaration of a plugin, or null when it declares none. The bundle is read from
+   * `sourceDirectory` (the installed plugins by default). Throws for a malformed declaration (outside the plugin's
+   * namespace, migrations that do not produce the declared tables).
    */
-  public static loadStorage(manifest: LoadedPluginManifest): CompiledPluginStorage | null {
+  public static loadStorage(
+    manifest: LoadedPluginManifest,
+    sourceDirectory = PluginService.PLUGIN_PATH,
+  ): CompiledPluginStorage | null {
     if (!getImplementationClass().hasStorage(manifest)) return null;
-    return loadPluginStorage(manifest, PluginService.PLUGIN_PATH, storagePluginNames(PluginService.getPlugins()));
+    return loadPluginStorage(manifest, sourceDirectory, storagePluginNames(PluginService.getPlugins()));
   }
 
   /**
@@ -73,9 +77,8 @@ export class PluginMigrationService {
    * disk to know which tables are its own; a declaration that conflicts with another plugin's namespace drops nothing.
    */
   public static async dropStorage(manifest: LoadedPluginManifest): Promise<boolean> {
-    const storage = getImplementationClass().loadStorage(manifest);
+    const storage = getImplementationClass().checkStorageDeclaration(manifest);
     if (!storage) return false;
-    assertStorageNamesFree(storage);
     await getImplementationClass().engine().dropAll(storage);
     getImplementationClass().logger.log(`Dropped the storage of plugin "${manifest.name}".`);
     return true;
@@ -128,6 +131,8 @@ export class PluginMigrationService {
       PluginService.setPluginLoadError(`${name}@${manifest.version}`, error);
     }
     const ready = new Set<string>();
+    // Plugins this run could not migrate, and their dependents. Anything else a plugin waits for was already disabled.
+    const migrationFailed = new Set<string>();
     // Plugins the license keeps out (and their dependents) run no migrations. PluginModule reports them.
     const licenseBlocked = new Set<string>();
     for (const manifest of plugins) {
@@ -144,9 +149,15 @@ export class PluginMigrationService {
         continue;
       }
       if (failedDependency) {
+        const migrating = migrationFailed.has(failedDependency.name);
+        if (migrating) migrationFailed.add(manifest.name);
         PluginService.setPluginLoadError(
           `${manifest.name}@${manifest.version}`,
-          new Error(`Required plugin ${failedDependency.name} failed migrations; ${manifest.name} is inactive.`),
+          new Error(
+            migrating
+              ? `Required plugin ${failedDependency.name} failed migrations; ${manifest.name} is inactive.`
+              : `Required plugin ${failedDependency.name} failed to load; ${manifest.name} is inactive. Repair or retry the dependency.`,
+          ),
         );
         continue;
       }
@@ -164,10 +175,26 @@ export class PluginMigrationService {
           `Failed to migrate the storage of plugin "${manifest.name}"; the plugin will be flagged as failed.`,
           error as Error,
         );
+        migrationFailed.add(manifest.name);
         await recordNpmBootMigrationOutcome(PluginService.PLUGIN_PATH, manifest.name, manifest.version, 'failed');
-        PluginService.quarantinePlugin(manifest, error as Error);
+        PluginService.quarantinePlugin(manifest, error as Error, 'migration');
       }
     }
+  }
+
+  /**
+   * Compiles the storage declaration of a plugin (by default the installed one; for a package that is not installed
+   * yet, its unpacked directory) and checks its names against the loaded plugins, as the host does when it loads the
+   * plugin. Changes nothing; throws for a declaration this host refuses. Returns null when the package declares no
+   * storage. The license plays no part.
+   */
+  public static checkStorageDeclaration(
+    manifest: LoadedPluginManifest,
+    sourceDirectory = PluginService.PLUGIN_PATH,
+  ): CompiledPluginStorage | null {
+    const storage = getImplementationClass().loadStorage(manifest, sourceDirectory);
+    if (storage) assertStorageNamesFree(storage);
+    return storage;
   }
 
   /**
@@ -179,10 +206,8 @@ export class PluginMigrationService {
     manifest: LoadedPluginManifest,
     sourceDirectory: string,
   ): Promise<void> {
-    if (!getImplementationClass().hasStorage(manifest)) return;
-    const storage = loadPluginStorage(manifest, sourceDirectory, storagePluginNames(PluginService.getPlugins()));
+    const storage = getImplementationClass().checkStorageDeclaration(manifest, sourceDirectory);
     if (!storage) return;
-    assertStorageNamesFree(storage);
     await getImplementationClass().engine().assess(storage);
   }
 

@@ -15,6 +15,8 @@ import { TransactionItemsTable } from './TransactionItemsTable';
 
 export interface TransactionDetailsModalProps {
   children?: (onOpen: () => void) => React.ReactNode;
+  /** The owner of the transaction: a billing manager opens transactions of other users. */
+  userId: number;
   transactionId: number;
   isOpen?: boolean;
   onClose?: () => unknown;
@@ -35,6 +37,7 @@ export interface TransactionDetailsModalViewProps extends TransactionDetailsModa
 export function TransactionDetailsModalView({
   renderUsageDetails,
   children,
+  userId,
   transactionId,
   isOpen: isOpenProp,
   onClose: onCloseProp,
@@ -63,7 +66,7 @@ export function TransactionDetailsModalView({
     data: transaction,
     error,
     refetch,
-  } = useGetBillingTransaction({ path: { transactionId } }, undefined, { enabled: isOpen });
+  } = useGetBillingTransaction({ path: { userId, transactionId } }, undefined, { enabled: isOpen });
   const { data: configuration } = useGetBillingConfiguration({}, undefined, { enabled: isOpen });
 
   const [isUsageOpen, setUsageOpen] = useState(false);
@@ -97,7 +100,7 @@ export function TransactionDetailsModalView({
             <ModalHeader>
               <div className="flex w-full items-center justify-between gap-2">
                 <ModalHeading>{t('title')}</ModalHeading>
-                <RefundModal transactionId={transactionId}>
+                <RefundModal userId={userId} transactionId={transactionId}>
                   {(onOpen) => (
                     <Button variant="danger-soft" onPress={onOpen}>
                       {t('actions.refund')}

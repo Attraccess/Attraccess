@@ -129,8 +129,10 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
       `${name} needs full history for the ancestry checks`,
     );
   }
-  // The gate needs every other job, so a new build or test job can't bypass it.
-  const gated = Object.keys(jobs).filter((name) => name !== 'publish-gate' && !publishers.includes(name));
+  // The gate needs every other job, so a new build or test job can't bypass it. The npm package check runs after
+  // the publish and is the only job that may stay outside.
+  const outsideGate = ['publish-gate', 'check-npm-plugins', ...publishers];
+  const gated = Object.keys(jobs).filter((name) => !outsideGate.includes(name));
   assert.deepEqual([...jobs['publish-gate'].needs].sort(), gated.sort());
   assert.ok(gated.includes('attractap-lab-hil'));
   // failed or cancelled blocks, skipped (HIL variable off) does not; a commit that already passed publishes nothing
@@ -141,7 +143,7 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
 
   const steps = jobs['publish-plugins'].steps;
   const publish = steps.find((step) => /plugin-publish-plan\.mjs/.test(step.run ?? ''));
-  assert.equal(publish.run, 'node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next');
+  assert.match(publish.run, /^node apps\/plugins\/scripts\/plugin-publish-plan\.mjs --channel=next --out=/);
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(publish.env, undefined);
   assert.equal(nightly.permissions['id-token'], 'write');
@@ -162,15 +164,210 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assert.equal(jobs.containerize.steps[promoteIndex].env.IMAGE_DIGEST, `\${{ steps.${image.id}.outputs.digest }}`);
 });
 
+/** Runs a workflow `run` script with bash -e (GitHub's default shell) and fake commands from `bin` first on PATH. */
+function runStep(step, bin, env = {}) {
+  const output = path.join(bin, 'output');
+  fs.writeFileSync(output, '');
+  const result = spawnSync('bash', ['-e', '-c', step.run], {
+    encoding: 'utf8',
+    env: { ...process.env, ...step.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_OUTPUT: output, ...env },
+  });
+  return { ...result, output: fs.readFileSync(output, 'utf8').trim() };
+}
+
+/** The publish step's `replaced` output, with a fake publish plan that "publishes" `plan` (and writes it to --out). */
+function publishedOutput(step, plan) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'publish-plan-'));
+  try {
+    fs.writeFileSync(path.join(bin, 'plan.json'), JSON.stringify({ channel: 'x', head: 'h', plan }));
+    fs.writeFileSync(
+      path.join(bin, 'node'),
+      '#!/bin/sh\nfor a in "$@"; do case "$a" in --out=*) cp "$FAKE/plan.json" "${a#--out=}";; esac; done\n',
+      { mode: 0o755 },
+    );
+    const result = runStep(step, bin, { FAKE: bin, RUNNER_TEMP: bin });
+    assert.equal(result.status, 0, result.stderr);
+    return result.output;
+  } finally {
+    fs.rmSync(bin, { recursive: true, force: true });
+  }
+}
+
+/** A plan where wago (replacing 0.2.0) and shelly (new on the dist-tag) were published and matter was skipped. */
+const examplePlan = [
+  { name: '@attraccess/plugin-wago', publish: true, version: '0.2.2', publishedVersion: '0.2.0' },
+  { name: '@attraccess/plugin-matter', publish: false, publishedVersion: '0.5.0' },
+  { name: '@attraccess/plugin-shelly', publish: true, version: '0.3.0', publishedVersion: null },
+];
+
+/** The checks that run code downloaded from npm: read-only, and nothing they touch is saved for later jobs. */
+function assertReadOnlyNpmCheck(job, name) {
+  assert.deepEqual(job.permissions, { contents: 'read' }, name);
+  assert.equal(job.env.NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN, '${{ secrets.NX_CACHE_TOKEN_RO }}', name);
+  assert.equal(job.steps.find((step) => step.uses?.startsWith('actions/checkout')).with['persist-credentials'], false);
+  assert.equal(job.steps.find((step) => step.uses === './.github/actions/setup').with['pnpm-cache'], 'false', name);
+  assert.ok(
+    job.steps.some((step) => step.uses === './.github/actions/start-postgres'),
+    name,
+  );
+  assert.ok(job.env.TEST_DATABASE_URL, name);
+  // It fails red.
+  assert.equal(job['continue-on-error'], undefined, name);
+  const check = job.steps.find((step) => /api:verify-published-plugins/.test(step.run ?? ''));
+  assert.equal(
+    check.run,
+    `pnpm nx run api:verify-published-plugins --dist-tag=${check.env.DIST_TAG ? '"$DIST_TAG"' : 'latest'} ` +
+      '${REPLACED:+"--replaced=$REPLACED"}',
+    name,
+  );
+  return check;
+}
+
+test('the setup action can leave the pnpm store cache alone', () => {
+  const setup = action('setup');
+  const node = setup.runs.steps.find((step) => step.uses?.startsWith('actions/setup-node'));
+  assert.equal(setup.inputs['pnpm-cache'].default, 'true');
+  assert.equal(node.with.cache, "${{ inputs.pnpm-cache == 'true' && 'pnpm' || '' }}");
+  assert.equal(node.with['package-manager-cache'], "${{ inputs.pnpm-cache == 'true' }}");
+});
+
+test('the published-package guard target runs the npm mode of the plugin guard', () => {
+  const { targets } = JSON.parse(fs.readFileSync('apps/api/project.json', 'utf8'));
+  const published = targets['verify-published-plugins'];
+  assert.equal(published.options.command, `${targets['verify-packed-plugins'].options.command} --source=npm`);
+  assert.deepEqual(published.dependsOn, ['verify-packed-plugins-build']);
+  assert.equal(published.cache, false);
+});
+
+test('nightly checks each published dist-tag after publishing, without gating anything', () => {
+  const { jobs } = workflow('docker-nightly-latest');
+  const check = jobs['check-npm-plugins'];
+  assert.deepEqual(check.needs, ['publish-plugins']);
+  assert.equal(check.if, "${{ !cancelled() && needs.publish-plugins.result == 'success' }}");
+  for (const [name, job] of Object.entries(jobs)) {
+    assert.ok(![job.needs ?? []].flat().includes('check-npm-plugins'), `${name} must not wait for the npm check`);
+  }
+  // One job per dist-tag, so a failing `next` is not hidden behind an expected `latest` failure, or the reverse.
+  assert.deepEqual(check.strategy, { 'fail-fast': false, matrix: { 'dist-tag': ['next', 'latest'] } });
+  assert.equal(check.name, 'Check published plugin packages (${{ matrix.dist-tag }})');
+  const step = assertReadOnlyNpmCheck(check, 'nightly');
+  assert.equal(step.env.DIST_TAG, '${{ matrix.dist-tag }}');
+  // The nightly publishes `next` only; that check waits past the versions its publish replaced.
+  assert.equal(step.env.REPLACED, "${{ matrix.dist-tag == 'next' && needs.publish-plugins.outputs.replaced || '' }}");
+  const publish = jobs['publish-plugins'];
+  assert.equal(publish.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
+  assert.equal(
+    publishedOutput(
+      publish.steps.find((s) => s.id === 'publish'),
+      examplePlan,
+    ),
+    'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@',
+  );
+});
+
+test('a nightly where only the npm package checks failed counts as published', () => {
+  const { jobs } = workflow('docker-nightly-latest');
+  const step = jobs.changes.steps.find((s) => s.id === 'check');
+  assert.ok(jobs['check-npm-plugins'].name.startsWith(`${step.env.NON_GATING_JOB} (`));
+
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'nightly-changes-'));
+  try {
+    // Both `gh run list` and `gh run view <id>` apply the workflow's own --jq filter (the last argument) to fixture
+    // JSON, so the filters and the run list's flags are tested too.
+    fs.writeFileSync(
+      path.join(directory, 'gh'),
+      '#!/bin/sh\nfor filter in "$@"; do :; done\n' +
+        'if [ "$2" = list ]; then\n' +
+        '  case " $* " in *" --status completed "*) ;; *) echo "run list must ask for completed runs" >&2; exit 3;; esac\n' +
+        '  exec jq -r "$filter" "$FAKE/runs"\nfi\n' +
+        'exec jq -r "$filter" "$FAKE/jobs-$3"\n',
+      { mode: 0o755 },
+    );
+    const run = (runs, notSucceeded = {}) => {
+      const list = runs.map((line) => {
+        const [databaseId, headSha, conclusion] = line.split(' ');
+        return { databaseId: Number(databaseId), headSha, conclusion, status: 'completed' };
+      });
+      fs.writeFileSync(path.join(directory, 'runs'), JSON.stringify(list));
+      // Every run also has a job that succeeded and one that was skipped; neither may count as unfinished.
+      const usual = { lint: 'success', 'attractap-lab-hil': 'skipped' };
+      for (const [id, conclusions] of Object.entries(notSucceeded)) {
+        const jobList = Object.entries({ ...usual, ...conclusions }).map(([name, conclusion]) => ({
+          name,
+          conclusion,
+        }));
+        fs.writeFileSync(path.join(directory, `jobs-${id}`), JSON.stringify({ jobs: jobList }));
+      }
+      return runStep(step, directory, {
+        FAKE: directory,
+        GITHUB_REF: 'refs/heads/main',
+        GITHUB_EVENT_NAME: 'schedule',
+        GITHUB_SHA: 'head',
+        GITHUB_REPOSITORY: 'owner/repo',
+      });
+    };
+    const changed = (runs, notSucceeded) => {
+      const result = run(runs, notSucceeded);
+      assert.equal(result.status, 0, result.stderr);
+      return result.output;
+    };
+    const latest = `${step.env.NON_GATING_JOB} (latest)`;
+    const next = `${step.env.NON_GATING_JOB} (next)`;
+
+    assert.equal(changed(['1 head success']), 'changed=false');
+    assert.equal(changed(['1 older success']), 'changed=true');
+    assert.equal(changed([]), 'changed=true');
+    assert.equal(changed(['2 head failure'], { 2: { [latest]: 'failure' } }), 'changed=false');
+    assert.equal(changed(['2 head failure'], { 2: { [latest]: 'failure', [next]: 'failure' } }), 'changed=false');
+    // The newest run counts: an older green run of another commit is not looked at.
+    assert.equal(changed(['2 head failure', '1 older success'], { 2: { [next]: 'failure' } }), 'changed=false');
+    // Anything else that failed is tried again, also next to the npm check.
+    assert.equal(changed(['2 head failure'], { 2: { containerize: 'failure' } }), 'changed=true');
+    assert.equal(changed(['2 head failure'], { 2: { containerize: 'failure', [latest]: 'failure' } }), 'changed=true');
+    // A job that merely starts like the npm check does not count as one.
+    assert.equal(changed(['2 head failure'], { 2: { [step.env.NON_GATING_JOB]: 'failure' } }), 'changed=true');
+    // A failed publish skips the npm checks.
+    assert.equal(
+      changed(['2 head failure'], { 2: { 'publish-plugins': 'failure', [latest]: 'skipped', [next]: 'skipped' } }),
+      'changed=true',
+    );
+    assert.equal(changed(['2 head cancelled', '1 older success'], { 2: {} }), 'changed=true');
+    assert.equal(changed(['2 head cancelled', '1 head success'], { 2: {} }), 'changed=false');
+    // Without the jobs of a run the step fails instead of guessing.
+    const unknown = run(['3 head failure']);
+    assert.notEqual(unknown.status, 0);
+    assert.equal(unknown.output, '');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test('release publishes plugins on latest; no workflow publishes from the pushed range or to alpha', () => {
   const release = workflow('release');
   const { plugins } = release.jobs;
   const step = plugins.steps.find((s) => /plugin-publish-plan\.mjs/.test(s.run ?? ''));
-  assert.equal(step.run, 'node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest');
+  assert.match(step.run, /^node apps\/plugins\/scripts\/plugin-publish-plan\.mjs --channel=latest --out=/);
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(step.env, undefined);
   assert.equal(release.permissions['id-token'], 'write');
   assert.ok(plugins.steps.some((s) => s.uses?.startsWith('actions/checkout') && s.with?.['fetch-depth'] === 0));
+  // The published packages are checked after the publish, in a read-only job the image builds need.
+  const checkJob = release.jobs['check-npm-plugins'];
+  assert.deepEqual(checkJob.needs, ['plugins']);
+  assert.equal(checkJob.if, "${{ !cancelled() && needs.plugins.result == 'success' }}");
+  const check = assertReadOnlyNpmCheck(checkJob, 'release');
+  assert.equal(check.env.REPLACED, '${{ needs.plugins.outputs.replaced }}');
+  assert.equal(plugins.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
+  assert.equal(step.id, 'publish');
+  assert.equal(publishedOutput(step, examplePlan), 'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@');
+  assert.equal(publishedOutput(step, [examplePlan[1]]), 'replaced=');
+  assert.ok(!plugins.steps.some((s) => /verify-published-plugins/.test(s.run ?? '')), 'no npm code in the plugins job');
+  for (const image of ['containerize', 'balena']) {
+    assert.ok(release.jobs[image].needs.includes('plugins'), image);
+    assert.ok(release.jobs[image].needs.includes('check-npm-plugins'), image);
+    // A check reported as cancelled (for example timed out) would get past `!failure()`.
+    assert.match(release.jobs[image].if, / && needs\.check-npm-plugins\.result == 'success'$/, image);
+  }
   for (const file of fs.readdirSync('.github/workflows')) {
     const text = fs.readFileSync(`.github/workflows/${file}`, 'utf8');
     assert.ok(

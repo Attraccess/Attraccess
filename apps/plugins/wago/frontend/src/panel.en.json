@@ -70,7 +70,6 @@
   "applyError": "Could not apply configuration",
   "readError": "Could not read this configuration.",
   "loadError": "Could not load controller configuration.",
-  "loading": "Loading controller configuration",
   "rejected": "The controller rejected this configuration. Correct the settings and apply again.",
   "conflict": "The saved configuration changed while you were editing.",
   "conflictHint": "Discard your edits to load the current controller settings before applying again.",
@@ -89,7 +88,6 @@
   "high": "HIGH (on)",
   "low": "LOW (off)",
   "noAppliedOutputs": "No outputs are configured in the applied configuration.",
-  "flowImpactTitle": "Existing flows may be affected",
   "flowImpactHint": "These changes affect {{count}} configured channels. Applying requires confirming the impact on existing flows.",
   "flowReferences": "{{count}} flow references",
   "leaveTitle": "Leave with unapplied changes?",
@@ -131,5 +129,6 @@
     "disableSectionNamed": "Disable section: {{section}}",
     "required": "Stays enabled: used as guard or feedback by {{outputs}}."
   },
-  "readingNotConfigured": "Not configured"
+  "readingNotConfigured": "Not configured",
+  "controller": "Controller {{id}}"
 }

@@ -3,6 +3,7 @@ import { EmailTemplateType, NETWORK_RESTRICTION_HEADER_NAME_PATTERN } from '@att
 import { valid, validRange } from 'semver';
 import type { AuthenticationMethod } from '@attraccess/application-models';
 import { isAuthenticationMethod } from './projection';
+import { PLUGIN_FAILURE_PHASES } from '../../plugin-system/runtime/boot-guard';
 
 /** URLs may carry credentials, query tokens or private paths: record the origin only. */
 export function safeAuditOrigin(value: string): string {
@@ -257,6 +258,17 @@ for (const action of [
   rules[`plugin.${action}`] = { subject: 'plugin-package', fields: pkg };
 rules['plugin.update_policy_updated'] = { subject: 'plugin-policy', fields: policy };
 rules['plugin.package_policy_updated'] = { subject: 'plugin-package', fields: pkg };
+// No error message: it is free text that may quote broker URLs or credentials.
+rules['plugin.startup_failed'] = {
+  subject: 'plugin-package',
+  fields: {
+    pluginId: identifier,
+    pluginName: text,
+    pluginVersion: text,
+    failurePhase: enumeration(...PLUGIN_FAILURE_PHASES),
+    restartRequested: flag,
+  },
+};
 rules['plugin.zip_uploaded'] = {
   subject: 'plugin-package',
   fields: { pluginName: text, pluginVersion: text, restartRequested: flag },
@@ -297,6 +309,7 @@ export type AdministrationAuditAction =
       | 'zip_uploaded'
       | 'zip_deleted'
       | 'retry_requested'
+      | 'startup_failed'
       | 'restart_requested'}`;
 
 /** Numeric grouping key for public string-keyed subjects; retain the original key in event details.
@@ -343,11 +356,15 @@ function administrationDetails(
   return details;
 }
 
-/** What the host does without a user: installing a plugin update, restarting for it and reporting how it activated. */
+/**
+ * What the host does without a user: installing a plugin update, restarting for it, reporting how it activated and
+ * disabling a plugin that failed during startup.
+ */
 const SYSTEM_ACTIONS: readonly string[] = [
   'plugin.replaced',
   'plugin.restart_requested',
   'plugin.activation_completed',
+  'plugin.startup_failed',
 ];
 
 function validActor(input: AdministrationAuditInput): boolean {

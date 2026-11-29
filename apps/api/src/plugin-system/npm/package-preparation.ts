@@ -60,6 +60,8 @@ export class NpmPackagePreparation {
       maintainers?: unknown;
     },
     audit?: NpmPluginAuditState,
+    /** Only reads the package (install planning): its storage declaration is checked by the install itself. */
+    inspectOnly = false,
   ): Promise<PreparedPlugin> {
     if (audit)
       Object.assign(audit, {
@@ -102,8 +104,9 @@ export class NpmPackagePreparation {
       if (manifest.name !== name || manifest.version !== version)
         throw new BadRequestException('Tarball package identity does not match the requested package');
       validateEntries(source, manifest);
-      // The bundle is read, never run: a database import refuses the package before any of its code loads. A
-      // storage namespace another installed plugin has is refused here too, before anything is written.
+      // The bundle is read, not run: a database import refuses the package before any of its code loads, and so
+      // does a storage namespace another installed plugin has. The storage check below then loads the backend entry
+      // (as a replacement always has); nothing outside the staging directory is written before it.
       try {
         if (manifest.main.backend) assertBundleCompatible(name, join(source, manifest.main.backend.directory));
         assertInstallableNamespace(manifest, () => PluginService.getPlugins());
@@ -132,12 +135,8 @@ export class NpmPackagePreparation {
             `Permission approval required for: ${permissionAdditions.join(', ') || 'none'}`,
           );
         }
-        try {
-          await PluginMigrationService.assertReplacementMigrationHistory(manifest as LoadedPluginManifest, source);
-        } catch (error) {
-          throw new BadRequestException(`Replacement blocked: ${(error as Error).message}`);
-        }
       }
+      if (!inspectOnly) await assertStorageAccepted(manifest as LoadedPluginManifest, source, Boolean(replacing));
 
       const publisher = registryPublisher(packageVersion) ?? registryPublisher(metadata);
       const classification = this.state.classification.classify(name, registry.url);
@@ -170,5 +169,20 @@ export class NpmPackagePreparation {
       await rm(staging, { recursive: true, force: true });
       throw error;
     }
+  }
+}
+
+/**
+ * Refuses a package whose storage this host would not load, before anything is written. This loads the package's
+ * backend entry to read its declaration. A replacement must also be able to bring the database to its shape; a fresh
+ * install would otherwise only fail to load after the restart.
+ */
+async function assertStorageAccepted(manifest: LoadedPluginManifest, source: string, replacing: boolean) {
+  try {
+    if (replacing) await PluginMigrationService.assertReplacementMigrationHistory(manifest, source);
+    else PluginMigrationService.checkStorageDeclaration(manifest, source);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new BadRequestException(`${replacing ? 'Replacement' : 'Installation'} blocked: ${message}`);
   }
 }

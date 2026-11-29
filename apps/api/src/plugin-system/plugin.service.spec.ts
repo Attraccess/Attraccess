@@ -207,7 +207,9 @@ describe('PluginService', () => {
 
       const [plugin] = PluginService.getPlugins();
       expect(PluginService.isPluginQuarantined(plugin)).toBe(true);
-      expect(PluginService.getPluginsWithLoadStatus()[0].error).toBe('Plugin onModuleInit failed');
+      expect(PluginService.getPluginsWithLoadStatus()[0].error).toBe(
+        'Disabled because it failed during startup: Plugin onModuleInit failed',
+      );
     });
 
     it('quarantines guarded plugins after an abrupt startup failure', () => {

@@ -122,6 +122,15 @@
         "cwd": "."
       }
     },
+    "verify-published-plugins": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["verify-packed-plugins-build"],
+      "options": {
+        "command": "node dist/apps/api-verify-plugins/main.js --source=npm",
+        "cwd": "."
+      }
+    },
     "serve": {
       "executor": "@nx/js:node",
       "defaultConfiguration": "development",

@@ -33,13 +33,43 @@ der Hinweis und die geänderten Plugins sind aktiv.
   aktualisiertes Plugin läuft in seiner alten Version weiter, und auch seine Seiten bleiben bei dieser Version.
 - Ein entferntes Plugin läuft bis zum Neustart im Hintergrund weiter, wird aber nicht mehr aufgeführt und kann keine
   Lesegeräte mehr anlegen und kein Bluetooth mehr nutzen. Nach dem Entfernen lädt die Seite einmal neu, weil die Seiten des Plugins fehlen.
-- Zwei Aktionen starten Attraccess weiterhin sofort neu: **Erneut versuchen** bei einem Plugin, das nicht geladen
+- Zwei Aktionen starten Attraccess weiterhin sofort neu: **Erneut versuchen und neu starten** bei einem Plugin, das nicht geladen
   werden konnte, und eine Änderung des Lizenzschlüssels, die ändert, welche Plugins geladen werden dürfen (siehe
   [Lizenz fehlt](#lizenz-fehlt)). Ein solcher Neustart übernimmt auch ausstehende Änderungen.
+- Attraccess startet außerdem von selbst neu, wenn [ein Plugin beim Start fehlschlägt](#ein-plugin-das-beim-start-fehlschlägt).
 - [Automatische Updates](#automatische-updates) starten Attraccess selbst innerhalb ihres Update-Zeitfensters neu,
   wenn ein Plugin-Verwalter sie eingeschaltet hat. Dieser Neustart übernimmt auch ausstehende Änderungen.
 - Bei mehreren API-Instanzen merkt sich jede Instanz ihre ausstehenden Änderungen selbst, und **Jetzt neu starten**
   startet die Instanz neu, die die Anfrage beantwortet.
+
+## Ein Plugin, das beim Start fehlschlägt
+
+Wirft der Code eines Plugins einen Fehler, während Attraccess startet, zum Beispiel weil eine benötigte Datei oder ein
+MQTT-Server fehlt, wird nur dieses Plugin deaktiviert:
+
+1. Dieser Start schlägt fehl, und das Server-Log nennt das Plugin und den Fehler.
+2. Attraccess startet von selbst ohne das Plugin neu. Alle anderen Plugins starten wie gewohnt, außer denen, die es
+   voraussetzen. (In Docker beendet sich der Container; er startet nur wieder, wenn er eine Neustartrichtlinie wie `unless-stopped`
+   hat.)
+3. **Einstellungen → Plugins** zeigt das Plugin mit dem Status **Laden fehlgeschlagen**. Wählen Sie den Status, um den
+   Grund zu lesen, zum Beispiel „Disabled because it failed during startup (onModuleInit in ExampleService): …“.
+   Plugins, die es voraussetzen, bleiben inaktiv. Den Grund sehen nur Plugin-Verwalter.
+4. Beheben Sie die Ursache, wählen Sie den Status erneut und dann **Erneut versuchen und neu starten**. Attraccess
+   aktiviert das Plugin und startet neu. Schlägt es weiterhin fehl, wird es auf dieselbe Weise wieder deaktiviert, mit
+   einem weiteren automatischen Neustart.
+
+Ein Plugin, das beim Laden oder bei der Migration seiner Datenbanktabellen fehlschlägt, wird im selben Start ohne
+Neustart deaktiviert. Erfasst das Audit-Log den Bereich **Administration**, zeigt es in beiden Fällen nach einem
+abgeschlossenen Start **Plugin-Start fehlgeschlagen** (durch **System oder anonym**), mit Name und Version des Plugins
+und, soweit bekannt, der Phase des Starts. Die Fehlermeldung enthält das Audit-Log nicht: Sie steht nur unter
+**Einstellungen → Plugins** und im Server-Log.
+
+Manchmal bricht ein Start ab, und Attraccess kann nicht erkennen, welches Plugin dafür verantwortlich ist. Die Ursache
+muss gar kein Plugin sein, zum Beispiel wenn dem Prozess der Speicher ausging oder der Strom ausfiel. Dann deaktiviert Attraccess zunächst nichts und
+startet nicht von selbst neu: Das muss Ihre Neustartrichtlinie oder Dienstverwaltung tun. Bei diesem nächsten Start
+deaktiviert es alle Plugins, die aktiv waren, mit dem Grund „Plugin was disabled after an incomplete startup with no
+attributable stack frame.“ Beheben Sie die Ursache und aktivieren Sie die Plugins dann mit **Erneut versuchen und neu
+starten** einzeln wieder.
 
 ## Release-Kanäle
 
@@ -110,7 +140,7 @@ Zum Ausschalten schalten Sie **Updates automatisch installieren** aus und speich
 
 - Die neueste Version, die der Update-Schritt erlaubt. Auf einem Nightly-Host wechseln Plugins, die `next` wünschen, mit **Patches und Minor** und **Paketregel folgen** auch auf neuere Nightly-Builds (mit **Nur Patches** wechseln sie nicht auf neuere Nightly-Builds, sondern nur auf Patch-Releases).
 - **Nie automatisch installiert:** eine neue Hauptversion, eine Version mit zusätzlichen Berechtigungen, eine als veraltet markierte Version, eine mit dem Host nicht kompatible Version, ein Update, für das weitere Plugins installiert oder geändert werden müssten, eine von einem anderen npm-Benutzer als die installierte veröffentlichte Version (der npm-Benutzer, den die Registry für jede Version erfasst hat, nicht ein Name, den das Paket selbst angibt; eine Registry, die keinen erfasst, wie manche privaten Registries, lässt sich so nicht prüfen), jedes Update, solange die Registry die installierte Version nicht mehr führt, und jede Version aus einer Registry auf einem anderen Rechner, die kein HTTPS verwendet. Versionen, die aus diesen beiden letzten Gründen abgelehnt werden, werden weiterhin als Update gemeldet, solange die automatischen Updates ausgeschaltet sind; sind sie eingeschaltet, werden sie nicht gemeldet und stehen nur unter **Version verwalten**, wo Sie sie von Hand installieren können. Auch Vorabversionen werden nicht installiert, außer es sind die Builds des Kanals `next` für Plugins, die auf einem Nightly-Host `next` wünschen, oder `prerelease` wurde über die [API](#api) auf `true` gesetzt. Solche installieren Sie selbst über **Version verwalten**.
-- **Fehler:** Kann ein Update nicht installiert werden, bleibt die installierte Version bestehen, das Server-Log nennt den Grund, und Attraccess versucht diese Version frühestens nach 24 Stunden erneut. Eine neuere Version wird ohne diese Pause versucht. Wird eine neue Version installiert, lädt aber nach dem Neustart nicht, kehrt Attraccess nicht zur vorherigen Version zurück: **Einstellungen → Plugins** zeigt den Fehler, und Sie können über **Version verwalten** eine andere Version wählen. Ein späteres Update wird weiterhin automatisch installiert.
+- **Fehler:** Kann ein Update nicht installiert werden, bleibt die installierte Version bestehen, das Server-Log nennt den Grund, und Attraccess versucht diese Version frühestens nach 24 Stunden erneut. Eine neuere Version wird ohne diese Pause versucht. Wird eine neue Version installiert, lädt oder [startet](#ein-plugin-das-beim-start-fehlschlägt) aber nach dem Neustart nicht, wird sie deaktiviert, und Attraccess startet ohne sie (nach einem weiteren Neustart, wenn sie beim Start fehlgeschlagen ist). Attraccess kehrt nicht zur vorherigen Version zurück: **Einstellungen → Plugins** zeigt den Fehler, und Sie können über **Version verwalten** eine andere Version wählen. Ein späteres Update wird weiterhin automatisch installiert. Dazu zählt auch die fehlerhafte Version, wenn Sie auf eine frühere zurückgehen. Setzen Sie deshalb zuerst unter **Version verwalten** die **Automatische Update-Regel des Plugins** auf **Aus**.
 - **Audit-Log:** Änderungen an diesen Einstellungen werden mit dem Benutzer festgehalten, der sie vorgenommen hat. Jede automatische Installation, erfolgreich oder nicht, und ihre Aktivierung nach dem Neustart werden ohne Benutzer festgehalten (angezeigt als **System oder anonym**).
 
 ### Einstellungen für ein einzelnes Plugin
@@ -234,6 +264,8 @@ Wenn ein Plugin nicht wie erwartet funktioniert:
 - Stellen Sie sicher, dass die Umgebungsvariable `DISABLE_PLUGINS` nicht auf `true` gesetzt ist
 - Pruefen Sie die Server-Logs auf Fehlermeldungen im Zusammenhang mit dem Plugin
 - Kontaktieren Sie den Plugin-Entwickler fuer Unterstuetzung
+
+Eine Installation, die mit `Installation blocked: …` fehlschlägt, installiert nichts: Ihre Attraccess-Version akzeptiert das Paket nicht, zum Beispiel seine [Speicherdeklaration](plugins/plugin-storage.md). Installieren Sie eine für Ihre Attraccess-Version gebaute Version des Plugins oder fragen Sie beim Herausgeber nach.
 
 ## Siehe auch
 

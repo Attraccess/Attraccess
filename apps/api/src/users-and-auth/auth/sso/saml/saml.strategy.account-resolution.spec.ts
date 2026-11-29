@@ -3,6 +3,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { AccountLinkingRequiredException } from '../oidc/exceptions/account-linking-required.exception';
 import { SSOSamlStrategy } from './saml.strategy';
 import {
+  SAML_TEST_REQUEST_ID,
   buildSamlModuleRef,
   registerSsosamlStrategyFixture,
   type SamlProfile,
@@ -10,7 +11,11 @@ import {
 
 describe('SSOSamlStrategy - account resolution', () => {
   const fixture = registerSsosamlStrategyFixture();
-  const profile = { nameID: 'shared-name-id', email: 'user@example.com' } as SamlProfile;
+  const profile = {
+    inResponseTo: SAML_TEST_REQUEST_ID,
+    nameID: 'shared-name-id',
+    email: 'user@example.com',
+  } as SamlProfile;
 
   /** Bindings keyed by "providerId:subject", like authentication_detail. */
   function setup(bindings: Record<string, number> = {}, emailOwner: Record<string, unknown> | null = null) {

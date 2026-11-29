@@ -13,30 +13,12 @@ import { http as sidecarHttp, simulatedPlatform } from '../../../matter-sidecar/
 import type { ConnectionStatus, SidecarConnection } from '../backend/client/connection';
 import { SidecarClientError } from '../backend/client/errors';
 import { selfSignedCertificate } from '../backend/testing/certs';
+import { connectionStatus } from './connection-status.test-utils';
 import { ADMIN, bootHost, type Host } from './host.test-utils';
 import { Signal } from './signal.test-utils';
 
 const NEW_TOKEN = 'new-rotation-token-0123456789abcdef0123456789';
 const OLD_TOKEN = 'old-rotation-token-0123456789abcdef0123456789';
-
-/** Resolves once the connection's status matches, checked now and on every change of state or reason. */
-function connectionStatus(
-  connection: SidecarConnection,
-  waitingFor: string,
-  matches: (status: ConnectionStatus) => boolean,
-  timeoutMs?: number,
-) {
-  const changed = new Signal();
-  const unsubscribe = connection.onStateChange(() => changed.notify());
-  return changed
-    .until(
-      waitingFor,
-      () => matches(connection.status()),
-      () => connection.status(),
-      timeoutMs,
-    )
-    .finally(unsubscribe);
-}
 
 /** The events the plugin delivers to its features from now on. */
 function deliveries(connection: SidecarConnection) {

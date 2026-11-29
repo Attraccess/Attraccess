@@ -89,6 +89,7 @@
     "installPermissionHelp": "Melden Sie sich mit einer Rolle an, die Plugins verwalten darf, und versuchen Sie es erneut.",
     "installRouteHelp": "Laden Sie Attraccess neu, um den aktuellen Client zu verwenden. Falls der Fehler bleibt, prüfen Sie, ob Frontend und API dieselbe Version haben.",
     "installCompatibilityHelp": "Wählen Sie eine Plugin-Version, die mit dieser Attraccess-Version kompatibel ist.",
+    "installBlockedHelp": "Dieser Plugin-Build lässt sich auf dieser Attraccess-Version nicht installieren. Installieren Sie eine neuere Version des Plugins, sobald sie veröffentlicht ist, oder wenden Sie sich an den Herausgeber.",
     "installVersionHelp": "Aktualisieren Sie den Marketplace und wählen Sie eine verfügbare Version.",
     "installServerHelp": "Prüfen Sie die API-Serverprotokolle auf den Installationsfehler und versuchen Sie es erneut.",
     "installRetryHelp": "Prüfen Sie die Verbindung zur Registry und versuchen Sie es erneut."
@@ -116,6 +117,7 @@
     "viewError": "Ladefehler für {{pluginName}} anzeigen",
     "errorTitle": "{{pluginName}} konnte nicht geladen werden",
     "errorDescription": "Der Server hat beim Start diesen Fehler gemeldet:",
+    "errorUnavailable": "Der Grund ist noch nicht geladen. Schließen Sie diesen Dialog und öffnen Sie ihn erneut.",
     "close": "Schließen",
     "retry": "Erneut versuchen und neu starten",
     "retrySuccess": "Das Plugin wird beim Neustart der App erneut geladen.",

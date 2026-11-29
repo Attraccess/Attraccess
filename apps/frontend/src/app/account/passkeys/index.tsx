@@ -36,8 +36,7 @@ import en from './en.json';
 import de from './de.json';
 
 export function PasskeysCard() {
-  // React escapes the output; escaping names again would show `A &amp; B` in confirmations.
-  const { t } = useTranslations({ en, de }, { escapeValues: false });
+  const { t } = useTranslations({ en, de });
   const { showToast } = useToastMessage();
   const { data: passkeys, isLoading, refetch } = useListPasskeys();
 

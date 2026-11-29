@@ -5,6 +5,7 @@ import {
   combinationForPlugin,
   expectedSidecarVersion,
   isHostSupported,
+  sameRelease,
   type CapabilityReport,
   type ErrorCode,
   type OperationId,
@@ -259,7 +260,7 @@ export class SidecarConnection {
     const supported =
       expected !== undefined &&
       isHostSupported(pluginVersion, hostVersion) &&
-      expected.sidecar === version.sidecar &&
+      sameRelease(expected.sidecar, version.sidecar) &&
       expected.matterJs === version.matterJs;
     if (!supported) {
       throw new SidecarIncompatibleError(

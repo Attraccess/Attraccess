@@ -1,7 +1,11 @@
 import { BillingTransactionStatus } from '@attraccess/application-models';
 import { billingTransactionAuditEvent } from '../../audit/policies/billing';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
+import { BadRequestException } from '@nestjs/common';
+import { MAX_BILLING_AMOUNT } from '../billing-amount';
+import { BillingTransactionNotFoundException } from '../errors/billing-transaction-not-found.error';
 import { InsufficientBalanceError } from '../errors/insufficient-balance.error';
+import { RefundAmountHigherThanTransactionAmountException } from '../errors/refund-amount-higher-than-transaction-amount.error';
 import { billableUsage, createBillingServiceFixture } from './fixtures/billing-service.test-fixture';
 import { fakeTransactionScope } from '../../database/fake-transaction-scope.test-fixture';
 
@@ -79,6 +83,8 @@ describe('BillingService', () => {
   });
 
   describe('refundTransaction', () => {
+    const refundsOf = (originalId: number) => f.ledgerStore.transactions.filter((t) => t.refundOfId === originalId);
+
     it.each([100, -100])('creates an opposite-sign refund for transaction amount %s', async (amount) => {
       const original = await seedTransaction(amount);
 
@@ -87,27 +93,107 @@ describe('BillingService', () => {
       const expected = amount > 0 ? -25 : 25;
       expect(refund).toMatchObject({ userId: 7, initiatorId: 9, amount: expected, refundOfId: original.id });
       expect(refund?.status).toBe(BillingTransactionStatus.Completed);
-      expect(f.liveNotifications.notifyTransactionUpdate).toHaveBeenCalledWith(refund);
-      expect(f.audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({
-          domain: 'billing',
-          subject: { type: 'billing.transaction', id: refund?.id },
-          details: expect.objectContaining({ source: 'refund', amount: expected }),
-        }),
+      expect(f.liveNotifications.notifyTransactionUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({ id: refund?.id }),
       );
+      expect(f.ledgerStore.audits.map((audit) => audit.event)).toEqual([
+        billingTransactionAuditEvent({
+          transactionId: refund?.id as number,
+          userId: 7,
+          initiatorId: 9,
+          amount: expected,
+          status: BillingTransactionStatus.Completed,
+          source: 'refund',
+        }),
+      ]);
+      // Recorded only inside the refund's transaction, not again outside it.
+      expect(f.audit.record).not.toHaveBeenCalled();
     });
 
-    it('rejects absent transactions and invalid refund amounts before writing', async () => {
-      await expect(f.service.refundTransaction(9, 4, { amount: 25 })).rejects.toThrow();
+    it('rejects a second full refund of a top-up', async () => {
+      const original = await seedTransaction(50);
+
+      await f.service.refundTransaction(9, original.id, { amount: 50 });
+      await expect(f.service.refundTransaction(9, original.id, { amount: 50 })).rejects.toBeInstanceOf(
+        RefundAmountHigherThanTransactionAmountException,
+      );
+
+      expect(refundsOf(original.id)).toHaveLength(1);
+      expect(f.ledgerStore.balances.get(7)).toBe(0);
+    });
+
+    it('adds partial refunds up and rejects the one that exceeds the rest', async () => {
+      const original = await seedTransaction(50);
+
+      await f.service.refundTransaction(9, original.id, { amount: 30 });
+      await f.service.refundTransaction(9, original.id, { amount: 20 });
+      await expect(f.service.refundTransaction(9, original.id, { amount: 1 })).rejects.toBeInstanceOf(
+        RefundAmountHigherThanTransactionAmountException,
+      );
+
+      expect(refundsOf(original.id).map((t) => t.amount)).toEqual([-30, -20]);
+      expect(f.ledgerStore.balances.get(7)).toBe(0);
+    });
+
+    it('limits refunds of a charge the same way', async () => {
+      const original = await seedTransaction(-40);
+
+      await f.service.refundTransaction(9, original.id, { amount: 25 });
+      await expect(f.service.refundTransaction(9, original.id, { amount: 16 })).rejects.toBeInstanceOf(
+        RefundAmountHigherThanTransactionAmountException,
+      );
+      await f.service.refundTransaction(9, original.id, { amount: 15 });
+
+      expect(refundsOf(original.id).map((t) => t.amount)).toEqual([25, 15]);
+      expect(f.ledgerStore.balances.get(7)).toBe(0);
+    });
+
+    it('lets only as many concurrent refunds through as the transaction covers', async () => {
+      const original = await seedTransaction(50);
+
+      const outcomes = await Promise.allSettled(
+        Array.from({ length: 5 }, () => f.service.refundTransaction(9, original.id, { amount: 20 })),
+      );
+
+      expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(2);
+      expect(refundsOf(original.id)).toHaveLength(2);
+      expect(f.ledgerStore.balances.get(7)).toBe(10);
+    });
+
+    it('rejects a refund of an absent transaction as not found', async () => {
+      await expect(f.service.refundTransaction(9, 4, { amount: 25 })).rejects.toBeInstanceOf(
+        BillingTransactionNotFoundException,
+      );
+      expect(f.ledgerStore.transactions).toHaveLength(0);
+    });
+
+    it.each([0, -1, 1.5, MAX_BILLING_AMOUNT + 1, Number.MAX_SAFE_INTEGER + 2, 1e20])(
+      'rejects the refund amount %s with a 400 before writing',
+      async (amount) => {
+        const original = await seedTransaction(-100);
+        const insertRefund = jest.spyOn(f.ledgerStore, 'insertRefund');
+
+        const refunding = f.service.refundTransaction(9, original.id, { amount });
+        await expect(refunding).rejects.toBeInstanceOf(BadRequestException);
+        // The amount guard rejects it, not the refund limit of the store.
+        await expect(refunding).rejects.not.toBeInstanceOf(RefundAmountHigherThanTransactionAmountException);
+
+        expect(insertRefund).not.toHaveBeenCalled();
+        expect(f.ledgerStore.transactions).toHaveLength(1);
+        expect(f.ledgerStore.audits).toHaveLength(0);
+      },
+    );
+
+    it('rejects a refund above the transaction amount without writing', async () => {
       const original = await seedTransaction(-100);
 
-      await expect(f.service.refundTransaction(9, original.id, { amount: 0 })).rejects.toThrow(
-        'Amount must be greater than 0',
+      await expect(f.service.refundTransaction(9, original.id, { amount: 101 })).rejects.toBeInstanceOf(
+        RefundAmountHigherThanTransactionAmountException,
       );
-      await expect(f.service.refundTransaction(9, original.id, { amount: 101 })).rejects.toThrow();
 
       expect(f.ledgerStore.transactions).toHaveLength(1);
-      expect(f.audit.record).not.toHaveBeenCalled();
+      expect(f.ledgerStore.audits).toHaveLength(0);
+      expect(f.liveNotifications.notifyTransactionUpdate).not.toHaveBeenCalled();
     });
   });
 
@@ -161,6 +247,21 @@ describe('BillingService', () => {
       await expect(f.service.createManualTransaction(5, 1, 1.5)).rejects.toThrow(
         'Amount must be an integer (multiply by currency minor unit)',
       );
+    });
+
+    it.each([1.5, MAX_BILLING_AMOUNT + 1, -(MAX_BILLING_AMOUNT + 1), Number.MAX_SAFE_INTEGER + 2, 1e20, Number.NaN])(
+      'rejects the amount %s with a 400 before reading or writing',
+      async (amount) => {
+        await expect(f.service.createManualTransaction(5, 1, amount, false)).rejects.toBeInstanceOf(
+          BadRequestException,
+        );
+        expect(f.ledgerStore.transactions).toHaveLength(0);
+        expect(f.audit.record).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([MAX_BILLING_AMOUNT, -MAX_BILLING_AMOUNT])('accepts the boundary amount %s', async (amount) => {
+      await expect(f.service.createManualTransaction(5, 1, amount, false)).resolves.toMatchObject({ amount });
     });
   });
 

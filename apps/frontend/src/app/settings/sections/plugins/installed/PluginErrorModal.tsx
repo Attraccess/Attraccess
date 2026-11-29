@@ -69,7 +69,8 @@ export function PluginErrorModal({ failedPlugin, onClose, onRemove }: Props) {
     >
       <p className="text-sm text-muted">{t(refused ? 'status.refusedDescription' : 'status.errorDescription')}</p>
       <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-medium border border-divider p-3 text-sm text-danger">
-        {failedPlugin?.error}
+        {/* A list fetched before the sign-in has no reasons; the table's refetch brings them. */}
+        {failedPlugin?.error || t('status.errorUnavailable')}
       </pre>
     </StatusDialog>
   );
