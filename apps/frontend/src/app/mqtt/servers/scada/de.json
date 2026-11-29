@@ -1,13 +1,16 @@
 {
   "title": "SCADA-Feed (Sparkplug B)",
   "description": "Veröffentlicht den aktuellen Zustand aller Ressourcen als Sparkplug-B-Edge-Node auf diesem MQTT-Server, für SCADA-Systeme wie WAGO VC Hub oder Ignition.",
-  "notLicensed": "Deine Lizenz enthält das SCADA-Modul nicht. Ergänze das Modul in deiner Lizenz, um den Feed zu nutzen.",
+  "savedSeparately": "Wird getrennt von den Servereinstellungen oben gespeichert.",
+  "notLicensed": "Der SCADA-Feed ist in der Lizenz dieser Instanz nicht enthalten.",
   "enabled": "SCADA-Feed veröffentlichen",
   "groupId": "Group-ID",
+  "groupIdDescription": "Die Sparkplug-Gruppe, unter der das SCADA-System diese Instanz findet.",
   "edgeNodeId": "Edge-Node-ID",
+  "edgeNodeIdDescription": "Der Name dieser Attraccess-Instanz in der Gruppe.",
   "primaryHostId": "Primary-Host-ID (optional)",
   "primaryHostIdDescription": "Birth-Nachrichten werden nur gesendet, solange diese Sparkplug-Host-Anwendung sich als online meldet.",
-  "invalidId": "Verwende 1 bis 64 Zeichen ohne +, / oder #, nicht nur Leerzeichen.",
+  "invalidId": "1 bis 64 Zeichen ohne +, / oder #, nicht nur Leerzeichen.",
   "categoriesLabel": "Datenkategorien",
   "categories": {
     "resourceState": "Ressourcenzustand",
@@ -17,23 +20,44 @@
     "maintenance": "Wartung",
     "deviceHealth": "Gerätezustand"
   },
+  "categoryDescriptions": {
+    "resourceState": "Status jeder Ressource: frei, belegt, außer Betrieb oder in Wartung",
+    "usageSessions": "Laufende und zuletzt beendete Sitzungen, mit Projekt und Dauer",
+    "releaseDecisions": "Gewährte und abgelehnte Startversuche, mit Gründen",
+    "meters": "Zählerstände und Verbrauch je Sitzung",
+    "maintenance": "Aktive und fällige Wartungen sowie offene Anfragen",
+    "deviceHealth": "Leser jeder Ressource: zugewiesen und online"
+  },
   "pluginCategory": "Plugin: {{name}}",
-  "pluginPersonalNote": "Enthält personenbezogene Daten, die der Einstellung für personenbezogene Daten folgen.",
+  "pluginPersonalNote": "Enthält personenbezogene Daten und ist daher aus, bis es eingeschaltet wird. Seine personenbezogenen Werte brauchen zusätzlich die Einstellung für personenbezogene Daten.",
   "personalData": "Personenbezogene Daten",
-  "personalDataDescription": "Welche Benutzerangaben der Feed enthält. Sitzungs- und Freigabemetriken nennen Benutzer nur danach.",
+  "personalDataDescription": "Legt fest, ob und wie der Feed Benutzer nennt. Ohne diese Einstellung enthalten Sitzungs- und Freigabemetriken keine Benutzer.",
+  "personalDataNeeds": "Benutzer-Metriken brauchen zusätzlich Nutzungssitzungen; der Benutzer der letzten Freigabe außerdem Freigabeentscheidungen.",
   "personalDataOptions": {
     "off": "Aus",
     "pseudonym": "Pseudonym",
     "name": "Name"
   },
+  "personalDataOptionDescriptions": {
+    "off": "Keine Benutzerangaben",
+    "pseudonym": "Ein fester Code je Benutzer, nicht der Name",
+    "name": "Vor- und Nachname, sonst der Benutzername"
+  },
   "regenerateSecret": "Pseudonyme neu erzeugen",
   "regenerateSecretTitle": "Alle Pseudonyme neu erzeugen?",
-  "regenerateSecretMessage": "Jeder Benutzer erhält ein neues Pseudonym. Das SCADA-System kann dann alte und neue Einträge derselben Person nicht mehr verbinden.",
+  "regenerateSecretMessage": "Jeder Benutzer erhält ein neues Pseudonym. Das SCADA-System kann dann alte und neue Einträge derselben Person nicht mehr verbinden. Dies kann nicht rückgängig gemacht werden.",
   "secretRegenerated": "Pseudonyme neu erzeugt",
   "save": "SCADA-Feed speichern",
   "saved": "SCADA-Feed gespeichert",
   "saveFailed": "Der SCADA-Feed konnte nicht gespeichert werden",
   "loadFailed": "Die Einstellungen des SCADA-Feeds konnten nicht geladen werden.",
+  "retry": "Erneut versuchen",
+  "unsavedChanges": {
+    "title": "Änderungen am SCADA-Feed verwerfen?",
+    "description": "Die Änderungen am SCADA-Feed wurden nicht gespeichert und gehen beim Verlassen der Seite verloren.",
+    "leave": "Ohne Speichern verlassen",
+    "stay": "Bleiben"
+  },
   "status": {
     "title": "Status des Feeds",
     "state": {
@@ -42,13 +66,15 @@
       "waiting_for_host": "Wartet auf Primary Host",
       "disconnected": "Getrennt"
     },
-    "bdSeq": "Aktuelle bdSeq",
-    "lastBirth": "Letztes NBIRTH",
+    "disabledHint": "Den Feed einschalten und speichern, um seinen Status zu sehen.",
+    "bdSeq": "Verbindungszähler (bdSeq)",
+    "lastBirth": "Letzte vollständige Veröffentlichung (NBIRTH)",
     "never": "Nie",
     "devices": "Veröffentlichte Geräte",
-    "messages": "Gesendete Nachrichten",
+    "messages": "Auf dieser Verbindung gesendete Nachrichten",
     "lastError": "Letzter Fehler",
     "rebirth": "Rebirth jetzt senden",
+    "rebirthHint": "Verfügbar, solange der Feed verbunden ist.",
     "rebirthRequested": "Rebirth angefordert",
     "rebirthFailed": "Der Rebirth konnte nicht angefordert werden",
     "loadFailed": "Der Status des Feeds konnte nicht geladen werden."

@@ -24,7 +24,7 @@ export function ScadaIdField({
   const { t } = useTranslations({ en, de });
   const invalid = value === '' ? Boolean(isRequired) : !isSparkplugId(value);
   return (
-    <TextField value={value} onChange={onChange} isInvalid={invalid}>
+    <TextField value={value} onChange={onChange} isInvalid={invalid} isRequired={isRequired}>
       <Label>{label}</Label>
       <Input data-cy={rest['data-cy']} />
       {description && <Description>{description}</Description>}

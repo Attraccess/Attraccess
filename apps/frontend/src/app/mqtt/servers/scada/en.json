@@ -1,10 +1,13 @@
 {
   "title": "SCADA feed (Sparkplug B)",
   "description": "Publishes the live state of all resources to this MQTT server as a Sparkplug B edge node, for SCADA systems such as WAGO VC Hub or Ignition.",
-  "notLicensed": "Your license does not include the SCADA module. Add the module to your license to use the feed.",
+  "savedSeparately": "Saved separately from the server settings above.",
+  "notLicensed": "The SCADA feed is not included in this instance's license.",
   "enabled": "Publish the SCADA feed",
   "groupId": "Group ID",
+  "groupIdDescription": "The Sparkplug group under which the SCADA system finds this instance.",
   "edgeNodeId": "Edge node ID",
+  "edgeNodeIdDescription": "The name of this Attraccess instance in the group.",
   "primaryHostId": "Primary host ID (optional)",
   "primaryHostIdDescription": "Births are only sent while this Sparkplug host application reports that it is online.",
   "invalidId": "Use 1 to 64 characters without +, / or #, and not only spaces.",
@@ -17,23 +20,44 @@
     "maintenance": "Maintenance",
     "deviceHealth": "Device health"
   },
+  "categoryDescriptions": {
+    "resourceState": "Status of each resource: free, in use, out of order or in maintenance",
+    "usageSessions": "Running and last ended sessions, with project and duration",
+    "releaseDecisions": "Granted and denied start attempts, with reasons",
+    "meters": "Meter values and consumption per session",
+    "maintenance": "Active and due maintenance, and open requests",
+    "deviceHealth": "Readers of each resource: assigned and online"
+  },
   "pluginCategory": "Plugin: {{name}}",
-  "pluginPersonalNote": "Includes personal data, which follows the personal data setting.",
+  "pluginPersonalNote": "Includes personal data, so it is off until you switch it on. Its personal values also need the personal data setting.",
   "personalData": "Personal data",
-  "personalDataDescription": "Which user information the feed contains. Session and release metrics need this to name a user.",
+  "personalDataDescription": "Whether and how the feed names users. Without this setting, session and release metrics contain no users.",
+  "personalDataNeeds": "User metrics also need Usage sessions; the last release user also needs Release decisions.",
   "personalDataOptions": {
     "off": "Off",
     "pseudonym": "Pseudonym",
     "name": "Name"
   },
+  "personalDataOptionDescriptions": {
+    "off": "No user information",
+    "pseudonym": "A fixed code per user, not the name",
+    "name": "First and last name, or the username"
+  },
   "regenerateSecret": "Regenerate pseudonyms",
   "regenerateSecretTitle": "Regenerate all pseudonyms?",
-  "regenerateSecretMessage": "Every user gets a new pseudonym. The SCADA system can then no longer connect old and new records of the same person.",
+  "regenerateSecretMessage": "Every user gets a new pseudonym. The SCADA system can then no longer connect old and new records of the same person. This cannot be undone.",
   "secretRegenerated": "Pseudonyms regenerated",
   "save": "Save SCADA feed",
   "saved": "SCADA feed saved",
   "saveFailed": "The SCADA feed could not be saved",
   "loadFailed": "The SCADA feed settings could not be loaded.",
+  "retry": "Try again",
+  "unsavedChanges": {
+    "title": "Discard SCADA feed changes?",
+    "description": "Your changes to the SCADA feed have not been saved. If you leave now, they will be lost.",
+    "leave": "Leave without saving",
+    "stay": "Stay"
+  },
   "status": {
     "title": "Feed status",
     "state": {
@@ -42,13 +66,15 @@
       "waiting_for_host": "Waiting for primary host",
       "disconnected": "Disconnected"
     },
-    "bdSeq": "Current bdSeq",
-    "lastBirth": "Last NBIRTH",
+    "disabledHint": "Switch on and save the feed to see its status.",
+    "bdSeq": "Connection counter (bdSeq)",
+    "lastBirth": "Last full publish (NBIRTH)",
     "never": "Never",
     "devices": "Published devices",
-    "messages": "Messages sent",
+    "messages": "Messages sent on this connection",
     "lastError": "Last error",
     "rebirth": "Send rebirth now",
+    "rebirthHint": "Available while the feed is connected.",
     "rebirthRequested": "Rebirth requested",
     "rebirthFailed": "The rebirth could not be requested",
     "loadFailed": "The feed status could not be loaded."

@@ -24,7 +24,7 @@ function auditDetails(serverName: string, settings: ScadaFeedSettings): AuditDet
   return {
     serverName,
     enabled: settings.enabled ? 1 : 0,
-    groupId: settings.groupId,
+    sparkplugGroupId: settings.groupId,
     edgeNodeId: settings.edgeNodeId,
     primaryHostId: settings.primaryHostId ?? '',
     categories: SCADA_CATEGORIES.filter((category) => settings.categories[category]).join(','),

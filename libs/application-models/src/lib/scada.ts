@@ -11,6 +11,11 @@ export const SCADA_CATEGORIES = [
 export type ScadaCategory = (typeof SCADA_CATEGORIES)[number];
 export type ScadaCategories = Record<ScadaCategory, boolean>;
 
+export const SPARKPLUG_ID_MAX_LENGTH = 64;
+
+/** A Sparkplug group, edge node or host id is a segment of an MQTT topic: no `+`, `/` or `#`, not only spaces. */
+export const SPARKPLUG_ID_PATTERN = /^(?!\s*$)[^+/#\p{Cc}]{1,64}$/u;
+
 export enum ScadaPersonalData {
   OFF = 'off',
   PSEUDONYM = 'pseudonym',
@@ -41,7 +46,7 @@ export interface ScadaFeedRecord {
   edgeNodeId: string;
   primaryHostId: string | null;
   categories: ScadaCategories;
-  /** Per plugin name; a plugin without an entry is on. */
+  /** Per plugin name; a plugin without an entry is on, unless some of its metrics are personal. */
   pluginCategories: Record<string, boolean>;
   personalData: ScadaPersonalData;
   pseudonymSecret: string;

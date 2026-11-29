@@ -1,5 +1,11 @@
-import { Alert, AlertContent, AlertDescription, Form, Spinner } from '@heroui/react';
-import { Button, ConfirmableButton, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Form, Spinner } from '@heroui/react';
+import {
+  Button,
+  ConfirmableButton,
+  LabeledSwitch,
+  StatusAlert,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import {
   ScadaPersonalData,
   useScadaFeedGet,
@@ -7,7 +13,6 @@ import {
   useScadaFeedRegeneratePseudonymSecret,
   useScadaFeedStatusKey,
   useScadaFeedUpdate,
-  type ScadaFeedDto,
   type UpdateScadaFeedDto,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,24 +21,28 @@ import { Select } from '../../../../components/select';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../../utils/apiError';
 import { ScadaCategoryCheckboxes } from './ScadaCategoryCheckboxes';
+import { ScadaFeedUnsavedChangesGuard } from './ScadaFeedUnsavedChangesGuard';
 import { ScadaIdField } from './ScadaIdField';
+import { sameSettings, toSettings } from './scadaFeedSettings';
 import { isSparkplugId } from './sparkplugId';
 import en from './en.json';
 import de from './de.json';
-
-const toSettings = ({ plugins: _plugins, ...settings }: ScadaFeedDto): UpdateScadaFeedDto => settings;
 
 export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number }>) {
   const { t } = useTranslations({ en, de });
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
   const path = { serverId: mqttServerId };
-  const { data: feed, isError } = useScadaFeedGet({ path });
+  const { data: feed, isError, refetch } = useScadaFeedGet({ path });
   const [form, setForm] = useState<UpdateScadaFeedDto | null>(null);
+  // What the API has stored: what was loaded, then what was saved.
+  const [saved, setSaved] = useState<UpdateScadaFeedDto | null>(null);
 
   // Loaded once: a refetch must not throw away what is being edited.
   useEffect(() => {
-    if (feed) setForm((current) => current ?? toSettings(feed));
+    if (!feed) return;
+    setForm((current) => current ?? toSettings(feed));
+    setSaved((current) => current ?? toSettings(feed));
   }, [feed]);
 
   const invalidate = () => {
@@ -42,7 +51,8 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
   };
   const failed = (err: Error) => showError({ title: t('saveFailed'), description: getApiErrorMessage(err) });
   const update = useScadaFeedUpdate(undefined, {
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      setSaved(variables.body);
       invalidate();
       success({ title: t('saved') });
     },
@@ -58,15 +68,19 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
 
   if (isError) {
     return (
-      <Alert status="danger">
-        <Alert.Indicator />
-        <AlertContent>
-          <AlertDescription>{t('loadFailed')}</AlertDescription>
-        </AlertContent>
-      </Alert>
+      <div className="flex flex-col gap-2">
+        <StatusAlert status="danger" data-cy="scada-feed-load-error">
+          {t('loadFailed')}
+        </StatusAlert>
+        <div>
+          <Button variant="secondary" onPress={() => void refetch()} data-cy="scada-feed-retry">
+            {t('retry')}
+          </Button>
+        </div>
+      </div>
     );
   }
-  if (!feed || !form) return <Spinner color="accent" />;
+  if (!feed || !form || !saved) return <Spinner color="accent" />;
 
   const change = (patch: Partial<UpdateScadaFeedDto>) => setForm({ ...form, ...patch });
   const valid =
@@ -83,6 +97,7 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
         if (valid) update.mutate({ path, body: { ...form, primaryHostId: form.primaryHostId || null } });
       }}
     >
+      <ScadaFeedUnsavedChangesGuard isDirty={!sameSettings(form, saved)} />
       <LabeledSwitch isSelected={form.enabled} onChange={(enabled) => change({ enabled })} data-cy="scada-feed-enabled">
         {t('enabled')}
       </LabeledSwitch>
@@ -90,6 +105,7 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <ScadaIdField
           label={t('groupId')}
+          description={t('groupIdDescription')}
           value={form.groupId}
           onChange={(groupId) => change({ groupId })}
           isRequired
@@ -97,6 +113,7 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
         />
         <ScadaIdField
           label={t('edgeNodeId')}
+          description={t('edgeNodeIdDescription')}
           value={form.edgeNodeId}
           onChange={(edgeNodeId) => change({ edgeNodeId })}
           isRequired
@@ -114,33 +131,40 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
       <ScadaCategoryCheckboxes
         categories={form.categories}
         pluginCategories={form.pluginCategories}
+        savedPluginCategories={saved.pluginCategories}
         plugins={feed.plugins}
         onChange={change}
       />
 
-      <Select
-        label={t('personalData')}
-        description={t('personalDataDescription')}
-        value={form.personalData}
-        onChange={(key) => change({ personalData: key as ScadaPersonalData })}
-        items={Object.values(ScadaPersonalData).map((value) => ({
-          key: value,
-          label: t(`personalDataOptions.${value}`),
-        }))}
-        data-cy="scada-feed-personal-data"
-      />
-
-      <div className="flex flex-wrap justify-end gap-3">
-        {form.personalData === ScadaPersonalData.PSEUDONYM && (
-          <ConfirmableButton
-            label={t('regenerateSecret')}
-            status="warning"
-            confirm={{ title: t('regenerateSecretTitle'), message: t('regenerateSecretMessage') }}
-            onConfirm={() => regenerate.mutateAsync({ path })}
-            isPending={regenerate.isPending}
-            data-cy="scada-feed-regenerate-secret"
-          />
+      <div className="flex flex-col gap-3">
+        <Select
+          label={t('personalData')}
+          description={`${t('personalDataDescription')} ${t('personalDataNeeds')}`}
+          value={form.personalData}
+          onChange={(key) => change({ personalData: key as ScadaPersonalData })}
+          items={Object.values(ScadaPersonalData).map((value) => ({
+            key: value,
+            label: t(`personalDataOptions.${value}`),
+            description: t(`personalDataOptionDescriptions.${value}`),
+          }))}
+          data-cy="scada-feed-personal-data"
+        />
+        {/* The secret only matters for pseudonyms the feed already publishes, not for an unsaved choice. */}
+        {saved.personalData === ScadaPersonalData.PSEUDONYM && (
+          <div>
+            <ConfirmableButton
+              label={t('regenerateSecret')}
+              status="warning"
+              confirm={{ title: t('regenerateSecretTitle'), message: t('regenerateSecretMessage') }}
+              onConfirm={() => regenerate.mutateAsync({ path })}
+              isPending={regenerate.isPending}
+              data-cy="scada-feed-regenerate-secret"
+            />
+          </div>
         )}
+      </div>
+
+      <div className="flex justify-end">
         <Button
           type="submit"
           variant="primary"

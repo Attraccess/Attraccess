@@ -1,59 +1,56 @@
-import { ScadaPersonalData } from '@attraccess/application-models';
+import { SPARKPLUG_ID_MAX_LENGTH, SPARKPLUG_ID_PATTERN, ScadaPersonalData } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import { IsBoolean, IsDefined, IsEnum, IsObject, IsString, Matches, ValidateIf, ValidateNested } from 'class-validator';
+import { rawValue } from '../../../resources/forms/dto/raw-value.transform';
 
-/** A Sparkplug group, edge node or host id: it is a segment of an MQTT topic. Not only spaces. */
-export const SPARKPLUG_ID_PATTERN = /^(?!\s*$)[^+/#\p{Cc}]{1,64}$/u;
-const ID_MESSAGE = (property: string) => `${property} must be 1 to 64 characters without "+", "/" or "#"`;
-
-/** The global implicit conversion would turn the string "false" into true: only a real boolean is a switch. */
-const AsSent = () => Transform(({ obj, key }) => obj[key]);
+const ID_MESSAGE = (property: string) =>
+  `${property} must be 1 to ${SPARKPLUG_ID_MAX_LENGTH} characters without "+", "/" or "#"`;
 
 export class ScadaCategoriesDto {
   @ApiProperty({ type: Boolean, description: 'Resource status, operating state and health reason' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   resourceState!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Running and last ended usage sessions' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   usageSessions!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Granted and denied attempts by reason' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   releaseDecisions!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Meter values and consumption' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   meters!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Active and due maintenance and open requests' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   maintenance!: boolean;
 
   @ApiProperty({ type: Boolean, description: 'Readers and their connection state' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   deviceHealth!: boolean;
 }
 
 export class UpdateScadaFeedDto {
   @ApiProperty({ type: Boolean, description: 'Whether the feed is published to this MQTT server' })
-  @AsSent()
+  @rawValue()
   @IsBoolean()
   enabled!: boolean;
 
-  @ApiProperty({ type: String, example: 'Attraccess', maxLength: 64 })
+  @ApiProperty({ type: String, example: 'Attraccess', maxLength: SPARKPLUG_ID_MAX_LENGTH })
   @IsString()
   @Matches(SPARKPLUG_ID_PATTERN, { message: ID_MESSAGE('groupId') })
   groupId!: string;
 
-  @ApiProperty({ type: String, example: 'attraccess-workshop', maxLength: 64 })
+  @ApiProperty({ type: String, example: 'attraccess-workshop', maxLength: SPARKPLUG_ID_MAX_LENGTH })
   @IsString()
   @Matches(SPARKPLUG_ID_PATTERN, { message: ID_MESSAGE('edgeNodeId') })
   edgeNodeId!: string;
@@ -62,7 +59,7 @@ export class UpdateScadaFeedDto {
     type: String,
     nullable: true,
     description: 'When set, births are only published while this Sparkplug host application is online',
-    maxLength: 64,
+    maxLength: SPARKPLUG_ID_MAX_LENGTH,
   })
   @ValidateIf((dto: UpdateScadaFeedDto) => dto.primaryHostId !== null)
   @IsString()
@@ -79,7 +76,8 @@ export class UpdateScadaFeedDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: { type: 'boolean' },
-    description: 'Per plugin name whether its data is published; a plugin without an entry is on',
+    description:
+      'Per plugin name whether its data is published. A plugin without an entry is on, unless some of its metrics are personal',
   })
   @IsObject()
   pluginCategories!: Record<string, boolean>;

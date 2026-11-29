@@ -249,7 +249,7 @@ rules['mqtt_server.scada_updated'] = {
   fields: {
     serverName: text,
     enabled: flag,
-    groupId: text,
+    sparkplugGroupId: text,
     edgeNodeId: text,
     primaryHostId: text,
     // Comma separated names of the categories, and of the plugins, that are switched on or off.
