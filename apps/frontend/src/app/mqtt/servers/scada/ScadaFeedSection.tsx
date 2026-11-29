@@ -20,7 +20,8 @@ export function ScadaFeedSection({ mqttServerId }: Readonly<{ mqttServerId: numb
       <p className="text-sm text-muted">{t('description')}</p>
       {licensed ? (
         <>
-          <ScadaFeedForm mqttServerId={mqttServerId} />
+          {/* The form loads once: another server needs a form of its own. */}
+          <ScadaFeedForm key={mqttServerId} mqttServerId={mqttServerId} />
           <ScadaFeedStatusPanel mqttServerId={mqttServerId} />
         </>
       ) : (

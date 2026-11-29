@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
     personalData: 'off',
     plugins: [{ name: 'wago', hasPersonalMetrics: false }],
   },
+  otherFeed: undefined as object | undefined,
   status: {
     state: 'connected',
     bdSeq: 4,
@@ -48,9 +49,10 @@ vi.mock('@attraccess/react-query-client', () => ({
     DISCONNECTED: 'disconnected',
   },
   useGetLicenseInformation: () => ({ data: { modules: mocks.modules } }),
-  useScadaFeedGet: () => {
+  useScadaFeedGet: ({ path }: { path: { serverId: number } }) => {
     mocks.feedRequests();
-    return { data: mocks.feed, isError: false };
+    // Server 8 has an edge node of its own; both are cached, so switching never unmounts the section.
+    return { data: path.serverId === 8 ? mocks.otherFeed : mocks.feed, isError: false };
   },
   useScadaFeedGetKey: 'scada-feed',
   useScadaFeedStatus: () => ({ data: mocks.status, isError: false }),
@@ -104,6 +106,16 @@ describe('SCADA feed section', () => {
         personalData: 'off',
       },
     });
+  });
+
+  it("shows the other server's settings when the page switches servers in place", () => {
+    mocks.otherFeed = { ...mocks.feed, edgeNodeId: 'second-hall' };
+    const { rerender } = render(<ScadaFeedSection mqttServerId={7} />);
+    expect(screen.getByRole('textbox', { name: 'Edge node ID' })).toHaveValue('workshop');
+
+    rerender(<ScadaFeedSection mqttServerId={8} />);
+
+    expect(screen.getByRole('textbox', { name: 'Edge node ID' })).toHaveValue('second-hall');
   });
 
   it('refuses an id with MQTT wildcard characters', async () => {
