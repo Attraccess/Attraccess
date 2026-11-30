@@ -163,27 +163,48 @@ describe('SCADA feed of the running application', () => {
     expect(refused.metrics.get('Release/LastReason')?.value).toBe('in_use');
 
     // A project switch, split or whole, changes the project of the running session: nothing ends or starts.
-    const running = await app.db.query(`SELECT "id" FROM "resource_usage" WHERE "resourceId" = $1`, [resource.id]);
-    const project = await app.http.post('/api/projects').set(browser).send({ name: 'Rocket' }).expect(201);
+    const running = await app.db.query(
+      `SELECT "id" FROM "resource_usage"
+       WHERE "resourceId" = $1 AND "endTime" IS NULL AND "usageAction" = 'usage' ORDER BY "id"`,
+      [resource.id],
+    );
+    expect(running).toHaveLength(1);
+    const rocket = await app.http.post('/api/projects').set(browser).send({ name: 'Rocket' }).expect(201);
+    const comet = await app.http.post('/api/projects').set(browser).send({ name: 'Comet' }).expect(201);
     for (const [mode, projectId, name] of [
-      ['split', project.body.id, 'Rocket'],
+      ['split', rocket.body.id, 'Rocket'],
       ['whole-session', null, ''],
+      ['split', comet.body.id, 'Comet'],
     ] as const) {
       host.skip();
+      const from = host.messages.length;
       await app.http.post(`${usage}/sessions/active/project`).set(browser).send({ mode, projectId }).expect(201);
       const switched = await dataWith(device, 'Session/ProjectName');
       expect(switched.metrics.get('Session/ProjectName')?.value).toBe(name);
       expect(Number(switched.metrics.get('Session/ProjectId')?.value)).toBe(projectId ?? 0);
       // Device data carries only what changed.
       expect([...switched.metrics.keys()].sort()).toEqual(['Session/ProjectId', 'Session/ProjectName']);
+      // A rebirth as the barrier: up to it the device got that one DDATA, no death and no new birth.
+      await app.http.post(`${feedUrl}/rebirth`).set(browser).expect(202);
+      const nodeBirth = await host.next('NBIRTH');
+      const reborn = await host.next('DBIRTH', device);
+      const between = host.messages.slice(from, host.messages.indexOf(nodeBirth));
+      expect(between.filter((message) => message.device === device)).toEqual([switched]);
+      // A switch is no attempt: the counters are those of the granted start and the refused second one.
+      expect(reborn.metrics.get('Release/GrantedCount')?.value).toBe(1);
+      expect(reborn.metrics.get('Release/DeniedCount')?.value).toBe(1);
+      expect(Number(reborn.metrics.get('Session/Id')?.value)).toBe(running[0].id);
     }
 
     host.skip();
     await app.http.put(`${usage}/end`).set(browser).send({}).expect(200);
     const ended = await dataWith(device, 'LastSession/Id');
     expect(ended.metrics.get('LastSession/EndReason')?.value).toBe('user');
-    // The whole session, under the id it started with, although the split made a second record.
+    // The whole session, under the id it started with, although the splits made more records; its project is the
+    // one it ended with.
     expect(Number(ended.metrics.get('LastSession/Id')?.value)).toBe(running[0].id);
+    expect(Number(ended.metrics.get('LastSession/ProjectId')?.value)).toBe(comet.body.id);
+    expect(ended.metrics.get('LastSession/ProjectName')?.value).toBe('Comet');
 
     host.skip();
     const maintenance = await app.http
@@ -262,6 +283,7 @@ describe('SCADA feed of the running application', () => {
       .send({ port: broker.getMappedPort(1883) })
       .expect(409);
     expect(moved.body.message).toContain('already publishes this group ID and edge node ID to the same broker');
+    expect(moved.body.message).toContain("Change the edge node ID in this server's SCADA feed section first");
     expect(await app.db.getRepository(MqttServer).findOneByOrFail({ id: spare.id })).toMatchObject({ port: 1 });
     // Any other edit is never held up, and neither is a server whose feed is off.
     await app.http.put(`/api/mqtt/servers/${spare.id}`).set(browser).send({ name: 'Spare broker' }).expect(200);

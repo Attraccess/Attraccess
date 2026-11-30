@@ -100,6 +100,27 @@ describe('ScadaSnapshotService', () => {
     expect(snapshot.devices.get('resource-2')?.get('Meter/1/SessionConsumption')?.value).toBe(5);
   });
 
+  it('adds what the parts before a project switch consumed to the running part of a split session', async () => {
+    const [session] = inUse(1).activeSessions;
+    const split = resourceRow({
+      ...inUse(1),
+      activeSessions: [{ ...session, id: 10, usageId: 13, earlierConsumption: { 1: '3000000000' } }],
+    });
+    const consumption = async (usageId: number) =>
+      (
+        await setUp({
+          rows: [split],
+          getLive: async () => ({ meters: [{ id: 1, sessions: [{ usageId, latestValue: '1.5' }] }] }),
+        }).source.full()
+      ).devices
+        .get('resource-1')
+        ?.get('Meter/1/SessionConsumption')?.value;
+
+    expect(await consumption(13)).toBe(4.5);
+    // The live reading of another record (here the session's first one) is not this session's.
+    expect(await consumption(10)).toBeNull();
+  });
+
   it('reads the readers once for a partial snapshot after a reader went online', async () => {
     const readers: ScadaReaderRow[] = [
       { kind: 'attractap', id: 3, name: 'Door', lastConnection: null, firmwareVersion: null, resourceIds: [2] },

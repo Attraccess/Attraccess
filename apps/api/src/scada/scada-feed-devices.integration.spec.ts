@@ -123,7 +123,12 @@ describe('SCADA feed devices on a real broker', () => {
     const scada = acmeScada(instance);
     const device = 'plugin-acme-booking';
     const target = { deviceKey: 'booking' };
-    await scada.define({ target, metrics: [{ ...metric('Holder', 'String'), personal: true }] });
+    // `Online` is not personal: the device is born in every setting, Off included.
+    await scada.define({
+      target,
+      metrics: [metric('Online', 'Boolean'), { ...metric('Holder', 'String'), personal: true }],
+    });
+    await scada.set(target, { Online: true });
     // What a plugin does: write each feed the way its setting asks, and again whenever the feeds change.
     const written: PluginScadaFeed[][] = [];
     const stop = scada.watchFeeds(async (feeds) => {
@@ -136,6 +141,9 @@ describe('SCADA feed devices on a real broker', () => {
 
     await t.enable(instance, { personalData: ScadaPersonalData.NAME, pluginCategories: { acme: true } });
     const named = (message: Received) => message.metrics.get('Holder')?.value === 'booked by Zebulon';
+    /** Any message, of any device, whose bytes hold a part of the person's name. */
+    const naming = (message: Received) =>
+      ['Zebulon', 'Quixote', 'zed.secretuser'].some((part) => message.raw.includes(part));
     await eventually(() => t.host.messages.some((m) => m.device === device && named(m)), 'the name');
     const [stale] = written.at(-1) as PluginScadaFeed[];
     t.host.skip();
@@ -149,15 +157,23 @@ describe('SCADA feed devices on a real broker', () => {
       'the pseudonym',
     );
     expect(t.host.unread.filter(named)).toEqual([]);
+    expect(t.host.unread.filter(naming)).toEqual([]);
 
     // Off: nothing personal, whatever is stored.
     stop();
     t.host.skip();
+    const from = t.host.messages.length;
     await t.enable(instance, { personalData: ScadaPersonalData.OFF, pluginCategories: { acme: true } });
-    const { node } = await t.births([`resource-${t.resourceId}`]);
-    expect(node).toBeDefined();
-    await sleep(400);
-    expect(t.host.unread.filter((message) => message.device === device && message.metrics.has('Holder'))).toEqual([]);
+    const { born } = await t.births([`resource-${t.resourceId}`, device]);
+    expect(valuesOf(born[1])).toEqual({ Online: true });
+    // A later change as the barrier: everything this feed published up to it was read.
+    await scada.set(target, { Online: false });
+    await t.host.next('DDATA', device);
+    const offMessages = t.host.messages.slice(from);
+    expect(offMessages.at(-1)?.metrics.get('Online')?.value).toBe(false);
+    expect(offMessages.filter((message) => message.metrics.has('Holder'))).toEqual([]);
+    expect(offMessages.filter(naming)).toEqual([]);
+    expect(offMessages.filter((message) => message.raw.includes(code))).toEqual([]);
   });
 
   it('births, updates, rebirths and kills what a plugin publishes, and drops it when the plugin stops', async () => {

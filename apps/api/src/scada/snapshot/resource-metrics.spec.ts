@@ -3,7 +3,7 @@ import { allCategories } from '../config/scada-feed-defaults';
 import { encodePayload } from '../sparkplug/sparkplug-codec';
 import { publishedPerson } from './person';
 import { counter, options, resourceInput, resourceRow } from './resource-metrics.test-fixture';
-import { resourceMetrics, resourceStatus } from './resource-metrics';
+import { resourceMetrics, resourceStatus, withEarlierConsumption } from './resource-metrics';
 
 const values = (metrics: ReturnType<typeof resourceMetrics>) =>
   Object.fromEntries([...metrics.values()].map((metric) => [metric.name, metric.value]));
@@ -235,5 +235,17 @@ describe('resource metrics', () => {
     );
     expect(withOneOff['Plugins/@acme/x/y']).toBe(1);
     expect(onNameConflict).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['1.5', '3000000000', 4.5],
+    ['1.5', undefined, 1.5],
+    ['0', '2500000000', 2.5],
+    // 0.1 + 0.2 in floating point is 0.30000000000000004.
+    ['0.1', '200000000', 0.3],
+    ['0.000000001', '2', 0.000000003],
+    ['1234567.123456789', '1000000000', 1234568.123456789],
+  ])('adds what a split session consumed before: %s + %s billionths = %s', (running, earlier, sum) => {
+    expect(withEarlierConsumption(running, earlier)).toBe(sum);
   });
 });

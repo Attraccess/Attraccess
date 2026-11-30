@@ -389,4 +389,17 @@ describe('a release the network restriction refuses', () => {
     ]);
     expect(services.unlatchDoor).not.toHaveBeenCalled();
   });
+
+  it('counts no decision for a refused project switch: a switch is not an attempt', async () => {
+    const decided: ReleaseDecision[] = [];
+    const services = { switchSessionProject: jest.fn() };
+    const controller = await build(decided, services);
+
+    await expect(
+      controller.switchSessionProject(5, { mode: 'split', projectId: 3 } as never, requestBy('session')),
+    ).rejects.toBeInstanceOf(NetworkRestrictedException);
+
+    expect(decided).toEqual([]);
+    expect(services.switchSessionProject).not.toHaveBeenCalled();
+  });
 });
