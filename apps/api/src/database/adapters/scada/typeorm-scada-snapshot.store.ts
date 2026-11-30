@@ -12,7 +12,7 @@ import {
   ResourceUsage,
   User,
 } from '@attraccess/database-entities';
-import { MaintenanceRequestStatus, ResourceHealthStatus } from '@attraccess/application-models';
+import { MaintenanceRequestStatus, ResourceHealthStatus, sessionStartOf } from '@attraccess/application-models';
 import { EntityManager, In, IsNull, LessThanOrEqual } from 'typeorm';
 import type {
   ScadaEndedSessionRow,
@@ -23,7 +23,9 @@ import type {
   ScadaUserName,
 } from '../../../scada/snapshot/scada-snapshot-store.port';
 import { activeUsageSql, activeUsageWhere } from '../usage/active-usage-queries';
-import { consumptionByUsage, type SessionChain, sessionChains, summedConsumption } from './scada-session-chains';
+import { type SessionChain, sessionChains } from '../usage/session-chains';
+import { lastPartCondition } from '../usage/session-part-conditions';
+import { consumptionByUsage, summedConsumption } from './scada-session-consumption';
 
 /**
  * The newest ended session of each resource, one lookup per resource in IDX_resource_usage_ended_sessions. Its WHERE
@@ -38,9 +40,7 @@ export const LAST_SESSIONS = `
     WHERE u."resourceId" = "wanted"."resourceId" AND u."endTime" IS NOT NULL AND u."lifecyclePending" = false
       AND u."usageAction" = 'usage'
       -- The part a project switch closed did not end its session.
-      AND NOT EXISTS (
-        SELECT 1 FROM "resource_usage" c WHERE c."previousUsageId" = u."id" AND c."lifecyclePending" = false
-      )
+      AND ${lastPartCondition('u')}
     ORDER BY u."endTime" DESC, u."id" DESC LIMIT 1
   ) AS "last"`;
 
@@ -149,15 +149,16 @@ export class TypeOrmScadaSnapshotStore implements ScadaSnapshotStore {
     const chains = await sessionChains(this.manager, sessions);
     const earlierParts = [...chains].flatMap(([usageId, chain]) => chain.partIds.filter((id) => id !== usageId));
     const consumed = await consumptionByUsage(this.manager, earlierParts);
-    const startOf = (session: ResourceUsage) => session.sessionStartTime ?? session.startTime;
     // Newest session first: a project switch does not make a session newer than one started after it.
-    for (const session of sessions.sort((a, b) => startOf(b).getTime() - startOf(a).getTime() || b.id - a.id)) {
+    const newestFirst = (a: ResourceUsage, b: ResourceUsage) =>
+      sessionStartOf(b).getTime() - sessionStartOf(a).getTime() || b.id - a.id;
+    for (const session of sessions.sort(newestFirst)) {
       const chain = chains.get(session.id) as SessionChain;
       const row: ScadaSessionRow = {
         id: chain.firstId,
         usageId: session.id,
         userId: session.userId,
-        startTime: startOf(session),
+        startTime: sessionStartOf(session),
         projectId: session.projectId,
         projectName: session.project?.name ?? null,
         supervised: session.supervisorUserId !== null,
@@ -184,7 +185,7 @@ export class TypeOrmScadaSnapshotStore implements ScadaSnapshotStore {
       row.lastSession = {
         id: chain.firstId,
         userId: last.userId,
-        startTime: last.sessionStartTime ?? last.startTime,
+        startTime: sessionStartOf(last),
         endTime: last.endTime,
         projectId: last.projectId,
         projectName: last.projectName,
