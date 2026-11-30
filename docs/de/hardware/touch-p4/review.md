@@ -134,8 +134,10 @@ Herstellers.
 
 ### 8. Test und Inbetriebnahme (5 %)
 
-- **8.1 Testpunkte.** An jeder Schiene, an beiden I²C-Bussen und am RMII-Takt, jeder mit seinem Netz
-  beschriftet.
+- **8.1 Testpunkte.** An jeder Schiene, jeder mit seinem Netz beschriftet, mit einem Via im Pad und ohne
+  Leiterbahnstummel. Busse werden an ihren Pull-ups gemessen und schnelle Takte an ihren Pins: Ein Testpunkt auf
+  einer 50-MHz-Leitung ist ein Stummel (externe Prüfung, November 2026). Der Inbetriebnahmeplan nennt den Messpunkt
+  jedes Busses und Takts ohne Testpunkt.
 
 ### 9. EMV, Funk und Sicherheit (10 %)
 

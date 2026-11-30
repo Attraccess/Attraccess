@@ -5,7 +5,10 @@ Each function adds the parts of one schematic sheet to the design (see design.py
 
 DC_INPUT_CAP = '2.2u/100V'      # C112, C113, C117; why this value: see power()
 BUCK_L = ('C98361', 'WPN4020H2R2MT')      # Sunlord 2.2 uH, 4 x 4 mm, Isat 6.1 A (L101)
-DC_BULK = ('C251040', 'UCD1H470MCL1GS')     # Nichicon 47 uF / 50 V, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz (C120)
+# Nichicon 47 uF / 50 V, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 2000 h at 105 C (C120). A wet electrolytic on
+# purpose: its ESR damps the input (a polymer's 20 to 40 mOhm would not). A 5000 h part is open: design notes,
+# "DC input".
+DC_BULK = ('C251040', 'UCD1H470MCL1GS')
 DC_TVS = ('C178227', 'SMBJ28A')     # Littelfuse, D106
 DC_TVS_IN = ('C151259', 'SMBJ28CA')  # Littelfuse, D107
 DC_DIODE = ('C7420364', 'SS310')     # R+O (Hongjiacheng), D105
@@ -23,14 +26,16 @@ def power(d):
     }, nc=('A8', 'B8'), lcsc='C165948', mpn='TYPE-C-31-M-12', desc='USB-C receptacle, 16 pin')
     d.R('5.1k', 'USB_CC1', 'GND')
     d.R('5.1k', 'USB_CC2', 'GND')
-    d.add('F', '2A PTC', 'Device:Polyfuse', 'attractap:F1812', {'1': 'VBUS', '2': 'VBUS_F'},
-          lcsc='C89650', mpn='MF-MSMF200L-2', desc='Resettable fuse 2 A hold')
-    d.add('D', 'SMAJ5.0A', 'Diode:SMAJ5.0A', 'attractap:SMA_L4.3-W2.6-LS5.2-RD', {'1': 'VBUS_F', '2': 'GND'},
+    # No fuse in VBUS: the eFuse U105 behind the ferrite limits the port to 1.8 to 2.2 A and cuts off above
+    # 5.53 to 5.74 V, and the host limits its own port. F101 (a 2 A PTC) was redundant behind both; its
+    # designator stays unused. Design notes, "Sources onto the 5 V rail".
+    d.ref('F')
+    d.add('D', 'SMAJ5.0A', 'Diode:SMAJ5.0A', 'attractap:SMA_L4.3-W2.6-LS5.2-RD', {'1': 'VBUS', '2': 'GND'},
           lcsc='C19077523', mpn='SMAJ5.0A', desc='TVS, USB supply')
     d.add('U', 'USBLC6-2SC6', 'attractap:USBLC6-2SC6', 'attractap:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL', {
-        '1': 'USB_DN', '6': 'USB_DN', '3': 'USB_DP', '4': 'USB_DP', '2': 'GND', '5': 'VBUS_F',
+        '1': 'USB_DN', '6': 'USB_DN', '3': 'USB_DP', '4': 'USB_DP', '2': 'GND', '5': 'VBUS',
     }, lcsc='C7519', mpn='USBLC6-2SC6', desc='USB ESD protection')
-    d.FB('VBUS_F', '+5V_USB', big=True)
+    d.FB('VBUS', '+5V_USB', big=True)
     # What VBUS sees when the plug goes in: this capacitor (at most 10 uF, USB 2.0 7.2.4.1); the eFuse
     # behind it charges the rest of the board slowly.
     d.C('10u/25V', '+5V_USB', size='0805')
@@ -64,8 +69,11 @@ def power(d):
     }, nc=('4',), lcsc='C5380106', mpn='DP9900M-5V', variant='lan',
         desc='Isolated 802.3af PD module 5 V 9 W (pin compatible: Silvertel Ag9905M)')
     d.C('1n', 'POE_VNF', 'GND', size='2211', variant='lan', desc='Y2 safety capacitor across the isolation barrier')
-    d.add('C', '100u/16V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x5.4', {'1': '+5V_POE', '2': 'GND'},
-          lcsc='C7469977', mpn='FVH016ADA101M0654', variant='lan', desc='PoE module output capacitor')
+    # Solid polymer, 5000 h at 105 C. Silvertel (Ag9900 V3.5, 2.1): C1 "must be fitted for output stability and
+    # should be a minimum of 100uF ... we recommend using a low ESR electrolytic"; SDAPO shows 100 uF and 10 uF
+    # and states nothing on type or ESR. Neither gives an ESR minimum or a capacitance maximum.
+    d.add('C', '100u/16V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x4.5', {'1': '+5V_POE', '2': 'GND'},
+          lcsc='C54864097', mpn='160AV5K101M0645C', variant='lan', desc='PoE module output capacitor (solid polymer)')
     d.C('10u/25V', '+5V_POE', size='0805', variant='lan')
     ideal_diode(d, '+5V_POE', 'POE', 'U106', 'Q101', 'C119', variant='lan')
 
@@ -134,6 +142,10 @@ def power(d):
     d.add('U', 'AP63205WU-7', 'attractap:AP63205WU-7', 'attractap:TSOT-26_L2.9-W1.6-P0.95-LS2.8-BL', {
         '3': 'VDC', '2': 'DC_EN', '4': 'GND', '5': 'DC_SW', '6': 'DC_BST', '1': '+5V_DC',
     }, lcsc='C2071056', mpn='AP63205WU-7', desc='5 V 2 A buck for the DC input')
+    # 100 nF straight across VIN and GND (the pins face each other across the package): it carries the
+    # switching edges' current, whose loop through C113 alone was the board's largest (6.3 mm2).
+    # C122: added after the part numbers below were fixed.
+    d.C('100n/50V', 'VDC', ref='C122', desc='converter input, high-frequency loop at the pins')
     # EN divider: the converter starts between 8.5 and 9.4 V and stops between 7.4 and 8.4 V (1 % parts,
     # the datasheet's thresholds and pull-up currents); EN stays at 5.3 V with 40 V on VDC (EN stands 35 V).
     d.R('100k', 'VDC', 'DC_EN', ref='R103', show=True)

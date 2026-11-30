@@ -27,7 +27,7 @@ Work through the stages in order. Stop and investigate when a step fails. Use a 
 | 8 | DC input with reversed polarity | no current, nothing warm |
 | 9 | Hot-plug a 24 V supply a few times; scope on `VDC` (converter input, TVS D106), trigger on the rising edge at 30 V. Once with 5 m of 1.5 mm² wire in the terminal to a bench or DIN-rail supply: the worst case (thick wire has little resistance to damp the swing; very short wire too little inductance to make one) | peak below 40 V. Simulated: below 35 V, also from 26.4 V; the electrolytic C120 damps the swing. If higher: check C120 is fitted and C112, C113, C117 are the 100 V 2.2 uF parts. |
 | 10 | DC and USB both connected: pull and replug DC, then the same with USB | board keeps running. Simulated: `3V3` stays above 2.99 V, the highest level at which the supervisor may reset the MCU. |
-| 11 | Running from DC: measure VBUS of the unplugged USB-C connector (at F101), then plug into a computer's USB-C port. Repeat both after half an hour in the case. | VBUS below 0.5 V; the port comes up. The eFuse U105 blocks the 5 V rail from VBUS but leaks a few uA back, which R104 holds near 0 V. Above 0.8 V a USB-C port stays off: fit 1 k for R104. |
+| 11 | Running from DC: measure VBUS of the unplugged USB-C connector (at D101's cathode or FB101), then plug into a computer's USB-C port. Repeat both after half an hour in the case. | VBUS below 0.5 V; the port comes up. The eFuse U105 blocks the 5 V rail from VBUS but leaks a few uA back, which R104 holds near 0 V. Above 0.8 V a USB-C port stays off: fit 1 k for R104. |
 | 12 | 3.3 V load step, from USB with the limit at 1.5 A: electronic load on the `3V3` and `GND` test points stepping 0.1 to 1 A; scope on `3V3`, AC coupled, ground spring at the test point. Repeat with the feed-forward capacitor C108 (12 pF) removed. | Keep the version that settles faster with less overshoot; record it in the circuit description. The rail's capacitance (about 49 uF effective) is at the upper end of what TI has proven stable for this converter; the ringing shows the phase margin left (method of TI SLVA289). |
 | 13 | Surge at the DC input, if a surge generator is available (a test lab has one): EN 50130-4 line-to-earth through 42 ohm, both polarities, running from 12 V and from 24 V | board runs on; D105, D106, D107 undamaged. Simulated case (1 kV) and protection: [design-notes.md](hardware/touch-p4/design-notes.md#power). |
 
@@ -35,7 +35,7 @@ Other rails. The small test points carry the rail's name:
 
 | Rail | Expected | Measure at |
 |---|---|---|
-| USB input behind fuse and ferrite | 5 V | `5V_USB` |
+| USB input behind the ferrite | 5 V | `5V_USB` |
 | DC input at the converter | supply voltage less 0.5 to 0.7 V | `VDC` |
 | DC converter output | 5.0 V | `5V_DC` |
 | PoE module output | 5.0 V | `5V_POE` |
@@ -45,6 +45,11 @@ Other rails. The small test points carry the rail's name:
 | PN532 regulator output | 3.0 V once NFC_RST is high | `DVDD` (`AVDD` and `TVDD` behind their ferrites) |
 | PHY supply and its 1.1 V regulator | 3.3 V and 1.1 V | `PHY_3V3` and C404 |
 | Backlight anode | 11 to 13 V lit; about the 5 V rail when off | `BL_A` |
+| I2C0 (touch, IO expander, sensors) | 3.3 V idle, clean edges | pull-ups R602 (SDA) and R601 (SCL) |
+| NFC I2C | 3.3 V idle, clean edges | pull-ups R502 (SDA) and R501 (SCL) |
+| RMII reference clock | 50 MHz from the PHY | active probe at the MCU's GPIO32 pad or the PHY's clock pin; there is no test point (a stub on a 50 MHz line) |
+
+Each test point has a via in its pad, filled and capped; probe it like a plain pad.
 
 ## MCU
 
@@ -55,6 +60,7 @@ Other rails. The small test points carry the rail's name:
 | 3 | Flash a hello-world; boot log on UART0 at the TX0 test point. Measure the 40 MHz crystal: frequency counter with an active probe of 1 pF or less at C239 (the probe pulls it a few ppm), or let the P4 count its own time against an NTP server for an hour (10 ppm = 36 ms per hour; the Wi-Fi module's own crystal says nothing about this one) | crystal starts; within ±10 ppm (±400 Hz). Low by more: C238 and C239 from 12 pF to 10 pF (C32949). High: 15 pF. See [design-notes.md](hardware/touch-p4/design-notes.md#decoupling-at-the-mcu). |
 | 4 | `VDD_HP` with firmware | about 1.1 V, ripple below 30 mV |
 | 5 | CPU and PSRAM stress test at full clock (both cores busy, display refreshing, Ethernet or Wi-Fi traffic): one hour at room temperature, ten minutes after warming in the case. Scope at 20 MHz bandwidth on `VDD_HP`, `VDD_PSRAM` (C226), `VDD_FLASH`. | no reset, no PSRAM or flash error. Dips below 1.05 V on `VDD_HP` or below 1.8 V on `VDD_PSRAM` mean a later revision needs more decoupling ([Known limitations](hardware/touch-p4/limitations.md)); until then run the CPU at a lower clock. |
+| 6 | `VDD_HP` at the core pins under full load, on at least three boards: CPU at full clock on both cores, display refreshing and Wi-Fi sending together. Probe right at the pins, not at `VDD_HP`: tip on C222 (VDD_HP_3, pin 91) and C219 (VDD_HP_0, pin 26), ground spring to the next ground via, 20 MHz and full bandwidth. Once at room temperature, once after an hour in the closed case on the wall (warm). Record minimum, ripple and the dip on a load step (display refresh starting). | at least 1.05 V at every pin, ripple below 30 mV. This decides the outside review's point 3: the core rail is not laid out again for revision B unless the margin is tight (less than 20 mV above 1.05 V on any board, or a step that recovers slower than the converter's soft start). A tight margin, or EMC pre-test trouble at the MCU, also reopens a P4 core module (point 14). |
 
 ## Wi-Fi co-processor
 

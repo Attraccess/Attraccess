@@ -32,10 +32,10 @@ LEDS = ['D%d' % (701 + k) if k < 8 else 'D%d' % (702 + k) for k in range(16)]
 COMMON = {'U201': (0.60, 1.00), 'U202': (0.05, 0.08), 'U301': (0.40, 0.80), 'U501': (0.30, 0.35), 'U601': (0.10, 0.10),
           'U103': (0.10, 0.18), 'L101': (0.04, 0.07), 'U302': (0.05, 0.09), 'L301': (0.01, 0.02), 'R702': (0.00, 0.10),
           **{ref: (0.24 / 16, 1.04 / 16) for ref in LEDS}}
-# The eFuse (28 mOhm) and the ideal diodes' MOSFETs (45 mOhm hot) at 0.9 and 1.65 A; D105 is a 100 V
+# The eFuse (28 mOhm; no fuse in VBUS since the outside review) and the ideal diodes' MOSFETs (45 mOhm hot) at 0.9 and 1.65 A; D105 is a 100 V
 # Schottky, 0.1 to 0.15 V above a 40 V one at the same current.
 SUPPLY = {
-    'USB': {'U105': (0.02, 0.08), 'F101': (0.02, 0.07)},
+    'USB': {'U105': (0.02, 0.08)},
     'DC, 12 V': {'Q102': (0.04, 0.12), 'U104': (0.20, 0.38), 'L102': (0.08, 0.17), 'D105': (0.12, 0.25), 'F102': (0.01, 0.04)},
     'PoE': {'Q101': (0.04, 0.12), 'U401': (0.30, 0.30)},
 }

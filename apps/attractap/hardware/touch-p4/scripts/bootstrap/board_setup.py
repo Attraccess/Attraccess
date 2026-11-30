@@ -142,6 +142,22 @@ def zones(B):
     else:
         B.keepout(rect(cx - 5.6, cy - 5.6, cx + 7.0, cy + 7.0), (IN2,), 'MCU: 3.3 V pour stays whole, no tracks',
                   pours=False, tracks=True)
+    # The display's bare ground pads on the back layer (display_ground_pads) must lie on clean ground fill: no
+    # track or via of another net within 0.3 mm, so that the routers keep off them too
+    h = G.LCD_GROUND_PAD / 2 + 0.3
+    for x, y in G.LCD_GROUND_PADS:
+        B.keepout(rect(x - h, y - h, x + h, y + h), (B_,), 'display ground pad: clean ground fill', pours=False,
+                  tracks=True, vias=True)
+    # No track between the pads of the 3.3 V converter's inductor on the component side, under its body: the +5V
+    # link that ran there passed 0.16 mm from the switch-node pad (it runs on In2 now, routes_board.buck_routes).
+    def pad_box(pad):
+        bb = pad.GetBoundingBox()
+        return unV(pcbnew.VECTOR2I(bb.GetLeft(), bb.GetTop())) + unV(pcbnew.VECTOR2I(bb.GetRight(), bb.GetBottom()))
+    (sx1, sy1, sx2, sy2), (dx1, dy1, dx2, dy2) = [pad_box(pad) for pad in sorted(B.fp['L101'].Pads(),
+                                                                                key=lambda q: q.GetPosition().x)]
+    lx, ly = unV(B.fp['L101'].GetPosition())
+    B.keepout(rect(sx2 + 0.05, ly - 2.0, dx1 - 0.05, ly + 2.0), (F,), 'inductor L101: no tracks between its pads',
+              pours=False, tracks=True)
     # no tracks under the 40 MHz crystal on the other layers (Espressif's layout guide), its courtyard as the area
     cy = B.fp['Y201'].GetCourtyard(pcbnew.F_CrtYd).Outline(0)
     inner = (IN1, IN2, IN3, IN4) if G.COPPER_LAYERS == 6 else (IN1, IN2)
@@ -273,7 +289,7 @@ NETCLASSES = [
     ('Power', 0.127, 0.25, 0.6, 0.3, ['+3V3', 'VDD_HP', 'VDD_HP_1', 'VDD_BAT', 'VDD_USBPHY', 'VDD_FLASH', 'VDD_PSRAM',
                                      'DCDC_SW', 'PHY_3V3', 'PHY_REG', 'NFC_VBAT', 'NFC_TVDD', 'NFC_AVDD', 'NFC_DVDD',
                                      'BL_SW', 'BL_A', 'BL_K', 'BUZ_P', 'BUZ_N']),
-    ('Power5V', 0.15, 0.5, 0.8, 0.4, ['+5V', '+5V_LED', '+5V_USB', '+5V_POE', '+5V_DC', 'VBUS_F', 'BUCK_SW', 'WIFI_BUCK_SW',
+    ('Power5V', 0.15, 0.5, 0.8, 0.4, ['+5V', '+5V_LED', '+5V_USB', '+5V_POE', '+5V_DC', 'BUCK_SW', 'WIFI_BUCK_SW',
                                       '+3V3_WIFI']),
     # DC input, up to 28 V
     ('DCIN', 0.25, 0.6, 0.8, 0.4, ['VDC_IN', 'VDC_F', 'VDC_R', 'VDC', 'DC_SW']),

@@ -1,7 +1,7 @@
 * Changing supplies while the board runs: USB (eFuse U105), DC converter (ideal diode U107/Q102) and PoE
 * module (ideal diode U106/Q101) into the +5V rail, the 3.3 V converter behind it, the supervisor's
 * threshold on +3V3. Each source is on between its t_on and t_off.
-* Sources: USB 5.0 V behind 0.25 ohm of cable and 0.18 ohm of fuse and ferrite; the DC converter's
+* Sources: USB 5.0 V behind 0.25 ohm of cable and 0.10 ohm of ferrite (no fuse in VBUS); the DC converter's
 * output (AP63205: 5.0 V, it cannot sink current; with its input gone it stops); the PoE module (5.0 V,
 * cannot sink). Each with its output capacitors and, for USB and DC, the 4.7 k bleed resistor.
 * Ideal diode (LM74700-Q1 + IRLML0030): conducts forward with 20 mV regulated and 30 mOhm (gate at 8 V
@@ -26,7 +26,7 @@
 .param iw=0.43
 * USB
 Busb src_u 0 V = (time > {tusb_on} && time < {tusb_off}) ? {vusb} : 0
-Rusb src_u usb5 0.43
+Rusb src_u usb5 0.35
 C101 usb5 0 6u
 R104 usb5 0 4.7k
 * DC converter output

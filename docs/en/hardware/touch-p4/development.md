@@ -121,7 +121,7 @@ autorouter's committed result, a grid router for the remaining connections, and 
 | `build_sch.py`, `sch_*.py` | The schematic: title blocks, revision history, one layout per sheet, the drawing engine, connectivity check and overlap lint. |
 | `geometry.py`, `placement.py`, `board.py`, `board_setup.py` | Outline, display, slot, antenna, LED, sensor and dock positions, `COPPER_LAYERS`; part positions; zones, keep-outs, rules, net classes. |
 | `build_pcb.py` | Builds the board (`place`), exports and imports the autorouter files (`dsn`, `ses`), fills zones (`finish`). |
-| `routes_mcu.py`, `routes_board.py`, `routes_ring.py`, `routes_signal.py`, `routes_sdio.py`, `routes_wifi.py` | Fixed routes: MCU fan-out, flash, display bus; 48 V, Ethernet, DC filter, ground vias; antenna feeds and LED ring; the 90 ohm USB pair; the length-matched SDIO bus (HDG 1.4.9); the Wi-Fi module's converter. |
+| `routes_mcu.py`, `routes_board.py`, `routes_ring.py`, `routes_signal.py`, `routes_sdio.py`, `routes_wifi.py`, `routes_power.py` | Fixed routes: MCU fan-out, flash, display bus; 48 V, Ethernet, DC filter, ground vias; antenna feeds and LED ring; the 90 ohm USB pair; the length-matched SDIO bus (HDG 1.4.9); the Wi-Fi module's converter; the DC converter's input loop, the vias in the test pads and the core converter's sense line (after the outside review). |
 | `finish_route.py`, `route_grid.py`, `post_route.py` | Grid router for what the autorouter leaves open; wider supply tracks, return and stitching vias, and `--fix` to take back what DRC flags. |
 | `silk.py`, `silk_refdes.py` | Silkscreen of both sides (logo from `case/logo/`, GPIO map, notes) and the designators. |
 | `check_overlap.py`, `check_netlist.py`, `test_design.py` | Overlapping bodies; netlist against `design.py` and I2C address clashes; the `test` target. |
@@ -245,9 +245,9 @@ Order form:
 | Solder mask | green: the 0.1 mm webs between the MCU's pins are JLCPCB's limit for green |
 | Milled openings | flex slot 10.5 x 21.6 mm, 16 LED windows 3.4 x 3.0 mm with relieved corners, a cut 28.9 x 6.0 mm in the top edge under the Wi-Fi antenna, two cut-away corners, plated slots at the DC jack and USB-C |
 | Outline tolerance | the regular +/-0.2 mm |
-| Surface finish | ENIG (18 USD on 5 boards, 48 on 100, 336 on 1000). Not the free OSP: JLCPCB excludes it for contact areas, and the four display ground pads and 30 test points would stay bare copper |
+| Surface finish | ENIG (18 USD on 5 boards, 48 on 100, 336 on 1000). Not the free OSP: JLCPCB excludes it for contact areas, and the four display ground pads and 26 test points would stay bare copper |
 | Impedance control | "Yes", +/-10 % (33 USD per order): USB pair 90 ohm differential (0.14 mm lines, 0.15 mm gap, back layer over In4), Ethernet 50 ohm (0.155 mm, component side over In1), from JLCPCB's calculator for this stack-up; the fab may adjust widths |
-| Assembly | Standard PCBA, top side only: 233 parts in 85 lines (wifi), 270 parts in 96 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 143.5 mm |
+| Assembly | Standard PCBA, top side only: 256 parts in 87 lines (wifi), 293 parts in 98 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 143.5 mm |
 | Through-hole parts | DC jack J102, DC terminal J103, and on the lan version the jack J401 |
 | Not assembled | the display panel (taped on, flex plugged into J601) |
 | Serial number | "Mark on PCB" = "2D barcode (Serial Number)", printing "Number Only", position "Specify Position": JLCPCB prints a unique number into the 10 x 2 mm white field beside `S/N` on the component side. Without it the field stays white to write on |
@@ -274,7 +274,8 @@ Check before paying:
   Checked in JLCPCB's placement preview on 26 November 2026 (polarity marks against the nets): D101,
   D103, D105 (after the fix), D106, D601, D709, C103, C120, BZ701 and U102 sit right; the LEDs, U107,
   U204, U302, U601, U703, U704 and Y501 number their pins as JLCPCB's library does. D107 is
-  bidirectional. **Check every polarised part in the preview again before each order:** a new part
+  bidirectional. C103, C725 and C726 have new part numbers since (polymer capacitors, 29 November 2026) and are
+  not yet checked in the preview. **Check every polarised part in the preview again before each order:** a new part
   number or a library change at JLCPCB can turn a part without any check here noticing.
 
 ## External design review
@@ -339,6 +340,7 @@ its design.
 | A | 2026-11-25 | Wi-Fi module ESP32-C5-MINI-1 (2.4 and 5 GHz, PCB antenna) instead of the ESP32-C6-MINI-1U, with a 3.3 V converter of its own |
 | A | 2026-11-27 | Tap tile: 16 LEDs in a ring round the NFC loop, the loop on the case centre line, the PN532 below the display, the fourth mounting hole left of the tile |
 | A | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA) |
+| A | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
 
 ### Before an order
 

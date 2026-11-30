@@ -44,6 +44,7 @@ from routes_board import (
     tamper_routes,
     proximity_routes,
 )
+from routes_power import core_sense_route, dc_converter_routes, touch_esd_supply, tp_vias
 from routes_mcu import (
     flash_routes,
     lcd_fanout,
@@ -107,6 +108,9 @@ def build():
     led_ring(B)
     led_bulk(B)
     dc_route(B)
+    dc_converter_routes(B)
+    tp_vias(B)
+    touch_esd_supply(B)
     small_links(B)
     tamper_routes(B)
     proximity_routes(B)
@@ -121,6 +125,7 @@ def build():
     mcu_left(B)
     print('SDIO bus: %s' % ', '.join('%s %.2f mm' % kv for kv in sorted(sdio_bus(B).items())))
     buck_routes(B)
+    core_sense_route(B)
     wifi_buck_routes(B)
     usb_power_routes(B)
     print('USB pair: %s' % ', '.join('%s %.2f mm' % kv for kv in sorted(usb_pair(B).items())))
@@ -173,6 +178,12 @@ STALE_NETS |= {'LED_DATA', 'LED_DATA_5V', 'LED_ILIM', '+5V_LED'}
 STALE_PARTS |= {'U701', 'C701', 'R701', 'R705', 'U705', 'C724', 'R708', 'C725', 'TP827', 'TP828'}
 # The data line's carrier filter at the gap round the NFC loop, the LED supply's second bulk capacitor
 STALE_PARTS |= {'R709', 'C727', 'C726'}
+# The outside review (2026-11-29): the DC converter's input capacitor C122 and its EN divider moved above it, the
+# test points with a via in the pad (TP803 next to C234), the polymer capacitors' land patterns.
+STALE_PARTS |= {'C112', 'C113', 'C122', 'R103', 'R113', 'C103', 'C725'} | {'TP%d' % n for n in range(801, 833)}
+# A net's own session tracks that are dropped inside an area: (net, x1, y1, x2, y2). VDD_HP: the stub to where
+# TP803 stood and the feedback divider's sense line round C232 and C233 (core_sense_route replaces it).
+STALE_NET_AREAS = [('VDD_HP', 25.5, 30.5, 32.9, 35.5), ('VDD_HP', 28.5, 36.5, 32.95, 44.6)]
 STALE_AREAS = [(0.0, 89.5, G.NOTCH_X, G.BOARD_H), (11.5, 76.0, 33.0, 89.5), (33.0, 84.0, 56.0, 89.5)]
 
 
@@ -221,6 +232,10 @@ def drop_stale(board):
             gone.append(t)
             continue
         if any(ax1 <= x <= ax2 and ay1 <= y <= ay2 for x, y in ends for ax1, ay1, ax2, ay2 in STALE_AREAS):
+            gone.append(t)
+            continue
+        if any(short(net) == n and ax1 <= x <= ax2 and ay1 <= y <= ay2 for x, y in ends
+               for n, ax1, ay1, ax2, ay2 in STALE_NET_AREAS):
             gone.append(t)
             continue
         via = t.GetClass() == 'PCB_VIA'
@@ -448,6 +463,28 @@ def drop_vias_in_pads(board):
     return len(gone)
 
 
+def drop_vias_at_fixed_vias(board, gap=0.25):
+    """Remove the autorouter's vias whose hole comes closer than the hole-to-hole gap to a fixed via of the same
+    net (a fixed fan-out added since, where the session had its own via). finish_route.py cuts back the track
+    that hung on it; the fixed via carries the connection."""
+    fixed = [t for t in board.GetTracks() if t.GetClass() == 'PCB_VIA' and t.IsLocked()]
+    gone = []
+    for t in board.GetTracks():
+        if t.GetClass() != 'PCB_VIA' or t.IsLocked():
+            continue
+        x, y = unV(t.GetPosition())
+        for f in fixed:
+            fx, fy = unV(f.GetPosition())
+            reach = (pcbnew.ToMM(t.GetDrill()) + pcbnew.ToMM(f.GetDrill())) / 2 + gap
+            if f.GetNetCode() == t.GetNetCode() and math.hypot(fx - x, fy - y) < reach:
+                gone.append(t)
+                break
+    for t in gone:
+        board.Remove(t)
+    _KEEP.extend(gone)
+    return len(gone)
+
+
 def drop_edge_violations(board, clearance=0.3):
     """Remove the autorouter's tracks and vias that come closer than the edge clearance to the board edge
     or a cut-out (it keeps a slightly smaller distance of its own). finish_route.py routes them again."""
@@ -540,6 +577,7 @@ if __name__ == '__main__':
         print('removed %d tracks and vias in the way of a moved pad or fixed route' % drop_collisions(b))
         print('removed %d tracks and vias in keep-out areas added since' % drop_in_keepouts(b))
         print('removed %d vias in pads of two-pad parts' % drop_vias_in_pads(b))
+        print('removed %d vias crowding a fixed via of their own net' % drop_vias_at_fixed_vias(b))
         print('removed %d tracks and vias too close to the board edge' % drop_edge_violations(b))
         pcbnew.SaveBoard(PCB, b)
     elif cmd == 'finish':

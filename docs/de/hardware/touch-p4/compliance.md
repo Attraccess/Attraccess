@@ -189,7 +189,7 @@ UL, gefragt, ob das Gehäuse eines leistungsbegrenzten Produkts HB sein könnte:
 
 | Eingang | Leistung, die er ziehen kann | Klasse | Mögliche Zündquelle |
 |---|---|---|---|
-| USB-C | höchstens 15 W: Die Platine fordert nur 5 V an, ein Anschluss liefert höchstens 3 A, die eFuse begrenzt auf 2,2 A. Eine 125-%-Regel für Sicherungsnennwerte (Klausel 6.2.2.2) würde der 2-A-Sicherung 12,5 W zurechnen; diese Regel ist ungeprüft, und UL beschreibt stattdessen, knapp unter dem Auslösepunkt zu messen [ULTB]. | PS1 | keine |
+| USB-C | höchstens 15 W: Die Platine fordert nur 5 V an, ein Anschluss liefert höchstens 3 A, die eFuse begrenzt auf 2,2 A. In VBUS liegt keine Sicherung (die 2-A-PTC F101 wurde nach der externen Prüfung entfernt, weil sie hinter der eFuse und der Begrenzung des Hosts überflüssig war); die 15 W folgen aus der eigenen Begrenzung des Anschlusses, die Klasse hängt also an keiner Sicherung. | PS1 | keine |
 | PoE (LAN-Version) | Mehr als 15 W; ein Labor maß am Anschluss eines vergleichbaren Geräts 33,6 W [FLIR p. 47]. | PS2 | Über 50 V, aber Volt mal Ampere nutzt den Strom, den der Leser aufnimmt: 3 bis 9 W (Entwurfswerte) gegen 15 [FLIR p. 48; AIR p. 51]. Ob ein Fehler das PoE-Modul oder die Teile davor mehr als 15 W umsetzen lässt, klärt die Fehlerprüfung des Labors. |
 | 12-bis-24-V-Klemme | Hinter der 1,1-A-Sicherung 26 W bei 24 V mit dem Nennwert der Sicherung, 33 W nach der ungeprüften 125-%-Regel; vor der Sicherung das, was die Versorgung liefert. | PS2 mit einer auf 100 W begrenzten Versorgung, PS1 mit 15 W, PS3 ohne Grenze [ULTB] | Unter 50 V, daher gilt nur die 15-W-Regel [FLIR p. 48]. Die Fehlerprüfung entscheidet. |
 
@@ -218,7 +218,7 @@ Nicht auf der Platine umgesetzt: eine Sicherung, klein genug, um den DC-Eingang 
 | BASF Ultrafuse PC/ABS FR Black | V-0 bei 1,5 mm und 3,0 mm [BASF TDS] |
 | ROSA „ABS FR V0“ | Datenblatt mit „ABS+“ überschrieben, gibt HB bei 1,5 und 3,0 mm an [ROSA TDS]. ROSA um einen Nachweis für V-0 bitten; sich nicht auf den Produktnamen verlassen. |
 
-ABS passt sonst zum Leser: Filament Unger gibt für seines etwa 95 °C an [Unger guide]. Bei typischer Nutzung an PoE in einem Raum von 40 °C erreicht die wärmste Stelle etwa 80 °C und das WLAN-Modul 79 °C (Schätzung). Bei langem Betrieb mit allem eingeschaltet würde der LED-Ring 55 bis 68 K wärmer als der Raum; die Firmware begrenzt die LEDs ([Simulationen](hardware/touch-p4/simulations.md)).
+ABS passt sonst zum Leser: Filament Unger gibt für seines etwa 95 °C an [Unger guide]. Bei typischer Nutzung an PoE in einem Raum von 40 °C erreicht die wärmste Stelle etwa 80 °C und das WLAN-Modul 79 °C (Schätzung). Bei langem Betrieb mit allem eingeschaltet würde der LED-Ring 57 bis 69 K wärmer als der Raum; die Firmware begrenzt die LEDs ([Simulationen](hardware/touch-p4/simulations.md)).
 
 ## Prüfungen an den Anschlüssen
 
@@ -251,11 +251,11 @@ Platinenfakten aus Schaltplan und Layout; die Gründe stehen in [design-notes.md
 | WLAN-Antenne | Die eigene Leiterplattenantenne des Moduls (2,4 und 5 GHz) in der oberen linken Ecke über einem Ausschnitt im oberen Rand, kein Kupfer auf irgendeiner Lage darunter, 15 mm frei zu jeder Seite; Massefüllung am Rand der Sperrfläche, alle 2,5 mm gestitcht. |
 | Rückstrompfade | Sechs Lagen. Masseflächen auf In1 und In4, 3,3-V-Fläche auf In3, jeweils in einem Stück ohne Leiterbahnen. Signale auf den äußeren Lagen und In2, dazwischen mit Masse gefüllt: Jede Signallage liegt neben einer ungeteilten Fläche. |
 | Schaltregler | AP63205 am DC-Eingang, mit Spread Spectrum. Zwei TLV62569 für 3,3 V und den Kern, 1,5 MHz, ohne Spread Spectrum. Kleine Schleifen, Eingangs- und Ausgangskondensatoren direkt neben den ICs. |
-| DC-Eingang | Selbstrückstellende Sicherung; dahinter am Stecker eine bidirektionale TVS; Verpolschutzdiode; Pi-Filter (2,2 uF, 2,2 uH, 2 x 2,2 uF; 100-V-Kondensatoren, die bei 24 V je 1,5 uF behalten); 47-uF-Elektrolytkondensator, der das Einstecken unter Spannung dämpft; TVS vor dem Wandler. Wandler entfernt von der NFC-Antenne; die DC-Leitung führt nicht um die NFC-Schleife herum. |
+| DC-Eingang | Selbstrückstellende Sicherung; dahinter am Stecker eine bidirektionale TVS; Verpolschutzdiode; Pi-Filter (2,2 uF, 2,2 uH, 2 x 2,2 uF; 100-V-Kondensatoren, die bei 24 V je 1,5 uF behalten), das das Schaltrauschen des Wandlers vom Kabel fernhält (nach der externen Prüfung für die leitungsgebundenen Aussendungen beibehalten); 47-uF-Elektrolytkondensator, der das Einstecken unter Spannung dämpft; TVS vor dem Wandler; 100 nF direkt über den Pins VIN und GND des Wandlers für die kleinste Eingangsschleife. Wandler entfernt von der NFC-Antenne; die DC-Leitung führt nicht um die NFC-Schleife herum. |
 | Display-Bus | 33-Ohm-Vorwiderstände an allen RGB- und Sync-Leitungen; GPIO-Treiberstärke in der Firmware verringerbar. |
 | Displaykanten und Flexkabel (ESD) | ESD-Arrays (U603, U604) an den vier Touch-Leitungen am Panel-Stecker; Metallrückseite des Displays über leitfähige Dichtungen auf vier blanken Pads mit Masse verbunden; Klebeband über dem Flexkabel ([Installationsanleitung](hardware/touch-p4/installation-manual.md)). Tabelle je Anschluss in [design-notes.md](hardware/touch-p4/design-notes.md#esd-je-anschluss). |
 | Takte | Vorwiderstände am 50-MHz-RMII-Takt, am SDIO-Takt und am Flash-Takt. |
-| USB | TVS und ESD-Array am Stecker, Sicherung, Ferritperle in der Versorgung. |
+| USB | TVS und ESD-Array am Stecker, Ferritperle in der Versorgung, eFuse dahinter (Strombegrenzung, Überspannungsabschaltung). |
 | Ethernet / PoE | Isoliertes PD-Modul; 48-V-Seite in einem eigenen Bereich mit 2 mm Abstand, kein Kupfer unter der Isolationsbarriere des Moduls; Ferritperlen und TVS am PoE-Eingang; Kondensator über der Barriere; RC von der Buchsenabschirmung zu Masse. Die Ethernet-Paare laufen unter dem Mantel der Buchse auf der Rückseitenlage, die 48-V-Netze auf der Innenlage. |
 | NFC | Tiefpass (560 nH / 220 pF) zwischen Sender und Antenne, Dämpfungswiderstände, kein geschlossener Kupferring um die Schleife. |
 | Versorgungsfehler | USB speist die 5-V-Schiene über eine eFuse (Sanftanlauf, Strombegrenzung, Abschaltung über 5,53 bis 5,74 V), DC und PoE über ideale Dioden. Alle drei sperren Rückstrom, daher speist keine Quelle eine andere; Entladewiderstände halten unversorgte Eingänge auf 0 V. |

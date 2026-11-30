@@ -179,6 +179,18 @@ Display-Panel, das JLCPCB nicht bestückt.
 - **Ebenfalls nach diesem Angebot** das Trägerfilter in der LED-Datenleitung, wo sie die Lücke um die NFC-Schleife
   kreuzt: ein 2,2 k (R709) und ein 39 pF (C727), Teilenummern, die die Platine schon hat: keine neue Zeile, zwei
   Bestückungen. Fällt beim Abstimmen der NFC-Anpassung ihr 39 pF weg, behält C727 diese Zeile.
+- **Externe Prüfung, 29. November 2026** (Live-Preise und Bestand bei JLCPCB an diesem Tag, alles Extended-Bauteile):
+
+  | Änderung | Bauteil | Preis bei 1 / 1000 | Bestand | Zeilen |
+  |---|---|---|---|---|
+  | USB-Sicherung F101 entfernt | Bourns MF-MSMF200L-2 (C89650) | -0,052 / -0,032 | | -1 |
+  | C725, C726 Festpolymer statt des FOSAN-Elektrolytkondensators | DMBJ JBLM2101M016C058RTM (C19270701) | je 0,154 / 0,096 (vorher 0,037 / 0,024) | 3336 | neue Zeile |
+  | C103 (lan) Festpolymer statt desselben Elektrolytkondensators | APAQ 160AV5K101M0645C (C54864097) | 0,160 / 0,093 bei 1500 (vorher 0,037 / 0,024) | 1841 | neue Zeile (lan) |
+  | FOSAN FVH016ADA101M0654 nicht mehr verwendet | (C7469977) | | | -1 |
+  | C122 100 nF / 50 V am DC-Wandler | Samsung CL05B104KB54PNC (C307331), das Bauteil der idealen Dioden | 0,008 / 0,006 | 20 Millionen | keine |
+
+  Je Platine +0,19 USD (wifi) und +0,31 (lan) bei 5 Platinen, +0,12 und +0,19 bei 1000. Die Version wifi hat eine
+  Extended-Zeile weniger (etwa 3 USD Feeder-Gebühr je Bestellung weniger), die Version lan so viele wie vorher.
 
 ### Lagen, Vias und Oberfläche
 
@@ -191,7 +203,7 @@ Display-Panel, das JLCPCB nicht bestückt.
 - ENIG macht bei 5 Platinen 18 des Preises aus und bei 100 45. Die Platine bleibt bei ENIG: OSP schützt
   das Kupfer nur, bis es gelötet wird, und JLCPCB schließt es für Kontaktflächen aus. Die Platine hat
   solche: die vier blanken Masse-Pads für die Metallrückseite des Displays (auf der Seite ohne Bauteile,
-  wo die Bestückung sie nicht verzinnen kann) und die 30 Testpunkte, von denen vier das erste Flashen des
+  wo die Bestückung sie nicht verzinnen kann) und die 26 Testpunkte, von denen vier das erste Flashen des
   WLAN-Moduls tragen. Unbestückte Platinen mit OSP halten sich außerdem nur drei Monate, und nach dem
   Auspacken etwa eine Woche.
 - Die Platine in eine Sechslagenplatine für den MCU (45 x 45 mm: 48,80 für 5, 97,10 für 100) und einen
@@ -226,8 +238,9 @@ NFC-Anpassung, die 3,9 k des Empfangsteilers). Die Ausnahmen:
   (SMBJ28A, SMBJ28CA), der 47-uF-Elektrolytkondensator, die drei 0,1-%-Dünnschichtwiderstände des
   eFuse-Teilers sowie 1,65 k, 22,1 k und 2,2 nF. Ob für die letzten drei ein Basic-Bauteil existiert,
   wurde nicht geprüft.
-- Der LED-Versorgungsschalter TPS2553DBVR und seine zwei 100-uF-Elektrolytkondensatoren, dasselbe Bauteil wie der
-  Ausgangskondensator des PoE-Moduls. Sein Grenzwiderstand, 91 k (C4147), wurde nicht gegen die Basic-Liste geprüft.
+- Der LED-Versorgungsschalter TPS2553DBVR und seine zwei 100-uF-Festpolymerkondensatoren; der
+  Polymer-Ausgangskondensator des PoE-Moduls. Sein Grenzwiderstand, 91 k (C4147), wurde nicht gegen die Basic-Liste geprüft.
+  Kein Polymerkondensator mit 100 uF / 16 V ist bei JLCPCB ein Basic- oder Preferred-Bauteil (November 2026).
 
 ## Beschaffungsrisiken
 
@@ -238,6 +251,7 @@ NFC-Anpassung, die 3,9 k des Empfangsteilers). Die Ausnahmen:
 | PN532 (U501) | Das Tokmas-Bauteil (etwa 6 USD) hat Gehäuse und Pinbelegung des NXP-Bauteils, aber sein Datenblatt sagt nichts über die enthaltene Firmware, und es ist mit unserer noch nicht erprobt. Das NXP-Original (etwa 13 USD) passt auf dieselben Pads. JLCPCBs Bibliothek zeichnet die beiden Bauteile um eine Vierteldrehung versetzt: Die Platzierungsdatei korrigiert den Winkel nur für das Tokmas-Bauteil, also nach einer Änderung der Teilenummer `check-footprints` ausführen |
 | DP9900M-5V (U102) | Der Bestand sinkt schnell. JLCPCB führt keinen Ag9905 |
 | DC-Buchse PJ-002A (J102), Induktivität CKCSA252012-2.2uH/M (L103, L201, zwei pro Platine) | Etwa tausend auf Lager: genug für eine erste Bestellung, knapp für eine Serie |
+| Polymerkondensator 160AV5K101M0645C (C103, Version lan) | 1841 auf Lager bei JLCPCB (29. November 2026). Alternative APAQ 160AVEA101M0645L20 (C2681191, gleiche Größe, 2000 h statt 5000 h). APAQs Datenblatt erlaubt nur einen Reflow-Durchgang: auf dieser einseitig bestückten Platine kein Problem |
 | Induktivität CKCSA4020-6.8uH/M (L102) | JLCPCBs Bibliothek hat kein Footprint für diese Teilenummer, sodass `check-footprints` sie nicht vergleichen kann. Sie teilt ihr 4 x 4 mm großes Footprint mit L101, hat zwei Pads und keine Polarität. In der Platzierungsvorschau prüfen |
 
 Jede andere Zeile beider Stücklisten hatte mehr als 2000 Stück auf Lager.

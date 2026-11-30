@@ -170,6 +170,18 @@ not fit.
 - **Also after this quote** the carrier filter in the LED data line where it crosses the gap round the NFC loop: a
   2.2 k (R709) and a 39 pF (C727), part numbers the board already has: no new line, two placements. If tuning the
   NFC matching drops its 39 pF, C727 keeps that line.
+- **Outside review, 29 November 2026** (JLCPCB's live prices and stock that day, extended parts all):
+
+  | Change | Part | Price at 1 / 1000 | Stock | Lines |
+  |---|---|---|---|---|
+  | USB fuse F101 removed | Bourns MF-MSMF200L-2 (C89650) | -0.052 / -0.032 | | -1 |
+  | C725, C726 solid polymer instead of the FOSAN electrolytic | DMBJ JBLM2101M016C058RTM (C19270701) | 0.154 / 0.096 each (was 0.037 / 0.024) | 3336 | new line |
+  | C103 (lan) solid polymer instead of the same electrolytic | APAQ 160AV5K101M0645C (C54864097) | 0.160 / 0.093 at 1500 (was 0.037 / 0.024) | 1841 | new line (lan) |
+  | FOSAN FVH016ADA101M0654 no longer used | (C7469977) | | | -1 |
+  | C122 100 nF / 50 V at the DC converter | Samsung CL05B104KB54PNC (C307331), the ideal diodes' part | 0.008 / 0.006 | 20 million | none |
+
+  Per board +0.19 USD (wifi) and +0.31 (lan) at 5 boards, +0.12 and +0.19 at 1000. The wifi version has one
+  extended line less (about 3 USD feeder fee per order less), the lan version as many as before.
 
 ### Layers, vias and finish
 
@@ -181,7 +193,7 @@ not fit.
   and a four-wire test).
 - ENIG is 18 of the price on 5 boards and 45 on 100. The board stays with ENIG: OSP protects copper only
   until it is soldered, and JLCPCB excludes it for contact areas. The board has them: the four bare ground
-  pads for the display's metal back (on the side without parts, which assembly cannot tin) and the 30 test
+  pads for the display's metal back (on the side without parts, which assembly cannot tin) and the 26 test
   points, four of which carry the Wi-Fi module's first flash. Bare OSP boards also keep for three months
   only, and about a week once unpacked.
 - Splitting the board into a six-layer MCU board (45 x 45 mm: 48.80 for 5, 97.10 for 100) and a carrier
@@ -213,8 +225,9 @@ divider's 3.9 k). The exceptions:
 - The power path: eFuse, ideal-diode controller and its MOSFET, supervisor, the two TVS of the DC input
   (SMBJ28A, SMBJ28CA), the 47 uF electrolytic, the eFuse divider's three 0.1 % thin-film resistors, and
   1.65 k, 22.1 k and 2.2 nF. Whether a basic part exists for the last three has not been checked.
-- The LED supply switch TPS2553DBVR and its two 100 uF electrolytics, the same part as the PoE module's output
-  capacitor. Its limit resistor, 91 k (C4147), was not checked against the basic list.
+- The LED supply switch TPS2553DBVR and its two 100 uF solid polymer capacitors; the PoE module's polymer output
+  capacitor. Its limit resistor, 91 k (C4147), was not checked against the basic list. No polymer capacitor of
+  100 uF / 16 V is a basic or preferred part at JLCPCB (November 2026).
 
 ## Sourcing risks
 
@@ -225,6 +238,7 @@ Beyond the parts in [Parts JLCPCB does not stock](#parts-jlcpcb-does-not-stock):
 | PN532 (U501) | The Tokmas part (about 6 USD) has the NXP part's package and pinout, but its datasheet says nothing about the firmware inside, and it is not yet proven with ours. The NXP original (about 13 USD) fits the same pads. JLCPCB's library draws the two parts a quarter turn apart: the placement file corrects the angle for the Tokmas part only, so run `check-footprints` after changing the part number |
 | DP9900M-5V (U102) | Stock falls quickly. JLCPCB lists no Ag9905 |
 | DC jack PJ-002A (J102), inductor CKCSA252012-2.2uH/M (L103, L201, two per board) | About a thousand in stock: enough for a first order, low for a series |
+| Polymer capacitor 160AV5K101M0645C (C103, lan version) | 1841 in stock at JLCPCB (29 November 2026). Alternate APAQ 160AVEA101M0645L20 (C2681191, same size, 2000 h instead of 5000 h). APAQ's sheet allows one reflow only: fine on this one-sided board |
 | Inductor CKCSA4020-6.8uH/M (L102) | JLCPCB's library has no footprint for this part number, so `check-footprints` cannot compare it. It shares its 4 x 4 mm footprint with L101, has two pads and no polarity. Check it in the placement preview |
 
 Every other line of both parts lists had more than 2000 pieces in stock.

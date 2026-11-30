@@ -129,8 +129,10 @@ Scope: every IC's pins, values, supply scheme and straps against the maker's doc
 
 ### 8. Test and bring-up (5 %)
 
-- **8.1 Test points.** On every rail, both I²C buses and the RMII clock, each labelled with its
-  net.
+- **8.1 Test points.** On every rail, each labelled with its net, with a via in the pad and no
+  track stub. Buses are probed at their pull-ups and fast clocks at their pins: a test point on
+  a 50 MHz line is a stub (outside review, November 2026). The bring-up plan names the probe
+  point of every bus and clock without a test point.
 
 ### 9. EMC, radio and safety (10 %)
 

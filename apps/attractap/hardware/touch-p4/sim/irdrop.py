@@ -127,7 +127,7 @@ CASES = [
     ('+5V', 'U105.6', RAIL_5V, 'from USB (eFuse)'), ('+5V', 'Q102.3', RAIL_5V, 'from the DC converter'),
     ('+5V', 'Q101.3', RAIL_5V, 'from PoE'),
     ('+5V_LED', 'U705.6', LED_RING, 'switch to the LED ring'),
-    ('VBUS', 'J101.A4B9', {'F101.1': 1.65}, 'USB connector to fuse'),
+    ('VBUS', 'J101.A4B9', {'FB101.1': 1.65}, 'USB connector to ferrite'),
     ('+5V_USB', 'FB101.2', {'U105.5': 1.65}, 'ferrite to eFuse'),
     ('VDC_IN', 'J103.1', {'F102.1': 0.77}, 'terminal to fuse, 12 V supply'),
     ('VDC', 'L103.2', {'U104.3': 0.77}, 'filter to converter'),

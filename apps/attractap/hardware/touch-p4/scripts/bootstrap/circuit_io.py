@@ -244,11 +244,12 @@ def ui(d):
     # the sheet: the reference designators of the parts above must not change.)
     d.group('Tamper detection')
     # Accelerometer: knocks, tilting, the reader being torn off. On the touch bus; SA0 high gives
-    # address 0x19. The firmware reads its latched events over I2C; INT1 is on a test point.
+    # address 0x19. The firmware reads its latched events over I2C; INT1 and INT2 are push-pull outputs, left
+    # open (INT1's test point TP814 is gone: nothing reads it).
     d.add('U', 'LIS2DH12TR', 'attractap:LIS2DH12TR', 'Package_LGA:LGA-12_2x2mm_P0.5mm', {
         '1': 'I2C0_SCL', '2': '+3V3', '3': 'ACC_SA0', '4': 'I2C0_SDA', '5': 'GND', '6': 'GND', '7': 'GND', '8': 'GND',
-        '9': '+3V3', '10': '+3V3', '12': 'ACC_INT',
-    }, nc=('11',), lcsc='C110926', mpn='LIS2DH12TR', desc='Accelerometer, I2C address 0x19')
+        '9': '+3V3', '10': '+3V3',
+    }, nc=('11', '12'), lcsc='C110926', mpn='LIS2DH12TR', desc='Accelerometer, I2C address 0x19')
     d.C('100n', '+3V3', desc='accelerometer')
     d.C('10u', '+3V3', size='0603', desc='accelerometer')
     # SA0 has a pull-up inside the part that firmware can switch off; this one keeps the address at 0x19
@@ -282,18 +283,19 @@ def ui(d):
     # 334 mA (R ILIM 91 k, TI's equations 1 to 3 in SLVS841G with the resistor's 1 %), 23 % above the 208 mA the
     # firmware's 192 mA PWM limit plus the idle current come to. Its enable is tied on: the MCU's two free pins
     # (GPIO27, GPIO48) have no way out of its fan-out. Constant-current version, not the latch-off -1: a firmware
-    # fault dims the ring instead of switching it off for good. Two electrolytics carry the PWM peaks: the LEDs'
-    # PWM periods can line up, and then mixed colours draw up to three times their average for a part of each
-    # period. The second halves their ESR and keeps the ring above the LED's 3.7 V on a 4.75 V rail.
+    # fault dims the ring instead of switching it off for good. Two 100 uF carry the PWM peaks: the LEDs' PWM
+    # periods can line up, and then mixed colours draw up to three times their average for a part of each period.
+    # Solid polymer (no electrolyte to dry out in a warm case running 24/7). One is not enough: 80 uF (-20 %) drop
+    # 1.2 V in the worst case and the ring falls below the LED's 3.7 V; two keep it above 4.1 V (sim/led_supply.cir).
     d.group('LED supply switch')
     d.add('U', 'TPS2553DBVR', 'attractap:TPS2553DBVR', 'attractap:SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL', {
         '1': '+5V', '2': 'GND', '3': '+5V', '5': 'LED_ILIM', '6': '+5V_LED',
     }, nc=('4',), lcsc='C55266', mpn='TPS2553DBVR', desc='Current-limited switch for the LED supply')
     d.C('100n', '+5V', desc='LED switch input')
     d.R('91k', 'LED_ILIM', 'GND', desc='LED switch current limit: 255 to 334 mA')
-    for which in ('the PWM peaks above the switch limit', 'second, halves the ESR'):
-        d.add('C', '100u/16V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x5.4', {'1': '+5V_LED', '2': 'GND'},
-              lcsc='C7469977', mpn='FVH016ADA101M0654', desc='LED supply: ' + which)
+    for which in ('the PWM peaks above the switch limit', 'second, the peaks need both'):
+        d.add('C', '100u/16V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x5.8', {'1': '+5V_LED', '2': 'GND'},
+              lcsc=LED_BULK[0], mpn=LED_BULK[1], desc='LED supply: ' + which + ' (solid polymer)')
     # The data line crosses the gap in the copper round the NFC loop (geometry.NFC_GAP) between the LED before
     # it and GAP_LED. With the ground and +5V_LED copper either side it closes a turn round the loop, and the
     # carrier induced in that turn (about 2.9 V peak at 13.56 MHz) would reach GAP_LED's data input. A low-pass
@@ -305,6 +307,9 @@ def ui(d):
 
 
 N_LED = 16
+# Solid polymer 100 uF / 16 V, 6.3 x 5.8 mm, 40 mOhm at 100 kHz, 2000 h at 105 C (C725, C726). Polymer life
+# doubles per 20 K less instead of per 10 K: design notes, "LED ring".
+LED_BULK = ('C19270701', 'JBLM2101M016C058RTM')
 # The LED after the gap in the copper round the NFC loop (placement.led_gap_index() + 1): its data input sits
 # behind the carrier filter
 GAP_LED = 6
@@ -324,26 +329,32 @@ def led(d, i):
 def mech(d):
     """Test points, mounting, fiducials."""
     d.begin('mech', 800)
-    for net, label, sheet in (
+    for tp in (
         ('+5V', '5V', 'power'), ('+3V3', '3V3', 'power'), ('VDD_HP', 'VDD_HP', 'mcu_power'),
         ('GND', 'GND', 'power'), ('GND', 'GND', 'power'),
         ('CHIP_PU', 'EN', 'mcu'), ('BOOT', 'BOOT', 'mcu'), ('UART0_TX', 'TX0', 'mcu'),
         ('UART0_RX', 'RX0', 'mcu'),
         ('C5_EN', 'C5_EN', 'wifi'), ('C5_IO28', 'C5_BOOT', 'wifi'), ('C5_TXD0', 'C5_TX', 'wifi'),
         ('C5_RXD0', 'C5_RX', 'wifi'),
-        ('ACC_INT', 'ACC_INT', 'ui'), ('PROX_INT', 'PROX_INT', 'ui'),
+        None, ('PROX_INT', 'PROX_INT', 'ui'),
     ):
-        d.TP(net, label, sheet=sheet)
-    # every supply rail, both I2C buses and the RMII clock (1 mm pads), drawn together on this sheet
-    for net, label, _sheet in (
-        ('VDC', 'VDC', 'power'), ('+5V_DC', '5V_DC', 'power'), ('+5V_USB', '5V_USB', 'power'),
-        ('+5V_POE', '5V_POE', 'power'), ('VDD_FLASH', 'VDD_FLASH', 'mcu_power'),
-        ('NFC_TVDD', 'TVDD', 'nfc'), ('NFC_AVDD', 'AVDD', 'nfc'), ('NFC_DVDD', 'DVDD', 'nfc'),
-        ('BL_A', 'BL_A', 'display'), ('I2C0_SDA', 'SDA', 'display'), ('I2C0_SCL', 'SCL', 'display'),
-        ('NFC_SDA', 'NFC_SDA', 'nfc'), ('NFC_SCL', 'NFC_SCL', 'nfc'), ('RMII_REF_CLK', 'REF_CLK', 'eth'),
-        ('PHY_3V3', 'PHY_3V3', 'eth'), ('+3V3_WIFI', '3V3_WIFI', 'wifi'),
+        if tp:
+            d.TP(*tp[:2], sheet=tp[2])
+        else:
+            d.ref('TP')
+    # every supply rail (1 mm pads), drawn together on this sheet. Gone, their designators unused: TP814
+    # (accelerometer INT1, read by nothing), TP825 to TP828 (I2C0 and NFC I2C: probed at their pull-ups) and
+    # TP829 (a stub on the 50 MHz RMII clock). Every test point has a via in its pad (routes_power.tp_vias).
+    for tp in (
+        ('VDC', 'VDC'), ('+5V_DC', '5V_DC'), ('+5V_USB', '5V_USB'), ('+5V_POE', '5V_POE'), ('VDD_FLASH', 'VDD_FLASH'),
+        ('NFC_TVDD', 'TVDD'), ('NFC_AVDD', 'AVDD'), ('NFC_DVDD', 'DVDD'), ('BL_A', 'BL_A'),
+        None, None, None, None, None,
+        ('PHY_3V3', 'PHY_3V3'), ('+3V3_WIFI', '3V3_WIFI'),
     ):
-        d.TP(net, label, sheet='mech', small=True)
+        if tp:
+            d.TP(*tp, sheet='mech', small=True)
+        else:
+            d.ref('TP')
     # ground beside the Wi-Fi module's test points: with EN, BOOT, TX and RX the only wired way to flash or
     # recover the module (its USB pins carry SDIO D2 and D3)
     d.TP('GND', 'GND', sheet='wifi')

@@ -49,8 +49,9 @@ ein Deck mit anderen Werten für seine `.param`-Zeilen aus; die Decks laufen auc
 | NFC-Anpassung | `nfc_match.py`, `nfc_tx.cir` | Last zwischen TX1 und TX2, Senderstrom, Spannung am Empfängereingang und Schleifenstrom, an Holz oder Stein und an Metall. 20 000 Platinen mit Kondensatoren und Filterinduktivitäten über 5 % gestreut, Treiberwiderstand 2 bis 5 Ohm, Versorgung 2,7 bis 3,4 V; ein Lauf im Zeitbereich mit der Rechteckwelle der Brücke | Sender 100 mA (150 mA Grenzwert), Empfängereingang 4 Vss, Dämpfungswiderstände 0,1 W |
 | DC-Eingang | `dc_hotplug.cir` | Ein Netzteil unter Spannung, über vier Kabel eingesteckt: Kabelinduktivität, Sicherung, Keramikkondensatoren mit ihrem Kapazitätsverlust über der Spannung, Filterinduktivität, TVS am oberen Ende ihres Durchbruchbereichs | Wandlereingang 40 V bei 24 V Versorgung |
 | DC-Stoß | `dc_surge.cir` | 1,2/50-us-Stoß von +-1 kV hinter 42 Ohm (EN 50130-4, Leitung gegen Erde) über den DC-Eingang bei 12 bis 28 V: beide TVS am oberen Ende ihres Bereichs, C120 mit niedrigem und hohem ESR, L103 ungesättigt und gesättigt | Wandlereingang 40 V; D105 80 V Sperrspannung |
-| Einschalten | `powerup.cir` | USB eingesteckt: Kabel, Sicherung, eFuse U105 mit seinem Softstart, 5-V-Schiene, beide 3,3-V-Wandler (Verhaltensmodell), Spannungswächter und Reset, EN des WLAN-Moduls | Reset low, bis die Schiene 50 us lang oben war; 5-V-Schiene über 3,8 V; beide 3,3-V-Schienen über 3,2 V; das Modul startet nach seiner Schiene |
+| Einschalten | `powerup.cir` | USB eingesteckt: Kabel, Ferrit (keine Sicherung in VBUS), eFuse U105 mit seinem Softstart, 5-V-Schiene, beide 3,3-V-Wandler (Verhaltensmodell), Spannungswächter und Reset, EN des WLAN-Moduls | Reset low, bis die Schiene 50 us lang oben war; 5-V-Schiene über 3,8 V; beide 3,3-V-Schienen über 3,2 V; das Modul startet nach seiner Schiene |
 | Wechselnde Versorgungen | `switchover.cir` | USB (eFuse), DC und PoE (ideale Dioden) eingesteckt und abgezogen, während die Platine mit 0,9 A an +5V und 0,6 A bei 3,3 V läuft; Rückstrom in eine abgezogene Quelle | +3V3 über den 2,99 V des Spannungswächters, +3V3_WIFI über 3,0 V; VBUS unter 0,8 V und Ausgang des DC-Wandlers unter 0,5 V, wenn abgezogen |
+| LED-Versorgung | `led_supply.cir` | Die Versorgung des Rings, wenn die PWM-Perioden aller 16 LEDs zusammenfallen: Schalter U705 als Strombegrenzung (255 mA, im ungünstigsten Fall 0,135 Ohm), C725/C726 mit 20 % zu kleiner Kapazität und ihrem ESR, die 17 x 100 nF; die LEDs als Stromlast, 16 mA Ruhestrom plus 0,58 A für 0,28 ms jeder 1,2-kHz-Periode (Weiß an der Grenze der Firmware) | der Ring über den 3,7 V der LED bei einer Schiene von 4,75 V; ein Kondensator allein wird berichtet |
 | Schnelle Leitungen | `field2d.py`, `si.py` | Impedanz und Laufzeit je Signallage aus einer 2D-Feldlösung; jede schnelle Leitung als Übertragungsleitungen mit ihren gerouteten Längen und ihrem Serienwiderstand, getrieben von einer 1-ns-Flanke hinter 33 Ohm (Standard-Treiberstärke) und 17 Ohm (die stärkste), in eine Kapazität | Überschwingen 0,5 V, kein Zurückschwingen unter 80 % bei der Standardstärke |
 | Kontrollierte Impedanz | `field2d.py` | USB-Paar und Ethernet-Paare wie geroutet | innerhalb von 10 % von 90 Ohm (USB) und 100 Ohm (Ethernet) |
 | WLAN-Strecke | `si.py` | Was die Platine zum SDIO-Timing beiträgt: Laufzeit von Takt und Daten, Versatz, Umlaufzeit; die Pull-ups; der Reset-Impuls über R302 in C303 | Takt und Daten innerhalb 0,5 ns, Umlaufzeit 2 ns, Pull-ups von 10 bis 90 k an CMD und D0 bis D3, Reset low für 50 us |
@@ -81,18 +82,26 @@ Ergebnisse auf der gerouteten Platine:
   außerhalb einer der Grenzen. Feld: 4,2 A/m an einer Karte auf dem Gehäuse, 3,4 A/m an einer Metallwand;
   es fällt 19 mm davor auf 1,5 A/m (15 mm an Metall). Der Sender nutzt 41 seiner 100 mA, die Anpassung hat
   also Spielraum für mehr Reichweite.
-- **DC-Eingang**: 35 bis 38 V am Wandler beim Einstecken eines 24-V-Netzteils unter Spannung (38,1 V und
-  8,6 A in der TVS mit 5 m von 1,5 mm2), 39,9 V aus 26,4 V. C117 sieht bis zu 43 V; es ist ein
-  100-V-Bauteil.
-- **Einschalten über USB**: beide 3,3-V-Schienen 5,0 ms nach dem Einstecken oben; die 5-V-Schiene läuft mit
-  4,82 V (guter Port) und 4,18 V (4,5 V hinter 0,5 Ohm). Beim Einstecken fließen für Mikrosekunden 3,8 A
-  in C101 (10 uF, USB 2.0 7.2.4.1), dann 47 mA, während das eFuse die Schiene mit 0,91 V/ms hochfährt. Der
+- **DC-Eingang**: Das Einstecken eines 24-V-Netzteils unter Spannung erreicht 27,6 bis 31,0 V am Wandler (das
+  dünne 1,5-m-Kabel ist das ungünstigste), 26,4 V erreichen 30,5 bis 34,7 V, 28 V 32,6 V ohne Strom in der TVS; der
+  ESR von C120 dämpft. (Bis November 2026 stand hier 35 bis 38 V: Zahlen aus der Zeit vor C120 und den
+  100-V-Keramikkondensatoren.) Stoß (1 kV hinter 42 Ohm): höchstens 39,6 V am Wandler (28 V, positiv), D105 75 V
+  Sperrspannung, die Eingangs-TVS 21,8 A. Mit dem für C120 vorgeschlagenen JARSON FZ1H470M0806 (47 uF, 0,68 Ohm,
+  20 % zu klein angesetzt): 33,7 V und 39,0 V, innerhalb von 0,2 V des bestückten Bauteils.
+- **Einschalten über USB** (seit der externen Prüfung keine Sicherung in VBUS): beide 3,3-V-Schienen 5,0 ms nach
+  dem Einstecken oben; die 5-V-Schiene läuft mit 4,85 V (guter Port) und 4,22 V (4,5 V hinter 0,5 Ohm), mit der
+  Sicherung 4,82 und 4,18 V. Beim Einstecken fließen für Mikrosekunden 4,0 A in C101 (10 uF, USB 2.0 7.2.4.1;
+  3,8 A mit der Sicherung), dann 47 mA, während das eFuse die Schiene mit 0,91 V/ms hochfährt. Der
   Reset endet 4,7 ms nachdem die Schienen oben sind, mit der Verzögerung des Spannungswächters im Modell
   auf 2 ms verkürzt; das Bauteil hält 120 bis 280 ms.
-- **Wechselnde Versorgungen**: +5V bleibt bei 4,06 V oder darüber, +3V3 bei 3,30 V, +3V3_WIFI bei 3,29 V.
+- **Wechselnde Versorgungen**: +5V bleibt bei 4,18 V oder darüber (4,06 V mit der Sicherung), +3V3 bei 3,30 V, +3V3_WIFI bei 3,29 V.
   Abgezogen bleibt VBUS bei 0 mV, der Ausgang des DC-Wandlers bei 1 mV. Das Maximum der Platine (1,82 A)
   an USB allein bei 4,75 V schaltet die Platine an der Unterspannungsgrenze des eFuse ab; die USB-Grenze
   der Firmware verhindert das.
+- **LED-Versorgung**: Mit beiden Polymerkondensatoren bleibt der Ring im ungünstigsten Fall (Schiene 4,75 V, 255 mA,
+  je 80 uF, je 80 mOhm) bei 4,14 V oder mehr; einer allein lässt 3,54 V, unter den 3,7 V der LED. Typisch sinkt er um
+  0,44 V. Die nassen Elektrolytkondensatoren von vorher ergaben im selben ungünstigsten Fall 3,97 bis 4,07 V (je 0,5
+  bis 1 Ohm).
 - **Schnelle Leitungen**: Leiterbahnen von 0,15 mm haben 49 Ohm auf den Außenlagen, 46 Ohm auf In2 (5,7
   und 7,0 ps/mm). Leitungen mit Serienwiderstand zeigen keine Reflexionen. Leitungen ohne (RMII-Senden,
   SDIO-Daten und -Befehl, 40 bis 48 mm) überschwingen um 0,13 V bei der Standardstärke, um 0,6 bis 0,8 V
@@ -102,21 +111,19 @@ Ergebnisse auf der gerouteten Platine:
   0,42 ns (innerhalb 0,18 ns); Umlaufzeit 1,01 ns. Mit einem Modul, das innerhalb der 14 ns des
   SD-Standards antwortet, behält der MCU 10,0 ns bei 40 MHz und 5,0 ns bei 50 MHz: Die Platine begrenzt
   diese Strecke nicht.
-- **Versorgungsleiterbahnen**: höchstens 0,10 V Verlust (1,67 A an der 5-V-Schiene, der LED-Ring an der höchsten Grenze seines Schalters, 0,33 A; 0,04 V mehr vom Schalter zum Ring). Die
-  1,5 A des USB-Eingangs laufen durch 13 mm Innenbahn von 0,62 mm, mehr als die Regel für eine freie
-  Innenbahn erlaubt; sie liegt 0,1 mm neben einer Ebene, die ihre 70 mW aufnimmt.
+- **Versorgungsleiterbahnen**: höchstens 0,14 V Verlust (1,67 A an der 5-V-Schiene aus PoE, der LED-Ring an der höchsten Grenze seines Schalters, 0,33 A; 0,04 V mehr vom Schalter zum Ring). Der Strom der PoE-Seite erreicht den 5-V-Strang über die 0,8 mm breite In2-Verbindung um L101 (externe Prüfung, Punkt 20): 1,67 A bei Auslegung, mehr als die Regel für eine freie Innenbahn erlaubt (0,75 A); sie liegt 0,1 mm neben einer Ebene, wie auch die 13 mm Innenbahn von 0,62 mm des USB-Eingangs.
 - **Versorgungsimpedanz**: Über 30 MHz sieht die Kernschiene wie 1,1 nH aus (2,4 nH für einen Pin), ein
   3,3-V-Pin wie 1,2 nH, etwa das, was das Gehäuse je Pin hinzufügt.
-- **PoE-Isolation**: 2,01 mm entlang einer Lage und 2,02 mm durch die Platine, an Pin 10 der Buchse; 2,0 mm
-  Luft halten 3,0 kV Spitze (IEC 60664-1), die Prüfung erreicht 2,1 kV. Innerhalb von Bauteilen und nicht
+- **PoE-Isolation**: 3,01 mm entlang einer Lage und durch die Platine (Rückseite bei x 82,7, y 76,3); 3,0 mm Luft
+  halten 4,0 kV Spitze (IEC 60664-1), die Prüfung erreicht 2,1 kV. Innerhalb von Bauteilen und nicht
   in dieser Zahl: 4,5 mm zwischen den Pads von C102, die eigene Barriere des PoE-Moduls und 0,5 mm von
   Pin 9 der Buchse zur Metallrückseite des Displays, die das Polyimidband hält.
 - **Wärme** (Anstieg über den Raum, Abschätzung innerhalb von 40 %):
 
   | Versorgung | Typischer Betrieb | Platine | Wärmste Stelle | Display | WLAN-Modul: Platine darunter, Hohlraum | Alles an: Platine, LED-Ring, unter dem WLAN-Modul, Hohlraum |
   |---|---|---|---|---|---|---|
-  | USB | 2,5 W | +23 K | +30 K | +18 K | +29 K, +17 K | +41 K, +57 K, +51 K, +30 K |
-  | DC, 12 V | 2,9 W | +26 K | +35 K | +21 K | +32 K, +19 K | +48 K, +63 K, +57 K, +35 K |
+  | USB | 2,5 W | +22 K | +30 K | +18 K | +28 K, +16 K | +40 K, +57 K, +50 K, +30 K |
+  | DC, 12 V | 2,9 W | +26 K | +34 K | +21 K | +32 K, +19 K | +48 K, +63 K, +57 K, +35 K |
   | PoE | 3,5 W | +31 K | +39 K | +24 K | +37 K, +23 K | +54 K, +69 K, +63 K, +40 K |
 
   In einem Raum mit 40 °C am PoE: Display 64 °C (Grenze 70 °C), Luft am PoE-Modul 71 °C (85 °C), Luft
