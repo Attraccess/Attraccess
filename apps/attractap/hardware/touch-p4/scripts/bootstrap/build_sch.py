@@ -44,8 +44,8 @@ NOTES = {
         'R104 / R105 take up the switches\' leakage (microamps), so an unpowered input stays at 0 V.',
         'USB: U105 starts the rail at 0.9 V/ms (C118) and limits the current at 1.8 to 2.2 A (R110): no fuse in VBUS.',
         'It switches on above 4.3 V and off below 3.9 V or above 5.6 V (nominal; R107-R109 set the thresholds).',
-        'DC input: C117 - L103 - C112/C113 filter the converter ripple off the supply cable; C120 damps a live',
-        'plug-in (a wet electrolytic on purpose: its ESR does the damping); D106 clamps surges behind L103.',
+        'DC input: C117 - L103 - C112/C113 filter the converter ripple off the supply cable; C120 with R120 damps',
+        'a live plug-in (R120 sets the damping; C120 is a hybrid, 10000 h); D106 clamps surges behind L103.',
         'C122 sits straight across U104 VIN and GND. U104 starts at 8.5 to 9.4 V (R103/R113).',
         'Do not add capacitance across the PoE input (POE_VPF / POE_VNF): it would break PoE detection.',
         'The PoE module needs a minimum load: 100 mA (DP9900M) or 200 mA (Ag9905M).',
@@ -111,7 +111,7 @@ CHECKED_BY = 'nobody yet: sign-off before ordering (docs: Releasing)'
 # Revision A has not been built; these are the dated states of its design, newest last. The release notes have
 # the same table (a test compares them).
 REV = 'A'
-DATE = '2026-11-29'
+DATE = '2026-11-30'
 HISTORY = [
     ('2026-11-15', 'First design, generated from the circuit description'),
     ('2026-11-21', 'Review: Ethernet jack, silkscreen, tamper sensors (accelerometer, hall switch, proximity)'),
@@ -132,6 +132,7 @@ HISTORY = [
     ('2026-11-29', 'Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the '
                    'DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V '
                    'inductor'),
+    ('2026-11-30', 'DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120)'),
 ]
 
 

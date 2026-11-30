@@ -188,9 +188,12 @@ Display-Panel, das JLCPCB nicht bestückt.
   | C103 (lan) Festpolymer statt desselben Elektrolytkondensators | APAQ 160AV5K101M0645C (C54864097) | 0,160 / 0,093 bei 1500 (vorher 0,037 / 0,024) | 1841 | neue Zeile (lan) |
   | FOSAN FVH016ADA101M0654 nicht mehr verwendet | (C7469977) | | | -1 |
   | C122 100 nF / 50 V am DC-Wandler | Samsung CL05B104KB54PNC (C307331), das Bauteil der idealen Dioden | 0,008 / 0,006 | 20 Millionen | keine |
+  | C120 Hybridkondensator statt des Nichicon-Elektrolytkondensators (30. November 2026) | Panasonic EEHZA1H330XP (C178637) | 0,571 / 0,287 (vorher 0,173 / 0,093) | 1495 | ersetzt eine Zeile |
+  | R120 Dämpfungswiderstand (30. November 2026) | UNI-ROYAL 25121WF330LT4E (C25468) | 0,037 / 0,023 | 30845 | neue Zeile |
 
-  Je Platine +0,19 USD (wifi) und +0,31 (lan) bei 5 Platinen, +0,12 und +0,19 bei 1000. Die Version wifi hat eine
-  Extended-Zeile weniger (etwa 3 USD Feeder-Gebühr je Bestellung weniger), die Version lan so viele wie vorher.
+  Je Platine +0,63 USD (wifi) und +0,75 (lan) bei 5 Platinen, +0,34 und +0,41 bei 1000 (C120 und R120 allein: +0,44
+  und +0,22). Die Version wifi hat so viele Extended-Zeilen wie vorher, die Version lan eine mehr (etwa 3 USD
+  Feeder-Gebühr je Bestellung).
 
 ### Lagen, Vias und Oberfläche
 
@@ -235,8 +238,8 @@ NFC-Anpassung, die 3,9 k des Empfangsteilers). Die Ausnahmen:
   Preferred-Bauteil mit diesem Wert. 39 pF, 180 pF und 1,5 Ohm sind Abstimmwerte, die die ersten Platinen
   ohnehin ändern werden.
 - Der Strompfad: eFuse, Ideal-Dioden-Controller und sein MOSFET, Supervisor, die zwei TVS des DC-Eingangs
-  (SMBJ28A, SMBJ28CA), der 47-uF-Elektrolytkondensator, die drei 0,1-%-Dünnschichtwiderstände des
-  eFuse-Teilers sowie 1,65 k, 22,1 k und 2,2 nF. Ob für die letzten drei ein Basic-Bauteil existiert,
+  (SMBJ28A, SMBJ28CA), der 33-uF-Hybridkondensator und sein 0,33-Ohm-Widerstand im Gehäuse 2512, die drei
+  0,1-%-Dünnschichtwiderstände des eFuse-Teilers sowie 1,65 k, 22,1 k und 2,2 nF. Ob für die letzten drei ein Basic-Bauteil existiert,
   wurde nicht geprüft.
 - Der LED-Versorgungsschalter TPS2553DBVR und seine zwei 100-uF-Festpolymerkondensatoren; der
   Polymer-Ausgangskondensator des PoE-Moduls. Sein Grenzwiderstand, 91 k (C4147), wurde nicht gegen die Basic-Liste geprüft.
@@ -250,6 +253,7 @@ NFC-Anpassung, die 3,9 k des Empfangsteilers). Die Ausnahmen:
 |---|---|
 | PN532 (U501) | Das Tokmas-Bauteil (etwa 6 USD) hat Gehäuse und Pinbelegung des NXP-Bauteils, aber sein Datenblatt sagt nichts über die enthaltene Firmware, und es ist mit unserer noch nicht erprobt. Das NXP-Original (etwa 13 USD) passt auf dieselben Pads. JLCPCBs Bibliothek zeichnet die beiden Bauteile um eine Vierteldrehung versetzt: Die Platzierungsdatei korrigiert den Winkel nur für das Tokmas-Bauteil, also nach einer Änderung der Teilenummer `check-footprints` ausführen |
 | DP9900M-5V (U102) | Der Bestand sinkt schnell. JLCPCB führt keinen Ag9905 |
+| Hybridkondensator EEHZA1H330XP (C120) | 1495 auf Lager bei JLCPCB (30. November 2026). Alternative Nichicon GYA1H330MCQ1GS (C507620, gleiche Größe, 40 mOhm, 4000 h bei 125 °C, 1158 auf Lager). Kein nasser Elektrolytkondensator ohne Impedanzangabe: Für die Dämpfung muss R120 den Serienwiderstand bestimmen |
 | DC-Buchse PJ-002A (J102), Induktivität CKCSA252012-2.2uH/M (L103, L201, zwei pro Platine) | Etwa tausend auf Lager: genug für eine erste Bestellung, knapp für eine Serie |
 | Polymerkondensator 160AV5K101M0645C (C103, Version lan) | 1841 auf Lager bei JLCPCB (29. November 2026). Alternative APAQ 160AVEA101M0645L20 (C2681191, gleiche Größe, 2000 h statt 5000 h). APAQs Datenblatt erlaubt nur einen Reflow-Durchgang: auf dieser einseitig bestückten Platine kein Problem |
 | Induktivität CKCSA4020-6.8uH/M (L102) | JLCPCBs Bibliothek hat kein Footprint für diese Teilenummer, sodass `check-footprints` sie nicht vergleichen kann. Sie teilt ihr 4 x 4 mm großes Footprint mit L101, hat zwei Pads und keine Polarität. In der Platzierungsvorschau prüfen |

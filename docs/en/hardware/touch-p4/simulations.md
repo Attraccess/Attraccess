@@ -43,8 +43,8 @@ with other values for its `.param` lines; the decks also run as they are with `n
 | NFC loop | `nfc_loop.py`, `peec.py` | Inductance and resistance at 13.56 MHz from the antenna footprint, with eddy currents in the pours around it (all layers, one sheet); also on a metal wall and with metal across the gap in the copper around the loop | no copper closed round the loop on any layer, for any net or for ground, both 5 V nets and 3.3 V together; signal copper across the gap only behind a carrier filter that leaves at most 0.2 of the carrier with a time constant of 0.12 us at most; no screw in the gap |
 | NFC field | `nfc_loop.py`, `peec.py` | Field in front of the reader from the loop and its eddy currents, averaged over a 72 x 42 mm card held parallel, from the case outwards; on wood or stone and on metal | at most 7.5 A/m at a card on the case; 1.5 A/m (ISO/IEC 14443 minimum) at least 10 mm in front |
 | NFC matching | `nfc_match.py`, `nfc_tx.cir` | Load between TX1 and TX2, transmitter current, receiver input voltage and loop current, on wood or stone and on metal. 20 000 boards with capacitors and filter inductors spread over 5 %, driver resistance 2 to 5 ohm, supply 2.7 to 3.4 V; one time-domain run with the bridge's square wave | transmitter 100 mA (150 mA limiting value), receiver input 4 Vpp, damping resistors 0.1 W |
-| DC input | `dc_hotplug.cir` | A live supply plugged in through four cables: cable inductance, fuse, ceramic capacitors with their capacitance loss over voltage, filter inductor, TVS at the top of its breakdown range | converter input 40 V at 24 V supply |
-| DC surge | `dc_surge.cir` | 1.2/50 us surge of +-1 kV behind 42 ohm (EN 50130-4, line to earth) across the DC input at 12 to 28 V: both TVS at the top of their range, C120 with low and high ESR, L103 unsaturated and saturated | converter input 40 V; D105 80 V reverse |
+| DC input | `dc_hotplug.cir` | A live supply plugged in through four cables: cable inductance, fuse, ceramic capacitors with their capacitance loss over voltage, C120 with its damping resistor R120 (new at -20 % and +20 %, and at its end of life), filter inductor, TVS at the top of its breakdown range | converter input 40 V at 24 V supply |
+| DC surge | `dc_surge.cir` | 1.2/50 us surge of +-1 kV behind 42 ohm (EN 50130-4, line to earth) across the DC input at 12 to 28 V: both TVS at the top of their range, C120 new and at its end of life, L103 unsaturated and saturated | converter input 40 V; D105 80 V reverse |
 | Power-up | `powerup.cir` | USB plugged in: cable, ferrite (no fuse in VBUS), eFuse U105 with its soft start, 5 V rail, both 3.3 V converters (behavioural), supervisor and reset, the Wi-Fi module's EN | reset low until the rail has been up 50 us; 5 V rail above 3.8 V; both 3.3 V rails above 3.2 V; the module starts after its rail |
 | Changing supplies | `switchover.cir` | USB (eFuse), DC and PoE (ideal diodes) plugged in and pulled while the board runs at 0.9 A on +5V and 0.6 A at 3.3 V; reverse current into an unplugged source | +3V3 above the supervisor's 2.99 V, +3V3_WIFI above 3.0 V; VBUS below 0.8 V and DC converter output below 0.5 V when unplugged |
 | LED supply | `led_supply.cir` | The ring's supply when all 16 LEDs' PWM periods line up: switch U705 as a current limit (255 mA, 0.135 ohm at worst), C725/C726 with their capacitance 20 % low and their ESR, the 17 x 100 nF; the LEDs as a current load, 16 mA idle plus 0.58 A for 0.28 ms of each 1.2 kHz period (white at the firmware's limit) | the ring above the LED's 3.7 V at a 4.75 V rail; one capacitor alone reported |
@@ -77,11 +77,13 @@ Results on the routed board:
   1.25 uH, 35 mA and 1.2 Vpp at 1.20 uH, no board in a hundred outside either limit. Field: 4.2 A/m at a
   card on the case, 3.4 A/m on a metal wall; it falls to 1.5 A/m 19 mm in front (15 mm on metal). The
   transmitter uses 41 of its 100 mA, so the matching has room for more range.
-- **DC input**: a live 24 V plug-in reaches 27.6 to 31.0 V at the converter (the thin 1.5 m cable is the worst),
-  26.4 V reaches 30.5 to 34.7 V, 28 V 32.6 V with no TVS current; C120's ESR does the damping. (This page said 35 to
-  38 V until November 2026: figures from before C120 and the 100 V ceramics.) Surge (1 kV behind 42 ohm): 39.6 V at the
-  converter at most (28 V, positive), D105 75 V reverse, the input TVS 21.8 A. With the JARSON FZ1H470M0806 proposed
-  for C120 (47 uF, 0.68 ohm, taken 20 % low): 33.7 V and 39.0 V, within 0.2 V of the fitted part.
+- **DC input**: a live 24 V plug-in reaches 26.2 to 29.1 V at the converter (the thin 1.5 m cable is the worst),
+  26.4 V reaches 28.9 to 32.5 V, 28 V 30.4 V with no TVS current; R120 in series with C120 does the damping, and R120
+  takes up to 37 A and 8.0 mJ. With the 47 uF electrolytic of before: 31.0, 34.7 and 32.6 V. (This page said 35 to
+  38 V until November 2026: figures from before C120 and the 100 V ceramics.) Surge (1 kV behind 42 ohm): 38.3 V at
+  the converter at most (28 V, positive; 39.6 V before), D105 73 V reverse, the input TVS 21.8 A, R120 19 A and
+  3.1 mJ. How the damping depends on the series resistance (C120 47 uF -20 %, surge at most): 0.3 ohm 37.5 V, 0.8 ohm
+  39.6 V, 1.5 ohm 41.4 V, 3.4 ohm 43.6 V; that ruled out the 5000 h electrolytics without an impedance rating.
 - **Power-up from USB** (no fuse in VBUS since the outside review): both 3.3 V rails up 5.0 ms after the plug; the
   5 V rail runs at 4.85 V (good port) and 4.22 V (4.5 V behind 0.5 ohm), 4.82 and 4.18 V with the fuse. At the plug
   4.0 A flow for microseconds into C101 (10 uF, USB 2.0 7.2.4.1; 3.8 A with the fuse), then 47 mA while the eFuse ramps the rail at 0.91 V/ms. The reset ends 4.7 ms after the

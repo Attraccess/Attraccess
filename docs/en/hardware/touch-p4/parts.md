@@ -179,9 +179,12 @@ not fit.
   | C103 (lan) solid polymer instead of the same electrolytic | APAQ 160AV5K101M0645C (C54864097) | 0.160 / 0.093 at 1500 (was 0.037 / 0.024) | 1841 | new line (lan) |
   | FOSAN FVH016ADA101M0654 no longer used | (C7469977) | | | -1 |
   | C122 100 nF / 50 V at the DC converter | Samsung CL05B104KB54PNC (C307331), the ideal diodes' part | 0.008 / 0.006 | 20 million | none |
+  | C120 hybrid instead of the Nichicon electrolytic (30 November 2026) | Panasonic EEHZA1H330XP (C178637) | 0.571 / 0.287 (was 0.173 / 0.093) | 1495 | replaces a line |
+  | R120 damping resistor (30 November 2026) | UNI-ROYAL 25121WF330LT4E (C25468) | 0.037 / 0.023 | 30845 | new line |
 
-  Per board +0.19 USD (wifi) and +0.31 (lan) at 5 boards, +0.12 and +0.19 at 1000. The wifi version has one
-  extended line less (about 3 USD feeder fee per order less), the lan version as many as before.
+  Per board +0.63 USD (wifi) and +0.75 (lan) at 5 boards, +0.34 and +0.41 at 1000 (C120 and R120 alone: +0.44 and
+  +0.22). The wifi version has as many extended lines as before, the lan version one more (about 3 USD feeder fee
+  per order).
 
 ### Layers, vias and finish
 
@@ -223,8 +226,9 @@ divider's 3.9 k). The exceptions:
 - 39 pF, 180 pF and 220 pF of the NFC matching, 1.5 ohm and 6.19 k: no basic or preferred part of that
   value exists. 39 pF, 180 pF and 1.5 ohm are tuning values the first boards will change anyway.
 - The power path: eFuse, ideal-diode controller and its MOSFET, supervisor, the two TVS of the DC input
-  (SMBJ28A, SMBJ28CA), the 47 uF electrolytic, the eFuse divider's three 0.1 % thin-film resistors, and
-  1.65 k, 22.1 k and 2.2 nF. Whether a basic part exists for the last three has not been checked.
+  (SMBJ28A, SMBJ28CA), the 33 uF hybrid capacitor and its 0.33 ohm 2512 resistor, the eFuse divider's three 0.1 %
+  thin-film resistors, and 1.65 k, 22.1 k and 2.2 nF. Whether a basic part exists for the last three has not
+  been checked.
 - The LED supply switch TPS2553DBVR and its two 100 uF solid polymer capacitors; the PoE module's polymer output
   capacitor. Its limit resistor, 91 k (C4147), was not checked against the basic list. No polymer capacitor of
   100 uF / 16 V is a basic or preferred part at JLCPCB (November 2026).
@@ -237,6 +241,7 @@ Beyond the parts in [Parts JLCPCB does not stock](#parts-jlcpcb-does-not-stock):
 |---|---|
 | PN532 (U501) | The Tokmas part (about 6 USD) has the NXP part's package and pinout, but its datasheet says nothing about the firmware inside, and it is not yet proven with ours. The NXP original (about 13 USD) fits the same pads. JLCPCB's library draws the two parts a quarter turn apart: the placement file corrects the angle for the Tokmas part only, so run `check-footprints` after changing the part number |
 | DP9900M-5V (U102) | Stock falls quickly. JLCPCB lists no Ag9905 |
+| Hybrid capacitor EEHZA1H330XP (C120) | 1495 in stock at JLCPCB (30 November 2026). Alternate Nichicon GYA1H330MCQ1GS (C507620, same size, 40 mOhm, 4000 h at 125 °C, 1158 in stock). Not a wet electrolytic without an impedance rating: the damping needs R120 to dominate the series resistance |
 | DC jack PJ-002A (J102), inductor CKCSA252012-2.2uH/M (L103, L201, two per board) | About a thousand in stock: enough for a first order, low for a series |
 | Polymer capacitor 160AV5K101M0645C (C103, lan version) | 1841 in stock at JLCPCB (29 November 2026). Alternate APAQ 160AVEA101M0645L20 (C2681191, same size, 2000 h instead of 5000 h). APAQ's sheet allows one reflow only: fine on this one-sided board |
 | Inductor CKCSA4020-6.8uH/M (L102) | JLCPCB's library has no footprint for this part number, so `check-footprints` cannot compare it. It shares its 4 x 4 mm footprint with L101, has two pads and no polarity. Check it in the placement preview |

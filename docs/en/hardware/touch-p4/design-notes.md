@@ -71,7 +71,7 @@ as they are. The details are in the sections linked.
 | 18 | U202 surroundings | part stays (Espressif requires TLV62569); TP803 moved next to C234; feedback sense | The 10 mm VDD_HP stub to TP803 is gone. The divider's sense line: see [Core converter](#core-converter) |
 | 19 | DC converter U104 | 100 nF C122 straight across VIN and GND; EN divider above the converter | Its input loop was the board's largest (6.3 mm², no high-frequency capacitor) and DC_EN ran round the inductor ([hot loops](#switching-converters-hot-loops)) |
 | 20 | +5V under L101 | rerouted on In2 | The track ran between L101's pads, 0.16 mm from the switch-node pad ([3.3 V converter](#33-v-converter)) |
-| 21 | Wet electrolytics | C103 solid polymer; C120 open | C103: Silvertel asks for a low-ESR capacitor of 100 uF or more. C120: the proposed 5000 h part is a 3000 h part by its datasheet ([DC input](#dc-input)) |
+| 21 | Wet electrolytics | C103 solid polymer; C120 a 10000 h hybrid with a damping resistor R120 | C103: Silvertel asks for a low-ESR capacitor of 100 uF or more. C120: the proposed 5000 h part is a 3000 h part by its datasheet, and the 5000 h parts that fit damp too little; the hybrid lasts longer and the resistor keeps the damping for its whole life ([DC input](#dc-input)) |
 
 No action: the backlight boost AP3032 (accepted by the reviewer) and the NFC antenna (no remarks).
 
@@ -252,10 +252,10 @@ checks. Heights are the makers' where given.
 | J102, J103 pins | 1.95 out of the display side | cap front wall | 1.0 |
 | J401 pins | 1.45 out of the display side, unclipped | LCD module at 1.7 mm | 0.25; 0.7 clipped to 1 mm |
 | J101 USB-C | 3.25 | cap side wall | 0.63 |
-| C120 47 uF, 6.3 mm | 7.7 | dock plate; cap side wall | 6.2; 13.9 |
+| C120 33 uF hybrid, 6.3 mm | 7.7 | dock plate; cap side wall | 6.2; 13.9 |
 | C725, C726 100 uF polymer, 6.3 mm (LED supply) | 5.8 +- 0.5 (DMBJ datasheet) | dock plate; C726 beside the DC cut-away | 8.1 (7.6 at max); C726 (body x 12.6 to 19.2, y 110 to 117, 0.6 mm from the cut-away) keeps 2.4 mm from an 11 mm barrel plug on the jack's axis (x 4.7). By geometry, not yet in a SolidCraft interference run |
 | C103 100 uF polymer, 6.3 mm (PoE output) | 4.5 (4.3 to 4.6, APAQ) | dock plate | 9.4; 0.9 lower than the electrolytic it replaced |
-| D106, D107, F102, U105, U106, U107, Q101, Q102, U204 | 2.4 at most | none within 3 mm | more than 3 |
+| D106, D107, F102, R120, U105, U106, U107, Q101, Q102, U204 | 2.4 at most | none within 3 mm | more than 3 |
 
 - The recesses are 1 mm wider than each part all round; the plate stays 2.2 mm thick there and prints without
   supports. The lower wall-screw pair (flush-mount box spacing) sits 8.5 mm below the springs.
@@ -499,38 +499,48 @@ For 12 V or 24 V supplies; 28 V is the most it stands continuously. Jack rated 2
 V continuously and 40 V for 0.4 s.
 
 Chain from the connectors: PTC fuse F102 (1.1 A hold), TVS D107 (SMBJ28CA, bidirectional), reverse-polarity diode D105
-(SS310, 100 V), C117 2.2 uF, electrolytic C120 47 uF, filter inductor L103, TVS D106 (SMBJ28A), converter input
-C112/C113. Both TVS stand off 28 V and conduct from 31.1 to 34.4 V. A reversed supply stays below D107's stand-off and
-D105 blocks it.
+(SS310, 100 V), C117 2.2 uF, hybrid capacitor C120 33 uF with its damping resistor R120 (0.33 ohm), filter
+inductor L103, TVS D106 (SMBJ28A), converter input C112/C113. Both TVS stand off 28 V and conduct from 31.1 to 34.4 V.
+A reversed supply stays below D107's stand-off and D105 blocks it.
 
-- **Hot-plugging** (`sim/dc_hotplug.cir`): cable inductance rings with the input capacitors; C120's ESR damps it. At
-  24 V the converter sees at most 31.0 V (1.5 m thin cable), 27.6 to 29.1 V with thicker and longer cables; at 26.4 V
-  34.7 V; at 28 V 32.6 V, no TVS current. Without C120: 38 V.
+- **Hot-plugging** (`sim/dc_hotplug.cir`): cable inductance rings with the input capacitors; R120 in series with
+  C120 damps it. With C120 new (-20 % and +20 %) and at its end of life (-30 %, ESR doubled): at 24 V the converter
+  sees at most 29.1 V (1.5 m thin cable), 26.2 to 27.1 V with thicker and longer cables; at 26.4 V 32.5 V; at 28 V
+  30.4 V, no TVS current. Without C120: 38 V. With the 47 uF electrolytic of before: 31.0, 34.7 and 32.6 V.
 - **Which surge test applies.** EN 301 489-1 V2.2.3 asks no surge on a DC power port; EN 50130-4:2011 clause 13 (what
   access-control customers expect) applies the slow surge line to earth through 42 ohm; the PoE/Ethernet port gets 0.5
   kV line to ground for cables over 30 m indoors (EN 301 489-1 9.8.2.2). Reasoning and sources in [CE and market
   checklist](hardware/touch-p4/compliance.md).
 - **Surge, simulated** (`sim/dc_surge.cir`, 1.2/50 us +-1 kV behind 42 ohm, applied across the input as a worst case,
-  TVS at the top of their range, C120 -20 %, L103 saturated and not): the converter stays at 39.6 V at most (40 V for
-  0.4 s), D105 sees 75 V reverse at most (100 V), the input TVS takes up to 22 A of 8/20 us (ST: 68 A). After the
+  TVS at the top of their range, C120 new and at its end of life, L103 saturated and not): the converter stays at
+  38.3 V at most (40 V for 0.4 s; 39.6 V with the electrolytic of before), D105 sees 73 V reverse at most (100 V), the
+  input TVS takes up to 22 A of 8/20 us (ST: 68 A). After the
   surge the converter's input dips (to 4 V at 12 V) because the test network's 1.5 mH rings with C120; the board may
   restart. Line-to-line 0.5 kV behind 2 ohm (IEC 61000-4-5 power-port test, not asked of this port) would need a 60 V
   converter and a larger TVS.
-- **C120's life (outside review, point 21: open).** C120 is a wet electrolytic on purpose: its ESR (0.66 ohm) is
-  what damps the cable's ringing; a polymer's 20 to 40 mOhm would undo that. The fitted Nichicon UCD1H470MCL1GS is
-  rated 2000 h at 105 °C (Nichicon CAT.8100N: 2000 h for heights below 10 mm). The heat model puts C120 33 K over the
-  room in typical use (DC and PoE); by the usual rule (life doubles per 10 K less) that is about 6 years in a 25 °C room
-  and 2 years in a 40 °C room, 24/7. The review decided a 5000 h wet electrolytic; the proposed JARSON FZ1H470M0806
-  (C5260747, 8 x 6.5 mm, 0.68 ohm) is listed with 5000 h at JLCPCB, but its datasheet gives 3000 h for the 8 x 6.5 mm
-  size (5000 h only from 8 mm diameter in other heights). So C120 is unchanged until that is decided:
-
-  | Option | Life at 25 / 40 °C room | Height | Notes |
-  |---|---|---|---|
-  | as fitted, UCD1H470MCL1GS, 2000 h | 6 / 2 years | 7.7 mm | |
-  | FZ1H470M0806, 3000 h by its datasheet | 9 / 3 years | 6.5 mm | 8 mm footprint; hot-plug peak 33.7 V, surge 39.0 V (simulated with 47 uF -20 %, 0.68 ohm: within 0.2 V of today) |
-  | 5000 h, 8 x 10 mm (Nichicon UUL1H470MNL1GS C2757986, SamYoung BLA C20539328; JLCPCB's listing, datasheets not read) | 15 / 5 years | 10 mm | 3.9 mm under the dock plate; 0.20 to 0.34 USD |
-  | a 10000 h series | 31 / 11 years | | none in SMD at JLCPCB (November 2026) |
-  | ceramic plus a series resistor for the damping | no wear-out | | a damping network to size and simulate anew |
+- **C120 and R120 (outside review, point 21).** The review decided a 5000 h wet electrolytic for C120 (it had a
+  Nichicon UCD1H470MCL1GS, 47 uF, 2000 h at 105 °C). What damps the cable's ringing is the resistance in series with
+  C120: the simulations put the best value near 0.3 ohm, and above about 1 ohm the converter's input passes 40 V in
+  the surge (1.5 ohm: 41.4 V; 3.4 ohm: 43.6 V). An electrolytic's ESR is not a fixed value: it rises as the part
+  ages (the makers allow three times the initial tan d at the end of life) and in the cold, so the old part's 0.66 ohm
+  at 100 kHz held only while new and warm.
+  - *The 5000 h parts.* JARSON FZ1H470M0806 (C5260747), proposed in the review: 3000 h by its datasheet for the 8 x
+    6.5 mm size. Nichicon UUL1H470MNL1GS (C2757986, 8 x 10 mm): 5000 h by its datasheet (CAT.8100K), but no impedance
+    given; from its tan d (0.12 at 120 Hz) and its ripple rating, which rises 1.5 times from 10 kHz, its ESR is about
+    1.5 ohm: too little damping. SamYoung BLA50V47M8*10 (C20539328) gives no impedance either.
+  - *Fitted.* C120 is a Panasonic EEHZA1H330XP (C178637): hybrid aluminium electrolytic 33 uF / 50 V, 6.3 x 7.7 mm
+    (same footprint and height as before), 40 mOhm at most, 10000 h at 105 °C; after endurance ESR below 80 mOhm and
+    capacitance within -30 % (Panasonic ZA datasheet). R120 (UNI-ROYAL 25121WF330LT4E, C25468, 0.33 ohm 1 % 1 W, 2512)
+    sits in series on C120's ground side and sets the damping; the hybrid's own ESR barely matters.
+  - *Life.* The heat model puts C120 33 K over the room. With the usual rule for wet and hybrid parts (life doubles per
+    10 K less; Panasonic gives no rule of its own here) 10000 h at 105 °C last about 30 years in a 25 °C room and 10 in
+    a 40 °C room, 24/7 (the old part: 6 and 2).
+  - *R120's pulse.* It takes the plug-in current: 37 A peak and 8.0 mJ at most (thin 1.5 m cable, C120 +20 %), and 19 A
+    and 3.1 mJ in the surge. Its datasheet gives no pulse curve, only the 5 s overload at 2.5 times rated voltage. For
+    a pulse of about 20 us the heat stays in the film and some 14 um of the ceramic below it: about 9 K rise in a 2512
+    part, about 60 K in a 1206. So a 2512, at 0.02 to 0.04 USD; bring-up checks it after the plug-in test.
+  - *Cost.* C120 0.57 / 0.29 USD (1 / 1000) instead of 0.17 / 0.09; R120 0.037 / 0.023, one new extended line.
+    1495 hybrids in stock at JLCPCB (30 November 2026).
 
 - **Input filter.** C117, L103, C112/C113 form a pi filter: 40 to 50 dB at the converter's 1.1 MHz (calculated). No
   common-mode choke: if the lab finds cable emissions above 30 MHz, a clip-on ferrite is the first remedy. The

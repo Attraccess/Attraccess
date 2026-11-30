@@ -7,7 +7,7 @@ Quantity,Comment,Designator,Footprint,LCSC Part #,Manufacturer,Manufacturer Part
 11,10u,"C109,C201,C207,C208,C210,C213,C218,C232,C501,C503,C712",C_0603_1608Metric,C19702,Samsung Electro-Mechanics,CL10A106KP8NNNC,MLCC 10uF 10V X5R 10% 0603,"equivalent part of the same value, rating and package",,JLCPCB
 3,2.2u/100V,"C112,C113,C117",C_1206_3216Metric,C170101,Samsung Electro-Mechanics,CL31B225KCHSNNE,MLCC 2.2uF 100V X7R 10% 1206,"equivalent part of the same value, rating and package",,JLCPCB
 1,2.2n,C118,C_0402_1005Metric,C84703,Samsung Electro-Mechanics,CL05B222KB5NNNC,MLCC 2.2nF 50V X7R 10% 0402,"equivalent part of the same value, rating and package",,JLCPCB
-1,47u/50V,C120,CP_Elec_6.3x7.7,C251040,Nichicon,UCD1H470MCL1GS,"Aluminium electrolytic 47 uF 50 V 20 %, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 105 C 2000 h",ROQANG RVT1H470M0607 (C72523) or Lelon VZH470M1HTR-0607 (C164078),,JLCPCB
+1,33u/50V,C120,CP_Elec_6.3x7.7,C178637,Panasonic,EEHZA1H330XP,"Hybrid aluminium electrolytic 33 uF 50 V 20 %, 6.3 x 7.7 mm, 40 mOhm at 100 kHz, 1.6 A ripple, 105 C 10000 h","Nichicon GYA1H330MCQ1GS (C507620): same size, 4000 h at 125 C",,JLCPCB
 2,100n/50V,"C121,C122",C_0402_1005Metric,C307331,Samsung Electro-Mechanics,CL05B104KB54PNC,MLCC 100nF 50V X7R 10% 0402,"equivalent part of the same value, rating and package",,JLCPCB
 3,4.7u,"C215,C507,C715",C_0603_1608Metric,C19666,Samsung Electro-Mechanics,CL10A475KO8NNNC,MLCC 4.7uF 16V X5R 10% 0603,"equivalent part of the same value, rating and package",,JLCPCB
 1,10n,C217,C_0402_1005Metric,C15195,Samsung Electro-Mechanics,CL05B103KB5NNNC,MLCC 10nF 50V X7R 10% 0402,"equivalent part of the same value, rating and package",,JLCPCB
@@ -52,6 +52,7 @@ Quantity,Comment,Designator,Footprint,LCSC Part #,Manufacturer,Manufacturer Part
 2,22.1k,"R112,R312",R_0402_1005Metric,C43473,UNI-ROYAL (Uniroyal Elec),0402WGF2212TCE,Thick-film resistor 22.1k 1% 62.5mW 0402,"equivalent part of the same value, rating and package",,JLCPCB
 1,15k,R113,R_0402_1005Metric,C25756,UNI-ROYAL (Uniroyal Elec),0402WGF1502TCE,Thick-film resistor 15k 1% 62.5mW 0402,"equivalent part of the same value, rating and package",,JLCPCB
 7,51k,"R116,R118,R305,R306,R307,R308,R309",R_0402_1005Metric,C25794,UNI-ROYAL (Uniroyal Elec),0402WGF5102TCE,Thick-film resistor 51k 1% 62.5mW 0402,"equivalent part of the same value, rating and package",,JLCPCB
+1,0.33R,R120,R_2512_6332Metric,C25468,UNI-ROYAL,25121WF330LT4E,"Thick-film resistor 0.33 ohm 1 % 1 W, 2512",FOJAN FRL2512FR330TS (C2960712): same ratings,,JLCPCB
 4,0R,"R201,R202,R203,R208",R_0402_1005Metric,C17168,UNI-ROYAL (Uniroyal Elec),0402WGF0000TCE,Thick-film jumper 0R 62.5mW 0402,"equivalent part of the same value, rating and package",,JLCPCB
 2,499k,"R204,R205",R_0402_1005Metric,C25793,UNI-ROYAL (Uniroyal Elec),0402WGF4993TCE,Thick-film resistor 499k 1% 62.5mW 0402,"equivalent part of the same value, rating and package",,JLCPCB
 10,10k,"R207,R211,R212,R213,R301,R303,R503,R604,R706,R707",R_0402_1005Metric,C25744,UNI-ROYAL (Uniroyal Elec),0402WGF1002TCE,Thick-film resistor 10k 1% 62.5mW 0402,"equivalent part of the same value, rating and package",,JLCPCB

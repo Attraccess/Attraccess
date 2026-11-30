@@ -253,7 +253,7 @@ Bestellformular:
 | Umrisstoleranz | die übliche +/-0,2 mm |
 | Oberfläche | ENIG (18 USD für 5 Platinen, 48 für 100, 336 für 1000). Nicht das kostenlose OSP: JLCPCB schließt es für Kontaktflächen aus, und die vier Masse-Pads für das Display und die 26 Testpunkte blieben blankes Kupfer |
 | Impedanzkontrolle | "Yes", +/-10 % (33 USD pro Bestellung): USB-Paar 90 Ohm differenziell (0,14-mm-Leitungen, 0,15 mm Abstand, Rückseitenlage über In4), Ethernet 50 Ohm (0,155 mm, Bestückungsseite über In1), aus JLCPCBs Rechner für diesen Lagenaufbau; die Fertigung darf die Breiten anpassen |
-| Bestückung | Standard PCBA, nur Oberseite: 256 Bauteile in 87 Zeilen (wifi), 293 Bauteile in 98 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 143,5 mm groß |
+| Bestückung | Standard PCBA, nur Oberseite: 257 Bauteile in 88 Zeilen (wifi), 294 Bauteile in 99 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 143,5 mm groß |
 | Durchsteckbauteile | DC-Buchse J102, DC-Klemme J103 und bei der LAN-Version die Buchse J401 |
 | Nicht bestückt | das Displaypanel (aufgeklebt, Flexkabel in J601 gesteckt) |
 | Seriennummer | "Mark on PCB" = "2D barcode (Serial Number)", Druck "Number Only", Position "Specify Position": JLCPCB druckt eine auf jeder Platine andere Nummer in das weiße Feld von 10 x 2 mm neben `S/N` auf der Bestückungsseite. Ohne die Option bleibt das Feld weiß, zum Beschriften |
@@ -348,6 +348,7 @@ datierten Stände ihres Designs.
 | A | 2026-11-27 | Tap tile: 16 LEDs in a ring round the NFC loop, the loop on the case centre line, the PN532 below the display, the fourth mounting hole left of the tile |
 | A | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA) |
 | A | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
+| A | 2026-11-30 | DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120) |
 
 ### Vor einer Bestellung
 
