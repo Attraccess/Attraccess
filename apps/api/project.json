@@ -199,6 +199,7 @@
         "{workspaceRoot}/apps/attractap/firmware/src/display/ui/ui_schema.hpp",
         "{workspaceRoot}/apps/attractap/firmware/tests/ui-fixtures/*.json",
         "{workspaceRoot}/apps/frontend/src/app/layout/sidebar/navigation.tsx",
+        "{workspaceRoot}/apps/frontend/src/components/MaintenanceReasonDisplay/en.json",
         "{workspaceRoot}/apps/plugins/*/backend/**/*.ts",
         {
           "externalDependencies": ["jest"]

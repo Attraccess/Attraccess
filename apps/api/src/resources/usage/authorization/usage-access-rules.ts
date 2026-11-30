@@ -73,4 +73,21 @@ export class UsageAccessRules {
     this.logger.debug(`User ${user.id} cannot control resource ${resourceId}`);
     return false;
   }
+
+  /** Whether a user who may not control the resource is introduced, and only retraining holds them back. */
+  async isHeldBackByRetraining(resourceId: number, userId: number, scope?: TransactionScope): Promise<boolean> {
+    if (await this.resourceIntroductionService.hasValidIntroduction(resourceId, userId, scope)) {
+      return this.resourceRetrainingService.isResourceIntroductionBlocked(resourceId, userId, scope);
+    }
+    for (const group of await this.resourceGroupsService.getGroupsOfResource(resourceId, scope)) {
+      const introduced = await this.resourceGroupsIntroductionsService.hasValidIntroduction(
+        { groupId: group.id, userId },
+        scope,
+      );
+      if (introduced && (await this.resourceRetrainingService.isGroupIntroductionBlocked(group.id, userId, scope))) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

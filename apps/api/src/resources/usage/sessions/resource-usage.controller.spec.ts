@@ -1,4 +1,10 @@
 import { NetworkRestrictionService } from '../../../network-restriction/network-restriction.service';
+import { NetworkRestrictedException } from '../../../network-restriction/network-restricted.exception';
+import { NetworkRestrictedAction, ReleaseOutcome, type ReleaseDecision } from '@attraccess/application-models';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ReleaseDecisionService } from '../../release-decisions/release-decision.service';
+import type { ReleaseDecisionStore } from '../../release-decisions/release-decision-store.port';
+import { ResourceReleaseDecisionEvent } from '../../release-decisions/release-decision.event';
 import { ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
@@ -310,4 +316,90 @@ it('documents the statuses a refused or failed project change really answers wit
   expect(responses['503'].description).toContain('External effect failed');
   expect(responses['503'].description).toContain('MachineBusyError');
   expect(responses['409'].description).toContain('The project of this session was changed meanwhile');
+});
+
+describe('a release the network restriction refuses', () => {
+  const build = async (decided: ReleaseDecision[], services: Record<string, jest.Mock>) => {
+    const events = new EventEmitter2();
+    events.on(ResourceReleaseDecisionEvent.EVENT_NAME, (event: ResourceReleaseDecisionEvent) =>
+      decided.push(event.decision),
+    );
+    const store = { increment: async () => true } as unknown as ReleaseDecisionStore;
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ResourceUsageController],
+      providers: [
+        {
+          provide: ResourceListVisibilityService,
+          useValue: { canSee: jest.fn(async () => true), permittedForUserId: jest.fn(async () => undefined) },
+        },
+        { provide: PreStartService, useValue: { gateHttp: services.gateHttp } },
+        { provide: SessionEndNotifier, useValue: { applyDefault: jest.fn() } },
+        { provide: SessionEndMaintenanceRequests, useValue: { fileAfterEnd: jest.fn() } },
+        {
+          provide: NetworkRestrictionService,
+          useValue: {
+            assertAllowed: jest.fn(async (_req: unknown, action: NetworkRestrictedAction) => {
+              throw new NetworkRestrictedException(action);
+            }),
+          },
+        },
+        { provide: ResourceUsageService, useValue: services },
+        { provide: ResourceActivityVisibilityService, useValue: {} },
+        { provide: ReleaseDecisionService, useValue: new ReleaseDecisionService(store, events) },
+      ],
+    }).compile();
+    return moduleRef.get(ResourceUsageController);
+  };
+  const requestBy = (authenticationMethod: string) =>
+    ({ user: { id: 7, locale: 'en', authenticationMethod } }) as unknown as AuthenticatedRequest;
+
+  it.each([
+    ['session', 'web'],
+    ['api-token', 'api'],
+    ['mcp-oauth', 'api'],
+  ])(
+    'counts a refused start by %s as one not_permitted %s decision, before any side effect',
+    async (method, origin) => {
+      const decided: ReleaseDecision[] = [];
+      const services = { gateHttp: jest.fn(), startSession: jest.fn() };
+      const controller = await build(decided, services);
+
+      await expect(controller.startSession(5, {} as never, requestBy(method))).rejects.toBeInstanceOf(
+        NetworkRestrictedException,
+      );
+
+      expect(decided.map(({ outcome, reason, origin }) => [outcome, reason, origin])).toEqual([
+        [ReleaseOutcome.DENIED, 'not_permitted', origin],
+      ]);
+      expect(decided[0]).toMatchObject({ resourceId: 5, userId: 7 });
+      expect(services.gateHttp).not.toHaveBeenCalled();
+      expect(services.startSession).not.toHaveBeenCalled();
+    },
+  );
+
+  it('counts a refused door release once', async () => {
+    const decided: ReleaseDecision[] = [];
+    const services = { unlatchDoor: jest.fn() };
+    const controller = await build(decided, services);
+
+    await expect(controller.unlatchDoor(5, requestBy('api-token'))).rejects.toBeInstanceOf(NetworkRestrictedException);
+
+    expect(decided.map(({ outcome, reason, origin }) => [outcome, reason, origin])).toEqual([
+      [ReleaseOutcome.DENIED, 'not_permitted', 'api'],
+    ]);
+    expect(services.unlatchDoor).not.toHaveBeenCalled();
+  });
+
+  it('counts no decision for a refused project switch: a switch is not an attempt', async () => {
+    const decided: ReleaseDecision[] = [];
+    const services = { switchSessionProject: jest.fn() };
+    const controller = await build(decided, services);
+
+    await expect(
+      controller.switchSessionProject(5, { mode: 'split', projectId: 3 } as never, requestBy('session')),
+    ).rejects.toBeInstanceOf(NetworkRestrictedException);
+
+    expect(decided).toEqual([]);
+    expect(services.switchSessionProject).not.toHaveBeenCalled();
+  });
 });

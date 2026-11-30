@@ -86,6 +86,8 @@ export class EndUsageSessionExecutor implements NodeExecutor {
         // Its stop flow runs on behalf of the user who caused this run.
         triggeredByUserId: ctx.actorUserId,
         followProjectSwitch: true,
+        // It ends in the owner's name, which would otherwise read as the owner stopping it.
+        endedByFlow: true,
       },
     );
 

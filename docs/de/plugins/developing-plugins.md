@@ -418,6 +418,7 @@ nennt.
 | `CARD_AUTHENTICATION`    | `context.cards` -- NFC-Karten an eigenen Geräten des Plugins mit den Attraccess-Kartenschlüsseln authentifizieren; das Plugin erhält die Karte und ihren Besitzer, nie die Schlüssel. Siehe [Kartenauthentifizierung für Plugins](plugins/card-authentication.md).                                     |
 | `READER_DEVICES`         | `context.readers` -- eigene Kartenleser des Plugins registrieren; eine daran authentifizierte Karte führt die Aktion des Readers auf seiner zugewiesenen Ressource für den Karteninhaber aus, mit denselben Prüfungen wie an einem Attractap-Reader. Siehe [Plugin-Reader](plugins/plugin-readers.md). |
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` -- eigene Gesundheitseinträge des Plugins an Ressourcen setzen und entfernen. Siehe [Ressourcen-Gesundheit](#ressourcen-gesundheit).                                                                                                                                          |
+| `PUBLISH_SCADA_DATA`     | `context.scada` -- eigene Daten Ihres Plugins für SCADA-Systeme veröffentlichen und das Pseudonym abfragen, das ein Feed für einen Benutzer verwendet. Siehe [SCADA-Feed-Daten](#scada-feed-daten).                                                                                                    |
 
 `context.manifest` und `context.logger` sind immer verfügbar und benötigen
 keine Berechtigung. Dasselbe gilt für `context.hostVersion`: die Version des
@@ -442,6 +443,83 @@ Einige Hinweise zur Grenze:
 > Fordern Sie nur die minimal nötigen Berechtigungen an. Administratoren sehen
 > auf der Plugins-Seite jede angeforderte Berechtigung, bevor sie einem Plugin
 > vertrauen.
+
+### SCADA-Feed-Daten
+
+Attraccess veröffentlicht einen [Sparkplug-B-Feed](mqtt/sparkplug-b.md) für SCADA-Systeme. Mit `PUBLISH_SCADA_DATA` ergänzt `context.scada` eigene typisierte Daten Ihres Plugins, an Ressourcen und an eigenen Geräten.
+
+```ts
+const scada = context.scada;
+if (!scada) return; // ein älterer Host
+const target = { deviceKey: 'cc100-1' }; // oder { resourceId: 42 }
+
+await scada.define({
+  target,
+  metrics: [
+    {
+      name: 'Online',
+      type: 'Boolean',
+      description: { en: 'The controller is reachable', de: 'Der Controller ist erreichbar' },
+      personal: false,
+    },
+    {
+      name: 'Holder',
+      type: 'String',
+      description: { en: 'Who booked the machine', de: 'Wer die Maschine gebucht hat' },
+      personal: true,
+    },
+  ],
+});
+await scada.set(target, { Online: true });
+const declared = await scada.list(); // nach einem Neustart abgleichen
+await scada.remove(target);
+```
+
+- Ein **Ressourcen-Ziel** ergänzt die Metriken am Gerät `resource-<id>` als `Plugins/<pluginName>/<name>`. Ein **Geräteschlüssel** erzeugt ein eigenes Gerät `plugin-<pluginName>-<key>` mit den Metriken unter Ihren Namen. Geben Sie ihm eine Metrik `Info/Name`.
+- Typen sind `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` und `DateTime` (ein `Date` oder UTC-Millisekunden). `null` veröffentlicht eine Metrik ohne Wert. `Int64` und `UInt64` nehmen sichere Ganzzahlen; Zeichenketten haben höchstens 1024 Zeichen.
+- Ein Name hat höchstens 128 Zeichen: Segmente aus Buchstaben, Ziffern, Leerzeichen, `_`, `.` und `-`, die jeweils mit Buchstabe oder Ziffer beginnen, getrennt durch `/`. Ein Geräteschlüssel hat 1 bis 64 Zeichen aus `A-Z`, `a-z`, `0-9`, `_`, `.` und `-` und beginnt mit Buchstabe oder Ziffer. Ein Ziel fasst bis zu 100 Metriken. Ein Plugin kann bis zu 1000 Ziele deklarieren: Für ein neues Ziel darüber hinaus wirft `define()`, bereits vorhandene Ziele lassen sich weiterhin neu deklarieren. Entfernen Sie nicht mehr benötigte Ziele mit `remove()`.
+- Metriken des Kerns oder anderer Plugins können Sie nicht schreiben. An Ressourcen werden Namen abgelehnt, die wie ein Namensraum des Kerns beginnen (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` und die weiteren) oder mit `Plugins/`. Am eigenen Gerät werden `Plugins/`, `Node Control/` und `bdSeq` abgelehnt.
+- `define` ersetzt die Metriken des Ziels und behält die Werte von Metriken, deren Name, Typ und `personal` gleich bleiben. Wird eine veröffentlichte Metrik hinzugefügt, entfernt oder bekommt einen anderen Typ, erhält das Gerät eine neue Birth-Nachricht. `set` ändert nur die übergebenen Werte; eine Änderung wird als Gerätedaten veröffentlicht. Eine nicht deklarierte Metrik, ein falscher Werttyp, ein ungültiger Name oder Schlüssel wirft einen Fehler. Eine nicht vorhandene Ressource wird übersprungen.
+- `description` braucht je einen nicht leeren englischen und deutschen Text mit höchstens 500 Zeichen.
+- `personal: true` kennzeichnet einen Wert, der eine Person nennt oder beschreibt. Sie schreiben ihn je Feed, siehe [personenbezogene Werte](#personenbezogene-werte-im-scada-feed). Kennzeichnen Sie jeden Wert, der jemanden identifizieren könnte. Hat Ihr Plugin auch nur eine personenbezogene Metrik, sind seine Daten in jedem Feed aus, bis ein Betreiber sie in den Datenkategorien einschaltet.
+- Der Host speichert Definitionen und Werte: Birth und Rebirth fragen Ihr Plugin nie erneut, und sie überstehen Neustarts. Jede API-Instanz nutzt dieselben Werte. Die Aufrufe gelingen unabhängig davon, ob ein Feed aktiviert oder lizenziert ist.
+- Betreiber können die Daten Ihres Plugins je Feed abschalten. Ein deaktiviertes Plugin oder eine Version ohne `PUBLISH_SCADA_DATA` verschwindet aus dem Feed; beim Deinstallieren werden seine Daten gelöscht. Wird eine Ressource gelöscht, wird auch gelöscht, was Plugins an ihr deklariert haben; mit einem MQTT-Server wird gelöscht, was Plugins für seinen Feed geschrieben haben.
+- Ihre Metrik-Namen und -Typen sind Ihr Vertrag mit den SCADA-Projekten, die darauf aufbauen. Benennen oder typisieren Sie sie nicht leichtfertig um.
+- Optional im Kontext: ältere Hosts bieten `context.scada` nicht; prüfen Sie es vor der Nutzung. Ein Host, der `PUBLISH_SCADA_DATA` nicht kennt, lehnt ein Manifest damit ab, setzen Sie also `attraccessVersion.min` passend.
+
+#### Personenbezogene Werte im SCADA-Feed
+
+Je MQTT-Server gibt es einen Feed, und jeder hat seine eigene Einstellung _Personenbezogene Daten_: _Aus_, _Pseudonym_ oder _Name_. Ein personenbezogener Wert hat deshalb nicht die eine richtige Form. Sie schreiben ihn einmal je Feed, so wie dessen `feed.personalData` ihn verlangt. Mit `setPersonal(feed, …)` schreiben Sie dabei:
+
+- `off`: nichts. Der Feed lässt Ihre personenbezogenen Metriken weg, und ein Schreiben für ihn bewirkt nichts.
+- `pseudonym`: keinen Namen und nichts anderes, das eine Person identifiziert. Bezeichnen Sie Benutzer nur mit `pseudonym(feed, userId)`, etwa in einem Text.
+- `name`: den Wert mit Namen.
+
+```ts
+import type { PluginScadaFeed } from '@attraccess/plugins-backend-sdk';
+
+// Das define() oben deklariert auch Holder (String, personal: true).
+// holderName und holderUserId sind eigene Daten Ihres Plugins.
+const publish = async (feeds: PluginScadaFeed[]) => {
+  for (const feed of feeds) {
+    if (feed.personalData === 'off') continue;
+    const who = feed.personalData === 'name' ? holderName : await scada.pseudonym(feed, holderUserId);
+    if (who === null) continue; // der Feed hat sich inzwischen geändert; Sie werden erneut aufgerufen
+    await scada.setPersonal(feed, target, { Holder: `Gebucht von ${who}` });
+  }
+};
+const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
+```
+
+- `watchFeeds(listener)` ruft Ihren Listener kurz nach der Anmeldung mit den aktivierten Feeds auf und erneut, sobald einer ein- oder ausgeschaltet wird, sich seine Einstellung ändert oder seine Pseudonyme neu erzeugt werden. `feeds()` liefert dieselbe Liste einmalig. Der Listener läuft auf jeder API-Instanz. Wirft er einen Fehler, wird dieser protokolliert und der Listener bei der nächsten Prüfung, innerhalb etwa einer Minute, erneut aufgerufen.
+- Ändern sich Ihre eigenen Daten (eine andere Person bucht die Maschine), rufen Sie dieselbe Funktion erneut auf: `await publish(await scada.feeds())`. Rufen Sie `stopWatching()` auf, wenn Ihr Modul beendet wird.
+- `pseudonym(feed, userId)` liefert den Code, den der Feed auch in den Benutzer-Metriken von Attraccess selbst verwendet. So erkennt ein SCADA-System, dass beide dieselbe Person meinen. Jeder Feed hat eigene Codes: Verwenden Sie einen Code oder pseudonymen Text eines Feeds nie für einen anderen. Ist der Feed nicht auf `pseudonym` gestellt oder hat er sich geändert, seit Sie ihn erhalten haben, kommt `null` zurück.
+- Ein Feed veröffentlicht nur, was Sie unter seiner aktuellen Einstellung für ihn geschrieben haben. Seine `version` ändert sich, wenn sich seine Einstellung ändert, auch zurück zu einer früheren, wenn er aus- und wieder eingeschaltet wird und wenn seine Pseudonyme neu erzeugt werden. Jedes Mal löscht der Host die personenbezogenen Werte, die Plugins für diesen Feed geschrieben haben, so wie beim Löschen des MQTT-Servers. Ihre personenbezogenen Metriken haben dann, wie bei einem neuen Feed, keinen Wert, bis Sie sie erneut schreiben, sobald `watchFeeds` die neue Version meldet. `setPersonal` mit einem veralteten `feed` bewirkt nichts: Ein verspätetes Schreiben kann keinen Namen in einen Feed bringen, der auf Pseudonyme umgestellt wurde.
+- `set()` wirft bei einer personenbezogenen Metrik, `setPersonal()` bei jeder anderen. Um einen personenbezogenen Wert zu leeren, schreiben Sie `null` mit `setPersonal()`.
+- `setPersonal()` prüft zuerst den Aufruf: Ein nicht deklariertes Ziel (eine nicht vorhandene Ressource wird übersprungen), eine nicht deklarierte oder nicht personenbezogene Metrik oder ein Wert des falschen Typs wirft einen Fehler, egal für welchen Feed. Ein gültiges Schreiben für einen Feed, der aus, nicht lizenziert oder deaktiviert ist oder sich geändert hat, seit Sie ihn erhalten haben, bewirkt nichts.
+- Ohne das Lizenzmodul `scada` liefert `feeds()` eine leere Liste, `watchFeeds` meldet keine Feeds, `pseudonym()` liefert `null` und `setPersonal()` bewirkt nichts. Nach dem Deinstallieren Ihres Plugins erhält sein noch laufender Code keine Feeds und keine Pseudonyme.
+- Mit `PUBLISH_SCADA_DATA` kann ein Plugin in einem Feed mit _Pseudonym_ das Pseudonym jedes Benutzers abfragen und so erkennen, wer hinter einem Code steht. Betreiber sollten diese Berechtigung nur Plugins erteilen, denen sie vertrauen; nutzen Sie sie für nichts anderes als das Schreiben Ihrer eigenen Werte.
+- Attraccess **kann nicht prüfen**, was Sie schreiben. Ob ein Feed mit _Pseudonym_ frei von Namen bleibt, hängt von Ihrem Plugin ab.
 
 ### Ressourcen-Gesundheit
 

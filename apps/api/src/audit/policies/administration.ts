@@ -244,6 +244,21 @@ rules['mqtt_server.message_publish'] = {
     retain: flag,
   },
 };
+rules['mqtt_server.scada_updated'] = {
+  subject: 'mqtt-server',
+  fields: {
+    serverName: text,
+    enabled: flag,
+    sparkplugGroupId: text,
+    edgeNodeId: text,
+    primaryHostId: text,
+    // Comma separated names of the categories, and of the plugins, that are switched on or off.
+    categories: text,
+    disabledPlugins: text,
+    personalData: enumeration('off', 'pseudonym', 'name'),
+  },
+};
+rules['mqtt_server.scada_secret_regenerated'] = { subject: 'mqtt-server', fields: { serverName: text } };
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
 for (const action of [
@@ -295,6 +310,7 @@ export type AdministrationAuditAction =
   | `email_template.${'updated' | 'reset' | 'translations_set' | 'translations_deleted'}`
   | `email_layout.${'updated' | 'reset'}`
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
+  | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'

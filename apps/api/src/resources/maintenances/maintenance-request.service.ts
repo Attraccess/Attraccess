@@ -6,6 +6,7 @@ import { ResourceMaintenanceRequestCreatedEvent } from './events/maintenance-req
 import { ListMaintenanceRequestsDto } from './dtos/list-maintenance-requests.dto';
 import { ResolveMaintenanceRequestAction } from './dtos/resolve-maintenance-request.dto';
 import { MAINTENANCE_REQUEST_STORE, type MaintenanceRequestStore } from './maintenance-request-store.port';
+import { ResourceDataChangedEvent } from '../events/resource-data-changed.event';
 
 @Injectable()
 export class MaintenanceRequestService {
@@ -93,11 +94,13 @@ export class MaintenanceRequestService {
         )
       : undefined;
 
-    return await this.store.resolve(requestId, {
+    const resolved = await this.store.resolve(requestId, {
       status: converting ? MaintenanceRequestStatus.RESOLVED : MaintenanceRequestStatus.DISMISSED,
       resolvedByUserId: userId,
       resolvedAt: new Date(),
       resultingMaintenanceId: maintenance?.id,
     });
+    this.eventEmitter.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(resourceId));
+    return resolved;
   }
 }

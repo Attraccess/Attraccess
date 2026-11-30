@@ -23,6 +23,8 @@ export enum LicenseModuleType {
   SSO = 'sso',
   BILLING = 'billing',
   MAINTENANCE = 'maintenance',
+  /** The Sparkplug B live feed for SCADA systems. */
+  SCADA = 'scada',
 }
 
 /** Modules are free-form keys: core modules ({@link LicenseModuleType}) and modules of plugins (e.g. `wago`). */

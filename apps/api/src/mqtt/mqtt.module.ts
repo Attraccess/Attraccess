@@ -12,12 +12,14 @@ import { MqttExplorerConnectionsService } from './explorer/mqtt-explorer-connect
 import { MqttExplorerLiveTopicsProvider } from './explorer/mqtt-explorer.live-topics.provider';
 import { MqttExplorerService } from './explorer/mqtt-explorer.service';
 import { MqttCredentialProvisioningService } from './mqtt-credential-provisioning.service';
+import { MqttServerUpdateChecks } from './mqtt-server-update-checks';
 
 @Module({
   imports: [MqttPersistenceModule, ConfigModule, LiveTopicsModule],
   controllers: [MqttServerController, MqttExplorerController],
   providers: [
     MqttServerService,
+    MqttServerUpdateChecks,
     MqttClientService,
     MqttServerHostProviderService,
     MqttCredentialProvisioningService,
@@ -27,6 +29,11 @@ import { MqttCredentialProvisioningService } from './mqtt-credential-provisionin
     { provide: MQTT_SERVER_HOST_PROVIDER, useExisting: MqttServerHostProviderService },
     { provide: MQTT_CREDENTIAL_PROVISIONING_HOST_PROVIDER, useExisting: MqttCredentialProvisioningService },
   ],
-  exports: [MqttClientService, MQTT_SERVER_HOST_PROVIDER, MQTT_CREDENTIAL_PROVISIONING_HOST_PROVIDER],
+  exports: [
+    MqttClientService,
+    MqttServerUpdateChecks,
+    MQTT_SERVER_HOST_PROVIDER,
+    MQTT_CREDENTIAL_PROVISIONING_HOST_PROVIDER,
+  ],
 })
 export class MqttModule {}

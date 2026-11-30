@@ -41,6 +41,7 @@ vi.mock('../../../components/toastProvider', () => ({
 vi.mock('../../../components/select', () => ({ Select: () => null }));
 
 vi.mock('./TlsSection', () => ({ TlsSection: () => null }));
+vi.mock('./scada/ScadaFeedSection', () => ({ ScadaFeedSection: () => null }));
 vi.mock('../../plugins/PluginSlot', () => ({ PluginSlot: () => null }));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({ hasPermission: (permission: string) => mocks.permissions.includes(permission) }),

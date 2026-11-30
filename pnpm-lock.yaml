@@ -189,6 +189,7 @@ overrides:
   monaco-editor>dompurify: ^3.4.17
   '@tailwindcss/typography>postcss-selector-parser': ^6.1.5
   sockjs>uuid: ^11.1.1
+  sparkplug-payload>protobufjs: ^7.6.6
   '@cyclonedx/cdxgen>body-parser': ^2.4.0
   glob@>=9.0.0 <14.0.2: ^14.0.2
   minimatch@>=7.0.0 <11.0.1: 10.2.6
@@ -512,6 +513,9 @@ importers:
       prom-client:
         specifier: ^15.1.3
         version: 15.1.3
+      protobufjs:
+        specifier: ^7.6.6
+        version: 7.6.6
       qrcode-generator:
         specifier: 2.0.4
         version: 2.0.4
@@ -945,6 +949,9 @@ importers:
       rollup:
         specifier: 4.68.3
         version: 4.68.3
+      sparkplug-payload:
+        specifier: ^1.0.3
+        version: 1.0.3
       stream-browserify:
         specifier: ^3.0.0
         version: 3.0.0
@@ -6282,6 +6289,9 @@ packages:
   '@types/lodash@4.17.27':
     resolution: {integrity: sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==}
 
+  '@types/long@4.0.2':
+    resolution: {integrity: sha512-MqTGEo5bj5t157U6fA/BiDynNkn0YknVdh48CMPkTSpFTVmvao5UQmm7uEF6xBEo7qIMAlY/JSleYaE6VOdpaA==}
+
   '@types/luxon@3.7.6':
     resolution: {integrity: sha512-6KSjliQAXK8ZLgFQO4B7iE4Rpf/B3rItzCFuXezBY/XIAGxOdLd7vRNK9/StRPwiS/yJsVbB7HKpW46B8tcEuQ==}
 
@@ -11242,6 +11252,9 @@ packages:
     resolution: {integrity: sha512-TFYA4jnP7PVbmlBIfhlSe+WKxs9dklXMTEGcBCIvLhE/Tn3H6Gk1norupVW7m5Cnd4bLcr08AytbyV/xj7f/kQ==}
     engines: {node: '>= 12.0.0'}
 
+  long@4.0.0:
+    resolution: {integrity: sha512-XsP+KhQif4bjX1kbuSiySJFNAehNxgLb6hPRGJ9QsUr8ajHkuXGdrHmFUTUUXhDwVX2R5bY4JNZEwbUiMhV+MA==}
+
   long@5.3.2:
     resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
 
@@ -13950,6 +13963,9 @@ packages:
 
   spark-md5@3.0.2:
     resolution: {integrity: sha512-wcFzz9cDfbuqe0FZzfi2or1sgyIrsDwmPwfZC4hiNidPdPINjeUwNfv5kldczoEAcjl9Y1L3SM7Uz2PUEQzxQw==}
+
+  sparkplug-payload@1.0.3:
+    resolution: {integrity: sha512-JAQSyuHVQQe/LzIlJdcIaD1F1c+rbXoolII3H1whQkhuZ96+G53RoPWqP9zCPZYFjvfSMHnQNIedGIZw/zjHJw==}
 
   spdx-exceptions@2.5.0:
     resolution: {integrity: sha512-PiU42r+xO4UbUS1buo3LPJkjlO7430Xn5SVAhdpzzsPHsjbYVflnnFdATgabnLude+Cqu25p6N+g2lw/PFsa4w==}
@@ -21772,6 +21788,8 @@ snapshots:
 
   '@types/lodash@4.17.27': {}
 
+  '@types/long@4.0.2': {}
+
   '@types/luxon@3.7.6': {}
 
   '@types/mdast@4.0.4':
@@ -27848,6 +27866,8 @@ snapshots:
       safe-stable-stringify: 2.5.0
       triple-beam: 1.4.1
 
+  long@4.0.0: {}
+
   long@5.3.2: {}
 
   longest-streak@3.1.0: {}
@@ -31376,6 +31396,12 @@ snapshots:
   space-separated-tokens@2.0.2: {}
 
   spark-md5@3.0.2: {}
+
+  sparkplug-payload@1.0.3:
+    dependencies:
+      '@types/long': 4.0.2
+      long: 4.0.0
+      protobufjs: 7.6.6
 
   spdx-exceptions@2.5.0: {}
 

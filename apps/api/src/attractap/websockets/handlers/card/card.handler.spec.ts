@@ -536,4 +536,36 @@ describe('AttractapCardHandler', () => {
       expect(socket.state.resetNfcCardData).toBeNull();
     });
   });
+
+  describe('counting an unknown card', () => {
+    it('still answers CARD_NOT_FOUND when the reader lookup for the count fails', async () => {
+      const denied = jest.fn().mockResolvedValue(undefined);
+      (scope.handler as any).releaseDecisions = { denied };
+      scope.attractapService.findReaderById.mockRejectedValueOnce(new Error('database away'));
+      const socket = scope.createMockSocket();
+
+      await expect(scope.handler.handleCardTap(socket, CARD, 10)).resolves.toBeUndefined();
+
+      expect(socket.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            type: AttractapEventType.CARD_AUTHENTICATION_DATA,
+            payload: { error: 'CARD_NOT_FOUND' },
+          }),
+        }),
+      );
+      expect(denied).not.toHaveBeenCalled();
+      expect((scope.handler as any).logger.warn).toHaveBeenCalledWith(expect.stringContaining('database away'));
+    });
+
+    it('counts an unknown card tapped for one of the reader resources', async () => {
+      const denied = jest.fn().mockResolvedValue(undefined);
+      (scope.handler as any).releaseDecisions = { denied };
+      scope.attractapService.findReaderById.mockResolvedValueOnce({ id: 42, resources: [{ id: 10 }] });
+
+      await scope.handler.handleCardTap(scope.createMockSocket(), CARD, 10);
+
+      expect(denied).toHaveBeenCalledWith({ resourceId: 10, userId: null, origin: 'reader' }, 'unknown_card');
+    });
+  });
 });

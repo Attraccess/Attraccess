@@ -1,4 +1,14 @@
-import { Inject, Injectable, OnModuleInit, BadRequestException, ConflictException, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  OnModuleInit,
+  BadRequestException,
+  ConflictException,
+  Logger,
+  Optional,
+} from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { announceResourceData } from '../events/resource-data-changed.event';
 
 import {
   ResourceFlowNodeType,
@@ -47,11 +57,11 @@ import { handOverMeters, returnToSwitchedSession } from './metering-handover';
 
 import { recordMeterUpdate } from './meter-audit';
 import { sleepSeconds } from './sleep-seconds';
+import { KeyedQueue } from './keyed-queue';
 
 export type { MeterProblem } from './metering-definition';
 
 export type { FinalCollection } from './metering-settlement';
-
 export { MeteringOperationError, MeteringTimeoutError } from './metering-readings';
 
 @Injectable()
@@ -62,9 +72,10 @@ export class ResourceMeteringService implements OnModuleInit {
     protected readonly flows: ResourceFlowsExecutorService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
     liveNotifications: LiveNotificationsService,
+    @Optional() events?: EventEmitter2,
   ) {
     this.catalog = new MeteringCatalog(this.store);
-    this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter);
+    this.readings = new MeteringReadings(this.store, this.unitOfWork, this.freshAfter, announceResourceData(events));
     this.settlement = new MeteringSettlement(this.store, this.unitOfWork, audit, liveNotifications, this.logger);
     this.segments = new MeteringSegments(
       this.store,
@@ -87,7 +98,8 @@ export class ResourceMeteringService implements OnModuleInit {
 
   protected readonly segments: MeteringSegments;
 
-  protected readonly queues = new Map<number, Promise<unknown>>();
+  /** Per resource: one metering request at a time. */
+  protected readonly queue = new KeyedQueue<number>();
 
   /** Freshness bound per pending operation. Pending operations never survive a restart, so memory is enough. */
   protected readonly freshAfter = new Map<string, Date>();
@@ -133,7 +145,7 @@ export class ResourceMeteringService implements OnModuleInit {
     kind: MeteringOperationKind,
     options: { trigger: ResourceFlowNodeType; timeoutSeconds: number; freshAfter?: Date },
   ): Promise<ResourceMeteringOperationRecord> {
-    return this.enqueue(session.resourceId, async () => {
+    return this.queue.run(session.resourceId, async () => {
       // The cron listed its meters earlier: a meter archived meanwhile gets no further request. This check is not
       // locked, so an archive right after it still lets one request out; `complete()` then refuses its reply.
       if (!archivedMeterAccepts(kind) && (await this.store.findMeterById(session.meterId))?.archivedAt)
@@ -209,17 +221,6 @@ export class ResourceMeteringService implements OnModuleInit {
   }
 
   // ---- operations -------------------------------------------------------------------------------
-
-  protected enqueue<T>(resourceId: number, work: () => Promise<T>): Promise<T> {
-    const next = (this.queues.get(resourceId) ?? Promise.resolve()).catch(() => undefined).then(work);
-    this.queues.set(resourceId, next);
-    void next
-      .catch(() => undefined)
-      .finally(() => {
-        if (this.queues.get(resourceId) === next) this.queues.delete(resourceId);
-      });
-    return next;
-  }
 
   @Cron(CronExpression.EVERY_MINUTE)
   async collectInterimReadings(): Promise<void> {

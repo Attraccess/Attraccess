@@ -3,7 +3,15 @@ import type { UsageSession, UsageSessionUser } from '@attraccess/application-mod
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
-import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 
 import type { TransactionScope } from '../../../database/unit-of-work';
 
@@ -16,6 +24,8 @@ import { RESOURCE_USAGE_LOG_CONTEXT } from '../lifecycle/usage-lifecycle';
 import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.port';
 
 import { getSessionCapacity } from './active-usage';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ResourceDataChangedEvent } from '../../events/resource-data-changed.event';
 
 /** Reads of active and past usage sessions, and the project assignment of an ended one. */
 @Injectable()
@@ -25,6 +35,7 @@ export class UsageSessionRecords {
   constructor(
     @Inject(USAGE_SESSION_STORE) private readonly sessionStore: UsageSessionStore,
     private readonly projectsService: ProjectsService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   /**
@@ -156,6 +167,8 @@ export class UsageSessionRecords {
 
     const project = dto.projectId === null ? null : await this.projectsService.findOneById(user.id, dto.projectId);
 
-    return this.sessionStore.assignProject(usage.id, project?.id ?? null);
+    const updated = await this.sessionStore.assignProject(usage.id, project?.id ?? null);
+    this.events?.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(resourceId));
+    return updated;
   }
 }

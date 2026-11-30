@@ -10,6 +10,7 @@ import {
 import { Button, LabeledSwitch, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { MqttManagementPort, parseManagementPort } from './managementPort';
 import { useToastMessage } from '../../../components/toastProvider';
+import { getApiErrorMessage } from '../../../utils/apiError';
 import en from './translations/create/en.json';
 import de from './translations/create/de.json';
 import { useState } from 'react';
@@ -58,7 +59,7 @@ export function CreateMqttServerForm(props?: Readonly<CreateMqttServerFormProps>
     onError: (err: Error) => {
       toast.error({
         title: t('errorGeneric'),
-        description: err.message || t('failedToCreate'),
+        description: getApiErrorMessage(err) || t('failedToCreate'),
       });
     },
   });

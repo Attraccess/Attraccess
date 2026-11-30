@@ -2,6 +2,7 @@ import type { AutoEndReason } from '../session-duration/session-duration.rules';
 import { ResourceFlowNodeType, isMeterBoundaryKind, isProjectChangeKind } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
+  UsageSessionEndReason,
   UsageLifecycleAttempt,
   UsageSession,
   UsageSessionWithParties,
@@ -70,6 +71,8 @@ export interface EndSessionOptions {
    * waits and ends the continuation, or the old part when the switch is rolled back.
    */
   followProjectSwitch?: boolean;
+  /** A flow's end-session node ends the session. */
+  endedByFlow?: boolean;
 }
 
 export interface StartSessionOptions {
@@ -100,6 +103,8 @@ export interface StartSessionOptions {
 export interface SessionEnd {
   endTime: Date;
   endNotes: string | null | undefined;
+  /** Absent for the part a project switch closes: its session goes on. */
+  endReason?: UsageSessionEndReason;
 }
 
 /** A usage that was ended and billed, with its charge transaction (none when nothing was charged). */

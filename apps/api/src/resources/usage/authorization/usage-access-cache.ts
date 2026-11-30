@@ -41,6 +41,8 @@ import {
 import { RESOURCE_USAGE_LOG_CONTEXT } from '../lifecycle/usage-lifecycle';
 
 import { UsageAccessRules } from './usage-access-rules';
+import { ResourceIntroductionRequiredException } from '../../../exceptions/resource.introduction.required.exception';
+import { ResourceRetrainingRequiredException } from '../../../exceptions/resource.retraining.required.exception';
 
 type AccessCacheEntry = { userId: number; resourceId: number; result: boolean; expiresAt: number };
 
@@ -114,6 +116,17 @@ export class UsageAccessCache {
         this.accessCacheInFlight.delete(key);
       }
     }
+  }
+
+  /** The refusal for a user who may not control the resource: introduced but due for retraining, or not introduced. */
+  async controlRefusal(
+    resourceId: number,
+    userId: number,
+    scope?: TransactionScope,
+  ): Promise<ResourceIntroductionRequiredException> {
+    return (await this.rules.isHeldBackByRetraining(resourceId, userId, scope))
+      ? new ResourceRetrainingRequiredException()
+      : new ResourceIntroductionRequiredException();
   }
 
   private invalidateAccessCache(predicate?: (entry: { userId: number; resourceId: number }) => boolean): void {

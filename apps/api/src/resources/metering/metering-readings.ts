@@ -27,6 +27,12 @@ export const INTERIM_MAX_AGE_MS = 5 * 60_000;
 
 export class MeteringOperationError extends Error {}
 
+export class MeteringTimeoutError extends MeteringOperationError {
+  constructor(seconds: number) {
+    super(`The metering flow did not reply within ${seconds}s`);
+  }
+}
+
 /** Only the retry of an outstanding charge still reads an archived meter, as a final collection. */
 export function archivedMeterAccepts(kind: MeteringOperationKind): boolean {
   return kind === 'final';
@@ -38,12 +44,6 @@ function observationTime(report: Extract<MeteringReport, { kind: 'reading' }>): 
   if (Number.isNaN(observedAt.getTime()) || observedAt.getTime() > now.getTime() + CLOCK_SKEW_MS)
     throw new MeteringValueError('invalid_observation_time', 'The observation time is invalid or in the future');
   return observedAt;
-}
-
-export class MeteringTimeoutError extends MeteringOperationError {
-  constructor(seconds: number) {
-    super(`The metering flow did not reply within ${seconds}s`);
-  }
 }
 
 /** The consumption a reading adds since the meter's previous observation. */
@@ -90,6 +90,8 @@ export class MeteringReadings {
     protected readonly store: MeteringStore,
     protected readonly unitOfWork: UnitOfWork,
     protected readonly freshAfter: ReadonlyMap<string, Date>,
+    /** A meter of the resource got a new value. */
+    protected readonly observed: (resourceId: number) => void = () => undefined,
   ) {}
 
   /** Wrong-meter, late and conflicting replies are rejected; repeated completions are idempotent. */
@@ -163,6 +165,7 @@ export class MeteringReadings {
       },
       scope,
     );
+    this.announceObservation(scope, meter.resourceId);
     await this.store.updateSession(
       session.id,
       { baselineValue: baseline, source: report.source ?? session.source },
@@ -323,6 +326,7 @@ export class MeteringReadings {
       },
       scope,
     );
+    this.announceObservation(scope, meter.resourceId);
     if (session && sessionTotal !== null)
       await this.store.updateSession(
         session.id,
@@ -334,6 +338,15 @@ export class MeteringReadings {
         scope,
       );
     return { total: (sessionTotal ?? value).toString(), observedAt };
+  }
+
+  /**
+   * Announces the new meter value once the unit of work committed: a listener that reads it earlier (the SCADA feed)
+   * would still see the old value while the transaction, for example a flow run's, is open. A rollback announces
+   * nothing.
+   */
+  protected announceObservation(scope: TransactionContext, resourceId: number): void {
+    scope.afterCommit(() => this.observed(resourceId));
   }
 
   protected async assertFreshObservation(

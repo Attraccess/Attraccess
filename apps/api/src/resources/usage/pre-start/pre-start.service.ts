@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ReleaseAttempt, ReleaseDecisionService } from '../../release-decisions/release-decision.service';
 import type { UsageSessionUser as User } from '@attraccess/application-models';
 import type { PreStartOrigin } from '@attraccess/plugins-backend-sdk';
 import { hookPrincipal } from './hook-principal';
@@ -43,13 +44,31 @@ export class PreStartService {
     private readonly hooks: ReaderUiHooksService,
     private readonly webSteps: WebStartStepStore,
     private readonly settings: SettingsService,
+    @Optional() private readonly decisions?: ReleaseDecisionService,
   ) {}
 
   hasHooks(): boolean {
     return this.hooks.hasPreStartHooks();
   }
 
+  /**
+   * An attempt the gate refuses ends here, so its denial is counted here. One it lets through is counted by the
+   * start; a confirmation question decides nothing.
+   */
   async evaluate(input: PreStartInput): Promise<PreStartOutcome> {
+    const attempt: ReleaseAttempt = { resourceId: input.resourceId, userId: input.user.id, origin: input.origin };
+    let outcome: PreStartOutcome;
+    try {
+      outcome = await this.runGate(input);
+    } catch (error) {
+      await this.decisions?.refused(attempt, error);
+      throw error;
+    }
+    if (outcome.decision === 'block') await this.decisions?.denied(attempt, 'plugin_blocked');
+    return outcome;
+  }
+
+  private async runGate(input: PreStartInput): Promise<PreStartOutcome> {
     if (!this.hooks.hasPreStartHooks()) return { decision: 'allow' };
     // Rethrown, not skipped: a resource that frees up before the start must not start without a hook decision.
     await this.usage.precheckStart(input.resourceId, input.user, input, input.supervisorUserId ?? null);
@@ -146,6 +165,8 @@ export class PreStartService {
     });
     if (outcome.decision === 'block') throw new StartBlockedException(outcome.reason);
     if (outcome.decision === 'confirm') {
+      // Nobody can be asked here, so the question refuses the start.
+      await this.decisions?.denied({ resourceId, userId: requester.id, origin: 'supervision' }, 'plugin_blocked');
       throw new StartBlockedException({
         code: 'CONFIRMATION_REQUIRED',
         title: outcome.confirmation.title,

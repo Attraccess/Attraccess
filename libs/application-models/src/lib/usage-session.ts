@@ -74,6 +74,12 @@ export interface UsageSessionFormSubmission {
 }
 
 /**
+ * How a usage session ended, published by the SCADA feed (`LastSession/EndReason`). Part of that public contract:
+ * values are never renamed. `admin` is someone who is neither the owner nor the supervisor.
+ */
+export type UsageSessionEndReason = 'user' | 'supervisor' | 'admin' | 'takeover' | 'auto_end' | 'flow';
+
+/**
  * A usage session (or a stored door action) with the relations a read asked for. A relation that was not read is
  * absent; a loaded relation whose row does not exist (a deleted user, no project) is null.
  */

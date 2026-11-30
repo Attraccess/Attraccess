@@ -1,4 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger';
+import { Exclude } from 'class-transformer';
 
 import {
   Column,
@@ -36,6 +37,10 @@ import { User } from './user.entity';
   where: '"autoEndAt" IS NOT NULL AND "endTime" IS NULL',
 })
 @Index('IDX_resource_usage_previous_usage', ['previousUsageId'], { unique: true })
+// The newest ended session of a resource: door actions are ended rows too and must not be walked through.
+@Index('IDX_resource_usage_ended_sessions', ['resourceId', 'endTime', 'id'], {
+  where: `"usageAction" = 'usage' AND "endTime" IS NOT NULL AND "lifecyclePending" = false`,
+})
 @Entity()
 export class ResourceUsage {
   @Column({ type: 'bigint', nullable: true })
@@ -279,6 +284,12 @@ export class ResourceUsage {
     nullable: true,
   })
   sessionStartTime!: Date | null;
+
+  /** How the session ended (`user`, `takeover`, `auto_end`, …); published by the SCADA feed. Null on older rows. */
+  @Column({ type: 'varchar', nullable: true, select: false })
+  @ApiHideProperty()
+  @Exclude()
+  endReason!: string | null;
 
   /** Internal lifecycle reservation; excluded from public usage and duration calculations. */
   @Column({ type: 'boolean', default: false })

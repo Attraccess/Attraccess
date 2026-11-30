@@ -17,6 +17,7 @@ import { setupAuditDatabase } from '../database/adapters/audit/audit.test-fixtur
 import { SettingsController } from '../settings/settings.controller';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { projectAuditRow } from './recorder/audit-row';
+import { MqttServerUpdateChecks } from '../mqtt/mqtt-server-update-checks';
 const req = { user: { id: 42, authenticationMethod: 'api-token', apiTokenId: 9 } } as AuthenticatedRequest;
 const secret = 'SECRET_MUST_NOT_BE_RECORDED';
 const plugin = {
@@ -74,6 +75,7 @@ describe('administration lifecycle hooks', () => {
       { mqttServersTotal: { inc: jest.fn(), dec: jest.fn() } } as never,
       { emit: jest.fn() } as never,
       audit as never,
+      new MqttServerUpdateChecks(),
     );
     let finish: () => void;
     audit.record.mockImplementationOnce(

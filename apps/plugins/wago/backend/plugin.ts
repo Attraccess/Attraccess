@@ -18,6 +18,7 @@ import { WagoUpdatesController } from './runtime/update/controller';
 import { WagoNetworkChangeService } from './network/service';
 import { WagoLiveUpdatesService } from './wago-live-updates.service';
 import { wagoStorage } from './storage';
+import { WagoScadaPublisher } from './scada/publisher';
 
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 class WagoPluginModule {}
@@ -67,6 +68,7 @@ const plugin: PluginBackendModule = {
         WagoCredentialRotationService,
         WagoNetworkChangeService,
         WagoLiveUpdatesService,
+        WagoScadaPublisher,
       ],
     };
   },

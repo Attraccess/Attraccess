@@ -51,6 +51,7 @@ export function resetTestFixture(scope: AttractapSessionHandlerSessionFlowButton
 
   scope.mockSupervisionService = {
     settleByCard: jest.fn(),
+    markStartAttempted: jest.fn(),
   };
 
   (scope.handler as any).meteringService = scope.metering;

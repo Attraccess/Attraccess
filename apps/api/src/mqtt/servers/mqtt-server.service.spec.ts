@@ -1,5 +1,6 @@
 import { MqttServerChangedEvent } from '../mqtt-server-changed.event';
 import { FakeMqttServerStore } from '../fake-mqtt-server.store';
+import { MqttServerUpdateChecks } from '../mqtt-server-update-checks';
 import { MqttServerService } from './mqtt-server.service';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' as const };
@@ -9,18 +10,21 @@ describe('MqttServerService change events', () => {
   const emit = jest.fn();
   let store: FakeMqttServerStore;
   let service: MqttServerService;
+  let checks: MqttServerUpdateChecks;
 
   beforeEach(async () => {
     jest.resetAllMocks();
     audit.record.mockResolvedValue({ status: 'recorded' });
     store = new FakeMqttServerStore();
     await store.createServer({ name: 'Broker', host: 'old', port: 1883 });
+    checks = new MqttServerUpdateChecks();
     service = new MqttServerService(
       store,
       { encrypt: (value: string) => `enc:${value}`, decryptIfEncrypted: (value: string) => value } as never,
       { mqttServersTotal: { inc: jest.fn(), dec: jest.fn() } } as never,
       { emit } as never,
       audit as never,
+      checks,
     );
   });
 
@@ -43,6 +47,25 @@ describe('MqttServerService change events', () => {
     await service.update(1, { password: 'secret' } as never, ACTOR);
     expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
     expect((await store.findServer(1))?.password).toBe('enc:secret');
+  });
+
+  it('announces a new client id, which the SCADA feed connects with', async () => {
+    await service.update(1, { clientId: 'workshop' }, ACTOR);
+    expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+  });
+
+  it('saves, announces and records nothing when a check refuses the edit', async () => {
+    const save = jest.spyOn(store, 'updateServer');
+    const check = jest.fn().mockRejectedValue(new Error('refused'));
+    checks.register(check);
+
+    await expect(service.update(1, { host: 'new' } as never, ACTOR)).rejects.toThrow('refused');
+
+    expect(check).toHaveBeenCalledWith(expect.objectContaining({ id: 1, host: 'new' }));
+    expect(save).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+    expect(audit.record).not.toHaveBeenCalled();
+    expect((await store.findServer(1))?.host).toBe('old');
   });
 
   it('announces a deletion', async () => {

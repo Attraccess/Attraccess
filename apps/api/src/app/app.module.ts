@@ -42,6 +42,9 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { McpModule } from '../mcp/mcp.module';
 
+import { ReleaseDecisionModule } from '../resources/release-decisions/release-decision.module';
+import { ScadaModule } from '../scada/scada.module';
+
 const logger = new Logger('AppModule');
 
 @Module({
@@ -61,6 +64,7 @@ const logger = new Logger('AppModule');
     SecurityModule,
     DatabaseConnectionModule,
     AuditModule,
+    ReleaseDecisionModule,
     ResourcesModule,
     ServeStaticModule.forRootAsync({
       imports: [ConfigModule],
@@ -136,6 +140,7 @@ const logger = new Logger('AppModule');
     DashboardModule,
     McpModule,
     LiveUpdatesModule,
+    ScadaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

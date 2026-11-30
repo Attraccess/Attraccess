@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { ReleaseDecisionService } from '../../../../resources/release-decisions/release-decision.service';
 import type { PluginBlockReason, PluginConfirmation } from '@attraccess/plugins-backend-sdk';
 import { hostReason } from '../../../../plugin-system/reader-ui/host-texts';
 import { PreStartService } from '../../../../resources/usage/pre-start/pre-start.service';
@@ -46,6 +47,7 @@ export class ReaderStartGate {
     private readonly alerts: ReaderUiAlertsService,
     private readonly attractapService: AttractapService,
     private readonly audit: UiAuditService,
+    @Optional() private readonly decisions?: ReleaseDecisionService,
   ) {}
 
   /** Precheck refusals are thrown, like the same refusal from `startSession`. */
@@ -60,7 +62,7 @@ export class ReaderStartGate {
         projectId: input.projectId,
         userId: input.user.id,
       });
-      if ('error' in used) return blocked(hostReason(used.error, card?.language));
+      if ('error' in used) return this.refuse(input, hostReason(used.error, card?.language));
       satisfied = used.satisfied;
     }
     if (!this.preStart.hasHooks()) return { kind: 'proceed', satisfied, language: card?.language };
@@ -122,7 +124,7 @@ export class ReaderStartGate {
         decision: 'block',
         reasonCode: 'CONFIRMATION_UNAVAILABLE',
       });
-      return blocked(hostReason('CONFIRMATION_UNAVAILABLE', card?.language));
+      return this.refuse(input, hostReason('CONFIRMATION_UNAVAILABLE', card?.language));
     }
 
     // No screen (Lite, old firmware, suspended reader): the per-resource override or the plugin default decides.
@@ -145,7 +147,16 @@ export class ReaderStartGate {
     if (policy === 'card-confirm' && usable && caps.steps.includes('card-confirm')) {
       if (this.steps.issueStart(socket, { ...spec, cardConfirm: true })) return { kind: 'held' };
     }
-    return blocked({ code: 'CONFIRMATION_REQUIRED', title: confirmation.title, body: confirmation.body });
+    return this.refuse(input, { code: 'CONFIRMATION_REQUIRED', title: confirmation.title, body: confirmation.body });
+  }
+
+  /** A refusal the reader gate makes itself; the pre-start gate counts the ones it makes. */
+  private async refuse(input: StartGateInput, reason: PluginBlockReason): Promise<StartGateResult> {
+    await this.decisions?.denied(
+      { resourceId: input.resourceId, userId: input.user.id, origin: 'reader' },
+      'plugin_blocked',
+    );
+    return blocked(reason);
   }
 
   /** After the stop reply: the advisory question for the holder, else the plugin's default. Never throws. */

@@ -1,4 +1,9 @@
-import type { PluginReaderRecord, PluginReaderRecordChanges, ResourceType } from '@attraccess/application-models';
+import type {
+  PluginReaderRecord,
+  PluginReaderRecordChanges,
+  ReleaseDenialReason,
+  ResourceType,
+} from '@attraccess/application-models';
 import {
   PLUGIN_READER_LIMITS,
   PluginReader,
@@ -9,8 +14,10 @@ import {
   PluginReaderTapFailureReason,
   PluginReaderTapResult,
 } from '@attraccess/plugins-backend-sdk';
-import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ResourceDataChangedEvent } from '../../resources/events/resource-data-changed.event';
 import { AUDIT_RECORDER, AuditDetails, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '../../audit/recorder/audit-event';
 import { ResourceIntroductionRequiredException } from '../../exceptions/resource.introduction.required.exception';
 import { ResourceUsageImpossibleMaintenanceInProgressException } from '../../exceptions/resource.maintenance.inUse.exception';
@@ -24,6 +31,7 @@ import {
   allowedReaderActions,
   canAssign,
 } from '../../resources/reader-capabilities/reader-capabilities';
+import { ReleaseDecisionService } from '../../resources/release-decisions/release-decision.service';
 import { ResourceUsageService } from '../../resources/usage/sessions/resource-usage.service';
 import { PluginCardAuthentication, PluginCardAuthentications } from './plugin-card-authentications';
 import { PLUGIN_READER_STORE, type PluginReaderStore } from './plugin-reader-store.port';
@@ -42,6 +50,12 @@ const coreCapabilities = (capabilities: PluginReaderCapabilities): ReaderCapabil
   resourceTypes: capabilities.resourceTypes as ResourceType[],
   actions: capabilities.actions as ReaderAction[],
 });
+
+const sameList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((value, index) => value === b[index]);
+
+const sameCapabilities = (stored: PluginReaderRecord['capabilities'], next: PluginReaderCapabilities): boolean =>
+  sameList(stored.resourceTypes, next.resourceTypes) && sameList(stored.actions, next.actions);
 
 function toReader(row: PluginReaderRecord): PluginReader {
   return {
@@ -90,15 +104,38 @@ export class PluginReadersService {
     private readonly moduleRef: ModuleRef,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly authentications: PluginCardAuthentications,
+    @Optional() private readonly decisions?: ReleaseDecisionService,
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
+
+  /** A refusal before the door action; the action counts its own refusals. */
+  private async countRefusal(resourceId: number, userId: number | null, reason: ReleaseDenialReason): Promise<void> {
+    await this.decisions?.denied({ resourceId, userId, origin: 'plugin_reader' }, reason);
+  }
+
+  /** A card nobody knows, held to a plugin reader that serves a resource, is a refused release. Never rejects. */
+  async countUnknownCard(pluginId: string, deviceId: string): Promise<void> {
+    try {
+      const reader = await this.findReader(pluginId, deviceId);
+      if (reader?.resourceId != null) await this.countRefusal(reader.resourceId, null, 'unknown_card');
+    } catch (error) {
+      this.logger.warn(`Could not count an unknown card of plugin ${pluginId}: ${(error as Error).message}`);
+    }
+  }
 
   private findReader(pluginId: string, deviceId: string): Promise<PluginReaderRecord | null> {
     return this.store.find(pluginId, deviceId);
   }
 
-  private serialize<T>(work: () => Promise<T>): Promise<T> {
-    const run = this.writes.then(work, work);
-    this.writes = run.catch(() => undefined);
+  /** Every write goes through here; one that calls `changed` (it changed a stored row) announces it. */
+  private serialize<T>(work: (changed: () => void) => Promise<T>): Promise<T> {
+    let didChange = false;
+    const step = () => work(() => (didChange = true));
+    const run = this.writes.then(step, step);
+    this.writes = run.then(
+      () => didChange && this.events?.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(null)),
+      () => undefined,
+    );
     return run;
   }
 
@@ -109,39 +146,57 @@ export class PluginReadersService {
   }
 
   async register(pluginId: string, deviceId: string, changes: Required<PluginReaderChanges>): Promise<PluginReader> {
-    return this.serialize(async () => {
+    return this.serialize(async (changed) => {
       const existing = await this.findReader(pluginId, deviceId);
-      if (existing) return this.applyChanges(existing, changes);
+      if (existing) return this.applyChanges(existing, changes, changed);
       if ((await this.store.count(pluginId)) >= PLUGIN_READER_LIMITS.maxReaders) {
         throw new PluginReaderError(
           'LIMIT_REACHED',
           `A plugin can register at most ${PLUGIN_READER_LIMITS.maxReaders} readers`,
         );
       }
-      return toReader(await this.store.create({ pluginId, deviceId, ...changes }));
+      const created = await this.store.create({ pluginId, deviceId, ...changes });
+      changed();
+      return toReader(created);
     });
   }
 
   async update(pluginId: string, deviceId: string, changes: PluginReaderChanges): Promise<PluginReader> {
-    return this.serialize(async () => this.applyChanges(await this.requireReader(pluginId, deviceId), changes));
+    return this.serialize(async (changed) =>
+      this.applyChanges(await this.requireReader(pluginId, deviceId), changes, changed),
+    );
   }
 
-  /** Narrowed capabilities that no longer allow the assigned resource unassign it. */
-  private async applyChanges(reader: PluginReaderRecord, changes: PluginReaderChanges): Promise<PluginReader> {
+  /**
+   * Narrowed capabilities that no longer allow the assigned resource unassign it. Only what differs is stored: a
+   * reader registered again unchanged (every plugin start) writes nothing.
+   */
+  private async applyChanges(
+    reader: PluginReaderRecord,
+    changes: PluginReaderChanges,
+    changed: () => void,
+  ): Promise<PluginReader> {
     const patch: PluginReaderRecordChanges = {};
-    if (changes.name !== undefined) patch.name = changes.name;
+    if (changes.name !== undefined && changes.name !== reader.name) patch.name = changes.name;
     if (changes.capabilities !== undefined) {
-      patch.capabilities = changes.capabilities;
+      if (!sameCapabilities(reader.capabilities, changes.capabilities)) patch.capabilities = changes.capabilities;
       if (reader.resourceId !== null) {
         const resource = await this.store.findResource(reader.resourceId);
         if (!resource || !canAssign(coreCapabilities(changes.capabilities), resource)) patch.resourceId = null;
       }
     }
-    return toReader(await this.store.update(reader.id, patch));
+    if (Object.keys(patch).length === 0) return toReader(reader);
+    const updated = await this.store.update(reader.id, patch);
+    changed();
+    return toReader(updated);
   }
 
   async remove(pluginId: string, deviceId: string): Promise<void> {
-    await this.serialize(() => this.store.delete(pluginId, deviceId));
+    await this.serialize(async (changed) => {
+      if (!(await this.findReader(pluginId, deviceId))) return;
+      await this.store.delete(pluginId, deviceId);
+      changed();
+    });
   }
 
   async get(pluginId: string, deviceId: string): Promise<PluginReader | null> {
@@ -154,7 +209,7 @@ export class PluginReadersService {
   }
 
   async assignResource(pluginId: string, deviceId: string, resourceId: number): Promise<PluginReader> {
-    return this.serialize(async () => {
+    return this.serialize(async (changed) => {
       const reader = await this.requireReader(pluginId, deviceId);
       const resource = await this.store.findResource(resourceId);
       if (!resource) throw new PluginReaderError('RESOURCE_NOT_FOUND', `No resource with id ${resourceId}`);
@@ -164,14 +219,20 @@ export class PluginReadersService {
           `The reader's capabilities do not allow resource ${resourceId}`,
         );
       }
-      return toReader(await this.store.update(reader.id, { resourceId }));
+      if (reader.resourceId === resourceId) return toReader(reader);
+      const updated = await this.store.update(reader.id, { resourceId });
+      changed();
+      return toReader(updated);
     });
   }
 
   async unassignResource(pluginId: string, deviceId: string): Promise<PluginReader> {
-    return this.serialize(async () => {
+    return this.serialize(async (changed) => {
       const reader = await this.requireReader(pluginId, deviceId);
-      return toReader(reader.resourceId === null ? reader : await this.store.update(reader.id, { resourceId: null }));
+      if (reader.resourceId === null) return toReader(reader);
+      const updated = await this.store.update(reader.id, { resourceId: null });
+      changed();
+      return toReader(updated);
     });
   }
 
@@ -185,7 +246,11 @@ export class PluginReadersService {
 
   /** Uninstall: the plugin's readers and their assignments go. Disabling keeps them. */
   async deleteAllForPlugin(pluginId: string): Promise<void> {
-    await this.serialize(() => this.store.deleteAllOfPlugin(pluginId));
+    await this.serialize(async (changed) => {
+      if ((await this.store.count(pluginId)) === 0) return;
+      await this.store.deleteAllOfPlugin(pluginId);
+      changed();
+    });
   }
 
   /** Consumes the handle first, so it is spent on every outcome. */
@@ -205,7 +270,13 @@ export class PluginReadersService {
         this.tapping.delete(key);
       }
     }
-    return this.finishTap(pluginId, await this.findReader(pluginId, deviceId), card, refusal(reason));
+    const reader = await this.findReader(pluginId, deviceId);
+    // An invalid handle is no tap: nobody asked to be let in. BUSY means the reader still handles another tap (usually
+    // a double tap), which counts its own attempt.
+    if (card && reason !== 'BUSY' && reader?.resourceId != null) {
+      await this.countRefusal(reader.resourceId, card.userId, 'other');
+    }
+    return this.finishTap(pluginId, reader, card, refusal(reason));
   }
 
   private async runTap(
@@ -219,16 +290,20 @@ export class PluginReadersService {
     const resource = reader.resourceId === null ? null : await this.store.findResource(reader.resourceId);
     if (!resource) return refuse('NO_RESOURCE');
     const [action] = allowedReaderActions(coreCapabilities(reader.capabilities as PluginReaderCapabilities), resource);
-    if (action !== 'open') return refuse('ACTION_NOT_ALLOWED');
+    const notPermitted = async (reason: PluginReaderTapFailureReason) => {
+      await this.countRefusal(resource.id, card.userId, 'not_permitted');
+      return refuse(reason);
+    };
+    if (action !== 'open') return notPermitted('ACTION_NOT_ALLOWED');
     // A deleted user is not found (soft delete); a disabled one may not act.
     const user = await this.store.findCardOwner(card.userId);
-    if (!user || user.isDisabled) return refuse('ACCESS_DENIED');
+    if (!user || user.isDisabled) return notPermitted('ACCESS_DENIED');
     // The card may have been deactivated or removed since it was authenticated.
-    if (!(await this.store.isActiveCardOf(card.cardId, user.id))) return refuse('ACCESS_DENIED');
+    if (!(await this.store.isActiveCardOf(card.cardId, user.id))) return notPermitted('ACCESS_DENIED');
     try {
       await this.moduleRef
         .get(ResourceUsageService, { strict: false })
-        .openDoor(resource.id, { id: user.id, username: user.username });
+        .openDoor(resource.id, { id: user.id, username: user.username }, 'plugin_reader');
     } catch (error) {
       const reason = gateRefusal(error);
       if (!reason) throw error;

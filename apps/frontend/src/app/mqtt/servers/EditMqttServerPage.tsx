@@ -1,6 +1,7 @@
 import { Checkbox, Description, Form, Input, Label, Spinner, TextField } from '@heroui/react';
 import { EditMqttServerConnectionSection } from './EditMqttServerConnectionSection';
 import { TlsSection } from './TlsSection';
+import { ScadaFeedSection } from './scada/ScadaFeedSection';
 import { Select } from '../../../components/select/index';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MqttMessageExplorer } from '../explorer/MqttMessageExplorer';
@@ -11,6 +12,7 @@ import { Button, LabeledSwitch, PageHeader, PasswordInput, useTranslations } fro
 import { MqttManagementPort, parseManagementPort } from './managementPort';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
+import { getApiErrorMessage } from '../../../utils/apiError';
 import en from './translations/edit/en.json';
 import de from './translations/edit/de.json';
 import { useState, useEffect } from 'react';
@@ -90,7 +92,8 @@ export function EditMqttServerPage() {
     onError: (err: Error) => {
       showError({
         title: t('errorGeneric'),
-        description: err.message || t('failedToUpdate'),
+        // The server says why it refused, for example a SCADA feed that would collide.
+        description: getApiErrorMessage(err) || t('failedToUpdate'),
       });
     },
   });
@@ -260,6 +263,8 @@ export function EditMqttServerPage() {
           </Button>
         </div>
       </Form>
+
+      {hasPermission('resources.update') && <ScadaFeedSection mqttServerId={server.id} />}
 
       {hasPermission(MQTT_EXPLORER_PERMISSION) && <MqttMessageExplorer mqttServerId={server.id} />}
 

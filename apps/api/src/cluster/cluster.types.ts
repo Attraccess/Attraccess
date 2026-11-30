@@ -58,6 +58,8 @@ export interface ReaderPresence {
    * (it reconnected there before the cleanup): flows armed through the gone instance's socket are gone with it.
    */
   onReaderMoved(handler: (readerId: number) => Promise<void> | void): void;
+  /** Runs on the instance whose last socket of a reader closed; another instance may hold the reader by now. */
+  onReaderDisconnected(handler: (readerId: number) => void): void;
   /** Runs on every instance when a reader signs in anywhere, with the holding instance. */
   onReaderConnected(handler: (readerId: number, instanceId: string) => void): void;
 }

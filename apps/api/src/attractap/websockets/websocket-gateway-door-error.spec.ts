@@ -142,7 +142,7 @@ describe('AttractapSessionHandler – door action error propagation', () => {
     it('should send success on successful unlock', async () => {
       await (handler as any).handleUnlockDoor(mockSocket, eventData);
 
-      expect(mockResourceUsageService.unlockDoor).toHaveBeenCalledWith(10, mockUser);
+      expect(mockResourceUsageService.unlockDoor).toHaveBeenCalledWith(10, mockUser, 'reader');
       expect(mockSocket.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -200,7 +200,7 @@ describe('AttractapSessionHandler – door action error propagation', () => {
     it('should send success on successful unlatch', async () => {
       await (handler as any).handleUnlatchDoor(mockSocket, eventData);
 
-      expect(mockResourceUsageService.unlatchDoor).toHaveBeenCalledWith(10, mockUser);
+      expect(mockResourceUsageService.unlatchDoor).toHaveBeenCalledWith(10, mockUser, 'reader');
       expect(mockSocket.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({

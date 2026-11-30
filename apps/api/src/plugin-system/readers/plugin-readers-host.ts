@@ -14,12 +14,12 @@ export function createHostCardsContext(
   plugin: { id: string; permissions?: PluginPermission[] },
   host: PluginHostRefs,
 ): PluginCardsContext {
+  const ownsReaders = (plugin.permissions ?? []).includes(PluginPermission.READER_DEVICES);
   return createPluginCardsContext(
     plugin.id,
     () => host.get(CardOperationsService),
-    (plugin.permissions ?? []).includes(PluginPermission.READER_DEVICES)
-      ? () => host.get(PluginCardAuthentications)
-      : undefined,
+    ownsReaders ? () => host.get(PluginCardAuthentications) : undefined,
+    ownsReaders ? (device) => host.get(PluginReadersService).countUnknownCard(plugin.id, device) : undefined,
   );
 }
 

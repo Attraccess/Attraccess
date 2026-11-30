@@ -57,6 +57,10 @@ export class MqttServerController {
     type: MqttServerDto,
   })
   @ApiResponse({ status: 404, description: 'MQTT server not found' })
+  @ApiResponse({
+    status: 409,
+    description: 'The edit would make the SCADA feed of this server collide with the feed of another server',
+  })
   async updateOne(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateMqttServerDto: UpdateMqttServerDto,

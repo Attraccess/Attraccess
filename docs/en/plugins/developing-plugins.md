@@ -307,6 +307,7 @@ awaiting it, a timer or an event handler is not covered: an error there is yours
 | `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                  | `CARD_AUTHENTICATION`    |
 | `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).              | `REPORT_RESOURCE_HEALTH` |
 | `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md). | `READER_DEVICES`         |
+| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                   | `PUBLISH_SCADA_DATA`     |
 
 > [!IMPORTANT]
 > A plugin has no database access. Keep data of your own in declared tables through `context.storage`
@@ -340,6 +341,84 @@ naming the missing permission.
 | `CARD_AUTHENTICATION`    | `context.cards` — authenticate NFC cards held to your plugin's own devices with the Attraccess card keys; your plugin gets the card and its owner, never the keys. See [Card Authentication for Plugins](plugins/card-authentication.md).           |
 | `READER_DEVICES`         | `context.readers` — register your plugin's own card readers; a card authenticated on one runs its action on its assigned resource for the card owner, with the same checks as an Attractap reader. See [Plugin Readers](plugins/plugin-readers.md). |
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` — set and clear your plugin's own health entries on resources. See [Resource health](#resource-health).                                                                                                                    |
+| `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems, and get the pseudonym a feed uses for a user. See [SCADA feed data](#scada-feed-data).                                                                                           |
+
+### SCADA feed data
+
+Attraccess publishes a [Sparkplug B feed](devices/mqtt/sparkplug-b.md) for SCADA systems. With `PUBLISH_SCADA_DATA`, `context.scada` adds your plugin's own typed data to it, on resources and on devices of your own.
+
+```ts
+const scada = context.scada;
+if (!scada) return; // an older host
+const target = { deviceKey: 'cc100-1' }; // or { resourceId: 42 }
+
+await scada.define({
+  target,
+  metrics: [
+    {
+      name: 'Online',
+      type: 'Boolean',
+      description: { en: 'The controller is reachable', de: 'Der Controller ist erreichbar' },
+      personal: false,
+    },
+    {
+      name: 'Holder',
+      type: 'String',
+      description: { en: 'Who booked the machine', de: 'Wer die Maschine gebucht hat' },
+      personal: true,
+    },
+  ],
+});
+await scada.set(target, { Online: true });
+const declared = await scada.list(); // reconcile after a restart
+await scada.remove(target);
+```
+
+- A **resource target** adds the metrics to the device `resource-<id>` as `Plugins/<pluginName>/<name>`. A **device key** creates your own device `plugin-<pluginName>-<key>`, with the metrics under your names. Give it an `Info/Name` metric.
+- Types are `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` and `DateTime` (a `Date` or UTC milliseconds). `null` publishes a metric without a value. `Int64` and `UInt64` take safe integers; strings have at most 1024 characters.
+- A name has at most 128 characters: segments of letters, digits, spaces, `_`, `.` and `-`, each starting with a letter or digit, separated by `/`. A device key has 1 to 64 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, starting with a letter or digit. A target holds up to 100 metrics. A plugin can declare up to 1000 targets: `define()` throws for a new target beyond that, while targets you already have can still be declared again. Remove targets you no longer need with `remove()`.
+- You cannot write core metrics or another plugin's metrics. On a resource, names that start like a core namespace (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` and the others) or `Plugins/` are refused. On your own device, `Plugins/`, `Node Control/` and `bdSeq` are refused.
+- `define` replaces the target's metrics and keeps the values of metrics whose name, type and `personal` stay. Adding, removing or retyping a published metric gives the device a new birth. `set` changes only the values you pass; a change is published as device data. Setting a metric you did not declare, a wrong value type, an invalid name or key throws. A resource that does not exist is skipped.
+- `description` needs a non-empty English and German text of at most 500 characters each.
+- `personal: true` marks a value that names or describes a person. You write it per feed, see [personal values](#personal-values-in-the-scada-feed). Mark every value that could identify somebody. If even one of your metrics is personal, your plugin's data is off in every feed until an operator switches it on in the data categories.
+- The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
+- Operators can switch your plugin's data off per feed. Disabling the plugin, or a version of it without `PUBLISH_SCADA_DATA`, takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it; deleting an MQTT server deletes what plugins wrote for its feed.
+- Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
+- Optional on the context: older hosts do not provide `context.scada`; check before use. A host that does not know `PUBLISH_SCADA_DATA` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
+
+#### Personal values in the SCADA feed
+
+There is one feed per MQTT server, and each has its own _Personal data_ setting: _Off_, _Pseudonym_ or _Name_. So a personal value has no single right form. You write it once for each feed, in the form its `feed.personalData` asks for. This is what you write with `setPersonal(feed, …)`:
+
+- `off`: nothing. The feed leaves your personal metrics out, and a write for it does nothing.
+- `pseudonym`: no name, and nothing else that identifies a person. Refer to a user only by `pseudonym(feed, userId)`, for example in a text.
+- `name`: the value with names.
+
+```ts
+import type { PluginScadaFeed } from '@attraccess/plugins-backend-sdk';
+
+// The define() above also declares Holder (String, personal: true).
+// holderName and holderUserId are your plugin's own data.
+const publish = async (feeds: PluginScadaFeed[]) => {
+  for (const feed of feeds) {
+    if (feed.personalData === 'off') continue;
+    const who = feed.personalData === 'name' ? holderName : await scada.pseudonym(feed, holderUserId);
+    if (who === null) continue; // the feed changed meanwhile; you are called again
+    await scada.setPersonal(feed, target, { Holder: `Booked by ${who}` });
+  }
+};
+const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
+```
+
+- `watchFeeds(listener)` calls your listener with the enabled feeds soon after you register it, and again whenever one is switched on or off, its setting changes, or its pseudonyms are regenerated. `feeds()` returns the same list once. The listener runs on every API instance. If it throws, the error is logged and it is called again at the next check, within about a minute.
+- When your own data changes (another person books the machine), call the same function again: `await publish(await scada.feeds())`. Call `stopWatching()` when your module shuts down.
+- `pseudonym(feed, userId)` returns the code the feed also uses in Attraccess's own user metrics, so a SCADA system can tell that both mean the same person. Each feed has its own codes: never reuse a code or a pseudonymous text of one feed for another. It returns `null` unless the feed is set to `pseudonym` and unchanged since you got it.
+- A feed publishes only what you wrote for it under its present setting. Its `version` changes when its setting changes, also back to an earlier one, when it is switched off and on again, and when its pseudonyms are regenerated. Each time, the host deletes the personal values plugins wrote for that feed, as it does when the MQTT server is deleted. Your personal metrics then have no value, as for a new feed, until you write them again when `watchFeeds` reports the new version. `setPersonal` with an outdated `feed` does nothing, so a late write cannot put a name into a feed that has switched to pseudonyms.
+- `set()` throws for a personal metric, and `setPersonal()` for any other. To clear a personal value, write `null` with `setPersonal()`.
+- `setPersonal()` checks the call first: a target you did not declare (a resource that does not exist is skipped), a metric you did not declare or that is not personal, or a value of the wrong type throws, whatever the feed. A valid write for a feed that is off, not licensed, disabled or has changed since you got it does nothing.
+- Without the license module `scada`, `feeds()` returns an empty list, `watchFeeds` reports no feeds, `pseudonym()` returns `null` and `setPersonal()` does nothing. After your plugin is uninstalled, its code that still runs gets no feeds and no pseudonyms.
+- With `PUBLISH_SCADA_DATA`, a plugin can ask for the pseudonym of any user in a _Pseudonym_ feed, so it can tell who is behind a code. Operators should grant this permission only to plugins they trust; do not use it for anything but writing your own values.
+- Attraccess **cannot check** what you write. Whether a _Pseudonym_ feed stays free of names depends on your plugin.
 
 ### Resource health
 

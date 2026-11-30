@@ -2,8 +2,12 @@ import { registerAttractapSupervisionHandlerFixture } from './handler.test-fixtu
 import type { SocketState } from './handler.test-fixture';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { AttractapEventType, AuthenticatedWebSocket } from '../../websocket.types';
-import { ResourceType, SupervisionMode } from '@attraccess/application-models';
+import { ReleaseOutcome, ResourceType, SupervisionMode, type ReleaseDecision } from '@attraccess/application-models';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { ReaderSupervisionCallbacks } from '../../../../resources/supervision/supervision.types';
+import { ReleaseDecisionService } from '../../../../resources/release-decisions/release-decision.service';
+import type { ReleaseDecisionStore } from '../../../../resources/release-decisions/release-decision-store.port';
+import { ResourceReleaseDecisionEvent } from '../../../../resources/release-decisions/release-decision.event';
 
 // What SupervisionService hands to onResolved: no name parts, the display name already computed.
 const RESOLVED_SUPERVISOR = { id: 2, username: 'supervisor', displayName: 'Sue Pervisor' };
@@ -367,6 +371,55 @@ describe('AttractapSupervisionHandler', () => {
       await request(socket);
 
       expect(errorSent(socket)).toBe('SUPERVISION_NOT_SUPPORTED');
+    });
+
+    describe('release decisions', () => {
+      let decided: ReleaseDecision[];
+
+      beforeEach(() => {
+        decided = [];
+        const events = new EventEmitter2();
+        events.on(ResourceReleaseDecisionEvent.EVENT_NAME, (event: ResourceReleaseDecisionEvent) =>
+          decided.push(event.decision),
+        );
+        const store = { increment: async () => true } as unknown as ReleaseDecisionStore;
+        Object.assign(fixture.handler, { releaseDecisions: new ReleaseDecisionService(store, events) });
+      });
+
+      const outcomes = () => decided.map(({ outcome, reason, origin }) => [outcome, reason, origin]);
+      const notPermitted = [[ReleaseOutcome.DENIED, 'not_permitted', 'supervision']];
+
+      it('counts a resource without supervision as one not_permitted supervision decision', async () => {
+        const socket = tappedSocket();
+        fixture.resourceReads.findResource.mockResolvedValue({
+          id: fixture.RESOURCE_ID,
+          supervisionMode: SupervisionMode.INTRODUCTION_REQUIRED,
+        });
+
+        await request(socket);
+
+        expect(errorSent(socket)).toBe('SUPERVISION_NOT_SUPPORTED');
+        expect(outcomes()).toEqual(notPermitted);
+        expect(decided[0]).toMatchObject({ resourceId: fixture.RESOURCE_ID, userId: fixture.requester.id });
+      });
+
+      it('counts a request nobody can supervise as one not_permitted supervision decision', async () => {
+        const socket = tappedSocket();
+        fixture.supervisionService.getEligibleSupervisorIds.mockResolvedValue([]);
+
+        await request(socket);
+
+        expect(errorSent(socket)).toBe('NO_SUPERVISORS_AVAILABLE');
+        expect(outcomes()).toEqual(notPermitted);
+        expect(decided[0]).toMatchObject({ resourceId: fixture.RESOURCE_ID, userId: fixture.requester.id });
+      });
+
+      it('counts nothing yet for an opened request: its approval or expiry decides it', async () => {
+        await request(tappedSocket());
+
+        expect(fixture.supervisionService.createReaderRequest).toHaveBeenCalled();
+        expect(decided).toEqual([]);
+      });
     });
   });
 

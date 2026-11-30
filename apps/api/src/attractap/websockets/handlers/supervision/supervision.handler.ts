@@ -23,6 +23,7 @@ import { asCoreUser, type CoreUser } from '../../../core-user';
 import { ATTRACTAP_RESOURCE_READS, type AttractapResourceReads } from '../../../reader-resource-reads.port';
 import { assertReaderPaired } from '../../../reader-pairing';
 
+import { ReleaseDecisionService } from '../../../../resources/release-decisions/release-decision.service';
 import { CardOperationsService } from '../../card-operations.service';
 import { assertReaderRelaysCards } from '../card/card-write-errors';
 import { WebsocketService } from '../../websocket.service';
@@ -61,6 +62,10 @@ export class AttractapSupervisionHandler implements OnModuleInit {
 
   @Inject(ATTRACTAP_RESOURCE_READS)
   protected resourceReads: AttractapResourceReads;
+
+  @Optional()
+  @Inject(ReleaseDecisionService)
+  protected releaseDecisions?: ReleaseDecisionService;
 
   /**
    * Registers this handler as the service's reader-arming port. A registration hook rather than an
@@ -239,10 +244,12 @@ export class AttractapSupervisionHandler implements OnModuleInit {
       return;
     }
 
+    const attempt = { resourceId, userId: requester.id, origin: 'supervision' } as const;
     if (
       resource.supervisionMode !== SupervisionMode.SUPERVISION_ALLOWED &&
       resource.supervisionMode !== SupervisionMode.SUPERVISION_REQUIRED
     ) {
+      await this.releaseDecisions?.denied(attempt, 'not_permitted');
       await socket.sendMessage(
         new AttractapEvent(AttractapEventType.SUPERVISION_REQUEST, { error: 'SUPERVISION_NOT_SUPPORTED' }),
       );
@@ -265,6 +272,7 @@ export class AttractapSupervisionHandler implements OnModuleInit {
     // Only introducers may supervise, so an empty list means the reader must not start a request.
     const eligibleSupervisorIds = await this.supervisionService.getEligibleSupervisorIds(resourceId, requester.id);
     if (eligibleSupervisorIds.length === 0) {
+      await this.releaseDecisions?.denied(attempt, 'not_permitted');
       await socket.sendMessage(
         new AttractapEvent(AttractapEventType.SUPERVISION_REQUEST, { error: 'NO_SUPERVISORS_AVAILABLE' }),
       );

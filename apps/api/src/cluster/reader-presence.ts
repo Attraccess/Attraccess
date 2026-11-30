@@ -41,6 +41,7 @@ class LocalHoldings {
 export class LocalReaderPresence implements ReaderPresence {
   private readonly local = new LocalHoldings();
   private readonly connectedHandlers: Array<(readerId: number, instanceId: string) => void> = [];
+  private readonly disconnectedHandlers: Array<(readerId: number) => void> = [];
 
   constructor(private readonly instanceId: string) {}
 
@@ -50,7 +51,12 @@ export class LocalReaderPresence implements ReaderPresence {
   }
 
   socketDisconnected(readerId: number, socketId: string): void {
-    this.local.remove(readerId, socketId);
+    if (this.local.remove(readerId, socketId) !== null) return;
+    this.disconnectedHandlers.forEach((handler) => handler(readerId));
+  }
+
+  onReaderDisconnected(handler: (readerId: number) => void): void {
+    this.disconnectedHandlers.push(handler);
   }
 
   async holders(readerId: number): Promise<ReaderHolder[]> {
@@ -87,6 +93,7 @@ export class ValkeyReaderPresence implements ReaderPresence {
   private readonly lostHandlers: Array<(readerId: number) => Promise<void> | void> = [];
   private readonly movedHandlers: Array<(readerId: number) => Promise<void> | void> = [];
   private readonly connectedHandlers: Array<(readerId: number, instanceId: string) => void> = [];
+  private readonly disconnectedHandlers: Array<(readerId: number) => void> = [];
   /** Writes are retried every heartbeat: an outage is logged once, not once per reader and heartbeat. */
   private writesFailing = false;
   private resyncing = false;
@@ -119,7 +126,14 @@ export class ValkeyReaderPresence implements ReaderPresence {
     void valkeyCall(this.client, async () => {
       await this.client.hdel(readerKey(readerId), this.instances.id);
       await this.client.srem(instanceReadersKey(this.instances.id), String(readerId));
-    }).catch((error) => this.logger.warn(`Could not record reader ${readerId} as gone: ${(error as Error).message}`));
+    })
+      .catch((error) => this.logger.warn(`Could not record reader ${readerId} as gone: ${(error as Error).message}`))
+      // Told once Valkey no longer names this instance, so a reader of the answer sees it gone.
+      .finally(() => this.disconnectedHandlers.forEach((handler) => handler(readerId)));
+  }
+
+  onReaderDisconnected(handler: (readerId: number) => void): void {
+    this.disconnectedHandlers.push(handler);
   }
 
   async holders(readerId: number): Promise<ReaderHolder[]> {

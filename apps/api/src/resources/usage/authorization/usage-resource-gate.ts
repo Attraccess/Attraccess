@@ -2,7 +2,7 @@ import type { UsageSessionResource } from '@attraccess/application-models';
 import { SupervisionMode } from '@attraccess/application-models';
 import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
 
-import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
@@ -10,7 +10,7 @@ import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.p
 
 import { ResourceUsageImpossibleMaintenanceInProgressException } from '../../../exceptions/resource.maintenance.inUse.exception';
 
-import { ResourceIntroductionRequiredException } from '../../../exceptions/resource.introduction.required.exception';
+import { ReleaseNotPermittedException } from '../../../exceptions/release.not.permitted.exception';
 
 import { ResourceNotFoundException } from '../../../exceptions/resource.notFound.exception';
 
@@ -105,7 +105,7 @@ export class UsageResourceGate {
 
       if (!canStartSession) {
         this.logger.warn(`User ${user.id} cannot control resource ${resourceId} - missing introduction`);
-        throw new ResourceIntroductionRequiredException();
+        throw await this.access.controlRefusal(resourceId, user.id, scope);
       }
     }
 
@@ -134,7 +134,7 @@ export class UsageResourceGate {
     await this.assertSupportsSupervision(resourceId, scope, preloadedResource);
 
     if (supervisorUserId === requester.id) {
-      throw new BadRequestException('You cannot supervise your own session');
+      throw new ReleaseNotPermittedException('You cannot supervise your own session');
     }
 
     if (!(await this.sessions.userExists(supervisorUserId, scope))) {
@@ -172,7 +172,7 @@ export class UsageResourceGate {
       resource.supervisionMode !== SupervisionMode.SUPERVISION_ALLOWED &&
       resource.supervisionMode !== SupervisionMode.SUPERVISION_REQUIRED
     ) {
-      throw new BadRequestException('This resource does not support supervised sessions');
+      throw new ReleaseNotPermittedException('This resource does not support supervised sessions');
     }
 
     return resource;

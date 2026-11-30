@@ -74,6 +74,7 @@
   - [MQTT Server Setup](devices/mqtt/server-setup.md)
   - [MQTT Message Explorer](devices/mqtt/message-explorer.md)
   - [MQTT Examples](devices/mqtt/examples.md)
+  - [SCADA feed (Sparkplug B)](devices/mqtt/sparkplug-b.md)
 
 - **Billing**
   - [Overview](billing/overview.md)

@@ -12,7 +12,9 @@ import {
   Post,
   Query,
   Req,
+  UseInterceptors,
 } from '@nestjs/common';
+import { ResourceDataChangedInterceptor } from '../events/resource-data-changed.interceptor';
 import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { ResourceMeteringSessionRecord } from '@attraccess/application-models';
@@ -35,6 +37,7 @@ import { ResourceListVisible } from '../visibility/resource-list-visible.interce
 @ResourceListVisible()
 @Controller('resources/:resourceId/metering')
 @Auth('billing.manage')
+@UseInterceptors(ResourceDataChangedInterceptor)
 export class ResourceMeteringController {
   constructor(
     private readonly metering: ResourceMeteringService,

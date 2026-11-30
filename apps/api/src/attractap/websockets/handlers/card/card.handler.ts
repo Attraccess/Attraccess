@@ -5,7 +5,6 @@ import { SettingsService } from '../../../../settings/settings.service';
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Inject,
   Injectable,
   Logger,
@@ -33,6 +32,7 @@ import { AttractapService } from '../../../attractap.service';
 import { asCoreUser } from '../../../core-user';
 import { ATTRACTAP_RESOURCE_READS, type AttractapResourceReads } from '../../../reader-resource-reads.port';
 
+import { ReleaseDecisionService } from '../../../../resources/release-decisions/release-decision.service';
 import { CardConversationService } from '../../card-conversation.service';
 import { CardOperationsService } from '../../card-operations.service';
 import { CardWriterPolicyService } from '../../card-writer-policy.service';
@@ -49,16 +49,15 @@ import type { EnrollPayload, ResetPayload } from './card-arm-payloads';
 import { assertReaderPaired } from '../../../reader-pairing';
 import type { AuditAuthenticationMethod as AuthenticationMethod } from '@attraccess/application-models';
 
+import {
+  ARMED_CARD_OPERATION_TTL_MS,
+  armedTooLongAgo,
+  assertWriterAllowed,
+  refuseCardWrite,
+} from './card-writer-checks';
+
 export { CARD_WRITE_START_ERRORS } from './card-write-errors';
-
-/**
- * How long an armed enrollment or reset waits for its card. The reader gives up after 30 s
- * (firmware ENROLLMENT_TIMEOUT_MS / RESET_TIMEOUT_MS); the margin covers delivery and clock drift.
- */
-export const ARMED_CARD_OPERATION_TTL_MS = 30_000 + 30_000;
-
-const armedTooLongAgo = (armedAt: number | undefined) =>
-  armedAt == null || Date.now() - armedAt > ARMED_CARD_OPERATION_TTL_MS;
+export { ARMED_CARD_OPERATION_TTL_MS } from './card-writer-checks';
 
 @Injectable()
 export class AttractapCardHandler implements OnModuleInit {
@@ -120,6 +119,10 @@ export class AttractapCardHandler implements OnModuleInit {
   @Inject(ReaderScreenService)
   protected readerScreen?: ReaderScreenService;
 
+  @Optional()
+  @Inject(ReleaseDecisionService)
+  protected releaseDecisions?: ReleaseDecisionService;
+
   /** Without Nest (unit tests) this instance is the whole cluster. */
   protected get router(): ReaderRouter {
     return (this.readerRouter ??= new ReaderRouter(this.websocketService));
@@ -165,6 +168,7 @@ export class AttractapCardHandler implements OnModuleInit {
     const verified = await this.cardOperations.verifyCard(socket, 'tap', detection);
     if (!verified.ok) {
       this.forgetLoginState(socket, null, previousUserId);
+      if (verified.error === 'CARD_NOT_FOUND') await this.countUnknownCard(socket, resourceId);
       await reply({ error: verified.error });
       return;
     }
@@ -225,6 +229,18 @@ export class AttractapCardHandler implements OnModuleInit {
     });
   }
 
+  /** A card nobody knows, tapped at a reader of the resource, is a refused release. Counting never fails the tap. */
+  private async countUnknownCard(socket: AuthenticatedWebSocket, resourceId: number): Promise<void> {
+    if (!this.releaseDecisions || socket.readerId == null) return;
+    const reader = await this.attractapService.findReaderById(socket.readerId).catch((error: Error) => {
+      this.logger.warn(`Could not count an unknown card at reader ${socket.readerId}: ${error.message}`);
+      return null;
+    });
+    // The reader sends the resource id: only one of its own resources is counted.
+    if (!reader?.resources?.some((resource) => resource.id === resourceId)) return;
+    await this.releaseDecisions.denied({ resourceId, userId: null, origin: 'reader' }, 'unknown_card');
+  }
+
   /**
    * A tap by someone else ends what the previous login left on the connection: form answers and a
    * supervision the reader started for them. The same user tapping again (a card confirmation)
@@ -259,7 +275,7 @@ export class AttractapCardHandler implements OnModuleInit {
       throw new NotFoundException(CARD_WRITE_START_ERRORS.READER_NOT_FOUND);
     }
     assertReaderPaired(reader);
-    await this.assertWriterAllowed(data.readerId);
+    await assertWriterAllowed(this.cardWriterPolicy, data.readerId);
 
     const user = await this.usersService.findOne({ id: data.userId });
 
@@ -357,7 +373,13 @@ export class AttractapCardHandler implements OnModuleInit {
       await reply({ error: 'RESET_NFC_CARD_DATA_NOT_SET' });
       return;
     }
-    const refusal = await this.refuseCardWrite(socket, reset.armedAt, 'RESET_EXPIRED');
+    const refusal = await refuseCardWrite(
+      this.cardWriterPolicy,
+      this.logger,
+      socket.readerId,
+      reset.armedAt,
+      'RESET_EXPIRED',
+    );
     if (refusal) {
       if (socket.state.resetNfcCardData === reset) this.endCardFlows(socket);
       await reply({ error: refusal });
@@ -401,7 +423,7 @@ export class AttractapCardHandler implements OnModuleInit {
     if (!reader.firmware.capabilities.cardEnrollment) {
       throw new BadRequestException(CARD_WRITE_START_ERRORS.READER_CARD_ENROLLMENT_NOT_SUPPORTED);
     }
-    await this.assertWriterAllowed(data.readerId);
+    await assertWriterAllowed(this.cardWriterPolicy, data.readerId);
 
     const user = await this.usersService.findOne({ id: data.userId });
 
@@ -498,7 +520,13 @@ export class AttractapCardHandler implements OnModuleInit {
       await reply({ error: 'USER_NOT_SET' });
       return;
     }
-    const refusal = await this.refuseCardWrite(socket, enrollment.armedAt, 'ENROLLMENT_EXPIRED');
+    const refusal = await refuseCardWrite(
+      this.cardWriterPolicy,
+      this.logger,
+      socket.readerId,
+      enrollment.armedAt,
+      'ENROLLMENT_EXPIRED',
+    );
     if (refusal) {
       if (socket.state.enrollment === enrollment) {
         this.releaseClaim(socket.readerId, enrollment.screenClaim);
@@ -539,40 +567,6 @@ export class AttractapCardHandler implements OnModuleInit {
     if (armed && armedTooLongAgo(armed.armedAt) && !socket.state.cardConversation) this.endCardFlows(socket);
     const { enrollment, resetNfcCardData, massIntroductionFlow, supervisionFlow } = socket.state;
     return !!(enrollment || resetNfcCardData || massIntroductionFlow || supervisionFlow);
-  }
-
-  /** The admin policy as an error code the frontend translates; other failures pass through. */
-  private async assertWriterAllowed(readerId: number) {
-    try {
-      await this.cardWriterPolicy.assertAllowed(readerId);
-    } catch (error) {
-      if (error instanceof ForbiddenException) {
-        throw new ForbiddenException(CARD_WRITE_START_ERRORS.READER_NOT_ALLOWED_TO_WRITE_CARDS);
-      }
-      throw error;
-    }
-  }
-
-  /**
-   * Checked again when the card arrives: the arming may be stale, or the admin may have taken the
-   * reader off the allow-list since. Resolves with the error code for the reader, or null.
-   */
-  private async refuseCardWrite(
-    socket: AuthenticatedWebSocket,
-    armedAt: number | undefined,
-    expiredError: string,
-  ): Promise<string | null> {
-    if (armedTooLongAgo(armedAt)) return expiredError;
-    if (socket.readerId == null) return CARD_WRITE_START_ERRORS.READER_NOT_ALLOWED_TO_WRITE_CARDS;
-    try {
-      await this.cardWriterPolicy.assertAllowed(socket.readerId);
-      return null;
-    } catch (error) {
-      if (!(error instanceof ForbiddenException)) {
-        this.logger.error(`Card writer policy check failed for reader ${socket.readerId}`, error);
-      }
-      return CARD_WRITE_START_ERRORS.READER_NOT_ALLOWED_TO_WRITE_CARDS;
-    }
   }
 }
 

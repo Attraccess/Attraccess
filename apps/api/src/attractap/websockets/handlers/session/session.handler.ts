@@ -40,8 +40,9 @@ import { ResourceActionGuard } from '../resource-action.guard';
 
 import { ResourceListService } from '../resource-list/resource-list.service';
 
-import { formatCredits } from '@attraccess/shared';
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
+import { formatMeterRate } from './format-meter-rate';
+import { startSupervisionFlow } from './start-supervision-flow';
 
 import { ResourceFormAction } from '@attraccess/application-models';
 
@@ -149,7 +150,7 @@ export class AttractapSessionHandler {
                     id: entry.id,
                     name: own.meterName,
                     creditsPerUnit: own.creditsPerUnit,
-                    formattedRate: this.formatMeterRate(own.creditsPerUnit, billingConfiguration),
+                    formattedRate: formatMeterRate(own.creditsPerUnit, billingConfiguration),
                     value: own.latestValue,
                   },
                 ]
@@ -188,13 +189,6 @@ export class AttractapSessionHandler {
       return error.message.replace(/^FLOW_EXECUTION_ERROR:\s*/, '');
     }
     return error instanceof Error ? error.message : String(error);
-  }
-
-  protected formatMeterRate(creditsPerUnit: number, configuration: { minorUnit: number; currency: string }): string {
-    return `${formatCredits(creditsPerUnit, configuration.minorUnit, {
-      locale: 'de-DE',
-      minimumFractionDigits: configuration.minorUnit,
-    })} ${configuration.currency}`;
   }
 
   public async handleLockDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
@@ -252,7 +246,7 @@ export class AttractapSessionHandler {
     }
 
     try {
-      await this.resourceUsageService.unlockDoor(resourceId, user);
+      await this.resourceUsageService.unlockDoor(resourceId, user, 'reader');
       await this.reply(socket, data, AttractapEventType.UNLOCK_DOOR, { success: true });
     } catch (error) {
       const errorMessage = this.extractUserFacingError(error);
@@ -284,7 +278,7 @@ export class AttractapSessionHandler {
     }
 
     try {
-      await this.resourceUsageService.unlatchDoor(resourceId, user);
+      await this.resourceUsageService.unlatchDoor(resourceId, user, 'reader');
       await this.reply(socket, data, AttractapEventType.UNLATCH_DOOR, { success: true });
     } catch (error) {
       const errorMessage = this.extractUserFacingError(error);
@@ -370,16 +364,13 @@ export class AttractapSessionHandler {
       return;
     }
 
-    // Two-card supervision (ATT-493): if a supervisor card was validated for this socket, attribute
-    // the session to that supervisor. The requester stays as `user` (verifiedUserId). Only a flow the
-    // reader started for this very user counts: a web-started flow is approved on the server, and an
-    // approval for someone else must not carry over to whoever is logged in now.
-    const current = socket.state.supervisionFlow;
-    const flow =
-      current && !current.webInitiated && current.resourceId === resourceId && current.requesterUserId === userId
-        ? current
-        : null;
+    // If a supervisor card was validated for this socket, the session is attributed to that supervisor; the
+    // requester stays `user`.
+    const flow = startSupervisionFlow(socket, resourceId, userId);
     const supervisorUserId = flow?.approvedSupervisorUserId ?? undefined;
+
+    // This start decides the attempt of the supervision request the reader opened.
+    if (flow?.requestId) await this.supervisionService.markStartAttempted(flow.requestId);
 
     try {
       // Plugin pre-start hooks (ATT-1187): allow, ask for a confirmation step, or block. Never gates stop.

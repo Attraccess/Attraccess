@@ -16,6 +16,7 @@ import { SessionService } from '../users-and-auth/auth/session.service';
 import { SsoProvisioningService } from '../users-and-auth/auth/sso/provisioning/sso-provisioning.service';
 import { setupAuditDatabase } from '../database/adapters/audit/audit.test-fixture';
 import { auditActorOf } from './recorder/audit-event';
+import { MqttServerUpdateChecks } from '../mqtt/mqtt-server-update-checks';
 
 /**
  * Audit lives in the services that own a change, so a change made without an HTTP request (a flow, a reader, the
@@ -64,6 +65,7 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
       { mqttServersTotal: { inc: jest.fn() } } as never,
       { emit: jest.fn() } as never,
       fixture.service,
+      new MqttServerUpdateChecks(),
     );
     const dto = { name: 'Workshop', host: 'mqtt.example', port: 1883 } as never;
 

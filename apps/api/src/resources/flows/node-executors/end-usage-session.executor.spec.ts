@@ -153,6 +153,7 @@ describe('EndUsageSessionExecutor', () => {
         skipNoteNotification: true,
         auditOrigin: { id: null, authenticationMethod: null },
         followProjectSwitch: true,
+        endedByFlow: true,
       },
     );
     expect(result).toEqual({ payload: input });
@@ -176,6 +177,7 @@ describe('EndUsageSessionExecutor', () => {
         skipNoteNotification: true,
         auditOrigin: { id: null, authenticationMethod: null },
         followProjectSwitch: true,
+        endedByFlow: true,
       },
     );
   });
@@ -198,6 +200,7 @@ describe('EndUsageSessionExecutor', () => {
         skipNoteNotification: true,
         auditOrigin: { id: null, authenticationMethod: null },
         followProjectSwitch: true,
+        endedByFlow: true,
       },
     );
   });
@@ -220,6 +223,7 @@ describe('EndUsageSessionExecutor', () => {
         skipNoteNotification: true,
         auditOrigin: { id: null, authenticationMethod: null },
         followProjectSwitch: true,
+        endedByFlow: true,
       },
     );
   });
@@ -242,6 +246,7 @@ describe('EndUsageSessionExecutor', () => {
         skipNoteNotification: true,
         auditOrigin: { id: null, authenticationMethod: null },
         followProjectSwitch: true,
+        endedByFlow: true,
       },
     );
     expect(result).toEqual({ payload: { foo: 'bar' } });

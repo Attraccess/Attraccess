@@ -1,7 +1,7 @@
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import { randomUUID } from 'node:crypto';
 
@@ -26,6 +26,7 @@ import { UsageSessionEnds } from './usage-session-ends';
 import { UsageSessionNotifications } from './usage-session-notifications';
 
 import { UsageSessionStartPreparation } from './usage-session-start-preparation';
+import { ReleaseAttempt, ReleaseDecisionService } from '../../release-decisions/release-decision.service';
 
 /** Starts and takeovers: the tentative session, its flow, and the commit that makes it visible. */
 @Injectable()
@@ -40,6 +41,8 @@ export class UsageSessionStarts {
     private readonly billingService: BillingService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly notifications: UsageSessionNotifications,
+    // Optional: unit-test modules start sessions without counting them.
+    @Optional() private readonly decisions?: ReleaseDecisionService,
   ) {}
 
   async startSession(
@@ -49,9 +52,24 @@ export class UsageSessionStarts {
     options: StartSessionOptions = {},
   ): Promise<UsageSession> {
     const attemptId = randomUUID();
-    return this.ends.runSessionChange(resourceId, attemptId, () =>
-      this.startSessionNow(resourceId, user, dto, options, attemptId),
-    );
+    const attempt: ReleaseAttempt = {
+      resourceId,
+      userId: user.id,
+      origin: options.origin ?? (options.supervisorUserId == null ? 'web' : 'supervision'),
+    };
+    // A failure after the session was committed (a notification) leaves the attempt granted.
+    let committed = false;
+    try {
+      return await this.ends.runSessionChange(resourceId, attemptId, () =>
+        this.startSessionNow(resourceId, user, dto, options, attemptId, async () => {
+          committed = true;
+          await this.decisions?.granted(attempt);
+        }),
+      );
+    } catch (error) {
+      if (!committed) await this.decisions?.refused(attempt, error);
+      throw error;
+    }
   }
 
   private async startSessionNow(
@@ -60,6 +78,7 @@ export class UsageSessionStarts {
     dto: StartUsageSessionDto,
     options: StartSessionOptions,
     attemptId: string,
+    onCommitted: () => Promise<void>,
   ): Promise<UsageSession> {
     this.logger.debug(`Starting session for resource ${resourceId} by user ${user.id}`, { dto, options });
 
@@ -132,6 +151,7 @@ export class UsageSessionStarts {
             {
               endTime: currentAttempt.transitionTime,
               endNotes: `Session ended due to takeover by user ${user.id}`,
+              endReason: 'takeover',
             },
             outgoingFinal,
             'Usage session changed during takeover',
@@ -186,6 +206,7 @@ export class UsageSessionStarts {
       await this.lifecycle.abortLifecycleAttempt(attemptId, resourceId);
       throw error;
     }
+    await onCommitted();
     await this.notifications.notifySessionStarted(
       resourceId,
       user,

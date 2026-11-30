@@ -6,6 +6,7 @@ import type {
   UsageSession,
   UsageSessionResource,
   UsageSessionWithParties,
+  UsageSessionEndReason,
 } from '@attraccess/application-models';
 import type { ProjectSwitchCharging, SupervisionMode } from '@attraccess/application-models';
 import type { ResourceUsageAction } from '@attraccess/application-models';
@@ -167,7 +168,7 @@ export interface UsageSessionStore {
   /** Ends a running session once. Reports `false` when it had already ended. */
   endSessionIfOpen(
     usageId: number,
-    end: { endTime: Date; endNotes: string | null | undefined },
+    end: { endTime: Date; endNotes: string | null | undefined; endReason?: UsageSessionEndReason },
     context?: TransactionScope,
   ): Promise<boolean>;
   /** Reports whether the project exists; it cannot be deleted before the unit of work ends. */

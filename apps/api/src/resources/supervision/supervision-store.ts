@@ -20,6 +20,8 @@ export interface StoredSupervisionRequest {
   readerId?: number;
   /** The instance holding the requester's blocked call or the reader's callbacks. */
   originInstance: string;
+  /** The reader tried to start the session itself, so that attempt already has its release decision. */
+  startAttempted?: boolean;
 }
 
 /** How a request ended, as it travels to the instance that holds its waiter. */
@@ -41,6 +43,8 @@ export interface SupervisionStore {
   get(requestId: string): Promise<StoredSupervisionRequest | null>;
   listPending(): Promise<StoredSupervisionRequest[]>;
   claim(requestId: string): Promise<StoredSupervisionRequest | null>;
+  /** Marks a still pending request; nothing when it already settled. */
+  markStartAttempted(requestId: string): Promise<void>;
   /** One reader request per requester at a time; false when they already have one. */
   reserveReaderRequest(requesterId: number, requestId: string, ttlMs: number): Promise<boolean>;
   releaseReaderRequest(requesterId: number, requestId: string): Promise<void>;
@@ -71,6 +75,11 @@ export class InMemorySupervisionStore implements SupervisionStore {
     if (!request) return null;
     this.pending.delete(requestId);
     return request;
+  }
+
+  async markStartAttempted(requestId: string): Promise<void> {
+    const request = this.pending.get(requestId);
+    if (request) request.startAttempted = true;
   }
 
   async reserveReaderRequest(requesterId: number, requestId: string): Promise<boolean> {
@@ -166,6 +175,15 @@ export class ValkeySupervisionStore implements SupervisionStore {
       this.client.eval(CLAIM_REQUEST_SCRIPT, 2, requestKey(requestId), PENDING_KEY, requestId),
     );
     return raw ? decodeRequest(raw as string) : null;
+  }
+
+  async markStartAttempted(requestId: string): Promise<void> {
+    const request = await this.get(requestId);
+    if (!request) return;
+    // XX: a request claimed meanwhile is not brought back.
+    await this.call(() =>
+      this.client.set(requestKey(requestId), encodeRequest({ ...request, startAttempted: true }), 'KEEPTTL', 'XX'),
+    );
   }
 
   async reserveReaderRequest(requesterId: number, requestId: string, ttlMs: number): Promise<boolean> {

@@ -10,6 +10,19 @@ const MAX_DEVICE_LENGTH = 200;
 
 const logger = new Logger('PluginModule');
 
+/** Counting an unknown card never fails the authentication: a failure (the host not yet bootstrapped) is logged. */
+async function countUnknownCard(
+  pluginId: string,
+  device: string,
+  count: ((device: string) => Promise<void>) | undefined,
+): Promise<void> {
+  try {
+    await count?.(device);
+  } catch (error) {
+    logger.warn(`Counting an unknown card of plugin ${pluginId} failed: ${(error as Error)?.message}`);
+  }
+}
+
 /**
  * `context.cards` for one plugin. The card service is resolved per call, because it lives in the Attractap module
  * and is only available once the host finished bootstrapping. Invalid requests are programming errors and reject;
@@ -22,6 +35,7 @@ export function createPluginCardsContext(
   pluginId: string,
   resolveOperations: () => CardOperationsService,
   resolveAuthentications?: () => PluginCardAuthentications,
+  onUnknownCard?: (device: string) => Promise<void>,
 ): PluginCardsContext {
   return {
     async authenticate(request) {
@@ -43,6 +57,9 @@ export function createPluginCardsContext(
           exchange: (apdu, options) => channel.exchange(apdu, options),
           signal,
         });
+        if ('reason' in result && result.reason === 'CARD_NOT_FOUND') {
+          await countUnknownCard(pluginId, device, onUnknownCard);
+        }
         if (!result.ok || !resolveAuthentications) return result;
         const { id: cardId, userId } = result.card;
         const authentication = resolveAuthentications().issue({ pluginId, device, cardId, userId });

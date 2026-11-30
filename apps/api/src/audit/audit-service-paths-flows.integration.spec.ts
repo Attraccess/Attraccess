@@ -28,6 +28,7 @@ import { FlowLogRecorderService } from '../resources/flows/logs/flow-log-recorde
 import { ResourceHealthService } from '../resources/health/resource-health.service';
 import { setupAuditDatabase } from '../database/adapters/audit/audit.test-fixture';
 import { auditActorOf, AuditRecorder } from './recorder/audit-event';
+import { MqttServerUpdateChecks } from '../mqtt/mqtt-server-update-checks';
 
 /**
  * Changes that start outside an HTTP request — an MQTT message driving a flow, a plugin triggering a flow or calling
@@ -215,6 +216,7 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
         { mqttServersTotal: { inc: jest.fn() } } as never,
         { emit: jest.fn() } as never,
         fixture.service,
+        new MqttServerUpdateChecks(),
       );
       const context = pluginContext([PluginPermission.RESOLVE_HOST_PROVIDERS], new Map([[MqttServerService, servers]]));
       const dto = { name: 'Workshop', host: 'mqtt.example', port: 1883, username: 'plugin', password: 'secret' };

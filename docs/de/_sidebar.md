@@ -73,6 +73,7 @@
   - [Server einrichten](mqtt/server-setup.md)
   - [Nachrichten-Explorer](mqtt/message-explorer.md)
   - [Beispiele](mqtt/examples.md)
+  - [SCADA-Feed (Sparkplug B)](mqtt/sparkplug-b.md)
 
 - **Abrechnung**
   - [Überblick](billing/overview.md)

@@ -6,13 +6,14 @@ import { CreateMqttServerDto, UpdateMqttServerDto } from './dtos/mqtt-server.dto
 import { EncryptionService } from '../../encryption/encryption.service';
 import { MetricsService } from '../../metrics/metrics.service';
 import { MqttServerChangedEvent } from '../mqtt-server-changed.event';
+import { MqttServerUpdateChecks } from '../mqtt-server-update-checks';
 import { safeAuditHost } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, AuditActor, AuditDetails, AuditRecorder } from '../../audit/recorder/audit-event';
 
-/** What a connection to the server is opened with (password decrypted). */
+/** What a connection to the server is opened with (password decrypted). The SCADA feed's client ID builds on it. */
 function connectionSettings(server: MqttServerRecord): string {
-  const { host, port, username, password, useTls, caCert, tlsServername, tlsInsecure } = server;
-  return JSON.stringify([host, port, username, password, useTls, caCert, tlsServername, tlsInsecure]);
+  const { host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure } = server;
+  return JSON.stringify([host, port, username, password, clientId, useTls, caCert, tlsServername, tlsInsecure]);
 }
 
 /** Connection metadata only: credentials and certificates are recorded as configured or changed flags. */
@@ -48,6 +49,7 @@ export class MqttServerService {
     private readonly metricsService: MetricsService,
     private readonly eventEmitter: EventEmitter2,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    private readonly updateChecks: MqttServerUpdateChecks,
   ) {}
 
   /**
@@ -99,6 +101,7 @@ export class MqttServerService {
     // The server with the new values; its password is still decrypted here.
     const merged: MqttServerRecord = { ...server, ...definedFields(updateMqttServerDto) };
     const connectionChanged = connectionSettings(merged) !== connectionBefore;
+    await this.updateChecks.assertAllowed(merged);
 
     const saved = await this.servers.updateServer(id, {
       ...definedFields(updateMqttServerDto),

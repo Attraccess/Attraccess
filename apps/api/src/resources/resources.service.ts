@@ -4,7 +4,7 @@ import {
   type ResourceRecord,
 } from '@attraccess/application-models';
 
-import { Inject, Injectable, Logger, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Inject, Injectable, Logger, BadRequestException, ForbiddenException, Optional } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -38,6 +38,7 @@ import {
   sessionDurationSettingsProblem,
 } from './usage/session-duration/session-duration.rules';
 import { AUDIT_DETAILS_BYTE_LIMIT, fitAuditText, fitAuditTexts } from '../audit/policies/projection';
+import { ReleaseDecisionService } from './release-decisions/release-decision.service';
 
 export const MAX_AUDIT_DETAILS_BYTES = AUDIT_DETAILS_BYTE_LIMIT;
 
@@ -186,6 +187,7 @@ export class ResourcesService {
     protected readonly eventEmitter: EventEmitter2,
     protected readonly metricsService: MetricsService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
+    @Optional() protected readonly releaseDecisions?: ReleaseDecisionService,
   ) {}
 
   protected readonly logger = new Logger(ResourcesService.name);
@@ -390,6 +392,7 @@ export class ResourcesService {
       throw new ResourceNotFoundException(id);
     }
 
+    await this.releaseDecisions?.forgetResource(id);
     this.eventEmitter.emit(ResourceChangedEvent.EVENT_NAME, new ResourceChangedEvent(id));
     this.metricsService.resourcesTotal.dec();
     if (actor && resource) {

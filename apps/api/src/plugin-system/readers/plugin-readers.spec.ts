@@ -259,7 +259,11 @@ describe('context.readers', () => {
         resourceId: door.id,
         usageAction: ResourceUsageAction.DoorUnlock,
       });
-      expect(host.usage.openDoor).toHaveBeenCalledWith(door.id, expect.objectContaining({ id: user.id }));
+      expect(host.usage.openDoor).toHaveBeenCalledWith(
+        door.id,
+        expect.objectContaining({ id: user.id }),
+        'plugin_reader',
+      );
     });
 
     it('audits an accepted tap without the handle', async () => {

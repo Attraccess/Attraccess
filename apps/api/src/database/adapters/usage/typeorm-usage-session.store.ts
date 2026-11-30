@@ -9,7 +9,12 @@ import {
   ResourceUsage,
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
-import { FormFieldType, ResourceUsageAction, parseFormImageIds } from '@attraccess/application-models';
+import {
+  FormFieldType,
+  ResourceUsageAction,
+  parseFormImageIds,
+  UsageSessionEndReason,
+} from '@attraccess/application-models';
 import type { SupervisionMode, UsageSessionResource } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
@@ -456,12 +461,16 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
 
   async endSessionIfOpen(
     usageId: number,
-    end: { endTime: Date; endNotes: string | null | undefined },
+    end: { endTime: Date; endNotes: string | null | undefined; endReason?: UsageSessionEndReason },
     context?: TransactionContext,
   ): Promise<boolean> {
     const result = await this.managers
       .resolve(context)
-      .update(ResourceUsage, { id: usageId, endTime: IsNull() }, { endTime: end.endTime, endNotes: end.endNotes });
+      .update(
+        ResourceUsage,
+        { id: usageId, endTime: IsNull() },
+        { endTime: end.endTime, endNotes: end.endNotes, endReason: end.endReason ?? null },
+      );
     return result.affected !== 0;
   }
 
