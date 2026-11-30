@@ -341,7 +341,7 @@ naming the missing permission.
 | `CARD_AUTHENTICATION`    | `context.cards` — authenticate NFC cards held to your plugin's own devices with the Attraccess card keys; your plugin gets the card and its owner, never the keys. See [Card Authentication for Plugins](plugins/card-authentication.md).           |
 | `READER_DEVICES`         | `context.readers` — register your plugin's own card readers; a card authenticated on one runs its action on its assigned resource for the card owner, with the same checks as an Attractap reader. See [Plugin Readers](plugins/plugin-readers.md). |
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` — set and clear your plugin's own health entries on resources. See [Resource health](#resource-health).                                                                                                                    |
-| `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems. See [SCADA feed data](#scada-feed-data).                                                                                                                                         |
+| `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems, and get the pseudonym a feed uses for a user. See [SCADA feed data](#scada-feed-data).                                                                                           |
 
 ### SCADA feed data
 
@@ -360,6 +360,12 @@ await scada.define({
       type: 'Boolean',
       description: { en: 'The controller is reachable', de: 'Der Controller ist erreichbar' },
       personal: false,
+    },
+    {
+      name: 'Holder',
+      type: 'String',
+      description: { en: 'Who booked the machine', de: 'Wer die Maschine gebucht hat' },
+      personal: true,
     },
   ],
 });
@@ -389,7 +395,9 @@ There is one feed per MQTT server, and each has its own _Personal data_ setting:
 - `name`: the value with names.
 
 ```ts
-// `target` declares the metric `Holder` like any other, with personal: true.
+import type { PluginScadaFeed } from '@attraccess/plugins-backend-sdk';
+
+// The define() above also declares Holder (String, personal: true).
 // holderName and holderUserId are your plugin's own data.
 const publish = async (feeds: PluginScadaFeed[]) => {
   for (const feed of feeds) {
@@ -403,10 +411,13 @@ const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
 ```
 
 - `watchFeeds(listener)` calls your listener with the enabled feeds soon after you register it, and again whenever one is switched on or off, its setting changes, or its pseudonyms are regenerated. `feeds()` returns the same list once. The listener runs on every API instance. If it throws, the error is logged and it is called again at the next check, within about a minute.
-- When your own data changes (another person books the machine), write it again for every feed from `feeds()`.
+- When your own data changes (another person books the machine), call the same function again: `await publish(await scada.feeds())`. Call `stopWatching()` when your module shuts down.
 - `pseudonym(feed, userId)` returns the code the feed also uses in Attraccess's own user metrics, so a SCADA system can tell that both mean the same person. Each feed has its own codes: never reuse a code or a pseudonymous text of one feed for another. It returns `null` unless the feed is set to `pseudonym` and unchanged since you got it.
-- A feed publishes only what you wrote for it under its present setting. After a change of the setting, also back to an earlier one, after the pseudonyms are regenerated, and for a new feed, your personal metrics have no value until you write them again. `setPersonal` with an outdated `feed` does nothing, so a late write cannot put a name into a feed that has switched to pseudonyms.
+- A feed publishes only what you wrote for it under its present setting. Its `version` changes when its setting changes, also back to an earlier one, when it is switched off and on again, and when its pseudonyms are regenerated. Each time, the host deletes the personal values plugins wrote for that feed, as it does when the MQTT server is deleted. Your personal metrics then have no value, as for a new feed, until you write them again when `watchFeeds` reports the new version. `setPersonal` with an outdated `feed` does nothing, so a late write cannot put a name into a feed that has switched to pseudonyms.
 - `set()` throws for a personal metric, and `setPersonal()` for any other. To clear a personal value, write `null` with `setPersonal()`.
+- `setPersonal()` checks the call first: a target you did not declare (a resource that does not exist is skipped), a metric you did not declare or that is not personal, or a value of the wrong type throws, whatever the feed. A valid write for a feed that is off, not licensed, disabled or has changed since you got it does nothing.
+- Without the license module `scada`, `feeds()` returns an empty list, `watchFeeds` reports no feeds, `pseudonym()` returns `null` and `setPersonal()` does nothing. After your plugin is uninstalled, its code that still runs gets no feeds and no pseudonyms.
+- With `PUBLISH_SCADA_DATA`, a plugin can ask for the pseudonym of any user in a _Pseudonym_ feed, so it can tell who is behind a code. Operators should grant this permission only to plugins they trust; do not use it for anything but writing your own values.
 - Attraccess **cannot check** what you write. Whether a _Pseudonym_ feed stays free of names depends on your plugin.
 
 ### Resource health
