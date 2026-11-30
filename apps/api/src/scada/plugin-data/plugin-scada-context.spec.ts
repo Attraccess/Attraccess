@@ -39,6 +39,8 @@ function fakeStore(existingResources: number[] = [1]) {
     delete: async (plugin, target) => records.delete(keyOf(plugin, target)),
     deleteAllOfPlugin: async () => undefined,
     deleteAllOfResource: async () => undefined,
+    deleteFeedValuesOf: async () => undefined,
+    deleteFeedValuesOfDeletedServer: async () => undefined,
     deleteFeedValuesWithoutFeed: async () => undefined,
   };
   return { store, records };
@@ -64,12 +66,21 @@ function setUp(enabled: PluginScadaFeed[] = []) {
   const events = new EventEmitter2();
   const changes: ScadaPluginDataChangedEvent[] = [];
   events.on(ScadaPluginDataChangedEvent.EVENT_NAME, (event) => changes.push(event));
+  const watchers = new Set<(feeds: PluginScadaFeed[]) => unknown>();
   const feeds = {
-    current: async (ref: PluginScadaFeed) =>
-      enabled.find((entry) => entry.id === ref.id && entry.version === ref.version) ?? null,
-  } as ScadaPluginFeeds;
+    current: async (ref: PluginScadaFeed) => {
+      const found = enabled.find((entry) => entry.id === ref.id && entry.version === ref.version);
+      return found ? { ...found, personalDataRevision: 0, pseudonymSecret: 'secret' } : null;
+    },
+    list: async () => enabled,
+    pseudonym: async () => 'code',
+    watch: (_plugin: string, listener: (feeds: PluginScadaFeed[]) => unknown) => {
+      watchers.add(listener);
+      return () => void watchers.delete(listener);
+    },
+  } as unknown as ScadaPluginFeeds;
   const scada = createPluginScadaContext('acme', () => ({ store, events, feeds }));
-  return { scada, records, changes, store, events };
+  return { scada, records, changes, store, events, watchers };
 }
 
 describe('context.scada', () => {
@@ -180,7 +191,8 @@ describe('context.scada', () => {
   it('stores a personal value for its feed, and nothing for a feed that is off or has changed', async () => {
     const { scada, records, changes } = setUp([feed(1, 'name'), feed(2, 'pseudonym'), feed(3, 'off')]);
     const target = { deviceKey: 'a' };
-    await scada.define({ target, metrics: [holder] });
+    await scada.define({ target, metrics: [metric('On'), holder] });
+    await scada.set(target, { On: true });
     changes.length = 0;
 
     await scada.setPersonal(feed(1, 'name'), target, { Holder: 'Ada' });
@@ -189,14 +201,13 @@ describe('context.scada', () => {
     await scada.setPersonal(feed(3, 'off'), target, { Holder: 'Ada' });
     await scada.setPersonal(feed(2, 'name', 'earlier'), target, { Holder: 'Ada' });
 
-    expect([...records.values()][0]).toMatchObject({
-      values: {},
-      feedValues: {
-        1: { version: 'v1', values: { Holder: 'Ada' } },
-        2: { version: 'v1', values: { Holder: '3f9a' } },
-      },
+    const [record] = records.values();
+    // A personal write leaves the shared values alone.
+    expect(record.values).toEqual({ On: true });
+    expect(record.feedValues).toEqual({
+      1: { version: 'v1', values: { Holder: 'Ada' } },
+      2: { version: 'v1', values: { Holder: '3f9a' } },
     });
-    expect(Object.keys([...records.values()][0].feedValues)).toEqual(['1', '2']);
     expect(changes).toHaveLength(2);
   });
 
@@ -215,7 +226,9 @@ describe('context.scada', () => {
       ],
     });
 
-    expect([...records.values()][0]).toMatchObject({ values: {}, feedValues: { 1: { values: {} } } });
+    const [record] = records.values();
+    expect(record.values).toEqual({});
+    expect(record.feedValues).toEqual({ 1: { version: 'v1', values: {} } });
   });
 
   it('skips a resource that does not exist, and asks for define before set', async () => {
@@ -262,5 +275,26 @@ describe('context.scada', () => {
     await scada.define({ target: { deviceKey: 'a' }, metrics: [metric('a')] });
     unretirePluginScada('acme');
     expect(records.size).toBe(0);
+  });
+
+  it('shows an uninstalled plugin no feed and no code, and lets its feed listener go', async () => {
+    const { scada, watchers } = setUp([feed(1, 'pseudonym')]);
+    const listener = jest.fn();
+    scada.watchFeeds(listener);
+    await [...watchers][0]([feed(1, 'pseudonym')]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(await scada.feeds()).toHaveLength(1);
+    expect(await scada.pseudonym(feed(1, 'pseudonym'), 7)).toBe('code');
+
+    retirePluginScada('acme');
+    try {
+      expect(await scada.feeds()).toEqual([]);
+      expect(await scada.pseudonym(feed(1, 'pseudonym'), 7)).toBeNull();
+      await [...watchers][0]([feed(1, 'name')]);
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(watchers.size).toBe(0);
+    } finally {
+      unretirePluginScada('acme');
+    }
   });
 });

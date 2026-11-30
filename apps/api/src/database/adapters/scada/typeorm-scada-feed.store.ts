@@ -56,12 +56,14 @@ export class TypeOrmScadaFeedStore implements ScadaFeedStore {
       .set({
         ...settings,
         revision: () => '"revision" + 1',
-        // PostgreSQL reads the row as it was before this update, so this compares the old setting with the new one.
+        // PostgreSQL reads the row as it was before this update, so this compares the old settings with the new ones.
+        // Switching the feed off and on counts too: plugins could not write for it meanwhile.
         personalDataRevision: () =>
-          '"personalDataRevision" + CASE WHEN "personalData" = :nextPersonalData THEN 0 ELSE 1 END',
+          '"personalDataRevision" + CASE WHEN "personalData" = :nextPersonalData AND "enabled" = :nextEnabled ' +
+          'THEN 0 ELSE 1 END',
       })
       .where({ mqttServerId })
-      .setParameter('nextPersonalData', settings.personalData)
+      .setParameters({ nextPersonalData: settings.personalData, nextEnabled: settings.enabled })
       .execute();
     return toRecord(await this.feeds.findOneByOrFail({ mqttServerId }));
   }

@@ -33,4 +33,22 @@ describe('TypeOrmScadaFeedStore on real PostgreSQL', () => {
     const stored = await store.find(id);
     expect(stored && feedVersion('secret', stored)).toBe(versions.at(-1));
   });
+
+  it('gives a feed switched off and on again a version it never had', async () => {
+    const store = new TypeOrmScadaFeedStore(source.getRepository(ScadaFeed));
+    const { id } = await source.getRepository(MqttServer).save({ name: 'Broker', host: 'broker.invalid', port: 1883 });
+    const save = async (enabled: boolean) =>
+      feedVersion(
+        'secret',
+        await store.saveSettings(
+          id,
+          { ...defaultFeedSettings('node'), enabled, personalData: ScadaPersonalData.NAME },
+          'secret',
+        ),
+      );
+
+    const versions = [await save(true), await save(false), await save(true)];
+    expect(new Set(versions).size).toBe(3);
+    expect(await save(true)).toBe(versions[2]);
+  });
 });

@@ -6,6 +6,8 @@ import { In, IsNull, Repository } from 'typeorm';
 import type {
   ScadaPluginDataStore,
   ScadaPluginDataTarget,
+  ScadaPluginFeedRef,
+  ScadaPluginFeedSeen,
 } from '../../../scada/plugin-data/scada-plugin-data-store.port';
 
 const targetKey = ({ resourceId, deviceKey }: ScadaPluginDataTarget): string =>
@@ -72,10 +74,11 @@ export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
   async mergeFeedValues(
     pluginName: string,
     target: ScadaPluginDataTarget,
-    feed: { id: number; version: string },
+    feed: ScadaPluginFeedSeen,
     values: Record<string, ScadaMetricValue>,
   ): Promise<void> {
-    // Values of an earlier version of the feed are dropped, not merged: they were written for another setting.
+    // Values of an earlier version of the feed are dropped, not merged: they were written for another setting. A
+    // write that was checked against the feed before it changed or was deleted lands nowhere.
     await this.data.query(
       `UPDATE "scada_plugin_data"
        SET "feedValues" = "feedValues" || jsonb_build_object($3::text, jsonb_build_object(
@@ -83,8 +86,38 @@ export class TypeOrmScadaPluginDataStore implements ScadaPluginDataStore {
              'values', CASE WHEN "feedValues" -> $3::text ->> 'version' = $4::text
                             THEN "feedValues" -> $3::text -> 'values' ELSE '{}'::jsonb END || $5::jsonb)),
            "updatedAt" = now()
-       WHERE "pluginName" = $1 AND "targetKey" = $2`,
-      [pluginName, targetKey(target), String(feed.id), feed.version, JSON.stringify(values)],
+       WHERE "pluginName" = $1 AND "targetKey" = $2
+         AND EXISTS (
+           SELECT 1 FROM "scada_feed" AS "feed"
+           WHERE "feed"."mqttServerId" = $6::int AND "feed"."enabled" AND "feed"."personalData" <> 'off'
+             AND "feed"."personalDataRevision" = $7::int AND "feed"."pseudonymSecret" = $8::text)`,
+      [
+        pluginName,
+        targetKey(target),
+        String(feed.id),
+        feed.version,
+        JSON.stringify(values),
+        feed.id,
+        feed.personalDataRevision,
+        feed.pseudonymSecret,
+      ],
+    );
+  }
+
+  async deleteFeedValuesOf(feed: ScadaPluginFeedRef): Promise<void> {
+    await this.data.query(
+      `UPDATE "scada_plugin_data" SET "feedValues" = "feedValues" - $1::text, "updatedAt" = now()
+       WHERE "feedValues" ? $1::text AND "feedValues" -> $1::text ->> 'version' IS DISTINCT FROM $2::text`,
+      [String(feed.id), feed.version],
+    );
+  }
+
+  async deleteFeedValuesOfDeletedServer(mqttServerId: number): Promise<void> {
+    // The server check does not depend on the row, so PostgreSQL skips the scan while the server exists.
+    await this.data.query(
+      `UPDATE "scada_plugin_data" SET "feedValues" = "feedValues" - $1::text, "updatedAt" = now()
+       WHERE "feedValues" ? $1::text AND NOT EXISTS (SELECT 1 FROM "mqtt_server" WHERE "id" = $2::int)`,
+      [String(mqttServerId), mqttServerId],
     );
   }
 

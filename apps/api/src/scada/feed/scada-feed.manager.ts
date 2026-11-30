@@ -10,7 +10,7 @@ import {
 import { connect } from 'mqtt';
 import { ClusterService } from '../../cluster/cluster.service';
 import { EncryptionService } from '../../encryption/encryption.service';
-import { LicenseError, LicenseModuleType, LicenseService } from '../../license/license.service';
+import { LicenseService } from '../../license/license.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../mqtt/mqtt-server-store.port';
 import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
 import { ScadaPluginFeeds } from '../plugin-data/scada-plugin-feeds';
@@ -22,6 +22,7 @@ import { toDirty, type ScadaChange } from './scada-change';
 import { SCADA_FEED_STORE, type ScadaFeedStore } from './scada-feed-store.port';
 import { ScadaFeedRunner, type ScadaFeedTarget } from './scada-feed-runner';
 import { SCADA_LEADER_LOCK, type ScadaLeaderLock } from './scada-leader-lock.port';
+import { scadaLicensed } from './scada-license';
 import { SCADA_TIMING, SCADA_TIMING_DEFAULTS, type ScadaTiming } from './scada-timing';
 
 export const SCADA_CHANGED_MESSAGE = 'scada.changed';
@@ -114,6 +115,7 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
   async reconcile(): Promise<void> {
     await this.refresh();
     this.deliver({ kind: 'all', ids: [] });
+    await this.sweepPluginValues();
   }
 
   /** Starts, updates and stops runners to match the settings and the license. */
@@ -166,13 +168,17 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
   }
 
   /** A failure that is not about the license (the database is away) keeps the feeds as they are. */
-  private async isLicensed(): Promise<boolean> {
+  private isLicensed(): Promise<boolean> {
+    return scadaLicensed(this.license);
+  }
+
+  /** Repairs a deletion of an MQTT server whose plugin values were not removed with it (a crash in between). */
+  private async sweepPluginValues(): Promise<void> {
+    if (this.shuttingDown) return;
     try {
-      await this.license.verifyLicense({ modules: [LicenseModuleType.SCADA] });
-      return true;
+      await this.pluginData.deleteFeedValuesWithoutFeed();
     } catch (error) {
-      if (error instanceof LicenseError) return false;
-      throw error;
+      this.logger.warn(`Could not delete the plugin values of deleted SCADA feeds: ${(error as Error).message}`);
     }
   }
 

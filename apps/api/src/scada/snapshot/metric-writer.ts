@@ -5,6 +5,7 @@ import {
   type ScadaMetricValue,
 } from '@attraccess/application-models';
 import type { CatalogueMetric } from '../catalogue/scada-catalogue';
+import type { ScadaPluginFeedRef } from '../plugin-data/scada-plugin-data-store.port';
 import type { MetricSet } from './scada-snapshot.types';
 
 export interface ScadaPublishOptions {
@@ -12,7 +13,7 @@ export interface ScadaPublishOptions {
   pluginCategories: Record<string, boolean>;
   personalData: ScadaPersonalData;
   /** Which values plugins wrote for personal metrics belong to this feed, in its present setting. */
-  pluginFeed: { id: number; version: string };
+  pluginFeed: ScadaPluginFeedRef;
 }
 
 /** Collects the metrics of one device, leaving out what the feed's categories and privacy setting exclude. */

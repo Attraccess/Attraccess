@@ -9,7 +9,7 @@ import {
   type PluginScadaTarget,
 } from '@attraccess/plugins-backend-sdk';
 import { BD_SEQ_METRIC, NODE_METRICS, REBIRTH_METRIC, RESOURCE_METRICS } from '../catalogue/scada-catalogue';
-import type { ScadaPluginDataTarget } from './scada-plugin-data-store.port';
+import type { ScadaPluginDataTarget, ScadaPluginFeedRef } from './scada-plugin-data-store.port';
 
 const rootOf = (name: string) => name.split('/')[0].toLowerCase();
 
@@ -21,7 +21,7 @@ const RESOURCE_RESERVED = new Set(
 const DEVICE_RESERVED = new Set(['plugins', rootOf(REBIRTH_METRIC), rootOf(BD_SEQ_METRIC)]);
 
 /** The parts of a feed a plugin hands back that the host relies on. */
-export function feedOf(feed: PluginScadaFeed): { id: number; version: string } {
+export function feedOf(feed: PluginScadaFeed): ScadaPluginFeedRef {
   const { id, version } = (feed ?? {}) as { id?: unknown; version?: unknown };
   if (!Number.isSafeInteger(id) || typeof version !== 'string') {
     throw new Error('SCADA feed is invalid: pass one that feeds() or watchFeeds() gave you');

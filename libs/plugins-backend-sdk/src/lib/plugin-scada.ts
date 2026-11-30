@@ -57,7 +57,8 @@ export interface PluginScadaFeed {
   personalData: PluginScadaPersonalData;
   /**
    * Changes whenever the values written for this feed stop being valid: with every change of the setting, also back
-   * to an earlier one, and when the operator regenerates the feed's pseudonyms. Treat it as opaque.
+   * to an earlier one, when the feed is switched off and on again, and when the operator regenerates the feed's
+   * pseudonyms. The values written under the earlier version are deleted then. Treat it as opaque.
    */
   version: string;
 }
@@ -98,13 +99,14 @@ export interface PluginScadaContext {
    */
   set(target: PluginScadaTarget, values: Record<string, PluginScadaValue>): Promise<void>;
 
-  /** The enabled feeds. */
+  /** The enabled feeds. None while the license lacks the SCADA feed, or for a plugin that was uninstalled. */
   feeds(): Promise<PluginScadaFeed[]>;
 
   /**
    * Calls `listener` with the enabled feeds soon after this call, and again whenever they change: a feed is switched
-   * on or off, its _Personal data_ setting changes, or its pseudonyms are regenerated. Write the personal values of
-   * every feed again then. Runs on every API instance. An error of the listener is logged. Returns the way to stop.
+   * on or off, its _Personal data_ setting changes, its pseudonyms are regenerated, or the license gains or loses the
+   * SCADA feed (no feeds without it). Write the personal values of every feed again then. Runs on every API instance.
+   * An error of the listener is logged. Returns the way to stop.
    * Call it from `onApplicationBootstrap` or later.
    */
   watchFeeds(listener: (feeds: PluginScadaFeed[]) => void | Promise<void>): () => void;
@@ -118,9 +120,10 @@ export interface PluginScadaContext {
   /**
    * Sets values of declared personal metrics for one feed, written the way `feed.personalData` asks: with
    * `pseudonym`, no name, and nothing else that identifies a person, except codes from `pseudonym()`. Until a value
-   * is set for a feed under its present setting, the feed publishes the metric without a value. Does nothing for a
-   * feed that is set to `off` or has changed since you got `feed`. Otherwise it fails like `set`; a metric that is
-   * not personal throws.
+   * is set for a feed under its present setting, the feed publishes the metric without a value. The call is checked
+   * first, like `set`: an undeclared target or metric, a metric that is not personal or a wrong value type throws for
+   * any feed (a resource that does not exist is skipped). A valid call for a feed that is off, disabled, unlicensed
+   * or has changed since you got `feed` does nothing.
    */
   setPersonal(
     feed: PluginScadaFeed,

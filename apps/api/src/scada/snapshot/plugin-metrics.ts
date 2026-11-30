@@ -1,4 +1,5 @@
 import { ScadaPersonalData, type ScadaPluginDataRecord } from '@attraccess/application-models';
+import type { ScadaPluginFeedRef } from '../plugin-data/scada-plugin-data-store.port';
 import type { MetricWriter, ScadaPublishOptions } from './metric-writer';
 
 export interface ScadaPluginContributor {
@@ -44,7 +45,10 @@ export function addPluginMetrics(
  * What the plugin wrote for this feed under its present setting. A value written for another feed, or before the
  * setting or the pseudonyms changed, may say more than this feed may publish.
  */
-function valuesForFeed(record: ScadaPluginDataRecord, feed: ScadaPublishOptions['pluginFeed']) {
+export function valuesForFeed(
+  record: ScadaPluginDataRecord,
+  feed: ScadaPluginFeedRef,
+): ScadaPluginDataRecord['values'] {
   const written = record.feedValues[feed.id];
   return written?.version === feed.version ? written.values : {};
 }

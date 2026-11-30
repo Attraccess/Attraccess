@@ -3,7 +3,10 @@ import type { ScadaFeedRecord, ScadaFeedSettings, ScadaFeedStatusRecord } from '
 export interface ScadaFeedStore {
   find(mqttServerId: number): Promise<ScadaFeedRecord | null>;
   listEnabled(): Promise<ScadaFeedRecord[]>;
-  /** Creates or replaces the settings and raises the revision. `newSecret` is stored only for a new feed. */
+  /**
+   * Creates or replaces the settings and raises the revision; a change of `personalData` or `enabled` also raises
+   * `personalDataRevision`. `newSecret` is stored only for a new feed.
+   */
   saveSettings(mqttServerId: number, settings: ScadaFeedSettings, newSecret: string): Promise<ScadaFeedRecord>;
   /** Stores a new (encrypted) pseudonym secret and raises the revision. */
   setPseudonymSecret(mqttServerId: number, secret: string): Promise<void>;

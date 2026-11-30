@@ -5,7 +5,7 @@ import {
   type ScadaFeedRecord,
   type ScadaFeedSettings,
 } from '@attraccess/application-models';
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { AUDIT_RECORDER, AuditActor, AuditDetails, AuditRecorder } from '../../audit/recorder/audit-event';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../mqtt/mqtt-server-store.port';
@@ -14,6 +14,7 @@ import { ScadaFeedManager } from '../feed/scada-feed.manager';
 import { SCADA_FEED_STORE, type ScadaFeedStore } from '../feed/scada-feed-store.port';
 import { SCADA_STATUS_STALE_MS } from '../feed/scada-timing';
 import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
+import { feedVersion } from '../snapshot/person';
 import { ScadaFeedDto, ScadaFeedState, ScadaFeedStatusDto, UpdateScadaFeedDto } from './dtos/scada-feed.dto';
 import { findScadaFeedConflict } from './find-scada-feed-conflict';
 import { defaultEdgeNodeId, defaultFeedSettings } from './scada-feed-defaults';
@@ -51,6 +52,8 @@ function pluginCategories(value: Record<string, unknown>): Record<string, boolea
 /** The settings, status and actions of the SCADA feed of one MQTT server. */
 @Injectable()
 export class ScadaFeedSettingsService {
+  private readonly logger = new Logger(ScadaFeedSettingsService.name);
+
   constructor(
     @Inject(SCADA_FEED_STORE) private readonly feeds: ScadaFeedStore,
     @Inject(MQTT_SERVER_STORE) private readonly servers: MqttServerStore,
@@ -82,6 +85,7 @@ export class ScadaFeedSettingsService {
     };
     if (next.enabled) await this.assertNoConflict(server, next);
     const saved = await this.feeds.saveSettings(mqttServerId, next, this.newSecret());
+    await this.dropOutdatedPluginValues(saved);
     await this.record(actor, 'mqtt_server.scada_updated', mqttServerId, auditDetails(server.name, next));
     await this.manager.configChanged();
     return this.toDto(saved);
@@ -125,6 +129,8 @@ export class ScadaFeedSettingsService {
     const server = await this.requireServer(mqttServerId);
     if (await this.feeds.find(mqttServerId)) {
       await this.feeds.setPseudonymSecret(mqttServerId, this.newSecret());
+      const feed = await this.feeds.find(mqttServerId);
+      if (feed) await this.dropOutdatedPluginValues(feed);
     } else {
       await this.feeds.saveSettings(mqttServerId, await this.defaults(), this.newSecret());
     }
@@ -135,6 +141,23 @@ export class ScadaFeedSettingsService {
   private async assertNoConflict(server: MqttServerRecord, settings: ScadaFeedSettings): Promise<void> {
     const conflict = await findScadaFeedConflict(this.feeds, this.servers, server, settings);
     if (conflict) throw new ConflictException(conflict);
+  }
+
+  /**
+   * What plugins wrote for the feed under an earlier version is never published again, and may name people: it goes
+   * as soon as the version changes. Values of the present version stay, so a save that keeps it loses nothing.
+   */
+  private async dropOutdatedPluginValues(feed: ScadaFeedRecord): Promise<void> {
+    // Best effort: outdated values are never published, and the saved change still needs its audit and restart.
+    try {
+      const version = feedVersion(this.encryption.decrypt(feed.pseudonymSecret), feed);
+      await this.pluginData.deleteFeedValuesOf({ id: feed.mqttServerId, version });
+    } catch (error) {
+      this.logger.warn(
+        `Could not delete outdated plugin values of the SCADA feed of MQTT server ${feed.mqttServerId}: ` +
+          `${(error as Error).message}`,
+      );
+    }
   }
 
   private newSecret(): string {

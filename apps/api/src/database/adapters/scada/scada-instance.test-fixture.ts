@@ -73,7 +73,14 @@ export function createScadaInstance(
     decrypt: (value: string) => value,
     decryptIfEncrypted: (value: string) => value.replace(/^enc-\d+:/, ''),
   } as never;
-  const pluginFeeds = new ScadaPluginFeeds(feeds, encryption);
+  const license = {
+    verifyLicense: async () => {
+      if (world.license.failure) throw world.license.failure;
+      if (!world.license.valid) throw new LicenseError('no scada module');
+      return {} as never;
+    },
+  } as never;
+  const pluginFeeds = new ScadaPluginFeeds(feeds, encryption, license);
   const manager = new ScadaFeedManager(
     feeds,
     new TypeOrmMqttServerStore(source.getRepository(MqttServer)),
@@ -83,13 +90,7 @@ export function createScadaInstance(
     },
     snapshots,
     encryption,
-    {
-      verifyLicense: async () => {
-        if (world.license.failure) throw world.license.failure;
-        if (!world.license.valid) throw new LicenseError('no scada module');
-        return {} as never;
-      },
-    } as never,
+    license,
     cluster,
     pluginData,
     pluginFeeds,

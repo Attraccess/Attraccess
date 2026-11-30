@@ -1,8 +1,9 @@
 import { MqttServer, Resource, ScadaFeed, ScadaPluginData } from '@attraccess/database-entities';
-import { ResourceType, type ScadaPluginDataRecord } from '@attraccess/application-models';
+import { ResourceType, ScadaPersonalData, type ScadaPluginDataRecord } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { defaultFeedSettings } from '../../../scada/config/scada-feed-defaults';
+import type { ScadaPluginFeedSeen } from '../../../scada/plugin-data/scada-plugin-data-store.port';
 import { TypeOrmScadaFeedStore } from './typeorm-scada-feed.store';
 import { TypeOrmScadaPluginDataStore } from './typeorm-scada-plugin-data.store';
 
@@ -29,6 +30,23 @@ describe('TypeOrmScadaPluginDataStore on real PostgreSQL', () => {
     feedValues: {},
     ...changes,
   });
+
+  const feedStore = () => new TypeOrmScadaFeedStore(source.getRepository(ScadaFeed));
+
+  /** An enabled feed of a new MQTT server, set to publish names. */
+  async function namedFeed(personalData = ScadaPersonalData.NAME): Promise<number> {
+    const { id } = await source.getRepository(MqttServer).save({ name: 'Broker', host: 'broker.invalid', port: 1883 });
+    await feedStore().saveSettings(id, { ...defaultFeedSettings(`node-${id}`), enabled: true, personalData }, 'secret');
+    return id;
+  }
+
+  /** The feed as a plugin's write sees it now; the version stands for the one Attraccess computes. */
+  async function seen(id: number, version: string): Promise<ScadaPluginFeedSeen> {
+    const feed = await feedStore().find(id);
+    if (!feed) throw new Error(`No feed ${id}`);
+    const { personalData, personalDataRevision, pseudonymSecret } = feed;
+    return { id, version, personalData, personalDataRevision, pseudonymSecret };
+  }
 
   beforeEach(async () => {
     source = await createTestDataSource();
@@ -85,46 +103,114 @@ describe('TypeOrmScadaPluginDataStore on real PostgreSQL', () => {
     const [one, other] = [newStore(), newStore()];
     const target = { resourceId, deviceKey: null };
     await one.save(record());
+    const [first, second] = [await namedFeed(), await namedFeed(ScadaPersonalData.PSEUDONYM)];
 
     await Promise.all([
-      one.mergeFeedValues('acme', target, { id: 1, version: 'a' }, { Power: 1 }),
-      other.mergeFeedValues('acme', target, { id: 2, version: 'b' }, { Power: 2 }),
+      one.mergeFeedValues('acme', target, await seen(first, 'a'), { Power: 1 }),
+      other.mergeFeedValues('acme', target, await seen(second, 'b'), { Power: 2 }),
     ]);
-    await other.mergeFeedValues('acme', target, { id: 1, version: 'a' }, { Temperature: 3 });
+    await other.mergeFeedValues('acme', target, await seen(first, 'a'), { Temperature: 3 });
     expect((await one.find('acme', target))?.feedValues).toEqual({
-      1: { version: 'a', values: { Power: 1, Temperature: 3 } },
-      2: { version: 'b', values: { Power: 2 } },
+      [first]: { version: 'a', values: { Power: 1, Temperature: 3 } },
+      [second]: { version: 'b', values: { Power: 2 } },
     });
 
-    await one.mergeFeedValues('acme', target, { id: 1, version: 'c' }, { Temperature: 4 });
-    expect((await one.find('acme', target))?.feedValues[1]).toEqual({ version: 'c', values: { Temperature: 4 } });
+    await feedStore().saveSettings(
+      first,
+      { ...defaultFeedSettings(`node-${first}`), enabled: true, personalData: ScadaPersonalData.PSEUDONYM },
+      'secret',
+    );
+    await one.mergeFeedValues('acme', target, await seen(first, 'c'), { Temperature: 4 });
+    expect((await one.find('acme', target))?.feedValues[first]).toEqual({ version: 'c', values: { Temperature: 4 } });
+  });
+
+  it('stores nothing that was checked against a feed before it changed, was switched off or deleted', async () => {
+    const store = newStore();
+    const target = { resourceId, deviceKey: null };
+    await store.save(record());
+    const feeds = feedStore();
+    const id = await namedFeed();
+    const before = await seen(id, 'old');
+    const settings = { ...defaultFeedSettings(`node-${id}`), enabled: true };
+
+    // The setting changes between the check and the write; the plugin has already written for the new version.
+    await feeds.saveSettings(id, { ...settings, personalData: ScadaPersonalData.PSEUDONYM }, 'secret');
+    await store.mergeFeedValues('acme', target, await seen(id, 'new'), { Power: 1 });
+    await store.mergeFeedValues('acme', target, before, { Power: 2 });
+    expect((await store.find('acme', target))?.feedValues[id]).toEqual({ version: 'new', values: { Power: 1 } });
+
+    // A new pseudonym secret, the feed switched off, or set to off: a write checked before lands nowhere.
+    const current = await seen(id, 'new');
+    await feeds.setPseudonymSecret(id, 'regenerated');
+    await store.mergeFeedValues('acme', target, current, { Power: 3 });
+    await feeds.saveSettings(id, { ...settings, personalData: ScadaPersonalData.OFF }, 'secret');
+    await store.mergeFeedValues('acme', target, await seen(id, 'off'), { Power: 4 });
+    await feeds.saveSettings(id, { ...settings, enabled: false, personalData: ScadaPersonalData.NAME }, 'secret');
+    await store.mergeFeedValues('acme', target, await seen(id, 'disabled'), { Power: 5 });
+    expect((await store.find('acme', target))?.feedValues[id]).toEqual({ version: 'new', values: { Power: 1 } });
+
+    const gone = await namedFeed();
+    const checked = await seen(gone, 'a');
+    await source.getRepository(MqttServer).delete(gone);
+    await store.mergeFeedValues('acme', target, checked, { Power: 6 });
+    expect(Object.keys((await store.find('acme', target))?.feedValues ?? {})).toEqual([String(id)]);
+  });
+
+  it('drops the values of one feed that another version wrote, and keeps those of its present version', async () => {
+    const store = newStore();
+    const target = { resourceId, deviceKey: null };
+    const [kept, dropped] = [await namedFeed(), await namedFeed()];
+    await store.save(record());
+    await store.save(record({ pluginName: 'other' }));
+    await store.mergeFeedValues('acme', target, await seen(kept, 'v1'), { Power: 1 });
+    await store.mergeFeedValues('acme', target, await seen(dropped, 'v1'), { Power: 2 });
+    await store.mergeFeedValues('other', target, await seen(dropped, 'v2'), { Power: 3 });
+
+    await store.deleteFeedValuesOf({ id: kept, version: 'v1' });
+    await store.deleteFeedValuesOf({ id: dropped, version: 'v2' });
+
+    expect((await store.find('acme', target))?.feedValues).toEqual({ [kept]: { version: 'v1', values: { Power: 1 } } });
+    expect((await store.find('other', target))?.feedValues).toEqual({
+      [dropped]: { version: 'v2', values: { Power: 3 } },
+    });
+  });
+
+  it('drops the values of a feed whose MQTT server was deleted, and only then', async () => {
+    const store = newStore();
+    const target = { resourceId, deviceKey: null };
+    const [kept, removed] = [await namedFeed(), await namedFeed()];
+    await store.save(record());
+    for (const id of [kept, removed]) await store.mergeFeedValues('acme', target, await seen(id, 'a'), { Power: id });
+
+    await store.deleteFeedValuesOfDeletedServer(removed);
+    expect(Object.keys((await store.find('acme', target))?.feedValues ?? {}).sort()).toEqual(
+      [String(kept), String(removed)].sort(),
+    );
+
+    await source.getRepository(MqttServer).delete(removed);
+    await store.deleteFeedValuesOfDeletedServer(kept);
+    await store.deleteFeedValuesOfDeletedServer(removed);
+    expect(Object.keys((await store.find('acme', target))?.feedValues ?? {})).toEqual([String(kept)]);
   });
 
   it('drops what was written for a feed that is gone, and keeps the rest', async () => {
     const store = newStore();
-    const feeds = new TypeOrmScadaFeedStore(source.getRepository(ScadaFeed));
-    const servers = source.getRepository(MqttServer);
-    const [kept, removed] = await servers.save(
-      ['kept', 'removed'].map((name) => ({ name, host: 'broker.invalid', port: 1883 })),
-    );
-    for (const server of [kept, removed]) {
-      await feeds.saveSettings(server.id, defaultFeedSettings(`node-${server.id}`), 'secret');
-    }
+    const [kept, removed] = [await namedFeed(), await namedFeed()];
     const target = { resourceId, deviceKey: null };
     await store.save(record({ values: { Power: 1 } }));
     await store.save(record({ pluginName: 'untouched' }));
-    for (const server of [kept, removed]) {
-      await store.mergeFeedValues('acme', target, { id: server.id, version: 'a' }, { Power: server.id });
+    for (const id of [kept, removed]) {
+      await store.mergeFeedValues('acme', target, await seen(id, 'a'), { Power: id });
     }
 
-    await servers.delete(removed.id);
+    await source.getRepository(MqttServer).delete(removed);
     await store.deleteFeedValuesWithoutFeed();
 
     expect(await store.find('acme', target)).toMatchObject({
       values: { Power: 1 },
-      feedValues: { [kept.id]: { version: 'a', values: { Power: kept.id } } },
+      feedValues: { [kept]: { version: 'a', values: { Power: kept } } },
     });
-    expect(Object.keys((await store.find('acme', target))?.feedValues ?? {})).toEqual([String(kept.id)]);
+    expect(Object.keys((await store.find('acme', target))?.feedValues ?? {})).toEqual([String(kept)]);
     expect((await store.find('untouched', target))?.feedValues).toEqual({});
   });
 

@@ -1,6 +1,7 @@
-import type { ScadaPluginDataRecord } from '@attraccess/application-models';
+import { ScadaPersonalData, type ScadaPluginDataRecord } from '@attraccess/application-models';
 import type { PluginScadaContext, PluginScadaTarget, PluginScadaValue } from '@attraccess/plugins-backend-sdk';
 import type { EventEmitter2 } from '@nestjs/event-emitter';
+import { valuesForFeed } from '../snapshot/plugin-metrics';
 import { ScadaPluginDataChangedEvent } from './scada-plugin-data-changed.event';
 import type { ScadaPluginDataStore, ScadaPluginDataTarget } from './scada-plugin-data-store.port';
 import type { ScadaPluginFeeds } from './scada-plugin-feeds';
@@ -143,29 +144,32 @@ export function createPluginScadaContext(pluginName: string, getHost: () => Plug
         const next = storableValues(record, entries, true);
         // Nothing is stored for a feed without personal data, or one that changed since the plugin saw it.
         const current = await getHost().feeds.current(ref);
-        if (!current || current.personalData === 'off') return false;
-        const written = record.feedValues[ref.id];
-        const stored = written?.version === ref.version ? written.values : {};
-        const changed = changesTo(stored, next);
+        if (!current || current.personalData === ScadaPersonalData.OFF) return false;
+        const changed = changesTo(valuesForFeed(record, ref), next);
         if (changed.length === 0) return false;
-        await store.mergeFeedValues(pluginName, resolved, ref, Object.fromEntries(changed));
+        await store.mergeFeedValues(pluginName, resolved, current, Object.fromEntries(changed));
         return true;
       });
     },
 
-    feeds: () => getHost().feeds.list(),
+    feeds: async () => (retiredPlugins.has(pluginName) ? [] : getHost().feeds.list()),
 
     watchFeeds(listener) {
-      return getHost().feeds.watch(pluginName, (feeds) =>
-        retiredPlugins.has(pluginName) ? undefined : listener(feeds),
-      );
+      // An uninstalled plugin's listener is let go at its next call, so that it costs nothing until the restart.
+      const stop = getHost().feeds.watch(pluginName, (feeds) => {
+        if (!retiredPlugins.has(pluginName)) return listener(feeds);
+        stop();
+        return undefined;
+      });
+      return stop;
     },
 
     async pseudonym(feed, userId) {
       if (!Number.isSafeInteger(userId) || userId <= 0) {
         throw new Error(`SCADA pseudonym: ${JSON.stringify(userId)} is not a user id`);
       }
-      return getHost().feeds.pseudonym(feedOf(feed), userId);
+      const ref = feedOf(feed);
+      return retiredPlugins.has(pluginName) ? null : getHost().feeds.pseudonym(ref, userId);
     },
 
     async list() {

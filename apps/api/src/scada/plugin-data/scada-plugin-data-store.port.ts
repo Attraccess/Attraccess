@@ -1,4 +1,15 @@
-import type { ScadaMetricValue, ScadaPluginDataRecord } from '@attraccess/application-models';
+import type { ScadaFeedRecord, ScadaMetricValue, ScadaPluginDataRecord } from '@attraccess/application-models';
+import type { PluginScadaFeed } from '@attraccess/plugins-backend-sdk';
+
+/** One feed in one version: the personal values a plugin writes for that feed hold only for that version. */
+export type ScadaPluginFeedRef = Pick<PluginScadaFeed, 'id' | 'version'>;
+
+/**
+ * An enabled feed with personal data, as read for a personal write. The write lands only while the feed is still so:
+ * not after the feed was deleted, switched off or set to Off, and never over the values of a newer version.
+ */
+export interface ScadaPluginFeedSeen
+  extends ScadaPluginFeedRef, Pick<ScadaFeedRecord, 'personalData' | 'personalDataRevision' | 'pseudonymSecret'> {}
 
 export interface ScadaPluginDataTarget {
   resourceId: number | null;
@@ -23,14 +34,21 @@ export interface ScadaPluginDataStore {
     target: ScadaPluginDataTarget,
     values: Record<string, ScadaMetricValue>,
   ): Promise<void>;
-  /** Like `mergeValues`, for the values written for one feed; those of another version of it are dropped. */
+  /**
+   * Like `mergeValues`, for the values written for one feed; those of another version of it are dropped. Writes
+   * nothing unless the feed is still as `feed` saw it (see {@link ScadaPluginFeedSeen}).
+   */
   mergeFeedValues(
     pluginName: string,
     target: ScadaPluginDataTarget,
-    feed: { id: number; version: string },
+    feed: ScadaPluginFeedSeen,
     values: Record<string, ScadaMetricValue>,
   ): Promise<void>;
-  /** Drops what plugins wrote for feeds that are gone with their MQTT server. */
+  /** Drops what plugins wrote for this feed under another version than `feed.version`: they no longer count. */
+  deleteFeedValuesOf(feed: ScadaPluginFeedRef): Promise<void>;
+  /** Drops what plugins wrote for the feed of this MQTT server if the server is gone. Nothing to do otherwise. */
+  deleteFeedValuesOfDeletedServer(mqttServerId: number): Promise<void>;
+  /** Drops what plugins wrote for feeds that are gone with their MQTT server. Reads every record. */
   deleteFeedValuesWithoutFeed(): Promise<void>;
   /** Whether the resource exists and is not deleted. */
   resourceExists(resourceId: number): Promise<boolean>;
