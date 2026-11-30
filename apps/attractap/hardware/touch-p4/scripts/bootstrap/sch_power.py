@@ -7,13 +7,11 @@ from sch_draw import P, Unit
 
 
 def usb(cv, P_, x0, y0):
-    """USB-C: connector, fuse, TVS and ESD protection, ferrite, bleed resistor, eFuse to +5V."""
+    """USB-C: connector, TVS and ESD protection, ferrite, bleed resistor, eFuse to +5V (no fuse: the eFuse limits)."""
     cv.begin('USB-C input (service port)')
     ya = y0                                         # VBUS row
     j = cv.put_at(P_['J101'], 'A4B9', x0 + 24.13, ya)
     xp = j.pin('A4B9')[0]
-    f = cv.inline(P_['F101'], xp + 11.43, ya)
-    cv.wire('J101.A4B9', 'F101.1')
     cv.wire('J101.B4A9', (xp + P, ya + P), (xp + P, ya))
     u = cv.put(P_['U101'], xp + 26.67, ya + 12.7, fields={'Reference': (7.62, -10.92), 'Value': (7.62, -9.22)})
     for a, b in (('A6', 'B6'), ('A7', 'B7')):       # each pair of the connector joins, then the ESD part
@@ -27,7 +25,7 @@ def usb(cv, P_, x0, y0):
     r = cv.hang(P_['R104'], x + 44.45, ya)
     efuse(cv, P_, x + 81.28, ya)
     cv.tag('+5V_USB', x + 60.96, ya)
-    cv.wire('F101.2', 'FB101.1')
+    cv.wire('J101.A4B9', 'FB101.1')
     cv.wire('FB101.2', 'U105.5')
     # configuration channel: 5.1 k to ground marks a sink; the lower pin gets the nearer resistor
     cc2, cc1 = cv.at('J101.B5'), cv.at('J101.A5')
@@ -35,7 +33,7 @@ def usb(cv, P_, x0, y0):
     cv.wire('J101.B5', 'R102.1')
     cv.hang(P_['R101'], cc1[0] + 15.24, cc1[1], gap=0)
     cv.wire('J101.A5', 'R101.1')
-    return f, d, fb, c, r
+    return d, fb, c, r
 
 
 def efuse(cv, P_, x, y):
@@ -118,9 +116,10 @@ def dc_input(cv, P_, x0, y0):
     cv.tvs(P_['D106'], xj + 83.82, yb)
     cv.hang(P_['C112'], xj + 99.06, yb)
     cv.hang(P_['C113'], xj + 116.84, yb)
-    cv.tag('VDC', xj + 132.08, yb)
+    cv.hang(P_['C122'], xj + 134.62, yb)
+    cv.tag('VDC', xj + 149.86, yb)
     converter(cv, P_, 'U104', 'R103', 'C114', 'L102', ['C115', 'C116', 'R105'], ('U107', 'Q102', 'C121'),
-              xj + 160.02, yb, ren_low='R113')
+              xj + 177.8, yb, ren_low='R113')
     cv.wire('J102.1', 'F102.1')
     cv.wire('F102.2', 'D105.2')
     cv.wire('D105.1', 'L103.1')

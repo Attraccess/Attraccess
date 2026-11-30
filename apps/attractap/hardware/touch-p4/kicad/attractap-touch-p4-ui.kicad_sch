@@ -6,7 +6,7 @@
 	(paper "A2")
 	(title_block
 		(title "Attractap Touch P4: LEDs, buzzer, tamper")
-		(date "2026-11-27")
+		(date "2026-11-29")
 		(rev "A")
 		(company "Attraccess")
 		(comment 1 "Addressable RGB LEDs, level shifter, buzzer driver, tamper sensors")
@@ -874,74 +874,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Connector:TestPoint"
-			(pin_numbers (hide yes))
-			(pin_names (offset 0.762) (hide yes))
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "TP"
-				(at 0 6.858 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects (font (size 1.27 1.27)))
-			)
-			(property "Value" "TestPoint"
-				(at 0 5.08 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects (font (size 1.27 1.27)))
-			)
-			(property "Footprint" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects (font (size 1.27 1.27)))
-			)
-			(property "Datasheet" ""
-				(at 5.08 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects (font (size 1.27 1.27)))
-			)
-			(property "Description" "test point"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects (font (size 1.27 1.27)))
-			)
-			(property "ki_keywords" "test point tp"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects (font (size 1.27 1.27)))
-			)
-			(property "ki_fp_filters" "Pin* Test*"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects (font (size 1.27 1.27)))
-			)
-			(symbol "TestPoint_0_1"
-				(circle (center 0 3.302) (radius 0.762) (stroke (width 0) (type default)) (fill (type none)))
-			)
-			(symbol "TestPoint_1_1"
-				(pin passive line
-					(at 0 0 90)
-					(length 2.54)
-					(name "1" (effects (font (size 1.27 1.27))))
-					(number "1" (effects (font (size 1.27 1.27))))
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "attractap:DRV5032FADBZR"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -1104,6 +1036,74 @@
 					(number "8" (effects (font (size 1.27 1.27))))
 				)
 			)
+		)
+		(symbol "Connector:TestPoint"
+			(pin_numbers (hide yes))
+			(pin_names (offset 0.762) (hide yes))
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "TP"
+				(at 0 6.858 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Value" "TestPoint"
+				(at 0 5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Footprint" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Datasheet" ""
+				(at 5.08 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "Description" "test point"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "ki_keywords" "test point tp"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(property "ki_fp_filters" "Pin* Test*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects (font (size 1.27 1.27)))
+			)
+			(symbol "TestPoint_0_1"
+				(circle (center 0 3.302) (radius 0.762) (stroke (width 0) (type default)) (fill (type none)))
+			)
+			(symbol "TestPoint_1_1"
+				(pin passive line
+					(at 0 0 90)
+					(length 2.54)
+					(name "1" (effects (font (size 1.27 1.27))))
+					(number "1" (effects (font (size 1.27 1.27))))
+				)
+			)
+			(embedded_fonts no)
 		)
 		(symbol "power:+5V"
 			(power global)
@@ -2418,26 +2418,26 @@
 		(uuid "aa28a48c-85ca-5b26-b896-027652c3130a")
 		(property "Reference" "C725" (at 483.324 114.72 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "100u/16V" (at 480.784 116.42 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.4"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.8"
 			(at 488.95 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 488.95 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Description" "LED supply: the PWM peaks above the switch limit"
+		(property "Description" "LED supply: the PWM peaks above the switch limit (solid polymer)"
 			(at 488.95 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C7469977" (at 488.95 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "FVH016ADA101M0654"
+		(property "LCSC" "C19270701" (at 488.95 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "JBLM2101M016C058RTM"
 			(at 488.95 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Manufacturer" "FOSAN" (at 488.95 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Alternate" "equivalent part of the same value, rating and package"
+		(property "Manufacturer" "DMBJ" (at 488.95 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Alternate" "APAQ 160AVEA101M0606 (C176323) or Nippon Chemi-Con APXK160ARA101MF611 (C2162384): same size and ratings"
 			(at 488.95 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "Aluminium electrolytic 100 uF 16 V 20 %, 6.3 x 5.4 mm, 105 C 2000 h"
+		(property "BOM description" "Solid polymer aluminium 100 uF 16 V 20 %, 6.3 x 5.8 mm, 40 mOhm at 100 kHz, 1.9 A ripple, 105 C 2000 h"
 			(at 488.95 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -2463,26 +2463,26 @@
 		(uuid "9d65db1c-19ee-58af-a90c-7d7eafc83988")
 		(property "Reference" "C726" (at 504.736 114.72 0) (effects (font (size 1.27 1.27))))
 		(property "Value" "100u/16V" (at 507.276 116.42 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.4"
+		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x5.8"
 			(at 499.11 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 499.11 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Description" "LED supply: second, halves the ESR"
+		(property "Description" "LED supply: second, the peaks need both (solid polymer)"
 			(at 499.11 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C7469977" (at 499.11 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "FVH016ADA101M0654"
+		(property "LCSC" "C19270701" (at 499.11 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "JBLM2101M016C058RTM"
 			(at 499.11 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Manufacturer" "FOSAN" (at 499.11 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Alternate" "equivalent part of the same value, rating and package"
+		(property "Manufacturer" "DMBJ" (at 499.11 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Alternate" "APAQ 160AVEA101M0606 (C176323) or Nippon Chemi-Con APXK160ARA101MF611 (C2162384): same size and ratings"
 			(at 499.11 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "Aluminium electrolytic 100 uF 16 V 20 %, 6.3 x 5.4 mm, 105 C 2000 h"
+		(property "BOM description" "Solid polymer aluminium 100 uF 16 V 20 %, 6.3 x 5.8 mm, 40 mOhm at 100 kHz, 1.9 A ripple, 105 C 2000 h"
 			(at 499.11 115.57 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -3807,33 +3807,6 @@
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
-		(at 106.68 228.6 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board yes)
-		(dnp no)
-		(uuid "9b32d77b-e89e-504d-a399-ddd3455775af")
-		(property "Reference" "TP814" (at 111.517 225.2 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "ACC_INT" (at 112.787 226.9 0) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "TestPoint:TestPoint_Pad_D1.5mm"
-			(at 106.68 228.6 0)
-			(effects (font (size 1.27 1.27)) (hide yes))
-		)
-		(property "Datasheet" "" (at 106.68 228.6 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Description" "" (at 106.68 228.6 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "058c7da5-7e16-5730-99df-1edde63e75d1"))
-		(instances
-			(project "attractap-touch-p4"
-				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/4900b572-2212-5fdb-acc3-3028c13c8b5e"
-					(reference "TP814")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Connector:TestPoint")
 		(at 276.86 232.41 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -4783,16 +4756,6 @@
 		(uuid "f69eadf8-834f-5b0c-a459-2626d5b05510")
 	)
 	(wire
-		(pts (xy 93.98 228.6) (xy 95.25 228.6))
-		(stroke (width 0) (type default))
-		(uuid "ffb219c8-a4e0-54b6-b234-d3e30e18974c")
-	)
-	(wire
-		(pts (xy 95.25 228.6) (xy 106.68 228.6))
-		(stroke (width 0) (type default))
-		(uuid "e9136c75-bf3f-575e-acf0-327738ad7566")
-	)
-	(wire
 		(pts (xy 58.42 195.58) (xy 58.42 198.12))
 		(stroke (width 0) (type default))
 		(uuid "9509a2f9-6f7c-5403-9f41-b19e08c752bc")
@@ -5002,12 +4965,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "644743ec-9344-53d8-ba59-b7b114ee6ec8")
-	)
-	(junction
-		(at 95.25 228.6)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "1179794b-b3d9-5323-a238-370ba0f40ea1")
 	)
 	(junction
 		(at 123.19 81.28)
@@ -5330,6 +5287,7 @@
 	(no_connect (at 347.98 251.46) (uuid "5b7bdba3-46d7-547d-bc72-4c94050a0f29"))
 	(no_connect (at 347.98 254) (uuid "8d7a4993-c141-5325-a148-f0658361ac05"))
 	(no_connect (at 372.11 165.1) (uuid "fac90f36-839e-50ff-a353-14b0a0b5195a"))
+	(no_connect (at 93.98 228.6) (uuid "596173bc-108e-5da4-958a-b057b47bc4f6"))
 	(no_connect (at 93.98 231.14) (uuid "4774884e-7516-5bac-bb7c-bc9cd1c6f26f"))
 	(no_connect (at 466.09 114.3) (uuid "e2323752-9402-5819-ac70-dc8edfc6ad36"))
 	(hierarchical_label "LED_DATA"
@@ -5508,11 +5466,6 @@
 		(at 44.45 231.14 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
 		(uuid "e1d754dd-4603-502f-ae80-830dab2c86ba")
-	)
-	(label "ACC_INT"
-		(at 95.25 228.6 0)
-		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "6a6e534c-de31-57bf-9786-43553acb0f39")
 	)
 	(label "PROX_K"
 		(at 189.23 242.57 0)
@@ -7061,11 +7014,11 @@
 		(effects (font (size 1.5 1.5)) (justify left bottom))
 		(uuid "864cba97-e84d-5a2d-b699-9a19d92b83a2")
 	)
-	(text "Tamper: U702 accelerometer on I2C0 at 0x19, events read over I2C (INT1 on TP814). U703 hall switch:"
+	(text "Tamper: U702 accelerometer on I2C0 at 0x19, events read over I2C (INT1 and INT2 open). U703 hall switch:"
 		(exclude_from_sim no)
 		(at 11.43 41 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
-		(uuid "f6127267-ee23-5449-a465-2086acde16d7")
+		(uuid "c0c5fdd2-0525-5381-961f-41fcaca15617")
 	)
 	(text "DOCK_N (IO expander P6) is low while the magnet in the dock is in front of it."
 		(exclude_from_sim no)

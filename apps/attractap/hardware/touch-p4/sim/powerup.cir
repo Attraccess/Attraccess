@@ -21,10 +21,9 @@ Rcab src c1 {rcable}
 Lcab c1 vbus 1u
 D101 0 vbus TVS5
 .model TVS5 D(IS=1u BV=6.4 IBV=1m RS=0.2)
-Rf101 vbus vbusf 0.08
-* FB101: 600 ohm at 100 MHz, 0.1 ohm DC
-Lfb vbusf fb1 1u
-Rfbp vbusf fb1 600
+* FB101: 600 ohm at 100 MHz, 0.1 ohm DC (no fuse in VBUS: the eFuse behind it limits the current)
+Lfb vbus fb1 1u
+Rfbp vbus fb1 600
 Rfbs fb1 usb5 0.1
 * C101, 10 uF / 25 V 0805: about 6 uF at 5 V. This is all that VBUS sees when the plug goes in.
 C101 usb5 0 6u

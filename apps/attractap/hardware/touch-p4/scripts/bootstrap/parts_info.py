@@ -95,8 +95,6 @@ PARTS = {
               'Epson X1E0000210139 (C91750): 12 pF, +-10 ppm, ESR 40 ohm'),
     'C113669': ('YXC', 'Crystal 27.12 MHz, 12 pF load, +-10 ppm, 3.2 x 2.5 mm', '',
                 'Epson X1E0000210860 (C255927): 12 pF, +-10 ppm, ESR 40 ohm'),
-    'C89650': ('Bourns', 'PTC resettable fuse, 2 A hold, 4 A trip, 8 V, 1812', '',
-               'Littelfuse 1812L200/16DR (C439873): trips at 3.5 A, 16 V, taller'),
     'C21000': ('RUILON', 'PTC resettable fuse, 1.1 A hold, 2.2 A trip, 33 V, 1812', '',
                'Littelfuse 1812L110/33MR (C142747): trips at 1.95 A, 33 V, 20 A maximum fault current'),
     'C19077523': ('R+O (Hongjiacheng)', 'TVS diode, unidirectional, 400 W, 5 V stand-off, 9.2 V at 43.5 A, SMA', '',
@@ -128,7 +126,7 @@ PARTS = {
                'TDK VLS3015CX-100M-1 (C2044430): saturation 0.92 A, rated 1.17 A'),
     'C91630': ('Murata', 'Wire-wound inductor 560 nH 5 %, 450 mA, 0603', '',
                'Chilisin BWLS00161109R56J00 (C6473441): 560 nH 5 %, Q 17, body 0.3 mm wider'),
-    'C251040': ('Nichicon', 'Aluminium electrolytic 47 uF 50 V 20 %, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 105 C',
+    'C251040': ('Nichicon', 'Aluminium electrolytic 47 uF 50 V 20 %, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 105 C 2000 h',
                 '', 'ROQANG RVT1H470M0607 (C72523) or Lelon VZH470M1HTR-0607 (C164078)'),
     # 0.1 % thin film for the USB eFuse's UVLO/OVLO divider (not commodity parts)
     'C852690': ('YAGEO', 'Thin-film resistor 29.4 kOhm 0.1 % 25 ppm/K 62.5 mW, 0402', '',
@@ -137,8 +135,12 @@ PARTS = {
                 'Viking ARG02BTC9762 (C2686423): same ratings'),
     'C861327': ('YAGEO', 'Thin-film resistor 330 kOhm 0.1 % 25 ppm/K 100 mW, 0603', '',
                 'Uniroyal TC0325B3303T5F (C2989388): same ratings'),
-    'C7469977': ('FOSAN', 'Aluminium electrolytic 100 uF 16 V 20 %, 6.3 x 5.4 mm, 105 C 2000 h', '',
-                 EQUIVALENT),
+    'C54864097': ('APAQ', 'Solid polymer aluminium 100 uF 16 V 20 %, 6.3 x 4.5 mm, 40 mOhm at 100 to 300 kHz, 1.6 A '
+                  'ripple, 105 C 5000 h', '', 'APAQ 160AVEA101M0645L20 (C2681191): same size, 2000 h'),
+    # LED supply (C725, C726): solid polymer, nothing to dry out
+    'C19270701': ('DMBJ', 'Solid polymer aluminium 100 uF 16 V 20 %, 6.3 x 5.8 mm, 40 mOhm at 100 kHz, 1.9 A ripple, '
+                  '105 C 2000 h', '', 'APAQ 160AVEA101M0606 (C176323) or Nippon Chemi-Con APXK160ARA101MF611 '
+                  '(C2162384): same size and ratings'),
     'C25501': ('UNI-ROYAL (Uniroyal Elec)', 'Resistor array 4 x 33 ohm 5 % 62.5 mW, 4 x 0402 convex', '',
                EQUIVALENT),
 }

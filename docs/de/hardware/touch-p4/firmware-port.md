@@ -153,7 +153,7 @@ Drei Sensoren; die Firmware nutzt sie noch nicht.
   daher genügt es, den Expander ein paar Mal pro Sekunde zu lesen.
 - **Beschleunigungssensor U702 (LIS2DH12)** an I2C0 bei 0x19 (`WHO_AM_I`, 0x0F, liest 0x33). Seine
   Interruptquellen rasten ein (Bit `LIR` in `CTRL_REG5`), also `INT1_SRC` und `CLICK_SRC` abfragen; kein
-  Interrupt-Pin nötig. INT1 liegt auf Testpunkt TP814. Die Klickerkennung für Klopfen einrichten und die
+  Interrupt-Pin nötig. INT1 und INT2 sind nicht angeschlossen. Die Klickerkennung für Klopfen einrichten und die
   6D- oder Aktivitätsfunktion gegen die bei der Installation gespeicherte Richtung der Schwerkraft, für
   einen Leser, der aufgeschwenkt oder abgezogen wird.
 - **Annäherungssensor U704 (VCNL4040)** an I2C0 bei 0x60 (ID-Register 0x0C liest 0x0186). Register sind
@@ -350,7 +350,7 @@ bis 40 K über dem Raum ansetzt.
 
 - Das geschlossene Gehäuse enthält 2,5 bis 3,5 W, daher bestimmen Raumtemperatur und LEDs, wie warm es
   wird. Geschätzter Anstieg der Platine über den Raum im typischen Betrieb: 23 K (USB), 26 K (DC), 31 K
-  (PoE); wenn lange alles an ist 41 bis 54 K, mit dem LED-Ring bei 55 bis 68 K.
+  (PoE); wenn lange alles an ist 40 bis 54 K, mit dem LED-Ring bei 57 bis 69 K.
 - In einem Raum von 40 °C am PoE setzt die Schätzung das Display auf 63 °C (Grenze 70 °C) und die Luft um
   das PoE-Modul auf 71 °C (Grenze 85 °C) an: knapper, als die Schätzung genau ist.
 - Über etwa 80 °C am Chip: erst die LEDs dimmen, dann die Hintergrundbeleuchtung, und das melden; reicht

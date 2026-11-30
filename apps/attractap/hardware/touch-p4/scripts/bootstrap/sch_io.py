@@ -302,9 +302,6 @@ def tamper(cv, P_, x, y):
     sa0 = acc.pin('3')
     cv.wire(sa0, (sa0[0] - 27.94, sa0[1]))
     cv.stand(P_['R706'], sa0[0] - 27.94, sa0[1], gap=0, fields='l')
-    i1 = acc.pin('12')
-    cv.wire(i1, (i1[0] + 12.7, i1[1]))
-    cv.put(P_['TP814'], i1[0] + 12.7, i1[1], fields='tp')
     cv.rail('+3V3', [P_['C711'], P_['C712']], x, y - 35.56, pitch=16.51)
     hall = cv.put(P_['U703'], x + 96.52, y, fields='l')
     cv.rail('+3V3', [P_['C713']], x + 106.68, y - 35.56)
@@ -328,7 +325,7 @@ def mech(cv, P_, top):
     cv.begin('Fiducials')
     for k in range(5):
         cv.put(P_['FID80%d' % (k + 1)], 162.56 + 25.4 * k, top + 25.4, fields='b')
-    cv.begin('Test points: supply rails, I2C buses, RMII clock')
+    cv.begin('Test points: supply rails')
     tps = sorted((r for r in P_ if r.startswith('TP') and P_[r].sheet == 'mech'), key=lambda r: int(r[2:]))
     for k, ref in enumerate(tps):
         col, row = divmod(k, 5)

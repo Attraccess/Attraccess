@@ -27,7 +27,7 @@ Arbeiten Sie die Abschnitte der Reihe nach ab. Halten Sie an und untersuchen Sie
 | 8 | DC-Eingang mit vertauschter Polarität | kein Strom, nichts wird warm |
 | 9 | Ein 24-V-Netzteil einige Male unter Spannung einstecken; Oszilloskop an `VDC` (Wandlereingang, TVS D106), Trigger auf die steigende Flanke bei 30 V. Einmal mit 5 m 1,5-mm²-Draht in der Klemme zu einem Labor- oder Hutschienen-Netzteil: der schlimmste Fall (dicker Draht hat wenig Widerstand, um das Schwingen zu dämpfen; sehr kurzer Draht zu wenig Induktivität, um eines zu erzeugen) | Spitze unter 40 V. Simuliert: unter 35 V, auch aus 26,4 V; der Elektrolytkondensator C120 dämpft das Schwingen. Wenn höher: prüfen, dass C120 bestückt ist und C112, C113, C117 die 100-V-Teile mit 2,2 uF sind. |
 | 10 | DC und USB beide angeschlossen: DC ziehen und wieder einstecken, dann dasselbe mit USB | Platine läuft weiter. Simuliert: `3V3` bleibt über 2,99 V, dem höchsten Pegel, bei dem der Spannungswächter die MCU zurücksetzen darf. |
-| 11 | Betrieb am DC-Eingang: VBUS des nicht eingesteckten USB-C-Steckverbinders messen (an F101), dann in einen USB-C-Port eines Computers stecken. Beides nach einer halben Stunde im Gehäuse wiederholen. | VBUS unter 0,5 V; der Port kommt hoch. Das eFuse U105 sperrt die 5-V-Schiene gegen VBUS, lässt aber einige uA zurückfließen, die R104 nahe 0 V hält. Über 0,8 V bleibt ein USB-C-Port aus: 1 k für R104 bestücken. |
+| 11 | Betrieb am DC-Eingang: VBUS des nicht eingesteckten USB-C-Steckverbinders messen (an der Kathode von D101 oder an FB101), dann in einen USB-C-Port eines Computers stecken. Beides nach einer halben Stunde im Gehäuse wiederholen. | VBUS unter 0,5 V; der Port kommt hoch. Das eFuse U105 sperrt die 5-V-Schiene gegen VBUS, lässt aber einige uA zurückfließen, die R104 nahe 0 V hält. Über 0,8 V bleibt ein USB-C-Port aus: 1 k für R104 bestücken. |
 | 12 | Laststufe an der 3,3-V-Schiene, aus USB mit der Grenze bei 1,5 A: elektronische Last an den Testpunkten `3V3` und `GND`, die zwischen 0,1 und 1 A springt; Oszilloskop an `3V3`, AC-gekoppelt, Massefeder am Testpunkt. Mit entferntem Feed-Forward-Kondensator C108 (12 pF) wiederholen. | Die Variante behalten, die schneller und mit weniger Überschwingen einschwingt; in der Schaltungsbeschreibung festhalten. Die Kapazität der Schiene (etwa 49 uF effektiv) liegt am oberen Ende dessen, was TI für diesen Wandler als stabil nachgewiesen hat; das Nachschwingen zeigt die verbleibende Phasenreserve (Methode aus TI SLVA289). |
 | 13 | Surge am DC-Eingang, wenn ein Surge-Generator verfügbar ist (ein Prüflabor hat einen): EN 50130-4 Leitung gegen Erde über 42 Ohm, beide Polaritäten, im Betrieb an 12 V und an 24 V | Platine läuft weiter; D105, D106, D107 unbeschädigt. Simulierter Fall (1 kV) und Schutz: [design-notes.md](hardware/touch-p4/design-notes.md#stromversorgung). |
 
@@ -35,7 +35,7 @@ Weitere Schienen. Die kleinen Testpunkte tragen den Namen der Schiene:
 
 | Schiene | Erwartet | Messen an |
 |---|---|---|
-| USB-Eingang hinter Sicherung und Ferrit | 5 V | `5V_USB` |
+| USB-Eingang hinter dem Ferrit | 5 V | `5V_USB` |
 | DC-Eingang am Wandler | Spannung des Netzteils abzüglich 0,5 bis 0,7 V | `VDC` |
 | Ausgang des DC-Wandlers | 5,0 V | `5V_DC` |
 | Ausgang des PoE-Moduls | 5,0 V | `5V_POE` |
@@ -45,6 +45,11 @@ Weitere Schienen. Die kleinen Testpunkte tragen den Namen der Schiene:
 | Reglerausgang des PN532 | 3,0 V, sobald NFC_RST High ist | `DVDD` (`AVDD` und `TVDD` hinter ihren Ferriten) |
 | PHY-Versorgung und sein 1,1-V-Regler | 3,3 V und 1,1 V | `PHY_3V3` und C404 |
 | Anode der Hintergrundbeleuchtung | 11 bis 13 V bei Betrieb; etwa die 5-V-Schiene, wenn aus | `BL_A` |
+| I2C0 (Touch, IO-Expander, Sensoren) | 3,3 V im Ruhezustand, saubere Flanken | Pull-ups R602 (SDA) und R601 (SCL) |
+| NFC-I2C | 3,3 V im Ruhezustand, saubere Flanken | Pull-ups R502 (SDA) und R501 (SCL) |
+| RMII-Referenztakt | 50 MHz vom PHY | aktiver Tastkopf am Pad GPIO32 des MCU oder am Taktpin des PHY; es gibt keinen Testpunkt (ein Stummel auf einer 50-MHz-Leitung) |
+
+Jeder Testpunkt hat ein Via in seinem Pad, gefüllt und abgedeckt; wie ein gewöhnliches Pad antasten.
 
 ## MCU
 
@@ -55,6 +60,7 @@ Weitere Schienen. Die kleinen Testpunkte tragen den Namen der Schiene:
 | 3 | Ein Hello-World flashen; Boot-Log an UART0 am Testpunkt TX0. Den 40-MHz-Quarz messen: Frequenzzähler mit einem aktiven Tastkopf von 1 pF oder weniger an C239 (der Tastkopf zieht ihn um einige ppm), oder den P4 eine Stunde lang seine eigene Zeit gegen einen NTP-Server zählen lassen (10 ppm = 36 ms pro Stunde; der eigene Quarz des WLAN-Moduls sagt nichts über diesen aus) | Quarz schwingt an; innerhalb ±10 ppm (±400 Hz). Um mehr zu langsam: C238 und C239 von 12 pF auf 10 pF (C32949). Zu schnell: 15 pF. Siehe [design-notes.md](hardware/touch-p4/design-notes.md#abblockung-am-mcu). |
 | 4 | `VDD_HP` mit Firmware | etwa 1,1 V, Welligkeit unter 30 mV |
 | 5 | CPU- und PSRAM-Stresstest mit vollem Takt (beide Kerne ausgelastet, Display wird aktualisiert, Ethernet- oder WLAN-Verkehr): eine Stunde bei Raumtemperatur, zehn Minuten nach dem Erwärmen im Gehäuse. Oszilloskop mit 20 MHz Bandbreite an `VDD_HP`, `VDD_PSRAM` (C226), `VDD_FLASH`. | kein Reset, kein PSRAM- oder Flash-Fehler. Einbrüche unter 1,05 V an `VDD_HP` oder unter 1,8 V an `VDD_PSRAM` bedeuten, dass eine spätere Revision mehr Abblockung braucht ([Bekannte Einschränkungen](hardware/touch-p4/limitations.md)); bis dahin die CPU mit niedrigerem Takt betreiben. |
+| 6 | `VDD_HP` an den Kernpins unter Volllast, auf mindestens drei Platinen: CPU mit vollem Takt auf beiden Kernen, Display wird aktualisiert und WLAN sendet gleichzeitig. Direkt an den Pins messen, nicht an `VDD_HP`: Spitze an C222 (VDD_HP_3, Pin 91) und C219 (VDD_HP_0, Pin 26), Massefeder zum nächsten Masse-Via, 20 MHz und volle Bandbreite. Einmal bei Raumtemperatur, einmal nach einer Stunde im geschlossenen Gehäuse an der Wand (warm). Minimum, Welligkeit und den Einbruch bei einem Lastsprung (Beginn einer Displayaktualisierung) festhalten. | mindestens 1,05 V an jedem Pin, Welligkeit unter 30 mV. Das entscheidet Punkt 3 der externen Prüfung: Die Kernschiene wird für Revision B nur neu gelegt, wenn die Reserve knapp ist (weniger als 20 mV über 1,05 V auf irgendeiner Platine, oder ein Sprung, der sich langsamer erholt als der Soft-Start des Wandlers). Eine knappe Reserve oder Probleme in der EMV-Vorprüfung am MCU öffnen auch ein P4-Kernmodul wieder (Punkt 14). |
 
 ## WLAN-Co-Prozessor
 

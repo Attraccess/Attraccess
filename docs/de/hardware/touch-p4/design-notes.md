@@ -43,6 +43,42 @@ rechts, y nach unten, Millimeter. Der Nutzer sieht auf die andere Seite.
   sobald das Steckverbinderpaar und die zweite Bestückung mitgezählt sind (Zahlen in [Bauteile und
   Beschaffung](hardware/touch-p4/parts.md)).
 
+## Externe Prüfung, November 2026
+
+Ein externer Prüfer ist Revision A mit dem [Prüfpaket](hardware/touch-p4/development.md#externe-designprüfung)
+durchgegangen. Jeder Punkt wurde am 29. November 2026 entschieden; das Ziel ist eine zuverlässige Platine, die sich
+leicht zertifizieren lässt (CE/RED, EMV, ESD) und jahrelang an der Wand hält, rund um die Uhr in einem geschlossenen
+Gehäuse, in dem die Wärme die knappste Reserve ist (das Display behält bei PoE in einem 40 °C warmen Raum etwa 6 K). Der
+Prüfer kann nicht noch einmal gefragt werden: Die Punkte 16 und 17 waren Fragen und bleiben, wie sie sind. Die
+Einzelheiten stehen in den verlinkten Abschnitten.
+
+| # | Punkt | Entscheidung | Begründung |
+|---|---|---|---|
+| 1 | 5-V-Versorgungspfad | eFuse U105 und ideale Dioden U106/U107 bleiben; die USB-PTC F101 entfällt; die DC-PTC F102 bleibt | Schottky-Dioden zur Entkopplung kosteten etwa 0,3 W (etwa +3 K im Gehäuse). Das eFuse gibt USB seine Strombegrenzung beim Einstecken (die Kapazität der Schiene liegt weit über den 10 uF von USB), schaltet Ladegeräte über 5,53 bis 5,74 V ab und hält VBUS auf 0 V, während DC die Platine versorgt. F101 (2 A) war hinter den 1,8 bis 2,2 A des eFuse und der eigenen Begrenzung des Hosts überflüssig ([Quellen auf der 5-V-Schiene](#quellen-auf-der-5-v-schiene)) |
+| 2 | LED-Versorgung | Schalter U705 bleibt; C725/C726 Festpolymer, beide nötig | Ein Firmwarefehler bei vollem Weiß (0,58 A) würde den Ring überhitzen, der schon bei 0,2 A 57 bis 69 K über dem Raum liegt. Polymer: kein Elektrolyt, der austrocknet. Ein Kondensator lässt im ungünstigsten Fall 3,54 V, unter den 3,7 V der LED; zwei halten 4,14 V ([LED-Ring](#led-ring)) |
+| 3 | VDD_HP-Layout | kein Neu-Layout; Leiterbahnbreiten bereinigt; ein Test bei der Inbetriebnahme auf mehreren Platinen; Neu-Layout in Revision B nur bei knapper Reserve | Die Schiene folgt Espressifs Schaltung; ob ihr Layout gut genug ist, wird gemessen, nicht erörtert ([Kernwandler](#kernwandler), [Inbetriebnahme](hardware/touch-p4/bring-up.md)) |
+| 4 | Testpunkte | TP814, TP825 bis TP829 entfallen; die übrigen 26 mit einem Via im Pad | TP829 war ein Stummel auf dem 50-MHz-RMII-Takt; die I2C-Busse werden an ihren Pull-ups gemessen (R601/R602, R501/R502); INT1 des Beschleunigungssensors liest nichts. Ein Via im Pad lässt keinen Leiterbahnstummel ([MCU](#mcu)) |
+| 5 | DC-Eingangsfilter L103 | bleibt | Sie hält das Schaltrauschen des Wandlers vom DC-Kabel fern (leitungsgebundene Aussendungen) |
+| 6 | U603/U604 | bleiben | ESD auf den Touch-Leitungen am Flexkabel des Displays, hinter der Glasfuge, wo die Prüfung 8 kV Luftentladung anlegt ([ESD je Anschluss](#esd-je-anschluss)) |
+| 7 | LEDs an 5 V mit Pegelwandler U701 | bleiben | Die SK6812MINI-E ist ab 3,7 V spezifiziert; bei 5 V will ihr Dateneingang 0,7 x VDD = 3,5 V |
+| 8 | Supervisor U204 | bleibt | Sauberer Reset, während die Platine die Versorgung wechselt |
+| 9 | U202 als Abwärtswandler | bleibt | Ein LDO von 3,3 auf 1,1 V verheizte 0,4 bis 1,1 W am MCU |
+| 10 | 5 V auf 3,3 V auf 1,1 V | bleibt | 1,1 V direkt aus 5 V brächte etwa 0,03 W |
+| 11 | R703 100 ohm (Gate von Q701) | bleibt | |
+| 12 | R302 1 k (P4 GPIO45 an C5 EN) | bleibt | |
+| 13 | ESP32-P4 und ESP32-C5 | bleiben | Die Entscheidung des Nutzers, nicht zur Änderung offen |
+| 14 | Module statt Chips | keine weiteren Module | Ein P4-Kernmodul wird nur wieder aufgegriffen, wenn die VDD_HP-Messung oder eine EMV-Vorprüfung echte Probleme am MCU zeigt |
+| 15 | Drei Manipulationssensoren | alle bleiben auf Revision A | Der Hall-Schalter kann nach der Inbetriebnahme entfallen ([Manipulationserkennung](#manipulationserkennung)) |
+| 16 | 100 nF an +5V (C107, C305, C724) | bleiben | An den Eingängen der beiden 3,3-V-Wandler und von U705; die Frage des Prüfers bleibt unbeantwortet |
+| 17 | Abblockkondensatoren | alle bleiben | Sie folgen Espressifs HDG v2.0, NXPs PN532-Referenz und dem Datenblatt der SK6812 |
+| 18 | Umgebung von U202 | Bauteil bleibt (Espressif verlangt TLV62569); TP803 neben C234 versetzt; Rückführung | Der 10 mm lange VDD_HP-Stummel zu TP803 ist weg. Die Messleitung des Teilers: siehe [Kernwandler](#kernwandler) |
+| 19 | DC-Wandler U104 | 100 nF C122 direkt über VIN und GND; EN-Teiler über dem Wandler | Seine Eingangsschleife war die größte der Platine (6,3 mm², kein Hochfrequenzkondensator), und DC_EN lief um die Spule ([Hot Loops](#schaltwandler-hot-loops)) |
+| 20 | +5V unter L101 | auf In2 neu verlegt | Die Leiterbahn lief zwischen den Pads von L101, 0,16 mm vom Pad des Schaltknotens ([3,3-V-Wandler](#33-v-wandler)) |
+| 21 | Nasse Elektrolytkondensatoren | C103 Festpolymer; C120 offen | C103: Silvertel verlangt einen Low-ESR-Kondensator mit 100 uF oder mehr. C120: Das vorgeschlagene 5000-h-Bauteil ist laut Datenblatt ein 3000-h-Bauteil ([DC-Eingang](#dc-eingang)) |
+
+Keine Änderung: der Hintergrundbeleuchtungs-Boost AP3032 (vom Prüfer akzeptiert) und die NFC-Antenne (keine
+Anmerkungen).
+
 ## Mechanik
 
 Das 3D-druckbare Gehäuse selbst ist unter [Gehäuse](hardware/touch-p4/case.md) beschrieben.
@@ -62,7 +98,7 @@ Das 3D-druckbare Gehäuse selbst ist unter [Gehäuse](hardware/touch-p4/case.md)
 | Tap-Kachel (am Gehäuse) | Mitte (43; 117), auf der Mittellinie des Gehäuses; Schleife, LED-Ring und Kachel haben diese Mitte gemeinsam |
 | NFC-Schleife | 35 x 37, Mitte (43; 117), auf der Displayseite |
 | LEDs | 16 auf einem quadratischen Ring, auf jeder Seite 21,4 von (43; 117) entfernt (x 21,6 und 64,4, y 95,6 und 138,4), vier je Seite bei 5,35 und 16,05 von der Seitenmitte, 10,7 voneinander entlang des Rings; jede in einem Fenster von 3,4 x 3,0 mit freigestellten Ecken, die lange Seite entlang des Rings |
-| LED-Versorgung | Schalter U705, Pegelwandler U701 und der 100-uF-Kondensator C725 in einer Reihe zwischen dem Flex-Schlitz und der Oberseite des Rings, x 36 bis 58, y 84 bis 93; der zweite 100-uF-Kondensator C726 zwischen dem DC-Ausschnitt und der linken Seite des Rings (x 12,6 bis 19,2, y 110 bis 117); das Trägerfilter der Datenleitung, R709 (in der Lücke um die Schleife) und C727 an LED 6 (D707) |
+| LED-Versorgung | Schalter U705, Pegelwandler U701 und der 100-uF-Kondensator C725 (Polymer) in einer Reihe zwischen dem Flex-Schlitz und der Oberseite des Rings, x 36 bis 58, y 84 bis 93; der zweite 100-uF-Kondensator C726 zwischen dem DC-Ausschnitt und der linken Seite des Rings (x 12,6 bis 19,2, y 110 bis 117); das Trägerfilter der Datenleitung, R709 (in der Lücke um die Schleife) und C727 an LED 6 (D707) |
 | PN532-Block | unter dem Display, Chip bei (21,5; 80,1), Senderpins nach unten zu den Antennenzuleitungen |
 | Befestigungslöcher (3,2 mm) | (4; 3,5), (82; 3,5), (17,4; 140), (70; 140) |
 | DC-Buchse | x 0,2 bis 9,2, y 93,6 bis 108, öffnet nach unten in den DC-Ausschnitt |
@@ -236,7 +272,8 @@ Abstandsprüfungen von SolidCraft geprüft. Höhen sind die der Hersteller, wo s
 | J401 Pins | 1,45 aus der Displayseite, ungekürzt | LCD-Modul bei 1,7 mm | 0,25; 0,7 auf 1 mm gekürzt |
 | J101 USB-C | 3,25 | Seitenwand der Kappe | 0,63 |
 | C120 47 uF, 6,3 mm | 7,7 | Dock-Platte; Seitenwand der Kappe | 6,2; 13,9 |
-| C725, C726 100 uF, 6,3 mm (LED-Versorgung) | 5,4 nominal; die Höhentoleranz des Herstellers nicht geprüft | Dock-Platte | etwa 8; C726 (Platinenpunkt 15,9, 113,3, 0,6 mm vom DC-Ausschnitt) noch nicht im Gehäusemodell geprüft |
+| C725, C726 100 uF Polymer, 6,3 mm (LED-Versorgung) | 5,8 +- 0,5 (Datenblatt von DMBJ) | Dock-Platte; C726 neben dem DC-Ausschnitt | 8,1 (7,6 im Maximum); C726 (Körper x 12,6 bis 19,2, y 110 bis 117, 0,6 mm vom Ausschnitt) hält 2,4 mm Abstand zu einem 11-mm-Hohlstecker auf der Achse der Buchse (x 4,7). Aus der Geometrie, noch nicht in einem Kollisionslauf von SolidCraft |
+| C103 100 uF Polymer, 6,3 mm (PoE-Ausgang) | 4,5 (4,3 bis 4,6, APAQ) | Dock-Platte | 9,4; 0,9 niedriger als der Elektrolytkondensator, den er ersetzt |
 | D106, D107, F102, U105, U106, U107, Q101, Q102, U204 | höchstens 2,4 | keines innerhalb von 3 mm | mehr als 3 |
 
 - Die Vertiefungen sind ringsum 1 mm breiter als jedes Bauteil; die Platte bleibt dort 2,2 mm dick und druckt ohne
@@ -378,7 +415,11 @@ hundert Mikrosekunden auf etwa 5,5 V anheben.
 ### Quellen auf der 5-V-Schiene
 
 - **USB: eFuse U105, TPS259470ARPWR.** Anstiegsrate 0,91 V/ms (C118 2,2 nF), Strombegrenzung 1,8 bis 2,2 A (R110 1,65
-  k), Sperrschwellen oben. Sperrt Rückstrom im aus- und im eingeschalteten Zustand: Sobald OUT 29 mV über IN liegt,
+  k), Sperrschwellen oben. VBUS hat keine eigene Sicherung: Die 2-A-PTC F101, die zwischen der Buchse und der TVS saß,
+  war hinter der Begrenzung des eFuse und der eigenen Portbegrenzung des Hosts überflüssig (externe Prüfung, Punkt 1),
+  und ihre 0,08 ohm kosteten an einem schwachen Port 40 mV. Einen Kurzschluss auf der Platinenseite des eFuse begrenzt
+  das eFuse; einen an VBUS selbst (D101, U101, C101, der Ferrit) begrenzt der Host, wie bei jedem USB-Gerät. Die
+  Bezeichnung F101 bleibt unbenutzt. Sperrt Rückstrom im aus- und im eingeschalteten Zustand: Sobald OUT 29 mV über IN liegt,
   öffnet es innerhalb von 1 us und schließt wieder, wenn IN 104 mV über OUT liegt (50 us später). Die Pins 3 (AUXOFF), 4
   (FLT) und 10 (ITIMER) sind offen, wie TIs Tabelle 5-1 erlaubt; `test_new_ics_follow_their_makers_pin_tables` prüft
   das.
@@ -388,9 +429,15 @@ hundert Mikrosekunden auf etwa 5,5 V anheben.
 - **Entladewiderstände R104 (USB) und R105 (Ausgang des DC-Wandlers), 4,7 k.** Gegen den Rückleckstrom des eFuse von
   4,86 uA und die 2 uA der idealen Diode (beide typisch): 23 und 9 mV, wo ein USB-C-Host 0,8 V akzeptiert. Faktor 30 für
   VBUS. Jeder kostet 1 mA, solange seine Quelle an ist.
-- **Simuliert** (`sim/powerup.cir`, `sim/switchover.cir`): beide 3,3-V-Schienen stehen 5,0 ms nach dem Einstecken von
-  USB; 3,8 A für Mikrosekunden in C101 (10 uF, was USB 2.0 7.2.4.1 erlaubt), dann 47 mA, während das eFuse hochfährt.
-  Beim Wechsel der Versorgung mit 0,9 A auf +5V bleibt +5V bei 4,06 V oder darüber, +3V3 bei 3,30 V (Supervisor 2,99 V),
+- **Warum ein eFuse und ideale Dioden, keine Schottky-Dioden.** Schottky-Dioden zur Entkopplung verlören beim Strom
+  der Schiene etwa 0,3 W, etwa 3 K mehr im geschlossenen Gehäuse, wo das Display bei PoE 6 K Reserve hat. Das eFuse
+  gibt USB außerdem den langsamen Start, den dessen Grenze von 10 uF beim Einstecken verlangt (die Schiene trägt weit
+  mehr), schaltet Ladegeräte über 5,53 bis 5,74 V ab und hält mit R104 VBUS auf 0 V, während DC oder PoE die Platine
+  versorgt.
+- **Simuliert** (`sim/powerup.cir`, `sim/switchover.cir`, ohne F101): beide 3,3-V-Schienen stehen 5,0 ms nach dem
+  Einstecken von USB; 4,0 A für Mikrosekunden in C101 (10 uF, was USB 2.0 7.2.4.1 erlaubt; 3,8 A mit den 0,08 ohm der
+  Sicherung), dann 47 mA, während das eFuse hochfährt. Beim Wechsel der Versorgung mit 0,9 A auf +5V bleibt +5V bei
+  4,18 V oder darüber (4,06 V mit der Sicherung), +3V3 bei 3,30 V (Supervisor 2,99 V),
   +3V3_WIFI bei 3,29 V (Modul 3,0 V). Der Eingang einer abgesteckten Quelle bleibt bei 0 bis 1 mV. Details unter
   [Simulationen](hardware/touch-p4/simulations.md).
 
@@ -411,6 +458,11 @@ TLV62569 (SLVSDG1C) U103 mit 2,2 uH (Sunlord WPN4020H2R2MT, 4,3 A Sättigung), R
   ihre Masse-Vias und eines unter dem Wandler schließen die Eingangsschleife über In1, 0,2 mm darunter. SW erreicht die
   Spule nach 1,1 mm Leiterbahn mit 0,6 mm. Der Teiler sitzt unter FB, von SW abgewandt, und misst die 3,3-V-Fläche über
   ein eigenes Via.
+- **Keine Leiterbahn unter L101** (externe Prüfung, Punkt 20). Die +5V-Verbindung vom USB-Strang über der Spule hinunter
+  zur idealen PoE-Diode Q101 (bis 2 A) lief auf der Bestückungsseite zwischen den Pads von L101, 0,16 mm vom Pad des
+  Schaltknotens. Jetzt verlässt sie den Strang rechts der Spule über zwei 0,6-mm-Vias, läuft 0,8 mm breit auf In2
+  (zwischen der Massefläche In1 und der 3,3-V-Fläche In3) an C109 vorbei und kommt über zwei Vias neben dem Drain von
+  Q101 wieder hoch. Eine Sperrfläche zwischen den Pads von L101 hindert die Router, die Lücke wieder zu nutzen.
 - **Supervisor** U204 (TLV803S, 2,93 V) hält den P4 im Reset, bis die Schiene 120 bis 280 ms über der Schwelle gelegen
   hat.
 
@@ -454,6 +506,26 @@ auf, die funktionieren, und solche mit Ausgangsentladung hindern den P4 am Aufwa
   mit drei 0,3-mm-Vias neben seinem Pad; die Leiterbahnen von der Spule zu den Kondensatoren sind 0,6 mm breit. Der
   vierte Kernpin (54, hinter der 0-ohm-Brücke R203) wird von einer 11 mm langen Leiterbahn mit 0,2 bis 0,3 mm auf der
   Rückseite gespeist.
+- **Externe Prüfung, Punkte 3 und 18.** Kein Neu-Layout der Schiene und kein Bauteil an den Pins des MCU versetzt;
+  stattdessen wird die Schiene auf den ersten Platinen gemessen (Inbetriebnahme, MCU Schritt 6), und Revision B legt sie
+  nur bei knapper Reserve neu. Erledigt um U202:
+  - TP803 (`VDD_HP`) steht direkt über dem ersten Ausgangskondensator C234, mit dessen Pad verbunden; der 10 mm lange
+    Stummel zu seinem alten Platz (26, 31) ist weg.
+  - Der Rückführteiler misst VDD_HP an C234: Vom Via im Pad von TP803 läuft eine Leitung auf der Rückseite, über der
+    Massefläche In4 und abseits der Eingangsschleife und des Schaltknotens von U202, zu einem Via neben R204: 13,9 mm
+    ab dem Pad von C234, davon 11,5 mm ab dem Via von TP803. Vorher lief sie 10,3 mm auf der Bestückungsseite um die
+    Eingangskondensatoren C232 und C233: Die neue Leitung ist länger, führt aber keinen Strom und liegt über Masse,
+    abseits des Schaltens. R204 selbst
+    bleibt an FB: TI will den hochohmigen Teilerknoten kurz, die niederohmige Messleitung darf lang sein.
+  - Der Leistungspfad ist festgelegt, sodass die Router die Messleitung nicht als Verbindung nutzen können: L201 zu C234
+    über zwei Vias und 0,6 mm auf In2 (C5_EN_M, GPIO45 zum Reset des WLAN-Moduls, läuft auf der Bestückungsseite
+    zwischen ihnen; die Verbindung war dort eine 0,22-mm-Schleife um dessen Via), und C221 über ein eigenes Via in die
+    Kernfläche.
+  - *Eine einheitliche Breite* (Punkt 3) ist nicht erreicht und nicht erzwungen: Die Leiterbahnen der Schiene sind so
+    breit, wie das Kupfer daneben jeweils zulässt, 78 mm Leiterbahn in 22 Breiten, 25 mm mit 0,6 mm und 42 mm unter
+    0,4 mm, bis hinunter auf 0,16 bis 0,2 mm, wo sie die Pins des MCU im Raster 0,35 mm erreichen und zwischen den
+    Fanout-Vias hindurchlaufen. Eine Breite für alle hieße, diese Nachbarn zu versetzen, also das Neu-Layout, das Punkt
+    3 ausschließt.
 
 ### DC-Eingang
 
@@ -480,15 +552,43 @@ Versorgung bleibt unter der Sperrspannung von D107, und D105 sperrt sie.
   weil die 1,5 mH des Prüfnetzwerks mit C120 schwingen; die Platine kann neu starten. Leitung gegen Leitung 0,5 kV
   hinter 2 ohm (die Prüfung der IEC 61000-4-5 für Leistungsanschlüsse, an diesem Anschluss nicht verlangt) bräuchte
   einen 60-V-Wandler und eine größere TVS.
+- **Lebensdauer von C120 (externe Prüfung, Punkt 21: offen).** C120 ist mit Absicht ein nasser Elektrolytkondensator:
+  Sein ESR (0,66 ohm) dämpft das Schwingen des Kabels; die 20 bis 40 mOhm eines Polymers höben das auf. Der bestückte
+  Nichicon UCD1H470MCL1GS hat 2000 h bei 105 °C (Nichicon CAT.8100N: 2000 h für Höhen unter 10 mm). Das Wärmemodell
+  setzt C120 im typischen Betrieb 33 K über den Raum (DC und PoE); nach der üblichen Regel (die Lebensdauer verdoppelt
+  sich je 10 K weniger) sind das etwa 6 Jahre in einem 25 °C warmen Raum und 2 Jahre in einem 40 °C warmen Raum, rund
+  um die Uhr. Die Prüfung hat einen nassen Elektrolytkondensator mit 5000 h beschlossen; der vorgeschlagene JARSON
+  FZ1H470M0806 (C5260747, 8 x 6,5 mm, 0,68 ohm) steht bei JLCPCB mit 5000 h, aber sein Datenblatt gibt für die Größe
+  8 x 6,5 mm 3000 h an (5000 h erst ab 8 mm Durchmesser in anderen Höhen). Daher bleibt C120 unverändert, bis das
+  entschieden ist:
+
+  | Option | Lebensdauer bei 25 / 40 °C Raumtemperatur | Höhe | Anmerkungen |
+  |---|---|---|---|
+  | wie bestückt, UCD1H470MCL1GS, 2000 h | 6 / 2 Jahre | 7,7 mm | |
+  | FZ1H470M0806, 3000 h laut Datenblatt | 9 / 3 Jahre | 6,5 mm | 8-mm-Footprint; Spitze beim Einstecken 33,7 V, Surge 39,0 V (simuliert mit 47 uF -20 %, 0,68 ohm: innerhalb von 0,2 V des heutigen Stands) |
+  | 5000 h, 8 x 10 mm (Nichicon UUL1H470MNL1GS C2757986, SamYoung BLA C20539328; nach dem Eintrag bei JLCPCB, Datenblätter nicht gelesen) | 15 / 5 Jahre | 10 mm | 3,9 mm unter der Dock-Platte; 0,20 bis 0,34 USD |
+  | eine Serie mit 10000 h | 31 / 11 Jahre | | keine in SMD bei JLCPCB (November 2026) |
+  | Keramik plus ein Serienwiderstand für die Dämpfung | kein Verschleiß | | ein Dämpfungsnetzwerk, neu auszulegen und zu simulieren |
+
 - **Eingangsfilter.** C117, L103 und C112/C113 bilden ein Pi-Filter: 40 bis 50 dB bei den 1,1 MHz des Wandlers
   (berechnet). Keine Gleichtaktdrossel: Findet das Labor Aussendungen vom Kabel über 30 MHz, ist ein Klappferrit das
   erste Mittel. Die Keramikkondensatoren sind 2,2 uF / 100 V X7R: 2,0 uF bleiben bei 12 V, 1,5 uF bei 24 V (ein Bauteil
-  mit 10 uF / 50 V behält 1,35 uF bei 24 V und lässt den Eingang höher schwingen).
+  mit 10 uF / 50 V behält 1,35 uF bei 24 V und lässt den Eingang höher schwingen). L103 bleibt (externe Prüfung, Punkt
+  5): Ohne sie liefe der Schaltstrom des Wandlers auf das DC-Kabel hinaus, das Erste, was eine Prüfung der
+  leitungsgebundenen Aussendungen misst.
 - Der Wandler sitzt in der linken Spalte hinter dem Display, über den DC-Anschlüssen, weit weg von der NFC-Schleife.
 
 ### PoE-Eingang
 
 - Nichts außer der TVS darf über dem PoE-Eingang liegen: Zusätzliche Kapazität zerstört die Erkennungssignatur.
+- **Ausgangskondensator C103:** 100 uF / 16 V Festpolymer (APAQ 160AV5K101M0645C, 6,3 x 4,5 mm, 40 mOhm, 5000 h bei
+  105 °C), dazu C104 10 uF. Silvertel (Datenblatt Ag9900 V3.5, 2.1): C1 „must be fitted for output stability and should
+  be a minimum of 100µF ... For applications where the output needs to cope with high load step changes, or to reduce
+  the output ripple we recommend using a low ESR electrolytic.“ Das Datenblatt des DP9900 von SDAPO zeigt 100 uF / 25 V
+  und 10 uF / 25 V im Anschlussbild und sagt nichts zu Typ oder ESR. Keiner nennt einen kleinsten ESR oder eine größte
+  Kapazität, ein Polymer liegt also innerhalb beider; der nasse Elektrolytkondensator, den er ersetzt (2000 h), wäre
+  neben dem Modul gealtert, das 33 K über dem Raum läuft. Die Inbetriebnahme prüft den Ausgang bei einem Lastsprung mit
+  beiden Modulherstellern.
 - Das Modul braucht eine Mindestlast (100 mA beim DP9900M-5V, 200 mA beim Ag9905M); bei eingeschalteter
   Hintergrundbeleuchtung zieht die Platine mehr. Ein Deep-Sleep-Modus bräuchte eine Dummy-Last. Ein angeschlossenes
   Modul ohne Last (eine andere Quelle liegt höher) kann pfeifen, und der Switch kann den Port aus- und wieder
@@ -653,13 +753,20 @@ Ring der Kachel, 7,9 mm breit (14,5 bis 22,4 mm von der Mitte) und mit einer Pun
     sinkt. Nichts wird beschädigt; die LEDs sehen höchstens die Spannung der Schiene.
   - *PWM-Spitzen.* Die PWM-Perioden der LEDs (1,2 kHz) laufen in und aus dem Takt. Im Takt ziehen Mischfarben für einen
     Teil jeder Periode bis zum Dreifachen ihres Mittelwerts: an der Grenze der Firmware mit Weiß 0,58 A für 0,28 ms,
-    dazu der Ruhestrom von 16 mA. C725 und C726 (zwei 100-uF-Elektrolytkondensatoren, das Bauteil, das schon am Ausgang
-    des PoE-Moduls sitzt) tragen den Teil über der Grenze des Schalters. Ungünstigster Fall (Schiene bei 4,75 V,
-    Schalter an seiner niedrigsten Grenze von 255 mA, beide Kondensatoren 20 % zu klein, alle 16 LEDs im Takt): 0,34 A
-    über der Grenze für 0,28 ms nehmen 160 uF 0,58 V, der ESR der Kondensatoren weitere 0,08 bis 0,17 V und der
-    Schalter 0,02 V. Der Ring bleibt bei 3,98 V oder mehr, über dem Minimum der LED von 3,7 V; typisch (5,0 V, 292 mA,
-    200 uF) sinkt er um 0,5 V. LCSC nennt keinen ESR für das Bauteil; angenommen sind je 0,5 bis 1 Ohm, üblich für
-    einen Standard-Elektrolytkondensator 6,3 x 5,4 mm bei einigen kHz.
+    dazu der Ruhestrom von 16 mA. C725 und C726, zwei 100-uF-/16-V-Festpolymerkondensatoren (DMBJ
+    JBLM2101M016C058RTM, 6,3 x 5,8 mm, 40 mOhm bei 100 kHz), tragen den Teil über der Grenze des Schalters. Simuliert
+    (`sim/led_supply.cir`; ungünstigster Fall: Schiene bei 4,75 V, Schalter an seiner niedrigsten Grenze von 255 mA und
+    0,135 Ohm, beide Kondensatoren 20 % zu klein, ihr ESR mit 80 mOhm angesetzt, alle 16 LEDs im Takt): Der Ring bleibt
+    bei **4,14 V** oder mehr, über dem Minimum der LED von 3,7 V; typisch (5,0 V, 292 mA, je 100 uF) sinkt er um 0,44 V.
+  - *Warum Polymer.* Die beiden nassen Elektrolytkondensatoren von vorher (FOSAN, 2000 h bei 105 °C) wären in einem
+    warmen Gehäuse im Dauerbetrieb ausgetrocknet: Das Wärmemodell setzt sie im typischen Betrieb 26 bis 32 K über den
+    Raum, und nach der üblichen Regel (die Lebensdauer verdoppelt sich je 10 K weniger) halten 2000 h bei 105 °C etwa 6
+    Jahre in einem 25 °C warmen Raum und 2 in einem 40 °C warmen. Die Lebensdauer eines Polymers wächst je 20 K weniger
+    um das Zehnfache (die übliche Regel der Hersteller; diese Datenblätter nennen keine): Dieselben 2000 h ergeben etwa
+    10 Jahre bei 40 °C und weit mehr bei 25 °C, und sein ESR steigt mit dem Alter nicht. Auch hier hilft sein kleiner
+    ESR: Derselbe ungünstigste Fall ergab mit den 0,5 bis 1 Ohm der Elektrolytkondensatoren 3,97 bis 4,07 V.
+  - *Warum weiterhin zwei.* Im selben ungünstigsten Fall lässt ein Polymerkondensator allein den Ring bei 3,54 V, unter
+    3,7 V: Die Kapazität, nicht der ESR, trägt die 0,34 A für 0,28 ms (95 uC aus 80 uF sind 1,2 V). Beide bleiben.
   - *Vor dem zweiten Kondensator.* C725 allein erreichte in diesem ungünstigsten Fall, mit seinem ESR und dem
     Ruhestrom gerechnet, 3,1 bis 3,3 V (angegeben waren ohne sie 3,5 V): Blau und Grün wurden dunkler, sobald die
     PWM-Perioden zusammenfielen.
@@ -683,7 +790,11 @@ Ring der Kachel, 7,9 mm breit (14,5 bis 22,4 mm von der Mitte) und mit einer Pun
     Versorgung (SCLS745D 8.3.1), daher speist auch ein High an GPIO47 den Ring nicht über ihn.
 - **Kosten.** Acht LEDs und Kondensatoren mehr mit denselben Teilenummern: keine neue Stücklistenzeile, 0,4 bis 0,8 USD
   je Platine. Der Schalter bringt eine Stücklistenzeile und 0,2 bis 0,9 USD je Platine
-  ([Teile und Beschaffung](hardware/touch-p4/parts.md#kosten)).
+  ([Teile und Beschaffung](hardware/touch-p4/parts.md#kosten)). Die beiden Polymerkondensatoren kosten je 0,10 bis 0,15
+  USD gegenüber 0,02 bis 0,04 für die Elektrolytkondensatoren.
+- **Warum der Schalter bleibt** (externe Prüfung, Punkt 2). Ohne ihn zöge ein Firmwarefehler bei vollem Weiß 0,58 A
+  durch den Ring, der schon bei seiner Grenze von 0,2 A 57 bis 69 K über dem Raum läuft ([Wärme](#wärme-im-geschlossenen-gehäuse));
+  der Schalter hält ihn in Hardware unter 0,33 A.
 
 ## Ethernet
 
@@ -883,7 +994,8 @@ die Firmware liest sie noch nicht.
   400 bis 1100 mit 8T; ein Fünftel weniger je 2 mm Abheben); die Firmware speichert den Messwert im montierten Zustand
   und meldet, wenn er ein Band darum verlässt. Vom Dock genommen misst er nahe null. Sichtbares Licht hinter der Platine
   ist ein weiteres Zeichen für ein offenes Gehäuse.
-- Bewährt sich der Näherungssensor, können U703, C713 und der Magnet entfallen; nichts anderes ändert sich.
+- Alle drei bleiben auf Revision A (externe Prüfung, Punkt 15). Bewährt sich der Näherungssensor bei der
+  Inbetriebnahme, können U703, C713 und der Magnet entfallen; nichts anderes ändert sich.
 - Nicht erkannt: ein durchtrenntes Kabel oder verlorene Versorgung (der Server sieht den Leser offline gehen) und dass
   die Platine aus der Kappe genommen wird.
 - Beschleunigungssensor und Hall-Schalter sitzen links vom MCU, 15 mm vom Summer und 22 mm von der nächsten Spule
@@ -906,7 +1018,7 @@ erreicht werden, wenn das Handbuch ESD-Maßnahmen nennt, und Kontakte im Inneren
 | DC-Buchse und Klemme | im Gehäuse; Luft an der Kabelkerbe | 8 kV Luft | D107 SMBJ28CA am Anschluss, 30 kV (Littelfuse), dann 2,2 uF + 47 uF | 3,75x |
 | Ethernet und PoE | im Gehäuse; Stecker eingeschlossen | nur Koppelfläche | Magnetics der Buchse 1500 V RMS (HanRun), PHY 12 kV Kontakt (IP101G); D103 SMAJ58A und das isolierte Modul; Schirm über C410 1 nF / 3 kV | isoliert |
 | Displayglas, Vorderseite | 0,55 mm Glas | 8 kV Luft | der Lichtbogen endet am Glas | kein Spalt |
-| Displaykanten, Flexkabel dahinter | 0,25-mm-Fuge rund um das Glas; Flexkabel am unteren Rand | 8 kV Luft | Touch-Leitungen (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 am Anschluss; Metallrückseite auf den vier Pads geerdet; Klebeband über dem Flexkabel ([Installationsanleitung](hardware/touch-p4/installation-manual.md)) | 15 kV Luft |
+| Displaykanten, Flexkabel dahinter | 0,25-mm-Fuge rund um das Glas; Flexkabel am unteren Rand | 8 kV Luft | Touch-Leitungen (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 am Anschluss (nach der externen Prüfung beibehalten: Das Flexkabel liegt direkt hinter der Glasfuge); Metallrückseite auf den vier Pads geerdet; Klebeband über dem Flexkabel ([Installationsanleitung](hardware/touch-p4/installation-manual.md)) | 15 kV Luft |
 | Tap-Kachel, ihre Fuge | die Kachel, in einer quadratischen Öffnung von 45,2 mm in Frontplatte und Kappe mit 0,2 mm Fuge ringsum: die meistberührte Stelle | 8 kV Luft auf die Kachel und rund um die Fuge | kein Bauteil. Hinter der Fuge: 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante 23,6 mm von der Mitte), 2,9 mm hinab zur Platine. Die 16 `+5V_LED`-Vias des Rings (abgedeckt) sitzen 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches: etwa 6 mm Luft von der Fuge, Massefläche ebenso nah daneben. LEDs (SK6812MINI-E 2 kV HBM) unter dem Körper der Kachel; die Punkte darüber bleiben durch eine Haut von 0,4 mm geschlossen. Schleife durch ihre Anpassung an Masse nebengeschlossen | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
 | Summerlöcher, Haltschrauben, Fugen der Frontplatte | Löcher nahe dem Summer, zwei schwebende M3-Schrauben, die Kanten der Frontplatte | 8 kV Luft; 4 kV Kontakt an den Schrauben | keiner auf der Platine (Summer und FET ohne Angabe) | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
 | WLAN-Antenne | im Gehäuse hinter der oberen Wand | 8 kV Luft an der Fuge | kein ESD-Bauteil auf der HF-Leitung (das Modul lässt D2 unbestückt, Datenblatt Abb. 8-1); 1,8 mm hinter der oberen Wand, 4,7 mm hinter der Front, kein leitender Pfad nach außen | nicht belegt; Vortest bei der Inbetriebnahme |
@@ -931,8 +1043,14 @@ das Datenblatt v0.7 und den Schaltplan 1.52 des ESP32-P4-Function-EV-Board.
 - **Pinbelegung:** kein GPIO doppelt genutzt; die USB-Pads beachtet (GPIO26, die Hintergrundbeleuchtung, ist eines, wie
   auf Espressifs Platine); Ethernet auf Pins, die der MAC ohne die GPIO-Matrix erreicht. Vollständige Belegung unter
   [Pinbelegung und Firmware-Portierung](hardware/touch-p4/firmware-port.md).
-- **Testpunkte:** Jede Schiene hat einen, außer der PSRAM-Versorgung und den 1,1 V des PHY; der Inbetriebnahmeplan nennt
-  für diese ein Bauteil zum Messen.
+- **Testpunkte:** 26; jede Schiene hat einen, außer der PSRAM-Versorgung und den 1,1 V des PHY; der Inbetriebnahmeplan
+  nennt für diese ein Bauteil zum Messen. Jeder hat ein Via in seinem Pad (gefüllt und abgedeckt wie jedes Via) und
+  erreicht sein Netz darüber: Ein Rahmen um das Pad hält auf der Bestückungsseite Leiterbahnen fern
+  (`routes_power.tp_vias`), sodass kein Testpunkt an einem Leiterbahnstummel hängt. Nach der externen Prüfung (Punkt 4)
+  wurden sechs entfernt, ihre Bezeichner bleiben unbenutzt: TP829 auf dem RMII-Referenztakt (ein Stummel auf einer
+  50-MHz-Leitung), TP825 bis TP828 auf den beiden I2C-Bussen (stattdessen an ihren Pull-ups R601/R602 und R501/R502
+  gemessen) und TP814 an INT1 des Beschleunigungssensors, das nichts liest (die Firmware fragt seine gespeicherten
+  Ereignisse ab).
 - Die 100 nF am Versorgungspin des Flash sitzen 5,3 mm entfernt: Data-out und Chip-Select laufen unter dem Pin, der
   Körper des Flash liegt daneben.
 
@@ -942,14 +1060,14 @@ das Datenblatt v0.7 und den Schaltplan 1.52 des ESP32-P4-Function-EV-Board.
 
 | Versorgung | Typischer Betrieb | Platine | Wärmste Stelle | Display | WLAN-Modul: Platine darunter, Hohlraum | Alles lange eingeschaltet: Platine, LED-Ring, Platine am WLAN-Modul, Hohlraum |
 |---|---|---|---|---|---|---|
-| USB | 2,5 W | +23 K | +30 K | +18 K | +29 K, +17 K | +41 K, +55 K, +51 K, +30 K |
-| DC 12 V | 2,9 W | +26 K | +35 K | +21 K | +32 K, +19 K | +48 K, +62 K, +57 K, +35 K |
-| PoE | 3,5 W | +31 K | +39 K | +24 K | +37 K, +23 K | +54 K, +68 K, +63 K, +40 K |
+| USB | 2,5 W | +22 K | +30 K | +18 K | +28 K, +16 K | +40 K, +57 K, +50 K, +30 K |
+| DC 12 V | 2,9 W | +26 K | +34 K | +21 K | +32 K, +19 K | +48 K, +63 K, +57 K, +35 K |
+| PoE | 3,5 W | +31 K | +39 K | +24 K | +37 K, +23 K | +54 K, +69 K, +63 K, +40 K |
 
 Bei 25 °C ist der typische Betrieb weit von jeder Grenze entfernt. Bei 40 °C an PoE: Display 64 °C (Grenze 70), Luft um
 das PoE-Modul 71 °C (85), Luft außerhalb des WLAN-Moduls 63 bis 77 °C (85); Display und PoE-Modul mit weniger Reserve,
 als die Schätzung genau ist. Alles lange eingeschaltet liegt jenseits dessen, was das Gehäuse abführen kann (der
-LED-Ring, auf schmalem Kupfer zwischen den Ausschnitten, 55 bis 68 K über dem Raum mit dem Ring an seiner Grenze von 0,2 A; die zwei Achterreihen erreichten 70
+LED-Ring, auf schmalem Kupfer zwischen den Ausschnitten, 57 bis 69 K über dem Raum mit dem Ring an seiner Grenze von 0,2 A; die zwei Achterreihen erreichten 70
 bis 80 K); die Firmware begrenzt die LEDs
 und überwacht die Chiptemperatur. Nachrechnung von Hand: 3,4 W über die 0,0107 m² der Platine mit den
 Oberflächenkoeffizienten des Modells ergeben 31 K, innerhalb von 3 % des Modells.
@@ -1006,12 +1124,16 @@ Das Minimum der Platine ist auf 0,11 mm gesetzt.
   Leiterbahn zu einem Pad, das eines hat. Die Massepins der QFN-Bauteile laufen in ihre freiliegenden Pads.
 - **Masse-Vias** (`post_route.py`): eines neben jedem Via eines schnellen Signals (RMII, SDIO, USB, Ethernet), Stitching
   alle 5 mm und alle 2,5 mm entlang der Oberkante und um das WLAN-Modul. Keine Füllung ist mehr als 5,6 mm von einem
-  Masse-Via entfernt. Von 42 Vias schneller Signale haben 25 ein Masse-Via innerhalb von 1,5 mm; 6 keines innerhalb von
-  3 mm (höchstens 3,8 mm), an den dicht gepackten Ethernet-Vias über dem MCU und am PHY.
-- **Spannungsabfall** (`sim/irdrop.py`): höchstens 0,07 V mit 1,9 A auf 5 V (jede Last mit ihrem Auslegungswert, die 16 LEDs mit
-  je 36 mA); keine äußere
-  Leiterbahn über dem Strom für 20 K Anstieg. Die 1,5 A des USB-Eingangs laufen 13 mm auf einer 0,62 mm breiten inneren
-  Leiterbahn, 0,1 mm von einer Fläche, die ihre 70 mW aufnimmt.
+  Masse-Via entfernt. Von 42 Vias schneller Signale hatten vor der externen Prüfung 25 ein Masse-Via innerhalb von 1,5
+  mm und 6 keines innerhalb von 3 mm (höchstens 3,8 mm); nach ihrer Neuverlegung haben 8 keines innerhalb von 3 mm
+  (höchstens 4,3 mm, RMII_CRS_DV), alle an den dicht gepackten Ethernet-Vias über dem MCU und am PHY (`post_route.py`
+  meldet sie).
+- **Spannungsabfall** (`sim/irdrop.py`): höchstens 0,14 V mit 1,67 A auf 5 V (jede Last mit ihrem Auslegungswert, der
+  LED-Ring an der höchsten Grenze seines Schalters), aus PoE; keine äußere Leiterbahn über dem Strom für 20 K Anstieg.
+  Zwei innere Leiterbahnen tragen mehr, als die Regel für eine freie innere Leiterbahn erlaubt: die 1,5 A des
+  USB-Eingangs auf 13 mm mit 0,62 mm, und seit der externen Prüfung der Strom der PoE-Seite auf der 0,8 mm breiten
+  In2-Verbindung um L101 (1,67 A bei Auslegung, etwa 0,7 A im typischen Betrieb). Beide liegen 0,1 mm von einer Fläche,
+  die ihre Wärme aufnimmt (einige zehn Milliwatt).
 - Teardrops werden nicht hinzugefügt (KiCad erzeugt sie nur interaktiv); die größeren Via-Pads übernehmen einen Teil
   ihrer Aufgabe.
 
@@ -1068,11 +1190,18 @@ zurück zu GND.
 
 | Wandler | Kondensator | Versorgungsseite (Kupfer) | Masseseite (gerade) | Schleifenfläche | Masse-Vias innerhalb 1 mm (IC + Kondensator) | Schaltknoten-Kupfer |
 |---|---|---|---|---|---|---|
-| U104 AP63205, DC auf 5 V | C113 2,2 uF | 3,8 mm | 2,4 mm | 6,3 mm² | 1 + 1 | 10,1 mm² |
+| U104 AP63205, DC auf 5 V | C122 100 nF | 1,9 mm | 1,4 mm | 2,0 mm² | 1 + 1 | 10,1 mm² |
 | U103 TLV62569, 5 V auf 3,3 V | C107 100 nF | 1,0 mm | 3,9 mm | 2,6 mm² | 0 + 1 | 7,4 mm² |
 | U302 TLV62569, WLAN-Schiene | C305 100 nF | 1,4 mm | 5,1 mm | 1,1 mm² | 0 + 1 | 7,4 mm² |
 | U202 TLV62569, 3,3 auf 1,1 V | C232 10 uF | 2,1 mm | 4,6 mm | 1,3 mm² | 1 + 1 | 3,7 mm² |
 | U601 AP3032, Backlight-Aufwärtswandler | C606 1 uF | 2,5 mm | 5,2 mm | 0,3 mm² | 0 + 1 | 5,5 mm² |
+
+Die Schleife von U104 war die größte der Platine (C113 2,2 uF: 3,8 mm, 2,4 mm, 6,3 mm², kein Hochfrequenzkondensator).
+Nach der externen Prüfung (Punkt 19) sitzt C122, 100 nF / 50 V X7R, direkt über VIN (Pin 3) und GND (Pin 4), die sich
+über das Gehäuse gegenüberliegen, mit einem Pad des eigenen Netzes auf beiden Seiten jedes seiner Pads; C112 und C113
+sind 0,56 mm nach links gerückt, um ihm Platz zu machen, sodass C113 etwas weiter von VIN steht (seine gerade Leiterbahn
+2,4 mm) und den langsameren Teil des Eingangsstroms führt. Der EN-Teiler R103/R113 ist über den Wandler neben den EN-Pin
+gewandert: DC_EN ist jetzt 1,3 mm Leiterbahn statt einer Schleife um die Spule L102 und am Schaltknoten vorbei.
 
 Jede Schleife schließt sich auf der Bestückungsseite in einem Stück Massefüllung mit In1 direkt darunter. U103, U302 und
 U601 haben kein Via an ihrem GND-Pin (SOT-23: Er sitzt zwischen dem Schaltpin und dem Pad der Spule); die Masse erreicht
@@ -1174,12 +1303,11 @@ Für die Person, die den Leser offen vor sich hat (`scripts/bootstrap/silk.py`).
 Build bricht ab, wenn ein Text auf einem Pad, auf einem anderen Text oder innerhalb von 0,3 mm vom Platinenrand liegt.
 
 - **Bezeichner** überall, wo einer neben sein Bauteil passt (`silk_refdes.py`): jeder IC, Quarz, Transistor,
-  Steckverbinder und Taster, jede Spule, Ferritperle, Diode und Sicherung, jedes Array und der Summer (23 mit
+  Steckverbinder und Taster, jede Spule, Ferritperle, Diode und Sicherung, jedes Array und der Summer (18 mit
   Hinweislinie; ein Test schlägt fehl, wenn einer fehlt). 114 kleine Passive um MCU, PHY und NFC-Chip tragen keinen; die
   Bestückungszeichnung zeigt sie.
 - **Testpads** TP816 bis TP832 tragen den Kurznamen des Netzes (`VDC`, `5V_DC`, `5V_USB`, `5V_POE`, `VDD_FLASH`, `TVDD`,
-  `AVDD`, `DVDD`, `BL_A`, `SDA`, `SCL`, `NFC_SDA`, `NFC_SCL`, `REF_CLK`, `PHY_3V3`, `3V3_WIFI`, `GND`;
-  `silk.test_point_labels`); ältere stehen in beschrifteten Gruppen (C5, P4 UART0, Versorgung).
+  `AVDD`, `DVDD`, `BL_A`, `PHY_3V3`, `3V3_WIFI`, `GND`; `silk.test_point_labels`); ältere stehen in beschrifteten Gruppen (C5, P4 UART0, Versorgung).
 - **Bestückungsseite:** Testpunktgruppen, wie man in den Download-Modus kommt, Grenzwerte der Steckverbinder, die
   Begrenzung der 48-V-Seite, die LED-Nummern, wie die Firmware sie zählt, und ein weißes Feld von 10 x 2 mm neben `S/N`
   für die Seriennummer, die JLCPCB auf jede Platine einzeln druckt. Hinter der NFC-Schleife: Logo, Name und Revision der

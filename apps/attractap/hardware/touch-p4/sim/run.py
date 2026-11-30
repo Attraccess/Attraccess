@@ -168,6 +168,21 @@ def supply_switch():
     check(m['dc_back'] < 0.5, 'running on USB: the DC converter\'s output at %.0f mV' % (m['dc_back'] * 1e3))
 
 
+def led_supply():
+    print('LED ring supply when the PWM periods line up (switch U705 at its limit, 0.58 A for 0.28 ms of each '
+          '1.2 kHz period; the LED needs 3.7 V)')
+    worst = dict(v5=4.75, ilim=0.255, ron=0.135, cbulk=80e-6)
+    typical = dict(v5=5.0, ilim=0.292, ron=0.085, cbulk=100e-6)
+    # C725/C726: solid polymer, 40 mOhm at 100 kHz (datasheet); taken twice that at 1.2 kHz and in the cold
+    m = spice.run('led_supply.cir', esr=0.08, ncap=2, **worst)
+    check(m['v_min'] > 3.7, 'worst case (4.75 V rail, lowest limit 255 mA, both 100 uF polymer 20 %% low): ring at '
+          '%.2f V or more' % m['v_min'])
+    m1 = spice.run('led_supply.cir', esr=0.08, ncap=1, **worst)
+    print('        with one of them only: %.2f V (below 3.7 V: both stay)' % m1['v_min'])
+    t = spice.run('led_supply.cir', esr=0.04, ncap=2, **typical)
+    print('        typical (5.0 V, 292 mA, 100 uF each): %.2f V at the lowest, a dip of %.2f V' % (t['v_min'], 5.0 - t['v_min']))
+
+
 def signals(board):
     lines = field2d.board_lines(board)
     print('Fast lines (0.15 mm track: %s)' % ', '.join('%s %.0f ohm, %.2f ps/mm' % (k, z, d * 1e9) for k, (z, d) in lines.items()
@@ -339,6 +354,7 @@ if __name__ == '__main__':
     dc_surge()
     power_up()
     supply_switch()
+    led_supply()
     signals(board)
     controlled_lines(board)
     wifi_link(board)

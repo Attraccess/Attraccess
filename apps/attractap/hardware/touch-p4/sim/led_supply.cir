@@ -1,0 +1,35 @@
+* The LED ring's supply when the LEDs' PWM periods line up: switch U705 (TPS2553) from the 5 V rail, the bulk
+* capacitors C725/C726 and the 17 x 100 nF on +5V_LED, the 16 SK6812MINI-E as a current load.
+* U705 as a current limit in series with its on-resistance: below the limit it passes (Vin - Vout) / ron, above
+* it holds ilim (the constant-current version; its 1.1 ms soft start is over, the capacitors are charged).
+* Load: 16 mA idle and, in each 1.2 kHz PWM period, the firmware's limit with white: 0.58 A for 0.28 ms
+* (192 mA averaged; all 16 LEDs in step, the worst case). The LEDs are constant-current sinks, so the load is
+* a current source. Each bulk capacitor: cbulk with its ESR and 3 nH; ncap of them (1 or 2).
+.param v5=4.75
+.param ilim=0.255
+.param ron=0.135
+.param cbulk=80u
+.param esr=0.04
+.param ncap=2
+.param ipk=0.58
+.param idle=0.016
+Vrail v5 0 {v5}
+Bsw v5 out I = {ilim} * tanh(max(v(v5) - v(out), 0) / ({ron} * {ilim}))
+L1 out e1 3n
+R1 e1 f1 {esr}
+C1 f1 0 {cbulk} ic={v5}
+L2 out e2 3n
+R2 e2 f2 {esr}
+C2 f2 0 {cbulk * (ncap > 1 ? 1 : 1e-6)} ic={v5}
+Cmlcc out 0 1.4u ic={v5}
+Bled out 0 I = {idle} + {ipk} * (time - floor(time / 833.3u) * 833.3u < 280u ? 1 : 0)
+.option method=gear reltol=1e-4
+.tran 1u 10m uic
+.control
+set noaskquit
+run
+meas tran v_min min v(out) from=4m to=10m
+meas tran v_avg avg v(out) from=4m to=10m
+quit
+.endc
+.end

@@ -27,16 +27,15 @@ ALIGN = {'l': pcbnew.GR_TEXT_H_ALIGN_LEFT, 'c': pcbnew.GR_TEXT_H_ALIGN_CENTER, '
 
 # Test points: label and where it goes ('r': right of the pad, 'l': left of it, 'b': below it, 'a': above it).
 TEST_POINTS = {
-    'TP801': ('5V', 'b'), 'TP802': ('3V3', 'r'), 'TP803': ('VDD_HP', 'r'), 'TP804': ('GND', 'b'),
+    'TP801': ('5V', 'b'), 'TP802': ('3V3', 'r'), 'TP803': ('VDD_HP', 'a'), 'TP804': ('GND', 'b'),
     'TP805': ('GND', 'b'),
     'TP806': ('EN', 'r'), 'TP807': ('BOOT', 'r'), 'TP808': ('TX0', 'r'), 'TP809': ('RX0', 'r'),
     'TP810': ('EN', 'a'), 'TP811': ('BOOT', 'a'), 'TP812': ('TX', 'b'), 'TP813': ('RX', 'b'), 'TP832': ('GND', 'b'),
-    'TP814': ('INT', 'l'), 'TP815': ('INT', 'l'),
-    # the supply and bus test points of review stage 3: the net, short
+    'TP815': ('INT', 'l'),
+    # the supply test points of review stage 3: the net, short
     'TP816': ('VDC', 'l'), 'TP817': ('5V_DC', 'r'), 'TP818': ('5V_USB', 'l'), 'TP819': ('5V_POE', 'r'),
     'TP820': ('VDD_FLASH', 'b'), 'TP821': ('TVDD', 'r'), 'TP822': ('AVDD', 'r'), 'TP823': ('DVDD', 'r'),
-    'TP824': ('BL_A', 'r'), 'TP825': ('SDA', 'r'), 'TP826': ('SCL', 'r'), 'TP827': ('NFC_SDA', 'r'),
-    'TP828': ('NFC_SCL', 'r'), 'TP829': ('REF_CLK', 'r'), 'TP830': ('PHY_3V3', 'r'), 'TP831': ('3V3_WIFI', 'b'),
+    'TP824': ('BL_A', 'r'), 'TP830': ('PHY_3V3', 'r'), 'TP831': ('3V3_WIFI', 'b'),
 }
 
 
@@ -296,7 +295,7 @@ def display_side(S):
 
 
 def test_point_labels(S):
-    """The labels of the small test points TP816 to TP830, each at the first place around its pad (the side
+    """The labels of the small test points TP816 to TP831, each at the first place around its pad (the side
     TEST_POINTS names first, then the others, upright beside it) where it lies on no pad, text, footprint
     silkscreen, cut-out or board edge."""
     B = S.B

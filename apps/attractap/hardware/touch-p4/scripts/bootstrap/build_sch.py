@@ -42,10 +42,11 @@ NOTES = {
         'All three end on the +5V rail through blocking switches (U105 eFuse; U106/Q101, U107/Q102 ideal diodes),',
         'so any combination may be connected: the highest one feeds the board, none feeds another back.',
         'R104 / R105 take up the switches\' leakage (microamps), so an unpowered input stays at 0 V.',
-        'USB: U105 starts the rail at 0.9 V/ms (C118) and limits the current at 1.8 to 2.2 A (R110).',
+        'USB: U105 starts the rail at 0.9 V/ms (C118) and limits the current at 1.8 to 2.2 A (R110): no fuse in VBUS.',
         'It switches on above 4.3 V and off below 3.9 V or above 5.6 V (nominal; R107-R109 set the thresholds).',
         'DC input: C117 - L103 - C112/C113 filter the converter ripple off the supply cable; C120 damps a live',
-        'plug-in; D106 clamps surges behind L103. U104 starts at 8.5 to 9.4 V (R103/R113).',
+        'plug-in (a wet electrolytic on purpose: its ESR does the damping); D106 clamps surges behind L103.',
+        'C122 sits straight across U104 VIN and GND. U104 starts at 8.5 to 9.4 V (R103/R113).',
         'Do not add capacitance across the PoE input (POE_VPF / POE_VNF): it would break PoE detection.',
         'The PoE module needs a minimum load: 100 mA (DP9900M) or 200 mA (Ag9905M).',
     ],
@@ -94,7 +95,7 @@ NOTES = {
         'pads 3 and 4 only hold the part. R705 keeps the LED data line low while the MCU is in reset.',
         'LED supply: U705 limits the ring to 255 to 334 mA (R ILIM 91 k); its enable is tied on.',
         'R709 / C727 keep the NFC carrier off D707\'s data input, where the data line crosses the gap round the loop.',
-        'Tamper: U702 accelerometer on I2C0 at 0x19, events read over I2C (INT1 on TP814). U703 hall switch:',
+        'Tamper: U702 accelerometer on I2C0 at 0x19, events read over I2C (INT1 and INT2 open). U703 hall switch:',
         'DOCK_N (IO expander P6) is low while the magnet in the dock is in front of it.',
         'U704 proximity sensor on I2C0 at 0x60: infrared reflection from the dock plate 13.9 mm away, and ambient',
         'light. Pins 2 and 5 are joined as the datasheet asks. INT is open drain, on TP815.',
@@ -110,7 +111,7 @@ CHECKED_BY = 'nobody yet: sign-off before ordering (docs: Releasing)'
 # Revision A has not been built; these are the dated states of its design, newest last. The release notes have
 # the same table (a test compares them).
 REV = 'A'
-DATE = '2026-11-27'
+DATE = '2026-11-29'
 HISTORY = [
     ('2026-11-15', 'First design, generated from the circuit description'),
     ('2026-11-21', 'Review: Ethernet jack, silkscreen, tamper sensors (accelerometer, hall switch, proximity)'),
@@ -128,6 +129,9 @@ HISTORY = [
     ('2026-11-27', 'Tap tile: 16 LEDs in a ring round the NFC loop, the loop on the case centre line, the PN532 '
                    'below the display, the fourth mounting hole left of the tile'),
     ('2026-11-27', 'LED ring behind a current-limited switch (TPS2553, 255 to 334 mA)'),
+    ('2026-11-29', 'Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the '
+                   'DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V '
+                   'inductor'),
 ]
 
 

@@ -122,7 +122,7 @@ committete Ergebnis des Autorouters, einen Raster-Router für die übrigen Verbi
 | `build_sch.py`, `sch_*.py` | Der Schaltplan: Schriftfelder, Revisionshistorie, ein Layout je Blatt, die Zeichen-Engine, Konnektivitätsprüfung und Überlappungs-Lint. |
 | `geometry.py`, `placement.py`, `board.py`, `board_setup.py` | Umriss, Positionen von Display, Schlitz, Antenne, LEDs, Sensoren und Dock, `COPPER_LAYERS`; Bauteilpositionen; Kupferflächen, Sperrflächen, Regeln, Netzklassen. |
 | `build_pcb.py` | Baut die Platine (`place`), exportiert und importiert die Dateien des Autorouters (`dsn`, `ses`), füllt die Kupferflächen (`finish`). |
-| `routes_mcu.py`, `routes_board.py`, `routes_ring.py`, `routes_signal.py`, `routes_sdio.py`, `routes_wifi.py` | Feste Routen: MCU-Fan-out, Flash, Displaybus; 48 V, Ethernet, DC-Filter, Masse-Vias; Antennenzuleitungen und LED-Ring; das 90-Ohm-USB-Paar; der längenangepasste SDIO-Bus (HDG 1.4.9); der Wandler des WLAN-Moduls. |
+| `routes_mcu.py`, `routes_board.py`, `routes_ring.py`, `routes_signal.py`, `routes_sdio.py`, `routes_wifi.py`, `routes_power.py` | Feste Routen: MCU-Fan-out, Flash, Displaybus; 48 V, Ethernet, DC-Filter, Masse-Vias; Antennenzuleitungen und LED-Ring; das 90-Ohm-USB-Paar; der längenangepasste SDIO-Bus (HDG 1.4.9); der Wandler des WLAN-Moduls; die Eingangsschleife des DC-Wandlers, die Vias in den Testpunkten und die Messleitung des Kernwandlers (nach der externen Prüfung). |
 | `finish_route.py`, `route_grid.py`, `post_route.py` | Raster-Router für das, was der Autorouter offen lässt; breitere Versorgungsleiterbahnen, Rückstrom- und Stitching-Vias, und `--fix`, um zurückzunehmen, was die DRC meldet. |
 | `silk.py`, `silk_refdes.py` | Bestückungsdruck beider Seiten (Logo aus `case/logo/`, GPIO-Übersicht, Hinweise) und die Bezeichner. |
 | `check_overlap.py`, `check_netlist.py`, `test_design.py` | Überlappende Körper; Netzliste gegen `design.py` und I2C-Adresskonflikte; das Target `test`. |
@@ -251,9 +251,9 @@ Bestellformular:
 | Lötstopplack | grün: Die 0,1-mm-Stege zwischen den Pins des MCU sind JLCPCBs Grenze für Grün |
 | Gefräste Öffnungen | Flexschlitz 10,5 x 21,6 mm, 16 LED-Fenster 3,4 x 3,0 mm mit freigestellten Ecken, ein Ausschnitt 28,9 x 6,0 mm in der Oberkante unter der WLAN-Antenne, zwei abgeschnittene Ecken, durchkontaktierte Langlöcher an der DC-Buchse und an USB-C |
 | Umrisstoleranz | die übliche +/-0,2 mm |
-| Oberfläche | ENIG (18 USD für 5 Platinen, 48 für 100, 336 für 1000). Nicht das kostenlose OSP: JLCPCB schließt es für Kontaktflächen aus, und die vier Masse-Pads für das Display und die 30 Testpunkte blieben blankes Kupfer |
+| Oberfläche | ENIG (18 USD für 5 Platinen, 48 für 100, 336 für 1000). Nicht das kostenlose OSP: JLCPCB schließt es für Kontaktflächen aus, und die vier Masse-Pads für das Display und die 26 Testpunkte blieben blankes Kupfer |
 | Impedanzkontrolle | "Yes", +/-10 % (33 USD pro Bestellung): USB-Paar 90 Ohm differenziell (0,14-mm-Leitungen, 0,15 mm Abstand, Rückseitenlage über In4), Ethernet 50 Ohm (0,155 mm, Bestückungsseite über In1), aus JLCPCBs Rechner für diesen Lagenaufbau; die Fertigung darf die Breiten anpassen |
-| Bestückung | Standard PCBA, nur Oberseite: 233 Bauteile in 85 Zeilen (wifi), 270 Bauteile in 96 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 143,5 mm groß |
+| Bestückung | Standard PCBA, nur Oberseite: 256 Bauteile in 87 Zeilen (wifi), 293 Bauteile in 98 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 143,5 mm groß |
 | Durchsteckbauteile | DC-Buchse J102, DC-Klemme J103 und bei der LAN-Version die Buchse J401 |
 | Nicht bestückt | das Displaypanel (aufgeklebt, Flexkabel in J601 gesteckt) |
 | Seriennummer | "Mark on PCB" = "2D barcode (Serial Number)", Druck "Number Only", Position "Specify Position": JLCPCB druckt eine auf jeder Platine andere Nummer in das weiße Feld von 10 x 2 mm neben `S/N` auf der Bestückungsseite. Ohne die Option bleibt das Feld weiß, zum Beschriften |
@@ -280,7 +280,8 @@ Vor dem Bezahlen prüfen:
   Geprüft in JLCPCBs Bestückungsvorschau am 26. November 2026 (Polaritätsmarken gegen die Netze): D101,
   D103, D105 (nach der Korrektur), D106, D601, D709, C103, C120, BZ701 und U102 sitzen richtig; die LEDs,
   U107, U204, U302, U601, U703, U704 und Y501 nummerieren ihre Pins wie JLCPCBs Bibliothek. D107 ist
-  bidirektional. **Vor jeder Bestellung jedes gepolte Bauteil erneut in der Vorschau prüfen:** eine neue
+  bidirektional. C103, C725 und C726 haben seitdem neue Teilenummern (Polymerkondensatoren, 29. November 2026) und
+  sind noch nicht in der Vorschau geprüft. **Vor jeder Bestellung jedes gepolte Bauteil erneut in der Vorschau prüfen:** eine neue
   Teilenummer oder eine Änderung in JLCPCBs Bibliothek kann ein Bauteil drehen, ohne dass eine Prüfung hier
   es bemerkt.
 
@@ -346,6 +347,7 @@ datierten Stände ihres Designs.
 | A | 2026-11-25 | Wi-Fi module ESP32-C5-MINI-1 (2.4 and 5 GHz, PCB antenna) instead of the ESP32-C6-MINI-1U, with a 3.3 V converter of its own |
 | A | 2026-11-27 | Tap tile: 16 LEDs in a ring round the NFC loop, the loop on the case centre line, the PN532 below the display, the fourth mounting hole left of the tile |
 | A | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA) |
+| A | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
 
 ### Vor einer Bestellung
 

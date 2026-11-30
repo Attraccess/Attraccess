@@ -148,7 +148,7 @@ Three sensors; the firmware does not use them yet.
   few times a second is enough.
 - **Accelerometer U702 (LIS2DH12)** on I2C0 at 0x19 (`WHO_AM_I`, 0x0F, reads 0x33). Its interrupt sources
   latch (bit `LIR` in `CTRL_REG5`), so poll `INT1_SRC` and `CLICK_SRC`; no interrupt pin is needed. INT1
-  is on test point TP814. Set up click detection for knocks, and the 6D or activity function against the
+  and INT2 are not connected. Set up click detection for knocks, and the 6D or activity function against the
   direction of gravity stored at installation, for the reader being swung open or pulled off.
 - **Proximity sensor U704 (VCNL4040)** on I2C0 at 0x60 (ID register 0x0C reads 0x0186). Registers are
   16 bits, low byte first. It measures the infrared light the dock's plate reflects and is the sensor to
@@ -333,7 +333,7 @@ above the room in typical use.
 
 - The closed case holds 2.5 to 3.5 W, so room temperature and LEDs decide how warm it gets. Estimated
   board rise over the room in typical use: 23 K (USB), 26 K (DC), 31 K (PoE); with everything on for a
-  long time 41 to 54 K, with the LED ring at 55 to 68 K.
+  long time 40 to 54 K, with the LED ring at 57 to 69 K.
 - In a 40 °C room on PoE the estimate puts the display at 63 °C (limit 70 °C) and the air around the PoE
   module at 71 °C (limit 85 °C): closer than the estimate is exact.
 - Above about 80 °C at the chip: dim the LEDs first, then the backlight, and report it; if that is not

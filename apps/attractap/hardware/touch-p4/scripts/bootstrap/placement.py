@@ -234,10 +234,16 @@ def place(B):
     # ====================== supply: DC input converter (left column, away from the NFC loop)
     c = rel(DCDC)
     c('U104', 0, 0, 180)
-    c('C112', -5.9, 0, 270)        # input capacitors, VDC on top
-    c('C113', -3.3, 0, 270)
-    c('R103', -3.0, 3.2, 0)        # EN divider, upper resistor
-    c('R113', 3.6, 3.2, 0)         # EN divider, lower resistor (below the inductor)
+    c('C112', -6.46, 0, 270)        # input capacitors, VDC on top
+    c('C113', -3.86, 0, 270)
+    # 100 nF straight between VIN (pin 3) and GND (pin 4), which face each other across the package; each pad
+    # has a pad of its own net on both sides (C113 and the converter's pins). C112 and C113 moved 0.56 mm left
+    # to make room for it.
+    c('C122', -2.15, 0, 270)
+    # EN divider above the converter, on the side of its EN pin (pin 2, top row): DC_EN stays short and away
+    # from the inductor and the switch node. (Below the package it ran round the inductor.)
+    c('R103', -1.5, -2.85, 0)      # upper resistor, VDC on the left over the input track
+    c('R113', 0, -3.1, 90)         # lower resistor straight above the EN pin, ground on top
     c('C114', 0, 2.8, 0)           # bootstrap
     c('L102', 4.6, 0, 0)
     c('C115', 8.6, -0.2, 90)
@@ -255,7 +261,6 @@ def place(B):
     u('R101', -4.5, 2.2, 90)
     u('R102', -4.5, -2.2, 90)
     u('U101', -7.4, 0, 90)
-    u('F101', -9.2, -4.2, 180)
     u('D101', -14.0, 0.8, 180)      # (0.8 mm left of where it was: the USB pair's via beside the ESD part)
     u('FB101', -14.2, -2.8, 180)
     u('C101', -18.2, -2.6, 90)
@@ -403,7 +408,7 @@ def place(B):
     put('C724', 40.4, 87.65, 180)
     put('R708', 46.4, 88.6, 0)
     put('C725', 52.6, 89.2, 0)     # 100 uF, + on the left towards the switch's output
-    # the second 100 uF in the free strip between the DC cut-away and the ring's left side (5.4 mm tall under the
+    # the second 100 uF in the free strip between the DC cut-away and the ring's left side (5.8 mm tall under the
     # dock plate's 13.9), between two of the ring's 5 V vias, + down
     put('C726', *LED_BULK_2, 90)
     put('C702', 3.0, 61.2, 0)      # 5 V rail at the buzzer
@@ -444,20 +449,22 @@ def place(B):
 
     # ============================================================ test points
     tps = {
-        'TP801': (22.6, 24.4), 'TP802': (26.0, 27.8), 'TP803': (26.0, 31.0), 'TP804': (22.6, 27.8),
-        'TP805': (57.0, 37.0), 'TP806': (14.6, 21.0), 'TP807': (14.6, 24.2), 'TP808': (14.6, 27.4),
-        'TP809': (14.6, 30.6),
+        # VDD_HP right above the core converter's first output capacitor C234 (it stood 10 mm away at the
+        # end of a stub)
+        'TP801': (22.6, 24.4), 'TP802': (26.0, 27.8), 'TP803': (32.8, 33.8), 'TP804': (22.6, 27.8),
+        # the P4's EN, BOOT and UART0 in a column whose vias keep clear of the display ground pad at (12, 23.5)
+        'TP805': (57.0, 37.0), 'TP806': (15.15, 21.0), 'TP807': (15.15, 24.2), 'TP808': (15.15, 27.4),
+        'TP809': (15.15, 30.6),
         # the Wi-Fi module's, right of it: EN and BOOT above, TX and RX below, ground beside them
         'TP810': (41.1, 9.6), 'TP811': (45.7, 9.6), 'TP812': (41.1, 12.8),
         'TP813': (45.7, 12.8),              # 4.6 mm apart: the labels C5_BOOT and C5_RX need that much
         'TP832': (50.3, 11.2),
-        'TP814': (5.75, 38.6),              # accelerometer INT1, straight above its pin 12
         'TP815': (G.PROX[0] - 1.7, G.PROX[1] - 3.8),   # proximity sensor INT, up and left of its pin 6
-        # 1 mm pads on every rail, both I2C buses and the RMII clock, each next to its circuit
+        # 1 mm pads on every rail, each next to its circuit. The I2C buses are probed at their pull-ups
+        # (R601/R602, R501/R502), the RMII clock at its pins: TP825 to TP829 are gone, as is TP814.
         'TP816': (13.0, 75.5), 'TP817': (16.0, 75.5), 'TP818': (66.5, 11.0), 'TP819': (66.5, 26.2),
         'TP820': (59.0, 46.5), 'TP821': (30.2, 86.0), 'TP822': (30.2, 88.6), 'TP823': (30.2, 83.4),
-        'TP824': (61.0, 78.0), 'TP825': (26.5, 63.0), 'TP826': (26.5, 65.5), 'TP827': (58.6, 87.6),
-        'TP828': (58.6, 90.2), 'TP829': (57.0, 84.5), 'TP830': (61.2, 80.8),
+        'TP824': (61.0, 78.0), 'TP830': (61.2, 80.8),
         'TP831': (G.WIFI_MODULE[0] - 17.2, 9.0),          # the Wi-Fi module's rail, left of its inductor
     }
     for ref, (x, y) in tps.items():

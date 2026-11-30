@@ -189,7 +189,7 @@ UL, asked whether a power-limited product's enclosure could be HB: "If the prope
 
 | Input | Power it can get | Class | Potential ignition source |
 |---|---|---|---|
-| USB-C | 15 W at most: the board asks for 5 V only, a port gives 3 A at most, the eFuse limits to 2.2 A. A 125 % rule on fuse ratings (clause 6.2.2.2) would give the 2 A fuse 12.5 W; that rule is unverified, and UL describes measuring just below the trip point instead [ULTB]. | PS1 | none |
+| USB-C | 15 W at most: the board asks for 5 V only, a port gives 3 A at most, the eFuse limits to 2.2 A. There is no fuse in VBUS (the 2 A PTC F101 was removed after the outside review as redundant behind the eFuse and the host's limit); the 15 W follow from the port's own limit, so the class does not rest on a fuse. | PS1 | none |
 | PoE (lan version) | More than 15 W; a lab measured 33.6 W at the port of a comparable device [FLIR p. 47]. | PS2 | Above 50 V, but volts times amps uses the current the reader takes: 3 to 9 W (design figures) against 15 [FLIR p. 48; AIR p. 51]. Whether a fault makes the PoE module or parts before it dissipate more than 15 W is for the lab's fault test. |
 | 12 to 24 V terminal | Behind the 1.1 A fuse 26 W at 24 V at the fuse's rating, 33 W by the unverified 125 % rule; before the fuse, what the supply gives. | PS2 with a supply limited to 100 W, PS1 with 15 W, PS3 without a limit [ULTB] | Below 50 V, so only the 15 W rule applies [FLIR p. 48]. The fault test decides. |
 
@@ -218,7 +218,7 @@ Not done on the board: a fuse small enough to make the DC input PS1 by itself. B
 | BASF Ultrafuse PC/ABS FR Black | V-0 at 1.5 mm and 3.0 mm [BASF TDS] |
 | ROSA "ABS FR V0" | Sheet headed "ABS+", states HB at 1.5 and 3.0 mm [ROSA TDS]. Ask ROSA for evidence of V-0; do not rely on the product name. |
 
-ABS suits the reader otherwise: Filament Unger gives about 95 °C for theirs [Unger guide]. In typical use on PoE in a room of 40 °C the warmest spot reaches about 80 °C and the Wi-Fi module 79 °C (estimate). With everything on for a long time the LED ring would get 55 to 68 K warmer than the room; the firmware limits the LEDs ([simulations](hardware/touch-p4/simulations.md)).
+ABS suits the reader otherwise: Filament Unger gives about 95 °C for theirs [Unger guide]. In typical use on PoE in a room of 40 °C the warmest spot reaches about 80 °C and the Wi-Fi module 79 °C (estimate). With everything on for a long time the LED ring would get 57 to 69 K warmer than the room; the firmware limits the LEDs ([simulations](hardware/touch-p4/simulations.md)).
 
 ## Tests on the ports
 
@@ -251,11 +251,11 @@ Board facts from schematic and layout; the reasons are in [design-notes.md](hard
 | Wi-Fi antenna | The module's own PCB antenna (2.4 and 5 GHz) in the top left corner over a cut in the top edge, no copper on any layer under it, 15 mm clear to each side; ground fill along the keep-out's edge, stitched every 2.5 mm. |
 | Return paths | Six layers. Ground planes on In1 and In4, 3.3 V plane on In3, each in one piece without tracks. Signals on the outer layers and In2 with ground fill between: every signal layer lies next to an uncut plane. |
 | Switching regulators | AP63205 at the DC input, with spread spectrum. Two TLV62569 for 3.3 V and the core, 1.5 MHz, no spread spectrum. Small loops, input and output capacitors next to the ICs. |
-| DC input | Self-resetting fuse; bidirectional TVS behind it at the connector; reverse-polarity diode; pi filter (2.2 uF, 2.2 uH, 2 x 2.2 uF; 100 V capacitors that keep 1.5 uF each at 24 V); 47 uF electrolytic damping live plug-in; TVS before the converter. Converter away from the NFC antenna; the DC run does not go around the NFC loop. |
+| DC input | Self-resetting fuse; bidirectional TVS behind it at the connector; reverse-polarity diode; pi filter (2.2 uF, 2.2 uH, 2 x 2.2 uF; 100 V capacitors that keep 1.5 uF each at 24 V) that keeps the converter's switching noise off the cable (kept after the outside review for conducted emissions); 47 uF electrolytic damping live plug-in; TVS before the converter; 100 nF straight across the converter's VIN and GND pins for the smallest input loop. Converter away from the NFC antenna; the DC run does not go around the NFC loop. |
 | Display bus | 33 ohm series resistors on all RGB and sync lines; GPIO drive strength reducible in firmware. |
 | Display edges and flex (ESD) | ESD arrays (U603, U604) on the four touch lines at the panel connector; display's metal back tied to ground through conductive gaskets on four bare pads; tape over the flex ([installation manual](hardware/touch-p4/installation-manual.md)). Per-port table in [design-notes.md](hardware/touch-p4/design-notes.md#esd-per-port). |
 | Clocks | Series resistors on the 50 MHz RMII clock, the SDIO clock and the flash clock. |
-| USB | TVS and ESD array at the connector, fuse, ferrite bead in the supply. |
+| USB | TVS and ESD array at the connector, ferrite bead in the supply, eFuse behind it (current limit, over-voltage cut-off). |
 | Ethernet / PoE | Isolated PD module; 48 V side in its own area with 2 mm clearance, no copper under the module's isolation barrier; ferrite beads and TVS at the PoE input; capacitor across the barrier; RC from jack shield to ground. Ethernet pairs pass under the jack's shell on the back layer, 48 V nets on the inner layer. |
 | NFC | Low-pass (560 nH / 220 pF) between transmitter and antenna, damping resistors, no closed copper ring around the loop. |
 | Supply faults | USB feeds the 5 V rail through an eFuse (soft start, current limit, cut-off above 5.53 to 5.74 V), DC and PoE through ideal diodes. All three block reverse current, so no source feeds another; bleed resistors keep unpowered inputs at 0 V. |

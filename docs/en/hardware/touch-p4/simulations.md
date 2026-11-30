@@ -45,8 +45,9 @@ with other values for its `.param` lines; the decks also run as they are with `n
 | NFC matching | `nfc_match.py`, `nfc_tx.cir` | Load between TX1 and TX2, transmitter current, receiver input voltage and loop current, on wood or stone and on metal. 20 000 boards with capacitors and filter inductors spread over 5 %, driver resistance 2 to 5 ohm, supply 2.7 to 3.4 V; one time-domain run with the bridge's square wave | transmitter 100 mA (150 mA limiting value), receiver input 4 Vpp, damping resistors 0.1 W |
 | DC input | `dc_hotplug.cir` | A live supply plugged in through four cables: cable inductance, fuse, ceramic capacitors with their capacitance loss over voltage, filter inductor, TVS at the top of its breakdown range | converter input 40 V at 24 V supply |
 | DC surge | `dc_surge.cir` | 1.2/50 us surge of +-1 kV behind 42 ohm (EN 50130-4, line to earth) across the DC input at 12 to 28 V: both TVS at the top of their range, C120 with low and high ESR, L103 unsaturated and saturated | converter input 40 V; D105 80 V reverse |
-| Power-up | `powerup.cir` | USB plugged in: cable, fuse, eFuse U105 with its soft start, 5 V rail, both 3.3 V converters (behavioural), supervisor and reset, the Wi-Fi module's EN | reset low until the rail has been up 50 us; 5 V rail above 3.8 V; both 3.3 V rails above 3.2 V; the module starts after its rail |
+| Power-up | `powerup.cir` | USB plugged in: cable, ferrite (no fuse in VBUS), eFuse U105 with its soft start, 5 V rail, both 3.3 V converters (behavioural), supervisor and reset, the Wi-Fi module's EN | reset low until the rail has been up 50 us; 5 V rail above 3.8 V; both 3.3 V rails above 3.2 V; the module starts after its rail |
 | Changing supplies | `switchover.cir` | USB (eFuse), DC and PoE (ideal diodes) plugged in and pulled while the board runs at 0.9 A on +5V and 0.6 A at 3.3 V; reverse current into an unplugged source | +3V3 above the supervisor's 2.99 V, +3V3_WIFI above 3.0 V; VBUS below 0.8 V and DC converter output below 0.5 V when unplugged |
+| LED supply | `led_supply.cir` | The ring's supply when all 16 LEDs' PWM periods line up: switch U705 as a current limit (255 mA, 0.135 ohm at worst), C725/C726 with their capacitance 20 % low and their ESR, the 17 x 100 nF; the LEDs as a current load, 16 mA idle plus 0.58 A for 0.28 ms of each 1.2 kHz period (white at the firmware's limit) | the ring above the LED's 3.7 V at a 4.75 V rail; one capacitor alone reported |
 | Fast lines | `field2d.py`, `si.py` | Impedance and delay per signal layer from a 2D field solution; every fast line as transmission lines of its routed lengths with its series resistor, driven by a 1 ns edge behind 33 ohm (default drive) and 17 ohm (strongest), into a capacitance | overshoot 0.5 V, no swing back below 80 % at default drive |
 | Controlled impedance | `field2d.py` | USB pair and Ethernet pairs as routed | within 10 % of 90 ohm (USB) and 100 ohm (Ethernet) |
 | Wi-Fi link | `si.py` | What the board adds to the SDIO timing: clock and data delay, skew, round trip; the pull-ups; the reset pulse through R302 into C303 | clock and data within 0.5 ns, round trip 2 ns, pull-ups of 10 to 90 k on CMD and D0 to D3, reset low for 50 us |
@@ -76,15 +77,21 @@ Results on the routed board:
   1.25 uH, 35 mA and 1.2 Vpp at 1.20 uH, no board in a hundred outside either limit. Field: 4.2 A/m at a
   card on the case, 3.4 A/m on a metal wall; it falls to 1.5 A/m 19 mm in front (15 mm on metal). The
   transmitter uses 41 of its 100 mA, so the matching has room for more range.
-- **DC input**: 35 to 38 V at the converter for a live 24 V plug-in (38.1 V and 8.6 A in the TVS with 5 m
-  of 1.5 mm2), 39.9 V from 26.4 V. C117 sees up to 43 V; it is a 100 V part.
-- **Power-up from USB**: both 3.3 V rails up 5.0 ms after the plug; the 5 V rail runs at 4.82 V (good
-  port) and 4.18 V (4.5 V behind 0.5 ohm). At the plug 3.8 A flow for microseconds into C101 (10 uF, USB
-  2.0 7.2.4.1), then 47 mA while the eFuse ramps the rail at 0.91 V/ms. The reset ends 4.7 ms after the
+- **DC input**: a live 24 V plug-in reaches 27.6 to 31.0 V at the converter (the thin 1.5 m cable is the worst),
+  26.4 V reaches 30.5 to 34.7 V, 28 V 32.6 V with no TVS current; C120's ESR does the damping. (This page said 35 to
+  38 V until November 2026: figures from before C120 and the 100 V ceramics.) Surge (1 kV behind 42 ohm): 39.6 V at the
+  converter at most (28 V, positive), D105 75 V reverse, the input TVS 21.8 A. With the JARSON FZ1H470M0806 proposed
+  for C120 (47 uF, 0.68 ohm, taken 20 % low): 33.7 V and 39.0 V, within 0.2 V of the fitted part.
+- **Power-up from USB** (no fuse in VBUS since the outside review): both 3.3 V rails up 5.0 ms after the plug; the
+  5 V rail runs at 4.85 V (good port) and 4.22 V (4.5 V behind 0.5 ohm), 4.82 and 4.18 V with the fuse. At the plug
+  4.0 A flow for microseconds into C101 (10 uF, USB 2.0 7.2.4.1; 3.8 A with the fuse), then 47 mA while the eFuse ramps the rail at 0.91 V/ms. The reset ends 4.7 ms after the
   rails are up, with the supervisor's delay shortened to 2 ms in the model; the part holds 120 to 280 ms.
-- **Changing supplies**: +5V stays at 4.06 V or above, +3V3 at 3.30 V, +3V3_WIFI at 3.29 V. Unplugged
+- **Changing supplies**: +5V stays at 4.18 V or above (4.06 V with the fuse), +3V3 at 3.30 V, +3V3_WIFI at 3.29 V. Unplugged
   VBUS stays at 0 mV, the DC converter's output at 1 mV. The board's maximum (1.82 A) on USB alone at
   4.75 V turns the board off at the eFuse's undervoltage limit; the firmware's USB-only limit prevents it.
+- **LED supply**: with both polymer capacitors the ring stays at 4.14 V or more in the worst case (4.75 V rail,
+  255 mA, 80 uF each, 80 mOhm each); one alone leaves 3.54 V, below the LED's 3.7 V. Typically it dips 0.44 V. The
+  wet electrolytics before gave 3.97 to 4.07 V in the same worst case (0.5 to 1 ohm each).
 - **Fast lines**: tracks of 0.15 mm are 49 ohm on the outer layers, 46 ohm on In2 (5.7 and 7.0 ps/mm).
   Lines with a series resistor show no reflections. Lines without one (RMII transmit, SDIO data and
   command, 40 to 48 mm) overshoot 0.13 V at default drive, 0.6 to 0.8 V at the strongest; hence the
@@ -92,21 +99,19 @@ Results on the routed board:
 - **SDIO link**: all six lines 40.3 mm. Clock arrives after 0.59 ns, data after 0.41 to 0.42 ns (within
   0.18 ns); round trip 1.01 ns. With a module answering within the SD standard's 14 ns, the MCU keeps
   10.0 ns at 40 MHz and 5.0 ns at 50 MHz: the board does not limit this link.
-- **Supply tracks**: 0.10 V lost at most (1.67 A on the 5 V rail, the LED ring at its switch's highest limit, 0.33 A; 0.04 V more from the switch to the ring). The USB input's 1.5 A runs
-  through 13 mm of 0.62 mm inner track, more than the rule for a free inner track allows; it lies 0.1 mm
-  from a plane that takes its 70 mW.
+- **Supply tracks**: 0.14 V lost at most (1.67 A on the 5 V rail from PoE, the LED ring at its switch's highest limit, 0.33 A; 0.04 V more from the switch to the ring). The PoE side's current reaches the 5 V trunk through the 0.8 mm In2 link round L101 (outside review, point 20): 1.67 A at sizing, more than the rule for a free inner track allows (0.75 A); it lies 0.1 mm from a plane, as does the USB input's 13 mm of 0.62 mm inner track.
 - **Supply impedance**: above 30 MHz the core rail looks like 1.1 nH (2.4 nH for one pin), a 3.3 V pin
   like 1.2 nH, about what the package adds per pin.
-- **PoE isolation**: 2.01 mm along a layer and 2.02 mm through the board, at the jack's pin 10; 2.0 mm
-  of air stands 3.0 kV peak (IEC 60664-1), the test reaches 2.1 kV. Inside parts and not in this figure:
+- **PoE isolation**: 3.01 mm along a layer and through the board (back layer at x 82.7, y 76.3); 3.0 mm of air
+  stands 4.0 kV peak (IEC 60664-1), the test reaches 2.1 kV. Inside parts and not in this figure:
   4.5 mm between C102's pads, the PoE module's own barrier, and 0.5 mm from jack pin 9 to the display's
   metal back, which the polyimide tape holds.
 - **Heat** (rise over the room, estimate within 40 %):
 
   | Supply | Typical use | Board | Warmest spot | Display | Wi-Fi module: board under it, cavity | Everything on: board, LED ring, under Wi-Fi module, cavity |
   |---|---|---|---|---|---|---|
-  | USB | 2.5 W | +23 K | +30 K | +18 K | +29 K, +17 K | +41 K, +57 K, +51 K, +30 K |
-  | DC, 12 V | 2.9 W | +26 K | +35 K | +21 K | +32 K, +19 K | +48 K, +63 K, +57 K, +35 K |
+  | USB | 2.5 W | +22 K | +30 K | +18 K | +28 K, +16 K | +40 K, +57 K, +50 K, +30 K |
+  | DC, 12 V | 2.9 W | +26 K | +34 K | +21 K | +32 K, +19 K | +48 K, +63 K, +57 K, +35 K |
   | PoE | 3.5 W | +31 K | +39 K | +24 K | +37 K, +23 K | +54 K, +69 K, +63 K, +40 K |
 
   In a 40 °C room on PoE: display 64 °C (limit 70 °C), air at the PoE module 71 °C (85 °C), air outside

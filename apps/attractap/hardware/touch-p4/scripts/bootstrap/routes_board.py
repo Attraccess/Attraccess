@@ -213,6 +213,11 @@ def phy_fanout(B):
         d = abs(tx - x)
         yk = ty - 0.25 - d                                 # the diagonal ends 0.25 mm above the pad centre
         B.track([(x, y), (x, yk), (tx, ty - 0.25), (tx, ty)], net(num), w)
+    # pin 22 (MDC) straight down to a via of its own: the router reaches it only on the back layer, and left to
+    # itself it once ended its track under the pad without one
+    x, y = p('U401', 22)
+    B.track([(x, y), (x, y + 0.85)], net(22), w)
+    B.via(x, y + 0.85, net(22))
 
 
 def dc_route(B):
@@ -237,7 +242,7 @@ def dc_route(B):
     B.track(dog(l_in, c117), 'VDC_R', w)
     # filter output -> TVS -> along the board edge up to the converter's input capacitors
     l_out, d106, c112 = p('L103', '2'), p('D106', '1'), p('C112', '1')
-    xe = 1.3
+    xe = 1.0                    # (1.3 before C112 moved 0.46 mm left for C122: its ground pad needs the room)
     B.track([l_out, d106, (xe, d106[1] - (d106[0] - xe)), (xe, c112[1] + (c112[0] - xe)), c112], 'VDC', w)
 
 
@@ -276,8 +281,7 @@ def tamper_routes(B):
     B.track(dog(u(6), u(7)), 'GND', 0.15)
     B.track([u(7), u(8)], 'GND', 0.15)
     B.track(dog(u(6), p('C712', '2')), 'GND', w)
-    # interrupt output to its test point
-    B.track([u(12), p('TP814', '1')], 'ACC_INT', 0.15)
+    # (INT1, pin 12, is open: the firmware reads the latched events over I2C; its test point TP814 is gone)
     # hall switch: supply pin to its capacitor
     B.track([p('U703', '1'), p('C713', '1')], '+3V3', w)
 
@@ -294,11 +298,15 @@ def proximity_routes(B):
     c1, c2 = p('C714', '1'), p('C715', '1')
     B.track([u(4), u(3), c1], '+3V3', 0.25)
     B.track(dog(u(4), c2), '+3V3', 0.25)
-    # interrupt: left out of pin 6, up to the test point, on to the pull-up
+    # interrupt: left out of pin 6, up to the test point, then through the via in its pad (tp_vias) on In2 to a
+    # via below the pull-up: the test point's via carries the line, so it is no dead end
     tp, r = p('TP815', '1'), p('R707', '2')
     xi = round(u(6)[0] - 1.06, 3)
     B.track([u(6), (xi, u(6)[1])] + dog((xi, u(6)[1]), tp)[1:], 'PROX_INT', 0.15)
-    B.track(dog(tp, r, first='d'), 'PROX_INT', 0.15)
+    vr = (r[0], round(r[1] + 0.85, 3))
+    B.track([tp, (tp[0] + 0.25, tp[1]), (vr[0], vr[1] + (vr[0] - tp[0] - 0.25)), vr], 'PROX_INT', 0.15, layer=IN2)
+    B.via(*vr, 'PROX_INT')
+    B.track([vr, r], 'PROX_INT', 0.15)
 
 
 def buzzer_routes(B):
@@ -347,6 +355,14 @@ def usb_power_routes(B):
     yw = bot + 0.15 + 0.4
     B.track([(vout[0], bot - 0.2), (vout[0], yw)], '+5V', 0.3)
     B.track([(vout[0], yw), (vout[0] - (yo - yw), yo), (c106[0], yo), c106], '+5V', 0.8)
+    # VBUS from where the 2 A fuse F101 stood (the receptacle's tracks end at its first pad) to the ferrite,
+    # the TVS and the ESD part: the eFuse limits the port now (design notes, "Sources onto the 5 V rail")
+    jx, jy = unV(B.fp['J101'].GetPosition())
+    a, b = (jx - 7.35, jy - 4.2), (jx - 11.05, jy - 4.2)
+    fb1, d1, e5 = p('FB101', '1'), p('D101', '1'), p('U101', '5')
+    B.track([a, b, (b[0], fb1[1]), fb1], 'VBUS', 0.8)
+    B.track([(b[0], fb1[1]), (b[0], e5[1]), (b[0], d1[1])], 'VBUS', 0.8)
+    B.track([(b[0], e5[1]), e5], 'VBUS', 0.5)
 
 
 def buck_routes(B):
@@ -390,6 +406,31 @@ def buck_routes(B):
     B.via(xs, (r111a[1] + c108a[1]) / 2, '+3V3')
     r106e = p('R106', '2')
     B.track([r106e, (en[0] + 0.45, r106e[1]), en], 'BUCK_EN', 0.2)
+    # The +5V link from the USB trunk above the inductor down to the PoE ideal diode (up to 2 A) on In2, not
+    # under the inductor between its pads, where it passed 0.16 mm from the switch-node pad. board_setup keeps
+    # tracks out from between the pads on the component side; two vias at each end.
+    xa, ya = c109g[0] - 0.2, l2[1] - 4.8                    # on the trunk, right of the inductor
+    q3 = p('Q101', '3')
+    xb, yb = q3[0] - 1.6, q3[1] + 0.05                       # beside the PoE ideal diode's drain
+    xr = c109[0] + 1.55                                      # on In2 right of C109's two 3.3 V vias
+    for dx in (-0.4, 0.4):
+        B.via(xa + dx, ya, '+5V', size=0.6, drill=0.3)
+    for dy in (-0.4, 0.4):
+        B.via(xb, yb + dy, '+5V', size=0.6, drill=0.3)
+    for layer in (F, IN2):                                    # each pair joined on both layers
+        B.track([(xa - 0.4, ya), (xa + 0.4, ya)], '+5V', 0.8, layer=layer)
+        B.track([(xb, yb - 0.4), (xb, yb + 0.4)], '+5V', 0.8, layer=layer)
+    B.track([(xa + 0.4, ya), (xr, ya + (xr - xa - 0.4)), (xr, yb - 0.4 - (xb - xr)), (xb, yb - 0.4)], '+5V', 0.8,
+            layer=IN2)
+    B.track([(xb, yb), q3], '+5V', 0.8)
+
+
+
+
+
+
+
+
 
 
 def plane_fanout(B):
