@@ -98,19 +98,27 @@ def nfc(board):
           % (m['p_supply'] / nfc_match.TVDD[1] * 1e3, m['rx_max'] - m['rx_min'], supply * 1e3, v_rx))
 
 
+# C120 (33 uF hybrid, +-20 %; end of life -30 % and twice its 40 mOhm) with R120 (0.33 ohm 1 %)
+C120_CORNERS = (dict(cbulk=26.4e-6, esr=0.02, rdamp=0.3267), dict(cbulk=39.6e-6, esr=0.02, rdamp=0.3267),
+                dict(cbulk=23.1e-6, esr=0.08, rdamp=0.3333))
+
+
 def dc_input():
     print('DC input: a live supply is plugged in (converter limit 40 V for 0.4 s; target 5 V below it, TVS at '
-          'the top of its range, C120 at -20 %)')
+          'the top of its range; C120 new at -20 % and +20 %, and at its end of life: -30 %, ESR 80 mOhm)')
     cables = (('1.5 m of 2 x 0.35 mm2', 1.1e-6, 0.15), ('3 m of 2 x 0.75 mm2', 2.25e-6, 0.142),
               ('5 m of 2 x 1.5 mm2', 3.45e-6, 0.119), ('10 m of 2 x 1.5 mm2', 6.9e-6, 0.237))
+    pulse = []
     for volt in (24, 26.4):
         for name, l, r in cables:
-            peak = max(spice.run('dc_hotplug.cir', vsup=volt, lcab=l, rcab=r, esr=e)['v_converter']
-                       for e in (0.1, 0.8))
-            check(peak < 35, '%.1f V, %s: %.1f V at the converter at most (C120 with 0.1 or 0.8 ohm ESR)'
-                  % (volt, name, peak))
-    m = spice.run('dc_hotplug.cir', vsup=28, esr=0.1)
+            runs = [spice.run('dc_hotplug.cir', vsup=volt, lcab=l, rcab=r, **c) for c in C120_CORNERS]
+            pulse += runs
+            check(max(m['v_converter'] for m in runs) < 35, '%.1f V, %s: %.1f V at the converter at most'
+                  % (volt, name, max(m['v_converter'] for m in runs)))
+    m = spice.run('dc_hotplug.cir', vsup=28)
     print('        28.0 V, 5 m of 2 x 1.5 mm2: %.1f V at the converter, %.1f A in the TVS' % (m['v_converter'], m['i_tvs']))
+    print('        R120 (0.33 ohm, 2512): %.0f A, %.1f mJ at most per plug-in' % (
+        max(max(m['i_damp'], -m['i_damp_neg']) for m in pulse), max(m['e_damp'] for m in pulse) * 1e3))
 
 
 def dc_surge():
@@ -118,13 +126,13 @@ def dc_surge():
           'across the input; converter limit 40 V for 0.4 s, D105 100 V, TVS at the top of their range)')
     for volt in (12, 24, 26.4, 28):
         for kv in (1000, -1000):
-            m = max((spice.run('dc_surge.cir', vsup=volt, vs=abs(kv), pol=1 if kv > 0 else -1, esr=e, lsat=l)
-                     for e in (0.1, 0.8) for l in (2.2e-6, 0.1e-6)), key=lambda r: r['v_converter'])
+            m = max((spice.run('dc_surge.cir', vsup=volt, vs=abs(kv), pol=1 if kv > 0 else -1, lsat=l, **c)
+                     for c in C120_CORNERS for l in (2.2e-6, 0.1e-6)), key=lambda r: r['v_converter'])
             check(m['v_converter'] < 40 and m['v_d105_rev'] > -80,
                   '%4.1f V, %+.0f V: %.1f V at the converter, D105 %.0f V reverse, TVS %.1f A (input) %.1f A '
-                  '(converter), converter input down to %.1f V' % (
+                  '(converter), converter input down to %.1f V; R120 %.0f A, %.1f mJ' % (
                       volt, kv, m['v_converter'], -m['v_d105_rev'], max(m['i_tvs1'], -m['i_tvs1_fwd']),
-                      m['i_tvs'], m['v_converter_min']))
+                      m['i_tvs'], m['v_converter_min'], max(m['i_damp'], -m['i_damp_neg']), m['e_damp'] * 1e3))
 
 
 def power_up():

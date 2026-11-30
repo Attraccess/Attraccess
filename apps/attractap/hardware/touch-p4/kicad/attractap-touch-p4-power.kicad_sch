@@ -6,7 +6,7 @@
 	(paper "A2")
 	(title_block
 		(title "Attractap Touch P4: Power input")
-		(date "2026-11-29")
+		(date "2026-11-30")
 		(rev "A")
 		(company "Attraccess")
 		(comment 1 "USB-C, DC and PoE inputs, supply OR-ing, 3.3 V buck converter")
@@ -3049,7 +3049,7 @@
 		(dnp no)
 		(uuid "db33269c-7b68-54be-91b0-a2637cc21397")
 		(property "Reference" "C120" (at 119.926 240.45 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "47u/50V" (at 121.831 242.15 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "33u/50V" (at 121.831 242.15 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:CP_Elec_6.3x7.7"
 			(at 114.3 241.3 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -3059,14 +3059,17 @@
 			(at 114.3 241.3 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C251040" (at 114.3 241.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "UCD1H470MCL1GS" (at 114.3 241.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Manufacturer" "Nichicon" (at 114.3 241.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Alternate" "ROQANG RVT1H470M0607 (C72523) or Lelon VZH470M1HTR-0607 (C164078)"
+		(property "LCSC" "C178637" (at 114.3 241.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "EEHZA1H330XP" (at 114.3 241.3 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Manufacturer" "Panasonic"
 			(at 114.3 241.3 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "Aluminium electrolytic 47 uF 50 V 20 %, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 105 C 2000 h"
+		(property "Alternate" "Nichicon GYA1H330MCQ1GS (C507620): same size, 4000 h at 125 C"
+			(at 114.3 241.3 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "BOM description" "Hybrid aluminium electrolytic 33 uF 50 V 20 %, 6.3 x 7.7 mm, 40 mOhm at 100 kHz, 1.6 A ripple, 105 C 10000 h"
 			(at 114.3 241.3 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -4705,6 +4708,51 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 114.3 251.46 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "84265eb6-084e-5bb2-85fd-d47f80083ee7")
+		(property "Reference" "R120" (at 118.656 250.61 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "0.33R" (at 119.291 252.31 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Resistor_SMD:R_2512_6332Metric"
+			(at 114.3 251.46 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Datasheet" "" (at 114.3 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Description" "damping resistor of C120 (1 W, 2512: takes the plug-in pulse)"
+			(at 114.3 251.46 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "LCSC" "C25468" (at 114.3 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "25121WF330LT4E" (at 114.3 251.46 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Manufacturer" "UNI-ROYAL"
+			(at 114.3 251.46 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "Alternate" "FOJAN FRL2512FR330TS (C2960712): same ratings"
+			(at 114.3 251.46 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(property "BOM description" "Thick-film resistor 0.33 ohm 1 % 1 W, 2512"
+			(at 114.3 251.46 0)
+			(effects (font (size 1.27 1.27)) (hide yes))
+		)
+		(pin "1" (uuid "416bf6f8-b064-5653-86c7-7c6507e8683f"))
+		(pin "2" (uuid "e8d6c24b-b66c-5d3f-970f-651889b60239"))
+		(instances
+			(project "attractap-touch-p4"
+				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
+					(reference "R120")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Connector:TestPoint")
 		(at 33.02 163.83 0)
 		(unit 1)
@@ -5576,6 +5624,11 @@
 		(pts (xy 114.3 234.95) (xy 114.3 237.49))
 		(stroke (width 0) (type default))
 		(uuid "67a7eb9b-68a7-5ef0-b786-0e1cb334baef")
+	)
+	(wire
+		(pts (xy 114.3 245.11) (xy 114.3 247.65))
+		(stroke (width 0) (type default))
+		(uuid "ff965243-2a57-59a9-a6b3-96cb8a6ea840")
 	)
 	(wire
 		(pts (xy 137.16 234.95) (xy 137.16 237.49))
@@ -6658,6 +6711,11 @@
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "4503ede4-1d2b-5c82-ba56-8c30920bbc99")
 	)
+	(label "VDC_DAMP"
+		(at 114.3 247.65 180)
+		(effects (font (size 1.27 1.27)) (justify right bottom))
+		(uuid "b66e180a-5228-5cce-a7e6-f2b18695a5e8")
+	)
 	(hierarchical_label "VDC"
 		(shape passive)
 		(at 203.2 229.87 90)
@@ -7341,45 +7399,22 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 114.3 245.11 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "7cb0c894-cc46-5775-a342-e2d6e9f933f8")
-		(property "Reference" "#PWR2024" (at 114.3 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Value" "GND" (at 114.3 248.71 0) (effects (font (size 1 1))))
-		(property "Footprint" "" (at 114.3 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Datasheet" "" (at 114.3 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "c64030a4-0a45-544c-9a0a-97fbd5a38b0e"))
-		(instances
-			(project "attractap-touch-p4"
-				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2024")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
 		(at 187.96 245.11 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "99f8f3b8-03fa-5c1f-9a0e-3885d52ecf35")
-		(property "Reference" "#PWR2025" (at 187.96 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "7cb0c894-cc46-5775-a342-e2d6e9f933f8")
+		(property "Reference" "#PWR2024" (at 187.96 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 187.96 248.71 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 187.96 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 187.96 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "69ecd494-566f-5dcd-8fd3-942c87ee1e54"))
+		(pin "1" (uuid "c64030a4-0a45-544c-9a0a-97fbd5a38b0e"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2025")
+					(reference "#PWR2024")
 					(unit 1)
 				)
 			)
@@ -7393,16 +7428,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "60ac2a9c-51fa-5114-b7f0-5a8b350a8490")
-		(property "Reference" "#PWR2026" (at 107.95 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "99f8f3b8-03fa-5c1f-9a0e-3885d52ecf35")
+		(property "Reference" "#PWR2025" (at 107.95 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 107.95 103.93 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 107.95 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 107.95 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "c88a4b5a-f3cf-5e2c-904c-524c16701b9e"))
+		(pin "1" (uuid "69ecd494-566f-5dcd-8fd3-942c87ee1e54"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2026")
+					(reference "#PWR2025")
 					(unit 1)
 				)
 			)
@@ -7416,16 +7451,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "fb248af2-a853-57bf-8003-21b1d1f0e242")
-		(property "Reference" "#PWR2027" (at 137.16 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "60ac2a9c-51fa-5114-b7f0-5a8b350a8490")
+		(property "Reference" "#PWR2026" (at 137.16 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 137.16 248.71 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 137.16 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 137.16 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "17bd52f6-9929-58d4-a7bf-70d3c5568a0f"))
+		(pin "1" (uuid "c88a4b5a-f3cf-5e2c-904c-524c16701b9e"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2027")
+					(reference "#PWR2026")
 					(unit 1)
 				)
 			)
@@ -7439,16 +7474,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "473a49fa-4e68-58d0-9d4b-8a48d0df8f9c")
-		(property "Reference" "#PWR2028" (at 81.28 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "fb248af2-a853-57bf-8003-21b1d1f0e242")
+		(property "Reference" "#PWR2027" (at 81.28 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 81.28 248.71 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 81.28 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 81.28 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "a8eff218-24d4-589a-9393-cf8987125e49"))
+		(pin "1" (uuid "17bd52f6-9929-58d4-a7bf-70d3c5568a0f"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2028")
+					(reference "#PWR2027")
 					(unit 1)
 				)
 			)
@@ -7462,16 +7497,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "8afb7096-6bcc-5fcb-94a2-7cd198effbd4")
-		(property "Reference" "#PWR2029" (at 27.94 138.43 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "473a49fa-4e68-58d0-9d4b-8a48d0df8f9c")
+		(property "Reference" "#PWR2028" (at 27.94 138.43 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 27.94 142.03 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 27.94 138.43 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 27.94 138.43 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "8d711090-2158-5d58-9ee0-ba03d5c3551a"))
+		(pin "1" (uuid "a8eff218-24d4-589a-9393-cf8987125e49"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2029")
+					(reference "#PWR2028")
 					(unit 1)
 				)
 			)
@@ -7485,16 +7520,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "cd49def8-0cf9-5e13-af1d-f3a33e148ddb")
-		(property "Reference" "#PWR2030" (at 55.88 240.03 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "8afb7096-6bcc-5fcb-94a2-7cd198effbd4")
+		(property "Reference" "#PWR2029" (at 55.88 240.03 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 55.88 243.63 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 55.88 240.03 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 55.88 240.03 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "e89f10fd-ea32-5a30-953c-081a04447b53"))
+		(pin "1" (uuid "8d711090-2158-5d58-9ee0-ba03d5c3551a"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2030")
+					(reference "#PWR2029")
 					(unit 1)
 				)
 			)
@@ -7508,16 +7543,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d34f4f2b-50e9-5f24-9879-3b0570de4e0b")
-		(property "Reference" "#PWR2031" (at 55.88 252.73 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "cd49def8-0cf9-5e13-af1d-f3a33e148ddb")
+		(property "Reference" "#PWR2030" (at 55.88 252.73 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 55.88 256.33 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 55.88 252.73 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 55.88 252.73 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "17d8a5c4-78b3-5d35-a8ce-8668647b9764"))
+		(pin "1" (uuid "e89f10fd-ea32-5a30-953c-081a04447b53"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2031")
+					(reference "#PWR2030")
 					(unit 1)
 				)
 			)
@@ -7531,16 +7566,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d184e3c8-03e0-5c2d-8cf7-ecab40acafa3")
-		(property "Reference" "#PWR2032" (at 64.77 128.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "d34f4f2b-50e9-5f24-9879-3b0570de4e0b")
+		(property "Reference" "#PWR2031" (at 64.77 128.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 64.77 131.87 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 64.77 128.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 64.77 128.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "4b796645-fd0a-576f-a981-87a68c47c35e"))
+		(pin "1" (uuid "17d8a5c4-78b3-5d35-a8ce-8668647b9764"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2032")
+					(reference "#PWR2031")
 					(unit 1)
 				)
 			)
@@ -7554,16 +7589,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "ae535ae4-208d-5e7a-9b0b-2e224ff3c9c9")
-		(property "Reference" "#PWR2033" (at 54.61 130.81 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "d184e3c8-03e0-5c2d-8cf7-ecab40acafa3")
+		(property "Reference" "#PWR2032" (at 54.61 130.81 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 54.61 134.41 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 54.61 130.81 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 54.61 130.81 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "d6921797-2f81-5f53-a102-ac684a70cd90"))
+		(pin "1" (uuid "4b796645-fd0a-576f-a981-87a68c47c35e"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2033")
+					(reference "#PWR2032")
 					(unit 1)
 				)
 			)
@@ -7577,16 +7612,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "cc1c7b38-48d2-552d-88ce-21662f7d0363")
-		(property "Reference" "#PWR2034" (at 152.4 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "ae535ae4-208d-5e7a-9b0b-2e224ff3c9c9")
+		(property "Reference" "#PWR2033" (at 152.4 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 152.4 103.93 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 152.4 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 152.4 100.33 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "1e141aa2-fafc-5617-b310-23c9cb3c8b85"))
+		(pin "1" (uuid "d6921797-2f81-5f53-a102-ac684a70cd90"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2034")
+					(reference "#PWR2033")
 					(unit 1)
 				)
 			)
@@ -7600,16 +7635,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "411b61eb-d2e9-5a03-ba61-e384daf12306")
-		(property "Reference" "#PWR2035" (at 327.66 247.65 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "cc1c7b38-48d2-552d-88ce-21662f7d0363")
+		(property "Reference" "#PWR2034" (at 327.66 247.65 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 327.66 251.25 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 327.66 247.65 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 327.66 247.65 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "7c1d9b55-128d-5677-b5cd-9afc564878d0"))
+		(pin "1" (uuid "1e141aa2-fafc-5617-b310-23c9cb3c8b85"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2035")
+					(reference "#PWR2034")
 					(unit 1)
 				)
 			)
@@ -7623,16 +7658,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "56c9fa8b-c60c-5258-ba7b-44c042d806d5")
-		(property "Reference" "#PWR2036" (at 173.99 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "411b61eb-d2e9-5a03-ba61-e384daf12306")
+		(property "Reference" "#PWR2035" (at 173.99 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 173.99 119.17 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 173.99 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 173.99 115.57 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "d8ec62a1-3852-55ee-9664-aef393b63d0b"))
+		(pin "1" (uuid "7c1d9b55-128d-5677-b5cd-9afc564878d0"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2036")
+					(reference "#PWR2035")
 					(unit 1)
 				)
 			)
@@ -7646,16 +7681,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "1d6d329c-d33b-5887-b8d3-dbf9601b7ec6")
-		(property "Reference" "#PWR2037" (at 204.47 143.51 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "56c9fa8b-c60c-5258-ba7b-44c042d806d5")
+		(property "Reference" "#PWR2036" (at 204.47 143.51 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 204.47 147.11 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 204.47 143.51 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 204.47 143.51 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "dcd93af5-a70a-5df3-b873-20c036317037"))
+		(pin "1" (uuid "d8ec62a1-3852-55ee-9664-aef393b63d0b"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2037")
+					(reference "#PWR2036")
 					(unit 1)
 				)
 			)
@@ -7669,16 +7704,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0a70742d-75b5-5a87-bc60-59c936e5c1a1")
-		(property "Reference" "#PWR2038" (at 166.37 184.15 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "1d6d329c-d33b-5887-b8d3-dbf9601b7ec6")
+		(property "Reference" "#PWR2037" (at 166.37 184.15 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 166.37 187.75 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 166.37 184.15 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 166.37 184.15 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "6de12e0d-98aa-5191-8d10-689820013731"))
+		(pin "1" (uuid "dcd93af5-a70a-5df3-b873-20c036317037"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2038")
+					(reference "#PWR2037")
 					(unit 1)
 				)
 			)
@@ -7692,16 +7727,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "375a1e81-1e57-5857-8aca-71121009dd72")
-		(property "Reference" "#PWR2039" (at 214.63 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "0a70742d-75b5-5a87-bc60-59c936e5c1a1")
+		(property "Reference" "#PWR2038" (at 214.63 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 214.63 258.87 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 214.63 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 214.63 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "f0c01f7a-bf91-511f-91e8-42540ee04c41"))
+		(pin "1" (uuid "6de12e0d-98aa-5191-8d10-689820013731"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2039")
+					(reference "#PWR2038")
 					(unit 1)
 				)
 			)
@@ -7715,16 +7750,16 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "4a515f4f-919a-5055-9e84-50047c4f3f45")
-		(property "Reference" "#PWR2040" (at 261.62 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "375a1e81-1e57-5857-8aca-71121009dd72")
+		(property "Reference" "#PWR2039" (at 261.62 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 261.62 121.71 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 261.62 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 261.62 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(pin "1" (uuid "0d2cffc7-1cc2-5232-9fe0-c84aca84efe6"))
+		(pin "1" (uuid "f0c01f7a-bf91-511f-91e8-42540ee04c41"))
 		(instances
 			(project "attractap-touch-p4"
 				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
-					(reference "#PWR2040")
+					(reference "#PWR2039")
 					(unit 1)
 				)
 			)
@@ -7738,11 +7773,34 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "df3b9fae-bef6-5807-a554-810dae59ff22")
-		(property "Reference" "#PWR2041" (at 292.1 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(uuid "4a515f4f-919a-5055-9e84-50047c4f3f45")
+		(property "Reference" "#PWR2040" (at 292.1 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Value" "GND" (at 292.1 121.71 0) (effects (font (size 1 1))))
 		(property "Footprint" "" (at 292.1 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Datasheet" "" (at 292.1 118.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(pin "1" (uuid "0d2cffc7-1cc2-5232-9fe0-c84aca84efe6"))
+		(instances
+			(project "attractap-touch-p4"
+				(path "/c397a859-95c6-54a3-93b8-1e7535e299df/171e73d6-f310-5ee1-9cac-7bcb35e91478"
+					(reference "#PWR2040")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 114.3 255.27 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "df3b9fae-bef6-5807-a554-810dae59ff22")
+		(property "Reference" "#PWR2041" (at 114.3 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Value" "GND" (at 114.3 258.87 0) (effects (font (size 1 1))))
+		(property "Footprint" "" (at 114.3 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "Datasheet" "" (at 114.3 255.27 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "1" (uuid "da17dea5-aee5-5efe-9728-a46aa961b9df"))
 		(instances
 			(project "attractap-touch-p4"
@@ -8008,17 +8066,17 @@
 		(effects (font (size 1.5 1.5)) (justify left bottom))
 		(uuid "0d228c9b-0ec6-5162-9df2-c025b7789a80")
 	)
-	(text "DC input: C117 - L103 - C112/C113 filter the converter ripple off the supply cable; C120 damps a live"
+	(text "DC input: C117 - L103 - C112/C113 filter the converter ripple off the supply cable; C120 with R120 damps"
 		(exclude_from_sim no)
 		(at 11.43 43.8 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
-		(uuid "66e7cc80-b693-5eba-a9ef-593cf5875a9c")
+		(uuid "9c2946f8-3b23-59cd-9af8-9268626622ce")
 	)
-	(text "plug-in (a wet electrolytic on purpose: its ESR does the damping); D106 clamps surges behind L103."
+	(text "a live plug-in (R120 sets the damping; C120 is a hybrid, 10000 h); D106 clamps surges behind L103."
 		(exclude_from_sim no)
 		(at 11.43 46.6 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
-		(uuid "7a0790a5-361e-54e1-b32e-63b871dc1348")
+		(uuid "c0c2ec70-d3d0-537f-92cc-0e2434d53ede")
 	)
 	(text "C122 sits straight across U104 VIN and GND. U104 starts at 8.5 to 9.4 V (R103/R113)."
 		(exclude_from_sim no)

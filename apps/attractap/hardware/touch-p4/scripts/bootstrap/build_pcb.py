@@ -44,7 +44,7 @@ from routes_board import (
     tamper_routes,
     proximity_routes,
 )
-from routes_power import core_sense_route, dc_converter_routes, touch_esd_supply, tp_vias
+from routes_power import core_sense_route, dc_converter_routes, dc_damping_route, touch_esd_supply, tp_vias
 from routes_mcu import (
     flash_routes,
     lcd_fanout,
@@ -109,6 +109,7 @@ def build():
     led_bulk(B)
     dc_route(B)
     dc_converter_routes(B)
+    dc_damping_route(B)
     tp_vias(B)
     touch_esd_supply(B)
     small_links(B)
@@ -152,7 +153,7 @@ STALE_PARTS = {'R104', 'R105', 'R705', 'L103', 'C117', 'D106', 'D103', 'FB102', 
                'D701', 'D702', 'D703', 'D704', 'D705', 'D706', 'D707', 'D708',
                # review stage 3: the power path, the 3.3 V converter, supervisor, test points, fiducials
                'U105', 'R107', 'R108', 'R109', 'R110', 'C118', 'U106', 'Q101', 'C119', 'U107', 'Q102', 'C121',
-               'R113', 'C120', 'U103', 'R111', 'R112', 'C108', 'L101', 'U204', 'C241', 'FID804', 'FID805',
+               'R113', 'C120', 'R120', 'U103', 'R111', 'R112', 'C108', 'L101', 'U204', 'C241', 'FID804', 'FID805',
                'D107', 'C109', 'C301', 'R116', 'R117', 'R118', 'R119',
                # review stage 3, second part: decoupling at the MCU's upper left corner, the DC input's TVS
                'C208', 'C209', 'F102', 'D101',

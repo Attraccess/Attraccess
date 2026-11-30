@@ -126,8 +126,10 @@ PARTS = {
                'TDK VLS3015CX-100M-1 (C2044430): saturation 0.92 A, rated 1.17 A'),
     'C91630': ('Murata', 'Wire-wound inductor 560 nH 5 %, 450 mA, 0603', '',
                'Chilisin BWLS00161109R56J00 (C6473441): 560 nH 5 %, Q 17, body 0.3 mm wider'),
-    'C251040': ('Nichicon', 'Aluminium electrolytic 47 uF 50 V 20 %, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 105 C 2000 h',
-                '', 'ROQANG RVT1H470M0607 (C72523) or Lelon VZH470M1HTR-0607 (C164078)'),
+    'C178637': ('Panasonic', 'Hybrid aluminium electrolytic 33 uF 50 V 20 %, 6.3 x 7.7 mm, 40 mOhm at 100 kHz, 1.6 A '
+                'ripple, 105 C 10000 h', '', 'Nichicon GYA1H330MCQ1GS (C507620): same size, 4000 h at 125 C'),
+    'C25468': ('UNI-ROYAL', 'Thick-film resistor 0.33 ohm 1 % 1 W, 2512', '',
+               'FOJAN FRL2512FR330TS (C2960712): same ratings'),
     # 0.1 % thin film for the USB eFuse's UVLO/OVLO divider (not commodity parts)
     'C852690': ('YAGEO', 'Thin-film resistor 29.4 kOhm 0.1 % 25 ppm/K 62.5 mW, 0402', '',
                 'Panasonic ERA-2AEB2942X (C2074881): same ratings, no stock; FH TD03G2942BT (C667085) is 0603'),

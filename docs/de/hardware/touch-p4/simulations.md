@@ -47,8 +47,8 @@ ein Deck mit anderen Werten für seine `.param`-Zeilen aus; die Decks laufen auc
 | NFC-Schleife | `nfc_loop.py`, `peec.py` | Induktivität und Widerstand bei 13,56 MHz aus dem Antennen-Footprint, mit Wirbelströmen in den Kupferflächen um sie herum (alle Lagen, eine Fläche); auch an einer Metallwand und mit Metall quer über der Lücke im Kupfer um die Schleife | kein um die Schleife geschlossenes Kupfer auf irgendeiner Lage, für kein Netz und nicht für Masse, beide 5-V-Netze und 3,3 V zusammen; Signalkupfer über die Lücke nur hinter einem Trägerfilter, das höchstens 0,2 des Trägers durchlässt, mit einer Zeitkonstante von höchstens 0,12 us; keine Schraube in der Lücke |
 | NFC-Feld | `nfc_loop.py`, `peec.py` | Feld vor dem Leser aus der Schleife und ihren Wirbelströmen, gemittelt über eine parallel gehaltene Karte von 72 x 42 mm, vom Gehäuse nach außen; an Holz oder Stein und an Metall | höchstens 7,5 A/m an einer Karte auf dem Gehäuse; 1,5 A/m (Minimum nach ISO/IEC 14443) mindestens 10 mm davor |
 | NFC-Anpassung | `nfc_match.py`, `nfc_tx.cir` | Last zwischen TX1 und TX2, Senderstrom, Spannung am Empfängereingang und Schleifenstrom, an Holz oder Stein und an Metall. 20 000 Platinen mit Kondensatoren und Filterinduktivitäten über 5 % gestreut, Treiberwiderstand 2 bis 5 Ohm, Versorgung 2,7 bis 3,4 V; ein Lauf im Zeitbereich mit der Rechteckwelle der Brücke | Sender 100 mA (150 mA Grenzwert), Empfängereingang 4 Vss, Dämpfungswiderstände 0,1 W |
-| DC-Eingang | `dc_hotplug.cir` | Ein Netzteil unter Spannung, über vier Kabel eingesteckt: Kabelinduktivität, Sicherung, Keramikkondensatoren mit ihrem Kapazitätsverlust über der Spannung, Filterinduktivität, TVS am oberen Ende ihres Durchbruchbereichs | Wandlereingang 40 V bei 24 V Versorgung |
-| DC-Stoß | `dc_surge.cir` | 1,2/50-us-Stoß von +-1 kV hinter 42 Ohm (EN 50130-4, Leitung gegen Erde) über den DC-Eingang bei 12 bis 28 V: beide TVS am oberen Ende ihres Bereichs, C120 mit niedrigem und hohem ESR, L103 ungesättigt und gesättigt | Wandlereingang 40 V; D105 80 V Sperrspannung |
+| DC-Eingang | `dc_hotplug.cir` | Ein Netzteil unter Spannung, über vier Kabel eingesteckt: Kabelinduktivität, Sicherung, Keramikkondensatoren mit ihrem Kapazitätsverlust über der Spannung, C120 mit seinem Dämpfungswiderstand R120 (neu bei -20 % und +20 % und am Ende seiner Lebensdauer), Filterinduktivität, TVS am oberen Ende ihres Durchbruchbereichs | Wandlereingang 40 V bei 24 V Versorgung |
+| DC-Stoß | `dc_surge.cir` | 1,2/50-us-Stoß von +-1 kV hinter 42 Ohm (EN 50130-4, Leitung gegen Erde) über den DC-Eingang bei 12 bis 28 V: beide TVS am oberen Ende ihres Bereichs, C120 neu und am Ende seiner Lebensdauer, L103 ungesättigt und gesättigt | Wandlereingang 40 V; D105 80 V Sperrspannung |
 | Einschalten | `powerup.cir` | USB eingesteckt: Kabel, Ferrit (keine Sicherung in VBUS), eFuse U105 mit seinem Softstart, 5-V-Schiene, beide 3,3-V-Wandler (Verhaltensmodell), Spannungswächter und Reset, EN des WLAN-Moduls | Reset low, bis die Schiene 50 us lang oben war; 5-V-Schiene über 3,8 V; beide 3,3-V-Schienen über 3,2 V; das Modul startet nach seiner Schiene |
 | Wechselnde Versorgungen | `switchover.cir` | USB (eFuse), DC und PoE (ideale Dioden) eingesteckt und abgezogen, während die Platine mit 0,9 A an +5V und 0,6 A bei 3,3 V läuft; Rückstrom in eine abgezogene Quelle | +3V3 über den 2,99 V des Spannungswächters, +3V3_WIFI über 3,0 V; VBUS unter 0,8 V und Ausgang des DC-Wandlers unter 0,5 V, wenn abgezogen |
 | LED-Versorgung | `led_supply.cir` | Die Versorgung des Rings, wenn die PWM-Perioden aller 16 LEDs zusammenfallen: Schalter U705 als Strombegrenzung (255 mA, im ungünstigsten Fall 0,135 Ohm), C725/C726 mit 20 % zu kleiner Kapazität und ihrem ESR, die 17 x 100 nF; die LEDs als Stromlast, 16 mA Ruhestrom plus 0,58 A für 0,28 ms jeder 1,2-kHz-Periode (Weiß an der Grenze der Firmware) | der Ring über den 3,7 V der LED bei einer Schiene von 4,75 V; ein Kondensator allein wird berichtet |
@@ -82,12 +82,14 @@ Ergebnisse auf der gerouteten Platine:
   außerhalb einer der Grenzen. Feld: 4,2 A/m an einer Karte auf dem Gehäuse, 3,4 A/m an einer Metallwand;
   es fällt 19 mm davor auf 1,5 A/m (15 mm an Metall). Der Sender nutzt 41 seiner 100 mA, die Anpassung hat
   also Spielraum für mehr Reichweite.
-- **DC-Eingang**: Das Einstecken eines 24-V-Netzteils unter Spannung erreicht 27,6 bis 31,0 V am Wandler (das
-  dünne 1,5-m-Kabel ist das ungünstigste), 26,4 V erreichen 30,5 bis 34,7 V, 28 V 32,6 V ohne Strom in der TVS; der
-  ESR von C120 dämpft. (Bis November 2026 stand hier 35 bis 38 V: Zahlen aus der Zeit vor C120 und den
-  100-V-Keramikkondensatoren.) Stoß (1 kV hinter 42 Ohm): höchstens 39,6 V am Wandler (28 V, positiv), D105 75 V
-  Sperrspannung, die Eingangs-TVS 21,8 A. Mit dem für C120 vorgeschlagenen JARSON FZ1H470M0806 (47 uF, 0,68 Ohm,
-  20 % zu klein angesetzt): 33,7 V und 39,0 V, innerhalb von 0,2 V des bestückten Bauteils.
+- **DC-Eingang**: Das Einstecken eines 24-V-Netzteils unter Spannung erreicht 26,2 bis 29,1 V am Wandler (das
+  dünne 1,5-m-Kabel ist das ungünstigste), 26,4 V erreichen 28,9 bis 32,5 V, 28 V 30,4 V ohne Strom in der TVS; R120
+  in Reihe mit C120 dämpft, und R120 nimmt bis zu 37 A und 8,0 mJ auf. Mit dem 47-uF-Elektrolytkondensator von vorher:
+  31,0, 34,7 und 32,6 V. (Bis November 2026 stand hier 35 bis 38 V: Zahlen aus der Zeit vor C120 und den
+  100-V-Keramikkondensatoren.) Stoß (1 kV hinter 42 Ohm): höchstens 38,3 V am Wandler (28 V, positiv; vorher 39,6 V),
+  D105 73 V Sperrspannung, die Eingangs-TVS 21,8 A, R120 19 A und 3,1 mJ. Wie die Dämpfung vom Serienwiderstand abhängt
+  (C120 47 uF -20 %, Stoß höchstens): 0,3 Ohm 37,5 V, 0,8 Ohm 39,6 V, 1,5 Ohm 41,4 V, 3,4 Ohm 43,6 V; das schloss die
+  5000-h-Elektrolytkondensatoren ohne Impedanzangabe aus.
 - **Einschalten über USB** (seit der externen Prüfung keine Sicherung in VBUS): beide 3,3-V-Schienen 5,0 ms nach
   dem Einstecken oben; die 5-V-Schiene läuft mit 4,85 V (guter Port) und 4,22 V (4,5 V hinter 0,5 Ohm), mit der
   Sicherung 4,82 und 4,18 V. Beim Einstecken fließen für Mikrosekunden 4,0 A in C101 (10 uF, USB 2.0 7.2.4.1;

@@ -45,6 +45,7 @@ MODELS = {
     'R_0402_1005Metric': ('KiCad packages3D, R_0402_1005Metric.step', (0, 0, 0), (0, 0, 0)),
     'R_0603_1608Metric': ('KiCad packages3D, R_0603_1608Metric.step', (0, 0, 0), (0, 0, 0)),
     'R_1206_3216Metric': ('KiCad packages3D, R_1206_3216Metric.step', (0, 0, 0), (0, 0, 0)),
+    'R_2512_6332Metric': ('KiCad packages3D, R_2512_6332Metric.step', (0, 0, 0), (0, 0, 0)),
     'R_Array_Convex_4x0402': ('KiCad packages3D, R_Array_Convex_4x0402.step', (0, 0, 0), (0, 0, 0)),
     'SENSORS-SMD_VCNL4040M3OE': ('EasyEDA (JLCEDA) library C142526, via easyeda2kicad', (0.0, 0.0, 0.03), (0.0, 0.0, 90.0)),
     'SMA_L4.3-W2.6-LS5.2-RD': ('EasyEDA (JLCEDA) library C19077523, via easyeda2kicad', (0.0, 0.0, 1.17), (0.0, 0.0, 0.0)),

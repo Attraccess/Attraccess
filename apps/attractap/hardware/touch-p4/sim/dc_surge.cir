@@ -5,7 +5,8 @@
 * of IEC 61000-4-5 for power ports, which no standard that applies to this board asks for (see the notes).
 * The supply (vsup) stays connected through the 1.5 mH decoupling inductor of the coupling network.
 * Input stage as fitted: fuse F102; TVS D107 (SMBJ28CA, bidirectional) behind it; D105 (SS310, 100 V;
-* breakdown taken at 110 V); C117 and C120 (47 uF less 20 %, with ESR and ESL); L103 (lsat: 2.2 uH, or
+* breakdown taken at 110 V); C117 and C120 (33 uF less 20 %, with ESR and ESL, and R120 in series: rdamp,
+* i_damp/e_damp its peak current and energy); L103 (lsat: 2.2 uH, or
 * 0.1 uH when the surge current saturates it); C112/C113 and the TVS D106 (SMBJ28A). Both TVS at the top
 * of their breakdown range (34.4 V) with the slope of their 10/1000 us rating (45.4 V at 13.3 A); for
 * 8/20 us pulses ST gives 59 V at 68 A, a smaller slope. The converter draws constant power (2 A at 5 V,
@@ -20,8 +21,9 @@
 .param v0=36.26
 .param vbr=34.4
 .param rtvs=0.833
-.param cbulk=37.6u
-.param esr=0.3
+.param cbulk=26.4u
+.param esr=0.04
+.param rdamp=0.33
 .param esl=8n
 .param lsat=2.2u
 .param pload=11.1
@@ -44,8 +46,11 @@ D105 n2a vdcr SS34
 R117 vdcr c117 5m
 Xc117 c117 0 mlcc k=1
 L120 vdcr e120 {esl}
-R120 e120 f120 {esr}
+Vm120 e120 r120 0
+R120 r120 d120 {rdamp}
+Rc120 d120 f120 {esr}
 C120 f120 0 {cbulk}
+Bpr pr 0 V = i(Vm120) * i(Vm120) * {rdamp}
 L103 vdcr l103 {lsat}
 R103 l103 vdc 0.10
 R112 vdc c112 2.5m
@@ -63,12 +68,15 @@ Cq qc 0 1u
 Fc p n Vs 1
 Rp p n 1g
 .ends
-.ic v(jack)={vsup} v(n2)={vsup} v(n2a)={vsup} v(gx)=0 v(vdcr)={vsup-0.35} v(c117)={vsup-0.35} v(e120)={vsup-0.35} v(f120)={vsup-0.35} v(l103)={vsup-0.4} v(vdc)={vsup-0.4} v(c112)={vsup-0.4} v(tvs)={vsup-0.4} v(tvsi)={vsup} v(gc)={vsup}
+.ic v(jack)={vsup} v(n2)={vsup} v(n2a)={vsup} v(gx)=0 v(vdcr)={vsup-0.35} v(c117)={vsup-0.35} v(e120)={vsup-0.35} v(r120)={vsup-0.35} v(d120)={vsup-0.35} v(f120)={vsup-0.35} v(l103)={vsup-0.4} v(vdc)={vsup-0.4} v(c112)={vsup-0.4} v(tvs)={vsup-0.4} v(tvsi)={vsup} v(gc)={vsup}
 .option method=gear reltol=1e-4
 .tran 10n 3m uic
 .control
 set noaskquit
 run
+meas tran i_damp max i(vm120) from=40u to=3m
+meas tran i_damp_neg min i(vm120) from=40u to=3m
+meas tran e_damp integ v(pr) from=40u to=3m
 meas tran v_converter max v(vdc) from=40u to=3m
 meas tran v_converter_min min v(vdc) from=40u to=3m
 meas tran v_c120 max v(vdcr) from=40u to=3m

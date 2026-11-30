@@ -290,6 +290,7 @@ def place(B):
     put('D106', 5.5, 76.0, 0)      # SMB package: its outline ends right below the converter's enable pull-up
     # 47 uF electrolytic (7.7 mm high): above the flex area, between the converter and the proximity sensor
     put('C120', 17.8, 64.0, 0)
+    put('R120', 25.0, 63.7, 90)     # C120's damping resistor at its minus pad; ground into the plane
 
     # ===================================================== Ethernet and PoE (right)
     put('J401', G.JACK_X, G.JACK_Y, 90)  # opens downwards into the cut-away

@@ -79,3 +79,14 @@ def core_sense_route(B):
     B.track([tp, (tp[0], yk), vr], 'VDD_HP', 0.25, layer=B_)
     B.via(*vr, 'VDD_HP')
     B.track([vr, r204], 'VDD_HP', 0.25)
+
+
+def dc_damping_route(B):
+    """C120's minus pad to its damping resistor R120 (1 mm, the plug-in pulse peaks at about 40 A for a few
+    microseconds), and R120's ground pad into the planes through two vias in the pad."""
+    p = B.pad
+    c, r, g = p('C120', '2'), p('R120', '1'), p('R120', '2')
+    k = abs(r[1] - c[1])
+    B.track([c, (r[0] - 1.2 - k, c[1]), (r[0] - 1.2, r[1]), r], 'VDC_DAMP', 1.0)
+    for dx in (-0.8, 0.8):
+        B.via(round(g[0] + dx, 3), g[1], 'GND', size=0.6, drill=0.3)

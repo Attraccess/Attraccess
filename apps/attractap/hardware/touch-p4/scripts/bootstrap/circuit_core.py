@@ -5,10 +5,11 @@ Each function adds the parts of one schematic sheet to the design (see design.py
 
 DC_INPUT_CAP = '2.2u/100V'      # C112, C113, C117; why this value: see power()
 BUCK_L = ('C98361', 'WPN4020H2R2MT')      # Sunlord 2.2 uH, 4 x 4 mm, Isat 6.1 A (L101)
-# Nichicon 47 uF / 50 V, 6.3 x 7.7 mm, 0.66 ohm at 100 kHz, 2000 h at 105 C (C120). A wet electrolytic on
-# purpose: its ESR damps the input (a polymer's 20 to 40 mOhm would not). A 5000 h part is open: design notes,
-# "DC input".
-DC_BULK = ('C251040', 'UCD1H470MCL1GS')
+# Panasonic ZA hybrid 33 uF / 50 V, 6.3 x 7.7 mm, 40 mOhm at most, 10000 h at 105 C (C120), with R120 (0.33 ohm,
+# 2512) in series: the resistor sets the damping of the input, so it no longer rests on an electrolyte's ESR, which
+# rises as the part ages and in the cold (design notes, "DC input").
+DC_BULK = ('C178637', 'EEHZA1H330XP')
+DC_DAMP = ('C25468', '25121WF330LT4E')     # UNI-ROYAL 0.33 ohm 1 % 1 W thick film, 2512 (R120)
 DC_TVS = ('C178227', 'SMBJ28A')     # Littelfuse, D106
 DC_TVS_IN = ('C151259', 'SMBJ28CA')  # Littelfuse, D107
 DC_DIODE = ('C7420364', 'SS310')     # R+O (Hongjiacheng), D105
@@ -121,14 +122,16 @@ def power(d):
     d.add('D', 'SS310', 'Device:D_Schottky', 'attractap:SMA_L4.3-W2.6-LS5.2-RD', {'1': 'VDC_R', '2': 'VDC_F'},
           ref='D105', lcsc=DC_DIODE[0], mpn=DC_DIODE[1], desc='Reverse polarity protection, 100 V')
     # Input filter: without it the converter's 1.1 MHz ripple current runs straight out on the supply
-    # cable (conducted emission). C117 - L103 - C112/C113 form a pi filter. The electrolytic C120 damps
+    # cable (conducted emission). C117 - L103 - C112/C113 form a pi filter. C120 with R120 in series damps
     # the cable's inductance with the ceramics when a live supply is plugged in: without it the input
     # rang up to 38 V (24 V) and 40 V (26.4 V) at the converter, whose limit is 40 V for 0.4 s.
     # Ceramics of 2.2 uF / 100 V: they keep their capacitance at 24 V (design notes, "Power").
     d.C(DC_INPUT_CAP, 'VDC_R', size='1206', ref='C117',
         desc='DC input filter, connector side. 100 V X7R: keeps 1.5 uF at 24 V')
-    d.add('C', '47u/50V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', {'1': 'VDC_R', '2': 'GND'},
+    d.add('C', '33u/50V', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', {'1': 'VDC_R', '2': 'VDC_DAMP'},
           ref='C120', lcsc=DC_BULK[0], mpn=DC_BULK[1], desc='damps the input when a live supply is plugged in')
+    d.add('R', '0.33R', 'Device:R', 'Resistor_SMD:R_2512_6332Metric', {'1': 'VDC_DAMP', '2': 'GND'},
+          ref='R120', lcsc=DC_DAMP[0], mpn=DC_DAMP[1], desc='damping resistor of C120 (1 W, 2512: takes the plug-in pulse)')
     d.add('L', '2.2uH 2.3A', 'Device:L', 'attractap:IND-SMD_L2.5-W2.0_CKCSA252012', {'1': 'VDC_R', '2': 'VDC'},
           ref='L103', lcsc='C354540', mpn='CKCSA252012-2.2uH/M', desc='DC input filter')
     # Stand-off 28 V: above the highest input it takes continuously (24 V + 10 % = 26.4 V, up to 28 V);

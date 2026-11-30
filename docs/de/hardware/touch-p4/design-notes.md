@@ -74,7 +74,7 @@ Einzelheiten stehen in den verlinkten Abschnitten.
 | 18 | Umgebung von U202 | Bauteil bleibt (Espressif verlangt TLV62569); TP803 neben C234 versetzt; Rückführung | Der 10 mm lange VDD_HP-Stummel zu TP803 ist weg. Die Messleitung des Teilers: siehe [Kernwandler](#kernwandler) |
 | 19 | DC-Wandler U104 | 100 nF C122 direkt über VIN und GND; EN-Teiler über dem Wandler | Seine Eingangsschleife war die größte der Platine (6,3 mm², kein Hochfrequenzkondensator), und DC_EN lief um die Spule ([Hot Loops](#schaltwandler-hot-loops)) |
 | 20 | +5V unter L101 | auf In2 neu verlegt | Die Leiterbahn lief zwischen den Pads von L101, 0,16 mm vom Pad des Schaltknotens ([3,3-V-Wandler](#33-v-wandler)) |
-| 21 | Nasse Elektrolytkondensatoren | C103 Festpolymer; C120 offen | C103: Silvertel verlangt einen Low-ESR-Kondensator mit 100 uF oder mehr. C120: Das vorgeschlagene 5000-h-Bauteil ist laut Datenblatt ein 3000-h-Bauteil ([DC-Eingang](#dc-eingang)) |
+| 21 | Nasse Elektrolytkondensatoren | C103 Festpolymer; C120 ein Hybridkondensator mit 10000 h und Dämpfungswiderstand R120 | C103: Silvertel verlangt einen Low-ESR-Kondensator mit 100 uF oder mehr. C120: Das vorgeschlagene 5000-h-Bauteil ist laut Datenblatt ein 3000-h-Bauteil, und die passenden 5000-h-Bauteile dämpfen zu wenig; der Hybridkondensator hält länger, und der Widerstand hält die Dämpfung über seine ganze Lebensdauer ([DC-Eingang](#dc-eingang)) |
 
 Keine Änderung: der Hintergrundbeleuchtungs-Boost AP3032 (vom Prüfer akzeptiert) und die NFC-Antenne (keine
 Anmerkungen).
@@ -271,10 +271,10 @@ Abstandsprüfungen von SolidCraft geprüft. Höhen sind die der Hersteller, wo s
 | J102, J103 Pins | 1,95 aus der Displayseite | Vorderwand der Kappe | 1,0 |
 | J401 Pins | 1,45 aus der Displayseite, ungekürzt | LCD-Modul bei 1,7 mm | 0,25; 0,7 auf 1 mm gekürzt |
 | J101 USB-C | 3,25 | Seitenwand der Kappe | 0,63 |
-| C120 47 uF, 6,3 mm | 7,7 | Dock-Platte; Seitenwand der Kappe | 6,2; 13,9 |
+| C120 33 uF Hybrid, 6,3 mm | 7,7 | Dock-Platte; Seitenwand der Kappe | 6,2; 13,9 |
 | C725, C726 100 uF Polymer, 6,3 mm (LED-Versorgung) | 5,8 +- 0,5 (Datenblatt von DMBJ) | Dock-Platte; C726 neben dem DC-Ausschnitt | 8,1 (7,6 im Maximum); C726 (Körper x 12,6 bis 19,2, y 110 bis 117, 0,6 mm vom Ausschnitt) hält 2,4 mm Abstand zu einem 11-mm-Hohlstecker auf der Achse der Buchse (x 4,7). Aus der Geometrie, noch nicht in einem Kollisionslauf von SolidCraft |
 | C103 100 uF Polymer, 6,3 mm (PoE-Ausgang) | 4,5 (4,3 bis 4,6, APAQ) | Dock-Platte | 9,4; 0,9 niedriger als der Elektrolytkondensator, den er ersetzt |
-| D106, D107, F102, U105, U106, U107, Q101, Q102, U204 | höchstens 2,4 | keines innerhalb von 3 mm | mehr als 3 |
+| D106, D107, F102, R120, U105, U106, U107, Q101, Q102, U204 | höchstens 2,4 | keines innerhalb von 3 mm | mehr als 3 |
 
 - Die Vertiefungen sind ringsum 1 mm breiter als jedes Bauteil; die Platte bleibt dort 2,2 mm dick und druckt ohne
   Stützen. Das untere Paar der Wandschrauben (Abstand einer Unterputzdose) sitzt 8,5 mm unter den Federn.
@@ -533,42 +533,54 @@ Für 12-V- oder 24-V-Netzteile; 28 V sind das Höchste, was er dauerhaft aushäl
 AP63205 arbeitet bis 32 V, hält 35 V dauerhaft aus und 40 V für 0,4 s.
 
 Kette von den Anschlüssen aus: PTC-Sicherung F102 (1,1 A Haltestrom), TVS D107 (SMBJ28CA, bidirektional),
-Verpolschutzdiode D105 (SS310, 100 V), C117 2,2 uF, Elektrolytkondensator C120 47 uF, Filterspule L103, TVS D106
-(SMBJ28A), Eingang des Wandlers C112/C113. Beide TVS sperren bis 28 V und leiten ab 31,1 bis 34,4 V. Eine verpolte
+Verpolschutzdiode D105 (SS310, 100 V), C117 2,2 uF, Hybridkondensator C120 33 uF mit seinem Dämpfungswiderstand
+R120 (0,33 Ohm), Filterspule L103, TVS D106 (SMBJ28A), Eingang des Wandlers C112/C113. Beide TVS sperren bis 28 V und leiten ab 31,1 bis 34,4 V. Eine verpolte
 Versorgung bleibt unter der Sperrspannung von D107, und D105 sperrt sie.
 
 - **Einstecken unter Spannung** (`sim/dc_hotplug.cir`): Die Induktivität des Kabels schwingt mit den
-  Eingangskondensatoren; der ESR von C120 dämpft das. Bei 24 V sieht der Wandler höchstens 31,0 V (1,5 m dünnes Kabel),
-  27,6 bis 29,1 V mit dickeren und längeren Kabeln; bei 26,4 V 34,7 V; bei 28 V 32,6 V, ohne Strom in der TVS. Ohne
-  C120: 38 V.
+  Eingangskondensatoren; R120 in Reihe mit C120 dämpft das. Mit C120 neu (-20 % und +20 %) und am Ende seiner
+  Lebensdauer (-30 %, doppelter ESR): Bei 24 V sieht der Wandler höchstens 29,1 V (1,5 m dünnes Kabel), 26,2 bis
+  27,1 V mit dickeren und längeren Kabeln; bei 26,4 V 32,5 V; bei 28 V 30,4 V, ohne Strom in der TVS. Ohne C120: 38 V.
+  Mit dem 47-uF-Elektrolytkondensator von vorher: 31,0, 34,7 und 32,6 V.
 - **Welche Surge-Prüfung gilt.** EN 301 489-1 V2.2.3 verlangt an einem DC-Versorgungsanschluss keinen Surge; EN
   50130-4:2011 Abschnitt 13 (was Kunden aus der Zutrittskontrolle erwarten) wendet den langsamen Surge von Leitung gegen
   Erde über 42 ohm an; der PoE-/Ethernet-Anschluss bekommt 0,5 kV Leitung gegen Erde bei Kabeln über 30 m in Innenräumen
   (EN 301 489-1 9.8.2.2). Begründung und Quellen in der [CE- und Marktcheckliste](hardware/touch-p4/compliance.md).
 - **Surge, simuliert** (`sim/dc_surge.cir`, 1,2/50 us +-1 kV hinter 42 ohm, als ungünstigster Fall über den Eingang
-  angelegt, TVS am oberen Ende ihres Bereichs, C120 -20 %, L103 gesättigt und ungesättigt): Der Wandler bleibt bei
-  höchstens 39,6 V (40 V für 0,4 s), D105 sieht höchstens 75 V in Sperrrichtung (100 V), die Eingangs-TVS nimmt bis zu
+  angelegt, TVS am oberen Ende ihres Bereichs, C120 neu und am Ende seiner Lebensdauer, L103 gesättigt und
+  ungesättigt): Der Wandler bleibt bei höchstens 38,3 V (40 V für 0,4 s; 39,6 V mit dem Elektrolytkondensator von
+  vorher), D105 sieht höchstens 73 V in Sperrrichtung (100 V), die Eingangs-TVS nimmt bis zu
   22 A eines 8/20-us-Impulses auf (ST: 68 A). Nach dem Surge bricht der Eingang des Wandlers ein (auf 4 V bei 12 V),
   weil die 1,5 mH des Prüfnetzwerks mit C120 schwingen; die Platine kann neu starten. Leitung gegen Leitung 0,5 kV
   hinter 2 ohm (die Prüfung der IEC 61000-4-5 für Leistungsanschlüsse, an diesem Anschluss nicht verlangt) bräuchte
   einen 60-V-Wandler und eine größere TVS.
-- **Lebensdauer von C120 (externe Prüfung, Punkt 21: offen).** C120 ist mit Absicht ein nasser Elektrolytkondensator:
-  Sein ESR (0,66 ohm) dämpft das Schwingen des Kabels; die 20 bis 40 mOhm eines Polymers höben das auf. Der bestückte
-  Nichicon UCD1H470MCL1GS hat 2000 h bei 105 °C (Nichicon CAT.8100N: 2000 h für Höhen unter 10 mm). Das Wärmemodell
-  setzt C120 im typischen Betrieb 33 K über den Raum (DC und PoE); nach der üblichen Regel (die Lebensdauer verdoppelt
-  sich je 10 K weniger) sind das etwa 6 Jahre in einem 25 °C warmen Raum und 2 Jahre in einem 40 °C warmen Raum, rund
-  um die Uhr. Die Prüfung hat einen nassen Elektrolytkondensator mit 5000 h beschlossen; der vorgeschlagene JARSON
-  FZ1H470M0806 (C5260747, 8 x 6,5 mm, 0,68 ohm) steht bei JLCPCB mit 5000 h, aber sein Datenblatt gibt für die Größe
-  8 x 6,5 mm 3000 h an (5000 h erst ab 8 mm Durchmesser in anderen Höhen). Daher bleibt C120 unverändert, bis das
-  entschieden ist:
-
-  | Option | Lebensdauer bei 25 / 40 °C Raumtemperatur | Höhe | Anmerkungen |
-  |---|---|---|---|
-  | wie bestückt, UCD1H470MCL1GS, 2000 h | 6 / 2 Jahre | 7,7 mm | |
-  | FZ1H470M0806, 3000 h laut Datenblatt | 9 / 3 Jahre | 6,5 mm | 8-mm-Footprint; Spitze beim Einstecken 33,7 V, Surge 39,0 V (simuliert mit 47 uF -20 %, 0,68 ohm: innerhalb von 0,2 V des heutigen Stands) |
-  | 5000 h, 8 x 10 mm (Nichicon UUL1H470MNL1GS C2757986, SamYoung BLA C20539328; nach dem Eintrag bei JLCPCB, Datenblätter nicht gelesen) | 15 / 5 Jahre | 10 mm | 3,9 mm unter der Dock-Platte; 0,20 bis 0,34 USD |
-  | eine Serie mit 10000 h | 31 / 11 Jahre | | keine in SMD bei JLCPCB (November 2026) |
-  | Keramik plus ein Serienwiderstand für die Dämpfung | kein Verschleiß | | ein Dämpfungsnetzwerk, neu auszulegen und zu simulieren |
+- **C120 und R120 (externe Prüfung, Punkt 21).** Die Prüfung hat für C120 einen nassen Elektrolytkondensator mit
+  5000 h beschlossen (bestückt war ein Nichicon UCD1H470MCL1GS, 47 uF, 2000 h bei 105 °C). Was das Schwingen des
+  Kabels dämpft, ist der Widerstand in Reihe mit C120: Die Simulationen legen den besten Wert bei etwa 0,3 Ohm, und
+  über etwa 1 Ohm überschreitet der Eingang des Wandlers beim Surge 40 V (1,5 Ohm: 41,4 V; 3,4 Ohm: 43,6 V). Der ESR
+  eines Elektrolytkondensators ist kein fester Wert: Er steigt mit dem Altern (die Hersteller erlauben am Ende der
+  Lebensdauer den dreifachen anfänglichen tan d) und in der Kälte; die 0,66 Ohm bei 100 kHz des alten Bauteils galten
+  nur neu und warm.
+  - *Die 5000-h-Bauteile.* JARSON FZ1H470M0806 (C5260747), in der Prüfung vorgeschlagen: laut Datenblatt 3000 h in der
+    Größe 8 x 6,5 mm. Nichicon UUL1H470MNL1GS (C2757986, 8 x 10 mm): laut Datenblatt (CAT.8100K) 5000 h, aber ohne
+    Angabe der Impedanz; aus seinem tan d (0,12 bei 120 Hz) und seinem Rippelstrom, der ab 10 kHz um das 1,5-Fache
+    steigt, folgt ein ESR von etwa 1,5 Ohm: zu wenig Dämpfung. SamYoung BLA50V47M8*10 (C20539328) nennt ebenfalls keine
+    Impedanz.
+  - *Bestückt.* C120 ist ein Panasonic EEHZA1H330XP (C178637): Hybrid-Aluminium-Elektrolytkondensator 33 uF / 50 V,
+    6,3 x 7,7 mm (gleicher Footprint und gleiche Höhe wie vorher), höchstens 40 mOhm, 10000 h bei 105 °C; nach der
+    Dauerprüfung ESR unter 80 mOhm und Kapazität innerhalb von -30 % (Datenblatt Panasonic ZA). R120 (UNI-ROYAL
+    25121WF330LT4E, C25468, 0,33 Ohm 1 % 1 W, 2512) sitzt in Reihe auf der Masseseite von C120 und bestimmt die
+    Dämpfung; der eigene ESR des Hybridkondensators spielt kaum eine Rolle.
+  - *Lebensdauer.* Das Wärmemodell setzt C120 33 K über den Raum. Nach der üblichen Regel für nasse und hybride Bauteile
+    (die Lebensdauer verdoppelt sich je 10 K weniger; Panasonic nennt hier keine eigene) halten 10000 h bei 105 °C etwa
+    30 Jahre in einem 25 °C warmen Raum und 10 in einem 40 °C warmen, rund um die Uhr (das alte Bauteil: 6 und 2).
+  - *Impuls in R120.* Er nimmt den Strom beim Einstecken auf: höchstens 37 A Spitze und 8,0 mJ (dünnes 1,5-m-Kabel,
+    C120 +20 %), beim Surge 19 A und 3,1 mJ. Sein Datenblatt nennt keine Impulskurve, nur die Überlast von 5 s mit der
+    2,5-fachen Nennspannung. Bei einem Impuls von etwa 20 us bleibt die Wärme im Widerstandsfilm und etwa 14 um der
+    Keramik darunter: etwa 9 K Erwärmung in einem 2512, etwa 60 K in einem 1206. Daher ein 2512, für 0,02 bis 0,04 USD;
+    die Inbetriebnahme prüft ihn nach dem Einsteck-Test.
+  - *Kosten.* C120 0,57 / 0,29 USD (1 / 1000) statt 0,17 / 0,09; R120 0,037 / 0,023, eine neue erweiterte Zeile.
+    1495 Hybridkondensatoren auf Lager bei JLCPCB (30. November 2026).
 
 - **Eingangsfilter.** C117, L103 und C112/C113 bilden ein Pi-Filter: 40 bis 50 dB bei den 1,1 MHz des Wandlers
   (berechnet). Keine Gleichtaktdrossel: Findet das Labor Aussendungen vom Kabel über 30 MHz, ist ein Klappferrit das
