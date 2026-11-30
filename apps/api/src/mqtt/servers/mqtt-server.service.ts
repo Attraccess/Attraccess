@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { MqttServerRecord } from '@attraccess/application-models';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../mqtt-server-store.port';
@@ -49,8 +49,7 @@ export class MqttServerService {
     private readonly metricsService: MetricsService,
     private readonly eventEmitter: EventEmitter2,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
-    // Optional: services built by hand in tests have nothing to check.
-    @Optional() private readonly updateChecks?: MqttServerUpdateChecks,
+    private readonly updateChecks: MqttServerUpdateChecks,
   ) {}
 
   /**
@@ -102,7 +101,7 @@ export class MqttServerService {
     // The server with the new values; its password is still decrypted here.
     const merged: MqttServerRecord = { ...server, ...definedFields(updateMqttServerDto) };
     const connectionChanged = connectionSettings(merged) !== connectionBefore;
-    await this.updateChecks?.assertAllowed(merged);
+    await this.updateChecks.assertAllowed(merged);
 
     const saved = await this.servers.updateServer(id, {
       ...definedFields(updateMqttServerDto),

@@ -7,6 +7,7 @@ import type { MetricsService } from '../../metrics/metrics.service';
 import { TypeOrmMqttServerStore } from '../../database/adapters/mqtt/typeorm-mqtt-server.store';
 import { MqttServerService } from './mqtt-server.service';
 import { createTestDataSource, closeTestDataSource } from '../../test-utils/test-database';
+import { MqttServerUpdateChecks } from '../mqtt-server-update-checks';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' as const };
 const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
@@ -34,6 +35,7 @@ describe('MQTT managementPort persistence and service', () => {
       metrics as unknown as MetricsService,
       { emit: jest.fn() } as never,
       audit as never,
+      new MqttServerUpdateChecks(),
     );
   });
 
