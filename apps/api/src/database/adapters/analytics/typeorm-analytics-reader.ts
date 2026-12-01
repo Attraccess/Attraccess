@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, Brackets, In, IsNull, LessThan, MoreThan, Repository } from 'typeorm';
+import { Between, Brackets, In, IsNull, LessThan, MoreThan, Not, Repository } from 'typeorm';
 import { BillingTransaction, Resource, ResourceOperatingInterval, ResourceUsage } from '@attraccess/database-entities';
 import { ResourceUsageAction } from '@attraccess/application-models';
 import {
@@ -30,6 +30,8 @@ export class TypeOrmAnalyticsReader implements AnalyticsReader {
     const [usages, total] = await this.usages.findAndCount({
       where: {
         startTime: Between(range.start, range.end),
+        // a running session has no end yet and its generated usageInMinutes is -1
+        endTime: Not(IsNull()),
         usageAction: ResourceUsageAction.Usage,
         lifecyclePending: false,
       },

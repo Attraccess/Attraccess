@@ -25,7 +25,7 @@ export interface ResourceInRange {
 export const ANALYTICS_READER = Symbol.for('attraccess.analytics.reader');
 
 export interface AnalyticsReader {
-  /** Finished-lifecycle usage sessions that started in the range, newest first, one page. */
+  /** Ended, finished-lifecycle usage sessions that started in the range, newest first, one page. No running sessions. */
   findUsagesStartedInRange(
     range: DateRangeValue,
     page: number,
