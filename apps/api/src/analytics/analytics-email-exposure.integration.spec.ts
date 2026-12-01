@@ -156,6 +156,15 @@ describe('email exposure (HTTP integration, with the global ClassSerializerInter
     await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(403);
   });
 
+  it('checks permissions before the license, so an unlicensed instance does not tell callers about the module', async () => {
+    permissions = ['billing.manage'];
+    billingLicensed = false;
+
+    const response = await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(403);
+
+    expect(response.body.message).toBe('Insufficient permissions');
+  });
+
   it.each(['resources.update', 'billing.manage', 'billing.read'])(
     'rejects the resource hours summary for a caller with only %s',
     async (permission) => {

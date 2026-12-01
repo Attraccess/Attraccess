@@ -6,11 +6,11 @@ Export resource usage, resource hours and billing data as a CSV file for analysi
 
 ## Permissions
 
-| Export                     | Required permissions                                                   |
-| -------------------------- | ---------------------------------------------------------------------- |
-| **Resource usage**         | `resources.reports.export`                                             |
-| **Resource hours summary** | `resources.reports.export`                                             |
-| **Billing transactions**   | `resources.reports.export` and `billing.read` (and the billing module) |
+| Export                     | Required permissions                                                           |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| **Resource usage**         | `resources.reports.export`                                                     |
+| **Resource hours summary** | `resources.reports.export`                                                     |
+| **Billing transactions**   | `resources.reports.export` and `billing.read` (and the billing license module) |
 
 The **CSV Export** sidebar entry and the CSV export pages need `resources.reports.export`. Billing permissions alone (for example `billing.manage` or `billing.read`) grant nothing in this area, and neither does `resources.update`. The built-in **Billing Manager** role includes `resources.reports.export`. The landing page only shows the export types you may use; the billing transactions export is hidden and its page denies access if you lack `billing.read` or the billing license module. The API applies the same rules.
 
@@ -44,7 +44,7 @@ The checkbox is kept as before. The grouping itself is not implemented yet and c
 
 ## Templates
 
-A template stores the complete column setup (fields, constants, custom headers, order) under a name. Templates belong to one export type and are **shared with everyone** who may use the CSV export. Template names are unique per export type. Templates of the billing transactions export are only listed and editable for users who may use that export (`resources.reports.export`, `billing.read` and the billing module); everyone else does not see them, and the API denies direct access.
+A template stores the complete column setup (fields, constants, custom headers, order) under a name. Templates belong to one export type and are **shared with everyone** who may use the CSV export. Template names are unique per export type. Templates of the billing transactions export are only listed and editable for users who may use that export (`resources.reports.export`, `billing.read` and the billing license module); everyone else does not see them, and the API denies direct access.
 
 - **Select** a template to load its columns into the editor. **No template (default columns)** restores the defaults.
 - **Save as new template** asks for a name and stores the current setup.

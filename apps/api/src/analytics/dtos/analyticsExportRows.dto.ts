@@ -242,8 +242,7 @@ export class BillingTransactionExportRowDto {
   items?: object[];
 
   @ApiProperty({
-    description:
-      'Email address of the user (analytics export only). Null unless the caller holds billing.manage or resources.reports.export.',
+    description: 'Email address of the user (analytics export only); null when the user has no email address.',
     nullable: true,
     type: String,
   })
@@ -251,7 +250,7 @@ export class BillingTransactionExportRowDto {
 
   @ApiProperty({
     description:
-      'Email address of the initiating user (analytics export only). Null unless the caller holds billing.manage or resources.reports.export.',
+      'Email address of the initiating user (analytics export only); null when the user has no email address.',
     nullable: true,
     type: String,
   })

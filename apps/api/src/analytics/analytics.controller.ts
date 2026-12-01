@@ -70,8 +70,9 @@ export class AnalyticsController {
   }
 
   @Get('billing-transactions')
-  @Auth('resources.reports.export', 'billing.read')
+  // Above @Auth so its guard runs after sign-in and permissions: guards run in the order the decorators apply (bottom-up).
   @RequiresLicense(LicenseModuleType.BILLING)
+  @Auth('resources.reports.export', 'billing.read')
   @ApiResponse({
     status: 200,
     description: 'The billing transactions in the date range',

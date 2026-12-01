@@ -67,11 +67,14 @@ describe('BillingManagerReportsExport1796600000003 (persistence)', () => {
   });
 
   it('removes only that row on down', async () => {
+    const administratorBefore = await permissionsOf('administrator');
+    expect(administratorBefore).toContain('resources.reports.export');
     await run('up');
 
     await run('down');
 
     expect(await permissionsOf('billing-manager')).toEqual(['billing.manage', 'billing.read']);
+    expect(await permissionsOf('administrator')).toEqual(administratorBefore);
   });
 
   it('is applied on a fresh database that runs every migration', async () => {

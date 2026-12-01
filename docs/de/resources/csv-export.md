@@ -118,7 +118,7 @@ Die Stunden sind Dezimalzahlen, passend zu Ihrer Sprache formatiert. Der Export 
 Werte der Ressourcen-Metadaten werden als Text geschrieben. Objekte und Listen werden als JSON geschrieben.
 
 > [!NOTE]
-> Reguläre Benutzer-Endpunkte geben keine E-Mail-Adressen aus; nur die Daten des CSV-Exports enthalten sie. Wer den Abrechnungs-Export verwenden darf (siehe oben), erhält die E-Mail-Felder gefüllt.
+> Reguläre Benutzer-Endpunkte geben keine E-Mail-Adressen aus; nur die Daten des CSV-Exports enthalten sie. Wer den Abrechnungs-Export verwenden darf (siehe oben), sind im Abrechnungs-Export die E-Mail-Felder gefüllt.
 
 ## Format der CSV-Datei
 
