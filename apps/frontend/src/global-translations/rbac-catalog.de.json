@@ -22,6 +22,12 @@
           "label": "Ressourcen-Wartung verwalten",
           "description": "Erlaubt das Verwalten von Wartungsplänen und Wartungsanfragen"
         }
+      },
+      "reports": {
+        "export": {
+          "label": "Ressourcen-Berichte exportieren",
+          "description": "Erlaubt den Export von Ressourcen-Sitzungs- und Laufzeitberichten"
+        }
       }
     },
     "users": {
