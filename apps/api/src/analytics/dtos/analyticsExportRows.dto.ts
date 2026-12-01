@@ -11,11 +11,9 @@ import { FormSubmissionSchemaDto } from './formSubmissionSchema.dto';
  * `User.email` is never part of a user object, so the export carries explicit, flat email fields. The nested users
  * are mapped to the public user shape and never carry email, tokens or lockout state.
  *
- * The billing endpoint is guarded by `resources.update`, which on its own does not grant access to emails, so its
- * email fields are only filled for callers that also hold one of BILLING_EXPORT_EMAIL_PERMISSIONS.
+ * The billing endpoint requires `resources.reports.export`, `billing.read` and the billing license module, so every
+ * caller who reaches it gets the email fields.
  */
-
-export const BILLING_EXPORT_EMAIL_PERMISSIONS = ['billing.manage', 'resources.reports.export'] as const;
 
 const ref = (schema: string) => ({ allOf: [{ $ref: getSchemaPath(schema) }] });
 

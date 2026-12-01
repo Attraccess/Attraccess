@@ -10,10 +10,12 @@ import request from 'supertest';
 import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
 import { CsvExportTemplatesController } from './csv-export-templates.controller';
 import { CsvExportTemplatesService } from './csv-export-templates.service';
+import { BillingExportAccessService } from './billing-export-access.service';
 
 describe('CsvExportTemplatesController (HTTP)', () => {
   let app: INestApplication;
   let permissions: string[];
+  let canExportBilling: boolean;
 
   const service = {
     findAll: jest.fn(),
@@ -35,7 +37,12 @@ describe('CsvExportTemplatesController (HTTP)', () => {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [CsvExportTemplatesController],
-      providers: [{ provide: CsvExportTemplatesService, useValue: service }, DualAuthGuard, EffectivePermissionsGuard],
+      providers: [
+        { provide: CsvExportTemplatesService, useValue: service },
+        { provide: BillingExportAccessService, useValue: { canExportBilling: async () => canExportBilling } },
+        DualAuthGuard,
+        EffectivePermissionsGuard,
+      ],
     })
       .overrideGuard(DualAuthGuard)
       .useValue({
@@ -62,36 +69,44 @@ describe('CsvExportTemplatesController (HTTP)', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     permissions = ['resources.reports.export'];
+    canExportBilling = false;
     service.create.mockImplementation(async (dto) => ({ id: 1, ...dto }));
   });
 
-  it.each([['resources.reports.export'], ['billing.manage']])('allows %s', async (permission) => {
-    permissions = [permission];
+  it('passes the billing export access of the caller to the service', async () => {
     service.findAll.mockResolvedValue([]);
 
     await request(app.getHttpServer())
       .get('/analytics/csv-export-templates?exportType=billingTransactions')
       .expect(200);
+    canExportBilling = true;
+    await request(app.getHttpServer()).get('/analytics/csv-export-templates').expect(200);
 
-    expect(service.findAll).toHaveBeenCalledWith('billingTransactions');
+    expect(service.findAll).toHaveBeenNthCalledWith(1, 'billingTransactions', false);
+    expect(service.findAll).toHaveBeenNthCalledWith(2, undefined, true);
   });
 
-  it('answers 403 without an export permission on every route', async () => {
-    permissions = ['resources.update'];
-    const server = app.getHttpServer();
+  it.each([['resources.update'], ['billing.manage'], ['billing.read'], ['billing.manage', 'billing.read']])(
+    'answers 403 on every route for %s without resources.reports.export',
+    async (...held) => {
+      permissions = held;
+      canExportBilling = true;
+      const server = app.getHttpServer();
 
-    await request(server).get('/analytics/csv-export-templates').expect(403);
-    await request(server).get('/analytics/csv-export-templates/1').expect(403);
-    await request(server).post('/analytics/csv-export-templates').send(validBody).expect(403);
-    await request(server).patch('/analytics/csv-export-templates/1').send({ name: 'x' }).expect(403);
-    await request(server).delete('/analytics/csv-export-templates/1').expect(403);
-    expect(service.create).not.toHaveBeenCalled();
-  });
+      await request(server).get('/analytics/csv-export-templates').expect(403);
+      await request(server).get('/analytics/csv-export-templates/1').expect(403);
+      await request(server).post('/analytics/csv-export-templates').send(validBody).expect(403);
+      await request(server).patch('/analytics/csv-export-templates/1').send({ name: 'x' }).expect(403);
+      await request(server).delete('/analytics/csv-export-templates/1').expect(403);
+      expect(service.findAll).not.toHaveBeenCalled();
+      expect(service.create).not.toHaveBeenCalled();
+    },
+  );
 
   it('trims the name and accepts an empty constant value and an empty header', async () => {
     await request(app.getHttpServer()).post('/analytics/csv-export-templates').send(validBody).expect(201);
 
-    expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Accounting' }));
+    expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Accounting' }), false);
   });
 
   it.each([
@@ -141,7 +156,7 @@ describe('CsvExportTemplatesController (HTTP)', () => {
 
     await request(app.getHttpServer()).patch('/analytics/csv-export-templates/1').send({ name: ' New ' }).expect(200);
 
-    expect(service.update).toHaveBeenCalledWith(1, { name: 'New' });
+    expect(service.update).toHaveBeenCalledWith(1, { name: 'New' }, false);
   });
 
   it('accepts exactly 200 columns', async () => {
@@ -181,6 +196,6 @@ describe('CsvExportTemplatesController (HTTP)', () => {
 
     await request(app.getHttpServer()).delete('/analytics/csv-export-templates/3').expect(204);
 
-    expect(service.remove).toHaveBeenCalledWith(3);
+    expect(service.remove).toHaveBeenCalledWith(3, false);
   });
 });

@@ -16,14 +16,14 @@ A user's effective permissions are the union of all permissions granted by their
 
 These system-managed roles come pre-installed and cannot be deleted:
 
-| Role                     | Key                | Permissions granted                                                      |
-| ------------------------ | ------------------ | ------------------------------------------------------------------------ |
-| **User**                 | `user`             | `resources.read` — granted to every user by default                      |
-| **Resource Manager**     | `resource-manager` | Create, update, delete resources; manage resource access and maintenance |
-| **User Manager**         | `user-manager`     | Read, create, update, delete users; manage role assignments              |
-| **System Administrator** | `system-admin`     | Manage system settings, SSO providers, and plugins                       |
-| **Billing Manager**      | `billing-manager`  | Read and manage billing configuration and transactions                   |
-| **Administrator**        | `administrator`    | All permissions, including every available plugin permission             |
+| Role                     | Key                | Permissions granted                                                                          |
+| ------------------------ | ------------------ | -------------------------------------------------------------------------------------------- |
+| **User**                 | `user`             | `resources.read` — granted to every user by default                                          |
+| **Resource Manager**     | `resource-manager` | Create, update, delete resources; manage resource access and maintenance                     |
+| **User Manager**         | `user-manager`     | Read, create, update, delete users; manage role assignments                                  |
+| **System Administrator** | `system-admin`     | Manage system settings, SSO providers, and plugins                                           |
+| **Billing Manager**      | `billing-manager`  | Read and manage billing configuration and transactions; export resource reports (CSV export) |
+| **Administrator**        | `administrator`    | All permissions, including every available plugin permission                                 |
 
 ## Permission Keys
 

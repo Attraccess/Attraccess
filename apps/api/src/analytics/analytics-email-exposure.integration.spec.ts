@@ -5,6 +5,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { BillingTransaction, ResourceUsage, User } from '@attraccess/database-entities';
 import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
+import { LicenseGuard } from '../license/license.guard';
+import { LicenseService } from '../license/license.service';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
 import { ANALYTICS_READER } from './analytics-reader.port';
@@ -22,6 +24,7 @@ import { AuthAuditLogger } from '../users-and-auth/rate-limiting/auth-audit.logg
 describe('email exposure (HTTP integration, with the global ClassSerializerInterceptor)', () => {
   let app: INestApplication;
   let permissions: string[];
+  let billingLicensed: boolean;
 
   const makeUser = (id: number, email: string) =>
     Object.assign(new User(), { id, username: `user${id}`, email, externalIdentifier: `EXT-${id}` });
@@ -65,6 +68,15 @@ describe('email exposure (HTTP integration, with the global ClassSerializerInter
         { provide: UserAdministrationService, useValue: {} },
         { provide: BruteForceProtectionService, useValue: {} },
         { provide: AuthAuditLogger, useValue: { log: jest.fn() } },
+        {
+          provide: LicenseService,
+          useValue: {
+            verifyLicense: async () => {
+              if (!billingLicensed) throw new Error('not licensed');
+            },
+          },
+        },
+        LicenseGuard,
         DualAuthGuard,
         EffectivePermissionsGuard,
       ],
@@ -95,7 +107,8 @@ describe('email exposure (HTTP integration, with the global ClassSerializerInter
   });
 
   beforeEach(() => {
-    permissions = ['resources.reports.export', 'resources.update', 'users.read'];
+    permissions = ['resources.reports.export', 'billing.read', 'users.read'];
+    billingLicensed = true;
   });
 
   const range = 'start=2023-01-01T00:00:00.000Z&end=2023-01-31T00:00:00.000Z';
@@ -113,7 +126,7 @@ describe('email exposure (HTTP integration, with the global ClassSerializerInter
     expect(row.supervisorUser).not.toHaveProperty('email');
   });
 
-  it('exposes user and initiator email and resource metadata in the billing export', async () => {
+  it('exposes user and initiator email and resource metadata in the billing export for an allowed caller', async () => {
     const response = await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(200);
     const row = response.body.data[0];
 
@@ -125,30 +138,25 @@ describe('email exposure (HTTP integration, with the global ClassSerializerInter
     expect(row.initiator).not.toHaveProperty('email');
   });
 
-  it('nulls the billing emails for a caller with only resources.update', async () => {
-    permissions = ['resources.update'];
+  it.each([
+    ['resources.update only', ['resources.update']],
+    ['billing.manage only', ['billing.manage']],
+    ['billing.read only', ['billing.read']],
+    ['resources.reports.export only', ['resources.reports.export']],
+    ['resources.update and billing.manage', ['resources.update', 'billing.manage']],
+  ])('rejects the billing export for a caller with %s', async (_label, held) => {
+    permissions = held;
 
-    const response = await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(200);
-    const row = response.body.data[0];
-
-    expect(row.userEmail).toBeNull();
-    expect(row.initiatorEmail).toBeNull();
-    expect(JSON.stringify(response.body)).not.toContain('@example.com');
+    await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(403);
   });
 
-  it('exposes the billing emails for a caller with resources.update and billing.manage', async () => {
-    permissions = ['resources.update', 'billing.manage'];
+  it('rejects the billing export without the billing license module', async () => {
+    billingLicensed = false;
 
-    const response = await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(200);
-    const row = response.body.data[0];
-
-    expect(row.userEmail).toBe('user@example.com');
-    expect(row.initiatorEmail).toBe('initiator@example.com');
-    expect(row.user).not.toHaveProperty('email');
-    expect(row.initiator).not.toHaveProperty('email');
+    await request(app.getHttpServer()).get(`/analytics/billing-transactions?${range}`).expect(403);
   });
 
-  it.each(['resources.update', 'billing.manage'])(
+  it.each(['resources.update', 'billing.manage', 'billing.read'])(
     'rejects the resource hours summary for a caller with only %s',
     async (permission) => {
       permissions = [permission];

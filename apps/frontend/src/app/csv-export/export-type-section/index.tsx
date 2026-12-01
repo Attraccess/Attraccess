@@ -41,9 +41,11 @@ export function ExportTypeSection(props: Props) {
           {hasPermission('resources.reports.export') && (
             <ResourceHoursSummaryCard range={range} onPress={() => onOpen('resourceHoursSummary')} t={t} />
           )}
-          {license?.modules.includes('billing') && hasPermission('billing.manage') && (
-            <BillingTransactionsCard range={range} onPress={() => onOpen('billingTransactions')} t={t} />
-          )}
+          {license?.modules.includes('billing') &&
+            hasPermission('resources.reports.export') &&
+            hasPermission('billing.read') && (
+              <BillingTransactionsCard range={range} onPress={() => onOpen('billingTransactions')} t={t} />
+            )}
         </div>
       </Card.Content>
     </Card>

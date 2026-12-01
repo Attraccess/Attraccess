@@ -1,11 +1,12 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { AnalyticsService } from './analytics.service';
-import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { Auth } from '@attraccess/plugins-backend-sdk';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AnalyticsQueryDto } from './dtos/analyticsQuery.dto';
 import { PaginatedResourceUsageResponseDto } from './dtos/paginatedResourceUsageResponse.dto';
 import { PaginatedBillingTransactionsResponseDto } from './dtos/paginatedBillingTransactionsResponse.dto';
-import { BILLING_EXPORT_EMAIL_PERMISSIONS } from './dtos/analyticsExportRows.dto';
+import { RequiresLicense } from '../license/require-license.decorator';
+import { LicenseModuleType } from '../license/license.service';
 import { computeNextPage } from '../types/response';
 import { PaginatedResourceHoursSummaryResponseDto } from './dtos/resourceHoursSummary.dto';
 import { ResourceOperatingDurationsDto } from './dtos/resourceOperatingDurations.dto';
@@ -69,11 +70,16 @@ export class AnalyticsController {
   }
 
   @Get('billing-transactions')
-  @Auth('resources.update')
+  @Auth('resources.reports.export', 'billing.read')
+  @RequiresLicense(LicenseModuleType.BILLING)
   @ApiResponse({
     status: 200,
     description: 'The billing transactions in the date range',
     type: PaginatedBillingTransactionsResponseDto,
+  })
+  @ApiResponse({
+    status: 403,
+    description: "Forbidden - requires resources.reports.export, billing.read and the 'billing' license module",
   })
   @ApiOperation({
     summary: 'Get the billing transactions in the date range',
@@ -81,18 +87,14 @@ export class AnalyticsController {
   })
   public async getBillingTransactionsInDateRange(
     @Query() query: AnalyticsQueryDto,
-    @Req() request: AuthenticatedRequest,
   ): Promise<PaginatedBillingTransactionsResponseDto> {
     const { start, end, page, limit } = query;
-    // resources.update alone does not grant access to user emails.
-    const includeEmail = BILLING_EXPORT_EMAIL_PERMISSIONS.some((permission) =>
-      request.user.effectivePermissions?.has(permission),
-    );
+    // Every caller who reaches this endpoint holds resources.reports.export, so the emails are always filled.
     const [data, total] = await this.analyticsService.getBillingTransactionsInDateRange(
       { start, end },
       page,
       limit,
-      includeEmail,
+      true,
     );
     return { data, total, page, limit, nextPage: computeNextPage(page, limit, total) };
   }

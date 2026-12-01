@@ -9,6 +9,7 @@ import { CsvExportTemplate } from '@attraccess/database-entities';
 import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
 import { CsvExportTemplatesController } from '../analytics/csv-export-templates.controller';
 import { CsvExportTemplatesService } from '../analytics/csv-export-templates.service';
+import { BillingExportAccessService } from '../analytics/billing-export-access.service';
 import { CSV_EXPORT_TEMPLATE_STORE } from '../analytics/csv-export-template-store.port';
 import { createTestDatabaseEnv } from '../test/test-database-env';
 import { TypeOrmCsvExportTemplateStore } from '../database/adapters/analytics/typeorm-csv-export-template-store';
@@ -23,6 +24,7 @@ describe('CSV export templates API (e2e)', () => {
   let storageRoot: string;
   const database = createTestDatabaseEnv();
   let permissions: string[] = ['resources.reports.export'];
+  let canExportBilling = true;
 
   const url = '/analytics/csv-export-templates';
   const columns = [
@@ -47,6 +49,7 @@ describe('CSV export templates API (e2e)', () => {
           provide: CSV_EXPORT_TEMPLATE_STORE,
           useValue: new TypeOrmCsvExportTemplateStore(dataSource.getRepository(CsvExportTemplate)),
         },
+        { provide: BillingExportAccessService, useValue: { canExportBilling: async () => canExportBilling } },
         DualAuthGuard,
         EffectivePermissionsGuard,
       ],
@@ -78,6 +81,7 @@ describe('CSV export templates API (e2e)', () => {
 
   beforeEach(async () => {
     permissions = ['resources.reports.export'];
+    canExportBilling = true;
     await dataSource.query('DELETE FROM csv_export_template');
   });
 
@@ -142,9 +146,34 @@ describe('CSV export templates API (e2e)', () => {
     await request(server).get(`${url}/${existing.body.id}`).expect(200);
 
     permissions = ['billing.manage'];
-    await request(server).get(url).expect(200);
+    await request(server).get(url).expect(403);
     permissions = [];
     await request(server).get(url).expect(403);
     await request(server).post(url).send({ name: 'x', exportType: 'resourceUsageHours', columns }).expect(403);
+  });
+
+  it('hides billing templates from callers without billing export access and answers 403 for them by id', async () => {
+    const server = app.getHttpServer();
+    const billing = await request(server)
+      .post(url)
+      .send({ name: 'Billing', exportType: 'billingTransactions', columns })
+      .expect(201);
+    const usage = await request(server)
+      .post(url)
+      .send({ name: 'Usage', exportType: 'resourceUsageHours', columns })
+      .expect(201);
+
+    canExportBilling = false;
+    const all = await request(server).get(url).expect(200);
+    expect(all.body.map((template: { id: number }) => template.id)).toEqual([usage.body.id]);
+    expect((await request(server).get(`${url}?exportType=billingTransactions`).expect(200)).body).toEqual([]);
+    await request(server).get(`${url}/${usage.body.id}`).expect(200);
+    await request(server).get(`${url}/${billing.body.id}`).expect(403);
+    await request(server).patch(`${url}/${billing.body.id}`).send({ name: 'x' }).expect(403);
+    await request(server).delete(`${url}/${billing.body.id}`).expect(403);
+    await request(server).post(url).send({ name: 'Another', exportType: 'billingTransactions', columns }).expect(403);
+
+    canExportBilling = true;
+    await request(server).get(`${url}/${billing.body.id}`).expect(200);
   });
 });

@@ -1,4 +1,4 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CsvExportTemplateColumnType, CsvExportTemplateRecord, CsvExportType } from '@attraccess/application-models';
 import { CsvExportTemplatesService } from './csv-export-templates.service';
 import { CsvExportTemplateNameTakenError, CsvExportTemplateStore } from './csv-export-template-store.port';
@@ -86,20 +86,20 @@ describe('CsvExportTemplatesService', () => {
     it('returns all templates', async () => {
       const created = await store.create(input);
 
-      await expect(service.findAll()).resolves.toEqual([created]);
+      await expect(service.findAll(undefined, true)).resolves.toEqual([created]);
       expect(store.listCalls).toEqual([undefined]);
     });
 
     it('sorts names case-insensitively', async () => {
       for (const name of ['Zeta', 'alpha', 'Beta']) await store.create({ ...input, name });
 
-      const result = await service.findAll();
+      const result = await service.findAll(undefined, true);
 
       expect(result.map((entry) => entry.name)).toEqual(['alpha', 'Beta', 'Zeta']);
     });
 
     it('filters by export type when given', async () => {
-      await service.findAll(CsvExportType.BILLING_TRANSACTIONS);
+      await service.findAll(CsvExportType.BILLING_TRANSACTIONS, true);
 
       expect(store.listCalls).toEqual([CsvExportType.BILLING_TRANSACTIONS]);
     });
@@ -113,41 +113,41 @@ describe('CsvExportTemplatesService', () => {
     });
 
     it('throws NotFoundException for unknown id', async () => {
-      await expect(service.findOne(999)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.findOne(999, true)).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 
   describe('create', () => {
     it('returns the created template', async () => {
-      const result = await service.create(input);
+      const result = await service.create(input, true);
 
       expect(result).toMatchObject(input);
       expect(await store.find(result.id)).toEqual(result);
     });
 
     it('throws ConflictException on duplicate name per export type', async () => {
-      await service.create(input);
+      await service.create(input, true);
 
-      await expect(service.create(input)).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.create(input, true)).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('allows the same name for another export type', async () => {
-      await service.create(input);
+      await service.create(input, true);
 
-      await expect(service.create({ ...input, exportType: CsvExportType.BILLING_TRANSACTIONS })).resolves.toMatchObject(
-        { name: input.name },
-      );
+      await expect(
+        service.create({ ...input, exportType: CsvExportType.BILLING_TRANSACTIONS }, true),
+      ).resolves.toMatchObject({ name: input.name });
     });
 
     it('rethrows other failures unchanged', async () => {
       const error = new Error('no such table');
       store.failNextWrite = error;
 
-      await expect(service.create(input)).rejects.toBe(error);
+      await expect(service.create(input, true)).rejects.toBe(error);
     });
 
     it('stores only the properties that belong to each column type', async () => {
-      const result = await service.create({ ...input, columns: mixedColumns });
+      const result = await service.create({ ...input, columns: mixedColumns }, true);
 
       expect(result.columns).toStrictEqual(cleanColumns);
     });
@@ -157,7 +157,7 @@ describe('CsvExportTemplatesService', () => {
     it('stores only the properties that belong to each column type', async () => {
       const { id } = await store.create(input);
 
-      const result = await service.update(id, { columns: mixedColumns });
+      const result = await service.update(id, { columns: mixedColumns }, true);
 
       expect(result.columns).toStrictEqual(cleanColumns);
     });
@@ -165,10 +165,14 @@ describe('CsvExportTemplatesService', () => {
     it('updates name and columns', async () => {
       const { id } = await store.create(input);
 
-      const result = await service.update(id, {
-        name: 'Renamed',
-        columns: [{ type: CsvExportTemplateColumnType.CONSTANT, header: 'Only', value: 'x' }],
-      });
+      const result = await service.update(
+        id,
+        {
+          name: 'Renamed',
+          columns: [{ type: CsvExportTemplateColumnType.CONSTANT, header: 'Only', value: 'x' }],
+        },
+        true,
+      );
 
       expect(result.name).toBe('Renamed');
       expect(result.columns).toEqual([{ type: CsvExportTemplateColumnType.CONSTANT, header: 'Only', value: 'x' }]);
@@ -177,7 +181,7 @@ describe('CsvExportTemplatesService', () => {
     it('keeps existing values for omitted fields', async () => {
       const { id } = await store.create(input);
 
-      const result = await service.update(id, { name: 'Renamed' });
+      const result = await service.update(id, { name: 'Renamed' }, true);
 
       expect(result.name).toBe('Renamed');
       expect(result.columns).toEqual(columns);
@@ -187,11 +191,11 @@ describe('CsvExportTemplatesService', () => {
       await store.create({ ...input, name: 'Taken' });
       const { id } = await store.create(input);
 
-      await expect(service.update(id, { name: 'Taken' })).rejects.toBeInstanceOf(ConflictException);
+      await expect(service.update(id, { name: 'Taken' }, true)).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('throws NotFoundException for unknown id', async () => {
-      await expect(service.update(999, { name: 'x' })).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.update(999, { name: 'x' }, true)).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 
@@ -199,13 +203,47 @@ describe('CsvExportTemplatesService', () => {
     it('removes the template', async () => {
       const { id } = await store.create(input);
 
-      await service.remove(id);
+      await service.remove(id, true);
 
       expect(await store.find(id)).toBeNull();
     });
 
     it('throws NotFoundException for unknown id', async () => {
-      await expect(service.remove(999)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.remove(999, true)).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('billing transaction templates without billing export access', () => {
+    const billingInput = { ...input, name: 'Billing', exportType: CsvExportType.BILLING_TRANSACTIONS };
+
+    it('omits them from an unfiltered list and returns an empty list for the billing filter', async () => {
+      const usage = await store.create(input);
+      await store.create(billingInput);
+
+      await expect(service.findAll(undefined, false)).resolves.toEqual([usage]);
+      await expect(service.findAll(CsvExportType.BILLING_TRANSACTIONS, false)).resolves.toEqual([]);
+    });
+
+    it('lists them with billing export access', async () => {
+      const billing = await store.create(billingInput);
+
+      await expect(service.findAll(undefined, true)).resolves.toEqual([billing]);
+    });
+
+    it('answers Forbidden on get, update, remove and create', async () => {
+      const billing = await store.create(billingInput);
+
+      await expect(service.findOne(billing.id, false)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.update(billing.id, { name: 'x' }, false)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.remove(billing.id, false)).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(service.create({ ...billingInput, name: 'New' }, false)).rejects.toBeInstanceOf(ForbiddenException);
+      expect(await store.find(billing.id)).toEqual(billing);
+    });
+
+    it('still serves resource templates', async () => {
+      const usage = await store.create(input);
+
+      await expect(service.findOne(usage.id, false)).resolves.toEqual(usage);
     });
   });
 });
