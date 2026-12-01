@@ -1,5 +1,5 @@
 import { BillingExportAccessService } from './billing-export-access.service';
-import { LicenseModuleType, LicenseService } from '../license/license.service';
+import { LicenseError, LicenseModuleType, LicenseService } from '../license/license.service';
 
 describe('BillingExportAccessService', () => {
   const verifyLicense = jest.fn();
@@ -24,8 +24,14 @@ describe('BillingExportAccessService', () => {
   );
 
   it('denies billing.read without the billing license module', async () => {
-    verifyLicense.mockRejectedValue(new Error('missing module'));
+    verifyLicense.mockRejectedValue(new LicenseError('missing module'));
 
     await expect(service.canExportBilling(user('billing.read'))).resolves.toBe(false);
+  });
+
+  it('rethrows a failure that is not a license answer instead of denying', async () => {
+    verifyLicense.mockRejectedValue(new Error('database unavailable'));
+
+    await expect(service.canExportBilling(user('billing.read'))).rejects.toThrow('database unavailable');
   });
 });

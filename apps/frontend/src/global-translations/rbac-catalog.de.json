@@ -26,7 +26,7 @@
       "reports": {
         "export": {
           "label": "Ressourcen-Berichte exportieren",
-          "description": "Erlaubt den Export von Ressourcen-Sitzungs- und Laufzeitberichten"
+          "description": "Öffnet den CSV-Export: Berichte zu Ressourcennutzung und -stunden; zusammen mit billing.read und dem Abrechnungs-Lizenzmodul auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)"
         }
       }
     },

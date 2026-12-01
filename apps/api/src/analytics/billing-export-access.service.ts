@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
-import { LicenseModuleType, LicenseService } from '../license/license.service';
+import { LicenseError, LicenseModuleType, LicenseService } from '../license/license.service';
 
 /**
  * Billing export access: `billing.read` and the `billing` license module. Callers also need `resources.reports.export`
@@ -17,8 +17,10 @@ export class BillingExportAccessService {
     try {
       await this.licenseService.verifyLicense({ modules: [LicenseModuleType.BILLING] });
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      // Only a license answer means "no access"; a failure behind it (database away) surfaces as an error.
+      if (error instanceof LicenseError) return false;
+      throw error;
     }
   }
 }
