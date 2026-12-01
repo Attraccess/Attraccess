@@ -1,4 +1,4 @@
-import { Between } from 'typeorm';
+import { Between, IsNull, Not } from 'typeorm';
 import { ResourceUsageAction } from '@attraccess/application-models';
 import { TypeOrmAnalyticsReader } from './typeorm-analytics-reader';
 import { DateRangeValue } from '../../../analytics/dtos/dateRangeValue';
@@ -39,6 +39,7 @@ describe('TypeOrmAnalyticsReader export queries', () => {
       expect(usages.findAndCount).toHaveBeenCalledWith({
         where: {
           startTime: Between(dateRange.start, dateRange.end),
+          endTime: Not(IsNull()),
           usageAction: ResourceUsageAction.Usage,
           lifecyclePending: false,
         },

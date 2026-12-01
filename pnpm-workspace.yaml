@@ -48,6 +48,9 @@ overrides:
   'minimatch@>=7.0.0 <11.0.1': 10.2.6
   # @hey-api/json-schema-ref-parser 1.4.4 (latest, via codegen 3) pins js-yaml 4.2.0.
   '@hey-api/json-schema-ref-parser>js-yaml': ^4.3.2
+  # cross-spawn 7.0.x has GHSA-ghv9-86vm-4v8m (batch file command injection on Windows); eslint, codegen and others
+  # still resolve 7.0.6.
+  'cross-spawn@>=7.0.0 <7.1.0': ^7.1.2
   # One picomatch 4 to patch (see patchedDependencies); @angular-devkit/core pins 4.0.4.
   '@angular-devkit/core>picomatch': 4.0.7
 
