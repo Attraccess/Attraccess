@@ -338,12 +338,12 @@ const coreRoutes: RouteConfig[] = [
   {
     path: '/csv-export',
     element: <CsvExport />,
-    authRequired: ['billing.manage', 'resources.reports.export'],
+    authRequired: 'resources.reports.export',
   },
   {
     path: '/csv-export/resource-usage-hours',
     element: <ResourceUsageExportPage />,
-    authRequired: ['billing.manage', 'resources.reports.export'],
+    authRequired: 'resources.reports.export',
   },
   {
     path: '/csv-export/resource-hours-summary',
@@ -353,7 +353,7 @@ const coreRoutes: RouteConfig[] = [
   {
     path: '/csv-export/billing-transactions',
     element: <BillingTransactionsExportPage />,
-    authRequired: ['billing.manage', 'resources.reports.export'],
+    authRequired: 'resources.reports.export',
   },
   {
     path: '/billing/administration/sumup',

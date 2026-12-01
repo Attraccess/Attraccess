@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { LicenseService } from '../license/license.service';
 import { AnalyticsController } from './analytics.controller';
 import { AnalyticsService } from './analytics.service';
 import { AnalyticsQueryDto } from './dtos/analyticsQuery.dto';
 import { ResourceOperatingDurationsDto } from './dtos/resourceOperatingDurations.dto';
-import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 
 describe('AnalyticsController', () => {
   let controller: AnalyticsController;
@@ -20,6 +20,7 @@ describe('AnalyticsController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AnalyticsController],
       providers: [
+        { provide: LicenseService, useValue: { verifyLicense: jest.fn() } },
         {
           provide: AnalyticsService,
           useValue: mockAnalyticsService,
@@ -102,23 +103,17 @@ describe('AnalyticsController', () => {
       page: 1,
       limit: 500,
     });
-    const requestWith = (permissions: string[]) =>
-      ({ user: { id: 1, effectivePermissions: new Set(permissions) } }) as unknown as AuthenticatedRequest;
 
-    it.each([
-      [['resources.update'], false],
-      [['resources.update', 'billing.manage'], true],
-      [['resources.update', 'resources.reports.export'], true],
-    ])('with %j passes includeEmail=%s', async (permissions, includeEmail) => {
+    it('always includes the emails: every allowed caller holds resources.reports.export', async () => {
       mockAnalyticsService.getBillingTransactionsInDateRange.mockResolvedValue([[], 0]);
 
-      await controller.getBillingTransactionsInDateRange(query, requestWith(permissions));
+      await controller.getBillingTransactionsInDateRange(query);
 
       expect(service.getBillingTransactionsInDateRange).toHaveBeenCalledWith(
         { start: query.start, end: query.end },
         1,
         500,
-        includeEmail,
+        true,
       );
     });
   });

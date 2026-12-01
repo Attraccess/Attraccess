@@ -211,7 +211,7 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
     licenseModule: 'billing',
   },
   {
-    // Sits next to Billing rather than in a group: it is billing.manage while every other
+    // Sits next to Billing rather than in a group: it is resources.reports.export while every other
     // admin page here is system.settings.manage, and a group spanning two permissions shows
     // different operators different, incoherent versions of itself.
     path: '/csv-export',

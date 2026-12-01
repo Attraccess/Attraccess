@@ -22,6 +22,12 @@
           "label": "Ressourcen-Wartung verwalten",
           "description": "Erlaubt das Verwalten von Wartungsplänen und Wartungsanfragen"
         }
+      },
+      "reports": {
+        "export": {
+          "label": "Ressourcen-Berichte exportieren",
+          "description": "Öffnet den CSV-Export: Berichte zu Ressourcennutzung und -stunden; zusammen mit billing.read und dem Abrechnungs-Lizenzmodul auch den Export der Abrechnungstransaktionen (mit E-Mail-Adressen)"
+        }
       }
     },
     "users": {

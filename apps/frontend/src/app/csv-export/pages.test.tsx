@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CsvExport } from './index';
 import {
   BillingTransactionsExportPage,
@@ -8,6 +8,21 @@ import {
   ResourceUsageExportPage,
 } from './configure-page';
 
+const access = vi.hoisted(() => ({
+  permissions: [] as string[],
+  modules: [] as string[],
+  licensePending: false,
+}));
+vi.mock('../../hooks/useAuth', () => ({
+  useAuth: () => ({ hasPermission: (permission: string) => access.permissions.includes(permission) }),
+}));
+vi.mock('@attraccess/react-query-client', () => ({
+  useGetLicenseInformation: () => ({
+    data: access.licensePending ? undefined : { modules: access.modules },
+    isPending: access.licensePending,
+  }),
+}));
+vi.mock('../unauthorized/accessDenied', () => ({ AccessDenied: () => <div data-testid="denied" /> }));
 vi.mock('./resource-usage', () => ({
   ResourceUsageExport: ({ start, end }: { start: Date; end: Date }) => (
     <div data-testid="usage">{`${start.toISOString()}|${end.toISOString()}`}</div>
@@ -34,6 +49,11 @@ vi.mock('./export-type-section', () => ({
   ),
 }));
 
+beforeEach(() => {
+  access.permissions = ['resources.reports.export', 'billing.read'];
+  access.modules = ['billing'];
+  access.licensePending = false;
+});
 afterEach(cleanup);
 
 function Location() {
@@ -117,4 +137,23 @@ it('opens the resource hours summary page with the range in the URL', () => {
     /^\/csv-export\/resource-hours-summary\?start=.+&end=.+$/,
   );
   expect(screen.getByTestId('hours')).toBeInTheDocument();
+});
+
+it.each([
+  ['billing.read is missing', ['resources.reports.export'], ['billing']],
+  ['resources.reports.export is missing', ['billing.read', 'billing.manage'], ['billing']],
+  ['the billing license module is missing', ['resources.reports.export', 'billing.read'], []],
+])('denies the billing transactions page when %s, without mounting the export', (_label, permissions, modules) => {
+  access.permissions = permissions;
+  access.modules = modules;
+  renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
+  expect(screen.getByTestId('denied')).toBeInTheDocument();
+  expect(screen.queryByTestId('billing')).toBeNull();
+});
+
+it('mounts nothing on the billing transactions page while the license loads', () => {
+  access.licensePending = true;
+  renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
+  expect(screen.queryByTestId('denied')).toBeNull();
+  expect(screen.queryByTestId('billing')).toBeNull();
 });

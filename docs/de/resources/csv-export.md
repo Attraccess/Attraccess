@@ -6,13 +6,13 @@ Exportieren Sie Nutzungs-, Stunden- und Abrechnungsdaten als CSV-Datei zur Analy
 
 ## Berechtigungen
 
-| Export                          | Erforderliche Berechtigung                  |
-| ------------------------------- | ------------------------------------------- |
-| **Ressourcen-Nutzung**          | `resources.reports.export`                  |
-| **Ressourcen-Stundenübersicht** | `resources.reports.export`                  |
-| **Abrechnungstransaktionen**    | `billing.manage` (und das Abrechnungsmodul) |
+| Export                          | Erforderliche Berechtigungen                                             |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| **Ressourcen-Nutzung**          | `resources.reports.export`                                               |
+| **Ressourcen-Stundenübersicht** | `resources.reports.export`                                               |
+| **Abrechnungstransaktionen**    | `resources.reports.export` und `billing.read` (und das Abrechnungsmodul) |
 
-Die Seite **CSV-Export** steht zur Verfügung, wenn Sie mindestens eine dieser Berechtigungen haben. Die Startseite zeigt nur die Export-Typen, die Sie verwenden dürfen. Zum Laden der Abrechnungsdaten ist zusätzlich `resources.update` nötig; ohne diese Berechtigung zeigt die Konfigurationsseite der Abrechnungen, dass die Daten nicht geladen werden konnten.
+Der Seitenleisten-Eintrag **CSV-Export** und die CSV-Export-Seiten brauchen `resources.reports.export`. Abrechnungsberechtigungen allein (zum Beispiel `billing.manage` oder `billing.read`) geben in diesem Bereich keinen Zugriff, ebenso wenig `resources.update`. Die eingebaute Rolle **Abrechnungs-Verwalter** enthält `resources.reports.export`. Die Startseite zeigt nur die Export-Typen, die Sie verwenden dürfen; der Export der Abrechnungstransaktionen ist ausgeblendet und seine Seite verweigert den Zugriff, wenn Ihnen `billing.read` oder das Abrechnungsmodul fehlt. Die API wendet dieselben Regeln an.
 
 ## Daten exportieren
 
@@ -44,7 +44,7 @@ Die Option bleibt wie bisher erhalten. Die Gruppierung selbst ist noch nicht umg
 
 ## Vorlagen
 
-Eine Vorlage speichert die komplette Spaltenkonfiguration (Felder, Konstanten, eigene Überschriften, Reihenfolge) unter einem Namen. Vorlagen gehören zu einem Export-Typ und sind für **alle sichtbar**, die den CSV-Export verwenden dürfen. Vorlagennamen sind pro Export-Typ eindeutig.
+Eine Vorlage speichert die komplette Spaltenkonfiguration (Felder, Konstanten, eigene Überschriften, Reihenfolge) unter einem Namen. Vorlagen gehören zu einem Export-Typ und sind für **alle sichtbar**, die den CSV-Export verwenden dürfen. Vorlagennamen sind pro Export-Typ eindeutig. Vorlagen des Exports der Abrechnungstransaktionen werden nur Benutzern angezeigt und zur Bearbeitung angeboten, die diesen Export verwenden dürfen (`resources.reports.export`, `billing.read` und das Abrechnungsmodul); allen anderen bleiben sie verborgen, und die API verweigert den direkten Zugriff.
 
 - **Vorlage auswählen** lädt ihre Spalten in den Editor. **Keine Vorlage (Standardspalten)** stellt die Standardspalten wieder her.
 - **Als neue Vorlage speichern** fragt nach einem Namen und speichert die aktuelle Konfiguration.
@@ -118,7 +118,7 @@ Die Stunden sind Dezimalzahlen, passend zu Ihrer Sprache formatiert. Der Export 
 Werte der Ressourcen-Metadaten werden als Text geschrieben. Objekte und Listen werden als JSON geschrieben.
 
 > [!NOTE]
-> Reguläre Benutzer-Endpunkte geben keine E-Mail-Adressen aus; nur die Daten des CSV-Exports enthalten sie. Im Abrechnungs-Export bleiben die E-Mail-Felder leer, wenn Sie weder `billing.manage` noch `resources.reports.export` haben.
+> Reguläre Benutzer-Endpunkte geben keine E-Mail-Adressen aus; nur die Daten des CSV-Exports enthalten sie. Wer den Abrechnungs-Export verwenden darf (siehe oben), sind im Abrechnungs-Export die E-Mail-Felder gefüllt.
 
 ## Format der CSV-Datei
 

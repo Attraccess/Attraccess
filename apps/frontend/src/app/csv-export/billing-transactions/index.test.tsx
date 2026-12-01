@@ -84,7 +84,7 @@ afterEach(() => {
 it('offers user id, emails, external identifier and resource metadata fields after the existing ones', async () => {
   state.rows = [
     transaction,
-    // no resource usage, emails withheld by the API (caller without billing.manage / reports permission)
+    // no resource usage, users without an email address
     {
       ...transaction,
       id: 22,

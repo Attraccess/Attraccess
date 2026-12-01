@@ -145,6 +145,8 @@ const ADDED_AFTER_IMPORT: Record<string, string> = {
 const WRITTEN_AFTER_IMPORT: Record<string, string> = {
   // ResourceListVisibility1796300000000 (ATT-843) keeps an upgraded instance with accounts on "authenticated".
   setting: `NOT ("parent" = 'resources' AND "key" = 'list_visibility')`,
+  // BillingManagerReportsExport1796600000003 grants the built-in Billing Manager role the CSV export permission.
+  role_permission: `NOT ("permissionKey" = 'resources.reports.export' AND "roleId" IN (SELECT "id" FROM "role" WHERE "key" = 'billing-manager'))`,
 };
 
 /**

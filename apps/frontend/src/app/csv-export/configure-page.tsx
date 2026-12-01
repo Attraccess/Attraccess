@@ -3,6 +3,9 @@
 import { PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useGetLicenseInformation } from '@attraccess/react-query-client';
+import { useAuth } from '../../hooks/useAuth';
+import { AccessDenied } from '../unauthorized/accessDenied';
 import { BillingTransactionsExport } from './billing-transactions';
 import { SelectedRangePill } from './date-range-section/selected-range-pill';
 import { boundsToRange, boundsToSearch, parseRangeSearchParams, ExportTypeKey } from './range-search-params';
@@ -59,7 +62,22 @@ export function ResourceUsageExportPage() {
   return <CsvExportConfigurePage exportKey="resourceUsageHours" />;
 }
 
+// The route only checks resources.reports.export (route arrays are any-of): billing.read and the billing license
+// module are checked here, before the page mounts the export and its data query.
 export function BillingTransactionsExportPage() {
+  const { hasPermission } = useAuth();
+  const { data: license, isPending } = useGetLicenseInformation();
+
+  if (!hasPermission('resources.reports.export') || !hasPermission('billing.read')) {
+    return <AccessDenied />;
+  }
+  if (isPending) {
+    return null;
+  }
+  if (!license?.modules.includes('billing')) {
+    return <AccessDenied />;
+  }
+
   return <CsvExportConfigurePage exportKey="billingTransactions" />;
 }
 

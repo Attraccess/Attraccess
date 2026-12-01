@@ -16,14 +16,14 @@ Die wirksamen Berechtigungen eines Benutzers sind die Vereinigung aller Berechti
 
 Diese systemverwalteten Rollen sind vorinstalliert und können nicht gelöscht werden:
 
-| Rolle                     | Schlüssel          | Gewährte Berechtigungen                                                     |
-| ------------------------- | ------------------ | --------------------------------------------------------------------------- |
-| **Benutzer**              | `user`             | `resources.read`, standardmäßig jedem Benutzer zugewiesen                   |
-| **Ressourcen-Verwalter**  | `resource-manager` | Ressourcen anlegen, ändern, löschen; Zugriff und Wartung verwalten          |
-| **Benutzer-Verwalter**    | `user-manager`     | Benutzer lesen, anlegen, ändern, löschen; Rollenzuweisungen verwalten       |
-| **Systemadministrator**   | `system-admin`     | Systemeinstellungen, SSO-Anbieter und Plugins verwalten                     |
-| **Abrechnungs-Verwalter** | `billing-manager`  | Abrechnungskonfiguration und Transaktionen lesen und verwalten              |
-| **Administrator**         | `administrator`    | Alle Berechtigungen, einschließlich aller verfügbaren Plugin-Berechtigungen |
+| Rolle                     | Schlüssel          | Gewährte Berechtigungen                                                                                      |
+| ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| **Benutzer**              | `user`             | `resources.read`, standardmäßig jedem Benutzer zugewiesen                                                    |
+| **Ressourcen-Verwalter**  | `resource-manager` | Ressourcen anlegen, ändern, löschen; Zugriff und Wartung verwalten                                           |
+| **Benutzer-Verwalter**    | `user-manager`     | Benutzer lesen, anlegen, ändern, löschen; Rollenzuweisungen verwalten                                        |
+| **Systemadministrator**   | `system-admin`     | Systemeinstellungen, SSO-Anbieter und Plugins verwalten                                                      |
+| **Abrechnungs-Verwalter** | `billing-manager`  | Abrechnungskonfiguration und Transaktionen lesen und verwalten; Ressourcen-Berichte exportieren (CSV-Export) |
+| **Administrator**         | `administrator`    | Alle Berechtigungen, einschließlich aller verfügbaren Plugin-Berechtigungen                                  |
 
 ## Berechtigungsschlüssel
 

@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   CsvExportTemplateColumnRecord,
   CsvExportTemplateColumnType,
@@ -30,23 +30,35 @@ export class CsvExportTemplatesService {
     private readonly store: CsvExportTemplateStore,
   ) {}
 
-  public async findAll(exportType?: CsvExportType): Promise<CsvExportTemplateRecord[]> {
-    const templates = await this.store.list(exportType);
+  /** Billing templates are listed only for callers with billing export access (an empty list, never an error). */
+  public async findAll(
+    exportType: CsvExportType | undefined,
+    canExportBilling: boolean,
+  ): Promise<CsvExportTemplateRecord[]> {
+    if (exportType === CsvExportType.BILLING_TRANSACTIONS && !canExportBilling) {
+      return [];
+    }
+    const listed = await this.store.list(exportType);
+    const templates = canExportBilling
+      ? listed
+      : listed.filter((template) => template.exportType !== CsvExportType.BILLING_TRANSACTIONS);
     // The database orders by binary collation ("Z" before "a"); users expect "a, B, c". The list is small.
     return templates.sort(
       (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || (a.name < b.name ? -1 : 1),
     );
   }
 
-  public async findOne(id: number): Promise<CsvExportTemplateRecord> {
+  public async findOne(id: number, canExportBilling: boolean): Promise<CsvExportTemplateRecord> {
     const template = await this.store.find(id);
     if (!template) {
       throw new NotFoundException(`CSV export template ${id} not found`);
     }
+    this.assertTypeAccess(template.exportType, canExportBilling);
     return template;
   }
 
-  public async create(dto: CreateCsvExportTemplateDto): Promise<CsvExportTemplateRecord> {
+  public async create(dto: CreateCsvExportTemplateDto, canExportBilling: boolean): Promise<CsvExportTemplateRecord> {
+    this.assertTypeAccess(dto.exportType, canExportBilling);
     return await this.guardNameConflict(() =>
       this.store.create({
         name: dto.name,
@@ -56,8 +68,12 @@ export class CsvExportTemplatesService {
     );
   }
 
-  public async update(id: number, dto: UpdateCsvExportTemplateDto): Promise<CsvExportTemplateRecord> {
-    await this.findOne(id);
+  public async update(
+    id: number,
+    dto: UpdateCsvExportTemplateDto,
+    canExportBilling: boolean,
+  ): Promise<CsvExportTemplateRecord> {
+    await this.findOne(id, canExportBilling);
     const updated = await this.guardNameConflict(() =>
       this.store.update(id, {
         name: dto.name,
@@ -70,9 +86,17 @@ export class CsvExportTemplatesService {
     return updated;
   }
 
-  public async remove(id: number): Promise<void> {
-    await this.findOne(id);
+  public async remove(id: number, canExportBilling: boolean): Promise<void> {
+    await this.findOne(id, canExportBilling);
     await this.store.remove(id);
+  }
+
+  private assertTypeAccess(exportType: CsvExportType, canExportBilling: boolean): void {
+    if (exportType === CsvExportType.BILLING_TRANSACTIONS && !canExportBilling) {
+      throw new ForbiddenException(
+        "Billing transaction templates require billing.read and the 'billing' license module",
+      );
+    }
   }
 
   private async guardNameConflict<T>(save: () => Promise<T>): Promise<T> {

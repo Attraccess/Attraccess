@@ -21,6 +21,7 @@ import { ProjectSwitch1796500000200 } from './1796500000200-project-switch';
 import { ReleaseDecisions1796600000000 } from './1796600000000-release-decisions';
 import { ScadaFeed1796600000001 } from './1796600000001-scada-feed';
 import { ScadaFeedPersonalDataRevision1796600000002 } from './1796600000002-scada-feed-personal-data-revision';
+import { BillingManagerReportsExport1796600000003 } from './1796600000003-billing-manager-reports-export';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -47,4 +48,5 @@ export const postgresMigrations = [
   ReleaseDecisions1796600000000,
   ScadaFeed1796600000001,
   ScadaFeedPersonalDataRevision1796600000002,
+  BillingManagerReportsExport1796600000003,
 ];
