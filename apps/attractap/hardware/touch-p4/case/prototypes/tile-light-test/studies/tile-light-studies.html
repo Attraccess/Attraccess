@@ -123,12 +123,13 @@ summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); font-weight
 
   <div class="cols">
     <section class="panel">
-      <h2>Results so far (29 Nov 2026)</h2>
+      <h2>Results so far (1 Dec 2026)</h2>
       <ul>
         <li><strong>Out:</strong> <b>A</b> and <b>A2</b>. Dots with a mask layer did not look right.</li>
         <li><strong>Favourite so far:</strong> <b>E2</b>, two 1.4 mm lines, possibly with D's halo (<b>E2+D</b>).</li>
         <li><strong>Liked a lot:</strong> <b>E</b>, the two light lines. <b>E1</b>, <b>E2</b> and <b>E3</b> try one line, wider lines and a single band.</li>
         <li><strong>Nice look, poor print:</strong> <b>F</b>. Its 4.8 mm windows are too wide for the 0.4 mm skin to bridge, leaving holes. <b>F2</b> narrows them, <b>F3</b> adds ribs under the skin. In transparent ABS the windows fill solid and the problem goes away.</li>
+        <li><strong>Printing in transparent ABS (1 Dec):</strong> one-piece E2, E2D, F, F3, D and G, plus the new <b>M</b>, millimetre paper (plate 4, see the README).</li>
         <li><strong>Still printing:</strong> the two-part <b>C</b>, <b>D</b>, <b>G</b> and <b>H</b> (frames in ABS, clear PLA inserts).</li>
       </ul>
     </section>
@@ -188,6 +189,9 @@ function geo(x, y) {
   const ix = x * 0.7071 + y * 0.7071, iy = x * 0.7071 - y * 0.7071, P = 2.4;
   const lx = Math.abs((((ix / P) % 1) + 1) % 1 - 0.5), ly = Math.abs((((iy / P) % 1) + 1) % 1 - 0.5);
   g.infill = Math.max(clamp((lx - 0.38) / 0.08, 0, 1), clamp((ly - 0.38) / 0.08, 0, 1));
+  // M: millimetre paper, 0.4 mm lines every 2 mm and 0.8 mm lines every 10 mm, from the plinth to the tile edge
+  const dm = (v, p) => Math.abs(v - p * Math.round(v / p));
+  g.grid = Math.max(cov(dm(x, 2) - 0.2), cov(dm(y, 2) - 0.2), cov(dm(x, 10) - 0.4), cov(dm(y, 10) - 0.4));
   return g;
 }
 
@@ -210,6 +214,15 @@ function baseAlb(g, v) {
 const G = (g, i, s) => { const dx = g.x - LEDS[i][0], dy = g.y - LEDS[i][1]; return Math.exp(-(dx * dx + dy * dy) / (2 * s * s)); };
 
 const V = [
+  { id: "M", letter: "M", name: "Millimetre paper", verdict: ["next", "printing"], tags: ["transparent ABS", "CAD: clear face + grid"], isNew: true,
+    sum: "The whole face, from the plinth to the tile's edge, is clear ABS split into squares by a fine black grid, like millimetre paper.",
+    off: "A smoky clear ring with a crisp black grid: 0.4 mm lines every 2 mm, a bolder 0.8 mm line every 10 mm.",
+    lit: "The squares near each LED light up and fade out across the grid; a spinner reads as a glow sliding over graph paper.",
+    print: "One piece in three colours. Channel clear up to z 4.5, a 0.8 mm clear face layer over the whole face, the grid in black in its top 0.4 mm so light still spreads under the lines. Plate 4, notches 7 / 0.",
+    risk: "Clear over the channel shows what is inside when off, and the squares far from an LED (corners, outer edge) stay dim. The black lines are 1–2 extrusion widths, so they may print a little uneven.",
+    face: g => { if (g.sdPl < 0) return WHITE; return mix(CLEAR, BLACK, g.grid); },
+    emit: g => g.ring > 0 && g.sdPl > 0 ? { t: 0.42 * g.ring * (1 - 0.85 * g.grid), s: 5.5, f: 0.4 } : null,
+    section: "M" },
   { id: "E2D", letter: "E2+D", name: "Wide lines with halo", verdict: ["like", "favourite"], tags: ["needs transparent", "CAD: D + slots"], isNew: true,
     sum: "E2's two 1.4 mm lines plus D's halo: light also spills out under the black plinth's step and washes the face around it.",
     off: "Two clear grey lines in the ring and a thin clear line round the foot of the black square.",
@@ -408,6 +421,9 @@ function sec(kind) {
     case "F2": case "F3": r(10.5, 0, 4.5, 2.4, "black"); r(10.5, 2.4, 4.5, 1.2, "white"); r(21.8, 0, 0.6, 2.4, "black"); r(21.8, 2.4, 0.6, 1.2, "white"); r(15, 2.4, 6.8, 1.2, "white"); r(10.5, 2.6, 11.9, 0.2, "black");
       if (kind === "F2") { r(16.8, 2.4, 2.4, 0.8, "air"); glow.push([18, 3.6, 2.4]); } else { r(15.9, 2.4, 4.2, 0.8, "air"); glow.push([18, 3.6, 4.2]); }
       plinth(); break;
+    case "M": r(10.5, 0, 4.5, 2.8, "white"); r(21.8, 0, 0.6, 2.8, "white"); r(15, 0.8, 6.8, 2.0, "clear"); r(14.5, 2.8, 7.9, 0.8, "clear");
+      [16, 18, 22].forEach(x => r(x - 0.2, 3.2, 0.4, 0.4, "black")); r(19.6, 3.2, 0.8, 0.4, "black"); plinth();
+      glow.push([16.9, 3.6, 1.6], [21, 3.6, 1.6], [18.4, 3.6, 7.8, 0.35]); break;
     case "G": r(10.5, 0, 4.5, 3.6, "white"); r(21.8, 0, 0.6, 3.6, "white"); r(15, 0.8, 6.8, 2.0, "clear"); r(14.5, 2.8, 7.9, 0.8, "white"); plinth();
       glow.push([18.4, 3.6, 7.8]); break;
   }
