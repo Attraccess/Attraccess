@@ -4,6 +4,7 @@ insert (or air) is printed in transparent ABS as part of the tile.
 Notches tell the prints apart: the top flange edge (+y) counts the study, the bottom edge (-y) the variant.
   1 E2    lines, slots filled clear under the white skin     | +1 bottom: E2-c, the lines run clear through the face
   2 E2D   E2 lines plus D's halo                              | +1 bottom: E2D-c, clear lines through the face
+                                                              | +2 bottom: E2D-h, channel in air, halo a 1.6 mm clear wall
   3 F     16 segments, clear windows under the white skin     | +1 bottom: F-wide, windows across the whole ring
   4 F3    F with 0.4 mm white ribs every 2 mm in the windows  | +1 bottom: F3-wide
   5 D     halo step: clear channel and plinth step
@@ -73,6 +74,11 @@ for skin_clear, nb, suffix in ((False, 0, "w"), (True, 1, "c")):
     lines = prism(LINES, ROOF0, FACE if skin_clear else SKIN0)
     emit(f"E2-{suffix}", filled - notches(1, nb), lines)
     emit(f"E2D-{suffix}", filled - notches(2, nb), lines + D_CLEAR)
+# E2D-h: E2D-c with the channel left in air, as in E2. The halo is a 1.6 mm clear wall around the plinth core,
+# from the back up to the plinth's top; the core inside it stays white and reflects.
+HALO = prism(rrect(15.0, 3.6).difference(rrect(13.4, 2.0)), 0, FACE) \
+    + prism(rrect(14.5, 4.0).difference(rrect(12.9, 2.4)), FACE, 6.3)
+emit("E2D-h", filled - notches(2, 2), prism(LINES, ROOF0, FACE) + HALO)
 
 # ---- F and F3: walls at 0 and +-10.7 mm along each side and on the diagonals, black below the roof ----
 walls2d = []
