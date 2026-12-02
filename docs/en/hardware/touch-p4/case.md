@@ -38,22 +38,25 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
   faceplate; a black centre 29 mm square with a white keyhole stands 1.8 mm proud of it. Its flange sits
   behind the cap's front wall, so it cannot be pried off from outside.
   - **Light.** The board's 16 LEDs form a square ring 21.4 mm from the tile's centre on every side, 10.7 mm
-    apart. The white ring round the black centre, 7.9 mm wide (14.5 to 22.4 mm from the centre), carries a
-    dot matrix that lights up: 92 dots of 2 mm on a 3 mm grid, two rows on every side (15.5 to 20.5 mm
-    from the centre). Its corners step like pixels.
-  - **Light channel.** The LEDs shine into a channel in the tile's back that runs round the whole ring under
-    the dots, 15 to 21.8 mm from the centre, with a roof 1.2 mm thick (`tile_roof_t`). Each dot is a blind
-    hole from the channel through the roof that stops 0.4 mm under the face (`tile_skin_t`): the light
-    passes this skin, and the face stays closed against dirt and moisture and towards the LEDs
-    (electrostatic discharge). The roof prints on supports in the channel; the skin prints as two 0.2 mm
-    layers, the first bridging the holes.
-  - **Why dots.** In a light test (28 November 2026, white ABS+, a phone torch behind) a solid roof of
-    2.8 mm let almost no light through, 1.2 mm a fair amount, 0.6 mm a good amount. Open holes through the
-    roof were brightest. A 0.1 or 0.2 mm skin over holes 2.7 mm deep let little through; the 0.2 mm skin
-    over the 1.2 mm roof came close to the open holes and hides them. Dots over the whole ring rather than
-    one per LED make the light visible as a pattern, not as 16 spots. On 29 November 2026 the big pixels
-    with a 0.2 mm skin (one 0.2 mm layer) sagged and left gaps; the 0.4 mm skin closed but is dim in white
-    ABS+. Transparent ABS for the tile is to come and may allow a thinner or lighter skin.
+    apart. The white ring round the black centre, 7.9 mm wide (14.5 to 22.4 mm from the centre), carries
+    two lines of light: square rings of transparent ABS, 1.4 mm wide (`tile_line_w`), 16.5 and 19.5 mm from
+    the centre, their corners rounded to 3.0 and 4.2 mm. A halo of transparent ABS, 1.6 mm wide
+    (`tile_halo_w`), lights the edge of the black centre: it runs round the white core from the tile's back
+    up to the black top.
+  - **Light channel.** The LEDs shine into an open channel in the tile's back that runs round the whole
+    ring, 15 to 21.8 mm from the centre, under a roof 1.2 mm thick (`tile_roof_t`). The lines run through
+    the roof to the face, and the halo forms the channel's inner wall. The face stays closed: the lines
+    are solid plastic, flush with it, so there is no opening for dirt and moisture or towards the LEDs
+    (electrostatic discharge). A black layer 0.2 mm thick lies in the roof, 0.8 mm under the face
+    (`Tile mask`), so that light shows only in the lines and not through the white between them.
+  - **Why these lines.** In white ABS+ (28 and 29 November 2026) light came through only where the roof
+    was open, and a printed skin over openings either sagged (0.2 mm) or was dim (0.4 mm). Transparent ABS
+    fills the openings instead of leaving them empty, and the whole tile prints in one piece in three
+    colours. On 1 December 2026 eleven designs were printed this way: lines, windows, a light panel and a
+    grid. Two lines running clear through to the face were the brightest and the best liked. Filling the
+    channel with transparent ABS made them dimmer, because transparent ABS is not fully clear. The halo
+    as a thin wall, with the channel left open, kept their brightness (printed 2 December 2026, chosen
+    as the design).
   - **Core.** Inside the ring the tile stays white. In white plastic light scatters instead of being guided:
     a white core sends what strays inwards back towards the rim, while a black one would absorb it and
     dim the rim. The black top hides the core.
@@ -146,7 +149,7 @@ Each 3MF already lies on its print face. Print them in ABS+ (see [Printing](#pri
 | --- | --- | --- | --- | --- | --- |
 | Cap | [`attractap-cap.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.step) | 1 | RAL 5021 | its front face |
 | Faceplate | [`attractap-faceplate.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.3mf), with the wordmark [`attractap-faceplate-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.step) | 1 | RAL 5021, stripe and wordmark white | its front face |
-| Tap tile | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Black top; keyhole, outline ring and body plain white (the body carries the LEDs' light). Supports in the light channel, from the build plate only; 0.2 mm layers keep the 0.4 mm skin over the dots as two layers | its back |
+| Tap tile | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Three colours: lines and halo transparent ABS, top and the layer in the roof black, keyhole, outline ring and body white. Supports in the light channel, from the build plate only, in white; none above 4.35 mm. 0.1 mm layers from 3.8 mm up, for the 0.2 mm black layer | its back |
 | Dock | [`attractap-dock.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.step) | 1 | Marble white | its back |
 | Display frame | [`attractap-display-frame.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.step) | 1 | Any | its board side |
 | Stand (desk only) | [`attractap-stand.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.step) | 1 | Marble white | its desk face |
@@ -171,6 +174,9 @@ The hardware (heat-set inserts, screws, tape, cable ties) is listed in the
 - Material: ABS+ on a filament printer. For a reader that is sold, the filament needs a data sheet
   stating its flammability class; whether plain ABS+ is enough is in the
   [compliance checklist](hardware/touch-p4/compliance.md).
+- The tap tile prints in three colours on a printer with a filament changer: white and black ABS+ and
+  transparent ABS (tested with Bambu Lab ABS transparent). The same data sheet question applies to the
+  transparent filament.
 - Every part has one flat face to lie on and is meant to print without supports. None has been
   sliced yet, so that is unconfirmed.
 
@@ -258,14 +264,11 @@ files for it, and use `rsvg-convert` for labels.
     edge); the tape on the LCD is the insulation.
   - Turning the jack the other way does not work without a longer case: below the display its plug
     room shrinks from 51 to 32 mm, and a wall cable would need a plug ending 12 mm below the jack.
-- **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, and on 28 November
-  to the dot matrix.
-  - The roof over the wide channel prints well on supports in the channel (test of 28 November). The skin
-    over the dots: 0.2 mm sagged, 0.4 mm closed but dim (29 November). Repeat in transparent ABS with the test
-    prints in [`case/prototypes/tile-light-test/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/prototypes/tile-light-test).
-    Changed on 29 November to two rows of 2 mm dots.
-  - How evenly and how brightly the dots light up, the inner rows (up to 6 mm from the LEDs) against the
-    outer ones.
+- **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, and on 2 December
+  to two lines and a halo in transparent ABS.
+  - The light design was chosen from test prints lit by a phone standing in for the LEDs. How evenly and how
+    brightly the lines light up over the real LEDs is not yet seen, the inner line (5 mm from the LEDs)
+    against the outer one.
   - Whether the board sits on all four bosses with the tile clamped under it. The tile's back lies on
     the board with no gap in CAD. If a corner of the board then stands off its boss, sand the tile's back.
   - The board's lower left corner (seen from the front) is screwed since 28 November 2026: the fourth

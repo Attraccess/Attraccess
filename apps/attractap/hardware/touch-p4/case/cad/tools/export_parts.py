@@ -37,7 +37,7 @@ def groups(design):
     depth = next(p["value"] for p in design["params"] if p["name"] == "D")    # front of the faceplate
     wordmark = sorted((n for n in body if n.startswith("Wordmark inlay")), key=lambda n: (len(n), n))
     faceplate = ["Faceplate", "Faceplate stripe"]
-    tile = ["Tile", "Tile top", "Tile inlay", "Tile keyhole"]
+    tile = ["Tile", "Tile clear", "Tile mask", "Tile top", "Tile inlay", "Tile keyhole"]
     assembly = [n for n in body if n != "Ethernet plug (ref)" and "render prop" not in n and n not in wordmark]
     face_down = {"origin": [0, 0, 0], "axis": [1, 0, 0], "angle": "180 deg"}      # front face down: half a turn about X
 

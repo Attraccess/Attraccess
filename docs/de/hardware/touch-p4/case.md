@@ -42,22 +42,25 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   Flansch sitzt hinter der Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
   - **Licht.** Die 16 LEDs der Platine bilden einen quadratischen Ring, auf jeder Seite 21,4 mm von der Mitte
     der Kachel, 10,7 mm voneinander entfernt. Der weiße Ring um die schwarze Mitte, 7,9 mm breit (14,5 bis
-    22,4 mm von der Mitte), trägt eine Punktmatrix, die aufleuchtet: 92 Punkte von 2 mm in einem Raster von
-    3 mm, zwei Reihen auf jeder Seite (15,5 bis 20,5 mm von der Mitte). Ihre Ecken springen wie Pixel.
-  - **Lichtkanal.** Die LEDs leuchten in einen Kanal in der Rückseite der Kachel, der unter den Punkten um den
-    ganzen Ring läuft, 15 bis 21,8 mm von der Mitte, mit einer Decke von 1,2 mm (`tile_roof_t`). Jeder Punkt ist
-    ein Sackloch vom Kanal durch die Decke, das 0,4 mm unter der Fläche endet (`tile_skin_t`): Das Licht geht
-    durch diese Haut, und die Fläche bleibt geschlossen gegen Schmutz und Feuchtigkeit und zu den LEDs hin
-    (elektrostatische Entladung). Die Decke wird auf Stützen im Kanal gedruckt; die Haut aus zwei Schichten
-    von 0,2 mm, deren erste die Löcher überbrückt.
-  - **Warum Punkte.** In einem Lichttest (28. November 2026, weißes ABS+, eine Handylampe dahinter) ließ eine
-    massive Decke von 2,8 mm fast kein Licht durch, 1,2 mm ziemlich viel, 0,6 mm viel. Offene Löcher durch die
-    Decke waren am hellsten. Eine Haut von 0,1 oder 0,2 mm über 2,7 mm tiefen Löchern ließ wenig durch; die Haut
-    von 0,2 mm über der Decke von 1,2 mm kam an die offenen Löcher heran und verbirgt sie. Punkte über den
-    ganzen Ring statt einem je LED machen das Licht als Muster sichtbar, nicht als 16 Flecken. Am
-    29. November 2026 hing bei den großen Pixeln eine Haut von 0,2 mm (eine Schicht von 0,2 mm) durch und
-    ließ Lücken; die Haut von 0,4 mm schloss, ist in weißem ABS+ aber dunkel. Transparentes ABS für die Kachel
-    kommt noch und erlaubt vielleicht eine dünnere oder hellere Haut.
+    22,4 mm von der Mitte), trägt zwei Lichtlinien: quadratische Ringe aus transparentem ABS, 1,4 mm breit
+    (`tile_line_w`), 16,5 und 19,5 mm von der Mitte, ihre Ecken mit 3,0 und 4,2 mm gerundet. Ein Lichtsaum aus
+    transparentem ABS, 1,6 mm breit (`tile_halo_w`), lässt den Rand der schwarzen Mitte leuchten: Er läuft um
+    den weißen Kern von der Rückseite der Kachel bis zur schwarzen Oberseite.
+  - **Lichtkanal.** Die LEDs leuchten in einen offenen Kanal in der Rückseite der Kachel, der um den ganzen
+    Ring läuft, 15 bis 21,8 mm von der Mitte, unter einer Decke von 1,2 mm (`tile_roof_t`). Die Linien gehen
+    durch die Decke bis zur Fläche, der Lichtsaum bildet die innere Wand des Kanals. Die Fläche bleibt
+    geschlossen: Die Linien sind massiver Kunststoff, bündig mit ihr, also ohne Öffnung für Schmutz und
+    Feuchtigkeit oder zu den LEDs hin (elektrostatische Entladung). Eine schwarze Schicht von 0,2 mm liegt in
+    der Decke, 0,8 mm unter der Fläche (`Tile mask`), damit Licht nur in den Linien erscheint und nicht durch
+    das Weiß dazwischen.
+  - **Warum diese Linien.** In weißem ABS+ (28. und 29. November 2026) kam Licht nur dort durch, wo die Decke
+    offen war, und eine gedruckte Haut über Öffnungen hing entweder durch (0,2 mm) oder war dunkel (0,4 mm).
+    Transparentes ABS füllt die Öffnungen, statt sie leer zu lassen, und die ganze Kachel druckt sich in einem
+    Stück in drei Farben. Am 1. Dezember 2026 wurden so elf Entwürfe gedruckt: Linien, Fenster, eine
+    Leuchtfläche und ein Raster. Zwei Linien, die klar bis zur Fläche durchgehen, waren am hellsten und
+    gefielen am besten. Ein mit transparentem ABS gefüllter Kanal machte sie dunkler, weil transparentes ABS
+    nicht ganz klar ist. Der Lichtsaum als dünne Wand, mit offenem Kanal, behielt ihre Helligkeit (gedruckt am
+    2. Dezember 2026, als Design gewählt).
   - **Kern.** Innerhalb des Rings bleibt die Kachel weiß. In weißem Kunststoff wird Licht gestreut, nicht
     geführt: Ein weißer Kern wirft, was nach innen streut, zum Rand zurück, ein schwarzer würde es schlucken
     und den Rand dunkler machen. Die schwarze Oberseite verdeckt den Kern.
@@ -153,7 +156,7 @@ Jede 3MF-Datei liegt bereits auf ihrer Druckfläche. Drucken Sie sie in ABS+ (si
 | --- | --- | --- | --- | --- | --- |
 | Kappe | [`attractap-cap.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-cap.step) | 1 | RAL 5021 | ihrer Vorderseite |
 | Frontplatte | [`attractap-faceplate.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.3mf), mit Schriftzug [`attractap-faceplate-logo.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate.step), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-faceplate-logo.step) | 1 | RAL 5021, Streifen und Schriftzug weiß | ihrer Vorderseite |
-| Tap-Kachel | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Oberseite schwarz; Schlüsselloch, Umrissring und Körper reines Weiß (der Körper führt das Licht der LEDs). Stützen im Lichtkanal, nur von der Druckplatte; Schichten von 0,2 mm erhalten die Haut von 0,4 mm über den Punkten als zwei Schichten | ihrer Rückseite |
+| Tap-Kachel | [`attractap-tile.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-tile.step) | 1 | Drei Farben: Linien und Lichtsaum transparentes ABS, Oberseite und die Schicht in der Decke schwarz, Schlüsselloch, Umrissring und Körper weiß. Stützen im Lichtkanal, nur von der Druckplatte, in Weiß; keine über 4,35 mm. Schichten von 0,1 mm ab 3,8 mm, für die schwarze Schicht von 0,2 mm | ihrer Rückseite |
 | Dock | [`attractap-dock.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-dock.step) | 1 | Marmorweiß | seiner Rückseite |
 | Displayrahmen | [`attractap-display-frame.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-display-frame.step) | 1 | Beliebig | seiner Platinenseite |
 | Ständer (nur Tisch) | [`attractap-stand.3mf`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.3mf) | [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-stand.step) | 1 | Marmorweiß | seiner Tischseite |
@@ -178,6 +181,9 @@ Die Hardware (Einschmelzmuttern, Schrauben, Klebeband, Kabelbinder) ist in der
 - Material: ABS+ auf einem Filamentdrucker. Für einen Leser, der verkauft wird, braucht das Filament ein
   Datenblatt, das seine Brennbarkeitsklasse nennt; ob einfaches ABS+ genügt, steht in der
   [Konformitäts-Checkliste](hardware/touch-p4/compliance.md).
+- Die Tap-Kachel druckt sich in drei Farben auf einem Drucker mit Filamentwechsler: weißes und schwarzes ABS+
+  und transparentes ABS (getestet mit Bambu Lab ABS transparent). Dieselbe Frage nach dem Datenblatt gilt
+  für das transparente Filament.
 - Jedes Teil hat eine ebene Fläche zum Aufliegen und soll ohne Stützstrukturen druckbar sein. Keines wurde
   bisher geslict, das ist also unbestätigt.
 
@@ -267,13 +273,11 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
   - Die Buchse andersherum zu drehen geht nicht ohne ein längeres Gehäuse: Unter dem Display schrumpft ihr
     Steckerraum von 51 auf 32 mm, und ein Kabel aus der Wand bräuchte einen Stecker, der 12 mm unter der
     Buchse endet.
-- **Tap-Kachel und LED-Ring.** Am 27. November 2026 für den Ring aus 16 LEDs der Platine geändert, am 28. November
-  auf die Punktmatrix.
-  - Die Decke über dem breiten Kanal druckt sich auf Stützen im Kanal gut (Test vom 28. November). Die Haut
-    über den Punkten: 0,2 mm hing durch, 0,4 mm schloss, ist aber dunkel (29. November). In transparentem ABS
-    wiederholen, mit den Testdrucken in [`case/prototypes/tile-light-test/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/prototypes/tile-light-test). Am 29. November auf zwei Reihen von Punkten mit 2 mm geändert.
-  - Wie gleichmäßig und wie hell die Punkte leuchten, die inneren Reihen (bis 6 mm von den LEDs) gegenüber den
-    äußeren.
+- **Tap-Kachel und LED-Ring.** Am 27. November 2026 für den Ring aus 16 LEDs der Platine geändert, am 2. Dezember
+  auf zwei Linien und einen Lichtsaum aus transparentem ABS.
+  - Das Lichtdesign wurde an Testdrucken gewählt, die ein Handy anstelle der LEDs beleuchtete. Wie gleichmäßig
+    und wie hell die Linien über den echten LEDs leuchten, ist noch nicht gesehen, die innere Linie (5 mm von
+    den LEDs) gegenüber der äußeren.
   - Ob die Platine mit der darunter eingeklemmten Kachel auf allen vier Schraubdomen sitzt. Die Rückseite der
     Kachel liegt im CAD ohne Spalt auf der Platine. Steht dann eine Ecke der Platine von ihrem Schraubdom ab,
     schleifen Sie die Rückseite der Kachel ab.

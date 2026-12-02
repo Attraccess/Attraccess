@@ -29,7 +29,7 @@ def rot(p, origin, axis, deg):
 
 # ---------- bodies ----------
 WORDMARK = ["Wordmark inlay"] + [f"Wordmark inlay ({i})" for i in range(2, 11)]
-TILE = ["Tile", "Tile top", "Tile inlay", "Tile keyhole"]
+TILE = ["Tile", "Tile clear", "Tile mask", "Tile top", "Tile inlay", "Tile keyhole"]
 PCB_BODY = "attractap-touch-p4-unsaved-export-lowFx6_PCB"
 G = {
     "cap": (["Cap"], [-47.4, -109.25, 3], [47.4, 57.05, 22.8]),
@@ -75,7 +75,8 @@ LOOK = [
     {"command": "appearance.assign", "params": {"bodies": ["Faceplate"], "color": BLUE}},
     {"command": "appearance.assign", "params": {"bodies": ["Faceplate stripe", "Tile inlay", "Tile keyhole"], "color": WHITE}},
     {"command": "appearance.assign", "params": {"bodies": ["Tile"], "color": "#F6F4EC"}},
-    {"command": "appearance.assign", "params": {"bodies": ["Tile top"], "color": BLACK}},
+    {"command": "appearance.assign", "params": {"bodies": ["Tile top", "Tile mask"], "color": BLACK}},
+    {"command": "appearance.assign", "params": {"bodies": ["Tile clear"], "color": "#DCE6EA"}},
     {"command": "appearance.assign", "params": {"bodies": [PCB_BODY], "color": "#1F6B43"}},
     {"command": "appearance.assign", "params": {"bodies": ["ESP32-C5 module (ref)"], "color": "#3A3F44"}},
     {"command": "appearance.assign", "params": {"bodies": ["Faceplate magnet (ref)", "Dock magnet (ref)", "Faceplate washer (ref)"],
