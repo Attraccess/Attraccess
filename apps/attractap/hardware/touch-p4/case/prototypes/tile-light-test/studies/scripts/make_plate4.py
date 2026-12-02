@@ -1,9 +1,12 @@
 # Plate 4: one-piece tiles (E2, E2D, F, F3, D, G, M) in transparent, white and black ABS (from build_onepiece.py).
+# make_plate4.py <stldir> <out.3mf> [tile ...]: with tile names, a plate of just those (plate 5: E2D-h).
 # Filament 1 = black, 2 = white, 3 = transparent.
 import zipfile, sys, os, trimesh
 src, out = sys.argv[1], sys.argv[2]
 B, W, T = 1, 2, 3
 TILES = [("E2-w", (92.0, 204.0)), ("E2-c", (144.0, 204.0)), ("E2D-w", (196.0, 204.0)), ("E2D-c", (248.0, 204.0)), ("F", (92.0, 152.0)), ("F-wide", (144.0, 152.0)), ("F3", (196.0, 152.0)), ("F3-wide", (248.0, 152.0)), ("D", (92.0, 100.0)), ("G", (144.0, 100.0)), ("M", (196.0, 100.0))]
+if len(sys.argv) > 3:                    # only the named tiles, in a row at the plate centre (plate 5: E2D-h)
+    TILES = [(n, (170.0 + 52.0 * (i - (len(sys.argv) - 4) / 2), 160.0)) for i, n in enumerate(sys.argv[3:])]
 COMMON = [("inlay-white", W), ("keyhole-white", W)]
 SUPPORT = {"enable_support": "1", "support_type": "normal(auto)", "support_style": "snug", "support_on_build_plate_only": "1",
            "support_top_z_distance": "0.2", "support_interface_top_layers": "2", "bridge_no_support": "0",

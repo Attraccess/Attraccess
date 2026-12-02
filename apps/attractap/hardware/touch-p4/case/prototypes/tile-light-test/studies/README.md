@@ -7,7 +7,7 @@ with the rest of `tile-light-test/`.
 The studies replace the tile's dot ring with other ways of letting the 16 LEDs through. Each study keeps the case
 tile's outline, plinth and 0.4 mm skin. Notches in the flange, cut from the back, tell the prints apart.
 
-## Where things stand (1 Dec 2026)
+## Where things stand (2 Dec 2026)
 
 | Study | Notches | What it is | Status |
 | --- | --- | --- | --- |
@@ -40,6 +40,15 @@ yet. The notches are new: the top flange edge (+y) counts the study, the bottom 
 | G | 6 / 0 | light panel: clear channel up to z 4.5 under a 0.8 mm white skin |
 | **M** | 7 / 0 | **new:** millimetre paper. Clear face from the plinth to the outer edge, black grid on top (0.4 mm every 2 mm, 0.8 mm every 10 mm, 0.4 mm deep), clear channel below |
 
+**Plate 4 results (2 Dec 2026).** Only two were liked: **E2-c** (1 / 1) and **E2D-c** (2 / 1). E2-c is the favourite
+and clearly brighter. The likely reason: E2D-c fills the whole channel with transparent ABS, and the transparent ABS
+is not fully clear, so it eats light on the way to the lines. All other plate 4 tiles are ruled out.
+
+Plate 5 tests **E2D-h** (2 / 2): E2D-c with the channel left in air, as in E2-c. The halo is only a 1.6 mm clear
+wall around the plinth core (`rrect(15, 3.6) - rrect(13.4, 2.0)` up to the face, then
+`rrect(14.5, 4.0) - rrect(12.9, 2.4)` up to the plinth top). The core inside stays white and reflects. Sent to the
+H2S on 2 Dec, not judged yet.
+
 ## Files
 
 - [`tile-light-studies.html`](tile-light-studies.html): the simulator. It renders every study still in the running
@@ -51,6 +60,7 @@ yet. The notches are new: the top flange edge (+y) counts the study, the bottom 
   - `h2s-plate3-E2-E2D.3mf`: tile E2 with its plinth parts and the E2D frame (about 71 min).
   - `h2s-plate4-clear-onepiece.3mf`: the eleven one-piece tiles above in three filaments: 1 black, 2 white,
     3 transparent, all with the Bambu ABS profile (about 7 h 45 min, 169 g of which 68 g transparent).
+  - `h2s-plate5-E2D-h.3mf`: tile E2D-h, same filaments (about 2 h, 30 g).
 - `inserts/`: the clear inserts as STL (`C`, `D`, `G`, `H`) and the four on one A1 mini plate
   (`a1mini-plate-C-D-H-G.stl`). E2D uses the D insert. Slice with `scripts/process-inserts.json` (0.2 mm, 100 %
   infill, supports from the plate only, no brim).
@@ -61,7 +71,7 @@ yet. The notches are new: the top flange edge (+y) counts the study, the bottom 
   - `build_e2.py <tile.3mf> <outdir>`: E2 and E2D.
   - `build_onepiece.py <tile.3mf> <outdir>`: the one-piece three-colour tiles of plate 4.
   - `make_plate.py`, `make_plate2.py`, `make_plate3.py`, `make_plate4.py <stldir> <out.3mf>`: the unsliced H2S
-    plates, with layer height ranges, support settings and support blockers per object.
+    plates (`make_plate4.py <stldir> <out.3mf> E2D-h` makes plate 5), with layer height ranges, support settings and support blockers per object.
   - `add_project_settings.py <print/h2s-plate3-E2-E2D.3mf> <plate.3mf>`: gives an unsliced plate 4 the three-filament
     project settings. Without them the Bambu Studio CLI prints every part in filament 1.
   - `insert_plate.py`: the A1 mini insert plate (run from the folder that holds `clear/`).
