@@ -73,11 +73,68 @@ Einzelheiten stehen in den verlinkten Abschnitten.
 | 17 | Abblockkondensatoren | alle bleiben | Sie folgen Espressifs HDG v2.0, NXPs PN532-Referenz und dem Datenblatt der SK6812 |
 | 18 | Umgebung von U202 | Bauteil bleibt (Espressif verlangt TLV62569); TP803 neben C234 versetzt; Rückführung | Der 10 mm lange VDD_HP-Stummel zu TP803 ist weg. Die Messleitung des Teilers: siehe [Kernwandler](#kernwandler) |
 | 19 | DC-Wandler U104 | 100 nF C122 direkt über VIN und GND; EN-Teiler über dem Wandler | Seine Eingangsschleife war die größte der Platine (6,3 mm², kein Hochfrequenzkondensator), und DC_EN lief um die Spule ([Hot Loops](#schaltwandler-hot-loops)) |
-| 20 | +5V unter L101 | auf In2 neu verlegt | Die Leiterbahn lief zwischen den Pads von L101, 0,16 mm vom Pad des Schaltknotens ([3,3-V-Wandler](#33-v-wandler)) |
+| 20 | +5V unter L101 | auf In2 neu verlegt | Die Leiterbahn lief zwischen den Pads von L101, 0,16 mm vom Pad des Schaltknotens ([3,3-V-Wandler](#_33-v-wandler)) |
 | 21 | Nasse Elektrolytkondensatoren | C103 Festpolymer; C120 ein Hybridkondensator mit 10000 h und Dämpfungswiderstand R120 | C103: Silvertel verlangt einen Low-ESR-Kondensator mit 100 uF oder mehr. C120: Das vorgeschlagene 5000-h-Bauteil ist laut Datenblatt ein 3000-h-Bauteil, und die passenden 5000-h-Bauteile dämpfen zu wenig; der Hybridkondensator hält länger, und der Widerstand hält die Dämpfung über seine ganze Lebensdauer ([DC-Eingang](#dc-eingang)) |
 
 Keine Änderung: der Hintergrundbeleuchtungs-Boost AP3032 (vom Prüfer akzeptiert) und die NFC-Antenne (keine
 Anmerkungen).
+
+## Zweite externe Prüfung, Dezember 2026
+
+Ein zweiter externer Prüfer ist Revision A mit demselben Prüfpaket durchgegangen (Rückmeldung vom 2. Dezember 2026).
+Die Punkte wurden am 2. Dezember 2026 beantwortet. Status: **beschlossen** (entschieden, Arbeit steht an),
+**vorgeschlagen** (günstig, wartet auf eine Entscheidung), **beantwortet** (keine Änderung), **abgelehnt** (mit Grund).
+
+| # | Punkt | Status | Entscheidung und Begründung |
+|---|---|---|---|
+| 1 | Keine Abschirmung über dem ESP32-P4; für CE ein EMV-geschirmtes Modul verwenden | vorgeschlagen | Der P4 hat keinen Funk, aber sein 400-MHz-Kern, PSRAM und RGB-Bus sind die stärksten digitalen Quellen der Platine. Die EMV-Vorprüfung entscheidet. Vor der Bestellung prüfen, ob ein Rahmen für ein Schirmblech um P4, Quarz und Flash passt (bestückt nur, wenn die Vorprüfung es verlangt). Ein P4-Modul bleibt an Punkt 14 vom November gebunden: Es hilft nur, wenn es geschirmt ist, und ändert Kosten, Beschaffung und Layout ([Betrachtete Alternativen](#betrachtete-alternativen)) |
+| 2 | Unbenutzte P4-Pins brauchen einen Pull-down in der Software | vorgeschlagen | Firmware-Regel: jeder unbenutzte Pin und in der WLAN-Version die RMII-Pins zum nicht bestückten PHY als Eingang mit Pull-down ([Pinbelegung und Firmware-Portierung](hardware/touch-p4/firmware-port.md)) |
+| 3 | Der PN532 bleibt auf absehbare Zeit lieferbar | beantwortet | Der PN532 bleibt, mit Tokmas als zweiter Quelle |
+| 4 | Display-Flexkabel: sollte gehen, braucht einen Test am Bauteil | beantwortet | Vor der Bestellung am Musterpanel geprüft, zusammen mit Punkt 17 |
+| 5 | Ideale Dioden sind übertrieben; Schottky-Dioden verwenden | abgelehnt | Punkt 1 vom November: Schottky-Dioden kosten etwa 0,3 W, etwa 3 K mehr im Gehäuse, in dem das Display bei PoE 6 K Reserve hat ([Quellen auf der 5-V-Schiene](#quellen-auf-der-5-v-schiene)) |
+| 6 | Warum ein Ideal-Dioden-Controller nur für den Verpolschutz? | beantwortet | Den Verpolschutz macht D105 (SS310). Die LM74700 entkoppeln die 5-V-Quellen, damit keine eine andere speist, bei 20 mV Abfall ([DC-Eingang](#dc-eingang)) |
+| 7 | Eine Schottky-Diode hielte +5V in einem sicheren Bereich | abgelehnt | Normgerechte USB-Quellen bleiben bei 5,5 V oder darunter; das eFuse trennt fehlerhafte bei 5,53 bis 5,74 V ab ([Die Obergrenze der 5-V-Schiene](#die-obergrenze-der-5-v-schiene)). Eine Diode senkte die Schiene auch am unteren Ende des USB-Bereichs und kostete die Wärme aus Punkt 5 |
+| 8 | C112 und C113 sind übertrieben | abgelehnt | Sie sind die Wandlerseite des Pi-Filters (40 bis 50 dB bei 1,1 MHz, mit L103, Punkt 5 vom November). Jedes 2,2-uF-/100-V-Bauteil behält bei 24 V 1,5 uF ([DC-Eingang](#dc-eingang)) |
+| 9 | Ist D106 neben D107 und D105 nötig? | für Revision A abgelehnt | D107 begrenzt am Stecker, D106 hinter L103 am Wandler. Mit beiden hält die 1-kV-Surge-Simulation den Wandler bei 38,3 V seiner 40 V. D106 entfällt nur, wenn eine Surge-Simulation ohne sie diese Reserve hält |
+| 10 | C116 ist nicht nötig | abgelehnt | C115 und C116 sind die beiden 22-uF-Ausgangskondensatoren des DC-Wandlers. Die Ausgangskapazität eines intern kompensierten Wandlers zu halbieren braucht eine Stabilitätsprüfung und einen Lastsprung auf der Platine; die Ersparnis sind ein paar Cent |
+| 11 | PoE-Eingang: in der EMV-Vorprüfung prüfen | beantwortet | Im Plan der Vorprüfung ([CE- und Marktcheckliste](hardware/touch-p4/compliance.md)) |
+| 12 | Ausgangskapazität des TLV62569: TIs Referenz prüfen | beantwortet | Gegen TIs Tabelle 4 geprüft, die Quelle der Grenze von 52,8 uF; eine dokumentierte Einschränkung mit Lastsprung bei der Inbetriebnahme ([3,3-V-Wandler](#_33-v-wandler)) |
+| 13 | RMII: keine Serienwiderstände nötig; evtl. 0-Ohm-Plätze | beantwortet | Keine Widerstände auf Revision A. Revision B: 0-Ohm-Plätze auf den Sendeleitungen, wenn das Fan-out am MCU Platz lässt |
+| 14 | NFC-EMV-Filter bei 14,3 MHz, sollten es 13,56 MHz sein? | beantwortet | 14,3 MHz ist die Eckfrequenz des Filters, mit Absicht etwas über dem Träger von 13,56 MHz ([NFC](#nfc)) |
+| 15 | NFC: das Layout einer bestehenden Platine übernehmen | beschlossen | Die Antenne des roten PN532-Moduls V3 nachbauen, das die heutigen Leser verwenden; siehe unten. Nichts begrenzt die Größe von Platine, Kachel oder Gehäuse |
+| 16 | LED-Datenleitung mit 800 kHz neben der Schleife; auf die andere Seite legen | beschlossen, über Punkt 15 | Das Risiko ist echt ([NFC](#nfc): 2,9 V induziert, Tiefpass R709/C727). Eine andere Lage öffnet die Windung über den Spalt der Schleife nicht. Mit der nachgebauten Schleife wird der LED-Ring so gelegt, dass seine Datenleitung den Spalt nicht kreuzt (die Kette beginnt und endet dort); sonst bleibt der Tiefpass. Die Inbetriebnahme zählt falsche LED-Farben bei eingeschaltetem Feld |
+| 17 | Das FFC könnte gespiegelt sein (Versteifung auf der „falschen“ Seite) | vorgeschlagen | Vor der Bestellung am Musterpanel prüfen, auf welcher Seite seines Flexkabels Kontakte und Versteifung liegen, gegen den Bottom-Contact-Stecker J601 ([Displaymontage und Flexkabel](#displaymontage-und-flexkabel)) |
+| 18 | DC-Eingang ohne Gleichtaktdrossel: in der Vorprüfung prüfen | beantwortet | Im Plan; ein Klappferrit ist die erste Abhilfe ([DC-Eingang](#dc-eingang)) |
+| 19 | Merkmale an der Fertigungsgrenze: mit JLCPCBs DFM-Werkzeug prüfen | vorgeschlagen | Die Gerber vor der Bestellung durch JLCPCBs DFM-Prüfung (jlcdfm.com) laufen lassen, zusätzlich zu `fab_margins.py` |
+| 20 | Wärme: die Chiptemperatur in der Firmware prüfen | beantwortet | Firmware-Regel 3 liest den Temperatursensor des P4 und dimmt über etwa 80 °C erst die LEDs, dann die Hintergrundbeleuchtung ([Pinbelegung und Firmware-Portierung](hardware/touch-p4/firmware-port.md)) |
+
+Keine Anmerkungen: Lagenaufbau, DC-TVS, eFuse-Abschaltschwellen, Ethernet-Paare und Mittelanzapfungen,
+PoE-Potenzialtrennung, Hintergrundbeleuchtungs-Boost, LED-Versorgung, Summer, ESD an der Kachel. Vom Prüfer
+übersprungen: Buchsenpins hinter dem Display, Leistungsbilanz, Einschaltreihenfolge, Manipulationssensoren, Kupfer,
+Hot Loops, Bestückung.
+
+### Beschlossen: die Antenne des roten PN532-Moduls nachbauen
+
+Die Schleife auf Revision A (4 Windungen, 35 x 37 mm) ist simuliert, nicht erprobt. Das rote PN532-Modul V3
+(Elechouse-Design, 42,7 x 40,4 mm, Leiterplattenantenne, laut Handbuch 5 bis 7 cm Reichweite) verwenden die heutigen
+Leser mit dieser Firmware und diesen Karten. Schaltplan, Layout und Lizenz sind nicht veröffentlicht, und seine vielen
+Kopien unterscheiden sich; deshalb wird die Antenne von einem Modul aus einem Leser im Einsatz abgenommen, durch Messen:
+
+1. Beide Seiten im Maßstab 1:1 scannen. Die Schleife vermessen: Umriss, Windungen, Leiterbreite und Abstand,
+   Speisepunkte, Kupfer und Bauteile in ihrer Nähe.
+2. Induktivität und Widerstand der Schleife bei 13,56 MHz mit einem Netzwerkanalysator messen, die Anpassbauteile
+   (EMV-Filter, Serien- und Parallelkondensatoren, Dämpfungswiderstände, Empfangspfad) nach dem Auslöten mit einem
+   LCR-Meter.
+3. Das Modul so messen, wie es ist: Resonanz und Senderstrom, als Ziel für die Platine.
+4. Gemessene Schleife und Werte in `sim/nfc_loop.py` und `sim/nfc_match.py` übernehmen; sie müssen mit Schritt 3
+   übereinstimmen.
+5. Im Generator: dieselbe Schleife und dieselben Anpasswerte sowie der Abstand des Moduls zu Kupfer und Metall.
+   NFC-Bereich, LED-Ring, Kachel und Gehäuse wachsen um sie herum; die LED-Datenleitung bleibt aus dem Spalt der
+   Schleife (Punkt 16).
+6. Die Inbetriebnahme vergleicht die Lesereichweite mit einem Leser im Einsatz, mit montiertem Display.
+
+PN532-Chip und Firmware bleiben, wie sie sind. Übernommen werden am Bauteil gemessene Maße und Werte, nicht die
+Dateien des Herstellers.
 
 ## Mechanik
 

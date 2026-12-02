@@ -70,10 +70,63 @@ as they are. The details are in the sections linked.
 | 17 | Decoupling capacitors | all stay | They follow Espressif's HDG v2.0, NXP's PN532 reference and the SK6812 datasheet |
 | 18 | U202 surroundings | part stays (Espressif requires TLV62569); TP803 moved next to C234; feedback sense | The 10 mm VDD_HP stub to TP803 is gone. The divider's sense line: see [Core converter](#core-converter) |
 | 19 | DC converter U104 | 100 nF C122 straight across VIN and GND; EN divider above the converter | Its input loop was the board's largest (6.3 mm², no high-frequency capacitor) and DC_EN ran round the inductor ([hot loops](#switching-converters-hot-loops)) |
-| 20 | +5V under L101 | rerouted on In2 | The track ran between L101's pads, 0.16 mm from the switch-node pad ([3.3 V converter](#33-v-converter)) |
+| 20 | +5V under L101 | rerouted on In2 | The track ran between L101's pads, 0.16 mm from the switch-node pad ([3.3 V converter](#_33-v-converter)) |
 | 21 | Wet electrolytics | C103 solid polymer; C120 a 10000 h hybrid with a damping resistor R120 | C103: Silvertel asks for a low-ESR capacitor of 100 uF or more. C120: the proposed 5000 h part is a 3000 h part by its datasheet, and the 5000 h parts that fit damp too little; the hybrid lasts longer and the resistor keeps the damping for its whole life ([DC input](#dc-input)) |
 
 No action: the backlight boost AP3032 (accepted by the reviewer) and the NFC antenna (no remarks).
+
+## Second outside review, December 2026
+
+A second outside reviewer went through revision A with the same review package (feedback of 2 December 2026).
+The points were answered on 2 December 2026. Status: **approved** (decided, work to do), **proposed** (cheap, waits
+for a decision), **answered** (no change), **rejected** (with the reason).
+
+| # | Point | Status | Decision and reason |
+|---|---|---|---|
+| 1 | No shield over the ESP32-P4; use an EMI-shielded module for CE | proposed | The P4 has no radio, but its 400 MHz core, PSRAM and RGB bus are the board's strongest digital sources. The pre-compliance scan decides. Before ordering, check whether a shield-can frame fits round the P4, its crystal and flash (fitted only if the scan asks for it). A P4 module stays tied to November point 14: it helps only if it is shielded, and it changes cost, sourcing and the layout ([Alternatives considered](#alternatives-considered)) |
+| 2 | Unused P4 pins need a pull-down in software | proposed | Firmware rule: every unused pin, and on the wifi version the RMII pins to the PHY that is not fitted, as an input with pull-down ([Pin map and firmware port](hardware/touch-p4/firmware-port.md)) |
+| 3 | PN532 stays available for the foreseeable future | answered | The PN532 stays, with the Tokmas second source |
+| 4 | Display flex: should work, needs a physical test | answered | Checked on the sample panel before ordering, together with point 17 |
+| 5 | Ideal diodes are overkill; use Schottky diodes | rejected | November point 1: Schottky OR-ing costs about 0.3 W, about 3 K more in the case, where the display has 6 K to spare on PoE ([Sources onto the 5 V rail](#sources-onto-the-5-v-rail)) |
+| 6 | Why an ideal-diode controller just for reverse polarity? | answered | Reverse polarity is D105 (SS310). The LM74700s OR the 5 V sources so that none feeds another, at 20 mV drop ([DC input](#dc-input)) |
+| 7 | A Schottky would keep +5V in a safe range | rejected | Compliant USB sources stay at 5.5 V or below; the eFuse cuts faulty ones off at 5.53 to 5.74 V ([The 5 V rail's ceiling](#the-5-v-rail39s-ceiling)). A diode would also drop the rail at the bottom of the USB range and cost the heat of point 5 |
+| 8 | C112 and C113 are overkill | rejected | They are the converter side of the pi filter (40 to 50 dB at 1.1 MHz, with L103, November point 5). Each 2.2 uF / 100 V part keeps 1.5 uF at 24 V ([DC input](#dc-input)) |
+| 9 | Is D106 needed next to D107 and D105? | rejected for revision A | D107 clamps at the connector, D106 behind L103 at the converter. With both, the 1 kV surge simulation keeps the converter at 38.3 V of its 40 V. D106 goes only if a surge simulation without it keeps that margin |
+| 10 | C116 is not needed | rejected | C115 and C116 are the DC converter's two 22 uF output capacitors. Halving the output capacitance of an internally compensated converter needs a stability check and a load step on the board; the saving is a few cents |
+| 11 | PoE front end: check in pre-compliance | answered | In the pre-compliance plan ([CE and market checklist](hardware/touch-p4/compliance.md)) |
+| 12 | TLV62569 output capacitance: check TI's reference | answered | Checked against TI's table 4, the source of the 52.8 uF limit; a documented limitation with a load step at bring-up ([3.3 V converter](#_33-v-converter)) |
+| 13 | RMII: no series resistors needed; maybe 0 ohm positions | answered | No resistors on revision A. Revision B: 0 ohm positions on the transmit lines, if the MCU's fan-out leaves room |
+| 14 | NFC EMC filter at 14.3 MHz, should it be 13.56 MHz? | answered | 14.3 MHz is the filter's corner, set a little above the 13.56 MHz carrier on purpose ([NFC](#nfc)) |
+| 15 | NFC: copy the layout of an existing board | approved | Clone the antenna of the red PN532 module V3 that today's readers use; see below. Nothing limits the board, tile or case size |
+| 16 | LED data line at 800 kHz next to the loop; route it on the other side | approved, through point 15 | The risk is real ([NFC](#nfc): 2.9 V induced, R709/C727 low-pass). Another layer does not open the turn across the loop's gap. With the cloned loop the LED ring is placed so its data line does not cross the gap (chain starts and ends there); otherwise the low-pass stays. Bring-up counts wrong LED colours with the field on |
+| 17 | FFC may be mirrored (stiffener on the "wrong" side) | proposed | Before ordering, confirm on the sample panel which side of its flex carries the contacts and the stiffener, against the bottom-contact J601 ([Display mounting and flex](#display-mounting-and-flex)) |
+| 18 | DC input without common-mode choke: check in pre-compliance | answered | In the plan; a clip-on ferrite is the first remedy ([DC input](#dc-input)) |
+| 19 | Features at the fab limit: check with JLCPCB's DFM tool | proposed | Run the Gerbers through JLCPCB's DFM check (jlcdfm.com) before ordering, in addition to `fab_margins.py` |
+| 20 | Heat: check the chip temperature in firmware | answered | Firmware rule 3 reads the P4's temperature sensor and dims LEDs, then backlight, above about 80 °C ([Pin map and firmware port](hardware/touch-p4/firmware-port.md)) |
+
+No remarks: stack-up, DC TVS, eFuse lockout, Ethernet pairs and centre taps, PoE isolation, backlight boost, LED
+supply, buzzer, tap tile ESD. Skipped by the reviewer: jack pins behind the display, power budget, power-up order,
+tamper sensors, copper, hot loops, assembly.
+
+### Approved: clone the red PN532 module's antenna
+
+The loop on revision A (4 turns, 35 x 37 mm) is simulated, not proven. The red PN532 module V3 (Elechouse design,
+42.7 x 40.4 mm, PCB antenna, 5 to 7 cm range by its manual) is what today's readers use with this firmware and these
+cards. Its schematic, layout and licence are not published, and the many copies of it differ, so the antenna is taken
+from a module out of a reader in use, by measurement:
+
+1. Scan both sides at 1:1. Measure the loop: outline, turns, track width and pitch, feed points, and the copper and
+   parts near it.
+2. Measure the loop's inductance and resistance at 13.56 MHz with a network analyser, and the matching parts (EMC
+   filter, series and parallel capacitors, damping resistors, receive path) with an LCR meter after desoldering.
+3. Measure the module as it is: resonance and transmitter current, as the target for the board.
+4. Put the measured loop and values into `sim/nfc_loop.py` and `sim/nfc_match.py`; they must agree with step 3.
+5. In the generator: the same loop and matching values, and the module's clearance to copper and metal. The NFC zone,
+   LED ring, tap tile and case grow round it; the LED data line stays out of the loop's gap (point 16).
+6. Bring-up compares the read range with a reader in use, with the display fitted.
+
+The PN532 chip and the firmware stay as they are. We take dimensions and values measured from the part, not the
+maker's files.
 
 ## Mechanics
 
