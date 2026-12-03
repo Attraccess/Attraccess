@@ -76,7 +76,7 @@ describe('Matter plugin bundle', () => {
     }
     const expectUsable = (plugin: ReturnType<typeof loadWith>['plugin']) => {
       expect(plugin.register({}).controllers).toHaveLength(5);
-      expect(Object.keys((plugin as unknown as { storage: { tables: object } }).storage.tables)).toHaveLength(11);
+      expect(Object.keys((plugin as unknown as { storage: { tables: object } }).storage.tables)).toHaveLength(14);
       expect((plugin as unknown as { auditDomains: { domain: string }[] }).auditDomains[0].domain).toBe('matter');
     };
 
