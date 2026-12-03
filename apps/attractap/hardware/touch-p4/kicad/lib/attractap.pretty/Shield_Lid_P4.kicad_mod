@@ -1,0 +1,51 @@
+(footprint "Shield_Lid_P4"
+	(version 20240108)
+	(generator "attractap_make_lib")
+	(layer "F.Cu")
+	(descr "Snap-on shield lid over the ESP32-P4 block, 0.2 mm sheet, 3.0 mm high; walls on the clip lines (geometry.SHIELD_WALL). Fitted by hand after assembly")
+	(property "Reference" "REF**"
+		(at -15.25 -11.75 0)
+		(layer "F.Fab")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(property "Value" "Shield_Lid_P4"
+		(at 0 13.75 0)
+		(layer "Dwgs.User")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)
+	(fp_line
+		(start -18.25 -12.75)
+		(end 18.25 -12.75)
+		(stroke (width 0.15) (type solid))
+		(layer "Dwgs.User")
+	)
+	(fp_line
+		(start 18.25 -12.75)
+		(end 18.25 12.75)
+		(stroke (width 0.15) (type solid))
+		(layer "Dwgs.User")
+	)
+	(fp_line
+		(start 18.25 12.75)
+		(end -18.25 12.75)
+		(stroke (width 0.15) (type solid))
+		(layer "Dwgs.User")
+	)
+	(fp_line
+		(start -18.25 12.75)
+		(end -18.25 -12.75)
+		(stroke (width 0.15) (type solid))
+		(layer "Dwgs.User")
+	)
+	(fp_text user "SHIELD LID"
+		(at 0 11.75 0)
+		(layer "Dwgs.User")
+		(effects (font (size 0.8 0.8) (thickness 0.12)))
+	)
+	(model "${KIPRJMOD}/lib/attractap.3dshapes/Shield_Lid_P4.stpz"
+		(offset (xyz 0 0 2.8))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
+)

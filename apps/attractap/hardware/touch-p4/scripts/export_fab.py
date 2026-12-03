@@ -45,7 +45,7 @@ NAME = 'attractap-touch-p4'
 CLI = os.environ.get('KICAD_CLI') or (
     os.path.join(os.environ['KICAD'], 'bin', 'kicad-cli') if os.environ.get('KICAD') else 'kicad-cli')
 VARIANTS = {'wifi': {''}, 'lan': {'', 'lan'}}
-NOT_ASSEMBLED = ('TP', 'H', 'FID', 'ANT')          # bare copper / holes, nothing to place
+NOT_ASSEMBLED = ('TP', 'H', 'FID', 'ANT', 'SHL')   # bare copper / holes, nothing to place; SHL: the shield lid, by hand
 
 
 def copper_layers(pcb):

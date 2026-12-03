@@ -13,6 +13,7 @@ from sexpr import Sym, dumps, find, first, loads
 from footprint_silk import buzzer_plus_mark, trim_silk
 import design as design_mod
 from lib_symbols import write_derived
+from lib_shield import GENERATED, attach_model
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.normpath(os.path.join(HERE, '..', '..', 'kicad', 'lib'))
@@ -388,20 +389,6 @@ def p4_signal_pads(tree):
             pad.append([Sym('solder_mask_margin'), mask])
 
 
-MODEL_DIR = '${KIPRJMOD}/lib/attractap.3dshapes/'
-
-
-def attach_model(tree, name):
-    """The footprint's 3D model from kicad/lib/attractap.3dshapes, placed as lib_models.MODELS says."""
-    import lib_models
-    if name not in lib_models.MODELS:
-        return
-    _src, off, rot = lib_models.MODELS[name]
-    tree[:] = [i for i in tree if not (isinstance(i, list) and i and i[0] == 'model')]
-    tree.append([Sym('model'), MODEL_DIR + name + '.stpz', [Sym('offset'), [Sym('xyz')] + list(off)],
-                 [Sym('scale'), [Sym('xyz'), 1, 1, 1]], [Sym('rotate'), [Sym('xyz')] + list(rot)]])
-
-
 def fix_footprint(name, text, fresh=True):
     """Repair two habits of the converter: mechanical holes as plated pads, thermal vias without a number.
     fresh=False: the footprint comes from the project library and has the outline fixes already."""
@@ -497,6 +484,8 @@ def refit():
         path = os.path.join(folder, file)
         if name == ANT_NAME:
             new = antenna_footprint()
+        elif name in GENERATED:
+            new = GENERATED[name]()
         elif name == LED_NAME:
             continue
         elif name == y2_footprint()[0]:
@@ -510,6 +499,8 @@ def refit():
     print('wrote', LED_NAME)
     name, text = y2_footprint()
     open(os.path.join(folder, name + '.kicad_mod'), 'w', encoding='utf-8').write(text)
+    for name, make in GENERATED.items():
+        open(os.path.join(folder, name + '.kicad_mod'), 'w', encoding='utf-8').write(make())
     write_derived()
 
 
@@ -528,6 +519,9 @@ def main(src):
             continue
         if name == y2_footprint()[0]:
             open(dst, 'w', encoding='utf-8').write(y2_footprint()[1])
+            continue
+        if name in GENERATED:
+            open(dst, 'w', encoding='utf-8').write(GENERATED[name]())
             continue
         text = open(os.path.join(src, 'lcsc.pretty', name + '.kicad_mod'), encoding='utf-8').read()
         # 3D models are not shipped in the repository

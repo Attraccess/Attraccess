@@ -42,11 +42,11 @@ def main():
     refs = sorted(boxes)
     bad = 0
     for i, a in enumerate(refs):
-        if a.startswith('ANT'):
+        if a.startswith(('ANT', 'SHL')):           # the antenna's copper, the shield lid over the parts
             continue
         ax1, ay1, ax2, ay2 = boxes[a]
         for c in refs[i + 1:]:
-            if c.startswith('ANT'):
+            if c.startswith(('ANT', 'SHL')):
                 continue
             bx1, by1, bx2, by2 = boxes[c]
             ox = min(ax2, bx2) - max(ax1, bx1)
