@@ -100,7 +100,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   private readonly reportedIn = new Map<string, string>();
   /** Node → the `changedAt` of the last `node_restarted` report acted on. */
   private readonly restartsSeen = new Map<string, string>();
-  /** Fabric/node → the tail of its event writes: the live stream and a recovery read must not race on one ledger key. */
+  /** Node ID → the tail of its health-row writes (see {@link queued}). */
   private readonly nodeQueues = new Map<string, Promise<unknown>>();
 
   constructor(
@@ -183,9 +183,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
    * before the plugin's baseline and were never part of any observed range.
    */
   ingestEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null = null): Promise<void> {
-    return this.serialized(`${payload.fabricId}/${payload.nodeId}`, () =>
-      this.applyEvent(payload, receivedAt, recoverFrom),
-    );
+    return this.queued(payload.nodeId, () => this.applyEvent(payload, receivedAt, recoverFrom));
   }
 
   private async applyEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null): Promise<void> {
@@ -245,49 +243,53 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   /** The sidecar's report of a node's subscription health. */
   async ingestHealth(report: NodeHealth, receivedAt: string): Promise<void> {
     const effects = newEffects();
-    await this.storage.transaction(async (tables) => {
-      const target = await resolveTarget(tables, report.fabricId, report.nodeId, null);
-      if (!target) return void (this.stats.unknownNode += 1);
-      const nodeRef = target.node.id;
-      const row = await this.healthRow(tables, nodeRef, receivedAt);
-      const wasActive = row.subscriptionActive === true;
-      const baseline = bigOrNull(row.lastEventNumber) ?? bigOrNull(report.maxEventNumber);
-      const observationBroke = wasActive && !report.subscriptionActive;
-      // The sidecar keeps the reason until the next one, so later reports and every snapshot repeat it: a restart is
-      // the same restart while its `changedAt` is the same.
-      const restarted = report.reason === 'node_restarted' && this.restartsSeen.get(nodeRef) !== report.changedAt;
-      if (restarted) this.restartsSeen.set(nodeRef, report.changedAt);
-      if ((observationBroke || restarted) && baseline !== null) {
-        // Events from here on may be missed until a recovery read fetched them.
-        row.recoverFrom ??= (baseline + 1n).toString();
-        row.unobservedSince ??= receivedAt;
-      }
-      row.connectionState = report.connectionState;
-      row.subscriptionActive = report.subscriptionActive;
-      // Without a subscription the sidecar knows no interval: the last negotiated one still says how long this
-      // device may be silent, so the window does not grow to the default while it is lost.
-      row.maxIntervalSec = report.maxIntervalSec ?? row.maxIntervalSec;
-      row.intermittent = report.intermittent;
-      row.icd = report.icd === null ? (row.icd ?? null) : JSON.stringify(report.icd);
-      row.healthReason = report.reason;
-      row.lastContactAt = latest(row.lastContactAt, report.lastAliveAt, report.lastReportAt);
-      this.markReported(nodeRef);
-      await this.writeHealth(tables, target.node, row, receivedAt, effects, [
-        'recoverFrom',
-        'unobservedSince',
-        'connectionState',
-        'subscriptionActive',
-        'maxIntervalSec',
-        'intermittent',
-        'icd',
-        'healthReason',
-        'lastContactAt',
-      ]);
-      if (restarted) effects.reconcile.push({ trigger: 'node_restarted', nodeRef });
-      else if (!wasActive && report.subscriptionActive && row.recoverFrom !== null) {
-        effects.reconcile.push({ trigger: 'subscription_reestablished', nodeRef });
-      }
-    });
+    await this.queued(report.nodeId, () =>
+      this.storage.transaction(async (tables) => {
+        const target = await resolveTarget(tables, report.fabricId, report.nodeId, null);
+        if (!target) return void (this.stats.unknownNode += 1);
+        const nodeRef = target.node.id;
+        const row = await this.healthRow(tables, nodeRef, receivedAt);
+        const wasActive = row.subscriptionActive === true;
+        const baseline = bigOrNull(row.lastEventNumber) ?? bigOrNull(report.maxEventNumber);
+        const observationBroke = wasActive && !report.subscriptionActive;
+        // The sidecar keeps the reason until the next one, so later reports and every snapshot repeat it: a restart is
+        // the same restart while its `changedAt` is the same.
+        const restarted = report.reason === 'node_restarted' && this.restartsSeen.get(nodeRef) !== report.changedAt;
+        if (restarted) this.restartsSeen.set(nodeRef, report.changedAt);
+        const marks: HealthField[] = [];
+        if ((observationBroke || restarted) && baseline !== null && row.recoverFrom === null) {
+          // Events from here on may be missed until a recovery read fetched them. Written only when set here, so a
+          // report never puts back a mark a recovery has just cleared.
+          row.recoverFrom = (baseline + 1n).toString();
+          row.unobservedSince ??= receivedAt;
+          marks.push('recoverFrom', 'unobservedSince');
+        }
+        row.connectionState = report.connectionState;
+        row.subscriptionActive = report.subscriptionActive;
+        // Without a subscription the sidecar knows no interval: the last negotiated one still says how long this
+        // device may be silent, so the window does not grow to the default while it is lost.
+        row.maxIntervalSec = report.maxIntervalSec ?? row.maxIntervalSec;
+        row.intermittent = report.intermittent;
+        row.icd = report.icd === null ? (row.icd ?? null) : JSON.stringify(report.icd);
+        row.healthReason = report.reason;
+        row.lastContactAt = latest(row.lastContactAt, report.lastAliveAt, report.lastReportAt);
+        this.markReported(nodeRef);
+        await this.writeHealth(tables, target.node, row, receivedAt, effects, [
+          ...marks,
+          'connectionState',
+          'subscriptionActive',
+          'maxIntervalSec',
+          'intermittent',
+          'icd',
+          'healthReason',
+          'lastContactAt',
+        ]);
+        if (restarted) effects.reconcile.push({ trigger: 'node_restarted', nodeRef });
+        else if (!wasActive && report.subscriptionActive && row.recoverFrom !== null) {
+          effects.reconcile.push({ trigger: 'subscription_reestablished', nodeRef });
+        }
+      }),
+    );
     await this.release(effects);
   }
 
@@ -301,21 +303,23 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     if (!isCommissionedFabrics(payload) || typeof payload.value !== 'number' || payload.fabricId === undefined) return;
     const count = payload.value;
     const effects = newEffects();
-    await this.storage.transaction(async (tables) => {
-      const target = await resolveTarget(tables, payload.fabricId as string, payload.nodeId, payload.endpointId);
-      if (!target) return void (this.stats.unknownNode += 1);
-      const row = await this.healthRow(tables, target.node.id, receivedAt);
-      const previous = row.commissionedFabrics;
-      if (previous === count) return;
-      row.commissionedFabrics = count;
-      row.updatedAt = receivedAt;
-      await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'] });
-      if (previous === null) return;
-      const live = payload.source === 'subscription_report' && payload.priming !== true;
-      effects.audits.push(fabricsChangedAudit(target, payload, previous, live ? 'live' : 'recovered', receivedAt));
-      // The device's list of other administrators is read by reconciliation; a recovered change was found by one.
-      if (live) effects.reconcile.push({ trigger: 'administrators_changed', nodeRef: target.node.id });
-    });
+    await this.queued(payload.nodeId, () =>
+      this.storage.transaction(async (tables) => {
+        const target = await resolveTarget(tables, payload.fabricId as string, payload.nodeId, payload.endpointId);
+        if (!target) return void (this.stats.unknownNode += 1);
+        const row = await this.healthRow(tables, target.node.id, receivedAt);
+        const previous = row.commissionedFabrics;
+        if (previous === count) return;
+        row.commissionedFabrics = count;
+        row.updatedAt = receivedAt;
+        await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'], update: ['commissionedFabrics', 'updatedAt'] });
+        if (previous === null) return;
+        const live = payload.source === 'subscription_report' && payload.priming !== true;
+        effects.audits.push(fabricsChangedAudit(target, payload, previous, live ? 'live' : 'recovered', receivedAt));
+        // The device's list of other administrators is read by reconciliation; a recovered change was found by one.
+        if (live) effects.reconcile.push({ trigger: 'administrators_changed', nodeRef: target.node.id });
+      }),
+    );
     await this.release(effects);
   }
 
@@ -355,7 +359,11 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
    * the lowest of them, so the recovery read fetches them again.
    */
   async markMissed(events: readonly DeviceEventPayload[], now: string = new Date().toISOString()): Promise<void> {
-    await this.storage.transaction((tables) => markMissedRows(tables, events, now));
+    const byNode = new Map<string, DeviceEventPayload[]>();
+    for (const event of events) byNode.set(event.nodeId, [...(byNode.get(event.nodeId) ?? []), event]);
+    for (const [nodeId, missed] of byNode) {
+      await this.queued(nodeId, () => this.storage.transaction((tables) => markMissedRows(tables, missed, now)));
+    }
   }
 
   /** Nodes whose events must be recovered, with the first event number to read. */
@@ -376,8 +384,9 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     now: string = new Date().toISOString(),
     continueFrom: bigint | null = null,
   ): Promise<boolean> {
-    const gap = await this.storage.transaction((tables) =>
-      completeRecoveryRow(tables, nodeRef, { lostTo, continueFrom }, now),
+    const node = await this.storage.tables.nodes.get(nodeRef);
+    const gap = await this.queued(node?.nodeId ?? nodeRef, () =>
+      this.storage.transaction((tables) => completeRecoveryRow(tables, nodeRef, { lostTo, continueFrom }, now)),
     );
     await this.release({ ...newEffects(), audits: gap ? [gap] : [] });
     return gap !== null;
@@ -417,10 +426,12 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       // again: a report that landed since the read above is never undone, and an unchanged fleet writes nothing.
       if (!node || deriveHealth(this.factsOf(node, row), now) === row.healthState) continue;
       const effects = newEffects();
-      await this.storage.transaction(async (scoped) => {
-        const fresh = (await scoped.nodeHealth.get(row.nodeRef)) as MatterNodeHealth | null;
-        if (fresh) await this.writeHealth(scoped, node, fresh, at, effects, []);
-      });
+      await this.queued(node.nodeId, () =>
+        this.storage.transaction(async (scoped) => {
+          const fresh = (await scoped.nodeHealth.get(row.nodeRef)) as MatterNodeHealth | null;
+          if (fresh) await this.writeHealth(scoped, node, fresh, at, effects, []);
+        }),
+      );
       await this.release(effects);
     }
   }
@@ -445,7 +456,8 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   ): Promise<void> {
     const previous = row.healthState;
     const next = deriveHealth(this.factsOf(node, row), Date.parse(now));
-    if (next !== previous) {
+    const changed = next !== previous;
+    if (changed) {
       row.healthState = next;
       row.healthSince = now;
       // Judged against the last known state: an outage of the sidecar (unknown) neither hides nor repeats an edge.
@@ -463,11 +475,20 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       effects.health.push({ nodeRef: node.id, state: next, previous });
     }
     row.updatedAt = now;
-    await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'], update: [...fields, ...DERIVED_FIELDS] });
+    // The derived columns only when they changed: an unchanged health never overwrites what a writer before it stored.
+    await tables.nodeHealth.upsert(row, {
+      conflictOn: ['nodeRef'],
+      update: changed ? [...fields, ...DERIVED_FIELDS] : [...fields, 'updatedAt'],
+    });
   }
 
-  /** Runs `work` after every earlier one of the same key: one node's event writes never interleave. */
-  private serialized<T>(key: string, work: () => Promise<T>): Promise<T> {
+  /**
+   * Runs `work` after every earlier one of the same node: every writer of a node's health row (events, reports, the
+   * sweep, recovery marks) goes through here, so none of them writes back what another changed since it read the row.
+   * Keyed by node ID, which the stream names before the node is resolved.
+   */
+  private queued<T>(nodeId: string, work: () => Promise<T>): Promise<T> {
+    const key = `node:${nodeId}`;
     const run = (this.nodeQueues.get(key) ?? Promise.resolve()).then(work, work);
     const tail = run.catch(() => undefined);
     this.nodeQueues.set(key, tail);

@@ -181,8 +181,9 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
           const failed = await this.deviceEvents.ingest(device);
           if (failed.length > 0) this.noteMissed(failed);
         }
-        await this.storeCursor(batch[batch.length - 1]?.cursor ?? null);
+        // Marked before the cursor moves past them: a crash in between must not forget them.
         await this.recoverMissed();
+        await this.storeCursor(batch[batch.length - 1]?.cursor ?? null);
       }
     } finally {
       // In the same tick as the empty-queue check, so an event enqueued right after it starts a new drain.

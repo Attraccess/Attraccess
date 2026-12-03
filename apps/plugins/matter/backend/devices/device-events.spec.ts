@@ -538,6 +538,31 @@ describe('Matter device events, health and Actuation History', () => {
       ]);
     });
 
+    it('keeps the event keys of a node with a recovery pending past their retention', async () => {
+      const old = new Date(T0 + 3 * 24 * 60 * 60_000);
+      await events.markUnobserved();
+      expect(await events.pruneLedger(old)).toBe(0);
+      expect(await h.tables.dedupKeys.get('event:1:5:40')).not.toBeNull();
+      await h.tables.nodeHealth.update({ nodeRef: await nodeRef() }, { recoverFrom: null });
+      expect(await events.pruneLedger(old)).toBe(1);
+    });
+
+    it('never writes back recovery marks or events from a fabric-count report', async () => {
+      await events.markMissed([lockEvent(41)]);
+      const count = (value: number): DeviceStatePayload => ({
+        fabricId: '1',
+        nodeId: '5',
+        endpointId: 0,
+        clusterId: 0x003e,
+        attributeId: 3,
+        value,
+        observedAt: at(7000),
+        source: 'subscription_report',
+      });
+      await events.ingestCommissionedFabrics(count(2), at(7000));
+      expect(await healthRow()).toMatchObject({ recoverFrom: '41', lastEventNumber: '40', commissionedFabrics: 2 });
+    });
+
     it('recovers the events of a node from the lowest one the plugin received but could not apply', async () => {
       await events.markMissed([lockEvent(43), lockEvent(42)]);
       expect(await healthRow()).toMatchObject({ recoverFrom: '42' });

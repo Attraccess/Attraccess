@@ -10,7 +10,7 @@ import { bigOrNull, emptyHealthRow, gapAudit, type PendingAudit } from './histor
 export const DEDUP_RETENTION_MS = 30 * 24 * 60 * 60_000;
 /**
  * Event keys are kept for a shorter time: every event of every cluster writes one, and a duplicate arrives within the
- * sidecar's replay window or a resubscription's priming report. Recovery reads start above the node's last number.
+ * sidecar's replay window or a resubscription's priming report. A node with a recovery pending keeps its keys.
  */
 export const EVENT_KEY_RETENTION_MS = 2 * 24 * 60 * 60_000;
 
@@ -113,9 +113,15 @@ export async function completeRecoveryRow(
   return gap;
 }
 
-/** Drops ledger keys past retention: event keys after two days, the rest after thirty. */
-export async function pruneLedgerRows({ dedupKeys }: MatterTables, now: Date): Promise<number> {
+/** Drops ledger keys past retention: event keys after two days (not while their node recovers), the rest after 30. */
+export async function pruneLedgerRows({ dedupKeys, nodeHealth }: MatterTables, now: Date): Promise<number> {
   const cutoff = (ms: number) => new Date(now.getTime() - ms).toISOString();
-  const events = await dedupKeys.delete({ kind: 'event', createdAt: { lt: cutoff(EVENT_KEY_RETENTION_MS) } });
+  // A node still to recover may read events again that it applied long ago: its event keys stay until it has.
+  const pending = (await nodeHealth.find({ where: { recoverFrom: { ne: null } } })).map((row) => row.nodeRef);
+  const events = await dedupKeys.delete({
+    kind: 'event',
+    createdAt: { lt: cutoff(EVENT_KEY_RETENTION_MS) },
+    ...(pending.length > 0 ? { nodeRef: { notIn: pending } } : {}),
+  });
   return events + (await dedupKeys.delete({ createdAt: { lt: cutoff(DEDUP_RETENTION_MS) } }));
 }
