@@ -76,6 +76,15 @@ it('sends an optional admin password with the add and keeps the form when the de
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
   expect(addDevice).toHaveBeenLastCalledWith({ ipAddress: '192.0.2.7', name: undefined, adminPassword: 'right' });
 });
+it('opens the add drawer empty again after it was cancelled, typed admin password included', async () => {
+  const { rerender } = render(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
+  fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: 'typed-secret' } });
+  rerender(<AddDeviceDrawer isOpen={false} onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+  rerender(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+  expect((screen.getByLabelText('IP address') as HTMLInputElement).value).toBe('');
+  expect((screen.getByLabelText('Admin password (optional)') as HTMLInputElement).value).toBe('');
+});
 it('asks only for the new admin password; the server uses the stored one', async () => {
   vi.mocked(setAdminPassword).mockResolvedValue(device);
   const saved = vi.fn(),

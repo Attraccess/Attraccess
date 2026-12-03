@@ -2,7 +2,7 @@
 // checked against a protected device and stored encrypted; a wrong one adds nothing.
 import { DrawerBody, DrawerHeader, DrawerHeading, Form } from '@heroui/react';
 import { PlusIcon, XIcon } from 'lucide-react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { addDevice } from '../api';
 import { TextFieldRow } from '../shared/TextFieldRow';
 import { useShellyTranslations } from '../i18n';
@@ -29,6 +29,16 @@ export function AddDeviceDrawer({
   const [adminPassword, setAdminPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
+
+  // Each opening starts empty, so a password typed before Cancel is not shown (or sent) again.
+  useEffect(() => {
+    if (isOpen) {
+      setIpAddress('');
+      setName('');
+      setAdminPassword('');
+      setError(null);
+    }
+  }, [isOpen]);
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
