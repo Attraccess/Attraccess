@@ -43,7 +43,7 @@ Zusätzlich können Sie jederzeit **Jetzt sichern** wählen. Die Karte **Backups
 
 ## Der Wiederherstellungsschlüssel
 
-Wenn Sie die Fabric erzeugen, erzeugt Attraccess einen **256-Bit-Wiederherstellungsschlüssel**, angezeigt als gruppierte Großbuchstaben und Ziffern (zum Beispiel `ABCD-EFGH-…`). Die Backups werden mit einem daraus abgeleiteten Schlüssel verschlüsselt.
+Sie legen die Fabric mit **Matter einrichten** an (das Banner, der Tab Inbetriebnahme und die Fabric-Karte auf der Infrastruktur öffnen denselben Einrichtungsdialog; siehe [Matter einrichten](plugins/matter/admin-ui.md#matter-einrichten)). Wenn Sie die Fabric erzeugen, erzeugt Attraccess einen **256-Bit-Wiederherstellungsschlüssel**, angezeigt als gruppierte Großbuchstaben und Ziffern (zum Beispiel `ABCD-EFGH-…`). Die Backups werden mit einem daraus abgeleiteten Schlüssel verschlüsselt.
 
 - Der Schlüssel wird **genau einmal** angezeigt. Sie können ihn kopieren oder als Textdatei herunterladen. Bevor sich der Dialog schließt, müssen Sie das Bestätigungs-Kontrollkästchen aktivieren.
 - **Bewahren Sie ihn außerhalb des Servers auf**, zum Beispiel in einem Passwortmanager und ausgedruckt an einem sicheren Ort. Er wird nie wieder angezeigt und erscheint weder in Logs noch im Audit-Log noch in einem Backup.
@@ -83,7 +83,9 @@ Der Sidecar löscht nie einen Speicher, der die einzige Kopie einer Fabric sein 
 
 1. Installieren Sie ein neues Attraccess **und** starten Sie einen Sidecar mit einem **frischen, leeren Speicher-Volume** (siehe `MATTER_SIDECAR_STORAGE_DIR` in der [Betriebsanleitung](plugins/matter/operator.md#konfiguration)).
 2. Installieren Sie **dasselbe Matter-Plugin-Release**, das das Backup erstellt hat, und verbinden Sie es mit dem Sidecar.
-3. Öffnen Sie **Geräte → Matter**. Der Sidecar meldet keine Fabric, daher bietet Attraccess **Aus Backup wiederherstellen** an.
+3. Öffnen Sie **Geräte → Matter**. Der Sidecar meldet keine Fabric, daher bietet Attraccess **Matter einrichten** an:
+   Wählen Sie es und dann **Aus Backup wiederherstellen** (oder nutzen Sie **Aus Backup wiederherstellen** auf der
+   Backup-Karte im Tab „Infrastruktur“).
 4. Laden Sie Ihre Backup-Datei hoch, geben Sie den Wiederherstellungsschlüssel ein, prüfen Sie und stellen Sie wieder her.
 5. Setzen Sie anschließend jedes Gerät, das nach dem Backup hinzugekommen ist, auf Werkseinstellungen zurück und nehmen Sie es erneut in Betrieb.
 

@@ -18,6 +18,10 @@ Diese Seite behandelt Geräte, die bereits in Ihrem Netzwerk sind (Ethernet oder
 
 Das Gerät wird direkt als **übernommen** durch den Benutzer angelegt, der es in Betrieb genommen hat. Einen eigenen Übernahme-Schritt gibt es nicht. Ein Benutzer mit nur `matter.devices.commission` kann das Gerät in Schritt 4 trotzdem benennen.
 
+### Zuerst: eine Fabric
+
+Die Inbetriebnahme fügt das Gerät der Matter-**Fabric** von Attraccess hinzu, also muss es zuerst eine geben. Bis dahin zeigt der Tab keine Code-Eingabe. Stattdessen erklärt er den Grund und bietet **Matter einrichten** an, das den Einrichtungsdialog auf demselben Tab öffnet (eine neue Fabric anlegen oder eine aus einem Backup wiederherstellen, dann den Wiederherstellungsschlüssel sichern); danach zeigt der Tab die Schritte oben ohne Neuladen. Die Einrichtung braucht `matter.devices.manage`; andere Benutzer lesen, dass ein Administrator mit **Matter-Geräte verwalten** sie übernehmen muss. Ist der Sidecar nicht verbunden oder muss die Fabric wiederhergestellt werden, sagt der Tab das stattdessen, und die Wiederherstellung führt zum Tab Infrastruktur. Siehe [Matter einrichten](plugins/matter/admin-ui.md#matter-einrichten).
+
 ### Eingabeformen
 
 Der Code-Schritt bietet drei Reiter. Alle führen zur selben Anfrage:

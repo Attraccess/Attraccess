@@ -561,4 +561,55 @@ describe('MatterFabricService', () => {
     jest.spyOn(h.connection, 'request').mockRejectedValue(new SidecarUnavailableError('down'));
     expect((await h.fabric.status()).sidecar.reachable).toBe(false);
   });
+
+  describe('readiness (ATT-1464)', () => {
+    it('is "no_fabric" on a connected sidecar without a fabric, and "ready" once one is created', async () => {
+      expect(await h.fabric.readiness()).toEqual({ state: 'no_fabric' });
+      await h.fabric.create(undefined, ADMIN);
+      expect(await h.fabric.readiness()).toEqual({ state: 'ready' });
+    });
+
+    it('is "not_connected" while the sidecar is not connected, before anything else', async () => {
+      h.backend.enterRecovery();
+      h.connection.setState('degraded');
+      expect(await h.fabric.readiness()).toEqual({ state: 'not_connected' });
+    });
+
+    it('is "unreachable" when the sidecar cannot report its fabric', async () => {
+      jest.spyOn(h.connection, 'request').mockRejectedValue(new SidecarUnavailableError('down'));
+      expect(await h.fabric.readiness()).toEqual({ state: 'unreachable' });
+    });
+
+    it('is "recovery_required" for a plugin mismatch, even when the sidecar cannot be asked', async () => {
+      await h.fabric.create(undefined, ADMIN);
+      h.backend.clear();
+      await h.fabric.detect('connect');
+      expect(await h.fabric.readiness()).toEqual({ state: 'recovery_required' });
+      jest.spyOn(h.connection, 'request').mockRejectedValue(new SidecarUnavailableError('down'));
+      expect(await h.fabric.readiness()).toEqual({ state: 'recovery_required' });
+    });
+
+    it('is "recovery_required" when the sidecar needs recovery', async () => {
+      h.backend.enterRecovery();
+      expect(await h.fabric.readiness()).toEqual({ state: 'recovery_required' });
+    });
+
+    it('never offers "no_fabric" for an empty sidecar while the plugin recorded a fabric', async () => {
+      await h.fabric.create(undefined, ADMIN);
+      h.backend.clear();
+      // Not detected yet: the plugin's guard still reads "no mismatch", but the record says a fabric existed.
+      expect(await h.fabric.readiness()).toEqual({ state: 'recovery_required' });
+      expect((await h.fabric.status()).actions.canCreateFabric).toBe(false);
+    });
+
+    it('carries the state only: no fabric identifiers, fingerprints, key or backup information', async () => {
+      const { recoveryKey } = await h.fabric.create(undefined, ADMIN);
+      const readiness = await h.fabric.readiness();
+      expect(Object.keys(readiness)).toEqual(['state']);
+      const text = JSON.stringify(readiness);
+      for (const secret of [h.backend.storage?.fabricId, h.backend.storage?.rootCertFingerprint, recoveryKey?.keyId]) {
+        expect(text).not.toContain(String(secret));
+      }
+    });
+  });
 });

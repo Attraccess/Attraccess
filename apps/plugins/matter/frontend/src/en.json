@@ -162,11 +162,9 @@
       "storage_instance_changed": "The sidecar's storage is a different instance than the one Attraccess recorded.",
       "sidecar_recovery_required": "The sidecar reports that it needs recovery."
     },
-    "uninitializedText": "The sidecar has no fabric yet. Create it to start commissioning devices.",
-    "uninitializedTextReadOnly": "The sidecar has no fabric yet. An administrator needs to create it before devices can be commissioned.",
-    "create": "Create fabric",
-    "createHint": "Creates the Matter fabric on the sidecar, a recovery key and the first backup.",
-    "restoreInstead": "Do you already have a backup of a Matter fabric, for example after reinstalling? Restore it instead of creating a new fabric, so devices stay controllable.",
+    "uninitializedText": "The sidecar has no fabric yet. Set up Matter to start commissioning devices.",
+    "uninitializedTextReadOnly": "The sidecar has no fabric yet. An administrator needs to set up Matter before devices can be commissioned.",
+    "createHint": "Opens the setup: create a new fabric with its recovery key and first backup, or restore one from a backup.",
     "createError": "The fabric could not be created",
     "fabricId": "Fabric ID",
     "generationLabel": "Fabric generation",
@@ -320,7 +318,7 @@
     "network": "The server could not be reached. Check the connection and try again.",
     "not_found": "This no longer exists. Reload the page.",
     "invalid_code": "The setup code is not valid. Check it and enter it again.",
-    "fabric_absent": "The Matter sidecar has no fabric yet. Create the fabric on the Infrastructure tab first.",
+    "fabric_absent": "The Matter sidecar has no fabric yet. Set up Matter first.",
     "fabric_mismatch": "The device does not belong to the sidecar's current fabric. Nothing was changed.",
     "node_not_on_sidecar": "The Matter sidecar does not know this device. Nothing was changed. Run a reconciliation on the Devices tab.",
     "not_shareable": "Only a claimed device in the fabric can be shared.",
@@ -989,7 +987,7 @@
         "ok": "The sidecar has the fabric the plugin recorded.",
         "recovery": "The plugin and the sidecar disagree about the fabric. Choose how to recover in Infrastructure.",
         "unreachable": "The fabric cannot be checked while the sidecar is unreachable.",
-        "uninitialized": "The sidecar has no fabric yet. Create one in Infrastructure.",
+        "uninitialized": "The sidecar has no fabric yet. Set up Matter first.",
         "unknown": "The fabric status is not known."
       }
     },
@@ -1028,6 +1026,44 @@
     "thread": {
       "title": "Thread",
       "text": "Thread health (Border Routers, radios) appears here once Thread support is available."
+    }
+  },
+  "fabricSetup": {
+    "open": "Set up Matter",
+    "askAdmin": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must set up Matter before devices can be added.",
+    "askAdminRecovery": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must recover the fabric on the Infrastructure tab.",
+    "openRecovery": "Open recovery",
+    "banner": {
+      "title": "Set up Matter first",
+      "text": "Matter has no fabric yet, so no devices can be added."
+    },
+    "recovery": {
+      "title": "Matter needs recovery",
+      "text": "The Matter fabric does not match this installation. Devices cannot be added until it is recovered."
+    },
+    "dialog": {
+      "title": "Set up Matter",
+      "explain": "The fabric is Attraccess's own secure Matter network identity. Every device you add joins it. It is created once, protected by a recovery key and backed up automatically.",
+      "explainBackup": "Reinstalled Attraccess and have a backup? Restore it instead: with a new fabric, every device would need a factory reset.",
+      "loading": "Loading the fabric status…",
+      "new": "Set up new",
+      "newText": "Create a new fabric, its recovery key and the first backup.",
+      "newBlocked": "Not available: the sidecar is not ready for a new fabric.",
+      "restore": "Restore from backup",
+      "restoreText": "Bring back the fabric of an earlier installation, with all its devices.",
+      "confirmTitle": "Create a new fabric?",
+      "confirmText": "Attraccess creates the fabric on the sidecar, a recovery key and the first backup. Right after this step you will see the recovery key once: save it somewhere safe.",
+      "create": "Create",
+      "back": "Back",
+      "cancel": "Cancel"
+    },
+    "gate": {
+      "loading": "Checking the fabric…",
+      "noFabricText": "Devices you add join Attraccess's Matter fabric. There is no fabric yet, so devices cannot be added until Matter is set up.",
+      "recoveryText": "The fabric does not match this installation, so devices cannot be added until it is recovered.",
+      "notReadyTitle": "Devices cannot be added yet",
+      "notConnectedText": "Whether Matter is set up cannot be checked until the sidecar is connected.",
+      "unreachableText": "The fabric cannot be checked right now. Try again in a moment."
     }
   }
 }

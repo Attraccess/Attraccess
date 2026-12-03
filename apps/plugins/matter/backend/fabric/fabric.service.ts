@@ -35,6 +35,12 @@ export type FabricBackupStatus = {
   };
 };
 
+/**
+ * Whether devices can be commissioned into the fabric (ATT-1464), for users who may commission but not read the fabric
+ * status. Carries no fabric identifiers, fingerprints, key or backup information.
+ */
+export type FabricReadiness = 'not_connected' | 'unreachable' | 'recovery_required' | 'no_fabric' | 'ready';
+
 export type CreateResult = { status: FabricBackupStatus; recoveryKey: RecoveryKeyReveal | null };
 export type DetectMode = 'connect' | 'event';
 export type DetectOptions = {
@@ -248,6 +254,30 @@ export class MatterFabricService implements OnModuleInit, OnModuleDestroy {
         canStartNew: reachable && required && state === 'uninitialized',
       },
     };
+  }
+
+  /**
+   * The fabric readiness from the same inputs as `status()`, first match wins: not connected, recovery required (the
+   * plugin's mismatch guard), unreachable (`fabric.get` failed), then the sidecar's own state. An uninitialized sidecar
+   * while the plugin recorded a fabric is a recovery case, never "no fabric" (it is exactly when `status()` sets
+   * `canCreateFabric` to false).
+   */
+  async readiness(): Promise<{ state: FabricReadiness }> {
+    if (this.connection.status().state !== 'connected') return { state: 'not_connected' };
+    if (this.guard.recoveryRequired) return { state: 'recovery_required' };
+    let fabric: SidecarFabric;
+    try {
+      fabric = await this.connection.request('fabric.get');
+    } catch {
+      return { state: 'unreachable' };
+    }
+    if (fabric.state === 'initialized') return { state: 'ready' };
+    if (fabric.state === 'uninitialized') {
+      // The same "recorded" as `status()`, whose `canCreateFabric` needs `recorded === null`.
+      const recorded = factsOfRow(await recordedFabricRow(this.tables));
+      return { state: recorded === null ? 'no_fabric' : 'recovery_required' };
+    }
+    return { state: 'recovery_required' };
   }
 
   // --- creating -----------------------------------------------------------------------------------------------------
