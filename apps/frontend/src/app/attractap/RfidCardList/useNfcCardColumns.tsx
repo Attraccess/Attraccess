@@ -8,6 +8,13 @@ import { NfcCardTypeChip } from './NfcCardTypeChip';
 import de from './de.json';
 import en from './en.json';
 
+function compareHexUids(a: string, b: string): number {
+  const left = a.toUpperCase();
+  const right = b.toUpperCase();
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
 export function useNfcCardColumns(onDeleteClick: (cardId: number) => void): DataTableColumn<NfcCard>[] {
   const { t } = useTranslations({ de, en });
   const header = (key: string) => t(`nfcCardsTable.headers.${key}`);
@@ -35,6 +42,8 @@ export function useNfcCardColumns(onDeleteClick: (cardId: number) => void): Data
       sortable: true,
       searchable: true,
       sortValue: (card) => card.uid,
+      // A hex UID: compared character by character, not as a number like the natural sort of other text.
+      compare: (a, b) => compareHexUids(a.uid, b.uid),
       cell: (card) => card.uid,
     },
     {
