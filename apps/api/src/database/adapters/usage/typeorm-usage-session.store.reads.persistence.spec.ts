@@ -155,6 +155,7 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
       expect(await ids({ sortBy: 'endTime', sortDirection: 'asc' })).toEqual([1, 2, 5]);
       expect(await ids({ sortBy: 'endTime', sortDirection: 'desc' })).toEqual([2, 1, 5]);
       expect(await ids({ sortBy: 'usageInMinutes', sortDirection: 'desc' })).toEqual([2, 1, 5]);
+      expect(await ids({ sortBy: 'usageInMinutes', sortDirection: 'asc' })).toEqual([1, 2, 5]);
       expect((await a.store.findHistory(1, 2, 2, undefined, { sortBy: 'startTime' })).data.map((s) => s.id)).toEqual([
         5,
       ]);

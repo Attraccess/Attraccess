@@ -445,6 +445,12 @@ describe('project persistence adapters on real PostgreSQL', () => {
         '2024-01-02',
         '2024-01-03',
       ]);
+      // The running session (no end yet) comes last in both directions.
+      expect(await starts({ sortBy: 'usageInMinutes', sortDirection: 'asc' })).toEqual([
+        '2024-01-02',
+        '2024-01-01',
+        '2024-01-03',
+      ]);
       const secondPage = await usage.listUsageHistory(1, {}, { page: 2, limit: 2 }, { sortBy: 'resource' });
       expect(secondPage.data.map((row) => (row.resource as { name: string }).name)).toEqual(['Lathe']);
     });

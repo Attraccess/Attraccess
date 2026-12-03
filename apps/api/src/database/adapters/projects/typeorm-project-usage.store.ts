@@ -13,6 +13,7 @@ import { BillingTransaction, ResourceUsage, Setting } from '@attraccess/database
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import type { ProjectUsageStore } from '../../../projects/project.port';
 import { applyListSort, type ListSortColumns } from '../list-sort';
+import { USAGE_DURATION_SORT_SQL } from '../usage/usage-duration-sort';
 
 type SummaryRaw = { totalSessions: string | null; totalMinutes: string | null };
 type SpendRaw = { totalSpend: string | null };
@@ -26,12 +27,15 @@ const START_DAY = "to_char(usage.startTime AT TIME ZONE 'UTC', 'YYYY-MM-DD')";
 
 const SPEND_SUM = 'COALESCE(SUM(CASE WHEN tx.amount < 0 THEN -tx.amount ELSE 0 END), 0)';
 
-/** The SQL of each sortable project usage history field; `resource` is the lower-cased resource name the listing selects. */
+/**
+ * The SQL of each sortable project usage history field: `resource` is the lower-cased resource name and
+ * `usageInMinutes` the duration (null while a session runs) the listing selects.
+ */
 const PROJECT_USAGE_HISTORY_SORT_COLUMNS: ListSortColumns<ProjectUsageHistorySortField> = {
   resource: 'resource_name_sort',
   startTime: 'usage.startTime',
   endTime: 'usage.endTime',
-  usageInMinutes: 'usage.usageInMinutes',
+  usageInMinutes: 'usage_duration_sort',
 };
 
 @Injectable()
@@ -64,7 +68,8 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
       .leftJoinAndSelect('usage.project', 'project')
       .where('usage.projectId = :projectId', { projectId })
       .andWhere('usage.lifecyclePending = FALSE')
-      .addSelect('LOWER(resource.name)', 'resource_name_sort');
+      .addSelect('LOWER(resource.name)', 'resource_name_sort')
+      .addSelect(USAGE_DURATION_SORT_SQL, 'usage_duration_sort');
     if (!applyListSort(qb, sort, PROJECT_USAGE_HISTORY_SORT_COLUMNS, 'usage.id')) qb.orderBy('usage.startTime', 'DESC');
     this.applyDateFilters(qb, 'usage', range);
 
