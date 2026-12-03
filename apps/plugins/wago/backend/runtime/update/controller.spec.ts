@@ -6,7 +6,14 @@ import { WagoUpdatesController } from './controller';
 import { WagoManagedRuntimeService } from '../managed/service';
 import { WagoNetworkChangeService } from '../../network/service';
 
-describe('administrator root recovery HTTP boundary', () => {
+/** WAGO needs only `resources.update`; system settings without resource permissions grant nothing. */
+const identities: Record<string, string[]> = {
+  admin: ['resources.update'],
+  operator: [],
+  'settings-admin': ['system.settings.manage'],
+};
+
+describe('resource manager root recovery HTTP boundary', () => {
   let app: INestApplication;
   const recoverPassword = jest.fn(async () => ({ password: 'test-only-recovery-secret' }));
   const retryRuntime = jest.fn(async () => undefined);
@@ -39,7 +46,7 @@ describe('administrator root recovery HTTP boundary', () => {
           req.user = {
             id: 7,
             authenticationMethod: 'session',
-            effectivePermissions: new Set(req.headers['x-test-identity'] === 'admin' ? ['system.settings.manage'] : []),
+            effectivePermissions: new Set(identities[req.headers['x-test-identity']] ?? []),
           };
           return true;
         },
@@ -57,7 +64,7 @@ describe('administrator root recovery HTTP boundary', () => {
   });
   afterAll(() => app.close());
 
-  it('restricts runtime retries to authenticated administrators', async () => {
+  it('restricts runtime retries to authenticated resource managers', async () => {
     await request(app.getHttpServer()).post('/wago/controllers/1/runtime-update/retry').expect(401);
     await request(app.getHttpServer())
       .post('/wago/controllers/1/runtime-update/retry')
@@ -72,7 +79,7 @@ describe('administrator root recovery HTTP boundary', () => {
   });
 
   it.each(['', '/retry', '/retire-credentials'])(
-    'restricts network change %s to authenticated administrators',
+    'restricts network change %s to authenticated resource managers',
     async (suffix) => {
       const path = `/wago/controllers/1/network-change${suffix}`;
       await request(app.getHttpServer()).post(path).send({ targetHost: '192.168.2.50', mqttServerId: 2 }).expect(401);
@@ -86,7 +93,7 @@ describe('administrator root recovery HTTP boundary', () => {
     },
   );
 
-  it('restricts network status and forwards safe administrator requests with their audit actor', async () => {
+  it('restricts network status and forwards safe resource manager requests with their audit actor', async () => {
     const path = '/wago/controllers/1/network-change';
     await request(app.getHttpServer()).get(path).expect(401);
     await request(app.getHttpServer()).get(path).set('x-test-identity', 'operator').expect(403);
@@ -107,7 +114,7 @@ describe('administrator root recovery HTTP boundary', () => {
     expect(apply).toHaveBeenCalledWith(1, null, { userId: 7, authenticationMethod: 'session' }, true);
   });
 
-  it('denies anonymous and non-administrator requests before secret disclosure', async () => {
+  it('denies anonymous and non-resource-manager requests before secret disclosure', async () => {
     await request(app.getHttpServer())
       .post('/wago/commissioning/sessions/1/root-recovery')
       .send({ confirm: true })
@@ -120,7 +127,7 @@ describe('administrator root recovery HTTP boundary', () => {
     expect(recoverPassword).not.toHaveBeenCalled();
   });
 
-  it('requires explicit disclosure confirmation even for an administrator', async () => {
+  it('requires explicit disclosure confirmation even for a resource manager', async () => {
     await request(app.getHttpServer())
       .post('/wago/commissioning/sessions/1/root-recovery')
       .set('x-test-identity', 'admin')
@@ -139,5 +146,25 @@ describe('administrator root recovery HTTP boundary', () => {
     expect(response.headers.pragma).toBe('no-cache');
     expect(response.body).toEqual({ password: 'test-only-recovery-secret' });
     expect(recoverPassword).toHaveBeenCalledWith(1, { userId: 7, authenticationMethod: 'session' });
+  });
+
+  it.each([
+    ['get', '/wago/controllers/1/network-change'],
+    ['post', '/wago/controllers/1/network-change'],
+    ['post', '/wago/controllers/1/network-change/retry'],
+    ['post', '/wago/controllers/1/network-change/retire-credentials'],
+    ['post', '/wago/controllers/1/runtime-update/retry'],
+    ['post', '/wago/commissioning/sessions/1/root-recovery'],
+  ] as const)('refuses %s %s to system settings managers without resource permissions', async (method, path) => {
+    await request(app.getHttpServer())
+      [method](path)
+      .set('x-test-identity', 'settings-admin')
+      .send({ confirm: true, targetHost: '192.168.2.50', mqttServerId: 2 })
+      .expect(403);
+    expect(status).not.toHaveBeenCalled();
+    expect(apply).not.toHaveBeenCalled();
+    expect(retirePreviousCredentials).not.toHaveBeenCalled();
+    expect(retryRuntime).not.toHaveBeenCalled();
+    expect(recoverPassword).not.toHaveBeenCalled();
   });
 });

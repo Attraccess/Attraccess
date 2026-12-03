@@ -17,7 +17,7 @@ import { WagoNetworkChangeService } from '../../network/service';
 
 @NotAnMcpTool('Credential flow and runtime lifecycle: network changes, root recovery and runtime updates of PLCs')
 @Controller('wago')
-@Auth('system.settings.manage')
+@Auth('resources.update')
 export class WagoUpdatesController {
   constructor(
     @Inject(WagoManagedRuntimeService) private readonly managed: WagoManagedRuntimeService,

@@ -173,7 +173,6 @@ export class WagoControllerApi {
   }
 
   // Removal resets the CC100's root password and deletes its management access, like commissioning in reverse.
-  @Auth('system.settings.manage')
   @NotAnMcpTool('Host lifecycle: decommissions the PLC and resets its root password')
   @Delete('controllers/:id')
   async removeController(
@@ -207,7 +206,6 @@ export class WagoControllerApi {
     if (cleanupFailure) throw cleanupFailure.error;
   }
 
-  @Auth('resources.update')
   @Post('controllers/:id/commands')
   manualCommand(
     @Param('id', ParseIntPipe) id: number,
@@ -217,7 +215,6 @@ export class WagoControllerApi {
     return this.wago.manualCommand(id, body, wagoAuditPrincipal(request));
   }
 
-  @Auth('system.settings.manage')
   @Post('controllers/:id/credentials/rotate')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   async rotateCredentials(
@@ -253,13 +250,11 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Get('controllers/:id/credentials/rotation')
   credentialRotationStatus(@Param('id', ParseIntPipe) id: number) {
     return this.credentialRotation.status(id);
   }
 
-  @Auth('system.settings.manage')
   @Post('controllers/:id/credentials/manual/complete')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   completeManualCredentials(
@@ -299,7 +294,6 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/enrollment/restart')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   restartEnrollment(
@@ -314,19 +308,16 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Delete('commissioning/sessions/:id')
   async removeCommissioningSession(@Param('id', ParseIntPipe) id: number) {
     await this.commissioning.remove(id);
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/revoke')
   revokeCommissioningSession(@Param('id', ParseIntPipe) id: number) {
     return this.commissioning.revoke(id);
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/management/:action')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   manageSecurity(
@@ -345,7 +336,6 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/platform/:action')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   platformAction(
@@ -363,19 +353,16 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Get('commissioning/sessions/:id/management')
   managementStatus(@Param('id', ParseIntPipe) id: number) {
     return this.commissioning.managementStatus(id);
   }
 
-  @Auth('system.settings.manage')
   @Get('commissioning/sessions/:id/verification')
   commissioningVerification(@Param('id', ParseIntPipe) id: number) {
     return this.commissioning.verification(id);
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/recover')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   recoverCommissioningSession(
@@ -390,7 +377,6 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/deliver')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   deliverCommissioningSession(
@@ -405,7 +391,6 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions/:id/confirm-host-key')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   confirmCommissioningHostKey(
@@ -426,7 +411,6 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Post('commissioning/sessions')
   @NotAnMcpTool('Credential flow: PLC credentials and commissioning')
   createCommissioningSession(
@@ -445,25 +429,21 @@ export class WagoControllerApi {
     );
   }
 
-  @Auth('system.settings.manage')
   @Get('commissioning/sessions')
   commissioningSessions(@Query('limit') limit?: string, @Query('offset') offset?: string) {
     return this.commissioning.list(Number(limit), Number(offset));
   }
 
-  @Auth('system.settings.manage')
   @Get('commissioning/support')
   commissioningSupport() {
     return this.commissioning.support();
   }
 
-  @Auth('system.settings.manage')
   @Post('settings')
   setSettings(@Body() body: { defaultMqttServerId?: number | null; operationalPrefix?: string }) {
     return this.wago.setSettings(body?.defaultMqttServerId, body?.operationalPrefix);
   }
 
-  @Auth('system.settings.manage')
   @Get('settings')
   settings() {
     return this.wago.getSettings();
