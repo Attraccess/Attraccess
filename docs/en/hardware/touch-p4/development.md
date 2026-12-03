@@ -347,6 +347,11 @@ its design.
 
 1. `check` passes.
 2. `check-footprints` passes (needs the internet).
+   `scripts/fab_margins.py` lists the smallest features against JLCPCB's published limits, and the Gerber zip goes
+   through JLCPCB's DFM check (jlcdfm.com, needs a JLCPCB login): no errors, warnings only on the features
+   `fab_margins.py` lists at the limit.
+   The display flex's contact side and stiffener are checked on the sample panel against J601
+   ([bring-up](hardware/touch-p4/bring-up.md#before-ordering)).
 3. Every line of the variant's parts list is in stock at JLCPCB or ordered in through its parts sourcing.
 4. Someone other than the author reads the schematic PDF, the fabrication and assembly drawings,
    checks the open points in [known limitations](hardware/touch-p4/limitations.md), and signs off:
