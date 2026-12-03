@@ -82,6 +82,38 @@ describe('Shelly HTTP authentication', () => {
     await expect(client.getJson(url, { currentPassword: 'secret' })).rejects.toThrow();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+  it('never sends the password of a Gen2+ device in a Basic header, whatever answers on its address', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="impostor"' } }),
+    );
+    await expect(client.getJson(url, { generation: 2, currentPassword: 'secret' })).rejects.toThrow(
+      'Unexpected Shelly authentication challenge',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers a Gen1 device only in Basic and a Gen2+ device in Digest', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('', {
+        status: 401,
+        headers: { 'WWW-Authenticate': 'Digest realm="r", nonce="n", algorithm=SHA-256' },
+      }),
+    );
+    await expect(client.getJson(url, { generation: 1, currentPassword: 'secret' })).rejects.toThrow(
+      'Unexpected Shelly authentication challenge',
+    );
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response('', {
+          status: 401,
+          headers: { 'WWW-Authenticate': 'Digest realm="r", nonce="n", algorithm=SHA-256' },
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    await expect(client.getJson(url, { generation: 2, currentPassword: 'secret' })).resolves.toEqual({ ok: true });
+    expect(fetchMock.mock.calls[2][1].headers.Authorization).toMatch(/^Digest /);
+  });
+
   it('does not retry unauthenticated failures without a password', async () => {
     fetchMock.mockResolvedValue(new Response('', { status: 401 }));
     const failure = client.getJson(url, {});

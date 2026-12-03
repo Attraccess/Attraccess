@@ -27,7 +27,6 @@ export interface StoredAdminPassword {
   username: string;
 }
 
-/** The state the API reports: only a stored, not rejected ciphertext counts as `stored`. */
 /**
  * A device seen without auth (factory reset, auth switched off) has no password, so a stored one is stale: drop it.
  * Otherwise a device that turns auth on again would show "Password stored" and keep its actions while every call fails.
@@ -38,6 +37,7 @@ function clearedPasswordWhenOpen(
   return authState === 'none' ? { adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null } : {};
 }
 
+/** The state the API reports: only a stored, not rejected ciphertext counts as `stored`. */
 export function adminPasswordStateOf(row: ShellyDeviceRow): AdminPasswordState {
   if (row.adminPasswordStatus === 'rejected') return 'rejected';
   return row.adminPasswordEncrypted && row.adminPasswordStatus === 'stored' ? 'stored' : 'missing';
@@ -118,6 +118,10 @@ export class DeviceRegistryService {
   }
 
   async updateProbe(id: number, patch: DeviceProbeFields): Promise<void> {
+    // A different generation on the same address is another device: its password is not ours to send there.
+    const before = await this.findRow(id);
+    const otherDevice =
+      before?.generation != null && patch.generation != null && before.generation !== patch.generation;
     await this.devices.update(
       { id },
       {
@@ -126,7 +130,7 @@ export class DeviceRegistryService {
         authState: patch.authState,
         lastProbeAt: patch.lastProbeAt,
         lastProbeError: patch.lastProbeError,
-        ...clearedPasswordWhenOpen(patch.authState),
+        ...clearedPasswordWhenOpen(otherDevice ? 'none' : patch.authState),
         updatedAt: new Date().toISOString(),
       },
     );
@@ -153,10 +157,13 @@ export class DeviceRegistryService {
     );
   }
 
-  /** The device refused the stored password (or it cannot be decrypted): drop it until a new one is stored. */
-  async markAdminPasswordRejected(id: number): Promise<void> {
+  /**
+   * The device refused the stored password (or it cannot be decrypted): drop it until a new one is stored. Only when
+   * `encrypted` is still the stored ciphertext, so a call that started before a password change cannot wipe the new one.
+   */
+  async markAdminPasswordRejected(id: number, encrypted: string): Promise<void> {
     await this.devices.update(
-      { id },
+      { id, adminPasswordEncrypted: encrypted },
       { adminPasswordEncrypted: null, adminPasswordStatus: 'rejected', updatedAt: new Date().toISOString() },
     );
   }

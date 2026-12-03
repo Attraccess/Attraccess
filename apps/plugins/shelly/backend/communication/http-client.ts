@@ -18,6 +18,13 @@ export interface DeviceCredentials {
 }
 
 /**
+ * Credentials plus the generation of the device they are meant for. With a generation, the password is only sent in
+ * that generation's scheme (Gen1 Basic, Gen2+ Digest): a Gen2+ device must never get it in a readable Basic header,
+ * whatever answers on its address.
+ */
+export type DeviceAuth = DeviceCredentials & { generation?: number };
+
+/**
  * The device answered 401. `credentialsSent` tells a rejected password apart from a device that wants one and got
  * none.
  */
@@ -43,22 +50,22 @@ export interface ShellyJsonResponse {
 
 @Injectable()
 export class ShellyHttpClient {
-  async getJson(url: string, credentials: DeviceCredentials): Promise<unknown> {
+  async getJson(url: string, credentials: DeviceAuth): Promise<unknown> {
     return (await this.request(url, { method: 'GET', credentials })).json;
   }
 
-  async postJson(url: string, body: unknown, credentials: DeviceCredentials): Promise<unknown> {
+  async postJson(url: string, body: unknown, credentials: DeviceAuth): Promise<unknown> {
     return (await this.request(url, { method: 'POST', body, credentials })).json;
   }
 
   /** GET that also reports whether the device challenged and accepted the credentials. */
-  getJsonWithAuthInfo(url: string, credentials: DeviceCredentials): Promise<ShellyJsonResponse> {
+  getJsonWithAuthInfo(url: string, credentials: DeviceAuth): Promise<ShellyJsonResponse> {
     return this.request(url, { method: 'GET', credentials });
   }
 
   private async request(
     url: string,
-    options: { method: 'GET' | 'POST'; body?: unknown; credentials: DeviceCredentials },
+    options: { method: 'GET' | 'POST'; body?: unknown; credentials: DeviceAuth },
   ): Promise<ShellyJsonResponse> {
     validateShellyUrl(url);
     const requestOptions = this.buildFetchOptions(options.method, options.body);
@@ -103,12 +110,17 @@ export class ShellyHttpClient {
     response: Response,
     url: string,
     method: string,
-    credentials: DeviceCredentials,
+    credentials: DeviceAuth,
   ): Record<string, string> {
     const username = credentials.username?.trim() || 'admin';
     const password = credentials.currentPassword ?? '';
     const challenge = response.headers.get('www-authenticate') ?? response.headers.get('WWW-Authenticate') ?? '';
-    if (challenge.toLowerCase().startsWith('basic ')) {
+    const scheme = challenge.toLowerCase().startsWith('basic ') ? 'basic' : 'digest';
+    if (credentials.generation !== undefined && scheme !== (credentials.generation === 1 ? 'basic' : 'digest')) {
+      // Checked before anything is sent: the password does not go out in a scheme its device never asks for.
+      throw new Error(`Unexpected Shelly authentication challenge for a Gen${credentials.generation} device`);
+    }
+    if (scheme === 'basic') {
       return { Authorization: `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}` };
     }
     if (!challenge.toLowerCase().startsWith('digest ')) throw new Error('Unsupported Shelly authentication challenge');

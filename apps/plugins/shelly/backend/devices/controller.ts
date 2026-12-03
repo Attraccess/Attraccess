@@ -27,8 +27,8 @@ import type { ProbeResult } from './types';
 import { DeviceCredentialsService } from './credentials/service';
 import type { StoredAdminPassword } from './registry/service';
 import { toDeviceCommunicationException } from './device-errors';
-
-export { toDeviceCommunicationException } from './device-errors';
+import type { DeviceCredentials } from '../communication/http-client';
+import type { DeviceTarget } from './credentials/service';
 
 export interface AddDeviceBody {
   ipAddress?: string;
@@ -68,6 +68,9 @@ export interface SetAuthBody {
   password?: string;
 }
 
+/** Longer than any Shelly accepts; bounds what is encrypted and stored. */
+const MAX_PASSWORD_LENGTH = 256;
+
 /**
  * A non-empty password from a request body, or a 400. A new password is trimmed (as the admin password drawer does);
  * a device's existing password is used exactly as typed, since the device compares it character by character.
@@ -75,6 +78,9 @@ export interface SetAuthBody {
 function requirePassword(value: unknown, field: string, { trim }: { trim: boolean }): string {
   if (typeof value !== 'string' || !value.trim()) {
     throw new BadRequestException(`${field} is required`);
+  }
+  if (value.length > MAX_PASSWORD_LENGTH) {
+    throw new BadRequestException(`${field} must be at most ${MAX_PASSWORD_LENGTH} characters`);
   }
   return trim ? value.trim() : value;
 }
@@ -118,6 +124,18 @@ export class ShellyController {
     return updated as ShellyDevice & { generation: number };
   }
 
+  /** A device call with the stored credentials; a failure becomes the matching HTTP error (409, 502). */
+  protected async callDevice<T>(
+    device: ShellyDevice & { generation: number },
+    call: (target: DeviceTarget & DeviceCredentials) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.credentials.callDevice(device, call);
+    } catch (err) {
+      throw toDeviceCommunicationException(err);
+    }
+  }
+
   protected async requireDevice(id: number): Promise<ShellyDevice> {
     const device = await this.registry.findById(id);
     if (!device) {
@@ -146,9 +164,7 @@ export class ShellyController {
 
   @Delete('devices/:id')
   async remove(@Param('id', ParseIntPipe) id: number): Promise<{ deleted: boolean }> {
-    if (!(await this.registry.findById(id))) {
-      throw new NotFoundException(`device ${id} not found`);
-    }
+    await this.requireDevice(id);
     await this.registry.delete(id);
     return { deleted: true };
   }
@@ -160,18 +176,7 @@ export class ShellyController {
     const device = await this.requireDeviceWithGeneration(id);
     // Encrypted before the device changes, so a host that cannot encrypt never leaves a password nobody knows.
     const encrypted = this.credentials.encrypt(password);
-    try {
-      await this.credentials.withCredentials(device, (current) =>
-        this.deviceApi.setAdminPassword({
-          ipAddress: device.ipAddress,
-          generation: device.generation,
-          ...current,
-          password,
-        }),
-      );
-    } catch (err) {
-      throw toDeviceCommunicationException(err);
-    }
+    await this.callDevice(device, (current) => this.deviceApi.setAdminPassword({ ...current, password }));
     await this.credentials.store(id, encrypted);
     return this.requireDevice(id);
   }
@@ -214,21 +219,12 @@ export class ShellyController {
   @Post('devices/:id/info')
   async info(@Param('id', ParseIntPipe) id: number): Promise<ShellyDeviceInfo> {
     const device = await this.requireDeviceWithGeneration(id);
-    try {
-      return await this.credentials.withCredentials(device, (credentials) =>
-        this.deviceApi.getDeviceInfo({ ipAddress: device.ipAddress, generation: device.generation, ...credentials }),
-      );
-    } catch (err) {
-      throw toDeviceCommunicationException(err);
-    }
+    return this.callDevice(device, (target) => this.deviceApi.getDeviceInfo(target));
   }
 
   @Post('devices/:id/probe')
   async reprobe(@Param('id', ParseIntPipe) id: number): Promise<ShellyDevice> {
-    const device = await this.registry.findById(id);
-    if (!device) {
-      throw new NotFoundException(`device ${id} not found`);
-    }
+    const device = await this.requireDevice(id);
     const probed = await this.tryProbe(device.ipAddress);
     await this.registry.updateProbe(id, {
       // On a failed re-probe keep the previously-known values rather than
@@ -257,30 +253,14 @@ export class ShellyController {
       throw new BadRequestException(`stage must be "stable" or "beta"`);
     }
     const device = await this.requireDeviceWithGeneration(id);
-    try {
-      await this.credentials.withCredentials(device, (credentials) =>
-        this.firmware.startUpdate(
-          { ipAddress: device.ipAddress, generation: device.generation, ...credentials },
-          stage,
-          id,
-        ),
-      );
-    } catch (err) {
-      throw toDeviceCommunicationException(err);
-    }
+    await this.callDevice(device, (target) => this.firmware.startUpdate(target, stage));
     return { started: true, stage };
   }
 
   @Get('devices/:id/firmware')
   async firmwareStatus(@Param('id', ParseIntPipe) id: number): Promise<FirmwareStatus> {
     const device = await this.requireDeviceWithGeneration(id);
-    try {
-      return await this.credentials.withCredentials(device, (credentials) =>
-        this.firmware.getStatus({ ipAddress: device.ipAddress, generation: device.generation, ...credentials }),
-      );
-    } catch (err) {
-      throw toDeviceCommunicationException(err);
-    }
+    return this.callDevice(device, (target) => this.firmware.getStatus(target));
   }
 
   @Get('devices/firmware')
@@ -293,8 +273,8 @@ export class ShellyController {
           return { deviceId: device.id, status: null, error: 'device generation is unknown; probe it first' };
         }
         try {
-          const status = await this.credentials.withCredentials(device, (credentials) =>
-            this.firmware.getStatus({ ipAddress: device.ipAddress, generation, ...credentials }),
+          const status = await this.credentials.callDevice({ ...device, generation }, (target) =>
+            this.firmware.getStatus(target),
           );
           return { deviceId: device.id, status, error: null };
         } catch (err) {

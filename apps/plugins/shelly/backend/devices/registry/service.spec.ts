@@ -176,7 +176,7 @@ describe('DeviceRegistryService', () => {
         adminPasswordState: 'stored',
       });
 
-      await registry.markAdminPasswordRejected(created.id);
+      await registry.markAdminPasswordRejected(created.id, 'ciphertext-1');
       expect((await registry.findById(created.id))?.adminPasswordState).toBe('rejected');
       expect(await registry.findAdminPassword(created.id)).toBeNull();
       expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: null, adminPasswordStatus: 'rejected' });
@@ -207,6 +207,29 @@ describe('DeviceRegistryService', () => {
       await registry.saveAdminPassword(offline.id, stored);
       await registry.updateProbe(offline.id, probe({ authState: 'unknown', lastProbeError: 'timeout' }));
       expect(await registry.findAdminPassword(offline.id)).toEqual(stored);
+    });
+
+    it('keeps a newer password when a call that sent the old one is refused afterwards', async () => {
+      const { registry } = setup();
+      const created = await registry.create({ name: 'Mill', ipAddress: '10.0.1.7', ...probe() });
+      await registry.saveAdminPassword(created.id, stored);
+      // Change password stored ciphertext-2 while a slow call with ciphertext-1 was still running.
+      await registry.saveAdminPassword(created.id, { encrypted: 'ciphertext-2', username: 'admin' });
+      await registry.markAdminPasswordRejected(created.id, 'ciphertext-1');
+      expect((await registry.findById(created.id))?.adminPasswordState).toBe('stored');
+      expect(await registry.findAdminPassword(created.id)).toEqual({ encrypted: 'ciphertext-2', username: 'admin' });
+    });
+
+    it('drops the stored password when a probe finds another generation at the address', async () => {
+      const { registry } = setup();
+      const created = await registry.create({ name: 'Router', ipAddress: '10.0.1.8', ...probe({ generation: 2 }) });
+      await registry.saveAdminPassword(created.id, stored);
+      await registry.updateProbe(created.id, probe({ generation: 2, authState: 'required' }));
+      expect(await registry.findAdminPassword(created.id)).toEqual(stored);
+
+      await registry.updateProbe(created.id, probe({ generation: 1, authState: 'required' }));
+      expect(await registry.findById(created.id)).toMatchObject({ generation: 1, adminPasswordState: 'missing' });
+      expect(await registry.findAdminPassword(created.id)).toBeNull();
     });
 
     it('treats a ciphertext without the stored status as missing', () => {

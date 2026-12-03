@@ -17,7 +17,7 @@ describe('ShellyController ATT-498 device info and auth', () => {
     setAdminPassword: jest.fn(),
   };
   const credentials = {
-    withCredentials: jest.fn(),
+    callDevice: jest.fn(),
     encrypt: jest.fn(),
     store: jest.fn(),
   };
@@ -25,7 +25,9 @@ describe('ShellyController ATT-498 device info and auth', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    credentials.withCredentials.mockImplementation((_device, call) => call({}));
+    credentials.callDevice.mockImplementation((device, call) =>
+      call({ ipAddress: device.ipAddress, generation: device.generation }),
+    );
     credentials.encrypt.mockReturnValue({ encrypted: 'cipher', username: 'admin' });
     controller = new ShellyController(
       registry as never,
@@ -60,8 +62,8 @@ describe('ShellyController ATT-498 device info and auth', () => {
     registry.findById
       .mockResolvedValueOnce({ id: 1, ipAddress: '192.168.1.21', generation: 1 })
       .mockResolvedValueOnce(updated);
-    credentials.withCredentials.mockImplementation((_device, call) =>
-      call({ username: 'admin', currentPassword: 'old' }),
+    credentials.callDevice.mockImplementation((device, call) =>
+      call({ ipAddress: device.ipAddress, generation: device.generation, username: 'admin', currentPassword: 'old' }),
     );
 
     await expect(controller.setAuth(1, { password: ' secret ' })).resolves.toBe(updated);

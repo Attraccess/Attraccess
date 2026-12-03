@@ -31,8 +31,10 @@ export class ShellyLiveUpdatesService implements OnModuleInit {
           this.firmware.observe(Number(identifier), async () => {
             const device = await this.registry.findById(Number(identifier));
             if (!device?.generation) throw new NotFoundException();
-            const credentials = await this.credentials.credentialsFor(device);
-            return { ipAddress: device.ipAddress, generation: device.generation, ...credentials };
+            // Through callDevice like every REST call: the stored password, and a 401 marks it rejected.
+            return this.credentials.callDevice({ ...device, generation: device.generation }, (target) =>
+              this.firmware.getStatus(target),
+            );
           }),
         ),
     });

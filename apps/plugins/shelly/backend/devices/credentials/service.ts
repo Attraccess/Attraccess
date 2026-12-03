@@ -16,9 +16,15 @@ const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 /** Shelly's fixed admin user. There is no UI for another one; the column exists for a future Gen1 username. */
 export const ADMIN_USERNAME = 'admin';
 
-interface DeviceTarget {
+export interface DeviceTarget {
   ipAddress: string;
   generation: number;
+}
+
+/** Credentials for one call, plus the ciphertext they came from (to tell which stored password a 401 refused). */
+interface ResolvedCredentials {
+  credentials: DeviceCredentials;
+  encrypted: string | null;
 }
 
 @Injectable()
@@ -48,18 +54,20 @@ export class DeviceCredentialsService {
    * Throws AdminPasswordUnavailableException (409) when a protected device has no usable stored password; one that
    * cannot be decrypted any more is marked rejected, so the admin is asked to store it again.
    */
-  async credentialsFor(device: ShellyDevice): Promise<DeviceCredentials> {
-    if (device.authState !== 'required') return {};
+  private async resolve(device: ShellyDevice): Promise<ResolvedCredentials> {
+    if (device.authState !== 'required') return { credentials: {}, encrypted: null };
     const stored = await this.registry.findAdminPassword(device.id);
     if (!stored) {
       throw new AdminPasswordUnavailableException(device.adminPasswordState === 'rejected' ? 'rejected' : 'missing');
     }
+    let currentPassword: string;
     try {
-      return { username: stored.username, currentPassword: this.context.secrets.decrypt(stored.encrypted) };
+      currentPassword = this.context.secrets.decrypt(stored.encrypted);
     } catch {
-      await this.registry.markAdminPasswordRejected(device.id);
+      await this.registry.markAdminPasswordRejected(device.id, stored.encrypted);
       throw new AdminPasswordUnavailableException('undecryptable');
     }
+    return { credentials: { username: stored.username, currentPassword }, encrypted: stored.encrypted };
   }
 
   /**
@@ -67,18 +75,29 @@ export class DeviceCredentialsService {
    * without one means the device turned auth on, so it is marked as protected. Both end in a 409 that names the fix.
    */
   async withCredentials<T>(device: ShellyDevice, call: (credentials: DeviceCredentials) => Promise<T>): Promise<T> {
-    const credentials = await this.credentialsFor(device);
+    const { credentials, encrypted } = await this.resolve(device);
     try {
       return await call(credentials);
     } catch (err) {
       if (!(err instanceof ShellyUnauthorizedError)) throw err;
-      if (err.credentialsSent) {
-        await this.registry.markAdminPasswordRejected(device.id);
+      if (err.credentialsSent && encrypted) {
+        // Only the password this call sent: a new one stored while the call ran (change password) stays.
+        await this.registry.markAdminPasswordRejected(device.id, encrypted);
         throw new AdminPasswordUnavailableException('rejected');
       }
       await this.registry.updateAuthState(device.id, 'required');
       throw new AdminPasswordUnavailableException('missing');
     }
+  }
+
+  /** `withCredentials` for a call that takes the device's address, generation and credentials in one target. */
+  callDevice<T>(
+    device: ShellyDevice & { generation: number },
+    call: (target: DeviceTarget & DeviceCredentials) => Promise<T>,
+  ): Promise<T> {
+    return this.withCredentials(device, (credentials) =>
+      call({ ipAddress: device.ipAddress, generation: device.generation, ...credentials }),
+    );
   }
 
   /**

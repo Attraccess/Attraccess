@@ -1,6 +1,11 @@
 // The stored admin password, end to end through the controller: a real registry on in-memory plugin storage and the
 // real credentials service, with the device calls mocked.
-import { BadGatewayException, BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { createInMemoryPluginStorage, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ShellyUnauthorizedError } from '../communication/http-client';
 import { ShellyController } from './controller';
@@ -35,7 +40,7 @@ function setup() {
     credentials,
   );
   const rows = () => fake.rows('devices');
-  return { controller, registry, probe, deviceApi, firmware, rows };
+  return { controller, registry, probe, deviceApi, firmware, rows, secrets };
 }
 
 const PROTECTED = { generation: 2, model: 'SNSW-001P16EU', authState: 'required' as const };
@@ -170,7 +175,7 @@ describe('ShellyController stored admin password', () => {
       expect(env.deviceApi.getDeviceInfo).toHaveBeenCalledWith(target);
       expect(env.firmware.getStatus).toHaveBeenNthCalledWith(1, target);
       expect(env.firmware.getStatus).toHaveBeenNthCalledWith(2, target);
-      expect(env.firmware.startUpdate).toHaveBeenCalledWith(target, 'beta', device.id);
+      expect(env.firmware.startUpdate).toHaveBeenCalledWith(target, 'beta');
     });
 
     it('refuses every call for a protected device without a stored password, without contacting it', async () => {
@@ -210,6 +215,57 @@ describe('ShellyController stored admin password', () => {
       const [entry] = await env.controller.firmwareOverview();
       expect(entry.error).toContain('rejected the stored admin password');
       expect((await env.registry.findById(device.id))?.adminPasswordState).toBe('rejected');
+    });
+
+    it.each([
+      ['change password', (env: ReturnType<typeof setup>, id: number) => env.controller.setAuth(id, { password: 'n' })],
+      ['firmware status', (env: ReturnType<typeof setup>, id: number) => env.controller.firmwareStatus(id)],
+      ['firmware update', (env: ReturnType<typeof setup>, id: number) => env.controller.startFirmwareUpdate(id, {})],
+    ])('marks the stored password rejected when the device answers 401 to %s', async (_label, call) => {
+      const env = setup();
+      const device = await unlocked(env);
+      const refused = new ShellyUnauthorizedError('http://x/rpc', true);
+      env.deviceApi.setAdminPassword.mockRejectedValue(refused);
+      env.firmware.getStatus.mockRejectedValue(refused);
+      env.firmware.startUpdate.mockRejectedValue(refused);
+
+      await expect(call(env, device.id)).rejects.toBeInstanceOf(ConflictException);
+      expect((await env.registry.findById(device.id))?.adminPasswordState).toBe('rejected');
+    });
+
+    it('keeps a password stored while a call with the old one was running', async () => {
+      const env = setup();
+      const device = await unlocked(env);
+      // The overview call is slow; meanwhile the password is changed, then the device refuses the old one.
+      env.firmware.getStatus.mockImplementationOnce(async () => {
+        await env.registry.saveAdminPassword(device.id, {
+          encrypted: env.secrets.encrypt('changed meanwhile'),
+          username: 'admin',
+        });
+        throw new ShellyUnauthorizedError('http://x/rpc', true);
+      });
+
+      const [entry] = await env.controller.firmwareOverview();
+      expect(entry.error).toContain('rejected the stored admin password');
+      expect((await env.registry.findById(device.id))?.adminPasswordState).toBe('stored');
+      env.deviceApi.getDeviceInfo.mockResolvedValue({});
+      await env.controller.info(device.id);
+      expect(env.deviceApi.getDeviceInfo).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPassword: 'changed meanwhile' }),
+      );
+    });
+
+    it('answers 409, not 500, for a password that can no longer be decrypted, and drops it', async () => {
+      const env = setup();
+      const device = await unlocked(env);
+      await env.registry.saveAdminPassword(device.id, { encrypted: 'garbage', username: 'admin' });
+
+      const result = env.controller.info(device.id);
+      await expect(result).rejects.toBeInstanceOf(ConflictException);
+      await expect(result).rejects.toThrow('can no longer be decrypted');
+      expect((await env.registry.findById(device.id))?.adminPasswordState).toBe('rejected');
+      expect(env.rows()[0].adminPasswordEncrypted).toBeNull();
+      expect(env.deviceApi.getDeviceInfo).not.toHaveBeenCalled();
     });
 
     it('keeps unreachable devices a 502', async () => {
@@ -257,6 +313,49 @@ describe('ShellyController stored admin password', () => {
         generation: 2,
         password: 'first',
       });
+    });
+
+    it('never changes the device when the new password cannot be encrypted', async () => {
+      const env = setup();
+      const device = await unlocked(env);
+      jest.spyOn(env.secrets, 'encrypt').mockImplementation(() => {
+        throw new Error('no key');
+      });
+
+      await expect(env.controller.setAuth(device.id, { password: 'next' })).rejects.toBeInstanceOf(
+        InternalServerErrorException,
+      );
+      expect(env.deviceApi.setAdminPassword).not.toHaveBeenCalled();
+      expect((await env.registry.findById(device.id))?.adminPasswordState).toBe('stored');
+    });
+
+    it('sets and stores a password on a device whose auth state is unknown', async () => {
+      const env = setup();
+      const device = await env.registry.create({
+        name: 'Unknown',
+        ipAddress: '192.168.1.52',
+        ...OPEN,
+        authState: 'unknown',
+        lastProbeAt: null,
+        lastProbeError: null,
+      });
+
+      await expect(env.controller.setAuth(device.id, { password: 'first' })).resolves.toMatchObject({
+        authState: 'required',
+        adminPasswordState: 'stored',
+      });
+    });
+
+    it('refuses an overlong password before anything happens', async () => {
+      const env = setup();
+      const device = await unlocked(env);
+      await expect(env.controller.setAuth(device.id, { password: 'x'.repeat(257) })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      await expect(env.controller.storeCredentials(device.id, { password: 'x'.repeat(257) })).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+      expect(env.deviceApi.setAdminPassword).not.toHaveBeenCalled();
     });
 
     it('keeps the old stored password when the device refuses the change', async () => {
