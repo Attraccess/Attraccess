@@ -1394,7 +1394,8 @@ Build bricht ab, wenn ein Text auf einem Pad, auf einem anderen Text oder innerh
 
 - **Bezeichner** überall, wo einer neben sein Bauteil passt (`silk_refdes.py`): jeder IC, Quarz, Transistor,
   Steckverbinder und Taster, jede Spule, Ferritperle, Diode und Sicherung, jedes Array und der Summer (18 mit
-  Hinweislinie; ein Test schlägt fehl, wenn einer fehlt). 114 kleine Passive um MCU, PHY und NFC-Chip tragen keinen; die
+  Hinweislinie; ein Test schlägt fehl, wenn einer fehlt). 127 kleine Passive (88 Kondensatoren, 39 Widerstände) tragen
+  keinen, die meisten um MCU, PHY und NFC-Chip; die
   Bestückungszeichnung zeigt sie.
 - **Testpads** TP816 bis TP832 tragen den Kurznamen des Netzes (`VDC`, `5V_DC`, `5V_USB`, `5V_POE`, `VDD_FLASH`, `TVDD`,
   `AVDD`, `DVDD`, `BL_A`, `PHY_3V3`, `3V3_WIFI`, `GND`; `silk.test_point_labels`); ältere stehen in beschrifteten Gruppen (C5, P4 UART0, Versorgung).

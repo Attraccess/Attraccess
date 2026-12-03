@@ -22,6 +22,9 @@ def run(deck, **params):
         path = os.path.join(tmp, 'deck.cir')
         open(path, 'w').write(text)
         res = subprocess.run([NGSPICE, '-b', path], capture_output=True, text=True, cwd=tmp)
+    if 'simulation(s) aborted' in res.stdout or 'Timestep too small' in res.stdout:
+        # an aborted run still prints its measurements (as 0): never let them pass as a result
+        raise RuntimeError('ngspice aborted the run:\n' + res.stdout[-2000:])
     out = {}
     for line in res.stdout.splitlines():
         m = re.match(r'^(\w+)\s+=\s+(-?[0-9.]+e[-+][0-9]+)', line)
