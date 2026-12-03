@@ -846,7 +846,8 @@
             "false": "Nicht erreichbar"
           }
         }
-      }
+      },
+      "changedWhileUnobserved": "Unbeobachtet geändert"
     },
     "diagnostics": {
       "title": "Diagnose",
@@ -918,6 +919,111 @@
       "fabric": "Fabric {{index}}",
       "unlabeled": "Ohne Bezeichnung",
       "vendor": "Hersteller {{vendorId}}"
+    },
+    "health": {
+      "title": "Zustand",
+      "state": {
+        "reachable": "Erreichbar",
+        "sleeping": "Schläft",
+        "stale": "Veraltet",
+        "unreachable": "Nicht erreichbar",
+        "faulted": "Störung",
+        "detached": "Getrennt",
+        "unknown": "Zustand unbekannt"
+      },
+      "explanation": {
+        "reachable": "Das Gerät meldet sich im erwarteten Intervall.",
+        "sleeping": "Das Gerät spart Strom und schläft innerhalb seiner erwarteten Funkstille. Es ist nicht offline.",
+        "stale": "Das Gerät hätte sich inzwischen melden müssen, oder der Sidecar verbindet sich gerade neu.",
+        "unreachable": "Der Sidecar hat das Gerät verloren. Befehle erreichen es nicht.",
+        "faulted": "Das Gerät meldet eine Störung, die Aufmerksamkeit braucht.",
+        "detached": "Der Sidecar führt dieses Gerät nicht mehr.",
+        "unknown": "Noch nichts bekannt: Der Sidecar ist nicht verbunden oder hat das Gerät noch nicht gemeldet."
+      },
+      "since": "Seit",
+      "lastContact": "Letztes Lebenszeichen",
+      "reportInterval": "Meldeintervall",
+      "silenceWindow": "Erlaubte Funkstille",
+      "seconds": "{{count}} s",
+      "icd": "Energiesparen",
+      "icdMode": {
+        "lit": "Lange Ruhezeit (LIT)",
+        "sit": "Kurze Ruhezeit (SIT)",
+        "unknown": "Zeitweise verbunden"
+      },
+      "idle": "Ruhe {{count}} s",
+      "lastRecovered": "Zuletzt wiederhergestellt",
+      "faultTitle": "Gerätestörung",
+      "fault": {
+        "lock_jammed": "Das Schloss klemmt.",
+        "door_jammed": "Die Tür klemmt."
+      },
+      "recoveringTitle": "Ereignisse wurden eventuell verpasst",
+      "recoveringText": "Das Gerät wurde eine Zeit lang nicht beobachtet. Attraccess liest sein Ereignisprotokoll, sobald es wieder erreichbar ist; verpasste Ereignisse erscheinen dann im Verlauf."
+    },
+    "history": {
+      "title": "Verlauf",
+      "text": "Was das Gerät gemeldet hat: Schließvorgänge, Fehler, Alarme, Türzustände, Befehlsergebnisse und Änderungen der Administratoren. Die Einträge stammen aus dem Audit-Log.",
+      "empty": "Noch nichts aufgezeichnet.",
+      "unavailable": "Der Verlauf kann gerade nicht gelesen werden",
+      "moreError": "Ältere Einträge konnten nicht geladen werden",
+      "more": "Ältere Einträge anzeigen",
+      "failed": "Fehlgeschlagen",
+      "recovered": "Nachträglich gelesen",
+      "operational": "Betrieb",
+      "origin": {
+        "attraccess_command": "Attraccess-Befehl",
+        "external_fabric": "Anderes Ökosystem",
+        "manual": "Von Hand",
+        "keypad": "Tastenfeld",
+        "automatic": "Automatisch",
+        "schedule": "Zeitplan",
+        "device": "Gerät",
+        "unknown": "Herkunft unbekannt"
+      },
+      "lockOperation": {
+        "lock": "Verriegelt",
+        "unlock": "Entriegelt",
+        "nonAccess": "Ereignis ohne Zutritt",
+        "forced": "Gewaltsam",
+        "unlatch": "Falle geöffnet"
+      },
+      "transition": {
+        "unreachable": "ist nicht mehr erreichbar",
+        "faulted": "meldet eine Störung",
+        "recovered": "ist wieder erreichbar"
+      },
+      "change": {
+        "fabric_added": "Ein Administrator wurde hinzugefügt",
+        "fabric_removed": "Ein Administrator wurde entfernt",
+        "access_control_changed": "Zugriffssteuerung geändert",
+        "node_left": "Das Gerät hat ein Fabric verlassen"
+      },
+      "trigger": {
+        "connect": "Verbindung",
+        "sidecar_restart": "Sidecar-Neustart",
+        "missed_sequence": "verpassten Ereignissen",
+        "subscription_reestablished": "wiederhergestelltem Abonnement",
+        "node_restarted": "Geräteneustart",
+        "fabric_mismatch": "Fabric-Abweichung",
+        "commissioned": "Inbetriebnahme",
+        "manual": "manuellem Lauf",
+        "recovery": "Wiederherstellung"
+      },
+      "action": {
+        "lock_operated": "{{operation}}",
+        "lock_operation_failed": "Schließvorgang fehlgeschlagen: {{operation}}",
+        "lock_alarm": "Schlossalarm {{alarm}}",
+        "door_state_changed": "Tür: {{door}}",
+        "lock_user_changed": "Benutzer oder Zugangsdaten des Schlosses geändert",
+        "lock_state_changed": "Schloss außerhalb von Attraccess geändert: {{lock}}",
+        "command_outcome": "Attraccess-Befehl: {{outcome}}",
+        "administrators_changed": "{{change}}",
+        "history_gap": "Ereignisse {{fromEventNumber}}–{{toEventNumber}} gingen verloren, bevor sie gelesen werden konnten",
+        "node_health_changed": "Das Gerät {{transition}}",
+        "reconciliation_run": "Abgleich nach {{trigger}}",
+        "ota_update": "Firmware-Update"
+      }
     }
   },
   "profile": {
@@ -1026,6 +1132,10 @@
     "thread": {
       "title": "Thread",
       "text": "Der Thread-Zustand (Border Router, Funkmodule) erscheint hier, sobald Thread unterstützt wird."
+    },
+    "devices": {
+      "title": "Gerätezustand",
+      "none": "Keine aktiven Geräte."
     }
   },
   "fabricSetup": {

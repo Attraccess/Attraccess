@@ -26,6 +26,11 @@ export function StateEntry({ entry }: Readonly<{ entry: StateEntryData }>) {
           {t('devices.state.uncertain')}
         </Chip>
       )}
+      {entry.changedWhileUnobserved && (
+        <Chip size="sm" variant="soft" color="warning" data-cy="matter-state-unobserved">
+          {t('devices.state.changedWhileUnobserved')}
+        </Chip>
+      )}
       {entry.reported.observedAt && (
         <span className="mt:text-muted">
           {t('devices.state.observed')}: <DateTimeDisplay date={entry.reported.observedAt} />

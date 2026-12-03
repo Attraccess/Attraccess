@@ -1,0 +1,52 @@
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { useMatterTranslations } from '../i18n';
+import { HEALTH_STATES, type HealthState, type MatterNodeSummary } from '../devices/api';
+import type { HealthLevel } from '../healthLevel';
+import { HealthCard } from './HealthCard';
+
+/** Devices that cannot be used decide the level; sleeping and stale ones are expected and only warn when stale. */
+export function deviceHealthLevel(counts: Readonly<Partial<Record<HealthState, number>>>): HealthLevel {
+  if ((counts.unreachable ?? 0) > 0 || (counts.faulted ?? 0) > 0) return 'danger';
+  if ((counts.stale ?? 0) > 0) return 'warning';
+  const total = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0);
+  return total === 0 ? 'unknown' : 'ok';
+}
+
+/** How many active devices are reachable, sleeping, stale, unreachable or faulted. */
+export function DeviceHealthCard({
+  nodes,
+  error,
+  loading,
+}: Readonly<{ nodes: MatterNodeSummary[] | null; error: string | null; loading: boolean }>) {
+  const { t } = useMatterTranslations();
+  const counts: Partial<Record<HealthState, number>> = {};
+  for (const node of nodes ?? []) {
+    const state = node.health?.state ?? 'unknown';
+    counts[state] = (counts[state] ?? 0) + 1;
+  }
+  const level = nodes ? deviceHealthLevel(counts) : 'unknown';
+  const listed = HEALTH_STATES.filter((state) => (counts[state] ?? 0) > 0);
+  return (
+    <HealthCard
+      title={t('health.devices.title')}
+      level={level}
+      levelLabel={t(`health.levels.${level}`)}
+      fix={{ tab: 'devices', label: t('health.fix.devices') }}
+      loading={loading && !nodes}
+      dataCy="matter-health-devices"
+    >
+      {error && !nodes && (
+        <StatusAlert status="danger" title={t('health.loadError')} data-cy="matter-health-devices-error">
+          {error}
+        </StatusAlert>
+      )}
+      {nodes && (
+        <p className="mt:text-muted" data-cy="matter-health-device-counts">
+          {listed.length === 0
+            ? t('health.devices.none')
+            : listed.map((state) => `${t(`devices.health.state.${state}`)}: ${counts[state]}`).join(' · ')}
+        </p>
+      )}
+    </HealthCard>
+  );
+}

@@ -19,7 +19,9 @@ import { nodeLabel } from './nodeLabel';
 import { RemoveFromFabric } from './RemoveFromFabric';
 import { RemovedNotice } from './RemovedNotice';
 import { RetryButton } from './RetryButton';
-import { ReachabilityChip } from './ReachabilityChip';
+import { HealthSection } from './HealthSection';
+import { HistorySection } from './HistorySection';
+import { NodeHealthChip } from './NodeHealthChip';
 import { ResolutionCallout } from './ResolutionCallout';
 import { ShareSection } from './ShareSection';
 import { useNodeDetail } from './useNodeDetail';
@@ -86,7 +88,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
           {name}
         </h2>
         <LifecycleChip state={node.lifecycleState} />
-        {!removed && <ReachabilityChip reachable={node.reachable} />}
+        {!removed && <NodeHealthChip node={node} />}
       </div>
       {detail.error && (
         <StatusAlert status="warning" title={t('devices.refreshError')} data-cy="matter-device-refresh-error">
@@ -124,6 +126,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
           }}
         />
       )}
+      {!removed && node.health && <HealthSection health={node.health} />}
       <IdentityCard node={node} />
       {canCommission && node.lifecycleState === 'claimed' && <ShareSection nodeRecordId={node.id} name={name} />}
       {!removed && <AdministratorsSection administrators={node.administrators ?? []} />}
@@ -174,6 +177,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
           />
         </section>
       )}
+      <HistorySection nodeRef={node.id} enabled={canRead} />
       <DiagnosticsSection node={node} />
     </div>
   );

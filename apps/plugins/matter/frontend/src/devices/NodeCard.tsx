@@ -9,7 +9,7 @@ import { LifecycleActions } from './LifecycleActions';
 import { LifecycleChip } from './LifecycleChip';
 import { needsResolution } from './lifecycle';
 import { nodeLabel, softwareLabel } from './nodeLabel';
-import { ReachabilityChip } from './ReachabilityChip';
+import { NodeHealthChip } from './NodeHealthChip';
 import { ResolutionCallout } from './ResolutionCallout';
 
 /**
@@ -39,7 +39,7 @@ export function NodeCard({
             {name}
           </h3>
           <LifecycleChip state={node.lifecycleState} />
-          {node.lifecycleState !== 'removed' && <ReachabilityChip reachable={node.reachable} />}
+          {node.lifecycleState !== 'removed' && <NodeHealthChip node={node} />}
         </div>
         <ResolutionCallout node={node} />
         <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:text-sm mt:sm:grid-cols-2 mt:md:grid-cols-4">

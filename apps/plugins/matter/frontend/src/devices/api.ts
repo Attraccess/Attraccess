@@ -37,6 +37,34 @@ export interface NodeIdentity {
   attestation: { status: string | null; checkedAt: string | null };
 }
 
+export const HEALTH_STATES = [
+  'reachable',
+  'sleeping',
+  'stale',
+  'unreachable',
+  'faulted',
+  'detached',
+  'unknown',
+] as const;
+export type HealthState = (typeof HEALTH_STATES)[number];
+
+/** A node's health (backend/devices/views.ts `healthView`). Null facts: the sidecar has not reported the node yet. */
+export interface NodeHealthView {
+  state: HealthState;
+  since: string | null;
+  reason: string | null;
+  lastContactAt: string | null;
+  connectionState: 'connected' | 'reconnecting' | 'disconnected' | 'discovering' | null;
+  subscriptionActive: boolean | null;
+  maxIntervalSec: number | null;
+  intermittent: boolean | null;
+  icd: { operatingMode: 'sit' | 'lit' | null; idleModeDurationSec: number | null; checkInRegistered: boolean } | null;
+  silenceWindowMs: number | null;
+  lastRecoveredAt: string | null;
+  fault: { code: string; at: string | null } | null;
+  recovering: { unobservedSince: string | null } | null;
+}
+
 export interface MatterNodeSummary {
   id: string;
   fabricRef: string;
@@ -56,6 +84,8 @@ export interface MatterNodeSummary {
   updatedAt: string;
   /** Only the list carries it: the number of live endpoints. */
   endpointCount?: number;
+  /** Absent from an older backend. */
+  health?: NodeHealthView;
 }
 
 export interface EndpointBridge {
@@ -120,6 +150,27 @@ export interface StateEntry {
   confirmed: boolean;
   fault: { code: string; message: string; at: string } | null;
   uncertainActuation: boolean;
+  /** Found different after a period nobody observed the device: not a change anyone watched happen. */
+  changedWhileUnobserved?: { at: string } | null;
+}
+
+/** One Actuation History entry, newest first. */
+export interface HistoryEntry {
+  id: string;
+  at: string;
+  action: string;
+  outcome: 'attempted' | 'succeeded' | 'failed';
+  category: 'security' | 'operational' | 'ota';
+  origin: string | null;
+  observation: 'live' | 'recovered' | null;
+  deviceTimestamp: string | null;
+  endpointRef: string | null;
+  details: Record<string, string | number | boolean | null>;
+}
+export interface HistoryPage {
+  status: 'ok';
+  items: HistoryEntry[];
+  nextCursor: string | null;
 }
 
 export interface ReconciliationStatus {
@@ -140,6 +191,8 @@ export const updateNode = (id: string, metadata: Partial<Metadata>) =>
   api.request<MatterNodeSummary>(`/nodes/${encodeURIComponent(id)}`, { method: 'PATCH', body: metadata });
 export const updateEndpoint = (id: string, metadata: Partial<Metadata>) =>
   api.request<MatterEndpointView>(`/endpoints/${encodeURIComponent(id)}`, { method: 'PATCH', body: metadata });
+export const getNodeHistory = (id: string, cursor?: string) =>
+  api.request<HistoryPage>(`/nodes/${encodeURIComponent(id)}/history`, { query: { cursor } });
 export const getEndpointState = (id: string) =>
   api.request<{ endpointRef: string; states: StateEntry[] }>(`/endpoints/${encodeURIComponent(id)}/state`);
 
