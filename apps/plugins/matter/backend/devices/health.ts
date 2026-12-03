@@ -1,0 +1,71 @@
+import type { IcdFacts, NodeHealth } from '@attraccess/matter-contract';
+import type { HealthState, LifecycleState } from './entities';
+
+/** Silence allowed before anything is known about a node's reporting: the sidecar's battery-device ceiling. */
+export const DEFAULT_SILENCE_WINDOW_MS = 10 * 60_000;
+/** The smallest grace on top of the expected silence: network jitter and the sidecar's keep-alive throttling. */
+export const MIN_GRACE_MS = 30_000;
+
+/** What the plugin knows about a node's reachability right now. */
+export type HealthFacts = {
+  lifecycleState: LifecycleState;
+  /** The plugin's connection to the sidecar is up; without it nothing about the node is known. */
+  sidecarConnected: boolean;
+  /** The last `subscription.report` the sidecar sent for the node, if any since it connected. */
+  report: Pick<NodeHealth, 'connectionState' | 'subscriptionActive' | 'maxIntervalSec' | 'intermittent' | 'icd'> | null;
+  /** The last sign of life (ISO): a report, a keep-alive or a check-in. */
+  lastContactAt: string | null;
+  /** A device fault that is still active (an alarm that has not cleared). */
+  faultCode: string | null;
+};
+
+/**
+ * How long a node may stay silent before that silence means something. It follows from what the node negotiated and
+ * reported: the subscription's max interval, its ICD idle duration and its session idle interval. A battery constant
+ * is used only while none of these is known, as the default.
+ */
+export function silenceWindowMs(report: HealthFacts['report']): number {
+  const icd: IcdFacts | null = report?.icd ?? null;
+  const base = Math.max(
+    (report?.maxIntervalSec ?? 0) * 1000,
+    (icd?.idleModeDurationSec ?? 0) * 1000,
+    icd?.sessionIdleIntervalMs ?? 0,
+  );
+  if (base === 0) return DEFAULT_SILENCE_WINDOW_MS;
+  return base + Math.max(MIN_GRACE_MS, Math.floor(base / 2));
+}
+
+/**
+ * The health of a node, from the facts alone (pure, so the boundaries are testable with a fixed clock). Sleeping is a
+ * device that may sleep, inside its expected silence: it is not offline. Stale is a device that should have reported
+ * by now, or one the sidecar is reconnecting to. Unreachable is one the sidecar lost.
+ */
+export function deriveHealth(facts: HealthFacts, now: number): HealthState {
+  if (facts.lifecycleState === 'detached') return 'detached';
+  if (!facts.sidecarConnected || facts.report === null) return 'unknown';
+  if (facts.faultCode) return 'faulted';
+  const { report } = facts;
+  const lastContact = facts.lastContactAt === null ? Number.NaN : Date.parse(facts.lastContactAt);
+  const withinWindow = Number.isFinite(lastContact) && now - lastContact <= silenceWindowMs(report);
+  if (report.connectionState === 'connected' && report.subscriptionActive) return withinWindow ? 'reachable' : 'stale';
+  if (report.intermittent && withinWindow) return 'sleeping';
+  if (report.connectionState === 'reconnecting' && withinWindow) return 'stale';
+  return 'unreachable';
+}
+
+/** Health states that mean the node was not usable. Leaving one for `reachable` is a recovery. */
+const TROUBLED: ReadonlySet<HealthState> = new Set(['unreachable', 'stale', 'faulted']);
+
+export type HealthTransition = 'unreachable' | 'faulted' | 'recovered';
+
+/**
+ * The operational edge a change of health is, if any. Only these three are audited; `sleeping`, `stale` and `unknown`
+ * are expected states (sleep, a short reconnect, the plugin itself being disconnected) and are never audited.
+ */
+export function healthTransition(previous: HealthState | null, next: HealthState): HealthTransition | null {
+  if (previous === next) return null;
+  if (next === 'unreachable') return 'unreachable';
+  if (next === 'faulted') return 'faulted';
+  if (next === 'reachable' && previous !== null && TROUBLED.has(previous)) return 'recovered';
+  return null;
+}

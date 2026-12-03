@@ -7,7 +7,9 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { SidecarConnection } from '../client/connection';
+import { STREAM_POSITION_ROW_ID } from '../devices/entities';
 import { PLUGIN_CONTEXT } from '../plugin-context';
+import { matterStorage } from '../plugin-storage/access';
 import { CredentialUnreadableError, MatterSettingsService } from './settings.service';
 
 /** The longest the plugin's stop waits for work that still needs the sidecar (cancelling a commissioning session). */
@@ -22,7 +24,7 @@ export class MatterConnectionService implements OnModuleInit, OnModuleDestroy, O
   readonly connection: SidecarConnection;
 
   constructor(
-    @Inject(PLUGIN_CONTEXT) context: PluginContext,
+    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterSettingsService) private readonly settings: MatterSettingsService,
   ) {
     const logger = context.logger;
@@ -47,6 +49,7 @@ export class MatterConnectionService implements OnModuleInit, OnModuleDestroy, O
   }
 
   async onModuleInit(): Promise<void> {
+    await this.resumeStream();
     try {
       await this.reload();
     } catch (error) {
@@ -54,6 +57,17 @@ export class MatterConnectionService implements OnModuleInit, OnModuleDestroy, O
       this.logger.error?.(
         `Could not load the Matter connection settings: ${error instanceof Error ? error.message : 'unknown error'}`,
       );
+    }
+  }
+
+  /** Resumes the event stream where the plugin left it before it stopped (B1, ATT-1004). */
+  private async resumeStream(): Promise<void> {
+    try {
+      const stored = await matterStorage(this.context).tables.streamPosition.get(STREAM_POSITION_ROW_ID);
+      this.connection.seedCursor(stored?.cursor ?? null);
+    } catch {
+      // Without the stored position the stream starts fresh and the first connection reconciles.
+      this.logger.debug?.('The stored Matter event stream position could not be read.');
     }
   }
 

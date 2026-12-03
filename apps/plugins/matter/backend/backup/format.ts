@@ -269,6 +269,9 @@ export type LocalSchema = { pluginMigration: string | null };
 const RESTORABLE_OLDER_LAYOUTS: Readonly<Record<string, readonly string[]>> = {
   // ATT-1002: `administrators` and `attestation_overridden` on nodes.
   'v3:node-administrators': ['CreateMatterBackup1793900002000'],
+  // ATT-1004: `changed_while_unobserved_at` on endpoint state and `last_trigger` on the reconciliation status. The new
+  // tables (health, stream position, dedup ledger) are not part of a backup.
+  'v4:subscription-health': ['v3:node-administrators', 'CreateMatterBackup1793900002000'],
 };
 
 /**

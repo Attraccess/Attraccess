@@ -3,10 +3,13 @@ import { MATTER_STORAGE } from '../plugin-storage/tables';
 import { schemaNameOf, storageSchemaName } from './migration-reader';
 
 describe('Matter storage schema identity (backup compatibility)', () => {
-  it('names version 3, the last migration that adds columns; version 2 only added indexes', () => {
-    expect(MATTER_STORAGE.migrations.length).toBe(3);
+  it('names version 4, the last migration that adds columns; version 2 only added indexes', () => {
+    expect(MATTER_STORAGE.migrations.length).toBe(4);
     // Backups made by 1.x and by earlier 2.x builds carry the 1.x name; they restore onto this one (see format.spec).
-    expect(storageSchemaName()).toBe('v3:node-administrators');
+    expect(storageSchemaName()).toBe('v4:subscription-health');
+    expect(schemaNameOf({ ...MATTER_STORAGE, migrations: MATTER_STORAGE.migrations.slice(0, 3) })).toBe(
+      'v3:node-administrators',
+    );
     expect(schemaNameOf({ ...MATTER_STORAGE, migrations: MATTER_STORAGE.migrations.slice(0, 2) })).toBe(
       'CreateMatterBackup1793900002000',
     );

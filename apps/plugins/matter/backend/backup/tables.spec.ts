@@ -4,9 +4,18 @@ import { PLUGIN_TABLES, readTables, replaceTables, tableColumns } from './tables
 
 /**
  * The plugin tables a backup deliberately leaves out: the backups themselves, the recovery keys (never in a backup),
- * and the connection settings (an encrypted credential bound to this host).
+ * the connection settings (an encrypted credential bound to this host), and the runtime state of ATT-1004: node health
+ * (rebuilt from the next reports), the stream position (meaningless for a restored sidecar) and the dedup ledger (it
+ * guards the audit log, which a restore does not roll back).
  */
-const NOT_BACKED_UP = ['plugin_matter_backups', 'plugin_matter_recovery_keys', 'plugin_matter_connection'];
+const NOT_BACKED_UP = [
+  'plugin_matter_backups',
+  'plugin_matter_recovery_keys',
+  'plugin_matter_connection',
+  'plugin_matter_node_health',
+  'plugin_matter_stream_position',
+  'plugin_matter_dedup_keys',
+];
 
 describe('the tables a backup carries', () => {
   const backedUp = PLUGIN_TABLES.map(([name]) => name);

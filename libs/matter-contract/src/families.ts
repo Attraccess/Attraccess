@@ -467,9 +467,10 @@ export const eventReadRequestSchema = z.strictObject({
   deadlineMs: deadlineSchema.optional(),
 });
 /**
- * `complete`: every event from `eventMin` on. `truncated`: the device no longer holds the oldest ones (the first
- * returned number is above `eventMin`) or the answer hit `MAX_EVENT_READ_EVENTS` (`hasMore`). `unavailable`: nothing
- * could be read now; `reason` tells why.
+ * `complete`: every event the device still holds from `eventMin` on. `truncated`: the device no longer holds the oldest
+ * ones (the first returned number is above `eventMin`); the range in between is lost. `hasMore` is separate: the answer
+ * hit `MAX_EVENT_READ_EVENTS` and the rest follows on a read from `newestEventNumber + 1`. `unavailable`: nothing could
+ * be read now; `reason` tells why.
  */
 export const eventReadResultSchema = z.strictObject({
   fabricId: matterId64Schema,

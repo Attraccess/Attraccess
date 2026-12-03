@@ -18,6 +18,11 @@ export type Report = {
   fault?: { code: string; message: string };
   /** The subscription's maximum interval; staleness becomes twice that. */
   maxIntervalSec?: number;
+  /**
+   * The value was not watched as it changed: a subscription's first (priming) report or a reconciliation snapshot. A
+   * difference to the stored value is recorded as "changed while not observed", never as an external change.
+   */
+  reconciled?: boolean;
 };
 
 export type OutcomeInput = {
@@ -47,6 +52,7 @@ export function emptyState(endpointRef: string, stateKey: string, id: string, no
     commandReportedAt: null,
     externalChangeAt: null,
     externalChangeValue: null,
+    changedWhileUnobservedAt: null,
     faultCode: null,
     faultMessage: null,
     faultAt: null,
@@ -196,10 +202,16 @@ export function applyReport(row: MatterEndpointState, report: Report, receivedAt
   if (resolvesCommand) {
     next.commandState = 'reported';
     next.commandReportedAt = valueAwaited ? (row.commandReportedAt ?? report.observedAt) : report.observedAt;
-  } else if (!isPending(row.commandState) && row.reportedValue !== null && row.reportedValue !== value) {
-    // Nothing of ours is in flight (or it already settled): somebody or something else changed the device.
-    next.externalChangeAt = report.observedAt;
-    next.externalChangeValue = value;
+  } else if (row.reportedValue !== null && row.reportedValue !== value) {
+    if (report.reconciled) {
+      // Found changed after a period nobody observed: when and by whom is unknown, so it is no transition.
+      next.changedWhileUnobservedAt = receivedAt;
+    } else if (!isPending(row.commandState)) {
+      // Nothing of ours is in flight (or it already settled): somebody or something else changed the device.
+      next.externalChangeAt = report.observedAt;
+      next.externalChangeValue = value;
+      next.changedWhileUnobservedAt = null;
+    }
   }
   return next;
 }
@@ -229,6 +241,8 @@ export type StateEntryView = {
    */
   confirmed: boolean;
   externalChange: { at: string; value: unknown } | null;
+  /** A reconciliation found the value changed while the device was not observed; when and by whom is unknown. */
+  changedWhileUnobserved: { at: string } | null;
   fault: { code: string; message: string; at: string } | null;
   uncertainActuation: boolean;
 };
@@ -272,6 +286,7 @@ export function toView(row: MatterEndpointState, now: number = Date.now()): Stat
     command: { state: row.commandState, acceptedAt: row.acceptedAt, reportedAt: row.commandReportedAt },
     confirmed,
     externalChange: row.externalChangeAt ? { at: row.externalChangeAt, value: parse(row.externalChangeValue) } : null,
+    changedWhileUnobserved: row.changedWhileUnobservedAt ? { at: row.changedWhileUnobservedAt } : null,
     fault:
       row.faultCode && row.faultAt ? { code: row.faultCode, message: row.faultMessage ?? '', at: row.faultAt } : null,
     uncertainActuation: row.commandState === 'uncertain',

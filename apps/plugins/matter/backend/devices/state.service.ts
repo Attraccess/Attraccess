@@ -4,7 +4,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type MatterTables } from '../plugin-storage/access';
-import { MatterChangeBus } from './change-bus';
+import { MatterChangeBus, type MatterExternalChange } from './change-bus';
 import { pruneCommands } from './commands';
 import type { MatterEndpoint } from './entities';
 import { stateKeyFor } from './profile';
@@ -49,9 +49,13 @@ export type RecordRequestInput = {
   correlationId?: string | null;
 };
 
-/** One event for the state, already validated against the contract. `receivedAt` is when the plugin received it. */
+/**
+ * One event for the state, already validated against the contract. `receivedAt` is when the plugin received it.
+ * `reconciled` marks a value from a reconciliation snapshot: nobody watched it change.
+ */
 export type StateEvent = (
-  { type: 'device.state'; payload: DeviceStatePayload } | { type: 'command.outcome'; payload: CommandOutcomePayload }
+  | { type: 'device.state'; payload: DeviceStatePayload; reconciled?: boolean }
+  | { type: 'command.outcome'; payload: CommandOutcomePayload }
 ) & { receivedAt?: string };
 
 /** How far a device or sidecar clock may run ahead of the plugin's before a report is rejected. */
@@ -65,9 +69,10 @@ type Counters = Omit<IngestStats, 'dropped'>;
  * The counters an event can raise, and the endpoints whose state it wrote. They are merged into `stats` and announced
  * only once the event's transaction committed.
  */
-type Delta = Counters & { touched: Set<string> };
+type Delta = Counters & { touched: Set<string>; external: MatterExternalChange[] };
 const newDelta = (): Delta => ({
   touched: new Set(),
+  external: [],
   applied: 0,
   outOfOrder: 0,
   unknownEndpoint: 0,
@@ -224,14 +229,15 @@ export class MatterStateService {
     delta: Delta,
   ): Promise<void> {
     return event.type === 'device.state'
-      ? this.reportIn(tables, fabrics, event.payload, at, delta)
+      ? this.reportIn(tables, fabrics, event.payload, at, delta, event.reconciled === true)
       : this.outcomeIn(tables, fabrics, event.payload, at, delta);
   }
 
   private merge(delta: Delta): void {
-    const { touched, ...counters } = delta;
+    const { touched, external, ...counters } = delta;
     for (const key of Object.keys(counters) as (keyof Counters)[]) this.stats[key] += counters[key];
     this.changes.stateChanged(touched);
+    for (const change of external) this.changes.externalChange(change);
   }
 
   /** One `device.state` event on its own. */
@@ -250,6 +256,7 @@ export class MatterStateService {
     payload: DeviceStatePayload,
     receivedAt: string,
     delta: Delta,
+    reconciled = false,
   ): Promise<void> {
     const stateKey = stateKeyFor(payload.clusterId, payload.attributeId);
     if (stateKey === null) return void (delta.unmappedCluster += 1);
@@ -270,12 +277,24 @@ export class MatterStateService {
         source: payload.source,
         fault: payload.fault,
         maxIntervalSec: payload.maxIntervalSec,
+        // A priming report delivers values nobody watched change, like a reconciliation snapshot.
+        reconciled: reconciled || payload.priming === true,
       },
       receivedAt,
     );
     if (!next) return void (delta.outOfOrder += 1);
     await tables.endpointState.upsert(next, { conflictOn: ['id'] });
     delta.touched.add(resolved.endpoint.id);
+    if (next.externalChangeAt !== null && next.externalChangeAt !== row.externalChangeAt) {
+      delta.external.push({
+        nodeRef: resolved.endpoint.nodeRef,
+        endpointRef: resolved.endpoint.id,
+        stateKey,
+        value: payload.value,
+        previousValue: parseStored(row.reportedValue),
+        observedAt: next.externalChangeAt,
+      });
+    }
     // A matching report resolves the command; keep the bounded command record in step with the state row.
     if (next.commandState === 'reported' && row.commandState !== 'reported' && next.requestId) {
       await tables.commands.update(
@@ -392,5 +411,14 @@ function fitsValueBound(value: unknown): boolean {
   } catch {
     // Nested deeper than the stack allows.
     return false;
+  }
+}
+
+function parseStored(json: string | null): unknown {
+  if (json === null) return null;
+  try {
+    return JSON.parse(json) as unknown;
+  } catch {
+    return null;
   }
 }

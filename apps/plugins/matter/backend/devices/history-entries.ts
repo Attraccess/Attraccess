@@ -1,0 +1,101 @@
+// Pure helpers of the device-event service: the Actuation History entries it writes and the health rows it keeps.
+import type { DeviceEventPayload, NodeHealth } from '@attraccess/matter-contract';
+import type { ActuationEntry } from './actuation';
+import type { DeviceAuditSubject } from './audit.service';
+import type { EventObservation } from './change-bus';
+import type { MatterEndpoint, MatterNode, MatterNodeHealth } from './entities';
+
+export type Detail = string | number | boolean;
+export type PendingAudit = {
+  action: string;
+  subject: DeviceAuditSubject;
+  details: Record<string, Detail>;
+  outcome?: 'succeeded' | 'failed';
+};
+
+export const max = (a: bigint | null, b: bigint): bigint => (a === null || b > a ? b : a);
+
+export const bigOrNull = (value: string | null | undefined): bigint | null => {
+  if (value === null || value === undefined) return null;
+  try {
+    return BigInt(value);
+  } catch {
+    return null;
+  }
+};
+
+/** The health row of a node the sidecar has not reported yet. */
+export function emptyHealthRow(nodeRef: string, now: string): MatterNodeHealth {
+  return {
+    nodeRef,
+    healthState: 'unknown',
+    healthReason: null,
+    healthSince: now,
+    lastContactAt: null,
+    connectionState: null,
+    subscriptionActive: null,
+    maxIntervalSec: null,
+    intermittent: null,
+    icd: null,
+    lastRecoveredAt: null,
+    faultCode: null,
+    faultAt: null,
+    lastEventNumber: null,
+    recoverFrom: null,
+    unobservedSince: null,
+    commissionedFabrics: null,
+    lastHealthAuditAt: null,
+    updatedAt: now,
+  };
+}
+
+export function historyAudit(
+  entry: ActuationEntry,
+  target: { node: MatterNode; endpoint: MatterEndpoint | null; fabricId: string },
+  payload: DeviceEventPayload,
+  observation: EventObservation,
+  receivedAt: string,
+): PendingAudit {
+  return {
+    action: entry.action,
+    subject: { type: 'matter.node', ref: target.node.id },
+    outcome: entry.action === 'matter.lock_operation_failed' ? 'failed' : 'succeeded',
+    details: compact({
+      nodeRef: target.node.id,
+      endpointRef: target.endpoint?.id,
+      fabricId: target.fabricId,
+      nodeId: target.node.nodeId,
+      endpointId: payload.endpointId,
+      category: entry.category,
+      origin: entry.origin,
+      // A priming event the plugin had not seen was found, not watched: it counts as recovered.
+      observation: observation === 'live' ? 'live' : 'recovered',
+      eventNumber: payload.eventNumber,
+      deviceTimestamp: payload.deviceTimestamp ?? undefined,
+      systemTimestampMs: payload.systemTimestampMs ?? undefined,
+      receivedAt,
+      ...entry.details,
+    }),
+  };
+}
+
+export function compact(fields: Record<string, Detail | undefined | null>): Record<string, Detail> {
+  const result: Record<string, Detail> = {};
+  for (const [key, value] of Object.entries(fields)) if (value !== undefined && value !== null) result[key] = value;
+  return result;
+}
+
+export function latest(...values: (string | null | undefined)[]): string | null {
+  let best: string | null = null;
+  for (const value of values) if (value && (best === null || Date.parse(value) > Date.parse(best))) best = value;
+  return best;
+}
+
+export function parseIcd(json: string | null): NodeHealth['icd'] {
+  if (!json) return null;
+  try {
+    return JSON.parse(json) as NodeHealth['icd'];
+  } catch {
+    return null;
+  }
+}

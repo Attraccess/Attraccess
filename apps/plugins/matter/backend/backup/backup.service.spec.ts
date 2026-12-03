@@ -42,7 +42,7 @@ describe('MatterBackupService', () => {
     expect(readHeader(file)).toMatchObject({
       backupId: view.id,
       fabricId: view.fabricId,
-      pluginVersion: '0.5.1-alpha.0',
+      pluginVersion: '0.5.2-alpha.0',
     });
     const key = (await h.keys.currentKey())?.key as Buffer;
     const { body } = decryptBackup(file, key);
@@ -57,7 +57,7 @@ describe('MatterBackupService', () => {
   it('records the plugin migration the installation ran last', async () => {
     const view = await h.backups.backup('manual', ADMIN);
     const row = await h.one('backups', { id: view.id });
-    expect(row.pluginMigration).toBe('v3:node-administrators');
+    expect(row.pluginMigration).toBe('v4:subscription-health');
   });
 
   it('keeps the newest ten and prunes the rest', async () => {

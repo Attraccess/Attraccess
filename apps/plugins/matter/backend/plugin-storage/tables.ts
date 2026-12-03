@@ -312,6 +312,85 @@ export const NODE_V3_FIELDS = {
   attestationOverridden: f.boolean({ column: 'attestation_overridden' }).optional(),
 };
 
+/**
+ * Version 4 (ATT-1004): where the event stream stands, the health of each node, and the ledger that makes event,
+ * outcome and health handling idempotent.
+ */
+export const STREAM_POSITION_TABLE = table(
+  {
+    // Singleton row 1.
+    id: f.integer(),
+    /** The last event cursor the plugin applied; the next connection resumes from it. */
+    cursor: f.string().optional(),
+    updatedAt: iso('updated_at'),
+  },
+  { primaryKey: ['id'], physicalName: physical('stream_position') },
+);
+
+export const NODE_HEALTH_TABLE = table(
+  {
+    nodeRef: f.string({ column: 'node_ref' }),
+    healthState: f.string({ column: 'health_state' }),
+    healthReason: f.string({ column: 'health_reason' }).optional(),
+    healthSince: iso('health_since'),
+    /** The last sign of life: a report, a keep-alive or a check-in. */
+    lastContactAt: iso('last_contact_at').optional(),
+    connectionState: f.string({ column: 'connection_state' }).optional(),
+    subscriptionActive: f.boolean({ column: 'subscription_active' }).optional(),
+    maxIntervalSec: f.integer({ column: 'max_interval_sec' }).optional(),
+    intermittent: f.boolean().optional(),
+    /** ICD facts as the sidecar reported them (JSON text). */
+    icd: f.text().optional(),
+    lastRecoveredAt: iso('last_recovered_at').optional(),
+    /** A device fault (lock alarm, jammed motor) that keeps the node faulted until it clears. */
+    faultCode: f.string({ column: 'fault_code' }).optional(),
+    faultAt: iso('fault_at').optional(),
+    /** Highest Matter event number applied (decimal string): the per-node low-water mark of the ledger. */
+    lastEventNumber: f.string({ column: 'last_event_number' }).optional(),
+    /** Set while events may have been missed: the first event number a recovery read must fetch. */
+    recoverFrom: f.string({ column: 'recover_from' }).optional(),
+    /** When observation broke (subscription lost, sidecar gone); events before the recovery happened unobserved. */
+    unobservedSince: iso('unobserved_since').optional(),
+    /** Last number of fabrics the device listed (OperationalCredentials CommissionedFabrics). */
+    commissionedFabrics: f.integer({ column: 'commissioned_fabrics' }).optional(),
+    /** Rate limit of operational health audit entries. */
+    lastHealthAuditAt: iso('last_health_audit_at').optional(),
+    updatedAt: iso('updated_at'),
+  },
+  { primaryKey: ['nodeRef'], physicalName: physical('node_health') },
+);
+
+export const DEDUP_KEYS_TABLE = table(
+  {
+    /** `event:<fabricId>:<nodeId>:<eventNumber>`, `outcome:<requestId>:<outcome>`, `health:<nodeRef>:<state>:<since>`. */
+    key: f.string(),
+    kind: f.string(),
+    nodeRef: f.string({ column: 'node_ref' }).optional(),
+    createdAt: iso('created_at'),
+  },
+  {
+    primaryKey: ['key'],
+    indexes: [{ name: 'IDX_plugin_matter_dedup_keys_created_at', fields: ['createdAt'] }],
+    physicalName: physical('dedup_keys'),
+  },
+);
+
+export const V4_TABLES = {
+  streamPosition: STREAM_POSITION_TABLE,
+  nodeHealth: NODE_HEALTH_TABLE,
+  dedupKeys: DEDUP_KEYS_TABLE,
+};
+
+/** Version 4 columns of existing tables. */
+export const ENDPOINT_STATE_V4_FIELDS = {
+  /** The value changed while nothing observed the device; a reconciliation found it. Not a transition anyone saw. */
+  changedWhileUnobservedAt: iso('changed_while_unobserved_at').optional(),
+};
+export const RECONCILIATION_V4_FIELDS = {
+  /** What started the last run: connect, sidecar_restart, missed_sequence, subscription_reestablished, ... */
+  lastTrigger: f.string({ column: 'last_trigger' }).optional(),
+};
+
 const withFields = <T extends PluginStorageTable, F extends Record<string, PluginStorageField>>(
   definition: T,
   fields: F,
@@ -323,9 +402,12 @@ const withIndexes = <T extends PluginStorageTable>(definition: T, indexes: reado
   indexes: [...definition.indexes, ...indexes],
 });
 
-/** Head shape of the Matter tables: the baseline plus the indexes of version 2. */
+/** Head shape of the Matter tables: the baseline plus the indexes of version 2 and the additions of 3 and 4. */
 export const MATTER_TABLES = {
   ...MATTER_BASELINE_TABLES,
+  ...V4_TABLES,
+  endpointState: withFields(endpointState, ENDPOINT_STATE_V4_FIELDS),
+  reconciliationStatus: withFields(reconciliationStatus, RECONCILIATION_V4_FIELDS),
   fabrics: withIndexes(fabrics, LOOKUP_INDEXES.fabrics),
   nodes: withIndexes(withFields(nodes, NODE_V3_FIELDS), LOOKUP_INDEXES.nodes),
   endpoints: withIndexes(endpoints, LOOKUP_INDEXES.endpoints),
@@ -396,6 +478,19 @@ export const MATTER_STORAGE = definePluginStorage({
       version: 3,
       name: 'node-administrators',
       steps: Object.entries(NODE_V3_FIELDS).map(([field, definition]) => step.addColumn('nodes', field, definition)),
+    },
+    {
+      version: 4,
+      name: 'subscription-health',
+      steps: [
+        ...Object.entries(V4_TABLES).map(([name, definition]) => step.createTable(name, definition)),
+        ...Object.entries(ENDPOINT_STATE_V4_FIELDS).map(([field, definition]) =>
+          step.addColumn('endpointState', field, definition),
+        ),
+        ...Object.entries(RECONCILIATION_V4_FIELDS).map(([field, definition]) =>
+          step.addColumn('reconciliationStatus', field, definition),
+        ),
+      ],
     },
   ],
   adoption: { legacyMigrations: LEGACY_MIGRATIONS, namespace: 'matter' },

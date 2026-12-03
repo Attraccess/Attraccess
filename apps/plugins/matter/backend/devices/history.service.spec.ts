@@ -1,0 +1,63 @@
+import type { PluginAuditEntry, PluginAuditPage, PluginContext } from '@attraccess/plugins-backend-sdk';
+import { auditSubjectId } from './audit.service';
+import { MatterHistoryService } from './history.service';
+import { triggerFor } from './ingestion.service';
+
+const NODE = '0f6c1f3e-1d2b-4c4d-9e8f-0a1b2c3d4e5f';
+const entry = (id: string, details: PluginAuditEntry['details']): PluginAuditEntry => ({
+  id,
+  at: new Date('2026-12-01T12:00:00.000Z'),
+  domain: 'matter',
+  action: 'matter.lock_operated',
+  operationId: 'op',
+  outcome: 'succeeded',
+  actor: { kind: 'system' },
+  subject: { type: 'matter.node', id: auditSubjectId(NODE) },
+  details,
+});
+
+describe('MatterHistoryService', () => {
+  const contextWith = (query?: (q: unknown) => Promise<PluginAuditPage>) =>
+    ({ audit: { record: jest.fn(), ...(query ? { query } : {}) } }) as unknown as PluginContext;
+
+  it("reads the node's entries from its own audit domain and keeps only Actuation History entries of that node", async () => {
+    const query = jest.fn(async (): Promise<PluginAuditPage> => ({
+      status: 'ok',
+      items: [
+        entry('2', { nodeRef: NODE, category: 'security', origin: 'keypad', observation: 'live' }),
+        // A lifecycle entry of the node: audit log, not history.
+        entry('3', { nodeRef: NODE }),
+        // Another node whose derived subject ID collides.
+        entry('4', { nodeRef: '11111111-1111-4111-8111-111111111111', category: 'security' }),
+      ],
+      nextCursor: 'next',
+    }));
+    const page = await new MatterHistoryService(contextWith(query)).page(NODE, 'cursor', 500);
+    expect(query).toHaveBeenCalledWith({
+      domain: 'matter',
+      subject: { type: 'matter.node', id: auditSubjectId(NODE) },
+      cursor: 'cursor',
+      limit: 100,
+    });
+    expect(page).toMatchObject({
+      status: 'ok',
+      nextCursor: 'next',
+      items: [{ id: '2', category: 'security', origin: 'keypad', observation: 'live', deviceTimestamp: null }],
+    });
+  });
+
+  it('is unavailable, never empty, when the host cannot read the audit log', async () => {
+    expect(await new MatterHistoryService(contextWith()).page(NODE)).toEqual({ status: 'unavailable' });
+    const down = async (): Promise<PluginAuditPage> => ({ status: 'unavailable' });
+    expect(await new MatterHistoryService(contextWith(down)).page(NODE)).toEqual({ status: 'unavailable' });
+  });
+});
+
+describe('reconciliation triggers of the event stream', () => {
+  it('reads a foreign stream as a sidecar restart and every other reason as missed events', () => {
+    expect(triggerFor('foreign-stream')).toBe('sidecar_restart');
+    for (const reason of ['expired', 'evicted', 'future', 'malformed', 'sequence-gap'] as const) {
+      expect(triggerFor(reason)).toBe('missed_sequence');
+    }
+  });
+});

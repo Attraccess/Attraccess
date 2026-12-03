@@ -110,6 +110,42 @@ describe('Matter device ingestion over a real sidecar connection', () => {
     expect(h.actions()).toEqual(['matter.node_quarantined']);
   });
 
+  it('stores the stream position after applying events and resumes from it after a plugin restart', async () => {
+    await start({ authoritative: true, fabricId: '1', nodes: [node('5', { endpoints: [endpoint(1, [0x0006])] })] });
+    await until(async () => (await reconciliation.status()).lastResult === 'applied');
+    await until(() => fake.sockets.size > 0);
+    fake.broadcast(
+      fake.nextEvent({
+        type: 'device.state',
+        payload: {
+          fabricId: '1',
+          nodeId: '5',
+          endpointId: 1,
+          clusterId: 6,
+          attributeId: 0,
+          value: true,
+          observedAt: new Date().toISOString(),
+          source: 'subscription_report',
+        },
+      }),
+    );
+    await until(async () => (await h.tables.streamPosition.get(1))?.cursor != null);
+    await ingestion.idle();
+    const stored = (await h.tables.streamPosition.get(1))?.cursor as string;
+
+    // The plugin restarts: a new connection over the same storage resumes from the stored cursor.
+    ingestion.onModuleDestroy();
+    connection.onModuleDestroy();
+    const resumesBefore = fake.resumes.length;
+    const settings = new MatterSettingsService(h.context);
+    connection = new MatterConnectionService(h.context, settings);
+    ingestion = new MatterIngestionService(h.context, connection, reconciliation, state);
+    ingestion.onModuleInit();
+    await connection.onModuleInit();
+    await until(() => fake.resumes.length > resumesBefore);
+    expect(fake.resumes[resumesBefore]).toEqual({ cursor: stored });
+  });
+
   it('reconciles after a successful commissioning, and not for other progress', async () => {
     await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
     await until(async () => (await reconciliation.status()).lastResult === 'applied');

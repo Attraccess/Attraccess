@@ -51,7 +51,7 @@ describe('MatterLiveUpdatesService', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('unregisters both topics on shutdown', () => {
+  it('unregisters every topic on shutdown', () => {
     const service = new MatterLiveUpdatesService(
       { liveUpdates: { register: () => unregister } } as unknown as PluginContext,
       h.bus,
@@ -59,7 +59,7 @@ describe('MatterLiveUpdatesService', () => {
     );
     service.onModuleInit();
     service.onModuleDestroy();
-    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(unregister).toHaveBeenCalledTimes(3);
   });
 
   describe('authorize', () => {

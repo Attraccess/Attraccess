@@ -17,8 +17,14 @@ import { idParamSchema } from './schemas';
 /** Bursts of changes (a reconciliation, a telemetry batch) reach a subscriber as one signal per window. */
 export const LIVE_COALESCE_MS = 1000;
 
-/** `devices`: the inventory changed. `device-state`: this endpoint's state changed. Neither carries any data. */
-export type MatterLiveSignal = { changed: 'inventory' } | { changed: 'state'; endpointRef: string };
+/**
+ * `devices`: the inventory (or a node's health, which the list shows) changed. `device-state`: this endpoint's state
+ * changed. `device-health`: this node's health or Actuation History changed. None carries any data.
+ */
+export type MatterLiveSignal =
+  | { changed: 'inventory' }
+  | { changed: 'state'; endpointRef: string }
+  | { changed: 'health' | 'history'; nodeRef: string };
 
 const allowed = (user: AuthenticatedUser, keys: readonly string[]) =>
   keys.every((key) => user.effectivePermissions?.has(key));
@@ -53,7 +59,7 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
         authorize: (_subscription, user) => {
           if (!allowed(user, MATTER_OPERATIONS.liveDeviceInventory)) throw new ForbiddenException();
         },
-        source: () => this.signals((change) => change.kind === 'inventory'),
+        source: () => this.signals((change) => change.kind === 'inventory' || change.kind === 'health'),
       }),
       live.register<MatterLiveSignal>({
         topic: 'device-state',
@@ -67,6 +73,19 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
         source: ({ identifier }) =>
           this.signals((change) => change.kind === 'state' && change.endpointRef === identifier),
       }),
+      live.register<MatterLiveSignal>({
+        topic: 'device-health',
+        identifier: 'required',
+        authorize: async ({ identifier }, user) => {
+          if (!allowed(user, MATTER_OPERATIONS.liveDeviceHealth)) throw new ForbiddenException();
+          if (!idParamSchema.safeParse(identifier).success) throw new NotFoundException();
+          await this.lifecycle.getNode(identifier as string);
+        },
+        source: ({ identifier }) =>
+          this.signals(
+            (change) => (change.kind === 'health' || change.kind === 'history') && change.nodeRef === identifier,
+          ),
+      }),
     );
   }
 
@@ -79,12 +98,18 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
       filter(matches),
       // Keeps the newest change of the window; a signal means "refetch", so which one it was does not matter.
       auditTime(LIVE_COALESCE_MS),
-      map((change) => ({
-        data:
-          change.kind === 'inventory'
-            ? { changed: 'inventory' }
-            : { changed: 'state', endpointRef: change.endpointRef },
-      })),
+      map((change) => ({ data: signalOf(change) })),
     );
+  }
+}
+
+function signalOf(change: MatterChange): MatterLiveSignal {
+  switch (change.kind) {
+    case 'inventory':
+      return { changed: 'inventory' };
+    case 'state':
+      return { changed: 'state', endpointRef: change.endpointRef };
+    default:
+      return { changed: change.kind, nodeRef: change.nodeRef };
   }
 }

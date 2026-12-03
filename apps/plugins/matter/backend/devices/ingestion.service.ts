@@ -1,10 +1,19 @@
-import { commandOutcomePayloadSchema, deviceStatePayloadSchema } from '@attraccess/matter-contract';
+import {
+  commandOutcomePayloadSchema,
+  deviceEventPayloadSchema,
+  deviceStatePayloadSchema,
+  nodeHealthSchema,
+} from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import type { StreamEvent } from '../client/event-stream';
+import type { ReconciliationReason, StreamEvent } from '../client/event-stream';
+import type { ReconciliationTrigger } from '../connection/audit';
 import { MatterConnectionService } from '../connection/connection.service';
 import { MatterFabricService } from '../fabric/fabric.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
+import { matterStorage } from '../plugin-storage/access';
+import { MatterDeviceEventService, type DeviceStreamEvent } from './device-events.service';
+import { STREAM_POSITION_ROW_ID } from './entities';
 import { MatterReconciliationService } from './reconciliation.service';
 import { MatterStateService, type StateEvent } from './state.service';
 
@@ -21,8 +30,10 @@ export const INGEST_BATCH_SIZE = 200;
 @Injectable()
 export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
   private readonly unsubscribe: (() => void)[] = [];
-  private readonly pending: StateEvent[] = [];
+  private readonly pending: Pending[] = [];
   private draining: Promise<void> | undefined;
+  /** The position of the newest event that needs no storing (or was stored); persisted with the next batch. */
+  private lastCursor: string | null = null;
   private warnedFull = false;
 
   constructor(
@@ -33,19 +44,25 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     // Settles whether the fabric needs recovery first: while it does, the device records are not reconciled with a
     // sidecar the plugin has not accepted.
     @Optional() @Inject(MatterFabricService) private readonly fabric?: MatterFabricService,
+    @Optional() @Inject(MatterDeviceEventService) private readonly deviceEvents?: MatterDeviceEventService,
   ) {}
 
   onModuleInit(): void {
     const connection = this.connectionService.connection;
     this.unsubscribe.push(
       connection.onStateChange((status) => {
-        if (status.state === 'connected') this.reconcile();
+        if (status.state === 'connected') this.reconcile('connect');
       }),
-      connection.onReconciliationRequired(() => this.reconcile()),
+      connection.onReconciliationRequired((reason) => this.reconcile(triggerFor(reason))),
       connection.onEvent((event) => this.enqueue(event)),
     );
+    if (this.deviceEvents) {
+      this.unsubscribe.push(
+        this.deviceEvents.onReconcileNeeded((trigger, nodeRefs) => this.reconcile(trigger, nodeRefs)),
+      );
+    }
     // Already connected before this service started.
-    if (connection.status().state === 'connected') this.reconcile();
+    if (connection.status().state === 'connected') this.reconcile('connect');
   }
 
   onModuleDestroy(): void {
@@ -57,22 +74,27 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     while (this.draining) await this.draining;
   }
 
-  private reconcile(): void {
+  private reconcile(trigger: ReconciliationTrigger, nodeRefs?: readonly string[]): void {
     const settled = this.fabric ? this.fabric.detect('connect').catch(() => null) : Promise.resolve(null);
     void settled
-      .then((mismatch) => (mismatch === null ? this.reconciliation.request() : undefined))
+      .then((mismatch) => (mismatch === null ? this.reconciliation.request(null, { trigger, nodeRefs }) : undefined))
       .catch(() => this.context.logger.warn?.('Matter reconciliation could not be started.'));
   }
 
   private enqueue(streamEvent: StreamEvent): void {
-    const { event } = streamEvent;
+    const { event, cursor } = streamEvent;
     if (event.type === 'commissioning.progress') {
       // A node that was just commissioned shows up in the inventory.
-      if ((event.payload as { state?: unknown }).state === 'succeeded') this.reconcile();
+      if ((event.payload as { state?: unknown }).state === 'succeeded') this.reconcile('commissioned');
+      this.lastCursor = cursor;
       return;
     }
-    const parsed = parseStateEvent(event.type, event.payload);
-    if (!parsed) return;
+    const receivedAt = new Date().toISOString();
+    const parsed = parseEvent(event.type, event.payload, receivedAt);
+    if (!parsed) {
+      this.lastCursor = cursor;
+      return;
+    }
     if (this.pending.length >= MAX_PENDING_EVENTS) {
       this.state.stats.dropped += 1;
       if (!this.warnedFull) {
@@ -82,19 +104,41 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     // Stamped now: the batch may wait behind other writes, and "received after the request" must hold for the event.
-    this.pending.push({ ...parsed, receivedAt: new Date().toISOString() });
+    this.pending.push({ ...parsed, cursor });
     this.draining ??= this.drain();
+  }
+
+  /**
+   * Stores the stream position after the batch that reached it was applied, so a restarted plugin resumes there (B1).
+   * Applying is idempotent, so a crash between the batch and this write only replays that batch.
+   */
+  private async storeCursor(cursor: string | null): Promise<void> {
+    const position = cursor ?? this.lastCursor;
+    if (position === null) return;
+    try {
+      await matterStorage(this.context).tables.streamPosition.upsert(
+        { id: STREAM_POSITION_ROW_ID, cursor: position, updatedAt: new Date().toISOString() },
+        { conflictOn: ['id'] },
+      );
+    } catch {
+      this.context.logger.debug?.('The Matter event stream position could not be stored.');
+    }
   }
 
   private async drain(): Promise<void> {
     try {
       while (this.pending.length > 0) {
         const batch = this.pending.splice(0, INGEST_BATCH_SIZE);
+        const state = batch.flatMap((item) => (item.state ? [item.state] : []));
         try {
-          await this.state.ingest(batch);
+          await this.state.ingest(state);
         } catch {
           this.context.logger.warn?.('A batch of Matter events could not be applied to the device state.');
         }
+        // After the state: an outcome's history entry follows the state it resolved.
+        const device = batch.flatMap((item) => (item.device ? [item.device] : []));
+        if (device.length > 0 && this.deviceEvents) await this.deviceEvents.ingest(device);
+        await this.storeCursor(batch[batch.length - 1]?.cursor ?? null);
       }
     } finally {
       // In the same tick as the empty-queue check, so an event enqueued right after it starts a new drain.
@@ -104,14 +148,33 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-function parseStateEvent(type: string, payload: unknown): StateEvent | null {
+/** One stream event, split by the services that apply it. `cursor` is its stream position. */
+type Pending = { state?: StateEvent; device?: DeviceStreamEvent; cursor: string };
+
+function parseEvent(type: string, payload: unknown, receivedAt: string): Omit<Pending, 'cursor'> | null {
   if (type === 'device.state') {
     const parsed = deviceStatePayloadSchema.safeParse(payload);
-    return parsed.success ? { type, payload: parsed.data } : null;
+    return parsed.success ? { state: { type, payload: parsed.data, receivedAt } } : null;
   }
   if (type === 'command.outcome') {
     const parsed = commandOutcomePayloadSchema.safeParse(payload);
-    return parsed.success ? { type, payload: parsed.data } : null;
+    return parsed.success
+      ? { state: { type, payload: parsed.data, receivedAt }, device: { type, payload: parsed.data, receivedAt } }
+      : null;
+  }
+  if (type === 'device.event') {
+    const parsed = deviceEventPayloadSchema.safeParse(payload);
+    return parsed.success ? { device: { type, payload: parsed.data, receivedAt } } : null;
+  }
+  if (type === 'subscription.report') {
+    const parsed = nodeHealthSchema.safeParse(payload);
+    return parsed.success ? { device: { type, payload: parsed.data, receivedAt } } : null;
   }
   return null;
+}
+
+/** Why the stream asks for a reconciliation, as the trigger recorded for the run. */
+export function triggerFor(reason: ReconciliationReason): ReconciliationTrigger {
+  // Another stream instance answered: the sidecar restarted (or was replaced) since the stored position.
+  return reason === 'foreign-stream' ? 'sidecar_restart' : 'missed_sequence';
 }
