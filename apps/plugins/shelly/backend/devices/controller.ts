@@ -68,12 +68,15 @@ export interface SetAuthBody {
   password?: string;
 }
 
-/** A non-empty password from a request body, or a 400. */
-function requirePassword(value: unknown, field: string): string {
+/**
+ * A non-empty password from a request body, or a 400. A new password is trimmed (as the admin password drawer does);
+ * a device's existing password is used exactly as typed, since the device compares it character by character.
+ */
+function requirePassword(value: unknown, field: string, { trim }: { trim: boolean }): string {
   if (typeof value !== 'string' || !value.trim()) {
     throw new BadRequestException(`${field} is required`);
   }
-  return value.trim();
+  return trim ? value.trim() : value;
 }
 
 @Auth('resources.update')
@@ -153,7 +156,7 @@ export class ShellyController {
   @Post('devices/:id/auth')
   @NotAnMcpTool('Credential flow: sets the device password')
   async setAuth(@Param('id', ParseIntPipe) id: number, @Body() body: SetAuthBody): Promise<ShellyDevice> {
-    const password = requirePassword(body?.password, 'password');
+    const password = requirePassword(body?.password, 'password', { trim: true });
     const device = await this.requireDeviceWithGeneration(id);
     // Encrypted before the device changes, so a host that cannot encrypt never leaves a password nobody knows.
     const encrypted = this.credentials.encrypt(password);
@@ -179,7 +182,7 @@ export class ShellyController {
     @Param('id', ParseIntPipe) id: number,
     @Body() body: StoreCredentialsBody,
   ): Promise<ShellyDevice> {
-    const password = requirePassword(body?.password, 'password');
+    const password = requirePassword(body?.password, 'password', { trim: false });
     const device = await this.requireDevice(id);
     // Re-probe first: a device reset in the meantime has no auth any more and needs no password.
     const probed = await this.tryProbe(device.ipAddress);
@@ -316,7 +319,8 @@ export class ShellyController {
       throw new ConflictException(`a device with IP ${ipAddress} already exists`);
     }
     const name = (body?.name ?? '').trim() || ipAddress;
-    const adminPassword = body?.adminPassword === undefined ? '' : requirePassword(body.adminPassword, 'adminPassword');
+    const adminPassword =
+      body?.adminPassword === undefined ? '' : requirePassword(body.adminPassword, 'adminPassword', { trim: false });
 
     // Probe is best-effort: a device that is offline at add time is still
     // persisted (with the probe error recorded) so the operator can re-probe

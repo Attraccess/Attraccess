@@ -61,7 +61,7 @@ describe('ShellyController stored admin password', () => {
       expect(device.adminPasswordState).toBe('missing');
       env.deviceApi.verifyAdminPassword.mockResolvedValue('verified');
 
-      const stored = await env.controller.storeCredentials(device.id, { password: ` ${PASSWORD} ` });
+      const stored = await env.controller.storeCredentials(device.id, { password: PASSWORD });
 
       expect(stored).toMatchObject({ authState: 'required', adminPasswordState: 'stored' });
       expect(JSON.stringify(stored)).not.toContain(PASSWORD);
@@ -122,6 +122,23 @@ describe('ShellyController stored admin password', () => {
         authState: 'none',
         adminPasswordState: 'missing',
       });
+    });
+
+    it('checks and stores an existing password exactly as typed, surrounding spaces included', async () => {
+      const env = setup();
+      const device = await protectedDevice(env);
+      env.deviceApi.verifyAdminPassword.mockResolvedValue('verified');
+
+      await env.controller.storeCredentials(device.id, { password: ` ${PASSWORD} ` });
+
+      expect(env.deviceApi.verifyAdminPassword).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPassword: ` ${PASSWORD} ` }),
+      );
+      env.deviceApi.getDeviceInfo.mockResolvedValue({});
+      await env.controller.info(device.id);
+      expect(env.deviceApi.getDeviceInfo).toHaveBeenCalledWith(
+        expect.objectContaining({ currentPassword: ` ${PASSWORD} ` }),
+      );
     });
 
     it('requires a password', async () => {
