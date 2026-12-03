@@ -1,8 +1,8 @@
 """Waveforms for the review guide's charts, from the decks in sim/ and the NFC matching model.
 
 Usage: waves.py <sim dir> <board.json> <out.json>     (needs numpy; NGSPICE names ngspice)
-The surge deck does not converge for most parameter sets (see review/README in the docs): each case keeps
-the worst run that reached its end, and a case without one is written as null."""
+Each case keeps the worst run of its corners that reached its end; a case without one is written as null (since
+December 2026 every surge run completes)."""
 import sys, os, re, json, subprocess, tempfile
 import numpy as np
 SIM, BOARD, OUT = sys.argv[1:4]
@@ -55,8 +55,11 @@ def worst(name, nodes, n, combos, end, **kw):
         if best is None or max(w[nodes[0]]) > max(best[nodes[0]]):
             best = w; best['params'] = c
     return best
-HP = [dict(lcab=1.1e-6, rcab=0.15, esr=e) for e in (0.1, 0.8)]
-SG = [dict(esr=e, lsat=l) for e in (0.1, 0.8) for l in (2.2e-6, 0.1e-6)]
+# C120 (33 uF hybrid) with R120 (0.33 ohm): new at -20 % and +20 %, and at its end of life (sim/run.py, C120_CORNERS)
+C120 = [dict(cbulk=26.4e-6, esr=0.02, rdamp=0.3267), dict(cbulk=39.6e-6, esr=0.02, rdamp=0.3267),
+        dict(cbulk=23.1e-6, esr=0.08, rdamp=0.3333)]
+HP = [dict(lcab=1.1e-6, rcab=0.15, **c) for c in C120]
+SG = [dict(lsat=l, **c) for c in C120 for l in (2.2e-6, 0.1e-6)]
 res['hotplug24'] = worst('dc_hotplug.cir', ['v(vdc)', 'v(vdcr)'], 800, HP, 400e-6, vsup=24)
 res['hotplug264'] = worst('dc_hotplug.cir', ['v(vdc)', 'v(vdcr)'], 800, HP, 400e-6, vsup=26.4)
 res['surge12p'] = worst('dc_surge.cir', ['v(vdc)'], 900, SG, 3e-3, vsup=12, vs=1000, pol=1)
@@ -69,11 +72,12 @@ import nfc_loop, nfc_match
 from board import Board
 b = Board(BOARD) if not hasattr(Board, 'load') else Board.load(BOARD)
 p = nfc_match.parts(b)
-Ls = np.linspace(0.95e-6, 1.40e-6, 46)
+Ls = np.linspace(0.55e-6, 0.85e-6, 31)
+R_LOOP = 0.57          # the loop on the board, wood or stone wall (sim/nfc_loop.py)
 nf = {'L': [], 'i': [], 'v': [], 'p99i': []}
 for L in Ls:
-    z, supply, v_rx, i_loop = nfc_match.operate(p, L, 1.23, nfc_loop.C_LOOP)
-    many_i, many_v = nfc_match.spread(p, L, 1.23, nfc_loop.C_LOOP)
+    z, supply, v_rx, i_loop = nfc_match.operate(p, L, R_LOOP, nfc_loop.C_LOOP)
+    many_i, many_v = nfc_match.spread(p, L, R_LOOP, nfc_loop.C_LOOP)
     nf['L'].append(round(L * 1e6, 3)); nf['i'].append(round(supply * 1e3, 1)); nf['v'].append(round(v_rx, 2))
     nf['p99i'].append(round(float(np.percentile(many_i, 99)) * 1e3, 1))
 res['nfc'] = nf

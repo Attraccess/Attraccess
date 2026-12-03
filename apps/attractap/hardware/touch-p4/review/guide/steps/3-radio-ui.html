@@ -111,8 +111,10 @@
 <section class="step" id="nfc" data-title="NFC (PN532 + loop)">
   <div class="eyebrow">Step 8 · Sheet NFC</div>
   <h2>NFC: PN532, matching network, PCB loop</h2>
-  <p class="lead">4-turn loop, 35 &times; 37 mm, 0.5 mm track at 0.9 mm pitch, on the display side, centred on the
-  tap tile at (43, 117). The PN532 block sits below the display, its transmitter pins facing the loop.</p>
+  <p class="lead">The loop of the red PN532 module V3 that today's readers use, measured on a sample: 3 turns of
+  0.95 mm track at 1.1 mm pitch, 38.7 &times; 41.2 mm of copper, 45&deg; corners, on the display side, centred on the
+  tap tile at (43, 118.9) and turned 90&deg; so the feeds fit. The PN532 block sits below the display, its transmitter
+  pins facing the loop.</p>
 
   <div class="viewer sch" data-sheet="NFC" data-focus="L501,L502,C512,C513,C514,C515,C516,C517,C518,C519,R504,R505,R506,R507,C520,C521,ANT501" data-title="EMC filter, matching, damping, receive path"></div>
   <div class="viewer sch" data-sheet="NFC" data-focus="U501,Y501,C510,C511,FB501,FB502,FB503,C501,C503,C505" data-title="PN532 and supplies"></div>
@@ -120,28 +122,29 @@
   <div class="tw"><table>
     <tr><th>Stage</th><th>Values</th></tr>
     <tr><td>EMC filter</td><td>560 nH + 220 pF per side, corner 14.3 MHz</td></tr>
-    <tr><td>Matching</td><td>series 39 pF, parallel 180 pF + 10 pF</td></tr>
-    <tr><td>Damping</td><td>1.5 &Omega; per leg, Q &asymp; 25</td></tr>
-    <tr><td>Receive</td><td>3.9 k / 1 nF / 1 k to VMID (NXP's reference 2.7 k gave 3.8 Vpp at 1.25 µH)</td></tr>
+    <tr><td>Matching</td><td>series 56 pF, parallel 270 pF + 56 pF</td></tr>
+    <tr><td>Damping</td><td>1 &Omega; per leg (0603, 0.25 W; up to 0.1 W worst case), Q &asymp; 24</td></tr>
+    <tr><td>Receive</td><td>3.9 k / 1 nF / 1 k to VMID: 0.9 to 1.1 Vpp at the receiver on either wall</td></tr>
     <tr><td>Host interface</td><td>I2C (I0 high, I1 low per NXP app note)</td></tr>
   </table></div>
 
   <h3>Loop simulated from the routed copper (PEEC, incl. eddy currents in the pours)</h3>
   <div class="tw"><table>
     <tr><th>Case</th><th class="num">L (µH)</th><th class="num">R (&Omega;)</th></tr>
-    <tr><td>free air (Wheeler 1.239, current-sheet 1.313)</td><td class="num">1.269</td><td class="num">1.20</td></tr>
-    <tr><td>on the board, wood/stone wall</td><td class="num">1.250</td><td class="num">1.23</td></tr>
-    <tr><td>on the board, metal wall 18 mm behind</td><td class="num">1.200</td><td class="num">1.24</td></tr>
-    <tr><td>metal bridging the gap in the surrounding copper</td><td class="num">1.076</td><td class="num">1.32</td></tr>
+    <tr><td>free air (at 1 kHz 0.756; Wheeler 0.789, Grover's segment sum 0.731)</td><td class="num">0.739</td><td class="num">0.55</td></tr>
+    <tr><td>on the board, wood/stone wall</td><td class="num">0.728</td><td class="num">0.57</td></tr>
+    <tr><td>on the board, metal wall 18 mm behind</td><td class="num">0.695</td><td class="num">0.58</td></tr>
+    <tr><td>metal bridging the gap in the surrounding copper</td><td class="num">0.618</td><td class="num">0.64</td></tr>
   </table></div>
   <div class="chart" data-chart="nfc"></div>
   <ul class="tight">
-    <li>Field: 4.2 A/m at a card on the case (3.4 on metal), ISO 14443 asks 1.5–7.5; 1.5 A/m reached 19 mm out
-      (15 mm on metal). Transmitter runs at 41 of 100 mA, so there is room for more range.</li>
+    <li>Field: 4.3 A/m at a card on the case (3.2 on metal), ISO 14443 asks 1.5–7.5; 1.5 A/m reached 19 mm out
+      (13 mm on metal). The transmitter runs at about 32 of 100 mA. With 5 % parts it stays below 100 mA for a loop of
+      0.58 to 0.76 µH on 99 boards in 100; a card or phone lowers the inductance, towards the safe side.</li>
     <li><b>Shorted turns</b>: the copper round the loop is open in one 2.5 mm gap on all layers, and the LED ring's 5 V
-      rail is open there too. The LED <i>data</i> line must cross that gap and would close a turn (2.9 V
+      rail is open there too. The LED <i>data</i> line must cross that gap and would close a turn (3.3 V
       induced): it passes through a low-pass <button class="ref" data-ref="R709">R709</button> 2.2 k /
-      <button class="ref" data-ref="C727">C727</button> 39 pF, leaving 0.4 V of carrier and adding 31–103 ns to the
+      <button class="ref" data-ref="C727">C727</button> 39 pF, leaving 0.46 V of carrier and adding 31–103 ns to the
       edges (77 ns margin left on the SK6812's timing). <code>simulate</code> checks every net for closed copper.</li>
     <li>Values are starting values: tune with a VNA on an assembled unit with the display fitted; the lan version
       separately with the cable plugged in.</li>
@@ -159,8 +162,8 @@
 
   <div class="review" data-sec="nfc">
     <h3>Review: NFC</h3>
-    <div class="q" data-q="nfc-match"><div class="qt">Matching topology and values (EMC filter at 14.3 MHz, 39 pF series, 190 pF parallel, 1.5 &Omega; damping, 3.9 k receive divider). Reasonable starting point?</div></div>
-    <div class="q" data-q="nfc-env"><div class="qt">Environment: Ethernet plug/cable 8 mm from the loop (lan), DC terminal 6 mm, two 100 µF aluminium cans near the loop's edge. Would you expect detuning beyond what the matching tolerates (1.08–1.27 µH)?</div></div>
+    <div class="q" data-q="nfc-match"><div class="qt">Matching topology and values (EMC filter at 14.3 MHz, 56 pF series, 326 pF parallel, 1 &Omega; damping, 3.9 k receive divider). Reasonable starting point?</div></div>
+    <div class="q" data-q="nfc-env"><div class="qt">Environment: Ethernet plug/cable 7 mm from the loop (lan), DC terminal 4 mm, two 100 µF aluminium cans near the loop's edge. Would you expect detuning beyond what the matching tolerates (0.58–0.76 µH)?</div></div>
     <div class="q" data-q="nfc-led"><div class="qt">LED data line crossing the loop gap through 2.2 k / 39 pF. Clever or asking for trouble? Alternative?</div></div>
     <div class="q" data-q="nfc-fields"><div class="qt">Anything else close to the loop you'd worry about (feeds 25 mm long, PN532 placement)?</div></div>
   </div>
