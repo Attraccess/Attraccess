@@ -47,6 +47,8 @@ firmware checks and updates, and changing the password. You are not asked for it
   The same happens if the password can no longer be decrypted, for example after `AUTH_SESSION_SECRET` changed.
 - When Attraccess finds a device without authentication (for example after a factory reset), it forgets the stored
   password. If the device gets a password again, it shows **Password missing** until you store the new one.
+- The stored password is only sent the way its device generation expects it (Gen1 Basic, Gen2 and later Digest). If a
+  probe finds a device of another generation at the address, Attraccess forgets the stored password as well.
 - Devices found by **Discover** are added without a password. Store it from the device's menu.
 
 ## What you can do
