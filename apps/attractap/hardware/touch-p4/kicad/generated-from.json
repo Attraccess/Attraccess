@@ -1,9 +1,9 @@
 {
  "board": {
   "files": {
-   "attractap-touch-p4.kicad_pcb": "779d22a68c9692d441fabb65f4e92b2991652ba3f439451d3edecc5bff6b3cde"
+   "attractap-touch-p4.kicad_pcb": "87e6e85226d8d5ad656767abe5062281ad2f8e4e6f3732d1c07d947adf5075b2"
   },
-  "generator": "06898561ce163ad73eaea0f60be8e317890505ee3e1deefcde06358f12395805"
+  "generator": "8338ddb3e7773e777b08e7753f2fb88630a719b314ac5ea00d495cb8817d10c9"
  },
  "schematic": {
   "files": {
@@ -11,13 +11,13 @@
    "attractap-touch-p4-eth.kicad_sch": "911bab9850c48472a6d30ee2793d06b1a5a81c35997a40685346f6d4cd0a7f8a",
    "attractap-touch-p4-mcu.kicad_sch": "442fa50005e93459c12023d3e3d7f1c4f77ae064cc050a3a5468fc34b4510046",
    "attractap-touch-p4-mcu_power.kicad_sch": "c1ce6748bf8a3b3dd6ef2dfcb67b809cf1acff95b80815b4480ae84608194f5e",
-   "attractap-touch-p4-mech.kicad_sch": "6389ba1c98b14fa8e72b48e49e1d4fec0a68455bdc706ae69213c3e3c3f796ae",
+   "attractap-touch-p4-mech.kicad_sch": "161ac2c98de40ad93953bf5bf67e201b55af26212fa350e56f2fd0df178b1e0c",
    "attractap-touch-p4-nfc.kicad_sch": "b58b5c5c3ac31755d80838ddbe344ea0104f3fadb1940208ddd3b8db0d32b7f0",
    "attractap-touch-p4-power.kicad_sch": "9832eaf5a10c1ee09bbd7f945662286d0e6c324a99df691cc9f19ecbe19731e4",
    "attractap-touch-p4-ui.kicad_sch": "004801f118a4cacb72a1200bda49a067d5ea9b95067cf702774406d786a067c9",
    "attractap-touch-p4-wifi.kicad_sch": "638ab2a334fd193296faab6ba50125a1c0ee7bc75b5f953b9d791a00a75f3f87",
    "attractap-touch-p4.kicad_sch": "37e9a48dc14857213bca94b05be515b8ca58c9cab8f3ebf0d783ddf2ed7be49f"
   },
-  "generator": "e5143f3b00a28be0e493026241f010afdc6100deab3e4c92f0c74ebe6342af75"
+  "generator": "6ca0286105ccee2af83ea59c0d20a8e26a807ad00272788a03a7bfb893c1f87a"
  }
 }

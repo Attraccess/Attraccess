@@ -44,7 +44,7 @@ from routes_board import (
     tamper_routes,
     proximity_routes,
 )
-from routes_power import core_sense_route, dc_converter_routes, dc_damping_route, touch_esd_supply, tp_vias
+from routes_power import core_sense_route, dc_converter_routes, dc_damping_route, shield_clip_vias, touch_esd_supply, tp_vias
 from routes_mcu import (
     flash_routes,
     lcd_fanout,
@@ -111,6 +111,7 @@ def build():
     dc_converter_routes(B)
     dc_damping_route(B)
     tp_vias(B)
+    shield_clip_vias(B)
     touch_esd_supply(B)
     small_links(B)
     tamper_routes(B)

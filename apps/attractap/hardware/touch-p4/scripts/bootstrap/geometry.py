@@ -228,6 +228,28 @@ DOCK_PLATE = 13.9                           # component side to the dock's plate
 # Ethernet jack and the PoE module, and a window through the plate for the jack's two shield springs
 DOCK_OPENINGS = ((68.0, 70.4, 85.6, 93.6), (68.5, 33.8, 84.5, 57.0))
 MOUNT_KEEPOUT_R = 3.3                       # screw head / standoff: no tracks on the outer layers
+# Shield over the ESP32-P4 (second outside review, point 1): nine SMD shield clips (ICT ICSRC6508SFR, 6.5 x 0.8 mm,
+# 1.21 mm high, for a 0.2 mm wall) hold a snap-on lid of 0.2 mm tin-plated steel. The block under it: the P4, its
+# decoupling, crystal Y201, flash U203 and the core converter U202 with L201. The lid's walls stand on the centre
+# lines of SHIELD_WALL (x1, y1, x2, y2); each clip sits on a wall line, its slot on that line. A soldered frame
+# would have cut 36 to 40 tracks on the component side; between the clips the tracks pass under the lid's wall,
+# which is cut back there to SHIELD_RELIEF above the board and touches the board only at the clips.
+# Clip spots: free of other nets' copper and of parts on the component side. The lower wall has none: the display
+# bus, I2C and 3.3 V tracks leave the block there side by side, on fixed routes.
+SHIELD_WALL = (26.0, 32.5, 62.5, 58.0)
+SHIELD_LID_H = 3.0                          # board to the top of the lid
+SHIELD_RELIEF = 1.6                         # the wall's lower edge between the clips, above the board
+SHIELD_LID_T = 0.2                          # the clip takes a 0.2 (+0.02) mm wall
+SHIELD_CLIP_PAD = (6.7, 0.9)                # ICT's land pattern; paste in three windows, 1.1 / 1.0 / 1.1 mm
+# clip centre x, y; True where the clip runs along x; the offsets of its ground vias along the clip, in the
+# gaps between the paste windows (0.5 to 2.1 mm from the centre), clear of the fixed tracks on every layer. The
+# upper right clip has one: its other gap lies within 2.8 mm of the display ground pad at (64.2, 37.2), which
+# stays free of vias (board_setup.check_display_ground_pads).
+SHIELD_CLIPS = [
+    (41.0, 32.5, True, (-1.3, 1.3)), (48.0, 32.5, True, (-1.3, 1.3)), (55.0, 32.5, True, (-1.85, 1.3)),
+    (62.5, 40.45, False, (1.3,)), (62.5, 47.4, False, (-1.3, 1.3)), (62.5, 54.35, False, (-1.3, 1.3)),
+    (26.0, 36.5, False, (-1.3, 1.3)), (26.0, 43.5, False, (-1.3, 1.3)), (26.0, 50.5, False, (-1.3, 1.85)),
+]
 
 # The 3.3 V plane covers the display area down to this line (the NFC chip sits above it now)
 PLANE_3V3_Y = 89.0

@@ -22,7 +22,7 @@ FRONT, BACK = pcbnew.F_SilkS, pcbnew.B_SilkS
 LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'case', 'logo')
 URL = 'github.com/Attraccess/Attraccess'
 LINE = 0.15
-SERIAL_FIELD = (16.0, 41.0, 26.0, 43.0)     # x1, y1, x2, y2: 10 x 2 mm, the size JLCPCB asks for
+SERIAL_FIELD = (15.2, 41.0, 25.2, 43.0)     # x1, y1, x2, y2: 10 x 2 mm, the size JLCPCB asks for; clear of clip SH808
 ALIGN = {'l': pcbnew.GR_TEXT_H_ALIGN_LEFT, 'c': pcbnew.GR_TEXT_H_ALIGN_CENTER, 'r': pcbnew.GR_TEXT_H_ALIGN_RIGHT}
 
 # Test points: label and where it goes ('r': right of the pad, 'l': left of it, 'b': below it, 'a': above it).

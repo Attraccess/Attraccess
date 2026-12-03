@@ -1,6 +1,7 @@
 """Circuit description, part 2: Ethernet, NFC, display, user feedback, and the mechanical parts.
 
 Each function adds the parts of one schematic sheet to the design (see design.py)."""
+import geometry as G
 
 
 def eth(d):
@@ -364,3 +365,10 @@ def mech(d):
     d.group('Fiducials')
     for i in range(5):
         d.add('FID', 'Fiducial', 'Mechanical:Fiducial', 'Fiducial:Fiducial_1mm_Mask2mm', {})
+    # shield over the ESP32-P4 (geometry.SHIELD_CLIPS): the clips are placed by the assembler, the lid is snapped
+    # on by hand after assembly (parts_info.NOT_ASSEMBLED); its footprint carries its outline and 3D model only
+    d.group('Shield over the MCU')
+    for i in range(len(G.SHIELD_CLIPS)):
+        d.add('SH', 'Shield clip', 'Mechanical:Housing_Pad', 'attractap:ShieldClip_ICSRC6508', {'1': 'GND'},
+              lcsc='C238199', mpn='ICSRC6508SFR')
+    d.add('SHL', 'Shield lid', 'Mechanical:Housing', 'attractap:Shield_Lid_P4', {})

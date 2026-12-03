@@ -57,6 +57,8 @@ MODELS = {
     'SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BL': ('EasyEDA (JLCEDA) library C7519, via easyeda2kicad', (0.0, 0.0, 0.05), (0.0, 0.0, 270.0)),
     'SOT-23-6_L2.9-W1.6-P0.95-LS2.8-BR': ('EasyEDA (JLCEDA) library C264086, via easyeda2kicad', (0.0, 0.0, 0.05), (0.0, 0.0, 180.0)),
     'SW-SMD_4P-L5.1-W5.1-P3.70-LS6.5-TL_H1.5': ('EasyEDA (JLCEDA) library C318884, via easyeda2kicad', (0.0, 0.0, 0.05), (0.0, 0.0, 0.0)),
+    'ShieldClip_ICSRC6508': ('envelope after ICT drawing ICSRC6508SFR rev C: 6.5 x 0.8 x 1.21 mm', (0, 0, 0), (0, 0, 0)),
+    'Shield_Lid_P4': ('the shield lid, fab/shield/attractap-touch-p4-shield-lid.step', (0, 0, 2.8), (0, 0, 0)),
     'TSOT-26_L2.9-W1.6-P0.95-LS2.8-BL': ('EasyEDA (JLCEDA) library C2071056, via easyeda2kicad', (0.0, 0.0, -0.05), (0.0, 0.0, 270.0)),
     'TSSOP-16_L5.0-W4.4-P0.65-LS6.4-TL': ('EasyEDA (JLCEDA) library C477924, via easyeda2kicad', (0.0, 0.0, 0.02), (0.0, 0.0, 0.0)),
     'USB-C_SMD-TYPE-C-31-M-12_1': ('EasyEDA (JLCEDA) library C165948, via easyeda2kicad, moved 0.01, 2.22 mm onto its pads', (0.01, -2.47, 0.0), (0.0, 0.0, 180.0)),

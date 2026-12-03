@@ -3,6 +3,7 @@ the vias in the test pads, the core converter's sense line and power path, the t
 docs/en/hardware/touch-p4/design-notes.md, "Outside review"."""
 import pcbnew
 
+import geometry as G
 from board import B_, F, IN2, unV
 
 
@@ -52,6 +53,15 @@ def tp_vias(B):
                                (x - h - w, y - h, x - h, y + h), (x + h, y - h, x + h + w, y + h)):
             B.keepout([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], (F,), 'test point: reached through its via',
                       pours=False, tracks=True)
+
+
+def shield_clip_vias(B):
+    """Ground vias in each shield clip's pad (geometry.SHIELD_CLIPS), in the gaps between its paste windows:
+    the clip reaches the ground planes straight down, not only through the component side's ground fill, which
+    the tracks under the lid cut into pieces."""
+    for x, y, along_x, offsets in G.SHIELD_CLIPS:
+        for d in offsets:
+            B.via(x + d if along_x else x, y if along_x else y + d, 'GND')
 
 
 def core_sense_route(B):

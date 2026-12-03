@@ -478,6 +478,11 @@ def place(B):
     # local fiducials for the 0.35 mm pitch MCU, at two opposite corners of its package
     put('FID804', 29.9, 47.4, 0)
     put('FID805', 51.2, 59.8, 0)
+    # the shield over the MCU: clips on the lid's wall lines, the lid's outline and model centred on them
+    for k, (x, y, along_x, _vias) in enumerate(G.SHIELD_CLIPS):
+        put('SH%d' % (801 + k), x, y, 0 if along_x else 90)
+    x1, y1, x2, y2 = G.SHIELD_WALL
+    put('SHL801', (x1 + x2) / 2, (y1 + y2) / 2, 0)
 
 
 # Parts low enough to lie under the folded display flex (0.35 to 0.9 mm high). J601 is where the flex ends.

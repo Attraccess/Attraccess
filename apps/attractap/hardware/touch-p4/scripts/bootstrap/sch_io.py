@@ -325,6 +325,11 @@ def mech(cv, P_, top):
     cv.begin('Fiducials')
     for k in range(5):
         cv.put(P_['FID80%d' % (k + 1)], 162.56 + 25.4 * k, top + 25.4, fields='b')
+    cv.begin('Shield over the MCU: clips, lid fitted by hand')
+    clips = sorted((r for r in P_ if r.startswith('SH') and not r.startswith('SHL')), key=lambda r: int(r[2:]))
+    for k, ref in enumerate(clips):
+        cv.put(P_[ref], 40.64 + 25.4 * k, top + 116.84, fields='r')
+    cv.put(P_['SHL801'], 40.64 + 25.4 * len(clips), top + 116.84, fields='r')
     cv.begin('Test points: supply rails')
     tps = sorted((r for r in P_ if r.startswith('TP') and P_[r].sheet == 'mech'), key=lambda r: int(r[2:]))
     for k, ref in enumerate(tps):

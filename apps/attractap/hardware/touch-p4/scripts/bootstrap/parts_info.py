@@ -61,6 +61,9 @@ PARTS = {
                 TI, 'I-core AiP74LV1T125GB235.TR (C5354320)'),
     'C110926': ('STMicroelectronics', '3-axis accelerometer, I2C/SPI, 12-bit, LGA-12 2 x 2 mm', DIGIKEY,
                 'none stocked found (STMicroelectronics IIS2DHTR, C2655071: 1 piece)'),
+    'C238199': ('ICT (Innochips Technology)', 'RFI shield clip for a 0.2 mm shield wall, 6.5 x 0.8 mm, 1.21 mm high, '
+                'SUS301 tin-plated, SMD', '',
+                'ICT ICSRC6508-015SFR (C238200) or ICSRC6508-030SFR (C2836609): same land pattern and wall'),
     'C140921': ('Texas Instruments', 'Omnipolar Hall switch, 4.8 mT, push-pull, 20 Hz, SOT-23', TI,
                 'Texas Instruments DRV5032FBDBZR (C2655033): samples at 5 Hz'),
     'C142526': ('Vishay', 'Proximity and ambient light sensor, I2C, 0x60', DIGIKEY + ' (not the -H3 suffix)',
@@ -160,4 +163,8 @@ NOT_ASSEMBLED = [
      '4.0in 480x480 ST7701S + GT911, 40 pins', 'IPS TFT 4.0 in 480 x 480, RGB565, capacitive touch, 40-pin 0.5 mm '
      'flex; taped on, flex into J601 (design notes, "Display mounting and flex")',
      'any panel with the same drawing and pin table (design notes)'),
+    (('wifi', 'lan'), 1, 'Shield lid SHL801', 'made to drawing (fab/shield/)',
+     'attractap-touch-p4-shield-lid', 'Shield lid over the ESP32-P4, 0.2 mm tin-plated steel, 36.7 x 25.7 x 3.0 mm, '
+     'snapped by hand into the nine clips SH801 to SH809 after assembly (design notes, "Shield over the MCU")',
+     'the same drawing in 0.2 mm nickel silver or tin-plated steel; 0.2 to 0.22 mm thick, the clips\' range'),
 ]

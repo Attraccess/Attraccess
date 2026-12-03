@@ -32,6 +32,10 @@ TOLERANCE = 0.3                   # mm between a library pad and the board pad o
 # Four equal resistors without polarity: KiCad numbers the pads round the part one way, the library the
 # other way. Only the positions of the pads are compared.
 ANY_PAD = {'Resistor_SMD:R_Array_Convex_4x0402'}
+# The shield clips: the library splits the clip's land into three pads (1 to 3, 2.65 mm apart), the board
+# has one long ground pad with a paste window over each of them. The library's pads are compared with the
+# paste windows, by position only.
+PASTE_WINDOWS = {'attractap:ShieldClip_ICSRC6508'}
 # (footprint, LCSC number) -> (library pad number -> pad number on the board, tolerance in mm): the
 # library draws the part's pads in another way than the footprint does.
 GROUND_PADS = {
@@ -123,6 +127,10 @@ def main():
                 for p in fp.Pads() if p.GetNumber()]
         if name in ANY_PAD:
             pads, lib = [('', x, y) for _n, x, y in pads], [('', x, y) for _n, x, y in lib]
+        elif name in PASTE_WINDOWS:
+            pads = [('', pcbnew.ToMM(p.GetFPRelativePosition().x), pcbnew.ToMM(p.GetFPRelativePosition().y))
+                    for p in fp.Pads() if not p.GetNumber() and p.IsOnLayer(pcbnew.F_Paste)]
+            lib = [('', x, y) for _n, x, y in lib]
         renumber, tolerance = GROUND_PADS.get((name, code), ({}, TOLERANCE))
         angle, worst = fit(pads, [(renumber.get(n, n), x, y) for n, x, y in lib])
         listed = JLC_ROTATION.get((name, code), 0)

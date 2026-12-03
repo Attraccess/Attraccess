@@ -1,6 +1,8 @@
 # manufacturing output (regenerate with the build target). Only the JLCPCB upload package is kept.
 fab/*
 !fab/jlcpcb/
+# the shield lid's drawing for its maker: drawn in SolidCraft, not made by the build
+!fab/shield/
 # KiCad local state and backups
 *.kicad_prl
 *-backups/

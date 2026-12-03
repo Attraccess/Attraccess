@@ -34,7 +34,12 @@ KICAD_MODEL = {'attractap:LED_SK6812MINI-E_ReverseMount_Clear':
 NO_MODEL = {'attractap:NFC_Antenna_3T'}        # copper only
 # no model from the maker or EasyEDA: an envelope box, drawn by hand and kept in attractap.3dshapes
 ENVELOPE = {'attractap:PWRM-SMD_DP9900M-5V': 'envelope after SDAPO DP9900 datasheet 4.1: 21.2 x 14.0 mm, '
-                                             '13.35 mm seated height, transformer block 6.15 / 7.1 mm from the ends'}
+                                             '13.35 mm seated height, transformer block 6.15 / 7.1 mm from the ends',
+            'attractap:ShieldClip_ICSRC6508': 'envelope after ICT drawing ICSRC6508SFR rev C: 6.5 x 0.8 x 1.21 mm',
+            # the lid's own model (fab/shield/attractap-touch-p4-shield-lid.step), its top 3.0 mm above the board
+            'attractap:Shield_Lid_P4': 'the shield lid, fab/shield/attractap-touch-p4-shield-lid.step'}
+# where an envelope's model sits on its footprint, if not at the origin: (offset mm, rotation degrees)
+ENVELOPE_PLACE = {'attractap:Shield_Lid_P4': ((0, 0, 2.8), (0, 0, 0))}
 
 
 def pads(text):
@@ -200,7 +205,7 @@ def main():
         if fp in ENVELOPE:
             kept = os.path.exists(os.path.join(OUT, name + '.stpz'))
             if kept:
-                table[name] = (ENVELOPE[fp], (0, 0, 0), (0, 0, 0))
+                table[name] = (ENVELOPE[fp],) + ENVELOPE_PLACE.get(fp, ((0, 0, 0), (0, 0, 0)))
             else:
                 missing.append(fp)
             continue
