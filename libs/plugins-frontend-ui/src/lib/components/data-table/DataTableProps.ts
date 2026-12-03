@@ -4,6 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { TableContentProps } from '@heroui/react';
 import type {
   DataTableColumn,
+  DataTableDataAttributes,
   DataTableErrorState,
   DataTableRowProps,
   DataTableSort,
@@ -60,7 +61,8 @@ export interface DataTableProps<T extends object> {
   onClearFilters?: () => void;
   /** Re-renders the rows when values they use outside the row data change. */
   dependencies?: readonly unknown[];
-  contentProps?: Omit<TableContentProps, 'children' | 'aria-label' | 'sortDescriptor' | 'onSortChange'>;
+  contentProps?: Omit<TableContentProps, 'children' | 'aria-label' | 'sortDescriptor' | 'onSortChange'> &
+    DataTableDataAttributes;
   className?: string;
   'data-cy'?: string;
 }

@@ -74,9 +74,10 @@ export interface DataTableErrorState {
   isRetrying?: boolean;
 }
 
-export type DataTableRowProps = Omit<TableRowProps<object>, 'id' | 'children' | 'columns'> & {
-  'data-cy'?: string;
-};
+/** `data-*` attributes such as `data-cy` and `data-testid` pass through to the DOM. */
+export type DataTableDataAttributes = { [key: `data-${string}`]: string | number | boolean | undefined };
+
+export type DataTableRowProps = Omit<TableRowProps<object>, 'id' | 'children' | 'columns'> & DataTableDataAttributes;
 
 export type DataTableRowRenderer<T> = (row: T) => ReactElement;
 export type DataTableRowKey = Key;

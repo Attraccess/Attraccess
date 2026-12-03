@@ -30,6 +30,8 @@ export function DataTableToolbar(props: Readonly<DataTableToolbarProps>) {
           aria-label={placeholder ?? t('search.label')}
           value={query}
           onChange={onQueryChange}
+          // Filled with the default colour, so the field stays visible when the table sits on a Card surface.
+          variant="secondary"
           className="w-full sm:max-w-xs"
           data-cy={props['data-cy'] ? `${props['data-cy']}-search` : undefined}
         >
