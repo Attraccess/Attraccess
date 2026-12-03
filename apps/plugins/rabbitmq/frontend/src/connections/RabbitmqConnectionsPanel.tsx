@@ -1,35 +1,15 @@
 // Connections viewer for the MQTT server detail slot (ATT-523): the broker's
 // live client connections, with force-close for the manage tier.
-import {
-  Button,
-  EmptyState,
-  StatusAlert,
-  TableActionsColumnHeader,
-  TableDataLoadingIndicator,
-  TableRowActions,
-} from '@attraccess/plugins-frontend-ui';
-import {
-  Card,
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
-import { PlugZapIcon, RefreshCwIcon, UnplugIcon } from 'lucide-react';
+import { Button, DataTable, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { Card, Chip } from '@heroui/react';
+import { PlugZapIcon, RefreshCwIcon } from 'lucide-react';
 import { useRef } from 'react';
-import { MISSING_VALUE, useRabbitmqFormatters } from '../useRabbitmqFormatters';
+import { useRabbitmqFormatters } from '../useRabbitmqFormatters';
 import { useRabbitmqTranslations } from '../i18n';
 import { usePolledResource } from '../usePolledResource';
-import {
-  RabbitmqConnectionCloseMessage,
-  type RabbitmqConnectionCloseMessageHandle,
-} from './RabbitmqConnectionCloseMessage';
+import type { RabbitmqConnectionCloseMessageHandle } from './RabbitmqConnectionCloseMessage';
 import { closeConnection, fetchConnections, type RabbitmqConnection } from './connections-api';
+import { useRabbitmqConnectionColumns } from './useRabbitmqConnectionColumns';
 
 export const CONNECTIONS_POLL_INTERVAL_MS = 10_000;
 
@@ -56,6 +36,7 @@ export function RabbitmqConnectionsPanel({ mqttServerId, canManage }: { mqttServ
       throw err;
     }
   };
+  const columns = useRabbitmqConnectionColumns({ mqttServerId, canManage, closeMessage, onClose: confirmClose });
 
   return (
     <Card
@@ -91,7 +72,6 @@ export function RabbitmqConnectionsPanel({ mqttServerId, canManage }: { mqttServ
           </StatusAlert>
         )}
         {!data && !error && <TableDataLoadingIndicator />}
-        {data && data.connections.length === 0 && <EmptyState message={t('connections.empty')} />}
         {data && data.truncated && (
           <StatusAlert status="warning">
             {t('connections.truncated', {
@@ -100,84 +80,19 @@ export function RabbitmqConnectionsPanel({ mqttServerId, canManage }: { mqttServ
             })}
           </StatusAlert>
         )}
-        {data && data.connections.length > 0 && (
-          <Table data-cy="rabbitmq-connections-table">
-            <TableScrollContainer>
-              <TableContent aria-label={t('connections.title')}>
-                <TableHeader>
-                  <TableColumn isRowHeader>{t('connections.client')}</TableColumn>
-                  <TableColumn>{t('connections.user')}</TableColumn>
-                  <TableColumn>{t('connections.peer')}</TableColumn>
-                  <TableColumn>{t('connections.protocol')}</TableColumn>
-                  <TableColumn>{t('common.state')}</TableColumn>
-                  <TableColumn>{t('connections.connectedSince')}</TableColumn>
-                  <TableColumn>{t('connections.channels')}</TableColumn>
-                  <TableColumn>{t('connections.traffic')}</TableColumn>
-                  {canManage && (
-                    <TableColumn id="actions">
-                      <TableActionsColumnHeader />
-                    </TableColumn>
-                  )}
-                </TableHeader>
-                <TableBody items={data.connections}>
-                  {(connection) => (
-                    <TableRow key={connection.name} id={connection.name}>
-                      <TableCell className="rmq:font-medium rmq:whitespace-nowrap">
-                        <span title={connection.name}>{connection.clientId ?? connection.name}</span>
-                      </TableCell>
-                      <TableCell>{connection.user ?? MISSING_VALUE}</TableCell>
-                      <TableCell className="rmq:whitespace-nowrap">
-                        {connection.peerHost ? `${connection.peerHost}:${connection.peerPort ?? ''}` : MISSING_VALUE}
-                      </TableCell>
-                      <TableCell className="rmq:whitespace-nowrap">{connection.protocol ?? MISSING_VALUE}</TableCell>
-                      <TableCell>{connection.state ?? MISSING_VALUE}</TableCell>
-                      <TableCell className="rmq:whitespace-nowrap">{format.dateTime(connection.connectedAt)}</TableCell>
-                      <TableCell>{format.number(connection.channels)}</TableCell>
-                      <TableCell className="rmq:whitespace-nowrap rmq:text-xs">
-                        <span aria-hidden>↓ </span>
-                        <span className="rmq:sr-only">{t('connections.received')}: </span>
-                        {format.bytes(connection.recvBytes)} ({format.rate(connection.recvRate, 'B/s')})
-                        <br />
-                        <span aria-hidden>↑ </span>
-                        <span className="rmq:sr-only">{t('connections.sent')}: </span>
-                        {format.bytes(connection.sendBytes)} ({format.rate(connection.sendRate, 'B/s')})
-                      </TableCell>
-                      {canManage && (
-                        <TableCell>
-                          <TableRowActions
-                            itemName={connection.clientId ?? connection.name}
-                            actions={[
-                              {
-                                key: 'close',
-                                label: t('connections.closeTitle'),
-                                icon: UnplugIcon,
-                                tone: 'danger',
-                                onPress: () => confirmClose(connection),
-                                'data-cy': `rabbitmq-connection-close-button-${connection.name}`,
-                                confirm: {
-                                  title: t('connections.closeTitle'),
-                                  message: (
-                                    <RabbitmqConnectionCloseMessage
-                                      name={connection.clientId ?? connection.name}
-                                      ref={closeMessage}
-                                    />
-                                  ),
-                                  confirmLabel: t('connections.closeConfirm'),
-                                  cancelLabel: t('common.cancel'),
-                                  'data-cy': `rabbitmq-connection-close-modal-${mqttServerId}`,
-                                  confirmDataCy: 'rabbitmq-connection-close-confirm-button',
-                                },
-                              },
-                            ]}
-                          />
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  )}
-                </TableBody>
-              </TableContent>
-            </TableScrollContainer>
-          </Table>
+        {data && (
+          // Polling replaces the rows; the sort and search stay as the user set them.
+          <DataTable<RabbitmqConnection>
+            aria-label={t('connections.title')}
+            data-cy="rabbitmq-connections-table"
+            columns={columns}
+            rows={data.connections}
+            getRowId={(connection) => connection.name}
+            urlPrefix="rmqConnections"
+            defaultSort={{ column: 'client', direction: 'ascending' }}
+            search
+            emptyMessage={t('connections.empty')}
+          />
         )}
       </Card.Content>
     </Card>

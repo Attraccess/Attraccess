@@ -32,13 +32,7 @@
     "hardwareId": "Device ID",
     "address": "IP address",
     "systemFirmware": "WAGO firmware",
-    "search": "Search by name, device ID or IP address",
-    "noResults": "No matching controllers.",
-    "pagination": "Controller pages",
-    "previousPage": "Previous",
-    "nextPage": "Next",
-    "pageSummary": "{{from}}–{{to}} of {{total}} devices",
-    "pageNumber": "Page {{page}} of {{total}}"
+    "search": "Search by name, device ID or IP address"
   },
   "trust": {
     "claimed": "Enrolled",

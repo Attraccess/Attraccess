@@ -1,25 +1,15 @@
 // Broker stats for the MQTT server detail slot (ATT-524): overview totals, the
 // cluster nodes and the queues. Every figure may be missing on older brokers.
-import { Button, EmptyState, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
-import {
-  Card,
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
-import { BarChart3Icon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
+import { Button, DataTable, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { Card } from '@heroui/react';
+import { BarChart3Icon, RefreshCwIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Duration } from '../Duration';
 import { MISSING_VALUE, useRabbitmqFormatters } from '../useRabbitmqFormatters';
 import { useRabbitmqTranslations } from '../i18n';
 import { usePolledResource } from '../usePolledResource';
-import { fetchStats, type RabbitmqNode } from './stats-api';
+import { fetchStats, type RabbitmqNode, type RabbitmqQueue } from './stats-api';
+import { useRabbitmqNodeColumns } from './useRabbitmqNodeColumns';
+import { useRabbitmqQueueColumns } from './useRabbitmqQueueColumns';
 
 export const STATS_POLL_INTERVAL_MS = 15_000;
 
@@ -32,26 +22,11 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
   );
 }
 
-function Alarm({ alarm, children }: { alarm: boolean | null; children: ReactNode }) {
-  const { t } = useRabbitmqTranslations();
-  return (
-    <span className="rmq:flex rmq:items-center rmq:gap-1 rmq:whitespace-nowrap">
-      {children}
-      {alarm === true && (
-        <Chip size="sm" color="danger" variant="soft">
-          <TriangleAlertIcon className="rmq:w-3 rmq:h-3" aria-hidden />
-          {t('stats.alarm')}
-        </Chip>
-      )}
-    </span>
-  );
-}
-
 export function RabbitmqStatsPanel({ mqttServerId }: { mqttServerId: number }) {
   const { t } = useRabbitmqTranslations();
   const format = useRabbitmqFormatters();
-  const ratio = (used: number | null, total: number | null) =>
-    used === null ? MISSING_VALUE : `${format.number(used)} / ${format.number(total)}`;
+  const nodeColumns = useRabbitmqNodeColumns();
+  const queueColumns = useRabbitmqQueueColumns();
   const { data, error, loading, reload } = usePolledResource(
     () => fetchStats(mqttServerId),
     STATS_POLL_INTERVAL_MS,
@@ -105,87 +80,29 @@ export function RabbitmqStatsPanel({ mqttServerId }: { mqttServerId: number }) {
             </div>
 
             <h4 className="rmq:text-sm rmq:font-semibold rmq:text-default-700">{t('stats.nodes')}</h4>
-            {data.nodes.length === 0 ? (
-              <EmptyState message={t('stats.noNodes')} />
-            ) : (
-              <Table data-cy="rabbitmq-stats-nodes-table">
-                <TableScrollContainer>
-                  <TableContent aria-label={t('stats.nodes')}>
-                    <TableHeader>
-                      <TableColumn isRowHeader>{t('stats.nodeName')}</TableColumn>
-                      <TableColumn>{t('stats.running')}</TableColumn>
-                      <TableColumn>{t('stats.memory')}</TableColumn>
-                      <TableColumn>{t('stats.disk')}</TableColumn>
-                      <TableColumn>{t('stats.fileDescriptors')}</TableColumn>
-                      <TableColumn>{t('stats.sockets')}</TableColumn>
-                      <TableColumn>{t('stats.uptime')}</TableColumn>
-                    </TableHeader>
-                    <TableBody items={data.nodes}>
-                      {(node: RabbitmqNode) => (
-                        <TableRow key={node.name} id={node.name}>
-                          <TableCell className="rmq:font-medium">{node.name}</TableCell>
-                          <TableCell>
-                            {node.running === null ? MISSING_VALUE : node.running ? t('common.yes') : t('common.no')}
-                          </TableCell>
-                          <TableCell>
-                            <Alarm alarm={node.memAlarm}>
-                              {format.bytes(node.memUsed)} / {format.bytes(node.memLimit)}
-                            </Alarm>
-                          </TableCell>
-                          <TableCell>
-                            <Alarm alarm={node.diskFreeAlarm}>
-                              {format.bytes(node.diskFree)} / {format.bytes(node.diskFreeLimit)}
-                            </Alarm>
-                          </TableCell>
-                          <TableCell>{ratio(node.fdUsed, node.fdTotal)}</TableCell>
-                          <TableCell>{ratio(node.socketsUsed, node.socketsTotal)}</TableCell>
-                          <TableCell className="rmq:whitespace-nowrap">
-                            <Duration ms={node.uptime} />
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </TableContent>
-                </TableScrollContainer>
-              </Table>
-            )}
+            <DataTable<RabbitmqNode>
+              aria-label={t('stats.nodes')}
+              data-cy="rabbitmq-stats-nodes-table"
+              columns={nodeColumns}
+              rows={data.nodes}
+              getRowId={(node) => node.name}
+              urlPrefix="rmqNodes"
+              defaultSort={{ column: 'name', direction: 'ascending' }}
+              emptyMessage={t('stats.noNodes')}
+            />
 
             <h4 className="rmq:text-sm rmq:font-semibold rmq:text-default-700">{t('stats.queueList')}</h4>
-            {data.queues.length === 0 ? (
-              <EmptyState message={t('stats.noQueues')} />
-            ) : (
-              <Table data-cy="rabbitmq-stats-queues-table">
-                <TableScrollContainer>
-                  <TableContent aria-label={t('stats.queueList')}>
-                    <TableHeader>
-                      <TableColumn isRowHeader>{t('stats.queueName')}</TableColumn>
-                      <TableColumn>{t('stats.vhost')}</TableColumn>
-                      <TableColumn>{t('stats.type')}</TableColumn>
-                      <TableColumn>{t('stats.ready')}</TableColumn>
-                      <TableColumn>{t('stats.unacked')}</TableColumn>
-                      <TableColumn>{t('stats.consumers')}</TableColumn>
-                      <TableColumn>{t('common.state')}</TableColumn>
-                    </TableHeader>
-                    <TableBody items={data.queues}>
-                      {(queue) => (
-                        <TableRow
-                          key={JSON.stringify([queue.vhost, queue.name])}
-                          id={JSON.stringify([queue.vhost, queue.name])}
-                        >
-                          <TableCell className="rmq:font-medium">{queue.name}</TableCell>
-                          <TableCell>{queue.vhost}</TableCell>
-                          <TableCell>{queue.type ?? MISSING_VALUE}</TableCell>
-                          <TableCell>{format.number(queue.messagesReady)}</TableCell>
-                          <TableCell>{format.number(queue.messagesUnacknowledged)}</TableCell>
-                          <TableCell>{format.number(queue.consumers)}</TableCell>
-                          <TableCell>{queue.state ?? MISSING_VALUE}</TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </TableContent>
-                </TableScrollContainer>
-              </Table>
-            )}
+            {/* The broker lists queues by vhost, then name: no single column matches that default. */}
+            <DataTable<RabbitmqQueue>
+              aria-label={t('stats.queueList')}
+              data-cy="rabbitmq-stats-queues-table"
+              columns={queueColumns}
+              rows={data.queues}
+              getRowId={(queue) => JSON.stringify([queue.vhost, queue.name])}
+              urlPrefix="rmqQueues"
+              search
+              emptyMessage={t('stats.noQueues')}
+            />
             {data.totalQueues > data.queues.length && (
               <StatusAlert status="warning">
                 {t('stats.queuesTruncated', {

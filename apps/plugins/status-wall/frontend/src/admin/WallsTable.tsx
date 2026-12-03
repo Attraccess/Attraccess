@@ -1,14 +1,4 @@
-import { EmptyState, TableActionsColumnHeader } from '@attraccess/plugins-frontend-ui';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { DataTable, type DataTableColumn, type DataTableRowProps } from '@attraccess/plugins-frontend-ui';
 import type { Wall } from '../api';
 import { useStatusWallTranslations } from '../i18n';
 import { WallRowActions } from './WallRowActions';
@@ -33,41 +23,55 @@ export function WallsTable({ walls, busyId, onShowLink, onEdit, onRegenerate, on
     return parts.join(', ');
   };
 
+  const columns: DataTableColumn<Wall>[] = [
+    {
+      id: 'name',
+      header: t('table.name'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (wall) => wall.name,
+      cellClassName: 'sw:font-medium',
+      cell: (wall) => wall.name,
+    },
+    {
+      id: 'shows',
+      header: t('table.shows'),
+      sortable: true,
+      searchable: true,
+      sortValue: describe,
+      cellClassName: 'sw:text-muted',
+      cell: describe,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (wall) => (
+        <WallRowActions
+          wall={wall}
+          isBusy={busyId === wall.id}
+          onShowLink={() => onShowLink(wall)}
+          onEdit={() => onEdit(wall)}
+          onRegenerate={() => onRegenerate(wall)}
+          onDelete={() => onDelete(wall)}
+        />
+      ),
+    },
+  ];
+
   return (
-    <Table data-cy="status-wall-table">
-      <TableScrollContainer>
-        <TableContent aria-label={t('page.title')}>
-          <TableHeader>
-            <TableColumn isRowHeader>{t('table.name')}</TableColumn>
-            <TableColumn>{t('table.shows')}</TableColumn>
-            <TableColumn id="actions">
-              <TableActionsColumnHeader />
-            </TableColumn>
-          </TableHeader>
-          <TableBody
-            items={walls}
-            dependencies={[busyId, language]}
-            renderEmptyState={() => <EmptyState message={t('page.empty')} />}
-          >
-            {(wall) => (
-              <TableRow key={wall.id} id={wall.id} data-cy={`status-wall-row-${wall.id}`}>
-                <TableCell className="sw:font-medium">{wall.name}</TableCell>
-                <TableCell className="sw:text-muted">{describe(wall)}</TableCell>
-                <TableCell>
-                  <WallRowActions
-                    wall={wall}
-                    isBusy={busyId === wall.id}
-                    onShowLink={() => onShowLink(wall)}
-                    onEdit={() => onEdit(wall)}
-                    onRegenerate={() => onRegenerate(wall)}
-                    onDelete={() => onDelete(wall)}
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable<Wall>
+      aria-label={t('page.title')}
+      data-cy="status-wall-table"
+      columns={columns}
+      rows={walls}
+      rowProps={(wall): DataTableRowProps => ({ 'data-cy': `status-wall-row-${wall.id}` })}
+      urlPrefix="walls"
+      defaultSort={{ column: 'name', direction: 'ascending' }}
+      search
+      emptyMessage={t('page.empty')}
+      dependencies={[busyId, language]}
+    />
   );
 }

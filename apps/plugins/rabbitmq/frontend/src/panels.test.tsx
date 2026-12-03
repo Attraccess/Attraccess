@@ -3,12 +3,14 @@ import {
   act,
   cleanup,
   fireEvent,
-  render,
+  render as rtlRender,
   renderHook,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RabbitmqConnectionsPanel } from './connections/RabbitmqConnectionsPanel';
 import { RabbitmqStatsPanel, STATS_POLL_INTERVAL_MS } from './stats/RabbitmqStatsPanel';
@@ -24,6 +26,8 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 // Coverage instrumentation plus parallel nx tasks make renders slow.
 configure({ asyncUtilTimeout: 10_000 });
 
+/** The panels' tables keep their sort and search in the URL. */
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 const request = vi.hoisted(() => vi.fn());
 vi.mock('@attraccess/plugins-frontend-sdk', () => ({
   createPluginApiClient: (base: string) => ({
