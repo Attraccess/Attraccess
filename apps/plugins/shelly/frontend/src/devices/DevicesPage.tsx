@@ -28,20 +28,35 @@ export function DevicesPage() {
   const discoverDrawer = useOverlayState();
   const bluetoothDrawer = useOverlayState();
 
+  // The rows only (a rejected password locks its row), without the firmware check of every device that `refresh`
+  // runs: after a failed drawer call or firmware check.
+  const reloadDevices = useCallback(async () => {
+    try {
+      setDevices(await listDevices());
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
   // Firmware checks talk to every device (and, on Gen2+, to the Shelly update
   // server), so they run after the list rather than holding the table hostage.
   // A failure only degrades the firmware column.
-  const refreshFirmware = useCallback(async (known: ShellyDevice[] = []) => {
-    try {
-      const entries = await listFirmware();
-      setFirmware(Object.fromEntries(entries.map((entry) => [entry.deviceId, entry])));
-      // A failed check may have marked a stored password rejected: reload the rows so they lock right away.
-      if (entries.some((entry) => entry.error)) setDevices(await listDevices());
-    } catch (err) {
-      const error = err instanceof Error ? err.message : String(err);
-      setFirmware(Object.fromEntries(known.map((device) => [device.id, { deviceId: device.id, status: null, error }])));
-    }
-  }, []);
+  const refreshFirmware = useCallback(
+    async (known: ShellyDevice[] = []) => {
+      try {
+        const entries = await listFirmware();
+        setFirmware(Object.fromEntries(entries.map((entry) => [entry.deviceId, entry])));
+        // A failed check may have marked a stored password rejected: reload the rows so they lock right away.
+        if (entries.some((entry) => entry.error)) void reloadDevices();
+      } catch (err) {
+        const error = err instanceof Error ? err.message : String(err);
+        setFirmware(
+          Object.fromEntries(known.map((device) => [device.id, { deviceId: device.id, status: null, error }])),
+        );
+      }
+    },
+    [reloadDevices],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -59,16 +74,6 @@ export function DevicesPage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-
-  // After a failed drawer call: the rows only (a rejected password locks its row), not the firmware check of every
-  // device that `refresh` runs.
-  const reloadDevices = useCallback(async () => {
-    try {
-      setDevices(await listDevices());
-    } catch (err) {
-      setPageError(err instanceof Error ? err.message : String(err));
-    }
-  }, []);
 
   const withRowBusy = useCallback(
     async (id: number, action: () => Promise<unknown>) => {
