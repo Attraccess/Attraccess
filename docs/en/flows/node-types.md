@@ -86,7 +86,7 @@ Runs for a brief door-unlatch action. No settings. Uses the same payload shape a
 
 Type: `input.resource.health.changed` · All resources · Resource and global flows
 
-Runs when a resource's health status really changes; a report with the same status does not fire. No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, send an MQTT or HTTP notification when any resource becomes unhealthy.
+Runs when a resource's health status really changes; a report with the same status does not fire. It is not delayed by the resource's [health notification grace period](resources/creating-resources.md#health-notifications). No settings. Payload contains the resource context and `health: { identifier, status, previousStatus, reason }`. Example: in a global flow, send an MQTT or HTTP notification when any resource becomes unhealthy.
 
 | Field                   | Description                             |
 | ----------------------- | --------------------------------------- |

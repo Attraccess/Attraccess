@@ -84,7 +84,7 @@ Läuft beim kurzen Öffnen der Türfalle. Keine Einstellungen. Verwendet dieselb
 
 Typ: `input.resource.health.changed` · Alle Ressourcen · Ressourcen- und globale Flows
 
-Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; eine Meldung mit unverändertem Status löst nicht aus. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `health: { identifier, status, previousStatus, reason }`. Beispiel: In einem globalen Flow eine MQTT- oder HTTP-Benachrichtigung senden, sobald eine beliebige Ressource nicht mehr gesund ist.
+Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; eine Meldung mit unverändertem Status löst nicht aus. Die [Karenzzeit der Zustandsbenachrichtigungen](resources/creating-resources.md#zustandsbenachrichtigungen) der Ressource verzögert ihn nicht. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `health: { identifier, status, previousStatus, reason }`. Beispiel: In einem globalen Flow eine MQTT- oder HTTP-Benachrichtigung senden, sobald eine beliebige Ressource nicht mehr gesund ist.
 
 | Feld                    | Beschreibung                                       |
 | ----------------------- | -------------------------------------------------- |

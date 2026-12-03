@@ -65,6 +65,25 @@ The two options cannot be combined: while one is on, the other is disabled. Only
 
 An Open is recorded as an unlock, so the usage history shows it as **Opened** and [flows](flows/overview.md) with the **Door unlocked** trigger run for it. The flow editor of an access-only door offers only that door trigger: its **Door locked** and **Door unlatched** triggers would never run. The history label follows the door's current setting: while a door is access only, the unlocks recorded before also show as **Opened**, and once the option is off again, its Opens show as **Unlocked**. Attractap readers with older firmware show **Unlock** for an access-only door; it opens the door. Their **Lock** is refused.
 
+### Health notifications
+
+A resource that reports a [health](flows/node-types.md#health-changed) problem notifies the people who look after it, by email and in the app. A device that drops off for a few seconds would send "degraded" and "recovered" right after each other. The grace period prevents that.
+
+In the resource settings under **Automation and support** → **Health notifications**, set the **Grace period (seconds)**. It applies to machines and doors. The default is 60 seconds, the maximum 86400 (24 hours).
+
+- A problem must last the whole grace period before **Resource degraded** is sent. The message shows the reason that applies at that moment.
+- If the resource recovers within the grace period, nothing is sent: neither "degraded" nor "recovered".
+- After "degraded" was sent, **Resource recovered** is sent immediately when the resource recovers.
+- **0** notifies every change immediately.
+- The period counts the time without interruption and starts again with every new problem. A device that keeps dropping off for less than the grace period is never reported. Lower the value if you want to hear about that.
+- Each health source of a resource has its own grace period timer.
+- A changed value applies from the next problem on.
+
+Only the notifications wait. The health state, the block on new sessions, the [Health Changed](flows/node-types.md#health-changed) flow trigger, plugins, SCADA (Sparkplug B), the user interface and the audit log change immediately.
+
+> [!NOTE]
+> Waiting notifications are kept in the memory of the API. A restart drops them: that problem is not reported as degraded, although its later recovery can still be reported. With several API instances, a recovery that another instance processes can send "recovered" although no "degraded" was sent.
+
 ## Editing a Resource
 
 1. Open the resource [detail page](resources/resource-details.md)

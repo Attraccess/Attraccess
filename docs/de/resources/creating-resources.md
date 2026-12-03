@@ -65,6 +65,25 @@ Die beiden Optionen lassen sich nicht kombinieren: Ist eine eingeschaltet, ist d
 
 Ein Öffnen wird als Aufschließen gespeichert. Die Nutzungshistorie zeigt es als **Geöffnet**, und [Flows](flows/overview.md) mit dem Auslöser **Tür entriegelt** laufen auch dafür. Der Flow-Editor einer Nur-Zutritt-Tür bietet nur diesen Tür-Auslöser an: **Tür verriegelt** und **Tür-Falle geöffnet** würden nie ausgelöst. Die Bezeichnung in der Historie folgt der aktuellen Einstellung der Tür: Solange eine Tür „Nur Zutritt“ ist, erscheint auch ein früher gespeichertes Aufschließen als **Geöffnet**; ist die Option wieder aus, erscheint ihr Öffnen als **Aufgeschlossen**. Attractap-Leser mit älterer Firmware zeigen bei einer Nur-Zutritt-Tür **Aufschließen** an; das öffnet die Tür. Ihr **Abschließen** wird abgelehnt.
 
+### Zustandsbenachrichtigungen
+
+Meldet eine Ressource ein [Zustandsproblem](flows/node-types.md#gesundheitsstatus-geändert), werden die Verantwortlichen per E-Mail und in der App benachrichtigt. Ein Gerät, das nur für ein paar Sekunden ausfällt, würde „beeinträchtigt“ und „wiederhergestellt“ direkt hintereinander verschicken. Die Karenzzeit verhindert das.
+
+In den Ressourceneinstellungen stellen Sie unter **Automatisierung und Support** → **Zustandsbenachrichtigungen** die **Karenzzeit (Sekunden)** ein. Sie gilt für Maschinen und Türen. Der Standard sind 60 Sekunden, das Maximum 86400 (24 Stunden).
+
+- Ein Problem muss die ganze Karenzzeit andauern, bevor **Ressource beeinträchtigt** verschickt wird. Die Nachricht nennt den Grund, der zu diesem Zeitpunkt gilt.
+- Erholt sich die Ressource innerhalb der Karenzzeit, wird nichts verschickt: weder „beeinträchtigt“ noch „wiederhergestellt“.
+- Wurde „beeinträchtigt“ verschickt, folgt **Ressource wiederhergestellt** sofort, sobald sich die Ressource erholt.
+- **0** benachrichtigt jede Änderung sofort.
+- Gezählt wird die ununterbrochene Dauer; mit jedem neuen Problem beginnt die Zeit von vorn. Ein Gerät, das immer wieder kürzer als die Karenzzeit ausfällt, wird nie gemeldet. Verringern Sie den Wert, wenn Sie davon erfahren wollen.
+- Jede Zustandsquelle einer Ressource hat ihre eigene Karenzzeit.
+- Ein geänderter Wert gilt ab dem nächsten Problem.
+
+Nur die Benachrichtigungen warten. Der Zustand, die Sperre für neue Sitzungen, der Flow-Auslöser [Gesundheitsstatus geändert](flows/node-types.md#gesundheitsstatus-geändert), Plugins, SCADA (Sparkplug B), die Benutzeroberfläche und das Audit-Protokoll ändern sich sofort.
+
+> [!NOTE]
+> Wartende Benachrichtigungen liegen im Arbeitsspeicher der API. Ein Neustart verwirft sie: Das Problem wird nicht als beeinträchtigt gemeldet, die spätere Erholung kann aber trotzdem gemeldet werden. Bei mehreren API-Instanzen kann eine Erholung, die eine andere Instanz verarbeitet, „wiederhergestellt“ verschicken, obwohl kein „beeinträchtigt“ verschickt wurde.
+
 ## Ressource bearbeiten
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
