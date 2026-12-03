@@ -56,6 +56,7 @@ export class MatterChangeBus {
   private readonly eventSubject = new Subject<MatterDeviceEvent>();
   private readonly externalSubject = new Subject<MatterExternalChange>();
   private readonly healthSubject = new Subject<MatterHealthChange>();
+  private readonly departing = new Map<string, number>();
 
   readonly changes: Observable<MatterChange> = this.subject.asObservable();
   /** Deduplicated device events, live and recovered alike; `observation` tells them apart. */
@@ -76,6 +77,27 @@ export class MatterChangeBus {
   healthChanged(change: MatterHealthChange): void {
     this.healthSubject.next(change);
     this.subject.next({ kind: 'health', nodeRef: change.nodeRef });
+  }
+
+  /**
+   * Attraccess is removing this node from its fabric: the device leaving and dropping offline are the removal itself,
+   * not news for its history. Returns the release, called once the removal was recorded (or failed).
+   */
+  expectDeparture(nodeRef: string): () => void {
+    this.departing.set(nodeRef, (this.departing.get(nodeRef) ?? 0) + 1);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const left = (this.departing.get(nodeRef) ?? 1) - 1;
+      if (left > 0) this.departing.set(nodeRef, left);
+      else this.departing.delete(nodeRef);
+    };
+  }
+
+  /** Whether Attraccess is removing this node right now. */
+  isDeparting(nodeRef: string): boolean {
+    return this.departing.has(nodeRef);
   }
 
   /** New Actuation History entries of these nodes were recorded. */

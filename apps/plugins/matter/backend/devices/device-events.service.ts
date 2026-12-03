@@ -193,7 +193,11 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
         }
       }
       // The event's entry before the health edge it caused (a jam, then faulted).
-      if (entry && auditable) effects.audits.push(historyAudit(entry, target, payload, observation, receivedAt));
+      // Leaving the fabric during Attraccess's own removal is the removal, which the audit log already records.
+      const ownRemoval = entry?.details.change === 'node_left' && this.bus.isDeparting(target.node.id);
+      if (entry && auditable && !ownRemoval) {
+        effects.audits.push(historyAudit(entry, target, payload, observation, receivedAt));
+      }
       await this.writeHealth(tables, target.node, row, receivedAt, effects);
       effects.events.push({
         id,
@@ -445,7 +449,9 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       row.healthSince = now;
       const transition = healthTransition(previous, next);
       if (transition === 'recovered') row.lastRecoveredAt = now;
-      if (transition && (await this.healthAuditDue(tables, node.id, transition, now))) {
+      // A node Attraccess removes (or removed) going offline is the removal, not a device problem.
+      const removing = node.lifecycleState === 'removed' || this.bus.isDeparting(node.id);
+      if (transition && !removing && (await this.healthAuditDue(tables, node.id, transition, now))) {
         row.lastHealthAuditAt = now;
         const fabric = await tables.fabrics.get(node.fabricRef);
         effects.audits.push({

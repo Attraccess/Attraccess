@@ -44,6 +44,8 @@ const lockEvent = (eventNumber: number, extra: Partial<DeviceEventPayload> = {})
   ...extra,
 });
 
+const LOST = { connectionState: 'reconnecting', subscriptionActive: false, maxIntervalSec: null } as const;
+
 const report = (extra: Partial<NodeHealth> = {}): NodeHealth => ({
   fabricId: '1',
   nodeId: '5',
@@ -248,6 +250,29 @@ describe('Matter device events, health and Actuation History', () => {
       await events.sweep(T0 + 90_001);
       expect((await healthRow())?.healthState).toBe('unreachable');
       expect(history().map((entry) => entry.details.transition)).toEqual(['unreachable']);
+    });
+
+    it("records nothing of Attraccess's own removal: the device leaving and going offline are the removal", async () => {
+      const leave = (n: number) =>
+        lockEvent(n, { endpointId: 0, clusterId: 0x0028, eventId: 2, data: { fabricIndex: 1 } });
+      await events.ingestHealth(report(), at(0));
+      const ref = await nodeRef();
+      const departed = h.bus.expectDeparture(ref);
+      await events.ingestEvent(leave(40), at(1000));
+      await events.ingestHealth(report({ ...LOST, reason: 'peer_left' }), at(1001));
+      expect((await healthRow())?.healthState).toBe('unreachable');
+      expect(history()).toEqual([]);
+      departed();
+      // Without a removal of Attraccess in flight, a device leaving is news.
+      await events.ingestEvent(leave(41), at(2000));
+      expect(history().map((entry) => entry.details.change)).toEqual(['node_left']);
+    });
+
+    it('writes no health entry for a removed node, however long it stays silent', async () => {
+      await events.ingestHealth(report(), at(0));
+      await h.tables.nodes.update({ nodeId: '5' }, { lifecycleState: 'removed' });
+      await events.sweep(T0 + 600_000);
+      expect(history()).toEqual([]);
     });
 
     it('shows a sleeping ICD as sleeping, not offline, and never audits it', async () => {
