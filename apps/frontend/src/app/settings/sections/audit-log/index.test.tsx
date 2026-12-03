@@ -341,6 +341,22 @@ describe('audit admin workflows', () => {
     expect(list.mock.calls.some(([query]) => query.beforeId === 0)).toBe(false);
   });
 
+  it('labels the pages by time when the log runs oldest first', async () => {
+    list.mockImplementation(async ({ beforeId }) => ({
+      items: [{ ...entry, id: beforeId ? 52 : 50 }],
+      nextCursor: beforeId ? null : 51,
+    }));
+    mount();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+
+    // Oldest first, the next page holds newer events and the way back leads to older ones.
+    expect(screen.getByRole('button', { name: 'Older' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Newer' }));
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    expect(screen.getByRole('button', { name: 'Older' })).toBeEnabled();
+  });
+
   it('validates IDs before applying filters and preserves the current result on invalid input', async () => {
     mount();
     await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
