@@ -8,8 +8,6 @@ import { PendingNpmPluginAudit } from './audit-state';
 import { PluginDependency } from '../runtime/dependencies';
 import { PluginService } from '../plugin.service';
 import { NpmPluginPackage } from './contract-validation';
-import { Readable } from 'stream';
-import { pipeline } from 'stream/promises';
 import * as tar from 'tar';
 import { lookup } from 'dns/promises';
 import ipaddr from 'ipaddr.js';
@@ -229,29 +227,26 @@ export function verifyIntegrity(buffer: Buffer, dist: PackageVersion['dist']): v
 export async function extractTarball(tarball: Buffer, destination: string): Promise<void> {
   let extractedBytes = 0;
   let entries = 0;
-  await pipeline(
-    Readable.from(tarball),
-    tar.x({
-      cwd: destination,
-      gzip: true,
-      strict: true,
-      preservePaths: false,
-      filter: (path, entry) => {
-        if (
-          !path.startsWith('package/') ||
-          !safeArchivePath(path) ||
-          !('type' in entry) ||
-          !['File', 'Directory'].includes(entry.type)
-        )
-          throw new BadRequestException('Tarball contains an unsafe entry');
-        entries += 1;
-        extractedBytes += entry.size;
-        if (entries > MAX_ARCHIVE_ENTRIES || extractedBytes > MAX_EXTRACTED_BYTES)
-          throw new BadRequestException('Tarball exceeds extraction limits');
-        return true;
-      },
-    }),
-  );
+  await tar.x({
+    input: tarball,
+    cwd: destination,
+    strict: true,
+    preservePaths: false,
+    filter: (path, entry) => {
+      if (
+        !path.startsWith('package/') ||
+        !safeArchivePath(path) ||
+        !('type' in entry) ||
+        !['File', 'Directory'].includes(entry.type)
+      )
+        throw new BadRequestException('Tarball contains an unsafe entry');
+      entries += 1;
+      extractedBytes += entry.size;
+      if (entries > MAX_ARCHIVE_ENTRIES || extractedBytes > MAX_EXTRACTED_BYTES)
+        throw new BadRequestException('Tarball exceeds extraction limits');
+      return true;
+    },
+  });
 }
 
 export function safeArchivePath(value: string): boolean {
