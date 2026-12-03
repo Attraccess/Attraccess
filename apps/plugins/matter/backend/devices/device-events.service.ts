@@ -20,8 +20,11 @@ import {
   parseIcd,
   type PendingAudit,
 } from './history-entries';
+import { stateKeyFor } from './profile';
 import { parseAdministrators } from './views';
 
+/** The state key of DoorLock's LockState attribute (`doorLock.lockState`), the security-relevant external change. */
+const LOCK_STATE_KEY = stateKeyFor(0x0101, 0x0000);
 /** How often health is re-derived without new reports: silence turns a node stale, then unreachable. */
 export const HEALTH_SWEEP_MS = 30_000;
 /** At most one audit entry per node and health transition in this window: a flapping link is not a flood. */
@@ -84,7 +87,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     const subscription = this.bus.externalChanges.subscribe((change) => {
-      if (change.stateKey !== 'lockState') return;
+      if (change.stateKey !== LOCK_STATE_KEY) return;
       void this.recordExternalLockChange(change).catch(() =>
         this.context.logger.warn?.('An external lock state change could not be recorded.'),
       );

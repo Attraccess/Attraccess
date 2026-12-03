@@ -118,6 +118,36 @@ describe('Matter device events, health and Actuation History', () => {
       expect(history()).toMatchObject([{ action: 'matter.lock_operated', details: { observation: 'recovered' } }]);
     });
 
+    it('records an external lock state change reported by the device as the system, through the real state key', async () => {
+      events.onModuleInit();
+      try {
+        const lockState = (value: number, ms: number) =>
+          h.state.ingestReport(
+            {
+              nodeId: '5',
+              endpointId: 1,
+              clusterId: DOOR_LOCK,
+              attributeId: 0,
+              value,
+              observedAt: at(ms),
+              source: 'subscription_report',
+            },
+            at(ms),
+          );
+        await lockState(1, 0);
+        await lockState(2, 1_000);
+        await new Promise((resolve) => setImmediate(resolve));
+        const changed = history().filter((entry) => entry.action === 'matter.lock_state_changed');
+        expect(changed).toHaveLength(1);
+        expect(changed[0]).toMatchObject({
+          principal: { kind: 'system' },
+          details: { category: 'security', lockState: 2, previousLockState: 1 },
+        });
+      } finally {
+        events.onModuleDestroy();
+      }
+    });
+
     it('records one command outcome per request and outcome, with the requester as a detail only', async () => {
       const endpointRow = await h.one('endpoints', { nodeRef: await nodeRef(), endpointId: 1 });
       await h.state.recordRequest({
