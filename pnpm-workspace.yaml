@@ -52,6 +52,10 @@ overrides:
   'tar@<8': ^8.0.5
   # minimatch 11.0.0-11.0.6 has an advisory; @verdaccio/core and @verdaccio/package-filter pin 11.0.3.
   'minimatch@>=11.0.0 <11.0.7': ^11.0.8
+  # websocket-driver <0.8.2 has advisories; sockjs 0.3.24 (latest, via webpack-dev-server) asks for ^0.7.
+  'websocket-driver@<0.8.2': ^0.8.3
+  # @nestjs/platform-ws 12.5.1 pins ws 8.22.1, which has an advisory.
+  '@nestjs/platform-ws>ws': ^8.23.1
   # @hey-api/json-schema-ref-parser 1.4.4 (latest, via codegen 3) pins js-yaml 4.2.0.
   '@hey-api/json-schema-ref-parser>js-yaml': ^4.3.2
   # cross-spawn 7.0.x has GHSA-ghv9-86vm-4v8m (batch file command injection on Windows); eslint, codegen and others
@@ -93,8 +97,9 @@ patchedDependencies:
   # nestjs-asyncapi@2.0.1: requires @asyncapi/generator only when rendering HTML, so the override above can drop it.
   # @7nohe/openapi-react-query-codegen@3.2.1: mutation hooks resolve to the response body like its query hooks do,
   #   instead of { data, request, response } behind an `as unknown as Promise<TData>` cast.
-  # minimatch@10.2.6: backports the GHSA-g3hv-75wg-m249 fix (isaacs/minimatch@77a0f5c); its only fixed release is
-  #   minimatch 11, which nx/eslint cannot use. scripts/minimatch-patch.test.mjs checks every locked 7-10 copy is patched.
+  # minimatch@10.2.6: backports the GHSA-g3hv-75wg-m249 fix (isaacs/minimatch@77a0f5c) and the GHSA-c859-jr93-m5j4 fix
+  #   (11.0.8); the only fixed releases are minimatch 11, which nx/eslint cannot use. scripts/minimatch-patch.test.mjs
+  #   checks every locked 7-10 copy is patched.
   # picomatch@4.0.7 / picomatch@2.3.2: backport the GHSA-fc5q-39xc-vjpf ReDoS fix (micromatch/picomatch#237 for v4,
   #   #246 for v2) until picomatch releases it; scripts/picomatch-patch.test.mjs checks every locked copy is patched.
   ts-api-utils@2.5.0: patches/ts-api-utils@2.5.0.patch
@@ -119,3 +124,5 @@ auditConfig:
     # minimatch <11.0.1 globparts amplification: fixed only in minimatch 11, which removed makeRe/AST that nx, eslint
     # and @angular-devkit still call; 10.2.6 patched; remove when they support minimatch 11.
     - GHSA-g3hv-75wg-m249
+    # minimatch <=11.0.7 escape() leaves magic characters: fixed only in 11.0.8; 10.2.6 patched; remove with the above.
+    - GHSA-c859-jr93-m5j4
