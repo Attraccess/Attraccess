@@ -114,6 +114,9 @@ rating and package.
   most. NXP lists the PN532 as not recommended for new designs. Buy enough for the planned production
   with the first order. For revision B, plan a current reader IC (NXP PN7160 or ST ST25R3916); that
   needs a new firmware driver (the firmware talks the PN532 protocol) and a new matching network.
+- **Shield lid SHL801** (not assembled by JLCPCB): made to the drawing in `fab/shield/` (0.2 mm tin-plated
+  steel, tinplate or nickel silver; STEP, flat DXF and bend table) by a shield-can or sheet metal maker that works
+  0.2 mm stock. Pressed into the clips by hand after test.
 - **Display panel** (not assembled by JLCPCB): a commodity part without a guaranteed part number. Agree
   on a fixed type with the supplier and check every batch against the drawing
   ([design notes](hardware/touch-p4/design-notes.md#display-mounting-and-flex)).
@@ -185,6 +188,17 @@ not fit.
   Per board +0.63 USD (wifi) and +0.75 (lan) at 5 boards, +0.34 and +0.41 at 1000 (C120 and R120 alone: +0.44 and
   +0.22). The wifi version has as many extended lines as before, the lan version one more (about 3 USD feeder fee
   per order).
+- **Shield over the MCU** (second outside review, point 1, December 2026; [design
+  notes](hardware/touch-p4/design-notes.md#shield-over-the-mcu)):
+  - Nine clips ICT ICSRC6508SFR (C238199), an extended part, 1,018,797 in stock at JLCPCB on 3 December 2026 at
+    0.0217 each up to 199, 0.0205 from 200, 0.0173 from 10,000. Nine per board: 0.20 USD at 5 boards, 0.18 at
+    1000, plus JLCPCB's placement per joint. One new line: about 3.30 USD feeder fee per order (0.66 per board at 5
+    boards, nothing worth counting at 1000). Quoted from JLCPCB's parts list, not yet from an order quote.
+  - The lid (SHL801) is not a JLCPCB part: a bent part made to `fab/shield/`, fitted by hand. **Estimate, not a
+    quote:** JLCCNC's sheet metal service starts at 0.5 mm, too thick for the clips' 0.2 mm wall, so it cannot be
+    quoted there. Photo-etched and formed by a shield-can maker, expect a few USD each for tens of lids (plus any
+    set-up charge), well under 1 USD each in thousands with a stamping tool, which costs extra once. Ask for quotes
+    with the STEP and DXF before ordering boards.
 
 ### Layers, vias and finish
 

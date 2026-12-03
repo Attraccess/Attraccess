@@ -141,26 +141,27 @@ Abweichung; ohne neuen Grund wird es nicht wieder aufgerollt.
 - **Ziel.** Jeder Anschluss und jede Fläche erreicht den Prüfpegel (4 kV Kontakt, 8 kV Luft, Kriterium B),
   gezeigt durch die Bemessung des schützenden Bauteils.
 - **Erreicht.** Jeder Kabelanschluss, die Kanten und das Flexkabel des Displays und das Glas. Nicht gezeigt:
-  die Fuge um die Tap-Kachel, die Summerlöcher (keine Bemessung für Summer oder FET) und die zwei schwebenden
-  Verschlussschrauben.
-- **Die Fuge der Kachel.** Die Kachel steht in einer quadratischen Öffnung von 45,2 mm in Frontplatte und
-  Kappe, mit 0,2 mm Fuge ringsum, an der Stelle, die Benutzer am meisten berühren. Hinter der Fuge hat eine
+  die Fuge um die Tap-Kachel, die Summeröffnung (keine Bemessung für Summer oder FET; ihr Labyrinth legt eine
+  Trennwand und eine Umlenkung zwischen die Schlitze und den Summer, der Weg ist nicht gemessen) und die zwei
+  schwebenden Verschlussschrauben.
+- **Die Fuge der Kachel.** Die Kachel steht in einer Öffnung von 45,2 x 48,9 mm in Frontplatte und Kappe,
+  mit 0,2 mm Fuge ringsum, an der Stelle, die Benutzer am meisten berühren. Hinter der Fuge hat eine
   Entladung 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante
-  23,6 mm von der Mitte) und 2,9 mm hinab zur Platine: Dort sitzen die 16 `+5V_LED`-Vias des Rings
-  (abgedeckt) 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches, etwa 6 mm Luft- und Kriechweg von
-  der Fuge. Massefläche liegt ebenso nah daneben. Die LEDs selbst (die SK6812MINI-E ist mit 2 kV HBM
+  23,6 mm von der Mitte an den Seiten, 25,5 mm oben und unten) und 2,9 mm hinab zur Platine: Dort sitzen
+  die 16 `+5V_LED`-Vias des Rings (abgedeckt) 24,0 mm von der Mitte an den Seiten und 25,9 mm oben und
+  unten, ihr Rand an der Kante des Flansches, etwa 6 mm Luft- und Kriechweg von der Fuge. Massefläche liegt ebenso nah daneben. Die LEDs selbst (die SK6812MINI-E ist mit 2 kV HBM
   bemessen, ein Handhabungswert) sitzen unter dem Körper der Kachel, hinter einem längeren Weg.
 - **Warum.** Eine Diode an jeder der 16 LEDs, am Summer und an den Schrauben ist nicht praktikabel; was
   hier entscheidet, ist der Luft- und Kriechweg durch das Gehäuse, den kein Datenblatt angibt. Die Vias zu
   verlegen ist keine kleine Änderung: nach innen lassen die Pads der LEDs keinen Platz, nach außen endet die
   Platine rechts und unten 2,5 mm hinter der Schiene.
 - **Abhilfe.** ESD-Vortest an den ersten Lesern vor dem Labor: 8 kV Luft rund um die Fuge der Kachel (ihre
-  Ecken und die Abschnitte auf Höhe der 5-V-Vias der LEDs) und auf ihre Oberseite, die Summerlöcher, die
+  Ecken und die Abschnitte auf Höhe der 5-V-Vias der LEDs) und auf ihre Oberseite, die Summerschlitze, die
   Fugen der Frontplatte und die Glaskanten, 4 kV Kontakt an den Verschlussschrauben.
-- **Revision B**, falls der Vortest an der Kachel fehlschlägt: ein breiterer Flansch, bis 26 mm von der
-  Mitte, sodass die Vias 2 mm darunter liegen und der Weg sich entlang der Rückseite des Flansches
+- **Revision B**, falls der Vortest an der Kachel fehlschlägt: ein breiterer Flansch, 2 mm über die Vias hinaus (26 mm
+  von der Mitte an den Seiten, 27,9 mm oben und unten), sodass die Vias 2 mm darunter liegen und der Weg sich entlang der Rückseite des Flansches
   fortsetzt; oder die 5-V-Schiene des Rings und ihre Vias innerhalb der Kante des Flansches, mit rechts und
-  unten vergrößerter Platine. Gegenüber dem Anschluss versetzte Summerlöcher, Verschlussschrauben aus Nylon.
+  unten vergrößerter Platine. Verschlussschrauben aus Nylon.
 
 ### Bezeichner der kleinen Passivbauteile (Review-Punkt 7.6)
 
@@ -184,8 +185,9 @@ Was nur eine aufgebaute Platine klären kann. Jeder Punkt ist ein Schritt im
 | Faltung und Reichweite des Display-Flexkabels | Gemessen an einem Muster-Panel (26. November 2026): Das Flexkabel faltet sich flach auf die Metallrückseite des LCD, sein steifer Teil (Touch-Controller, 1,3 mm hoch) endet etwa 13,5 mm von der Glaskante (aus Fotos, +-0,5 mm; der Schlitz erlaubt 7,5 bis 18 mm), sein Ende reicht 25,6 mm. Nach der S-Biegung durch den Schlitz sollte es etwa 3,6 mm in J601 reichen; die Länge der S-Biegung ist gerechnet, nicht ausprobiert, und die Einstecktiefe des FH12 ist nicht an seiner Zeichnung geprüft. Panels anderer Hersteller können abweichen. Ein zu kurzes Flexkabel lässt sich nicht reparieren | Vor dem Bestellen: das Panel, das Sie kaufen werden, mit einem 1,7-mm-Abstandshalter auf einen 1:1-Ausdruck legen und das Flexkabel einstecken. Ausweg, wenn es nicht reicht: J601 und den Schlitz zum unteren Rand des Displays schieben (das Ende des steifen Teils muss über dem Schlitz bleiben) |
 | Kontaktseite des Display-Flexkabels | J601 ist ein FH12 mit Kontakten unten. Ein zweiter externer Prüfer hat gewarnt, dass das Flexkabel des Panels Kontakte und Versteifung auf der anderen Seite tragen könnte (gespiegelt). Am Musterpanel noch nicht geprüft | Vor der Bestellung, von Hand am Musterpanel ([Inbetriebnahme](hardware/touch-p4/bring-up.md#vor-der-bestellung)): Kontakte zur Platine, Versteifung von ihr weg, mit dem Flexkabel gefaltet wie eingebaut. Ist es gespiegelt, ändert sich J601 vor der Bestellung |
 | Stabilität des MCU mit der Abblockung, wie verlegt | Siehe die Abweichung oben; erster Verdächtiger, wenn der MCU bei vollem Takt instabil läuft | CPU- und PSRAM-Stresstest, eine Stunde, kalt und warm, Versorgungen am Oszilloskop |
+| Schirmung über dem MCU | Neun Klammern und ein Deckel nach unserer Zeichnung, immer bestückt. Die untere Wand hat keine Klammer (Displaybus, I2C und 3,3 V verlassen den Block dort auf festen Routen): etwa 41 mm Deckelrand ohne Kontakt, dort geschätzt 19 dB bei 400 MHz, sonst 30 dB oder mehr. Preis und Hersteller des Deckels offen; seine Biegezugabe angenommen ([Designnotizen](hardware/touch-p4/design-notes.md#schirmung-über-dem-mcu)) | Deckel rastet in allen neun Klammern ein und lässt sich an seiner Lasche abnehmen; MCU-Stresstest mit und ohne ihn gleich; EMV-Vorab-Scan mit und ohne ihn zeigt, ob die Unterkante zählt |
 | Quarzfrequenz | Lastkondensatoren 12 pF für geschätzte 3 pF Streukapazität; Espressifs Platine legt 4 pF nahe (10-pF-Kondensatoren) | Die Frequenz messen; auf 10 pF wechseln, wenn sie zu niedrig ist |
-| NFC-Schleife, Abstimmung und Reichweite | Die Schleife kopiert die des roten PN532-Moduls V3 (an einem Muster gemessen; der Abstand zwischen den Windungen angenommen), ist auf dieser Platine aber simuliert, nicht gemessen: 0,728 uH auf der Platine, 0,695 uH auf Metall. Die Anpassungswerte des Moduls selbst sind noch nicht gemessen. Jede Platine bleibt innerhalb der Grenze des Senders für 0,64 bis 0,74 uH, 99 von 100 für 0,58 bis 0,76 uH. Das Feld versorgt eine Karte bis 19 mm vor dem Gehäuse (13 mm auf Metall); ob der Leser die Karte hört, ist nicht modelliert. Stecker und Kabel der Version lan liegen 7 mm von der Schleife. Das Gehäuse ist noch nicht an den größeren Ring und die größere Kachel angepasst | Die Schleife messen, bevor das Feld eingeschaltet wird, dann den Senderstrom; mit einem Netzwerkanalysator bei montiertem Display abstimmen; die Version lan mit eingestecktem Kabel abstimmen; die Lesereichweite mit den verwendeten Karten prüfen |
+| NFC-Schleife, Abstimmung und Reichweite | Die Schleife kopiert die des roten PN532-Moduls V3 (an einem Muster gemessen; der Abstand zwischen den Windungen angenommen), ist auf dieser Platine aber simuliert, nicht gemessen: 0,728 uH auf der Platine, 0,695 uH auf Metall. Die Anpassungswerte des Moduls selbst sind noch nicht gemessen. Jede Platine bleibt innerhalb der Grenze des Senders für 0,64 bis 0,74 uH, 99 von 100 für 0,58 bis 0,76 uH. Das Feld versorgt eine Karte bis 19 mm vor dem Gehäuse (13 mm auf Metall); ob der Leser die Karte hört, ist nicht modelliert. Stecker und Kabel der Version lan liegen 7 mm von der Schleife | Die Schleife messen, bevor das Feld eingeschaltet wird, dann den Senderstrom; mit einem Netzwerkanalysator bei montiertem Display abstimmen; die Version lan mit eingestecktem Kabel abstimmen; die Lesereichweite mit den verwendeten Karten prüfen |
 | PN532 aus zweiter Quelle | Das Datenblatt des Tokmas PN5321A3HN sagt nichts über seine Firmware; mit unserer nicht erprobt. Das NXP-Original passt auf dieselben Pads | Die ersten Platinen betreiben den NFC-Stack damit |
 | WLAN-Reichweite | Das Antennenmodell ist ein Platzhalter gleicher Größe und Art, nicht Espressifs Antenne | Reichweite auf beiden Bändern gegenüber einem Leser im Einsatz, im Gehäuse an der Wand |
 | esp-hosted-Verbindung | Zwei ungeklärte Berichte von eigenen Platinen (Zeitüberschreitungen, CRC-Fehler, auf zu knappes Timing zurückgeführt); unbekannt, ob sich die SDIO-Einheit des C5 wie die des C6 verhält | Raw-Durchsatz und Fehlerzahl bei 40 und 50 MHz, bevor irgendetwas anderes die Verbindung nutzt |

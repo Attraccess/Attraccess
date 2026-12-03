@@ -247,7 +247,7 @@ Order form:
 | Outline tolerance | the regular +/-0.2 mm |
 | Surface finish | ENIG (18 USD on 5 boards, 48 on 100, 336 on 1000). Not the free OSP: JLCPCB excludes it for contact areas, and the four display ground pads and 26 test points would stay bare copper |
 | Impedance control | "Yes", +/-10 % (33 USD per order): USB pair 90 ohm differential (0.14 mm lines, 0.15 mm gap, back layer over In4), Ethernet 50 ohm (0.155 mm, component side over In1), from JLCPCB's calculator for this stack-up; the fab may adjust widths |
-| Assembly | Standard PCBA, top side only: 257 parts in 88 lines (wifi), 294 parts in 99 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 145.5 mm |
+| Assembly | Standard PCBA, top side only: 266 parts in 89 lines (wifi), 303 parts in 100 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 145.5 mm |
 | Through-hole parts | DC jack J102, DC terminal J103, and on the lan version the jack J401 |
 | Not assembled | the display panel (taped on, flex plugged into J601) |
 | Serial number | "Mark on PCB" = "2D barcode (Serial Number)", printing "Number Only", position "Specify Position": JLCPCB prints a unique number into the 10 x 2 mm white field beside `S/N` on the component side. Without it the field stays white to write on |

@@ -37,18 +37,19 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   Unterkante. Das Logo ist Sache der Frontplatte: Die gedruckte gibt es als zweite Datei mit eingelegtem
   Attraccess-Schriftzug, andere Frontplatten (Aluminium, Holz, das Logo eines Kunden) bringen ihr eigenes mit.
   Leser werden mit dem Attraccess-Schriftzug ausgeliefert, sofern ein Kunde nichts anderes wünscht.
-- **Tap-Kachel**: das Kartenziel über der NFC-Antenne. Ihre weiße Fläche, 44,8 mm im Quadrat, liegt bündig mit
-  der Frontplatte; eine schwarze Mitte von 29 mm im Quadrat mit weißem Schlüsselloch steht 1,8 mm darüber. Ihr
-  Flansch sitzt hinter der Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
-  - **Noch nicht für die aktuelle Platine.** Seit die Platine die Schleife des roten PN532-Moduls kopiert
-    (Dezember 2026), ist sie 2 mm höher, ihr LED-Ring ist ein Rechteck, links und rechts 21,42 mm und oben und
-    unten 23,27 mm von der Mitte der Kachel (jetzt Platinenpunkt (43; 118,87)), und die unteren
-    Befestigungslöcher sind nach (15,5; 142) und (71; 142) gewandert. Das Gehäuse unten passt noch zur Platine
-    davor: quadratische Kachel, Flansch und Öffnung, quadratische Lichtlinien und Kanal, Schraubdome an den alten
-    Löchern. Es wird als Nächstes angepasst.
-  - **Licht.** Die 16 LEDs der Platine bilden einen quadratischen Ring, auf jeder Seite 21,4 mm von der Mitte
-    der Kachel, 10,7 mm voneinander entfernt. Der weiße Ring um die schwarze Mitte, 7,9 mm breit (14,5 bis
-    22,4 mm von der Mitte), trägt zwei Lichtlinien: quadratische Ringe aus transparentem ABS, 1,4 mm breit
+- **Tap-Kachel**: das Kartenziel über der NFC-Antenne. Ihre weiße Fläche, 44,8 mm breit und 48,5 mm hoch, liegt
+  bündig mit der Frontplatte; eine schwarze Mitte von 29 x 32,7 mm mit weißem Schlüsselloch steht 1,8 mm darüber.
+  Ihr Flansch sitzt hinter der Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
+  - **Form.** Die Kachel folgt dem LED-Ring der Platine um die vom roten PN532-Modul kopierte NFC-Schleife
+    (Dezember 2026): ein Rechteck, oben und unten 1,87 mm weiter von der Mitte als an den Seiten. Jeder Umriss
+    der Kachel, ihre Öffnung in Kappe und Frontplatte, ihre Lichtlinien, Lichtsaum und Kanal sind um so viel höher
+    als breit (`tile_dy`, 3,74 mm); die Oberkanten blieben, wo sie waren, die Mitte rückte 1,87 mm nach unten auf
+    Y -69,72 (`tile_cy`, Platinenpunkt (43; 118,87)). Die Maße unten gelten an den Seiten; oben und unten kommen
+    1,87 mm dazu.
+  - **Licht.** Die 16 LEDs der Platine bilden einen rechteckigen Ring, an den Seiten 21,42 mm und oben und
+    unten 23,27 mm von der Mitte der Kachel, vier je Seite, oben und unten 10,7 mm und an den Seiten 11,6 mm
+    voneinander entfernt. Der weiße Ring um die schwarze Mitte, 7,9 mm breit (14,5 bis
+    22,4 mm von der Mitte), trägt zwei Lichtlinien: Ringe aus transparentem ABS, 1,4 mm breit
     (`tile_line_w`), 16,5 und 19,5 mm von der Mitte, ihre Ecken mit 3,0 und 4,2 mm gerundet. Ein Lichtsaum aus
     transparentem ABS, 1,6 mm breit (`tile_halo_w`), lässt den Rand der schwarzen Mitte leuchten: Er läuft um
     den weißen Kern von der Rückseite der Kachel bis zur schwarzen Oberseite.
@@ -72,7 +73,8 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
     und den Rand dunkler machen. Die schwarze Oberseite verdeckt den Kern.
   - **Von der Platine gehalten.** Die Kachel ist zwischen der Frontwand der Kappe und der Platine
     eingeklemmt, ihre Rückseite liegt rund um die NFC-Schleife flach auf der Platine. Die beiden unteren
-    Platinenschrauben stehen unter der Kachel, auf jeder Seite eine; beide Schraubdome bleiben frei von den
+    Platinenschrauben stehen unter der Kachel, auf jeder Seite eine, bei X 27,5 und -28, Y -92,85
+    (Platinenlöcher (15,5; 142) und (71; 142)); beide Schraubdome halten 4,8 mm oder mehr Abstand zu den
     gerundeten Ecken des Flansches, daher hat der Flansch keine Kerbe. Bis zum 28. November 2026 stand die
     vierte Schraube neben der Kachel, und die Rückseite der Kachel sollte stattdessen die untere linke Ecke der
     Platine (von vorn gesehen) halten. Beim ersten Druck tat sie das nicht: Diese Ecke hatte keinen Halt.
@@ -84,6 +86,29 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
   Infrarotlicht, das die glatte Innenseite des Docks reflektiert, und ein Hall-Schalter erfasst einen
   Magneten von 10 x 3 mm, der in einem Ring auf dieser Fläche sitzt.
 - **Ständer**: ein hohler Keil für den Tisch. Der Leser lehnt sich um 35° zurück.
+- **Buzzer-Öffnung**: Der Buzzer klingt durch ein Labyrinth in der rechten Seitenwand der Kappe (von vorn gesehen),
+  nicht durch gerade Löcher. Vier Schlitze, 1,2 x 8,8 mm, führen durch die Wand in eine geschlossene Kammer
+  (2,9 mm tief, 15,2 mm hoch, 8,8 mm von hinten nach vorn) hinter einer Trennwand von 0,8 mm; die Trennwand ist nur
+  oben in der Kammer offen, ein Fenster von 4 mm, 2,5 mm über dem obersten Schlitz.
+  - **Kein Durchstechen.** Ein Draht durch einen Schlitz trifft die Trennwand: So schräg, wie der Schlitz es
+    zulässt, endet er noch 1 mm unter dem Fenster. Nichts erreicht Buzzer oder Platine auf geradem Weg.
+  - **Wasser läuft ab.** Die Unterkante des untersten Schlitzes liegt auf Höhe des Kammerbodens, und die Schlitze
+    reichen über die ganze Tiefe der Kammer. Wasser, das in die Schlitze gegossen oder gesprüht wird, läuft die
+    Kammer hinunter und wieder hinaus; zum Fenster müsste es 2,5 mm über den obersten Schlitz steigen. Auf dem
+    Tischständer (zurückgelehnt) liegt das Fenster weiterhin über den Schlitzen. In einen Schlitz gedrückter Kleber
+    muss die Kammer bis zum Fenster füllen, etwa 0,4 ml, während er aus den unteren Schlitzen ablaufen kann.
+  - **Lautstärke.** Nach einer Abschätzung mit konzentrierten Elementen (Kammer und Schlitze sind viel kleiner als
+    die Wellenlänge von 127 mm des 2,7-kHz-Tons und wirken als akustische Masse in Reihe mit der Luft im Gehäuse)
+    lässt die Öffnung 3 bis 7 dB weniger hinaus als die neun geraden Löcher von 1,8 mm. Die Eigenresonanz der
+    Kammer liegt bei etwa 10 kHz, weit über dem Ton. Die übrigen Öffnungen des Gehäuses (Kabelaussparungen, Fugen)
+    lassen Schall wie bisher hinaus. Nicht gemessen: Die Inbetriebnahme vergleicht mit abgenommener Kappe.
+  - **Drucken.** Schlitze und Fenster stehen im Druck senkrecht (die Kappe druckt mit der Front nach unten), das
+    Dach der Kammer ist eine 45°-Schräge von der Seitenwand aus, ihr Boden eine kurze Brücke. Die rechte Schiene des
+    Docks setzt unter der Kammer, die bis zur Hinterkante der Kappe reicht, auf 20 mm aus.
+- **Verriegelungsleiste**: Die Leiste im Boden der Kappe, die die beiden Verriegelungsschrauben aufnimmt, springt
+  über ihre vordere Hälfte (von 0,5 mm hinter der Platine bis zur Frontwand) um 1,5 mm zurück, mit einer 45°-Schräge
+  unter der Stufe: Die Platine wurde im Dezember 2026 2 mm länger und ragte sonst 1 mm hinein. Jetzt hält die Leiste
+  0,5 mm Abstand zur Unterkante der Platine und 1,66 mm zum Flansch der Kachel.
 - Die Kappe hakt an einer 45°-Leiste am oberen Rand des Docks ein, schwenkt zu und wird von unten mit
   zwei M3-Schrauben gesichert. Stecker und Kabel sind danach zwischen Kappe und Dock eingeschlossen.
 - Ein Kabel verschwindet entweder in der Wand hinter dem Dock oder verlässt das Gerät durch eine Aussparung
@@ -102,7 +127,7 @@ Frontplatte.
 | Umriss | 94,8 x 166,3 mm, Eckradius 6 mm, Mitte bei X 0, Y -26,1 (der Umriss der Kappe). Eine Fase von 0,4 mm an der vorderen Kante ist freigestellt |
 | Dicke | 1,0 mm. Das Displayglas liegt 0,1 mm unter der Vorderseite einer 1 mm dicken Platte; bei einer dickeren Platte versinkt es |
 | Displayfenster | 84,8 mm im Quadrat, Eckradius 1 mm, Mitte bei X 0, Y 0 |
-| Öffnung für die Kachel | 45,2 mm im Quadrat, Eckradius 6,2 mm, Mitte bei X 0, Y -67,85. Die Tap-Kachel steht durch sie 1,8 mm über der Platte |
+| Öffnung für die Kachel | 45,2 mm breit, 48,94 mm hoch, Eckradius 6,2 mm, Mitte bei X 0, Y -69,72 (Oberkante bei Y -45,25, wie vor Dezember 2026). Die Tap-Kachel steht durch sie 1,8 mm über der Platte |
 | Schlitz für den Streifen | 2 mm breit (X -1 bis 1), von der Öffnung für die Kachel nach unten durch die Unterkante. Bei einer Metallplatte nötig (siehe unten); eine gedruckte Platte füllt ihn mit ihrem weißen Streifen |
 | Stahlscheiben | Fünf, mit der Mitte bei (-28,3, 48,8), (-39,5, -60), (39,5, -60), (-39,5, -88) und (39,5, -88). Von den Kanten der Platte: die obere 19,1 mm von der linken und 8,25 mm von der oberen Kante, die vier seitlichen 7,9 mm von der linken oder rechten Kante und 49,25 oder 21,25 mm von der Unterkante |
 | Größe der Scheiben | Höchstens 9,4 mm Durchmesser (die Taschen der Kappe sind 9,6 mm weit und 0,7 mm tief). Eine Scheibe darf höchstens 0,6 mm über die Rückseite der Platte stehen, Kleber eingeschlossen; sonst darf nichts über die Rückseite stehen |
@@ -136,8 +161,9 @@ Frontplatte.
   keine zur Oberkante offene Kerbe über der Antenne aus: Sie verdirbt die Anpassung bei 2,4 GHz. Die 1,5 bis
   1,9 dB in den Notizen zur [Antenne](hardware/touch-p4/design-notes.md#antenne) gelten für eine ältere, kürzere
   Platte am alten Gehäuse. Prüfen Sie eine Metallplatte mit einem Reichweitentest an der echten Platine. Die Scheiben halten zu beidem Abstand: mindestens
-  17 mm zum Kupfer der NFC-Schleife und 30 mm zur Antenne.
-- **Wo die Magnete sitzen.** Sie meiden die NFC-Schleife (35 x 37 mm um die Mitte der Kachel auf der Platine, für die dieses Gehäuse gemacht ist; jetzt 38,7 x 41,2 mm), die
+  15,6 mm zum Kupfer der NFC-Schleife (17 mm, bevor die Schleife vom roten Modul kopiert wurde und je Seite 1,6 mm
+  wuchs; mit den Scheiben nicht simuliert) und 30 mm zur Antenne.
+- **Wo die Magnete sitzen.** Sie meiden die NFC-Schleife (38,7 x 41,2 mm Kupfer um die Mitte der Kachel), die
   WLAN-Antenne (oben rechts hinter dem Streifen über dem Display), den Buzzer (X 36,6, Y -2,85) und den
   Hall-Schalter U703 (X 30,5, Y 10,95), der den Magneten im Dock erkennt. Alle fünf zusammen ergeben am
   Schalter höchstens etwa 0,24 mT (Dipol-Schätzung, jeder Magnet in der ungünstigsten Richtung). Der Schalter
@@ -178,7 +204,7 @@ Die Hardware (Einschmelzmuttern, Schrauben, Klebeband, Kabelbinder) ist in der
 | [`cad/attractap-assembly.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-assembly.step) | Der ganze Leser zusammengebaut, für andere CAD-Programme. |
 | Platinen-Attrappe: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.stl) | Druckbarer Platzhalter für die Platine, mit den Körpern aller Bauteile, um die Passung mit Auge und Hand zu prüfen, bevor die echte Platine vorliegt. Es ist die Ethernet- und PoE-Ausführung (`lan`), in der jedes Bauteil bestückt ist; die WLAN-Ausführung lässt nur Bauteile weg. Drucken Sie sie in voller Größe auf der Rückseite (der Displayseite), Bauteile oben, mit Stützen von der Druckplatte: das Ende des WLAN-Moduls über dem Antennenausschnitt und die USB-C-Buchse in ihrer Aussparung ragen über die Platine. Die Öffnungen der RJ45-Buchse und der Hohlstecker-Buchse werden als Brücken gedruckt. Die 3MF- und STL-Dateien haben die Formen der Bauteilmodelle, mit an der Rückseite abgeschnittenen Pins und ausgefülltem Raum unter dem PoE-Modul; die STEP-Datei hat stattdessen um jedes Bauteil einen Quader, damit sie klein bleibt. Erzeugt aus der KiCad-Platine von `cad/tools/mock_board.py`. |
 | Display-Attrappe: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.stl) | Platzhalter für das Display, mit den angenommenen Displaymaßen (siehe [Noch nicht geprüft](#noch-nicht-geprüft)). |
-| [`board/attractap-touch-p4.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/board/attractap-touch-p4.step) | Die Platine allein (ohne Bauteile), aus dem aktuellen Layout exportiert. Die Konstruktion enthält diese Datei, am 28. November 2026 für das vierte Befestigungsloch unter der Kachel und die Zunge darum neu importiert; importieren Sie sie nach einer Änderung der Platinenkontur oder der Löcher erneut. |
+| [`board/attractap-touch-p4.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/board/attractap-touch-p4.step) | Die Platine allein (ohne Bauteile), aus dem aktuellen Layout exportiert. Die Konstruktion enthält diese Datei, am 3. Dezember 2026 für die unten 2 mm längere Platinenkontur neu importiert; importieren Sie sie nach einer Änderung der Platinenkontur oder der Löcher erneut. |
 | [`logo/attraccess-wordmark.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-wordmark.svg), [`attraccess-keyhole.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-keyhole.svg), [`attraccess-logo-mono.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-logo-mono.svg) | Logo-Umrisse für die Einlagen der Frontplatte und der Tap-Kachel; das Logo im Bestückungsdruck der Platine wird aus demselben Ordner gezeichnet. |
 | [`manual/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/manual) | Die Szenendatei, aus der die Abbildungen der Anleitung gerendert werden, und die Skripte, die Abbildungen und PDF erzeugen (siehe [Das Design ändern](#das-design-ändern)). |
 
@@ -280,7 +306,9 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
     Steckerraum von 51 auf 32 mm, und ein Kabel aus der Wand bräuchte einen Stecker, der 12 mm unter der
     Buchse endet.
 - **Tap-Kachel und LED-Ring.** Am 27. November 2026 für den Ring aus 16 LEDs der Platine geändert, am 2. Dezember
-  auf zwei Linien und einen Lichtsaum aus transparentem ABS.
+  auf zwei Linien und einen Lichtsaum aus transparentem ABS und am 3. Dezember auf den rechteckigen Ring um die
+  kopierte NFC-Schleife (nur im CAD geprüft: keine Überschneidung mit Kappe, Frontplatte, Platine oder Schraubdomen,
+  ringsum 0,2 mm Fuge).
   - Das Lichtdesign wurde an Testdrucken gewählt, die ein Handy anstelle der LEDs beleuchtete. Wie gleichmäßig
     und wie hell die Linien über den echten LEDs leuchten, ist noch nicht gesehen, die innere Linie (5 mm von
     den LEDs) gegenüber der äußeren.
@@ -290,7 +318,12 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
   - Die untere linke Ecke der Platine (von vorn gesehen) ist seit dem 28. November 2026 verschraubt: Die vierte
     Platinenschraube rückte von neben der Kachel unter sie, in eine Zunge der Platine im unteren Ende des
     Ethernet-Ausschnitts. Nur im CAD geprüft. Prüfen Sie beim nächsten Druck, dass die Platine dort nicht mehr
-    nachgibt und der Schraubenkopf Stecker und Kabel frei lässt.
+    nachgibt und der Schraubenkopf Stecker und Kabel frei lässt. Im CAD (Dezember 2026, Loch bei (71; 142)): Der
+    M3-Flachkopf (5,5 mm Durchmesser) steht 14,5 bis 16,9 mm von der Wand, sein Rand bei X -30,75. Ein
+    5,5-mm-Kabel, das in der Achse des Steckers (X -33,8, 10,15 mm von der Wand) gerade nach unten läuft, hält
+    2,6 mm Abstand zu ihm (3,2 mm mit dem alten Loch): Seitlich kommen sie sich bis auf 0,3 mm nahe, aber das Kabel
+    bleibt 1,6 mm näher an der Wand als der Kopf, und der Sattel darunter hält es bei 11,2 mm oder weniger. Die
+    Tülle des Steckers endet etwa 15 mm über dem Kopf.
 - **Magnete der Frontplatte.** Fünf Magnete, in Domen hinter der Frontwand der Kappe eingeklebt, mit 0,4 mm
   Wand vor ihnen, und fünf Scheiben auf der Frontplatte. Die Rückseiten der Magnete haben 0,2 mm Abstand zur
   Displayseite der Platine; ein Magnet, der über seinen Dom steht, drückt auf die Platine. Prüfen Sie die
@@ -318,7 +351,15 @@ schreiben Step-Dateien dafür und nutzen `rsvg-convert` für Beschriftungen.
   (15,21 ± 0,5 mm hoch) 1,14 mm zur Wand hinter dem Fenster und 1,0 mm zu den Seiten des Fensters, das
   PoE-Modul (13,35 ± 0,5 mm, Zeichnung von SDAPO) 0,80 mm, die DC-Klemme J103 0,70 mm zur Platte.
   Prüfen Sie beim ersten Druck.
-- **Betrieb im Freien.** Es gibt keine Dichtungen, die Buzzerlöcher und Kabelaussparungen sind offen, und
+- **Buzzer-Labyrinth.** Wie laut der Leser durch es ist und dass an die Schlitze gegossenes Wasser wieder
+  abläuft, ist geschätzt, nicht erprobt: beides am ersten Druck prüfen (die Inbetriebnahme hat die Schritte).
+- **Schirmdeckel.** Der Deckel über dem MCU steht 3,0 mm über der Bestückungsseite; bis zur Dockplatte bleiben
+  10,9 mm, bis zum Halter des Dock-Magneten 10,4 mm. Am 3. Dezember 2026 mit der Mock-Platine (das Modell jedes
+  Bauteils, der Deckel eingeschlossen) im Entwurf geprüft; sie berührt nur die Dome, Absätze und den Rahmen, auf
+  denen sie aufliegt. Der Quader der Mock-Platine um die Buchse RJ45 reicht über ihre ganze Fläche bis zur Höhe
+  ihrer Schirmfedern (15,2 mm) und taucht neben dem Fenster für die Federn 1,3 mm in die Dockplatte ein; der
+  Körper der Buchse selbst hält 0,85 mm ([Gehäusepassung](hardware/touch-p4/design-notes.md#gehäusepassung)).
+- **Betrieb im Freien.** Es gibt keine Dichtungen, das Labyrinth des Buzzers und die Kabelaussparungen sind offen, und
   ABS+ altert im Sonnenlicht: ein Gehäuse für Innenräume. Auch das 5-GHz-WLAN der Platine ist auf den
   Betrieb in Innenräumen beschränkt ([Konformitäts-Checkliste](hardware/touch-p4/compliance.md)).
 

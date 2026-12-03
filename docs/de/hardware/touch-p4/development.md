@@ -253,7 +253,7 @@ Bestellformular:
 | Umrisstoleranz | die übliche +/-0,2 mm |
 | Oberfläche | ENIG (18 USD für 5 Platinen, 48 für 100, 336 für 1000). Nicht das kostenlose OSP: JLCPCB schließt es für Kontaktflächen aus, und die vier Masse-Pads für das Display und die 26 Testpunkte blieben blankes Kupfer |
 | Impedanzkontrolle | "Yes", +/-10 % (33 USD pro Bestellung): USB-Paar 90 Ohm differenziell (0,14-mm-Leitungen, 0,15 mm Abstand, Rückseitenlage über In4), Ethernet 50 Ohm (0,155 mm, Bestückungsseite über In1), aus JLCPCBs Rechner für diesen Lagenaufbau; die Fertigung darf die Breiten anpassen |
-| Bestückung | Standard PCBA, nur Oberseite: 257 Bauteile in 88 Zeilen (wifi), 294 Bauteile in 99 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 145,5 mm groß |
+| Bestückung | Standard PCBA, nur Oberseite: 266 Bauteile in 89 Zeilen (wifi), 303 Bauteile in 100 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 145,5 mm groß |
 | Durchsteckbauteile | DC-Buchse J102, DC-Klemme J103 und bei der LAN-Version die Buchse J401 |
 | Nicht bestückt | das Displaypanel (aufgeklebt, Flexkabel in J601 gesteckt) |
 | Seriennummer | "Mark on PCB" = "2D barcode (Serial Number)", Druck "Number Only", Position "Specify Position": JLCPCB druckt eine auf jeder Platine andere Nummer in das weiße Feld von 10 x 2 mm neben `S/N` auf der Bestückungsseite. Ohne die Option bleibt das Feld weiß, zum Beschriften |

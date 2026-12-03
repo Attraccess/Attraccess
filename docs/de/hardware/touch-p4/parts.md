@@ -121,6 +121,9 @@ Bauteil mit gleichem Wert, gleicher Spannungsfestigkeit und gleichem Gehäuse.
   ersten Bestellung genug für die geplante Produktion. Planen Sie für Revision B einen aktuellen Leser-IC
   (NXP PN7160 oder ST ST25R3916); das braucht einen neuen Treiber in der Firmware (die Firmware spricht
   das Protokoll des PN532) und ein neues Anpassnetzwerk.
+- **Schirmdeckel SHL801** (nicht von JLCPCB bestückt): nach der Zeichnung in `fab/shield/` (0,2 mm verzinnter
+  Stahl, Weißblech oder Neusilber; STEP, DXF-Abwicklung und Biegetabelle) von einem Hersteller für Schirmbleche
+  oder einem Blechbetrieb, der 0,2 mm verarbeitet. Nach dem Test von Hand in die Klammern gedrückt.
 - **Displaypanel** (nicht von JLCPCB bestückt): ein Standardteil ohne garantierte Teilenummer.
   Vereinbaren Sie mit dem Lieferanten einen festen Typ und prüfen Sie jede Charge gegen die Zeichnung
   ([Designnotizen](hardware/touch-p4/design-notes.md#displaymontage-und-flexkabel)).
@@ -194,6 +197,19 @@ Display-Panel, das JLCPCB nicht bestückt.
   Je Platine +0,63 USD (wifi) und +0,75 (lan) bei 5 Platinen, +0,34 und +0,41 bei 1000 (C120 und R120 allein: +0,44
   und +0,22). Die Version wifi hat so viele Extended-Zeilen wie vorher, die Version lan eine mehr (etwa 3 USD
   Feeder-Gebühr je Bestellung).
+- **Schirmung über dem MCU** (zweite externe Prüfung, Punkt 1, Dezember 2026;
+  [Designnotizen](hardware/touch-p4/design-notes.md#schirmung-über-dem-mcu)):
+  - Neun Klammern ICT ICSRC6508SFR (C238199), ein Extended-Bauteil, am 3. Dezember 2026 bei JLCPCB 1.018.797 auf
+    Lager, 0,0217 je Stück bis 199, 0,0205 ab 200, 0,0173 ab 10.000. Neun je Platine: 0,20 USD bei 5 Platinen, 0,18
+    bei 1000, dazu JLCPCBs Bestückung je Lötstelle. Eine neue Zeile: etwa 3,30 USD Feeder-Gebühr je Bestellung (0,66
+    je Platine bei 5 Platinen, bei 1000 kaum der Rede wert). Aus JLCPCBs Teileliste, noch nicht aus einem
+    Bestellangebot.
+  - Der Deckel (SHL801) ist kein JLCPCB-Teil: ein Biegeteil nach `fab/shield/`, von Hand aufgesetzt. **Schätzung,
+    kein Angebot:** JLCCNCs Blechfertigung beginnt bei 0,5 mm, zu dick für die Wand von 0,2 mm, die die Klammern
+    aufnehmen; dort lässt er sich also nicht anfragen. Fotogeätzt und gebogen von einem Hersteller von Schirmblechen
+    sind einige USD je Stück bei einigen zehn Deckeln zu erwarten (zuzüglich etwaiger Einrichtkosten), in Tausenden
+    mit einem Stanzwerkzeug, das einmalig extra kostet, deutlich unter 1 USD. Vor der Bestellung der Platinen mit
+    STEP und DXF Angebote einholen.
 
 ### Lagen, Vias und Oberfläche
 
