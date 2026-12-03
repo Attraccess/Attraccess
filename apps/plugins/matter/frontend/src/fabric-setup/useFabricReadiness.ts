@@ -22,6 +22,9 @@ export interface FabricReadinessValue {
 
 type Source = 'readiness' | 'fabric' | null;
 
+/** A request still running after this long no longer holds back the next poll, so a stalled one cannot stop polling. */
+export const STALE_REQUEST_MS = 3 * FABRIC_POLL_MS;
+
 /** Users who may commission ask the readiness endpoint; readers without that key derive it from the fabric status. */
 function sourceOf({ known, canCommission, canRead }: MatterPermissions): Source {
   if (!known) return null;
@@ -34,7 +37,7 @@ function sourceOf({ known, canCommission, canRead }: MatterPermissions): Source 
  * Commissioning gate and the Infrastructure fabric card. It loads on mount, again when the sidecar connection state
  * changes or polling resumes, and polls every FABRIC_POLL_MS while the browser tab is visible and `polling` is on (off
  * on Infrastructure, whose fabric section polls the same status and passes it to `adopt`). A poll is skipped while the
- * previous one is still running. Nothing is requested that the permissions would get a 403 for.
+ * previous one is still running, unless it has been running for STALE_REQUEST_MS. Nothing is requested that the permissions would get a 403 for.
  *
  * Before the first answer the readiness is `unknown`, so no setup prompt flashes. A failed request keeps the last
  * known answer: a passing network error must not swap a running commissioning flow for the gate.
@@ -49,7 +52,8 @@ export function useFabricReadiness(
   const [fabric, setFabric] = useState<FabricBackupStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
-  const pending = useRef(false);
+  /** Start time of the running request, or null. */
+  const pending = useRef<number | null>(null);
   const connectionState = connection?.state ?? null;
   const connectedRef = useRef(connectionState);
   connectedRef.current = connectionState;
@@ -57,7 +61,7 @@ export function useFabricReadiness(
   const refresh = useCallback(async () => {
     if (source === null) return;
     const mine = ++seq.current;
-    pending.current = true;
+    pending.current = Date.now();
     try {
       if (source === 'readiness') {
         const next = readinessOfAnswer(await getCommissioningReadiness());
@@ -70,12 +74,13 @@ export function useFabricReadiness(
     } catch {
       if (mine === seq.current) setFailed(true);
     } finally {
-      if (mine === seq.current) pending.current = false;
+      if (mine === seq.current) pending.current = null;
     }
   }, [source]);
 
   const poll = useCallback(() => {
-    if (!pending.current) void refresh();
+    const started = pending.current;
+    if (started === null || Date.now() - started >= STALE_REQUEST_MS) void refresh();
   }, [refresh]);
 
   useEffect(() => {
@@ -86,7 +91,7 @@ export function useFabricReadiness(
   const adopt = useCallback((status: FabricBackupStatus) => {
     // A poll that started before must not bring the old state back.
     seq.current += 1;
-    pending.current = false;
+    pending.current = null;
     setFabric(status);
     // A reachable sidecar answered, so it is connected; otherwise the page's connection status decides (unknown
     // while it has not loaded yet).
