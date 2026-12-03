@@ -165,7 +165,7 @@
     "uninitializedText": "Der Sidecar hat noch keine Fabric. Richte Matter ein, um Geräte einzubinden.",
     "uninitializedTextReadOnly": "Der Sidecar hat noch keine Fabric. Ein Administrator muss Matter einrichten, bevor Geräte eingebunden werden können.",
     "create": "Fabric anlegen",
-    "createHint": "Legt die Matter-Fabric auf dem Sidecar, einen Wiederherstellungsschlüssel und das erste Backup an.",
+    "createHint": "Öffnet die Einrichtung: eine neue Fabric mit Wiederherstellungsschlüssel und erstem Backup anlegen oder eine aus einem Backup wiederherstellen.",
     "restoreInstead": "Hast du schon ein Backup einer Matter-Fabric, zum Beispiel nach einer Neuinstallation? Stelle es wieder her, statt eine neue Fabric anzulegen, damit die Geräte steuerbar bleiben.",
     "createError": "Die Fabric konnte nicht angelegt werden",
     "fabricId": "Fabric-ID",
@@ -989,7 +989,7 @@
         "ok": "Der Sidecar hat die Fabric, die das Plugin aufgezeichnet hat.",
         "recovery": "Plugin und Sidecar sind sich über die Fabric uneins. Wähle in der Infrastruktur, wie du wiederherstellst.",
         "unreachable": "Die Fabric kann nicht geprüft werden, solange der Sidecar nicht erreichbar ist.",
-        "uninitialized": "Der Sidecar hat noch keine Fabric. Lege in der Infrastruktur eine an.",
+        "uninitialized": "Der Sidecar hat noch keine Fabric. Richte Matter auf dem Tab „Infrastruktur“ ein.",
         "unknown": "Der Fabric-Status ist nicht bekannt."
       }
     },

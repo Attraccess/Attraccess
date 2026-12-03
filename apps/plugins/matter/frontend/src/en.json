@@ -165,7 +165,7 @@
     "uninitializedText": "The sidecar has no fabric yet. Set up Matter to start commissioning devices.",
     "uninitializedTextReadOnly": "The sidecar has no fabric yet. An administrator needs to set up Matter before devices can be commissioned.",
     "create": "Create fabric",
-    "createHint": "Creates the Matter fabric on the sidecar, a recovery key and the first backup.",
+    "createHint": "Opens the setup: create a new fabric with its recovery key and first backup, or restore one from a backup.",
     "restoreInstead": "Do you already have a backup of a Matter fabric, for example after reinstalling? Restore it instead of creating a new fabric, so devices stay controllable.",
     "createError": "The fabric could not be created",
     "fabricId": "Fabric ID",
@@ -989,7 +989,7 @@
         "ok": "The sidecar has the fabric the plugin recorded.",
         "recovery": "The plugin and the sidecar disagree about the fabric. Choose how to recover in Infrastructure.",
         "unreachable": "The fabric cannot be checked while the sidecar is unreachable.",
-        "uninitialized": "The sidecar has no fabric yet. Create one in Infrastructure.",
+        "uninitialized": "The sidecar has no fabric yet. Set up Matter on the Infrastructure tab.",
         "unknown": "The fabric status is not known."
       }
     },
