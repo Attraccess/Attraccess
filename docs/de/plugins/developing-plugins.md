@@ -550,7 +550,7 @@ await context.audit?.record({
   Kerns nennt, findet nichts. Einträge, die älter als die eingestellte Aufbewahrungsdauer sind, werden nie geliefert.
   Die Antwort ist `{ status: 'unavailable' }`, wenn das Audit-Log gerade nicht gelesen werden kann: Behandeln Sie das
   nie als "keine Einträge".
-- **Optional im Kontext.** Hosts vor SDK 2.1 haben kein `query`; prüfen Sie es vor der Nutzung.
+- **Optional im Kontext.** Ältere Hosts haben kein `query`; prüfen Sie es vor der Nutzung.
 
 ### Ressourcen-Gesundheit
 

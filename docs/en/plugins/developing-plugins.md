@@ -447,7 +447,7 @@ await context.audit?.record({
   that names another plugin's or a core domain, action or subject type matches nothing. Entries older than the
   configured retention are never returned. The answer is `{ status: 'unavailable' }` when the audit log cannot be read
   right now: never treat that as "no entries".
-- **Optional on the context.** Hosts older than SDK 2.1 have no `query`; check for it before use.
+- **Optional on the context.** Older hosts have no `query`; check for it before use.
 
 ### Resource health
 

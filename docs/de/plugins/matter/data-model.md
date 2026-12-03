@@ -1,13 +1,13 @@
 # Matter: Datenmodell und Lebenszyklus
 
-<!-- llms-description: Matter-Gerätedatenmodell: Begriffe, Nodes, Endpoints, Lebenszyklus, Zustandssemantik, Abgleich, Admin-Aktionen und Datenaufbewahrung. -->
+<!-- llms-description: Matter-Gerätedatenmodell: Begriffe, Nodes, Endpoints, Lebenszyklus, Zustandssemantik, Abgleich, Gerätezustand, Verlauf, Admin-Aktionen und Datenaufbewahrung. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
 > **Das Deinstallieren des Matter-Plugins löscht alle Matter-Daten in Attraccess.** Beim Deinstallieren entfernt der Host die deklarierten Tabellen des Plugins. Dabei werden alle Tabellen `plugin_matter_*` gelöscht: die Geräteeinträge, Ihre Namen, Beschreibungen und Standorte sowie die Verbindungseinstellungen. Die Matter-Fabric im Sidecar bleibt **unberührt**. Nach einer Neuinstallation erscheinen die bereits in Betrieb genommenen Nodes daher als **Nicht übernommen** und müssen erneut übernommen werden. Flow-Nodes, die auf die alten Einträge verwiesen, verlieren ihre Verweise. Das ist die einzige Ausnahme von „Matter-Daten werden nie stillschweigend gelöscht“. Beim Deaktivieren und Aktualisieren des Plugins bleiben alle Daten erhalten (siehe [Deaktivieren, Aktualisieren und Deinstallieren](#deaktivieren-aktualisieren-und-deinstallieren)).
 
-Diese Seite beschreibt, wie Attraccess Matter-Geräte speichert, was der gespeicherte Zustand bedeutet und welche Administrator-Aktionen es gibt. Sie baut auf der [Architektur](plugins/matter/architecture.md) auf. Es gibt noch keine Geräte-Oberfläche: Die Daten stehen Benutzern mit `matter.devices.read` über die [unten](#rest-endpunkte) aufgeführten REST-Endpunkte zur Verfügung. Spätere Funktionen (Geräteseiten, Flow-Nodes, Befehle) bauen darauf auf.
+Diese Seite beschreibt, wie Attraccess Matter-Geräte speichert, was der gespeicherte Zustand bedeutet und welche Administrator-Aktionen es gibt. Sie baut auf der [Architektur](plugins/matter/architecture.md) auf. Die [Administrationsseite](plugins/matter/admin-ui.md) zeigt diese Daten, und Benutzer mit `matter.devices.read` können sie über die [unten](#rest-endpunkte) aufgeführten REST-Endpunkte lesen.
 
 ## Begriffe
 
@@ -78,16 +78,16 @@ Der Abgleich übernimmt nie von selbst einen Node, löscht nie einen Eintrag und
 
 ## Abgleich
 
-Der Abgleich vergleicht die Node-Liste des Sidecars mit den Einträgen in Attraccess. Er läuft, wenn die Verbindung `connected` erreicht, wenn der Event-Stream ihn anfordert, nach einer erfolgreichen Inbetriebnahme und auf Anforderung (`POST /matter/reconciliation`). Läufe überlappen nie: Auslöser, die während eines Laufs eintreffen, werden zu einem Folgelauf zusammengefasst. Es gibt keinen Timer.
+Der Abgleich vergleicht die Node-Liste des Sidecars mit den Einträgen in Attraccess. Er läuft, wenn die Verbindung `connected` erreicht, wenn der Event-Stream ihn anfordert, wenn die Beobachtung eines Geräts abgerissen ist (siehe [Wiederherstellung nach unbeobachteter Zeit](#wiederherstellung-nach-unbeobachteter-zeit)), nach einer erfolgreichen Inbetriebnahme und auf Anforderung (`POST /matter/reconciliation`). Läufe überlappen nie: Auslöser, die während eines Laufs eintreffen, werden zu einem Folgelauf zusammengefasst. Es gibt keinen Timer.
 
 Er ändert **nur dann** etwas, wenn der Sidecar `inventory.list` mit `authoritative: true` beantwortet. In jedem anderen Fall bleibt alles unverändert und das Ergebnis wird festgehalten:
 
-| `lastResult`                | Wann                                                                                                |
-| --------------------------- | --------------------------------------------------------------------------------------------------- |
-| `applied`                   | Ein maßgebliches Inventar wurde angewendet                                                          |
-| `skipped_unavailable`       | Der Sidecar ist nicht verbunden, eingeschränkt oder unterstützt das Inventar noch nicht (wie heute) |
-| `skipped_non_authoritative` | Der Sidecar antwortete mit `authoritative: false` (eine unvollständige Sicht)                       |
-| `failed`                    | Eine Zeitüberschreitung oder ein anderer Fehler                                                     |
+| `lastResult`                | Wann                                                                               |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| `applied`                   | Ein maßgebliches Inventar wurde angewendet                                         |
+| `skipped_unavailable`       | Der Sidecar ist nicht verbunden, eingeschränkt oder unterstützt das Inventar nicht |
+| `skipped_non_authoritative` | Der Sidecar antwortete mit `authoritative: false` (eine unvollständige Sicht)      |
+| `failed`                    | Eine Zeitüberschreitung oder ein anderer Fehler                                    |
 
 Bei einem maßgeblichen Inventar:
 
@@ -142,7 +142,7 @@ Die Anfrage zum Neu verknüpfen geht an das getrennte Ziel (`POST /matter/nodes/
 
 `confirmIdentityMismatch` ist optional. Endpoints werden anhand der Endpoint-ID (und, wenn bekannt, der eindeutigen ID des überbrückten Geräts) zugeordnet; die Zustandszeilen eines zugeordneten Endpoints werden durch den aktuellen Zustand der Quelle ersetzt.
 
-Der heutige Sidecar kann einzelne Nodes noch nicht lesen, Reparieren antwortet daher mit `503` (`unsupported_capability`).
+Ein Sidecar-Release, das einzelne Nodes nicht lesen kann, antwortet mit `unsupported_capability`; Reparieren antwortet dann mit `503` und ändert nichts.
 
 ## Zustand
 
@@ -190,44 +190,68 @@ Die Ereignisse `device.state` und `command.outcome` des Sidecars aktualisieren d
 
 Der Sidecar hält je Node ein verwaltetes Abonnement (Subscription) und meldet darüber: Attributwerte als `device.state`,
 Matter-Ereignisse als `device.event` und den Zustand des Abonnements als `subscription.report`. Niemand legt diese
-Abonnements von Hand an oder löscht sie; `POST` und `DELETE /v1/subscriptions` antworten mit `unsupported_capability`.
+Abonnements von Hand an oder löscht sie: `POST /v1/subscriptions` und `DELETE /v1/subscriptions/{subscriptionId}`
+antworten mit `unsupported_capability`.
 
 ### Zustand
 
 Jeder Node hat einen Zustand, abgeleitet aus den Meldungen des Abonnements und aus der verstrichenen Zeit:
 
-| Zustand       | Bedeutung                                                                                                                              |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `reachable`   | Das Abonnement ist aktiv, und das Gerät hat sich innerhalb seiner Funkstille gemeldet                                                  |
-| `sleeping`    | Ein Gerät, das schlafen darf (ein ICD oder ein Batteriegerät), schweigt, ist aber noch innerhalb seines Fensters. Es ist nicht offline |
-| `stale`       | Das Gerät hätte sich inzwischen melden müssen, oder der Sidecar verbindet sich gerade neu                                              |
-| `unreachable` | Der Sidecar hat das Gerät verloren, oder es hat länger als sein Fenster geschwiegen                                                    |
-| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein klemmendes Schloss. Der nächste abgeschlossene Vorgang hebt sie auf          |
-| `detached`    | Der Node ist getrennt (siehe [Lebenszyklus](#lebenszyklus))                                                                            |
-| `unknown`     | Das Plugin ist nicht mit dem Sidecar verbunden, oder der Sidecar hat den Node noch nicht gemeldet                                      |
+| Zustand       | Bedeutung                                                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reachable`   | Das Gerät hat sich innerhalb seines Fensters der Funkstille gemeldet. Abonniert der Sidecar innerhalb des Fensters neu, bleibt der Node `reachable`        |
+| `sleeping`    | Ein zeitweise verbundenes Gerät (ein ICD, ein schlafendes Endgerät) ist gerade nicht verbunden, aber noch innerhalb seines Fensters. Es ist nicht offline  |
+| `stale`       | Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet                                                  |
+| `unreachable` | Der Sidecar ist nicht mit dem Gerät verbunden und das Fenster ist abgelaufen, oder der Sidecar hat einen ausdrücklichen Verlust gemeldet (siehe unten)     |
+| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein klemmendes Schloss oder eine klemmende Tür. Der nächste erfolgreiche Schließvorgang hebt sie auf |
+| `detached`    | Der Node ist getrennt (siehe [Lebenszyklus](#lebenszyklus))                                                                                                |
+| `unknown`     | Das Plugin ist nicht mit dem Sidecar verbunden, oder der Sidecar hat den Node seit dem Verbindungsaufbau des Plugins noch nicht gemeldet                   |
 
 Das **Fenster der Funkstille** ergibt sich aus dem, was das Gerät ausgehandelt hat: dem längsten Wert aus dem maximalen
-Intervall des Abonnements, seiner ICD-Ruhezeit und seinem Session-Idle-Intervall, plus einer Toleranz von der Hälfte
-davon (mindestens 30 Sekunden). Nur solange nichts davon bekannt ist, gelten 10 Minuten. Ein Schloss mit langer
-Ruhezeit (LIT), das sich einmal pro Stunde meldet, ist daher etwa 90 Minuten lang `sleeping`, bevor es als
-`unreachable` gilt.
+Intervall des Abonnements, seiner ICD-Ruhezeit, seinem maximalen ICD-Check-in-Back-off und seinem
+Session-Idle-Intervall, plus einer Toleranz von der Hälfte davon (mindestens 30 Sekunden). Nur solange nichts davon
+bekannt ist, gelten 10 Minuten. Ein Schloss mit langer Ruhezeit (LIT), das sich einmal pro Stunde meldet, ist daher etwa
+90 Minuten lang `sleeping`, bevor es als `unreachable` gilt.
+
+Innerhalb des Fensters macht Funkstille allein einen Node nie unerreichbar. Das tut nur ein ausdrücklicher Verlust: Der
+Sidecar meldet `check_in_missed` oder `peer_left` für ein Gerät, das nicht zeitweise verbunden ist.
+
+Ein Wechsel zu `unreachable` oder `faulted` und eine Rückkehr zu `reachable` aus `unreachable`, `stale` oder `faulted`
+(`recovered`) werden im [Verlauf](#verlauf) eingetragen. `sleeping`, `stale` und `unknown` sind erwartete Zustände und
+werden nicht eingetragen.
 
 ### Wiederherstellung nach unbeobachteter Zeit
 
 Die Beobachtung kann abreißen: Das Abonnement geht verloren, das Gerät startet neu, der Sidecar startet neu, oder dem
-Ereignisstrom des Plugins fehlen Ereignisse. Das Plugin gleicht dann ausdrücklich ab, trägt den Auslöser
-(`subscription_reestablished`, `node_restarted`, `administrators_changed`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`,
-`commissioned`, `manual`) als `lastTrigger` im Abgleichsstatus ein und
+Ereignisstrom des Plugins fehlen Ereignisse. Eine live gemeldete Änderung der Anzahl der Administratoren eines Geräts
+frischt außerdem seine Administratorenliste auf. Das Plugin gleicht dann ausdrücklich ab, trägt den Auslöser als
+`lastTrigger` im Abgleichsstatus ein (angezeigt im Reiter **Systemzustand**) und führt die Schritte unten aus. Die
+Auslöser sind:
 
-1. übernimmt das Inventar wie bisher,
-2. übernimmt die aktuellen Werte des Sidecars (`GET /v1/state`). Ein Wert, der vom gespeicherten abweicht, wird als
+| Auslöser                     | Wann                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- |
+| `subscription_reestablished` | Das Abonnement eines Nodes ist zurück, nachdem es verloren war                                 |
+| `node_restarted`             | Das Gerät hat neu gestartet (einmal je Neustart, nicht einmal je Meldung)                      |
+| `administrators_changed`     | Die Fabric-Anzahl des Geräts hat sich live geändert: Ein anderes Ökosystem kam hinzu oder ging |
+| `sidecar_restart`            | Der Sidecar hat neu gestartet                                                                  |
+| `missed_sequence`            | Dem Ereignisstrom des Plugins fehlen Ereignisse                                                |
+| `fabric_mismatch`            | Der Sidecar betreibt eine andere Fabric                                                        |
+| `connect`                    | Die Verbindung zum Sidecar hat `connected` erreicht                                            |
+| `commissioned`               | Eine Inbetriebnahme war erfolgreich                                                            |
+| `manual`                     | Ein Administrator hat einen Lauf gestartet (`POST /matter/reconciliation`)                     |
+
+Auslöser, die während eines Laufs eintreffen, werden zusammengefasst; der Lauf wird unter dem Auslöser eingetragen, der
+am meisten über verpassten Zustand sagt. Die Schritte sind:
+
+1. das Inventar wie bisher übernehmen,
+2. die aktuellen Werte des Sidecars übernehmen (`GET /v1/state`). Ein Wert, der vom gespeicherten abweicht, wird als
    **unbeobachtet geändert** mit dem Zeitpunkt markiert, zu dem er gefunden wurde. Er ist keine externe Änderung, es
    wird kein Übergang erfunden und nichts dafür auditiert,
-3. liest die Ereignisse, die das Gerät noch hat, ab der ersten Ereignisnummer, die verpasst sein kann (`POST
+3. die Ereignisse lesen, die das Gerät noch hat, ab der ersten Ereignisnummer, die verpasst sein kann (`POST
 /v1/nodes/{nodeId}/events/read`). Sie werden mit den eigenen Zeitstempeln des Geräts eingetragen und als
    nachträglich gelesen markiert. Hat das Gerät die ältesten nicht mehr, nennt genau ein Eintrag **Lücke im Verlauf**
-   den verlorenen Bereich. Ein schlafendes oder nicht erreichbares Gerät bleibt offen und wird beim nächsten Lauf
-   gelesen.
+   (`matter.history_gap`) den verlorenen Bereich. Ein schlafendes oder nicht erreichbares Gerät bleibt offen und wird
+   beim nächsten Lauf gelesen.
 
 Jedes Ereignis läuft zuerst durch ein Duplikat-Register (nach Fabric-ID, Node-ID und Ereignisnummer;
 Befehlsergebnisse nach Request-ID und Ergebnis). So trägt weder ein wiederholter Strom noch die erste Meldung eines
@@ -243,18 +267,46 @@ nachholen lässt.
 Der Verlauf eines Nodes besteht aus Einträgen in der Audit-Domäne `matter`. Er umfasst, was das Gerät gemeldet hat, nie
 Telemetrie:
 
-| Kategorie     | Einträge                                                                                                                                                                                                                                                                                                             |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `security`    | `matter.lock_operated`, `lock_operation_failed`, `lock_alarm`, `door_state_changed`, `lock_user_changed`, `lock_state_changed` (außerhalb von Attraccess geändert), `command_outcome`, `administrators_changed`, `history_gap`                                                                                       |
-| `operational` | `matter.node_health_changed` (nur `unreachable`, `faulted` und `recovered`, höchstens einmal je Node und Übergang in 15 Minuten), `matter.reconciliation_run` (nur wenn er fehlschlug, Ereignisse nachlas, eine Lücke fand oder auf einen Sidecar-Neustart, verpasste Ereignisse oder eine Fabric-Abweichung folgte) |
-| `ota`         | `matter.ota_update`, reserviert für Firmware-Updates                                                                                                                                                                                                                                                                 |
+| Kategorie     | Einträge                                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `security`    | `matter.lock_operated`, `lock_operation_failed`, `lock_alarm`, `door_state_changed`, `lock_user_changed`, `lock_state_changed` (außerhalb von Attraccess geändert), `command_outcome`, `administrators_changed`, `history_gap` |
+| `operational` | `matter.node_health_changed` (nur `unreachable`, `faulted` und `recovered`, höchstens einmal je Node und Übergang in 15 Minuten)                                                                                               |
+| `ota`         | `matter.ota_update`, reserviert für Firmware-Updates; bisher trägt nichts ihn ein                                                                                                                                              |
 
-Jeder Verlaufseintrag wird dem **System** zugeschrieben, nie einem Attraccess-Benutzer, der nicht gehandelt hat. Das
-Detail `origin` sagt, woher ein Vorgang kam: `attraccess_command`, `external_fabric` (ein anderes Ökosystem wie Apple
-Home), `manual`, `keypad`, `automatic`, `schedule`, `device` oder `unknown`. Ein Fernzugriff über die eigene Fabric von
-Attraccess gilt nur dann als `attraccess_command`, wenn ein Befehl des Plugins ihn erklärt. Ein `command_outcome` trägt
-den Benutzer, der den Befehl angefordert hat, als `requestedBy`. Jeder Eintrag hat `nodeRef`, die Ereignisnummer und,
-wenn das Gerät eine Uhr hat, `deviceTimestamp`; `observation` ist `live` oder `recovered`.
+`matter.reconciliation_run` gehört zur Fabric, nicht zu einem Node. Er steht daher im Audit-Log, aber nicht im Verlauf
+eines Nodes. Er wird nur eingetragen, wenn ein Lauf fehlschlug, Ereignisse nachlas, eine Lücke fand oder auf einen
+Sidecar-Neustart, verpasste Ereignisse oder eine Fabric-Abweichung folgte. Lebenszyklus-Einträge (übernommen,
+archiviert, Inbetriebnahme, Entfernen und die übrigen unter [Audit](#audit)) stehen ebenfalls nur im Audit-Log, nicht im
+Verlauf.
+
+Jeder Eintrag im Verlauf eines Nodes wird dem **System** zugeschrieben, nie einem Attraccess-Benutzer, der nicht
+gehandelt hat. Das Detail `origin` sagt, woher ein Vorgang kam: `attraccess_command`, `external_fabric` (ein anderes
+Ökosystem wie Apple Home), `manual`, `keypad`, `automatic`, `schedule`, `device` oder `unknown`. Ein Fernzugriff über
+die eigene Fabric von Attraccess gilt nur dann als `attraccess_command`, wenn ein Befehl des Plugins ihn erklärt. Ein
+`command_outcome` trägt den Benutzer, der den Befehl angefordert hat, als `requestedBy`.
+
+Jeder Eintrag hat `nodeRef` und `observation` (`live` oder `recovered`). Nur Einträge aus einem Geräteereignis
+(Schließvorgänge, Schlossfehler und -alarme, Türzustände, Änderungen der Schlossbenutzer) tragen die `eventNumber` des
+Geräts und, wenn das Gerät eine Uhr hat, `deviceTimestamp`. Die übrigen haben keine Ereignisnummer:
+
+- `command_outcome` ist über seine Request-ID eindeutig,
+- `node_health_changed` leitet das Plugin selbst ab,
+- `lock_state_changed` stammt aus einem geänderten Attributwert,
+- `history_gap` nennt den verlorenen Bereich als `fromEventNumber` und `toEventNumber`,
+- `administrators_changed` stammt aus der Fabric-Anzahl des Geräts (OperationalCredentials `CommissionedFabrics`):
+  `change` ist `fabric_added` oder `fabric_removed`. Die erste Anzahl, die das Plugin sieht, ist der Ausgangswert und
+  wird nicht eingetragen.
+
+Der Verlauf folgt den Einstellungen des Audit-Logs. Solange die Audit-Erfassung pausiert oder die Domäne `matter`
+abgeschaltet ist (siehe [Auditprotokoll](settings/audit-log.md#protokollierung-einstellen)), wird nichts eingetragen, und
+diese Ereignisse fehlen dauerhaft im Verlauf. Es gilt die globale Aufbewahrungsfrist des Audit-Logs; das Plugin hält
+keine Kopie.
+
+`GET /matter/nodes/:id/history` liefert standardmäßig Seiten mit 25 Einträgen (`limit` bis 100), neueste zuerst, mit
+`nextCursor` für die nächste Seite. Weil die Lebenszyklus-Einträge des Nodes übersprungen werden, liest das Plugin weiter
+(bis zu fünfmal), um eine Seite zu füllen; nach einer langen Folge von Lebenszyklus-Einträgen kann eine Seite trotzdem
+kürzer sein, und `nextCursor` führt weiter. Ein fehlerhafter Cursor (keine positive ganze Zahl) liefert eine leere
+Seite, keinen Fehler.
 
 ## Deaktivieren, Aktualisieren und Deinstallieren
 
