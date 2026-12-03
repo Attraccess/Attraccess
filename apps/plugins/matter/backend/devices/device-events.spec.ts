@@ -1,4 +1,10 @@
-import type { DeviceEventPayload, EventReadResult, NodeHealth, NodeStateSnapshot } from '@attraccess/matter-contract';
+import type {
+  DeviceStatePayload,
+  DeviceEventPayload,
+  EventReadResult,
+  NodeHealth,
+  NodeStateSnapshot,
+} from '@attraccess/matter-contract';
 import type { MatterConnectionService } from '../connection/connection.service';
 import { createHarness, endpoint, inventory, node, type Harness } from '../testing/devices-harness.test-utils';
 import type { MatterDeviceEvent } from './change-bus';
@@ -146,6 +152,34 @@ describe('Matter device events, health and Actuation History', () => {
       } finally {
         events.onModuleDestroy();
       }
+    });
+
+    it('records another ecosystem gaining or losing access from the fabric count, after the first value', async () => {
+      const fabrics = (value: number, ms: number, extra: Partial<DeviceStatePayload> = {}) =>
+        events.ingestCommissionedFabrics(
+          {
+            fabricId: '1',
+            nodeId: '5',
+            endpointId: 0,
+            clusterId: 0x003e,
+            attributeId: 3,
+            value,
+            observedAt: at(ms),
+            source: 'subscription_report',
+            ...extra,
+          },
+          at(ms),
+        );
+      await fabrics(1, 0);
+      await fabrics(1, 1);
+      expect(history()).toEqual([]);
+      await fabrics(2, 2);
+      await fabrics(1, 3, { source: 'read' });
+      expect(history().map((entry) => [entry.details.change, entry.details.observation, entry.principal])).toEqual([
+        ['fabric_added', 'live', { kind: 'system' }],
+        ['fabric_removed', 'recovered', { kind: 'system' }],
+      ]);
+      expect(history()[0].details).toMatchObject({ origin: 'external_fabric', commissionedFabrics: 2 });
     });
 
     it('records one command outcome per request and outcome, with the requester as a detail only', async () => {

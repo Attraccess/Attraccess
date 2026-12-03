@@ -1,5 +1,5 @@
 // Pure helpers of the device-event service: the Actuation History entries it writes and the health rows it keeps.
-import type { DeviceEventPayload, NodeHealth } from '@attraccess/matter-contract';
+import type { DeviceEventPayload, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
 import type { ActuationEntry } from './actuation';
 import type { DeviceAuditSubject } from './audit.service';
 import type { EventObservation } from './change-bus';
@@ -75,6 +75,65 @@ export function historyAudit(
       systemTimestampMs: payload.systemTimestampMs ?? undefined,
       receivedAt,
       ...entry.details,
+    }),
+  };
+}
+
+/** OperationalCredentials (0x003E) CommissionedFabrics (0x0003): how many fabrics (administrators) the device has. */
+export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
+  payload.clusterId === 0x003e && payload.attributeId === 0x0003;
+
+/** Another ecosystem gained or lost access: the device's fabric count went up or down. */
+export function fabricsChangedAudit(
+  target: { node: MatterNode; endpoint: MatterEndpoint | null; fabricId: string },
+  payload: DeviceStatePayload,
+  previous: number,
+  observation: 'live' | 'recovered',
+  receivedAt: string,
+): PendingAudit {
+  const count = payload.value as number;
+  return {
+    action: 'matter.administrators_changed',
+    subject: { type: 'matter.node', ref: target.node.id },
+    outcome: 'succeeded',
+    details: compact({
+      nodeRef: target.node.id,
+      endpointRef: target.endpoint?.id,
+      fabricId: target.fabricId,
+      nodeId: target.node.nodeId,
+      endpointId: payload.endpointId,
+      category: 'security',
+      origin: 'external_fabric',
+      observation,
+      change: count > previous ? 'fabric_added' : 'fabric_removed',
+      commissionedFabrics: count,
+      receivedAt,
+    }),
+  };
+}
+
+/** The lock moved with nothing of Attraccess's in flight: another fabric, the keypad or the knob moved it. */
+export function lockStateChangedAudit(
+  node: MatterNode,
+  endpoint: MatterEndpoint,
+  fabricId: string | undefined,
+  change: { value: unknown; previousValue: unknown; observedAt: string },
+): PendingAudit {
+  return {
+    action: 'matter.lock_state_changed',
+    subject: { type: 'matter.node', ref: node.id },
+    details: compact({
+      nodeRef: node.id,
+      endpointRef: endpoint.id,
+      fabricId,
+      nodeId: node.nodeId,
+      endpointId: endpoint.endpointId,
+      category: 'security',
+      origin: 'unknown',
+      observation: 'live',
+      lockState: typeof change.value === 'number' ? change.value : undefined,
+      previousLockState: typeof change.previousValue === 'number' ? change.previousValue : undefined,
+      receivedAt: change.observedAt,
     }),
   };
 }

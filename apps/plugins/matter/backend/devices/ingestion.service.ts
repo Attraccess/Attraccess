@@ -12,7 +12,7 @@ import { MatterConnectionService } from '../connection/connection.service';
 import { MatterFabricService } from '../fabric/fabric.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
-import { MatterDeviceEventService, type DeviceStreamEvent } from './device-events.service';
+import { MatterDeviceEventService, isCommissionedFabrics, type DeviceStreamEvent } from './device-events.service';
 import { STREAM_POSITION_ROW_ID } from './entities';
 import { MatterReconciliationService } from './reconciliation.service';
 import { MatterStateService, type StateEvent } from './state.service';
@@ -154,7 +154,10 @@ type Pending = { state?: StateEvent; device?: DeviceStreamEvent; cursor: string 
 function parseEvent(type: string, payload: unknown, receivedAt: string): Omit<Pending, 'cursor'> | null {
   if (type === 'device.state') {
     const parsed = deviceStatePayloadSchema.safeParse(payload);
-    return parsed.success ? { state: { type, payload: parsed.data, receivedAt } } : null;
+    if (!parsed.success) return null;
+    const state = { type, payload: parsed.data, receivedAt } as const;
+    // The fabric count also tells the Actuation History about other administrators.
+    return isCommissionedFabrics(parsed.data) ? { state, device: state } : { state };
   }
   if (type === 'command.outcome') {
     const parsed = commandOutcomePayloadSchema.safeParse(payload);

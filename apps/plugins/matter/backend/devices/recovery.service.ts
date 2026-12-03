@@ -6,7 +6,7 @@ import type { ReconciliationTrigger } from '../connection/audit';
 import { MatterConnectionService } from '../connection/connection.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
-import { MatterDeviceEventService } from './device-events.service';
+import { MatterDeviceEventService, isCommissionedFabrics } from './device-events.service';
 import { MatterStateService, type StateEvent } from './state.service';
 
 /** The longest one recovery read may take. The sidecar answers `unavailable` for a sleeping or gone node before it. */
@@ -85,6 +85,8 @@ export class MatterRecoveryService {
           source: 'read',
         };
         events.push({ type: 'device.state', payload, reconciled: true, receivedAt: node.takenAt });
+        // A fabric count that changed while nothing watched is an administrator change found later.
+        if (isCommissionedFabrics(payload)) await this.events.ingestCommissionedFabrics(payload, node.takenAt);
       }
     }
     await this.state.ingest(events);

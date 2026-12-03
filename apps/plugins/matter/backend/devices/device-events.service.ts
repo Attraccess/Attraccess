@@ -1,4 +1,9 @@
-import type { CommandOutcomePayload, DeviceEventPayload, NodeHealth } from '@attraccess/matter-contract';
+import type {
+  CommandOutcomePayload,
+  DeviceEventPayload,
+  DeviceStatePayload,
+  NodeHealth,
+} from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { ReconciliationTrigger } from '../connection/audit';
@@ -14,7 +19,10 @@ import {
   bigOrNull,
   compact,
   emptyHealthRow,
+  fabricsChangedAudit,
   historyAudit,
+  isCommissionedFabrics,
+  lockStateChangedAudit,
   latest,
   max,
   parseIcd,
@@ -55,7 +63,11 @@ export type DeviceEventStats = { duplicates: number; unknownNode: number; audite
 export type DeviceStreamEvent =
   | { type: 'device.event'; payload: DeviceEventPayload; receivedAt: string }
   | { type: 'subscription.report'; payload: NodeHealth; receivedAt: string }
-  | { type: 'command.outcome'; payload: CommandOutcomePayload; receivedAt: string };
+  | { type: 'command.outcome'; payload: CommandOutcomePayload; receivedAt: string }
+  /** Only OperationalCredentials CommissionedFabrics: how many administrators (fabrics) the device has. */
+  | { type: 'device.state'; payload: DeviceStatePayload; receivedAt: string };
+
+export { isCommissionedFabrics } from './history-entries';
 
 /**
  * Device events, node health and the Actuation History (ATT-1004). Every event passes the dedup ledger first, so a
@@ -137,6 +149,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       try {
         if (item.type === 'device.event') await this.ingestEvent(item.payload, item.receivedAt);
         else if (item.type === 'subscription.report') await this.ingestHealth(item.payload, item.receivedAt);
+        else if (item.type === 'device.state') await this.ingestCommissionedFabrics(item.payload, item.receivedAt);
         else await this.ingestOutcome(item.payload, item.receivedAt);
       } catch {
         this.context.logger.warn?.(`A Matter ${item.type} event could not be applied.`);
@@ -226,6 +239,32 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       else if (!wasActive && report.subscriptionActive && row.recoverFrom !== null) {
         effects.reconcile.push({ trigger: 'subscription_reestablished', nodeRef });
       }
+    });
+    await this.release(effects);
+  }
+
+  /**
+   * The device's number of fabrics changed: another ecosystem was given access (a share) or lost it. Only Attraccess's
+   * own fabric is visible to it, so this count is the one sign of other administrators in the subscription data. The
+   * first value seen is the baseline; a value found by a priming report or snapshot is a change nobody watched and is
+   * recorded as recovered.
+   */
+  async ingestCommissionedFabrics(payload: DeviceStatePayload, receivedAt: string): Promise<void> {
+    if (!isCommissionedFabrics(payload) || typeof payload.value !== 'number' || payload.fabricId === undefined) return;
+    const count = payload.value;
+    const effects = newEffects();
+    await this.storage.transaction(async (tables) => {
+      const target = await this.resolve(tables, payload.fabricId as string, payload.nodeId, payload.endpointId);
+      if (!target) return void (this.stats.unknownNode += 1);
+      const row = await this.healthRow(tables, target.node.id, receivedAt);
+      const previous = row.commissionedFabrics;
+      if (previous === count) return;
+      row.commissionedFabrics = count;
+      row.updatedAt = receivedAt;
+      await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'] });
+      if (previous === null) return;
+      const live = payload.source === 'subscription_report' && payload.priming !== true;
+      effects.audits.push(fabricsChangedAudit(target, payload, previous, live ? 'live' : 'recovered', receivedAt));
     });
     await this.release(effects);
   }
@@ -484,31 +523,8 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     const endpoint = await tables.endpoints.get(change.endpointRef);
     if (!node || !endpoint) return;
     const fabric = await tables.fabrics.get(node.fabricRef);
-    const lockState = typeof change.value === 'number' ? change.value : undefined;
-    const previousLockState = typeof change.previousValue === 'number' ? change.previousValue : undefined;
-    await this.release({
-      ...newEffects(),
-      audits: [
-        {
-          action: 'matter.lock_state_changed',
-          subject: { type: 'matter.node', ref: node.id },
-          details: compact({
-            nodeRef: node.id,
-            endpointRef: endpoint.id,
-            fabricId: fabric?.fabricId,
-            nodeId: node.nodeId,
-            endpointId: endpoint.endpointId,
-            category: 'security',
-            // Nothing of Attraccess's was in flight: another fabric, the keypad or the knob moved it.
-            origin: 'unknown',
-            observation: 'live',
-            lockState,
-            previousLockState,
-            receivedAt: change.observedAt,
-          }),
-        },
-      ],
-    });
+    const audit = lockStateChangedAudit(node, endpoint, fabric?.fabricId, change);
+    await this.release({ ...newEffects(), audits: [audit] });
   }
 
   private async originFacts(tables: MatterTables, target: Target, now: string) {
