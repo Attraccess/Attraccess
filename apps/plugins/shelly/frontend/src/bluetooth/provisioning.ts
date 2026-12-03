@@ -1,5 +1,7 @@
 // The setup steps run over an RPC connection. Nothing here stores, logs or
-// returns the Wi-Fi or admin password beyond handing it to the device.
+// returns the Wi-Fi or admin password beyond handing it to the device; `register`
+// gets the address and name only. (The caller stores the admin password with
+// Attraccess after registration; the Wi-Fi password never leaves the browser.)
 import { computeHa1 } from './digest';
 import { JoinTimeoutError, RpcError, SetupStepError, type SetupStep } from './errors';
 import type { AuthenticatingRpc, RpcCaller } from './rpc';
@@ -51,7 +53,7 @@ export async function scanWifi(rpc: RpcCaller): Promise<WifiNetwork[]> {
   return [...best.values()].sort((a, b) => b.rssi - a.rssi);
 }
 
-/** Sets the admin password with the ha1 computed here; the plain password never leaves the browser. */
+/** Sets the admin password with the ha1 computed here; the device itself never receives the plain password. */
 export async function setAdminPassword(rpc: AuthenticatingRpc, info: BleDeviceInfo, password: string): Promise<void> {
   const ha1 = await computeHa1(ADMIN_USERNAME, info.id, password);
   await rpc.call('Shelly.SetAuth', { user: ADMIN_USERNAME, realm: info.id, ha1 });
@@ -117,7 +119,7 @@ export interface SetupParams {
   name: string;
   disableBluetooth: boolean;
   /**
-   * Registers the device with Attraccess. Receives the address and name only.
+   * Registers the device with Attraccess. Receives the address and name only, never the Wi-Fi password.
    * Resolves `alreadyRegistered` when the address is in the registry already.
    */
   register: (input: { ipAddress: string; name: string }) => Promise<'added' | 'alreadyRegistered'>;

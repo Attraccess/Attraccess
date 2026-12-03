@@ -1,11 +1,18 @@
-// Manual "add a device by IP" drawer (ATT-496).
+// Manual "add a device by IP" drawer (ATT-496). The optional admin password is
+// checked against a protected device and stored encrypted; a wrong one adds nothing.
 import { DrawerBody, DrawerHeader, DrawerHeading, Form } from '@heroui/react';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { useCallback, useRef, useState } from 'react';
 import { addDevice } from '../api';
 import { TextFieldRow } from '../shared/TextFieldRow';
 import { useShellyTranslations } from '../i18n';
-import { Button, StandardDrawer, StatusAlert, TranslationMessage } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  PasswordInput,
+  StandardDrawer,
+  StatusAlert,
+  TranslationMessage,
+} from '@attraccess/plugins-frontend-ui';
 
 export function AddDeviceDrawer({
   isOpen,
@@ -19,6 +26,7 @@ export function AddDeviceDrawer({
   const { t, tMessage } = useShellyTranslations();
   const [ipAddress, setIpAddress] = useState('');
   const [name, setName] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
 
@@ -39,9 +47,10 @@ export function AddDeviceDrawer({
     setSubmitting(true);
     setError(null);
     try {
-      await addDevice({ ipAddress: ip, name: name.trim() || undefined });
+      await addDevice({ ipAddress: ip, name: name.trim() || undefined, adminPassword: adminPassword || undefined });
       setIpAddress('');
       setName('');
+      setAdminPassword('');
       onAdded();
       close();
     } catch (err) {
@@ -50,7 +59,7 @@ export function AddDeviceDrawer({
       inFlight.current = false;
       setSubmitting(false);
     }
-  }, [ipAddress, name, onAdded, close]);
+  }, [ipAddress, name, adminPassword, onAdded, close]);
 
   return (
     <StandardDrawer isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -81,6 +90,14 @@ export function AddDeviceDrawer({
             onChange={setName}
             placeholder={t('add.placeholder')}
             dataCy="shelly-add-name"
+          />
+          <PasswordInput
+            label={t('add.password')}
+            value={adminPassword}
+            onChange={setAdminPassword}
+            description={t('add.passwordDescription')}
+            autoComplete="current-password"
+            data-cy="shelly-add-password"
           />
           {error && (
             <StatusAlert status="danger" title={t('add.error')} data-cy="shelly-add-error">

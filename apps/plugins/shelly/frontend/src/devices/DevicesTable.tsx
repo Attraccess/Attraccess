@@ -27,6 +27,7 @@ interface DevicesTableProps {
   setInfoDevice: (device: ShellyDevice) => void;
   setFirmwareDevice: (device: ShellyDevice) => void;
   setAuthDevice: (device: ShellyDevice) => void;
+  setStorePasswordDevice: (device: ShellyDevice) => void;
   onDelete: (device: ShellyDevice) => Promise<void>;
   withRowBusy: (id: number, action: () => Promise<unknown>) => Promise<void>;
 }
@@ -35,7 +36,16 @@ type DeviceRowProps = Omit<DevicesTableProps, 'devices' | 'onAdd'>;
 
 function renderDeviceRow(
   device: ShellyDevice,
-  { firmware, rowBusyId, setInfoDevice, setFirmwareDevice, setAuthDevice, withRowBusy, onDelete }: DeviceRowProps,
+  {
+    firmware,
+    rowBusyId,
+    setInfoDevice,
+    setFirmwareDevice,
+    setAuthDevice,
+    setStorePasswordDevice,
+    withRowBusy,
+    onDelete,
+  }: DeviceRowProps,
   t: TFunction,
 ) {
   return (
@@ -71,7 +81,7 @@ function renderDeviceRow(
         </div>
       </TableCell>
       <TableCell className="sh:hidden sh:whitespace-nowrap sh:sm:table-cell">
-        <AuthChip state={device.authState} />
+        <AuthChip device={device} />
       </TableCell>
       <TableCell className="sh:hidden sh:whitespace-nowrap sh:xl:table-cell">
         <FirmwareCell entry={firmware[device.id]} />
@@ -83,6 +93,7 @@ function renderDeviceRow(
           onInfo={() => setInfoDevice(device)}
           onFirmware={() => setFirmwareDevice(device)}
           onAuth={() => setAuthDevice(device)}
+          onStorePassword={() => setStorePasswordDevice(device)}
           onReprobe={() => withRowBusy(device.id, () => reprobeDevice(device.id))}
           onDelete={() => onDelete(device)}
         />

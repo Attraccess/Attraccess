@@ -4,18 +4,21 @@ import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDevice } from '../../api';
+import * as api from '../../api';
+import { addDevice, listDevices, storeAdminPassword } from '../../api';
 import { computeHa1 } from '../../bluetooth/digest';
 import { createFakeDevice, type FakeDevice, type FakeDeviceOptions } from '../../bluetooth/fakeDevice.test-utils';
 import { SHELLY_RPC_DATA, SHELLY_RPC_RX_CONTROL, SHELLY_RPC_TX_CONTROL } from '../../bluetooth/gatt';
 import { BluetoothSetupDrawer } from './BluetoothSetupDrawer';
 
-vi.mock('../../api', () => ({ addDevice: vi.fn() }));
+vi.mock('../../api', () => ({ addDevice: vi.fn(), listDevices: vi.fn(), storeAdminPassword: vi.fn() }));
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.mocked(addDevice).mockReset();
+  vi.mocked(listDevices).mockReset();
+  vi.mocked(storeAdminPassword).mockReset();
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -121,10 +124,11 @@ describe('BluetoothSetupDrawer', () => {
     expect(screen.queryByText('Could not connect')).not.toBeInTheDocument();
   });
 
-  it('sets a device up end to end without sending a secret to Attraccess', async () => {
+  it('sets a device up end to end, stores the admin password and never sends the Wi-Fi password', async () => {
     const fake = createFakeDevice({ networks: NETWORKS });
     const { disconnect } = installBluetooth(fake);
-    vi.mocked(addDevice).mockResolvedValue({} as never);
+    vi.mocked(addDevice).mockResolvedValue({ id: 42 } as never);
+    vi.mocked(storeAdminPassword).mockResolvedValue({} as never);
     const logged = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level));
     const user = userEvent.setup();
     const { onRegistered } = renderDrawer();
@@ -146,8 +150,15 @@ describe('BluetoothSetupDrawer', () => {
     expect(screen.getByText('192.168.1.57')).toBeInTheDocument();
     expect(screen.getByText('Admin password set')).toBeInTheDocument();
     expect(screen.getByText('Bluetooth switched off')).toBeInTheDocument();
+    expect(screen.getByText('Admin password stored in Attraccess')).toBeInTheDocument();
     expect(addDevice).toHaveBeenCalledWith({ ipAddress: '192.168.1.57', name: 'ShellyPro1PM-A0B1C2D3E4F5' });
     expect(JSON.stringify(vi.mocked(addDevice).mock.calls)).not.toMatch(/secret/);
+    // After registration, the admin password goes to Attraccess (stored encrypted there) for the new device.
+    expect(storeAdminPassword).toHaveBeenCalledExactlyOnceWith(42, ADMIN_PW);
+    // Every request to the backend goes through the mocked API module: none of them carries the Wi-Fi password.
+    const backendCalls = Object.values(api).flatMap((fn) => (vi.isMockFunction(fn) ? fn.mock.calls : []));
+    expect(backendCalls.length).toBeGreaterThan(0);
+    expect(JSON.stringify(backendCalls)).not.toContain(WIFI_PW);
     expect(fake.state.wifi).toMatchObject({ ssid: 'Workshop', pass: WIFI_PW });
     expect(fake.state.bleEnabled).toBe(false);
     expect(onRegistered).toHaveBeenCalled();
@@ -199,6 +210,7 @@ describe('BluetoothSetupDrawer', () => {
     const fake = createFakeDevice({ networks: NETWORKS });
     installBluetooth(fake);
     vi.mocked(addDevice).mockRejectedValue(new PluginApiError('exists', 409));
+    vi.mocked(listDevices).mockResolvedValue([{ id: 9, ipAddress: '192.168.1.57' }] as never);
     const user = userEvent.setup();
     renderDrawer();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
@@ -206,6 +218,22 @@ describe('BluetoothSetupDrawer', () => {
 
     expect(await screen.findByText(/already registered in Attraccess/)).toBeInTheDocument();
     expect(fake.state.bleEnabled).toBe(false);
+    // The password just set on the device replaces what Attraccess had stored for that address.
+    expect(storeAdminPassword).toHaveBeenCalledExactlyOnceWith(9, ADMIN_PW);
+  });
+
+  it('finishes the setup with a hint when Attraccess cannot store the admin password', async () => {
+    installBluetooth(createFakeDevice({ networks: NETWORKS }));
+    vi.mocked(addDevice).mockResolvedValue({ id: 42 } as never);
+    vi.mocked(storeAdminPassword).mockRejectedValue(new Error('device unreachable'));
+    const user = userEvent.setup();
+    const { onRegistered } = renderDrawer();
+    await user.click(screen.getByRole('button', { name: /Select device/ }));
+    await fillAndStart(user);
+
+    expect(await screen.findByText('Device set up')).toBeInTheDocument();
+    expect(screen.getByText(/could not store the admin password/)).toBeInTheDocument();
+    expect(onRegistered).toHaveBeenCalled();
   });
 
   it('shows a warning, not a failure, when Bluetooth cannot be switched off', async () => {
@@ -271,6 +299,7 @@ describe('BluetoothSetupDrawer', () => {
 
     expect(await screen.findByText('The device is restarting')).toBeInTheDocument();
     expect(addDevice).not.toHaveBeenCalled();
+    expect(storeAdminPassword).not.toHaveBeenCalled();
   });
 
   it('shows progress per step and cannot be closed while the steps run', async () => {

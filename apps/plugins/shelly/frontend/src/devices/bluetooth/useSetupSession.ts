@@ -1,9 +1,12 @@
 // Drives one Bluetooth setup: choose a device, read its info, run the steps.
 // Owns the BLE connection and drops it on finish, failure, reset and unmount.
-// The passwords only pass through `run` into the device; no state keeps them.
+// The passwords only pass through `run`; no state keeps them. The Wi-Fi password
+// goes to the device only. The admin password goes to the device and, once the
+// device is registered, to Attraccess, which checks it against the device and
+// stores it encrypted so the device is ready to use without another prompt.
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { addDevice } from '../../api';
+import { addDevice, listDevices, storeAdminPassword } from '../../api';
 import { useShellyTranslations } from '../../i18n';
 import { SetupStepError, type SetupStep } from '../../bluetooth/errors';
 import {
@@ -34,16 +37,45 @@ export type SetupPhase =
   | { kind: 'form'; info: BleDeviceInfo; advertisedName: string; rpc: AuthenticatingRpc }
   | { kind: 'running'; info: BleDeviceInfo; disableBluetooth: boolean; statuses: StepStatuses }
   | { kind: 'failed'; info: BleDeviceInfo; disableBluetooth: boolean; statuses: StepStatuses; failure: SetupFailure }
-  | { kind: 'done'; info: BleDeviceInfo; outcome: SetupOutcome; name: string };
+  | { kind: 'done'; info: BleDeviceInfo; outcome: SetupOutcome; name: string; passwordStored: boolean };
 
-/** Adds the device; an address that is in the registry already is reported, not thrown. */
-async function register(input: { ipAddress: string; name: string }): Promise<'added' | 'alreadyRegistered'> {
+/**
+ * Adds the device; an address that is in the registry already is reported, not thrown. Returns the id of the device
+ * at that address either way (null if it cannot be found), so its admin password can be stored.
+ */
+async function register(input: {
+  ipAddress: string;
+  name: string;
+}): Promise<{ result: 'added' | 'alreadyRegistered'; deviceId: number | null }> {
   try {
-    await addDevice(input);
-    return 'added';
+    return { result: 'added', deviceId: (await addDevice(input)).id ?? null };
   } catch (err) {
-    if (err instanceof PluginApiError && err.status === 409) return 'alreadyRegistered';
+    if (err instanceof PluginApiError && err.status === 409) {
+      return { result: 'alreadyRegistered', deviceId: await findDeviceId(input.ipAddress) };
+    }
     throw err;
+  }
+}
+
+async function findDeviceId(ipAddress: string): Promise<number | null> {
+  try {
+    return (await listDevices()).find((device) => device.ipAddress === ipAddress)?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Stores the admin password for the registered device. Best effort: the device is set up either way, and a password
+ * that could not be stored is entered later through the row's "Store admin password" action.
+ */
+async function storePassword(deviceId: number | null, password: string): Promise<boolean> {
+  if (deviceId === null) return false;
+  try {
+    await storeAdminPassword(deviceId, password);
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -95,6 +127,14 @@ export function useSetupSession(onRegistered: () => void) {
       const base = { info, disableBluetooth: values.disableBluetooth };
       setPhase({ kind: 'running', ...base, statuses: {} });
       let registered = false;
+      let passwordStored = false;
+      // runSetup hands this only the address and name. The admin password comes from the form values here, and the
+      // Wi-Fi password is never part of what is sent to Attraccess.
+      const registerAndStorePassword = async (input: { ipAddress: string; name: string }) => {
+        const { result, deviceId } = await register(input);
+        passwordStored = await storePassword(deviceId, values.adminPassword);
+        return result;
+      };
       try {
         const outcome = await runSetup(
           conn.rpc,
@@ -104,7 +144,7 @@ export function useSetupSession(onRegistered: () => void) {
             wifi: values.wifi,
             name: values.name,
             disableBluetooth: values.disableBluetooth,
-            register,
+            register: registerAndStorePassword,
           },
           {
             onStep: (step, status) => {
@@ -114,7 +154,7 @@ export function useSetupSession(onRegistered: () => void) {
             },
           },
         );
-        setPhase({ kind: 'done', info, outcome, name: values.name });
+        setPhase({ kind: 'done', info, outcome, name: values.name, passwordStored });
       } catch (err) {
         if (err instanceof SetupStepError) statuses[err.step] = 'failed';
         setPhase({

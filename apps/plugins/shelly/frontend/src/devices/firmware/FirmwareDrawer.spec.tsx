@@ -140,6 +140,7 @@ describe('FirmwareDrawer live install progress', () => {
     generation: 2,
     model: 'SNSW-001P16EU',
     authState: 'none',
+    adminPasswordState: 'missing',
     lastProbeAt: null,
     lastProbeError: null,
     createdAt: '2026-07-28T10:00:00.000Z',
@@ -169,7 +170,12 @@ describe('FirmwareDrawer live install progress', () => {
     const onUpdated = vi.fn();
     render(
       <PluginLiveUpdatesProvider client={client}>
-        <FirmwareDrawer device={device} onOpenChange={() => undefined} onUpdated={onUpdated} />
+        <FirmwareDrawer
+          device={device}
+          onOpenChange={() => undefined}
+          onUpdated={onUpdated}
+          onFailed={() => undefined}
+        />
       </PluginLiveUpdatesProvider>,
     );
     const install = await screen.findByRole('button', { name: 'Install stable firmware 1.5.1' });
@@ -217,7 +223,14 @@ describe('FirmwareDrawer live install progress', () => {
     });
     vi.mocked(startFirmwareUpdate).mockResolvedValue(undefined as never);
 
-    render(<FirmwareDrawer device={device} onOpenChange={() => undefined} onUpdated={() => undefined} />);
+    render(
+      <FirmwareDrawer
+        device={device}
+        onOpenChange={() => undefined}
+        onUpdated={() => undefined}
+        onFailed={() => undefined}
+      />,
+    );
     const install = await screen.findByRole('button', { name: 'Install stable firmware 1.5.1' });
 
     // Fake timers only from here: RTL's waitFor polls on setInterval, which
@@ -238,5 +251,36 @@ describe('FirmwareDrawer live install progress', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('has no password field for a protected device and sends no credentials', async () => {
+    vi.mocked(getFirmware).mockClear();
+    vi.mocked(getFirmware).mockResolvedValue({
+      generation: 2,
+      currentVersion: '1.4.4',
+      available: { stable: '1.5.1', beta: null },
+      hasUpdate: true,
+      state: 'idle',
+      fetchedAt: 'now',
+    });
+    vi.mocked(startFirmwareUpdate).mockRejectedValue(new Error('The device rejected the stored admin password.'));
+    const onFailed = vi.fn();
+    render(
+      <FirmwareDrawer
+        device={{ ...device, authState: 'required', adminPasswordState: 'stored' }}
+        onOpenChange={() => undefined}
+        onUpdated={() => undefined}
+        onFailed={onFailed}
+      />,
+    );
+    const install = await screen.findByRole('button', { name: 'Install stable firmware 1.5.1' });
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    expect(getFirmware).toHaveBeenCalledWith(1);
+    await act(async () => {
+      fireEvent.click(install);
+    });
+    expect(startFirmwareUpdate).toHaveBeenCalledWith(1, { stage: 'stable' });
+    expect(await screen.findByText('The device rejected the stored admin password.')).toBeInTheDocument();
+    expect(onFailed).toHaveBeenCalledOnce();
   });
 });

@@ -16,10 +16,13 @@ export function SetupResult({
   outcome,
   name,
   passwordSet,
+  passwordStored,
 }: {
   outcome: SetupOutcome;
   name: string;
   passwordSet: boolean;
+  /** Attraccess stored the admin password for the registered device. */
+  passwordStored: boolean;
 }) {
   const { t } = useShellyTranslations();
 
@@ -44,11 +47,17 @@ export function SetupResult({
       </dl>
       <ul className="sh:flex sh:list-inside sh:list-disc sh:flex-col sh:gap-1 sh:text-sm">
         {passwordSet && <li>{t('ble.result.passwordSet')}</li>}
+        {passwordStored && <li>{t('ble.result.passwordStored')}</li>}
         {bluetoothLine && <li>{t(bluetoothLine)}</li>}
       </ul>
       {outcome.alreadyRegistered && (
         <StatusAlert status="warning" data-cy="shelly-ble-already-registered">
           {t('ble.result.alreadyRegistered', { ip: outcome.ipAddress ?? '' })}
+        </StatusAlert>
+      )}
+      {!passwordStored && (
+        <StatusAlert status="warning" data-cy="shelly-ble-password-not-stored">
+          {t('ble.result.passwordNotStored')}
         </StatusAlert>
       )}
       {bluetoothWarning && (

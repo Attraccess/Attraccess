@@ -1,30 +1,35 @@
 import { Button, StandardDrawer, StatusAlert, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Skeleton } from '@heroui/react';
 import { InfoIcon, RefreshCwIcon, XIcon } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDeviceInfo, type ShellyDevice, type ShellyDeviceInfo } from '../../api';
 import { useShellyTranslations } from '../../i18n';
-import { AuthProtectedForm } from './AuthProtectedForm';
 import { DeviceInfoCards } from './DeviceInfoCards';
 
 export function DeviceInfoDrawer({
   device,
   onOpenChange,
+  onFailed,
 }: {
   device: ShellyDevice | null;
   onOpenChange: (open: boolean) => void;
+  /** A failed load may have changed the device (e.g. its stored password was rejected): reload the list. */
+  onFailed: () => void;
 }) {
   const { t } = useShellyTranslations();
   const formatDateTime = useDateTimeFormatter({ showDate: false, showSeconds: true });
   const [info, setInfo] = useState<ShellyDeviceInfo | null>(null);
-  const [currentPassword, setCurrentPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Latest callback without making `load` (and the auto-load) depend on its identity.
+  const onFailedRef = useRef(onFailed);
+  useEffect(() => {
+    onFailedRef.current = onFailed;
+  });
 
   useEffect(() => {
     if (device) {
       setInfo(null);
-      setCurrentPassword('');
       setError(null);
     }
   }, [device]);
@@ -36,19 +41,20 @@ export function DeviceInfoDrawer({
     setLoading(true);
     setError(null);
     try {
-      setInfo(await getDeviceInfo(device.id, { currentPassword: currentPassword || undefined }));
+      setInfo(await getDeviceInfo(device.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      onFailedRef.current();
     } finally {
       setLoading(false);
     }
-  }, [device, currentPassword]);
+  }, [device]);
 
-  // Auto-load only when the drawer opens for a device that doesn't need a
-  // password (a protected fetch without credentials is guaranteed to fail).
+  // The server authenticates with the stored admin password, so every device loads on open. Devices without a stored
+  // password never get here: their row offers only "Store admin password".
   useEffect(() => {
-    if (device && device.authState !== 'required') void load();
-  }, [device]); // ponytail: intentionally omit `load` — it changes on every password keystroke; auto-load only on device open
+    void load();
+  }, [load]);
 
   return (
     <StandardDrawer isOpen={!!device} onOpenChange={onOpenChange}>
@@ -68,13 +74,6 @@ export function DeviceInfoDrawer({
       </DrawerHeader>
       <DrawerBody>
         <div className="sh:flex sh:flex-col sh:gap-4">
-          <AuthProtectedForm
-            authState={device?.authState ?? 'unknown'}
-            currentPassword={currentPassword}
-            onChange={setCurrentPassword}
-            loading={loading}
-            onLoad={() => void load()}
-          />
           {error && (
             <StatusAlert status="danger" title={t('info.loadError')}>
               {error}

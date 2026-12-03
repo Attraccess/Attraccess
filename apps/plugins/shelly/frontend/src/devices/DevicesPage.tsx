@@ -11,6 +11,7 @@ import { DiscoverDrawer } from '../DiscoverDrawer';
 import { FirmwareDrawer } from './firmware/FirmwareDrawer';
 import { useShellyTranslations } from '../i18n';
 import { DevicesTable } from './DevicesTable';
+import { StoreAdminPasswordDrawer } from './StoreAdminPasswordDrawer';
 
 export function DevicesPage() {
   const { t } = useShellyTranslations();
@@ -20,6 +21,7 @@ export function DevicesPage() {
   const [rowBusyId, setRowBusyId] = useState<number | null>(null);
   const [infoDevice, setInfoDevice] = useState<ShellyDevice | null>(null);
   const [authDevice, setAuthDevice] = useState<ShellyDevice | null>(null);
+  const [storePasswordDevice, setStorePasswordDevice] = useState<ShellyDevice | null>(null);
   const [firmwareDevice, setFirmwareDevice] = useState<ShellyDevice | null>(null);
   const [firmware, setFirmware] = useState<Record<number, FirmwareOverviewEntry>>({});
   const addDrawer = useOverlayState();
@@ -135,6 +137,7 @@ export function DevicesPage() {
           setInfoDevice={setInfoDevice}
           setFirmwareDevice={setFirmwareDevice}
           setAuthDevice={setAuthDevice}
+          setStorePasswordDevice={setStorePasswordDevice}
           onDelete={removeDevice}
           withRowBusy={withRowBusy}
         />
@@ -147,16 +150,22 @@ export function DevicesPage() {
         onRegistered={refresh}
       />
       <DiscoverDrawer isOpen={discoverDrawer.isOpen} onOpenChange={discoverDrawer.setOpen} onDiscovered={refresh} />
-      <DeviceInfoDrawer device={infoDevice} onOpenChange={(open) => !open && setInfoDevice(null)} />
+      <DeviceInfoDrawer device={infoDevice} onOpenChange={(open) => !open && setInfoDevice(null)} onFailed={refresh} />
       <AdminPasswordDrawer
         device={authDevice}
         onOpenChange={(open) => !open && setAuthDevice(null)}
         onSaved={refresh}
       />
+      <StoreAdminPasswordDrawer
+        device={storePasswordDevice}
+        onOpenChange={(open) => !open && setStorePasswordDevice(null)}
+        onStored={refresh}
+      />
       <FirmwareDrawer
         device={firmwareDevice}
         onOpenChange={(open) => !open && setFirmwareDevice(null)}
         onUpdated={() => void refreshFirmware(devices)}
+        onFailed={refresh}
       />
     </div>
   );
