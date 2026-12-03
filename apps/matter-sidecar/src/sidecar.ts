@@ -132,6 +132,9 @@ export function createSidecar(options: SidecarOptions): Sidecar {
       logger,
       onFabricChanged: (payload) => stream.publish('fabric.changed', payload),
       onCommissioningProgress: (payload) => stream.publish('commissioning.progress', payload),
+      onDeviceState: (payload) => stream.publish('device.state', payload),
+      onDeviceEvent: (payload) => stream.publish('device.event', payload),
+      onSubscriptionReport: (payload) => stream.publish('subscription.report', payload),
     });
     if (state.draining) {
       // stop() ran while this platform was loading and never saw it; it waits for this start, so close it here.
@@ -142,6 +145,13 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     // Explicit handlers win, so tests can still simulate features. Families without a handler stay unavailable.
     if (loaded.fabric) {
       for (const [id, handler] of Object.entries(fabricHandlers(loaded.fabric))) {
+        (features as Record<string, unknown>)[id] ??= handler;
+      }
+    }
+    if (loaded.fabric && loaded.subscriptions) {
+      // Required here for the same reason as the fabric handlers: it is only needed once matter.js is loaded.
+      const { subscriptionHandlers } = require('./subscriptions/handlers') as typeof import('./subscriptions/handlers');
+      for (const [id, handler] of Object.entries(subscriptionHandlers(loaded.fabric, loaded.subscriptions))) {
         (features as Record<string, unknown>)[id] ??= handler;
       }
     }
