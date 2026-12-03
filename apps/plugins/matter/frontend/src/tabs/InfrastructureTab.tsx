@@ -1,6 +1,7 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
 import { FabricBackupSection } from '../fabric-backup/FabricBackupSection';
+import { useFabricSetup } from '../fabric-setup/FabricSetupContext';
 import { useMatterTranslations } from '../i18n';
 import { useMatterConnection } from '../MatterConnectionContext';
 import { useMatterPermissions } from '../permissions';
@@ -17,6 +18,7 @@ export function InfrastructureTab() {
   const { t } = useMatterTranslations();
   const permissions = useMatterPermissions();
   const { status, statusError, settings, settingsError, loading, save, remove } = useMatterConnection();
+  const { adopt } = useFabricSetup();
   return (
     <div className="mt:flex mt:flex-col mt:gap-6" data-cy="matter-infrastructure-tab">
       {loading && <Spinner />}
@@ -32,7 +34,7 @@ export function InfrastructureTab() {
         </StatusAlert>
       )}
       {permissions.canManage && settings && <SettingsForm settings={settings} onSave={save} onRemove={remove} />}
-      {permissions.canRead && <FabricBackupSection canManage={permissions.canManage} />}
+      {permissions.canRead && <FabricBackupSection canManage={permissions.canManage} onFabricChanged={adopt} />}
     </div>
   );
 }

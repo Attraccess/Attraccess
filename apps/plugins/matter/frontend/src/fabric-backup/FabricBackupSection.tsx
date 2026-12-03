@@ -6,7 +6,6 @@ import {
   acceptSidecarFabric,
   acknowledgeRecoveryKey,
   backUpNow,
-  createFabric,
   downloadBackup,
   generateRecoveryKey,
   rotateRecoveryKey,
@@ -24,6 +23,7 @@ import { RecoveryKeyModal } from './RecoveryKeyModal';
 import { RecoveryPanel } from './RecoveryPanel';
 import { RestoreWizard } from './RestoreWizard';
 import { useFabricBackup } from './useFabricBackup';
+import { FabricSetupDialog } from '../fabric-setup/FabricSetupDialog';
 
 type Notice = { title: string; message: string } | null;
 
@@ -37,7 +37,13 @@ type Notice = { title: string; message: string } | null;
  * Shown with `matter.devices.read`. Every action, the recovery panel and the downloads need `canManage`
  * (`matter.devices.manage`) and are hidden without it.
  */
-export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean }>) {
+export function FabricBackupSection({
+  canManage,
+  onFabricChanged,
+}: Readonly<{
+  canManage: boolean;
+  /** Tells the page a setup changed the fabric. */ onFabricChanged?: (status: FabricBackupStatus) => void;
+}>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
@@ -47,6 +53,7 @@ export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean
   const [pending, setPending] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
   const [restoring, setRestoring] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
 
   const act = async (name: string, title: string, action: () => Promise<void>, keyOf?: ErrorKeyOf) => {
     setPending(name);
@@ -61,12 +68,16 @@ export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean
   };
 
   const showKey = (key: RecoveryKeyReveal | null) => key && setReveal(key);
+  /** A status an action returned that may change the fabric: the page's readiness follows at once. */
+  const settle = (next: FabricBackupStatus) => {
+    setStatus(next);
+    onFabricChanged?.(next);
+  };
   const adopt = (result: { status: FabricBackupStatus; recoveryKey: RecoveryKeyReveal | null }) => {
-    setStatus(result.status);
+    settle(result.status);
     showKey(result.recoveryKey);
   };
 
-  const create = () => act('create', t('fabric.createError'), async () => adopt(await createFabric()));
   const generateKey = () =>
     act('generateKey', t('fabric.key.generateError'), async () => {
       showKey(await generateRecoveryKey());
@@ -91,7 +102,7 @@ export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean
   const download = (item: BackupView) =>
     act(downloadAction(item), t('fabric.backups.downloadError'), () => downloadBackup(item.id));
   const acceptSidecar = () =>
-    act('accept', t('fabric.recovery.error'), async () => setStatus(await acceptSidecarFabric()));
+    act('accept', t('fabric.recovery.error'), async () => settle(await acceptSidecarFabric()));
   const startNew = () => act('startNew', t('fabric.recovery.error'), async () => adopt(await startNewFabric()));
 
   const acknowledge = async (keyId: string) => {
@@ -106,14 +117,7 @@ export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean
     const openRestore = () => setRestoring(true);
     body = (
       <>
-        <FabricStatusCard
-          status={status}
-          busy={busy}
-          creating={pending === 'create'}
-          canManage={canManage}
-          onCreate={() => void create()}
-          onRestore={openRestore}
-        />
+        <FabricStatusCard status={status} busy={busy} canManage={canManage} onSetup={() => setSettingUp(true)} />
         {canManage && status.recovery.required && (
           <RecoveryPanel
             status={status}
@@ -158,6 +162,15 @@ export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean
       {body}
 
       {reveal && <RecoveryKeyModal reveal={reveal} onAcknowledge={acknowledge} onDone={() => setReveal(null)} />}
+      {canManage && settingUp && (
+        <FabricSetupDialog
+          onClose={() => {
+            setSettingUp(false);
+            void refresh();
+          }}
+          onSettled={settle}
+        />
+      )}
       {canManage && restoring && status && (
         <RestoreWizard
           stored={status.backups.stored}
@@ -165,7 +178,7 @@ export function FabricBackupSection({ canManage }: Readonly<{ canManage: boolean
             setRestoring(false);
             void refresh();
           }}
-          onRestored={setStatus}
+          onRestored={settle}
         />
       )}
       <StatusDialog
