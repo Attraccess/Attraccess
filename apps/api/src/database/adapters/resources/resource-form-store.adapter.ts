@@ -41,7 +41,8 @@ import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { applyListSort, type ListSortColumns } from '../list-sort';
 import { managerFor } from './persistence-context';
 
-const FORM_SORT_COLUMNS: ListSortColumns<FormSortField> = { name: 'form.name', scope: 'form.scope' };
+/** `name` is the lower-cased name the listing selects, so `alpha` and `Zebra` sort as people expect. */
+const FORM_SORT_COLUMNS: ListSortColumns<FormSortField> = { name: 'form_name_sort', scope: 'form.scope' };
 const FORM_SUBMISSION_SORT_COLUMNS: ListSortColumns<FormSubmissionSortField> = {
   createdAt: 'submission.createdAt',
   action: 'submission.action',
@@ -149,6 +150,7 @@ export class TypeOrmResourceFormStore implements ResourceFormStore {
         search: containsPattern(filter.search.trim().toLowerCase()),
       });
     }
+    query.addSelect('LOWER(form.name)', 'form_name_sort');
     if (!applyListSort(query, filter, FORM_SORT_COLUMNS, 'form.id')) {
       query.orderBy('form.name', 'ASC').addOrderBy('form.id', 'ASC');
     }
