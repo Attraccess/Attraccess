@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { CommandOutcomePayload, DeviceStatePayload } from '@attraccess/matter-contract';
 import { MATTER_STORAGE } from '../plugin-storage/tables';
 import { MAX_COMMAND_ROWS } from './commands';
+import type { MatterNodeHealth } from './entities';
+import { emptyHealthRow } from './history-entries';
 import { ADMIN, createHarness, inventory, node, type Harness } from '../testing/devices-harness.test-utils';
 
 const T0 = Date.parse('2026-10-29T10:00:00.000Z');
@@ -217,6 +219,43 @@ describe('Matter endpoint state', () => {
     await state.ingestReport(report(true, 1_000, { maxIntervalSec: 30 }), at(1_000));
     expect(await read(60_000)).toMatchObject({ freshness: 'fresh', staleAfterMs: 60_000 });
     expect((await read(62_000))?.freshness).toBe('stale');
+  });
+
+  it("keeps an unchanged value current while the node's subscription is alive, and a sleeping node's for its window", async () => {
+    await h.state.ingestReport(report(true, 0, { maxIntervalSec: 30 }), at(0));
+    const nodeRef = (await h.one('endpoints', { id: endpointRef })).nodeRef;
+    const health = (extra: Partial<MatterNodeHealth>) =>
+      h.tables.nodeHealth.upsert(
+        { ...emptyHealthRow(nodeRef, at(0)), connectionState: 'connected', maxIntervalSec: 30, ...extra },
+        { conflictOn: ['nodeRef'] },
+      );
+    const read = async (ms: number) =>
+      (await h.state.read(endpointRef, T0 + ms)).find((e) => e.stateKey === 'onOff.onOff')?.freshness;
+    // Matter reports only changes: keep-alives at 300 s vouch for the value observed at 0.
+    await health({ healthState: 'reachable', subscriptionActive: true, lastContactAt: at(300_000) });
+    expect(await read(310_000)).toBe('fresh');
+    // Without a live subscription the keep-alive says nothing about the value.
+    await health({ healthState: 'stale', subscriptionActive: true, lastContactAt: at(300_000) });
+    expect(await read(310_000)).toBe('stale');
+    // A sleeping ICD's values stay current for its idle window (1 h + grace), not for 2 × max interval.
+    await health({
+      healthState: 'sleeping',
+      connectionState: 'disconnected',
+      subscriptionActive: false,
+      intermittent: true,
+      maxIntervalSec: null,
+      icd: JSON.stringify({
+        operatingMode: 'lit',
+        idleModeDurationSec: 3600,
+        activeModeDurationMs: null,
+        checkInRegistered: true,
+        sessionIdleIntervalMs: null,
+        sessionActiveIntervalMs: null,
+      }),
+      lastContactAt: at(0),
+    });
+    expect(await read(3_600_000)).toBe('fresh');
+    expect(await read(5_400_001)).toBe('stale');
   });
 
   it('ignores out-of-order and duplicate reports', async () => {

@@ -188,8 +188,30 @@ describe('Matter device events, health and Actuation History', () => {
       expect(history()).toEqual([]);
     });
 
+    it("does not judge a node by facts from before a reconnect: the plugin's downtime is not the device's silence", async () => {
+      await events.ingestHealth(report(), at(0));
+      expect((await healthRow())?.healthState).toBe('reachable');
+      // The plugin restarts (or the sidecar link drops) and comes back ten minutes later.
+      h.sidecar.since = at(600_000);
+      await events.sweep(T0 + 600_000);
+      expect((await healthRow())?.healthState).toBe('unknown');
+      await events.ingestHealth(report({ lastAliveAt: at(600_500) }), at(600_500));
+      expect((await healthRow())?.healthState).toBe('reachable');
+      expect(history()).toEqual([]);
+    });
+
+    it('writes nothing for reconnects inside the silence window (resubscribes, a new node)', async () => {
+      const reconnecting = report({ connectionState: 'reconnecting', subscriptionActive: false, maxIntervalSec: null });
+      for (let i = 0; i < 3; i += 1) {
+        await events.ingestHealth(reconnecting, at(i * 2000));
+        await events.ingestHealth(report({ lastAliveAt: at(i * 2000 + 1000) }), at(i * 2000 + 1000));
+      }
+      expect(history()).toEqual([]);
+      expect((await healthRow())?.lastRecoveredAt).toBeNull();
+    });
+
     it('rate-limits a flapping link to one entry per transition and window', async () => {
-      const lost = report({ connectionState: 'disconnected', subscriptionActive: false });
+      const lost = report({ connectionState: 'disconnected', subscriptionActive: false, reason: 'check_in_missed' });
       for (let i = 0; i < 3; i += 1) {
         await events.ingestHealth(lost, at(i * 2000));
         await events.ingestHealth(report({ lastAliveAt: at(i * 2000 + 1000) }), at(i * 2000 + 1000));

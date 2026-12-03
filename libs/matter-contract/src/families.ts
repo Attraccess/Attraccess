@@ -364,6 +364,11 @@ export const icdFactsSchema = z.strictObject({
   /** `lit`: long idle time, the device may sleep for hours and checks in. `sit`: short idle time. */
   operatingMode: z.enum(['sit', 'lit']).nullable(),
   idleModeDurationSec: z.int().min(0).max(0xffff_ffff).nullable(),
+  /**
+   * How long a LIT device may go between check-ins when nobody answers them (`MaximumCheckInBackoff`, at least the idle
+   * mode duration). Absent from devices and sidecars that do not report it.
+   */
+  maximumCheckInBackoffSec: z.int().min(0).max(0xffff_ffff).nullable().optional(),
   activeModeDurationMs: z.int().min(0).max(0xffff_ffff).nullable(),
   /** The controller is registered for check-in messages. */
   checkInRegistered: z.boolean(),

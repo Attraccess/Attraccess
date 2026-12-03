@@ -249,13 +249,31 @@ export type StateEntryView = {
 
 const parse = (text: string | null): unknown => (text === null ? null : (JSON.parse(text) as unknown));
 
-export function freshnessOf(row: MatterEndpointState, now: number): StateEntryView['freshness'] {
+/**
+ * What the node's health says about its values at read time. A Matter subscription reports every change, so while it
+ * is alive an unchanged value is still current: `confirmedAt` is the last sign of life of that subscription. A node
+ * that may sleep is allowed its whole silence window (`windowMs`) before its values count as stale.
+ */
+export type NodeLiveness = { confirmedAt: string | null; windowMs: number | null };
+
+export function freshnessOf(
+  row: MatterEndpointState,
+  now: number,
+  liveness: NodeLiveness | null = null,
+): StateEntryView['freshness'] {
   if (row.reportedAt === null) return 'unknown';
-  return now - Date.parse(row.reportedAt) > row.staleAfterMs ? 'stale' : 'fresh';
+  const confirmed = liveness?.confirmedAt ? Date.parse(liveness.confirmedAt) : 0;
+  const observed = Math.max(Date.parse(row.reportedAt), confirmed);
+  const allowed = Math.max(row.staleAfterMs, liveness?.windowMs ?? 0);
+  return now - observed > allowed ? 'stale' : 'fresh';
 }
 
-/** Freshness is computed here, at read time, from the observation time and `staleAfterMs`. */
-export function toView(row: MatterEndpointState, now: number = Date.now()): StateEntryView {
+/** Freshness is computed here, at read time, from the observation time, `staleAfterMs` and the node's liveness. */
+export function toView(
+  row: MatterEndpointState,
+  now: number = Date.now(),
+  liveness: NodeLiveness | null = null,
+): StateEntryView {
   const confirmed =
     row.commandState === 'reported' &&
     row.requestedValue !== null &&
@@ -274,7 +292,7 @@ export function toView(row: MatterEndpointState, now: number = Date.now()): Stat
       source: row.source,
       quality: row.quality,
     },
-    freshness: freshnessOf(row, now),
+    freshness: freshnessOf(row, now, liveness),
     staleAfterMs: row.staleAfterMs,
     requested: {
       value: parse(row.requestedValue),

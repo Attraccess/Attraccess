@@ -78,9 +78,13 @@ export class ScriptedSidecar {
   /** Delay before `inventory.list` answers, to hold a run open. */
   listDelayMs = 0;
 
+  /** When the current connection state began; a new value is a new connection. */
+  since = '2026-01-01T00:00:00.000Z';
+
   status(): ConnectionStatus {
     return {
       state: this.state,
+      since: this.since,
       reason: this.state === 'connected' ? null : 'unavailable',
       capabilities:
         this.inventoryAvailable === null

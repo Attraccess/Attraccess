@@ -17,18 +17,24 @@ export type HealthFacts = {
   lastContactAt: string | null;
   /** A device fault that is still active (an alarm that has not cleared). */
   faultCode: string | null;
+  /** Why the sidecar last reported on the node (`reconnecting`, `check_in_missed`, …). */
+  reason?: NodeHealth['reason'] | null;
 };
+
+/** Signals that the node is gone, not merely between reports: they make it unreachable inside the window too. */
+const EXPLICIT_LOSS: ReadonlySet<NodeHealth['reason']> = new Set(['check_in_missed', 'peer_left']);
 
 /**
  * How long a node may stay silent before that silence means something. It follows from what the node negotiated and
- * reported: the subscription's max interval, its ICD idle duration and its session idle interval. A battery constant
- * is used only while none of these is known, as the default.
+ * reported: the subscription's max interval, its ICD idle duration and check-in back-off, and its session idle
+ * interval. A battery constant is used only while none of these is known, as the default.
  */
 export function silenceWindowMs(report: HealthFacts['report']): number {
   const icd: IcdFacts | null = report?.icd ?? null;
   const base = Math.max(
     (report?.maxIntervalSec ?? 0) * 1000,
     (icd?.idleModeDurationSec ?? 0) * 1000,
+    (icd?.maximumCheckInBackoffSec ?? 0) * 1000,
     icd?.sessionIdleIntervalMs ?? 0,
   );
   if (base === 0) return DEFAULT_SILENCE_WINDOW_MS;
@@ -37,8 +43,10 @@ export function silenceWindowMs(report: HealthFacts['report']): number {
 
 /**
  * The health of a node, from the facts alone (pure, so the boundaries are testable with a fixed clock). Sleeping is a
- * device that may sleep, inside its expected silence: it is not offline. Stale is a device that should have reported
- * by now, or one the sidecar is reconnecting to. Unreachable is one the sidecar lost.
+ * device that may sleep, inside its expected silence: it is not offline. Stale is a connected device that should have
+ * reported by now. Unreachable is one the sidecar lost beyond the window, or one that explicitly left or missed its
+ * check-in. Inside the window a (re)subscription in progress (a new node, a resubscribe after a restart, a reconnect)
+ * is not a loss: the node stays reachable, its reason says what the sidecar is doing, and nothing is audited.
  */
 export function deriveHealth(facts: HealthFacts, now: number): HealthState {
   if (facts.lifecycleState === 'detached') return 'detached';
@@ -47,10 +55,11 @@ export function deriveHealth(facts: HealthFacts, now: number): HealthState {
   const { report } = facts;
   const lastContact = facts.lastContactAt === null ? Number.NaN : Date.parse(facts.lastContactAt);
   const withinWindow = Number.isFinite(lastContact) && now - lastContact <= silenceWindowMs(report);
-  if (report.connectionState === 'connected' && report.subscriptionActive) return withinWindow ? 'reachable' : 'stale';
-  if (report.intermittent && withinWindow) return 'sleeping';
-  if (report.connectionState === 'reconnecting' && withinWindow) return 'stale';
-  return 'unreachable';
+  if (report.connectionState === 'connected') return withinWindow ? 'reachable' : 'stale';
+  if (!withinWindow) return 'unreachable';
+  if (report.intermittent) return 'sleeping';
+  if (facts.reason && EXPLICIT_LOSS.has(facts.reason)) return 'unreachable';
+  return 'reachable';
 }
 
 /** Health states that mean the node was not usable. Leaving one for `reachable` is a recovery. */

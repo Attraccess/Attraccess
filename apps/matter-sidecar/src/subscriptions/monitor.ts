@@ -396,6 +396,7 @@ export class SubscriptionMonitor {
     return {
       operatingMode: mode === 1 ? 'lit' : mode === 0 ? 'sit' : null,
       idleModeDurationSec: integerOrNull(management.idleModeDuration),
+      maximumCheckInBackoffSec: integerOrNull(management.maximumCheckInBackoff),
       activeModeDurationMs: integerOrNull(management.activeModeDuration),
       checkInRegistered: state.icd?.key !== undefined && state.icd?.key !== null,
       sessionIdleIntervalMs: integerOrNull(intervals?.idleInterval),

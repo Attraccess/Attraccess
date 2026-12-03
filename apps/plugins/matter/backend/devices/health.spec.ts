@@ -58,6 +58,12 @@ describe('node health', () => {
 
     it('uses the default only while nothing about the node is known', () => {
       expect(silenceWindowMs(null)).toBe(DEFAULT_SILENCE_WINDOW_MS);
+      // A LIT device that backs off its check-ins up to two hours keeps that whole time, plus grace.
+      const backingOff = facts({
+        maxIntervalSec: null,
+        icd: icd({ operatingMode: 'lit', idleModeDurationSec: 3600, maximumCheckInBackoffSec: 7200 }),
+      }).report;
+      expect(silenceWindowMs(backingOff)).toBe(7_200_000 + 3_600_000);
       expect(silenceWindowMs(facts({ maxIntervalSec: null }).report)).toBe(DEFAULT_SILENCE_WINDOW_MS);
     });
   });
@@ -92,13 +98,23 @@ describe('node health', () => {
       expect(deriveHealth(battery, T0 + 600_000)).toBe('sleeping');
     });
 
-    it('is stale while the sidecar reconnects inside the window, unreachable after it or when disconnected', () => {
+    it('stays reachable while a (re)subscription is in progress inside the window, unreachable after it', () => {
+      // A resubscribe (sidecar restart, another device commissioned) or a node that was just commissioned: no loss yet.
       const reconnecting = facts({ connectionState: 'reconnecting', subscriptionActive: false });
-      expect(deriveHealth(reconnecting, T0 + 10_000)).toBe('stale');
+      expect(deriveHealth(reconnecting, T0 + 10_000)).toBe('reachable');
       expect(deriveHealth(reconnecting, T0 + 90_001)).toBe('unreachable');
-      expect(deriveHealth(facts({ connectionState: 'disconnected', subscriptionActive: false }), T0)).toBe(
-        'unreachable',
-      );
+      const establishing = facts({ connectionState: 'connected', subscriptionActive: false, maxIntervalSec: null });
+      expect(deriveHealth(establishing, T0 + 10_000)).toBe('reachable');
+      const disconnected = facts({ connectionState: 'disconnected', subscriptionActive: false });
+      expect(deriveHealth(disconnected, T0 + 10_000)).toBe('reachable');
+      expect(deriveHealth(disconnected, T0 + 90_001)).toBe('unreachable');
+    });
+
+    it('is unreachable at once after an explicit loss: a missed check-in or the node leaving', () => {
+      const lost = (reason: 'check_in_missed' | 'peer_left') =>
+        facts({ connectionState: 'reconnecting', subscriptionActive: false }, { reason });
+      expect(deriveHealth(lost('check_in_missed'), T0 + 1_000)).toBe('unreachable');
+      expect(deriveHealth(lost('peer_left'), T0 + 1_000)).toBe('unreachable');
     });
 
     it('is unknown without the sidecar or a report, detached for a detached node, faulted with an active fault', () => {

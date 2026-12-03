@@ -1,4 +1,4 @@
-import type { CommandOutcomePayload, DeviceStatePayload } from '@attraccess/matter-contract';
+import type { CommandOutcomePayload, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -17,9 +17,12 @@ import {
   emptyState,
   outcomeAdvances,
   toView,
+  type NodeLiveness,
   type OutcomeInput,
   type StateEntryView,
 } from './state-machine';
+import { silenceWindowMs } from './health';
+import { parseIcd } from './history-entries';
 
 export type IngestStats = {
   applied: number;
@@ -120,7 +123,30 @@ export class MatterStateService {
       where: { endpointRef },
       orderBy: [{ field: 'stateKey', direction: 'asc' }],
     });
-    return rows.map((row) => toView(row, now));
+    const liveness = rows.length === 0 ? null : await this.livenessOf(endpointRef);
+    return rows.map((row) => toView(row, now, liveness));
+  }
+
+  /**
+   * The node's subscription vouches for its unchanged values while it is alive (reachable or sleeping), and a node's
+   * silence window is the least time its values stay current: a sleeping ICD's values do not go stale while it sleeps.
+   */
+  private async livenessOf(endpointRef: string): Promise<NodeLiveness | null> {
+    const endpoint = await this.storage.tables.endpoints.get(endpointRef);
+    if (!endpoint) return null;
+    const health = await this.storage.tables.nodeHealth.get(endpoint.nodeRef);
+    if (!health || health.connectionState === null) return null;
+    const alive = health.healthState === 'reachable' || health.healthState === 'sleeping';
+    return {
+      confirmedAt: alive && health.subscriptionActive ? health.lastContactAt : null,
+      windowMs: silenceWindowMs({
+        connectionState: health.connectionState as NodeHealth['connectionState'],
+        subscriptionActive: health.subscriptionActive === true,
+        maxIntervalSec: health.maxIntervalSec,
+        intermittent: health.intermittent === true,
+        icd: parseIcd(health.icd),
+      }),
+    };
   }
 
   // --- internal API for the commands ticket ------------------------------------------------------------------

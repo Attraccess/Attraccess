@@ -68,6 +68,8 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   private sweepTimer: NodeJS.Timeout | undefined;
   private sweeping: Promise<void> | undefined;
   private lastPrune = 0;
+  /** Node → the `since` of the sidecar connection its last health report arrived on. */
+  private readonly reportedIn = new Map<string, string>();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -210,6 +212,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       row.icd = report.icd === null ? null : JSON.stringify(report.icd);
       row.healthReason = report.reason;
       row.lastContactAt = latest(row.lastContactAt, report.lastAliveAt, report.lastReportAt);
+      this.markReported(nodeRef);
       await this.writeHealth(tables, target.node, row, receivedAt, effects);
       if (restarted) effects.reconcile.push({ trigger: 'node_restarted', nodeRef });
       else if (!wasActive && report.subscriptionActive && row.recoverFrom !== null) {
@@ -428,12 +431,23 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     return true;
   }
 
+  /** Remembers that the sidecar reported on the node during the current connection. */
+  private markReported(nodeRef: string): void {
+    const status = this.connectionService.connection.status();
+    if (status.state === 'connected') this.reportedIn.set(nodeRef, status.since);
+  }
+
   private factsOf(node: MatterNode, row: MatterNodeHealth): HealthFacts {
+    const status = this.connectionService.connection.status();
+    // Facts stored before this connection (a plugin restart, a sidecar outage) say nothing about now: the plugin's
+    // own downtime is not the device's silence. Until the sidecar reports again (its snapshot follows every connect),
+    // the node's health is unknown.
+    const current = this.reportedIn.get(node.id) === status.since;
     return {
       lifecycleState: node.lifecycleState,
-      sidecarConnected: this.connectionService.connection.status().state === 'connected',
+      sidecarConnected: status.state === 'connected',
       report:
-        row.connectionState === null || row.subscriptionActive === null
+        !current || row.connectionState === null || row.subscriptionActive === null
           ? null
           : {
               connectionState: row.connectionState as NodeHealth['connectionState'],
@@ -444,6 +458,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
             },
       lastContactAt: row.lastContactAt,
       faultCode: row.faultCode,
+      reason: row.healthReason as HealthFacts['reason'],
     };
   }
 
