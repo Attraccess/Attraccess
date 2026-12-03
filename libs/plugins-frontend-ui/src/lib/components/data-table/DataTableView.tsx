@@ -20,6 +20,7 @@ import type { DataTableProps } from './DataTableProps';
 import { DataTableToolbar } from './DataTableToolbar';
 import type { DataTableColumn, DataTableState } from './types';
 import { useDataTableRows } from './useDataTableRows';
+import { useServerPageClamp } from './useServerPageClamp';
 
 function defaultRowId(row: unknown): string | number {
   return (row as { id: string | number }).id;
@@ -58,6 +59,7 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
   const { columns, state, rowProps, renderRow, pageSize } = props;
   const getRowId = props.getRowId ?? defaultRowId;
   const rows = useDataTableRows(props, state);
+  useServerPageClamp(props, state);
   const search = typeof props.search === 'object' ? props.search : {};
   const isFiltered = (!!props.search && state.query.trim() !== '') || !!props.isFiltered;
 

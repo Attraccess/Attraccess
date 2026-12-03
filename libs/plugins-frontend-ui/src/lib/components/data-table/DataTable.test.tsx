@@ -206,6 +206,40 @@ describe('DataTable', () => {
     expect(url()).toBe('?srv.sort=name:asc&srv.q=la');
   });
 
+  it('moves a server table past its last page back to the last page', async () => {
+    function ServerTable({ total }: Readonly<{ total: number }>) {
+      const state = useTableUrlState({ prefix: 'srv' });
+      return (
+        <DataTable<Machine>
+          aria-label="Server"
+          columns={columns}
+          rows={[]}
+          mode="server"
+          totalItems={total}
+          pageSize={10}
+          state={state}
+        />
+      );
+    }
+    const view = render(
+      <MemoryRouter initialEntries={['/?srv.page=9999&other=1']}>
+        <ServerTable total={12} />
+        <Location />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('11–12 of 12')).toBeInTheDocument();
+    expect(url()).toBe('?srv.page=2&other=1');
+
+    // The last rows go away, e.g. deleted elsewhere: back to page 1.
+    view.rerender(
+      <MemoryRouter initialEntries={['/?srv.page=9999&other=1']}>
+        <ServerTable total={0} />
+        <Location />
+      </MemoryRouter>,
+    );
+    expect(url()).toBe('?other=1');
+  });
+
   it('keeps sort and search out of the URL when asked to', async () => {
     renderTable('/', { persistInUrl: false });
     await userEvent.click(header('Name'));

@@ -55,7 +55,8 @@ export interface DataTableState {
   setQuery: (query: string) => void;
   /** 1-based. */
   page: number;
-  setPage: (page: number) => void;
+  /** `replace` corrects the page without a history entry. */
+  setPage: (page: number, options?: { replace?: boolean }) => void;
 }
 
 export interface DataTableStateOptions {
