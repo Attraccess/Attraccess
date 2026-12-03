@@ -43,6 +43,32 @@ describe('form fields are not wrapped in Cards (ATT-294 / ATT-834)', () => {
     expect(violations[0].detail).toContain('<ChangeUsernameForm>');
   });
 
+  it('does not flag a secondary-variant field, whose fill differs from the Card surface', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'att834-'));
+    fs.writeFileSync(
+      path.join(dir, 'Toolbar.tsx'),
+      `import { SearchField } from '@heroui/react';
+       export const Toolbar = () => <SearchField variant="secondary" />;`,
+    );
+    fs.writeFileSync(
+      path.join(dir, 'page.tsx'),
+      `import { Card, SearchField } from '@heroui/react';
+       import { Toolbar } from './Toolbar';
+       export const Page = () => (
+         <Card>
+           <Toolbar />
+           <SearchField variant="secondary" />
+           <SearchField variant="primary" />
+         </Card>
+       );`,
+    );
+
+    const violations = findViolations(path.join(dir, 'page.tsx'));
+    fs.rmSync(dir, { recursive: true, force: true });
+
+    expect(violations.map((violation) => violation.detail)).toEqual(['<SearchField> renders directly inside a <Card>']);
+  });
+
   it('flags a field behind a barrel re-export, and not a non-field from the same barrel', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'att834-'));
     fs.writeFileSync(

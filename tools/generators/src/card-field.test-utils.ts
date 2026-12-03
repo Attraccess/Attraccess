@@ -128,6 +128,26 @@ export function tagOf(node: Node): string {
   return ts.isIdentifier(name) ? ((name as Node).text as string) : '';
 }
 
+/**
+ * A field primitive that takes the surface colour. HeroUI's `variant="secondary"` fills a field with `--default`
+ * instead of `--field-background`, so it stays visible on a Card and does not count.
+ */
+export function isSurfaceField(node: Node): boolean {
+  if (!FIELD_PRIMITIVES.has(tagOf(node))) return false;
+  const opening = (ts.isJsxElement(node) ? node.openingElement : node) as Node;
+  // `SearchField.Group` and other parts belong to the root element, which carries the variant.
+  if (!ts.isIdentifier(opening.tagName)) return false;
+  const properties = ((opening.attributes as Node | undefined)?.properties ?? []) as Node[];
+  return !properties.some(
+    (attribute) =>
+      ts.isJsxAttribute(attribute) &&
+      ((attribute.name as Node).text as string) === 'variant' &&
+      !!attribute.initializer &&
+      ts.isStringLiteral(attribute.initializer) &&
+      (attribute.initializer as Node).text === 'secondary',
+  );
+}
+
 /** Workspace aliases from tsconfig.base.json compilerOptions.paths, cached. */
 export let aliasPaths: Map<string, string> | null = null;
 
@@ -492,11 +512,11 @@ export function rendersField(
   walkJsx(declaration, (element) => {
     if (found) return;
     const tag = tagOf(element);
-    if (FIELD_PRIMITIVES.has(tag)) {
+    if (isSurfaceField(element)) {
       found = true;
       return;
     }
-    follow(tag);
+    if (!FIELD_PRIMITIVES.has(tag)) follow(tag);
   });
 
   // `const field = <TextField />` referenced as `<div>{field}</div>`.
@@ -525,7 +545,7 @@ export function findViolations(file: string): Violation[] {
     const checkElement = (element: Node): void => {
       const tag = tagOf(element);
       if (FIELD_PRIMITIVES.has(tag)) {
-        report(element, `<${tag}> renders directly inside a <Card>`);
+        if (isSurfaceField(element)) report(element, `<${tag}> renders directly inside a <Card>`);
         return;
       }
       for (const leaf of resolveComponent(file, source, imports, tag)) {
