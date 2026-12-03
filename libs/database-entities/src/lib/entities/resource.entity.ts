@@ -66,6 +66,16 @@ export class Resource {
   })
   askMaintenanceCheckOnSessionEnd!: boolean;
 
+  @Column({ type: 'integer', default: 60 })
+  @ApiProperty({
+    description:
+      'Seconds a health problem must last before maintainers are notified (email and in-app). 0 notifies immediately. The health state itself changes immediately.',
+    example: 60,
+    default: 60,
+    type: Number,
+  })
+  healthNotificationGracePeriodSeconds!: number;
+
   @Column({ type: 'integer', default: 1 })
   @ApiProperty({
     description:

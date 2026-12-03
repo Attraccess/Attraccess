@@ -32,6 +32,7 @@ export interface NewResource {
   documentationUrl: string | null;
   allowTakeOver: boolean;
   askMaintenanceCheckOnSessionEnd: boolean;
+  healthNotificationGracePeriodSeconds: number;
   maxParallelSessions: number;
   maxSessionDurationMinutes: number | null;
   requireSessionDurationEstimate: boolean;

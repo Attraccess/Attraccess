@@ -6,7 +6,7 @@ import {
   type NotificationDispatchRequest,
 } from '../../notifications/notification-dispatch.service';
 import { RbacService } from '../../users-and-auth/rbac/rbac.service';
-const resource = { id: 3, name: 'Laser', groupIds: [4] };
+const resource = { id: 3, name: 'Laser', groupIds: [4], healthNotificationGracePeriodSeconds: 0 };
 type User = { locale: string };
 const admin = { id: 1, email: 'admin@example.test', locale: 'en' };
 const introducer = { id: 2, email: 'instructor@example.test', locale: 'de' };
@@ -19,6 +19,7 @@ describe('Resource health notifications', () => {
   const rbac = { getUserIdsWithPermission: jest.fn() };
   const listener = new ResourceHealthNotificationListener(
     store as never,
+    { listForResource: jest.fn() } as never,
     notifications as unknown as NotificationDispatchService,
     rbac as unknown as RbacService,
   );

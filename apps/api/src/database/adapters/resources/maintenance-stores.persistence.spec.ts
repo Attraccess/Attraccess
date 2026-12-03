@@ -272,6 +272,7 @@ describe('maintenance stores on real PostgreSQL', () => {
         id: resourceId,
         name: 'Laser',
         groupIds: [group.id],
+        healthNotificationGracePeriodSeconds: 60,
       });
       expect(await notifications.findResource(999)).toBeNull();
       expect(await notifications.findIntroducerUsers(resourceId, [group.id])).toEqual([

@@ -115,6 +115,22 @@ describe('TypeOrmResourceStore on real PostgreSQL', () => {
     expect((await store.findDetailed([asked.id]))[0].askMaintenanceCheckOnSessionEnd).toBe(true);
   });
 
+  it('stores the health notification grace period, 60 seconds by default', async () => {
+    const quiet = await store.create(base('Saw', { healthNotificationGracePeriodSeconds: 0 }));
+    expect(quiet.healthNotificationGracePeriodSeconds).toBe(0);
+
+    const [detailed] = await store.findDetailed([quiet.id]);
+    expect(detailed.healthNotificationGracePeriodSeconds).toBe(0);
+    await store.save({ ...detailed, healthNotificationGracePeriodSeconds: 300 });
+    expect((await store.findDetailed([quiet.id]))[0].healthNotificationGracePeriodSeconds).toBe(300);
+
+    // A resource created without the setting takes the column default.
+    const withoutSetting: Partial<NewResource> = base('Mill');
+    delete withoutSetting.healthNotificationGracePeriodSeconds;
+    const defaulted = await store.create(withoutSetting as NewResource);
+    expect((await store.findDetailed([defaulted.id]))[0].healthNotificationGracePeriodSeconds).toBe(60);
+  });
+
   it('deletes the dashboard pins of a soft-deleted resource only', async () => {
     const [user] = await source.getRepository(User).save([{ username: 'pinner', email: 'pinner@example.com' } as User]);
     const laser = await store.create(base('Laser'));

@@ -48,9 +48,17 @@ export interface ResourceHealthStore {
 
 export const RESOURCE_RECIPIENT_STORE = Symbol.for('attraccess.resources.recipient-store');
 
+export interface NotifiedResource {
+  id: number;
+  name: string;
+  groupIds: number[];
+  /** How long a health problem must last before it is notified; 0 notifies immediately. */
+  healthNotificationGracePeriodSeconds: number;
+}
+
 /** Who is told about something that happens to a resource: managers, and introducers of it and its groups. */
 export interface ResourceRecipientStore {
-  findResource(resourceId: number): Promise<{ id: number; name: string; groupIds: number[] } | null>;
+  findResource(resourceId: number): Promise<NotifiedResource | null>;
 
   findUsersByIds(userIds: number[]): Promise<ResourceNotificationRecipient[]>;
 

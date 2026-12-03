@@ -21,6 +21,8 @@ export interface ResourceRecord {
   allowTakeOver: boolean;
   /** Whether ending one's own session first asks "Is the machine OK?" (web and readers; not enforced). */
   askMaintenanceCheckOnSessionEnd: boolean;
+  /** Seconds a health problem must last before maintainers are notified; 0 notifies immediately. */
+  healthNotificationGracePeriodSeconds: number;
   maxParallelSessions: number;
   /** Longest a session may run, in minutes; null means no limit. Machines only. */
   maxSessionDurationMinutes: number | null;
