@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { isSameSort, parsePage, parseSort, serializeSort, tableUrlKeys } from './tableUrlParams';
 import type { DataTableSort, DataTableState, DataTableStateOptions } from './types';
 import { useDebouncedQuery } from './useDebouncedQuery';
+import { useUrlBackedValue } from './useUrlBackedValue';
 
 /**
  * Keys: `sort=<column>:<asc|desc>`, `q=<text>`, `page=<n>`, each as `<prefix>.<key>` with a prefix. Other params of
@@ -14,9 +15,7 @@ export function useTableUrlState(options: DataTableStateOptions = {}): DataTable
   const [params, setParams] = useSearchParams();
   const keys = tableUrlKeys(options.prefix);
   const sort = parseSort(params.get(keys.sort), options);
-  const query = params.get(keys.query) ?? '';
   const page = parsePage(params.get(keys.page));
-  const debouncedQuery = useDebouncedQuery(query);
 
   const update = (change: (next: URLSearchParams) => void, replace: boolean) =>
     setParams(
@@ -27,6 +26,15 @@ export function useTableUrlState(options: DataTableStateOptions = {}): DataTable
       },
       { replace },
     );
+
+  const [query, setQuery] = useUrlBackedValue(params.get(keys.query) ?? '', (next) =>
+    update((search) => {
+      if (next) search.set(keys.query, next);
+      else search.delete(keys.query);
+      search.delete(keys.page);
+    }, true),
+  );
+  const debouncedQuery = useDebouncedQuery(query);
 
   return {
     sort,
@@ -39,16 +47,11 @@ export function useTableUrlState(options: DataTableStateOptions = {}): DataTable
         else search.set(keys.sort, serializeSort(next));
         search.delete(keys.page);
       }, false),
-    setQuery: (next: string) =>
-      update((search) => {
-        if (next) search.set(keys.query, next);
-        else search.delete(keys.query);
-        search.delete(keys.page);
-      }, true),
-    setPage: (next: number) =>
+    setQuery,
+    setPage: (next: number, pageOptions?: { replace?: boolean }) =>
       update((search) => {
         if (next > 1) search.set(keys.page, String(next));
         else search.delete(keys.page);
-      }, false),
+      }, !!pageOptions?.replace),
   };
 }
