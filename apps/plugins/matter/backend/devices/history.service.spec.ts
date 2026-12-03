@@ -30,7 +30,7 @@ describe('MatterHistoryService', () => {
         // Another node whose derived subject ID collides.
         entry('4', { nodeRef: '11111111-1111-4111-8111-111111111111', category: 'security' }),
       ],
-      nextCursor: 'next',
+      nextCursor: null,
     }));
     const page = await new MatterHistoryService(contextWith(query)).page(NODE, 'cursor', 500);
     expect(query).toHaveBeenCalledWith({
@@ -41,9 +41,31 @@ describe('MatterHistoryService', () => {
     });
     expect(page).toMatchObject({
       status: 'ok',
-      nextCursor: 'next',
+      nextCursor: null,
       items: [{ id: '2', category: 'security', origin: 'keypad', observation: 'live', deviceTimestamp: null }],
     });
+  });
+
+  it('reads on past lifecycle entries until the page is full, asking only for the entries still missing', async () => {
+    const log = [
+      entry('9', { nodeRef: NODE, category: 'security' }),
+      entry('8', { nodeRef: NODE }),
+      entry('7', { nodeRef: NODE }),
+      entry('6', { nodeRef: NODE, category: 'security' }),
+      entry('5', { nodeRef: NODE, category: 'security' }),
+      entry('4', { nodeRef: NODE, category: 'security' }),
+    ];
+    const query = jest.fn(async (q: unknown): Promise<PluginAuditPage> => {
+      const { cursor, limit } = q as { cursor?: string; limit: number };
+      const from = cursor ? log.findIndex((item) => item.id === cursor) + 1 : 0;
+      const items = log.slice(from, from + limit);
+      return { status: 'ok', items, nextCursor: from + limit < log.length ? (items.at(-1)?.id ?? null) : null };
+    });
+    const history = new MatterHistoryService(contextWith(query));
+    const first = await history.page(NODE, undefined, 3);
+    expect(first).toMatchObject({ status: 'ok', nextCursor: '5', items: [{ id: '9' }, { id: '6' }, { id: '5' }] });
+    expect(query.mock.calls.map(([q]) => (q as { limit: number }).limit)).toEqual([3, 2]);
+    expect(await history.page(NODE, '5', 3)).toMatchObject({ status: 'ok', nextCursor: null, items: [{ id: '4' }] });
   });
 
   it('is unavailable, never empty, when the host cannot read the audit log', async () => {
