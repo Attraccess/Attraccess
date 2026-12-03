@@ -4,6 +4,13 @@
     "update": "Ressource bearbeiten"
   },
   "inputs": {
+    "healthNotifications": {
+      "gracePeriod": {
+        "label": "Karenzzeit (Sekunden)",
+        "description": "Wie lange ein Zustandsproblem andauern muss, bevor Verantwortliche benachrichtigt werden. 0 benachrichtigt sofort. Der Zustand selbst, Flows und die Benutzeroberfläche ändern sich weiterhin sofort.",
+        "invalid": "Geben Sie eine Karenzzeit von 0 bis 86400 ganzen Sekunden ein (0 benachrichtigt sofort)"
+      }
+    },
     "type": {
       "options": {
         "machine": "Maschine",
