@@ -1127,6 +1127,13 @@
         "futureTimestamp": "future timestamp",
         "oversizedValue": "oversized",
         "dropped": "dropped"
+      },
+      "trigger": "Started after {{trigger}}",
+      "recovery": {
+        "snapshotValues": "values from the snapshot",
+        "eventsRecovered": "events recovered",
+        "gaps": "gaps",
+        "pending": "devices to read again"
       }
     },
     "thread": {
@@ -1135,7 +1142,8 @@
     },
     "devices": {
       "title": "Device health",
-      "none": "No active devices."
+      "none": "No active devices.",
+      "subscriptions": "Subscriptions: {{active}} active · {{inactive}} not active"
     }
   },
   "fabricSetup": {

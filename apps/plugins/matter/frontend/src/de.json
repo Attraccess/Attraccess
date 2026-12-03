@@ -1127,6 +1127,13 @@
         "futureTimestamp": "Zeitstempel in der Zukunft",
         "oversizedValue": "zu groß",
         "dropped": "verworfen"
+      },
+      "trigger": "Gestartet nach {{trigger}}",
+      "recovery": {
+        "snapshotValues": "Werte aus dem Snapshot",
+        "eventsRecovered": "nachgeholte Ereignisse",
+        "gaps": "Lücken",
+        "pending": "Geräte erneut zu lesen"
       }
     },
     "thread": {
@@ -1135,7 +1142,8 @@
     },
     "devices": {
       "title": "Gerätezustand",
-      "none": "Keine aktiven Geräte."
+      "none": "Keine aktiven Geräte.",
+      "subscriptions": "Abonnements: {{active}} aktiv · {{inactive}} nicht aktiv"
     }
   },
   "fabricSetup": {

@@ -12,7 +12,7 @@ export function deviceHealthLevel(counts: Readonly<Partial<Record<HealthState, n
   return total === 0 ? 'unknown' : 'ok';
 }
 
-/** How many active devices are reachable, sleeping, stale, unreachable or faulted. */
+/** How many active devices are reachable, sleeping, stale, unreachable or faulted, and how many have a live subscription. */
 export function DeviceHealthCard({
   nodes,
   error,
@@ -26,6 +26,9 @@ export function DeviceHealthCard({
   }
   const level = nodes ? deviceHealthLevel(counts) : 'unknown';
   const listed = HEALTH_STATES.filter((state) => (counts[state] ?? 0) > 0);
+  // Only nodes the sidecar reported on count; `unknown` (no sidecar connection) says nothing about subscriptions.
+  const reported = (nodes ?? []).filter((node) => node.health && node.health.state !== 'unknown');
+  const subscribed = reported.filter((node) => node.health?.subscriptionActive).length;
   return (
     <HealthCard
       title={t('health.devices.title')}
@@ -45,6 +48,11 @@ export function DeviceHealthCard({
           {listed.length === 0
             ? t('health.devices.none')
             : listed.map((state) => `${t(`devices.health.state.${state}`)}: ${counts[state]}`).join(' · ')}
+        </p>
+      )}
+      {reported.length > 0 && (
+        <p className="mt:text-muted" data-cy="matter-health-subscription-counts">
+          {t('health.devices.subscriptions', { active: subscribed, inactive: reported.length - subscribed })}
         </p>
       )}
     </HealthCard>

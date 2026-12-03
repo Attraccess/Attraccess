@@ -142,6 +142,38 @@ describe('device health', () => {
     expect(deviceHealthLevel({ reachable: 1, faulted: 1 })).toBe('danger');
     expect(deviceHealthLevel({})).toBe('unknown');
   });
+
+  it('counts live subscriptions and shows the last reconciliation trigger and result on the Health tab', async () => {
+    devices.listNodes.mockResolvedValue([
+      node('node-1', { health: health() }),
+      node('node-2', { health: health({ state: 'stale', subscriptionActive: false }) }),
+      node('node-3', { health: health({ state: 'unknown', subscriptionActive: null }) }),
+    ]);
+    devices.getReconciliation.mockResolvedValue({
+      lastStartedAt: '2026-12-01T12:00:00.000Z',
+      lastFinishedAt: '2026-12-01T12:00:01.000Z',
+      lastResult: 'applied',
+      lastSummary: {
+        changeCount: 2,
+        nodesListed: 2,
+        triggers: ['node_restarted'],
+        recovery: { snapshotValues: 4, eventsRecovered: 3, gaps: 1, pending: 0 },
+      },
+      lastTrigger: 'node_restarted',
+      sidecarFabricId: '1',
+      events: {},
+    });
+    renderMatter('/matter/health');
+    expect(await screen.findByTestId('matter-health-subscription-counts')).toHaveTextContent(
+      'Subscriptions: 1 active · 1 not active',
+    );
+    expect(await screen.findByTestId('matter-health-reconciliation-trigger')).toHaveTextContent(
+      'Started after device restart',
+    );
+    expect(screen.getByTestId('matter-health-reconciliation-result')).toHaveTextContent(
+      '2 changes · values from the snapshot: 4 · events recovered: 3 · gaps: 1',
+    );
+  });
 });
 
 describe('Actuation History', () => {

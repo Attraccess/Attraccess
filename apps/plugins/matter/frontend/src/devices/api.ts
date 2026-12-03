@@ -177,7 +177,17 @@ export interface ReconciliationStatus {
   lastStartedAt: string | null;
   lastFinishedAt: string | null;
   lastResult: 'applied' | 'skipped_unavailable' | 'skipped_non_authoritative' | 'failed' | null;
-  lastSummary: { reason?: string; changeCount: number; nodesListed: number } | null;
+  lastSummary: {
+    reason?: string;
+    changeCount: number;
+    nodesListed: number;
+    /** What started the run; triggers that arrived while one was queued are listed together. */
+    triggers?: string[];
+    /** The snapshot and event recovery that followed the inventory. */
+    recovery?: { snapshotValues: number; eventsRecovered: number; gaps: number; pending: number };
+  } | null;
+  /** The trigger of the last run (`connect`, `sidecar_restart`, `node_restarted`, `manual`, …). */
+  lastTrigger?: string | null;
   sidecarFabricId: string | null;
   events: Record<string, number>;
 }

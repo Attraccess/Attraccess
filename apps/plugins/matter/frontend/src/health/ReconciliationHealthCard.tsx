@@ -4,7 +4,7 @@ import type { ReconciliationStatus } from '../devices/api';
 import { reconciliationLevel } from '../healthLevel';
 import { HealthCard } from './HealthCard';
 
-/** The last reconciliation of the device records with the sidecar's inventory, and the event counters. */
+/** The last reconciliation (its trigger and result) of the device records with the sidecar, and the event counters. */
 export function ReconciliationHealthCard({
   data,
   error,
@@ -19,6 +19,8 @@ export function ReconciliationHealthCard({
       data.lastResult ? `devices.reconciliation.result.${data.lastResult}` : 'devices.reconciliation.never',
     );
   const counters = Object.entries(data?.events ?? {}).filter(([, count]) => count > 0);
+  const summary = data?.lastSummary;
+  const recovery = Object.entries(summary?.recovery ?? {}).filter(([, count]) => count > 0);
   return (
     <HealthCard
       title={t('health.reconciliation.title')}
@@ -36,6 +38,19 @@ export function ReconciliationHealthCard({
       {data?.lastFinishedAt && (
         <p>
           {t('devices.reconciliation.lastRun')}: <DateTimeDisplay date={data.lastFinishedAt} />
+        </p>
+      )}
+      {data?.lastTrigger && (
+        <p data-cy="matter-health-reconciliation-trigger">
+          {t('health.reconciliation.trigger', { trigger: t(`devices.history.trigger.${data.lastTrigger}`) })}
+        </p>
+      )}
+      {summary && data?.lastResult === 'applied' && (
+        <p data-cy="matter-health-reconciliation-result">
+          {[
+            t('devices.reconciliation.changes', { count: summary.changeCount }),
+            ...recovery.map(([name, count]) => `${t(`health.reconciliation.recovery.${name}`)}: ${count}`),
+          ].join(' · ')}
         </p>
       )}
       {data && (
