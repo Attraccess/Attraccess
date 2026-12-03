@@ -176,7 +176,12 @@ describe('managed subscriptions (real matter.js controller and virtual door lock
       maxIntervalSec: 60,
     });
     expect(create.status).toBe(501);
-    expect(create.body.error.code).toBe('unsupported_capability');
+    expect(create.body.error).toMatchObject({
+      code: 'unsupported_capability',
+      details: { family: 'subscriptions', operation: 'subscriptions.create' },
+    });
+    // The family is available, so the message names the operation rather than calling the capability unavailable.
+    expect(create.body.error.message).toContain('"subscriptions.create" operation');
   }, 180_000);
 
   it('re-establishes the subscription after the device restarts with the same storage and reports its start-up', async () => {
