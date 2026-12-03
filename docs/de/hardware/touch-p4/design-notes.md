@@ -87,7 +87,7 @@ Die Punkte wurden am 2. Dezember 2026 beantwortet. Status: **beschlossen** (ents
 
 | # | Punkt | Status | Entscheidung und Begründung |
 |---|---|---|---|
-| 1 | Keine Abschirmung über dem ESP32-P4; für CE ein EMV-geschirmtes Modul verwenden | vorgeschlagen | Der P4 hat keinen Funk, aber sein 400-MHz-Kern, PSRAM und RGB-Bus sind die stärksten digitalen Quellen der Platine. Die EMV-Vorprüfung entscheidet. Vor der Bestellung prüfen, ob ein Rahmen für ein Schirmblech um P4, Quarz und Flash passt (bestückt nur, wenn die Vorprüfung es verlangt). Ein P4-Modul bleibt an Punkt 14 vom November gebunden: Es hilft nur, wenn es geschirmt ist, und ändert Kosten, Beschaffung und Layout ([Betrachtete Alternativen](#betrachtete-alternativen)) |
+| 1 | Keine Abschirmung über dem ESP32-P4; für CE ein EMV-geschirmtes Modul verwenden | beschlossen, erledigt | Eine Schirmung, immer bestückt: neun SMD-Klammern um P4, Quarz, Flash und Kernwandler und ein Deckel nach unserer Zeichnung, der sich von Hand abnehmen lässt. Klammern statt eines gelöteten Rahmens, weil ein Rahmen rund um den Block 36 bis 40 Leiterbahnen geschnitten hätte; die untere Wand hat keine Klammer ([Schirmung über dem MCU](#schirmung-über-dem-mcu)). Ein P4-Modul bleibt an Punkt 14 vom November gebunden ([Betrachtete Alternativen](#betrachtete-alternativen)) |
 | 2 | Unbenutzte P4-Pins brauchen einen Pull-down in der Software | beschlossen, erledigt | Firmware-Regel 27: jeder unbenutzte Pin, in der WLAN-Version auch die RMII-Pins zum nicht bestückten PHY, als Eingang mit Pull-down; die Strapping-Pins GPIO34 bis 36 behalten ihre Pull-ups auf der Platine ([Pinbelegung und Firmware-Portierung](hardware/touch-p4/firmware-port.md#firmware-regeln)) |
 | 3 | Der PN532 bleibt auf absehbare Zeit lieferbar | beantwortet | Der PN532 bleibt, mit Tokmas als zweiter Quelle |
 | 4 | Display-Flexkabel: sollte gehen, braucht einen Test am Bauteil | beantwortet | Vor der Bestellung am Musterpanel geprüft, zusammen mit Punkt 17 |
@@ -136,8 +136,8 @@ Kopien unterscheiden sich; deshalb wird die Antenne von einem Modul aus einem Le
    NFC-Bereich, LED-Ring, Kachel und Gehäuse wachsen um sie herum; die LED-Datenleitung bleibt aus dem Spalt der
    Schleife (Punkt 16). **Platine erledigt** mit der gemessenen Schleife und einer dafür berechneten Anpassung (die
    eigenen Werte des Moduls folgen aus Schritt 2): Platine 2 mm höher, Ring und Kachel 3,7 mm höher, die unteren
-   Befestigungslöcher verschoben. **Das Gehäuse ist noch nicht angepasst:** Es passt noch zur Platine vor dieser
-   Änderung (Kachel, ihr Flansch und ihre Öffnung, Lichtlinien, die unteren Schraubdome).
+   Befestigungslöcher verschoben. **Gehäuse erledigt** (3. Dezember 2026): Kachel, Flansch und Öffnung, Lichtlinien
+   und Kanal folgen dem rechteckigen Ring, die unteren Schraubdome den verschobenen Löchern.
 6. Die Inbetriebnahme vergleicht die Lesereichweite mit einem Leser im Einsatz, mit montiertem Display.
 
 PN532-Chip und Firmware bleiben, wie sie sind. Übernommen werden am Bauteil gemessene Maße und Werte, nicht die
@@ -301,21 +301,23 @@ verwenden wäre ein neuer Display-Abschnitt.
     der unteren rechten Ecke der Schleife bei (57; 134): Um die Ecke des Rings ist kein Platz mehr.
   - **Schraubenkopf und Kabel.** Der M3-Flachkopf (5,5 mm Durchmesser, 2,4 mm hoch, 14,5 bis 16,9 mm von der Wand)
     liegt auf der Zunge, ihr Rand jetzt bei x 73,75, 1 mm näher an einem Kabel, das in der Achse des Steckers
-    (x 76,8) gerade nach unten läuft, als im Gehäusemodell, wo er 3,2 mm Abstand zu einem 5,5-mm-Kabel hielt. Mit der
-    Anpassung des Gehäuses erneut prüfen.
-  - **Gehäuse.** Noch nicht angepasst: Die unteren Schraubdome und Einschmelzmuttern des Gehäusemodells stehen noch
-    bei (17,4; 140) und (70; 140) (Gehäuse (-27; -90,85) für den vierten), und seine Kachel, sein Flansch und seine
-    Öffnung sind die des quadratischen Rings.
+    (x 76,8) gerade nach unten läuft. Im Gehäusemodell hält er dort 2,6 mm Abstand zu einem 5,5-mm-Kabel (3,2 mm mit
+    dem alten Loch): Das Kabel läuft 10,15 mm von der Wand, der Kopf beginnt bei 14,5 mm
+    ([Gehäuse](hardware/touch-p4/case.md#noch-nicht-geprüft)).
+  - **Gehäuse.** Seine unteren Schraubdome und Einschmelzmuttern stehen an den neuen Löchern (Gehäuse (27,5; -92,85)
+    und (-28; -92,85)), seine Kachel, ihr Flansch, ihre Öffnung, Lichtlinien und Kanal folgen dem rechteckigen Ring
+    (Dezember 2026).
   - **NFC.** Die Zunge hängt am Kupfer unter der Schleife und reicht nicht in die Nähe der Lücke (y 117,6 bis 120,1),
     schließt also keine Windung um die Schleife (`simulate`: kein geschlossenes Kupfer).
-- **Summer** BZ701 strahlt seitlich ab, zum unteren Platinenrand (Schallöffnung auf der Seite zu U701): Nahe daran eine
-  Öffnung lassen.
+- **Summer** BZ701 strahlt seitlich ab, zum unteren Platinenrand (Schallöffnung auf der Seite zu U701). Das Gehäuse
+  lässt den Schall durch ein Labyrinth in seiner Seitenwand daneben hinaus: kein gerader Weg für einen Draht, Wasser
+  läuft wieder ab ([Gehäuse](hardware/touch-p4/case.md#so-funktioniert-es)).
 - **LEDs** brauchen einen Diffusor vor den Fenstern: den weißen Körper der Tap-Kachel. Ein Kanal läuft in der Rückseite
   der Kachel über den Fenstern um den Ring, 15 bis 21,8 mm von der Mitte der Kachel, unter einer Decke von 1,2 mm. Zwei
   Linien aus transparentem ABS, 1,4 mm breit, gehen durch die Decke bis zur sichtbaren Fläche, einem weißen Ring von
   14,5 bis 22,4 mm, und ein transparenter Lichtsaum lässt den Rand der schwarzen Mitte leuchten
-  ([Gehäuse](hardware/touch-p4/case.md)). Das sind die Maße des Gehäuses für den quadratischen Ring; Kanal und Linien
-  folgen mit der Anpassung des Gehäuses dem rechteckigen Ring.
+  ([Gehäuse](hardware/touch-p4/case.md)). Das sind die Maße an den Seiten des Rings; oben und unten, wo der Ring
+  1,87 mm weiter außen liegt, ist jedes Maß 1,87 mm größer.
 - **NFC.** Kein Metall (Schrauben, Platten, geschirmtes Kabel) in oder direkt hinter der Schleife.
 
 ### Gehäusepassung
@@ -332,6 +334,7 @@ Abstandsprüfungen von SolidCraft geprüft. Höhen sind die der Hersteller, wo s
 | J102, J103 Pins | 1,95 aus der Displayseite | Vorderwand der Kappe | 1,0 |
 | J401 Pins | 1,45 aus der Displayseite, ungekürzt | LCD-Modul bei 1,7 mm | 0,25; 0,7 auf 1 mm gekürzt |
 | J101 USB-C | 3,25 | Seitenwand der Kappe | 0,63 |
+| SHL801 Schirmdeckel über dem MCU | 3,0 | Dock-Platte; der Halter des Dock-Magneten daneben | 10,9; 10,4 |
 | C120 33 uF Hybrid, 6,3 mm | 7,7 | Dock-Platte; Seitenwand der Kappe | 6,2; 13,9 |
 | C725, C726 100 uF Polymer, 6,3 mm (LED-Versorgung) | 5,8 +- 0,5 (Datenblatt von DMBJ) | Dock-Platte; C726 neben dem DC-Ausschnitt | 8,1 (7,6 im Maximum); C726 (Körper x 12,6 bis 19,2, y 110 bis 117, 0,6 mm vom Ausschnitt) hält 2,4 mm Abstand zu einem 11-mm-Hohlstecker auf der Achse der Buchse (x 4,7). Aus der Geometrie, noch nicht in einem Kollisionslauf von SolidCraft |
 | C103 100 uF Polymer, 6,3 mm (PoE-Ausgang) | 4,5 (4,3 bis 4,6, APAQ) | Dock-Platte | 9,4; 0,9 niedriger als der Elektrolytkondensator, den er ersetzt |
@@ -1110,7 +1113,7 @@ erreicht werden, wenn das Handbuch ESD-Maßnahmen nennt, und Kontakte im Inneren
 | Displayglas, Vorderseite | 0,55 mm Glas | 8 kV Luft | der Lichtbogen endet am Glas | kein Spalt |
 | Displaykanten, Flexkabel dahinter | 0,25-mm-Fuge rund um das Glas; Flexkabel am unteren Rand | 8 kV Luft | Touch-Leitungen (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 am Anschluss (nach der externen Prüfung beibehalten: Das Flexkabel liegt direkt hinter der Glasfuge); Metallrückseite auf den vier Pads geerdet; Klebeband über dem Flexkabel ([Installationsanleitung](hardware/touch-p4/installation-manual.md)) | 15 kV Luft |
 | Tap-Kachel, ihre Fuge | die Kachel, in einer quadratischen Öffnung von 45,2 mm in Frontplatte und Kappe mit 0,2 mm Fuge ringsum: die meistberührte Stelle | 8 kV Luft auf die Kachel und rund um die Fuge | kein Bauteil. Hinter der Fuge: 2,4 mm durch Frontplatte und Kappenwand, 0,8 mm entlang dem Flansch der Kachel (seine Kante 23,6 mm von der Mitte), 2,9 mm hinab zur Platine. Die 16 `+5V_LED`-Vias des Rings (abgedeckt) sitzen 24,0 mm von der Mitte, ihr Rand an der Kante des Flansches: etwa 6 mm Luft von der Fuge, Massefläche ebenso nah daneben. LEDs (SK6812MINI-E 2 kV HBM) unter dem Körper der Kachel; die Fläche darüber ist geschlossen: Die Lichtlinien sind massives transparentes ABS, bündig mit ihr. Schleife durch ihre Anpassung an Masse nebengeschlossen | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
-| Summerlöcher, Haltschrauben, Fugen der Frontplatte | Löcher nahe dem Summer, zwei schwebende M3-Schrauben, die Kanten der Frontplatte | 8 kV Luft; 4 kV Kontakt an den Schrauben | keiner auf der Platine (Summer und FET ohne Angabe) | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
+| Summerschlitze, Haltschrauben, Fugen der Frontplatte | die Schlitze des Summer-Labyrinths, zwei schwebende M3-Schrauben, die Kanten der Frontplatte | 8 kV Luft; 4 kV Kontakt an den Schrauben | keiner auf der Platine (Summer und FET ohne Angabe) | nicht belegt: [Bekannte Einschränkungen](hardware/touch-p4/limitations.md) |
 | WLAN-Antenne | im Gehäuse hinter der oberen Wand | 8 kV Luft an der Fuge | kein ESD-Bauteil auf der HF-Leitung (das Modul lässt D2 unbestückt, Datenblatt Abb. 8-1); 1,8 mm hinter der oberen Wand, 4,7 mm hinter der Front, kein leitender Pfad nach außen | nicht belegt; Vortest bei der Inbetriebnahme |
 | Taster und Testpunkte | nur im Service | als Service ausgelassen | CHIP_PU 10 k + 1 uF + Supervisor; BOOT hinter 1 k | Service |
 
@@ -1143,6 +1146,51 @@ das Datenblatt v0.7 und den Schaltplan 1.52 des ESP32-P4-Function-EV-Board.
   Ereignisse ab).
 - Die 100 nF am Versorgungspin des Flash sitzen 5,3 mm entfernt: Data-out und Chip-Select laufen unter dem Pin, der
   Körper des Flash liegt daneben.
+
+### Schirmung über dem MCU
+
+Die zweite externe Prüfung (Punkt 1) forderte eine Schirmung über dem ESP32-P4: Sein 400-MHz-Kern, das PSRAM im
+Gehäuse und der Displaybus sind die stärksten digitalen Quellen der Platine. Revision A hat eine, immer bestückt: neun
+SMD-Schirmklammern um den MCU-Block und einen aufsteckbaren Deckel nach unserer Zeichnung.
+
+- **Was sie abdeckt.** Den Bereich `geometry.SHIELD_WALL`, x 26 bis 62,5 und y 32,5 bis 58 (36,5 x 25,5 mm): den P4
+  (U201), seinen Quarz Y201, den Flash U203, den Kernwandler U202 mit L201 und ihre Kondensatoren.
+- **Klammern statt Rahmen.** Ein gelöteter Rahmen hätte auf der Bestückungsseite rund um den Block 36 bis 40
+  Leiterbahnen geschnitten, die meisten auf festen Routen. Klammern brauchen nur ihr eigenes Pad: Zwischen ihnen
+  laufen die Leiterbahnen weiter unter der Wand des Deckels durch, die dort bis 1,6 mm über der Platine zurückgeschnitten
+  ist (`SHIELD_RELIEF`; das höchste Bauteil unter der Wand, das TSSOP von U602, ist 1,2 mm hoch).
+- **Klammern.** ICT ICSRC6508SFR (LCSC C238199): 6,5 x 0,8 x 1,21 mm, SUS301 verzinnt, für eine Wand von 0,2 mm, auf
+  ICTs Pad von 6,7 x 0,9 mm mit Paste in drei Fenstern. Drei an der oberen Wand (x 41, 48, 55), drei rechts
+  (y 40,45, 47,4, 54,35), drei links (y 36,5, 43,5, 50,5). Jedes Pad hat zwei Masse-Vias in den Lücken zwischen seinen
+  Pastenfenstern (`routes_power.shield_clip_vias`), sodass die Klammer genau dort an die Masseflächen angebunden ist;
+  die obere rechte Klammer hat eines, weil ihre andere Lücke neben einem Massepad für das Display liegt, das frei von
+  Vias bleibt. Der Deckel braucht höchstens 1 kg, um in eine Klammer zu rasten, und mindestens 0,3 kg, um aus einer
+  herauszukommen (Angaben von ICT).
+- **Wo keine Klammer sitzt.** Die untere Wand hat keine: Displaybus, I2C-Busse und die 3,3-V-Versorgung verlassen den
+  Block dort auf festen Routen nebeneinander, ohne freie Stelle für ein Pad. Die Unterkante des Deckels hat daher
+  etwa 41 mm ohne Kontakt (36,5 mm Wand und die beiden Ecken). Die übrigen Lücken: 12 mm um die obere linke Ecke
+  (die festen Routen von L201, U202 und TP803), 8,8 mm um die obere rechte, etwa 0,3 mm zwischen benachbarten Klammern.
+  Ein Schlitz der Länge L schirmt etwa 20 log10(lambda / 2L): etwa 19 dB bei 400 MHz entlang der Unterkante und 30 dB
+  um die obere linke Ecke, weniger bei den Oberwellen (11 dB bei 1 GHz an der Unterkante). Schätzungen; die Leitungen
+  an der Unterkante tragen das Rauschen des MCU ohnehin aus dem Bereich hinaus, und die EMV-Vorprüfung zeigt, ob die
+  Unterkante zählt.
+- **Deckel.** 0,2 mm verzinnter Stahl (Weißblech oder Neusilber passen ebenso in die Klammern), 36,7 x 25,7 x 3,0 mm,
+  aus einem Zuschnitt gebogen: die Deckplatte mit 40 Löchern von 1,5 mm im Raster 4 mm für Luft, ringsum Wände von
+  1,4 mm Tiefe (bis zur Freistellung von 1,6 mm) und über jeder Klammer ein Bein von 2,7 mm Tiefe und 6 mm Breite.
+  Eine Zuglasche von 8 x 3 mm an der Unterkante hebt ihn von Hand ab; sonst hält ihn nichts. Zeichnung: `fab/shield/`
+  (STEP, Abwicklung als DXF mit Biegelinien und -angaben, Biegetabelle und der SolidCraft-Entwurf). Die Biegezugabe
+  nimmt K = 0,4 und einen Innenradius von 0,2 mm an; der Hersteller passt den Zuschnitt an sein Werkzeug an.
+- **Montage.** JLCPCB bestückt die Klammern mit den übrigen Bauteilen; der Deckel gehört nicht zur JLCPCB-Bestellung
+  (`SHL801`, nicht in Stückliste und Bestückungsdatei) und wird nach dem Test von Hand aufgedrückt. Ohne Deckel läuft
+  die Platine genauso; zum Messen abnehmen.
+- **Gehäuse.** Der Deckel steht 3,0 mm über der Bestückungsseite, die Dockplatte 13,9 mm: 10,9 mm bleiben, 10,4 mm
+  zum Halter des Dock-Magneten daneben. Mit der Mock-Platine, die das Modell des Deckels trägt, im Gehäuseentwurf
+  geprüft ([Gehäusepassung](#gehäusepassung)).
+- **Wärme.** Der Deckel schließt die Luft über dem Block bis auf seine Löcher ab: 9,3 cm² der 107 cm² der Platine auf
+  der Bestückungsseite, wo die Wärmeschätzung ([Wärme im geschlossenen Gehäuse](#wärme-im-geschlossenen-gehäuse)) die
+  Platine Wärme durch 13,9 mm Luft an das Dock abgeben lässt. Das Modell verteilt die Wärme des P4 zuerst über das
+  Kupfer der Platine und enthält den Deckel nicht; die Messung im geschlossenen Gehäuse bei der Inbetriebnahme
+  geschieht mit Deckel.
 
 ## Wärme im geschlossenen Gehäuse
 

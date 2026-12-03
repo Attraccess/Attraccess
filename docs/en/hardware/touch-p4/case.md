@@ -34,17 +34,19 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
   logo is the faceplate's business: the printed one comes as a second file with the Attraccess wordmark
   inlaid, and other faceplates (aluminium, wood, a customer's logo) bring their own. Readers ship with
   the Attraccess wordmark unless a customer asks otherwise.
-- **Tap tile**: the card target over the NFC antenna. Its white face, 44.8 mm square, lies flush with the
-  faceplate; a black centre 29 mm square with a white keyhole stands 1.8 mm proud of it. Its flange sits
-  behind the cap's front wall, so it cannot be pried off from outside.
-  - **Not yet for the current board.** Since the board copies the red PN532 module's loop (December 2026)
-    it is 2 mm taller, its LED ring is a rectangle 21.42 mm left and right and 23.27 mm up and down from
-    the tile's centre (now board (43, 118.87)), and the lower mounting holes moved to (15.5, 142) and
-    (71, 142). The case below still fits the board before that: square tile, flange and opening, square
-    light lines and channel, bosses at the old holes. It is updated next.
-  - **Light.** The board's 16 LEDs form a square ring 21.4 mm from the tile's centre on every side, 10.7 mm
-    apart. The white ring round the black centre, 7.9 mm wide (14.5 to 22.4 mm from the centre), carries
-    two lines of light: square rings of transparent ABS, 1.4 mm wide (`tile_line_w`), 16.5 and 19.5 mm from
+- **Tap tile**: the card target over the NFC antenna. Its white face, 44.8 mm wide and 48.5 mm tall, lies
+  flush with the faceplate; a black centre 29 x 32.7 mm with a white keyhole stands 1.8 mm proud of it. Its
+  flange sits behind the cap's front wall, so it cannot be pried off from outside.
+  - **Shape.** The tile follows the board's LED ring round the NFC loop copied from the red PN532 module
+    (December 2026): a rectangle, 1.87 mm further from the centre above and below than at the sides. Every
+    outline of the tile, its opening in cap and faceplate, its light lines, halo and channel is that much
+    taller than wide (`tile_dy`, 3.74 mm); the top edges stayed where they were, the centre moved 1.87 mm
+    down to Y -69.72 (`tile_cy`, board point (43, 118.87)). Figures below are for the sides; add 1.87 mm
+    for the top and bottom.
+  - **Light.** The board's 16 LEDs form a rectangular ring 21.42 mm from the tile's centre at the sides and
+    23.27 mm above and below, four per side, 10.7 mm apart along the top and bottom and 11.6 mm along the
+    sides. The white ring round the black centre, 7.9 mm wide (14.5 to 22.4 mm from the centre), carries
+    two lines of light: rings of transparent ABS, 1.4 mm wide (`tile_line_w`), 16.5 and 19.5 mm from
     the centre, their corners rounded to 3.0 and 4.2 mm. A halo of transparent ABS, 1.6 mm wide
     (`tile_halo_w`), lights the edge of the black centre: it runs round the white core from the tile's back
     up to the black top.
@@ -66,8 +68,9 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
     a white core sends what strays inwards back towards the rim, while a black one would absorb it and
     dim the rim. The black top hides the core.
   - **Held by the board.** The tile is clamped between the cap's front wall and the board, its back flat
-    on the board round the NFC loop. The two lower board screws stand below the tile, one on each side;
-    both bosses clear the flange's rounded corners, so the flange has no notch. Until 28 November 2026
+    on the board round the NFC loop. The two lower board screws stand below the tile, one on each side,
+    at X 27.5 and -28, Y -92.85 (board holes (15.5, 142) and (71, 142)); both bosses keep 4.8 mm or more
+    from the flange's rounded corners, so the flange has no notch. Until 28 November 2026
     the fourth screw stood beside the tile and the tile's back was to hold the board's lower left corner
     (seen from the front) instead. On the first print it did not: that corner had no hold.
 - **Dock**: the back plate, 13.9 mm from the board's component side. It is screwed to the wall (five
@@ -78,6 +81,29 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
   light the dock's plain inner face reflects, and a hall switch senses a 10 x 3 mm magnet held in a
   ring on that face.
 - **Stand**: a hollow wedge for the desk. The reader leans back 35°.
+- **Buzzer port**: the buzzer sounds through a labyrinth in the cap's right side wall (seen from the
+  front), not through straight holes. Four slots, 1.2 x 8.8 mm, go through the wall into a closed chamber
+  (2.9 mm deep, 15.2 mm tall, 8.8 mm from back to front) behind a 0.8 mm baffle; the baffle is open only at
+  the chamber's top, a 4 mm window 2.5 mm above the highest slot.
+  - **No poking.** A wire through a slot hits the baffle: tilted as far as the slot allows, it still ends
+    1 mm below the window. Nothing reaches the buzzer or the board in a straight line.
+  - **Water drains.** The lowest slot's lower edge is level with the chamber's floor, and the slots run
+    the chamber's whole depth. Water poured or sprayed into the slots runs down the chamber and out again;
+    to reach the window it would have to rise 2.5 mm above the highest slot. On the desk stand (leaning back)
+    the window still lies above the slots. Glue pressed into a slot has to fill the chamber up to the window,
+    about 0.4 ml, while it can run out of the lower slots.
+  - **Loudness.** By a lumped estimate (the chamber and slots are far smaller than the 127 mm wavelength
+    of the 2.7 kHz tone, so they act as an acoustic mass in series with the case's air), the port lets out
+    3 to 7 dB less than the nine straight 1.8 mm holes did. The chamber's own resonance lies near 10 kHz,
+    far above the tone. The case's other openings (cable notches, seams) let sound out as before. Not
+    measured: bring-up compares it with the cap off.
+  - **Printing.** Slots and window are vertical in the print (the cap prints face down), the chamber's
+    roof is a 45° slope from the side wall and its floor a short bridge. The dock's right rail stops for
+    20 mm under the chamber, which reaches down to the cap's back edge.
+- **Lock bar**: the bar inside the cap's bottom that takes the two lock screws steps back 1.5 mm over
+  its front half (from 0.5 mm behind the board to the front wall), with a 45° slope under the step: the
+  board grew 2 mm in December 2026 and would otherwise reach 1 mm into it. Now the bar keeps 0.5 mm from the
+  board's lower edge and 1.66 mm from the tile's flange.
 - The cap hooks onto a 45° cleat at the top of the dock, swings shut and is locked by two M3 screws
   from below. Plugs and cables end up enclosed between cap and dock.
 - A cable either goes into the wall behind the dock or leaves through a notch at the bottom, where a
@@ -96,7 +122,7 @@ faceplate's own business.
 | Outline | 94.8 x 166.3 mm, corner radius 6 mm, centred at X 0, Y -26.1 (the cap's outline). A 0.4 mm chamfer on the front edge is optional |
 | Thickness | 1.0 mm. The display's glass lies 0.1 mm below the front of a 1 mm plate; a thicker plate leaves the glass sunk |
 | Screen window | 84.8 mm square, corner radius 1 mm, centred at X 0, Y 0 |
-| Tile opening | 45.2 mm square, corner radius 6.2 mm, centred at X 0, Y -67.85. The tap tile stands 1.8 mm proud of the plate through it |
+| Tile opening | 45.2 mm wide, 48.94 mm tall, corner radius 6.2 mm, centred at X 0, Y -69.72 (top edge at Y -45.25, as before December 2026). The tap tile stands 1.8 mm proud of the plate through it |
 | Stripe slit | 2 mm wide (X -1 to 1), from the tile opening down through the bottom edge. Required on a metal plate (see below); a printed plate fills it with its white stripe |
 | Steel discs | Five, centred at (-28.3, 48.8), (-39.5, -60), (39.5, -60), (-39.5, -88) and (39.5, -88). From the plate's edges: the top one 19.1 mm from the left edge and 8.25 mm from the top edge, the four side ones 7.9 mm from the left or right edge and 49.25 or 21.25 mm from the bottom edge |
 | Disc size | At most 9.4 mm across (the cap's pockets are 9.6 mm wide and 0.7 mm deep). A disc may stand at most 0.6 mm proud of the plate's back, glue included; nothing else on the back may stand proud |
@@ -128,8 +154,9 @@ faceplate's own business.
   most. Do not cut a notch open to the top edge over the antenna: that spoils the 2.4 GHz match. The
   1.5 to 1.9 dB in the [antenna](hardware/touch-p4/design-notes.md#antenna) notes are for an older, shorter
   plate on the old case. Check a metal plate with a range test on the real board. The discs
-  stay clear of both: at least 17 mm from the NFC loop's copper and 30 mm from the antenna.
-- **Where the magnets sit.** They avoid the NFC loop (35 x 37 mm round the tile's centre on the board this case was made for; now 38.7 x 41.2 mm), the Wi-Fi
+  stay clear of both: at least 15.6 mm from the NFC loop's copper (17 mm before the loop was copied from the red
+  module and grew 1.6 mm per side; not simulated with the discs) and 30 mm from the antenna.
+- **Where the magnets sit.** They avoid the NFC loop (38.7 x 41.2 mm of copper round the tile's centre), the Wi-Fi
   antenna (top right behind the strip above the display), the buzzer (X 36.6, Y -2.85) and the hall switch
   U703 (X 30.5, Y 10.95), which senses the dock's magnet. All five together give at most about 0.24 mT at
   the switch (dipole estimate, every magnet the worst way round). The switch (DRV5032FA) operates at
@@ -170,7 +197,7 @@ The hardware (heat-set inserts, screws, tape, cable ties) is listed in the
 | [`cad/attractap-assembly.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-assembly.step) | The whole reader assembled, for other CAD tools. |
 | Mock board: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-pcb.stl) | Printable stand-in for the board, with the bodies of all its components, to check the fit by eye and by hand before the real board is at hand. It is the Ethernet and PoE build (`lan`), which fits every part; the Wi-Fi build only leaves parts out. Print it at full scale on its back face (the display side), components up, with supports from the build plate: the end of the Wi-Fi module over the antenna cut-out and the USB-C socket in its notch overhang the board. The openings of the RJ45 jack and the DC jack print as bridges. The 3MF and STL files have the shapes of the component models, with the pins cut off at the back face and the space under the PoE module filled; the STEP file has a box round each part instead, to stay small. Made from the KiCad board by `cad/tools/mock_board.py`. |
 | Mock display: [3MF](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.3mf), [STEP](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.step), [STL](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/cad/attractap-mock-display.stl) | Stand-in for the display, with the assumed display dimensions (see [Not yet verified](#not-yet-verified)). |
-| [`board/attractap-touch-p4.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/board/attractap-touch-p4.step) | The bare board (no parts) exported from the current layout. The design embeds this file, re-imported on 28 November 2026 for the fourth mounting hole below the tile and the tab round it; import it again after a change to the board outline or holes. |
+| [`board/attractap-touch-p4.step`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/board/attractap-touch-p4.step) | The bare board (no parts) exported from the current layout. The design embeds this file, re-imported on 3 December 2026 for the board's outline, 2 mm longer at the bottom; import it again after a change to the board outline or holes. |
 | [`logo/attraccess-wordmark.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-wordmark.svg), [`attraccess-keyhole.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-keyhole.svg), [`attraccess-logo-mono.svg`](https://github.com/Attraccess/Attraccess/blob/main/apps/attractap/hardware/touch-p4/case/logo/attraccess-logo-mono.svg) | Logo outlines for the inlays of the faceplate and the tap tile; the board's silkscreen logo is drawn from the same folder. |
 | [`manual/`](https://github.com/Attraccess/Attraccess/tree/main/apps/attractap/hardware/touch-p4/case/manual) | The scene file the manual's figures are rendered from, and the scripts that make the figures and the PDF (see [Changing the design](#changing-the-design)). |
 
@@ -269,8 +296,9 @@ files for it, and use `rsvg-convert` for labels.
     edge); the tape on the LCD is the insulation.
   - Turning the jack the other way does not work without a longer case: below the display its plug
     room shrinks from 51 to 32 mm, and a wall cable would need a plug ending 12 mm below the jack.
-- **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, and on 2 December
-  to two lines and a halo in transparent ABS.
+- **Tap tile and LED ring.** Changed on 27 November 2026 for the board's ring of 16 LEDs, on 2 December
+  to two lines and a halo in transparent ABS, and on 3 December to the rectangular ring round the copied NFC
+  loop (checked in CAD only: no interference with cap, faceplate, board or bosses, 0.2 mm seam all round).
   - The light design was chosen from test prints lit by a phone standing in for the LEDs. How evenly and how
     brightly the lines light up over the real LEDs is not yet seen, the inner line (5 mm from the LEDs)
     against the outer one.
@@ -279,7 +307,12 @@ files for it, and use `rsvg-convert` for labels.
   - The board's lower left corner (seen from the front) is screwed since 28 November 2026: the fourth
     board screw moved from beside the tile to below it, into a tab of the board in the bottom of the
     Ethernet cut-away. Checked in CAD only. Check on the next print that the board no longer gives
-    there, and that the screw head clears the Ethernet plug and cable.
+    there, and that the screw head clears the Ethernet plug and cable. In CAD (December 2026, hole at
+    (71, 142)): the M3 pan head (5.5 mm across) stands 14.5 to 16.9 mm from the wall with its edge at X
+    -30.75. A 5.5 mm cable running straight down from the plug on its axis (X -33.8, 10.15 mm from the wall)
+    keeps 2.6 mm from it (3.2 mm with the old hole): sideways they come within 0.3 mm, but the cable stays
+    1.6 mm nearer the wall than the head, and the saddle below holds it at 11.2 mm or less. The plug's boot
+    ends about 15 mm above the head.
 - **Faceplate magnets.** Five magnets glued into bosses behind the cap's front wall, 0.4 mm of it in
   front of them, and five washers on the faceplate. The magnets' backs clear the board's display side by
   0.2 mm; a magnet glued proud of its boss presses on the board. Check the holding force and that the
@@ -305,7 +338,15 @@ files for it, and use `rsvg-convert` for labels.
   (15.21 ± 0.5 mm high) 1.14 mm to the wall behind the window and 1.0 mm to the window's sides, the
   PoE module (13.35 ± 0.5 mm, SDAPO's drawing) 0.80 mm, the DC terminal J103 0.70 mm to the plate.
   Check on the first print.
-- **Outdoor use.** There are no seals, the buzzer holes and cable notches are open, and ABS+ ages
+- **Buzzer labyrinth.** How loud the reader is through it, and that water poured at the slots runs out
+  again, is estimated, not tried: check both on the first print (bring-up has the steps).
+- **Shield lid.** The board's lid over the MCU stands 3.0 mm above the component side, which leaves 10.9 mm
+  to the dock plate and 10.4 mm to the dock magnet's holder. Checked on 3 December 2026 with the mock board
+  (every part's model, the lid included) placed in the design; it touches nothing but the bosses, ledges and
+  frame it rests on. The mock's box round the RJ45 jack reaches the height of the jack's shield springs
+  (15.2 mm) over its whole footprint and dips 1.3 mm into the dock plate beside the springs' window; the
+  jack's own body keeps 0.85 mm ([Case fit](hardware/touch-p4/design-notes.md#case-fit)).
+- **Outdoor use.** There are no seals, the buzzer's labyrinth and the cable notches are open, and ABS+ ages
   in sunlight: an indoor case. The board's 5 GHz Wi-Fi is restricted to indoor use as well
   ([compliance checklist](hardware/touch-p4/compliance.md)).
 

@@ -83,7 +83,7 @@ for a decision), **answered** (no change), **rejected** (with the reason).
 
 | # | Point | Status | Decision and reason |
 |---|---|---|---|
-| 1 | No shield over the ESP32-P4; use an EMI-shielded module for CE | proposed | The P4 has no radio, but its 400 MHz core, PSRAM and RGB bus are the board's strongest digital sources. The pre-compliance scan decides. Before ordering, check whether a shield-can frame fits round the P4, its crystal and flash (fitted only if the scan asks for it). A P4 module stays tied to November point 14: it helps only if it is shielded, and it changes cost, sourcing and the layout ([Alternatives considered](#alternatives-considered)) |
+| 1 | No shield over the ESP32-P4; use an EMI-shielded module for CE | approved, done | A shield, always fitted: nine SMD clips round the P4, its crystal, flash and core converter, and a lid made to our drawing that comes off by hand. Clips instead of a soldered frame because a frame would have cut 36 to 40 tracks round the block; the lower wall has no clip ([Shield over the MCU](#shield-over-the-mcu)). A P4 module stays tied to November point 14 ([Alternatives considered](#alternatives-considered)) |
 | 2 | Unused P4 pins need a pull-down in software | approved, done | Firmware rule 27: every unused pin, on the wifi version also the RMII pins to the PHY that is not fitted, as an input with pull-down; the strapping pins GPIO34 to 36 keep their board pull-ups ([Pin map and firmware port](hardware/touch-p4/firmware-port.md#firmware-rules)) |
 | 3 | PN532 stays available for the foreseeable future | answered | The PN532 stays, with the Tokmas second source |
 | 4 | Display flex: should work, needs a physical test | answered | Checked on the sample panel before ordering, together with point 17 |
@@ -127,8 +127,8 @@ from a module out of a reader in use, by measurement:
 5. In the generator: the same loop and matching values, and the module's clearance to copper and metal. The NFC zone,
    LED ring, tap tile and case grow round it; the LED data line stays out of the loop's gap (point 16). **Board
    done** with the measured loop and matching calculated for it (the module's own values follow from step 2): board
-   2 mm taller, ring and tile 3.7 mm taller, the lower mounting holes moved. **The case is not adjusted yet:** it
-   still fits the board before this change (tile, its flange and opening, light lines, the lower bosses).
+   2 mm taller, ring and tile 3.7 mm taller, the lower mounting holes moved. **Case done** (3 December 2026): tile,
+   flange and opening, light lines and channel follow the rectangular ring, the lower bosses the moved holes.
 6. Bring-up compares the read range with a reader in use, with the display fitted.
 
 The PN532 chip and the firmware stay as they are. We take dimensions and values measured from the part, not the
@@ -280,19 +280,21 @@ MIPI DSI on a 20-pin flex, 77 x 80 mm: it does not fit; using it would be a new 
     (67.0, 140.9) stays 4.1 mm from the hole centre. The fiducial FID803 sits inside the loop's lower right corner at
     (57, 134): round the ring's corner there is no room left.
   - **Screw head and cable.** The M3 pan head (5.5 mm across, 2.4 mm high, 14.5 to 16.9 mm from the wall) lies on
-    the tab, its edge now at x 73.75, 1 mm closer to a cable running straight down from the plug on its axis (x 76.8)
-    than in the case model, where it kept 3.2 mm from a 5.5 mm cable. Check it again with the case update.
-  - **Case.** Not adjusted yet: the case model's lower bosses and inserts still stand at (17.4, 140) and (70, 140)
-    (case (-27, -90.85) for the fourth), and its tile, flange and opening are those of the square ring.
+    the tab, its edge now at x 73.75, 1 mm closer to a cable running straight down from the plug on its axis (x 76.8).
+    In the case model it keeps 2.6 mm from a 5.5 mm cable there (3.2 mm with the old hole): the cable runs 10.15 mm
+    from the wall, the head starts at 14.5 mm ([Case](hardware/touch-p4/case.md#not-yet-verified)).
+  - **Case.** Its lower bosses and inserts stand at the new holes (case (27.5, -92.85) and (-28, -92.85)), and its
+    tile, flange, opening, light lines and channel follow the rectangular ring (December 2026).
   - **NFC.** The tab hangs on the copper below the loop and reaches nowhere near the gap (y 117.6 to 120.1), so it
     closes no turn round the loop (`simulate`: no closed copper).
-- **Buzzer** BZ701 fires sideways, towards the lower board edge (port on the side facing U701): leave an opening
-  nearby.
+- **Buzzer** BZ701 fires sideways, towards the lower board edge (port on the side facing U701). The case lets the
+  sound out through a labyrinth in its side wall next to it: no straight way in for a wire, water runs out again
+  ([Case](hardware/touch-p4/case.md#how-it-works)).
 - **LEDs** need a diffuser in front of the windows: the tap tile's white body. A channel runs round the ring in the
   tile's back, over the windows, 15 to 21.8 mm from the tile's centre, under a roof 1.2 mm thick. Two lines of
   transparent ABS, 1.4 mm wide, run through the roof to the visible face, a white ring from 14.5 to 22.4 mm, and a
-  transparent halo lights the edge of the black centre ([Case](hardware/touch-p4/case.md)). These are the case's
-  figures for the square ring; the channel and lines follow the rectangular ring with the case update.
+  transparent halo lights the edge of the black centre ([Case](hardware/touch-p4/case.md)). These are the figures
+  at the ring's sides; above and below, where the ring lies 1.87 mm further out, every figure is 1.87 mm larger.
 - **NFC.** No metal (screws, plates, shielded cable) inside or right behind the loop.
 
 ### Case fit
@@ -309,6 +311,7 @@ checks. Heights are the makers' where given.
 | J102, J103 pins | 1.95 out of the display side | cap front wall | 1.0 |
 | J401 pins | 1.45 out of the display side, unclipped | LCD module at 1.7 mm | 0.25; 0.7 clipped to 1 mm |
 | J101 USB-C | 3.25 | cap side wall | 0.63 |
+| SHL801 shield lid over the MCU | 3.0 | dock plate; the dock magnet's holder beside it | 10.9; 10.4 |
 | C120 33 uF hybrid, 6.3 mm | 7.7 | dock plate; cap side wall | 6.2; 13.9 |
 | C725, C726 100 uF polymer, 6.3 mm (LED supply) | 5.8 +- 0.5 (DMBJ datasheet) | dock plate; C726 beside the DC cut-away | 8.1 (7.6 at max); C726 (body x 12.6 to 19.2, y 110 to 117, 0.6 mm from the cut-away) keeps 2.4 mm from an 11 mm barrel plug on the jack's axis (x 4.7). By geometry, not yet in a SolidCraft interference run |
 | C103 100 uF polymer, 6.3 mm (PoE output) | 4.5 (4.3 to 4.6, APAQ) | dock plate | 9.4; 0.9 lower than the electrolytic it replaced |
@@ -1033,7 +1036,7 @@ contacts inside a metal connector shell.
 | Display glass, face | 0.55 mm glass | 8 kV air | the arc stops on the glass | no gap |
 | Display edges, flex behind | 0.25 mm seam round the glass; flex at the lower edge | 8 kV air | touch lines (TP_INT, TP_RST, I2C0 SDA/SCL): U603, U604 USBLC6-2SC6 at the connector (kept after the outside review: the flex lies right behind the glass seam); metal back grounded on the four pads; tape over the flex ([installation manual](hardware/touch-p4/installation-manual.md)) | 15 kV air |
 | Tap tile, its seam | the tile, in a 45.2 mm square opening of faceplate and cap with a 0.2 mm seam all round: the most-touched spot | 8 kV air on the tile and all round the seam | no part. Behind the seam: 2.4 mm through faceplate and cap wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre), 2.9 mm down to the board. The ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the centre, their edge at the flange's edge: about 6 mm of air from the seam, ground pour beside them as close. LEDs (SK6812MINI-E 2 kV HBM) under the tile's body; the face over them is closed: the light lines are solid transparent ABS, flush with it. Loop shunted to ground by its matching | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
-| Buzzer holes, lock screws, faceplate seams | holes near the buzzer, two floating M3 screws, the faceplate's edges | 8 kV air; 4 kV contact on screws | none on the board (buzzer and FET unrated) | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
+| Buzzer slots, lock screws, faceplate seams | the slots of the buzzer's labyrinth, two floating M3 screws, the faceplate's edges | 8 kV air; 4 kV contact on screws | none on the board (buzzer and FET unrated) | not shown: [Known limitations](hardware/touch-p4/limitations.md) |
 | Wi-Fi antenna | inside the case behind the top wall | 8 kV air at the seam | no ESD part on the RF line (module leaves D2 unfitted, datasheet fig. 8-1); 1.8 mm behind the top wall, 4.7 mm behind the front, no conductive path out | not shown; pre-test at bring-up |
 | Buttons and test points | service only | left out as service | CHIP_PU 10 k + 1 uF + supervisor; BOOT behind 1 k | service |
 
@@ -1065,6 +1068,48 @@ datasheet v0.7 and the ESP32-P4-Function-EV-Board schematic 1.52.
   events).
 - The flash's supply pin has its 100 nF 5.3 mm away: data-out and chip-select run below the pin, the flash body beside
   it.
+
+### Shield over the MCU
+
+The second outside review (point 1) asked for a shield over the ESP32-P4: its 400 MHz core, the in-package PSRAM and
+the display bus are the board's strongest digital sources. Revision A has one, always fitted: nine SMD shield clips
+round the MCU block and a snap-on lid made to our drawing.
+
+- **What it covers.** The box `geometry.SHIELD_WALL`, x 26 to 62.5 and y 32.5 to 58 (36.5 x 25.5 mm): the P4 (U201),
+  its crystal Y201, the flash U203, the core converter U202 with L201, and their capacitors.
+- **Clips, not a frame.** A soldered frame would have cut 36 to 40 tracks on the component side round the block,
+  most of them on fixed routes. Clips need only their own pad: between them the tracks keep running under the lid's
+  wall, which is cut back there to 1.6 mm above the board (`SHIELD_RELIEF`; the tallest part under the wall, U602's
+  TSSOP, is 1.2 mm).
+- **Clips.** ICT ICSRC6508SFR (LCSC C238199): 6.5 x 0.8 x 1.21 mm, SUS301 tin-plated, for a 0.2 mm wall, on ICT's
+  6.7 x 0.9 mm land with paste in three windows. Three on the upper wall (x 41, 48, 55), three on the right
+  (y 40.45, 47.4, 54.35), three on the left (y 36.5, 43.5, 50.5). Each pad has two ground vias in the gaps between
+  its paste windows (`routes_power.shield_clip_vias`), so the clip ties to the ground planes right there; the upper
+  right clip has one, as its other gap lies next to a display ground pad that stays free of vias. The lid
+  needs at most 1 kg to push into a clip and at least 0.3 kg to pull out of one (ICT's figures).
+- **Where there is no clip.** The lower wall has none: the display bus, the I2C buses and the 3.3 V supply leave the
+  block there on fixed routes, side by side, with no free spot for a pad. The lid's lower edge thus has about 41 mm
+  without contact (36.5 mm of wall and the two corners). The other gaps: 12 mm round the upper left corner (L201,
+  U202 and TP803's fixed routes), 8.8 mm round the upper right one, about 0.3 mm between neighbouring clips. A slot
+  of length L shields about 20 log10(lambda / 2L): about 19 dB at 400 MHz along the lower edge and 30 dB round the
+  upper left corner, less at the harmonics (11 dB at 1 GHz on the lower edge). Estimates; the lines along the lower
+  edge carry the MCU's noise out of the box anyway, and the pre-compliance scan shows whether the lower edge matters.
+- **Lid.** 0.2 mm tin-plated steel (tinplate or nickel silver also fit the clips), 36.7 x 25.7 x 3.0 mm, bent from
+  one blank: the top plate with 40 holes of 1.5 mm at 4 mm pitch for air, walls 1.4 mm deep all round (down to the
+  1.6 mm relief), and a leg 2.7 mm deep and 6 mm wide over each clip. A pull tab 8 x 3 mm on the lower edge lifts it
+  off by hand; nothing else holds it. Drawing: `fab/shield/` (STEP, flat pattern as DXF with bend lines and notes,
+  bend table, and the SolidCraft design). The bend allowance assumes K = 0.4 and an inside radius of 0.2 mm; the
+  maker sets the blank to its own tooling.
+- **Assembly.** JLCPCB places the clips with the other parts; the lid is not part of the JLCPCB order
+  (`SHL801`, excluded from the BOM and the placement file) and is pressed on by hand after the board is tested.
+  Without the lid the board runs the same; take it off for probing.
+- **Case.** The lid stands 3.0 mm above the component side, the dock plate 13.9 mm: 10.9 mm remain, 10.4 mm to the
+  dock magnet's holder beside it. Checked with the mock board, which carries the lid's model, in the case design
+  ([Case fit](#case-fit)).
+- **Heat.** The lid closes the air over the block except through its holes: 9.3 cm² of the board's 107 cm² on the
+  component side, where the heat estimate ([Heat in the closed case](#heat-in-the-closed-case)) lets the board lose
+  heat through 13.9 mm of air to the dock. The model spreads the P4's heat through the board's copper first and does
+  not include the lid; the closed-case measurement at bring-up is made with the lid on.
 
 ## Heat in the closed case
 

@@ -125,24 +125,26 @@ not reopened without a new reason.
 - **Target.** Every port and surface reaches the test level (4 kV contact, 8 kV air, criterion B), shown
   by the protecting part's rating.
 - **Reached.** Every cable port, the display edges and flex and the glass. Not shown: the seam round the
-  tap tile, the buzzer holes (no rating for buzzer or FET) and the two floating lock screws.
-- **The tile's seam.** The tile stands in a 45.2 mm square opening of faceplate and cap with a 0.2 mm seam
+  tap tile, the buzzer port (no rating for buzzer or FET; its labyrinth puts a baffle and a turn between the
+  slots and the buzzer, the path not measured) and the two floating lock screws.
+- **The tile's seam.** The tile stands in a 45.2 x 48.9 mm opening of faceplate and cap with a 0.2 mm seam
   all round, the spot users touch most. Behind the seam a discharge has 2.4 mm through faceplate and cap
-  wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre) and 2.9 mm down to the board:
-  there the ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the centre, their edge at the flange's edge,
-  about 6 mm of air and surface from the seam. Ground pour lies beside them as close. The LEDs themselves
+  wall, 0.8 mm along the tile's flange (its edge 23.6 mm from the centre at the sides, 25.5 mm above and
+  below) and 2.9 mm down to the board: there the ring's 16 `+5V_LED` vias (tented) sit 24.0 mm from the
+  centre at the sides and 25.9 mm above and below, their edge at the flange's edge, about 6 mm of air and
+  surface from the seam. Ground pour lies beside them as close. The LEDs themselves
   (SK6812MINI-E rated 2 kV HBM, a handling figure) sit under the tile's body, behind a longer path.
 - **Why.** A diode at each of 16 LEDs, the buzzer and the screws is not practical; what decides these is
   the air and surface path through the case, which no datasheet gives. Moving the vias is not a small
   change: inwards the LEDs' pads leave no room, outwards the board ends 2.5 mm beyond the rail on the
   right and bottom sides.
 - **Mitigation.** ESD pre-test on the first readers before the lab: 8 kV air all round the tile's seam (its
-  corners and the stretches level with the LEDs' 5 V vias) and on its top, the buzzer holes, the faceplate's
+  corners and the stretches level with the LEDs' 5 V vias) and on its top, the buzzer slots, the faceplate's
   seams and the glass edges, 4 kV contact on the lock screws.
-- **Revision B**, if the pre-test fails at the tile: a wider flange, out to 26 mm from the centre, so the
+- **Revision B**, if the pre-test fails at the tile: a wider flange, 2 mm beyond the vias (26 mm from the centre at
+  the sides, 27.9 mm above and below), so the
   vias lie 2 mm under it and the path runs on along the flange's back; or the ring's 5 V rail and vias
-  inside the flange's edge with the board grown on the right and bottom. Buzzer holes offset from the port,
-  nylon lock screws.
+  inside the flange's edge with the board grown on the right and bottom. Nylon lock screws.
 
 ### Designators of the small passives (review item 7.6)
 
@@ -164,8 +166,9 @@ What only a built board can settle. Each is a step in the [Bring-up plan](hardwa
 | Display flex fold and reach | Measured on one sample panel (26 November 2026): the flex folds flat onto the LCD's metal back, its stiff part (touch controller, 1.3 mm high) ends about 13.5 mm from the glass edge (from photos, +-0.5 mm; the slot allows 7.5 to 18 mm), its end reaches 25.6 mm. After the S-bend through the slot it should reach about 3.6 mm into J601; the S-bend's length is calculated, not tried, and the FH12's insertion depth is not checked against its drawing. Other makers' panels may differ. A short flex cannot be repaired | Before ordering: lay the panel you will buy on a 1:1 print with a 1.7 mm spacer and plug the flex in. Fallback if it does not reach: move J601 and the slot towards the display's lower edge (the stiff part's end must stay over the slot) |
 | Display flex contact side | J601 is a bottom-contact FH12. A second outside reviewer warned that the panel's flex may carry its contacts and stiffener on the other side (mirrored). Not checked on the sample panel yet | Before ordering, by hand on the sample panel ([bring-up](hardware/touch-p4/bring-up.md#before-ordering)): contacts towards the board, stiffener away from it, with the flex folded as fitted. If mirrored, J601 changes before the order |
 | MCU stability with the decoupling as routed | See the deviation above; first suspect if the MCU is unstable at full clock | CPU and PSRAM stress test, one hour, cold and warm, supplies on the scope |
+| Shield over the MCU | Nine clips and a lid made to our drawing, always fitted. The lower wall has no clip (display bus, I2C and 3.3 V leave the block there on fixed routes): about 41 mm of the lid's edge without contact, an estimated 19 dB at 400 MHz there, 30 dB or more elsewhere. Lid price and maker not settled; its bend allowance assumed ([design notes](hardware/touch-p4/design-notes.md#shield-over-the-mcu)) | Lid seats in all nine clips and comes off by its tab; MCU stress test the same with and without it; pre-compliance scan with and without it shows whether the lower edge matters |
 | Crystal frequency | Load capacitors 12 pF for an estimated 3 pF stray; Espressif's board implies 4 pF (10 pF capacitors) | Measure the frequency; step to 10 pF if it is low |
-| NFC loop, tuning and range | The loop copies the red PN532 module V3's (measured from a sample; the gap between the turns assumed), but on this board it is simulated, not measured: 0.728 uH on the board, 0.695 uH on metal. The module's own matching values are not measured yet. Every board stays inside the transmitter limit for 0.64 to 0.74 uH, 99 in 100 for 0.58 to 0.76 uH. The field powers a card up to 19 mm out (13 mm on metal); whether the reader hears the card is not modelled. The lan version's plug and cable sit 7 mm from the loop. The case is not adjusted to the larger ring and tile yet | Measure the loop before switching the field on, then the transmitter current; tune with a network analyser with the display fitted; tune the lan version with the cable plugged in; check read range with the cards in use |
+| NFC loop, tuning and range | The loop copies the red PN532 module V3's (measured from a sample; the gap between the turns assumed), but on this board it is simulated, not measured: 0.728 uH on the board, 0.695 uH on metal. The module's own matching values are not measured yet. Every board stays inside the transmitter limit for 0.64 to 0.74 uH, 99 in 100 for 0.58 to 0.76 uH. The field powers a card up to 19 mm out (13 mm on metal); whether the reader hears the card is not modelled. The lan version's plug and cable sit 7 mm from the loop | Measure the loop before switching the field on, then the transmitter current; tune with a network analyser with the display fitted; tune the lan version with the cable plugged in; check read range with the cards in use |
 | Second-source PN532 | The Tokmas PN5321A3HN's datasheet says nothing about its firmware; not proven with ours. The NXP original fits the same pads | First boards run the NFC stack on it |
 | Wi-Fi range | The antenna model is a stand-in of the same size and kind, not Espressif's antenna | Range on both bands against a reader in use, in the case on the wall |
 | esp-hosted link | Two unresolved reports from custom boards (timeouts, CRC errors put down to timing margin); unknown whether the C5's SDIO unit behaves like the C6's | Raw throughput and error count at 40 and 50 MHz before anything else uses the link |
