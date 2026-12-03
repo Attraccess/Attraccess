@@ -20,6 +20,7 @@ import { WagoCommissioningService } from '../commissioning/service';
 import { WagoCredentialRotationService } from '../credentials/service';
 import { WagoNetworkChangeService } from '../network/service';
 import { WagoService } from './service';
+import { WAGO_PERMISSION } from '../permissions';
 
 export type CommissioningAttemptInput = {
   confirmInstall?: boolean;
@@ -42,7 +43,7 @@ export function validateCommissioningAttempt(body: CommissioningAttemptInput, in
   };
 }
 
-@Auth('resources.update')
+@Auth(WAGO_PERMISSION)
 @Controller('wago')
 export class WagoControllerApi {
   public constructor(

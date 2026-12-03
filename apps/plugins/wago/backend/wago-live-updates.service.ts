@@ -6,9 +6,7 @@ import { WagoDiagnosticsService } from './diagnostics/service';
 import { WagoManagedRuntimeService } from './runtime/managed/service';
 import { WagoNetworkChangeService } from './network/service';
 import { openWagoStorage } from './storage';
-
-/** The only permission of the WAGO plugin: REST routes and every live-update channel require it. */
-export const WAGO_PERMISSION = 'resources.update';
+import { WAGO_PERMISSION } from './permissions';
 
 /** Sample authoritative services once per active topic, shared across tabs/users. */
 @Injectable()

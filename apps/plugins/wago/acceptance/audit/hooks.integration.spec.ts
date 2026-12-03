@@ -572,17 +572,13 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
         );
       });
       const { body: result } = await state
-        .post(
-          `controllers/${controller.id}/commands`,
-          {
-            channelId: 'output',
-            action: 'set',
-            value: true,
-            expectedConfigurationRevision: revision.revision,
-            acknowledgementTimeoutSeconds: 1,
-          },
-          'command-token',
-        )
+        .post(`controllers/${controller.id}/commands`, {
+          channelId: 'output',
+          action: 'set',
+          value: true,
+          expectedConfigurationRevision: revision.revision,
+          acknowledgementTimeoutSeconds: 1,
+        })
         .expect(201);
       const expectedResult =
         status === 'accepted'

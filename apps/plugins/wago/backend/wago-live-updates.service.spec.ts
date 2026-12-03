@@ -1,6 +1,6 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { createWagoTestStorage } from './storage/testing';
-import { commissioningSession } from './wago-live-updates.test-fixture';
+import { sessionRow } from './rows.test-utils';
 import { controller } from './wago-service.test-fixture';
 import type { AuthenticatedUser, PluginContext, PluginLiveTopic } from '@attraccess/plugins-backend-sdk';
 import { WagoLiveUpdatesService } from './wago-live-updates.service';
@@ -62,7 +62,7 @@ describe('WAGO bundled status sources', () => {
     await expect(topics.get('commissioning-verification').authorize(verification, user)).rejects.toThrow(
       NotFoundException,
     );
-    await tables.commissioningSessions.insert(commissioningSession(5));
+    await tables.commissioningSessions.insert(sessionRow({ id: 5 }));
     await expect(topics.get('commissioning-verification').authorize(verification, user)).resolves.toBeUndefined();
     await expect(topics.get('commissioning-verification').authorize(verification, settingsManager)).rejects.toThrow(
       ForbiddenException,

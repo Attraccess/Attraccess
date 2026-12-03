@@ -8,7 +8,7 @@ import { WagoNetworkChangeService } from '../../network/service';
 
 /** WAGO needs only `resources.update`; system settings without resource permissions grant nothing. */
 const identities: Record<string, string[]> = {
-  admin: ['resources.update'],
+  'resource-manager': ['resources.update'],
   operator: [],
   'settings-admin': ['system.settings.manage'],
 };
@@ -73,7 +73,7 @@ describe('resource manager root recovery HTTP boundary', () => {
     expect(retryRuntime).not.toHaveBeenCalled();
     await request(app.getHttpServer())
       .post('/wago/controllers/1/runtime-update/retry')
-      .set('x-test-identity', 'admin')
+      .set('x-test-identity', 'resource-manager')
       .expect(201);
     expect(retryRuntime).toHaveBeenCalledWith(1);
   });
@@ -101,7 +101,7 @@ describe('resource manager root recovery HTTP boundary', () => {
     const input = { targetHost: '192.168.2.50', mqttServerId: 2 };
     const response = await request(app.getHttpServer())
       .post(path)
-      .set('x-test-identity', 'admin')
+      .set('x-test-identity', 'resource-manager')
       .send(input)
       .expect(201);
     expect(response.headers['cache-control']).toBe('no-store');
@@ -109,7 +109,7 @@ describe('resource manager root recovery HTTP boundary', () => {
     expect(apply).toHaveBeenCalledWith(1, input, { userId: 7, authenticationMethod: 'session' });
     await request(app.getHttpServer())
       .post(path + '/retry')
-      .set('x-test-identity', 'admin')
+      .set('x-test-identity', 'resource-manager')
       .expect(201);
     expect(apply).toHaveBeenCalledWith(1, null, { userId: 7, authenticationMethod: 'session' }, true);
   });
@@ -130,7 +130,7 @@ describe('resource manager root recovery HTTP boundary', () => {
   it('requires explicit disclosure confirmation even for a resource manager', async () => {
     await request(app.getHttpServer())
       .post('/wago/commissioning/sessions/1/root-recovery')
-      .set('x-test-identity', 'admin')
+      .set('x-test-identity', 'resource-manager')
       .send({})
       .expect(400);
     expect(recoverPassword).not.toHaveBeenCalled();
@@ -139,7 +139,7 @@ describe('resource manager root recovery HTTP boundary', () => {
   it('returns only the recovery password with cache prevention and the authenticated audit actor', async () => {
     const response = await request(app.getHttpServer())
       .post('/wago/commissioning/sessions/1/root-recovery')
-      .set('x-test-identity', 'admin')
+      .set('x-test-identity', 'resource-manager')
       .send({ confirm: true })
       .expect(201);
     expect(response.headers['cache-control']).toBe('no-store');

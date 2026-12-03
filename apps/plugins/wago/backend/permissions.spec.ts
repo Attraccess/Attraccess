@@ -1,4 +1,4 @@
-import { type ExecutionContext, ForbiddenException, type Type } from '@nestjs/common';
+import { type ExecutionContext, ForbiddenException, RequestMethod, type Type } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
 import {
@@ -11,8 +11,9 @@ import {
 import plugin from './plugin';
 import { createWagoTestStorage } from './storage/testing';
 import { controller } from './wago-service.test-fixture';
-import { commissioningSession } from './wago-live-updates.test-fixture';
-import { WAGO_PERMISSION, WagoLiveUpdatesService } from './wago-live-updates.service';
+import { sessionRow } from './rows.test-utils';
+import { WagoLiveUpdatesService } from './wago-live-updates.service';
+import { WAGO_PERMISSION } from './permissions';
 import type { WagoService } from './controllers/service';
 import type { WagoCommissioningService } from './commissioning/service';
 import type { WagoDiagnosticsService } from './diagnostics/service';
@@ -42,7 +43,7 @@ function handlers(type: Type) {
   return [...found].map(([name, handler]) => ({
     name,
     handler,
-    route: `${Reflect.getMetadata(METHOD_METADATA, handler)} ${Reflect.getMetadata(PATH_METADATA, type)}/${Reflect.getMetadata(PATH_METADATA, handler)}`,
+    route: `${RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod]} ${Reflect.getMetadata(PATH_METADATA, type)}/${Reflect.getMetadata(PATH_METADATA, handler)}`,
   }));
 }
 
@@ -98,7 +99,7 @@ describe('WAGO permissions: resources.update is the only permission', () => {
     const topics = new Map<string, PluginLiveTopic>();
     const test = createWagoTestStorage();
     await test.tables.controllers.insert(controller());
-    await test.tables.commissioningSessions.insert(commissioningSession(1));
+    await test.tables.commissioningSessions.insert(sessionRow({ id: 1 }));
     const context = {
       liveUpdates: { register: (topic: PluginLiveTopic) => (topics.set(topic.topic, topic), () => undefined) },
       storage: test.storage,
@@ -112,7 +113,18 @@ describe('WAGO permissions: resources.update is the only permission', () => {
       {} as WagoManagedRuntimeService,
       {} as WagoNetworkChangeService,
     ).onModuleInit();
-    expect(topics.size).toBeGreaterThan(0);
+    // Pinned so a dropped or renamed channel is noticed; a new channel must be added here (and is then checked below).
+    expect([...topics.keys()].sort()).toEqual([
+      'commissioning-sessions',
+      'commissioning-verification',
+      'configuration-baseline',
+      'configuration-revisions',
+      'controllers',
+      'diagnostics',
+      'managed-access',
+      'network-change',
+      'runtime-update',
+    ]);
 
     for (const [name, topic] of topics) {
       // Stored controller 1 and session 1 exist; revision channels address `<controller>:<offset>`.
