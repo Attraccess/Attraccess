@@ -150,18 +150,19 @@ Each endpoint has one row per state key such as `onOff.onOff`, updated in place.
 
 `GET /matter/endpoints/:id/state` returns `{ endpointRef, states: [...] }`, one entry per state key with these fields:
 
-| Field                | Meaning                                                                                                                                                                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`           | `<capability>.<attribute>`, for example `onOff.onOff`                                                                                                                                                                         |
-| `reported`           | The last value, when it was observed and received, where it came from (`subscription_report`, `read`, `command_response`) and its quality                                                                                     |
-| `freshness`          | `fresh`, `stale` or `unknown` (never reported), computed when you read it from `observedAt` and `staleAfterMs`                                                                                                                |
-| `staleAfterMs`       | Milliseconds after `observedAt` at which the value counts as stale: 600000 (10 minutes) by default, or twice the subscription's maximum interval when known                                                                   |
-| `requested`          | The value asked for, when, by whom, with the request ID and correlation ID                                                                                                                                                    |
-| `command`            | `none`, `requested`, `accepted`, `reported`, `uncertain` or `failed`, with the accepted and reported times                                                                                                                    |
-| `confirmed`          | `true` only when a report equal to the requested value arrived **after** the request, that report resolved the command (command `reported`; a failed command is never confirmed), and no external state change happened since |
-| `externalChange`     | A report that differs from the last one while no command was in flight (`requested` or `accepted`), also after a command settled                                                                                              |
-| `fault`              | A fault code, message and time, cleared by the next good report                                                                                                                                                               |
-| `uncertainActuation` | `true` while the command is `uncertain`                                                                                                                                                                                       |
+| Field                    | Meaning                                                                                                                                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stateKey`               | `<capability>.<attribute>`, for example `onOff.onOff`                                                                                                                                                                         |
+| `reported`               | The last value, when it was observed and received, where it came from (`subscription_report`, `read`, `command_response`) and its quality                                                                                     |
+| `freshness`              | `fresh`, `stale` or `unknown` (never reported), computed when you read it from `observedAt` and `staleAfterMs`                                                                                                                |
+| `staleAfterMs`           | Milliseconds after `observedAt` at which the value counts as stale: 600000 (10 minutes) by default, or twice the subscription's maximum interval when known                                                                   |
+| `requested`              | The value asked for, when, by whom, with the request ID and correlation ID                                                                                                                                                    |
+| `command`                | `none`, `requested`, `accepted`, `reported`, `uncertain` or `failed`, with the accepted and reported times                                                                                                                    |
+| `confirmed`              | `true` only when a report equal to the requested value arrived **after** the request, that report resolved the command (command `reported`; a failed command is never confirmed), and no external state change happened since |
+| `externalChange`         | A report that differs from the last one while no command was in flight (`requested` or `accepted`), also after a command settled                                                                                              |
+| `fault`                  | A fault code, message and time, cleared by the next good report                                                                                                                                                               |
+| `changedWhileUnobserved` | `{ at }` when a reconciliation found the value different after a period nobody observed the device (see [Recovery](#recovery-after-missed-observation)), else `null`                                                          |
+| `uncertainActuation`     | `true` while the command is `uncertain`                                                                                                                                                                                       |
 
 **Accepted never means done.** An accepted command is shown as accepted until the device reports the requested value. "After the request" compares the plugin's own receive time with the request time, so a device or sidecar clock running behind does not matter. A physical command that times out becomes `uncertain` and is never retried automatically; it stays uncertain until a matching report or a new request.
 
@@ -185,6 +186,71 @@ The sidecar's `device.state` and `command.outcome` events update the state rows:
 
 `GET` and `POST /matter/reconciliation` return the counters since the plugin started as `events`: `applied`, `outOfOrder`, `unknownEndpoint`, `inactiveNode`, `unmappedCluster`, `unknownCommand`, `futureTimestamp`, `oversizedValue` and `dropped`.
 
+## Health and Actuation History
+
+The sidecar keeps one managed subscription per node and reports on it: attribute values as `device.state`, Matter events
+as `device.event` and the subscription's health as `subscription.report`. Nobody creates or deletes these subscriptions
+by hand; `POST` and `DELETE /v1/subscriptions` answer `unsupported_capability`.
+
+### Health
+
+Each node has a health state, derived from the subscription reports and from time passing:
+
+| State         | Meaning                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `reachable`   | The subscription is active and the device reported within its silence window                                   |
+| `sleeping`    | A device that may sleep (an ICD or a battery device) is silent, but still inside its window. It is not offline |
+| `stale`       | The device should have reported by now, or the sidecar is reconnecting to it                                   |
+| `unreachable` | The sidecar lost the device, or the device stayed silent past its window                                       |
+| `faulted`     | The device reports a fault that blocks it, such as a jammed lock. The next completed operation clears it       |
+| `detached`    | The node is detached (see [Lifecycle](#lifecycle))                                                             |
+| `unknown`     | The plugin is not connected to the sidecar, or the sidecar has not reported the node yet                       |
+
+The **silence window** comes from what the device negotiated: the longest of the subscription's maximum interval, its
+ICD idle duration and its session idle interval, plus a grace of half of that (at least 30 seconds). Only while none of
+these is known, 10 minutes apply. A long-idle (LIT) lock that checks in once an hour is therefore `sleeping` for about
+90 minutes before it counts as `unreachable`.
+
+### Recovery after missed observation
+
+Observation can break: the subscription is lost, the device restarts, the sidecar restarts, or the plugin's event
+stream misses events. The plugin then reconciles explicitly, records the trigger (`subscription_reestablished`,
+`node_restarted`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`, `commissioned`, `manual`) as
+`lastTrigger` in the reconciliation status, and:
+
+1. applies the inventory as before,
+2. applies the sidecar's current values (`GET /v1/state`). A value that differs from the stored one is marked
+   **changed while not observed** with the time it was found. It is not an external change, no transition is invented
+   and nothing is audited for it,
+3. reads the events the device still holds from the first event number it may have missed (`POST
+/v1/nodes/{nodeId}/events/read`). They are recorded with the device's own timestamps and marked as recovered. If
+   the device no longer holds the oldest ones, exactly one **history gap** entry names the lost range. A sleeping or
+   unreachable device stays pending and is read on the next run.
+
+Every event passes a dedup ledger first (by fabric ID, node ID and event number; command outcomes by request ID and
+outcome), so a replayed stream, a new subscription's first report and a recovery read never record the same event
+twice. Events a new subscription delivers from before the plugin first watched the node are not history.
+
+The plugin stores its position in the sidecar's event stream and resumes from it after a restart. If the sidecar no
+longer has those events, the stream asks for a reconciliation, and the steps above recover what can be recovered.
+
+### Actuation History
+
+A node's history is a set of entries in the `matter` audit domain. It covers what the device reported, never telemetry:
+
+| Category      | Entries                                                                                                                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `security`    | `matter.lock_operated`, `lock_operation_failed`, `lock_alarm`, `door_state_changed`, `lock_user_changed`, `lock_state_changed` (changed outside Attraccess), `command_outcome`, `administrators_changed`, `history_gap`                                                              |
+| `operational` | `matter.node_health_changed` (only `unreachable`, `faulted` and `recovered`, at most once per node and transition in 15 minutes), `matter.reconciliation_run` (only when it failed, recovered events, found a gap or followed a sidecar restart, missed events or a fabric mismatch) |
+| `ota`         | `matter.ota_update`, reserved for firmware updates                                                                                                                                                                                                                                   |
+
+Every history entry is attributed to the **system**, never to an Attraccess user who did not act. The detail `origin`
+says where an actuation came from: `attraccess_command`, `external_fabric` (another ecosystem such as Apple Home),
+`manual`, `keypad`, `automatic`, `schedule`, `device` or `unknown`. A remote operation on Attraccess's own fabric
+counts as `attraccess_command` only when a command of the plugin explains it. A `command_outcome` carries the user who
+requested the command as `requestedBy`. Each entry has `nodeRef`, the event number and, when the device has a clock,
+`deviceTimestamp`; `observation` is `live` or `recovered`.
+
 ## Disable, upgrade and uninstall
 
 | Event                                                                                             | What happens to the Matter data                                                                                                                                                                             |
@@ -199,18 +265,20 @@ Export what you need before you uninstall, and plan to claim your nodes again af
 
 All endpoints are under `/api/matter/…`. Reading needs `matter.devices.read`, every change needs `matter.devices.manage` (see [Permissions](plugins/matter/permissions.md)). None of them sends a command to a device.
 
-| Endpoint                                                                                 | Purpose                                                                 |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `GET /matter/nodes?lifecycleState=&includeInactive=`                                     | List nodes (archived and removed are hidden unless requested)           |
-| `GET /matter/nodes/:id`                                                                  | One node with endpoints, clusters and capabilities                      |
-| `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | Edit `displayName`, `description`, `location`                           |
-| `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | The actions above                                                       |
-| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states }`: the state entries of an endpoint             |
-| `GET /matter/reconciliation`, `POST /matter/reconciliation`                              | Last result and the event counters (`events`); run a reconciliation now |
+| Endpoint                                                                                 | Purpose                                                                                      |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes?lifecycleState=&includeInactive=`                                     | List nodes (archived and removed are hidden unless requested)                                |
+| `GET /matter/nodes/:id`                                                                  | One node with endpoints, clusters and capabilities                                           |
+| `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | Edit `displayName`, `description`, `location`                                                |
+| `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | The actions above                                                                            |
+| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states }`: the state entries of an endpoint                                  |
+| `GET /matter/nodes/:id/health`                                                           | The node's health (also part of `GET /matter/nodes` and `/nodes/:id`)                        |
+| `GET /matter/nodes/:id/history?cursor=&limit=`                                           | The node's Actuation History, newest first, from the audit log (503 while it cannot be read) |
+| `GET /matter/reconciliation`, `POST /matter/reconciliation`                              | Last result and the event counters (`events`); run a reconciliation now                      |
 
 ## Audit
 
-The audit domain `matter` records `matter.node_quarantined`, `matter.node_detached`, `matter.node_reattached`, `matter.node_claimed`, `matter.node_relinked`, `matter.node_repaired`, `matter.node_archived`, `matter.node_restored`, `matter.node_force_removed`, `matter.node_metadata_updated`, `matter.endpoint_metadata_updated` and `matter.fabric_mismatch_detected`. They appear in the audit log UI with readable names, for example "Matter node quarantined". An entry's subject shows a number derived from the plugin UUID; the full UUID is in the entry's details (`nodeRef`, `endpointRef`, `fabricRef`). Entries carry only IDs, enums and flags, never device free text or secrets. The details of `matter.node_detached` and `matter.node_reattached` include `fabricId` and `nodeId`. Telemetry is never audited.
+The audit domain `matter` records `matter.node_quarantined`, `matter.node_detached`, `matter.node_reattached`, `matter.node_claimed`, `matter.node_relinked`, `matter.node_repaired`, `matter.node_archived`, `matter.node_restored`, `matter.node_force_removed`, `matter.node_metadata_updated`, `matter.endpoint_metadata_updated` and `matter.fabric_mismatch_detected`. They appear in the audit log UI with readable names, for example "Matter node quarantined". An entry's subject shows a number derived from the plugin UUID; the full UUID is in the entry's details (`nodeRef`, `endpointRef`, `fabricRef`). Entries carry only IDs, enums and flags, never device free text or secrets. The details of `matter.node_detached` and `matter.node_reattached` include `fabricId` and `nodeId`. Telemetry is never audited. The Actuation History entries are described in [Actuation History](#actuation-history).
 
 Commissioning, sharing and removal from the fabric (see [Commissioning](plugins/matter/commissioning.md)) record:
 

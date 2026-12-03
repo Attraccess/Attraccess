@@ -78,7 +78,7 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 | `sidecar_unavailable`              | 503       | The sidecar is shutting down, or (WebSocket only) 64 event stream clients are already connected                |
 | `timeout`                          | 504       | The request deadline passed                                                                                    |
 
-`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric` and `backup` are available. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
+`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric`, `backup`, `commissioning`, `inventory` and `subscriptions` are available; `commands`, `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
 
 **Timeouts and physical commands.** Requested, accepted and reported outcomes are distinct values. When a request for a physical operation times out, the result is reported as `uncertain` with `retryable: false`. An ambiguous physical command is never retried automatically.
 
@@ -118,7 +118,7 @@ Every event carries an event ID, schema version, timestamp, correlation context,
 - **Ordering** is guaranteed only within one sidecar run (one stream instance ID). Ordering across restarts is not promised.
 - **Delivery is at least once.** Consumers must drop duplicates by event ID.
 - **Resume.** A client connects to `/v1/events` (WebSocket), receives `hello` with the stream instance ID and head cursor, then sends `{"type":"resume","wireVersion":1}` with an optional `cursor`. The server replays everything after the cursor and continues live with no gap and no duplicate.
-- **Reconciliation.** If the cursor is malformed, expired, evicted, in the future or from an earlier sidecar run, the server sends `reconciliation-required` with `"snapshot": "unavailable"` and closes the connection with code 1000. This foundation has no snapshot to offer and never fabricates one.
+- **Reconciliation.** If the cursor is malformed, expired, evicted, in the future or from an earlier sidecar run, the server sends `reconciliation-required` with `"snapshot": "unavailable"` and closes the connection with code 1000. No snapshot travels with it and none is fabricated: the plugin reconciles through the REST snapshot (`GET /v1/state`) and reads missed device events from the devices (see [Health and Actuation History](plugins/matter/data-model.md#health-and-actuation-history)).
 - **Bounds.** Replay is bounded in memory by count (default 1,000 events) and age (default 5 minutes); idle events expire too.
 - **Client limit.** At most 64 WebSocket clients may be connected at once. A further upgrade is refused with 503 `sidecar_unavailable`. The version check comes first, so a client with a wrong version always gets 409 or 426, even when the limit is reached.
 - **First-message timeout.** A client that does not send `resume` within 30 seconds of connecting is closed with code 1008. A `ping` (`{"type":"ping","wireVersion":1}`, answered with `pong`) does not count: only `resume` stops the timer.
@@ -170,6 +170,6 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 ## What comes later
 
 - [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): production packaging and deployment.
-- Later Matter feature tickets: commissioning, the sidecar's device inventory, commands and subscriptions, device UI and flow nodes, Thread, OTA and a dedicated permission. The contract already defines the shapes of the inventory, `device.state` and `command.outcome`, and the plugin stores and reconciles them (see the [data model](plugins/matter/data-model.md)), but the sidecar still answers `unsupported_capability` for those families.
+- Later Matter feature tickets: commissioning, the sidecar's device inventory, commands and subscriptions, device UI and flow nodes, Thread, OTA and a dedicated permission. Commissioning, the inventory and managed subscriptions with health, device events and recovery reads are implemented (see the [data model](plugins/matter/data-model.md)). The sidecar still answers `unsupported_capability` for commands, Thread and OTA.
 
 See also the [operator guide](plugins/matter/operator.md).

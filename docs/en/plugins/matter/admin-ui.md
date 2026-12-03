@@ -84,7 +84,8 @@ recovery**, or **Open Infrastructure** for users who may only read); it never of
 
 ## Devices
 
-The list shows each device with its name (or product name and node ID), lifecycle state, whether it is reachable, vendor
+The list shows each device with its name (or product name and node ID), lifecycle state, its health (reachable,
+sleeping, stale, unreachable, faulted; a sleeping device is not shown as offline), vendor
 and product, software and hardware version, the number of endpoints and when it was last seen. **Show** filters by state;
 archived and removed devices are hidden unless you include them.
 
@@ -116,7 +117,13 @@ starts one.
 - the endpoints as a tree, each with its profile in plain words (such as "Door lock" or "Switch"), an editable name, the
   bridge it sits behind and whether the bridge sees it, and its current state with **Current** or **Stale** markers and
   the time of the observation,
+- **Health**: the state and since when, the last sign of life, the report interval, how long the device may stay
+  silent, its power-saving mode, an active fault, and a notice while events may have been missed,
+- a value found different after a period nobody observed the device carries **Changed while not observed**,
 - where the device is used in flows (not available yet: the page says "Not used in any flow"),
+- **History**: what the device reported, newest first, with where it came from (another ecosystem, the keypad, an
+  Attraccess command), recovered entries marked as such, and **Show older entries** for more. It is read from the audit
+  log; when that cannot be read, the page says so instead of showing an empty history,
 - a collapsed **Diagnostics** section with raw device types, cluster, attribute and command IDs and the capabilities as
   JSON. You never need it to use a device; it is meant for support.
 
@@ -151,7 +158,7 @@ Each says so, based on what the sidecar reports (feature families `thread`, `com
 
 ## Health
 
-One page with connection, compatibility, fabric, backup, reconciliation and event counters, the feature families the sidecar
+One page with connection, compatibility, fabric, backup, reconciliation and event counters, device health counts, the feature families the sidecar
 supports and, for users with `thread.network.read`, a Thread placeholder. A card that is not healthy links to the tab where
 you can fix it. The connection cards follow the status, which the page checks every 5 seconds; fabric, backup and
 reconciliation refresh every 30 seconds. Both pause while the browser tab is in the background.

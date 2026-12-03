@@ -150,18 +150,19 @@ Jeder Endpoint hat pro Zustandsschlüssel wie `onOff.onOff` eine Zeile, die an O
 
 `GET /matter/endpoints/:id/state` liefert `{ endpointRef, states: [...] }`, einen Eintrag pro Zustandsschlüssel mit diesen Feldern:
 
-| Feld                 | Bedeutung                                                                                                                                                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`           | `<capability>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                                                        |
-| `reported`           | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                                                                                  |
-| `freshness`          | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                                                                      |
-| `staleAfterMs`       | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                                                                                 |
-| `requested`          | Der angeforderte Wert, wann, von wem, mit Request-ID und Korrelations-ID                                                                                                                                                                                      |
-| `command`            | `none`, `requested`, `accepted`, `reported`, `uncertain` oder `failed`, mit den Zeiten für angenommen und gemeldet                                                                                                                                            |
-| `confirmed`          | `true` nur, wenn **nach** der Anforderung eine Meldung mit dem angeforderten Wert eintraf, diese Meldung den Befehl abgeschlossen hat (Befehl `reported`; ein fehlgeschlagener Befehl ist nie bestätigt) und seitdem keine externe Zustandsänderung stattfand |
-| `externalChange`     | Eine Meldung, die vom letzten Wert abweicht, während kein Befehl unterwegs war (`requested` oder `accepted`), auch nachdem ein Befehl abgeschlossen ist                                                                                                       |
-| `fault`              | Störungscode, Meldung und Zeit; wird von der nächsten guten Meldung gelöscht                                                                                                                                                                                  |
-| `uncertainActuation` | `true`, solange der Befehl `uncertain` ist                                                                                                                                                                                                                    |
+| Feld                     | Bedeutung                                                                                                                                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stateKey`               | `<capability>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                                                        |
+| `reported`               | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                                                                                  |
+| `freshness`              | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                                                                      |
+| `staleAfterMs`           | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                                                                                 |
+| `requested`              | Der angeforderte Wert, wann, von wem, mit Request-ID und Korrelations-ID                                                                                                                                                                                      |
+| `command`                | `none`, `requested`, `accepted`, `reported`, `uncertain` oder `failed`, mit den Zeiten für angenommen und gemeldet                                                                                                                                            |
+| `confirmed`              | `true` nur, wenn **nach** der Anforderung eine Meldung mit dem angeforderten Wert eintraf, diese Meldung den Befehl abgeschlossen hat (Befehl `reported`; ein fehlgeschlagener Befehl ist nie bestätigt) und seitdem keine externe Zustandsänderung stattfand |
+| `externalChange`         | Eine Meldung, die vom letzten Wert abweicht, während kein Befehl unterwegs war (`requested` oder `accepted`), auch nachdem ein Befehl abgeschlossen ist                                                                                                       |
+| `fault`                  | Störungscode, Meldung und Zeit; wird von der nächsten guten Meldung gelöscht                                                                                                                                                                                  |
+| `changedWhileUnobserved` | `{ at }`, wenn ein Abgleich den Wert nach einer unbeobachteten Zeit verändert vorfand (siehe [Wiederherstellung](#wiederherstellung-nach-unbeobachteter-zeit)), sonst `null`                                                                                  |
+| `uncertainActuation`     | `true`, solange der Befehl `uncertain` ist                                                                                                                                                                                                                    |
 
 **Angenommen heißt nie erledigt.** Ein angenommener Befehl bleibt „angenommen“, bis das Gerät den angeforderten Wert meldet. „Nach der Anforderung“ vergleicht die eigene Empfangszeit des Plugins mit der Zeit der Anforderung, eine nachgehende Uhr in Gerät oder Sidecar spielt also keine Rolle. Ein physischer Befehl, der in eine Zeitüberschreitung läuft, wird `uncertain` und nie automatisch wiederholt; er bleibt unsicher bis zu einer passenden Meldung oder einer neuen Anforderung.
 
@@ -185,6 +186,76 @@ Die Ereignisse `device.state` und `command.outcome` des Sidecars aktualisieren d
 
 `GET` und `POST /matter/reconciliation` liefern die Zähler seit dem Start des Plugins als `events`: `applied`, `outOfOrder`, `unknownEndpoint`, `inactiveNode`, `unmappedCluster`, `unknownCommand`, `futureTimestamp`, `oversizedValue` und `dropped`.
 
+## Zustand und Verlauf der Geräte
+
+Der Sidecar hält je Node ein verwaltetes Abonnement (Subscription) und meldet darüber: Attributwerte als `device.state`,
+Matter-Ereignisse als `device.event` und den Zustand des Abonnements als `subscription.report`. Niemand legt diese
+Abonnements von Hand an oder löscht sie; `POST` und `DELETE /v1/subscriptions` antworten mit `unsupported_capability`.
+
+### Zustand
+
+Jeder Node hat einen Zustand, abgeleitet aus den Meldungen des Abonnements und aus der verstrichenen Zeit:
+
+| Zustand       | Bedeutung                                                                                                                              |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `reachable`   | Das Abonnement ist aktiv, und das Gerät hat sich innerhalb seiner Funkstille gemeldet                                                  |
+| `sleeping`    | Ein Gerät, das schlafen darf (ein ICD oder ein Batteriegerät), schweigt, ist aber noch innerhalb seines Fensters. Es ist nicht offline |
+| `stale`       | Das Gerät hätte sich inzwischen melden müssen, oder der Sidecar verbindet sich gerade neu                                              |
+| `unreachable` | Der Sidecar hat das Gerät verloren, oder es hat länger als sein Fenster geschwiegen                                                    |
+| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein klemmendes Schloss. Der nächste abgeschlossene Vorgang hebt sie auf          |
+| `detached`    | Der Node ist getrennt (siehe [Lebenszyklus](#lebenszyklus))                                                                            |
+| `unknown`     | Das Plugin ist nicht mit dem Sidecar verbunden, oder der Sidecar hat den Node noch nicht gemeldet                                      |
+
+Das **Fenster der Funkstille** ergibt sich aus dem, was das Gerät ausgehandelt hat: dem längsten Wert aus dem maximalen
+Intervall des Abonnements, seiner ICD-Ruhezeit und seinem Session-Idle-Intervall, plus einer Toleranz von der Hälfte
+davon (mindestens 30 Sekunden). Nur solange nichts davon bekannt ist, gelten 10 Minuten. Ein Schloss mit langer
+Ruhezeit (LIT), das sich einmal pro Stunde meldet, ist daher etwa 90 Minuten lang `sleeping`, bevor es als
+`unreachable` gilt.
+
+### Wiederherstellung nach unbeobachteter Zeit
+
+Die Beobachtung kann abreißen: Das Abonnement geht verloren, das Gerät startet neu, der Sidecar startet neu, oder dem
+Ereignisstrom des Plugins fehlen Ereignisse. Das Plugin gleicht dann ausdrücklich ab, trägt den Auslöser
+(`subscription_reestablished`, `node_restarted`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`,
+`commissioned`, `manual`) als `lastTrigger` im Abgleichsstatus ein und
+
+1. übernimmt das Inventar wie bisher,
+2. übernimmt die aktuellen Werte des Sidecars (`GET /v1/state`). Ein Wert, der vom gespeicherten abweicht, wird als
+   **unbeobachtet geändert** mit dem Zeitpunkt markiert, zu dem er gefunden wurde. Er ist keine externe Änderung, es
+   wird kein Übergang erfunden und nichts dafür auditiert,
+3. liest die Ereignisse, die das Gerät noch hat, ab der ersten Ereignisnummer, die verpasst sein kann (`POST
+/v1/nodes/{nodeId}/events/read`). Sie werden mit den eigenen Zeitstempeln des Geräts eingetragen und als
+   nachträglich gelesen markiert. Hat das Gerät die ältesten nicht mehr, nennt genau ein Eintrag **Lücke im Verlauf**
+   den verlorenen Bereich. Ein schlafendes oder nicht erreichbares Gerät bleibt offen und wird beim nächsten Lauf
+   gelesen.
+
+Jedes Ereignis läuft zuerst durch ein Duplikat-Register (nach Fabric-ID, Node-ID und Ereignisnummer;
+Befehlsergebnisse nach Request-ID und Ergebnis). So trägt weder ein wiederholter Strom noch die erste Meldung eines
+neuen Abonnements noch ein Nachlesen dasselbe Ereignis zweimal ein. Ereignisse aus der Zeit, bevor das Plugin den Node
+erstmals beobachtet hat, gehören nicht zum Verlauf.
+
+Das Plugin speichert seine Position im Ereignisstrom des Sidecars und setzt nach einem Neustart dort fort. Hat der
+Sidecar diese Ereignisse nicht mehr, verlangt der Strom einen Abgleich, und die Schritte oben holen nach, was sich
+nachholen lässt.
+
+### Verlauf
+
+Der Verlauf eines Nodes besteht aus Einträgen in der Audit-Domäne `matter`. Er umfasst, was das Gerät gemeldet hat, nie
+Telemetrie:
+
+| Kategorie     | Einträge                                                                                                                                                                                                                                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `security`    | `matter.lock_operated`, `lock_operation_failed`, `lock_alarm`, `door_state_changed`, `lock_user_changed`, `lock_state_changed` (außerhalb von Attraccess geändert), `command_outcome`, `administrators_changed`, `history_gap`                                                                                       |
+| `operational` | `matter.node_health_changed` (nur `unreachable`, `faulted` und `recovered`, höchstens einmal je Node und Übergang in 15 Minuten), `matter.reconciliation_run` (nur wenn er fehlschlug, Ereignisse nachlas, eine Lücke fand oder auf einen Sidecar-Neustart, verpasste Ereignisse oder eine Fabric-Abweichung folgte) |
+| `ota`         | `matter.ota_update`, reserviert für Firmware-Updates                                                                                                                                                                                                                                                                 |
+
+Jeder Verlaufseintrag wird dem **System** zugeschrieben, nie einem Attraccess-Benutzer, der nicht gehandelt hat. Das
+Detail `origin` sagt, woher ein Vorgang kam: `attraccess_command`, `external_fabric` (ein anderes Ökosystem wie Apple
+Home), `manual`, `keypad`, `automatic`, `schedule`, `device` oder `unknown`. Ein Fernzugriff über die eigene Fabric von
+Attraccess gilt nur dann als `attraccess_command`, wenn ein Befehl des Plugins ihn erklärt. Ein `command_outcome` trägt
+den Benutzer, der den Befehl angefordert hat, als `requestedBy`. Jeder Eintrag hat `nodeRef`, die Ereignisnummer und,
+wenn das Gerät eine Uhr hat, `deviceTimestamp`; `observation` ist `live` oder `recovered`.
+
 ## Deaktivieren, Aktualisieren und Deinstallieren
 
 | Ereignis                                                                                                          | Was mit den Matter-Daten passiert                                                                                                                                                                                                             |
@@ -199,18 +270,20 @@ Sichern Sie vor dem Deinstallieren, was Sie brauchen, und planen Sie ein, die No
 
 Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.read`, jede Änderung `matter.devices.manage` (siehe [Berechtigungen](plugins/matter/permissions.md)). Keiner sendet einen Befehl an ein Gerät.
 
-| Endpunkt                                                                                 | Zweck                                                                              |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `GET /matter/nodes?lifecycleState=&includeInactive=`                                     | Nodes auflisten (archivierte und entfernte nur auf Anfrage)                        |
-| `GET /matter/nodes/:id`                                                                  | Ein Node mit Endpoints, Clustern und Fähigkeiten                                   |
-| `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | `displayName`, `description`, `location` bearbeiten                                |
-| `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | Die Aktionen oben                                                                  |
-| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states }`: die Zustandseinträge eines Endpoints                    |
-| `GET /matter/reconciliation`, `POST /matter/reconciliation`                              | Letztes Ergebnis und die Ereigniszähler (`events`); jetzt einen Abgleich ausführen |
+| Endpunkt                                                                                 | Zweck                                                                                       |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes?lifecycleState=&includeInactive=`                                     | Nodes auflisten (archivierte und entfernte nur auf Anfrage)                                 |
+| `GET /matter/nodes/:id`                                                                  | Ein Node mit Endpoints, Clustern und Fähigkeiten                                            |
+| `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | `displayName`, `description`, `location` bearbeiten                                         |
+| `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | Die Aktionen oben                                                                           |
+| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states }`: die Zustandseinträge eines Endpoints                             |
+| `GET /matter/nodes/:id/health`                                                           | Der Zustand des Nodes (auch Teil von `GET /matter/nodes` und `/nodes/:id`)                  |
+| `GET /matter/nodes/:id/history?cursor=&limit=`                                           | Der Verlauf des Nodes, neueste zuerst, aus dem Audit-Log (503, solange es nicht lesbar ist) |
+| `GET /matter/reconciliation`, `POST /matter/reconciliation`                              | Letztes Ergebnis und die Ereigniszähler (`events`); jetzt einen Abgleich ausführen          |
 
 ## Audit
 
-Die Audit-Domäne `matter` erfasst `matter.node_quarantined`, `matter.node_detached`, `matter.node_reattached`, `matter.node_claimed`, `matter.node_relinked`, `matter.node_repaired`, `matter.node_archived`, `matter.node_restored`, `matter.node_force_removed`, `matter.node_metadata_updated`, `matter.endpoint_metadata_updated` und `matter.fabric_mismatch_detected`. In der Oberfläche des Audit-Logs erscheinen sie mit lesbaren Namen, etwa „Matter node quarantined“. Der Gegenstand eines Eintrags zeigt eine aus der Plugin-UUID abgeleitete Zahl; die vollständige UUID steht in den Details des Eintrags (`nodeRef`, `endpointRef`, `fabricRef`). Die Einträge enthalten nur IDs, Aufzählungswerte und Kennzeichen, nie freien Text von Geräten oder Geheimnisse. Die Details von `matter.node_detached` und `matter.node_reattached` enthalten `fabricId` und `nodeId`. Telemetrie wird nie auditiert.
+Die Audit-Domäne `matter` erfasst `matter.node_quarantined`, `matter.node_detached`, `matter.node_reattached`, `matter.node_claimed`, `matter.node_relinked`, `matter.node_repaired`, `matter.node_archived`, `matter.node_restored`, `matter.node_force_removed`, `matter.node_metadata_updated`, `matter.endpoint_metadata_updated` und `matter.fabric_mismatch_detected`. In der Oberfläche des Audit-Logs erscheinen sie mit lesbaren Namen, etwa „Matter node quarantined“. Der Gegenstand eines Eintrags zeigt eine aus der Plugin-UUID abgeleitete Zahl; die vollständige UUID steht in den Details des Eintrags (`nodeRef`, `endpointRef`, `fabricRef`). Die Einträge enthalten nur IDs, Aufzählungswerte und Kennzeichen, nie freien Text von Geräten oder Geheimnisse. Die Details von `matter.node_detached` und `matter.node_reattached` enthalten `fabricId` und `nodeId`. Telemetrie wird nie auditiert. Die Verlaufseinträge beschreibt [Verlauf](#verlauf).
 
 Inbetriebnahme, Teilen und Entfernen aus der Fabric (siehe [Inbetriebnahme](plugins/matter/commissioning.md)) erfassen:
 
