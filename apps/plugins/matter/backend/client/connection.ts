@@ -137,6 +137,11 @@ export class SidecarConnection {
     if (cursor !== null) this.stream?.seed(cursor);
   }
 
+  /** The event stream's position: after a fresh start, the head the sidecar named when the stream connected. */
+  streamCursor(): string | null {
+    return this.stream?.cursor ?? null;
+  }
+
   onStateChange(handler: (status: ConnectionStatus) => void): () => void {
     this.stateHandlers.add(handler);
     return () => this.stateHandlers.delete(handler);

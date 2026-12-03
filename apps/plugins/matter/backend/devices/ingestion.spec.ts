@@ -146,6 +146,12 @@ describe('Matter device ingestion over a real sidecar connection', () => {
     expect(fake.resumes[resumesBefore]).toEqual({ cursor: stored });
   });
 
+  it('stores the head of a freshly started stream before any event, so a restart resumes in that stream', async () => {
+    await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
+    await until(async () => (await h.tables.streamPosition.get(1))?.cursor != null);
+    expect((await h.tables.streamPosition.get(1))?.cursor).toMatch(new RegExp(`^${fake.streamInstanceId}\\.`));
+  });
+
   it('reconciles after a successful commissioning, and not for other progress', async () => {
     await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
     await until(async () => (await reconciliation.status()).lastResult === 'applied');

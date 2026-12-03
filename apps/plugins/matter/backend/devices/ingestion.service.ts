@@ -51,7 +51,13 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     const connection = this.connectionService.connection;
     this.unsubscribe.push(
       connection.onStateChange((status) => {
-        if (status.state === 'connected') this.reconcile('connect');
+        if (status.state !== 'connected') return;
+        this.reconcile('connect');
+        // After a fresh start (another sidecar process, an expired cursor) the stream begins at the sidecar's head.
+        // Storing it now lets a plugin restart resume there instead of reading that stream as foreign until the next
+        // event. Only with nothing pending: every event up to the stream's cursor has then been applied.
+        const cursor = connection.streamCursor();
+        if (cursor !== null && this.pending.length === 0 && !this.draining) void this.storeCursor(cursor);
       }),
       connection.onReconciliationRequired((reason) => this.reconcile(triggerFor(reason))),
       connection.onEvent((event) => this.enqueue(event)),
