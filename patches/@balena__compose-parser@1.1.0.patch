@@ -1,0 +1,25 @@
+diff --git a/scripts/fetch-binary.js b/scripts/fetch-binary.js
+index 6b329a7178fab965fc1121d5c789d6af67f8a823..d04b96d86dcadbac6365c24c7322924f0a4ca39e 100644
+--- a/scripts/fetch-binary.js
++++ b/scripts/fetch-binary.js
+@@ -91,14 +91,12 @@ function downloadFile(url, logHost = true) {
+ }
+ 
+ async function extractTarGz(stream, targetDir) {
+-	await streamPipeline(
+-		stream,
+-		zlib.createGunzip(),
+-		tar.extract({
+-			cwd: targetDir,
+-			strip: 0,
+-		}),
+-	);
++	// tar 8 is no longer a stream; it reads the input itself and detects gzip.
++	await tar.extract({
++		input: stream,
++		cwd: targetDir,
++		strict: true,
++	});
+ }
+ 
+ async function fetchBinary() {

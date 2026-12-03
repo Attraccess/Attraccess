@@ -26,7 +26,7 @@ export async function verifyPackedPlugin(
 
   try {
     const paths = [];
-    await tar.t({ file: archive, onReadEntry: (entry) => paths.push(entry.path) });
+    await tar.t({ file: archive, onEntry: (entry) => void paths.push(entry.path) });
     for (const entry of entries) {
       if (!paths.includes(`package/${entry}`)) throw new Error(`Packed plugin is missing ${entry}`);
     }
