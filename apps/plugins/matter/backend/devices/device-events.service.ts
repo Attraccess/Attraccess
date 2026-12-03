@@ -228,9 +228,11 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       }
       row.connectionState = report.connectionState;
       row.subscriptionActive = report.subscriptionActive;
-      row.maxIntervalSec = report.maxIntervalSec;
+      // Without a subscription the sidecar knows no interval: the last negotiated one still says how long this
+      // device may be silent, so the window does not grow to the default while it is lost.
+      row.maxIntervalSec = report.maxIntervalSec ?? row.maxIntervalSec;
       row.intermittent = report.intermittent;
-      row.icd = report.icd === null ? null : JSON.stringify(report.icd);
+      row.icd = report.icd === null ? (row.icd ?? null) : JSON.stringify(report.icd);
       row.healthReason = report.reason;
       row.lastContactAt = latest(row.lastContactAt, report.lastAliveAt, report.lastReportAt);
       this.markReported(nodeRef);

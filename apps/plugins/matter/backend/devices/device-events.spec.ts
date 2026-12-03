@@ -238,6 +238,18 @@ describe('Matter device events, health and Actuation History', () => {
       expect(history().every((entry) => entry.details.category === 'operational')).toBe(true);
     });
 
+    it('keeps judging a lost node by its last negotiated interval, not the default window', async () => {
+      await events.ingestHealth(report(), at(0));
+      // The sidecar no longer knows an interval once the subscription is gone.
+      const lost = { connectionState: 'reconnecting', subscriptionActive: false, maxIntervalSec: null } as const;
+      await events.ingestHealth(report({ ...lost, reason: 'subscription_lost' }), at(1000));
+      await events.sweep(T0 + 89_000);
+      expect(await healthRow()).toMatchObject({ healthState: 'reachable', maxIntervalSec: 60 });
+      await events.sweep(T0 + 90_001);
+      expect((await healthRow())?.healthState).toBe('unreachable');
+      expect(history().map((entry) => entry.details.transition)).toEqual(['unreachable']);
+    });
+
     it('shows a sleeping ICD as sleeping, not offline, and never audits it', async () => {
       const icd = {
         operatingMode: 'lit' as const,
