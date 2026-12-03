@@ -302,9 +302,12 @@ export class PostgresAuditStore implements AuditStore {
       });
     if (filter.from !== undefined) builder.andWhere('audit.at >= :from', { from: filter.from });
     if (filter.to !== undefined) builder.andWhere('audit.at <= :to', { to: filter.to });
-    if (filter.beforeId !== undefined) builder.andWhere('audit.id < :beforeId', { beforeId: filter.beforeId });
+    // Oldest first only when asked to; the cursor then moves towards larger ids.
+    const ascending = filter.sortBy === 'at' && filter.sortDirection !== 'desc';
+    if (filter.beforeId !== undefined)
+      builder.andWhere(ascending ? 'audit.id > :beforeId' : 'audit.id < :beforeId', { beforeId: filter.beforeId });
     const rows = await builder
-      .orderBy('audit.id', 'DESC')
+      .orderBy('audit.id', ascending ? 'ASC' : 'DESC')
       .take(limit + 1)
       .getMany();
     const entries: AuditEntry[] = rows.slice(0, limit);

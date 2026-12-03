@@ -6,7 +6,12 @@ import {
   ResourceUsageLifecycleAttempt,
 } from '@attraccess/database-entities';
 import { ResourceType, ResourceUsageAction, USAGE_ENDING_KINDS } from '@attraccess/application-models';
-import type { OperatingIntervalRecord, OperatingTimelineSession } from '@attraccess/application-models';
+import type {
+  ListSort,
+  OperatingIntervalRecord,
+  OperatingTimelineSession,
+  OperatingTransitionSortField,
+} from '@attraccess/application-models';
 import { Inject, Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, LessThan, MoreThan, Not } from 'typeorm';
 import { unitOfWorkFor } from '../shared-unit-of-work';
@@ -22,6 +27,7 @@ import { isUniqueViolation } from '../../persistence-errors';
 import type { TransactionContext } from '../../transaction-context';
 import { UNIT_OF_WORK, UnitOfWork } from '../../unit-of-work';
 import { EntityManagerResolver } from '../entity-manager-resolver';
+import { findListSortOrder } from '../find-list-sort';
 import { findSelect } from '../find-options';
 import { RESOURCE_LOCK, lockResource } from '../resources/resource-locks';
 
@@ -226,13 +232,21 @@ export class TypeOrmOperatingTimelineStore implements OperatingTimelineStore {
     return { open: open && toIntervalRecord(open), latest: latest && toIntervalRecord(latest) };
   }
 
-  async pageIntervals(resourceId: number, page: number, limit: number): Promise<OperatingTimelinePage> {
+  async pageIntervals(
+    resourceId: number,
+    page: number,
+    limit: number,
+    sort: ListSort<OperatingTransitionSortField> = {},
+  ): Promise<OperatingTimelinePage> {
     const [rows, total] = await this.managers
       .resolve()
       .getRepository(ResourceOperatingInterval)
       .findAndCount({
         where: { resourceId },
-        order: { startTime: 'DESC' },
+        // A transition's timestamp is its interval's start or end; intervals do not overlap, so the start orders them.
+        order: findListSortOrder<ResourceOperatingInterval, OperatingTransitionSortField>(sort, {
+          timestamp: 'startTime',
+        }) ?? { startTime: 'DESC' },
         skip: (page - 1) * limit,
         take: limit,
       });

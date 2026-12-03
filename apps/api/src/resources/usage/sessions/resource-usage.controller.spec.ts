@@ -83,7 +83,7 @@ describe('usage history visibility', () => {
     const { controller, getResourceUsageHistory } = await build('full');
     const result = await controller.getHistory(5, { page: 1, limit: 10, userId: 2 }, request);
     expect(result.data).toEqual(sessions);
-    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 10, 2);
+    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 10, 2, { sortBy: undefined, sortDirection: undefined });
   });
 
   it("redacts other people's sessions for anonymous access and refuses a user filter", async () => {
@@ -100,7 +100,7 @@ describe('usage history visibility', () => {
   it("limits hidden activity to the viewer's own sessions", async () => {
     const { controller, getResourceUsageHistory } = await build('none');
     await controller.getHistory(5, { page: 1, limit: 10 }, request);
-    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 10, 1);
+    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 10, 1, { sortBy: undefined, sortDirection: undefined });
     await expect(controller.getHistory(5, { page: 1, limit: 10, userId: 2 }, request)).rejects.toThrow(
       ForbiddenException,
     );

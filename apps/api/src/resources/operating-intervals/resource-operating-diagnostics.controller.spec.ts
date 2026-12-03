@@ -4,7 +4,10 @@ import { ResourceOperatingDiagnosticsService } from './resource-operating-diagno
 
 describe('ResourceOperatingDiagnosticsController', () => {
   let diagnosticsService: jest.Mocked<
-    Pick<ResourceOperatingDiagnosticsService, 'getCurrentState' | 'getTransitionHistory' | 'getDataQualityReport' | 'verifyTimeline'>
+    Pick<
+      ResourceOperatingDiagnosticsService,
+      'getCurrentState' | 'getTransitionHistory' | 'getDataQualityReport' | 'verifyTimeline'
+    >
   >;
   let controller: ResourceOperatingDiagnosticsController;
 
@@ -21,20 +24,30 @@ describe('ResourceOperatingDiagnosticsController', () => {
   });
 
   it('returns the current state for the requested resource', async () => {
-    await expect(controller.getState(12)).resolves.toEqual({ state: 'idle', openInterval: null, lastTransitionAt: null });
+    await expect(controller.getState(12)).resolves.toEqual({
+      state: 'idle',
+      openInterval: null,
+      lastTransitionAt: null,
+    });
     expect(diagnosticsService.getCurrentState).toHaveBeenCalledWith(12);
   });
 
   it('passes pagination defaults to the transition history', async () => {
     await controller.getTransitions(12, {});
 
-    expect(diagnosticsService.getTransitionHistory).toHaveBeenCalledWith(12, 1, 20);
+    expect(diagnosticsService.getTransitionHistory).toHaveBeenCalledWith(12, 1, 20, {
+      sortBy: undefined,
+      sortDirection: undefined,
+    });
   });
 
   it('passes explicit pagination through', async () => {
-    await controller.getTransitions(12, { page: 3, limit: 5 });
+    await controller.getTransitions(12, { page: 3, limit: 5, sortBy: 'timestamp', sortDirection: 'asc' });
 
-    expect(diagnosticsService.getTransitionHistory).toHaveBeenCalledWith(12, 3, 5);
+    expect(diagnosticsService.getTransitionHistory).toHaveBeenCalledWith(12, 3, 5, {
+      sortBy: 'timestamp',
+      sortDirection: 'asc',
+    });
   });
 
   it('rejects an inverted range', () => {

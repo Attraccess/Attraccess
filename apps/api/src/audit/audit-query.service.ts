@@ -53,6 +53,8 @@ export class AuditQueryService {
           from: query.from === undefined ? undefined : new Date(query.from),
           to: query.to === undefined ? undefined : new Date(query.to),
           beforeId: query.beforeId,
+          sortBy: query.sortBy,
+          sortDirection: query.sortDirection,
         },
         limit,
       );

@@ -285,6 +285,20 @@ describe('PostgresAuditStore on independent connections', () => {
       expect(filtered.hasMore).toBe(false);
     });
 
+    it('lists oldest first on request, the cursor then moving towards newer entries', async () => {
+      for (const id of [1, 2, 3]) await store.appendDurably(draft(id, { n: id }), open);
+      const oldest = await store.findEntries({ notBefore: new Date(0), sortBy: 'at', sortDirection: 'asc' }, 2);
+      expect(oldest.entries.map((entry) => entry.subjectId)).toEqual([1, 2]);
+      expect(oldest.hasMore).toBe(true);
+      const next = await store.findEntries(
+        { notBefore: new Date(0), sortBy: 'at', sortDirection: 'asc', beforeId: oldest.entries[1].id },
+        2,
+      );
+      expect(next.entries.map((entry) => entry.subjectId)).toEqual([3]);
+      const newest = await store.findEntries({ notBefore: new Date(0), sortBy: 'at', sortDirection: 'desc' }, 5);
+      expect(newest.entries.map((entry) => entry.subjectId)).toEqual([3, 2, 1]);
+    });
+
     it('hydrates legacy password-policy details from the overflow table', async () => {
       // The overflow table comes from the migration track.
       await main.query('INSERT INTO password_policy_audit_overflow VALUES (5, \'{"minLength":12}\')');

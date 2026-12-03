@@ -1,8 +1,14 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, IntersectionType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
-import { FORM_SCOPES, ResourceFormAction, type FormScope } from '@attraccess/application-models';
-import { PaginationOptionsDto } from '../../../types/request';
+import {
+  FORM_SCOPES,
+  FORM_SORT_FIELDS,
+  FORM_SUBMISSION_SORT_FIELDS,
+  ResourceFormAction,
+  type FormScope,
+} from '@attraccess/application-models';
+import { PaginationOptionsDto, SortOptionsDto } from '../../../types/request';
 import { PaginatedResponse } from '../../../types/response';
 import { FormResponseDto } from './form-response.dto';
 import { rawValue } from './raw-value.transform';
@@ -10,7 +16,10 @@ import { rawValue } from './raw-value.transform';
 const toNumber = ({ value }: { value: unknown }) =>
   value === undefined || value === '' ? undefined : typeof value === 'string' ? Number(value) : value;
 
-export class FormListQueryDto extends PaginationOptionsDto {
+export class FormListQueryDto extends IntersectionType(
+  PaginationOptionsDto,
+  SortOptionsDto(FORM_SORT_FIELDS, 'FormSortField'),
+) {
   @ApiPropertyOptional({ description: 'Only forms of this scope', enum: FORM_SCOPES, enumName: 'FormScope' })
   @IsOptional()
   @IsIn(FORM_SCOPES)
@@ -166,7 +175,10 @@ export class ResourceApplicableFormDto {
   effective!: FormRequiredFlagsDto;
 }
 
-export class FormSubmissionsQueryDto extends PaginationOptionsDto {
+export class FormSubmissionsQueryDto extends IntersectionType(
+  PaginationOptionsDto,
+  SortOptionsDto(FORM_SUBMISSION_SORT_FIELDS, 'FormSubmissionSortField'),
+) {
   @ApiPropertyOptional({ description: 'Only submissions given for this resource', type: Number })
   @IsOptional()
   @Transform(toNumber)

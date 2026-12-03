@@ -141,13 +141,11 @@ describe('What a whole running session keeps when it moves to another project', 
   it.each([1, 2])(
     'applies an extension asked for while the move is pending to the same record, then on the new project (limit %i)',
     async (limit) => {
-      await scope.source
-        .getRepository(Resource)
-        .update(1, {
-          maxParallelSessions: limit,
-          maxSessionDurationMinutes: 480,
-          requireSessionDurationEstimate: true,
-        });
+      await scope.source.getRepository(Resource).update(1, {
+        maxParallelSessions: limit,
+        maxSessionDurationMinutes: 480,
+        requireSessionDurationEstimate: true,
+      });
       const started = await scope.usage.startSession(1, scope.users[0], { projectId: 1, estimatedDurationMinutes: 60 });
       const parked = gate();
       scope.flow.runFlow.mockImplementationOnce(parked.pass);

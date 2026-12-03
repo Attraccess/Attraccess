@@ -27,6 +27,7 @@ export class ProjectUsageService {
       projectId,
       { startDate: query.startDate, endDate: query.endDate },
       { page: query.page, limit: query.limit },
+      { sortBy: query.sortBy, sortDirection: query.sortDirection },
     );
 
     const nextPage = computeNextPage(query.page, query.limit, total);

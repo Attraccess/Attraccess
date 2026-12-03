@@ -61,6 +61,7 @@ describe('ProjectUsageService', () => {
         5,
         { startDate: undefined, endDate: undefined },
         { page: 1, limit: 1 },
+        { sortBy: undefined, sortDirection: undefined },
       );
       expect(result.data).toHaveLength(1);
       expect(result.total).toBe(3);

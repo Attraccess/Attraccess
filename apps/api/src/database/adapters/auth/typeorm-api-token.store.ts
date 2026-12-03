@@ -1,8 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { ApiTokenChanges, ApiTokenPage, ApiTokenRecord, NewApiToken } from '@attraccess/application-models';
+import type {
+  ApiTokenChanges,
+  ApiTokenListQuery,
+  ApiTokenPage,
+  ApiTokenRecord,
+  NewApiToken,
+} from '@attraccess/application-models';
 import { ApiToken, ApiTokenPermission } from '@attraccess/database-entities';
-import { EntityManager, IsNull, Repository } from 'typeorm';
+import { EntityManager, FindOptionsOrder, ILike, IsNull, Repository } from 'typeorm';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import type { ApiTokenStore } from '../../../users-and-auth/auth/api-token/api-token.port';
 
@@ -17,6 +23,18 @@ export function toApiTokenRecord(token: ApiToken): ApiTokenRecord {
     revokedAt: token.revokedAt,
     permissionKeys: (token.apiTokenPermissions ?? []).map(({ permissionKey }) => permissionKey),
   };
+}
+
+/** `%` and `_` in a search term match themselves, not any text. */
+function escapeLike(term: string): string {
+  return term.replace(/[\\%_]/g, (character) => `\\${character}`);
+}
+
+/** The requested order (empty values last, the id breaking ties), else the newest first. */
+function apiTokenOrder(sort: ApiTokenListQuery): FindOptionsOrder<ApiToken> {
+  if (!sort.sortBy) return { createdAt: 'DESC', id: 'DESC' };
+  const direction = sort.sortDirection === 'desc' ? 'DESC' : 'ASC';
+  return { [sort.sortBy]: { direction, nulls: 'LAST' }, id: direction };
 }
 
 async function replacePermissions(
@@ -37,10 +55,12 @@ export class TypeOrmApiTokenStore implements ApiTokenStore {
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: ScopedUnitOfWork<EntityManager>,
   ) {}
 
-  async listActive(userId: number, page: number, limit: number): Promise<ApiTokenPage> {
+  async listActive(userId: number, query: ApiTokenListQuery): Promise<ApiTokenPage> {
+    const { page, limit } = query;
+    const search = query.search?.trim();
     const [rows, total] = await this.tokens.findAndCount({
-      where: { userId, revokedAt: IsNull() },
-      order: { createdAt: 'DESC', id: 'DESC' },
+      where: { userId, revokedAt: IsNull(), ...(search ? { name: ILike(`%${escapeLike(search)}%`) } : {}) },
+      order: apiTokenOrder(query),
       relations: { apiTokenPermissions: true },
       skip: (page - 1) * limit,
       take: limit,

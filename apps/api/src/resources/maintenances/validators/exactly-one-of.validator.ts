@@ -10,10 +10,7 @@ import {
  * Validates that exactly one of the given property names has a truthy value (and the rest are null/undefined/0).
  * Use on a class; the constraint receives the whole object.
  */
-export function ExactlyOneOf(
-  propertyNames: [string, string],
-  validationOptions?: ValidationOptions
-) {
+export function ExactlyOneOf(propertyNames: [string, string], validationOptions?: ValidationOptions) {
   return function (object: object, propertyName: string) {
     registerDecorator({
       name: 'exactlyOneOf',
@@ -29,7 +26,7 @@ export function ExactlyOneOf(
 @ValidatorConstraint({ name: 'exactlyOneOf', async: false })
 export class ExactlyOneOfConstraint implements ValidatorConstraintInterface {
   validate(_value: unknown, args: ValidationArguments) {
-    const [props] = args.constraints as [ [string, string] ];
+    const [props] = args.constraints as [[string, string]];
     const obj = args.object as Record<string, unknown>;
     const a = obj[props[0]];
     const b = obj[props[1]];
@@ -43,7 +40,7 @@ export class ExactlyOneOfConstraint implements ValidatorConstraintInterface {
   }
 
   defaultMessage(args: ValidationArguments) {
-    const [props] = args.constraints as [ [string, string] ];
+    const [props] = args.constraints as [[string, string]];
     return `Exactly one of ${props[0]} or ${props[1]} must be set (and positive).`;
   }
 }

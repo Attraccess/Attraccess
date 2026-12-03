@@ -59,3 +59,7 @@ export interface MaintenanceScheduleRecord {
   usageCountConfig?: MaintenanceUsageCountConfigRecord | null;
   timeIntervalConfig?: MaintenanceDurationConfigRecord | null;
 }
+
+/** Fields a resource's maintenance list can be sorted by; soonest `startTime` first is the default order. */
+export const MAINTENANCE_SORT_FIELDS = ['startTime', 'endTime', 'completedAt'] as const;
+export type MaintenanceSortField = (typeof MAINTENANCE_SORT_FIELDS)[number];

@@ -16,6 +16,7 @@ import {
   UsageSessionEndReason,
 } from '@attraccess/application-models';
 import type { SupervisionMode, UsageSessionResource } from '@attraccess/application-models';
+import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
   UsageLifecycleAttempt,
@@ -50,6 +51,7 @@ import * as projectChanges from './project-change-queries';
 import { toUsageLifecycleAttempt, toUsageSession } from './usage-session-mapping';
 import { toResourceRecord } from '../resources/resource-mapping';
 import { findRelations } from '../find-options';
+import { findListSortOrder } from '../find-list-sort';
 import { RESOURCE_LOCK, lockResource } from '../resources/resource-locks';
 import { ACTIVE_METER } from '../metering/meter-rows';
 
@@ -71,6 +73,13 @@ const toAttempt = toUsageLifecycleAttempt;
 /** For reads that load the resource and the user relation. */
 const toSessionWithParties = (row: ResourceUsage): UsageSessionWithParties =>
   toUsageSession(row) as UsageSessionWithParties;
+
+/** The entity property of each sortable usage history field. */
+const USAGE_HISTORY_SORT_PROPERTIES = {
+  startTime: 'startTime',
+  endTime: 'endTime',
+  usageInMinutes: 'usageInMinutes',
+} as const satisfies Record<UsageHistorySortField, keyof ResourceUsage>;
 
 /** TypeORM implementation of the usage session port. */
 @Injectable()
@@ -206,7 +215,13 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     return session && toSession(session);
   }
 
-  async findHistory(resourceId: number, page: number, limit: number, userId?: number): Promise<SessionPage> {
+  async findHistory(
+    resourceId: number,
+    page: number,
+    limit: number,
+    userId?: number,
+    sort: ListSort<UsageHistorySortField> = {},
+  ): Promise<SessionPage> {
     const where: { resourceId: number; lifecyclePending: boolean; userId?: number } = {
       resourceId,
       lifecyclePending: false,
@@ -219,7 +234,9 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        order: { startTime: 'DESC' },
+        order: findListSortOrder<ResourceUsage, UsageHistorySortField>(sort, USAGE_HISTORY_SORT_PROPERTIES) ?? {
+          startTime: 'DESC',
+        },
         relations: findRelations(DETAIL_RELATIONS),
       });
     return { data: toSessions(data), total };

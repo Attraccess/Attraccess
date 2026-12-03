@@ -1,3 +1,5 @@
+import type { ListSort } from './list-sort';
+
 export enum FormFieldType {
   TEXT = 'text',
   NUMBER = 'number',
@@ -20,3 +22,13 @@ export enum ResourceFormAction {
 export type FormScope = 'resource' | 'group' | 'global';
 
 export const FORM_SCOPES: readonly FormScope[] = ['resource', 'group', 'global'];
+
+/** Fields the form list can be sorted by; without one it lists by name. */
+export const FORM_SORT_FIELDS = ['name', 'scope'] as const;
+export type FormSortField = (typeof FORM_SORT_FIELDS)[number];
+export type FormListSort = ListSort<FormSortField>;
+
+/** Fields the submissions of a form can be sorted by; without one they list newest first. */
+export const FORM_SUBMISSION_SORT_FIELDS = ['createdAt', 'action'] as const;
+export type FormSubmissionSortField = (typeof FORM_SUBMISSION_SORT_FIELDS)[number];
+export type FormSubmissionListSort = ListSort<FormSubmissionSortField>;

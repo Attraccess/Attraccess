@@ -209,3 +209,7 @@ export interface UsageLifecycleAttempt {
   billingItems: UsageBillingItemDraft[];
   createdAt?: Date;
 }
+
+/** Fields a resource's usage history can be sorted by; newest `startTime` first is the default order. */
+export const USAGE_HISTORY_SORT_FIELDS = ['startTime', 'endTime', 'usageInMinutes'] as const;
+export type UsageHistorySortField = (typeof USAGE_HISTORY_SORT_FIELDS)[number];

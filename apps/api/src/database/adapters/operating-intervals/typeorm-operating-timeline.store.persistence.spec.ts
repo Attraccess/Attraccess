@@ -167,6 +167,20 @@ describe('TypeOrmOperatingTimelineStore reads', () => {
     );
   });
 
+  it('pages intervals oldest or newest first when sorted by timestamp', async () => {
+    await interval(1, '08:00:00', '08:30:00');
+    await interval(1, '09:00:00', '09:30:00');
+    await interval(1, '10:00:00', null);
+    const starts = async (sort: Parameters<typeof store.pageIntervals>[3]) =>
+      (await store.pageIntervals(1, 1, 2, sort)).intervals.map(({ startTime }) =>
+        startTime.toISOString().slice(11, 16),
+      );
+
+    expect(await starts({ sortBy: 'timestamp', sortDirection: 'asc' })).toEqual(['08:00', '09:00']);
+    expect(await starts({ sortBy: 'timestamp', sortDirection: 'desc' })).toEqual(['10:00', '09:00']);
+    expect(await starts({})).toEqual(['10:00', '09:00']);
+  });
+
   it('pages intervals newest first and reports the current state and open count', async () => {
     await interval(1, '08:00:00', '08:30:00');
     await interval(1, '09:00:00', '09:30:00');

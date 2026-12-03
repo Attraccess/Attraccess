@@ -99,7 +99,7 @@ describe('ApiTokenService', () => {
     );
     expect(updated.permissionKeys).toEqual(['resources.read']);
     store.listActive.mockResolvedValue({ data: [record({ permissionKeys: ['acme.widgets.read'] })], total: 1 });
-    expect((await service.list(3, 1, 10)).data[0].permissionKeys).toEqual([]);
+    expect((await service.list(3, { page: 1, limit: 10 })).data[0].permissionKeys).toEqual([]);
   });
 
   it('clears the expiry when null is given', async () => {
@@ -131,9 +131,9 @@ describe('ApiTokenService', () => {
   it('paginates active tokens', async () => {
     store.listActive.mockResolvedValue({ data: [], total: 12 });
 
-    await expect(service.list(3, 2, 10)).resolves.toEqual({ data: [], total: 12, page: 2, limit: 10 });
+    await expect(service.list(3, { page: 2, limit: 10 })).resolves.toEqual({ data: [], total: 12, page: 2, limit: 10 });
 
-    expect(store.listActive).toHaveBeenCalledWith(3, 2, 10);
+    expect(store.listActive).toHaveBeenCalledWith(3, { page: 2, limit: 10 });
   });
 
   it('refuses permissions no longer held by the owner', async () => {

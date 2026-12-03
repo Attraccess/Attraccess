@@ -1,4 +1,4 @@
-import type { ResourceMaintenanceRecord } from '@attraccess/application-models';
+import type { ListSort, MaintenanceSortField, ResourceMaintenanceRecord } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
 
 export const RESOURCE_MAINTENANCE_STORE = Symbol.for('attraccess.resources.maintenance-store');
@@ -10,6 +10,10 @@ export interface MaintenancePageFilter {
   now: Date;
   skip: number;
   take: number;
+  /** Without a field, soonest start first. */
+  sort?: ListSort<MaintenanceSortField>;
+  /** Matches the reason, case-insensitively. */
+  search?: string;
 }
 
 /** Why a user may manage a resource's maintenance, or that the resource is gone. */
@@ -34,7 +38,7 @@ export interface CreateScheduledMaintenanceInput {
 export interface ResourceMaintenanceStore {
   resourceExists(resourceId: number): Promise<boolean>;
 
-  /** Maintenances of a resource, soonest start first, with the users that created and completed them. */
+  /** Maintenances of a resource, soonest start first unless sorted, with the users that created and completed them. */
   page(
     resourceId: number,
     filter: MaintenancePageFilter,

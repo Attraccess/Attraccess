@@ -25,7 +25,13 @@ export class ApiTokenController {
     @Req() request: AuthenticatedRequest,
     @Query() query: ListApiTokensQueryDto,
   ): Promise<PaginatedApiTokensResponseDto> {
-    const result = await this.apiTokenService.list(request.user.id, query.page, query.limit);
+    const result = await this.apiTokenService.list(request.user.id, {
+      page: query.page,
+      limit: query.limit,
+      search: query.search,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
+    });
     return {
       ...result,
       data: result.data.map(toMetadata),

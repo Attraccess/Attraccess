@@ -2,7 +2,9 @@ import type {
   BillingAllocationRecord,
   BillingTransactionDetail,
   BillingTransactionRecord,
+  BillingTransactionSortField,
   BillingTransactionStatus,
+  ListSort,
   ProjectSwitchCharging,
   SwitchedSessionCharge,
   UsageReceiptSource,
@@ -53,8 +55,7 @@ export type RefundAuditFactory = (refund: BillingTransactionRecord) => AuditEven
 export type RefundRejection = 'not-found' | 'exceeds-refundable';
 
 export type RefundOutcome =
-  | { status: 'refunded'; refund: BillingTransactionRecord }
-  | { status: 'rejected'; reason: RefundRejection };
+  { status: 'refunded'; refund: BillingTransactionRecord } | { status: 'rejected'; reason: RefundRejection };
 
 export interface SettleUsageChargeInput {
   /** The usage's open (pending) transaction, or null when none exists yet. */
@@ -120,10 +121,11 @@ export interface BillingLedgerStore {
    */
   findSwitchedSessionCharge(usageId: number, userId: number): Promise<SwitchedSessionCharge | null>;
 
-  /** Newest first. */
+  /** Newest first unless `sort` names a field; the id breaks ties. */
   listTransactionsForUser(
     userId: number,
     page: { page: number; limit: number },
+    sort?: ListSort<BillingTransactionSortField>,
   ): Promise<{ transactions: BillingTransactionDetail[]; total: number }>;
 
   /** `ownerId` restricts the lookup to that user's transactions; without it any transaction matches. */

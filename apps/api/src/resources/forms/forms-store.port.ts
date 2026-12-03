@@ -1,10 +1,12 @@
 import type {
   ApplicableFormRecord,
   FormFieldType,
+  FormListSort,
   FormRecord,
   FormResourceOverrideRecord,
   FormScope,
   FormSubmissionListRecord,
+  FormSubmissionListSort,
   ResourceFormAction,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
@@ -42,7 +44,7 @@ export type FormFieldUpdate = FormFieldInput & { id?: number };
 export type FormUpdateResult =
   { status: 'updated'; form: FormRecord } | { status: 'form-missing' } | { status: 'field-missing'; fieldId: number };
 
-export interface FormListFilter {
+export interface FormListFilter extends FormListSort {
   scope?: FormScope;
   resourceId?: number;
   groupId?: number;
@@ -139,9 +141,9 @@ export interface ResourceFormStore {
   /** False when there was no override. */
   deleteOverride(formId: number, resourceId: number): Promise<boolean>;
 
-  /** Submissions of a form, newest first, optionally of one resource only. */
+  /** Submissions of a form, newest first unless sorted, optionally of one resource only. */
   listSubmissions(
     formId: number,
-    filter: { resourceId?: number; page: number; limit: number },
+    filter: FormSubmissionListSort & { resourceId?: number; page: number; limit: number },
   ): Promise<{ items: FormSubmissionListRecord[]; total: number }>;
 }

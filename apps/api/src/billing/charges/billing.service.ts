@@ -21,6 +21,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 import { ResourceFlowsService } from '../../resources/flows/resource-flows.service';
 import { OperatingShare, operatingBreakdown } from '../../resources/operating-intervals/operating-share';
 import { PaginationOptions } from '../../types/request';
+import type { BillingTransactionSortField, ListSort } from '@attraccess/application-models';
 import { BillingLedger } from '../accounting/billing-ledger';
 import { BillingConfigurationDto } from '../dto/configuration.dto';
 import { RefundTransactionDto } from '../dto/refund-transaction.dto';
@@ -385,7 +386,10 @@ export class BillingService {
     return this.ledger.getTransactionIdForUsage(usageId, userId);
   }
 
-  async getHistory(userId: number, options: PaginationOptions): Promise<BillingTransactionPage> {
+  async getHistory(
+    userId: number,
+    options: PaginationOptions & ListSort<BillingTransactionSortField>,
+  ): Promise<BillingTransactionPage> {
     return this.ledger.getHistory(userId, options);
   }
 

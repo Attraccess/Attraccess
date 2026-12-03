@@ -4,6 +4,8 @@ import {
   ResourceMeteringSessionStatus,
   type BillingTransactionDetail,
   type BillingTransactionRecord,
+  type BillingTransactionSortField,
+  type ListSort,
   type SwitchedSessionCharge,
   type UsageReceiptSource,
 } from '@attraccess/application-models';
@@ -27,6 +29,7 @@ import { findSwitchedSessionCharge } from './switched-session-queries';
 import { signedRefundAmount } from '../../../billing/accounting/refund-amount';
 import { TransactionContextResolver } from '../transaction-context';
 import { toTransactionDetail, toTransactionRecord, toUsageReceipt } from './billing-mappers';
+import { findListSortOrder } from '../find-list-sort';
 import { findRelations } from '../find-options';
 
 /** The line the billing factor adds to a bill; it is no charge of its own. */
@@ -59,13 +62,19 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
   async listTransactionsForUser(
     userId: number,
     { page, limit }: { page: number; limit: number },
+    sort: ListSort<BillingTransactionSortField> = {},
   ): Promise<{ transactions: BillingTransactionDetail[]; total: number }> {
     const [rows, total] = await this.transactions.findAndCount({
       where: { userId },
       skip: (page - 1) * limit,
       take: limit,
       relations: findRelations(DETAIL_RELATIONS),
-      order: { createdAt: 'DESC', id: 'DESC' },
+      order: findListSortOrder<BillingTransaction, BillingTransactionSortField>(sort, {
+        id: 'id',
+        createdAt: 'createdAt',
+        status: 'status',
+        amount: 'amount',
+      }) ?? { createdAt: 'DESC', id: 'DESC' },
     });
     return { transactions: rows.map(toTransactionDetail), total };
   }

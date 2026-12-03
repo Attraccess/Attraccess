@@ -49,15 +49,15 @@ describe('API token revocation with PostgreSQL', () => {
   });
 
   it('lists only active tokens belonging to the current owner and removes them after revocation', async () => {
-    const before = await service.list(1, 1, 10);
+    const before = await service.list(1, { page: 1, limit: 10 });
     expect(before.total).toBe(1);
     expect(before.data.map((token) => token.id)).toEqual([1]);
 
     await service.revoke(1, 1);
 
-    expect(await service.list(1, 1, 10)).toMatchObject({ data: [], total: 0 });
+    expect(await service.list(1, { page: 1, limit: 10 })).toMatchObject({ data: [], total: 0 });
     expect((await database.getRepository(ApiToken).findOneByOrFail({ id: 1 })).revokedAt).toBeInstanceOf(Date);
-    expect((await service.list(2, 1, 10)).data.map((token) => token.id)).toEqual([3]);
+    expect((await service.list(2, { page: 1, limit: 10 })).data.map((token) => token.id)).toEqual([3]);
   });
 
   it("prevents modifying or revoking an already revoked token or another owner's token", async () => {
@@ -72,7 +72,7 @@ describe('API token revocation with PostgreSQL', () => {
 
     const stored = await database.getRepository(ApiToken).findOneByOrFail({ id: apiToken.id });
     expect(stored.tokenHash).toBe(`h:${token}`);
-    expect(JSON.stringify(await service.list(1, 1, 10))).not.toContain(token);
-    expect(JSON.stringify(await service.list(1, 1, 10))).not.toContain(stored.tokenHash);
+    expect(JSON.stringify(await service.list(1, { page: 1, limit: 10 }))).not.toContain(token);
+    expect(JSON.stringify(await service.list(1, { page: 1, limit: 10 }))).not.toContain(stored.tokenHash);
   });
 });

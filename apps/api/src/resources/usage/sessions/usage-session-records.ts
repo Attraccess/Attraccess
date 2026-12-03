@@ -1,5 +1,6 @@
 import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
 import type { UsageSession, UsageSessionUser } from '@attraccess/application-models';
+import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
@@ -122,10 +123,11 @@ export class UsageSessionRecords {
     page = 1,
     limit = 10,
     userId?: number,
+    sort: ListSort<UsageHistorySortField> = {},
   ): Promise<{ data: UsageSession[]; total: number }> {
     if (userId) this.logger.debug(`Filtering usage history by userId ${userId}`);
 
-    const { data, total } = await this.sessionStore.findHistory(resourceId, page, limit, userId);
+    const { data, total } = await this.sessionStore.findHistory(resourceId, page, limit, userId, sort);
 
     this.logger.debug(`Found ${data.length} usage records out of ${total} total for resource ${resourceId}`);
 

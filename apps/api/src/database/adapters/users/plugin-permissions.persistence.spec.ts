@@ -277,7 +277,7 @@ describe('plugin-declared permissions on real PostgreSQL', () => {
     const { apiToken } = await tokens.create(admin, { name: 'ci', permissionKeys: ['acme.widgets.read'] });
     await sync.sync([]);
 
-    expect((await tokens.list(admin, 1, 10)).data[0].permissionKeys).toEqual([]);
+    expect((await tokens.list(admin, { page: 1, limit: 10 })).data[0].permissionKeys).toEqual([]);
     await expect(tokens.create(admin, { name: 'new', permissionKeys: ['acme.widgets.read'] })).rejects.toBeInstanceOf(
       ForbiddenException,
     );

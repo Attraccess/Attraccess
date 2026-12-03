@@ -1,6 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { FormResourceOverrideDto } from './form-admin.dto';
+import { FormListQueryDto, FormResourceOverrideDto, FormSubmissionsQueryDto } from './form-admin.dto';
 import { CreateFormDto } from './create-form.dto';
 import { UpdateFormDto } from './update-form.dto';
 
@@ -56,5 +56,18 @@ describe.each([
 
   it('rejects a field whose isRequired is not a boolean', async () => {
     expect(await invalid({ ...valid, fields: [{ ...valid.fields[0], isRequired: 'false' }] })).toContain('fields');
+  });
+});
+
+describe('form list sorting', () => {
+  const invalid = async (type: typeof FormListQueryDto | typeof FormSubmissionsQueryDto, query: object) =>
+    (await validate(plainToInstance(type, query, { enableImplicitConversion: true }))).map((error) => error.property);
+
+  it('accepts the whitelisted fields of each list and rejects others', async () => {
+    expect(await invalid(FormListQueryDto, { sortBy: 'scope', sortDirection: 'desc', search: 'x' })).toEqual([]);
+    expect(await invalid(FormListQueryDto, { sortBy: 'createdAt' })).toEqual(['sortBy']);
+    expect(await invalid(FormSubmissionsQueryDto, { sortBy: 'action', sortDirection: 'asc' })).toEqual([]);
+    expect(await invalid(FormSubmissionsQueryDto, { sortBy: 'name' })).toEqual(['sortBy']);
+    expect(await invalid(FormSubmissionsQueryDto, { sortDirection: 'up' })).toEqual(['sortDirection']);
   });
 });
