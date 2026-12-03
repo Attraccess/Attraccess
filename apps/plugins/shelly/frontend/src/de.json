@@ -39,7 +39,7 @@
     "name": "Name (optional)",
     "placeholder": "Werkstattbeleuchtung",
     "password": "Admin-Passwort (optional)",
-    "passwordDescription": "Für ein Gerät mit aktivierter Authentifizierung. Attraccess prüft es am Gerät und speichert es verschlüsselt, damit du es nicht erneut eingeben musst. Bei einem falschen Passwort wird nichts hinzugefügt.",
+    "passwordDescription": "Für ein Gerät mit aktivierter Authentifizierung. Attraccess prüft es am Gerät und speichert es verschlüsselt, damit du es nicht erneut eingeben musst. Ist das Passwort falsch, wird das Gerät nicht hinzugefügt.",
     "error": "Gerät konnte nicht hinzugefügt werden",
     "required": "Eine IP-Adresse ist erforderlich."
   },

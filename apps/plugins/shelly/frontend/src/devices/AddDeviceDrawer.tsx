@@ -57,7 +57,11 @@ export function AddDeviceDrawer({
     setSubmitting(true);
     setError(null);
     try {
-      await addDevice({ ipAddress: ip, name: name.trim() || undefined, adminPassword: adminPassword || undefined });
+      await addDevice({
+        ipAddress: ip,
+        name: name.trim() || undefined,
+        adminPassword: adminPassword.trim() ? adminPassword : undefined,
+      });
       setIpAddress('');
       setName('');
       setAdminPassword('');
@@ -106,7 +110,7 @@ export function AddDeviceDrawer({
             value={adminPassword}
             onChange={setAdminPassword}
             description={t('add.passwordDescription')}
-            autoComplete="current-password"
+            autoComplete="new-password"
             data-cy="shelly-add-password"
           />
           {error && (

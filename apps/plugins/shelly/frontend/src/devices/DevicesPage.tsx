@@ -35,6 +35,8 @@ export function DevicesPage() {
     try {
       const entries = await listFirmware();
       setFirmware(Object.fromEntries(entries.map((entry) => [entry.deviceId, entry])));
+      // A failed check may have marked a stored password rejected: reload the rows so they lock right away.
+      if (entries.some((entry) => entry.error)) setDevices(await listDevices());
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
       setFirmware(Object.fromEntries(known.map((device) => [device.id, { deviceId: device.id, status: null, error }])));
@@ -57,6 +59,16 @@ export function DevicesPage() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // After a failed drawer call: the rows only (a rejected password locks its row), not the firmware check of every
+  // device that `refresh` runs.
+  const reloadDevices = useCallback(async () => {
+    try {
+      setDevices(await listDevices());
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
 
   const withRowBusy = useCallback(
     async (id: number, action: () => Promise<unknown>) => {
@@ -150,7 +162,11 @@ export function DevicesPage() {
         onRegistered={refresh}
       />
       <DiscoverDrawer isOpen={discoverDrawer.isOpen} onOpenChange={discoverDrawer.setOpen} onDiscovered={refresh} />
-      <DeviceInfoDrawer device={infoDevice} onOpenChange={(open) => !open && setInfoDevice(null)} onFailed={refresh} />
+      <DeviceInfoDrawer
+        device={infoDevice}
+        onOpenChange={(open) => !open && setInfoDevice(null)}
+        onFailed={reloadDevices}
+      />
       <AdminPasswordDrawer
         device={authDevice}
         onOpenChange={(open) => !open && setAuthDevice(null)}
@@ -165,7 +181,7 @@ export function DevicesPage() {
         device={firmwareDevice}
         onOpenChange={(open) => !open && setFirmwareDevice(null)}
         onUpdated={() => void refreshFirmware(devices)}
-        onFailed={refresh}
+        onFailed={reloadDevices}
       />
     </div>
   );

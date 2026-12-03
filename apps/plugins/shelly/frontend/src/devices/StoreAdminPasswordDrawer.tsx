@@ -97,7 +97,7 @@ export function StoreAdminPasswordDrawer({
             onChange={setPassword}
             description={t('storePassword.fieldDescription')}
             isRequired
-            autoComplete="current-password"
+            autoComplete="new-password"
             data-cy="shelly-store-password"
           />
           {error && (

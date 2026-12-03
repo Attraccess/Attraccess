@@ -71,10 +71,21 @@ it('sends an optional admin password with the add and keeps the form when the de
   expect(await screen.findByText('The device rejected this admin password.')).toBeTruthy();
   expect(saved).not.toHaveBeenCalled();
   expect(addDevice).toHaveBeenLastCalledWith({ ipAddress: '192.0.2.7', name: undefined, adminPassword: 'wrong' });
-  fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: 'right' } });
+  // An existing password is sent exactly as typed, surrounding spaces included.
+  fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: ' right ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
   await waitFor(() => expect(saved).toHaveBeenCalledOnce());
-  expect(addDevice).toHaveBeenLastCalledWith({ ipAddress: '192.0.2.7', name: undefined, adminPassword: 'right' });
+  expect(addDevice).toHaveBeenLastCalledWith({ ipAddress: '192.0.2.7', name: undefined, adminPassword: ' right ' });
+});
+it('treats an admin password of only spaces as none', async () => {
+  vi.mocked(addDevice).mockResolvedValue(device);
+  const saved = vi.fn();
+  render(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={saved} />);
+  fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
+  fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: '   ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
+  await waitFor(() => expect(saved).toHaveBeenCalledOnce());
+  expect(addDevice).toHaveBeenLastCalledWith({ ipAddress: '192.0.2.7', name: undefined, adminPassword: undefined });
 });
 it('opens the add drawer empty again after it was cancelled, typed admin password included', async () => {
   const { rerender } = render(<AddDeviceDrawer isOpen onOpenChange={vi.fn()} onAdded={vi.fn()} />);
@@ -120,10 +131,10 @@ it('stores the admin password of a locked device and reports a rejection', async
   fireEvent.click(screen.getByRole('button', { name: /Check and store/ }));
   expect(await screen.findByText('The device rejected this admin password.')).toBeTruthy();
   expect(stored).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText('Admin password'), { target: { value: 'right' } });
+  fireEvent.change(screen.getByLabelText('Admin password'), { target: { value: ' right ' } });
   fireEvent.click(screen.getByRole('button', { name: /Check and store/ }));
   await waitFor(() => expect(stored).toHaveBeenCalledOnce());
-  expect(storeAdminPassword).toHaveBeenLastCalledWith(7, 'right');
+  expect(storeAdminPassword).toHaveBeenLastCalledWith(7, ' right ');
   expect(close).toHaveBeenCalledWith(false);
 });
 it('discovers devices once per submission and distinguishes new from known devices', async () => {

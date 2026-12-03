@@ -39,7 +39,7 @@
     "name": "Name (optional)",
     "placeholder": "Workshop light",
     "password": "Admin password (optional)",
-    "passwordDescription": "For a device with authentication enabled. Attraccess checks it against the device and stores it encrypted, so you do not have to enter it again. A wrong password adds nothing.",
+    "passwordDescription": "For a device with authentication enabled. Attraccess checks it against the device and stores it encrypted, so you do not have to enter it again. If the password is wrong, the device is not added.",
     "error": "Could not add the device",
     "required": "IP address is required."
   },
