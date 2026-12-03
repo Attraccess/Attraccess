@@ -40,6 +40,11 @@ it('searches resources and reports selected IDs', async () => {
   await user.click(screen.getByRole('row', { name: 'Laser' }));
   expect(selected).toHaveBeenLastCalledWith([1]);
 });
+it('names its grid for screen readers', () => {
+  render(<ResourceSelector selection={[]} onSelectionChange={vi.fn()} />);
+  expect(screen.getByRole('grid', { name: 'Resources' })).toBeInTheDocument();
+});
+
 it('renders an empty loading result safely in single-selection mode', () => {
   mocks.query.mockReturnValue({ isLoading: true, data: undefined });
   render(<ResourceSelector selection={[]} onSelectionChange={vi.fn()} multiple={false} />);
