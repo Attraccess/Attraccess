@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <unistd.h>
 #include <string>
 
 #include "../settings/reader_credentials.hpp"
@@ -18,6 +19,9 @@
 #include "../utils.hpp"
 #include "../platform.hpp"
 #include "task_stats.hpp"
+#ifndef ATTRACTAP_SECURE_PROFILE
+#include "console_io.hpp"
+#endif
 #ifdef ATTRACTAP_TEST_HOOKS
 #include "../testhooks/test_hooks.hpp"
 #endif
@@ -107,7 +111,11 @@ void SerialCommandHandler::sendJsonResponse(const std::string &topic, const std:
         return;
     }
 #ifndef ATTRACTAP_SECURE_PROFILE
-    printf("RESP %s %s\n", topic.c_str(), payload.c_str());
+#if defined(ATTRACTAP_HOST) || CONFIG_ESP_CONSOLE_UART
+    printf("RESP %s %s\n", topic.c_str(), payload.c_str()); // the UART driver blocks instead of dropping
+#else
+    console_io::writeReply(topic, payload);
+#endif
 #endif
 }
 
@@ -281,6 +289,7 @@ void SerialCommandHandler::triggerCrash(uint32_t stackBytes)
     logger.errorf("debug.crash received - forcing a panic with %u stack bytes (crash report test)",
                   (unsigned)remaining);
     fflush(stdout);
+    fsync(fileno(stdout)); // the panic would drop what still waits in the console driver's buffer
     while (remaining > 0)
     {
         const uint32_t bytes = remaining > CRASH_TRIGGER_TASK_FILL_BYTES ? CRASH_TRIGGER_TASK_FILL_BYTES : remaining;
