@@ -120,7 +120,8 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       const store = tokenStoreOn(first);
       const beta = await issue(store, { name: 'beta deploy', expiresAt: new Date('2030-01-01') });
       const alpha = await issue(store, { name: 'Alpha 100%', expiresAt: null });
-      const gamma = await issue(store, { name: 'gamma deploy', expiresAt: new Date('2029-01-01') });
+      // Upper and lower case mixed: names sort case-insensitively.
+      const gamma = await issue(store, { name: 'Gamma deploy', expiresAt: new Date('2029-01-01') });
       const ids = async (query: Partial<Parameters<TypeOrmApiTokenStore['listActive']>[1]>) =>
         (await store.listActive(1, { page: 1, limit: 10, ...query })).data.map((token) => token.id);
 

@@ -5,11 +5,13 @@ import type {
   ApiTokenListQuery,
   ApiTokenPage,
   ApiTokenRecord,
+  ApiTokenSortField,
   NewApiToken,
 } from '@attraccess/application-models';
 import { ApiToken, ApiTokenPermission } from '@attraccess/database-entities';
-import { EntityManager, FindOptionsOrder, ILike, IsNull, Repository } from 'typeorm';
+import { EntityManager, ILike, IsNull, Repository } from 'typeorm';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
+import { applyListSort, type ListSortColumns } from '../list-sort';
 import type { ApiTokenStore } from '../../../users-and-auth/auth/api-token/api-token.port';
 
 export function toApiTokenRecord(token: ApiToken): ApiTokenRecord {
@@ -30,12 +32,13 @@ function escapeLike(term: string): string {
   return term.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
-/** The requested order (empty values last, the id breaking ties), else the newest first. */
-function apiTokenOrder(sort: ApiTokenListQuery): FindOptionsOrder<ApiToken> {
-  if (!sort.sortBy) return { createdAt: 'DESC', id: 'DESC' };
-  const direction = sort.sortDirection === 'desc' ? 'DESC' : 'ASC';
-  return { [sort.sortBy]: { direction, nulls: 'LAST' }, id: direction };
-}
+/** The SQL of each sortable token field; `name` is the lower-cased name the listing selects. */
+const API_TOKEN_SORT_COLUMNS: ListSortColumns<ApiTokenSortField> = {
+  name: 'token_name_sort',
+  createdAt: 'token.createdAt',
+  lastUsedAt: 'token.lastUsedAt',
+  expiresAt: 'token.expiresAt',
+};
 
 async function replacePermissions(
   manager: EntityManager,
@@ -58,13 +61,21 @@ export class TypeOrmApiTokenStore implements ApiTokenStore {
   async listActive(userId: number, query: ApiTokenListQuery): Promise<ApiTokenPage> {
     const { page, limit } = query;
     const search = query.search?.trim();
-    const [rows, total] = await this.tokens.findAndCount({
-      where: { userId, revokedAt: IsNull(), ...(search ? { name: ILike(`%${escapeLike(search)}%`) } : {}) },
-      order: apiTokenOrder(query),
-      relations: { apiTokenPermissions: true },
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    const builder = this.tokens
+      .createQueryBuilder('token')
+      .setFindOptions({
+        where: { userId, revokedAt: IsNull(), ...(search ? { name: ILike(`%${escapeLike(search)}%`) } : {}) },
+        relations: { apiTokenPermissions: true },
+      })
+      .addSelect('LOWER(token.name)', 'token_name_sort');
+    // The requested order (empty values last, the id breaking ties), else the newest first.
+    if (!applyListSort(builder, query, API_TOKEN_SORT_COLUMNS, 'token.id')) {
+      builder.orderBy('token.createdAt', 'DESC').addOrderBy('token.id', 'DESC');
+    }
+    const [rows, total] = await builder
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
     return { data: rows.map(toApiTokenRecord), total };
   }
 
