@@ -1,7 +1,13 @@
 import { z } from 'zod';
 import { EVENT_SCHEMA_VERSION } from './constants';
 import { capabilityReportSchema } from './capabilities';
-import { commandResultSchema, commissioningProgressPayloadSchema } from './families';
+import {
+  attributeValueSchema,
+  commandResultSchema,
+  commissioningProgressPayloadSchema,
+  deviceEventPayloadSchema,
+  nodeHealthSchema,
+} from './families';
 import {
   clusterIdSchema,
   correlationSchema,
@@ -17,6 +23,7 @@ export const EVENT_TYPES = [
   'fabric.changed',
   'commissioning.progress',
   'device.state',
+  'device.event',
   'command.outcome',
   'subscription.report',
   'thread.changed',
@@ -47,22 +54,22 @@ export const deviceStatePayloadSchema = z.strictObject({
   clusterId: clusterIdSchema,
   attributeId: clusterIdSchema,
   /** A JSON value; structured values (lists, structs) stay bounded. */
-  value: z.union([
-    z.string().max(1_024),
-    z.number(),
-    z.boolean(),
-    z.null(),
-    z.array(z.unknown()).max(64),
-    z.record(z.string(), z.unknown()),
-  ]),
+  value: attributeValueSchema,
   /** When the device or the sidecar observed the value. */
   observedAt: timestampSchema,
   source: z.enum(['subscription_report', 'read', 'command_response']),
   fault: z.strictObject({ code: z.string().min(1).max(64), message: z.string().max(256) }).optional(),
   /** The subscription's maximum report interval, when the value came from one. Staleness derives from it. */
   maxIntervalSec: z.int().min(1).max(3_600).optional(),
+  /**
+   * Delivered by the initial report of a new or re-established subscription: the current value, not a change the
+   * sidecar watched happen. A consumer must not treat it as a live transition.
+   */
+  priming: z.literal(true).optional(),
 });
 export type DeviceStatePayload = z.infer<typeof deviceStatePayloadSchema>;
+export { nodeHealthSchema as subscriptionReportPayloadSchema };
+export type SubscriptionReportPayload = z.infer<typeof nodeHealthSchema>;
 
 export const commandOutcomePayloadSchema = commandResultSchema.extend({
   /** The fabric the node belongs to, as for `device.state`. */
@@ -77,7 +84,9 @@ export type CommandOutcomePayload = z.infer<typeof commandOutcomePayloadSchema>;
 const TYPED_PAYLOADS: Partial<Record<(typeof EVENT_TYPES)[number], z.ZodType>> = {
   'commissioning.progress': commissioningProgressPayloadSchema,
   'device.state': deviceStatePayloadSchema,
+  'device.event': deviceEventPayloadSchema,
   'command.outcome': commandOutcomePayloadSchema,
+  'subscription.report': nodeHealthSchema,
 };
 
 export const eventEnvelopeSchema = z
@@ -94,7 +103,9 @@ export const eventEnvelopeSchema = z
       capabilityReportSchema,
       commissioningProgressPayloadSchema,
       deviceStatePayloadSchema,
+      deviceEventPayloadSchema,
       commandOutcomePayloadSchema,
+      nodeHealthSchema,
       opaquePayloadSchema,
     ]),
   })
