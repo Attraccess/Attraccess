@@ -1,0 +1,21 @@
+{
+  "search": {
+    "label": "Suchen",
+    "placeholder": "Suchen …"
+  },
+  "noMatch": {
+    "message": "Keine Einträge entsprechen der Suche",
+    "clear": "Suche zurücksetzen"
+  },
+  "loadError": {
+    "title": "Die Einträge konnten nicht geladen werden",
+    "retry": "Erneut versuchen"
+  },
+  "pagination": {
+    "label": "Seiten",
+    "summary": "{{from}}–{{to}} von {{total}}",
+    "page": "Seite {{page}} von {{pages}}",
+    "previous": "Zurück",
+    "next": "Weiter"
+  }
+}
