@@ -192,9 +192,10 @@ def features():
             ('Tab in the right cut-away', '%.1f to %.1f' % (G.NOTCH_X, G.ETH_TAB_X), '%.1f to %.1f' % (G.ETH_TAB_TOP, G.BOARD_H),
              'r %.1f round hole 4, inside corner r %.1f' % (G.ETH_TAB_R, G.ETH_TAB_FILLET)),
             ('Corner cut-away, left', '0 to %.1f' % G.POCKET_X, '%.1f to %.1f' % (G.POCKET_Y, G.BOARD_H), 'DC plug'),
-            ('LED windows (%d), square ring' % len(G.LEDS), '%.2f, %.2f' % (G.TILE_C[0] - G.LED_RING, G.TILE_C[0] + G.LED_RING),
-             '%.2f, %.2f' % (G.TILE_C[1] - G.LED_RING, G.TILE_C[1] + G.LED_RING),
-             '%.1f x %.1f centred (long side along the ring), %.2f apart, corner reliefs' % (w, h, G.LED_PITCH))]
+            ('LED windows (%d), ring' % len(G.LEDS), '%.2f, %.2f' % (G.TILE_C[0] - G.LED_RING_X, G.TILE_C[0] + G.LED_RING_X),
+             '%.2f, %.2f' % (G.TILE_C[1] - G.LED_RING_Y, G.TILE_C[1] + G.LED_RING_Y),
+             '%.1f x %.1f centred (long side along the ring), %.2f apart across, %.2f down, corner reliefs'
+             % (w, h, G.LED_PITCH_X, G.LED_PITCH_Y))]
     for i, (x, y) in enumerate(G.MOUNT_HOLES):
         rows.append(('Mounting hole %d' % (i + 1), '%.1f' % x, '%.1f' % y, '3.2 unplated'))
     rows.append(('Outer corners', '', '', 'r 2.0'))

@@ -40,6 +40,12 @@ passt in beide. Noch nichts wurde gedruckt oder anprobiert: siehe [Noch nicht ge
 - **Tap-Kachel**: das Kartenziel über der NFC-Antenne. Ihre weiße Fläche, 44,8 mm im Quadrat, liegt bündig mit
   der Frontplatte; eine schwarze Mitte von 29 mm im Quadrat mit weißem Schlüsselloch steht 1,8 mm darüber. Ihr
   Flansch sitzt hinter der Frontwand der Kappe, so lässt sie sich von außen nicht abhebeln.
+  - **Noch nicht für die aktuelle Platine.** Seit die Platine die Schleife des roten PN532-Moduls kopiert
+    (Dezember 2026), ist sie 2 mm höher, ihr LED-Ring ist ein Rechteck, links und rechts 21,42 mm und oben und
+    unten 23,27 mm von der Mitte der Kachel (jetzt Platinenpunkt (43; 118,87)), und die unteren
+    Befestigungslöcher sind nach (15,5; 142) und (71; 142) gewandert. Das Gehäuse unten passt noch zur Platine
+    davor: quadratische Kachel, Flansch und Öffnung, quadratische Lichtlinien und Kanal, Schraubdome an den alten
+    Löchern. Es wird als Nächstes angepasst.
   - **Licht.** Die 16 LEDs der Platine bilden einen quadratischen Ring, auf jeder Seite 21,4 mm von der Mitte
     der Kachel, 10,7 mm voneinander entfernt. Der weiße Ring um die schwarze Mitte, 7,9 mm breit (14,5 bis
     22,4 mm von der Mitte), trägt zwei Lichtlinien: quadratische Ringe aus transparentem ABS, 1,4 mm breit
@@ -131,7 +137,7 @@ Frontplatte.
   1,9 dB in den Notizen zur [Antenne](hardware/touch-p4/design-notes.md#antenne) gelten für eine ältere, kürzere
   Platte am alten Gehäuse. Prüfen Sie eine Metallplatte mit einem Reichweitentest an der echten Platine. Die Scheiben halten zu beidem Abstand: mindestens
   17 mm zum Kupfer der NFC-Schleife und 30 mm zur Antenne.
-- **Wo die Magnete sitzen.** Sie meiden die NFC-Schleife (35 x 37 mm um die Mitte der Kachel), die
+- **Wo die Magnete sitzen.** Sie meiden die NFC-Schleife (35 x 37 mm um die Mitte der Kachel auf der Platine, für die dieses Gehäuse gemacht ist; jetzt 38,7 x 41,2 mm), die
   WLAN-Antenne (oben rechts hinter dem Streifen über dem Display), den Buzzer (X 36,6, Y -2,85) und den
   Hall-Schalter U703 (X 30,5, Y 10,95), der den Magneten im Dock erkennt. Alle fünf zusammen ergeben am
   Schalter höchstens etwa 0,24 mT (Dipol-Schätzung, jeder Magnet in der ungünstigsten Richtung). Der Schalter

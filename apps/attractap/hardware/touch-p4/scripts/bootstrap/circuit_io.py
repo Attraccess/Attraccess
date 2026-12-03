@@ -99,30 +99,30 @@ def nfc(d):
     d.R('2.2k', '+3V3', 'NFC_SDA')
     d.R('10k', 'NFC_RST', 'GND', desc='holds the PN532 in power-down while the MCU is in reset')
     # RF: EMC filter, matching, damping. Starting values, to be tuned on the assembled unit with a VNA.
-    # The parallel capacitance (180 pF + 10 pF) is set for the loop as simulated from the board's copper
-    # (sim/nfc_loop.py): 1.25 uH on a wall of wood or stone, 1.20 uH on a metal one, with about 2 pF of its
-    # own. With 180 pF + 18 pF, calculated for 1.2 uH without that capacitance, the receiver input was
-    # above its limit on four boards in ten and the transmitter above 100 mA on one in 25.
+    # Set for the loop as simulated from the board's copper (sim/nfc_loop.py): 0.73 uH on a wall of wood or
+    # stone, 0.70 uH on a metal one, with about 3.4 pF of its own. Rq keeps the loaded Q near 24 for the
+    # 106 kbit/s side bands. With parts of 5 % the transmitter stays below 100 mA for a loop of 0.58 to
+    # 0.76 uH on 99 boards in 100, and of 0.64 to 0.74 uH with every part at its worst end: both walls.
     d.group('Transmit path: EMC filter and antenna matching')
     for side in ('1', '2'):
         tx, f, m, a = 'NFC_TX' + side, 'NFC_F' + side, 'NFC_M' + side, 'NFC_ANT' + side
         d.add('L', '560nH', 'Device:L', 'attractap:IND-SMD_L1.6-W0.8-1', {'1': tx, '2': f},
               lcsc='C91630', mpn='LQW18CNR56J00D', desc='EMC filter L0')
         d.C('220p', f, desc='C0 (EMC filter)')
-        d.C('39p', f, m, desc='C1 (tune)')
-        d.C('180p', m, desc='C2 (tune)')
-        d.C('10p', m, desc='C2b (tune)')
-        d.R('1.5R', m, a, size='0603', show=True, desc='damping Rq (tune)')
+        d.C('56p', f, m, desc='C1 (tune)')
+        d.C('270p', m, desc='C2 (tune)')
+        d.C('56p', m, desc='C2b (tune)')
+        d.R('1R', m, a, size='0603', show=True, desc='damping Rq (tune)')
     d.group('Receive path')
-    # 3.9 k and 1 k leave 1.2 to 2.4 Vpp at RX for a loop of 1.15 to 1.27 uH. The input takes AVDD + 1 V
-    # (4 Vpp); with the 2.7 k of NXP's reference circuit it saw 3.7 Vpp at 1.25 uH.
+    # 3.9 k and 1 k leave 1.1 Vpp at RX on a wall of wood or stone and 0.9 Vpp on a metal one. The input
+    # takes AVDD + 1 V (4 Vpp) and needs 0.5 Vpp.
     d.R('3.9k', 'NFC_F2', 'NFC_RXC', show=True, desc='receive divider R2 (tune)')
     d.C('1n', 'NFC_RXC', 'NFC_RX')
     d.R('1k', 'NFC_RX', 'NFC_VMID', show=True)
     d.C('100n', 'NFC_VMID')
     d.group('Antenna')
-    d.add('ANT', 'NFC loop 4T', 'Device:Antenna_Loop', 'attractap:NFC_Antenna_4T',
-          {'1': 'NFC_ANT2', '2': 'NFC_ANT1'}, desc='PCB loop antenna, about 1.2 uH')
+    d.add('ANT', 'NFC loop 3T', 'Device:Antenna_Loop', 'attractap:NFC_Antenna_3T',
+          {'1': 'NFC_ANT1', '2': 'NFC_ANT2'}, desc='PCB loop antenna, copy of the red PN532 module V3 loop')
 
 
 def display(d):

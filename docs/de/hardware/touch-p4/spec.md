@@ -41,14 +41,14 @@ Schienen: 3,3 V (TLV62569, 2 A, 36 % Reserve bei den Auslegungswerten), 1,1-V-Ke
 |---|---|
 | Einsatz | in Innenräumen, an einer Wand oder einer Maschine; trocken, nicht kondensierend |
 | Umgebungstemperatur | 0 bis 40 °C im Betrieb. Im geschlossenen Gehäuse bei 40 °C mit PoE ergibt die Schätzung 62 °C am Display (Grenze 70 °C) und 79 °C am WLAN-Modul |
-| Platine | 86,0 x 143,5 mm, sechs Lagen, 1,6 mm, ENIG, Bauteile auf einer Seite; das Display ist auf die andere Seite geklebt, 1,7 mm von der Platine entfernt |
+| Platine | 86,0 x 145,5 mm, sechs Lagen, 1,6 mm, ENIG, Bauteile auf einer Seite; das Display ist auf die andere Seite geklebt, 1,7 mm von der Platine entfernt |
 
 ## Schnittstellen
 
 | Schnittstelle | Bauteil | Details |
 |---|---|---|
 | Display und Touch | 4,0"-Panel 480 x 480, ST7701S, GT911 | RGB565 parallel, 40-poliges Flexkabel; Touch über I2C |
-| NFC | PN532, Platinenspule 35 x 37 mm, 4 Windungen | 13,56 MHz, ISO/IEC 14443 A (MIFARE); I2C zum MCU |
+| NFC | PN532, Platinenspule 38,7 x 41,2 mm, 3 Windungen (Kopie der Schleife des roten PN532-Moduls V3) | 13,56 MHz, ISO/IEC 14443 A (MIFARE); I2C zum MCU |
 | WLAN und Bluetooth LE | Modul ESP32-C5-MINI-1 (esp-hosted über SDIO) | Wi-Fi 6 auf 2,4 GHz und 5 GHz (EU-Kanäle 36 bis 64 nur in Innenräumen, und 100 bis 140), Bluetooth LE 5; die eigene Platinenantenne des Moduls in der oberen linken Ecke der Platine |
 | Ethernet (lan) | PHY IP101GRI, Buchse HY931147C mit Übertrager | 10/100 Mbit/s, RMII |
 | USB-C | ESP32-P4 USB Serial/JTAG | Flashen, Konsole und Debugging (USB 2.0 Full Speed) |

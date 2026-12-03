@@ -243,7 +243,7 @@ Bestellformular:
 
 | | |
 |---|---|
-| Platine | 6 Lagen, 86 x 143,5 mm, 1,6 mm FR-4 |
+| Platine | 6 Lagen, 86 x 145,5 mm, 1,6 mm FR-4 |
 | Lagenaufbau | JLC06161H-3313: "Specify Stackup" = "Yes" und ihn wählen (kostenlos). Prepreg 0,0994, Kern 0,55, Prepreg 0,1088, Kern 0,55, Prepreg 0,0994 mm |
 | Kleinste Leiterbahn und Abstand | 0,11 mm und 0,127 mm (JLCPCBs Grenze mit Innenlagen: 0,09 mm). Zwei Segmente sind 0,112 mm, alle anderen 0,126 mm oder mehr. Pads zweier Netze mindestens 0,15 mm auseinander (MCU-Pins). Spielräume: [Designnotizen](hardware/touch-p4/design-notes.md) |
 | Kleinste Via | 0,45 mm Pad, 0,2 mm Bohrung (etwa jede fünfte Via; die meisten haben 0,5-mm-Pads). Kostenlos mit Innenlagen bei 0,45 mm oder breiter: "Min via hole size/diameter" auf "0.3mm/(0.4/0.45mm)" lassen; kleinere Auswahlmöglichkeiten kosten 39 USD und mehr |
@@ -253,7 +253,7 @@ Bestellformular:
 | Umrisstoleranz | die übliche +/-0,2 mm |
 | Oberfläche | ENIG (18 USD für 5 Platinen, 48 für 100, 336 für 1000). Nicht das kostenlose OSP: JLCPCB schließt es für Kontaktflächen aus, und die vier Masse-Pads für das Display und die 26 Testpunkte blieben blankes Kupfer |
 | Impedanzkontrolle | "Yes", +/-10 % (33 USD pro Bestellung): USB-Paar 90 Ohm differenziell (0,14-mm-Leitungen, 0,15 mm Abstand, Rückseitenlage über In4), Ethernet 50 Ohm (0,155 mm, Bestückungsseite über In1), aus JLCPCBs Rechner für diesen Lagenaufbau; die Fertigung darf die Breiten anpassen |
-| Bestückung | Standard PCBA, nur Oberseite: 257 Bauteile in 88 Zeilen (wifi), 294 Bauteile in 99 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 143,5 mm groß |
+| Bestückung | Standard PCBA, nur Oberseite: 257 Bauteile in 88 Zeilen (wifi), 294 Bauteile in 99 Zeilen (lan). Randstreifen "Added by JLCPCB": der Nutzen wird 96 x 145,5 mm groß |
 | Durchsteckbauteile | DC-Buchse J102, DC-Klemme J103 und bei der LAN-Version die Buchse J401 |
 | Nicht bestückt | das Displaypanel (aufgeklebt, Flexkabel in J601 gesteckt) |
 | Seriennummer | "Mark on PCB" = "2D barcode (Serial Number)", Druck "Number Only", Position "Specify Position": JLCPCB druckt eine auf jeder Platine andere Nummer in das weiße Feld von 10 x 2 mm neben `S/N` auf der Bestückungsseite. Ohne die Option bleibt das Feld weiß, zum Beschriften |

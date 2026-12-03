@@ -38,14 +38,14 @@ the NFC field is on. A current-limited switch holds the LEDs below 0.33 A whatev
 |---|---|
 | Use | indoors, on a wall or a machine; dry, non-condensing |
 | Ambient temperature | 0 to 40 °C in operation. In the closed case at 40 °C on PoE the estimate puts the display at 62 °C (limit 70 °C) and the Wi-Fi module at 79 °C |
-| Board | 86.0 x 143.5 mm, six layers, 1.6 mm, ENIG, components on one side; the display is taped to the other side 1.7 mm off the board |
+| Board | 86.0 x 145.5 mm, six layers, 1.6 mm, ENIG, components on one side; the display is taped to the other side 1.7 mm off the board |
 
 ## Interfaces
 
 | Interface | Part | Details |
 |---|---|---|
 | Display and touch | 4.0" 480 x 480 panel, ST7701S, GT911 | RGB565 parallel, 40-pin flex; touch on I2C |
-| NFC | PN532, PCB loop 35 x 37 mm, 4 turns | 13.56 MHz, ISO/IEC 14443 A (MIFARE); I2C to the MCU |
+| NFC | PN532, PCB loop 38.7 x 41.2 mm, 3 turns (copy of the red PN532 module V3's loop) | 13.56 MHz, ISO/IEC 14443 A (MIFARE); I2C to the MCU |
 | Wi-Fi and Bluetooth LE | ESP32-C5-MINI-1 module (esp-hosted over SDIO) | Wi-Fi 6 on 2.4 GHz and 5 GHz (EU channels 36 to 64 indoors only, and 100 to 140), Bluetooth LE 5; the module's own PCB antenna in the board's top left corner |
 | Ethernet (lan) | IP101GRI PHY, HY931147C jack with magnetics | 10/100 Mbit/s, RMII |
 | USB-C | ESP32-P4 USB Serial/JTAG | flashing, console and debugging (USB 2.0 full speed) |

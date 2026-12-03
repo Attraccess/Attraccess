@@ -192,11 +192,13 @@ def step_file(folder, parts, out):
                                              "angle": "180 deg", "translate": [CASE_X, CASE_Y, 0], "name": "BoardToCase"}},
     ]
     names = []
+    # boxes to 0.01 mm: at 0.0001 mm a box face can lie within the kernel's tolerance of a board edge without
+    # meeting it, and the join fails (SolidCraft 0.54.1, board of December 2026)
     for i, (x0, y0, z0, x1, y1, z1) in enumerate(boxes):
         names.append(f"Part {i + 1}")
         commands.append({"command": "solid.box", "params": {
-            "center": [round((x0 + x1) / 2, 4), round((y0 + y1) / 2, 4), round((z0 + z1) / 2, 4)],
-            "length": round(x1 - x0, 4), "width": round(y1 - y0, 4), "height": round(z1 - z0, 4),
+            "center": [round((x0 + x1) / 2, 2), round((y0 + y1) / 2, 2), round((z0 + z1) / 2, 2)],
+            "length": round(x1 - x0, 2), "width": round(y1 - y0, 2), "height": round(z1 - z0, 2),
             "name": names[-1], "body_name": names[-1]}})
     commands += [
         {"command": "solid.combine", "params": {"target": board, "tools": names, "operation": "join",

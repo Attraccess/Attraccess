@@ -8,7 +8,7 @@ NFC loop and faces the user; the display is taped onto that side.
 import math
 
 BOARD_W = 86.0
-BOARD_H = 143.5
+BOARD_H = 145.5              # 143.5 until the NFC loop became the copy of the red PN532 module's (December 2026)
 ORIGIN = (60.0, 30.0)          # where the board's top-left corner sits on the KiCad sheet
 
 # Display (cover lens 84.3 x 84.3, centred on the board width)
@@ -75,20 +75,41 @@ POCKET_Y = 107.5
 FLEX_KEEPOUT = [(32.5, 66.0, 55.5, 84.5)]
 
 # The tap tile on the front: a raised square on the case's centre line, over the NFC loop. Loop, LED ring
-# and tile share this centre.
-TILE_C = (43.0, 117.0)
-# NFC loop antenna centre (footprint ANT501)
+# and tile share this centre. The ring's top row stays where it was before the loop grew (y 95.6, below the
+# PN532 block and the LED supply's strip), so the tile's centre moved down with the larger ring.
+TILE_C = (43.0, 118.87)
+# NFC loop antenna centre (footprint ANT501): a copy of the loop on the red PN532 module (Elechouse "NFC
+# MODULE V3", 42.7 x 40.2 mm board), measured on a sample in December 2026: 3 turns of 0.95 mm track, the
+# outer copper 0.73 mm from the module's edge, 45 degree corners whose inner edge on the innermost turn is
+# 2.48 mm long (calipers); the turns' spacing from a straight-on photo, scaled to the board's outline (about
+# 1.0 mm between the gaps; 1.1 mm pitch leaves 0.15 mm between tracks). Turned by 90 degrees against the
+# module (its long side runs down the board) so the antenna feeds fit between the loop and the LED ring's
+# left side. ANT_W, ANT_H: the outer turn's centre line.
 ANT_C = TILE_C
-ANT_W, ANT_H = 35.0, 37.0
+ANT_TURNS, ANT_TRACK, ANT_PITCH = 3, 0.95, 1.1
+ANT_COPPER_W, ANT_COPPER_H = 40.2 - 2 * 0.73, 42.7 - 2 * 0.73     # outer edges of the outer turn
+ANT_W, ANT_H = ANT_COPPER_W - ANT_TRACK, ANT_COPPER_H - ANT_TRACK
+ANT_INNER_CHAMFER = 2.48                    # inner edge of the innermost turn's 45 degree corners
+# The loop's two ends on its left side, relative to its centre: the outer turn starts at ANT_FEED_OUT, the
+# inner turn ends at ANT_FEED_IN, above it, where the feed to it crosses the turns on the front layer
+ANT_FEED_OUT, ANT_FEED_IN = -10.5, -12.0
+# Leg of the outer turn's corner cut on its centre line. A 45 degree cut on a line offset by d towards the
+# inside is shorter by d (2 - sqrt 2) per leg.
+ANT_CHAMFER = (ANT_INNER_CHAMFER / math.sqrt(2) + (ANT_TRACK / 2 + (ANT_TURNS - 1) * ANT_PITCH) * (2 - math.sqrt(2)))
 
-# Addressable LEDs (reverse mount, shine through the board into the tile's white body): a square ring round
-# the loop, LED_RING from the centre on every side, so the tile's rim band lies straight over them. The ring
-# is as tight as the loop allows: the cut-outs keep the 1.03 mm from the loop's copper that the old top row
-# had (loop copper ends 18.75 mm above the centre, a cut-out 1.62 mm from the LED's centre). 16 LEDs, evenly
-# 10.7 mm apart along the ring, half a pitch from each corner; four per side.
-LED_RING = 18.75 + 1.03 + 1.62
+# Addressable LEDs (reverse mount, shine through the board into the tile's white body): a ring round the
+# loop, LED_RING_X from the centre on the left and right, LED_RING_Y above and below, so the tile's rim band
+# lies straight over them. The ring follows the loop's outline (copper half a track beyond ANT_W / 2 and
+# ANT_H / 2; a cut-out 1.62 mm from the LED's centre). Above and below, each cut-out keeps 1.03 mm from the
+# loop's copper; at the sides only 0.43 mm: with more, the upper left LED would run into the DC terminal
+# J103 (courtyards touch now, as they did before the loop grew). The antenna feeds run over the loop's
+# outer turn on the front layer there. The tile stays as wide as it was and grew 3.7 mm in height. 16
+# LEDs, four per side, evenly spaced along each side and half that side's pitch from each corner: 10.7 mm
+# apart on the top and bottom, 11.6 mm on the sides, 11.2 mm round the corners.
+LED_RING_X = ANT_COPPER_W / 2 + 0.43 + 1.62
+LED_RING_Y = ANT_COPPER_H / 2 + 1.03 + 1.62
 LED_COUNT = 16
-LED_PITCH = 8 * LED_RING / LED_COUNT
+LED_PITCH_X, LED_PITCH_Y = 2 * LED_RING_X / 4, 2 * LED_RING_Y / 4    # along the top and bottom, the sides
 LED_WINDOW = (3.4, 3.0)                     # cut-out per LED; it is part of the LED footprint
 LED_CUTOUT = (3.64, 3.24)                   # the same including the corner reliefs: what is really milled away
 
@@ -99,12 +120,13 @@ def led_ring():
     axis lies along the ring, its data input towards the LED before it and its supply and input pads on the
     outer side."""
     cx, cy = TILE_C
-    s, p = LED_RING, LED_PITCH
-    along = [-1.5 * p, -0.5 * p, 0.5 * p, 1.5 * p]
-    top = [(cx + a, cy - s, 0) for a in along]
-    right = [(cx + s, cy + a, 270) for a in along]
-    bottom = [(cx - a, cy + s, 180) for a in along]
-    left = [(cx - s, cy - a, 90) for a in along]
+    sx, sy = LED_RING_X, LED_RING_Y
+    across = [k * LED_PITCH_X for k in (-1.5, -0.5, 0.5, 1.5)]
+    down = [k * LED_PITCH_Y for k in (-1.5, -0.5, 0.5, 1.5)]
+    top = [(cx + a, cy - sy, 0) for a in across]
+    right = [(cx + sx, cy + a, 270) for a in down]
+    bottom = [(cx - a, cy + sy, 180) for a in across]
+    left = [(cx - sx, cy - a, 90) for a in down]
     return top + right + bottom + left
 
 
@@ -165,15 +187,15 @@ POE_ROUTER_KEEPOUT = [(77.35, 35.0, 86.0, 71.4), (79.0, 30.6, 86.0, 35.0), (79.6
 # The fourth hole stood in the gap of the copper round the NFC loop, at (66.3, 117), until the tap tile grew.
 # The case puts a boss of radius TILE_BOSS_R round each hole, and the tile's body (the LED ring plus
 # TILE_BODY_MARGIN, corners rounded with up to TILE_BODY_CORNER) must keep TILE_BOSS_GAP from it. Between the
-# tile and the Ethernet cut-away there is no room for that (x 69.2 at least, and 66.0 at most for the web the
-# other holes have), nor between the tile and the display. Left of the tile, at (16, 122), the hole left the
-# board's lower right quarter without a screw, and the tile's back did not hold it (first print, 28 November
-# 2026). Now the fourth hole stands below the tile on the Ethernet side, near the mirror of the third one
-# (68.6, 140) about the tile's centre line: in a tab of board in the bottom of the Ethernet cut-away
-# (ETH_TAB), past the plug and its boot. It sits 1.4 mm further out than the mirror image, so that the lower
-# right LED's 5 V via (67.0, 137.65) stays outside MOUNT_KEEPOUT_R. The third hole moved 0.6 mm towards the
-# corner, clear of the ring's lower left LED.
-MOUNT_HOLES = ((4.0, 3.5), (82.0, 3.5), (17.4, 140.0), (70.0, 140.0))
+# tile and the Ethernet cut-away there is no room for that, nor between the tile and the display. Left of the
+# tile, at (16, 122), the hole left the board's lower right quarter without a screw, and the tile's back did
+# not hold it (first print, 28 November 2026). So the two lower holes stand below the tile's corners, each
+# MOUNT_WEB from the lower board edge: the third as close to the DC cut-away as its web allows, the fourth in a
+# tab of board in the bottom of the Ethernet cut-away (ETH_TAB), past the plug and its boot. The fourth stays
+# MOUNT_KEEPOUT_R from the lower right LED's 5 V via; the third keeps 0.65 mm between its edge and the LED
+# rail's corner on In2. With the copied loop (December 2026) the ring reaches 3.7 mm further down, and both
+# holes moved 2 mm down with the board's lower edge and outwards, clear of the tile's lower corners.
+MOUNT_HOLES = ((4.0, 3.5), (82.0, 3.5), (15.5, 142.0), (71.0, 142.0))
 MOUNT_HOLE_R = 1.6
 TILE_BOSS_R, TILE_BOSS_GAP, TILE_BODY_MARGIN, TILE_BODY_CORNER = 3.7, 0.3, 0.8, 6.0
 MOUNT_WEB = 1.9                             # board material round a hole: what the upper holes have to the top edge

@@ -1051,21 +1051,21 @@
 	)
 	(symbol
 		(lib_id "Device:Antenna_Loop")
-		(at 215.9 245.11 270)
+		(at 215.9 245.11 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board yes)
 		(dnp no)
 		(uuid "599f0a9e-a0c5-5395-b08b-8cc8fd344f84")
-		(property "Reference" "ANT501" (at 224.32 244.26 270) (effects (font (size 1.27 1.27))))
-		(property "Value" "NFC loop 4T" (at 227.495 245.96 270) (effects (font (size 1.27 1.27))))
-		(property "Footprint" "attractap:NFC_Antenna_4T"
+		(property "Reference" "ANT501" (at 224.32 244.26 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "NFC loop 3T" (at 227.495 245.96 90) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "attractap:NFC_Antenna_3T"
 			(at 215.9 245.11 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 215.9 245.11 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Description" "PCB loop antenna, about 1.2 uH"
+		(property "Description" "PCB loop antenna, copy of the red PN532 module V3 loop"
 			(at 215.9 245.11 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1606,7 +1606,7 @@
 		(dnp no)
 		(uuid "8ad5ef5f-b98e-5039-9910-d02336d6cccf")
 		(property "Reference" "C513" (at 106.68 264.582 90) (effects (font (size 1.27 1.27))))
-		(property "Value" "39p" (at 106.68 266.282 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "56p" (at 106.68 266.282 90) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 106.68 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -1616,8 +1616,8 @@
 			(at 106.68 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C106223" (at 106.68 260.35 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "CC0402JRNPO9BN390"
+		(property "LCSC" "C107007" (at 106.68 260.35 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CC0402JRNPO9BN560"
 			(at 106.68 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1626,7 +1626,7 @@
 			(at 106.68 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "MLCC 39pF 50V C0G 5% 0402"
+		(property "BOM description" "MLCC 56pF 50V C0G 5% 0402"
 			(at 106.68 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1652,15 +1652,15 @@
 		(dnp no)
 		(uuid "645c5bfb-8635-5fa0-9e2f-a062a053299e")
 		(property "Reference" "C514" (at 127.292 264.15 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "180p" (at 127.292 265.85 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "270p" (at 127.292 265.85 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 121.92 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 121.92 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "C2 (tune)" (at 130.467 269.25 0) (effects (font (size 1.27 1.27))))
-		(property "LCSC" "C106999" (at 121.92 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "CC0402JRNPO9BN181"
+		(property "LCSC" "C107003" (at 121.92 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CC0402JRNPO9BN271"
 			(at 121.92 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1669,7 +1669,7 @@
 			(at 121.92 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "MLCC 180pF 50V C0G 5% 0402"
+		(property "BOM description" "MLCC 270pF 50V C0G 5% 0402"
 			(at 121.92 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1695,24 +1695,24 @@
 		(dnp no)
 		(uuid "545adc78-a316-5e6f-bd42-e566cfd071d2")
 		(property "Reference" "C515" (at 147.612 264.15 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "10p" (at 146.977 265.85 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "56p" (at 146.977 265.85 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 142.24 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 142.24 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "C2b (tune)" (at 151.422 269.25 0) (effects (font (size 1.27 1.27))))
-		(property "LCSC" "C32949" (at 142.24 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "CL05C100JB5NNNC" (at 142.24 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "LCSC" "C107007" (at 142.24 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CC0402JRNPO9BN560"
 			(at 142.24 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
+		(property "Manufacturer" "YAGEO" (at 142.24 266.7 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Alternate" "equivalent part of the same value, rating and package"
 			(at 142.24 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "MLCC 10pF 50V C0G 5% 0402"
+		(property "BOM description" "MLCC 56pF 50V C0G 5% 0402"
 			(at 142.24 266.7 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1781,7 +1781,7 @@
 		(dnp no)
 		(uuid "b4ef0ebe-988d-5ed9-9103-21206ce2faa6")
 		(property "Reference" "C517" (at 106.68 225.778 90) (effects (font (size 1.27 1.27))))
-		(property "Value" "39p" (at 106.68 227.478 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "56p" (at 106.68 227.478 90) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 106.68 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -1791,8 +1791,8 @@
 			(at 106.68 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C106223" (at 106.68 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "CC0402JRNPO9BN390"
+		(property "LCSC" "C107007" (at 106.68 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CC0402JRNPO9BN560"
 			(at 106.68 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1801,7 +1801,7 @@
 			(at 106.68 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "MLCC 39pF 50V C0G 5% 0402"
+		(property "BOM description" "MLCC 56pF 50V C0G 5% 0402"
 			(at 106.68 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1827,15 +1827,15 @@
 		(dnp no)
 		(uuid "dcf7f7de-f966-5dc9-94a5-c5dd36235c20")
 		(property "Reference" "C518" (at 127.292 236.21 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "180p" (at 127.292 237.91 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "270p" (at 127.292 237.91 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 121.92 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 121.92 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "C2 (tune)" (at 130.467 241.31 0) (effects (font (size 1.27 1.27))))
-		(property "LCSC" "C106999" (at 121.92 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "CC0402JRNPO9BN181"
+		(property "LCSC" "C107003" (at 121.92 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CC0402JRNPO9BN271"
 			(at 121.92 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1844,7 +1844,7 @@
 			(at 121.92 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "MLCC 180pF 50V C0G 5% 0402"
+		(property "BOM description" "MLCC 270pF 50V C0G 5% 0402"
 			(at 121.92 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -1870,24 +1870,24 @@
 		(dnp no)
 		(uuid "61b60d06-d10f-5664-9c01-789bade9638b")
 		(property "Reference" "C519" (at 147.612 236.21 0) (effects (font (size 1.27 1.27))))
-		(property "Value" "10p" (at 146.977 237.91 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "56p" (at 146.977 237.91 0) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
 			(at 142.24 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Datasheet" "" (at 142.24 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Description" "C2b (tune)" (at 151.422 241.31 0) (effects (font (size 1.27 1.27))))
-		(property "LCSC" "C32949" (at 142.24 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "CL05C100JB5NNNC" (at 142.24 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "LCSC" "C107007" (at 142.24 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "CC0402JRNPO9BN560"
 			(at 142.24 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
+		(property "Manufacturer" "YAGEO" (at 142.24 238.76 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Alternate" "equivalent part of the same value, rating and package"
 			(at 142.24 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "MLCC 10pF 50V C0G 5% 0402"
+		(property "BOM description" "MLCC 56pF 50V C0G 5% 0402"
 			(at 142.24 238.76 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
@@ -2332,7 +2332,7 @@
 		(dnp no)
 		(uuid "3b8dc8fa-86e0-572c-a011-81e50666a1ac")
 		(property "Reference" "R504" (at 165.1 263.566 90) (effects (font (size 1.27 1.27))))
-		(property "Value" "1.5R" (at 165.1 265.266 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "1R" (at 165.1 265.266 90) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
 			(at 165.1 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -2342,8 +2342,8 @@
 			(at 165.1 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C22769" (at 165.1 260.35 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "0603WAF150KT5E" (at 165.1 260.35 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C2784885" (at 165.1 260.35 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "PS03W4F100KT5E" (at 165.1 260.35 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Manufacturer" "UNI-ROYAL (Uniroyal Elec)"
 			(at 165.1 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -2352,11 +2352,11 @@
 			(at 165.1 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "Thick-film resistor 1.5 1% 0.1W 0603"
+		(property "BOM description" "Thick-film resistor 1 1% 0.25W 0603"
 			(at 165.1 260.35 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Rating" "1% 0.1W" (at 165.1 266.966 90) (effects (font (size 1.27 1.27))))
+		(property "Rating" "1% 0.25W" (at 165.1 266.966 90) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "ce6f973f-8e06-5438-ac30-7744c655ba3c"))
 		(pin "2" (uuid "69049706-d8b0-5980-8e72-6863631c9586"))
 		(instances
@@ -2378,7 +2378,7 @@
 		(dnp no)
 		(uuid "838dddc5-20b4-53de-a092-628064a2310f")
 		(property "Reference" "R505" (at 165.1 226.794 90) (effects (font (size 1.27 1.27))))
-		(property "Value" "1.5R" (at 165.1 228.494 90) (effects (font (size 1.27 1.27))))
+		(property "Value" "1R" (at 165.1 228.494 90) (effects (font (size 1.27 1.27))))
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
 			(at 165.1 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -2388,8 +2388,8 @@
 			(at 165.1 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "LCSC" "C22769" (at 165.1 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
-		(property "MPN" "0603WAF150KT5E" (at 165.1 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "LCSC" "C2784885" (at 165.1 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
+		(property "MPN" "PS03W4F100KT5E" (at 165.1 232.41 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(property "Manufacturer" "UNI-ROYAL (Uniroyal Elec)"
 			(at 165.1 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
@@ -2398,11 +2398,11 @@
 			(at 165.1 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "BOM description" "Thick-film resistor 1.5 1% 0.1W 0603"
+		(property "BOM description" "Thick-film resistor 1 1% 0.25W 0603"
 			(at 165.1 232.41 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
-		(property "Rating" "1% 0.1W" (at 165.1 230.194 90) (effects (font (size 1.27 1.27))))
+		(property "Rating" "1% 0.25W" (at 165.1 230.194 90) (effects (font (size 1.27 1.27))))
 		(pin "1" (uuid "6025f674-e04b-590b-ae44-e80ebd1437de"))
 		(pin "2" (uuid "71a8e17d-c3cd-56c9-914d-fe92890a8def"))
 		(instances
@@ -2933,24 +2933,24 @@
 		(uuid "76acb875-6ad7-5ab1-abdb-1c75624fd712")
 	)
 	(wire
-		(pts (xy 168.91 232.41) (xy 170.18 232.41))
+		(pts (xy 168.91 232.41) (xy 193.04 232.41))
 		(stroke (width 0) (type default))
-		(uuid "dda7a131-a774-5a69-8f9a-279ee4d73b74")
+		(uuid "aae7f324-a6f0-58cb-86c0-cfb49d1fccd4")
 	)
 	(wire
-		(pts (xy 170.18 232.41) (xy 193.04 232.41))
+		(pts (xy 193.04 232.41) (xy 193.04 242.57))
 		(stroke (width 0) (type default))
-		(uuid "4892341a-030a-5677-a2ae-3ff5e8120655")
+		(uuid "f3eae9b9-eb27-5466-94a0-13843ab61046")
 	)
 	(wire
-		(pts (xy 193.04 232.41) (xy 193.04 245.11))
+		(pts (xy 193.04 242.57) (xy 194.31 242.57))
 		(stroke (width 0) (type default))
-		(uuid "c04c92d1-ab29-5d67-8ac1-3b123b54d46c")
+		(uuid "14c0ca34-a34b-54b6-9f12-30eabd86aecc")
 	)
 	(wire
-		(pts (xy 193.04 245.11) (xy 210.82 245.11))
+		(pts (xy 194.31 242.57) (xy 220.98 242.57))
 		(stroke (width 0) (type default))
-		(uuid "92ab52c2-bbd1-5a6e-a7be-943568cb2513")
+		(uuid "bee31f75-46ca-5f07-abdb-025d8eeb9175")
 	)
 	(wire
 		(pts (xy 168.91 260.35) (xy 170.18 260.35))
@@ -2963,14 +2963,14 @@
 		(uuid "e163f141-a992-5a96-866b-bace4dd07bc8")
 	)
 	(wire
-		(pts (xy 200.66 260.35) (xy 200.66 247.65))
+		(pts (xy 200.66 260.35) (xy 200.66 245.11))
 		(stroke (width 0) (type default))
-		(uuid "38638d86-5d10-5a13-a45d-1881940c2ecb")
+		(uuid "e5de8e70-355b-5cbe-9a16-08eede02b34f")
 	)
 	(wire
-		(pts (xy 200.66 247.65) (xy 210.82 247.65))
+		(pts (xy 200.66 245.11) (xy 220.98 245.11))
 		(stroke (width 0) (type default))
-		(uuid "614b7b84-0e96-55f7-b75f-16a75f841a15")
+		(uuid "d49bf1ad-f0d0-58a8-8344-a19ce9fb5067")
 	)
 	(wire
 		(pts (xy 86.36 232.41) (xy 86.36 229.87))
@@ -3296,12 +3296,6 @@
 		(uuid "a4ee945c-0ec5-5249-af81-01128f585fab")
 	)
 	(junction
-		(at 170.18 232.41)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "4b0ab9a1-baba-5a32-be1e-b904e4f42d62")
-	)
-	(junction
 		(at 170.18 260.35)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3318,6 +3312,12 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "da51e94b-4109-59ff-a3ba-65e0c50d2129")
+	)
+	(junction
+		(at 194.31 242.57)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "ac868b73-225a-5550-a090-8aefdd8ad673")
 	)
 	(junction
 		(at 195.58 92.71)
@@ -3520,9 +3520,9 @@
 		(uuid "4876a889-c49d-5f3c-9ff4-06cc0ccd5a3b")
 	)
 	(label "NFC_ANT2"
-		(at 170.18 232.41 0)
+		(at 194.31 242.57 0)
 		(effects (font (size 1.27 1.27)) (justify left bottom))
-		(uuid "b07572d2-3ccd-56f4-9876-348ebe3a3892")
+		(uuid "c5d1fcb0-6807-5d9d-b5e2-df2982e29389")
 	)
 	(label "NFC_F1"
 		(at 63.5 260.35 0)
@@ -4189,23 +4189,23 @@
 		(effects (font (size 1.5 1.5)) (justify left bottom))
 		(uuid "8da11c1e-60d8-5fff-a65e-99eea3ddd32b")
 	)
-	(text "for the loop as simulated from the copper: 1.25 uH, or 1.20 uH on a metal wall. With parts of 5 %"
+	(text "for the loop as simulated from the copper: 0.73 uH, or 0.70 uH on a metal wall. With parts of 5 %"
 		(exclude_from_sim no)
 		(at 11.43 32.6 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
-		(uuid "064f4819-e31c-594b-bde3-99191c5e0550")
+		(uuid "58f1d2a4-c809-5232-a5e5-708608f3891e")
 	)
-	(text "the transmitter stays below 100 mA for a loop of 1.10 to 1.25 uH (docs: Simulations, Design notes)."
+	(text "the transmitter stays below 100 mA for a loop of 0.58 to 0.76 uH (docs: Simulations, Design notes)."
 		(exclude_from_sim no)
 		(at 11.43 35.4 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
-		(uuid "84223ade-4ff2-5cba-b773-2a6d49f22491")
+		(uuid "2813a9a9-4002-508f-9a9d-a1ec6e602d36")
 	)
-	(text "Tune them on an assembled unit with the display fitted, using a network analyser (about 40 ohm at TX)."
+	(text "Tune them on an assembled unit with the display fitted, using a network analyser (about 65 ohm at TX)."
 		(exclude_from_sim no)
 		(at 11.43 38.2 0)
 		(effects (font (size 1.5 1.5)) (justify left bottom))
-		(uuid "9a0e2d33-cc40-5c57-b30c-8cfe22ab2b76")
+		(uuid "de8819c6-9055-5170-8c6d-750aaccb15fb")
 	)
 	(text "PN532"
 		(exclude_from_sim no)

@@ -67,7 +67,7 @@ Gegenproben mit unabhängigen Referenzen:
 
 | Was | Modell | Referenz | Übereinstimmung |
 |---|---|---|---|
-| NFC-Schleife in freier Luft | 1,269 uH | Modifizierte Wheeler-Formel 1,239 uH und Stromflächen-Formel 1,313 uH (Mohan et al., IEEE JSSC 34(10), 1999, Gl. 1 und 2; typischer Fehler 2 bis 3 %), Schleife als Quadrat angenommen | +2,4 % und -3,4 % |
+| NFC-Schleife in freier Luft bei 1 kHz | 0,756 uH | Modifizierte Wheeler-Formel 0,789 uH (Mohan et al., IEEE JSSC 34(10), 1999, Gl. 1; typischer Fehler 2 bis 3 %), Schleife als Quadrat angenommen; Grovers Formel, über die geraden Abschnitte summiert, 0,731 uH (Paare unter 45 Grad ausgelassen, daher etwas zu niedrig). Die Stromflächen-Formel des Artikels ergibt 0,847 uH: Sie setzt eine dichte Spirale voraus, nicht drei Windungen | -4,3 % und +3,3 % |
 | Einzelne Schleife, Schleife in einem kurzgeschlossenen Ring, Schleife über einer Platte | derselbe Löser | Neumanns Doppelintegral und geschlossene Formen | innerhalb von 1,5 % |
 | Impedanz von USB und Ethernet | `field2d.py` | Impedanzrechner von JLCPCB, TI SNLA187 | innerhalb von 1 Ohm |
 | Streifenleitung zwischen zwei Ebenen | `field2d.py` | Geschlossene Form nach Cohn mit Dickenkorrektur | 53,8 gegenüber 54,3 Ohm |
@@ -75,13 +75,12 @@ Gegenproben mit unabhängigen Referenzen:
 
 Ergebnisse auf der gerouteten Platine:
 
-- **NFC**: 1,25 uH auf der Platine, 1,20 uH an einer Metallwand; die offenen Kupferflächen um die Schleife
-  nehmen 2 %. Metall quer über der Lücke (eine Schraube oder eine Versorgungsleiterbahn) brächte sie auf 1,08 uH;
+- **NFC** (3 Windungen, die Schleife des roten PN532-Moduls): 0,728 uH auf der Platine, 0,695 uH an einer Metallwand; die offenen Kupferflächen um die Schleife
+  nehmen 1,5 %. Metall quer über der Lücke (eine Schraube oder eine Versorgungsleiterbahn) brächte sie auf 0,618 uH;
   kein Kupfer schließt sich um die Schleife, für kein Netz und nicht für Masse, beide 5-V-Netze und 3,3 V zusammen. Mit der bestückten
-  Anpassung: 41 mA und 1,9 Vss bei 1,25 uH, 35 mA und 1,2 Vss bei 1,20 uH, keine Platine von hundert
-  außerhalb einer der Grenzen. Feld: 4,2 A/m an einer Karte auf dem Gehäuse, 3,4 A/m an einer Metallwand;
-  es fällt 19 mm davor auf 1,5 A/m (15 mm an Metall). Der Sender nutzt 41 seiner 100 mA, die Anpassung hat
-  also Spielraum für mehr Reichweite.
+  Anpassung: 32 mA und 1,1 Vss bei 0,728 uH, 31 mA und 0,9 Vss bei 0,695 uH, keine Platine von hundert
+  außerhalb einer der Grenzen, und beide Wände innerhalb der Grenze mit jedem Bauteil am ungünstigsten Ende. Feld: 4,3 A/m an einer Karte auf dem Gehäuse, 3,2 A/m an einer Metallwand;
+  es fällt 19 mm davor auf 1,5 A/m (13 mm an Metall).
 - **DC-Eingang**: Das Einstecken eines 24-V-Netzteils unter Spannung erreicht 26,2 bis 29,1 V am Wandler (das
   dünne 1,5-m-Kabel ist das ungünstigste), 26,4 V erreichen 28,9 bis 32,5 V, 28 V 30,4 V ohne Strom in der TVS; R120
   in Reihe mit C120 dämpft, und R120 nimmt bis zu 37 A und 8,0 mJ auf. Mit dem 47-uF-Elektrolytkondensator von vorher:

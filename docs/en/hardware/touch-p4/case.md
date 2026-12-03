@@ -37,6 +37,11 @@ both. Nothing has been printed or test-fitted yet: see [Not yet verified](#not-y
 - **Tap tile**: the card target over the NFC antenna. Its white face, 44.8 mm square, lies flush with the
   faceplate; a black centre 29 mm square with a white keyhole stands 1.8 mm proud of it. Its flange sits
   behind the cap's front wall, so it cannot be pried off from outside.
+  - **Not yet for the current board.** Since the board copies the red PN532 module's loop (December 2026)
+    it is 2 mm taller, its LED ring is a rectangle 21.42 mm left and right and 23.27 mm up and down from
+    the tile's centre (now board (43, 118.87)), and the lower mounting holes moved to (15.5, 142) and
+    (71, 142). The case below still fits the board before that: square tile, flange and opening, square
+    light lines and channel, bosses at the old holes. It is updated next.
   - **Light.** The board's 16 LEDs form a square ring 21.4 mm from the tile's centre on every side, 10.7 mm
     apart. The white ring round the black centre, 7.9 mm wide (14.5 to 22.4 mm from the centre), carries
     two lines of light: square rings of transparent ABS, 1.4 mm wide (`tile_line_w`), 16.5 and 19.5 mm from
@@ -124,7 +129,7 @@ faceplate's own business.
   1.5 to 1.9 dB in the [antenna](hardware/touch-p4/design-notes.md#antenna) notes are for an older, shorter
   plate on the old case. Check a metal plate with a range test on the real board. The discs
   stay clear of both: at least 17 mm from the NFC loop's copper and 30 mm from the antenna.
-- **Where the magnets sit.** They avoid the NFC loop (35 x 37 mm round the tile's centre), the Wi-Fi
+- **Where the magnets sit.** They avoid the NFC loop (35 x 37 mm round the tile's centre on the board this case was made for; now 38.7 x 41.2 mm), the Wi-Fi
   antenna (top right behind the strip above the display), the buzzer (X 36.6, Y -2.85) and the hall switch
   U703 (X 30.5, Y 10.95), which senses the dock's magnet. All five together give at most about 0.24 mT at
   the switch (dipole estimate, every magnet the worst way round). The switch (DRV5032FA) operates at

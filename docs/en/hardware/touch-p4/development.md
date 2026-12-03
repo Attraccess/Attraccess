@@ -237,7 +237,7 @@ Order form:
 
 | | |
 |---|---|
-| Board | 6 layers, 86 x 143.5 mm, 1.6 mm FR-4 |
+| Board | 6 layers, 86 x 145.5 mm, 1.6 mm FR-4 |
 | Stack-up | JLC06161H-3313: "Specify Stackup" = "Yes" and pick it (no charge). Prepreg 0.0994, core 0.55, prepreg 0.1088, core 0.55, prepreg 0.0994 mm |
 | Smallest track and gap | 0.11 mm and 0.127 mm (JLCPCB limit with inner layers: 0.09 mm). Two segments are 0.112 mm, all others 0.126 mm or more. Pads of two nets at least 0.15 mm apart (MCU pins). Margins: [design notes](hardware/touch-p4/design-notes.md) |
 | Smallest via | 0.45 mm pad, 0.2 mm hole (about one via in five; most have 0.5 mm pads). Free with inner layers at 0.45 mm or wider: leave "Min via hole size/diameter" at "0.3mm/(0.4/0.45mm)"; smaller choices cost 39 USD and more |
@@ -247,7 +247,7 @@ Order form:
 | Outline tolerance | the regular +/-0.2 mm |
 | Surface finish | ENIG (18 USD on 5 boards, 48 on 100, 336 on 1000). Not the free OSP: JLCPCB excludes it for contact areas, and the four display ground pads and 26 test points would stay bare copper |
 | Impedance control | "Yes", +/-10 % (33 USD per order): USB pair 90 ohm differential (0.14 mm lines, 0.15 mm gap, back layer over In4), Ethernet 50 ohm (0.155 mm, component side over In1), from JLCPCB's calculator for this stack-up; the fab may adjust widths |
-| Assembly | Standard PCBA, top side only: 257 parts in 88 lines (wifi), 294 parts in 99 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 143.5 mm |
+| Assembly | Standard PCBA, top side only: 257 parts in 88 lines (wifi), 294 parts in 99 lines (lan). Edge rails "Added by JLCPCB": the panel becomes 96 x 145.5 mm |
 | Through-hole parts | DC jack J102, DC terminal J103, and on the lan version the jack J401 |
 | Not assembled | the display panel (taped on, flex plugged into J601) |
 | Serial number | "Mark on PCB" = "2D barcode (Serial Number)", printing "Number Only", position "Specify Position": JLCPCB prints a unique number into the 10 x 2 mm white field beside `S/N` on the component side. Without it the field stays white to write on |

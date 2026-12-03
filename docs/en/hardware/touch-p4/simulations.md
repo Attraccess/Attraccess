@@ -63,7 +63,7 @@ Cross-checks against independent references:
 
 | What | Model | Reference | Agreement |
 |---|---|---|---|
-| NFC loop in free air | 1.269 uH | Modified Wheeler 1.239 uH and current-sheet 1.313 uH (Mohan et al., IEEE JSSC 34(10), 1999, eqs. 1 and 2; typical error 2 to 3 %), loop taken as square | +2.4 % and -3.4 % |
+| NFC loop in free air at 1 kHz | 0.756 uH | Modified Wheeler 0.789 uH (Mohan et al., IEEE JSSC 34(10), 1999, eq. 1; typical error 2 to 3 %), loop taken as square; Grover's formula summed over the straight segments 0.731 uH (pairs at 45 degrees left out, so a little low). The paper's current-sheet expression gives 0.847 uH: it assumes a dense spiral, not three turns | -4.3 % and +3.3 % |
 | Single loop, loop in a shorted ring, loop over a plate | same solver | Neumann's double integral and closed forms | within 1.5 % |
 | USB and Ethernet impedance | `field2d.py` | JLCPCB's impedance calculator, TI SNLA187 | within 1 ohm |
 | Stripline between two planes | `field2d.py` | Cohn's closed form with thickness correction | 53.8 against 54.3 ohm |
@@ -71,12 +71,12 @@ Cross-checks against independent references:
 
 Results on the routed board:
 
-- **NFC**: 1.25 uH on the board, 1.20 uH on a metal wall; the open pours around the loop take 2 %. Metal
-  across the gap (a screw or a supply track) would take it to 1.08 uH; no copper closes round the loop, for
-  any net or for ground, both 5 V nets and 3.3 V together. With the fitted matching: 41 mA and 1.9 Vpp at
-  1.25 uH, 35 mA and 1.2 Vpp at 1.20 uH, no board in a hundred outside either limit. Field: 4.2 A/m at a
-  card on the case, 3.4 A/m on a metal wall; it falls to 1.5 A/m 19 mm in front (15 mm on metal). The
-  transmitter uses 41 of its 100 mA, so the matching has room for more range.
+- **NFC** (3 turns, the red PN532 module's loop): 0.728 uH on the board, 0.695 uH on a metal wall; the open
+  pours around the loop take 1.5 %. Metal across the gap (a screw or a supply track) would take it to 0.618 uH;
+  no copper closes round the loop, for any net or for ground, both 5 V nets and 3.3 V together. With the fitted
+  matching: 32 mA and 1.1 Vpp at 0.728 uH, 31 mA and 0.9 Vpp at 0.695 uH, no board in a hundred outside either
+  limit, and both walls inside the limit with every part at its worst end. Field: 4.3 A/m at a card on the
+  case, 3.2 A/m on a metal wall; it falls to 1.5 A/m 19 mm in front (13 mm on metal).
 - **DC input**: a live 24 V plug-in reaches 26.2 to 29.1 V at the converter (the thin 1.5 m cable is the worst),
   26.4 V reaches 28.9 to 32.5 V, 28 V 30.4 V with no TVS current; R120 in series with C120 does the damping, and R120
   takes up to 37 A and 8.0 mJ. With the 47 uF electrolytic of before: 31.0, 34.7 and 32.6 V. (This page said 35 to
