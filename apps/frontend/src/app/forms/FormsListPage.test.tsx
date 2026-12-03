@@ -70,14 +70,22 @@ it('lists forms with where they apply, their fields and how many resources they 
   expect(within(table).getByText('Resource: Printer')).toBeInTheDocument();
   expect(within(table).getByText('12 resources')).toBeInTheDocument();
   expect(within(table).getByText('2 fields')).toBeInTheDocument();
-  expect(state.query).toHaveBeenCalledWith({ query: { page: 1, limit: 25 } });
+  expect(state.query).toHaveBeenCalledWith(
+    { query: { page: 1, limit: 25, sortBy: 'name', sortDirection: 'asc' } },
+    undefined,
+    expect.anything(),
+  );
 });
 
 it('filters by scope and opens the editor for new and existing forms', async () => {
   mount();
   await userEvent.click(screen.getByRole('button', { name: /Scope$/ }));
   await userEvent.click(await screen.findByRole('option', { name: 'Group' }));
-  expect(state.query).toHaveBeenLastCalledWith({ query: { page: 1, limit: 25, scope: 'group' } });
+  expect(state.query).toHaveBeenLastCalledWith(
+    { query: { page: 1, limit: 25, scope: 'group', sortBy: 'name', sortDirection: 'asc' } },
+    undefined,
+    expect.anything(),
+  );
 
   await userEvent.click(screen.getByRole('button', { name: 'Actions for Laser safety' }));
   await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit form' }));

@@ -8,7 +8,7 @@ import { PeopleTarget, PersonRow } from './types';
 import en from './en.json';
 import de from './de.json';
 
-interface PeopleRowActionsProps {
+export interface PeopleRowActionsProps {
   target: PeopleTarget;
   row: PersonRow;
   canManageIntroducers: boolean;

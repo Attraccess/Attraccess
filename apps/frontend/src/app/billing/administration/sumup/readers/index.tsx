@@ -1,27 +1,16 @@
 import {
-  EmptyState,
+  DataTable,
+  DataTableColumn,
   PageHeader,
-  TableActionsColumnHeader,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import {
-  Button,
-  Card,
-  CardProps,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { Button, Card, CardProps } from '@heroui/react';
 import { SmartphoneNfcIcon, Trash2Icon } from 'lucide-react';
 import {
+  SumUpReaderDto,
   useGetSumUpConfiguration,
   useGetSumUpReaders,
   useGetSumUpReadersKey,
@@ -52,6 +41,56 @@ export function SumUpReadersCard(props: Omit<CardProps, 'children'>) {
     onError: (error: Error) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
   });
 
+  const columns: DataTableColumn<SumUpReaderDto>[] = [
+    {
+      id: 'name',
+      header: t('table.columns.name'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (reader) => reader.name,
+      cell: (reader) => reader.name,
+    },
+    {
+      id: 'device',
+      header: t('table.columns.device'),
+      sortable: true,
+      searchable: true,
+      sortValue: (reader) => reader.device.model,
+      cell: (reader) => reader.device.model,
+    },
+    {
+      id: 'status',
+      header: t('table.columns.status'),
+      sortable: true,
+      sortValue: (reader) => reader.status,
+      cell: (reader) => reader.status,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (reader) => (
+        <TableRowActions
+          itemName={reader.name}
+          actions={[
+            {
+              key: 'delete',
+              label: t('table.actions.deleteReader'),
+              icon: Trash2Icon,
+              tone: 'danger',
+              onPress: () => removeReader({ path: { readerId: reader.id } }),
+              confirm: {
+                title: t('deleteConfirm.title', { name: reader.name }),
+                message: t('deleteConfirm.message'),
+              },
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   if (!configuration?.enabled) {
     return null;
   }
@@ -79,51 +118,15 @@ export function SumUpReadersCard(props: Omit<CardProps, 'children'>) {
       </Card.Header>
 
       <Card.Content>
-        <Table>
-          <TableScrollContainer>
-            <TableContent aria-label={t('table.ariaLabel')}>
-              <TableHeader>
-                <TableColumn isRowHeader>{t('table.columns.name')}</TableColumn>
-                <TableColumn>{t('table.columns.device')}</TableColumn>
-                <TableColumn>{t('table.columns.status')}</TableColumn>
-                <TableColumn>
-                  <TableActionsColumnHeader />
-                </TableColumn>
-              </TableHeader>
-              {/* the mapping of the language into the readers is to trick heroui to re-render when the language changes */}
-              <TableBody
-                items={(readers ?? []).map((reader) => ({ ...reader, language }))}
-                renderEmptyState={() => <EmptyState />}
-              >
-                {(reader) => (
-                  <TableRow key={reader.id} id={reader.id}>
-                    <TableCell>{reader.name}</TableCell>
-                    <TableCell>{reader.device.model}</TableCell>
-                    <TableCell>{reader.status}</TableCell>
-                    <TableCell>
-                      <TableRowActions
-                        itemName={reader.name}
-                        actions={[
-                          {
-                            key: 'delete',
-                            label: t('table.actions.deleteReader'),
-                            icon: Trash2Icon,
-                            tone: 'danger',
-                            onPress: () => removeReader({ path: { readerId: reader.id } }),
-                            confirm: {
-                              title: t('deleteConfirm.title', { name: reader.name }),
-                              message: t('deleteConfirm.message'),
-                            },
-                          },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </TableContent>
-          </TableScrollContainer>
-        </Table>
+        <DataTable
+          aria-label={t('table.ariaLabel')}
+          columns={columns}
+          rows={readers}
+          search
+          urlPrefix="readers"
+          // Re-renders the rows when the language changes.
+          dependencies={[language]}
+        />
       </Card.Content>
     </Card>
   );

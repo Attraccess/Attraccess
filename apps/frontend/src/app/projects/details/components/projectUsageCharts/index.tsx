@@ -1,15 +1,4 @@
-import {
-  Card,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { Card, Skeleton } from '@heroui/react';
 import {
   ResponsiveContainer,
   LineChart,
@@ -29,6 +18,7 @@ import { EmptyState, useDateTimeFormatter, useNumberFormatter, useTranslations }
 import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import en from './en.json';
 import de from './de.json';
+import { TopResourcesTable } from './TopResourcesTable';
 import { HOURS_FORMAT, MINUTES_PER_HOUR } from '../hours';
 import type { Payload as TooltipPayload } from 'recharts/types/component/DefaultTooltipContent';
 import type { TooltipContentProps } from 'recharts/types/component/Tooltip';
@@ -324,36 +314,10 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
                   <Skeleton className="h-full w-full" />
                 )}
               </div>
-              <Table>
-                <TableScrollContainer>
-                  <TableContent aria-label={t('charts.topResources.table.ariaLabel')}>
-                    <TableHeader>
-                      <TableColumn isRowHeader>{t('charts.topResources.columns.resource')}</TableColumn>
-                      <TableColumn>{t('charts.topResources.columns.sessions')}</TableColumn>
-                      <TableColumn>{t('charts.topResources.columns.personHours')}</TableColumn>
-                      <TableColumn>{t('charts.topResources.columns.machineHours')}</TableColumn>
-                      <TableColumn>{t('charts.topResources.columns.spend')}</TableColumn>
-                    </TableHeader>
-                    <TableBody>
-                      {topResources.map((resource) => (
-                        <TableRow key={resource.resourceId} id={resource.resourceId}>
-                          <TableCell>{resource.resourceName}</TableCell>
-                          <TableCell>{formatNumber(resource.sessions)}</TableCell>
-                          <TableCell>{formatHours(resource.personHours)}</TableCell>
-                          <TableCell>{formatHours(resource.machineHours)}</TableCell>
-                          <TableCell>
-                            {data
-                              ? `${data.summary.currency} ${formatNumber(
-                                  dbCurrencyToUserCurrency(resource.spend, data.summary.minorUnit),
-                                )}`
-                              : formatNumber(resource.spend)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </TableContent>
-                </TableScrollContainer>
-              </Table>
+              <TopResourcesTable
+                resources={topResources}
+                currency={data ? { code: data.summary.currency, minorUnit: data.summary.minorUnit } : undefined}
+              />
             </>
           )}
         </Card.Content>

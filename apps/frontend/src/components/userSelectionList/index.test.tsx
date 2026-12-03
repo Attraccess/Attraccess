@@ -45,7 +45,7 @@ async function chooseAction(username: string, action: string) {
   await userEvent.click(screen.getByRole('button', { name: `Actions for ${username}` }));
   await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: action }));
 }
-it('sorts and paginates selected users and dispatches dynamic row actions', async () => {
+it('sorts, searches and paginates selected users and dispatches dynamic row actions', async () => {
   const action = vi.fn();
   const users = Array.from(
     { length: 11 },
@@ -72,9 +72,12 @@ it('sorts and paginates selected users and dispatches dynamic row actions', asyn
   expect(screen.getByText('ID-11').closest('tr')).toHaveClass('first-user');
   await chooseAction('User 01', 'Remove User 01');
   expect(action).toHaveBeenCalledWith(users[10]);
-  fireEvent.click(screen.getByRole('button', { name: '2' }));
+  fireEvent.click(screen.getByRole('button', { name: /Next/ }));
   expect(screen.getByRole('button', { name: 'Actions for User 11' })).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Actions for User 01' })).toBeNull();
+  await userEvent.type(screen.getByRole('searchbox'), 'User 05');
+  expect(screen.getByRole('button', { name: 'Actions for User 05' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Actions for User 11' })).toBeNull();
 });
 it('supports fixed actions and row styling', async () => {
   const action = vi.fn();

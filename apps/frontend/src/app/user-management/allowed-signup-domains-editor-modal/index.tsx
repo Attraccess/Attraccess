@@ -1,9 +1,9 @@
 import {
   AlertStatusIcon,
   Button,
-  EmptyState,
+  DataTable,
+  DataTableColumn,
   StandardDrawer,
-  TableActionsColumnHeader,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -22,14 +22,6 @@ import {
   DrawerHeading,
   InputGroup,
   Label,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
   TextField,
   useOverlayState,
 } from '@heroui/react';
@@ -121,6 +113,35 @@ export function AllowedSignupDomainsEditorModal(props: Props) {
     saveAllowedSignupDomains({ body: editedDomains });
   }, [editedDomains, saveAllowedSignupDomains]);
 
+  const columns: DataTableColumn<{ value: string }>[] = [
+    {
+      id: 'domain',
+      header: t('table.columns.domain'),
+      isRowHeader: true,
+      cellClassName: 'w-full',
+      cell: (domain) => domain.value,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (domain) => (
+        <TableRowActions
+          itemName={domain.value}
+          actions={[
+            {
+              key: 'remove',
+              label: t('table.actions.removeDomain'),
+              icon: Trash2Icon,
+              tone: 'danger',
+              onPress: () => onRemoveDomain(domain.value),
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   return (
     <>
       {props.children(open)}
@@ -159,42 +180,13 @@ export function AllowedSignupDomainsEditorModal(props: Props) {
             </InputGroup>
           </TextField>
 
-          <Table>
-            <TableScrollContainer>
-              <TableContent aria-label={t('table.ariaLabel')}>
-                <TableHeader>
-                  <TableColumn isRowHeader>{t('table.columns.domain')}</TableColumn>
-                  <TableColumn id="actions">
-                    <TableActionsColumnHeader />
-                  </TableColumn>
-                </TableHeader>
-                <TableBody
-                  items={(editedDomains ?? []).map((domain) => ({ value: domain }))}
-                  renderEmptyState={() => <EmptyState />}
-                >
-                  {(domain) => (
-                    <TableRow key={domain.value} id={domain.value}>
-                      <TableCell className="w-full">{domain.value}</TableCell>
-                      <TableCell>
-                        <TableRowActions
-                          itemName={domain.value}
-                          actions={[
-                            {
-                              key: 'remove',
-                              label: t('table.actions.removeDomain'),
-                              icon: Trash2Icon,
-                              tone: 'danger',
-                              onPress: () => onRemoveDomain(domain.value),
-                            },
-                          ]}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </TableContent>
-            </TableScrollContainer>
-          </Table>
+          {/* The list being edited, in the order domains were added: not sortable. */}
+          <DataTable<{ value: string }>
+            aria-label={t('table.ariaLabel')}
+            columns={columns}
+            rows={editedDomains.map((domain) => ({ value: domain }))}
+            getRowId={(domain) => domain.value}
+          />
         </DrawerBody>
 
         <DrawerFooter>

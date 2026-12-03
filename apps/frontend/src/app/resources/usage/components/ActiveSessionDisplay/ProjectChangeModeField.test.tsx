@@ -122,7 +122,10 @@ describe('the project each choice names', () => {
 
   it.each([
     ['en', 'Usage so far stays without a project and is billed now; the session continues under Boat.'],
-    ['de', 'Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter Boat weiter.'],
+    [
+      'de',
+      'Die bisherige Nutzung bleibt ohne Projekt und wird jetzt abgerechnet; die Sitzung läuft unter Boat weiter.',
+    ],
   ] as const)('in %s, says that a session without a project keeps none for the part so far', (language, split) => {
     useTranslationState.setState({ language });
     mount({ target: 'Boat' });

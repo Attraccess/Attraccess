@@ -6,22 +6,15 @@ import {
   DrawerHeading,
   Input,
   Label,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
   TextField,
   useOverlayState,
 } from '@heroui/react';
 import { Plus, Trash } from 'lucide-react';
 import {
   Button,
+  DataTable,
+  DataTableColumn,
   StandardDrawer,
-  TableActionsColumnHeader,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -31,6 +24,11 @@ import { useRbacCatalogTranslations } from '../../../../hooks/useRbacCatalogTran
 import { RoleMappingEntry } from '../formDefaults';
 import en from '../en.json';
 import de from '../de.json';
+
+interface IndexedEntry {
+  entry: RoleMappingEntry;
+  index: number;
+}
 
 interface RoleMappingsSectionProps {
   variant: 'oidc' | 'saml';
@@ -94,6 +92,40 @@ export const RoleMappingsSection = ({
     [entries, onChange],
   );
 
+  const columns: DataTableColumn<IndexedEntry>[] = [
+    {
+      id: 'role',
+      header: t('roleMappingsAttraccessRole'),
+      isRowHeader: true,
+      cell: ({ entry }) => roleLabel(entry.roleKey),
+    },
+    {
+      id: 'ssoRole',
+      header: t('roleMappingsSsoRole'),
+      cell: ({ entry }) => <span className="font-mono text-sm">{entry.ssoRole}</span>,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: ({ entry, index }) => (
+        <TableRowActions
+          itemName={`${roleLabel(entry.roleKey)} → ${entry.ssoRole}`}
+          actions={[
+            {
+              key: 'remove',
+              label: t('roleMappingsRemove'),
+              icon: Trash,
+              tone: 'danger',
+              onPress: () => handleRemove(index),
+              'data-cy': `sso-provider-form-${variant}-role-mapping-remove-${entry.roleKey}-${entry.ssoRole}`,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   return (
     <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200 first:pt-0 first:border-t-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,44 +149,14 @@ export const RoleMappingsSection = ({
           {t('roleMappingsEmpty')}
         </div>
       ) : (
-        <Table data-cy={`sso-provider-form-${variant}-role-mappings-table`}>
-          <TableScrollContainer>
-            <TableContent aria-label={t('roleMappings')}>
-              <TableHeader>
-                <TableColumn isRowHeader>{t('roleMappingsAttraccessRole')}</TableColumn>
-                <TableColumn>{t('roleMappingsSsoRole')}</TableColumn>
-                <TableColumn id="actions">
-                  <TableActionsColumnHeader />
-                </TableColumn>
-              </TableHeader>
-              <TableBody>
-                {entries.map((entry, index) => (
-                  <TableRow key={`${entry.roleKey}-${entry.ssoRole}`} id={`${entry.roleKey}-${entry.ssoRole}`}>
-                    <TableCell>{roleLabel(entry.roleKey)}</TableCell>
-                    <TableCell>
-                      <span className="font-mono text-sm">{entry.ssoRole}</span>
-                    </TableCell>
-                    <TableCell>
-                      <TableRowActions
-                        itemName={`${roleLabel(entry.roleKey)} → ${entry.ssoRole}`}
-                        actions={[
-                          {
-                            key: 'remove',
-                            label: t('roleMappingsRemove'),
-                            icon: Trash,
-                            tone: 'danger',
-                            onPress: () => handleRemove(index),
-                            'data-cy': `sso-provider-form-${variant}-role-mapping-remove-${entry.roleKey}-${entry.ssoRole}`,
-                          },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </TableContent>
-          </TableScrollContainer>
-        </Table>
+        // Entries are edited in place, in the order they were added: not sortable.
+        <DataTable<IndexedEntry>
+          aria-label={t('roleMappings')}
+          data-cy={`sso-provider-form-${variant}-role-mappings-table`}
+          columns={columns}
+          rows={entries.map((entry, index) => ({ entry, index }))}
+          getRowId={({ entry }) => `${entry.roleKey}-${entry.ssoRole}`}
+        />
       )}
 
       <StandardDrawer isOpen={isOpen} onOpenChange={handleOpenChange}>

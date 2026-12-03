@@ -1,18 +1,15 @@
 import { useMemo } from 'react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
-import { EmptyState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { DataTable, DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PREVIEW_ROW_COUNT } from './useCsvPreview';
 import en from './en.json';
 import de from './de.json';
+
+interface PreviewUser {
+  index: number;
+  username: string;
+  email: string;
+  name: string;
+}
 
 interface CsvPreviewTableProps {
   csvHeaders: string[];
@@ -34,7 +31,7 @@ export function CsvPreviewTable({
 }: Readonly<CsvPreviewTableProps>) {
   const { t } = useTranslations({ en, de });
 
-  const previewUsers = useMemo(() => {
+  const previewUsers = useMemo((): PreviewUser[] => {
     if (!csvHeaders.length && !previewRows.length) return [];
 
     return previewRows.slice(0, PREVIEW_ROW_COUNT).map((columns, index) => {
@@ -57,28 +54,21 @@ export function CsvPreviewTable({
     });
   }, [csvHeaders, previewRows, usernameKey, emailKey, firstNameKey, lastNameKey]);
 
+  const columns: DataTableColumn<PreviewUser>[] = [
+    { id: 'index', header: t('preview.columns.index'), isRowHeader: true, cell: (user) => `#${user.index}` },
+    { id: 'username', header: t('preview.columns.username'), cellClassName: 'w-full', cell: (user) => user.username },
+    { id: 'name', header: t('preview.columns.name'), cell: (user) => user.name },
+    { id: 'email', header: t('preview.columns.email'), cell: (user) => user.email },
+  ];
+
+  // Kept in file row order: the preview shows the first rows of the CSV.
   return (
-    <Table data-cy="csv-invite-table">
-      <TableScrollContainer>
-        <TableContent aria-label="csv-invite-table">
-          <TableHeader>
-            <TableColumn isRowHeader>{t('preview.columns.index')}</TableColumn>
-            <TableColumn>{t('preview.columns.username')}</TableColumn>
-            <TableColumn>{t('preview.columns.name')}</TableColumn>
-            <TableColumn>{t('preview.columns.email')}</TableColumn>
-          </TableHeader>
-          <TableBody items={previewUsers} renderEmptyState={() => <EmptyState />}>
-            {(user) => (
-              <TableRow key={user.index} id={user.index}>
-                <TableCell>#{user.index}</TableCell>
-                <TableCell className="w-full">{user.username}</TableCell>
-                <TableCell>{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable<PreviewUser>
+      aria-label="csv-invite-table"
+      data-cy="csv-invite-table"
+      columns={columns}
+      rows={previewUsers}
+      getRowId={(user) => user.index}
+    />
   );
 }

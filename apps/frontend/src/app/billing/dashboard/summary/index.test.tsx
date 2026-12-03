@@ -119,7 +119,7 @@ it('formats balance, renders empty transactions and scopes query requests', () =
   expect(screen.getByText('transactions.table.empty')).toBeTruthy();
   expect(state.balanceQuery).toHaveBeenCalledWith({ path: { userId: 9 } }, undefined, { enabled: true });
   expect(state.transactionsQuery).toHaveBeenCalledWith(
-    { path: { userId: 9 }, query: { page: 1, limit: 20 } },
+    { path: { userId: 9 }, query: { page: 1, limit: 20, sortBy: 'createdAt', sortDirection: 'desc' } },
     undefined,
     { enabled: true },
   );
@@ -131,7 +131,7 @@ it('disables fetching without a user or when the card is disabled', () => {
   view.unmount();
   open({ userId: 9, isDisabled: true });
   expect(state.transactionsQuery).toHaveBeenLastCalledWith(
-    { path: { userId: 9 }, query: { page: 1, limit: 5 } },
+    { path: { userId: 9 }, query: { page: 1, limit: 5, sortBy: 'createdAt', sortDirection: 'desc' } },
     undefined,
     {
       enabled: false,

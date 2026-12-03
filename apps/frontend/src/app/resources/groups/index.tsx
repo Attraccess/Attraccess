@@ -35,7 +35,6 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: groups } = useResourceGroupsGetMany();
 
-  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<GroupFilter>('all');
   const [pendingGroupIds, setPendingGroupIds] = useState<ReadonlySet<number>>(new Set());
 
@@ -117,8 +116,8 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
   );
 
   const visibleGroups = useMemo(
-    () => filterAndSortGroups({ groups: allGroups, assignedIds, search, filter }),
-    [allGroups, assignedIds, search, filter],
+    () => filterAndSortGroups({ groups: allGroups, assignedIds, filter }),
+    [allGroups, assignedIds, filter],
   );
 
   const counts = useMemo(() => {
@@ -129,37 +128,34 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
 
   const resourceName = resource?.name ?? '';
 
-  const emptyMessage = allGroups.length === 0 ? t('empty.noGroups') : t('empty.noMatch');
-
   const content = (
     <ResourceGroupUpsertModal onUpserted={onGroupCreated}>
       {(onOpen: () => void) => (
-        <>
-          <GroupsToolbar
-            search={search}
-            onSearchChange={setSearch}
-            searchPlaceholder={t('search.placeholder')}
-            filter={filter}
-            onFilterChange={setFilter}
-            filterLabels={{
-              all: t('filter.all'),
-              assigned: t('filter.assigned'),
-              available: t('filter.available'),
-            }}
-            assignedCount={counts.assigned}
-            availableCount={counts.available}
-            newGroupLabel={t('newGroup')}
-            onNewGroup={onOpen}
-          />
-          <ResourceGroupsTable
-            groups={visibleGroups}
-            assignedIds={assignedIds}
-            pendingGroupIds={pendingGroupIds}
-            resourceName={resourceName}
-            emptyMessage={emptyMessage}
-            onToggle={handleToggle}
-          />
-        </>
+        <ResourceGroupsTable
+          groups={visibleGroups}
+          assignedIds={assignedIds}
+          pendingGroupIds={pendingGroupIds}
+          resourceName={resourceName}
+          emptyMessage={t('empty.noGroups')}
+          onToggle={handleToggle}
+          isFiltered={filter !== 'all'}
+          onClearFilters={() => setFilter('all')}
+          toolbar={
+            <GroupsToolbar
+              filter={filter}
+              onFilterChange={setFilter}
+              filterLabels={{
+                all: t('filter.all'),
+                assigned: t('filter.assigned'),
+                available: t('filter.available'),
+              }}
+              assignedCount={counts.assigned}
+              availableCount={counts.available}
+              newGroupLabel={t('newGroup')}
+              onNewGroup={onOpen}
+            />
+          }
+        />
       )}
     </ResourceGroupUpsertModal>
   );

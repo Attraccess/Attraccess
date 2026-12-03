@@ -10,9 +10,6 @@ export type FilterOption = {
 export type UpdateFilters = (update: (params: URLSearchParams) => void) => void;
 
 export interface UserManagementFilters {
-  page: number;
-  setPage: (page: number) => void;
-  search: string;
   roleIds: number[];
   excludeRoleIds: number[];
   roleMatch: 'any' | 'all';

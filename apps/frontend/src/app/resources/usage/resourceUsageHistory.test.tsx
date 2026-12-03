@@ -190,7 +190,7 @@ it('filters users, paginates and opens session notes from the real history table
     </MemoryRouter>,
   );
   expect(state.query).toHaveBeenCalledWith(
-    { path: { resourceId: 7 }, query: { page: 1, limit: 5, userId: 3 } },
+    { path: { resourceId: 7 }, query: { page: 1, limit: 5, userId: 3, sortBy: 'startTime', sortDirection: 'desc' } },
     undefined,
     {
       enabled: true,
@@ -198,15 +198,32 @@ it('filters users, paginates and opens session notes from the real history table
   );
   fireEvent.click(screen.getByRole('switch'));
   expect(state.query).toHaveBeenLastCalledWith(
-    { path: { resourceId: 7 }, query: { page: 1, limit: 5, userId: undefined } },
+    {
+      path: { resourceId: 7 },
+      query: { page: 1, limit: 5, userId: undefined, sortBy: 'startTime', sortDirection: 'desc' },
+    },
     undefined,
     {
       enabled: true,
     },
   );
-  fireEvent.click(screen.getByRole('button', { name: '2' }));
+  fireEvent.click(screen.getByRole('button', { name: /Next/ }));
   expect(state.query).toHaveBeenLastCalledWith(
-    { path: { resourceId: 7 }, query: { page: 2, limit: 5, userId: undefined } },
+    {
+      path: { resourceId: 7 },
+      query: { page: 2, limit: 5, userId: undefined, sortBy: 'startTime', sortDirection: 'desc' },
+    },
+    undefined,
+    {
+      enabled: true,
+    },
+  );
+  fireEvent.click(screen.getByRole('columnheader', { name: 'Duration' }));
+  expect(state.query).toHaveBeenLastCalledWith(
+    {
+      path: { resourceId: 7 },
+      query: { page: 1, limit: 5, userId: undefined, sortBy: 'usageInMinutes', sortDirection: 'asc' },
+    },
     undefined,
     {
       enabled: true,

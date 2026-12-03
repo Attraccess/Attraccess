@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, UseAuditControllerMetaKeyFn } from '@attraccess/react-query-client';
@@ -110,9 +111,11 @@ let client: QueryClient;
 function mount(queries: { retry: number | false; retryDelay?: number } = { retry: false }) {
   client = new QueryClient({ defaultOptions: { queries: { ...queries, gcTime: 0 }, mutations: { retry: false } } });
   return render(
-    <QueryClientProvider client={client}>
-      <AuditLogSection />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <AuditLogSection />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 async function inspect(id: number) {

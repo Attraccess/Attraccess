@@ -108,37 +108,38 @@ export function PeopleManagement(
   );
 
   const body = (
-    <>
-      <Select
-        aria-label={t('filters.all')}
-        value={filter}
-        onChange={(key) => setFilter(key as FilterMode)}
-        items={[
-          { key: 'all', label: t('filters.all') },
-          { key: 'introducers', label: t('filters.introducers') },
-          { key: 'maintainers', label: t('filters.maintainers') },
-          { key: 'introduced', label: t('filters.introduced') },
-        ]}
-        data-cy="people-filter"
-        className="max-w-xs"
-      />
-
-      <PeopleTable
-        target={target}
-        rows={filteredRows}
-        isLoading={isLoading}
-        canManageIntroducers={canManageIntroducers}
-        canManageIntroductions={canManageIntroductions}
-        pendingIntroducer={mutations.pendingIntroducer}
-        pendingIntroductionUserId={mutations.pendingIntroductionUserId}
-        isRevokingIntroducer={mutations.isRevokingIntroducer}
-        isGrantingIntroduction={mutations.isGrantingIntroduction}
-        isRevokingIntroduction={mutations.isRevokingIntroduction}
-        onOpenHistory={handleHistoryOpen}
-        onChangeIntroduction={handleIntroductionChange}
-        onRevokeIntroducer={mutations.revokeIntroducer}
-      />
-    </>
+    <PeopleTable
+      target={target}
+      rows={filteredRows}
+      isLoading={isLoading}
+      toolbar={
+        <Select
+          aria-label={t('filters.all')}
+          value={filter}
+          onChange={(key) => setFilter(key as FilterMode)}
+          items={[
+            { key: 'all', label: t('filters.all') },
+            { key: 'introducers', label: t('filters.introducers') },
+            { key: 'maintainers', label: t('filters.maintainers') },
+            { key: 'introduced', label: t('filters.introduced') },
+          ]}
+          data-cy="people-filter"
+          className="max-w-xs"
+        />
+      }
+      isFiltered={filter !== 'all'}
+      onClearFilters={() => setFilter('all')}
+      canManageIntroducers={canManageIntroducers}
+      canManageIntroductions={canManageIntroductions}
+      pendingIntroducer={mutations.pendingIntroducer}
+      pendingIntroductionUserId={mutations.pendingIntroductionUserId}
+      isRevokingIntroducer={mutations.isRevokingIntroducer}
+      isGrantingIntroduction={mutations.isGrantingIntroduction}
+      isRevokingIntroduction={mutations.isRevokingIntroduction}
+      onOpenHistory={handleHistoryOpen}
+      onChangeIntroduction={handleIntroductionChange}
+      onRevokeIntroducer={mutations.revokeIntroducer}
+    />
   );
 
   const modals = (

@@ -18,7 +18,7 @@ interface AuditLogActivityPanelProps {
 
 export function AuditLogActivityPanel({ filterState, exportError, onInspect }: AuditLogActivityPanelProps) {
   const { t } = useTranslations({ en, de });
-  const { cursors, setCursors, activeFilterCount, clearFilters } = filterState;
+  const { cursors, setCursors, table, activeFilterCount, clearFilters } = filterState;
   const { activity, appliedFilterError } = useAuditLogActivity(filterState);
   const items = activity.data?.items ?? [];
   return (
@@ -58,7 +58,7 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
         </div>
       ) : (
         <>
-          <AuditEntriesTable items={items} onInspect={onInspect} />
+          <AuditEntriesTable items={items} state={table} onInspect={onInspect} />
           <MobileEntries items={items} onInspect={onInspect} />
         </>
       )}

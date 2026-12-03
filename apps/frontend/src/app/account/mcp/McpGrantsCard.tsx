@@ -1,36 +1,13 @@
 import { useEffect, useMemo } from 'react';
-import {
-  Chip,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@heroui/react';
-import { Trash2 } from 'lucide-react';
-import {
-  DateTimeDisplay,
-  EmptyState,
-  TableActionsColumnHeader,
-  TableRowActions,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { Skeleton } from '@heroui/react';
+import { DataTable, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useListMcpOAuthGrants, useListPermissions, useRevokeMcpOAuthGrant } from '@attraccess/react-query-client';
 import type { McpOAuthGrantDto } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useRbacCatalogTranslations } from '../../../hooks/useRbacCatalogTranslations';
+import { useMcpGrantColumns } from './useMcpGrantColumns';
 import en from './en.json';
 import de from './de.json';
-
-/** More than this many permissions are collapsed to "+N more" (the full list is in the tooltip). */
-const MAX_LISTED_PERMISSIONS = 3;
 
 interface McpGrantsCardProps {
   /** OAuth sign-in works on this deployment. Without it the card only shows up while old grants exist. */
@@ -71,6 +48,8 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
     }
   };
 
+  const columns = useMcpGrantColumns({ labelOf, isRevoking, onRevoke: revoke });
+
   if (isPending) return <Skeleton className="h-10 w-full" />;
   const rows = grants ?? [];
   if (!oauthEnabled && rows.length === 0) return null;
@@ -81,86 +60,14 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
         <div className="text-sm font-medium">{t('grants.title')}</div>
         <div className="text-sm text-default-500">{t('grants.description')}</div>
       </div>
-      <Table>
-        <TableScrollContainer>
-          <TableContent aria-label={t('grants.title')}>
-            <TableHeader>
-              <TableColumn id="client" isRowHeader>
-                {t('grants.columns.client')}
-              </TableColumn>
-              <TableColumn id="permissions">{t('grants.columns.permissions')}</TableColumn>
-              <TableColumn id="approved">{t('grants.columns.approved')}</TableColumn>
-              <TableColumn id="lastUsed">{t('grants.columns.lastUsed')}</TableColumn>
-              <TableColumn id="expires">{t('grants.columns.expires')}</TableColumn>
-              <TableColumn id="actions">
-                <TableActionsColumnHeader />
-              </TableColumn>
-            </TableHeader>
-            <TableBody items={rows} renderEmptyState={() => <EmptyState message={t('grants.empty')} />}>
-              {(grant) => (
-                <TableRow key={grant.id} id={grant.id}>
-                  <TableCell>
-                    <span className="break-words">{grant.clientName}</span>
-                    {!grant.registeredByOperator && (
-                      <Tooltip>
-                        <TooltipTrigger tabIndex={0} className="ml-2 inline-flex">
-                          <Chip size="sm" color="warning" variant="soft">
-                            {t('grants.unverified')}
-                          </Chip>
-                        </TooltipTrigger>
-                        <TooltipContent showArrow>{t('grants.unverifiedHint')}</TooltipContent>
-                      </Tooltip>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <span>{grant.permissionKeys.slice(0, MAX_LISTED_PERMISSIONS).map(labelOf).join(', ')}</span>
-                    {grant.permissionKeys.length > MAX_LISTED_PERMISSIONS && (
-                      <Tooltip>
-                        <TooltipTrigger tabIndex={0} className="ml-2 inline-flex" data-cy="mcp-grant-more-permissions">
-                          <Chip size="sm" variant="soft">
-                            {t('grants.morePermissions', {
-                              count: grant.permissionKeys.length - MAX_LISTED_PERMISSIONS,
-                            })}
-                          </Chip>
-                        </TooltipTrigger>
-                        <TooltipContent showArrow>{grant.permissionKeys.map(labelOf).join(', ')}</TooltipContent>
-                      </Tooltip>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <DateTimeDisplay date={grant.createdAt} />
-                  </TableCell>
-                  <TableCell>
-                    {grant.lastUsedAt ? <DateTimeDisplay date={grant.lastUsedAt} /> : t('grants.neverUsed')}
-                  </TableCell>
-                  <TableCell>
-                    <DateTimeDisplay date={grant.expiresAt} />
-                  </TableCell>
-                  <TableCell>
-                    <TableRowActions
-                      itemName={grant.clientName}
-                      actions={[
-                        {
-                          key: 'revoke',
-                          label: t('grants.actions.revoke'),
-                          icon: Trash2,
-                          tone: 'danger',
-                          isDisabled: isRevoking,
-                          onPress: () => revoke(grant),
-                          confirm: {
-                            title: t('grants.revokeConfirm.title', { name: grant.clientName }),
-                            message: t('grants.revokeConfirm.message'),
-                          },
-                        },
-                      ]}
-                    />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
+      <DataTable
+        aria-label={t('grants.title')}
+        columns={columns}
+        rows={rows}
+        search
+        urlPrefix="grants"
+        emptyMessage={t('grants.empty')}
+      />
     </div>
   );
 }

@@ -1,9 +1,6 @@
 {
   "table": {
-    "ariaLabel": "Ausgewählte Benutzer",
-    "pagination": {
-      "label": "Seite"
-    }
+    "ariaLabel": "Ausgewählte Benutzer"
   },
   "selectedUsers": {
     "columns": {

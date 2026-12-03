@@ -1,15 +1,5 @@
-import {
-  Checkbox,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Checkbox } from '@heroui/react';
+import { DataTable, DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction, NetworkRestrictionRoleActionsDto } from '@attraccess/react-query-client';
 import { useRbacCatalogTranslations } from '../../../../../hooks/useRbacCatalogTranslations';
 import en from './en.json';
@@ -32,46 +22,47 @@ export function NetworkRestrictionRoleTable({
 }: Readonly<NetworkRestrictionRoleTableProps>) {
   const { t } = useTranslations({ en, de });
   const { roleName } = useRbacCatalogTranslations();
+  const columns: DataTableColumn<NetworkRestrictionRoleActionsDto>[] = [
+    {
+      id: 'role',
+      header: t('roles.role'),
+      isRowHeader: true,
+      // The role column stays put while the action columns scroll sideways on narrow screens.
+      headerClassName: 'sticky left-0 z-10 bg-surface-secondary',
+      cellClassName: 'sticky left-0 z-10 bg-surface',
+      cell: (role) => roleName(role),
+    },
+    ...actions.map((action): DataTableColumn<NetworkRestrictionRoleActionsDto> => ({
+      id: action,
+      header: t(`actions.${action}`),
+      className: 'text-center',
+      cell: (role) => (
+        <Checkbox
+          aria-label={t('roles.allow', { role: roleName(role), action: t(`actions.${action}`) })}
+          isSelected={(value[role.roleId] ?? role.actions).includes(action)}
+          onChange={(allowed) => onToggle(role.roleId, action, allowed)}
+          data-cy={`network-restriction-${role.key}-${action}`}
+        >
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+          </Checkbox.Content>
+        </Checkbox>
+      ),
+    })),
+  ];
+
+  // Rows are being edited, in role order: not sortable.
   return (
-    <Table>
-      <TableScrollContainer>
-        <TableContent aria-label={t('roles.ariaLabel')} data-testid="network-restriction-role-table">
-          <TableHeader>
-            {/* The role column stays put while the action columns scroll sideways on narrow screens. */}
-            <TableColumn isRowHeader className="sticky left-0 z-10 bg-surface-secondary">
-              {t('roles.role')}
-            </TableColumn>
-            {actions.map((action) => (
-              <TableColumn key={action} id={action} className="text-center">
-                {t(`actions.${action}`)}
-              </TableColumn>
-            ))}
-          </TableHeader>
-          <TableBody items={roles} dependencies={[t, value]}>
-            {(role) => (
-              <TableRow key={role.roleId} id={role.roleId} data-cy={`network-restriction-role-${role.key}`}>
-                <TableCell className="sticky left-0 z-10 bg-surface">{roleName(role)}</TableCell>
-                {actions.map((action) => (
-                  <TableCell key={action} className="text-center">
-                    <Checkbox
-                      aria-label={t('roles.allow', { role: roleName(role), action: t(`actions.${action}`) })}
-                      isSelected={(value[role.roleId] ?? role.actions).includes(action)}
-                      onChange={(allowed) => onToggle(role.roleId, action, allowed)}
-                      data-cy={`network-restriction-${role.key}-${action}`}
-                    >
-                      <Checkbox.Content>
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                      </Checkbox.Content>
-                    </Checkbox>
-                  </TableCell>
-                ))}
-              </TableRow>
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable<NetworkRestrictionRoleActionsDto>
+      aria-label={t('roles.ariaLabel')}
+      columns={columns}
+      rows={roles}
+      getRowId={(role) => role.roleId}
+      rowProps={(role) => ({ 'data-cy': `network-restriction-role-${role.key}` })}
+      dependencies={[t, value]}
+      contentProps={{ 'data-testid': 'network-restriction-role-table' }}
+    />
   );
 }

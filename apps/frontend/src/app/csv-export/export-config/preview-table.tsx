@@ -1,18 +1,7 @@
 // Preview table for the CSV export page — first N rows with selected columns
 // FEATURE: CSV export — data sample shown before download
-import { EmptyState, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import {
-  Button,
-  Spinner,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { DataTable, DataTableColumn, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Button, Spinner } from '@heroui/react';
 import { QueryStatus } from '@tanstack/react-query';
 import { RotateCwIcon } from 'lucide-react';
 import { memo } from 'react';
@@ -58,6 +47,13 @@ export const PreviewTable = memo(function PreviewTable(props: Props) {
   } = props;
 
   const limited = rows.slice(0, previewLimit);
+  const tableColumns: DataTableColumn<PreviewRow>[] = columns.map((column, index) => ({
+    id: column.key,
+    header: column.label,
+    isRowHeader: index === 0,
+    cellClassName: 'whitespace-nowrap',
+    cell: (row) => row.columns.find((cell) => cell.key === column.key)?.value,
+  }));
 
   return (
     <div className="flex flex-col gap-2 min-w-0">
@@ -91,30 +87,14 @@ export const PreviewTable = memo(function PreviewTable(props: Props) {
               <Spinner />
             </div>
           ) : (
-            <Table data-cy="resource-usage-export-table">
-              <TableScrollContainer>
-                <TableContent aria-label={ariaLabel}>
-                  <TableHeader columns={columns}>
-                    {(column) => (
-                      <TableColumn key={column.key} id={column.key} isRowHeader={column.key === columns[0]?.key}>
-                        {column.label}
-                      </TableColumn>
-                    )}
-                  </TableHeader>
-                  <TableBody items={limited} renderEmptyState={() => <EmptyState />}>
-                    {(row) => (
-                      <TableRow key={row.key} id={row.key}>
-                        {row.columns.map((column) => (
-                          <TableCell style={{ whiteSpace: 'nowrap' }} key={column.key}>
-                            {column.value}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </TableContent>
-              </TableScrollContainer>
-            </Table>
+            // Rows keep the export's order: the preview shows exactly what the file will start with.
+            <DataTable<PreviewRow>
+              aria-label={ariaLabel}
+              data-cy="resource-usage-export-table"
+              columns={tableColumns}
+              rows={limited}
+              getRowId={(row) => row.key}
+            />
           )}
         </div>
       )}

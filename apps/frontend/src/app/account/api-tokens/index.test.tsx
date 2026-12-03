@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { ApiTokensCard } from './index';
 const state = vi.hoisted(() => ({
   loading: false,
@@ -82,8 +83,12 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-function open() {
-  return render(<ApiTokensCard availablePermissions={['resources.view']} />);
+function open(permissions = ['resources.view']) {
+  return render(
+    <MemoryRouter>
+      <ApiTokensCard availablePermissions={permissions} />
+    </MemoryRouter>,
+  );
 }
 it('shows loading, empty results and list failures', () => {
   state.loading = true;
@@ -225,7 +230,7 @@ it('shows token permissions and dates and handles revocation outcomes', async ()
   expect(dialog).toBeInTheDocument();
 });
 it('offers plugin permission keys the owner holds and scopes a token to them', async () => {
-  render(<ApiTokensCard availablePermissions={['matter.devices.read']} />);
+  open(['matter.devices.read']);
   expect(screen.queryByRole('button', { name: 'resources.view' })).toBeNull();
   fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'Matter export' } });
   fireEvent.click(screen.getByRole('button', { name: 'matter.devices.read' }));

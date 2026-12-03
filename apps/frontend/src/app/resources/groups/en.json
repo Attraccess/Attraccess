@@ -25,8 +25,7 @@
   },
   "newGroup": "New group",
   "empty": {
-    "noGroups": "No groups exist yet.",
-    "noMatch": "No groups match your search."
+    "noGroups": "No groups exist yet."
   },
   "errors": {
     "toggleFailed": "Could not update group membership. Please try again."

@@ -4,7 +4,7 @@
   "table": {
     "ariaLabel": "User Management",
     "inputs": {
-      "search": "Search"
+      "search": "Search users …"
     },
     "columns": {
       "isEmailVerified": "Email verified",
@@ -19,8 +19,7 @@
     "noRoles": "No elevated roles",
     "loadError": {
       "title": "Could not load the users",
-      "description": "The server could not be reached or reported an error.",
-      "retry": "Retry"
+      "description": "The server could not be reached or reported an error."
     },
     "loading": "Loading users"
   },

@@ -1,17 +1,15 @@
-import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { FilterKey, UserManagementFilters } from './types';
 
 export const FILTER_KEYS: FilterKey[] = ['role', 'emailVerified', 'ssoProvider'];
 
 /**
- * Filter, search and pagination state of the user management page, shared by the page (query, pagination),
- * the filter bar (editing filters) and the user table (empty state, role assignment link).
+ * Filter state of the user management page, shared by the page (query), the filter bar (editing filters) and the
+ * user table (empty state, role assignment link). Search, sort and page are the table's URL state; a filter change
+ * goes back to its first page.
  */
 export function useUserManagementFilters(): UserManagementFilters {
-  const [page, setPage] = useState(1);
   const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get('q') ?? '';
   const roleIds = searchParams.getAll('roleId').map(Number).filter(Number.isInteger);
   const excludeRoleIds = searchParams.getAll('excludeRoleId').map(Number).filter(Number.isInteger);
   const roleMatch = searchParams.get('roleMatch') === 'all' ? 'all' : 'any';
@@ -37,9 +35,9 @@ export function useUserManagementFilters(): UserManagementFilters {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
       update(next);
+      next.delete('page');
       return next;
     });
-    setPage(1);
   };
 
   const addFilter = (filter: FilterKey) => updateFilters((params) => params.append('filter', filter));
@@ -92,13 +90,9 @@ export function useUserManagementFilters(): UserManagementFilters {
     setSearchParams({
       assignRoleId: String(roleIds[0]),
     });
-    setPage(1);
   };
 
   return {
-    page,
-    setPage,
-    search,
     roleIds,
     excludeRoleIds,
     roleMatch,

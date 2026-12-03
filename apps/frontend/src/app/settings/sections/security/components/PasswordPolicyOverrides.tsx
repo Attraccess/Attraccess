@@ -1,17 +1,12 @@
-import {
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { Chip } from '@heroui/react';
 import { PencilIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { TableActionsColumnHeader, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  DataTableColumn,
+  TableRowActions,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { PasswordPolicyDto, PasswordPolicyOverrideDto, PasswordPolicyRole } from '@attraccess/react-query-client';
 import { SettingsRow } from '../../../components/SettingsRow';
 import { POLICY_FIELD_KEYS } from '../policy-fields';
@@ -20,6 +15,12 @@ import en from '../en.json';
 import de from '../de.json';
 
 const OVERRIDE_ROLES: PasswordPolicyRole[] = [PasswordPolicyRole.ADMIN];
+
+interface OverrideRow {
+  role: PasswordPolicyRole;
+  /** How many policy fields the role overrides. */
+  count: number;
+}
 
 interface PasswordPolicyOverridesProps {
   /** The stored global policy; the section loads it. */
@@ -33,59 +34,60 @@ export function PasswordPolicyOverrides({ policy, overrides }: PasswordPolicyOve
   const [editingRole, setEditingRole] = useState<PasswordPolicyRole | null>(null);
   const overridesByRole = useMemo(() => new Map(overrides.map((row) => [row.role, row])), [overrides]);
 
+  const rows: OverrideRow[] = OVERRIDE_ROLES.map((role) => {
+    const row = overridesByRole.get(role);
+    const count = row ? POLICY_FIELD_KEYS.filter((key) => row[key as keyof typeof row] !== null).length : 0;
+    return { role, count };
+  });
+  const columns: DataTableColumn<OverrideRow>[] = [
+    { id: 'role', header: t('overrides.role'), isRowHeader: true, cell: ({ role }) => t(`overrides.roles.${role}`) },
+    {
+      id: 'status',
+      header: t('overrides.status'),
+      cell: ({ count }) =>
+        count === 0 ? (
+          <Chip variant="soft">{t('overrides.statusInherits')}</Chip>
+        ) : (
+          <Chip color="warning" variant="soft">
+            {t('overrides.statusCustom', { count })}
+          </Chip>
+        ),
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: ({ role }) => (
+        <TableRowActions
+          itemName={t(`overrides.roles.${role}`)}
+          data-cy={`policy-override-actions-${role}`}
+          actions={[
+            {
+              key: 'edit',
+              label: t('overrides.edit'),
+              icon: PencilIcon,
+              onPress: () => setEditingRole(role),
+              'data-cy': `policy-override-edit-${role}`,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   return (
     <>
       <SettingsRow stacked label={t('overrides.title')} hint={t('overrides.subtitle')}>
-        <Table data-testid="policy-overrides-table">
-          <TableScrollContainer>
-            <TableContent aria-label={t('overrides.title')}>
-              <TableHeader>
-                <TableColumn isRowHeader>{t('overrides.role')}</TableColumn>
-                <TableColumn>{t('overrides.status')}</TableColumn>
-                <TableColumn id="actions">
-                  <TableActionsColumnHeader />
-                </TableColumn>
-              </TableHeader>
-              <TableBody>
-                {OVERRIDE_ROLES.map((role) => {
-                  const row = overridesByRole.get(role);
-                  const count = row
-                    ? POLICY_FIELD_KEYS.filter((key) => row[key as keyof typeof row] !== null).length
-                    : 0;
-                  return (
-                    <TableRow key={role} id={role} data-testid={`policy-override-row-${role}`}>
-                      <TableCell>{t(`overrides.roles.${role}`)}</TableCell>
-                      <TableCell>
-                        {count === 0 ? (
-                          <Chip variant="soft">{t('overrides.statusInherits')}</Chip>
-                        ) : (
-                          <Chip color="warning" variant="soft">
-                            {t('overrides.statusCustom', { count })}
-                          </Chip>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <TableRowActions
-                          itemName={t(`overrides.roles.${role}`)}
-                          data-cy={`policy-override-actions-${role}`}
-                          actions={[
-                            {
-                              key: 'edit',
-                              label: t('overrides.edit'),
-                              icon: PencilIcon,
-                              onPress: () => setEditingRole(role),
-                              'data-cy': `policy-override-edit-${role}`,
-                            },
-                          ]}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </TableContent>
-          </TableScrollContainer>
-        </Table>
+        {/* One row per overridable role, in role order. */}
+        <div data-testid="policy-overrides-table">
+          <DataTable<OverrideRow>
+            aria-label={t('overrides.title')}
+            columns={columns}
+            rows={rows}
+            getRowId={(row) => row.role}
+            rowProps={(row) => ({ 'data-testid': `policy-override-row-${row.role}` })}
+          />
+        </div>
       </SettingsRow>
 
       {/* `policy`, not `{ ...policy, ...policyDraft }`. The modal commits on its own, and inheritance

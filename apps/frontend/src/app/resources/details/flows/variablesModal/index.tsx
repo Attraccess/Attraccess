@@ -1,23 +1,5 @@
-import {
-  Chip,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalHeading,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  useOverlayState,
-} from '@heroui/react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { ModalBody, ModalFooter, ModalHeader, ModalHeading, useOverlayState } from '@heroui/react';
+import { Plus } from 'lucide-react';
 import {
   ResourceFlowVariableScope,
   ApiError,
@@ -30,38 +12,13 @@ import {
 import { VariableEditor, EditorMode, VariableFormValues, ValueType } from './editor';
 import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Button,
-  StandardModal,
-  TableActionsColumnHeader,
-  TableRowActions,
-  useDateTimeFormatter,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { Button, DataTable, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useFlowVariableColumns } from './useFlowVariableColumns';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import de from './de.json';
 import en from './en.json';
-
-export function fullValue(value: unknown): string {
-  try {
-    return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
-  }
-}
-
-export function previewValue(value: unknown): string {
-  let s: string;
-  try {
-    s = typeof value === 'string' ? value : JSON.stringify(value);
-  } catch {
-    s = String(value);
-  }
-  if (s == null) return '';
-  return s.length > 80 ? s.slice(0, 77) + '…' : s;
-}
 
 export interface Props {
   resourceId: number;
@@ -75,7 +32,6 @@ export function VariablesModal(props: Props) {
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
-  const formatDateTime = useDateTimeFormatter({ showSeconds: false });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
@@ -162,6 +118,7 @@ export function VariablesModal(props: Props) {
   );
 
   const rowKey = (row: FlowVariableDto) => `${row.scope}:${row.key}`;
+  const columns = useFlowVariableColumns({ onEdit: handleEdit, onDelete: handleDelete });
 
   return (
     <>
@@ -203,76 +160,13 @@ export function VariablesModal(props: Props) {
                 </Button>
               </div>
 
-              <Table aria-label={t('title')}>
-                <TableScrollContainer>
-                  <TableContent>
-                    <TableHeader>
-                      <TableColumn isRowHeader>{t('table.key')}</TableColumn>
-                      <TableColumn>{t('table.type')}</TableColumn>
-                      <TableColumn>{t('table.value')}</TableColumn>
-                      <TableColumn>{t('table.updated')}</TableColumn>
-                      <TableColumn>
-                        <TableActionsColumnHeader />
-                      </TableColumn>
-                    </TableHeader>
-                    <TableBody>
-                      {rows.length === 0 ? (
-                        <TableRow>
-                          <TableCell>{t('table.empty')}</TableCell>
-                          <TableCell>{null}</TableCell>
-                          <TableCell>{null}</TableCell>
-                          <TableCell>{null}</TableCell>
-                          <TableCell>{null}</TableCell>
-                        </TableRow>
-                      ) : (
-                        rows.map((row) => (
-                          <TableRow key={rowKey(row)}>
-                            <TableCell className="font-mono">{row.key}</TableCell>
-                            <TableCell>
-                              <Chip variant="soft">{String(row.valueType)}</Chip>
-                            </TableCell>
-                            <TableCell>
-                              <Tooltip>
-                                <TooltipTrigger>
-                                  <span className="font-mono text-sm">{previewValue(row.value as unknown)}</span>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <pre className="max-w-md whitespace-pre-wrap">{fullValue(row.value as unknown)}</pre>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TableCell>
-                            <TableCell className="text-sm text-default-500">{formatDateTime(row.updatedAt)}</TableCell>
-                            <TableCell>
-                              <TableRowActions
-                                itemName={row.key}
-                                actions={[
-                                  {
-                                    key: 'edit',
-                                    label: t('actions.edit'),
-                                    icon: Pencil,
-                                    onPress: () => handleEdit(row),
-                                  },
-                                  {
-                                    key: 'delete',
-                                    label: t('actions.delete'),
-                                    icon: Trash2,
-                                    tone: 'danger',
-                                    onPress: () => handleDelete(row),
-                                    confirm: {
-                                      title: t('actions.confirmDelete'),
-                                      message: t('actions.confirmDeleteMessage', { key: row.key }),
-                                    },
-                                  },
-                                ]}
-                              />
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </TableContent>
-                </TableScrollContainer>
-              </Table>
+              <DataTable<FlowVariableDto>
+                aria-label={t('title')}
+                columns={columns}
+                rows={rows}
+                getRowId={rowKey}
+                emptyMessage={t('table.empty')}
+              />
             </div>
           )}
         </ModalBody>

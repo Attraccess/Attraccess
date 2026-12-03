@@ -1,8 +1,9 @@
 import {
   AttraccessUser,
   Button,
-  EmptyState,
-  TableActionsColumnHeader,
+  DataTable,
+  DataTableColumn,
+  DataTableSortValue,
   TableRowAction,
   TableRowActions,
   UserIdentity,
@@ -10,23 +11,13 @@ import {
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { User } from '@attraccess/react-query-client';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableProps,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
-import { ReactNode, useCallback, useMemo, useState } from 'react';
-import { SimplePagination } from '../simplePagination';
+import { ReactNode, useCallback, useState } from 'react';
 import { PlusIcon } from 'lucide-react';
 
 import de from './de.json';
 import en from './en.json';
+
+const PAGE_SIZE = 10;
 
 /** A row action of the shared TableRowActions menu, called with the row's user. */
 export interface Action<TUser> extends Omit<TableRowAction, 'onPress' | 'href'> {
@@ -37,6 +28,8 @@ export interface Column<TUser> {
   key: string;
   label: string;
   value: ReactNode | ((user: TUser) => ReactNode);
+  /** Makes the column sortable by this value. */
+  sortValue?: (user: TUser) => DataTableSortValue;
   headerClassName?: string;
   cellClassName?: string;
 }
@@ -47,21 +40,14 @@ interface Props<TUser> {
   onAddToSelection: (user: UserIdentity) => void;
   addToSelectionIsLoading?: boolean;
   actions?: Action<TUser>[] | ((user: TUser) => Action<TUser>[]);
-  tableProps?: Omit<TableProps, 'children'>;
   additionalColumns?: Column<TUser>[];
   rowClassName?: string | ((user: TUser) => string | undefined);
+  /** Keeps the list's sort, search and page in the URL under this prefix; without it they stay local. */
+  urlPrefix?: string;
 }
 
 export function UserSelectionList<TUser extends User = User>(props: Readonly<Props<TUser>>) {
-  const {
-    selectedUsers,
-    onAddToSelection,
-    addToSelectionIsLoading,
-    actions,
-    tableProps,
-    additionalColumns,
-    rowClassName,
-  } = props;
+  const { selectedUsers, onAddToSelection, addToSelectionIsLoading, actions, additionalColumns, rowClassName } = props;
 
   const { t } = useTranslations({
     de,
@@ -86,22 +72,36 @@ export function UserSelectionList<TUser extends User = User>(props: Readonly<Pro
     return userActions.map((action) => ({ ...action, onPress: () => action.onPress(user) }));
   };
 
-  const [page, setPage] = useState(1);
-  const totalPages = useMemo(() => {
-    return Math.ceil((selectedUsers?.length ?? 0) / 10);
-  }, [selectedUsers]);
+  const users = (selectedUsers ?? []).filter((user): user is TUser => !!user && typeof user.id === 'number');
 
-  const normalizedUsers = useMemo(() => {
-    return (selectedUsers ?? []).filter((user): user is TUser => !!user && typeof user.id === 'number');
-  }, [selectedUsers]);
-
-  const sortedUsers = useMemo(() => {
-    return [...normalizedUsers].sort((a, b) => (a.username ?? '').localeCompare(b.username ?? ''));
-  }, [normalizedUsers]);
-
-  const currentPage = useMemo(() => {
-    return sortedUsers.slice((page - 1) * 10, page * 10);
-  }, [sortedUsers, page]);
+  const columns: DataTableColumn<TUser>[] = [
+    {
+      id: 'user',
+      header: t('selectedUsers.columns.user'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (user) => user.username,
+      searchValue: (user) => [user.username, user.firstName, user.lastName],
+      cellClassName: 'w-full',
+      cell: (user) => <AttraccessUser user={user} />,
+    },
+    ...(additionalColumns ?? []).map((column): DataTableColumn<TUser> => ({
+      id: column.key,
+      header: column.label,
+      sortable: !!column.sortValue,
+      sortValue: column.sortValue,
+      headerClassName: column.headerClassName,
+      cellClassName: column.cellClassName,
+      cell: (user) => (typeof column.value === 'function' ? column.value(user) : column.value),
+    })),
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (user) => <TableRowActions itemName={user.username} actions={rowActions(user)} />,
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-2">
@@ -119,61 +119,17 @@ export function UserSelectionList<TUser extends User = User>(props: Readonly<Pro
         }
       />
 
-      <Table {...tableProps}>
-        <TableScrollContainer>
-          <TableContent aria-label={t('table.ariaLabel')}>
-            <TableHeader>
-              <TableColumn isRowHeader>{t('selectedUsers.columns.user')}</TableColumn>
-              {
-                (additionalColumns ?? []).map((col) => (
-                  <TableColumn className={col.headerClassName} key={col.key} id={col.key}>
-                    {col.label}
-                  </TableColumn>
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                )) as any
-              }
-              <TableColumn>
-                <TableActionsColumnHeader />
-              </TableColumn>
-            </TableHeader>
-            <TableBody items={currentPage} renderEmptyState={() => <EmptyState />}>
-              {(user) => (
-                <TableRow
-                  key={user.id}
-                  id={user.id}
-                  className={typeof rowClassName === 'function' ? rowClassName(user) : rowClassName}
-                >
-                  <TableCell className="w-full">
-                    <AttraccessUser user={user} />
-                  </TableCell>
-
-                  {
-                    (additionalColumns ?? []).map((col) => (
-                      <TableCell className={col.cellClassName} key={col.key}>
-                        {typeof col.value === 'function' ? col.value(user) : col.value}
-                      </TableCell>
-                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    )) as any
-                  }
-
-                  <TableCell>
-                    <TableRowActions itemName={user.username} actions={rowActions(user)} />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
-      {selectedUsers && totalPages > 1 && (
-        <SimplePagination
-          aria-label={t('table.pagination.label')}
-          showControls
-          page={page}
-          total={totalPages}
-          onChange={setPage}
-        />
-      )}
+      <DataTable
+        aria-label={t('table.ariaLabel')}
+        columns={columns}
+        rows={users}
+        search
+        pageSize={PAGE_SIZE}
+        defaultSort={{ column: 'user', direction: 'ascending' }}
+        urlPrefix={props.urlPrefix}
+        persistInUrl={props.urlPrefix !== undefined}
+        rowProps={(user) => ({ className: typeof rowClassName === 'function' ? rowClassName(user) : rowClassName })}
+      />
     </div>
   );
 }

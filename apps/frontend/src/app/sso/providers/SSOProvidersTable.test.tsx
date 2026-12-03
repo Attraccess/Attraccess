@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SsoProvider } from '@attraccess/react-query-client';
@@ -16,7 +17,7 @@ describe('SSOProvidersTable', () => {
 
   it('names the row actions menu after the provider and edits from it', async () => {
     const onEdit = vi.fn();
-    render(<SSOProvidersTable providers={[provider]} onEdit={onEdit} onDelete={vi.fn()} />);
+    render(<SSOProvidersTable providers={[provider]} onEdit={onEdit} onDelete={vi.fn()} />, { wrapper: MemoryRouter });
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Company' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
@@ -25,7 +26,9 @@ describe('SSOProvidersTable', () => {
 
   it('deletes only after the confirmation', async () => {
     const onDelete = vi.fn().mockResolvedValue(undefined);
-    render(<SSOProvidersTable providers={[provider]} onEdit={vi.fn()} onDelete={onDelete} />);
+    render(<SSOProvidersTable providers={[provider]} onEdit={vi.fn()} onDelete={onDelete} />, {
+      wrapper: MemoryRouter,
+    });
 
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Company' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
@@ -41,14 +44,14 @@ describe('SSOProvidersTable', () => {
 
   it('names the row actions menu in German', () => {
     useTranslationState.setState({ language: 'de' });
-    render(<SSOProvidersTable providers={[provider]} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<SSOProvidersTable providers={[provider]} onEdit={vi.fn()} onDelete={vi.fn()} />, { wrapper: MemoryRouter });
 
     expect(screen.getByRole('button', { name: 'Aktionen für Company' })).toBeInTheDocument();
   });
 
   it('keeps quotes and ampersands in the provider name as typed', () => {
     const named = { ...provider, name: `Max's Keycloak & Co` } as SsoProvider;
-    render(<SSOProvidersTable providers={[named]} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<SSOProvidersTable providers={[named]} onEdit={vi.fn()} onDelete={vi.fn()} />, { wrapper: MemoryRouter });
 
     expect(screen.getByRole('button', { name: `Actions for Max's Keycloak & Co` })).toBeInTheDocument();
   });

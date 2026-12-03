@@ -1,30 +1,22 @@
 import {
   AlertStatusIcon,
-  EmptyState,
-  TableActionsColumnHeader,
+  DataTable,
+  DataTableColumn,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  Spinner,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, Spinner } from '@heroui/react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToastMessage } from '../../../components/toastProvider';
 import en from './translations/list/en.json';
 import de from './translations/list/de.json';
-import { useMqttServersGetAll, useMqttServersDeleteOne, useMqttServersGetAllKey } from '@attraccess/react-query-client';
+import {
+  MqttServer,
+  useMqttServersGetAll,
+  useMqttServersDeleteOne,
+  useMqttServersGetAllKey,
+} from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MQTT_SERVER_LIST_ROW_SLOT, MqttServerSlotContext } from '../mqtt.slots';
@@ -78,67 +70,76 @@ export function MqttServerList() {
     );
   }
 
+  const columns: DataTableColumn<MqttServer>[] = [
+    {
+      id: 'name',
+      header: t('columnName'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (server) => server.name,
+      cell: (server) => (
+        <div className="flex flex-row items-center gap-2">
+          {server.name}
+          <PluginSlot<MqttServerSlotContext> slotId={MQTT_SERVER_LIST_ROW_SLOT} context={{ mqttServerId: server.id }} />
+        </div>
+      ),
+    },
+    {
+      id: 'address',
+      header: t('columnAddress'),
+      sortable: true,
+      searchable: true,
+      sortValue: (server) => `${server.host}:${server.port}`,
+      cellClassName: 'whitespace-nowrap',
+      cell: (server) => `${server.host}:${server.port}`,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (server) => (
+        <TableRowActions
+          itemName={server.name}
+          actions={[
+            {
+              key: 'edit',
+              label: t('editServer'),
+              icon: PencilIcon,
+              onPress: () => handleEditServer(server.id),
+              'data-cy': `mqtt-server-list-item-edit-button-${server.id}`,
+            },
+            {
+              key: 'delete',
+              label: t('deleteServer'),
+              icon: Trash2Icon,
+              tone: 'danger',
+              onPress: () => deleteServer.mutateAsync({ path: { id: server.id } }),
+              confirm: {
+                title: t('deleteConfirmTitle', { name: server.name }),
+                message: t('deleteConfirmation', { name: server.name }),
+                cancelLabel: t('cancel'),
+                'data-cy': 'mqtt-server-list-delete-confirmation-modal',
+                confirmDataCy: 'mqtt-server-list-delete-confirmation-delete-button',
+                cancelDataCy: 'mqtt-server-list-delete-confirmation-cancel-button',
+              },
+              'data-cy': `mqtt-server-list-item-delete-button-${server.id}`,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   return (
-    <Table data-cy="mqtt-server-list-table">
-      <TableScrollContainer>
-        <TableContent aria-label={t('tableLabel')}>
-          <TableHeader>
-            <TableColumn isRowHeader>{t('columnName')}</TableColumn>
-            <TableColumn>{t('columnAddress')}</TableColumn>
-            <TableColumn>
-              <TableActionsColumnHeader />
-            </TableColumn>
-          </TableHeader>
-          <TableBody items={servers} renderEmptyState={() => <EmptyState message={t('noServersConfigured')} />}>
-            {(server) => (
-              <TableRow key={`mqtt-server-${server.id}`} id={server.id}>
-                <TableCell>
-                  <div className="flex flex-row items-center gap-2">
-                    {server.name}
-                    <PluginSlot<MqttServerSlotContext>
-                      slotId={MQTT_SERVER_LIST_ROW_SLOT}
-                      context={{ mqttServerId: server.id }}
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="whitespace-nowrap">
-                  {server.host}:{server.port}
-                </TableCell>
-                <TableCell>
-                  <TableRowActions
-                    itemName={server.name}
-                    actions={[
-                      {
-                        key: 'edit',
-                        label: t('editServer'),
-                        icon: PencilIcon,
-                        onPress: () => handleEditServer(server.id),
-                        'data-cy': `mqtt-server-list-item-edit-button-${server.id}`,
-                      },
-                      {
-                        key: 'delete',
-                        label: t('deleteServer'),
-                        icon: Trash2Icon,
-                        tone: 'danger',
-                        onPress: () => deleteServer.mutateAsync({ path: { id: server.id } }),
-                        confirm: {
-                          title: t('deleteConfirmTitle', { name: server.name }),
-                          message: t('deleteConfirmation', { name: server.name }),
-                          cancelLabel: t('cancel'),
-                          'data-cy': 'mqtt-server-list-delete-confirmation-modal',
-                          confirmDataCy: 'mqtt-server-list-delete-confirmation-delete-button',
-                          cancelDataCy: 'mqtt-server-list-delete-confirmation-cancel-button',
-                        },
-                        'data-cy': `mqtt-server-list-item-delete-button-${server.id}`,
-                      },
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable
+      aria-label={t('tableLabel')}
+      columns={columns}
+      rows={servers}
+      search
+      urlPrefix="servers"
+      emptyMessage={t('noServersConfigured')}
+      data-cy="mqtt-server-list-table"
+    />
   );
 }

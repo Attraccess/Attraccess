@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ManageResourceGroups } from './index';
@@ -51,9 +52,11 @@ afterEach(() => {
 });
 function mount(hideHeader = false) {
   return render(
-    <QueryClientProvider client={client}>
-      <ManageResourceGroups resourceId={7} hideHeader={hideHeader} />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ManageResourceGroups resourceId={7} hideHeader={hideHeader} />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 it('optimistically adds membership, locks the pending row and invalidates both resource queries', async () => {
@@ -103,7 +106,7 @@ it('filters and searches groups and assigns a newly created group', async () => 
   expect(screen.queryByText('Workshop')).toBeNull();
   expect(screen.getByText('Printers')).toBeTruthy();
   fireEvent.change(screen.getByPlaceholderText('Search groups…'), { target: { value: 'unknown' } });
-  expect(await screen.findByText('No groups match your search.')).toBeTruthy();
+  expect(await screen.findByText('No entries match your search')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'New group' }));
   await waitFor(() => expect(state.add).toHaveBeenCalledWith({ path: { groupId: 3, resourceId: 7 } }));
   expect(client.getQueryData(['resource', 7])).toMatchObject({ groups: [{ id: 1 }, { id: 3 }] });

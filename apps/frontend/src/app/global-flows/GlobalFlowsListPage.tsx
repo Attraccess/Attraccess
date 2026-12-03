@@ -1,30 +1,9 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  Spinner,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-  useOverlayState,
-} from '@heroui/react';
-import { PencilIcon, PlusIcon, Trash2Icon, WorkflowIcon } from 'lucide-react';
-import {
-  AlertStatusIcon,
-  EmptyState,
-  LabeledSwitch,
-  PageHeader,
-  TableActionsColumnHeader,
-  TableRowActions,
-} from '@attraccess/plugins-frontend-ui';
+import { Alert, AlertContent, AlertDescription, Spinner, useOverlayState } from '@heroui/react';
+import { PlusIcon } from 'lucide-react';
+import { AlertStatusIcon, DataTable, PageHeader } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
   useDeleteGlobalFlow,
@@ -36,19 +15,11 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToastMessage } from '../../components/toastProvider';
 import { GlobalFlowDetailsModal } from './GlobalFlowDetailsModal';
 import { useGlobalFlowsTranslations } from './useGlobalFlowsTranslations';
-
-type ListedFlow = {
-  id: number;
-  name: string;
-  description: string | null;
-  enabled: boolean;
-  nodeCount: number;
-};
+import { ListedFlow, useGlobalFlowColumns } from './useGlobalFlowColumns';
 
 export function GlobalFlowsListPage() {
   const { hasPermission } = useAuth();
   const { t, tExists } = useGlobalFlowsTranslations();
-  const navigate = useNavigate();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
   const createModal = useOverlayState();
@@ -87,6 +58,16 @@ export function GlobalFlowsListPage() {
     onError,
   });
 
+  const columns = useGlobalFlowColumns({
+    savingFlowIds,
+    onSetEnabled: setEnabled,
+    onEditDetails: (flow) => {
+      setFlowToEdit(flow);
+      editModal.open();
+    },
+    onDelete: (flowId) => remove.mutateAsync({ path: { flowId } }),
+  });
+
   if (!hasPermission('resources.update')) {
     return <Navigate to="/" />;
   }
@@ -120,86 +101,14 @@ export function GlobalFlowsListPage() {
           </AlertContent>
         </Alert>
       ) : (
-        <Table>
-          <TableScrollContainer>
-            <TableContent aria-label={t('list.tableLabel')}>
-              <TableHeader>
-                <TableColumn isRowHeader>{t('list.columns.name')}</TableColumn>
-                <TableColumn>{t('list.columns.enabled')}</TableColumn>
-                <TableColumn>{t('list.columns.nodes')}</TableColumn>
-                <TableColumn>
-                  <TableActionsColumnHeader />
-                </TableColumn>
-              </TableHeader>
-              <TableBody
-                items={flows ?? []}
-                dependencies={[savingFlowIds]}
-                renderEmptyState={() => <EmptyState message={t('list.empty')} />}
-              >
-                {(flow) => (
-                  <TableRow key={`global-flow-${flow.id}`} id={flow.id}>
-                    <TableCell>
-                      <div className="flex min-w-40 flex-col">
-                        <span className="font-medium">{flow.name}</span>
-                        {flow.description && <span className="text-sm text-muted">{flow.description}</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <LabeledSwitch
-                        aria-label={t('list.toggle', { name: flow.name })}
-                        isSelected={flow.enabled}
-                        isDisabled={savingFlowIds.has(flow.id)}
-                        onChange={(enabled) => setEnabled(flow.id, enabled)}
-                        data-cy={`global-flow-toggle-${flow.id}`}
-                      />
-                    </TableCell>
-                    <TableCell>{flow.nodeCount}</TableCell>
-                    <TableCell>
-                      <TableRowActions
-                        itemName={flow.name}
-                        actions={[
-                          {
-                            key: 'open',
-                            label: t('list.editTooltip'),
-                            icon: WorkflowIcon,
-                            onPress: () => navigate(`/devices/flows/${flow.id}`),
-                            'data-cy': `global-flow-edit-${flow.id}`,
-                          },
-                          {
-                            key: 'details',
-                            label: t('list.editDetailsTooltip'),
-                            icon: PencilIcon,
-                            onPress: () => {
-                              setFlowToEdit(flow);
-                              editModal.open();
-                            },
-                            'data-cy': `global-flow-details-${flow.id}`,
-                          },
-                          {
-                            key: 'delete',
-                            label: t('list.deleteTooltip'),
-                            icon: Trash2Icon,
-                            tone: 'danger',
-                            onPress: () => remove.mutateAsync({ path: { flowId: flow.id } }),
-                            confirm: {
-                              title: t('list.deleteTitle'),
-                              message: t('list.deleteConfirmation', { name: flow.name }),
-                              confirmLabel: t('list.deleteAction'),
-                              cancelLabel: t('list.cancel'),
-                              'data-cy': 'global-flows-delete-dialog',
-                              confirmDataCy: 'global-flows-delete-confirm',
-                            },
-                            'data-cy': `global-flow-delete-${flow.id}`,
-                          },
-                        ]}
-                      />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </TableContent>
-          </TableScrollContainer>
-        </Table>
+        <DataTable
+          aria-label={t('list.tableLabel')}
+          columns={columns}
+          rows={flows}
+          search
+          dependencies={[savingFlowIds]}
+          emptyMessage={t('list.empty')}
+        />
       )}
 
       <GlobalFlowDetailsModal isOpen={createModal.isOpen} onOpenChange={createModal.setOpen} />

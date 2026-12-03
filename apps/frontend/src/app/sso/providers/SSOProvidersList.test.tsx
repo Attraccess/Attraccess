@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SSOProvidersList } from './SSOProvidersList';
 
@@ -11,7 +12,10 @@ const mocks = vi.hoisted(() => ({
   browserConfirm: vi.fn(),
 }));
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useNavigate: () => vi.fn(),
+}));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetAllSsoProviders: () => ({ data: [{ id: 7, name: 'Company', type: 'OIDC' }] }),
@@ -38,7 +42,11 @@ describe('SSOProvidersList', () => {
   });
 
   it('asks in an in-app dialog before deleting and only deletes after confirmation', async () => {
-    render(<SSOProvidersList />);
+    render(
+      <MemoryRouter>
+        <SSOProvidersList />
+      </MemoryRouter>,
+    );
 
     await startDelete();
     expect(await screen.findByRole('alertdialog', { name: 'Delete Company?' })).toBeInTheDocument();
@@ -58,7 +66,11 @@ describe('SSOProvidersList', () => {
 
   it('keeps the dialog open and reports the failure when deleting fails', async () => {
     mocks.mutateAsync.mockRejectedValueOnce(new Error('Nope'));
-    render(<SSOProvidersList />);
+    render(
+      <MemoryRouter>
+        <SSOProvidersList />
+      </MemoryRouter>,
+    );
 
     await startDelete();
     await userEvent.click(document.querySelector('[data-cy="sso-provider-delete-confirm-button"]') as HTMLElement);

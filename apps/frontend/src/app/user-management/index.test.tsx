@@ -200,7 +200,7 @@ it('offers a retry instead of the empty message when loading failed', () => {
   mount();
   expect(screen.getByText('table.loadError.title')).toBeInTheDocument();
   expect(screen.queryByText('No entries found')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'table.loadError.retry' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(state.refetch).toHaveBeenCalledTimes(1);
 });
 it('keeps the load error, with Retry busy, while the retry runs', () => {
@@ -210,7 +210,7 @@ it('keeps the load error, with Retry busy, while the retry runs', () => {
   view.rerender(tree());
   expect(screen.getByText('table.loadError.title')).toBeInTheDocument();
   expect(screen.queryByRole('progressbar', { name: 'table.loading' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /table.loadError.retry/ })).toHaveAttribute('data-pending', 'true');
+  expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
 });
 it('nests no button inside another button and adds a filter from the "Add filter" trigger (ATT-1331)', async () => {
   const { container } = mount();
