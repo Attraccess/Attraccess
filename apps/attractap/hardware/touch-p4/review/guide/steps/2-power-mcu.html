@@ -7,13 +7,13 @@
 
   <div class="tw"><table>
     <tr><th>Source</th><th>Path</th><th>Switch onto +5V</th></tr>
-    <tr><td>DC 12–24 V (barrel 5.5/2.1 or WAGO 250 terminal)</td><td>PTC <button class="ref" data-ref="F102">F102</button> 1.1 A &rarr; bidirectional TVS <button class="ref" data-ref="D107">D107</button> SMBJ28CA &rarr; reverse diode <button class="ref" data-ref="D105">D105</button> SS310 100 V &rarr; C117 2.2 µF/100 V + C120 47 µF electrolytic &rarr; L103 &rarr; TVS <button class="ref" data-ref="D106">D106</button> &rarr; buck <button class="ref" data-ref="U104">U104</button> AP63205 (5 V, 2 A)</td><td>Ideal diode <button class="ref" data-ref="U107">U107</button> LM74700-Q1 + <button class="ref" data-ref="Q102">Q102</button> IRLML0030</td></tr>
+    <tr><td>DC 12–24 V (barrel 5.5/2.1 or WAGO 250 terminal)</td><td>PTC <button class="ref" data-ref="F102">F102</button> 1.1 A &rarr; bidirectional TVS <button class="ref" data-ref="D107">D107</button> SMBJ28CA &rarr; reverse diode <button class="ref" data-ref="D105">D105</button> SS310 100 V &rarr; C117 2.2 µF/100 V + C120 33 µF hybrid with damping resistor R120 0.33 &Omega; &rarr; L103 &rarr; TVS <button class="ref" data-ref="D106">D106</button> &rarr; buck <button class="ref" data-ref="U104">U104</button> AP63205 (5 V, 2 A)</td><td>Ideal diode <button class="ref" data-ref="U107">U107</button> LM74700-Q1 + <button class="ref" data-ref="Q102">Q102</button> IRLML0030</td></tr>
     <tr><td>USB-C (service port, flashing/debug)</td><td><button class="ref" data-ref="J101">J101</button>, ESD <button class="ref" data-ref="U101">U101</button> USBLC6-2SC6, VBUS TVS <button class="ref" data-ref="D101">D101</button></td><td>eFuse <button class="ref" data-ref="U105">U105</button> TPS259470A: soft start, 1.8–2.2 A limit, UV/OV lockout, reverse blocking</td></tr>
     <tr><td>PoE 802.3af (lan version)</td><td>Jack centre taps &rarr; FB102/FB103, TVS <button class="ref" data-ref="D103">D103</button> &rarr; isolated module <button class="ref" data-ref="U102">U102</button> DP9900M-5V</td><td>Ideal diode <button class="ref" data-ref="U106">U106</button> + <button class="ref" data-ref="Q101">Q101</button></td></tr>
   </table></div>
 
-  <div class="viewer sch" data-sheet="Power" data-focus="J102,J103,F102,D107,D105,C117,C120,L103,D106,U104,C112,C113,L102,R103,R113" data-title="DC input chain and 5 V buck"></div>
-  <div class="viewer sch" data-sheet="Power" data-focus="J101,U101,D101,F101,FB101,U105,R107,R108,R109,R110,C118,R104" data-title="USB-C and eFuse"></div>
+  <div class="viewer sch" data-sheet="Power" data-focus="J102,J103,F102,D107,D105,C117,C120,R120,L103,D106,U104,C112,C113,C122,L102,R103,R113" data-title="DC input chain and 5 V buck"></div>
+  <div class="viewer sch" data-sheet="Power" data-focus="J101,U101,D101,FB101,U105,R107,R108,R109,R110,C118,R104" data-title="USB-C and eFuse"></div>
   <div class="viewer sch" data-sheet="Power" data-focus="U102,D103,FB102,FB103,C102,C103,C104,U106,Q101,U107,Q102,C119" data-title="PoE module and ideal diodes"></div>
 
   <h3>Why these choices</h3>
@@ -26,7 +26,8 @@
       <b>5.53–5.74 V</b>, below the 6.0 V abs-max of the TLV62569 and PN532. 1 % parts could have cut off a
       compliant source.</li>
     <li><b>DC input TVS</b>: both SMBJ28 parts stand off 28 V and conduct from 31.1 V; the converter is rated 35 V
-      continuous, 40 V for 0.4 s. C120's ESR damps the plug-in ring; without it the converter would see 38 V.</li>
+      continuous, 40 V for 0.4 s. R120 in series with C120 damps the plug-in ring (a fixed resistor, not an
+      electrolyte's ESR, which rises with age and cold); without C120 the converter would see 38 V.</li>
     <li><b>Surge</b>: EN 301 489-1 asks no surge on a DC power port; access-control customers expect EN 50130-4,
       whose line-to-earth surge through 42 &Omega; is what is simulated below.</li>
     <li><b>PoE</b>: nothing but the TVS may sit across the PoE input (detection signature). The module needs a
@@ -35,17 +36,15 @@
 
   <div class="chart" data-chart="hotplug"></div>
   <div class="chart" data-chart="surge"></div>
-  <div class="note"><b>Known gap, found while preparing this package:</b> the surge deck does not converge in
-  most cases. Of the 16 runs behind the report (4 supply voltages &times; &plusmn;1 kV &times; 2 ESR &times; 2 inductor
-  states), only 28 V / &minus;1 kV with low ESR runs to the end; the others stop after nanoseconds to 0.3 ms. The report
-  in step 17 still prints <code>ok</code> for all of them: the 24 V and 26.4 V lines read 0.0 V and one TVS current is
-  nonsensical. The design notes give 39.6 V at most at the converter (limit 40 V); <b>treat the surge margin as
-  unverified</b> until we fix the deck and make an aborted run count as a failure. The plug-in simulation above is not
-  affected.</div>
+  <div class="note"><b>Surge deck, fixed in December 2026:</b> earlier, some runs stopped early and still printed
+  <code>ok</code> with 0 V. The converter load now switches off smoothly below 4 V, the time step is held to 50 ns, and
+  an aborted ngspice run is an error. All 48 runs (4 supply voltages &times; &plusmn;1 kV &times; C120 new &minus;20 %,
+  new +20 % and at its end of life &times; 2 inductor states) run to the end: 38.3 V at most at the converter
+  (limit 40 V).</div>
   <div class="chart" data-chart="switchover"></div>
 
   <div class="viewer brd" data-layer="front" data-focus="U104,U105,U106,U107,U102,J101,J102,J103,F102,D105,C120" data-title="Where the power path sits"></div>
-  <div class="parts" data-match="^(J10[123]|F10\d|D10\d|U10[124567]|Q10[12]|L10[23]|C10[1-4]|C11[2-9]|C120|C121|R10[3-9]|R11[03]|FB10\d)$"></div>
+  <div class="parts" data-match="^(J10[123]|F10\d|D10\d|U10[124567]|Q10[12]|L10[23]|C10[1-4]|C11[2-9]|C12[0-2]|R10[3-9]|R11[03]|R120|FB10\d)$"></div>
 
   <div class="files">
     <a href="guide/sch/attractap-touch-p4-Power.svg">Power sheet (SVG)</a>
@@ -58,7 +57,7 @@
 
   <div class="review" data-sec="power-in">
     <h3>Review: power inputs</h3>
-    <div class="q" data-q="dc-chain"><div class="qt">DC input chain (PTC, bidirectional TVS, 100 V series Schottky, 2.2 µF + 47 µF, pi filter, second TVS, AP63205). Is the order and are the ratings right? Would you add a common-mode choke now?</div></div>
+    <div class="q" data-q="dc-chain"><div class="qt">DC input chain (PTC, bidirectional TVS, 100 V series Schottky, 2.2 µF + 33 µF hybrid with 0.33 &Omega;, pi filter, second TVS, AP63205). Is the order and are the ratings right? Would you add a common-mode choke now?</div></div>
     <div class="q" data-q="dc-tvs"><div class="qt">SMBJ28 TVS (clamping starts at 31.1 V) in front of a converter rated 35 V / 40 V for 0.4 s: comfortable or too tight? Is 28 V the right stand-off for "12 or 24 V supplies"?</div></div>
     <div class="q" data-q="efuse"><div class="qt">USB eFuse OVLO at 5.53–5.74 V with 0.1 % divider. The +5V rail can then reach ~5.5 V, right at the SK6812's 5.5 V abs-max. Acceptable?</div></div>
     <div class="q" data-q="oring"><div class="qt">LM74700 + IRLML0030 ideal diodes for DC and PoE; eFuse for USB. Any hot-swap or reverse-current scenario you think we missed (e.g. PoE + USB both present, PoE module whistling at no load)?</div></div>
@@ -102,7 +101,7 @@
 
   <h3>Power-up from USB</h3>
   <div class="chart" data-chart="powerup"></div>
-  <p style="font-size:13px;color:var(--mut)">Model: the supervisor delay is shortened to 2 ms to keep the run short; the real part holds 120–280 ms. Inrush: 3.8 A for microseconds into C101 (10 µF, what USB 2.0 §7.2.4.1 allows), then 47 mA while the eFuse ramps at 0.91 V/ms.</p>
+  <p style="font-size:13px;color:var(--mut)">Model: the supervisor delay is shortened to 2 ms to keep the run short; the real part holds 120–280 ms. Inrush: 4.0 A for microseconds into C101 (10 µF, what USB 2.0 §7.2.4.1 allows), then 47 mA while the eFuse ramps at 0.91 V/ms.</p>
 
   <div class="parts" data-match="^(U103|U202|U204|U302|L101|L201|L301|C10[5-9]|C111|R11[12]|R106|R20[4-6]|C23[2-6]|R31[0-2]|C30[1-6])$"></div>
   <div class="files">

@@ -1301,7 +1301,8 @@ a text lies on a pad, on another text or within 0.3 mm of the board edge.
 
 - **Designators** wherever one fits beside its part (`silk_refdes.py`): every IC, crystal, inductor, bead, diode,
   transistor, connector, switch, fuse, array and the buzzer (18 with a leader line; a test fails if one is missing).
-  114 small passives around the MCU, PHY and NFC chip carry none; the assembly drawing shows them.
+  127 small passives (88 capacitors, 39 resistors) carry none, most of them around the MCU, PHY and NFC chip; the
+  assembly drawing shows them.
 - **Test pads** TP816 to TP832 carry the net's short name (`VDC`, `5V_DC`, `5V_USB`, `5V_POE`, `VDD_FLASH`, `TVDD`,
   `AVDD`, `DVDD`, `BL_A`, `PHY_3V3`, `3V3_WIFI`, `GND`; `silk.test_point_labels`); older ones are in labelled groups (C5, P4 UART0, power).
 - **Component side:** test-point groups, how to enter download mode, connector limits, the 48 V border, LED numbers as

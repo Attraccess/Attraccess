@@ -60,7 +60,8 @@ Btvs tvs 0 I = {tvs2} * ((v(tvs) - {vbr} + sqrt((v(tvs) - {vbr})^2 + 1e-4)) / (2
 * optional TVS at the input, after the fuse and before D105
 Vtvs1 n2 tvsi 0
 Btvs1 tvsi 0 I = {tvs1} * ((v(tvsi) - {vbr1} + sqrt((v(tvsi) - {vbr1})^2 + 1e-4)) / (2 * {rtvs1}) - ({bidir} > 0 ? (-v(tvsi) - {vbr1} + sqrt((v(tvsi) + {vbr1})^2 + 1e-4)) / (2 * {rtvs1}) : (-v(tvsi) - 0.6 + sqrt((v(tvsi) + 0.6)^2 + 1e-4)) / 0.1))
-Bconv vdc 0 I = v(vdc) > 4 ? {pload} / max(v(vdc), 4) : 0
+* The converter stops below about 4 V; a smooth step there (a hard one stalled ngspice in the 12 V runs)
+Bconv vdc 0 I = {pload} / max(v(vdc), 4) * 0.5 * (1 + tanh((v(vdc) - 4.2) / 0.1))
 .subckt mlcc p n k=1
 Bq q 0 V = 1e6 * {k*c0*v0} * atan(v(p,n)/{v0})
 Vs q qc 0
@@ -70,7 +71,8 @@ Rp p n 1g
 .ends
 .ic v(jack)={vsup} v(n2)={vsup} v(n2a)={vsup} v(gx)=0 v(vdcr)={vsup-0.35} v(c117)={vsup-0.35} v(e120)={vsup-0.35} v(r120)={vsup-0.35} v(d120)={vsup-0.35} v(f120)={vsup-0.35} v(l103)={vsup-0.4} v(vdc)={vsup-0.4} v(c112)={vsup-0.4} v(tvs)={vsup-0.4} v(tvsi)={vsup} v(gc)={vsup}
 .option method=gear reltol=1e-4
-.tran 10n 3m uic
+* At most 50 ns per step: larger steps lost D105's turn-off and the run stopped
+.tran 10n 3m 0 50n uic
 .control
 set noaskquit
 run

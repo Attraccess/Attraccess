@@ -84,6 +84,10 @@ Results on the routed board:
   the converter at most (28 V, positive; 39.6 V before), D105 73 V reverse, the input TVS 21.8 A, R120 19 A and
   3.1 mJ. How the damping depends on the series resistance (C120 47 uF -20 %, surge at most): 0.3 ohm 37.5 V, 0.8 ohm
   39.6 V, 1.5 ohm 41.4 V, 3.4 ohm 43.6 V; that ruled out the 5000 h electrolytics without an impedance rating.
+  Until December 2026 up to 16 of the 48 surge runs stopped early ("timestep too small" at D105, or at the
+  converter load's hard step at 4 V) and still printed ok with 0 V. The load now steps off smoothly, the time step is
+  held to 50 ns, and `spice.py` raises an error on any aborted ngspice run. All 48 runs complete; the maximum stays
+  38.3 V.
 - **Power-up from USB** (no fuse in VBUS since the outside review): both 3.3 V rails up 5.0 ms after the plug; the
   5 V rail runs at 4.85 V (good port) and 4.22 V (4.5 V behind 0.5 ohm), 4.82 and 4.18 V with the fuse. At the plug
   4.0 A flow for microseconds into C101 (10 uF, USB 2.0 7.2.4.1; 3.8 A with the fuse), then 47 mA while the eFuse ramps the rail at 0.91 V/ms. The reset ends 4.7 ms after the

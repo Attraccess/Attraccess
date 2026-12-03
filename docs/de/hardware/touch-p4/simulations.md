@@ -88,7 +88,10 @@ Ergebnisse auf der gerouteten Platine:
   100-V-Keramikkondensatoren.) Stoß (1 kV hinter 42 Ohm): höchstens 38,3 V am Wandler (28 V, positiv; vorher 39,6 V),
   D105 73 V Sperrspannung, die Eingangs-TVS 21,8 A, R120 19 A und 3,1 mJ. Wie die Dämpfung vom Serienwiderstand abhängt
   (C120 47 uF -20 %, Stoß höchstens): 0,3 Ohm 37,5 V, 0,8 Ohm 39,6 V, 1,5 Ohm 41,4 V, 3,4 Ohm 43,6 V; das schloss die
-  5000-h-Elektrolytkondensatoren ohne Impedanzangabe aus.
+  5000-h-Elektrolytkondensatoren ohne Impedanzangabe aus. Bis Dezember 2026 brachen bis zu 16 der 48 Stoß-Läufe früh
+  ab ("timestep too small" an D105 oder an der harten Stufe der Wandlerlast bei 4 V) und meldeten trotzdem ok mit
+  0 V. Die Last schaltet jetzt weich ab, der Zeitschritt ist auf 50 ns begrenzt, und `spice.py` meldet jeden
+  abgebrochenen ngspice-Lauf als Fehler. Alle 48 Läufe laufen durch; das Maximum bleibt 38,3 V.
 - **Einschalten über USB** (seit der externen Prüfung keine Sicherung in VBUS): beide 3,3-V-Schienen 5,0 ms nach
   dem Einstecken oben; die 5-V-Schiene läuft mit 4,85 V (guter Port) und 4,22 V (4,5 V hinter 0,5 Ohm), mit der
   Sicherung 4,82 und 4,18 V. Beim Einstecken fließen für Mikrosekunden 4,0 A in C101 (10 uF, USB 2.0 7.2.4.1;
