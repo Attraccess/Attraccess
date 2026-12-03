@@ -3,7 +3,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-The authenticated administration operation changes the controller's broker password,
+The authenticated resource-manager operation changes the controller's broker password,
 persists an encrypted recovery copy, hands it to the running controller, and waits
 up to 30 seconds for the controller to reconnect with the persisted credentials.
 Only that reconnect acknowledgement completes `wago.credential_rotation`. The API
@@ -59,7 +59,7 @@ instructions alone never count as completed revocation or rotation.
 Operations use the in-process controller queue. Pass its cancellation signal and deadline into the rotation service.
 Call `assertRemovalBroker` before removal revokes credentials. Register `WagoCredentialRotationEntity`,
 `WagoCredentialRotationService`, and `WagoCredentialRotation1780010610000` in the
-plugin. The HTTP owner must authenticate with `system.settings.manage`, derive the
+plugin. The HTTP owner must authenticate with `resources.update` (Update Resources), derive the
 principal from the authenticated request, and require explicit rotation/retry intent.
 
 Completed rows retain the monotonically increasing revision. Downgrade refuses to
