@@ -39,7 +39,7 @@
   "canceling": "Canceling enrollment",
   "cancelingDescription": "Revoking access and removing the enrollment records.",
   "confirming": "Confirming controller identity",
-  "confirmingDescription": "Saving the administrator-confirmed SSH host key.",
+  "confirmingDescription": "Saving the confirmed SSH host key.",
   "passport": "CC100 device passport",
   "identity": "Identity",
   "runtime": "Runtime",
