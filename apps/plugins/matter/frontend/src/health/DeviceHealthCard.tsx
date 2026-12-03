@@ -4,12 +4,18 @@ import { HEALTH_STATES, type HealthState, type MatterNodeSummary } from '../devi
 import type { HealthLevel } from '../healthLevel';
 import { HealthCard } from './HealthCard';
 
-/** Devices that cannot be used decide the level; sleeping and stale ones are expected and only warn when stale. */
+/** States that say something about a device's reachability; unknown and detached ones say nothing. */
+const KNOWN_STATES: readonly HealthState[] = ['reachable', 'sleeping', 'stale', 'unreachable', 'faulted'];
+
+/**
+ * Devices that cannot be used decide the level; sleeping and stale ones are expected and only warn when stale. Only
+ * devices whose health is known count: a fleet of unknown devices (no sidecar connection) is unknown, never fine.
+ */
 export function deviceHealthLevel(counts: Readonly<Partial<Record<HealthState, number>>>): HealthLevel {
   if ((counts.unreachable ?? 0) > 0 || (counts.faulted ?? 0) > 0) return 'danger';
   if ((counts.stale ?? 0) > 0) return 'warning';
-  const total = Object.values(counts).reduce((sum, count) => sum + (count ?? 0), 0);
-  return total === 0 ? 'unknown' : 'ok';
+  const known = KNOWN_STATES.reduce((sum, state) => sum + (counts[state] ?? 0), 0);
+  return known === 0 ? 'unknown' : 'ok';
 }
 
 /** How many active devices are reachable, sleeping, stale, unreachable or faulted, and how many have a live subscription. */

@@ -1,4 +1,4 @@
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { EmptyState, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Button, Spinner } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import { HistoryItem } from './HistoryItem';
@@ -15,16 +15,18 @@ export function HistorySection({ nodeRef, enabled }: Readonly<{ nodeRef: string;
     >
       <h3 className="mt:font-semibold">{t('devices.history.title')}</h3>
       <p className="mt:text-sm mt:text-muted">{t('devices.history.text')}</p>
-      {history.loading && <Spinner size="sm" data-cy="matter-history-loading" />}
+      {history.loading && (
+        <Spinner size="sm" aria-label={t('devices.history.loading')} data-cy="matter-history-loading" />
+      )}
       {history.error && (
         <StatusAlert status="warning" title={t('devices.history.unavailable')} data-cy="matter-history-error">
           {history.error}
         </StatusAlert>
       )}
       {!history.loading && !history.error && history.items.length === 0 && (
-        <p className="mt:text-sm" data-cy="matter-history-empty">
-          {t('devices.history.empty')}
-        </p>
+        <div data-cy="matter-history-empty">
+          <EmptyState message={t('devices.history.empty')} />
+        </div>
       )}
       {history.items.length > 0 && (
         <ul className="mt:flex mt:flex-col mt:gap-2">

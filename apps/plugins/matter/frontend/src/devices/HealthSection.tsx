@@ -36,6 +36,13 @@ export function HealthSection({ health }: Readonly<{ health: NodeHealthView }>) 
         </StatusAlert>
       )}
       <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:text-sm mt:sm:grid-cols-2 mt:md:grid-cols-4">
+        {health.reason && (
+          <Fact label={t('devices.health.reason')} dataCy="matter-health-reason">
+            {tExists(`devices.health.reasons.${health.reason}`)
+              ? t(`devices.health.reasons.${health.reason}`)
+              : health.reason}
+          </Fact>
+        )}
         <Fact label={t('devices.health.since')}>{health.since ? <DateTimeDisplay date={health.since} /> : '–'}</Fact>
         <Fact label={t('devices.health.lastContact')} dataCy="matter-health-last-contact">
           {health.lastContactAt ? <DateTimeDisplay date={health.lastContactAt} /> : '–'}

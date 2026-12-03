@@ -921,7 +921,7 @@
       "vendor": "Hersteller {{vendorId}}"
     },
     "health": {
-      "title": "Zustand",
+      "title": "Gerätezustand",
       "state": {
         "reachable": "Erreichbar",
         "sleeping": "Schläft",
@@ -929,12 +929,12 @@
         "unreachable": "Nicht erreichbar",
         "faulted": "Störung",
         "detached": "Getrennt",
-        "unknown": "Zustand unbekannt"
+        "unknown": "Erreichbarkeit unbekannt"
       },
       "explanation": {
         "reachable": "Das Gerät meldet sich im erwarteten Intervall.",
         "sleeping": "Das Gerät spart Strom und schläft innerhalb seiner erwarteten Funkstille. Es ist nicht offline.",
-        "stale": "Das Gerät hätte sich inzwischen melden müssen, oder der Sidecar verbindet sich gerade neu.",
+        "stale": "Das Gerät ist verbunden, hat sich aber nicht innerhalb seines erwarteten Intervalls gemeldet.",
         "unreachable": "Der Sidecar hat das Gerät verloren. Befehle erreichen es nicht.",
         "faulted": "Das Gerät meldet eine Störung, die Aufmerksamkeit braucht.",
         "detached": "Der Sidecar führt dieses Gerät nicht mehr.",
@@ -959,7 +959,22 @@
         "door_jammed": "Die Tür klemmt."
       },
       "recoveringTitle": "Ereignisse wurden eventuell verpasst",
-      "recoveringText": "Das Gerät wurde eine Zeit lang nicht beobachtet. Attraccess liest sein Ereignisprotokoll, sobald es wieder erreichbar ist; verpasste Ereignisse erscheinen dann im Verlauf."
+      "recoveringText": "Das Gerät wurde eine Zeit lang nicht beobachtet. Attraccess liest sein Ereignisprotokoll, sobald es wieder erreichbar ist; verpasste Ereignisse erscheinen dann im Verlauf.",
+      "reason": "Grund",
+      "reasons": {
+        "subscription_established": "Abonnement eingerichtet",
+        "subscription_lost": "Abonnement verloren",
+        "subscription_alive": "Lebenszeichen empfangen",
+        "connected": "Verbunden",
+        "reconnecting": "Verbindet neu",
+        "disconnected": "Getrennt",
+        "discovery_pending": "Gerät wird im Netzwerk gesucht",
+        "check_in_missed": "Check-in verpasst",
+        "checked_in": "Eingecheckt",
+        "peer_left": "Gerät hat die Fabric verlassen",
+        "node_restarted": "Gerät neu gestartet",
+        "unknown": "Unbekannt"
+      }
     },
     "history": {
       "title": "Verlauf",
@@ -986,7 +1001,8 @@
         "unlock": "Entriegelt",
         "nonAccess": "Ereignis ohne Zutritt",
         "forced": "Gewaltsam",
-        "unlatch": "Falle geöffnet"
+        "unlatch": "Falle geöffnet",
+        "unknown": "Schlossbedienung"
       },
       "transition": {
         "unreachable": "ist nicht mehr erreichbar",
@@ -1020,10 +1036,12 @@
         "lock_state_changed": "Schloss außerhalb von Attraccess geändert: {{lock}}",
         "command_outcome": "Attraccess-Befehl: {{outcome}}",
         "administrators_changed": "{{change}}",
-        "history_gap": "Ereignisse {{fromEventNumber}}–{{toEventNumber}} gingen verloren, bevor sie gelesen werden konnten",
+        "history_gap": "Ereignisse {{fromEventNumber}}–{{toEventNumber}} wurden möglicherweise verpasst",
         "node_health_changed": "Das Gerät {{transition}}",
-        "reconciliation_run": "Abgleich nach {{trigger}}",
-        "ota_update": "Firmware-Update"
+        "ota_update": "Firmware-Update",
+        "node_commissioned": "Zu Attraccess hinzugefügt",
+        "node_removed_from_fabric": "Aus Attraccess entfernt",
+        "node_force_removed_from_fabric": "Aus Attraccess entfernt (erzwungen)"
       },
       "alarm": {
         "0": "Schloss blockiert",
@@ -1045,8 +1063,9 @@
       "commandOutcome": {
         "reported": "vom Gerät bestätigt",
         "failed": "fehlgeschlagen",
-        "uncertain": "Ergebnis unklar"
-      }
+        "uncertain": "Ergebnis ungewiss"
+      },
+      "loading": "Verlauf wird geladen"
     }
   },
   "profile": {

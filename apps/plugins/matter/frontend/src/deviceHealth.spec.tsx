@@ -108,6 +108,7 @@ describe('device health', () => {
           fault: { code: 'lock_jammed', at: null },
           recovering: { unobservedSince: '2026-12-01T11:00:00.000Z' },
           icd: { operatingMode: 'lit', idleModeDurationSec: 3600, checkInRegistered: true },
+          reason: 'check_in_missed',
         }),
       }),
     );
@@ -117,6 +118,7 @@ describe('device health', () => {
     expect(within(section).getByTestId('matter-health-fault')).toHaveTextContent('The lock is jammed.');
     expect(within(section).getByTestId('matter-health-recovering')).toBeInTheDocument();
     expect(within(section).getByTestId('matter-health-icd')).toHaveTextContent('Long idle (LIT) · idle 3600 s');
+    expect(within(section).getByTestId('matter-health-reason')).toHaveTextContent('Check-in missed');
   });
 
   it('marks a value that changed while nothing observed the device', async () => {
@@ -141,6 +143,9 @@ describe('device health', () => {
     expect(deviceHealthLevel({ reachable: 1, stale: 1 })).toBe('warning');
     expect(deviceHealthLevel({ reachable: 1, faulted: 1 })).toBe('danger');
     expect(deviceHealthLevel({})).toBe('unknown');
+    // Without a sidecar connection every device is unknown: that is not "all fine".
+    expect(deviceHealthLevel({ unknown: 3 })).toBe('unknown');
+    expect(deviceHealthLevel({ detached: 1, unknown: 1 })).toBe('unknown');
   });
 
   it('counts live subscriptions and shows the last reconciliation trigger and result on the Health tab', async () => {
@@ -168,7 +173,7 @@ describe('device health', () => {
       'Subscriptions: 1 active · 1 not active',
     );
     expect(await screen.findByTestId('matter-health-reconciliation-trigger')).toHaveTextContent(
-      'Started after device restart',
+      'Started after a device restart',
     );
     expect(screen.getByTestId('matter-health-reconciliation-result')).toHaveTextContent(
       '2 changes · values from the snapshot: 4 · events recovered: 3 · gaps: 1',
@@ -203,7 +208,7 @@ describe('Actuation History', () => {
     const [first, gap] = within(history).getAllByTestId('matter-history-entry');
     expect(first).toHaveTextContent('Unlocked');
     expect(within(first).getByTestId('matter-history-origin')).toHaveTextContent('Keypad');
-    expect(gap).toHaveTextContent('Events 41–44 were lost before they could be read');
+    expect(gap).toHaveTextContent('Events 41–44 may have been missed');
     expect(within(gap).getByTestId('matter-history-recovered')).toBeInTheDocument();
     await user.click(within(history).getByTestId('matter-history-more'));
     await waitFor(() => expect(within(history).getAllByTestId('matter-history-entry')).toHaveLength(3));

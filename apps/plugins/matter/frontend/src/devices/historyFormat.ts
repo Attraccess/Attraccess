@@ -16,9 +16,11 @@ export function historyText(t: TFunction, exists: TExists, entry: HistoryEntry):
   const { details } = entry;
   const key = `devices.history.action.${short}`;
   const values: Record<string, unknown> = { ...details };
+  // A device that names no operation (or one this version does not know) still reads as a lock operation.
+  values.operation = t('devices.history.lockOperation.unknown');
   if (typeof details.lockOperationType === 'number') {
     const operation = LOCK_OPERATIONS[details.lockOperationType];
-    values.operation = operation ? t(`devices.history.lockOperation.${operation}`) : String(details.lockOperationType);
+    if (operation) values.operation = t(`devices.history.lockOperation.${operation}`);
   }
   if (typeof details.doorState === 'number') {
     const doorKey = `devices.state.values.doorLock.doorState.${details.doorState}`;

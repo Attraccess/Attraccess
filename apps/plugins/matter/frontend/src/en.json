@@ -934,7 +934,7 @@
       "explanation": {
         "reachable": "The device reports within its expected interval.",
         "sleeping": "The device saves power and is asleep within its expected silence. It is not offline.",
-        "stale": "The device should have reported by now, or the sidecar is reconnecting to it.",
+        "stale": "The device is connected but has not reported within its expected interval.",
         "unreachable": "The sidecar lost the device. Commands cannot reach it.",
         "faulted": "The device reports a fault that needs attention.",
         "detached": "The sidecar no longer lists this device.",
@@ -959,7 +959,22 @@
         "door_jammed": "The door is jammed."
       },
       "recoveringTitle": "Events may have been missed",
-      "recoveringText": "Nothing observed the device for a while. Attraccess reads its event log when it is reachable again; missed events then appear in the history."
+      "recoveringText": "Nothing observed the device for a while. Attraccess reads its event log when it is reachable again; missed events then appear in the history.",
+      "reason": "Reason",
+      "reasons": {
+        "subscription_established": "Subscription established",
+        "subscription_lost": "Subscription lost",
+        "subscription_alive": "Keep-alive received",
+        "connected": "Connected",
+        "reconnecting": "Reconnecting",
+        "disconnected": "Disconnected",
+        "discovery_pending": "Looking for the device on the network",
+        "check_in_missed": "Check-in missed",
+        "checked_in": "Checked in",
+        "peer_left": "Device left the fabric",
+        "node_restarted": "Device restarted",
+        "unknown": "Unknown"
+      }
     },
     "history": {
       "title": "History",
@@ -986,7 +1001,8 @@
         "unlock": "Unlocked",
         "nonAccess": "Non-access event",
         "forced": "Forced",
-        "unlatch": "Unlatched"
+        "unlatch": "Unlatched",
+        "unknown": "Lock operation"
       },
       "transition": {
         "unreachable": "became unreachable",
@@ -1000,15 +1016,15 @@
         "node_left": "The device left a fabric"
       },
       "trigger": {
-        "connect": "connect",
-        "sidecar_restart": "sidecar restart",
+        "connect": "a connection",
+        "sidecar_restart": "a sidecar restart",
         "missed_sequence": "missed events",
-        "subscription_reestablished": "subscription restored",
-        "node_restarted": "device restart",
-        "administrators_changed": "administrator change",
-        "fabric_mismatch": "fabric mismatch",
+        "subscription_reestablished": "a restored subscription",
+        "node_restarted": "a device restart",
+        "administrators_changed": "an administrator change",
+        "fabric_mismatch": "a fabric mismatch",
         "commissioned": "commissioning",
-        "manual": "manual run",
+        "manual": "a manual run",
         "recovery": "recovery"
       },
       "action": {
@@ -1020,10 +1036,12 @@
         "lock_state_changed": "Lock changed outside Attraccess: {{lock}}",
         "command_outcome": "Attraccess command: {{outcome}}",
         "administrators_changed": "{{change}}",
-        "history_gap": "Events {{fromEventNumber}}–{{toEventNumber}} were lost before they could be read",
+        "history_gap": "Events {{fromEventNumber}}–{{toEventNumber}} may have been missed",
         "node_health_changed": "The device {{transition}}",
-        "reconciliation_run": "Reconciliation after {{trigger}}",
-        "ota_update": "Firmware update"
+        "ota_update": "Firmware update",
+        "node_commissioned": "Added to Attraccess",
+        "node_removed_from_fabric": "Removed from Attraccess",
+        "node_force_removed_from_fabric": "Removed from Attraccess (forced)"
       },
       "alarm": {
         "0": "Lock jammed",
@@ -1046,7 +1064,8 @@
         "reported": "confirmed by the device",
         "failed": "failed",
         "uncertain": "outcome uncertain"
-      }
+      },
+      "loading": "Loading history"
     }
   },
   "profile": {
