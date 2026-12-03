@@ -28,6 +28,16 @@ export interface StoredAdminPassword {
 }
 
 /** The state the API reports: only a stored, not rejected ciphertext counts as `stored`. */
+/**
+ * A device seen without auth (factory reset, auth switched off) has no password, so a stored one is stale: drop it.
+ * Otherwise a device that turns auth on again would show "Password stored" and keep its actions while every call fails.
+ */
+function clearedPasswordWhenOpen(
+  authState: AuthState,
+): Partial<Pick<ShellyDeviceRow, 'adminPasswordEncrypted' | 'adminUsername' | 'adminPasswordStatus'>> {
+  return authState === 'none' ? { adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null } : {};
+}
+
 export function adminPasswordStateOf(row: ShellyDeviceRow): AdminPasswordState {
   if (row.adminPasswordStatus === 'rejected') return 'rejected';
   return row.adminPasswordEncrypted && row.adminPasswordStatus === 'stored' ? 'stored' : 'missing';
@@ -116,13 +126,17 @@ export class DeviceRegistryService {
         authState: patch.authState,
         lastProbeAt: patch.lastProbeAt,
         lastProbeError: patch.lastProbeError,
+        ...clearedPasswordWhenOpen(patch.authState),
         updatedAt: new Date().toISOString(),
       },
     );
   }
 
   async updateAuthState(id: number, authState: AuthState): Promise<void> {
-    await this.devices.update({ id }, { authState, updatedAt: new Date().toISOString() });
+    await this.devices.update(
+      { id },
+      { authState, ...clearedPasswordWhenOpen(authState), updatedAt: new Date().toISOString() },
+    );
   }
 
   /** Stores a verified, encrypted admin password; the device is known to require it. */

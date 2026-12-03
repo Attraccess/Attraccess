@@ -186,6 +186,29 @@ describe('DeviceRegistryService', () => {
       expect(await registry.findAdminPassword(created.id)).toEqual({ encrypted: 'ciphertext-2', username: 'admin' });
     });
 
+    it('drops the stored password once the device is seen without auth, so a later password reads as missing', async () => {
+      const { registry, rows } = setup();
+      const reset = await registry.create({ name: 'Drill', ipAddress: '10.0.1.4', ...probe() });
+      await registry.saveAdminPassword(reset.id, stored);
+      await registry.updateProbe(reset.id, probe({ authState: 'none' }));
+      expect(await registry.findById(reset.id)).toMatchObject({ authState: 'none', adminPasswordState: 'missing' });
+      expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null });
+
+      // Auth turned on again outside Attraccess: the device is locked until its password is stored.
+      await registry.updateAuthState(reset.id, 'required');
+      expect((await registry.findById(reset.id))?.adminPasswordState).toBe('missing');
+
+      const open = await registry.create({ name: 'Press', ipAddress: '10.0.1.5', ...probe() });
+      await registry.saveAdminPassword(open.id, stored);
+      await registry.updateAuthState(open.id, 'none');
+      expect(await registry.findAdminPassword(open.id)).toBeNull();
+
+      const offline = await registry.create({ name: 'Lathe', ipAddress: '10.0.1.6', ...probe() });
+      await registry.saveAdminPassword(offline.id, stored);
+      await registry.updateProbe(offline.id, probe({ authState: 'unknown', lastProbeError: 'timeout' }));
+      expect(await registry.findAdminPassword(offline.id)).toEqual(stored);
+    });
+
     it('treats a ciphertext without the stored status as missing', () => {
       expect(
         toPublicDevice({
