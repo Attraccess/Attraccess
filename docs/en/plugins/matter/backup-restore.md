@@ -43,7 +43,7 @@ You can also click **Back up now** at any time. The **Backups** card shows the l
 
 ## The recovery key
 
-When you create the fabric, Attraccess generates a **256-bit recovery key**, shown as grouped upper-case letters and digits (for example `ABCD-EFGH-…`). Backups are encrypted with a key derived from it.
+You create the fabric with **Set up Matter** (the banner, the Commissioning tab or the fabric card on Infrastructure all open the same setup dialog; see [Setting up Matter](plugins/matter/admin-ui.md#setting-up-matter)). When you create the fabric, Attraccess generates a **256-bit recovery key**, shown as grouped upper-case letters and digits (for example `ABCD-EFGH-…`). Backups are encrypted with a key derived from it.
 
 - The key is shown **exactly once**. You can copy it or download it as a text file. You must tick the acknowledgement checkbox before the dialog closes.
 - **Store it off the server**, for example in a password manager and on paper in a safe place. It is never shown again and never appears in logs, the audit log or a backup.

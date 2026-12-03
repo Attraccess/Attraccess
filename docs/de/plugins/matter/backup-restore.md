@@ -43,7 +43,7 @@ Zusätzlich können Sie jederzeit **Jetzt sichern** wählen. Die Karte **Backups
 
 ## Der Wiederherstellungsschlüssel
 
-Wenn Sie die Fabric erzeugen, erzeugt Attraccess einen **256-Bit-Wiederherstellungsschlüssel**, angezeigt als gruppierte Großbuchstaben und Ziffern (zum Beispiel `ABCD-EFGH-…`). Die Backups werden mit einem daraus abgeleiteten Schlüssel verschlüsselt.
+Sie legen die Fabric mit **Matter einrichten** an (das Banner, der Tab Inbetriebnahme und die Fabric-Karte auf der Infrastruktur öffnen denselben Einrichtungsdialog; siehe [Matter einrichten](plugins/matter/admin-ui.md#matter-einrichten)). Wenn Sie die Fabric erzeugen, erzeugt Attraccess einen **256-Bit-Wiederherstellungsschlüssel**, angezeigt als gruppierte Großbuchstaben und Ziffern (zum Beispiel `ABCD-EFGH-…`). Die Backups werden mit einem daraus abgeleiteten Schlüssel verschlüsselt.
 
 - Der Schlüssel wird **genau einmal** angezeigt. Sie können ihn kopieren oder als Textdatei herunterladen. Bevor sich der Dialog schließt, müssen Sie das Bestätigungs-Kontrollkästchen aktivieren.
 - **Bewahren Sie ihn außerhalb des Servers auf**, zum Beispiel in einem Passwortmanager und ausgedruckt an einem sicheren Ort. Er wird nie wieder angezeigt und erscheint weder in Logs noch im Audit-Log noch in einem Backup.
