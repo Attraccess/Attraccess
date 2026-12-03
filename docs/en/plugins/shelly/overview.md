@@ -27,7 +27,7 @@ The registry does not change the devices when you add or remove an entry.
 
 **Shelly** in the sidebar opens the **Shelly Devices** page, a table with device, address, model, auth state and
 firmware. For a device with authentication, the auth column shows whether Attraccess has its admin password:
-**Password stored**, **Password missing** or **Stored password rejected**.
+**Password stored**, **Password missing** or **Password rejected**.
 
 ## Admin passwords
 
@@ -43,8 +43,10 @@ firmware checks and updates, and changing the password. You are not asked for it
   menu. **Store admin password** probes the device again, checks the password and stores it. If the device no longer
   has authentication (for example after a factory reset), nothing is stored and the device is unlocked.
 - If the device rejects the stored password (it was changed or the device was reset outside Attraccess), the call
-  fails, the row shows **Stored password rejected** and only **Store admin password** and **Delete device** remain.
+  fails, the row shows **Password rejected** and only **Store admin password** and **Delete device** remain.
   The same happens if the password can no longer be decrypted, for example after `AUTH_SESSION_SECRET` changed.
+- When Attraccess finds a device without authentication (for example after a factory reset), it forgets the stored
+  password. If the device gets a password again, it shows **Password missing** until you store the new one.
 - Devices found by **Discover** are added without a password. Store it from the device's menu.
 
 ## What you can do

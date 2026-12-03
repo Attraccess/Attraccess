@@ -30,7 +30,7 @@
     "unknown": "Unbekannt",
     "passwordStored": "Passwort hinterlegt",
     "passwordMissing": "Passwort fehlt",
-    "passwordRejected": "Hinterlegtes Passwort abgelehnt"
+    "passwordRejected": "Passwort abgelehnt"
   },
   "add": {
     "title": "Gerät hinzufügen",

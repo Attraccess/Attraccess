@@ -28,7 +28,7 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
 
 **Shelly** in der Seitenleiste öffnet die Seite **Shelly-Geräte**, eine Tabelle mit Gerät, Adresse, Modell,
 Authentifizierungsstatus und Firmware. Bei einem Gerät mit Authentifizierung zeigt die Spalte, ob Attraccess sein
-Admin-Passwort hat: **Passwort hinterlegt**, **Passwort fehlt** oder **Hinterlegtes Passwort abgelehnt**.
+Admin-Passwort hat: **Passwort hinterlegt**, **Passwort fehlt** oder **Passwort abgelehnt**.
 
 ## Admin-Passwörter
 
@@ -46,9 +46,11 @@ danach gefragt.
   das Gerät keine Authentifizierung mehr (zum Beispiel nach einem Zurücksetzen), wird nichts gespeichert und das Gerät
   ist freigeschaltet.
 - Lehnt das Gerät das hinterlegte Passwort ab (es wurde außerhalb von Attraccess geändert oder das Gerät
-  zurückgesetzt), schlägt der Aufruf fehl, die Zeile zeigt **Hinterlegtes Passwort abgelehnt**, und nur
+  zurückgesetzt), schlägt der Aufruf fehl, die Zeile zeigt **Passwort abgelehnt**, und nur
   **Admin-Passwort hinterlegen** und **Gerät löschen** bleiben. Dasselbe passiert, wenn sich das Passwort nicht mehr
   entschlüsseln lässt, zum Beispiel nachdem sich `AUTH_SESSION_SECRET` geändert hat.
+- Findet Attraccess ein Gerät ohne Authentifizierung (zum Beispiel nach einem Zurücksetzen), verwirft es das
+  hinterlegte Passwort. Bekommt das Gerät wieder ein Passwort, zeigt es **Passwort fehlt**, bis Sie das neue hinterlegen.
 - Über **Suchen** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es über das Menü des Geräts.
 
 ## Was Sie tun können

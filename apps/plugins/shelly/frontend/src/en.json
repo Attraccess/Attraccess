@@ -30,7 +30,7 @@
     "unknown": "Unknown",
     "passwordStored": "Password stored",
     "passwordMissing": "Password missing",
-    "passwordRejected": "Stored password rejected"
+    "passwordRejected": "Password rejected"
   },
   "add": {
     "title": "Add a device",

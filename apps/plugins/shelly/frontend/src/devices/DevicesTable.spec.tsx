@@ -160,7 +160,7 @@ describe('DevicesTable', () => {
 
   it.each([
     ['missing', 'Password missing'],
-    ['rejected', 'Stored password rejected'],
+    ['rejected', 'Password rejected'],
   ] as const)(
     'offers only "Store admin password" and "Delete" for a protected device whose password is %s',
     async (adminPasswordState, label) => {
