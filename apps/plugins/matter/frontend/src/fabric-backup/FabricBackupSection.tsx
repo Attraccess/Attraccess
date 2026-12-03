@@ -1,6 +1,6 @@
 import { StatusAlert, StatusDialog, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMatterTranslations } from '../i18n';
 import {
   acceptSidecarFabric,
@@ -42,7 +42,8 @@ export function FabricBackupSection({
   onFabricChanged,
 }: Readonly<{
   canManage: boolean;
-  /** Tells the page a setup changed the fabric. */ onFabricChanged?: (status: FabricBackupStatus) => void;
+  /** Gets every fabric status this section loads or an action returns: the page readiness follows without a poll. */
+  onFabricChanged?: (status: FabricBackupStatus) => void;
 }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
@@ -54,6 +55,10 @@ export function FabricBackupSection({
   const [notice, setNotice] = useState<Notice>(null);
   const [restoring, setRestoring] = useState(false);
   const [settingUp, setSettingUp] = useState(false);
+
+  useEffect(() => {
+    if (status) onFabricChanged?.(status);
+  }, [status, onFabricChanged]);
 
   const act = async (name: string, title: string, action: () => Promise<void>, keyOf?: ErrorKeyOf) => {
     setPending(name);
@@ -68,13 +73,8 @@ export function FabricBackupSection({
   };
 
   const showKey = (key: RecoveryKeyReveal | null) => key && setReveal(key);
-  /** A status an action returned that may change the fabric: the page's readiness follows at once. */
-  const settle = (next: FabricBackupStatus) => {
-    setStatus(next);
-    onFabricChanged?.(next);
-  };
   const adopt = (result: { status: FabricBackupStatus; recoveryKey: RecoveryKeyReveal | null }) => {
-    settle(result.status);
+    setStatus(result.status);
     showKey(result.recoveryKey);
   };
 
@@ -102,7 +102,7 @@ export function FabricBackupSection({
   const download = (item: BackupView) =>
     act(downloadAction(item), t('fabric.backups.downloadError'), () => downloadBackup(item.id));
   const acceptSidecar = () =>
-    act('accept', t('fabric.recovery.error'), async () => settle(await acceptSidecarFabric()));
+    act('accept', t('fabric.recovery.error'), async () => setStatus(await acceptSidecarFabric()));
   const startNew = () => act('startNew', t('fabric.recovery.error'), async () => adopt(await startNewFabric()));
 
   const acknowledge = async (keyId: string) => {
@@ -168,7 +168,7 @@ export function FabricBackupSection({
             setSettingUp(false);
             void refresh();
           }}
-          onSettled={settle}
+          onSettled={setStatus}
         />
       )}
       {canManage && restoring && status && (
@@ -178,7 +178,7 @@ export function FabricBackupSection({
             setRestoring(false);
             void refresh();
           }}
-          onRestored={settle}
+          onRestored={setStatus}
         />
       )}
       <StatusDialog

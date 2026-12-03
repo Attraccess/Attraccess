@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The guided fabric setup (ATT-1464): the readiness gate on Commissioning, the page banner and the setup dialog.
 import '@testing-library/jest-dom/vitest';
-import { cleanup, configure, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FabricBackupStatus } from './fabric-backup/api';
@@ -27,6 +27,19 @@ vi.mock('./fabric-backup/api', async (original) => ({
 }));
 vi.mock('./fabric-setup/api', () => readiness);
 vi.mock('./fabric-backup/FabricBackupSection', () => ({ FabricBackupSection: () => null }));
+// The real wizard is covered in FabricBackupSection.spec; here only how the setup dialog starts and ends it.
+vi.mock('./fabric-backup/RestoreWizard', () => ({
+  RestoreWizard: ({ onClose, onRestored }: { onClose: () => void; onRestored: (next: FabricBackupStatus) => void }) => (
+    <div data-cy="matter-restore-wizard">
+      <button type="button" onClick={() => onRestored(restoredStatus)}>
+        Mock restore
+      </button>
+      <button type="button" onClick={onClose}>
+        Mock close
+      </button>
+    </div>
+  ),
+}));
 
 configure({ testIdAttribute: 'data-cy' });
 
@@ -62,6 +75,22 @@ const inRecovery: FabricBackupStatus = {
   sidecar: { reachable: true, state: 'uninitialized', reason: null, ...noFacts },
   actions: { ...actions, canStartNew: true },
 };
+const restoredStatus: FabricBackupStatus = {
+  sidecar: {
+    reachable: true,
+    state: 'initialized',
+    reason: null,
+    fabricId: 'FAB-1',
+    rootCertFingerprint: 'AA:BB',
+    fabricGeneration: 1,
+    storageInstanceId: 'stor-1',
+  },
+  recorded: { fabricId: 'FAB-1', rootCertFingerprint: 'AA:BB', fabricGeneration: 1, storageInstanceId: 'stor-1' },
+  recovery: { required: false, mismatch: null },
+  recoveryKey: { present: true, keyId: 'KEY1', createdAt: '2026-11-30T10:00:00.000Z', acknowledged: true },
+  backups: { lastSuccessfulAt: null, lastAttempt: null, nextScheduledAt: null, retention: 7, stored: [] },
+  actions: { canCreateFabric: false, canBackup: true, canRestore: true, canAcceptSidecar: false, canStartNew: false },
+};
 const reveal = { keyId: 'KEY1', key: 'ABCD-EFGH-IJKL-MNOP', createdAt: '2026-11-30T10:00:00.000Z' };
 
 const connected = status({
@@ -73,6 +102,15 @@ const connected = status({
     ],
   },
 });
+
+/** Hides and shows the browser tab: the readiness poll runs once when the tab becomes visible again. */
+function revisitBrowserTab() {
+  let state: DocumentVisibilityState = 'hidden';
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+  act(() => void document.dispatchEvent(new Event('visibilitychange')));
+  state = 'visible';
+  act(() => void document.dispatchEvent(new Event('visibilitychange')));
+}
 
 /** The setup code input and the prepare step: never there while the fabric is not ready. */
 function expectNoCodeInput() {
@@ -95,16 +133,25 @@ afterEach(() => {
 });
 
 describe('a fresh installation, for an administrator', () => {
-  it('shows the setup banner on a tab other than Infrastructure, and not on Infrastructure', async () => {
+  it('shows the setup banner on a tab other than Infrastructure and Commissioning', async () => {
     renderMatter('/matter/devices');
     const banner = await screen.findByTestId('matter-fabric-setup-banner');
     expect(screen.getByText('Set up Matter first')).toBeInTheDocument();
     expect(within(banner).getByRole('button', { name: 'Set up Matter' })).toBeInTheDocument();
     cleanup();
+    // Commissioning: the gate says the same in place of the flow, once.
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-commissioning-no-fabric');
+    expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Set up Matter' })).toHaveLength(1);
+    cleanup();
+    vi.clearAllMocks();
+    // Infrastructure: the fabric section polls the fabric itself, so the page asks nothing more there.
     renderMatter('/matter/infrastructure');
     await screen.findByTestId('matter-infrastructure-tab');
-    await waitFor(() => expect(readiness.getCommissioningReadiness).toHaveBeenCalled());
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
+    revisitBrowserTab();
+    expect(readiness.getCommissioningReadiness).not.toHaveBeenCalled();
   });
 
   it('sets up a fabric from Commissioning without leaving it, creating only after the confirmation', async () => {
@@ -181,6 +228,47 @@ describe('a fresh installation, for an administrator', () => {
     expect(await screen.findByTestId('matter-restore-wizard')).toBeInTheDocument();
     expect(fabric.createFabric).not.toHaveBeenCalled();
   });
+
+  it('goes back to the choice when the restore is cancelled', async () => {
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-commissioning-setup-open'));
+    await user.click(await screen.findByRole('button', { name: 'Restore from backup' }));
+    const loaded = fabric.getFabricStatus.mock.calls.length;
+    await user.click(await screen.findByRole('button', { name: 'Mock close' }));
+    expect(await screen.findByRole('button', { name: 'Set up new' })).toBeInTheDocument();
+    // What is possible may have changed (a failed restore): the choice follows a fresh status.
+    expect(fabric.getFabricStatus.mock.calls.length).toBeGreaterThan(loaded);
+    expect(screen.getByTestId('matter-commissioning-no-fabric')).toBeInTheDocument();
+  });
+
+  it('returns to Commissioning with the flow after a restore', async () => {
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-commissioning-setup-open'));
+    await user.click(await screen.findByRole('button', { name: 'Restore from backup' }));
+    await user.click(await screen.findByRole('button', { name: 'Mock restore' }));
+    await user.click(screen.getByRole('button', { name: 'Mock close' }));
+    await waitFor(() => expect(screen.queryByTestId('matter-fabric-setup-dialog')).not.toBeInTheDocument());
+    expect(screen.queryByTestId('matter-restore-wizard')).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/matter/commissioning');
+    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
+    expect(fabric.createFabric).not.toHaveBeenCalled();
+  });
+
+  it('shows a failed create in the dialog, with no key and no fabric', async () => {
+    const user = userEvent.setup();
+    fabric.createFabric.mockRejectedValue(new Error('boom'));
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-commissioning-setup-open'));
+    await user.click(await screen.findByRole('button', { name: 'Set up new' }));
+    await user.click(screen.getByRole('button', { name: 'Create' }));
+    expect(await screen.findByText('The fabric could not be created')).toBeInTheDocument();
+    expect(screen.getByTestId('matter-fabric-setup-dialog')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-key-modal')).not.toBeInTheDocument();
+    expect(screen.getByTestId('matter-commissioning-no-fabric')).toBeInTheDocument();
+    expectNoCodeInput();
+  });
 });
 
 describe('users who may not set up Matter', () => {
@@ -190,9 +278,14 @@ describe('users who may not set up Matter', () => {
     expect(await screen.findByTestId('matter-commissioning-setup-ask-admin')).toHaveTextContent(
       'Manage Matter devices',
     );
-    expect(screen.getByTestId('matter-fabric-setup-banner-ask-admin')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
     expectNoCodeInput();
+    cleanup();
+    renderMatter('/matter/devices');
+    expect(await screen.findByTestId('matter-fabric-setup-banner-ask-admin')).toHaveTextContent(
+      'Manage Matter devices',
+    );
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
   });
 
   it('gates a commission-only user through the readiness endpoint, never the fabric status', async () => {
@@ -220,13 +313,39 @@ describe('a fabric that needs recovery', () => {
     fabric.getFabricStatus.mockResolvedValue(inRecovery);
     renderMatter('/matter/commissioning');
     const notice = await screen.findByTestId('matter-commissioning-recovery');
-    expect(screen.getByTestId('matter-fabric-recovery-banner')).toBeInTheDocument();
-    expect(screen.getAllByText('Matter needs recovery')).toHaveLength(2);
+    expect(screen.getAllByText('Matter needs recovery')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set up new' })).not.toBeInTheDocument();
     expectNoCodeInput();
     await user.click(within(notice).getByRole('button', { name: 'Open recovery' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/matter/infrastructure');
+    cleanup();
+    renderMatter('/matter/devices');
+    const banner = await screen.findByTestId('matter-fabric-recovery-banner');
+    expect(within(banner).getByRole('button', { name: 'Open recovery' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
+  });
+
+  it('tells a commission-only user to ask an administrator, with no way into Infrastructure', async () => {
+    signIn(COMMISSION, 'thread.network.read');
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'recovery_required' });
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-commissioning-recovery-ask-admin')).toHaveTextContent(
+      'Manage Matter devices',
+    );
+    expect(screen.queryByRole('button', { name: 'Open recovery' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open Infrastructure' })).not.toBeInTheDocument();
+    expectNoCodeInput();
+  });
+
+  it('sends a reader without manage to Infrastructure, not to a recovery panel they cannot see', async () => {
+    signIn(READ, COMMISSION);
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'recovery_required' });
+    renderMatter('/matter/devices');
+    const banner = await screen.findByTestId('matter-fabric-recovery-banner');
+    expect(within(banner).getByTestId('matter-fabric-recovery-banner-ask-admin')).toBeInTheDocument();
+    expect(within(banner).getByRole('button', { name: 'Open Infrastructure' })).toBeInTheDocument();
+    expect(within(banner).queryByRole('button', { name: 'Open recovery' })).not.toBeInTheDocument();
   });
 
   it('treats an empty sidecar the backend will not create on as recovery, for a reader', async () => {
@@ -253,6 +372,29 @@ describe('a sidecar that is not connected or not reachable', () => {
     expectNoCodeInput();
   });
 
+  it('unreachable on a connected sidecar: the notice, no prompt anywhere, no code input', async () => {
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'unreachable' });
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-commissioning-not-ready')).toHaveTextContent(
+      'cannot be checked right now',
+    );
+    expect(screen.queryByTestId('matter-commissioning-empty')).not.toBeInTheDocument();
+    expectNoCodeInput();
+    cleanup();
+    renderMatter('/matter/devices');
+    await waitFor(() => expect(readiness.getCommissioningReadiness).toHaveBeenCalled());
+    await screen.findByTestId('matter-tab-devices');
+    expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-fabric-recovery-banner')).not.toBeInTheDocument();
+  });
+
+  it('shows the not-ready notice when the first readiness check fails', async () => {
+    readiness.getCommissioningReadiness.mockRejectedValue(new Error('offline'));
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-commissioning-not-ready')).toBeInTheDocument();
+    expectNoCodeInput();
+  });
+
   it('shows only a spinner while the readiness is unknown', async () => {
     readiness.getCommissioningReadiness.mockReturnValue(new Promise(() => undefined));
     renderMatter('/matter/commissioning');
@@ -269,5 +411,33 @@ describe('a ready fabric', () => {
     expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-no-fabric')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a failed readiness check', () => readiness.getCommissioningReadiness.mockRejectedValue(new Error('offline'))],
+    ['a passing "unreachable"', () => readiness.getCommissioningReadiness.mockResolvedValue({ state: 'unreachable' })],
+  ])('keeps a running flow mounted through %s', async (_name, next) => {
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
+    renderMatter('/matter/commissioning');
+    const prepare = await screen.findByTestId('matter-prepare-step');
+    await waitFor(() => expect(api.getStatus).toHaveBeenCalled());
+    await act(async () => undefined);
+    const calls = readiness.getCommissioningReadiness.mock.calls.length;
+    next();
+    revisitBrowserTab();
+    await waitFor(() => expect(readiness.getCommissioningReadiness).toHaveBeenCalledTimes(calls + 1));
+    await act(async () => undefined);
+    expect(screen.getByTestId('matter-prepare-step')).toBe(prepare);
+    expect(screen.queryByTestId('matter-commissioning-not-ready')).not.toBeInTheDocument();
+  });
+
+  it('brings the gate back on a definite "no fabric"', async () => {
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-prepare-step');
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'no_fabric' });
+    revisitBrowserTab();
+    expect(await screen.findByTestId('matter-commissioning-no-fabric')).toBeInTheDocument();
+    expectNoCodeInput();
   });
 });

@@ -273,8 +273,9 @@ export class MatterFabricService implements OnModuleInit, OnModuleDestroy {
     }
     if (fabric.state === 'initialized') return { state: 'ready' };
     if (fabric.state === 'uninitialized') {
-      const recorded = await recordedFabricRow(this.tables);
-      return { state: recorded ? 'recovery_required' : 'no_fabric' };
+      // The same "recorded" as `status()`, whose `canCreateFabric` needs `recorded === null`.
+      const recorded = factsOfRow(await recordedFabricRow(this.tables));
+      return { state: recorded === null ? 'no_fabric' : 'recovery_required' };
     }
     return { state: 'recovery_required' };
   }

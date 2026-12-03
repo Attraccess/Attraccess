@@ -190,6 +190,17 @@ describe('FabricBackupSection status', () => {
     expect(await screen.findByLabelText(/Backup file/)).toBeInTheDocument();
   });
 
+  it('does not offer the setup for an empty sidecar while Attraccess recorded a fabric, before detection', async () => {
+    renderSection({
+      ...uninitialized,
+      recorded: facts,
+      actions: { ...uninitialized.actions, canCreateFabric: false, canRestore: true },
+    });
+    await screen.findByText('Storage instance');
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
+    expect(screen.queryByText(en.fabric.uninitializedText)).not.toBeInTheDocument();
+  });
+
   it('does not offer to create a fabric while recovery is required', async () => {
     renderSection({
       ...recovery('sidecar_uninitialized', { state: 'uninitialized', ...noFacts }),

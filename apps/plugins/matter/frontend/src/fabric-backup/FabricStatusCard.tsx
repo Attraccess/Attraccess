@@ -84,7 +84,9 @@ export function FabricStatusCard(props: CardProps) {
   const { t } = useMatterTranslations();
   const chip = stateChip(status);
   const { sidecar, recovery, actions } = status;
-  const uninitialized = sidecar.reachable && sidecar.state === 'uninitialized' && !recovery.required;
+  // A recorded fabric on an empty sidecar is a recovery case, even before the mismatch is detected: no setup offer.
+  const uninitialized =
+    sidecar.reachable && sidecar.state === 'uninitialized' && !recovery.required && status.recorded === null;
   return (
     <Card data-cy="matter-fabric-card">
       <Card.Header>
@@ -124,7 +126,7 @@ export function FabricStatusCard(props: CardProps) {
             </dl>
           </div>
         )}
-        {props.canManage && uninitialized && (actions.canCreateFabric || actions.canRestore) && (
+        {props.canManage && uninitialized && actions.canCreateFabric && (
           <SetupEntry busy={props.busy} onSetup={props.onSetup} />
         )}
       </Card.Content>

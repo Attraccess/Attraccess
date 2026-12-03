@@ -8,19 +8,20 @@ import { SetupMatterAction } from './SetupMatterAction';
 /**
  * The page-level fabric guidance below the degraded banner (ATT-1464): while the sidecar is connected but has no
  * fabric, or the fabric needs recovery. Hidden while the readiness is unknown or the connection is down (the degraded
- * banner speaks first), and on Infrastructure, where the fabric card itself offers the same actions.
+ * banner speaks first), and (`hidden`) on Infrastructure, where the fabric card offers the same actions, and on
+ * Commissioning, whose fabric gate says the same in place of the flow.
  */
 export function MatterFabricSetupBanner({
   permissions,
-  onInfrastructure,
-}: Readonly<{ permissions: MatterPermissions; onInfrastructure: boolean }>) {
+  hidden,
+}: Readonly<{ permissions: MatterPermissions; hidden: boolean }>) {
   const { t } = useMatterTranslations();
   const { readiness } = useFabricSetup();
-  if (onInfrastructure || !(permissions.canRead || permissions.canCommission)) return null;
+  if (hidden || !(permissions.canRead || permissions.canCommission)) return null;
   if (readiness === 'no_fabric') {
     return (
       <StatusAlert status="warning" title={t('fabricSetup.banner.title')} data-cy="matter-fabric-setup-banner">
-        <span className="mt:mb-2 mt:block">{t('fabricSetup.banner.text')}</span>
+        <span className="mt:block">{t('fabricSetup.banner.text')}</span>
         <SetupMatterAction dataCy="matter-fabric-setup-banner" />
       </StatusAlert>
     );

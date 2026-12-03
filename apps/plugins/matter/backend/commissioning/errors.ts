@@ -22,7 +22,7 @@ export function startFailure(error: unknown): HttpException {
     case 'insecure_transport':
       return forbidden('insecure_transport', INSECURE_SETUP_CODE);
     case 'fabric_absent':
-      return conflict('fabric_absent', 'The sidecar has no fabric yet. Create the fabric first.');
+      return conflict('fabric_absent', 'The sidecar has no fabric yet. Set up Matter first.');
     case 'unsupported_capability':
       return new ServiceUnavailableException({
         code: 'unsupported_capability',

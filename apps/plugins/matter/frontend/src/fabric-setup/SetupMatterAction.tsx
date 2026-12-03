@@ -19,8 +19,10 @@ export function SetupMatterAction({ dataCy }: Readonly<{ dataCy: string }>) {
     );
   }
   return (
-    <Button size="sm" onPress={openSetup} data-cy={`${dataCy}-open`}>
-      {t('fabricSetup.open')}
-    </Button>
+    <span className="mt:mt-2 mt:flex mt:flex-wrap mt:gap-2">
+      <Button size="sm" onPress={openSetup} data-cy={`${dataCy}-open`}>
+        {t('fabricSetup.open')}
+      </Button>
+    </span>
   );
 }

@@ -38,6 +38,9 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reveal, setReveal] = useState<RecoveryKeyReveal | null>(null);
+  const [restored, setRestored] = useState(false);
+  /** Bumped to load the status again, e.g. after a cancelled or failed restore changed what is possible. */
+  const [loads, setLoads] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -48,7 +51,7 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
     return () => {
       live = false;
     };
-  }, [errorText]);
+  }, [errorText, loads]);
 
   const create = async () => {
     setCreating(true);
@@ -76,7 +79,23 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
     );
   }
   if (step === 'restore' && status) {
-    return <RestoreWizard stored={status.backups.stored} onClose={onClose} onRestored={onSettled} />;
+    // Cancelling the wizard goes back to the choice; after a restore it closes the whole setup.
+    return (
+      <RestoreWizard
+        stored={status.backups.stored}
+        onClose={() => {
+          if (restored) return onClose();
+          setStatus(null);
+          setLoadError(null);
+          setStep('choose');
+          setLoads((n) => n + 1);
+        }}
+        onRestored={(next) => {
+          setRestored(true);
+          onSettled(next);
+        }}
+      />
+    );
   }
 
   let body: React.ReactNode = <Spinner aria-label={t('fabricSetup.dialog.loading')} />;
@@ -123,7 +142,7 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
       <ModalFooter>
         {step === 'confirm' ? (
           <>
-            <Button variant="secondary" isDisabled={creating} onPress={() => setStep('choose')}>
+            <Button variant="tertiary" isDisabled={creating} onPress={() => setStep('choose')}>
               {t('fabricSetup.dialog.back')}
             </Button>
             <Button isPending={creating} onPress={() => void create()} data-cy="matter-fabric-setup-create">
@@ -131,7 +150,7 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
             </Button>
           </>
         ) : (
-          <Button variant="secondary" onPress={onClose} data-cy="matter-fabric-setup-cancel">
+          <Button variant="tertiary" onPress={onClose} data-cy="matter-fabric-setup-cancel">
             {t('fabricSetup.dialog.cancel')}
           </Button>
         )}
