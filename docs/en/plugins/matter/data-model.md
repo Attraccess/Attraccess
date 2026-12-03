@@ -212,11 +212,14 @@ least 30 seconds). Only while none of these is known, 10 minutes apply. A long-i
 hour is therefore `sleeping` for about 90 minutes before it counts as `unreachable`.
 
 Inside the window, silence alone never makes a node unreachable. Only an explicit loss does: the sidecar reports
-`check_in_missed` or `peer_left` for a device that is not intermittently connected.
+`check_in_missed` or `peer_left`. That applies to a device that may sleep too: a missed check-in is a loss, not sleep.
+The device page shows the sidecar's last reason (for example "Check-in missed" or "Reconnecting") next to the state.
 
 A change to `unreachable` or `faulted`, and a return to `reachable` from `unreachable`, `stale` or `faulted`
 (`recovered`), is recorded in the [Actuation History](#actuation-history). `sleeping`, `stale` and `unknown` are expected
-states and are not recorded.
+states and are not recorded. A change is judged against the last state other than `unknown`: a node that was
+`unreachable` before a sidecar outage and `reachable` after it has recovered, and a fault that lasts through the outage
+is not recorded a second time.
 
 ### Recovery after missed observation
 
@@ -254,7 +257,13 @@ outcome), so a replayed stream, a new subscription's first report and a recovery
 twice. Events a new subscription delivers from before the plugin first watched the node are not history.
 
 The plugin stores its position in the sidecar's event stream and resumes from it after a restart. If the sidecar no
-longer has those events, the stream asks for a reconciliation, and the steps above recover what can be recovered.
+longer has those events, the stream asks for a reconciliation, and the steps above recover what can be recovered. Events
+that reached the plugin but could not be stored (its queue was full, or a write failed) are handled the same way: the
+plugin reads those nodes' events again from the first one it missed and reconciles with the trigger `missed_sequence`.
+
+A gap entry says events **may** have been missed, not that they were. Matter numbers a device's events across all its
+fabrics, and the device returns another ecosystem's private events (for example its access control changes) only to
+that ecosystem. Numbers used by such events look like a gap to Attraccess.
 
 ### Actuation History
 
@@ -268,14 +277,15 @@ A node's history is a set of entries in the `matter` audit domain. It covers wha
 
 `matter.reconciliation_run` belongs to the fabric, not to a node, so it is in the audit log but not in a node's history.
 It is recorded only when a run failed, recovered events, found a gap, or followed a sidecar restart, missed events or a
-fabric mismatch. Lifecycle entries (claimed, archived, commissioning, removal and the others in [Audit](#audit)) are in
-the audit log only, not in the history either.
+fabric mismatch. Of the lifecycle entries in [Audit](#audit), the history shows the node's commissioning
+(`matter.node_commissioned`) and its removal from the fabric (`matter.node_removed_from_fabric`,
+`matter.node_force_removed_from_fabric`). The others (claimed, archived and so on) are in the audit log only.
 
 Every entry in a node's history is attributed to the **system**, never to an Attraccess user who did not act. The
 detail `origin` says where an actuation came from: `attraccess_command`, `external_fabric` (another ecosystem such as
 Apple Home), `manual`, `keypad`, `automatic`, `schedule`, `device` or `unknown`. A remote operation on Attraccess's own
 fabric counts as `attraccess_command` only when a command of the plugin explains it. A `command_outcome` carries the
-user who requested the command as `requestedBy`.
+user who requested the command as `requestedBy`. That detail is in the audit log only: the history API leaves it out.
 
 Every entry has `nodeRef` and `observation` (`live` or `recovered`). Only entries made from a device event (lock
 operations, errors and alarms, door states, lock user changes) carry the device's `eventNumber` and, when the device has

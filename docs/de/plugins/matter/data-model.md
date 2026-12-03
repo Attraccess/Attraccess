@@ -214,11 +214,15 @@ bekannt ist, gelten 10 Minuten. Ein Schloss mit langer Ruhezeit (LIT), das sich 
 90 Minuten lang `sleeping`, bevor es als `unreachable` gilt.
 
 Innerhalb des Fensters macht Funkstille allein einen Node nie unerreichbar. Das tut nur ein ausdrücklicher Verlust: Der
-Sidecar meldet `check_in_missed` oder `peer_left` für ein Gerät, das nicht zeitweise verbunden ist.
+Sidecar meldet `check_in_missed` oder `peer_left`. Das gilt auch für ein Gerät, das schlafen darf: Ein verpasster
+Check-in ist ein Verlust, kein Schlaf. Die Geräteseite zeigt neben dem Zustand den letzten Grund des Sidecars (zum
+Beispiel „Check-in verpasst“ oder „Verbindet neu“).
 
 Ein Wechsel zu `unreachable` oder `faulted` und eine Rückkehr zu `reachable` aus `unreachable`, `stale` oder `faulted`
 (`recovered`) werden im [Verlauf](#verlauf) eingetragen. `sleeping`, `stale` und `unknown` sind erwartete Zustände und
-werden nicht eingetragen.
+werden nicht eingetragen. Ein Wechsel wird am letzten Zustand außer `unknown` gemessen: Ein Node, der vor einem Ausfall
+des Sidecars `unreachable` war und danach `reachable` ist, hat sich erholt, und eine Störung, die den Ausfall überdauert,
+wird nicht ein zweites Mal eingetragen.
 
 ### Wiederherstellung nach unbeobachteter Zeit
 
@@ -260,7 +264,14 @@ erstmals beobachtet hat, gehören nicht zum Verlauf.
 
 Das Plugin speichert seine Position im Ereignisstrom des Sidecars und setzt nach einem Neustart dort fort. Hat der
 Sidecar diese Ereignisse nicht mehr, verlangt der Strom einen Abgleich, und die Schritte oben holen nach, was sich
-nachholen lässt.
+nachholen lässt. Ereignisse, die das Plugin erreicht haben, aber nicht gespeichert werden konnten (seine Warteschlange
+war voll oder ein Schreibvorgang schlug fehl), werden genauso behandelt: Das Plugin liest die Ereignisse dieser Nodes ab
+dem ersten verpassten erneut und gleicht mit dem Auslöser `missed_sequence` ab.
+
+Ein Lücken-Eintrag sagt, dass Ereignisse verpasst worden sein **können**, nicht dass sie es wurden. Matter nummeriert die
+Ereignisse eines Geräts über alle seine Fabrics, und das Gerät gibt die privaten Ereignisse eines anderen Ökosystems
+(zum Beispiel dessen Änderungen der Zugriffssteuerung) nur an dieses Ökosystem heraus. Nummern solcher Ereignisse sehen
+für Attraccess wie eine Lücke aus.
 
 ### Verlauf
 
@@ -275,15 +286,17 @@ Telemetrie:
 
 `matter.reconciliation_run` gehört zur Fabric, nicht zu einem Node. Er steht daher im Audit-Log, aber nicht im Verlauf
 eines Nodes. Er wird nur eingetragen, wenn ein Lauf fehlschlug, Ereignisse nachlas, eine Lücke fand oder auf einen
-Sidecar-Neustart, verpasste Ereignisse oder eine Fabric-Abweichung folgte. Lebenszyklus-Einträge (übernommen,
-archiviert, Inbetriebnahme, Entfernen und die übrigen unter [Audit](#audit)) stehen ebenfalls nur im Audit-Log, nicht im
-Verlauf.
+Sidecar-Neustart, verpasste Ereignisse oder eine Fabric-Abweichung folgte. Von den Lebenszyklus-Einträgen unter
+[Audit](#audit) zeigt der Verlauf die Inbetriebnahme des Nodes (`matter.node_commissioned`) und sein Entfernen aus der
+Fabric (`matter.node_removed_from_fabric`, `matter.node_force_removed_from_fabric`). Die übrigen (übernommen, archiviert
+und so weiter) stehen nur im Audit-Log.
 
 Jeder Eintrag im Verlauf eines Nodes wird dem **System** zugeschrieben, nie einem Attraccess-Benutzer, der nicht
 gehandelt hat. Das Detail `origin` sagt, woher ein Vorgang kam: `attraccess_command`, `external_fabric` (ein anderes
 Ökosystem wie Apple Home), `manual`, `keypad`, `automatic`, `schedule`, `device` oder `unknown`. Ein Fernzugriff über
 die eigene Fabric von Attraccess gilt nur dann als `attraccess_command`, wenn ein Befehl des Plugins ihn erklärt. Ein
-`command_outcome` trägt den Benutzer, der den Befehl angefordert hat, als `requestedBy`.
+`command_outcome` trägt den Benutzer, der den Befehl angefordert hat, als `requestedBy`. Dieses Detail steht nur im
+Audit-Log: Die Verlaufs-API lässt es weg.
 
 Jeder Eintrag hat `nodeRef` und `observation` (`live` oder `recovered`). Nur Einträge aus einem Geräteereignis
 (Schließvorgänge, Schlossfehler und -alarme, Türzustände, Änderungen der Schlossbenutzer) tragen die `eventNumber` des
