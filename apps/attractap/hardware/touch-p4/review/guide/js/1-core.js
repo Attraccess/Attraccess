@@ -21,7 +21,17 @@ const steps = $$('section.step');
 const toc = $('#toc');
 steps.forEach((s, i) => {
   const li = document.createElement('li');
-  li.innerHTML = `<a href="#${s.id}"><span class="n">${(m => m ? m[1] : '•')(s.querySelector('.eyebrow').textContent.match(/^Step (\d+)/))}</span>${esc(s.dataset.title)}<span class="st" data-st="${s.id}"></span></a>`;
+  const a = document.createElement('a');
+  a.href = '#' + s.id;
+  const n = document.createElement('span');
+  n.className = 'n';
+  const m = s.querySelector('.eyebrow').textContent.match(/^Step (\d+)/);
+  n.textContent = m ? m[1] : '•';
+  const st = document.createElement('span');
+  st.className = 'st';
+  st.dataset.st = s.id;
+  a.append(n, s.dataset.title || '', st);
+  li.appendChild(a);
   toc.appendChild(li);
 });
 const io = new IntersectionObserver(es => {
