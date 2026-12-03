@@ -1,3 +1,4 @@
+import type { ListSort } from './list-sort';
 import type { CredentialRecord } from './authentication-credential';
 import type { SSOProviderType } from './ssoProvider';
 import type { UserRecord } from './user-record';
@@ -52,7 +53,11 @@ export interface NewUser {
 }
 
 /** Which users a listing returns. Role and single sign-on filters combine with AND. */
-export interface UserListQuery {
+/** Fields the user list can be sorted by; `name` is the display name, the default order. */
+export const USER_SORT_FIELDS = ['id', 'name', 'email', 'externalIdentifier', 'isEmailVerified'] as const;
+export type UserSortField = (typeof USER_SORT_FIELDS)[number];
+
+export interface UserListQuery extends ListSort<UserSortField> {
   page: number;
   limit: number;
   search?: string;

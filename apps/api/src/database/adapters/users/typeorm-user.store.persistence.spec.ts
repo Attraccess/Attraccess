@@ -214,6 +214,22 @@ describe('user store on real PostgreSQL', () => {
       expect(page.total).toBe(4);
     });
 
+    it('sorts by a whitelisted field in either direction, the id breaking ties, across pages', async () => {
+      expect(await names({ sortBy: 'email', sortDirection: 'desc' })).toEqual(['dave', 'carol', 'bob', 'alice']);
+      expect(await names({ sortBy: 'email', sortDirection: 'asc' })).toEqual(['alice', 'bob', 'carol', 'dave']);
+      expect(await names({ sortBy: 'name', sortDirection: 'desc' })).toEqual(['dave', 'carol', 'bob', 'alice']);
+      // Ties are broken by the id in the sort's direction.
+      expect(await names({ sortBy: 'isEmailVerified', sortDirection: 'desc' })).toEqual([
+        'alice',
+        'dave',
+        'carol',
+        'bob',
+      ]);
+      expect(await names({ sortBy: 'isEmailVerified' })).toEqual(['bob', 'carol', 'dave', 'alice']);
+      const secondPage = await store.listUsers({ page: 2, limit: 3, sortBy: 'id', sortDirection: 'desc' });
+      expect(secondPage.users.map((user) => user.username)).toEqual(['alice']);
+    });
+
     it('lists credentials with every user and roles only on request', async () => {
       const [alice] = (await store.listUsers({ page: 1, limit: 10 })).users;
       expect(alice.authenticationDetails).toEqual([]);

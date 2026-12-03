@@ -1,5 +1,13 @@
 import { getSupportedDeviceLanguage } from '@attraccess/shared';
-import type { NewUser, SSOProviderType, UserAccount, UserPatch, UserRecord } from '@attraccess/application-models';
+import type {
+  ListSort,
+  NewUser,
+  SSOProviderType,
+  UserAccount,
+  UserPatch,
+  UserRecord,
+  UserSortField,
+} from '@attraccess/application-models';
 
 import {
   BadRequestException,
@@ -25,21 +33,22 @@ import { normalizeEmail } from './normalize-email';
 import { normalizeUserName } from './normalize-name';
 import { USER_STORE, UserIdentityTakenError, type UserIdentityField, type UserStore } from '../user-store.port';
 
-export type UserListOptions = PaginationOptions & {
-  search?: string;
-  ids?: number[];
-  roleId?: number;
-  roleIds?: number[];
-  excludeRoleIds?: number[];
-  roleMatch?: 'any' | 'all';
-  emailVerified?: boolean;
-  ssoProviderIds?: number[];
-  excludeSsoProviderIds?: number[];
-  ssoProviderNone?: boolean;
-  hasSsoProvider?: boolean;
-  ssoProviderMatch?: 'any' | 'all';
-  includeRoles?: boolean;
-};
+export type UserListOptions = PaginationOptions &
+  ListSort<UserSortField> & {
+    search?: string;
+    ids?: number[];
+    roleId?: number;
+    roleIds?: number[];
+    excludeRoleIds?: number[];
+    roleMatch?: 'any' | 'all';
+    emailVerified?: boolean;
+    ssoProviderIds?: number[];
+    excludeSsoProviderIds?: number[];
+    ssoProviderNone?: boolean;
+    hasSsoProvider?: boolean;
+    ssoProviderMatch?: 'any' | 'all';
+    includeRoles?: boolean;
+  };
 
 export class DeleteAccountTokenInvalidException extends BadRequestException {
   constructor() {

@@ -169,6 +169,8 @@ export class UsersAdminController {
       hasSsoProvider: query.hasSsoProvider,
       ssoProviderMatch: query.ssoProviderMatch,
       includeRoles: query.includeRoles,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
     });
     this.logger.debug(`Found ${result.total} users total, returning ${result.data.length} users`);
     return {
