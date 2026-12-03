@@ -69,7 +69,14 @@ describe('Shelly device request boundaries', () => {
 
   it('does not persist an invalid or non-string device address when probing is best effort', async () => {
     const registry = { findByIp: jest.fn(), create: jest.fn() };
-    const controller = new ShellyController(registry as never, {} as never, {} as never, {} as never, {} as never);
+    const controller = new ShellyController(
+      registry as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
     for (const ipAddress of ['169.254.169.254', 'host.local', []]) {
       await expect(controller.add({ ipAddress: ipAddress as never })).rejects.toThrow();
     }

@@ -92,7 +92,10 @@ export class ShellyFirmwareService implements OnModuleDestroy {
     }
   }
 
-  observe(deviceId: number, resolveTarget: () => Promise<DeviceTarget>): Observable<{ data: object }> {
+  observe(
+    deviceId: number,
+    resolveTarget: () => Promise<DeviceTarget & DeviceCredentials>,
+  ): Observable<{ data: object }> {
     return this.sample(deviceId, 5_000, async () => {
       const target = this.targets.get(deviceId)?.target ?? (await resolveTarget());
       return this.getStatus(target);

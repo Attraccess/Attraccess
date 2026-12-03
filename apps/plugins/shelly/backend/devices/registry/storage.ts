@@ -7,7 +7,7 @@
 import { definePluginStorage, f, step, table, type PluginStorageRow } from '@attraccess/plugins-backend-sdk';
 import type { AuthState } from '../types';
 
-const devices = table(
+const devicesBaseline = table(
   {
     id: f.id(),
     /** Operator-entered, without a length limit (like the device-reported model and the probe error). */
@@ -32,14 +32,53 @@ const devices = table(
   },
 );
 
+/**
+ * Version 2 columns: the device's admin password, stored only as `context.secrets` ciphertext (never returned by the
+ * API), the username it belongs to (null means `admin`), and whether the device still accepts it. All nullable, so
+ * existing rows read as "no password stored".
+ */
+export const ADMIN_PASSWORD_FIELDS = {
+  adminPasswordEncrypted: f.text({ column: 'admin_password_encrypted' }).optional(),
+  adminUsername: f.string({ column: 'admin_username' }).optional(),
+  adminPasswordStatus: f.string({ column: 'admin_password_status' }).optional(),
+};
+
+const devices = table(
+  { ...devicesBaseline.fields, ...ADMIN_PASSWORD_FIELDS },
+  { indexes: [...devicesBaseline.indexes], physicalName: devicesBaseline.physicalName },
+);
+
 /** Class names of every TypeORM migration the 1.x plugin shipped (adoption of existing installations). */
 export const SHELLY_LEGACY_MIGRATIONS = ['CreateShellyDevices1749470400000'] as const;
 
 export const shellyStorage = definePluginStorage({
   tables: { devices },
-  migrations: [{ version: 1, name: 'baseline', steps: [step.createTable('devices', devices)] }],
+  migrations: [
+    { version: 1, name: 'baseline', steps: [step.createTable('devices', devicesBaseline)] },
+    {
+      version: 2,
+      name: 'admin-password',
+      steps: Object.entries(ADMIN_PASSWORD_FIELDS).map(([field, definition]) =>
+        step.addColumn('devices', field, definition),
+      ),
+    },
+  ],
   adoption: { legacyMigrations: SHELLY_LEGACY_MIGRATIONS, namespace: 'shelly' },
 });
 
-/** The persisted device record (`authState` narrowed to the values the plugin writes). */
-export type ShellyDevice = Omit<PluginStorageRow<typeof devices>, 'authState'> & { authState: AuthState };
+/** Version 1 layout, kept for the adoption test. */
+export const shellyBaselineTables = { devices: devicesBaseline };
+
+/** Stored value of `adminPasswordStatus`. Null (no password ever stored) reads as `missing`. */
+export type AdminPasswordStatus = 'stored' | 'rejected';
+
+/** What the API says about the stored admin password. The password and its ciphertext are never exposed. */
+export type AdminPasswordState = 'missing' | 'stored' | 'rejected';
+
+/** The persisted device row, including the encrypted admin password. Server-side only, never returned by the API. */
+export type ShellyDeviceRow = Omit<PluginStorageRow<typeof devices>, 'authState'> & { authState: AuthState };
+
+/** The device as the API returns it: the row without its credential columns, plus the derived password state. */
+export type ShellyDevice = Omit<ShellyDeviceRow, keyof typeof ADMIN_PASSWORD_FIELDS> & {
+  adminPasswordState: AdminPasswordState;
+};

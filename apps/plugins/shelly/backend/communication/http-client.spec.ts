@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { ShellyHttpClient } from './http-client';
+import { ShellyHttpClient, ShellyUnauthorizedError } from './http-client';
 import { ShellyProbeService } from '../devices/discovery/probe.service';
 
 describe('Shelly HTTP authentication', () => {
@@ -84,8 +84,38 @@ describe('Shelly HTTP authentication', () => {
   });
   it('does not retry unauthenticated failures without a password', async () => {
     fetchMock.mockResolvedValue(new Response('', { status: 401 }));
-    await expect(client.getJson(url, {})).rejects.toThrow('HTTP 401');
+    const failure = client.getJson(url, {});
+    await expect(failure).rejects.toThrow('HTTP 401');
+    await expect(failure).rejects.toMatchObject({ credentialsSent: false });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it('tells a rejected password apart from other failures', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="x"' } }))
+      .mockResolvedValueOnce(new Response('', { status: 401 }));
+    const failure = client.getJson(url, { currentPassword: 'wrong' });
+    await expect(failure).rejects.toBeInstanceOf(ShellyUnauthorizedError);
+    await expect(failure).rejects.toMatchObject({ credentialsSent: true });
+  });
+  it('keeps the query string, which can carry a new password, out of error messages', async () => {
+    fetchMock.mockResolvedValue(new Response('', { status: 500 }));
+    const failure = client.getJson('http://192.0.2.1/settings/login?password=new-secret', {});
+    await expect(failure).rejects.toThrow('Shelly request http://192.0.2.1/settings/login failed: HTTP 500');
+    await expect(failure).rejects.not.toThrow('new-secret');
+  });
+  it('reports whether the device asked for and accepted the credentials', async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ open: true }));
+    await expect(client.getJsonWithAuthInfo(url, { currentPassword: 'pw' })).resolves.toEqual({
+      json: { open: true },
+      authenticated: false,
+    });
+    fetchMock
+      .mockResolvedValueOnce(new Response('', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="x"' } }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    await expect(client.getJsonWithAuthInfo(url, { currentPassword: 'pw' })).resolves.toEqual({
+      json: { ok: true },
+      authenticated: true,
+    });
   });
 });
 

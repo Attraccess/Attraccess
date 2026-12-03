@@ -3,7 +3,7 @@ import {
   PluginStorageUniqueViolation,
   type PluginContext,
 } from '@attraccess/plugins-backend-sdk';
-import { DeviceRegistryService, type DeviceProbeFields } from './service';
+import { DeviceRegistryService, toPublicDevice, type DeviceProbeFields } from './service';
 import { shellyStorage } from './storage';
 
 const probe = (overrides: Partial<DeviceProbeFields> = {}): DeviceProbeFields => ({
@@ -19,7 +19,7 @@ function setup() {
   const fake = createInMemoryPluginStorage(shellyStorage);
   const open = jest.spyOn(fake.storage, 'open');
   const context = { storage: fake.storage } as unknown as PluginContext;
-  return { registry: new DeviceRegistryService(context), open };
+  return { registry: new DeviceRegistryService(context), open, rows: () => fake.rows('devices') };
 }
 
 describe('DeviceRegistryService', () => {
@@ -135,5 +135,71 @@ describe('DeviceRegistryService', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('admin password', () => {
+    const stored = { encrypted: 'ciphertext-1', username: 'admin' };
+
+    it('reports a device without a stored password as missing and exposes no credential column', async () => {
+      const { registry } = setup();
+      const created = await registry.create({ name: 'Lathe', ipAddress: '10.0.1.1', ...probe() });
+      expect(created.adminPasswordState).toBe('missing');
+      for (const device of [created, await registry.findById(created.id), ...(await registry.list())]) {
+        expect(Object.keys(device ?? {})).not.toEqual(
+          expect.arrayContaining([expect.stringMatching(/adminPasswordEncrypted|adminUsername|adminPasswordStatus/)]),
+        );
+        expect(JSON.stringify(device)).not.toContain('ciphertext');
+      }
+      expect(await registry.findAdminPassword(created.id)).toBeNull();
+    });
+
+    it('creates a device with a verified password and hands the ciphertext out only server-side', async () => {
+      const { registry, rows } = setup();
+      const created = await registry.create({
+        name: 'Mill',
+        ipAddress: '10.0.1.2',
+        ...probe({ authState: 'required' }),
+        adminPassword: stored,
+      });
+      expect(created.adminPasswordState).toBe('stored');
+      expect(JSON.stringify(await registry.list())).not.toContain('ciphertext-1');
+      expect(await registry.findAdminPassword(created.id)).toEqual(stored);
+      expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: 'ciphertext-1', adminPasswordStatus: 'stored' });
+    });
+
+    it('stores a password, then drops it when the device rejects it, until a new one is stored', async () => {
+      const { registry, rows } = setup();
+      const created = await registry.create({ name: 'Saw', ipAddress: '10.0.1.3', ...probe() });
+      await registry.saveAdminPassword(created.id, stored);
+      expect(await registry.findById(created.id)).toMatchObject({
+        authState: 'required',
+        adminPasswordState: 'stored',
+      });
+
+      await registry.markAdminPasswordRejected(created.id);
+      expect((await registry.findById(created.id))?.adminPasswordState).toBe('rejected');
+      expect(await registry.findAdminPassword(created.id)).toBeNull();
+      expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: null, adminPasswordStatus: 'rejected' });
+
+      await registry.saveAdminPassword(created.id, { encrypted: 'ciphertext-2', username: 'admin' });
+      expect((await registry.findById(created.id))?.adminPasswordState).toBe('stored');
+      expect(await registry.findAdminPassword(created.id)).toEqual({ encrypted: 'ciphertext-2', username: 'admin' });
+    });
+
+    it('treats a ciphertext without the stored status as missing', () => {
+      expect(
+        toPublicDevice({
+          ...probe(),
+          id: 1,
+          name: 'x',
+          ipAddress: '10.0.0.1',
+          createdAt: '',
+          updatedAt: '',
+          adminPasswordEncrypted: 'c',
+          adminUsername: null,
+          adminPasswordStatus: null,
+        }).adminPasswordState,
+      ).toBe('missing');
+    });
   });
 });

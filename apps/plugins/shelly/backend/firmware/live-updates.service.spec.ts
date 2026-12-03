@@ -3,9 +3,13 @@ import type { AuthenticatedUser, PluginContext, PluginLiveTopic } from '@attracc
 import { firstValueFrom, of } from 'rxjs';
 import type { DeviceRegistryService } from '../devices/registry/service';
 import { ShellyLiveUpdatesService } from './live-updates.service';
+import type { DeviceCredentialsService } from '../devices/credentials/service';
 import type { ShellyFirmwareService } from './service.service';
 
-function setup(devices: Record<number, { ipAddress: string; generation: number | null }> = {}) {
+function setup(
+  devices: Record<number, { ipAddress: string; generation: number | null }> = {},
+  stored: Record<string, string> = {},
+) {
   let topic: PluginLiveTopic | undefined;
   const context = {
     liveUpdates: {
@@ -21,7 +25,10 @@ function setup(devices: Record<number, { ipAddress: string; generation: number |
   const firmware = {
     observe: jest.fn((_id: number, resolve: () => Promise<unknown>) => of({ data: { resolve } })),
   } as unknown as ShellyFirmwareService;
-  new ShellyLiveUpdatesService(context, registry, firmware).onModuleInit();
+  const credentials = {
+    credentialsFor: jest.fn(async () => stored),
+  } as unknown as DeviceCredentialsService;
+  new ShellyLiveUpdatesService(context, registry, firmware, credentials).onModuleInit();
   if (!topic) throw new Error('firmware topic was not registered');
   return { topic, registry, firmware };
 }
@@ -35,6 +42,7 @@ describe('ShellyLiveUpdatesService', () => {
       {} as PluginContext,
       {} as DeviceRegistryService,
       {} as ShellyFirmwareService,
+      {} as DeviceCredentialsService,
     );
     expect(() => service.onModuleInit()).toThrow('Shelly live updates require a host with plugin live-update support');
   });
@@ -83,8 +91,12 @@ describe('ShellyLiveUpdatesService', () => {
   });
 
   describe('source', () => {
-    async function resolveTarget(devices: Parameters<typeof setup>[0], identifier: string) {
-      const { topic, firmware } = setup(devices);
+    async function resolveTarget(
+      devices: Parameters<typeof setup>[0],
+      identifier: string,
+      stored?: Record<string, string>,
+    ) {
+      const { topic, firmware } = setup(devices, stored);
       const event = (await firstValueFrom(topic.source({ topic: 'firmware', identifier }, user()))) as {
         data: { resolve: () => Promise<unknown> };
       };
@@ -96,6 +108,15 @@ describe('ShellyLiveUpdatesService', () => {
       await expect(resolveTarget({ 7: { ipAddress: '192.0.2.7', generation: 2 } }, '7')).resolves.toEqual({
         ipAddress: '192.0.2.7',
         generation: 2,
+      });
+    });
+
+    it('polls a protected device with its stored admin password', async () => {
+      const stored = { username: 'admin', currentPassword: 'stored-secret' };
+      await expect(resolveTarget({ 7: { ipAddress: '192.0.2.7', generation: 2 } }, '7', stored)).resolves.toEqual({
+        ipAddress: '192.0.2.7',
+        generation: 2,
+        ...stored,
       });
     });
 

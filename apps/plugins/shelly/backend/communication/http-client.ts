@@ -17,25 +17,55 @@ export interface DeviceCredentials {
   currentPassword?: string;
 }
 
+/**
+ * The device answered 401. `credentialsSent` tells a rejected password apart from a device that wants one and got
+ * none.
+ */
+export class ShellyUnauthorizedError extends Error {
+  constructor(
+    url: string,
+    readonly credentialsSent: boolean,
+  ) {
+    super(
+      credentialsSent
+        ? `Shelly request ${redactUrl(url)} failed: the device rejected the admin password (HTTP 401)`
+        : `Shelly request ${redactUrl(url)} failed: the device requires an admin password (HTTP 401)`,
+    );
+    this.name = 'ShellyUnauthorizedError';
+  }
+}
+
+/** A JSON reply and whether the device asked for (and accepted) credentials to give it. */
+export interface ShellyJsonResponse {
+  json: unknown;
+  authenticated: boolean;
+}
+
 @Injectable()
 export class ShellyHttpClient {
-  getJson(url: string, credentials: DeviceCredentials): Promise<unknown> {
-    return this.requestJson(url, { method: 'GET', credentials });
+  async getJson(url: string, credentials: DeviceCredentials): Promise<unknown> {
+    return (await this.request(url, { method: 'GET', credentials })).json;
   }
 
-  postJson(url: string, body: unknown, credentials: DeviceCredentials): Promise<unknown> {
-    return this.requestJson(url, { method: 'POST', body, credentials });
+  async postJson(url: string, body: unknown, credentials: DeviceCredentials): Promise<unknown> {
+    return (await this.request(url, { method: 'POST', body, credentials })).json;
   }
 
-  private async requestJson(
+  /** GET that also reports whether the device challenged and accepted the credentials. */
+  getJsonWithAuthInfo(url: string, credentials: DeviceCredentials): Promise<ShellyJsonResponse> {
+    return this.request(url, { method: 'GET', credentials });
+  }
+
+  private async request(
     url: string,
     options: { method: 'GET' | 'POST'; body?: unknown; credentials: DeviceCredentials },
-  ): Promise<unknown> {
+  ): Promise<ShellyJsonResponse> {
     validateShellyUrl(url);
     const requestOptions = this.buildFetchOptions(options.method, options.body);
     let response = await fetch(url, requestOptions);
+    const authenticated = response.status === 401 && !!options.credentials.currentPassword;
 
-    if (response.status === 401 && options.credentials.currentPassword) {
+    if (authenticated) {
       response = await fetch(url, {
         ...requestOptions,
         headers: {
@@ -45,10 +75,14 @@ export class ShellyHttpClient {
       });
     }
 
-    if (!response.ok) {
-      throw new Error(`Shelly request ${url} failed: HTTP ${response.status}`);
+    if (response.status === 401) {
+      throw new ShellyUnauthorizedError(url, authenticated);
     }
-    return response.json();
+    if (!response.ok) {
+      // Without the query string: a Gen1 password change carries the new password there.
+      throw new Error(`Shelly request ${redactUrl(url)} failed: HTTP ${response.status}`);
+    }
+    return { json: await response.json(), authenticated };
   }
 
   private buildFetchOptions(method: 'GET' | 'POST', body: unknown): RequestInit {
@@ -80,6 +114,12 @@ export class ShellyHttpClient {
     if (!challenge.toLowerCase().startsWith('digest ')) throw new Error('Unsupported Shelly authentication challenge');
     return { Authorization: buildDigestAuthorization(challenge, url, method, username, password) };
   }
+}
+
+/** The URL without its query string, for error messages. */
+function redactUrl(url: string): string {
+  const index = url.indexOf('?');
+  return index === -1 ? url : url.slice(0, index);
 }
 
 function asHeaderRecord(headers: HeadersInit | undefined): Record<string, string> {

@@ -2,6 +2,7 @@ import { ForbiddenException, Inject, Injectable, NotFoundException, OnModuleInit
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { DeviceRegistryService } from '../devices/registry/service';
 import { ShellyFirmwareService } from './service.service';
+import { DeviceCredentialsService } from '../devices/credentials/service';
 import { defer } from 'rxjs';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class ShellyLiveUpdatesService implements OnModuleInit {
     @Inject(Symbol.for('attraccess.plugin.context')) private readonly context: PluginContext,
     @Inject(DeviceRegistryService) private readonly registry: DeviceRegistryService,
     @Inject(ShellyFirmwareService) private readonly firmware: ShellyFirmwareService,
+    @Inject(DeviceCredentialsService) private readonly credentials: DeviceCredentialsService,
   ) {}
 
   onModuleInit(): void {
@@ -29,7 +31,8 @@ export class ShellyLiveUpdatesService implements OnModuleInit {
           this.firmware.observe(Number(identifier), async () => {
             const device = await this.registry.findById(Number(identifier));
             if (!device?.generation) throw new NotFoundException();
-            return { ipAddress: device.ipAddress, generation: device.generation };
+            const credentials = await this.credentials.credentialsFor(device);
+            return { ipAddress: device.ipAddress, generation: device.generation, ...credentials };
           }),
         ),
     });

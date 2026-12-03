@@ -17,6 +17,14 @@ export interface ShellyDeviceInfo {
   fetchedAt: string;
 }
 
+/**
+ * Outcome of checking an admin password against the device:
+ * - `verified`     — the device challenged the request and accepted the password.
+ * - `not-required` — the device answered without asking for credentials, so it has no auth enabled.
+ * A wrong password throws `ShellyUnauthorizedError`.
+ */
+export type AdminPasswordCheck = 'verified' | 'not-required';
+
 export interface SetAdminPasswordInput extends DeviceTarget, DeviceCredentials {
   password: string;
 }
@@ -41,6 +49,19 @@ export class ShellyDeviceApiService {
     );
 
     return { generation: target.generation, status, config, fetchedAt: new Date().toISOString() };
+  }
+
+  /**
+   * Checks a password with one read that is protected whenever auth is on (Gen1 `/settings`, Gen2+
+   * `Shelly.GetConfig`; the `/shelly` and `Shelly.GetDeviceInfo` reads stay open and prove nothing).
+   */
+  async verifyAdminPassword(target: DeviceTarget & DeviceCredentials): Promise<AdminPasswordCheck> {
+    const url =
+      target.generation === 1
+        ? `http://${target.ipAddress}/settings`
+        : `http://${target.ipAddress}/rpc/Shelly.GetConfig`;
+    const { authenticated } = await this.http.getJsonWithAuthInfo(url, target);
+    return authenticated ? 'verified' : 'not-required';
   }
 
   async setAdminPassword(input: SetAdminPasswordInput): Promise<void> {
