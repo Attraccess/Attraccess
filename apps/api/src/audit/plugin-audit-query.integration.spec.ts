@@ -75,9 +75,9 @@ describe('plugin audit read API', () => {
       details: { 'before.name': 'Lathe', 'before.type': 'machine' },
     });
     const own = createPluginAuditContext(OWNER, () => host);
-    const page = await own.query!({});
+    const page = await own.query?.({});
     expect(page).toMatchObject({ status: 'ok', nextCursor: null });
-    if (page.status !== 'ok') throw new Error('unavailable');
+    if (page?.status !== 'ok') throw new Error('unavailable');
     expect(page.items.map((item) => item.action)).toEqual(['lockdemo.lock_operated']);
     expect(page.items[0]).toMatchObject({
       domain: 'lockdemo',
@@ -94,10 +94,10 @@ describe('plugin audit read API', () => {
       { actionPrefix: 'resource' },
       { subject: { type: 'otherdemo.node' } },
     ]) {
-      expect(await own.query!(query)).toEqual({ status: 'ok', items: [], nextCursor: null });
+      expect(await own.query?.(query)).toEqual({ status: 'ok', items: [], nextCursor: null });
     }
     // The plugin cannot widen the scope by passing another pluginId.
-    expect(await own.query!({ pluginId: OTHER } as never)).toMatchObject({
+    expect(await own.query?.({ pluginId: OTHER } as never)).toMatchObject({
       status: 'ok',
       items: [{ domain: 'lockdemo' }],
     });
@@ -108,37 +108,37 @@ describe('plugin audit read API', () => {
     await recordAs(OWNER, event('lockdemo.node_unreachable', 7));
     await recordAs(OWNER, event('lockdemo.lock_operated', 8));
     const own = createPluginAuditContext(OWNER, () => host);
-    const first = await own.query!({
+    const first = await own.query?.({
       subject: { type: 'lockdemo.node', id: 7 },
       actionPrefix: 'lockdemo.lock_',
       limit: 2,
     });
-    if (first.status !== 'ok') throw new Error('unavailable');
+    if (first?.status !== 'ok') throw new Error('unavailable');
     expect(first.items).toHaveLength(2);
     expect(first.nextCursor).not.toBeNull();
     const ids = [...first.items.map((item) => Number(item.id))];
     let cursor = first.nextCursor;
     while (cursor) {
-      const next = await own.query!({
+      const next = await own.query?.({
         subject: { type: 'lockdemo.node', id: 7 },
         actionPrefix: 'lockdemo.lock_',
         limit: 2,
         cursor,
       });
-      if (next.status !== 'ok') throw new Error('unavailable');
+      if (next?.status !== 'ok') throw new Error('unavailable');
       ids.push(...next.items.map((item) => Number(item.id)));
       cursor = next.nextCursor;
     }
     expect(ids).toHaveLength(5);
     expect([...ids].sort((a, b) => b - a)).toEqual(ids);
-    expect(await own.query!({ cursor: 'not-a-cursor' })).toEqual({ status: 'ok', items: [], nextCursor: null });
+    expect(await own.query?.({ cursor: 'not-a-cursor' })).toEqual({ status: 'ok', items: [], nextCursor: null });
   });
 
   it('respects the retention cutoff', async () => {
     await recordAs(OWNER, event('lockdemo.lock_operated', 3));
     const own = createPluginAuditContext(OWNER, () => host);
-    const before = await own.query!({});
-    expect(before.status === 'ok' && before.items.map((item) => item.subject.id)).toEqual([3]);
+    const before = await own.query?.({});
+    expect(before?.status === 'ok' && before.items.map((item) => item.subject.id)).toEqual([3]);
     // Entries are immutable, so the clock moves past the retention period instead (default 90 days).
     jest.useFakeTimers({
       now: Date.now() + 400 * 24 * 3_600_000,
@@ -155,7 +155,7 @@ describe('plugin audit read API', () => {
       ],
     });
     try {
-      expect(await own.query!({})).toEqual({ status: 'ok', items: [], nextCursor: null });
+      expect(await own.query?.({})).toEqual({ status: 'ok', items: [], nextCursor: null });
     } finally {
       jest.useRealTimers();
     }
@@ -167,17 +167,17 @@ describe('plugin audit read API', () => {
       { read: async () => Promise.reject(new Error('store closed')) } as unknown as AuditService,
       settings,
     );
-    expect(await createPluginAuditContext(OWNER, () => broken).query!({})).toEqual({ status: 'unavailable' });
-    expect(await createPluginAuditContext(OWNER, () => new PluginAuditHost(audit)).query!({})).toEqual({
+    expect(await createPluginAuditContext(OWNER, () => broken).query?.({})).toEqual({ status: 'unavailable' });
+    expect(await createPluginAuditContext(OWNER, () => new PluginAuditHost(audit)).query?.({})).toEqual({
       status: 'unavailable',
     });
     expect(
-      await createPluginAuditContext(OWNER, () => ({ record: async () => ({ status: 'recorded' }) })).query!({}),
+      await createPluginAuditContext(OWNER, () => ({ record: async () => ({ status: 'recorded' }) })).query?.({}),
     ).toEqual({ status: 'unavailable' });
     expect(
       await createPluginAuditContext(OWNER, () => {
         throw new Error('no foundation');
-      }).query!({}),
+      }).query?.({}),
     ).toEqual({ status: 'unavailable' });
   });
 });

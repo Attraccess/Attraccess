@@ -348,7 +348,8 @@ describe('events and messages', () => {
     expect(parse({ ...deviceEvent, priority: 'urgent' }).success).toBe(false);
     expect(parse({ ...deviceEvent, source: 'subscription_report' }).success).toBe(false);
     expect(parse({ ...deviceEvent, priming: false }).success).toBe(false);
-    const { fabricId: _fabricId, ...withoutFabric } = deviceEvent;
+    const withoutFabric: Record<string, unknown> = { ...deviceEvent };
+    delete withoutFabric.fabricId;
     expect(parse(withoutFabric).success).toBe(false);
   });
 
