@@ -98,6 +98,43 @@ describe('node health', () => {
       expect(deriveHealth(battery, T0 + 600_000)).toBe('sleeping');
     });
 
+    describe('boundaries of the expected silence, just inside and just past it', () => {
+      const asleep = (report: Partial<NonNullable<HealthFacts['report']>>) =>
+        facts({ connectionState: 'disconnected', subscriptionActive: false, intermittent: true, ...report });
+
+      it('a battery device (negotiated 600 s): sleeping until 900 s, unreachable after', () => {
+        const battery = asleep({ maxIntervalSec: 600 });
+        expect(deriveHealth(battery, T0 + 900_000)).toBe('sleeping');
+        expect(deriveHealth(battery, T0 + 900_001)).toBe('unreachable');
+      });
+
+      it('a SIT ICD (session idle 120 s): sleeping until 180 s, unreachable after', () => {
+        const sit = asleep({ maxIntervalSec: 1, icd: icd({ operatingMode: 'sit', sessionIdleIntervalMs: 120_000 }) });
+        expect(deriveHealth(sit, T0 + 180_000)).toBe('sleeping');
+        expect(deriveHealth(sit, T0 + 180_001)).toBe('unreachable');
+      });
+
+      it('a LIT ICD (idle 3600 s): sleeping until 5400 s, unreachable after', () => {
+        const lit = asleep({ icd: icd({ operatingMode: 'lit', idleModeDurationSec: 3600, checkInRegistered: true }) });
+        expect(deriveHealth(lit, T0 + 5_400_000)).toBe('sleeping');
+        expect(deriveHealth(lit, T0 + 5_400_001)).toBe('unreachable');
+      });
+
+      it('a LIT ICD backing off its check-ins (7200 s): sleeping until 10800 s, unreachable after', () => {
+        const lit = asleep({
+          maxIntervalSec: null,
+          icd: icd({ operatingMode: 'lit', idleModeDurationSec: 3600, maximumCheckInBackoffSec: 7200 }),
+        });
+        expect(deriveHealth(lit, T0 + 10_800_000)).toBe('sleeping');
+        expect(deriveHealth(lit, T0 + 10_800_001)).toBe('unreachable');
+      });
+
+      it('a mains device that is connected: reachable until 90 s, stale after', () => {
+        expect(deriveHealth(facts({ maxIntervalSec: 60 }), T0 + 90_000)).toBe('reachable');
+        expect(deriveHealth(facts({ maxIntervalSec: 60 }), T0 + 90_001)).toBe('stale');
+      });
+    });
+
     it('stays reachable while a (re)subscription is in progress inside the window, unreachable after it', () => {
       // A resubscribe (sidecar restart, another device commissioned) or a node that was just commissioned: no loss yet.
       const reconnecting = facts({ connectionState: 'reconnecting', subscriptionActive: false });
@@ -115,6 +152,20 @@ describe('node health', () => {
         facts({ connectionState: 'reconnecting', subscriptionActive: false }, { reason });
       expect(deriveHealth(lost('check_in_missed'), T0 + 1_000)).toBe('unreachable');
       expect(deriveHealth(lost('peer_left'), T0 + 1_000)).toBe('unreachable');
+    });
+
+    it('is unreachable after a missed check-in even for an ICD inside its idle window: sleep is not a loss', () => {
+      const lit = facts(
+        {
+          connectionState: 'disconnected',
+          subscriptionActive: false,
+          intermittent: true,
+          icd: icd({ operatingMode: 'lit', idleModeDurationSec: 3600, checkInRegistered: true }),
+        },
+        { reason: 'check_in_missed' },
+      );
+      expect(deriveHealth(lit, T0 + 1_000)).toBe('unreachable');
+      expect(deriveHealth({ ...lit, reason: 'checked_in' }, T0 + 1_000)).toBe('sleeping');
     });
 
     it('is unknown without the sidecar or a report, detached for a detached node, faulted with an active fault', () => {
@@ -138,5 +189,8 @@ describe('node health', () => {
     expect(healthTransition('unknown', 'reachable')).toBeNull();
     expect(healthTransition(null, 'reachable')).toBeNull();
     expect(healthTransition('unreachable', 'unreachable')).toBeNull();
+    // Judged against the last known state: unknown in between (a sidecar outage) is never an edge of its own.
+    expect(healthTransition('unreachable', 'unknown')).toBeNull();
+    expect(healthTransition('faulted', 'faulted')).toBeNull();
   });
 });

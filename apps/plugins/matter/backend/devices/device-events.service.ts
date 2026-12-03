@@ -17,19 +17,28 @@ import type { HealthState, MatterEndpoint, MatterNode, MatterNodeHealth } from '
 import { deriveHealth, healthTransition, type HealthFacts } from './health';
 import {
   bigOrNull,
-  compact,
   emptyHealthRow,
   fabricsChangedAudit,
+  healthAudit,
   historyAudit,
   isCommissionedFabrics,
   lockStateChangedAudit,
   latest,
   max,
+  outcomeAudit,
   parseIcd,
   type PendingAudit,
 } from './history-entries';
 import { stateKeyFor } from './profile';
 import { parseAdministrators } from './views';
+import {
+  completeRecoveryRow,
+  markMissedRows,
+  markUnobservedRows,
+  pruneLedgerRows,
+  resolveTarget,
+  type Target,
+} from './recovery-ledger';
 
 /** The state key of DoorLock's LockState attribute (`doorLock.lockState`), the security-relevant external change. */
 const LOCK_STATE_KEY = stateKeyFor(0x0101, 0x0000);
@@ -39,11 +48,20 @@ export const HEALTH_SWEEP_MS = 30_000;
 export const HEALTH_AUDIT_WINDOW_MS = 15 * 60_000;
 /** A remote operation on Attraccess's own fabric this soon after a plugin command is attributed to that command. */
 export const OWN_COMMAND_WINDOW_MS = 2 * 60_000;
-/** Ledger keys older than this are pruned; later duplicates fall below the per-node event number instead. */
-export const DEDUP_RETENTION_MS = 30 * 24 * 60 * 60_000;
 const LEDGER_PRUNE_EVERY_MS = 60 * 60_000;
 /** Command outcomes that end a command and are recorded in the Actuation History. */
 const TERMINAL_OUTCOMES = new Set(['reported', 'failed', 'uncertain']);
+const DOOR_LOCK = 0x0101;
+/** The columns a health derivation writes; a sweep writes only these, so it never undoes a concurrent report. */
+const DERIVED_FIELDS = [
+  'healthState',
+  'knownHealthState',
+  'healthSince',
+  'lastRecoveredAt',
+  'lastHealthAuditAt',
+  'updatedAt',
+] as const satisfies readonly (keyof MatterNodeHealth)[];
+type HealthField = keyof MatterNodeHealth;
 
 /** One unit of work's side effects, released only after its transaction committed. */
 type Effects = {
@@ -54,9 +72,6 @@ type Effects = {
 };
 const newEffects = (): Effects => ({ audits: [], events: [], health: [], reconcile: [] });
 
-/** The node (and endpoint) an event names, when it is one the plugin manages. */
-type Target = { node: MatterNode; endpoint: MatterEndpoint | null; fabricId: string };
-
 export type DeviceEventStats = { duplicates: number; unknownNode: number; audited: number };
 
 /** Something the stream delivered for this service, already validated against the contract. */
@@ -66,8 +81,6 @@ export type DeviceStreamEvent =
   | { type: 'command.outcome'; payload: CommandOutcomePayload; receivedAt: string }
   /** Only OperationalCredentials CommissionedFabrics: how many administrators (fabrics) the device has. */
   | { type: 'device.state'; payload: DeviceStatePayload; receivedAt: string };
-
-export { isCommissionedFabrics } from './history-entries';
 
 /**
  * Device events, node health and the Actuation History (ATT-1004). Every event passes the dedup ledger first, so a
@@ -87,6 +100,8 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   private readonly reportedIn = new Map<string, string>();
   /** Node → the `changedAt` of the last `node_restarted` report acted on. */
   private readonly restartsSeen = new Map<string, string>();
+  /** Fabric/node → the tail of its event writes: the live stream and a recovery read must not race on one ledger key. */
+  private readonly nodeQueues = new Map<string, Promise<unknown>>();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -143,8 +158,12 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
 
   // --- ingestion -------------------------------------------------------------------------------------------------
 
-  /** Applies stream events in order. Each runs in a transaction of its own; one failing never blocks the others. */
-  async ingest(events: readonly DeviceStreamEvent[]): Promise<void> {
+  /**
+   * Applies stream events in order. Each runs in a transaction of its own; one failing never blocks the others.
+   * Returns the events that could not be applied, so the caller can have them read again.
+   */
+  async ingest(events: readonly DeviceStreamEvent[]): Promise<DeviceStreamEvent[]> {
+    const failed: DeviceStreamEvent[] = [];
     for (const item of events) {
       try {
         if (item.type === 'device.event') await this.ingestEvent(item.payload, item.receivedAt);
@@ -152,19 +171,27 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
         else if (item.type === 'device.state') await this.ingestCommissionedFabrics(item.payload, item.receivedAt);
         else await this.ingestOutcome(item.payload, item.receivedAt);
       } catch {
+        failed.push(item);
         this.context.logger.warn?.(`A Matter ${item.type} event could not be applied.`);
       }
     }
+    return failed;
   }
 
   /**
    * One device event. `recoverFrom` (for recovery reads) bounds what is audited as recovered: events below it happened
    * before the plugin's baseline and were never part of any observed range.
    */
-  async ingestEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null = null): Promise<void> {
+  ingestEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null = null): Promise<void> {
+    return this.serialized(`${payload.fabricId}/${payload.nodeId}`, () =>
+      this.applyEvent(payload, receivedAt, recoverFrom),
+    );
+  }
+
+  private async applyEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null): Promise<void> {
     const effects = newEffects();
     await this.storage.transaction(async (tables) => {
-      const target = await this.resolve(tables, payload.fabricId, payload.nodeId, payload.endpointId);
+      const target = await resolveTarget(tables, payload.fabricId, payload.nodeId, payload.endpointId);
       if (!target) return void (this.stats.unknownNode += 1);
       const id = deviceEventId(payload);
       if (await tables.dedupKeys.get(id)) return void (this.stats.duplicates += 1);
@@ -182,7 +209,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
         (observation === 'recovered' && recoverFrom !== null && number >= recoverFrom);
       row.lastEventNumber = max(last, number).toString();
       row.lastContactAt = latest(row.lastContactAt, receivedAt);
-      const entry = actuationOf(payload, await this.originFacts(tables, target, receivedAt));
+      const entry = actuationOf(payload, await this.originFacts(tables, target, payload.clusterId, receivedAt));
       if (entry?.fault) {
         if ('set' in entry.fault) {
           row.faultCode = entry.fault.set;
@@ -198,7 +225,12 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       if (entry && auditable && !ownRemoval) {
         effects.audits.push(historyAudit(entry, target, payload, observation, receivedAt));
       }
-      await this.writeHealth(tables, target.node, row, receivedAt, effects);
+      await this.writeHealth(tables, target.node, row, receivedAt, effects, [
+        'lastEventNumber',
+        'lastContactAt',
+        'faultCode',
+        'faultAt',
+      ]);
       effects.events.push({
         id,
         nodeRef: target.node.id,
@@ -214,7 +246,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   async ingestHealth(report: NodeHealth, receivedAt: string): Promise<void> {
     const effects = newEffects();
     await this.storage.transaction(async (tables) => {
-      const target = await this.resolve(tables, report.fabricId, report.nodeId, null);
+      const target = await resolveTarget(tables, report.fabricId, report.nodeId, null);
       if (!target) return void (this.stats.unknownNode += 1);
       const nodeRef = target.node.id;
       const row = await this.healthRow(tables, nodeRef, receivedAt);
@@ -240,7 +272,17 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       row.healthReason = report.reason;
       row.lastContactAt = latest(row.lastContactAt, report.lastAliveAt, report.lastReportAt);
       this.markReported(nodeRef);
-      await this.writeHealth(tables, target.node, row, receivedAt, effects);
+      await this.writeHealth(tables, target.node, row, receivedAt, effects, [
+        'recoverFrom',
+        'unobservedSince',
+        'connectionState',
+        'subscriptionActive',
+        'maxIntervalSec',
+        'intermittent',
+        'icd',
+        'healthReason',
+        'lastContactAt',
+      ]);
       if (restarted) effects.reconcile.push({ trigger: 'node_restarted', nodeRef });
       else if (!wasActive && report.subscriptionActive && row.recoverFrom !== null) {
         effects.reconcile.push({ trigger: 'subscription_reestablished', nodeRef });
@@ -260,7 +302,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     const count = payload.value;
     const effects = newEffects();
     await this.storage.transaction(async (tables) => {
-      const target = await this.resolve(tables, payload.fabricId as string, payload.nodeId, payload.endpointId);
+      const target = await resolveTarget(tables, payload.fabricId as string, payload.nodeId, payload.endpointId);
       if (!target) return void (this.stats.unknownNode += 1);
       const row = await this.healthRow(tables, target.node.id, receivedAt);
       const previous = row.commissionedFabrics;
@@ -291,28 +333,9 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       if (await tables.dedupKeys.get(key)) return void (this.stats.duplicates += 1);
       await tables.dedupKeys.insert({ key, kind: 'outcome', nodeRef: node.id, createdAt: receivedAt });
       const fabric = await tables.fabrics.get(node.fabricRef);
-      effects.audits.push({
-        action: 'matter.command_outcome',
-        subject: { type: 'matter.node', ref: node.id },
-        outcome: payload.outcome === 'reported' ? 'succeeded' : 'failed',
-        details: compact({
-          nodeRef: node.id,
-          endpointRef: endpoint.id,
-          fabricId: fabric?.fabricId,
-          nodeId: node.nodeId,
-          endpointId: endpoint.endpointId,
-          category: 'security',
-          origin: 'attraccess_command',
-          observation: 'live',
-          requestId: payload.requestId,
-          outcome: payload.outcome,
-          failure: payload.failureCode,
-          clusterId: command.clusterId,
-          commandId: command.commandId,
-          requestedBy: command.requestedBy ?? undefined,
-          receivedAt,
-        }),
-      });
+      effects.audits.push(
+        outcomeAudit(node as MatterNode, endpoint as MatterEndpoint, fabric?.fabricId, command, payload, receivedAt),
+      );
     });
     await this.release(effects);
   }
@@ -324,76 +347,45 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
    * recover its events from there.
    */
   async markUnobserved(now: string = new Date().toISOString()): Promise<void> {
-    await this.storage.transaction(async ({ nodeHealth }) => {
-      for (const row of (await nodeHealth.find({ where: { recoverFrom: null } })) as MatterNodeHealth[]) {
-        const last = bigOrNull(row.lastEventNumber);
-        if (last === null) continue;
-        await nodeHealth.update(
-          { nodeRef: row.nodeRef },
-          { recoverFrom: (last + 1n).toString(), unobservedSince: row.unobservedSince ?? now, updatedAt: now },
-        );
-      }
-    });
+    await this.storage.transaction((tables) => markUnobservedRows(tables, now));
+  }
+
+  /**
+   * These events reached the plugin but could not be applied (a full queue, a failed write): each node recovers from
+   * the lowest of them, so the recovery read fetches them again.
+   */
+  async markMissed(events: readonly DeviceEventPayload[], now: string = new Date().toISOString()): Promise<void> {
+    await this.storage.transaction((tables) => markMissedRows(tables, events, now));
   }
 
   /** Nodes whose events must be recovered, with the first event number to read. */
   async pendingRecovery(nodeRefs?: readonly string[]): Promise<MatterNodeHealth[]> {
-    const rows = (await this.storage.tables.nodeHealth.find({
+    return (await this.storage.tables.nodeHealth.find({
       where: { recoverFrom: { ne: null }, ...(nodeRefs ? { nodeRef: { in: [...nodeRefs] } } : {}) },
     })) as MatterNodeHealth[];
-    return rows;
   }
 
   /**
    * Ends a recovery: `lostTo` is the last event number the device no longer held (a gap from `recoverFrom` to it),
    * or null when nothing was lost. Exactly one gap entry per lost range, also when the recovery runs again.
+   * `continueFrom` keeps the node pending from there (the read stopped after its last page).
    */
   async completeRecovery(
     nodeRef: string,
     lostTo: bigint | null,
     now: string = new Date().toISOString(),
+    continueFrom: bigint | null = null,
   ): Promise<boolean> {
-    const effects = newEffects();
-    let gap = false;
-    await this.storage.transaction(async (tables) => {
-      const row = (await tables.nodeHealth.get(nodeRef)) as MatterNodeHealth | null;
-      const from = bigOrNull(row?.recoverFrom);
-      if (!row || from === null) return;
-      if (lostTo !== null && lostTo >= from) {
-        const key = `gap:${nodeRef}:${from}:${lostTo}`;
-        if (!(await tables.dedupKeys.get(key))) {
-          await tables.dedupKeys.insert({ key, kind: 'gap', nodeRef, createdAt: now });
-          const node = await tables.nodes.get(nodeRef);
-          const fabric = node ? await tables.fabrics.get(node.fabricRef) : null;
-          gap = true;
-          effects.audits.push({
-            action: 'matter.history_gap',
-            subject: { type: 'matter.node', ref: nodeRef },
-            details: compact({
-              nodeRef,
-              fabricId: fabric?.fabricId,
-              nodeId: node?.nodeId,
-              category: 'security',
-              origin: 'unknown',
-              observation: 'recovered',
-              fromEventNumber: from.toString(),
-              toEventNumber: lostTo.toString(),
-              unobservedSince: row.unobservedSince ?? undefined,
-              receivedAt: now,
-            }),
-          });
-        }
-      }
-      await tables.nodeHealth.update({ nodeRef }, { recoverFrom: null, unobservedSince: null, updatedAt: now });
-    });
-    await this.release(effects);
-    return gap;
+    const gap = await this.storage.transaction((tables) =>
+      completeRecoveryRow(tables, nodeRef, { lostTo, continueFrom }, now),
+    );
+    await this.release({ ...newEffects(), audits: gap ? [gap] : [] });
+    return gap !== null;
   }
 
-  /** Drops ledger keys past retention. Later duplicates of those events fall below the per-node event number. */
-  async pruneLedger(now: Date = new Date()): Promise<number> {
-    const cutoff = new Date(now.getTime() - DEDUP_RETENTION_MS).toISOString();
-    return this.storage.tables.dedupKeys.delete({ createdAt: { lt: cutoff } });
+  /** Drops ledger keys past retention: event keys after two days, the rest after thirty. */
+  pruneLedger(now: Date = new Date()): Promise<number> {
+    return pruneLedgerRows(this.storage.tables, now);
   }
 
   // --- health ----------------------------------------------------------------------------------------------------
@@ -413,19 +405,24 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       this.lastPrune = now;
       await this.pruneLedger(new Date(now));
     }
-    const effects = newEffects();
     const at = new Date(now).toISOString();
-    await this.storage.transaction(async (tables) => {
-      const rows = (await tables.nodeHealth.find()) as MatterNodeHealth[];
-      if (rows.length === 0) return;
-      const nodes = await tables.nodes.find({ where: { id: { in: rows.map((row) => row.nodeRef) } } });
-      const byId = new Map(nodes.map((node) => [node.id, node as MatterNode]));
-      for (const row of rows) {
-        const node = byId.get(row.nodeRef);
-        if (node) await this.writeHealth(tables, node, row, at, effects);
-      }
-    });
-    await this.release(effects);
+    const { tables } = this.storage;
+    const rows = (await tables.nodeHealth.find()) as MatterNodeHealth[];
+    if (rows.length === 0) return;
+    const nodes = await tables.nodes.find({ where: { id: { in: rows.map((row) => row.nodeRef) } } });
+    const byId = new Map(nodes.map((node) => [node.id, node as MatterNode]));
+    for (const row of rows) {
+      const node = byId.get(row.nodeRef);
+      // Only a node whose health time alone changed is written, each in a transaction of its own that reads the row
+      // again: a report that landed since the read above is never undone, and an unchanged fleet writes nothing.
+      if (!node || deriveHealth(this.factsOf(node, row), now) === row.healthState) continue;
+      const effects = newEffects();
+      await this.storage.transaction(async (scoped) => {
+        const fresh = (await scoped.nodeHealth.get(row.nodeRef)) as MatterNodeHealth | null;
+        if (fresh) await this.writeHealth(scoped, node, fresh, at, effects, []);
+      });
+      await this.release(effects);
+    }
   }
 
   private async healthRow(tables: MatterTables, nodeRef: string, now: string): Promise<MatterNodeHealth> {
@@ -433,50 +430,51 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     return existing ?? emptyHealthRow(nodeRef, now);
   }
 
-  /** Stores the row with its health derived again, and queues the transition's signal and audit entry. */
+  /**
+   * Stores the row with its health derived again, and queues the transition's signal and audit entry. Only `fields`
+   * (what the caller changed) and the derived columns are written, so concurrent writers of other columns (a report,
+   * a recovery) are never overwritten with what this one read.
+   */
   private async writeHealth(
     tables: MatterTables,
     node: MatterNode,
     row: MatterNodeHealth,
     now: string,
     effects: Effects,
+    fields: readonly HealthField[],
   ): Promise<void> {
     const previous = row.healthState;
     const next = deriveHealth(this.factsOf(node, row), Date.parse(now));
-    const changed = next !== previous;
-    if (changed) {
+    if (next !== previous) {
       row.healthState = next;
       row.healthSince = now;
-      const transition = healthTransition(previous, next);
+      // Judged against the last known state: an outage of the sidecar (unknown) neither hides nor repeats an edge.
+      const known = row.knownHealthState ?? (previous === 'unknown' ? null : previous);
+      const transition = healthTransition(known, next);
+      if (next !== 'unknown') row.knownHealthState = next;
       if (transition === 'recovered') row.lastRecoveredAt = now;
       // A node Attraccess removes (or removed) going offline is the removal, not a device problem.
       const removing = node.lifecycleState === 'removed' || this.bus.isDeparting(node.id);
       if (transition && !removing && (await this.healthAuditDue(tables, node.id, transition, now))) {
         row.lastHealthAuditAt = now;
         const fabric = await tables.fabrics.get(node.fabricRef);
-        effects.audits.push({
-          action: 'matter.node_health_changed',
-          subject: { type: 'matter.node', ref: node.id },
-          details: compact({
-            nodeRef: node.id,
-            fabricId: fabric?.fabricId,
-            nodeId: node.nodeId,
-            category: 'operational',
-            origin: 'device',
-            observation: 'live',
-            transition,
-            healthState: next,
-            previousHealthState: previous,
-            reason: row.healthReason ?? undefined,
-            fault: row.faultCode ?? undefined,
-            receivedAt: now,
-          }),
-        });
+        effects.audits.push(healthAudit(node, fabric?.fabricId, row, { transition, next, previous: known }, now));
       }
       effects.health.push({ nodeRef: node.id, state: next, previous });
     }
     row.updatedAt = now;
-    await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'] });
+    await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'], update: [...fields, ...DERIVED_FIELDS] });
+  }
+
+  /** Runs `work` after every earlier one of the same key: one node's event writes never interleave. */
+  private serialized<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const run = (this.nodeQueues.get(key) ?? Promise.resolve()).then(work, work);
+    const tail = run.catch(() => undefined);
+    this.nodeQueues.set(key, tail);
+    void tail.then(() => {
+      if (this.nodeQueues.get(key) === tail) this.nodeQueues.delete(key);
+    });
+    return run;
   }
 
   /** One entry per node and transition in each window, also across restarts: the window's key is in the ledger. */
@@ -537,8 +535,10 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
     await this.release({ ...newEffects(), audits: [audit] });
   }
 
-  private async originFacts(tables: MatterTables, target: Target, now: string) {
+  /** Only a lock operation asks whether a plugin command explains it; other events skip those two queries. */
+  private async originFacts(tables: MatterTables, target: Target, clusterId: number, now: string) {
     const own = parseAdministrators(target.node.administrators).find((admin) => admin.isOwn);
+    if (clusterId !== DOOR_LOCK) return { ownFabricIndex: own?.fabricIndex ?? null, ownCommandRecent: false };
     const since = new Date(Date.parse(now) - OWN_COMMAND_WINDOW_MS).toISOString();
     const endpoints = await tables.endpoints.find({ where: { nodeRef: target.node.id } });
     const recent =
@@ -548,28 +548,6 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
         requestedAt: { gte: since },
       })) > 0;
     return { ownFabricIndex: own?.fabricIndex ?? null, ownCommandRecent: recent };
-  }
-
-  /** Events reach claimed, unclaimed and detached nodes of the active fabric the event names. */
-  private async resolve(
-    tables: MatterTables,
-    fabricId: string,
-    nodeId: string,
-    endpointId: number | null,
-  ): Promise<Target | null> {
-    const fabric = await tables.fabrics.findOne({ where: { fabricId, status: 'active', retiredAt: null } });
-    if (!fabric) return null;
-    const node = (await tables.nodes.findOne({
-      where: { fabricRef: fabric.id, nodeId, removedAt: null },
-    })) as MatterNode | null;
-    if (!node || node.lifecycleState === 'archived' || node.lifecycleState === 'removed') return null;
-    const endpoint =
-      endpointId === null
-        ? null
-        : ((await tables.endpoints.findOne({
-            where: { nodeRef: node.id, endpointId, removedAt: null },
-          })) as MatterEndpoint | null);
-    return { node, endpoint, fabricId };
   }
 
   /** After the commit: audit entries (a separate store), then the bus. */

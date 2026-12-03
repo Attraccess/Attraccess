@@ -29,6 +29,7 @@ export function emptyHealthRow(nodeRef: string, now: string): MatterNodeHealth {
   return {
     nodeRef,
     healthState: 'unknown',
+    knownHealthState: null,
     healthReason: null,
     healthSince: now,
     lastContactAt: null,
@@ -157,4 +158,91 @@ export function parseIcd(json: string | null): NodeHealth['icd'] {
   } catch {
     return null;
   }
+}
+
+/** An operational health edge (unreachable, faulted, recovered), reported by the device's behaviour. */
+export function healthAudit(
+  node: MatterNode,
+  fabricId: string | undefined,
+  row: MatterNodeHealth,
+  edge: { transition: string; next: string; previous: string | null },
+  now: string,
+): PendingAudit {
+  return {
+    action: 'matter.node_health_changed',
+    subject: { type: 'matter.node', ref: node.id },
+    details: compact({
+      nodeRef: node.id,
+      fabricId,
+      nodeId: node.nodeId,
+      category: 'operational',
+      origin: 'device',
+      observation: 'live',
+      transition: edge.transition,
+      healthState: edge.next,
+      previousHealthState: edge.previous,
+      reason: row.healthReason,
+      fault: row.faultCode,
+      receivedAt: now,
+    }),
+  };
+}
+
+/** Events from `from` to `to` may have been missed: the device no longer held them when they were read. */
+export function gapAudit(
+  nodeRef: string,
+  node: MatterNode | null,
+  fabricId: string | undefined,
+  range: { from: bigint; to: bigint; unobservedSince: string | null },
+  now: string,
+): PendingAudit {
+  return {
+    action: 'matter.history_gap',
+    subject: { type: 'matter.node', ref: nodeRef },
+    details: compact({
+      nodeRef,
+      fabricId,
+      nodeId: node?.nodeId,
+      category: 'security',
+      origin: 'unknown',
+      observation: 'recovered',
+      fromEventNumber: range.from.toString(),
+      toEventNumber: range.to.toString(),
+      unobservedSince: range.unobservedSince,
+      receivedAt: now,
+    }),
+  };
+}
+
+/** The end of a plugin command, attributed to the system; the requester only when the command recorded one. */
+export function outcomeAudit(
+  node: MatterNode,
+  endpoint: MatterEndpoint,
+  fabricId: string | undefined,
+  command: { clusterId: number; commandId: number; requestedBy: number | null },
+  payload: { requestId: string; outcome: string; failureCode?: string | null },
+  receivedAt: string,
+): PendingAudit {
+  return {
+    action: 'matter.command_outcome',
+    subject: { type: 'matter.node', ref: node.id },
+    outcome: payload.outcome === 'reported' ? 'succeeded' : 'failed',
+    details: compact({
+      nodeRef: node.id,
+      endpointRef: endpoint.id,
+      fabricId,
+      nodeId: node.nodeId,
+      endpointId: endpoint.endpointId,
+      category: 'security',
+      origin: 'attraccess_command',
+      observation: 'live',
+      requestId: payload.requestId,
+      outcome: payload.outcome,
+      failure: payload.failureCode,
+      clusterId: command.clusterId,
+      commandId: command.commandId,
+      requestedBy: command.requestedBy,
+      receivedAt,
+    }),
+  };
 }

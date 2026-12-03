@@ -68,6 +68,29 @@ describe('MatterHistoryService', () => {
     expect(await history.page(NODE, '5', 3)).toMatchObject({ status: 'ok', nextCursor: null, items: [{ id: '4' }] });
   });
 
+  it('includes commissioning and removal, and keeps the requesting user in the audit log only', async () => {
+    const query = jest.fn(async (): Promise<PluginAuditPage> => ({
+      status: 'ok',
+      items: [
+        { ...entry('7', { nodeRef: NODE, previousState: 'claimed' }), action: 'matter.node_removed_from_fabric' },
+        { ...entry('6', { nodeRef: NODE, category: 'security', requestedBy: 12 }), action: 'matter.command_outcome' },
+        { ...entry('5', { nodeRef: NODE, fabricId: '1', nodeId: '5' }), action: 'matter.node_commissioned' },
+        { ...entry('4', { nodeRef: NODE }), action: 'matter.node_claimed' },
+      ],
+      nextCursor: null,
+    }));
+    const page = await new MatterHistoryService(contextWith(query)).page(NODE);
+    expect(page).toMatchObject({
+      status: 'ok',
+      items: [
+        { id: '7', action: 'matter.node_removed_from_fabric', category: 'security' },
+        { id: '6', action: 'matter.command_outcome' },
+        { id: '5', action: 'matter.node_commissioned', category: 'security' },
+      ],
+    });
+    expect(page.status === 'ok' && page.items[1].details).not.toHaveProperty('requestedBy');
+  });
+
   it('is unavailable, never empty, when the host cannot read the audit log', async () => {
     expect(await new MatterHistoryService(contextWith()).page(NODE)).toEqual({ status: 'unavailable' });
     const down = async (): Promise<PluginAuditPage> => ({ status: 'unavailable' });

@@ -67,22 +67,34 @@ export class MatterHistoryService {
 
 /**
  * The subject ID is derived from the UUID; the full UUID in the details rules out a collision. Lifecycle entries
- * (claimed, archived, ...) carry no category: they belong to the audit log, not to the Actuation History.
+ * (claimed, archived, ...) carry no category: they belong to the audit log, not to the Actuation History, except
+ * commissioning and removal.
  */
 const isHistoryEntry = (entry: PluginAuditEntry, nodeRef: string): boolean =>
-  entry.details.nodeRef === nodeRef && typeof entry.details.category === 'string';
+  entry.details.nodeRef === nodeRef &&
+  (typeof entry.details.category === 'string' || LIFECYCLE_HISTORY_ACTIONS.has(entry.action));
+
+/** Lifecycle entries that are also security history: the node joined Attraccess's fabric or was removed from it. */
+const LIFECYCLE_HISTORY_ACTIONS: ReadonlySet<string> = new Set([
+  'matter.node_commissioned',
+  'matter.node_removed_from_fabric',
+  'matter.node_force_removed_from_fabric',
+]);
+
+/** Details the history shows. `requestedBy` stays in the audit log, behind its own permission. */
+const HIDDEN_DETAILS: ReadonlySet<string> = new Set(['requestedBy']);
 
 const toView = (entry: PluginAuditEntry): HistoryEntryView => ({
   id: entry.id,
   at: entry.at.toISOString(),
   action: entry.action,
   outcome: entry.outcome,
-  category: entry.details.category as string,
+  category: typeof entry.details.category === 'string' ? entry.details.category : 'security',
   origin: stringOrNull(entry.details.origin),
   observation: stringOrNull(entry.details.observation),
   deviceTimestamp: stringOrNull(entry.details.deviceTimestamp),
   endpointRef: stringOrNull(entry.details.endpointRef),
-  details: { ...entry.details },
+  details: Object.fromEntries(Object.entries(entry.details).filter(([key]) => !HIDDEN_DETAILS.has(key))),
 });
 
 const stringOrNull = (value: unknown): string | null => (typeof value === 'string' ? value : null);

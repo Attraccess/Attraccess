@@ -79,6 +79,9 @@ function peerOf(endpoint: Endpoint): ClientNode | undefined {
   return undefined;
 }
 
+/** Events one read collects at most before it stops: enough to sort out one page despite any reordering. */
+const READ_COLLECT_LIMIT = MAX_EVENT_READ_EVENTS * 4;
+
 /**
  * Turns the matter.js controller's managed subscriptions into the sidecar's event stream: attribute reports of the
  * profile clusters (`device.state`), every Matter event (`device.event`) and the subscription health of each node
@@ -211,6 +214,7 @@ export class SubscriptionMonitor {
     if (health.connectionState !== 'connected') {
       return { ...base, status: 'unavailable', reason: health.intermittent ? 'asleep' : 'unreachable' };
     }
+    let expired = false;
     const read = async () => {
       const found: DeviceEventPayload[] = [];
       const request = Read({
@@ -229,6 +233,10 @@ export class SubscriptionMonitor {
             systemTimestamp?: number | bigint;
             value: unknown;
           };
+          // Devices report events in event-number order, so a few pages' worth is plenty to sort one page from and to
+          // know there is more. Leaving the loop ends the read: a long buffer is neither held in memory nor read on
+          // after the deadline.
+          if (found.length > READ_COLLECT_LIMIT || expired) return found;
           found.push(
             this.#eventPayload(health.fabricId, health.nodeId, {
               endpointId: occurrence.path.endpointId,
@@ -250,6 +258,7 @@ export class SubscriptionMonitor {
     try {
       events = await withTimeout(read(), deadlineMs, signal);
     } catch (error) {
+      expired = true;
       return { ...base, status: 'unavailable', reason: isStepTimeout(error) ? 'timeout' : 'unreachable' };
     }
     events.sort((left, right) => (BigInt(left.eventNumber) < BigInt(right.eventNumber) ? -1 : 1));

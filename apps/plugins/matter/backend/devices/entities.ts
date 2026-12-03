@@ -69,7 +69,10 @@ export type MatterReconciliationStatus = Narrow<
 >;
 
 export type MatterStreamPosition = PluginStorageRow<Tables['streamPosition']>;
-export type MatterNodeHealth = Narrow<PluginStorageRow<Tables['nodeHealth']>, { healthState: HealthState }>;
+export type MatterNodeHealth = Narrow<
+  PluginStorageRow<Tables['nodeHealth']>,
+  { healthState: HealthState; knownHealthState: HealthState | null }
+>;
 export type MatterDedupKey = PluginStorageRow<Tables['dedupKeys']>;
 /** The singleton row of the stream position. */
 export const STREAM_POSITION_ROW_ID = 1;

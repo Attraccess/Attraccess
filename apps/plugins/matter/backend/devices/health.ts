@@ -57,8 +57,9 @@ export function deriveHealth(facts: HealthFacts, now: number): HealthState {
   const withinWindow = Number.isFinite(lastContact) && now - lastContact <= silenceWindowMs(report);
   if (report.connectionState === 'connected') return withinWindow ? 'reachable' : 'stale';
   if (!withinWindow) return 'unreachable';
-  if (report.intermittent) return 'sleeping';
+  // A missed check-in or a node that left is a loss even for a device that may sleep: check before sleeping.
   if (facts.reason && EXPLICIT_LOSS.has(facts.reason)) return 'unreachable';
+  if (report.intermittent) return 'sleeping';
   return 'reachable';
 }
 
@@ -70,9 +71,11 @@ export type HealthTransition = 'unreachable' | 'faulted' | 'recovered';
 /**
  * The operational edge a change of health is, if any. Only these three are audited; `sleeping`, `stale` and `unknown`
  * are expected states (sleep, a short reconnect, the plugin itself being disconnected) and are never audited.
+ * `previous` is the last state known before (never `unknown`): a node that was unreachable before the plugin lost the
+ * sidecar and is reachable after it reconnected has recovered, and one faulted before and after has not changed.
  */
 export function healthTransition(previous: HealthState | null, next: HealthState): HealthTransition | null {
-  if (previous === next) return null;
+  if (next === 'unknown' || previous === next) return null;
   if (next === 'unreachable') return 'unreachable';
   if (next === 'faulted') return 'faulted';
   if (next === 'reachable' && previous !== null && TROUBLED.has(previous)) return 'recovered';

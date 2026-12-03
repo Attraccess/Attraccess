@@ -332,6 +332,8 @@ export const NODE_HEALTH_TABLE = table(
   {
     nodeRef: f.string({ column: 'node_ref' }),
     healthState: f.string({ column: 'health_state' }),
+    /** The last state other than `unknown`: transitions are judged against it, so a sidecar outage hides none. */
+    knownHealthState: f.string({ column: 'known_health_state' }).optional(),
     healthReason: f.string({ column: 'health_reason' }).optional(),
     healthSince: iso('health_since'),
     /** The last sign of life: a report, a keep-alive or a check-in. */
@@ -346,6 +348,8 @@ export const NODE_HEALTH_TABLE = table(
     /** A device fault (lock alarm, jammed motor) that keeps the node faulted until it clears. */
     faultCode: f.string({ column: 'fault_code' }).optional(),
     faultAt: iso('fault_at').optional(),
+    // The per-node event watermark and recovery cursor of the dedup ledger live here too: resetting a health row
+    // forgets which events were applied.
     /** Highest Matter event number applied (decimal string): the per-node low-water mark of the ledger. */
     lastEventNumber: f.string({ column: 'last_event_number' }).optional(),
     /** Set while events may have been missed: the first event number a recovery read must fetch. */
@@ -363,7 +367,7 @@ export const NODE_HEALTH_TABLE = table(
 
 export const DEDUP_KEYS_TABLE = table(
   {
-    /** `event:<fabricId>:<nodeId>:<eventNumber>`, `outcome:<requestId>:<outcome>`, `health:<nodeRef>:<state>:<since>`. */
+    /** `event:<fabricId>:<nodeId>:<eventNumber>`, `outcome:<requestId>:<outcome>`, `health:<nodeRef>:<transition>:<window>`, `gap:<nodeRef>:<from>:<to>`. */
     key: f.string(),
     kind: f.string(),
     nodeRef: f.string({ column: 'node_ref' }).optional(),

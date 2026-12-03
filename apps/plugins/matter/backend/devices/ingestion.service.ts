@@ -3,6 +3,7 @@ import {
   deviceEventPayloadSchema,
   deviceStatePayloadSchema,
   nodeHealthSchema,
+  type DeviceEventPayload,
 } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
@@ -12,7 +13,8 @@ import { MatterConnectionService } from '../connection/connection.service';
 import { MatterFabricService } from '../fabric/fabric.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
-import { MatterDeviceEventService, isCommissionedFabrics, type DeviceStreamEvent } from './device-events.service';
+import { MatterDeviceEventService, type DeviceStreamEvent } from './device-events.service';
+import { isCommissionedFabrics } from './history-entries';
 import { STREAM_POSITION_ROW_ID } from './entities';
 import { MatterReconciliationService } from './reconciliation.service';
 import { MatterStateService, type StateEvent } from './state.service';
@@ -35,6 +37,9 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
   /** The position of the newest event that needs no storing (or was stored); persisted with the next batch. */
   private lastCursor: string | null = null;
   private warnedFull = false;
+  /** Events received but not applied (dropped from a full queue, failed to store): they are recovered by a read. */
+  private missed: DeviceEventPayload[] = [];
+  private missedAny = false;
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -59,7 +64,13 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
         const cursor = connection.streamCursor();
         if (cursor !== null && this.pending.length === 0 && !this.draining) void this.storeCursor(cursor);
       }),
-      connection.onReconciliationRequired((reason) => this.reconcile(triggerFor(reason))),
+      connection.onReconciliationRequired((reason) => {
+        // Recorded before anything else: the reconnect stores the new stream's head as the cursor, and a run that is
+        // skipped or interrupted must not forget that every node's events since its last one may have been missed.
+        void (this.deviceEvents?.markUnobserved() ?? Promise.resolve())
+          .catch(() => this.context.logger.warn?.('Matter nodes could not be marked for event recovery.'))
+          .finally(() => this.reconcile(triggerFor(reason)));
+      }),
       connection.onEvent((event) => this.enqueue(event)),
     );
     if (this.deviceEvents) {
@@ -103,6 +114,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     }
     if (this.pending.length >= MAX_PENDING_EVENTS) {
       this.state.stats.dropped += 1;
+      this.noteMissed(parsed.device ? [parsed.device] : []);
       if (!this.warnedFull) {
         this.warnedFull = true;
         this.context.logger.warn?.('Matter events arrive faster than they can be stored; some were dropped.');
@@ -131,6 +143,27 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * The cursor moved past events that were not applied, so a restart would not replay them: the nodes' events are
+   * read again from the lowest one missed, and the values come back with the snapshot of a reconciliation.
+   */
+  private noteMissed(items: readonly DeviceStreamEvent[]): void {
+    this.missedAny = true;
+    for (const item of items) if (item.type === 'device.event') this.missed.push(item.payload);
+  }
+
+  private async recoverMissed(): Promise<void> {
+    if (!this.missedAny) return;
+    this.missedAny = false;
+    const events = this.missed.splice(0);
+    try {
+      if (events.length > 0 && this.deviceEvents) await this.deviceEvents.markMissed(events);
+    } catch {
+      this.context.logger.warn?.('Matter nodes could not be marked for event recovery.');
+    }
+    this.reconcile('missed_sequence');
+  }
+
   private async drain(): Promise<void> {
     try {
       while (this.pending.length > 0) {
@@ -140,11 +173,16 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
           await this.state.ingest(state);
         } catch {
           this.context.logger.warn?.('A batch of Matter events could not be applied to the device state.');
+          this.noteMissed([]);
         }
         // After the state: an outcome's history entry follows the state it resolved.
         const device = batch.flatMap((item) => (item.device ? [item.device] : []));
-        if (device.length > 0 && this.deviceEvents) await this.deviceEvents.ingest(device);
+        if (device.length > 0 && this.deviceEvents) {
+          const failed = await this.deviceEvents.ingest(device);
+          if (failed.length > 0) this.noteMissed(failed);
+        }
         await this.storeCursor(batch[batch.length - 1]?.cursor ?? null);
+        await this.recoverMissed();
       }
     } finally {
       // In the same tick as the empty-queue check, so an event enqueued right after it starts a new drain.

@@ -305,6 +305,57 @@ describe('Matter device events, health and Actuation History', () => {
       expect(history()).toEqual([]);
     });
 
+    it('records the recovery of a node that was unreachable before a sidecar outage and reachable after it', async () => {
+      await events.ingestHealth(report({ connectionState: 'disconnected', subscriptionActive: false }), at(0));
+      await events.sweep(T0 + 90_001);
+      expect((await healthRow())?.healthState).toBe('unreachable');
+      // The sidecar restarts: nothing is known for a while, then the node is back.
+      h.sidecar.since = at(100_000);
+      await events.sweep(T0 + 100_000);
+      expect(await healthRow()).toMatchObject({ healthState: 'unknown', knownHealthState: 'unreachable' });
+      await events.ingestHealth(report({ lastAliveAt: at(100_500) }), at(100_500));
+      expect(await healthRow()).toMatchObject({ healthState: 'reachable', lastRecoveredAt: at(100_500) });
+      expect(history().map((entry) => [entry.details.transition, entry.details.previousHealthState])).toEqual([
+        ['unreachable', 'reachable'],
+        ['recovered', 'unreachable'],
+      ]);
+    });
+
+    it('does not repeat a fault that lasts through a sidecar outage', async () => {
+      await events.ingestHealth(report(), at(0));
+      await events.ingestEvent(lockEvent(20, { eventId: 0, data: { alarmCode: 0 } }), at(1));
+      h.sidecar.since = at(HEALTH_AUDIT_WINDOW_MS + 1);
+      await events.sweep(T0 + HEALTH_AUDIT_WINDOW_MS + 1);
+      expect((await healthRow())?.healthState).toBe('unknown');
+      await events.ingestHealth(
+        report({ lastAliveAt: at(HEALTH_AUDIT_WINDOW_MS + 2) }),
+        at(HEALTH_AUDIT_WINDOW_MS + 2),
+      );
+      expect((await healthRow())?.healthState).toBe('faulted');
+      expect(history().filter((entry) => entry.details.transition === 'faulted')).toHaveLength(1);
+    });
+
+    it('lets a sweep write only the derived health, never undoing facts a report stored since its read', async () => {
+      await events.ingestHealth(report(), at(0));
+      const ref = await nodeRef();
+      // A report lands after the sweep read the rows: the sweep re-reads the row it writes.
+      const find = h.tables.nodeHealth.find.bind(h.tables.nodeHealth);
+      jest.spyOn(h.tables.nodeHealth, 'find').mockImplementationOnce(async (...args) => {
+        const rows = await find(...(args as Parameters<typeof find>));
+        await h.tables.nodeHealth.update({ nodeRef: ref }, { recoverFrom: '7', commissionedFabrics: 3 });
+        return rows;
+      });
+      await events.sweep(T0 + 90_001);
+      expect(await healthRow()).toMatchObject({ healthState: 'stale', recoverFrom: '7', commissionedFabrics: 3 });
+    });
+
+    it('writes nothing in a sweep that changes no health', async () => {
+      await events.ingestHealth(report(), at(0));
+      const before = await healthRow();
+      await events.sweep(T0 + 10_000);
+      expect((await healthRow())?.updatedAt).toBe(before?.updatedAt);
+    });
+
     it('writes nothing for reconnects inside the silence window (resubscribes, a new node)', async () => {
       const reconnecting = report({ connectionState: 'reconnecting', subscriptionActive: false, maxIntervalSec: null });
       for (let i = 0; i < 3; i += 1) {
@@ -458,6 +509,48 @@ describe('Matter device events, health and Actuation History', () => {
       await h.tables.nodeHealth.update({ nodeRef: await nodeRef() }, { recoverFrom: '41' });
       await reconciliation.request(null, { trigger: 'missed_sequence' });
       expect(recorded().filter((e) => e.action === 'matter.history_gap')).toHaveLength(1);
+    });
+
+    it('keeps a node pending when its subscription broke again while its events were read', async () => {
+      reads = (eventMin) => read(eventMin, [41]);
+      // The subscription is down again by the time the read completes.
+      await events.ingestHealth(report({ ...LOST, reason: 'subscription_lost' }), at(6000));
+      await reconciliation.request(null, { trigger: 'missed_sequence' });
+      // The read got 41; events after it may still be missed while the subscription is down.
+      expect((await healthRow())?.recoverFrom).toBe('42');
+    });
+
+    it('continues a recovery that needed more pages than one run reads, keeping the gap it found', async () => {
+      let calls = 0;
+      reads = (eventMin) => {
+        calls += 1;
+        const n = Number(eventMin) + (calls === 1 ? 4 : 0);
+        return read(eventMin, [n], { status: calls === 1 ? 'truncated' : 'complete', hasMore: true });
+      };
+      const status = await reconciliation.request(null, { trigger: 'missed_sequence' });
+      expect(calls).toBe(10);
+      expect(status.lastSummary?.recovery).toMatchObject({ gaps: 1, pending: 1 });
+      // The next run starts after the last event read, not from the beginning again.
+      const row = await healthRow();
+      expect(BigInt(row?.recoverFrom ?? '0')).toBeGreaterThan(45n);
+      expect(recorded().filter((e) => e.action === 'matter.history_gap')).toMatchObject([
+        { details: { fromEventNumber: '41', toEventNumber: '44' } },
+      ]);
+    });
+
+    it('recovers the events of a node from the lowest one the plugin received but could not apply', async () => {
+      await events.markMissed([lockEvent(43), lockEvent(42)]);
+      expect(await healthRow()).toMatchObject({ recoverFrom: '42' });
+      // Already pending from lower down: unchanged.
+      await events.markMissed([lockEvent(50)]);
+      expect((await healthRow())?.recoverFrom).toBe('42');
+    });
+
+    it('records a fabric mismatch as the trigger of the run that found it', async () => {
+      h.sidecar.list = inventory('2', [lockNode()]);
+      const status = await reconciliation.request(null, { trigger: 'connect' });
+      expect(status.lastTrigger).toBe('fabric_mismatch');
+      expect(status.lastSummary?.triggers).toEqual(['connect', 'fabric_mismatch']);
     });
 
     it('leaves an asleep or unreachable node pending without inventing events', async () => {

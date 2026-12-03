@@ -213,12 +213,11 @@ export interface PluginAuditEntry {
 
 /** `unavailable`: the audit store cannot be read now; the plugin must not treat it as "no entries". */
 export type PluginAuditPage =
-  | { status: 'ok'; items: PluginAuditEntry[]; nextCursor: string | null }
-  | { status: 'unavailable' };
+  { status: 'ok'; items: PluginAuditEntry[]; nextCursor: string | null } | { status: 'unavailable' };
 
 export interface PluginAuditContext {
   record(event: PluginAuditEvent): Promise<PluginAuditReceipt>;
-  /** Reads the plugin's own entries. Absent on hosts older than SDK 2.1. */
+  /** Reads the plugin's own entries. Absent on hosts predating the plugin audit read API (ATT-1004). */
   query?(query: PluginAuditQuery): Promise<PluginAuditPage>;
 }
 

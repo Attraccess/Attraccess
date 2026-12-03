@@ -185,8 +185,9 @@ describe('Matter device ingestion over a real sidecar connection', () => {
     await until(async () => (await h.tables.nodes.count()) === 2, 10_000);
   });
 
-  it('drops events beyond the queue bound and counts them', async () => {
+  it('drops events beyond the queue bound, counts them and reconciles for what it missed', async () => {
     await start(null);
+    const requested = jest.spyOn(reconciliation, 'request').mockResolvedValue(undefined as never);
     // The bound is about memory, not the database: hold the writes and count what was handed over.
     let applied = 0;
     let release!: () => void;
@@ -211,6 +212,9 @@ describe('Matter device ingestion over a real sidecar connection', () => {
     release();
     await ingestion.idle();
     expect(applied + state.stats.dropped).toBe(MAX_PENDING_EVENTS + 5);
+    // The stored cursor moved past the dropped events, so a restart would not replay them: values and events are
+    // fetched again instead.
+    await until(() => requested.mock.calls.some(([, options]) => options?.trigger === 'missed_sequence'));
   });
 
   it('reconciles again after the stream reconnects', async () => {

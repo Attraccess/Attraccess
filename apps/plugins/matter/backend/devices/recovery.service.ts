@@ -6,12 +6,13 @@ import type { ReconciliationTrigger } from '../connection/audit';
 import { MatterConnectionService } from '../connection/connection.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
-import { MatterDeviceEventService, isCommissionedFabrics } from './device-events.service';
+import { MatterDeviceEventService } from './device-events.service';
+import { isCommissionedFabrics } from './history-entries';
 import { MatterStateService, type StateEvent } from './state.service';
 
 /** The longest one recovery read may take. The sidecar answers `unavailable` for a sleeping or gone node before it. */
 export const RECOVERY_READ_DEADLINE_MS = 15_000;
-/** Pages of one node's recovery read (each up to `MAX_EVENT_READ_EVENTS`); the rest is read on the next run. */
+/** Pages of one node's recovery read (each up to `MAX_EVENT_READ_EVENTS`); the next run continues after the last. */
 export const MAX_RECOVERY_PAGES = 10;
 
 export type RecoveryResult = {
@@ -56,7 +57,13 @@ export class MatterRecoveryService {
     if (FLEET_TRIGGERS.has(trigger)) await this.events.markUnobserved();
     result.snapshotValues = await this.applySnapshot();
     for (const row of await this.events.pendingRecovery(nodeRefs)) {
-      await this.recoverNode(row.nodeRef, row.recoverFrom as string, result);
+      try {
+        await this.recoverNode(row.nodeRef, row.recoverFrom as string, result);
+      } catch {
+        // One node failing leaves it pending; the others still recover.
+        result.pending += 1;
+        this.context.logger.warn?.('Recovering the events of a Matter node failed.');
+      }
     }
     return result;
   }
@@ -128,7 +135,8 @@ export class MatterRecoveryService {
       if (!read.hasMore || read.newestEventNumber === null) break;
       eventMin = BigInt(read.newestEventNumber) + 1n;
       if (page === MAX_RECOVERY_PAGES - 1) {
-        // Not finished: what is read stays applied, and the rest is read on the next run.
+        // Not finished: what is read stays applied (with any gap found), and the next run continues from here.
+        if (await this.events.completeRecovery(nodeRef, lostTo, undefined, eventMin)) result.gaps += 1;
         result.pending += 1;
         return;
       }

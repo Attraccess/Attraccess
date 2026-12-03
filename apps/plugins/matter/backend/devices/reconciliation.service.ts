@@ -536,18 +536,19 @@ function triggerOf(by: AuditBy, options: ReconciliationOptions): ReconciliationT
 }
 
 /** The trigger a coalesced run is recorded under: the one that says most about why state may have been missed. */
-const TRIGGER_RANK: readonly ReconciliationTrigger[] = [
-  'fabric_mismatch',
-  'sidecar_restart',
-  'missed_sequence',
-  'node_restarted',
-  'subscription_reestablished',
-  'administrators_changed',
-  'recovery',
-  'manual',
-  'commissioned',
-  'connect',
-];
+// A record, so a trigger added to RECONCILIATION_TRIGGERS without a rank does not compile. Lower ranks first.
+const TRIGGER_RANK: Readonly<Record<ReconciliationTrigger, number>> = {
+  fabric_mismatch: 0,
+  sidecar_restart: 1,
+  missed_sequence: 2,
+  node_restarted: 3,
+  subscription_reestablished: 4,
+  administrators_changed: 5,
+  recovery: 6,
+  manual: 7,
+  commissioned: 8,
+  connect: 9,
+};
 function primaryTrigger(triggers: readonly ReconciliationTrigger[]): ReconciliationTrigger {
-  return TRIGGER_RANK.find((trigger) => triggers.includes(trigger)) ?? 'connect';
+  return [...triggers].sort((left, right) => TRIGGER_RANK[left] - TRIGGER_RANK[right])[0] ?? 'connect';
 }
