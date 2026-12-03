@@ -274,8 +274,12 @@ describe('Matter device events, health and Actuation History', () => {
       expect(await healthRow()).toMatchObject({ recoverFrom: '31', unobservedSince: at(2) });
       await events.ingestHealth(report(), at(3));
       await events.ingestHealth(report({ reason: 'node_restarted' }), at(4));
+      // The reason stays on later reports and snapshots of the same restart: one reconciliation, not one per report.
+      await events.ingestHealth(report({ reason: 'node_restarted', lastAliveAt: at(5) }), at(5));
+      await events.ingestHealth(report({ reason: 'node_restarted', changedAt: at(6) }), at(6));
       expect(requested).toEqual([
         ['subscription_reestablished', [await nodeRef()]],
+        ['node_restarted', [await nodeRef()]],
         ['node_restarted', [await nodeRef()]],
       ]);
     });

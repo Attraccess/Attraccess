@@ -73,6 +73,8 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
   private lastPrune = 0;
   /** Node → the `since` of the sidecar connection its last health report arrived on. */
   private readonly reportedIn = new Map<string, string>();
+  /** Node → the `changedAt` of the last `node_restarted` report acted on. */
+  private readonly restartsSeen = new Map<string, string>();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -202,7 +204,10 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       const wasActive = row.subscriptionActive === true;
       const baseline = bigOrNull(row.lastEventNumber) ?? bigOrNull(report.maxEventNumber);
       const observationBroke = wasActive && !report.subscriptionActive;
-      const restarted = report.reason === 'node_restarted';
+      // The sidecar keeps the reason until the next one, so later reports and every snapshot repeat it: a restart is
+      // the same restart while its `changedAt` is the same.
+      const restarted = report.reason === 'node_restarted' && this.restartsSeen.get(nodeRef) !== report.changedAt;
+      if (restarted) this.restartsSeen.set(nodeRef, report.changedAt);
       if ((observationBroke || restarted) && baseline !== null) {
         // Events from here on may be missed until a recovery read fetched them.
         row.recoverFrom ??= (baseline + 1n).toString();
