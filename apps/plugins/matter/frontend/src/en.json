@@ -164,9 +164,7 @@
     },
     "uninitializedText": "The sidecar has no fabric yet. Set up Matter to start commissioning devices.",
     "uninitializedTextReadOnly": "The sidecar has no fabric yet. An administrator needs to set up Matter before devices can be commissioned.",
-    "create": "Create fabric",
     "createHint": "Opens the setup: create a new fabric with its recovery key and first backup, or restore one from a backup.",
-    "restoreInstead": "Do you already have a backup of a Matter fabric, for example after reinstalling? Restore it instead of creating a new fabric, so devices stay controllable.",
     "createError": "The fabric could not be created",
     "fabricId": "Fabric ID",
     "generationLabel": "Fabric generation",
@@ -989,7 +987,7 @@
         "ok": "The sidecar has the fabric the plugin recorded.",
         "recovery": "The plugin and the sidecar disagree about the fabric. Choose how to recover in Infrastructure.",
         "unreachable": "The fabric cannot be checked while the sidecar is unreachable.",
-        "uninitialized": "The sidecar has no fabric yet. Set up Matter on the Infrastructure tab.",
+        "uninitialized": "The sidecar has no fabric yet. Set up Matter first.",
         "unknown": "The fabric status is not known."
       }
     },
@@ -1033,7 +1031,7 @@
   "fabricSetup": {
     "open": "Set up Matter",
     "askAdmin": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must set up Matter before devices can be added.",
-    "askAdminRecovery": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must recover it on the Infrastructure tab.",
+    "askAdminRecovery": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must recover the fabric on the Infrastructure tab.",
     "openRecovery": "Open recovery",
     "banner": {
       "title": "Set up Matter first",
@@ -1054,7 +1052,7 @@
       "restore": "Restore from backup",
       "restoreText": "Bring back the fabric of an earlier installation, with all its devices.",
       "confirmTitle": "Create a new fabric?",
-      "confirmText": "Attraccess creates the fabric on the sidecar, a recovery key and the first backup. Right after this step you see the recovery key once: save it somewhere safe.",
+      "confirmText": "Attraccess creates the fabric on the sidecar, a recovery key and the first backup. Right after this step you will see the recovery key once: save it somewhere safe.",
       "create": "Create",
       "back": "Back",
       "cancel": "Cancel"

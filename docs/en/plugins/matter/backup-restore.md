@@ -83,7 +83,8 @@ The sidecar never deletes storage that may be the only copy of a fabric. Broken 
 
 1. Install a fresh Attraccess **and** start a sidecar with a **fresh, empty storage volume** (see `MATTER_SIDECAR_STORAGE_DIR` in the [operator guide](plugins/matter/operator.md#configuration)).
 2. Install the **same Matter plugin release** that made the backup and connect it to the sidecar.
-3. Open **Devices → Matter**. The sidecar reports no fabric, so Attraccess offers **Restore from backup**.
+3. Open **Devices → Matter**. The sidecar reports no fabric, so Attraccess offers **Set up Matter**: choose it, then
+   **Restore from backup** (or use **Restore from backup** on the backups card on the Infrastructure tab).
 4. Upload your backup file, enter the recovery key, validate and restore.
 5. Afterwards, factory-reset and commission again any device that was added after the backup was made.
 

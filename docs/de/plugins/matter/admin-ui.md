@@ -64,7 +64,8 @@ Rest der Anwendung arbeitet weiter.
 
 Geräte treten der eigenen Matter-Netzwerkidentität von Attraccess bei, der **Fabric**. Bei einer frischen Installation
 gibt es noch keine. Solange der Sidecar verbunden ist, aber keine Fabric hat, erscheint unter dem Verbindungsbanner auf
-jedem Tab außer der Infrastruktur (dort bietet die Fabric-Karte dasselbe) ein Banner **Zuerst Matter einrichten**.
+jedem Tab außer Infrastruktur und Inbetriebnahme (dort bieten die Fabric-Karte und der Hinweis der Inbetriebnahme
+dasselbe) ein Banner **Zuerst Matter einrichten**.
 Benutzer mit `matter.devices.manage` erhalten **Matter einrichten**, das den Einrichtungsdialog an Ort und Stelle öffnet:
 Sie bleiben auf dem Tab, auf dem Sie waren. Alle anderen lesen, dass ein Administrator mit **Matter-Geräte verwalten**
 die Einrichtung übernehmen muss.
@@ -84,7 +85,8 @@ verschwindet das Banner, und der Tab Inbetriebnahme zeigt den Ablauf ohne Neulad
 
 Die Reihenfolge folgt dem, was zuerst behoben werden muss: Solange der Sidecar nicht verbunden ist, erscheint nur das
 Verbindungsbanner. Muss die Fabric wiederhergestellt werden, führt ein Banner **Matter muss wiederhergestellt werden** zur
-Wiederherstellung auf der Infrastruktur (**Wiederherstellung öffnen**); eine neue Fabric bietet es nie an. Siehe
+Wiederherstellung auf der Infrastruktur (**Wiederherstellung öffnen**, für Benutzer, die nur lesen dürfen, **Infrastruktur
+öffnen**); eine neue Fabric bietet es nie an. Siehe
 [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
 
 ## Geräte

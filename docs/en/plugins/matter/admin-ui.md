@@ -63,7 +63,7 @@ working.
 
 Devices join Attraccess's own Matter network identity, the **fabric**. On a fresh installation there is none yet. While
 the sidecar is connected but has no fabric, a **Set up Matter first** banner appears below the connection banner on every
-tab except Infrastructure (where the fabric card offers the same). Users with `matter.devices.manage` get **Set up
+tab except Infrastructure and Commissioning (there the fabric card and the Commissioning notice offer the same). Users with `matter.devices.manage` get **Set up
 Matter**, which opens the setup dialog in place: you stay on the tab you were on. Everyone else reads that an
 administrator with **Manage Matter devices** has to set it up.
 
@@ -80,7 +80,7 @@ disappears and the Commissioning tab shows the flow without a reload.
 
 The order follows what has to be fixed first: while the sidecar is not connected, only the connection banner shows. When
 the fabric needs recovery, a **Matter needs recovery** banner leads to the recovery on Infrastructure (**Open
-recovery**); it never offers to set up a new fabric. See [Matter: Backup and Recovery](plugins/matter/backup-restore.md).
+recovery**, or **Open Infrastructure** for users who may only read); it never offers to set up a new fabric. See [Matter: Backup and Recovery](plugins/matter/backup-restore.md).
 
 ## Devices
 
