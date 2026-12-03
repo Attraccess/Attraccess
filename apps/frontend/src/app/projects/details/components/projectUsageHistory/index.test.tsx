@@ -7,12 +7,13 @@ import { ProjectUsageHistory } from '.';
 
 const state = vi.hoisted(() => ({
   rows: [] as unknown[],
+  total: undefined as number | undefined,
   query: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetProjectUsageHistory: (...args: unknown[]) => {
     state.query(...args);
-    return { data: { total: state.rows.length, data: state.rows } };
+    return { data: { total: state.total ?? state.rows.length, data: state.rows } };
   },
 }));
 vi.mock('../../../../resources/usage/components/UsageNotesModal', () => ({
@@ -36,6 +37,7 @@ vi.mock('../../../../resources/usage/components/UsageNotesModal', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  state.total = undefined;
   state.rows = [
     {
       id: 11,
@@ -101,6 +103,8 @@ it('translates the row texts when the language changes', () => {
   expect(rowOf('Laser cutter')).toHaveTextContent('60 Min');
 });
 it('sorts across all pages on the server and restores sort and page from the URL', async () => {
+  // A second page has to exist, or the table moves back to the last one.
+  state.total = 12;
   renderHistory('/?history.page=2&history.sort=usageInMinutes:asc');
   expect(state.query).toHaveBeenLastCalledWith({
     path: { id: 5 },
