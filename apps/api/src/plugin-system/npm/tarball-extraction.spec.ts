@@ -104,7 +104,15 @@ describe('extractTarball', () => {
   it('has finished writing when it rejects, so the staging directory can be removed', async () => {
     const files = Array.from({ length: 200 }, (_, index) => ({ path: `package/f${index}`, body: 'x'.repeat(4096) }));
     await rejects(tarball(...files, { path: 'package/link', type: '2', linkpath: '..' }));
-    const written = () => (existsSync(join(destination, 'package')) ? readdirSync(join(destination, 'package')) : []);
+    // Size and modification time too: a late write into a file that already exists adds no name.
+    const written = () => {
+      const directory = join(destination, 'package');
+      if (!existsSync(directory)) return [];
+      return readdirSync(directory).map((name) => {
+        const { size, mtimeMs, ctimeMs } = statSync(join(directory, name));
+        return { name, size, mtimeMs, ctimeMs };
+      });
+    };
     const atRejection = written();
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(written()).toEqual(atRejection);
