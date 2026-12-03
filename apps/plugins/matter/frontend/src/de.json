@@ -1012,8 +1012,8 @@
       },
       "action": {
         "lock_operated": "{{operation}}",
-        "lock_operation_failed": "Schließvorgang fehlgeschlagen: {{operation}}",
-        "lock_alarm": "Schlossalarm {{alarm}}",
+        "lock_operation_failed": "Schließvorgang fehlgeschlagen: {{operation}} ({{error}})",
+        "lock_alarm": "Schlossalarm: {{alarm}}",
         "door_state_changed": "Tür: {{door}}",
         "lock_user_changed": "Benutzer oder Zugangsdaten des Schlosses geändert",
         "lock_state_changed": "Schloss außerhalb von Attraccess geändert: {{lock}}",
@@ -1023,6 +1023,28 @@
         "node_health_changed": "Das Gerät {{transition}}",
         "reconciliation_run": "Abgleich nach {{trigger}}",
         "ota_update": "Firmware-Update"
+      },
+      "alarm": {
+        "0": "Schloss blockiert",
+        "1": "Schloss auf Werkseinstellungen zurückgesetzt",
+        "3": "Funkmodul des Schlosses neu gestartet",
+        "4": "Zu oft falscher Code eingegeben",
+        "5": "Abdeckung entfernt",
+        "6": "Tür aufgebrochen",
+        "7": "Tür steht offen",
+        "8": "Erzwungene Öffnung (Bedrohung)"
+      },
+      "operationError": {
+        "0": "unbekannter Fehler",
+        "1": "ungültige Zugangsdaten",
+        "2": "Benutzer deaktiviert",
+        "3": "eingeschränkt",
+        "4": "Batterie zu schwach"
+      },
+      "commandOutcome": {
+        "reported": "vom Gerät bestätigt",
+        "failed": "fehlgeschlagen",
+        "uncertain": "Ergebnis unklar"
       }
     }
   },

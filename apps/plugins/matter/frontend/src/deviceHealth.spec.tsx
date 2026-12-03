@@ -211,6 +211,30 @@ describe('Actuation History', () => {
     expect(within(history).queryByTestId('matter-history-more')).not.toBeInTheDocument();
   });
 
+  it('names lock alarms, operation errors and command outcomes instead of showing their codes', async () => {
+    devices.getNode.mockResolvedValue(detail('node-1'));
+    devices.getNodeHistory.mockResolvedValue({
+      status: 'ok',
+      items: [
+        entry('1', { action: 'matter.lock_alarm', origin: 'device', details: { alarm: 0 } }),
+        entry('2', { action: 'matter.lock_operation_failed', details: { lockOperationType: 1, operationError: 1 } }),
+        entry('3', {
+          action: 'matter.command_outcome',
+          origin: 'attraccess_command',
+          details: { outcome: 'uncertain' },
+        }),
+      ],
+      nextCursor: null,
+    });
+    renderMatter('/matter/devices/node-1');
+    const history = await screen.findByTestId('matter-history');
+    await waitFor(() => expect(within(history).getAllByTestId('matter-history-entry')).toHaveLength(3));
+    const [alarm, failed, outcome] = within(history).getAllByTestId('matter-history-entry');
+    expect(alarm).toHaveTextContent('Lock alarm: Lock jammed');
+    expect(failed).toHaveTextContent('Lock operation failed: Unlocked (invalid credential)');
+    expect(outcome).toHaveTextContent('Attraccess command: outcome uncertain');
+  });
+
   it('says the history is unavailable instead of showing an empty one', async () => {
     devices.getNode.mockResolvedValue(detail('node-1'));
     devices.getNodeHistory.mockRejectedValue(new Error('The audit log cannot be read right now.'));

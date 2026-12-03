@@ -1012,8 +1012,8 @@
       },
       "action": {
         "lock_operated": "{{operation}}",
-        "lock_operation_failed": "Lock operation failed: {{operation}}",
-        "lock_alarm": "Lock alarm {{alarm}}",
+        "lock_operation_failed": "Lock operation failed: {{operation}} ({{error}})",
+        "lock_alarm": "Lock alarm: {{alarm}}",
         "door_state_changed": "Door: {{door}}",
         "lock_user_changed": "Lock users or credentials changed",
         "lock_state_changed": "Lock changed outside Attraccess: {{lock}}",
@@ -1023,6 +1023,28 @@
         "node_health_changed": "The device {{transition}}",
         "reconciliation_run": "Reconciliation after {{trigger}}",
         "ota_update": "Firmware update"
+      },
+      "alarm": {
+        "0": "Lock jammed",
+        "1": "Lock reset to factory settings",
+        "3": "Lock radio power cycled",
+        "4": "Wrong code entered too often",
+        "5": "Front escutcheon removed",
+        "6": "Door forced open",
+        "7": "Door ajar",
+        "8": "Forced user (duress)"
+      },
+      "operationError": {
+        "0": "unspecified error",
+        "1": "invalid credential",
+        "2": "user disabled",
+        "3": "restricted",
+        "4": "battery too low"
+      },
+      "commandOutcome": {
+        "reported": "confirmed by the device",
+        "failed": "failed",
+        "uncertain": "outcome uncertain"
       }
     }
   },
