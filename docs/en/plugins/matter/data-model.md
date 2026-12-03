@@ -215,7 +215,7 @@ these is known, 10 minutes apply. A long-idle (LIT) lock that checks in once an 
 
 Observation can break: the subscription is lost, the device restarts, the sidecar restarts, or the plugin's event
 stream misses events. The plugin then reconciles explicitly, records the trigger (`subscription_reestablished`,
-`node_restarted`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`, `commissioned`, `manual`) as
+`node_restarted`, `administrators_changed`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`, `commissioned`, `manual`) as
 `lastTrigger` in the reconciliation status, and:
 
 1. applies the inventory as before,

@@ -542,6 +542,7 @@ const TRIGGER_RANK: readonly ReconciliationTrigger[] = [
   'missed_sequence',
   'node_restarted',
   'subscription_reestablished',
+  'administrators_changed',
   'recovery',
   'manual',
   'commissioned',

@@ -1005,6 +1005,7 @@
         "missed_sequence": "missed events",
         "subscription_reestablished": "subscription restored",
         "node_restarted": "device restart",
+        "administrators_changed": "administrator change",
         "fabric_mismatch": "fabric mismatch",
         "commissioned": "commissioning",
         "manual": "manual run",

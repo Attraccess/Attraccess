@@ -1005,6 +1005,7 @@
         "missed_sequence": "verpassten Ereignissen",
         "subscription_reestablished": "wiederhergestelltem Abonnement",
         "node_restarted": "Geräteneustart",
+        "administrators_changed": "Administratoränderung",
         "fabric_mismatch": "Fabric-Abweichung",
         "commissioned": "Inbetriebnahme",
         "manual": "manuellem Lauf",

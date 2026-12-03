@@ -265,6 +265,8 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       if (previous === null) return;
       const live = payload.source === 'subscription_report' && payload.priming !== true;
       effects.audits.push(fabricsChangedAudit(target, payload, previous, live ? 'live' : 'recovered', receivedAt));
+      // The device's list of other administrators is read by reconciliation; a recovered change was found by one.
+      if (live) effects.reconcile.push({ trigger: 'administrators_changed', nodeRef: target.node.id });
     });
     await this.release(effects);
   }

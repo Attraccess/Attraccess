@@ -98,6 +98,7 @@ export const RECONCILIATION_TRIGGERS = [
   'missed_sequence',
   'subscription_reestablished',
   'node_restarted',
+  'administrators_changed',
   'fabric_mismatch',
   'commissioned',
   'manual',

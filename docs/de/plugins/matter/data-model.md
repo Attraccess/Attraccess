@@ -216,7 +216,7 @@ Ruhezeit (LIT), das sich einmal pro Stunde meldet, ist daher etwa 90 Minuten lan
 
 Die Beobachtung kann abreißen: Das Abonnement geht verloren, das Gerät startet neu, der Sidecar startet neu, oder dem
 Ereignisstrom des Plugins fehlen Ereignisse. Das Plugin gleicht dann ausdrücklich ab, trägt den Auslöser
-(`subscription_reestablished`, `node_restarted`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`,
+(`subscription_reestablished`, `node_restarted`, `administrators_changed`, `sidecar_restart`, `missed_sequence`, `fabric_mismatch`, `connect`,
 `commissioned`, `manual`) als `lastTrigger` im Abgleichsstatus ein und
 
 1. übernimmt das Inventar wie bisher,

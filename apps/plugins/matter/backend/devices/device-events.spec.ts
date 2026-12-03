@@ -155,6 +155,8 @@ describe('Matter device events, health and Actuation History', () => {
     });
 
     it('records another ecosystem gaining or losing access from the fabric count, after the first value', async () => {
+      const requested: [string, string[]][] = [];
+      events.onReconcileNeeded((trigger, nodeRefs) => requested.push([trigger, nodeRefs]));
       const fabrics = (value: number, ms: number, extra: Partial<DeviceStatePayload> = {}) =>
         events.ingestCommissionedFabrics(
           {
@@ -180,6 +182,8 @@ describe('Matter device events, health and Actuation History', () => {
         ['fabric_removed', 'recovered', { kind: 'system' }],
       ]);
       expect(history()[0].details).toMatchObject({ origin: 'external_fabric', commissionedFabrics: 2 });
+      // A live change refreshes the device's administrator list; the recovered one came from a reconciliation.
+      expect(requested).toEqual([['administrators_changed', [await nodeRef()]]]);
     });
 
     it('records one command outcome per request and outcome, with the requester as a detail only', async () => {
