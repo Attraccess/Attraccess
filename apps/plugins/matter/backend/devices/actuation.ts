@@ -153,6 +153,10 @@ export function actuationOf(event: DeviceEventPayload, facts: OriginFacts): Actu
     }
   }
   if (event.clusterId === ACCESS_CONTROL && (event.eventId === 0 || event.eventId === 1)) {
+    // Access control events are fabric-scoped: only changes to Attraccess's own fabric reach it. One made over a PASE
+    // session (`adminPasscodeId` set) is the commissioner granting itself access while adding the device, which is
+    // already recorded as `node_commissioned`; it is not another administrator.
+    if (data !== null && data.adminPasscodeId !== null && data.adminPasscodeId !== undefined) return null;
     return {
       action: 'matter.administrators_changed',
       category: 'security',

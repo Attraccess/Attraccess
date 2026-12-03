@@ -64,6 +64,13 @@ describe('Actuation History mapping', () => {
       action: 'matter.administrators_changed',
       details: { change: 'access_control_changed' },
     });
+    // Attraccess's own commissioner writing the ACL over PASE is the commissioning, not another administrator.
+    expect(
+      actuationOf(event(0x001f, 0, { adminNodeId: null, adminPasscodeId: 0, changeType: 1, fabricIndex: 1 }), facts),
+    ).toBeNull();
+    expect(
+      actuationOf(event(0x001f, 0, { adminNodeId: '42', adminPasscodeId: null, changeType: 0, fabricIndex: 1 }), facts),
+    ).toMatchObject({ action: 'matter.administrators_changed' });
     expect(actuationOf(event(0x0028, 2, {}), facts)).toMatchObject({ details: { change: 'node_left' } });
     expect(actuationOf(event(0x0028, 0, {}), facts)).toBeNull();
     expect(actuationOf(event(0x0006, 0, {}), facts)).toBeNull();
