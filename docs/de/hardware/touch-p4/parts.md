@@ -161,7 +161,7 @@ Display-Panel, das JLCPCB nicht bestückt.
     LIS2DH12 U702 (181, 0,49), Spulen L103 und L201 (926, 0,02).
 - Die größten Zeilen bei 1000 Platinen sind das PoE-Modul (4,50), der ESP32-P4 (4,47), der PN532 (3,72)
   und das ESP32-C5-Modul (3,16).
-- Bei 1000 Platinen schlägt JLCPCB einen 2-x-1-Nutzen vor (182 x 143,5 mm, 500 Nutzen), um die
+- Bei 1000 Platinen schlägt JLCPCB einen 2-x-1-Nutzen vor (182 x 145,5 mm, 500 Nutzen), um die
   Bestückungskosten zu senken. Nicht angefragt.
 - Die WLAN-Version lässt die Ethernet- und PoE-Bauteile weg; allein das PoE-Modul kostet 4,50 pro Platine.
 - **Nach diesem Angebot** kamen für die Tap-Kachel acht SK6812MINI-E (D710 bis D717) und acht 100-nF-Kondensatoren
@@ -178,7 +178,7 @@ Display-Panel, das JLCPCB nicht bestückt.
   Elektrolytkondensator und die Zeile des 91 k brachten etwa 0,1 bei 5 Platinen); das nächste Angebot bestätigt es.
 - **Ebenfalls nach diesem Angebot** das Trägerfilter in der LED-Datenleitung, wo sie die Lücke um die NFC-Schleife
   kreuzt: ein 2,2 k (R709) und ein 39 pF (C727), Teilenummern, die die Platine schon hat: keine neue Zeile, zwei
-  Bestückungen. Fällt beim Abstimmen der NFC-Anpassung ihr 39 pF weg, behält C727 diese Zeile.
+  Bestückungen. Die NFC-Anpassung nutzt seit Dezember 2026 kein 39 pF mehr, C727 behält diese Zeile allein.
 - **Externe Prüfung, 29. November 2026** (Live-Preise und Bestand bei JLCPCB an diesem Tag, alles Extended-Bauteile):
 
   | Änderung | Bauteil | Preis bei 1 / 1000 | Bestand | Zeilen |
@@ -234,8 +234,8 @@ NFC-Anpassung, die 3,9 k des Empfangsteilers). Die Ausnahmen:
 - Die drei Kondensatoren des DC-Eingangs: Das Basic-Bauteil 10 uF / 50 V passt auf ihre Pads, ist dort
   aber das falsche Bauteil ([Designnotizen](hardware/touch-p4/design-notes.md#stromversorgung)).
 - Der 499-k-Teilerwiderstand des Kernwandlers, den Espressifs Checkliste verlangt.
-- 39 pF, 180 pF und 220 pF der NFC-Anpassung, 1,5 Ohm und 6,19 k: Es gibt kein Basic- oder
-  Preferred-Bauteil mit diesem Wert. 39 pF, 180 pF und 1,5 Ohm sind Abstimmwerte, die die ersten Platinen
+- 56 pF, 270 pF und 220 pF von NFC-Filter und -Anpassung, die Dämpfungswiderstände von 1 Ohm und 0,25 W und 6,19 k: Es gibt kein Basic- oder
+  Preferred-Bauteil mit diesem Wert (1 Ohm gibt es, ausgelegt für 0,1 W: zu wenig am ungünstigsten Ende). 56 pF, 270 pF und 1 Ohm sind Abstimmwerte, die die ersten Platinen
   ohnehin ändern werden.
 - Der Strompfad: eFuse, Ideal-Dioden-Controller und sein MOSFET, Supervisor, die zwei TVS des DC-Eingangs
   (SMBJ28A, SMBJ28CA), der 33-uF-Hybridkondensator und sein 0,33-Ohm-Widerstand im Gehäuse 2512, die drei

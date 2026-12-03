@@ -42,7 +42,7 @@ class DesignTest(unittest.TestCase):
         folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'kicad', 'lib',
                               'attractap.3dshapes')
         names = {p.fp.split(':')[1] for p in self.d.parts.values() if p.lcsc}
-        names.discard('NFC_Antenna_4T')                                  # copper only
+        names.discard('NFC_Antenna_3T')                                  # copper only
         self.assertEqual(sorted(n for n in names if n not in lib_models.MODELS
                                 or not os.path.exists(os.path.join(folder, n + '.stpz'))), [])
 
@@ -321,22 +321,30 @@ class GeometryTest(unittest.TestCase):
             self.assertGreater(math.hypot(max(x1 - ex, 0, ex - x2), max(y1 - ey, 0, ey - y2)), spot)
 
     def test_led_ring_is_even_and_round_the_tile_centre(self):
-        # 16 LEDs on a square ring round the tile's centre, the same offset on every side, evenly spaced along
-        # the ring (also round the corners), each cut-out 1.03 mm or more from the loop's copper
+        # 16 LEDs on a ring round the tile's centre, LED_RING_X to the sides and LED_RING_Y up and down, four
+        # per side, evenly spaced on each side; round a corner the mean of the two sides' pitches, so no step
+        # along the ring differs from another by more than 9 %; each cut-out 1.03 mm or more from the loop's
+        # copper above and below it, 0.43 mm beside it
         leds = geometry.LEDS
         cx, cy = geometry.TILE_C
-        s = geometry.LED_RING
+        sx, sy = geometry.LED_RING_X, geometry.LED_RING_Y
         self.assertEqual(len(leds), geometry.LED_COUNT)
         self.assertEqual(geometry.ANT_C, geometry.TILE_C)
-        for x, y, _rot in leds:
-            self.assertAlmostEqual(max(abs(x - cx), abs(y - cy)), s)
+        for x, y, rot in leds:
+            if rot in (0, 180):
+                self.assertAlmostEqual(abs(y - cy), sy)
+            else:
+                self.assertAlmostEqual(abs(x - cx), sx)
         steps = [abs(xb - xa) + abs(yb - ya) for (xa, ya, _), (xb, yb, _) in zip(leds, leds[1:] + leds[:1])]
+        pitches = (geometry.LED_PITCH_X, geometry.LED_PITCH_Y, (geometry.LED_PITCH_X + geometry.LED_PITCH_Y) / 2)
         for d in steps:
-            self.assertAlmostEqual(d, geometry.LED_PITCH)
-        hw, hh = geometry.ANT_W / 2 + 0.4, geometry.ANT_H / 2 + 0.25     # loop copper: feed pad, outer track
+            self.assertTrue(any(abs(d - p) < 1e-6 for p in pitches), d)
+        self.assertLess(max(steps) / min(steps), 1.09)
+        hw = max(geometry.ANT_W / 2 + 0.4, geometry.ANT_COPPER_W / 2)      # loop copper: feed pad, outer track
+        hh = geometry.ANT_COPPER_H / 2
         for x1, y1, x2, y2 in geometry.led_cutouts():
-            gap = max(cx - hw - x2, x1 - cx - hw, cy - hh - y2, y1 - cy - hh)
-            self.assertGreaterEqual(gap, 1.03 - 1e-6)
+            side, row = max(cx - hw - x2, x1 - cx - hw), max(cy - hh - y2, y1 - cy - hh)
+            self.assertGreaterEqual(max(side - 0.43, row - 1.03), -1e-6)
 
     def test_gap_round_the_nfc_loop_lies_between_two_leds_and_has_no_screw(self):
         # board_setup.py keeps the copper round the loop open between the loop's right edge and the Ethernet
@@ -358,7 +366,7 @@ class GeometryTest(unittest.TestCase):
         self.assertEqual(placement.led_gap_index() + 1, circuit_io.GAP_LED)
         k = placement.led_gap_index()
         x1, y1, x2, y2 = geometry.NFC_GAP
-        rx, ry = placement.led_frame(k)(geometry.LED_PITCH / 2, 0.75)
+        rx, ry = placement.led_frame(k)(geometry.LED_PITCH_Y / 2, 0.75)
         self.assertTrue(x1 < rx < x2 and y1 + 0.8 < ry < y2 - 0.8)
         cx, cy = placement.led_frame(k + 1)(*placement.LED_FILTER_C)
         self.assertFalse(x1 - 1 < cx < x2 + 1 and y1 - 1 < cy < y2 + 1)
@@ -367,11 +375,11 @@ class GeometryTest(unittest.TestCase):
         # the case's boss round each hole keeps its distance from the tile's body (the LED ring plus a margin,
         # rounded corners of 5 to 6 mm: 5 mm is the worse case), and each hole has board round it
         cx, cy = geometry.TILE_C
-        half = geometry.LED_RING + geometry.TILE_BODY_MARGIN
+        half_x = geometry.LED_RING_X + geometry.TILE_BODY_MARGIN
+        half_y = geometry.LED_RING_Y + geometry.TILE_BODY_MARGIN
         for hx, hy in geometry.MOUNT_HOLES:
             for corner in (5.0, geometry.TILE_BODY_CORNER):
-                inner = half - corner
-                dx, dy = max(abs(hx - cx) - inner, 0), max(abs(hy - cy) - inner, 0)
+                dx, dy = max(abs(hx - cx) - (half_x - corner), 0), max(abs(hy - cy) - (half_y - corner), 0)
                 self.assertGreaterEqual(math.hypot(dx, dy) - corner - geometry.TILE_BOSS_R, geometry.TILE_BOSS_GAP,
                                         (hx, hy))
             web = geometry.MOUNT_HOLE_R + geometry.MOUNT_WEB

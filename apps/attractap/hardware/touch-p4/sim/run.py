@@ -37,7 +37,7 @@ def solvers():
 
 
 def nfc(board):
-    print('NFC loop at 13.56 MHz (4 turns, from the antenna footprint)')
+    print('NFC loop at 13.56 MHz (%d turns, from the antenna footprint)' % geometry.ANT_TURNS)
     free = nfc_loop.loop(board, copper=False)
     on_board = nfc_loop.loop(board)
     on_metal = nfc_loop.loop(board, wall=nfc_loop.WALL_BEHIND)
@@ -46,10 +46,13 @@ def nfc(board):
                           ('on the board, metal wall %d mm behind the loop' % nfc_loop.WALL_BEHIND, on_metal),
                           ('with metal across the gap in the copper around it', bridged)):
         print('   %-52s %.3f uH, %.2f ohm' % (label, l * 1e6, r))
-    # the field solver against two published closed forms for the loop alone (Mohan et al. 1999, 2-3 %)
-    for name, l in zip(('modified Wheeler formula', 'current-sheet expression'), nfc_loop.closed_forms()):
-        check(abs(free[0] / l - 1) < 0.06, 'in free air by the %s (Mohan et al. 1999): %.3f uH, the solver %+.1f %%'
-              % (name, l * 1e6, (free[0] / l - 1) * 100))
+    # the field solver at 1 kHz (no skin or proximity effect) against two independent references
+    dc = nfc_loop.loop(board, copper=False, f=1e3)[0]
+    print('   in free air at 1 kHz                                 %.3f uH' % (dc * 1e6))
+    for name, l in zip(('modified Wheeler formula (Mohan et al. 1999)', "sum of Grover's formula over the straight segments"),
+                       nfc_loop.closed_forms(board)):
+        check(abs(dc / l - 1) < 0.06, 'in free air at 1 kHz by the %s: %.3f uH, the solver %+.1f %%'
+              % (name, l * 1e6, (dc / l - 1) * 100))
     # no closed copper round the loop, on any layer: every net alone, and the supply nets together
     for what, closes in shorted_turn.check(board):
         check(not closes, 'no closed copper round the loop: %s' % what)
@@ -76,7 +79,8 @@ def nfc(board):
               % (label, 100 * (many_i > nfc_match.I_MAX).mean()))
         check(v_rx < nfc_match.RX_MAX and (many_v > nfc_match.RX_MAX).mean() < 0.01,
               '%s: receiver input below 4 Vpp (%.1f %% of boards above)' % (label, 100 * (many_v > nfc_match.RX_MAX).mean()))
-        check(i_loop ** 2 / 2 * p['Rq'] < 0.1, '%s: %.0f mW in each damping resistor, rated 100 mW' % (label, i_loop ** 2 / 2 * p['Rq'] * 1e3))
+        check(i_loop ** 2 / 2 * p['Rq'] < 0.1, '%s: %.0f mW in each damping resistor, below 100 mW (rated 250 mW)'
+              % (label, i_loop ** 2 / 2 * p['Rq'] * 1e3))
     # the field a card finds in front of the reader: ISO/IEC 14443 asks for 1.5 to 7.5 A/m
     d = np.arange(nfc_loop.FRONT, 60.0, 0.5)
     for label, (l, r), wall in (('wall of wood or stone', on_board, None), ('metal wall', on_metal, nfc_loop.WALL_BEHIND)):
@@ -86,7 +90,7 @@ def nfc(board):
         check(h[0] < nfc_loop.H_MAX and reach > 10,
               '%s: %.1f A/m at a card on the case (limit 7.5), 1.5 A/m up to %.0f mm in front of the case'
               % (label, h[0], reach))
-    safe = [l for l in np.arange(0.90, 1.50, 0.01)
+    safe = [l for l in np.arange(0.55, 0.95, 0.01)
             if (nfc_match.spread(p, l * 1e-6, on_board[1], nfc_loop.C_LOOP, n=4000)[0] > nfc_match.I_LIMIT).mean() < 0.01]
     print('   with parts of 5 %% the transmitter stays below 100 mA for a loop of %.2f to %.2f uH' % (safe[0], safe[-1]))
     l, r = on_board

@@ -110,19 +110,25 @@ tamper sensors, copper, hot loops, assembly.
 
 ### Approved: clone the red PN532 module's antenna
 
-The loop on revision A (4 turns, 35 x 37 mm) is simulated, not proven. The red PN532 module V3 (Elechouse design,
-42.7 x 40.4 mm, PCB antenna, 5 to 7 cm range by its manual) is what today's readers use with this firmware and these
+The loop on revision A (4 turns, 35 x 37 mm) was simulated, not proven. The red PN532 module V3 (Elechouse design,
+42.7 x 40.2 mm, PCB antenna, 5 to 7 cm range by its manual) is what today's readers use with this firmware and these
 cards. Its schematic, layout and licence are not published, and the many copies of it differ, so the antenna is taken
 from a module out of a reader in use, by measurement:
 
-1. Scan both sides at 1:1. Measure the loop: outline, turns, track width and pitch, feed points, and the copper and
-   parts near it.
+1. **Done (December 2026).** Measured on a sample from photos of both sides, a backlit photo, the board sanded down
+   to the copper, and calipers: 3 turns of 0.95 mm track, all the same width; the outer copper 0.73 mm in from the
+   module's edge; 45 degree corners, the inner edge of the innermost turn's corner 2.48 mm long. The gaps between the
+   turns were too narrow to measure; 0.15 mm (pitch 1.1 mm) fits the photos. The generator now draws this loop
+   (`NFC_Antenna_3T`, 38.7 x 41.2 mm of copper, turned by 90 degrees against the module), see [NFC](#nfc).
 2. Measure the loop's inductance and resistance at 13.56 MHz with a network analyser, and the matching parts (EMC
    filter, series and parallel capacitors, damping resistors, receive path) with an LCR meter after desoldering.
 3. Measure the module as it is: resonance and transmitter current, as the target for the board.
 4. Put the measured loop and values into `sim/nfc_loop.py` and `sim/nfc_match.py`; they must agree with step 3.
 5. In the generator: the same loop and matching values, and the module's clearance to copper and metal. The NFC zone,
-   LED ring, tap tile and case grow round it; the LED data line stays out of the loop's gap (point 16).
+   LED ring, tap tile and case grow round it; the LED data line stays out of the loop's gap (point 16). **Board
+   done** with the measured loop and matching calculated for it (the module's own values follow from step 2): board
+   2 mm taller, ring and tile 3.7 mm taller, the lower mounting holes moved. **The case is not adjusted yet:** it
+   still fits the board before this change (tile, its flange and opening, light lines, the lower bosses).
 6. Bring-up compares the read range with a reader in use, with the display fitted.
 
 The PN532 chip and the firmware stay as they are. We take dimensions and values measured from the part, not the
@@ -134,7 +140,7 @@ The 3D-printable case itself is described in [Case](hardware/touch-p4/case.md).
 
 | Item | Position |
 |---|---|
-| Board | 86 x 143.5, corner radius 2, both bottom corners cut away |
+| Board | 86 x 145.5, corner radius 2, both bottom corners cut away |
 | Strip above the display | y 0 to 7: the Wi-Fi antenna, two mounting holes |
 | Wi-Fi module | x 20.1 to 35.5, y 0.3 to 21.6 (pad centre 27.8, 13.9), antenna up; its converter in the column left of it |
 | Cut in the top edge under the Wi-Fi antenna | x 8.6 to 37.5, y 0 to 6.0; no copper on any layer for x below 50.5, y below 6.3 |
@@ -142,14 +148,14 @@ The 3D-printable case itself is described in [Case](hardware/touch-p4/case.md).
 | LCD module (metal back) | x 5.6 to 80.4, y 12.8 to 89.4 |
 | Flex slot (behind the display) | x 33.05 to 54.65, y 73.3 to 83.8 |
 | Ethernet jack | x 68.8 to 84.9, y 71.2 to 92.8, opens downwards into its cut-away. Pin rows at y 73.0 and 75.55, behind the display |
-| Cut-away for the Ethernet plug | x above 69.5, y above 92.5 (16.5 x 51); in its bottom a tab of board round the fourth mounting hole, x 69.5 to 73.5, y 135.5 to 143.5 |
-| Cut-away for the DC plug | x below 12, y above 107.5 (12 x 36) |
-| Tap tile (on the case) | centred at (43, 117), on the case's centre line; loop, LED ring and tile share this centre |
-| NFC loop | 35 x 37, centre (43, 117), on the display side |
-| LEDs | 16 on a square ring 21.4 from (43, 117) on every side (x 21.6 and 64.4, y 95.6 and 138.4), four per side at 5.35 and 16.05 from the side's middle, 10.7 apart along the ring; each in a 3.4 x 3.0 window with relieved corners, long side along the ring |
+| Cut-away for the Ethernet plug | x above 69.5, y above 92.5 (16.5 x 53); in its bottom a tab of board round the fourth mounting hole, x 69.5 to 74.5, y 137.5 to 145.5 |
+| Cut-away for the DC plug | x below 12, y above 107.5 (12 x 38) |
+| Tap tile (on the case) | centred at (43, 118.87), on the case's centre line; loop, LED ring and tile share this centre |
+| NFC loop | 38.74 x 41.24 (outer copper), 3 turns, centre (43, 118.87), long side vertical, on the display side |
+| LEDs | 16 on a rectangular ring round (43, 118.87), 21.42 to the left and right and 23.27 up and down (x 21.58 and 64.42, y 95.6 and 142.14), four per side: 10.71 apart on the top and bottom sides, 11.64 on the left and right, half that from each corner; each in a 3.4 x 3.0 window with relieved corners, long side along the ring |
 | LED supply | switch U705, level shifter U701 and the 100 uF C725 (polymer) in a row between the flex slot and the ring's top side, x 36 to 58, y 84 to 93; the second 100 uF C726 between the DC cut-away and the ring's left side (x 12.6 to 19.2, y 110 to 117); the data line's carrier filter R709 (in the gap round the loop) and C727 at LED 6 (D707) |
 | PN532 block | below the display, chip at (21.5, 80.1), transmitter pins down towards the antenna feeds |
-| Mounting holes (3.2 mm) | (4, 3.5), (82, 3.5), (17.4, 140), (70, 140) |
+| Mounting holes (3.2 mm) | (4, 3.5), (82, 3.5), (15.5, 142), (71, 142) |
 | DC jack | x 0.2 to 9.2, y 93.6 to 108, opens downwards into the DC cut-away |
 | DC terminal | centre (15.5, 100.2), wires enter from below at 40 degrees |
 | USB-C | right board edge, y 13.5 to 22.5, opens sideways |
@@ -219,10 +225,10 @@ MIPI DSI on a 20-pin flex, 77 x 80 mm: it does not fit; using it would be a new 
 
 - **Wi-Fi antenna.** Keep metal off the strip above the display for x below 50.5: no screws, and a metal face plate
   only with a window over that strip (see [Antenna](#antenna)).
-- **Bottom corners.** The Ethernet jack opens into the right cut-away (16.5 x 51), the DC jack into the left one (12 x
-  36). Plugs and cables stay inside the board outline and go down or back into the wall. A tab of board round the
-  fourth mounting hole fills the bottom of the right cut-away (x 69.5 to 73.5, y 135.5 to 143.5, see Mounting holes);
-  above it the cut-away is open for 43 mm.
+- **Bottom corners.** The Ethernet jack opens into the right cut-away (16.5 x 53), the DC jack into the left one (12 x
+  38). Plugs and cables stay inside the board outline and go down or back into the wall. A tab of board round the
+  fourth mounting hole fills the bottom of the right cut-away (x 69.5 to 74.5, y 137.5 to 145.5, see Mounting holes);
+  above it the cut-away is open for 45 mm.
 - **Ethernet plug room.** What counts is the stiff part below the jack (body and boot, less the 13.5 mm inside the
   jack): 24 to 31 mm for common moulded patch cables (37 to 44 mm overall).
 
@@ -252,43 +258,41 @@ MIPI DSI on a 20-pin flex, 77 x 80 mm: it does not fit; using it would be a new 
   the board there.
 - **USB-C** is on the side edge behind the display and needs no housing opening if flashing is done before assembly.
 - **Mounting holes.** No outer-layer tracks within 3.3 mm of a hole centre (screw heads or standoffs up to 6.6 mm). The
-  case puts a boss of radius 3.7 round each hole. The tile's flange, flat on the display side, reaches 23.6 mm from
-  the tile's centre (47.2 mm square, corners r 7). The two lower holes stand below the tile, one on each side: (17.4,
-  140) between the tile and the DC cut-away, clear of the ring's lower left LED (1.9 mm of board to the lower edge),
-  and (70, 140) in a tab of board in the bottom of the Ethernet cut-away. Both bosses clear the flange's rounded
-  corners (0.3 and 1.5 mm), so the flange has no notch.
+  case puts a boss of radius 3.7 round each hole. The two lower holes stand below the tile's lower corners, 1.9 mm of
+  board to the lower edge: (15.5, 142) between the tile and the DC cut-away, as close to the cut-away as its 1.9 mm of
+  board allows, and (71, 142) in a tab of board in the bottom of the Ethernet cut-away. Against the tile's body (the
+  LED ring plus 0.8 mm, corners r 5 to 6) the bosses keep 2.35 and 2.8 mm (`test_design.py` asks for 0.3). With the
+  copied NFC loop (December 2026) the ring reaches 3.7 mm further down; the holes moved 2 mm down with the board's
+  lower edge and outwards (from (17.4, 140) and (70, 140)).
   - **History.** The fourth hole stood in the gap of the copper round the NFC loop at (66.3, 117) until the tap tile
     grew to about 44 mm. Right of the tile a boss clear of the flange needs x 70.3 or more, and the cut-away leaves
     66.0 at most for the 1.9 mm of board the other holes have. So the hole went left of the tile, to (16, 122), and
     the lower right quarter of the board had no screw: the tile's back was to hold it. In the first printed case
     (28 November 2026) it did not, and the board had no stability there.
-  - **The tab.** 1.9 mm of board round the hole (a circle of r 3.5) down to the lower board edge: x 69.5 to 73.5,
-    y 135.5 to 143.5, its inside corner at the cut-away's edge r 1, its outer lower corner r 2
-    (`geometry.ETH_TAB_*`). Above it the cut-away stays open from y 92.5 to 135.5, 42.7 mm below the jack's opening:
-    12 mm more than the stiff part of common patch cables needs. Plug, boot and cable lie behind the board (the
+  - **The tab.** 1.9 mm of board round the hole (a circle of r 3.5) down to the lower board edge: x 69.5 to 74.5,
+    y 137.5 to 145.5, its inside corner at the cut-away's edge r 1, its outer lower corner r 2
+    (`geometry.ETH_TAB_*`). Above it the cut-away stays open from y 92.5 to 137.5, 44.7 mm below the jack's opening:
+    13.7 mm more than the stiff part of common patch cables needs. Plug, boot and cable lie behind the board (the
     plug 6.15 to 14.15 mm from the wall, the component side at 16.9), so a tab in the board's plane is not in their
     way.
-  - **Position.** The mirror image of the third hole about the tile's centre line is (68.6, 140). There the lower
-    right LED's 5 V via (67.0, 137.65) and its track would sit under the screw head, inside the 3.3 mm keep-out:
-    the ring's LEDs all face the same way round it, so its 5 V vias are not mirrored. At (70, 140) the via's pad
-    edge is 3.41 mm from the hole centre. The fiducial FID803 moved from (67, 141) to (63, 141.5) to make room.
+  - **Position.** The mirror image of the third hole about the tile's centre line is (70.5, 142). The ring's LEDs all
+    face the same way round it, so their 5 V vias are not mirrored; at (71, 142) the lower right LED's 5 V via
+    (67.0, 140.9) stays 4.1 mm from the hole centre. The fiducial FID803 sits inside the loop's lower right corner at
+    (57, 134): round the ring's corner there is no room left.
   - **Screw head and cable.** The M3 pan head (5.5 mm across, 2.4 mm high, 14.5 to 16.9 mm from the wall) lies on
-    the tab. In the case model it keeps 3.2 mm from a 5.5 mm cable running straight down from the plug on its axis
-    (x 76.8), 14.5 mm from the plug's reference body and 9.25 mm from the dock; a cable that goes down through the
-    cap's bottom notch (centre 7 mm from the wall) or bends into the wall moves away from it.
-  - **Case.** The fourth PCB boss and its insert moved with the hole, to case (-27, -90.85); the tile's flange lost
-    its notch, and the display frame (it ends at y 93.6) needs none. The boss keeps 2.8 mm from the nearest
-    faceplate magnet's boss. The tab keeps 1.0 mm from the cap's lock bar below the board's lower edge (as the rest
-    of that edge), at least 4 mm from the faceplate magnets, at least 9 mm from the plug and 12.5 mm from the dock; the
-    interference check of cap, tile, display frame, magnets, board and dock finds nothing new.
-  - **NFC.** The tab hangs on the copper below the loop and reaches nowhere near the gap at y 117, so it closes no
-    turn round the loop (`simulate`: no closed copper, the loop's inductance unchanged).
+    the tab, its edge now at x 73.75, 1 mm closer to a cable running straight down from the plug on its axis (x 76.8)
+    than in the case model, where it kept 3.2 mm from a 5.5 mm cable. Check it again with the case update.
+  - **Case.** Not adjusted yet: the case model's lower bosses and inserts still stand at (17.4, 140) and (70, 140)
+    (case (-27, -90.85) for the fourth), and its tile, flange and opening are those of the square ring.
+  - **NFC.** The tab hangs on the copper below the loop and reaches nowhere near the gap (y 117.6 to 120.1), so it
+    closes no turn round the loop (`simulate`: no closed copper).
 - **Buzzer** BZ701 fires sideways, towards the lower board edge (port on the side facing U701): leave an opening
   nearby.
 - **LEDs** need a diffuser in front of the windows: the tap tile's white body. A channel runs round the ring in the
   tile's back, over the windows, 15 to 21.8 mm from the tile's centre, under a roof 1.2 mm thick. Two lines of
   transparent ABS, 1.4 mm wide, run through the roof to the visible face, a white ring from 14.5 to 22.4 mm, and a
-  transparent halo lights the edge of the black centre ([Case](hardware/touch-p4/case.md)).
+  transparent halo lights the edge of the black centre ([Case](hardware/touch-p4/case.md)). These are the case's
+  figures for the square ring; the channel and lines follow the rectangular ring with the case update.
 - **NFC.** No metal (screws, plates, shielded cable) inside or right behind the loop.
 
 ### Case fit
@@ -646,57 +650,67 @@ standard both sides are safe to touch).
 
 ## NFC
 
-- **Loop:** 4 turns, 35 x 37 mm, 0.5 mm track, 0.9 mm pitch, display side. Simulated from the board's copper
-  (`sim/nfc_loop.py`) at 13.56 MHz: 1.27 uH / 1.20 ohm in free air, 1.25 uH / 1.23 ohm on the board on wood or stone,
-  1.20 uH / 1.24 ohm with a metal wall 18 mm behind. Own capacitance about 2.4 pF (acts like 2.5 % more inductance).
-  Not modelled: the DC terminal 6 mm away, the LED supply's electrolytics C725 and C726 (aluminium cans 6 mm above the
-  loop's upper edge and 6 mm left of its left edge, on the component side) and, on the lan version, the Ethernet plug
-  and cable 8 mm beside the loop. They, and a card or phone, lower the inductance a little.
+- **Loop:** a copy of the loop on the red PN532 module V3, measured on a sample (see [Approved: clone the red PN532
+  module's antenna](#approved-clone-the-red-pn532-modules-antenna)): 3 turns of 0.95 mm track, 1.1 mm pitch (0.15 mm
+  between the turns), 38.74 x 41.24 mm over the outer copper, 45 degree corners, display side. Turned by 90 degrees
+  against the module, its long side runs down the board, so the feeds fit between the loop and the ring's left side.
+  Footprint `NFC_Antenna_3T`, drawn by `make_lib.py` from `geometry.ANT_*`. Simulated from the board's copper
+  (`sim/nfc_loop.py`) at 13.56 MHz: 0.739 uH / 0.55 ohm in free air, 0.728 uH / 0.57 ohm on the board on wood or
+  stone, 0.695 uH / 0.58 ohm with a metal wall 18 mm behind. At 1 kHz in free air 0.756 uH, against 0.789 uH by the
+  modified Wheeler formula and 0.731 uH by Grover's formula summed over the straight segments. Own capacitance about
+  3.4 pF (2 pF between the closely spaced turns; acts like 1.8 % more inductance). Not modelled: the DC terminal
+  4 mm left of the loop, the LED supply's electrolytics C725 and C726 (aluminium cans 5 mm above the loop's upper edge
+  and 4.4 mm left of its left edge, on the component side) and, on the lan version, the Ethernet plug and cable 7 mm
+  beside the loop. They, and a card or phone, lower the inductance a little.
 - **Copper around the loop** is open in one place: a 2.5 mm gap in all layers towards the Ethernet cut-away, level
-  with the loop's centre between the ring's LEDs 5 and 6, so it is not a shorted turn (metal across the gap: 1.25 to
-  1.08 uH). The LED ring's 5 V rail (`+5V_LED`) is open there too: its 100 nF capacitors join it to ground at
+  with the loop's centre between the ring's LEDs 5 and 6, so it is not a shorted turn (metal across the gap: 0.728 to
+  0.618 uH). The LED ring's 5 V rail (`+5V_LED`) is open there too: its 100 nF capacitors join it to ground at
   13.56 MHz, so a closed rail would close the turn as well. No screw stands in the gap any more. With the gap the
-  pours take 2 %; the display's metal back takes nothing that counts.
+  pours take 1.5 %; the display's metal back takes nothing that counts.
 - **The LED data line** crosses the gap, and it does close a turn there: from LED 5's output (low impedance to its
   supply) across the gap to LED 6's input, whose capacitance and clamp diodes lead to its ground. The carrier induces
-  about 2.9 V peak in that turn (mutual inductance 164 nH to the loop, 209 mA peak in the loop; Neumann's integral
-  over the ring's square), more than the step from a low level to the input's switching threshold (about 2.4 V): LEDs
+  about 3.3 V peak in that turn (mutual inductance 153 nH to the loop, 254 mA peak in the loop; Neumann's integral
+  over the ring's rectangle), more than the step from a low level to the input's switching threshold (about 2.4 V): LEDs
   6 to 15 could take wrong bits while the field is on, and the clamp diodes rectify the carrier. So LED 6's input sits
   behind a low-pass: R709 2.2 k in the line, standing in the gap, and C727 39 pF to the LED's ground right beside its
   input, both parts the board already has.
-  - It leaves 0.14 of the carrier, 0.40 V peak, and the turn stays at 2.2 k: 0.09 ohm reflected into the loop (Q 25.2
-    to 24.7, 0.14 nH), 1.3 mA in the turn, 2 mW in R709. 1 k with 100 pF would leave 0.34 V but reflect 0.19 ohm.
+  - It leaves 0.14 of the carrier, 0.46 V peak, and the turn stays at 2.2 k: 0.08 ohm reflected into the loop (Q 24.1
+    to 23.4), 1.5 mA in the turn, 2.5 mW in R709. 1 k with 100 pF would leave 0.39 V but reflect 0.17 ohm.
   - The data edges arrive 31 to 103 ns late (time constant 86 ns). With one switching threshold between 30 and 70 % of
     the supply a pulse grows or shrinks by 73 ns at most, against the SK6812's tolerance of 150 ns on T0H (0.3 us) and
     T1H (0.6 us) at 800 kbit/s: 77 ns remain. LED 6 regenerates the signal for the rest of the chain.
   - `simulate` checks every net, and ground, both 5 V nets and 3.3 V together, for copper closed round the loop, and
     passes signal copper across the gap only behind such a filter (`shorted_turn.crossings`, parts in the gap counted
     as conducting).
-- **Damping:** 1.5 ohm per leg, Q about 25. 20 to 35 mW each, 75 mW at most with any part spread for loops up to 1.25
-  uH (rated 0.1 W).
+- **Damping:** 1 ohm per leg, Q about 24 (the loop alone has 110). 27 to 33 mW each, up to 0.1 W with the supply at
+  3.4 V, the drivers at 2 ohm, every part at its end and the loop anywhere in its window: a 0603 rated 0.25 W
+  (PS03W4F100KT5E).
 - **EMC filter:** 560 nH and 220 pF per side, corner 14.3 MHz.
-- **Matching:** series 39 pF, parallel 180 pF + 10 pF. Chosen so transmitter current and receiver input stay inside
+- **Matching:** series 56 pF, parallel 270 pF + 56 pF. Chosen so transmitter current and receiver input stay inside
   the PN532's limits (100 mA operating, 150 mA limiting; 4 Vpp at the receiver input) for the loop on either wall,
-  with room for what a card takes off. Model `sim/nfc_match.py` (driver 4 ohm, 2 to 5 ohm; supply 3.0 V, 2.7 to 3.4 V;
-  filter inductor 1 ohm); `sim/nfc_tx.cir` agrees in the time domain.
+  with room for what a card takes off, and so that both walls stay inside the limit with every part at its worst end.
+  Model `sim/nfc_match.py` (driver 4 ohm, 2 to 5 ohm; supply 3.0 V, 2.7 to 3.4 V; filter inductor 1 ohm);
+  `sim/nfc_tx.cir` agrees in the time domain.
 
   | Loop | Load TX1-TX2 | Transmitter current | Receiver input |
   |---|---|---|---|
-  | 1.00 uH | 5 + 15j ohm | about 79 mA | 3.1 Vpp |
-  | 1.10 uH | 12 + 24j ohm | about 49 mA | 1.8 Vpp |
-  | 1.20 uH | 59 + 13j ohm | about 35 mA | 1.2 Vpp |
-  | 1.25 uH | 36 - 26j ohm | about 41 mA | 1.9 Vpp |
-  | 1.30 uH | 15 - 22j ohm | about 56 mA | 2.9 Vpp |
+  | 0.62 uH | 6 + 24j ohm | about 45 mA | 2.0 Vpp |
+  | 0.67 uH | 14 + 33j ohm | about 34 mA | 1.2 Vpp |
+  | 0.70 uH (metal wall) | 33 + 40j ohm | about 31 mA | 0.9 Vpp |
+  | 0.73 uH (wood or stone) | 66 + 8j ohm | about 33 mA | 1.1 Vpp |
+  | 0.78 uH | 18 - 20j ohm | about 59 mA | 2.8 Vpp |
 
-  With 5 % parts (filter corner close to the carrier), the transmitter stays below 100 mA for loops of 0.93 to 1.39 uH
-  at exact values, 1.08 to 1.27 uH on 99 boards in 100, 1.12 to 1.25 uH with every part at its worst end. The receiver
-  stays below 4 Vpp on 99 in 100 for 1.06 to 1.26 uH. Outside, it gets worse fast (1.0 uH: one board in five above 100
-  mA; 1.3 uH: one in twenty, up to 210 mA).
-- **Receive path:** 3.9 k, 1 nF, 1 k to VMID (NXP's reference has 2.7 k, which gave 3.8 Vpp at 1.25 uH). 1.2 to 1.9
-  Vpp for loops of 1.2 to 1.25 uH, well above the 0.5 Vpp needed.
-- **Field** (simulated): 4.2 A/m at a card on the case, 3.4 A/m on a metal wall (ISO/IEC 14443: 1.5 to 7.5 A/m). It
-  falls to 1.5 A/m 19 mm in front of the case (15 mm on metal). The transmitter runs at 41 mA of 100 mA, so the
-  matching has room for more range.
+  With 5 % parts (filter corner close to the carrier), the transmitter stays below 100 mA for loops of 0.50 to 0.80 uH
+  at exact values, 0.58 to 0.76 uH on 99 boards in 100, 0.64 to 0.74 uH with every part at its worst end (there 60 mA
+  on the metal wall, 75 mA on wood or stone). The receiver stays below 4 Vpp on 99 in 100 for 0.58 to 0.76 uH. Above
+  that it gets worse fast (0.85 uH: four boards in five above 100 mA, up to 320 mA); a card or phone lowers the
+  inductance, towards the safe side. The first matching for this loop (series 47 pF, parallel 220 pF + 100 pF) gave
+  0.5 mm more range but left the metal wall outside the worst-end window.
+- **Receive path:** 3.9 k, 1 nF, 1 k to VMID. 0.9 to 1.1 Vpp for the loop on either wall, well above the 0.5 Vpp
+  needed.
+- **Field** (simulated): 4.3 A/m at a card on the case, 3.2 A/m on a metal wall (ISO/IEC 14443: 1.5 to 7.5 A/m). It
+  falls to 1.5 A/m 19 mm in front of the case (13 mm on metal), as with the old 4-turn loop (19 and 15 mm). The
+  transmitter runs at about 32 mA of 100 mA.
 - **PN532:** I2C selected with I0 high, I1 low (NXP's application note; the datasheet table alone reads either way).
   The chip's own regulator feeds analog and transmitter supply; reset threshold 0.9 x the 3.3 V supply although the
   chip runs from 5 V. The PN532's analog-supply 100 nF is 4.1 mm from its pin; the transmitter's vias take the space
@@ -706,8 +720,9 @@ standard both sides are safe to touch).
   the loop until the ring's left side needed that column; it now sits below the display, left of the flex, turned so
   its transmitter pins face down, with the same parts in the same places relative to the chip. The antenna feeds run
   from the damping resistors on the back layer between the cut-outs of the ring's upper left corner, then on the front
-  layer to the loop's ends: about 25 mm of feed pair instead of 12. That adds an estimated 10 nH (under 1 % of the
-  loop) in series, which `sim/nfc_loop.py` does not model (it takes the loop from the footprint); the tuning on the
+  layer down over the loop's outer turn to its two ends on the left side (the outer end 10.5 mm, the inner one 12 mm
+  above the centre): about 25 mm of feed pair instead of 12. That adds an estimated 10 nH (1.4 % of the loop) in
+  series, which `sim/nfc_loop.py` does not model (it takes the loop from the footprint); the tuning on the
   assembled unit takes it in.
 
 These are starting values. Measure the loop first, then tune C513/C517, C514/C515/C518/C519, R504/R505 and R506 with a
@@ -718,15 +733,22 @@ in ([Bring-up plan](hardware/touch-p4/bring-up.md)).
 
 16 SK6812MINI-E, reverse mounted: each shines through a window in the board into the tap tile's white body, a light
 guide that lies flat on the display side round the loop. The case puts the tile's white ring, 7.9 mm wide (14.5 to
-22.4 mm from the centre), with two lines of transparent ABS, over the ring.
+22.4 mm from the centre), with two lines of transparent ABS, over the ring (figures for the square ring before the
+copied loop; the case update makes them rectangular).
 
-- **Ring.** A square 21.4 mm from the tile's centre (43, 117) on every side. That is as tight as the loop allows: the
-  windows keep the 1.03 mm from the loop's copper (18.75 mm from the centre above and below) that the old top row had;
-  left and right the loop is narrower, 1.88 mm. Each LED's long side lies along the ring.
-- **Count and pitch.** The ring is 171 mm round; 16 LEDs are 10.7 mm apart, four per side, half a pitch from each
-  corner, so the spacing stays the same round the corners (two LEDs 5.35 mm either side of each corner). Through
+- **Ring.** A rectangle round the tile's centre (43, 118.87), following the loop's outline: 21.42 mm to the left and
+  right, 23.27 mm up and down. That is as tight as the loop allows: above and below, the windows keep 1.03 mm from
+  the loop's copper, as the old top row did; at the sides only 0.43 mm, because with more the upper left LED would
+  run into the DC terminal J103 (their courtyards touch, as before). The ring's top row stays at y 95.6, below the
+  PN532 block and the LED supply's strip, so the centre moved down 1.87 mm and the board grew 2 mm at the bottom.
+  Each LED's long side lies along the ring. The ring was a square 21.4 mm from (43, 117) on every side while the
+  loop had 4 turns of 35 x 37 mm.
+- **Count and pitch.** The ring is 179 mm round; 16 LEDs, four per side, evenly spaced along each side and half that
+  side's pitch from each corner: 10.71 mm apart on the top and bottom, 11.64 mm on the sides, 11.2 mm round the
+  corners (on the square ring 10.7 mm everywhere). Through
   white ABS a spot blurs into its neighbours when the LEDs are no more than about twice its thickness apart. The pitch
-  was chosen against a solid tile, about 5 mm of white: 10.7 mm is at that limit, 12 LEDs (14.3 mm) would show spots,
+  was chosen against a solid tile, about 5 mm of white: 10.7 mm is at that limit (11.6 mm on the sides now, where the
+  open channel carries the light sideways), 12 LEDs (14.3 mm) would show spots,
   20 (8.6 mm) would add four more parts for little. The tile now has an open channel under the whole ring and a roof
   of 1.2 mm with two transparent lines through it; the channel carries the light sideways between the LEDs and
   inwards to the inner line and the halo ([Case](hardware/touch-p4/case.md)). A first print with the board shows whether the ring is even;

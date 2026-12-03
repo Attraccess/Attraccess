@@ -115,13 +115,17 @@ Hot Loops, Bestückung.
 
 ### Beschlossen: die Antenne des roten PN532-Moduls nachbauen
 
-Die Schleife auf Revision A (4 Windungen, 35 x 37 mm) ist simuliert, nicht erprobt. Das rote PN532-Modul V3
-(Elechouse-Design, 42,7 x 40,4 mm, Leiterplattenantenne, laut Handbuch 5 bis 7 cm Reichweite) verwenden die heutigen
+Die Schleife auf Revision A (4 Windungen, 35 x 37 mm) war simuliert, nicht erprobt. Das rote PN532-Modul V3
+(Elechouse-Design, 42,7 x 40,2 mm, Leiterplattenantenne, laut Handbuch 5 bis 7 cm Reichweite) verwenden die heutigen
 Leser mit dieser Firmware und diesen Karten. Schaltplan, Layout und Lizenz sind nicht veröffentlicht, und seine vielen
 Kopien unterscheiden sich; deshalb wird die Antenne von einem Modul aus einem Leser im Einsatz abgenommen, durch Messen:
 
-1. Beide Seiten im Maßstab 1:1 scannen. Die Schleife vermessen: Umriss, Windungen, Leiterbreite und Abstand,
-   Speisepunkte, Kupfer und Bauteile in ihrer Nähe.
+1. **Erledigt (Dezember 2026).** An einem Muster gemessen, anhand von Fotos beider Seiten, eines Durchlichtfotos, der
+   bis aufs Kupfer abgeschliffenen Platine und eines Messschiebers: 3 Windungen aus 0,95 mm Leiterbahn, alle gleich
+   breit; das äußere Kupfer 0,73 mm innerhalb der Modulkante; Ecken unter 45 Grad, die Innenkante der Ecke der
+   innersten Windung 2,48 mm lang. Die Abstände zwischen den Windungen waren zu schmal zum Messen; 0,15 mm (Raster
+   1,1 mm) passt zu den Fotos. Der Generator zeichnet jetzt diese Schleife (`NFC_Antenna_3T`, 38,7 x 41,2 mm Kupfer,
+   gegenüber dem Modul um 90 Grad gedreht), siehe [NFC](#nfc).
 2. Induktivität und Widerstand der Schleife bei 13,56 MHz mit einem Netzwerkanalysator messen, die Anpassbauteile
    (EMV-Filter, Serien- und Parallelkondensatoren, Dämpfungswiderstände, Empfangspfad) nach dem Auslöten mit einem
    LCR-Meter.
@@ -130,7 +134,10 @@ Kopien unterscheiden sich; deshalb wird die Antenne von einem Modul aus einem Le
    übereinstimmen.
 5. Im Generator: dieselbe Schleife und dieselben Anpasswerte sowie der Abstand des Moduls zu Kupfer und Metall.
    NFC-Bereich, LED-Ring, Kachel und Gehäuse wachsen um sie herum; die LED-Datenleitung bleibt aus dem Spalt der
-   Schleife (Punkt 16).
+   Schleife (Punkt 16). **Platine erledigt** mit der gemessenen Schleife und einer dafür berechneten Anpassung (die
+   eigenen Werte des Moduls folgen aus Schritt 2): Platine 2 mm höher, Ring und Kachel 3,7 mm höher, die unteren
+   Befestigungslöcher verschoben. **Das Gehäuse ist noch nicht angepasst:** Es passt noch zur Platine vor dieser
+   Änderung (Kachel, ihr Flansch und ihre Öffnung, Lichtlinien, die unteren Schraubdome).
 6. Die Inbetriebnahme vergleicht die Lesereichweite mit einem Leser im Einsatz, mit montiertem Display.
 
 PN532-Chip und Firmware bleiben, wie sie sind. Übernommen werden am Bauteil gemessene Maße und Werte, nicht die
@@ -142,7 +149,7 @@ Das 3D-druckbare Gehäuse selbst ist unter [Gehäuse](hardware/touch-p4/case.md)
 
 | Element | Position |
 |---|---|
-| Platine | 86 x 143,5, Eckenradius 2, beide unteren Ecken ausgeschnitten |
+| Platine | 86 x 145,5, Eckenradius 2, beide unteren Ecken ausgeschnitten |
 | Streifen über dem Display | y 0 bis 7: die WLAN-Antenne, zwei Befestigungslöcher |
 | WLAN-Modul | x 20,1 bis 35,5, y 0,3 bis 21,6 (Pad-Mitte 27,8; 13,9), Antenne oben; sein Wandler in der Spalte links davon |
 | Ausschnitt im oberen Rand unter der WLAN-Antenne | x 8,6 bis 37,5, y 0 bis 6,0; kein Kupfer auf irgendeiner Lage für x unter 50,5, y unter 6,3 |
@@ -150,14 +157,14 @@ Das 3D-druckbare Gehäuse selbst ist unter [Gehäuse](hardware/touch-p4/case.md)
 | LCD-Modul (Metallrückseite) | x 5,6 bis 80,4, y 12,8 bis 89,4 |
 | Flexkabel-Schlitz (hinter dem Display) | x 33,05 bis 54,65, y 73,3 bis 83,8 |
 | Ethernet-Buchse | x 68,8 bis 84,9, y 71,2 bis 92,8, öffnet nach unten in ihren Ausschnitt. Pin-Reihen bei y 73,0 und 75,55, hinter dem Display |
-| Ausschnitt für den Ethernet-Stecker | x über 69,5, y über 92,5 (16,5 x 51); in seinem unteren Ende eine Zunge aus Platine um das vierte Befestigungsloch, x 69,5 bis 73,5, y 135,5 bis 143,5 |
-| Ausschnitt für den DC-Stecker | x unter 12, y über 107,5 (12 x 36) |
-| Tap-Kachel (am Gehäuse) | Mitte (43; 117), auf der Mittellinie des Gehäuses; Schleife, LED-Ring und Kachel haben diese Mitte gemeinsam |
-| NFC-Schleife | 35 x 37, Mitte (43; 117), auf der Displayseite |
-| LEDs | 16 auf einem quadratischen Ring, auf jeder Seite 21,4 von (43; 117) entfernt (x 21,6 und 64,4, y 95,6 und 138,4), vier je Seite bei 5,35 und 16,05 von der Seitenmitte, 10,7 voneinander entlang des Rings; jede in einem Fenster von 3,4 x 3,0 mit freigestellten Ecken, die lange Seite entlang des Rings |
+| Ausschnitt für den Ethernet-Stecker | x über 69,5, y über 92,5 (16,5 x 53); in seinem unteren Ende eine Zunge aus Platine um das vierte Befestigungsloch, x 69,5 bis 74,5, y 137,5 bis 145,5 |
+| Ausschnitt für den DC-Stecker | x unter 12, y über 107,5 (12 x 38) |
+| Tap-Kachel (am Gehäuse) | Mitte (43; 118,87), auf der Mittellinie des Gehäuses; Schleife, LED-Ring und Kachel haben diese Mitte gemeinsam |
+| NFC-Schleife | 38,74 x 41,24 (äußeres Kupfer), 3 Windungen, Mitte (43; 118,87), lange Seite senkrecht, auf der Displayseite |
+| LEDs | 16 auf einem rechteckigen Ring um (43; 118,87), links und rechts 21,42 und oben und unten 23,27 entfernt (x 21,58 und 64,42, y 95,6 und 142,14), vier je Seite: 10,71 voneinander auf der oberen und unteren Seite, 11,64 links und rechts, die Hälfte davon von jeder Ecke; jede in einem Fenster von 3,4 x 3,0 mit freigestellten Ecken, die lange Seite entlang des Rings |
 | LED-Versorgung | Schalter U705, Pegelwandler U701 und der 100-uF-Kondensator C725 (Polymer) in einer Reihe zwischen dem Flex-Schlitz und der Oberseite des Rings, x 36 bis 58, y 84 bis 93; der zweite 100-uF-Kondensator C726 zwischen dem DC-Ausschnitt und der linken Seite des Rings (x 12,6 bis 19,2, y 110 bis 117); das Trägerfilter der Datenleitung, R709 (in der Lücke um die Schleife) und C727 an LED 6 (D707) |
 | PN532-Block | unter dem Display, Chip bei (21,5; 80,1), Senderpins nach unten zu den Antennenzuleitungen |
-| Befestigungslöcher (3,2 mm) | (4; 3,5), (82; 3,5), (17,4; 140), (70; 140) |
+| Befestigungslöcher (3,2 mm) | (4; 3,5), (82; 3,5), (15,5; 142), (71; 142) |
 | DC-Buchse | x 0,2 bis 9,2, y 93,6 bis 108, öffnet nach unten in den DC-Ausschnitt |
 | DC-Klemme | Mitte (15,5; 100,2), die Drähte treten von unten im Winkel von 40 Grad ein |
 | USB-C | rechter Platinenrand, y 13,5 bis 22,5, öffnet seitlich |
@@ -235,10 +242,10 @@ verwenden wäre ein neuer Display-Abschnitt.
 
 - **WLAN-Antenne.** Metall vom Streifen über dem Display für x unter 50,5 fernhalten: keine Schrauben, und eine
   Frontplatte aus Metall nur mit einem Fenster über diesem Streifen (siehe [Antenne](#antenne)).
-- **Untere Ecken.** Die Ethernet-Buchse öffnet in den rechten Ausschnitt (16,5 x 51), die DC-Buchse in den linken (12 x
-  36). Stecker und Kabel bleiben innerhalb des Platinenumrisses und gehen nach unten oder zurück in die Wand. Eine
-  Zunge aus Platine um das vierte Befestigungsloch füllt das untere Ende des rechten Ausschnitts (x 69,5 bis 73,5,
-  y 135,5 bis 143,5, siehe Befestigungslöcher); darüber ist der Ausschnitt 43 mm weit offen.
+- **Untere Ecken.** Die Ethernet-Buchse öffnet in den rechten Ausschnitt (16,5 x 53), die DC-Buchse in den linken (12 x
+  38). Stecker und Kabel bleiben innerhalb des Platinenumrisses und gehen nach unten oder zurück in die Wand. Eine
+  Zunge aus Platine um das vierte Befestigungsloch füllt das untere Ende des rechten Ausschnitts (x 69,5 bis 74,5,
+  y 137,5 bis 145,5, siehe Befestigungslöcher); darüber ist der Ausschnitt 45 mm weit offen.
 - **Platz für den Ethernet-Stecker.** Es zählt der steife Teil unterhalb der Buchse (Körper und Knickschutz, abzüglich
   der 13,5 mm in der Buchse): 24 bis 31 mm bei gängigen gespritzten Patchkabeln (37 bis 44 mm insgesamt).
 
@@ -269,50 +276,46 @@ verwenden wäre ein neuer Display-Abschnitt.
 - **USB-C** liegt am Seitenrand hinter dem Display und braucht keine Öffnung im Gehäuse, wenn vor dem Zusammenbau
   geflasht wird.
 - **Befestigungslöcher.** Keine Leiterbahnen auf den äußeren Lagen innerhalb von 3,3 mm um die Mitte eines Lochs
-  (Schraubenköpfe oder Abstandshalter bis 6,6 mm). Das Gehäuse setzt um jedes Loch einen Dom mit 3,7 mm Radius. Der
-  Flansch der Kachel, flach auf der Displayseite, reicht 23,6 mm von der Mitte der Kachel (47,2 mm im Quadrat, Ecken
-  r 7). Die beiden unteren Löcher stehen unter der Kachel, auf jeder Seite eins: (17,4; 140) zwischen Kachel und
-  DC-Ausschnitt, abseits der unteren linken LED des Rings (1,9 mm Platine zum unteren Rand), und (70; 140) in einer
-  Zunge aus Platine im unteren Ende des Ethernet-Ausschnitts. Beide Dome bleiben frei von den gerundeten Ecken des
-  Flansches (0,3 und 1,5 mm), daher hat der Flansch keine Aussparung.
+  (Schraubenköpfe oder Abstandshalter bis 6,6 mm). Das Gehäuse setzt um jedes Loch einen Dom mit 3,7 mm Radius. Die
+  beiden unteren Löcher stehen unter den unteren Ecken der Kachel, mit 1,9 mm Platine zum unteren Rand: (15,5; 142)
+  zwischen Kachel und DC-Ausschnitt, so nah am Ausschnitt, wie dessen 1,9 mm Platine es zulassen, und (71; 142) in
+  einer Zunge aus Platine im unteren Ende des Ethernet-Ausschnitts. Zum Körper der Kachel (der LED-Ring plus 0,8 mm,
+  Ecken r 5 bis 6) halten die Dome 2,35 und 2,8 mm (`test_design.py` verlangt 0,3). Mit der kopierten NFC-Schleife
+  (Dezember 2026) reicht der Ring 3,7 mm weiter nach unten; die Löcher wanderten mit dem unteren Platinenrand 2 mm
+  nach unten und nach außen (von (17,4; 140) und (70; 140)).
   - **Vorgeschichte.** Das vierte Loch stand bei (66,3; 117) in der Lücke des Kupfers um die NFC-Schleife, bis die
     Tap-Kachel auf etwa 44 mm wuchs. Rechts der Kachel bräuchte ein Dom, der den Flansch frei lässt, x 70,3 oder
     mehr, der Ausschnitt lässt für die 1,9 mm Platine, die die anderen Löcher haben, höchstens 66,0. Also kam das
     Loch links der Kachel nach (16; 122), und das untere rechte Viertel der Platine hatte keine Schraube: Die
     Rückseite der Kachel sollte es halten. Im ersten gedruckten Gehäuse (28. November 2026) tat sie das nicht, und
     die Platine hatte dort keinen Halt.
-  - **Die Zunge.** 1,9 mm Platine um das Loch (ein Kreis mit r 3,5) bis zum unteren Platinenrand: x 69,5 bis 73,5,
-    y 135,5 bis 143,5, ihre Innenecke am Rand des Ausschnitts r 1, ihre äußere untere Ecke r 2
-    (`geometry.ETH_TAB_*`). Darüber bleibt der Ausschnitt von y 92,5 bis 135,5 offen, 42,7 mm unterhalb der Öffnung
-    der Buchse: 12 mm mehr, als der steife Teil gängiger Patchkabel braucht. Stecker, Knickschutz und Kabel liegen
+  - **Die Zunge.** 1,9 mm Platine um das Loch (ein Kreis mit r 3,5) bis zum unteren Platinenrand: x 69,5 bis 74,5,
+    y 137,5 bis 145,5, ihre Innenecke am Rand des Ausschnitts r 1, ihre äußere untere Ecke r 2
+    (`geometry.ETH_TAB_*`). Darüber bleibt der Ausschnitt von y 92,5 bis 137,5 offen, 44,7 mm unterhalb der Öffnung
+    der Buchse: 13,7 mm mehr, als der steife Teil gängiger Patchkabel braucht. Stecker, Knickschutz und Kabel liegen
     hinter der Platine (der Stecker 6,15 bis 14,15 mm von der Wand, die Bestückungsseite bei 16,9), daher ist eine
     Zunge in der Ebene der Platine ihnen nicht im Weg.
-  - **Lage.** Das Spiegelbild des dritten Lochs an der Mittellinie der Kachel ist (68,6; 140). Dort lägen das 5-V-Via
-    der unteren rechten LED (67,0; 137,65) und seine Leiterbahn unter dem Schraubenkopf, innerhalb der 3,3 mm
-    Sperrfläche: Die LEDs des Rings zeigen alle in dieselbe Umlaufrichtung, daher sind ihre 5-V-Vias nicht
-    gespiegelt. Bei (70; 140) ist der Rand des Via-Pads 3,41 mm von der Lochmitte entfernt. Die Passmarke FID803
-    rückte dafür von (67; 141) nach (63; 141,5).
+  - **Lage.** Das Spiegelbild des dritten Lochs an der Mittellinie der Kachel ist (70,5; 142). Die LEDs des Rings
+    zeigen alle in dieselbe Umlaufrichtung, daher sind ihre 5-V-Vias nicht gespiegelt; bei (71; 142) bleibt das
+    5-V-Via der unteren rechten LED (67,0; 140,9) 4,1 mm von der Lochmitte entfernt. Die Passmarke FID803 sitzt in
+    der unteren rechten Ecke der Schleife bei (57; 134): Um die Ecke des Rings ist kein Platz mehr.
   - **Schraubenkopf und Kabel.** Der M3-Flachkopf (5,5 mm Durchmesser, 2,4 mm hoch, 14,5 bis 16,9 mm von der Wand)
-    liegt auf der Zunge. Im Gehäusemodell hält er 3,2 mm Abstand zu einem 5,5-mm-Kabel, das in der Achse des
-    Steckers (x 76,8) gerade nach unten läuft, 14,5 mm zum Referenzkörper des Steckers und 9,25 mm zum Dock; ein
-    Kabel, das durch die untere Aussparung der Kappe (Mitte 7 mm von der Wand) nach unten geht oder sich in die Wand
-    biegt, entfernt sich von ihm.
-  - **Gehäuse.** Der vierte Platinen-Schraubdom und seine Einschmelzmutter rückten mit dem Loch nach Gehäuse
-    (-27; -90,85); der Flansch der Kachel verlor seine Aussparung, und der Displayrahmen (er endet bei y 93,6)
-    braucht keine. Der Dom hält 2,8 mm zum nächsten Magnetdom der Frontplatte. Die Zunge hält 1,0 mm zum Verriegelungsbügel der
-    Kappe unter dem unteren Platinenrand (wie der Rest dieses Randes), mindestens 4 mm zu den Magneten der Frontplatte, mindestens 9 mm
-    zum Stecker und 12,5 mm zum Dock; die Kollisionsprüfung von Kappe, Kachel, Displayrahmen, Magneten, Platine und
-    Dock findet nichts Neues.
-  - **NFC.** Die Zunge hängt am Kupfer unter der Schleife und reicht nicht in die Nähe der Lücke bei y 117, schließt
-    also keine Windung um die Schleife (`simulate`: kein geschlossenes Kupfer, die Induktivität der Schleife
-    unverändert).
+    liegt auf der Zunge, ihr Rand jetzt bei x 73,75, 1 mm näher an einem Kabel, das in der Achse des Steckers
+    (x 76,8) gerade nach unten läuft, als im Gehäusemodell, wo er 3,2 mm Abstand zu einem 5,5-mm-Kabel hielt. Mit der
+    Anpassung des Gehäuses erneut prüfen.
+  - **Gehäuse.** Noch nicht angepasst: Die unteren Schraubdome und Einschmelzmuttern des Gehäusemodells stehen noch
+    bei (17,4; 140) und (70; 140) (Gehäuse (-27; -90,85) für den vierten), und seine Kachel, sein Flansch und seine
+    Öffnung sind die des quadratischen Rings.
+  - **NFC.** Die Zunge hängt am Kupfer unter der Schleife und reicht nicht in die Nähe der Lücke (y 117,6 bis 120,1),
+    schließt also keine Windung um die Schleife (`simulate`: kein geschlossenes Kupfer).
 - **Summer** BZ701 strahlt seitlich ab, zum unteren Platinenrand (Schallöffnung auf der Seite zu U701): Nahe daran eine
   Öffnung lassen.
 - **LEDs** brauchen einen Diffusor vor den Fenstern: den weißen Körper der Tap-Kachel. Ein Kanal läuft in der Rückseite
   der Kachel über den Fenstern um den Ring, 15 bis 21,8 mm von der Mitte der Kachel, unter einer Decke von 1,2 mm. Zwei
   Linien aus transparentem ABS, 1,4 mm breit, gehen durch die Decke bis zur sichtbaren Fläche, einem weißen Ring von
   14,5 bis 22,4 mm, und ein transparenter Lichtsaum lässt den Rand der schwarzen Mitte leuchten
-  ([Gehäuse](hardware/touch-p4/case.md)).
+  ([Gehäuse](hardware/touch-p4/case.md)). Das sind die Maße des Gehäuses für den quadratischen Ring; Kanal und Linien
+  folgen mit der Anpassung des Gehäuses dem rechteckigen Ring.
 - **NFC.** Kein Metall (Schrauben, Platten, geschirmtes Kabel) in oder direkt hinter der Schleife.
 
 ### Gehäusepassung
@@ -695,31 +698,37 @@ Die Isolation an einem bestückten Gerät prüfen, bevor das Labor es tut, und d
 
 ## NFC
 
-- **Schleife:** 4 Windungen, 35 x 37 mm, 0,5 mm Leiterbahn, 0,9 mm Raster, Displayseite. Simuliert aus dem Kupfer der
-  Platine (`sim/nfc_loop.py`) bei 13,56 MHz: 1,27 uH / 1,20 ohm in freier Luft, 1,25 uH / 1,23 ohm auf der Platine an
-  Holz oder Stein, 1,20 uH / 1,24 ohm mit einer Metallwand 18 mm dahinter. Eigenkapazität etwa 2,4 pF (wirkt wie 2,5 %
-  mehr Induktivität). Nicht modelliert: die DC-Klemme 6 mm entfernt, die Elektrolytkondensatoren C725 und C726 der
-  LED-Versorgung (Aluminiumbecher 6 mm über der Oberkante und 6 mm links der linken Kante der Schleife, auf der
-  Bauteilseite) und, bei der LAN-Version,
-  Ethernet-Stecker und Kabel 8 mm neben der Schleife. Sie, und eine Karte oder ein Telefon, senken die Induktivität ein
+- **Schleife:** eine Kopie der Schleife auf dem roten PN532-Modul V3, an einem Muster gemessen (siehe [Beschlossen: die
+  Antenne des roten PN532-Moduls nachbauen](#beschlossen-die-antenne-des-roten-pn532-moduls-nachbauen)): 3 Windungen aus
+  0,95 mm Leiterbahn, 1,1 mm Raster (0,15 mm zwischen den Windungen), 38,74 x 41,24 mm über das äußere Kupfer, Ecken
+  unter 45 Grad, Displayseite. Gegenüber dem Modul um 90 Grad gedreht, läuft ihre lange Seite die Platine hinunter,
+  sodass die Zuleitungen zwischen die Schleife und die linke Seite des Rings passen. Footprint `NFC_Antenna_3T`,
+  gezeichnet von `make_lib.py` aus `geometry.ANT_*`. Simuliert aus dem Kupfer der Platine (`sim/nfc_loop.py`) bei
+  13,56 MHz: 0,739 uH / 0,55 ohm in freier Luft, 0,728 uH / 0,57 ohm auf der Platine an Holz oder Stein, 0,695 uH /
+  0,58 ohm mit einer Metallwand 18 mm dahinter. Bei 1 kHz in freier Luft 0,756 uH, gegenüber 0,789 uH nach der
+  modifizierten Wheeler-Formel und 0,731 uH nach Grovers Formel, über die geraden Abschnitte summiert. Eigenkapazität
+  etwa 3,4 pF (2 pF zwischen den eng liegenden Windungen; wirkt wie 1,8 % mehr Induktivität). Nicht modelliert: die
+  DC-Klemme 4 mm links der Schleife, die Elektrolytkondensatoren C725 und C726 der LED-Versorgung (Aluminiumbecher
+  5 mm über der Oberkante und 4,4 mm links der linken Kante der Schleife, auf der Bauteilseite) und, bei der
+  LAN-Version, Ethernet-Stecker und Kabel 7 mm neben der Schleife. Sie, und eine Karte oder ein Telefon, senken die Induktivität ein
   wenig.
 - **Kupfer um die Schleife** ist an einer Stelle offen: eine Lücke von 2,5 mm in allen Lagen zum Ethernet-Ausschnitt
   hin, auf Höhe der Schleifenmitte zwischen den LEDs 5 und 6 des Rings, damit es keine Kurzschlusswindung ist (Metall
-  über der Lücke: 1,25 auf 1,08 uH). Die 5-V-Schiene des LED-Rings (`+5V_LED`) ist dort ebenfalls offen: Ihre 100-nF-Kondensatoren
+  über der Lücke: 0,728 auf 0,618 uH). Die 5-V-Schiene des LED-Rings (`+5V_LED`) ist dort ebenfalls offen: Ihre 100-nF-Kondensatoren
   verbinden sie bei 13,56 MHz mit Masse, eine geschlossene Schiene schlösse die Windung also auch. In der Lücke steht
-  keine Schraube mehr. Mit der Lücke nehmen die Kupferflächen 2 %; die Metallrückseite des Displays nimmt nichts, was
+  keine Schraube mehr. Mit der Lücke nehmen die Kupferflächen 1,5 %; die Metallrückseite des Displays nimmt nichts, was
   zählt.
 - **Die LED-Datenleitung** kreuzt die Lücke und schließt dort sehr wohl eine Windung: vom Ausgang der LED 5 (niedrige
   Impedanz zu ihrer Versorgung) über die Lücke zum Eingang der LED 6, dessen Kapazität und Klemmdioden zu ihrer Masse
-  führen. Der Träger induziert in dieser Windung etwa 2,9 V Spitze (Gegeninduktivität 164 nH zur Schleife, 209 mA
-  Spitze in der Schleife; Neumann-Integral über das Quadrat des Rings), mehr als der Schritt von einem Low-Pegel zur
+  führen. Der Träger induziert in dieser Windung etwa 3,3 V Spitze (Gegeninduktivität 153 nH zur Schleife, 254 mA
+  Spitze in der Schleife; Neumann-Integral über das Rechteck des Rings), mehr als der Schritt von einem Low-Pegel zur
   Schaltschwelle des Eingangs (etwa 2,4 V): Die LEDs 6 bis 15 könnten bei eingeschaltetem Feld falsche Bits
   übernehmen, und die Klemmdioden richten den Träger gleich. Daher sitzt der Eingang der LED 6 hinter einem Tiefpass:
   R709 2,2 k in der Leitung, in der Lücke, und C727 39 pF zur Masse der LED direkt neben ihrem Eingang, beides
   Bauteile, die die Platine schon hat.
-  - Er lässt 0,14 des Trägers durch, 0,40 V Spitze, und die Windung bleibt bei 2,2 k: 0,09 Ohm in die Schleife
-    gespiegelt (Güte 25,2 auf 24,7, 0,14 nH), 1,3 mA in der Windung, 2 mW in R709. 1 k mit 100 pF ließe 0,34 V durch,
-    spiegelte aber 0,19 Ohm.
+  - Er lässt 0,14 des Trägers durch, 0,46 V Spitze, und die Windung bleibt bei 2,2 k: 0,08 Ohm in die Schleife
+    gespiegelt (Güte 24,1 auf 23,4), 1,5 mA in der Windung, 2,5 mW in R709. 1 k mit 100 pF ließe 0,39 V durch,
+    spiegelte aber 0,17 Ohm.
   - Die Datenflanken kommen 31 bis 103 ns später an (Zeitkonstante 86 ns). Mit einer Schaltschwelle zwischen 30 und
     70 % der Versorgung wird ein Puls um höchstens 73 ns länger oder kürzer, gegenüber der Toleranz der SK6812 von
     150 ns auf T0H (0,3 us) und T1H (0,6 us) bei 800 kbit/s: 77 ns bleiben. LED 6 frischt das Signal für den Rest der
@@ -727,31 +736,36 @@ Die Isolation an einem bestückten Gerät prüfen, bevor das Labor es tut, und d
   - `simulate` prüft jedes Netz, und Masse, beide 5-V-Netze und 3,3 V zusammen, auf um die Schleife geschlossenes
     Kupfer, und lässt Signalkupfer über die Lücke nur hinter einem solchen Filter zu (`shorted_turn.crossings`,
     Bauteile in der Lücke gelten als leitend).
-- **Dämpfung:** 1,5 ohm je Zweig, Güte etwa 25. Je 20 bis 35 mW, höchstens 75 mW bei beliebiger Streuung der Bauteile
-  für Schleifen bis 1,25 uH (ausgelegt für 0,1 W).
+- **Dämpfung:** 1 ohm je Zweig, Güte etwa 24 (die Schleife allein hat 110). Je 27 bis 33 mW, bis zu 0,1 W bei 3,4 V
+  Versorgung, Treibern mit 2 ohm, jedem Bauteil am Ende seiner Toleranz und der Schleife irgendwo in ihrem Fenster: ein
+  0603 für 0,25 W (PS03W4F100KT5E).
 - **EMV-Filter:** 560 nH und 220 pF je Seite, Eckfrequenz 14,3 MHz.
-- **Anpassung:** in Reihe 39 pF, parallel 180 pF + 10 pF. So gewählt, dass Senderstrom und Empfängereingang für die
+- **Anpassung:** in Reihe 56 pF, parallel 270 pF + 56 pF. So gewählt, dass Senderstrom und Empfängereingang für die
   Schleife an beiden Wandarten innerhalb der Grenzen des PN532 bleiben (100 mA im Betrieb, 150 mA Grenzwert; 4 Vpp am
-  Empfängereingang), mit Spielraum für das, was eine Karte wegnimmt. Modell `sim/nfc_match.py` (Treiber 4 ohm, 2 bis 5
+  Empfängereingang), mit Spielraum für das, was eine Karte wegnimmt, und so, dass beide Wandarten mit jedem Bauteil am
+  ungünstigsten Ende innerhalb der Grenze bleiben. Modell `sim/nfc_match.py` (Treiber 4 ohm, 2 bis 5
   ohm; Versorgung 3,0 V, 2,7 bis 3,4 V; Filterspule 1 ohm); `sim/nfc_tx.cir` stimmt im Zeitbereich damit überein.
 
   | Schleife | Last TX1-TX2 | Senderstrom | Empfängereingang |
   |---|---|---|---|
-  | 1,00 uH | 5 + 15j ohm | etwa 79 mA | 3,1 Vpp |
-  | 1,10 uH | 12 + 24j ohm | etwa 49 mA | 1,8 Vpp |
-  | 1,20 uH | 59 + 13j ohm | etwa 35 mA | 1,2 Vpp |
-  | 1,25 uH | 36 - 26j ohm | etwa 41 mA | 1,9 Vpp |
-  | 1,30 uH | 15 - 22j ohm | etwa 56 mA | 2,9 Vpp |
+  | 0,62 uH | 6 + 24j ohm | etwa 45 mA | 2,0 Vpp |
+  | 0,67 uH | 14 + 33j ohm | etwa 34 mA | 1,2 Vpp |
+  | 0,70 uH (Metallwand) | 33 + 40j ohm | etwa 31 mA | 0,9 Vpp |
+  | 0,73 uH (Holz oder Stein) | 66 + 8j ohm | etwa 33 mA | 1,1 Vpp |
+  | 0,78 uH | 18 - 20j ohm | etwa 59 mA | 2,8 Vpp |
 
-  Mit 5-%-Teilen (Eckfrequenz des Filters nahe am Träger) bleibt der Sender unter 100 mA für Schleifen von 0,93 bis 1,39
-  uH bei exakten Werten, 1,08 bis 1,27 uH bei 99 von 100 Platinen und 1,12 bis 1,25 uH mit jedem Bauteil am
-  ungünstigsten Ende. Der Empfänger bleibt bei 99 von 100 für 1,06 bis 1,26 uH unter 4 Vpp. Außerhalb wird es schnell
-  schlechter (1,0 uH: eine Platine von fünf über 100 mA; 1,3 uH: eine von zwanzig, bis zu 210 mA).
-- **Empfangspfad:** 3,9 k, 1 nF, 1 k nach VMID (NXPs Referenz hat 2,7 k, was bei 1,25 uH 3,8 Vpp ergab). 1,2 bis 1,9 Vpp
-  für Schleifen von 1,2 bis 1,25 uH, deutlich über den nötigen 0,5 Vpp.
-- **Feld** (simuliert): 4,2 A/m an einer Karte auf dem Gehäuse, 3,4 A/m an einer Metallwand (ISO/IEC 14443: 1,5 bis 7,5
-  A/m). Es fällt 19 mm vor dem Gehäuse auf 1,5 A/m (15 mm an Metall). Der Sender läuft mit 41 mA von 100 mA, die
-  Anpassung hat also Spielraum für mehr Reichweite.
+  Mit 5-%-Teilen (Eckfrequenz des Filters nahe am Träger) bleibt der Sender unter 100 mA für Schleifen von 0,50 bis 0,80
+  uH bei exakten Werten, 0,58 bis 0,76 uH bei 99 von 100 Platinen und 0,64 bis 0,74 uH mit jedem Bauteil am
+  ungünstigsten Ende (dort 60 mA an der Metallwand, 75 mA an Holz oder Stein). Der Empfänger bleibt bei 99 von 100 für
+  0,58 bis 0,76 uH unter 4 Vpp. Darüber wird es schnell schlechter (0,85 uH: vier Platinen von fünf über 100 mA, bis zu
+  320 mA); eine Karte oder ein Telefon senkt die Induktivität, zur sicheren Seite hin. Die erste Anpassung für diese
+  Schleife (in Reihe 47 pF, parallel 220 pF + 100 pF) brachte 0,5 mm mehr Reichweite, ließ aber die Metallwand außerhalb
+  des Fensters für ungünstigste Enden.
+- **Empfangspfad:** 3,9 k, 1 nF, 1 k nach VMID. 0,9 bis 1,1 Vpp für die Schleife an beiden Wandarten, deutlich über den
+  nötigen 0,5 Vpp.
+- **Feld** (simuliert): 4,3 A/m an einer Karte auf dem Gehäuse, 3,2 A/m an einer Metallwand (ISO/IEC 14443: 1,5 bis 7,5
+  A/m). Es fällt 19 mm vor dem Gehäuse auf 1,5 A/m (13 mm an Metall), wie mit der alten Schleife mit 4 Windungen (19
+  und 15 mm). Der Sender läuft mit etwa 32 mA von 100 mA.
 - **PN532:** I2C gewählt mit I0 high, I1 low (NXPs Application Note; die Tabelle des Datenblatts allein lässt sich so
   und so lesen). Der eigene Regler des Chips speist Analog- und Senderversorgung; Reset-Schwelle 0,9 x die
   3,3-V-Versorgung, obwohl der Chip aus 5 V läuft. Die 100 nF der Analogversorgung des PN532 sitzen 4,1 mm von ihrem
@@ -761,8 +775,9 @@ Die Isolation an einem bestückten Gerät prüfen, bevor das Labor es tut, und d
   und Schleife, bis die linke Seite des Rings diese Spalte brauchte; er sitzt jetzt unter dem Display links vom
   Flexkabel, so gedreht, dass die Senderpins nach unten zeigen, mit denselben Bauteilen an denselben Stellen relativ
   zum Chip. Die Antennenzuleitungen laufen von den Dämpfungswiderständen auf der Rückseite zwischen den Ausschnitten
-  der oberen linken Ecke des Rings hindurch, dann auf der Vorderseite zu den Enden der Schleife: etwa 25 mm
-  Zuleitungspaar statt 12. Das fügt geschätzt 10 nH (unter 1 % der Schleife) in Reihe hinzu, die `sim/nfc_loop.py`
+  der oberen linken Ecke des Rings hindurch, dann auf der Vorderseite über die äußere Windung der Schleife hinunter zu
+  ihren beiden Enden auf der linken Seite (das äußere Ende 10,5 mm, das innere 12 mm über der Mitte): etwa 25 mm
+  Zuleitungspaar statt 12. Das fügt geschätzt 10 nH (1,4 % der Schleife) in Reihe hinzu, die `sim/nfc_loop.py`
   nicht abbildet (es nimmt die Schleife aus dem Footprint); die Abstimmung am aufgebauten Gerät erfasst sie.
 
 Das sind Startwerte. Zuerst die Schleife messen, dann C513/C517, C514/C515/C518/C519, R504/R505 und R506 mit einem
@@ -773,17 +788,22 @@ eingestecktem Kabel ([Inbetriebnahmeplan](hardware/touch-p4/bring-up.md)).
 
 16 SK6812MINI-E, umgekehrt bestückt: Jede leuchtet durch ein Fenster in der Platine in den weißen Körper der
 Tap-Kachel, einen Lichtleiter, der flach auf der Displayseite um die Schleife liegt. Das Gehäuse legt den weißen
-Ring der Kachel, 7,9 mm breit (14,5 bis 22,4 mm von der Mitte) mit zwei Linien aus transparentem ABS, über den Ring.
+Ring der Kachel, 7,9 mm breit (14,5 bis 22,4 mm von der Mitte) mit zwei Linien aus transparentem ABS, über den Ring
+(Maße für den quadratischen Ring vor der kopierten Schleife; die Anpassung des Gehäuses macht sie rechteckig).
 
-- **Ring.** Ein Quadrat, auf jeder Seite 21,4 mm von der Mitte der Kachel (43; 117) entfernt. Enger lässt die
-  Schleife es nicht zu: Die Fenster halten die 1,03 mm vom Kupfer der Schleife (oben und unten 18,75 mm von der Mitte),
-  die die alte obere Reihe hatte; links und rechts ist die Schleife schmaler, 1,88 mm. Die lange Seite jeder LED liegt
-  entlang des Rings.
-- **Anzahl und Abstand.** Der Ring ist 171 mm lang; 16 LEDs stehen 10,7 mm auseinander, vier je Seite, einen halben
-  Abstand von jeder Ecke, sodass der Abstand auch um die Ecken gleich bleibt (zwei LEDs 5,35 mm beiderseits jeder
-  Ecke). Durch weißes ABS verschwimmt ein Lichtpunkt mit seinen Nachbarn, wenn die LEDs nicht weiter als etwa die
+- **Ring.** Ein Rechteck um die Mitte der Kachel (43; 118,87), das dem Umriss der Schleife folgt: links und rechts
+  21,42 mm, oben und unten 23,27 mm. Enger lässt die Schleife es nicht zu: Oben und unten halten die Fenster 1,03 mm
+  vom Kupfer der Schleife, wie die alte obere Reihe; an den Seiten nur 0,43 mm, weil mit mehr die obere linke LED an
+  die DC-Klemme J103 stieße (ihre Courtyards berühren sich, wie zuvor). Die obere Reihe des Rings bleibt bei y 95,6,
+  unter dem PN532-Block und dem Streifen der LED-Versorgung, daher rückte die Mitte 1,87 mm nach unten und die Platine
+  wuchs unten um 2 mm. Die lange Seite jeder LED liegt entlang des Rings. Der Ring war ein Quadrat, auf jeder Seite
+  21,4 mm von (43; 117), solange die Schleife 4 Windungen mit 35 x 37 mm hatte.
+- **Anzahl und Abstand.** Der Ring ist 179 mm lang; 16 LEDs, vier je Seite, gleichmäßig entlang jeder Seite verteilt
+  und einen halben Abstand dieser Seite von jeder Ecke: 10,71 mm auseinander oben und unten, 11,64 mm an den Seiten,
+  11,2 mm um die Ecken (auf dem quadratischen Ring überall 10,7 mm). Durch weißes ABS verschwimmt ein Lichtpunkt mit seinen Nachbarn, wenn die LEDs nicht weiter als etwa die
   doppelte Dicke auseinander stehen. Der Abstand wurde für eine massive Kachel gewählt, etwa 5 mm weiß: 10,7 mm liegt an
-  dieser Grenze, 12 LEDs (14,3 mm) zeigten Flecken, 20 (8,6 mm) brächten vier Bauteile mehr für wenig. Die Kachel hat
+  dieser Grenze (jetzt 11,6 mm an den Seiten, wo der offene Kanal das Licht seitlich trägt), 12 LEDs (14,3 mm) zeigten
+  Flecken, 20 (8,6 mm) brächten vier Bauteile mehr für wenig. Die Kachel hat
   jetzt einen offenen Kanal unter dem ganzen Ring und eine Decke von 1,2 mm mit zwei transparenten Linien darin; der
   Kanal trägt das Licht seitlich zwischen die LEDs und nach innen zur inneren Linie und zum Lichtsaum ([Gehäuse](hardware/touch-p4/case.md)). Ein erster Druck mit der Platine zeigt, ob der Ring gleichmäßig leuchtet; was bleibt, kann
   die Firmware durch Dimmen ausgleichen. Auf den Ecken sitzt nichts: Eine LED dort stieße an die DC-Klemme und ließe

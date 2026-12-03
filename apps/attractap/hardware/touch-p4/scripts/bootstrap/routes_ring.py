@@ -11,28 +11,28 @@ from placement import LED_FILTER, LED_VIA, LED_VIA_OUT, led_frame, led_gap_index
 def nfc_feeds(B):
     """Antenna feeds from the two damping resistors below the PN532 block to the loop: on the back layer past
     the 5 V rail and between the cut-outs of the LED ring's upper left corner, then on the front layer down
-    to the loop's ends. The one to the outer end (NFC_ANT2) runs on the right; the one to the inner end
-    crosses the turns through the gap in the keep-out."""
-    a_out, a_in = B.pad('ANT501', '1'), B.pad('ANT501', '2')          # outer end NFC_ANT2, inner end NFC_ANT1
+    the loop's left side, over its outer turn (the planes are cleared there), to the loop's ends. The one to
+    the outer end (NFC_ANT1, from the left resistor) runs on the left and ends below the other, which
+    crosses the turns to the inner end (NFC_ANT2) through the gap in the keep-out. The two vias are
+    staggered, the right one higher."""
+    a_out, a_in = B.pad('ANT501', '1'), B.pad('ANT501', '2')          # outer end NFC_ANT1, inner end NFC_ANT2
     w = 0.3
-    for ref, net, ant, lane, turn in (('R505', 'NFC_ANT2', a_out, a_out[0] - 0.9, 95.5),
-                                      ('R504', 'NFC_ANT1', a_in, a_out[0] - 1.6, None)):
+    top = G.ANT_C[1] - G.ANT_H / 2
+    for ref, net, ant, lane, via_y in (('R504', 'NFC_ANT1', a_out, a_out[0] - 0.45, top + 0.17),
+                                       ('R505', 'NFC_ANT2', a_in, a_out[0] + 0.25, top - 1.15)):
         r = B.pad(ref, next(n for n, v in B.d.parts[ref].nets.items() if v == net))
         v1 = (r[0], r[1] + 1.0)
         B.track([r, v1], net, w)
         B.via(*v1, net, size=0.6, drill=0.3)
-        if turn:                                    # outer: down the right lane, a via above the loop's corner
-            v2 = (lane, G.ANT_C[1] - G.ANT_H / 2)
-            B.track([v1, (lane, v1[1] + lane - v1[0]), v2], net, w, layer=B_)
-        else:                                       # inner: diagonally to the left lane, a via beside the LED
-            v2 = (lane, G.ANT_C[1] - G.ANT_H / 2 + 1.5)
-            B.track([v1, (lane, v1[1] + lane - v1[0]), v2], net, w, layer=B_)
+        v2 = (lane, via_y)
+        B.track([v1, (lane, v1[1] + lane - v1[0]), v2], net, w, layer=B_)
         B.via(*v2, net, size=0.6, drill=0.3)
         B.track([v2, (lane, ant[1]), ant], net, w)
 
 
-# corners of the 5 V rail on In2 are cut off by this much (bottom left: the mounting hole H803)
-LED_RAIL_CHAMFER = 3.0
+# corners of the 5 V rail on In2 are cut off by this much, or as far as the LED vias next to the corner allow
+# (bottom left: the mounting hole H803)
+LED_RAIL_CHAMFER = 3.5
 
 
 def led_ring(B):

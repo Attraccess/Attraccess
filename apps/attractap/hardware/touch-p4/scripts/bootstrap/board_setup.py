@@ -119,7 +119,7 @@ def zones(B):
     B.keepout(rect(ax - hw, ay - hh, ax + hw, ay + hh), all_cu, 'NFC antenna: no copper pour', pours=True)
     # nothing else may be routed across the loop; the notch lets the inner feed trace out on the left
     l, r, t, bt = ax - G.ANT_W / 2 + 0.5, ax + G.ANT_W / 2 + 0.6, ay - G.ANT_H / 2 - 0.6, ay + G.ANT_H / 2 + 0.6
-    n1, n2, nx = ay - 11.3, ay - 9.7, ax - G.ANT_W / 2 + 4.3
+    n1, n2, nx = ay + G.ANT_FEED_IN - 0.8, ay + G.ANT_FEED_IN + 0.8, ax - G.ANT_W / 2 + 4.3
     B.keepout([(l, t), (r, t), (r, bt), (l, bt), (l, n2), (nx, n2), (nx, n1), (l, n1)], all_cu,
               'NFC antenna: no tracks', pours=True, tracks=True, vias=True)
     # copper around the loop must stay open on one side, otherwise it acts as a shorted turn

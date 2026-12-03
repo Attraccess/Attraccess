@@ -425,7 +425,7 @@ def place(B):
     # the carrier filter of the data line across the gap: the resistor in the gap, in line with the data output
     # of the LED before it (pin 1 towards it), the capacitor beside the next LED's data input, pin 1 towards it
     x, y, rot = G.LEDS[gap]
-    put(LED_FILTER[0], *led_frame(gap)(G.LED_PITCH / 2, 0.75), rot)
+    put(LED_FILTER[0], *led_frame(gap)(G.LED_PITCH_Y / 2, 0.75), rot)   # the gap is on the right side
     put(LED_FILTER[1], *led_frame(gap + 1)(*LED_FILTER_C), (rot + 90) % 360)
     put('BZ701', 6.4, 52.0, 180)
     put('R702', 13.2, 48.4, 0)
@@ -474,7 +474,7 @@ def place(B):
         put(ref, x, y, 0)
     put('FID801', 3.0, 9.6, 0)     # below the upper left hole: the cut under the Wi-Fi antenna takes the corner
     put('FID802', 76.6, 2.4, 0)
-    put('FID803', 63.0, 141.5, 0)    # left of the lower right hole, clear of its screw head
+    put('FID803', 57.0, 134.0, 0)    # inside the NFC loop's lower right corner: round the ring's corner there is no room
     # local fiducials for the 0.35 mm pitch MCU, at two opposite corners of its package
     put('FID804', 29.9, 47.4, 0)
     put('FID805', 51.2, 59.8, 0)

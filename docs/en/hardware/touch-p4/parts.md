@@ -153,7 +153,7 @@ not fit.
     U702 (181, 0.49), inductors L103 and L201 (926, 0.02).
 - The largest lines at 1000 boards are the PoE module (4.50), the ESP32-P4 (4.47), the PN532 (3.72) and
   the ESP32-C5 module (3.16).
-- At 1000 boards JLCPCB suggests a 2 x 1 panel (182 x 143.5 mm, 500 panels) to lower the assembly cost.
+- At 1000 boards JLCPCB suggests a 2 x 1 panel (182 x 145.5 mm, 500 panels) to lower the assembly cost.
   Not quoted.
 - The wifi version leaves out the Ethernet and PoE parts; the PoE module alone is 4.50 per board.
 - **After this quote** the LED ring for the tap tile added eight SK6812MINI-E (D710 to D717) and eight 100 nF
@@ -168,8 +168,8 @@ not fit.
   10, 0.2 at 1000 (the second electrolytic and the 91 k line added about 0.1 at 5 boards), to be confirmed by the
   next quote.
 - **Also after this quote** the carrier filter in the LED data line where it crosses the gap round the NFC loop: a
-  2.2 k (R709) and a 39 pF (C727), part numbers the board already has: no new line, two placements. If tuning the
-  NFC matching drops its 39 pF, C727 keeps that line.
+  2.2 k (R709) and a 39 pF (C727), part numbers the board already has: no new line, two placements. The NFC matching no longer
+  uses 39 pF (December 2026), so C727 keeps that line alone.
 - **Outside review, 29 November 2026** (JLCPCB's live prices and stock that day, extended parts all):
 
   | Change | Part | Price at 1 / 1000 | Stock | Lines |
@@ -223,8 +223,9 @@ divider's 3.9 k). The exceptions:
 - The three capacitors of the DC input: the basic 10 uF / 50 V part fits their pads but is the wrong part
   there ([design notes](hardware/touch-p4/design-notes.md#power)).
 - The core converter's 499 k divider resistor, which Espressif's checklist demands.
-- 39 pF, 180 pF and 220 pF of the NFC matching, 1.5 ohm and 6.19 k: no basic or preferred part of that
-  value exists. 39 pF, 180 pF and 1.5 ohm are tuning values the first boards will change anyway.
+- 56 pF, 270 pF and 220 pF of the NFC filter and matching, the 1 ohm 0.25 W damping resistors and 6.19 k: no basic
+  or preferred part of that value exists (1 ohm does, rated 0.1 W: too little at the worst end). 56 pF, 270 pF and
+  1 ohm are tuning values the first boards will change anyway.
 - The power path: eFuse, ideal-diode controller and its MOSFET, supervisor, the two TVS of the DC input
   (SMBJ28A, SMBJ28CA), the 33 uF hybrid capacitor and its 0.33 ohm 2512 resistor, the eFuse divider's three 0.1 %
   thin-film resistors, and 1.65 k, 22.1 k and 2.2 nF. Whether a basic part exists for the last three has not

@@ -18,58 +18,85 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LIB = os.path.normpath(os.path.join(HERE, '..', '..', 'kicad', 'lib'))
 NICK = 'attractap'
 
-# NFC loop antenna geometry (mm). Outer size, turns, track width, pitch.
+# NFC loop antenna geometry (mm): the copy of the red PN532 module's loop (geometry.py)
 import geometry
 
-ANT_W, ANT_H, ANT_TURNS, ANT_TRACK, ANT_PITCH = geometry.ANT_W, geometry.ANT_H, 4, 0.5, 0.9
+ANT_NAME = 'NFC_Antenna_3T'
+ANT_W, ANT_H, ANT_TURNS, ANT_TRACK, ANT_PITCH = (geometry.ANT_W, geometry.ANT_H, geometry.ANT_TURNS,
+                                                  geometry.ANT_TRACK, geometry.ANT_PITCH)
 # Symbols whose footprint is not the converted one. The LED uses KiCad's footprint: it has the board
 # cut-out with relieved corners and pads that keep their distance from it.
 FOOTPRINT_OVERRIDE = {'SK6812MINI-E_C5149201': 'attractap:LED_SK6812MINI-E_ReverseMount_Clear'}
-ANT_FEED_Y = -12.0   # where the outer end starts on the left side, relative to the loop centre
+
+
+def antenna_corners():
+    """Centre line of the spiral with square corners: from the outer end on the left side up, round
+    clockwise, each turn stepping in by the pitch at the lower left corner, to the inner end on the left
+    side. Returns the points and, for each, how far in from the outer turn it lies (for the corner cut)."""
+    hw, hh, p = ANT_W / 2, ANT_H / 2, ANT_PITCH
+    pts = [((-hw, geometry.ANT_FEED_OUT), 0), ((-hw, -hh), 0), ((hw, -hh), 0), ((hw, hh), 0)]
+    for k in range(1, ANT_TURNS):
+        pts += [((-hw + k * p, hh - (k - 1) * p), k - 0.5), ((-hw + k * p, -hh + k * p), k),
+                ((hw - k * p, -hh + k * p), k), ((hw - k * p, hh - k * p), k)]
+    k = ANT_TURNS
+    pts += [((-hw + k * p, hh - (k - 1) * p), k - 0.5), ((-hw + k * p, geometry.ANT_FEED_IN), 0)]
+    return pts
 
 
 def antenna_points():
-    hw, hh, p = ANT_W / 2, ANT_H / 2, ANT_PITCH
-    pts = [(-hw, ANT_FEED_Y), (-hw, -hh), (hw, -hh), (hw, hh)]
-    for k in range(1, ANT_TURNS):
-        pts += [(-hw + k * p, hh - (k - 1) * p), (-hw + k * p, -hh + k * p),
-                (hw - k * p, -hh + k * p), (hw - k * p, hh - k * p)]
-    k = ANT_TURNS
-    pts += [(-hw + k * p, hh - (k - 1) * p), (-hw + k * p, ANT_FEED_Y + 1.5)]
-    return pts
+    """Centre line of the spiral, its corners cut at 45 degrees: on the outer turn by geometry.ANT_CHAMFER
+    on each leg, on a turn k pitches further in by k p (2 - sqrt 2) less, so the cuts of neighbouring turns
+    stay parallel and the gap between them stays the same."""
+    corners = antenna_corners()
+    out = [corners[0][0]]
+    for i in range(1, len(corners) - 1):
+        (x, y), k = corners[i]
+        c = geometry.ANT_CHAMFER - k * ANT_PITCH * (2 - 2 ** 0.5)
+        (ax_, ay_), (bx_, by_) = corners[i - 1][0], corners[i + 1][0]
+        la, lb = abs(x - ax_) + abs(y - ay_), abs(bx_ - x) + abs(by_ - y)
+        out.append((round(x - (x - ax_) / la * c, 4), round(y - (y - ay_) / la * c, 4)))
+        out.append((round(x + (bx_ - x) / lb * c, 4), round(y + (by_ - y) / lb * c, 4)))
+    out.append(corners[-1][0])
+    return out
+
+
+def offset_line(pts, h):
+    """The polyline pts moved sideways by h (to the left of its direction in KiCad's y-down view), each
+    corner mitred: the point where the two moved segments meet."""
+    out = []
+    for i, (x, y) in enumerate(pts):
+        normals = []
+        for (ax_, ay_), (bx_, by_) in ([(pts[i - 1], pts[i])] if i else []) + ([(pts[i], pts[i + 1])] if i + 1 < len(pts) else []):
+            dx, dy = bx_ - ax_, by_ - ay_
+            ln = (dx * dx + dy * dy) ** 0.5
+            normals.append((-dy / ln, dx / ln))
+        if len(normals) == 1:
+            nx, ny = normals[0]
+        else:
+            (n1x, n1y), (n2x, n2y) = normals
+            k = 1 + n1x * n2x + n1y * n2y
+            nx, ny = (n1x + n2x) / k, (n1y + n2y) / k
+        out.append((round(x + nx * h, 4), round(y + ny * h, 4)))
+    return out
 
 
 def antenna_footprint():
     pts = antenna_points()
     S = Sym
-    fp = [S('footprint'), 'NFC_Antenna_4T', [S('version'), 20240108], [S('generator'), 'attractap_make_lib'],
+    fp = [S('footprint'), ANT_NAME, [S('version'), 20240108], [S('generator'), 'attractap_make_lib'],
           [S('layer'), 'F.Cu'],
-          [S('descr'), '13.56 MHz loop antenna, %d turns, %gx%g mm, on the back copper layer' % (
-              ANT_TURNS, ANT_W, ANT_H)],
+          [S('descr'), '13.56 MHz loop antenna, %d turns of %g mm, %gx%g mm copper, corners cut at 45 degrees, '
+                         'on the back copper layer (copy of the red PN532 module V3 loop)' % (
+              ANT_TURNS, ANT_TRACK, geometry.ANT_COPPER_W, geometry.ANT_COPPER_H)],
           [S('property'), 'Reference', 'REF**', [S('at'), 0, -ANT_H / 2 - 1.5, 0], [S('layer'), 'F.Fab'],
            [S('effects'), [S('font'), [S('size'), 1, 1], [S('thickness'), 0.15]]]],
-          [S('property'), 'Value', 'NFC_Antenna_4T', [S('at'), 0, ANT_H / 2 + 1.5, 0], [S('layer'), 'F.Fab'],
+          [S('property'), 'Value', ANT_NAME, [S('at'), 0, ANT_H / 2 + 1.5, 0], [S('layer'), 'F.Fab'],
            [S('effects'), [S('font'), [S('size'), 1, 1], [S('thickness'), 0.15]]]],
           [S('attr'), S('exclude_from_pos_files'), S('exclude_from_bom')],
           [S('net_tie_pad_groups'), '1, 2']]
     # one copper polygon for the whole spiral: KiCad's net-tie rule needs a single shape touching both pads
     h = ANT_TRACK / 2
-    left, right = [], []
-    for i, (x, y) in enumerate(pts):
-        segs = []
-        if i:
-            segs.append((pts[i - 1], pts[i]))
-        if i + 1 < len(pts):
-            segs.append((pts[i], pts[i + 1]))
-        nx = ny = 0.0
-        for (ax_, ay_), (bx_, by_) in segs:
-            dx, dy = bx_ - ax_, by_ - ay_
-            ln = (dx * dx + dy * dy) ** 0.5
-            nx += -dy / ln
-            ny += dx / ln
-        left.append((round(x + nx * h, 4), round(y + ny * h, 4)))
-        right.append((round(x - nx * h, 4), round(y - ny * h, 4)))
-    outline = left + right[::-1]
+    outline = offset_line(pts, h) + offset_line(pts, -h)[::-1]
     fp.append([S('fp_poly'), [S('pts')] + [[S('xy'), x, y] for x, y in outline],
                [S('stroke'), [S('width'), 0], [S('type'), S('solid')]], [S('fill'), S('solid')],
                [S('layer'), 'B.Cu']])
@@ -468,7 +495,7 @@ def refit():
     for file in sorted(os.listdir(folder)):
         name = file[:-len('.kicad_mod')]
         path = os.path.join(folder, file)
-        if name == 'NFC_Antenna_4T':
+        if name == ANT_NAME:
             new = antenna_footprint()
         elif name == LED_NAME:
             continue
@@ -493,7 +520,7 @@ def main(src):
     syms = sorted({p.sym.split(':', 1)[1] for p in d.parts.values() if p.sym.startswith(NICK + ':')})
     for name in fps:
         dst = os.path.join(LIB, NICK + '.pretty', name + '.kicad_mod')
-        if name == 'NFC_Antenna_4T':
+        if name == ANT_NAME:
             open(dst, 'w', encoding='utf-8').write(antenna_footprint())
             continue
         if name == LED_NAME:

@@ -10,28 +10,50 @@ from peec import Mesh
 
 F0 = 13.56e6
 MM = 1e-3
-TRACK_W, TRACK_T = 0.5 * MM, 35e-6
-# Capacitance across the loop's terminals, estimated: 1.0 pF between the turns (40 pF/m between two
-# neighbouring tracks, three gaps of 0.13 m, each with a quarter of the voltage), 0.4 pF from the outer
-# turn to the copper around it, 1 pF of pads and feed tracks.
-C_LOOP = 2.4e-12
+TRACK_W, TRACK_T = geometry.ANT_TRACK * MM, 35e-6
+# Capacitance across the loop's terminals, estimated: 2.0 pF between the turns (coplanar strips of 0.95 mm
+# with 0.15 mm between them, half on FR4 and half in air: about 60 pF/m; two gaps of 0.15 m, each with a
+# third of the voltage), 0.4 pF from the outer turn to the copper around it, 1 pF of pads and feed tracks.
+C_LOOP = 3.4e-12
 WALL_BEHIND = 18.0          # mm from the loop to a metal wall: board 1.6, dock plate 13.9 + 2.5 mm behind it
-TURNS, PITCH = 4, 0.9 * MM  # the footprint's (scripts/bootstrap/make_lib.py)
+TURNS, PITCH = geometry.ANT_TURNS, geometry.ANT_PITCH * MM  # the footprint's (geometry.py)
 
 
-def closed_forms():
-    """The loop in free air by the two closed forms of Mohan, Hershenson, Boyd and Lee, "Simple accurate
-    expressions for planar spiral inductances", IEEE J. Solid-State Circuits 34(10), October 1999, for a
-    square spiral, typical error 2 to 3 %: the modified Wheeler formula (eq. 1, table I: K1 2.34, K2 2.75)
-    and the current-sheet expression (eq. 2, table II: c1 1.27, c2 2.07, c3 0.18, c4 0.13). The 35 x 37 mm
-    loop counts as a square of the mean side. Returns (Wheeler, current sheet) in henry."""
+def closed_forms(board):
+    """The loop's inductance at low frequency by two independent references. Mohan, Hershenson, Boyd and
+    Lee, "Simple accurate expressions for planar spiral inductances", IEEE J. Solid-State Circuits 34(10),
+    October 1999, modified Wheeler formula (eq. 1, table I: K1 2.34, K2 2.75, typical error 2 to 3 %), the
+    loop taken as a square of the mean side, its cut corners ignored. And Grover's sum over the straight
+    segments of the spiral's centre line (Inductance Calculations, 1946): the mutual inductance of every
+    pair of parallel segments, a segment with itself at the geometric mean distance of the track's cross
+    section, 0.2235 (w + t). Pairs at 45 degrees (a cut corner and a side) are left out, so the sum comes
+    out a few per cent low. (The paper's current-sheet expression, eq. 2, assumes a dense spiral; for
+    three turns with an inner diameter 84 % of the outer one it gave 12 % above the solver and 16 % above
+    Grover's sum.)
+    Returns (Wheeler, Grover) in henry."""
     side = (geometry.ANT_W + geometry.ANT_H) / 2 * MM          # centre line of the outer turn
     d_out = side + TRACK_W
     d_in = side - 2 * (TURNS - 1) * PITCH - TRACK_W
     d_avg, rho = (d_out + d_in) / 2, (d_out - d_in) / (d_out + d_in)
     wheeler = 2.34 * MU0 * TURNS ** 2 * d_avg / (1 + 2.75 * rho)
-    sheet = MU0 * TURNS ** 2 * d_avg * 1.27 / 2 * (np.log(2.07 / rho) + 0.18 * rho + 0.13 * rho ** 2)
-    return wheeler, sheet
+    f = lambda u, d: u * np.arcsinh(u / d) - np.sqrt(u * u + d * d)
+    gmd = 0.2235 * (TRACK_W + TRACK_T)
+    c = np.array(centreline(board)) * MM
+    segs = list(zip(c[:-1], c[1:]))
+    grover = 0.0
+    for p0, p1 in segs:
+        u = (p1 - p0) / np.linalg.norm(p1 - p0)
+        for q0, q1 in segs:
+            cos = u @ (q1 - q0) / np.linalg.norm(q1 - q0)
+            if abs(abs(cos) - 1) > 1e-6:
+                continue
+            r = q0 - p0
+            d = np.linalg.norm(r - (r @ u) * u)
+            d = gmd if d < TRACK_W / 2 else d
+            b0, b1 = sorted((r @ u, (q1 - p0) @ u))
+            a1 = np.linalg.norm(p1 - p0)
+            grover += np.sign(cos) * MU0 / (4 * np.pi) * (f(a1 - b0, d) + f(-b1, d) - f(a1 - b1, d) - f(-b0, d))
+    return wheeler, grover
 
 
 def centreline(board):
@@ -92,15 +114,15 @@ def field(board, distances, wall=None, mesh=1.25):
     return np.array(out)
 
 
-def loop(board, mesh=1.25, copper=True, wall=None, bridge=False, filaments=7):
-    """(inductance in henry, resistance in ohm) of the loop.
+def loop(board, mesh=1.25, copper=True, wall=None, bridge=False, filaments=7, f=F0):
+    """(inductance in henry, resistance in ohm) of the loop at f.
 
     copper: with the pours around the loop. wall: distance in mm to a metal plate behind the reader.
     bridge: metal across the gap in the copper round the loop (geometry.NFC_GAP), as a screw head through the
     solder mask or a track of a supply net there would be."""
     m, n_in, n_out = _model(board, mesh, copper, wall, bridge, filaments)
-    z, _ = m.impedance(F0, n_in, n_out)
-    return z.imag / (2 * np.pi * F0), z.real
+    z, _ = m.impedance(f, n_in, n_out)
+    return z.imag / (2 * np.pi * f), z.real
 
 
 def _model(board, mesh, copper, wall, bridge, filaments):

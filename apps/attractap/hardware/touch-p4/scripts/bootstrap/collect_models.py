@@ -31,7 +31,7 @@ SOURCE = {'attractap:QFN-40_L6.0-W6.0-P0.50-BL-EP': 'C28925'}          # footpri
 # attractap footprints copied from a KiCad footprint, which brings its model
 KICAD_MODEL = {'attractap:LED_SK6812MINI-E_ReverseMount_Clear':
                'LED_SMD:LED_SK6812MINI-E_3.2x2.8mm_P1.5mm_ReverseMount'}
-NO_MODEL = {'attractap:NFC_Antenna_4T'}        # copper only
+NO_MODEL = {'attractap:NFC_Antenna_3T'}        # copper only
 # no model from the maker or EasyEDA: an envelope box, drawn by hand and kept in attractap.3dshapes
 ENVELOPE = {'attractap:PWRM-SMD_DP9900M-5V': 'envelope after SDAPO DP9900 datasheet 4.1: 21.2 x 14.0 mm, '
                                              '13.35 mm seated height, transformer block 6.15 / 7.1 mm from the ends'}
