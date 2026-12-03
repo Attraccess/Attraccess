@@ -17,8 +17,14 @@ describe('bundled plugin storage under the npm package name', () => {
     const asNpm = compilePluginStorage(`@attraccess/plugin-${name}`, plugin.storage, options);
     const asZip = compilePluginStorage(name, plugin.storage, options);
 
-    expect([...asNpm.tables.values()].map((table) => table.physical)).toEqual(
-      [...asZip.tables.values()].map((table) => table.physical),
+    // Version 1 creates the adopted 1.x tables, which keep their names; a table a later version adds is always named
+    // after the namespace the plugin is installed under.
+    const adopted = new Set(asZip.migrations[0]?.schemaAfter.keys() ?? []);
+    const expected = [...asZip.tables.entries()].map(([logical, table]) =>
+      adopted.has(logical)
+        ? table.physical
+        : `plugin_${asNpm.namespace}_${table.physical.slice(`plugin_${name}_`.length)}`,
     );
+    expect([...asNpm.tables.values()].map((table) => table.physical)).toEqual(expected);
   });
 });

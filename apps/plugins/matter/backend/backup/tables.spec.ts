@@ -21,7 +21,11 @@ describe('the tables a backup carries', () => {
   const backedUp = PLUGIN_TABLES.map(([name]) => name);
 
   it('covers every declared table, or excludes it on purpose', () => {
-    const declared = Object.values(MATTER_STORAGE.tables).map((table) => table.physicalName as string);
+    // Tables added after 1.x carry no physicalName: the host derives `plugin_<namespace>_<table>`.
+    const derived = (logical: string) => `plugin_matter_${logical.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
+    const declared = Object.entries(MATTER_STORAGE.tables).map(
+      ([logical, table]) => (table.physicalName as string | undefined) ?? derived(logical),
+    );
     expect(declared).toHaveLength(Object.keys(MATTER_STORAGE.tables).length);
     expect([...declared].sort()).toEqual([...backedUp, ...NOT_BACKED_UP].sort());
   });

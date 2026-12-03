@@ -316,6 +316,7 @@ export const NODE_V3_FIELDS = {
  * Version 4 (ATT-1004): where the event stream stands, the health of each node, and the ledger that makes event,
  * outcome and health handling idempotent.
  */
+// New tables take the derived `plugin_<namespace>_<table>` name: only the 1.x tables adopt an explicit one.
 export const STREAM_POSITION_TABLE = table(
   {
     // Singleton row 1.
@@ -324,7 +325,7 @@ export const STREAM_POSITION_TABLE = table(
     cursor: f.string().optional(),
     updatedAt: iso('updated_at'),
   },
-  { primaryKey: ['id'], physicalName: physical('stream_position') },
+  { primaryKey: ['id'] },
 );
 
 export const NODE_HEALTH_TABLE = table(
@@ -357,7 +358,7 @@ export const NODE_HEALTH_TABLE = table(
     lastHealthAuditAt: iso('last_health_audit_at').optional(),
     updatedAt: iso('updated_at'),
   },
-  { primaryKey: ['nodeRef'], physicalName: physical('node_health') },
+  { primaryKey: ['nodeRef'] },
 );
 
 export const DEDUP_KEYS_TABLE = table(
@@ -370,8 +371,7 @@ export const DEDUP_KEYS_TABLE = table(
   },
   {
     primaryKey: ['key'],
-    indexes: [{ name: 'IDX_plugin_matter_dedup_keys_created_at', fields: ['createdAt'] }],
-    physicalName: physical('dedup_keys'),
+    indexes: [{ fields: ['createdAt'] }],
   },
 );
 
