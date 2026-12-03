@@ -137,9 +137,10 @@ describe.each(BUNDLED_PLUGINS)('adoption of existing tables by the bundled plugi
     for (const [logical, row] of expected)
       expect([logical, await tables[logical].find()]).toEqual([logical, [expect.objectContaining(kept(logical, row))]]);
     // Writes of this release land in the adopted columns: clear the rows (children first), then write them again.
+    // A table a later version created starts empty.
     const ordered = tablesInOrder(compiled, compiled.tables);
     for (const table of [...ordered].reverse()) {
-      expect(await tables[table.logical].delete({})).toBe(1);
+      expect(await tables[table.logical].delete({})).toBe(expected.has(table.logical) ? 1 : 0);
     }
     const written = new Map<string, Row>();
     for (const table of ordered) {
