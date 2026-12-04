@@ -43,6 +43,8 @@
     "pseudonym": "Ein fester Code je Benutzer, nicht der Name",
     "name": "Vor- und Nachname, sonst der Benutzername"
   },
+  "publishValuesAfterBirth": "Aktuelle Werte nach Births senden",
+  "publishValuesAfterBirthDescription": "Sendet nach jedem Birth alle aktuellen Werte noch einmal als Datennachrichten, für SCADA-Hosts wie WAGO VC Hub, die aus Births keine Werte übernehmen. Für Hosts, die das tun, etwa Ignition, kann es aus bleiben; das spart eine Nachricht je Gerät.",
   "regenerateSecret": "Pseudonyme neu erzeugen",
   "regenerateSecretTitle": "Alle Pseudonyme neu erzeugen?",
   "regenerateSecretMessage": "Jeder Benutzer erhält ein neues Pseudonym. Das SCADA-System kann dann alte und neue Einträge derselben Person nicht mehr verbinden. Dies kann nicht rückgängig gemacht werden.",

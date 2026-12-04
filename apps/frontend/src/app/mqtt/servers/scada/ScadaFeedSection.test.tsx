@@ -21,6 +21,7 @@ const baseFeed = () => ({
   },
   pluginCategories: {} as Record<string, boolean>,
   personalData: 'off',
+  publishValuesAfterBirth: true,
   plugins: [{ name: 'wago', hasPersonalMetrics: false }],
 });
 
@@ -139,6 +140,7 @@ describe('SCADA feed section', () => {
         categories: { ...mocks.feed.categories, maintenance: false },
         pluginCategories: { wago: false },
         personalData: 'off',
+        publishValuesAfterBirth: true,
       },
     });
   });
@@ -245,6 +247,35 @@ describe('SCADA feed section', () => {
     await act(() => router.navigate('/devices/mqtt/servers'));
 
     expect(router.state.location.pathname).toBe('/devices/mqtt/servers');
+  });
+
+  it('shows the stored values-after-births choice and saves a change of it', async () => {
+    mocks.feed.publishValuesAfterBirth = false;
+    show();
+
+    const values = screen.getByRole('checkbox', { name: /^Send current values after births/ });
+    expect(values).not.toBeChecked();
+    expect(screen.getByText(/WAGO VC Hub that take no values from births/)).toBeInTheDocument();
+    await userEvent.click(values);
+    expect(values).toBeChecked();
+    await userEvent.click(save());
+
+    expect(mocks.update.mock.lastCall?.[0].body.publishValuesAfterBirth).toBe(true);
+  });
+
+  it('has values after births on by default', () => {
+    show();
+
+    expect(screen.getByRole('checkbox', { name: /^Send current values after births/ })).toBeChecked();
+  });
+
+  it('asks before leaving the page with an unsaved values-after-births change', async () => {
+    const router = show();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Send current values after births/ }));
+    await act(() => router.navigate('/devices/mqtt/servers'));
+
+    expect(await screen.findByText('Discard SCADA feed changes?')).toBeInTheDocument();
   });
 
   it('leaves without asking when nothing changed', async () => {

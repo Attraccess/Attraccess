@@ -19,6 +19,7 @@ export function sameSettings(a: UpdateScadaFeedDto, b: UpdateScadaFeedDto): bool
       SCADA_CATEGORIES.map((category) => settings.categories[category]),
       Object.entries(settings.pluginCategories).sort(([x], [y]) => x.localeCompare(y)),
       settings.personalData,
+      settings.publishValuesAfterBirth ?? true,
     ]);
   return comparable(a) === comparable(b);
 }
