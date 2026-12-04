@@ -221,6 +221,44 @@ describe('Matter device events, health and Actuation History', () => {
         },
       ]);
     });
+
+    it('applies a stream batch by type and returns only the events that failed', async () => {
+      const failing = report({ nodeId: '5' });
+      jest.spyOn(events, 'ingestHealth').mockRejectedValueOnce(new Error('database busy'));
+      const fabricsApplied = jest.spyOn(events, 'ingestCommissionedFabrics');
+      const outcomeApplied = jest.spyOn(events, 'ingestOutcome');
+      const fabrics: DeviceStatePayload = {
+        fabricId: '1',
+        nodeId: '5',
+        endpointId: 0,
+        clusterId: 0x003e,
+        attributeId: 3,
+        value: 1,
+        observedAt: at(1),
+        source: 'subscription_report',
+      };
+      const outcome = {
+        requestId: '00000000-0000-4000-8000-000000000002',
+        outcome: 'failed' as const,
+        acceptedAt: null,
+        reportedAt: null,
+        fabricId: '1',
+        nodeId: '5',
+        endpointId: 1,
+        failureCode: 'busy',
+      };
+      const failed = await events.ingest([
+        { type: 'device.event', payload: lockEvent(10), receivedAt: at(10) },
+        { type: 'subscription.report', payload: failing, receivedAt: at(11) },
+        { type: 'device.state', payload: fabrics, receivedAt: at(12) },
+        { type: 'command.outcome', payload: outcome, receivedAt: at(13) },
+      ]);
+      expect(failed).toEqual([{ type: 'subscription.report', payload: failing, receivedAt: at(11) }]);
+      expect(history().map((entry) => entry.action)).toEqual(['matter.lock_operated']);
+      expect(fabricsApplied).toHaveBeenCalledWith(fabrics, at(12));
+      expect(outcomeApplied).toHaveBeenCalledWith(outcome, at(13));
+      expect((await healthRow())?.lastEventNumber).toBe('10');
+    });
   });
 
   describe('health', () => {
@@ -497,6 +535,68 @@ describe('Matter device events, health and Actuation History', () => {
       h.audit.mockClear();
       await reconciliation.request(null, { trigger: 'connect' });
       expect(recorded()).toEqual([]);
+    });
+
+    it('clears the changed-while-unobserved marker when a live report confirms a later command', async () => {
+      const lock = await h.one('endpoints', { nodeRef: await nodeRef(), endpointId: 1 });
+      const lockState = (value: number, ms: number, source: DeviceStatePayload['source'] = 'subscription_report') =>
+        h.state.ingestReport(
+          {
+            fabricId: '1',
+            nodeId: '5',
+            endpointId: 1,
+            clusterId: DOOR_LOCK,
+            attributeId: 0,
+            value,
+            observedAt: at(ms),
+            source,
+          },
+          at(ms),
+        );
+      await lockState(1, 0);
+      snapshot = [
+        {
+          fabricId: '1',
+          nodeId: '5',
+          health: report(),
+          attributes: [{ endpointId: 1, clusterId: DOOR_LOCK, attributeId: 0, value: 2 }],
+          truncated: false,
+          takenAt: at(5000),
+        },
+      ];
+      reads = (eventMin) => read(eventMin, []);
+      await reconciliation.request(null, { trigger: 'connect' });
+      expect((await h.state.read(lock.id))[0]).toMatchObject({ changedWhileUnobserved: { at: at(5000) } });
+      await h.state.recordRequest(
+        {
+          endpointRef: lock.id,
+          stateKey: 'lockState',
+          clusterId: DOOR_LOCK,
+          commandId: 0,
+          value: 1,
+          requestedBy: 7,
+          requestId: '00000000-0000-4000-8000-000000000003',
+        },
+        at(6000),
+      );
+      await lockState(1, 7000);
+      expect((await h.state.read(lock.id))[0]).toMatchObject({ reported: { value: 1 }, changedWhileUnobserved: null });
+    });
+
+    it('counts a node whose snapshot was truncated as pending, applying the values it holds', async () => {
+      snapshot = [
+        {
+          fabricId: '1',
+          nodeId: '5',
+          health: report(),
+          attributes: [{ endpointId: 1, clusterId: DOOR_LOCK, attributeId: 0, value: 2 }],
+          truncated: true,
+          takenAt: at(5000),
+        },
+      ];
+      reads = (eventMin) => read(eventMin, []);
+      const status = await reconciliation.request(null, { trigger: 'connect' });
+      expect(status.lastSummary?.recovery).toMatchObject({ snapshotValues: 1, pending: 1 });
     });
 
     it('writes exactly one gap entry for a range the device no longer holds', async () => {

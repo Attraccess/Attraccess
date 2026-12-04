@@ -20,7 +20,10 @@ export type RecoveryResult = {
   snapshotValues: number;
   eventsRecovered: number;
   gaps: number;
-  /** Nodes whose events could not be read now (asleep, unreachable): they are read again on the next run. */
+  /**
+   * Nodes whose recovery is incomplete: their events could not be read now (asleep, unreachable), or the snapshot left
+   * out some of their values (truncated), which then keep their stored value. They are tried again on the next run.
+   */
   pending: number;
 };
 
@@ -55,7 +58,9 @@ export class MatterRecoveryService {
       .capabilities?.capabilities.find((entry) => entry.family === 'subscriptions');
     if (capability && !capability.available) return result;
     if (FLEET_TRIGGERS.has(trigger)) await this.events.markUnobserved();
-    result.snapshotValues = await this.applySnapshot();
+    const snapshot = await this.applySnapshot();
+    result.snapshotValues = snapshot.values;
+    result.pending += snapshot.truncatedNodes;
     for (const row of await this.events.pendingRecovery(nodeRefs)) {
       try {
         await this.recoverNode(row.nodeRef, row.recoverFrom as string, result);
@@ -69,17 +74,23 @@ export class MatterRecoveryService {
   }
 
   /** The bulk snapshot as "reconciled" reports: a differing value is changed-while-unobserved, never a transition. */
-  private async applySnapshot(): Promise<number> {
+  private async applySnapshot(): Promise<{ values: number; truncatedNodes: number }> {
     let snapshot: { nodes: NodeStateSnapshot[] };
     try {
       snapshot = await this.connection.request('nodes.state.list');
     } catch (error) {
-      if (error instanceof SidecarClientError) return 0;
+      if (error instanceof SidecarClientError) return { values: 0, truncatedNodes: 0 };
       throw error;
     }
     const events: StateEvent[] = [];
+    let truncatedNodes = 0;
     for (const node of snapshot.nodes) {
       await this.events.ingestHealth(node.health, node.takenAt);
+      if (node.truncated) {
+        // The values left out keep what was stored: this node's recovery is incomplete, not done.
+        truncatedNodes += 1;
+        this.context.logger.warn?.('A Matter node has more values than one snapshot holds; some were not refreshed.');
+      }
       for (const attribute of node.attributes) {
         const payload: DeviceStatePayload = {
           fabricId: node.fabricId,
@@ -97,7 +108,7 @@ export class MatterRecoveryService {
       }
     }
     await this.state.ingest(events);
-    return events.length;
+    return { values: events.length, truncatedNodes };
   }
 
   private async recoverNode(nodeRef: string, recoverFrom: string, result: RecoveryResult): Promise<void> {

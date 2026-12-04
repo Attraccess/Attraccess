@@ -199,10 +199,13 @@ export function applyReport(row: MatterEndpointState, report: Report, receivedAt
     row.requestedAt !== null &&
     time(receivedAt) >= time(row.requestedAt) &&
     value === row.requestedValue;
+  const differs = row.reportedValue !== null && row.reportedValue !== value;
+  // An observed change replaces a value that was found changed while unobserved, whatever caused it.
+  if (differs && !report.reconciled) next.changedWhileUnobservedAt = null;
   if (resolvesCommand) {
     next.commandState = 'reported';
     next.commandReportedAt = valueAwaited ? (row.commandReportedAt ?? report.observedAt) : report.observedAt;
-  } else if (row.reportedValue !== null && row.reportedValue !== value) {
+  } else if (differs) {
     if (report.reconciled) {
       // Found changed after a period nobody observed: when and by whom is unknown, so it is no transition.
       next.changedWhileUnobservedAt = receivedAt;
@@ -210,7 +213,6 @@ export function applyReport(row: MatterEndpointState, report: Report, receivedAt
       // Nothing of ours is in flight (or it already settled): somebody or something else changed the device.
       next.externalChangeAt = report.observedAt;
       next.externalChangeValue = value;
-      next.changedWhileUnobservedAt = null;
     }
   }
   return next;

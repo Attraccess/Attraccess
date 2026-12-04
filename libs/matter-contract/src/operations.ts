@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FeatureFamily, MAX_BACKUP_BODY_BYTES } from './constants';
+import { FeatureFamily, MAX_BACKUP_BODY_BYTES, MAX_STATE_SNAPSHOT_BYTES } from './constants';
 import { capabilityReportSchema } from './capabilities';
 import * as f from './families';
 
@@ -17,7 +17,7 @@ export type OperationDefinition = {
   response: z.ZodType;
   /** Physical effects: a timeout is reported as `uncertain` and is never retried automatically. */
   physical?: boolean;
-  /** Own request body limit in bytes; the sidecar's general message limit applies when absent. */
+  /** Own body limit in bytes for the request and the response; the general message limit applies when absent. */
   bodyLimitBytes?: number;
   /** Carries fabric secrets: the sidecar refuses it on plain HTTP to a non-loopback address. */
   secretsOnWire?: true;
@@ -140,6 +140,7 @@ const DEFINITIONS = [
     versioned: true,
     summary: 'Current values and subscription health of every node, from the subscription cache',
     response: f.nodeStateListSchema,
+    bodyLimitBytes: MAX_STATE_SNAPSHOT_BYTES,
   }),
   op({
     id: 'nodes.state.get',
@@ -150,6 +151,7 @@ const DEFINITIONS = [
     summary: 'Current values and subscription health of one node, from the subscription cache',
     params: f.nodeParamsSchema,
     response: f.nodeStateSnapshotSchema,
+    bodyLimitBytes: MAX_STATE_SNAPSHOT_BYTES,
   }),
   op({
     id: 'nodes.events.read',

@@ -3,6 +3,7 @@ import {
   ERROR_STATUS,
   FEATURE_FAMILIES,
   MAX_BACKUP_BODY_BYTES,
+  MAX_STATE_SNAPSHOT_BYTES,
   MAX_MESSAGE_BYTES,
   OPERATIONS,
   SERVICE_TOKEN_PATTERN,
@@ -209,6 +210,13 @@ describe('families', () => {
       MAX_BACKUP_BODY_BYTES,
     );
     expect(MAX_MESSAGE_BYTES).toBe(1024 * 1024);
+  });
+
+  it('gives the state snapshots a response limit above the general message limit', () => {
+    expect(MAX_STATE_SNAPSHOT_BYTES).toBeGreaterThan(MAX_MESSAGE_BYTES);
+    for (const id of ['nodes.state.list', 'nodes.state.get']) {
+      expect(OPERATIONS.find((operation) => operation.id === id)?.bodyLimitBytes).toBe(MAX_STATE_SNAPSHOT_BYTES);
+    }
   });
 
   it('keeps requested, accepted and reported outcomes distinct', () => {
