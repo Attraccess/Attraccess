@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ResourceNotFoundException } from '@attraccess/plugins-backend-sdk';
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import type { ResourceActivityAccess } from '../usage/authorization/resource-activity-visibility.service';
 import { ResourceStatusService } from './resource-status.service';
@@ -21,7 +21,10 @@ function setup({
   maxParallelSessions = 1,
   access = 'full',
 }: Scenario = {}) {
-  const health = { getSummary: jest.fn(async () => ({ isHealthy: healthy })) };
+  const health = {
+    resourceExists: jest.fn(async () => true),
+    isResourceUnhealthy: jest.fn(async () => !healthy),
+  };
   const maintenance = { hasActiveMaintenance: jest.fn(async () => activeMaintenance) };
   const usages = sessionUserIds.map((userId, index) => ({ id: index + 1, userId }));
   const usage = {
@@ -33,7 +36,13 @@ function setup({
       isFull: usages.length >= maxParallelSessions,
     })),
   };
-  const visibility = { resolve: jest.fn(async () => access) };
+  const visibility = {
+    resolve: jest.fn(async () => access),
+    // The real rule: own sessions always, others only with full or anonymous access.
+    viewUsage: jest.fn((session: { userId: number }, viewerAccess: ResourceActivityAccess, viewerId: number) =>
+      session.userId === viewerId || viewerAccess !== 'none' ? session : null,
+    ),
+  };
   const service = new ResourceStatusService(health as never, maintenance as never, usage as never, visibility as never);
   return { service, health, maintenance, visibility };
 }
@@ -76,9 +85,10 @@ describe('ResourceStatusService', () => {
   });
 
   it('answers 404 for an unknown resource', async () => {
-    const { service, health } = setup();
-    health.getSummary.mockRejectedValue(new NotFoundException());
-    await expect(service.getStatus(VIEWER, 999)).rejects.toBeInstanceOf(NotFoundException);
+    const { service, health, visibility } = setup();
+    health.resourceExists.mockResolvedValue(false);
+    await expect(service.getStatus(VIEWER, 999)).rejects.toBeInstanceOf(ResourceNotFoundException);
+    expect(visibility.resolve).not.toHaveBeenCalled();
   });
 
   it('shows counts to viewers with anonymous access', async () => {

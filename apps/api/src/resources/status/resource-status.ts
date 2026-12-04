@@ -1,4 +1,7 @@
-/** A resource's state at a glance, in the order {@link deriveResourceStatus} ranks them (last wins). */
+/**
+ * A resource's state at a glance, in the order {@link deriveResourceStatus} ranks them (last wins). These values are
+ * also the published SCADA `resource.status` contract (`RESOURCE_STATUS_CODES`): never rename or remove one.
+ */
 export const RESOURCE_STATUSES = ['free', 'in_use', 'out_of_order', 'maintenance'] as const;
 export type ResourceStatus = (typeof RESOURCE_STATUSES)[number];
 

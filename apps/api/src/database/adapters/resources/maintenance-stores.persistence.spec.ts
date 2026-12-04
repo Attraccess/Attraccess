@@ -155,6 +155,18 @@ describe('maintenance stores on real PostgreSQL', () => {
       expect(await maintenance.hasActive({ resourceId }, new Date())).toBe(false);
     });
 
+    it('does not report a maintenance that starts in the future as active', async () => {
+      await maintenance.createManual({
+        resourceId,
+        startTime: new Date('2099-01-01T00:00:00Z'),
+        endTime: null,
+        reason: null,
+      });
+
+      expect(await maintenance.hasActive({ resourceId }, new Date())).toBe(false);
+      expect(await maintenance.activeResourceIds([resourceId], new Date())).toEqual(new Set());
+    });
+
     it('creates scheduled maintenance inside the caller transaction and returns null for a missing resource', async () => {
       const scheduleId = await schedules.create({
         resourceId,

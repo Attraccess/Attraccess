@@ -1,8 +1,9 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { QueryClient, type QueryKey } from '@tanstack/react-query';
 import {
   UseGetResourceStatusKeyFn,
   useFindMaintenancesKey,
   useGetResourceHealthKey,
+  useGetResourceStatusKey,
   useResourceUsageGetActiveSessionKey,
 } from '@attraccess/react-query-client';
 
@@ -15,24 +16,40 @@ const STATUS_SOURCE_KEYS = new Set<unknown>([
 
 function resourceIdOf(queryKey: readonly unknown[]): number | undefined {
   const options = queryKey.find((part) => typeof part === 'object' && part !== null && 'path' in part) as
-    { path?: { resourceId?: unknown } } | undefined;
+    | { path?: { resourceId?: unknown } }
+    | undefined;
   const resourceId = options?.path?.resourceId;
   return typeof resourceId === 'number' ? resourceId : undefined;
 }
 
 /**
- * Keeps the compact status chips fresh: whenever the app invalidates a resource's session, maintenance or health
- * read (after starting or ending a session, changing maintenance, clearing a health entry, …), that resource's
- * status read is invalidated too. One subscription covers every such call site, present and future.
- * Returns the unsubscribe function.
+ * The status reads to refresh after the given source reads were invalidated or reset: that resource's status when
+ * the key names one, every status read when it is only a source prefix (`[useFindMaintenancesKey]`), else none.
  */
-export function followResourceStatus(queryClient: QueryClient): () => void {
-  return queryClient.getQueryCache().subscribe((event) => {
-    if (event.type !== 'updated' || event.action.type !== 'invalidate') return;
-    const { queryKey } = event.query;
-    if (!STATUS_SOURCE_KEYS.has(queryKey[0])) return;
-    const resourceId = resourceIdOf(queryKey);
-    if (resourceId === undefined) return;
-    void queryClient.invalidateQueries({ queryKey: UseGetResourceStatusKeyFn({ path: { resourceId } }) });
-  });
+export function statusKeyFollowing(queryKey: QueryKey | undefined): QueryKey | undefined {
+  if (!queryKey || !STATUS_SOURCE_KEYS.has(queryKey[0])) return undefined;
+  const resourceId = resourceIdOf(queryKey);
+  return resourceId === undefined ? [useGetResourceStatusKey] : UseGetResourceStatusKeyFn({ path: { resourceId } });
+}
+
+/**
+ * Keeps the compact status chips fresh: whenever the app invalidates or resets a resource's session, maintenance or
+ * health read (after starting or ending a session, changing maintenance, clearing a health entry, …), that
+ * resource's status read is invalidated too. It follows the call, not the cache, so it also works when the source
+ * read is not cached on the current page (ending a session from the /resources banner) or is already invalidated.
+ */
+export class StatusFollowingQueryClient extends QueryClient {
+  override invalidateQueries(...args: Parameters<QueryClient['invalidateQueries']>): Promise<void> {
+    return this.#withStatus(super.invalidateQueries(...args), args[0]?.queryKey);
+  }
+
+  override resetQueries(...args: Parameters<QueryClient['resetQueries']>): Promise<void> {
+    return this.#withStatus(super.resetQueries(...args), args[0]?.queryKey);
+  }
+
+  #withStatus(source: Promise<void>, queryKey: QueryKey | undefined): Promise<void> {
+    const statusKey = statusKeyFollowing(queryKey);
+    if (!statusKey) return source;
+    return Promise.all([source, super.invalidateQueries({ queryKey: statusKey })]).then(() => undefined);
+  }
 }

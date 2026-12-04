@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
+import { ResourceNotFoundException, type AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { ResourceHealthService } from '../health/resource-health.service';
 import { ResourceMaintenanceService } from '../maintenances/maintenance.service';
 import { ResourceUsageService } from '../usage/sessions/resource-usage.service';
@@ -23,15 +23,16 @@ export class ResourceStatusService {
    * that their own session runs; otherwise the status is hidden (`null`), never a guessed `free`.
    */
   async getStatus(user: AuthenticatedUser, resourceId: number): Promise<ResourceStatusDto> {
-    // The health summary answers 404 for a resource that does not exist.
-    const { isHealthy } = await this.health.getSummary(resourceId);
-    const [inMaintenance, overview, access] = await Promise.all([
+    // Checked first, so the other reads never run for a resource that does not exist.
+    if (!(await this.health.resourceExists(resourceId))) throw new ResourceNotFoundException(resourceId);
+    const [outOfOrder, inMaintenance, overview, access] = await Promise.all([
+      this.health.isResourceUnhealthy(resourceId),
       this.maintenance.hasActiveMaintenance(resourceId),
       this.usage.getActiveSessionOverview(resourceId, user.id),
       this.activityVisibility.resolve(user, resourceId),
     ]);
     const { activeSessionCount, maxParallelSessions } = overview;
-    const status = deriveResourceStatus({ inMaintenance, outOfOrder: !isHealthy, activeSessionCount });
+    const status = deriveResourceStatus({ inMaintenance, outOfOrder, activeSessionCount });
 
     if (access !== 'none' || status === 'maintenance' || status === 'out_of_order') {
       return {
@@ -41,7 +42,10 @@ export class ResourceStatusService {
         maxParallelSessions,
       };
     }
-    const ownSessionRuns = overview.usages.some((session) => session.userId === user.id);
+    // The only session such a viewer may see is their own.
+    const ownSessionRuns = overview.usages.some(
+      (session) => this.activityVisibility.viewUsage(session, access, user.id) !== null,
+    );
     return { resourceId, status: ownSessionRuns ? 'in_use' : null, activeSessionCount: null, maxParallelSessions };
   }
 }
