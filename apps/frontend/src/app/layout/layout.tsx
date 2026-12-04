@@ -97,7 +97,8 @@ export function Layout({ children }: LayoutProps) {
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
           {!isDesktop && <MobileAppBar />}
 
-          <div className="flex-1 min-h-0 flex flex-col max-md:pl-[env(safe-area-inset-left)] max-md:pr-[env(safe-area-inset-right)]">
+          {/* overflow-hidden: stacked banners on a short screen must not push the page over the tab bar. */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden max-md:pl-[env(safe-area-inset-left)] max-md:pr-[env(safe-area-inset-right)]">
             {/* Update notification banner (admins only) */}
             <UpdateNotificationBanner />
 

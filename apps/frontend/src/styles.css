@@ -23,15 +23,30 @@ body,
   overflow: hidden;
 }
 
-/* The mobile tab bar (below md). Floating UI at the bottom of the screen adds the offset, which is zero while no
-   bar is shown (desktop, signed out, on-screen keyboard open); each adds the safe-area inset itself. */
+/* The mobile bars (below md). Floating UI at the bottom or top of the screen adds the matching offset, which is zero
+   while that bar is not shown (desktop, signed out, tab bar behind the on-screen keyboard); each adds the safe-area
+   inset itself. */
 :root {
   --mobile-tab-bar-height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
   --mobile-tab-bar-offset: 0px;
+  --mobile-app-bar-offset: 0px;
 }
 
 :root:has([data-mobile-tab-bar]) {
   --mobile-tab-bar-offset: 3.5rem;
+}
+
+:root:has([data-mobile-app-bar]) {
+  --mobile-app-bar-offset: 3rem;
+}
+
+/* viewport-fit=cover also lets bottom drawers run under the home indicator and the notch. In the components layer,
+   so that a drawer's own padding classes still win. */
+@layer components {
+  .drawer__dialog[data-placement='bottom'] {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+    padding-inline: max(1.5rem, env(safe-area-inset-left, 0px)) max(1.5rem, env(safe-area-inset-right, 0px));
+  }
 }
 
 /* viewport-fit=cover lets pages run under the notch in landscape. The app shell pads its own bars and content;
