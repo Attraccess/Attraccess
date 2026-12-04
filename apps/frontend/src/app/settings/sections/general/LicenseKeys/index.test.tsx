@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addLicenseKey, LicenseKeyDto, listLicenseKeys, removeLicenseKey } from '@attraccess/react-query-client';
 import { COMMUNITY_LICENSE_KEY } from '../../../../../components/CommunityLicenseButton';
@@ -65,9 +66,11 @@ function renderKeys() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   invalidate = vi.spyOn(queryClient, 'invalidateQueries');
   return render(
-    <QueryClientProvider client={queryClient}>
-      <LicenseKeys />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <LicenseKeys />
+      </QueryClientProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -101,6 +104,16 @@ describe('LicenseKeys', () => {
     expect(rowOf(expired.id)).toHaveTextContent('Invalid');
     expect(rowOf(expired.id)).toHaveTextContent('Expired');
     expect(rowOf(expired.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('lists the keys in the order they were added and sorts them by a column', async () => {
+    renderKeys();
+    await screen.findByText(community.id);
+    const ids = () => screen.getAllByText(/^[a-c]{12}$/).map((element) => element.textContent);
+    expect(ids()).toEqual([community.id, reservations.id, expired.id]);
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /status/i }));
+    expect(ids()).toEqual([expired.id, community.id, reservations.id]);
   });
 
   it('removes a key only after confirming and refreshes the license', async () => {
