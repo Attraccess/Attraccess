@@ -466,21 +466,81 @@ describe('LoginForm credential and authenticator steps', () => {
     expect(password).toHaveAttribute('readonly');
     expect(password).toHaveValue(' password ');
     await user.paste('012345');
-    await user.click(screen.getByRole('button', { name: 'Verify code' }));
-    expect(loginMock).toHaveBeenLastCalledWith({
-      username: 'alice@example.com',
-      password: ' password ',
-      twoFactorCode: '012345',
-      tokenLocation: 'cookie',
-    });
+    await waitFor(() =>
+      expect(loginMock).toHaveBeenLastCalledWith({
+        username: 'alice@example.com',
+        password: ' password ',
+        twoFactorCode: '012345',
+        tokenLocation: 'cookie',
+      }),
+    );
     expect(code).toBeInTheDocument();
-    expect(screen.getByText('Server Error')).toBeInTheDocument();
+    expect(await screen.findByText('Server Error')).toBeInTheDocument();
     await user.click(code);
     await user.keyboard('{Control>}a{/Control}');
     await user.paste('065432');
-    await user.click(screen.getByRole('button', { name: 'Verify code' }));
-    expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '065432' }));
+    await waitFor(() =>
+      expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '065432' })),
+    );
+    expect(loginMock).toHaveBeenCalledTimes(3);
   });
+
+  it('verifies the code as soon as the last digit is typed, and the button retries the same code', async () => {
+    loginMock
+      .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))
+      .mockRejectedValueOnce(apiFailure('TooManyAuthAttemptsException'))
+      .mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.keyboard('01234');
+    expect(loginMock).toHaveBeenCalledTimes(1);
+    await user.keyboard('5');
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
+    expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '012345' }));
+    await user.click(await screen.findByRole('button', { name: 'Verify code' }));
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(3));
+    expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '012345' }));
+  });
+
+  it('empties the field after a rejected code, so typing the next one sends exactly one more request', async () => {
+    loginMock
+      .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))
+      .mockRejectedValueOnce(apiFailure('TwoFactorInvalidCode'))
+      .mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.keyboard('111111');
+    expect(await screen.findByText('Server Error')).toBeInTheDocument();
+    const code = screen.getByRole('textbox', { name: 'Authenticator code' });
+    await waitFor(() => expect(code).toHaveFocus());
+    expect(code).toHaveValue('');
+    await user.keyboard('607072');
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(3));
+    expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '607072' }));
+  });
+
+  it.each(['TooManyAuthAttemptsException', 'network failure'])(
+    'keeps the code after %s without sending a request for each digit typed over it',
+    async (message) => {
+      loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired')).mockRejectedValueOnce(apiFailure(message));
+      const user = userEvent.setup();
+      renderLogin();
+      await submitCredentials(user);
+      await user.keyboard('012345');
+      await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
+      const code = screen.getByRole('textbox', { name: 'Authenticator code' });
+      await waitFor(() => expect(code).toHaveFocus());
+      expect(code).toHaveValue('012345');
+      // A browser keeps the last slot of a full field selected; jsdom needs that selection set by hand.
+      for (const digit of '607072') {
+        await user.type(code, digit, { initialSelectionStart: 5, initialSelectionEnd: 6 });
+      }
+      expect(code).toHaveValue('012342');
+      expect(loginMock).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it('clears the previous code and error when credentials change', async () => {
     loginMock
@@ -491,8 +551,8 @@ describe('LoginForm credential and authenticator steps', () => {
     renderLogin();
     await submitCredentials(user);
     await user.paste('012345');
-    await user.click(screen.getByRole('button', { name: 'Verify code' }));
-    expect(screen.getByText('Server Error')).toBeInTheDocument();
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Server Error')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Change email, username or password' }));
     expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument();
     const identifier = screen.getByLabelText('Email or username');
@@ -518,7 +578,7 @@ describe('LoginForm credential and authenticator steps', () => {
     renderLogin();
     await submitCredentials(user);
     await user.paste('012345');
-    await user.click(screen.getByRole('button', { name: 'Verify code' }));
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
     if (
       ['UnkownUserOrPasswordException', 'UserEmailNotVerifiedException', 'LOCAL_LOGIN_FOR_SSO_FORBIDDEN'].includes(
         message,
@@ -559,7 +619,6 @@ describe('LoginForm credential and authenticator steps', () => {
       await user.click(screen.getByRole('button', { name: signIn }));
       await screen.findByRole('textbox', { name: codeLabel });
       await user.paste('012345');
-      await user.click(screen.getByRole('button', { name: verifyCode }));
       await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
       const button = screen.getByRole('button', { name: verifyCode });
       expect(button).toBeDisabled();
