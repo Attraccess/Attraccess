@@ -124,12 +124,12 @@ ausführen** startet einen.
 - Name, Beschreibung und Ort, bei einem übernommenen Gerät bearbeitbar (höchstens 100, 500 und 100 Zeichen),
 - die Endpunkte als Baum, jeweils mit ihrem primären Profil in verständlichen Worten (etwa „Türschloss“ oder
   „Schalter“), einem bearbeitbaren Namen, der Bridge, hinter der sie hängen, und ob die Bridge sie sieht, sowie ihren
-  Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und Einheiten,
-  **Unterstützt** oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur
-  zur Information), Markierungen **Veraltet**, dem Grund für unbekannte Werte, Zählerrücksetzungen und bei Schaltern
-  dem Hinweis, dass sie keine Freigabe im Sinne der Maschinensicherheit sind. Befehlsschaltflächen gibt es noch nicht.
-  Weiterer aktueller Zustand (etwa eines Schlosses) folgt mit Markierungen **Aktuell** oder **Veraltet** und dem
-  Zeitpunkt der Beobachtung,
+  Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und Einheiten, **Unterstützt**
+  oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur zur
+  Information), Markierungen **Veraltet**, dem Grund für unbekannte Werte, Zählerrücksetzungen und -überläufe mit dem
+  Wert davor, dem Zeitraum periodischer Energiewerte, Dimmerstufen in Prozent und bei Schaltern dem Hinweis, dass sie
+  keine Freigabe im Sinne der Maschinensicherheit sind. Befehlsschaltflächen gibt es noch nicht. Weiterer aktueller
+  Zustand (etwa eines Schlosses) folgt mit Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, wie lange das Gerät schweigen
   darf, seinen Energiesparmodus, eine aktive Störung und einen Hinweis, solange Ereignisse verpasst sein können,
 - ein Wert, der nach einer unbeobachteten Zeit verändert vorgefunden wurde, trägt **Unbeobachtet geändert**,

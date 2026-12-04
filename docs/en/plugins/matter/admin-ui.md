@@ -115,12 +115,12 @@ starts one.
 - the identity the device reports: vendor, product, serial number, hardware and software version, attestation,
 - name, description and location, editable for a claimed device (at most 100, 500 and 100 characters),
 - the endpoints as a tree, each with its primary profile in plain words (such as "Door lock" or "Switch"), an editable
-  name, the bridge it sits behind and whether the bridge sees it, and its capabilities: every matched
-  [standard profile](plugins/matter/profiles.md) with its values and units, **Supported** or **Partially supported**,
-  **Tested by Attraccess** or **Not tested by Attraccess** (information only), **Stale** markers, why a value is
-  unknown, counter resets, and on switches the note that they are not a machine-safety authorization. There are no
-  command buttons yet. Other current state (such as a lock's) follows with **Current** or **Stale** markers and the time
-  of the observation,
+  name, the bridge it sits behind and whether the bridge sees it, and its capabilities: every matched [standard
+  profile](plugins/matter/profiles.md) with its values and units, **Supported** or **Partially supported**, **Tested by
+  Attraccess** or **Not tested by Attraccess** (information only), **Stale** markers, why a value is unknown, counter
+  resets and wraps with the value before them, the period of periodic energy values, dimmer levels as a percentage, and
+  on switches the note that they are not a machine-safety authorization. There are no command buttons yet. Other current
+  state (such as a lock's) follows with **Current** or **Stale** markers and the time of the observation,
 - **Health**: the state and since when, the last sign of life, the report interval, how long the device may stay
   silent, its power-saving mode, an active fault, and a notice while events may have been missed,
 - a value found different after a period nobody observed the device carries **Changed while not observed**,

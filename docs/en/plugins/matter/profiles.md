@@ -17,20 +17,21 @@ and list the commands a profile knows, but Attraccess does not send those comman
 
 | Profile            | Group        | Matched from                                                            | Values (unit)                                                                     |
 | ------------------ | ------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `onOff`            | Actuator     | On/Off (0x0006). Variants by device type: plug, light, relay            | `on` (on/off)                                                                     |
 | `dimmable`         | Actuator     | On/Off and Level Control (0x0008). Variants: light, plug, load control  | `level` (0 to 254)                                                                |
+| `onOff`            | Actuator     | On/Off (0x0006). Variants by device type: plug, light, relay            | `on` (on/off)                                                                     |
 | `contact`          | Sensor       | Boolean State (0x0045), not on a water leak detector or rain sensor     | `closed` (`true` means the contact is closed)                                     |
+| `humidity`         | Sensor       | Relative Humidity Measurement (0x0405)                                  | `humidity` (%)                                                                    |
 | `occupancy`        | Sensor       | Occupancy Sensing (0x0406)                                              | `occupied`                                                                        |
 | `temperature`      | Sensor       | Temperature Measurement (0x0402)                                        | `temperature` (°C)                                                                |
-| `humidity`         | Sensor       | Relative Humidity Measurement (0x0405)                                  | `humidity` (%)                                                                    |
 | `battery`          | Battery      | Power Source (0x002F) with the battery feature                          | `percent` (%), `chargeLevel` (`ok`, `warning`, `critical`), `replacementNeeded`   |
-| `electricalPower`  | Energy       | Electrical Power Measurement (0x0090)                                   | `activePower` (W), `voltage` (V), `current` (A)                                   |
 | `electricalEnergy` | Energy       | Electrical Energy Measurement (0x0091)                                  | Imported and exported energy, cumulative and periodic (kWh), each with its period |
+| `electricalPower`  | Energy       | Electrical Power Measurement (0x0090)                                   | `activePower` (W), `voltage` (V), `current` (A)                                   |
 | `reachability`     | Reachability | Bridged Device Basic Information (0x0039) or Basic Information (0x0028) | `reachable`, from the Reachable attribute and the node's health                   |
 | `health`           | Health       | Every endpoint                                                          | `state` (the node's health), `valueQuality` (the worst quality of the endpoint)   |
 
-`GET /matter/profiles` returns the catalogue: for each profile its clusters, device types, features, values with
-units and constraints, commands with their arguments, safety class and label keys.
+`GET /matter/profiles` returns the catalogue in this order: for each profile its clusters, device types, features,
+values with units and constraints, commands with their arguments, safety class, label keys and `testedByAttraccess`
+(the products Attraccess tested it with).
 
 ### Actuators are never safety functions
 
@@ -56,7 +57,7 @@ Endpoints stored before the catalogue keep working: their old primary profile ke
 | Field     | Values                                                           | Meaning                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `support` | `supported`, `partial`, `unsupported`                            | Whether the plugin can serve the profile on this endpoint. `partial`: an expected attribute (such as a sensor's measuring range) is missing; the values that are there still work. |
-| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | What the endpoint lacks for the profile                                                                                                                                            |
+| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | What the endpoint lacks for the profile. An optional attribute (such as Basic Information `Reachable` on endpoint 0) is listed here but keeps `supported`                          |
 | `tested`  | `tested_by_attraccess`, `not_tested`                             | Information only: whether Attraccess tested this product with this profile. It never limits what you can do with a device.                                                         |
 
 ## Values
@@ -81,15 +82,16 @@ endpoint keeps working.
 ### Energy counters
 
 Cumulative energy only grows. When a device reports a smaller cumulative value, Attraccess records a **counter event**
-with the value before it and the time: `wrap` when the counter was near the end of its range, otherwise `reset` (also
-when the device reports a new start time). The new value is shown as it is; Attraccess never computes a negative
-amount. Periodic energy is the energy of one period, shown with its start and end.
+with the value before it and the time: `wrap` when the counter was in the upper half of its range (Matter allows 0 to
+2^62 mWh), otherwise `reset` (also when the device reports a new start time). The new value is shown as it is;
+Attraccess never computes a negative amount. Periodic energy is the energy of one period, shown with its start and end.
 
 ### Commands
 
 Each profile lists its commands with `available` and, when not available, `reason`: `feature_missing` (the device's
 features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list),
-`not_claimed` or `unreachable`. They are descriptions only; executing them comes in a later release.
+`not_claimed` or `unreachable` (the node is not reachable or sleeping, or a bridge reports the bridged device behind
+this endpoint unreachable). They are descriptions only; executing them comes in a later release.
 
 ## API
 

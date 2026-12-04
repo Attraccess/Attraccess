@@ -17,20 +17,21 @@ API und nennen die Befehle, die ein Profil kennt, aber Attraccess sendet diese B
 
 | Profil             | Gruppe         | Zugeordnet über                                                               | Werte (Einheit)                                                                         |
 | ------------------ | -------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `onOff`            | Aktor          | On/Off (0x0006). Varianten nach Gerätetyp: Steckdose, Licht, Relais           | `on` (an/aus)                                                                           |
 | `dimmable`         | Aktor          | On/Off und Level Control (0x0008). Varianten: Licht, Steckdose, Laststeuerung | `level` (0 bis 254)                                                                     |
+| `onOff`            | Aktor          | On/Off (0x0006). Varianten nach Gerätetyp: Steckdose, Licht, Relais           | `on` (an/aus)                                                                           |
 | `contact`          | Sensor         | Boolean State (0x0045), nicht bei Wassermelder oder Regensensor               | `closed` (`true` heißt: Kontakt geschlossen)                                            |
+| `humidity`         | Sensor         | Relative Humidity Measurement (0x0405)                                        | `humidity` (%)                                                                          |
 | `occupancy`        | Sensor         | Occupancy Sensing (0x0406)                                                    | `occupied`                                                                              |
 | `temperature`      | Sensor         | Temperature Measurement (0x0402)                                              | `temperature` (°C)                                                                      |
-| `humidity`         | Sensor         | Relative Humidity Measurement (0x0405)                                        | `humidity` (%)                                                                          |
 | `battery`          | Batterie       | Power Source (0x002F) mit dem Batterie-Feature                                | `percent` (%), `chargeLevel` (`ok`, `warning`, `critical`), `replacementNeeded`         |
-| `electricalPower`  | Energie        | Electrical Power Measurement (0x0090)                                         | `activePower` (W), `voltage` (V), `current` (A)                                         |
 | `electricalEnergy` | Energie        | Electrical Energy Measurement (0x0091)                                        | Bezogene und eingespeiste Energie, kumuliert und periodisch (kWh), jeweils mit Zeitraum |
+| `electricalPower`  | Energie        | Electrical Power Measurement (0x0090)                                         | `activePower` (W), `voltage` (V), `current` (A)                                         |
 | `reachability`     | Erreichbarkeit | Bridged Device Basic Information (0x0039) oder Basic Information (0x0028)     | `reachable`, aus dem Attribut Reachable und dem Zustand des Nodes                       |
 | `health`           | Zustand        | Jeder Endpoint                                                                | `state` (Zustand des Nodes), `valueQuality` (die schlechteste Qualität des Endpoints)   |
 
-`GET /matter/profiles` liefert den Katalog: für jedes Profil Cluster, Gerätetypen, Features, Werte mit Einheiten und
-Grenzen, Befehle mit ihren Argumenten, Sicherheitsklasse und Übersetzungsschlüssel.
+`GET /matter/profiles` liefert den Katalog in dieser Reihenfolge: für jedes Profil Cluster, Gerätetypen, Features,
+Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, Sicherheitsklasse, Übersetzungsschlüssel und
+`testedByAttraccess` (die Produkte, mit denen Attraccess es getestet hat).
 
 ### Aktoren sind nie Sicherheitsfunktionen
 
@@ -58,7 +59,7 @@ neuen Schlüssel.
 | Feld      | Werte                                                            | Bedeutung                                                                                                                                                                                |
 | --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `support` | `supported`, `partial`, `unsupported`                            | Ob das Plugin das Profil auf diesem Endpoint bedienen kann. `partial`: Ein erwartetes Attribut (etwa der Messbereich eines Sensors) fehlt; die vorhandenen Werte funktionieren trotzdem. |
-| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | Was dem Endpoint für das Profil fehlt                                                                                                                                                    |
+| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | Was dem Endpoint für das Profil fehlt. Ein optionales Attribut (etwa Basic Information `Reachable` auf Endpoint 0) steht hier, das Profil bleibt aber `supported`                        |
 | `tested`  | `tested_by_attraccess`, `not_tested`                             | Nur zur Information: ob Attraccess dieses Produkt mit diesem Profil getestet hat. Es schränkt nie ein, was Sie mit einem Gerät tun können.                                               |
 
 ## Werte
@@ -83,18 +84,19 @@ alles andere am Endpoint funktioniert weiter.
 
 ### Energiezähler
 
-Kumulierte Energie wächst nur. Meldet ein Gerät einen kleineren kumulierten Wert, hält Attraccess ein
-**Zählerereignis** mit dem Wert davor und dem Zeitpunkt fest: `wrap`, wenn der Zähler nahe am Ende seines Bereichs war,
-sonst `reset` (auch, wenn das Gerät einen neuen Startzeitpunkt meldet). Der neue Wert wird so angezeigt, wie er ist;
-Attraccess berechnet nie eine negative Menge. Periodische Energie ist die Energie eines Zeitraums und wird mit Beginn
-und Ende angezeigt.
+Kumulierte Energie wächst nur. Meldet ein Gerät einen kleineren kumulierten Wert, hält Attraccess ein **Zählerereignis**
+mit dem Wert davor und dem Zeitpunkt fest: `wrap`, wenn der Zähler in der oberen Hälfte seines Bereichs war (Matter
+erlaubt 0 bis 2^62 mWh), sonst `reset` (auch, wenn das Gerät einen neuen Startzeitpunkt meldet). Der neue Wert wird so
+angezeigt, wie er ist; Attraccess berechnet nie eine negative Menge. Periodische Energie ist die Energie eines Zeitraums
+und wird mit Beginn und Ende angezeigt.
 
 ### Befehle
 
 Jedes Profil nennt seine Befehle mit `available` und, wenn nicht verfügbar, `reason`: `feature_missing` (die Features
-des Geräts schließen ihn aus, etwa „An“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der
-angenommenen Befehle des Endpoints), `not_claimed` oder `unreachable`. Es sind nur Beschreibungen; ausgeführt werden
-sie in einem späteren Release.
+des Geräts schließen ihn aus, etwa „An“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
+Befehle des Endpoints), `not_claimed` oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
+meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Es sind nur Beschreibungen; ausgeführt werden sie in
+einem späteren Release.
 
 ## API
 
