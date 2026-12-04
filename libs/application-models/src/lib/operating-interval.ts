@@ -34,3 +34,7 @@ export interface OperatingBreakdownSegment {
   shareQuantity: string;
   shareCredits: number;
 }
+
+/** Fields the operating transition history can be sorted by; the interval's start, newest first, by default. */
+export const OPERATING_TRANSITION_SORT_FIELDS = ['timestamp'] as const;
+export type OperatingTransitionSortField = (typeof OPERATING_TRANSITION_SORT_FIELDS)[number];

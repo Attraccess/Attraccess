@@ -32,13 +32,7 @@
     "hardwareId": "Geräte-ID",
     "address": "IP-Adresse",
     "systemFirmware": "WAGO-Firmware",
-    "search": "Nach Name, Geräte-ID oder IP-Adresse suchen",
-    "noResults": "Keine passenden Steuerungen gefunden.",
-    "pagination": "Steuerungen durchblättern",
-    "previousPage": "Zurück",
-    "nextPage": "Weiter",
-    "pageSummary": "{{from}}–{{to}} von {{total}} Geräten",
-    "pageNumber": "Seite {{page}} von {{total}}"
+    "search": "Nach Name, Geräte-ID oder IP-Adresse suchen"
   },
   "trust": {
     "claimed": "Registriert",

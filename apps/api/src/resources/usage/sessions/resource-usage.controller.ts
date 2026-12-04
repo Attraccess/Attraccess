@@ -243,6 +243,7 @@ export class ResourceUsageController {
       query.page,
       query.limit,
       query.userId,
+      { sortBy: query.sortBy, sortDirection: query.sortDirection },
     );
     const data = sessions
       .map((session) => this.activityVisibility.viewUsage(session, access, req.user.id))

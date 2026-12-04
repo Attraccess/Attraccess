@@ -102,6 +102,12 @@ action button. A control that asks before a destructive or irreversible action i
 headed by `TableActionsColumnHeader`. Use `StandardModal` only for richer dialog content. Shared UI comes from
 `@attraccess/plugins-frontend-ui`; do not add copies of these components in core or in plugins.
 
+Every table is a `DataTable` (with `useTableUrlState` for server-paged lists): sortable data columns (one at a time,
+empty values last), a search field on entity lists that can grow past about ten rows, sort, search and page in URL
+params (`urlPrefix` when a page has several tables), and no sorting where row order carries meaning or rows are being
+edited. Server-paged lists sort through whitelisted `sortBy`/`sortDirection` params (`SortOptionsDto`,
+`applyListSort`).
+
 Structure: a component reads its own data or takes a small explicit props interface; never type props or helpers
 with `ReturnType<typeof useX>` (lint rejects it). Keep a `use*State` hook only for state several components share, next
 to its owner with a one-line JSDoc naming them. One component or hook per file, named after its export.

@@ -10,6 +10,7 @@ import type {
 } from '@attraccess/application-models';
 import type { ProjectSwitchCharging, SupervisionMode } from '@attraccess/application-models';
 import type { ResourceUsageAction } from '@attraccess/application-models';
+import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
 import type { TransactionScope } from '../../database/unit-of-work';
 
 export const USAGE_SESSION_STORE = Symbol.for('attraccess.usage.session-store');
@@ -106,7 +107,14 @@ export interface UsageSessionStore {
 
   /** A published session with its details, or null. */
   findPublishedSession(resourceId: number, usageId: number): Promise<UsageSession | null>;
-  findHistory(resourceId: number, page: number, limit: number, userId?: number): Promise<SessionPage>;
+  /** Newest start first unless `sort` names a field; the id breaks ties. */
+  findHistory(
+    resourceId: number,
+    page: number,
+    limit: number,
+    userId?: number,
+    sort?: ListSort<UsageHistorySortField>,
+  ): Promise<SessionPage>;
   findSessionForProjectChange(resourceId: number, usageId: number): Promise<UsageSession | null>;
   /** Moves an ended session to a project (or out of any) and returns it with resource, user and project. */
   assignProject(usageId: number, projectId: number | null): Promise<UsageSessionWithParties>;

@@ -69,3 +69,7 @@ export interface ProjectUsageAggregates {
     timeSeries: Array<{ date: string; spend: number }>;
   };
 }
+
+/** Fields a project's usage history can be sorted by; newest `startTime` first is the default order. */
+export const PROJECT_USAGE_HISTORY_SORT_FIELDS = ['resource', 'startTime', 'endTime', 'usageInMinutes'] as const;
+export type ProjectUsageHistorySortField = (typeof PROJECT_USAGE_HISTORY_SORT_FIELDS)[number];

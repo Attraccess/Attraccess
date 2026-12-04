@@ -2,7 +2,7 @@ import { Injectable, Optional, Inject } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { Resource, ResourceIntroducer, ResourceMaintenance, User } from '@attraccess/database-entities';
-import type { ResourceMaintenanceRecord } from '@attraccess/application-models';
+import type { MaintenanceSortField, ResourceMaintenanceRecord } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type {
   CreateManualMaintenanceInput,
@@ -15,9 +15,17 @@ import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { managerFor } from './persistence-context';
 import { toMaintenanceRecord } from './maintenance-mappers';
 import { findRelations } from '../find-options';
+import { applyListSort, type ListSortColumns } from '../list-sort';
 import { RESOURCE_LOCK, lockResource } from './resource-locks';
 
 const AUDIT_USERS = ['createdByUser', 'completedByUser'];
+
+/** The SQL of each sortable maintenance field. */
+const MAINTENANCE_SORT_COLUMNS: ListSortColumns<MaintenanceSortField> = {
+  startTime: 'maintenance.startTime',
+  endTime: { expression: 'maintenance.endTime', nullable: true },
+  completedAt: { expression: 'maintenance.completedAt', nullable: true },
+};
 
 @Injectable()
 export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore {
@@ -38,7 +46,7 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     resourceId: number,
     filter: MaintenancePageFilter,
   ): Promise<{ data: ResourceMaintenanceRecord[]; total: number }> {
-    const { includeUpcoming, includeActive, includePast, now, skip, take } = filter;
+    const { includeUpcoming, includeActive, includePast, now, skip, take, sort = {} } = filter;
     const queryBuilder = this.dataSource
       .getRepository(ResourceMaintenance)
       .createQueryBuilder('maintenance')
@@ -60,7 +68,9 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
       if (conditions.length > 0) queryBuilder.andWhere(`(${conditions.join(' OR ')})`, { now });
     }
 
-    queryBuilder.orderBy('maintenance.startTime', 'ASC');
+    if (!applyListSort(queryBuilder, sort, MAINTENANCE_SORT_COLUMNS, 'maintenance.id')) {
+      queryBuilder.orderBy('maintenance.startTime', 'ASC');
+    }
     const total = await queryBuilder.getCount();
     queryBuilder
       .leftJoinAndSelect('maintenance.createdByUser', 'createdByUser')

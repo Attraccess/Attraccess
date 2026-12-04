@@ -9,13 +9,19 @@ function readFile(relativePath: string): string {
     if (seen.has(file)) return '';
     seen.add(file);
     const source = fs.readFileSync(file, 'utf-8');
-    const dependencies = [...source.matchAll(/require\(['"](\.\/[^'"]+)['"]\)/g)]
-      .map((match) => path.resolve(path.dirname(file), match[1].replace(/\.js$/, '') + '.js'));
+    const dependencies = [...source.matchAll(/require\(['"](\.\/[^'"]+)['"]\)/g)].map((match) =>
+      path.resolve(path.dirname(file), match[1].replace(/\.js$/, '') + '.js'),
+    );
     if (file.endsWith('public/index.html')) {
       dependencies.push(...['app.js', 'dns.js', 'prometheus.js'].map((name) => path.join(path.dirname(file), name)));
     }
-    return source + dependencies.filter((dependency) => fs.existsSync(dependency))
-      .map((dependency) => readBundle(dependency, seen)).join('\n');
+    return (
+      source +
+      dependencies
+        .filter((dependency) => fs.existsSync(dependency))
+        .map((dependency) => readBundle(dependency, seen))
+        .join('\n')
+    );
   };
   return readBundle(filename).trim();
 }

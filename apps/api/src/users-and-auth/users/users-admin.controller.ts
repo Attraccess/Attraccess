@@ -1,3 +1,4 @@
+import type { UserSortField } from '@attraccess/application-models';
 import { Auth, AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 
 import {
@@ -46,6 +47,12 @@ import { ChangeNameDto } from './dtos/changeName.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 
 import { mapEmailSendError } from './email-send-error.util';
+
+/**
+ * The sort fields anyone may use. The others order users by hidden data (email, external id, verification status),
+ * so comparing neighbouring rows would leak it; they need users.read like the matching filters.
+ */
+const PUBLIC_USER_SORT_FIELDS: ReadonlySet<UserSortField> = new Set<UserSortField>(['id', 'name']);
 
 @ApiTags('Users')
 @Controller('users')
@@ -130,7 +137,8 @@ export class UsersAdminController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - user filters and role data require users.read permission.',
+    description:
+      'Forbidden - user filters, sorting by fields other than id and name, and role data require users.read permission.',
   })
   async findMany(
     @Query() query: FindManyUsersQueryDto,
@@ -138,7 +146,7 @@ export class UsersAdminController {
   ): Promise<PaginatedUserSummariesResponseDto | PaginatedUsersResponseDto> {
     const canReadUsers = request.user.effectivePermissions?.has('users.read') ?? false;
 
-    // User filter criteria and role data are sensitive; only expose them to users.read holders.
+    // User filter criteria, sorting by hidden fields and role data are sensitive; only expose them to users.read holders.
     if (
       (query.includeRoles ||
         query.roleId !== undefined ||
@@ -148,7 +156,8 @@ export class UsersAdminController {
         query.ssoProviderIds !== undefined ||
         query.excludeSsoProviderIds !== undefined ||
         query.ssoProviderNone !== undefined ||
-        query.hasSsoProvider !== undefined) &&
+        query.hasSsoProvider !== undefined ||
+        (query.sortBy !== undefined && !PUBLIC_USER_SORT_FIELDS.has(query.sortBy))) &&
       !canReadUsers
     ) {
       throw new ForbiddenException();
@@ -169,6 +178,8 @@ export class UsersAdminController {
       hasSsoProvider: query.hasSsoProvider,
       ssoProviderMatch: query.ssoProviderMatch,
       includeRoles: query.includeRoles,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
     });
     this.logger.debug(`Found ${result.total} users total, returning ${result.data.length} users`);
     return {

@@ -1,21 +1,6 @@
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
 import { Key, Pencil, Trash2 } from 'lucide-react';
 import { SsoProvider } from '@attraccess/react-query-client';
-import {
-  EmptyState,
-  TableActionsColumnHeader,
-  TableRowActions,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { DataTable, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
 
@@ -37,64 +22,79 @@ export const SSOProvidersTable = ({ providers, onEdit, onDelete }: SSOProvidersT
     );
   }
 
+  const columns: DataTableColumn<SsoProvider>[] = [
+    {
+      id: 'id',
+      header: t('id'),
+      isRowHeader: true,
+      sortable: true,
+      sortValue: (provider) => provider.id,
+      cell: (provider) => <span className="font-mono text-sm">{provider.id}</span>,
+    },
+    {
+      id: 'name',
+      header: t('name'),
+      sortable: true,
+      searchable: true,
+      sortValue: (provider) => provider.name,
+      cell: (provider) => (
+        <div className="flex items-center gap-2">
+          <Key size={16} />
+          {provider.name}
+        </div>
+      ),
+    },
+    {
+      id: 'type',
+      header: t('type'),
+      sortable: true,
+      searchable: true,
+      sortValue: (provider) => provider.type,
+      cell: (provider) => provider.type,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (provider) => (
+        <TableRowActions
+          itemName={provider.name}
+          actions={[
+            {
+              key: 'edit',
+              label: t('edit'),
+              icon: Pencil,
+              onPress: () => onEdit(provider),
+              'data-cy': `sso-provider-edit-button-${provider.id}`,
+            },
+            {
+              key: 'delete',
+              label: t('deleteText'),
+              icon: Trash2,
+              tone: 'danger',
+              onPress: () => onDelete(provider.id),
+              'data-cy': `sso-provider-delete-button-${provider.id}`,
+              confirm: {
+                title: t('deleteConfirmTitle', { name: provider.name }),
+                message: t('deleteConfirmation', { name: provider.name }),
+                cancelLabel: t('cancel'),
+                confirmDataCy: 'sso-provider-delete-confirm-button',
+              },
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   return (
-    <Table data-cy="sso-providers-table">
-      <TableScrollContainer>
-        <TableContent aria-label={t('table.ariaLabel')}>
-          <TableHeader>
-            <TableColumn isRowHeader>{t('id')}</TableColumn>
-            <TableColumn>{t('name')}</TableColumn>
-            <TableColumn>{t('type')}</TableColumn>
-            <TableColumn id="actions">
-              <TableActionsColumnHeader />
-            </TableColumn>
-          </TableHeader>
-          <TableBody items={providers} renderEmptyState={() => <EmptyState />}>
-            {(provider) => (
-              <TableRow key={provider.id} id={provider.id}>
-                <TableCell>
-                  <span className="font-mono text-sm">{provider.id}</span>
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-2">
-                    <Key size={16} />
-                    {provider.name}
-                  </div>
-                </TableCell>
-                <TableCell>{provider.type}</TableCell>
-                <TableCell>
-                  <TableRowActions
-                    itemName={provider.name}
-                    actions={[
-                      {
-                        key: 'edit',
-                        label: t('edit'),
-                        icon: Pencil,
-                        onPress: () => onEdit(provider),
-                        'data-cy': `sso-provider-edit-button-${provider.id}`,
-                      },
-                      {
-                        key: 'delete',
-                        label: t('deleteText'),
-                        icon: Trash2,
-                        tone: 'danger',
-                        onPress: () => onDelete(provider.id),
-                        'data-cy': `sso-provider-delete-button-${provider.id}`,
-                        confirm: {
-                          title: t('deleteConfirmTitle', { name: provider.name }),
-                          message: t('deleteConfirmation', { name: provider.name }),
-                          cancelLabel: t('cancel'),
-                          confirmDataCy: 'sso-provider-delete-confirm-button',
-                        },
-                      },
-                    ]}
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable
+      aria-label={t('table.ariaLabel')}
+      columns={columns}
+      rows={providers}
+      search
+      urlPrefix="sso"
+      data-cy="sso-providers-table"
+    />
   );
 };

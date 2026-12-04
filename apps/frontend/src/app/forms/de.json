@@ -118,7 +118,8 @@
       "many": "{{count}} Felder"
     },
     "emptyFiltered": "Keine Formulare passen zu diesem Filter.",
-    "editAction": "Formular bearbeiten"
+    "editAction": "Formular bearbeiten",
+    "searchPlaceholder": "Formulare suchen …"
   },
   "scope": {
     "label": "Geltungsbereich",

@@ -16,6 +16,7 @@ import {
   UsageSessionEndReason,
 } from '@attraccess/application-models';
 import type { SupervisionMode, UsageSessionResource } from '@attraccess/application-models';
+import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
 import type {
   UsageBillingItemDraft,
   UsageLifecycleAttempt,
@@ -50,6 +51,8 @@ import * as projectChanges from './project-change-queries';
 import { toUsageLifecycleAttempt, toUsageSession } from './usage-session-mapping';
 import { toResourceRecord } from '../resources/resource-mapping';
 import { findRelations } from '../find-options';
+import { applyListSort, type ListSortColumns } from '../list-sort';
+import { USAGE_DURATION_SORT_SQL } from './usage-duration-sort';
 import { RESOURCE_LOCK, lockResource } from '../resources/resource-locks';
 import { ACTIVE_METER } from '../metering/meter-rows';
 
@@ -71,6 +74,13 @@ const toAttempt = toUsageLifecycleAttempt;
 /** For reads that load the resource and the user relation. */
 const toSessionWithParties = (row: ResourceUsage): UsageSessionWithParties =>
   toUsageSession(row) as UsageSessionWithParties;
+
+/** The SQL of each sortable usage history field; `usageInMinutes` is the duration alias the listing selects. */
+const USAGE_HISTORY_SORT_COLUMNS: ListSortColumns<UsageHistorySortField> = {
+  startTime: 'usage.startTime',
+  endTime: { expression: 'usage.endTime', nullable: true },
+  usageInMinutes: { expression: 'usage_duration_sort', nullable: true },
+};
 
 /** TypeORM implementation of the usage session port. */
 @Injectable()
@@ -206,22 +216,29 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     return session && toSession(session);
   }
 
-  async findHistory(resourceId: number, page: number, limit: number, userId?: number): Promise<SessionPage> {
+  async findHistory(
+    resourceId: number,
+    page: number,
+    limit: number,
+    userId?: number,
+    sort: ListSort<UsageHistorySortField> = {},
+  ): Promise<SessionPage> {
     const where: { resourceId: number; lifecyclePending: boolean; userId?: number } = {
       resourceId,
       lifecyclePending: false,
     };
     if (userId) where.userId = userId;
-    const [data, total] = await this.managers
+    const query = this.managers
       .resolve()
       .getRepository(ResourceUsage)
-      .findAndCount({
-        where,
-        skip: (page - 1) * limit,
-        take: limit,
-        order: { startTime: 'DESC' },
-        relations: findRelations(DETAIL_RELATIONS),
-      });
+      .createQueryBuilder('usage')
+      .setFindOptions({ where, relations: findRelations(DETAIL_RELATIONS) })
+      .addSelect(USAGE_DURATION_SORT_SQL, 'usage_duration_sort');
+    if (!applyListSort(query, sort, USAGE_HISTORY_SORT_COLUMNS, 'usage.id')) query.orderBy('usage.startTime', 'DESC');
+    const [data, total] = await query
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
     return { data: toSessions(data), total };
   }
 

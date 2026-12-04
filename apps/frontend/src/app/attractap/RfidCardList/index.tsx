@@ -3,14 +3,6 @@ import { formatUserDisplayName } from '@attraccess/shared';
 import { NotFound } from '../../not-found/index';
 import {
   Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
   DrawerBody,
   DrawerFooter,
   DrawerHeader,
@@ -20,21 +12,17 @@ import {
   ModalFooter,
   ModalHeader,
 } from '@heroui/react';
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
-  AttraccessUser,
-  DateTimeDisplay,
-  EmptyState,
+  DataTable,
   PageAction,
   PageHeader,
   StandardDrawer,
   StandardModal,
-  TableActionsColumnHeader,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import {
   useGetAllCards,
-  NfcCard,
   useGetOneUserById,
   useGetLicenseInformation,
   useEnrollNfcCard,
@@ -49,9 +37,7 @@ import en from './en.json';
 import { PlusIcon, ServerIcon, XIcon } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { AttractapSelect } from '../AttractapSelect/index';
-import { NfcCardRowActions } from './NfcCardRowActions';
-import { NfcCardStatusChip } from './NfcCardStatusChip';
-import { NfcCardTypeChip } from './NfcCardTypeChip';
+import { useNfcCardColumns } from './useNfcCardColumns';
 
 export interface EnrollNfcCardProps {
   children: (onOpen: () => void) => React.ReactNode;
@@ -222,57 +208,6 @@ export const NfcCardDeleteModal = (props: DeleteModalProps) => {
   );
 };
 
-export interface NfcCardTableCellProps {
-  header: string;
-  card: NfcCard;
-  onDeleteClick: () => void;
-}
-
-export const NfcCardTableCell = (props: NfcCardTableCellProps) => {
-  const { data: user } = useGetOneUserById({ path: { id: props.card.user?.id } }, undefined, {
-    enabled: props.header === 'userId',
-  });
-
-  if (props.header === 'userId') {
-    return <AttraccessUser user={user} />;
-  }
-
-  if (props.header === 'actions') {
-    return <NfcCardRowActions card={props.card} onDeleteClick={props.onDeleteClick} />;
-  }
-
-  if (props.header === 'uid') {
-    return props.card.uid;
-  }
-
-  if (props.header === 'status') {
-    return (
-      <div className="flex flex-wrap items-center gap-1">
-        <NfcCardStatusChip isActive={props.card.isActive} />
-        <NfcCardTypeChip card={props.card} />
-      </div>
-    );
-  }
-
-  if (props.header === 'id') {
-    return props.card.id;
-  }
-
-  if (props.header === 'lastSeen') {
-    return <DateTimeDisplay date={props.card.lastSeen} />;
-  }
-
-  if (props.header === 'createdAt') {
-    return <DateTimeDisplay date={props.card.createdAt} />;
-  }
-
-  if (props.header === 'user') {
-    return <AttraccessUser user={props.card.user} />;
-  }
-
-  return props.card[props.header as keyof NfcCard] as React.ReactNode;
-};
-
 export function RfidCardList({ userId }: { userId?: number }) {
   const { t } = useTranslations({
     de,
@@ -286,7 +221,11 @@ export function RfidCardList({ userId }: { userId?: number }) {
     enabled: userId !== undefined && canReadUser,
   });
 
-  const { data: cards, error: cardsError } = useGetAllCards({ query: { userId } }, undefined, {
+  const {
+    data: cards,
+    error: cardsError,
+    isLoading: isLoadingCards,
+  } = useGetAllCards({ query: { userId } }, undefined, {
     refetchInterval: 5000,
     enabled:
       (!license || license.modules.includes('attractap')) &&
@@ -304,20 +243,8 @@ export function RfidCardList({ userId }: { userId?: number }) {
     }
   }, [cardsError, toast, t]);
 
-  const headers = useMemo(() => {
-    const headers: Array<keyof NfcCard | 'status' | 'actions'> = [
-      'id',
-      'createdAt',
-      'uid',
-      'lastSeen',
-      'status',
-      'actions',
-    ];
-
-    return headers;
-  }, []);
-
   const [cardToDeleteId, setCardToDeleteId] = useState<number | null>(null);
+  const columns = useNfcCardColumns(setCardToDeleteId);
 
   const navigate = useNavigate();
 
@@ -365,30 +292,14 @@ export function RfidCardList({ userId }: { userId?: number }) {
         cardId={cardToDeleteId}
       />
 
-      <Table data-cy="nfc-card-list-table">
-        <TableScrollContainer>
-          <TableContent aria-label={t('nfcCards')}>
-            <TableHeader>
-              {headers.map((header, idx) => (
-                <TableColumn key={header} id={header} isRowHeader={idx === 0}>
-                  {header === 'actions' ? <TableActionsColumnHeader /> : t('nfcCardsTable.headers.' + header)}
-                </TableColumn>
-              ))}
-            </TableHeader>
-            <TableBody items={cards ?? []} renderEmptyState={() => <EmptyState />}>
-              {(card) => (
-                <TableRow key={card.id} id={card.id}>
-                  {headers.map((header) => (
-                    <TableCell key={header}>
-                      <NfcCardTableCell header={header} card={card} onDeleteClick={() => setCardToDeleteId(card.id)} />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
+      <DataTable
+        aria-label={t('nfcCards')}
+        columns={columns}
+        rows={cards}
+        isLoading={isLoadingCards}
+        search
+        data-cy="nfc-card-list-table"
+      />
     </>
   );
 }

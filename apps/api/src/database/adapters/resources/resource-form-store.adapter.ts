@@ -21,6 +21,9 @@ import {
   type FormResourceOverrideRecord,
   type FormScope,
   type FormSubmissionListRecord,
+  type FormSortField,
+  type FormSubmissionListSort,
+  type FormSubmissionSortField,
 } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type {
@@ -35,7 +38,15 @@ import type {
   ResourceFormStore,
 } from '../../../resources/forms/forms-store.port';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
+import { applyListSort, type ListSortColumns } from '../list-sort';
 import { managerFor } from './persistence-context';
+
+/** `name` is the lower-cased name the listing selects, so `alpha` and `Zebra` sort as people expect. */
+const FORM_SORT_COLUMNS: ListSortColumns<FormSortField> = { name: 'form_name_sort', scope: 'form.scope' };
+const FORM_SUBMISSION_SORT_COLUMNS: ListSortColumns<FormSubmissionSortField> = {
+  createdAt: 'submission.createdAt',
+  action: 'submission.action',
+};
 
 const toFieldRecord = (field: FormField): FormFieldRecord => ({
   id: field.id,
@@ -139,9 +150,11 @@ export class TypeOrmResourceFormStore implements ResourceFormStore {
         search: containsPattern(filter.search.trim().toLowerCase()),
       });
     }
+    query.addSelect('LOWER(form.name)', 'form_name_sort');
+    if (!applyListSort(query, filter, FORM_SORT_COLUMNS, 'form.id')) {
+      query.orderBy('form.name', 'ASC').addOrderBy('form.id', 'ASC');
+    }
     const [forms, total] = await query
-      .orderBy('form.name', 'ASC')
-      .addOrderBy('form.id', 'ASC')
       .skip((filter.page - 1) * filter.limit)
       .take(filter.limit)
       .getManyAndCount();
@@ -334,7 +347,7 @@ export class TypeOrmResourceFormStore implements ResourceFormStore {
 
   async listSubmissions(
     formId: number,
-    filter: { resourceId?: number; page: number; limit: number },
+    filter: FormSubmissionListSort & { resourceId?: number; page: number; limit: number },
   ): Promise<{ items: FormSubmissionListRecord[]; total: number }> {
     const query = this.dataSource
       .getRepository(FormSubmission)
@@ -348,9 +361,10 @@ export class TypeOrmResourceFormStore implements ResourceFormStore {
     }
     // Every join is many-to-one, so plain OFFSET/LIMIT pages correctly in one query, served by the
     // (formId, createdAt) index instead of TypeORM's DISTINCT sub-select for skip/take.
+    if (!applyListSort(query, filter, FORM_SUBMISSION_SORT_COLUMNS, 'submission.id')) {
+      query.orderBy('submission.createdAt', 'DESC').addOrderBy('submission.id', 'DESC');
+    }
     const submissions = await query
-      .orderBy('submission.createdAt', 'DESC')
-      .addOrderBy('submission.id', 'DESC')
       .offset((filter.page - 1) * filter.limit)
       .limit(filter.limit)
       .getMany();

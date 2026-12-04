@@ -1,9 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional, IsNumber, Min, IsBoolean } from 'class-validator';
+import { MAINTENANCE_SORT_FIELDS } from '@attraccess/application-models';
+import { SortOptionsDto } from '../../../types/request';
 import { Type } from 'class-transformer';
 import { ToBoolean } from '../../../common/request-transformers';
 
-export class ListMaintenancesDto {
+export class ListMaintenancesDto extends SortOptionsDto(MAINTENANCE_SORT_FIELDS, 'MaintenanceSortField') {
   @ApiProperty({
     description: 'Page number for pagination',
     example: 1,

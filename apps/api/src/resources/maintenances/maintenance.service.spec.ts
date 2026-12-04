@@ -60,6 +60,7 @@ describe('MaintenanceService', () => {
           now: expect.any(Date),
           skip: 5,
           take: 5,
+          sort: { sortBy: undefined, sortDirection: undefined },
         });
       },
     );

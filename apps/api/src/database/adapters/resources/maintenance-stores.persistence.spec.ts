@@ -138,6 +138,44 @@ describe('maintenance stores on real PostgreSQL', () => {
       ).toHaveLength(1);
     });
 
+    it('sorts by a whitelisted field, empty end times last in both directions', async () => {
+      const make = (startTime: string, endTime: string | null, reason: string) =>
+        maintenance.createManual({
+          resourceId,
+          startTime: new Date(startTime),
+          endTime: endTime ? new Date(endTime) : null,
+          reason,
+        });
+      await make('2030-07-01T00:00:00Z', null, 'Laser tube 50%');
+      await make('2030-05-01T00:00:00Z', '2030-05-03T00:00:00Z', 'laser lens');
+      await make('2030-04-01T00:00:00Z', '2030-05-02T00:00:00Z', 'Belt');
+      const reasons = async (extra: Partial<Parameters<typeof maintenance.page>[1]>) =>
+        (
+          await maintenance.page(resourceId, {
+            includeUpcoming: true,
+            includeActive: true,
+            includePast: true,
+            now: new Date('2030-06-01T00:00:00Z'),
+            skip: 0,
+            take: 10,
+            ...extra,
+          })
+        ).data.map((m) => m.reason);
+
+      expect(await reasons({})).toEqual(['Belt', 'laser lens', 'Laser tube 50%']);
+      expect(await reasons({ sort: { sortBy: 'startTime', sortDirection: 'desc' } })).toEqual([
+        'Laser tube 50%',
+        'laser lens',
+        'Belt',
+      ]);
+      expect(await reasons({ sort: { sortBy: 'endTime', sortDirection: 'desc' } })).toEqual([
+        'laser lens',
+        'Belt',
+        'Laser tube 50%',
+      ]);
+      expect(await reasons({ sort: { sortBy: 'endTime' } })).toEqual(['Belt', 'laser lens', 'Laser tube 50%']);
+    });
+
     it('finishes a maintenance with the completing user and reports active maintenance', async () => {
       const created = await maintenance.createManual({
         resourceId,

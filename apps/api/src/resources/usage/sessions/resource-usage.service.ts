@@ -1,4 +1,5 @@
 import { ProjectChangeMode } from '@attraccess/application-models';
+import type { ListSort, UsageHistorySortField } from '@attraccess/application-models';
 import type {
   ReleaseOrigin,
   UsageBillingItemDraft,
@@ -155,8 +156,9 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     page = 1,
     limit = 10,
     userId?: number,
+    sort: ListSort<UsageHistorySortField> = {},
   ): Promise<{ data: UsageSession[]; total: number }> {
-    return this.records.getResourceUsageHistory(resourceId, page, limit, userId);
+    return this.records.getResourceUsageHistory(resourceId, page, limit, userId, sort);
   }
 
   async updateSessionProject(

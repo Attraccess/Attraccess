@@ -1,9 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayUnique, IsArray, IsDate, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import {
+  ArrayUnique,
+  IsArray,
+  IsDate,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+} from 'class-validator';
+import { API_TOKEN_SORT_FIELDS } from '@attraccess/application-models';
+import { SortOptionsDto } from '../../../types/request';
 import { PaginatedResponseWithNextPage } from '../../../types/response';
 
-export class ListApiTokensQueryDto {
+export class ListApiTokensQueryDto extends SortOptionsDto(API_TOKEN_SORT_FIELDS, 'ApiTokenSortField') {
   @ApiPropertyOptional({ description: 'Page number (1-based)', default: 1, minimum: 1, type: Number })
   @Type(() => Number)
   @IsInt()
@@ -16,6 +29,12 @@ export class ListApiTokensQueryDto {
   @Min(1)
   @Max(100)
   limit = 10;
+
+  @ApiPropertyOptional({ description: 'Only tokens whose name contains this text, case-insensitively' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 }
 
 export class CreateApiTokenDto {

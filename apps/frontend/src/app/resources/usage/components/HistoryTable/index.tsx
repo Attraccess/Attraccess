@@ -1,19 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Table, TableScrollContainer, TableContent, TableHeader, TableBody, TableRow } from '@heroui/react';
-import { EmptyState, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { generateHeaderColumns } from './utils/tableHeaders';
-import { generateRowCells } from './utils/tableRows';
+import { useMemo } from 'react';
+import { DataTable, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { historyTableColumns } from './historyTableColumns';
 import {
   useResourceUsageGetHistory,
   ResourceUsage,
   useGetOneResourceById,
   ResourceType,
   ResourceUsageAction,
+  UsageHistorySortField,
+  SortDirection,
 } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../../hooks/useAuth';
 import en from './utils/translations/en.json';
 import de from './utils/translations/de.json';
-import { SimplePagination } from '../../../../../components/simplePagination/index';
 import { attributedOperatingDurationForUsage, useOperatingDuration } from '../../../operatingDuration';
 import { ProjectsSelect } from '../../../../../components/projectsSelect/index';
 import { useQueryClient } from '@tanstack/react-query';
@@ -70,6 +69,11 @@ export const ProjectAssignmentCell = ({
   );
 };
 
+const ROWS_PER_PAGE = 5;
+
+/** The API's sort fields; the column ids match them. */
+const SORTABLE_COLUMNS: readonly `${UsageHistorySortField}`[] = ['startTime', 'endTime', 'usageInMinutes'];
+
 export const HistoryTable = ({
   resourceId,
   showAllUsers = false,
@@ -83,9 +87,11 @@ export const HistoryTable = ({
 }: HistoryTableProps) => {
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
-
-  const [page, setPage] = useState(1);
-  const [rowsPerPage] = useState(5);
+  const table = useTableUrlState({
+    prefix: 'history',
+    defaultSort: { column: 'startTime', direction: 'descending' },
+    sortableColumns: SORTABLE_COLUMNS,
+  });
   const queryClient = useQueryClient();
 
   // The history tab shows no session panel that would refresh it after a switch made elsewhere.
@@ -97,12 +103,20 @@ export const HistoryTable = ({
     },
   });
 
-  const handlePageChange = useCallback((newPage: number) => {
-    setPage(newPage);
-  }, []);
-
-  const { data: usageHistory, error } = useResourceUsageGetHistory(
-    { path: { resourceId }, query: { page, limit: rowsPerPage, userId: showAllUsers ? undefined : user?.id } },
+  const {
+    data: usageHistory,
+    error,
+    isLoading,
+  } = useResourceUsageGetHistory(
+    {
+      path: { resourceId },
+      query: {
+        page: table.page,
+        limit: ROWS_PER_PAGE,
+        userId: showAllUsers ? undefined : user?.id,
+        ...toApiSort<UsageHistorySortField, SortDirection>(table.sort),
+      },
+    },
     undefined,
     {
       enabled: !!user,
@@ -110,21 +124,6 @@ export const HistoryTable = ({
   );
 
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
-
-  const headerColumns = useMemo(() => {
-    if (!resource) {
-      return [];
-    }
-
-    return generateHeaderColumns(t, resource, showAllUsers, canUpdateResources, canViewOperatingDuration);
-  }, [t, showAllUsers, canUpdateResources, canViewOperatingDuration, resource]);
-
-  const totalPages = useMemo(() => {
-    if (!usageHistory?.total) {
-      return 1;
-    }
-    return Math.ceil(usageHistory.total / rowsPerPage);
-  }, [usageHistory?.total, rowsPerPage]);
 
   const filteredHistory = useMemo(() => {
     return (usageHistory?.data ?? []).filter((session) => {
@@ -169,51 +168,43 @@ export const HistoryTable = ({
     return <div className="text-center py-4 text-red-500">{t('errorLoadingHistory')}</div>;
   }
 
+  const columns = resource
+    ? historyTableColumns(t, resource, {
+        showUser: canUpdateResources && showAllUsers,
+        renderProjectCell: (session) => (
+          <ProjectAssignmentCell
+            session={session}
+            canEdit={Boolean(session.endTime) && session.userId === user?.id}
+            projectId={resolveProjectId(session)}
+            isUpdating={Boolean(updatingSessionIds[session.id])}
+            placeholder={projectPlaceholder}
+            unassignedLabel={projectPlaceholder}
+            onChange={(projectId) => onProjectChange(session, projectId)}
+          />
+        ),
+        operatingDuration: {
+          canView: canViewOperatingDuration,
+          durationMs: (session) => attributedOperatingDurationForUsage(operatingDurationForPage, session.id),
+        },
+      })
+    : [];
+
   return (
-    <>
-      <Table data-cy="resource-usage-history-table">
-        <TableScrollContainer>
-          <TableContent aria-label={t('table.ariaLabel')}>
-            <TableHeader>{headerColumns}</TableHeader>
-            <TableBody renderEmptyState={() => <EmptyState />}>
-              {filteredHistory.map((session: ResourceUsage) => (
-                <TableRow
-                  key={session.id}
-                  id={session.id}
-                  className="cursor-pointer hover:bg-primary-50 transition-bg duration-300"
-                  onAction={() => onSessionClick(session)}
-                >
-                  {resource
-                    ? generateRowCells(
-                        session,
-                        t,
-                        resource,
-                        showAllUsers,
-                        canUpdateResources,
-                        (sessionToRender) => (
-                          <ProjectAssignmentCell
-                            session={sessionToRender}
-                            canEdit={Boolean(sessionToRender.endTime) && sessionToRender.userId === user?.id}
-                            projectId={resolveProjectId(sessionToRender)}
-                            isUpdating={Boolean(updatingSessionIds[sessionToRender.id])}
-                            placeholder={projectPlaceholder}
-                            unassignedLabel={projectPlaceholder}
-                            onChange={(projectId) => onProjectChange(sessionToRender, projectId)}
-                          />
-                        ),
-                        {
-                          canView: canViewOperatingDuration,
-                          durationMs: attributedOperatingDurationForUsage(operatingDurationForPage, session.id),
-                        },
-                      )
-                    : []}
-                </TableRow>
-              ))}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
-      <SimplePagination total={totalPages} page={page} onChange={handlePageChange} />
-    </>
+    <DataTable<ResourceUsage>
+      aria-label={t('table.ariaLabel')}
+      data-cy="resource-usage-history-table"
+      columns={columns}
+      rows={usageHistory ? filteredHistory : undefined}
+      rowProps={(session) => ({
+        className: 'cursor-pointer',
+        onAction: () => onSessionClick(session),
+      })}
+      mode="server"
+      state={table}
+      pageSize={ROWS_PER_PAGE}
+      totalItems={usageHistory?.total ?? 0}
+      isLoading={isLoading || !resource}
+      dependencies={[operatingDurationForPage, updatingSessionIds, resolveProjectId]}
+    />
   );
 };

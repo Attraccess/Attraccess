@@ -40,7 +40,15 @@ export class ResourceMaintenanceService {
     resourceId: number,
     options: ListMaintenancesDto = {},
   ): Promise<{ data: ResourceMaintenanceRecord[]; total: number; page: number; limit: number }> {
-    const { page = 1, limit = 10, includeUpcoming = true, includeActive = true, includePast = false } = options;
+    const {
+      page = 1,
+      limit = 10,
+      includeUpcoming = true,
+      includeActive = true,
+      includePast = false,
+      sortBy,
+      sortDirection,
+    } = options;
     const skip = (page - 1) * limit;
 
     if (!(await this.store.resourceExists(resourceId))) {
@@ -58,6 +66,7 @@ export class ResourceMaintenanceService {
       now: new Date(),
       skip,
       take: limit,
+      sort: { sortBy, sortDirection },
     });
 
     return { data, total, page, limit };

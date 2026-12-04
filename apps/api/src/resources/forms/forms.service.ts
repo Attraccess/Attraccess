@@ -66,6 +66,8 @@ export class ResourceFormsService {
       resourceId: query.resourceId,
       groupId: query.groupId,
       search: query.search,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
       page,
       limit,
     });
@@ -107,7 +109,13 @@ export class ResourceFormsService {
     }
     const page = Math.max(1, query.page ?? 1);
     const limit = Math.min(100, Math.max(1, query.limit ?? 10));
-    const { items, total } = await this.store.listSubmissions(formId, { resourceId: query.resourceId, page, limit });
+    const { items, total } = await this.store.listSubmissions(formId, {
+      resourceId: query.resourceId,
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
+      page,
+      limit,
+    });
     return {
       total,
       page,

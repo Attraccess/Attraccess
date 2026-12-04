@@ -84,16 +84,40 @@ it.each(['card', 'flat'] as const)(
     for (const reason of ['Active repair', 'Completed repair', 'Future service'])
       expect(screen.getByText(reason)).toBeTruthy();
     expect(state.query).toHaveBeenCalledWith(
-      { path: { resourceId: 7 }, query: { includePast: false, includeActive: true, includeUpcoming: true } },
+      {
+        path: { resourceId: 7 },
+        query: {
+          includePast: false,
+          includeActive: true,
+          includeUpcoming: true,
+          page: 1,
+          limit: 10,
+          sortBy: 'startTime',
+          sortDirection: 'asc',
+        },
+      },
       undefined,
       { refetchInterval: 10000 },
     );
     fireEvent.click(screen.getByRole('switch', { name: 'Include past' }));
     expect(state.query).toHaveBeenLastCalledWith(
-      { path: { resourceId: 7 }, query: { includePast: true, includeActive: true, includeUpcoming: true } },
+      {
+        path: { resourceId: 7 },
+        query: {
+          includePast: true,
+          includeActive: true,
+          includeUpcoming: true,
+          page: 1,
+          limit: 10,
+          sortBy: 'startTime',
+          sortDirection: 'asc',
+        },
+      },
       undefined,
       { refetchInterval: 10000 },
     );
+    // Reasons are shown translated, so a server search over the stored text could not find them.
+    expect(screen.queryByRole('searchbox')).toBeNull();
     if (variant === 'flat') {
       expect(screen.getAllByRole('button', { name: 'Mark as done' })).toHaveLength(1);
       fireEvent.click(screen.getByRole('button', { name: 'Mark as done' }));
