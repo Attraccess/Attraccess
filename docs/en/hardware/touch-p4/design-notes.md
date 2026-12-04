@@ -949,23 +949,25 @@ to keep the same wall distances). Radiated of power fed in (mismatch included), 
 | Case | 2.4 GHz res. | ch. 1 / 7 / 13 | 5 GHz res. | 5.18 / 5.50 / 5.70 GHz |
 |---|---|---|---|---|
 | This board, top left | 2.375 | -2.7 / -2.9 / -3.4 (-1.7 / -1.6 / -1.4) | 5.435 | -3.9 / -2.8 / -4.0 (-1.8 / -2.0 / -1.7) |
-| **in the case, with the display** | 2.325 | **-3.0 / -3.5 / -4.1** (-1.5 / -1.4 / -1.3) | 5.430 | **-3.8 / -2.5 / -4.0** (-1.9 / -1.7 / -1.9) |
-| in the case, metal wall 16.4 mm behind | 2.308 | -4.7 / -4.9 / -5.2 (-2.6 / -2.4 / -2.3) | 5.430 | -4.3 / -3.0 / -4.6 (-2.6 / -2.4 / -2.7) |
-| in the case, aluminium face plate | 2.321 | -4.5 / -5.2 / -6.0 (-1.9 / -1.8 / -1.7) | 5.425 | -4.5 / -3.2 / -5.2 (-2.2 / -2.0 / -2.5) |
-| aluminium face plate with a window | 2.325 | -2.8 / -3.5 / -4.2 (-1.6 / -1.5 / -1.4) | 5.430 | -3.7 / -2.4 / -4.0 (-1.8 / -1.7 / -1.9) |
-| **Position 3, in the case, with the display** | 2.427 | **-1.1 / -1.1 / -1.2** (-1.1 / -1.1 / -1.0) | 5.800 | **-9.3 / -5.0 / -3.2** (-3.9 / -2.9 / -2.5) |
+| **in the case, with the display** | 2.325 | **-3.0 / -3.5 / -4.0** (-1.5 / -1.4 / -1.2) | 5.430 | **-4.1 / -2.7 / -4.0** (-2.1 / -1.8 / -1.7) |
+| in the case, metal wall 16.4 mm behind | 2.306 | -4.6 / -4.8 / -5.0 (-2.5 / -2.3 / -2.2) | 5.430 | -5.1 / -3.2 / -4.3 (-3.3 / -2.5 / -2.3) |
+| in the case, aluminium face plate | 2.321 | -4.4 / -5.2 / -5.9 (-1.9 / -1.8 / -1.6) | 5.420 | -5.1 / -3.7 / -5.2 (-2.6 / -2.3 / -2.3) |
+| aluminium face plate with a window | 2.325 | -2.8 / -3.5 / -4.2 (-1.6 / -1.5 / -1.4) | 5.430 | -4.0 / -2.7 / -4.0 (-2.0 / -1.8 / -1.8) |
+| **Position 3, in the case, with the display** | 2.427 | **-1.1 / -1.1 / -1.2** (-1.1 / -1.1 / -1.0) | 5.800 | **-9.3 / -4.9 / -3.2** (-3.9 / -2.8 / -2.5) |
+| Position 3, in the case, metal wall 16.4 mm behind | 2.429 | -2.6 / -2.6 / -2.7 (-2.4 / -2.4 / -2.3) | 5.805 | -10.8 / -6.0 / -4.4 (-5.4 / -4.1 / -3.7) |
 
-- In the case, top left radiates 1.9 / 2.4 / 2.9 dB less than position 3 at 2.4 GHz and 5.5 dB more to 0.8 dB less at
+- In the case, top left radiates 1.9 / 2.4 / 2.8 dB less than position 3 at 2.4 GHz and 5.2 dB more to 0.8 dB less at
   5 GHz: within 3 dB in every channel. At 2.4 GHz the difference is mostly matching (of power accepted only 0.3 to 0.4
   dB less). The cut and keep-out pull the resonance down 54 MHz, the case 50 MHz more, so channel 13 sits on the upper
   edge of the match.
 - The absolute figures are the stand-in's. Espressif's own antenna on its test board radiates 77 to 83 % (-0.8 to -1.1
   dB) at 2.4 GHz and 51 to 68 % (-1.6 to -2.9 dB) at 5 GHz (antenna report for FCC ID 2AC7Z-ESPC5MINI1, Sporton, 1
   December 2025).
-- The display's metal back changes almost nothing. A metal wall costs 1.1 to 1.7 dB at 2.4 GHz and 0.5 to 0.6 dB at 5
-  GHz and sends most of the rest forward (76 % and 88 % towards the room, against 47 %).
+- The display's metal back changes almost nothing. A metal wall costs 1.0 to 1.6 dB at 2.4 GHz and 0.3 to 1.0 dB at 5
+  GHz and sends most of the rest forward (77 % and 88 % towards the room, against 47 %). On a metal wall too, top
+  left stays within 3 dB of position 3: 2.0 to 2.3 dB less at 2.4 GHz, 5.7 to 0.1 dB more at 5 GHz.
 - **Front materials.** Printed (ABS, PETG), wood and other non-metal fronts work anywhere. A closed aluminium face
-  plate costs 1.5 to 1.9 dB at 2.4 GHz and 0.7 to 1.2 dB at 5 GHz; with a window over x 0 to 50.5 it costs nothing.
+  plate costs 1.4 to 1.9 dB at 2.4 GHz and 1.0 to 1.2 dB at 5 GHz; with a window over x 0 to 50.5 it costs nothing.
 
 ### Heat
 

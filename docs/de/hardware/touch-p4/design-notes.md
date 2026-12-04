@@ -1019,23 +1019,26 @@ Leistung (Fehlanpassung eingerechnet), in Klammern: von der aufgenommenen Leistu
 | Fall | 2,4 GHz Res. | Kanal 1 / 7 / 13 | 5 GHz Res. | 5,18 / 5,50 / 5,70 GHz |
 |---|---|---|---|---|
 | Diese Platine, oben links | 2,375 | -2,7 / -2,9 / -3,4 (-1,7 / -1,6 / -1,4) | 5,435 | -3,9 / -2,8 / -4,0 (-1,8 / -2,0 / -1,7) |
-| **im Gehäuse, mit dem Display** | 2,325 | **-3,0 / -3,5 / -4,1** (-1,5 / -1,4 / -1,3) | 5,430 | **-3,8 / -2,5 / -4,0** (-1,9 / -1,7 / -1,9) |
-| im Gehäuse, Metallwand 16,4 mm dahinter | 2,308 | -4,7 / -4,9 / -5,2 (-2,6 / -2,4 / -2,3) | 5,430 | -4,3 / -3,0 / -4,6 (-2,6 / -2,4 / -2,7) |
-| im Gehäuse, Aluminium-Frontplatte | 2,321 | -4,5 / -5,2 / -6,0 (-1,9 / -1,8 / -1,7) | 5,425 | -4,5 / -3,2 / -5,2 (-2,2 / -2,0 / -2,5) |
-| Aluminium-Frontplatte mit Fenster | 2,325 | -2,8 / -3,5 / -4,2 (-1,6 / -1,5 / -1,4) | 5,430 | -3,7 / -2,4 / -4,0 (-1,8 / -1,7 / -1,9) |
-| **Position 3, im Gehäuse, mit dem Display** | 2,427 | **-1,1 / -1,1 / -1,2** (-1,1 / -1,1 / -1,0) | 5,800 | **-9,3 / -5,0 / -3,2** (-3,9 / -2,9 / -2,5) |
+| **im Gehäuse, mit dem Display** | 2,325 | **-3,0 / -3,5 / -4,0** (-1,5 / -1,4 / -1,2) | 5,430 | **-4,1 / -2,7 / -4,0** (-2,1 / -1,8 / -1,7) |
+| im Gehäuse, Metallwand 16,4 mm dahinter | 2,306 | -4,6 / -4,8 / -5,0 (-2,5 / -2,3 / -2,2) | 5,430 | -5,1 / -3,2 / -4,3 (-3,3 / -2,5 / -2,3) |
+| im Gehäuse, Aluminium-Frontplatte | 2,321 | -4,4 / -5,2 / -5,9 (-1,9 / -1,8 / -1,6) | 5,420 | -5,1 / -3,7 / -5,2 (-2,6 / -2,3 / -2,3) |
+| Aluminium-Frontplatte mit Fenster | 2,325 | -2,8 / -3,5 / -4,2 (-1,6 / -1,5 / -1,4) | 5,430 | -4,0 / -2,7 / -4,0 (-2,0 / -1,8 / -1,8) |
+| **Position 3, im Gehäuse, mit dem Display** | 2,427 | **-1,1 / -1,1 / -1,2** (-1,1 / -1,1 / -1,0) | 5,800 | **-9,3 / -4,9 / -3,2** (-3,9 / -2,8 / -2,5) |
+| Position 3, im Gehäuse, Metallwand 16,4 mm dahinter | 2,429 | -2,6 / -2,6 / -2,7 (-2,4 / -2,4 / -2,3) | 5,805 | -10,8 / -6,0 / -4,4 (-5,4 / -4,1 / -3,7) |
 
-- Im Gehäuse strahlt der Platz oben links bei 2,4 GHz 1,9 / 2,4 / 2,9 dB weniger ab als Position 3 und bei 5 GHz 5,5 dB
+- Im Gehäuse strahlt der Platz oben links bei 2,4 GHz 1,9 / 2,4 / 2,8 dB weniger ab als Position 3 und bei 5 GHz 5,2 dB
   mehr bis 0,8 dB weniger: in jedem Kanal innerhalb von 3 dB. Bei 2,4 GHz liegt der Unterschied größtenteils in der
   Anpassung (von der aufgenommenen Leistung nur 0,3 bis 0,4 dB weniger). Ausschnitt und Sperrfläche ziehen die Resonanz
   um 54 MHz nach unten, das Gehäuse um weitere 50 MHz, sodass Kanal 13 am oberen Rand der Anpassung liegt.
 - Die absoluten Zahlen sind die des Ersatzmodells. Espressifs eigene Antenne strahlt auf ihrer Testplatine bei 2,4 GHz
   77 bis 83 % (-0,8 bis -1,1 dB) und bei 5 GHz 51 bis 68 % (-1,6 bis -2,9 dB) ab (Antennenbericht zur FCC ID
   2AC7Z-ESPC5MINI1, Sporton, 1. Dezember 2025).
-- Die Metallrückseite des Displays ändert fast nichts. Eine Metallwand kostet bei 2,4 GHz 1,1 bis 1,7 dB und bei 5 GHz
-  0,5 bis 0,6 dB und schickt den größten Teil des Rests nach vorn (76 % und 88 % in Richtung Raum, gegenüber 47 %).
+- Die Metallrückseite des Displays ändert fast nichts. Eine Metallwand kostet bei 2,4 GHz 1,0 bis 1,6 dB und bei 5 GHz
+  0,3 bis 1,0 dB und schickt den größten Teil des Rests nach vorn (77 % und 88 % in Richtung Raum, gegenüber 47 %).
+  Auch an einer Metallwand bleibt oben links innerhalb von 3 dB von Position 3: bei 2,4 GHz 2,0 bis 2,3 dB weniger,
+  bei 5 GHz 5,7 bis 0,1 dB mehr.
 - **Frontmaterialien.** Gedruckte (ABS, PETG), hölzerne und andere nichtmetallische Fronten funktionieren überall. Eine
-  geschlossene Aluminium-Frontplatte kostet bei 2,4 GHz 1,5 bis 1,9 dB und bei 5 GHz 0,7 bis 1,2 dB; mit einem Fenster
+  geschlossene Aluminium-Frontplatte kostet bei 2,4 GHz 1,4 bis 1,9 dB und bei 5 GHz 1,0 bis 1,2 dB; mit einem Fenster
   über x 0 bis 50,5 kostet sie nichts.
 
 ### Wärme

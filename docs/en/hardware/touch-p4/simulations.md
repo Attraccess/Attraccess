@@ -154,8 +154,8 @@ It prints per case and band the resonance, match and bandwidth, and for three ch
 power fed in that is radiated (in brackets: of the power accepted) and how much of it goes to the room
 side. The differences between cases are the result; the absolute figures belong to the stand-in.
 
-Key result: in the case with the display the stand-in radiates -3.0 to -4.1 dB of the power fed in at
-2.4 GHz and -2.5 to -4.0 dB at 5 GHz, within 3 dB of position 3 in every channel. A closed aluminium face
+Key result: in the case with the display the stand-in radiates -3.0 to -4.0 dB of the power fed in at
+2.4 GHz and -2.7 to -4.1 dB at 5 GHz, within 3 dB of position 3 in every channel. A closed aluminium face
 plate costs up to 1.9 dB more at 2.4 GHz; with a window over the antenna it costs nothing. The full table
 and its consequences are in the [design notes](hardware/touch-p4/design-notes.md#antenna).
 

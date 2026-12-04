@@ -99,8 +99,8 @@ Abweichung; ohne neuen Grund wird es nicht wieder aufgerollt.
   x 8,6 bis 37,5 (11,5 mm hinter dem offenen Ende, 2 mm hinter dem Massepunkt), kein Kupfer auf irgendeiner
   Lage innerhalb von 15 mm daneben. Massepunkt 51 mm vom rechten Rand. 1,8 mm zur oberen Wand des
   Gehäuses, 4,7 mm zu seiner Vorderwand. Vollwellenmodell im Gehäuse mit dem Display: -3,0 / -3,5 /
-  -4,1 dB der eingespeisten Leistung bei 2,4 GHz (Kanäle 1, 7, 13) und -3,8 / -2,5 / -4,0 dB bei 5,18 /
-  5,50 / 5,70 GHz, gegenüber -1,1 / -1,1 / -1,2 und -9,3 / -5,0 / -3,2 dB an Espressifs Position 3:
+  -4,0 dB der eingespeisten Leistung bei 2,4 GHz (Kanäle 1, 7, 13) und -4,1 / -2,7 / -4,0 dB bei 5,18 /
+  5,50 / 5,70 GHz, gegenüber -1,1 / -1,1 / -1,2 und -9,3 / -4,9 / -3,2 dB an Espressifs Position 3:
   innerhalb von 3 dB in jedem Kanal.
 - **Warum.** Position 3 ist die obere rechte Ecke, wo USB-C, sein eFuse-Pfad, sein ESD-Bauteil und ein
   Montageloch sitzen und das impedanzkontrollierte USB-Paar beginnt; sie zu verschieben, verlegt das Paar
@@ -109,7 +109,7 @@ Abweichung; ohne neuen Grund wird es nicht wieder aufgerollt.
   den Ausschnitt bei 11,5 mm.
 - **Abhilfe.** Der Ausschnitt, die Sperrfläche auf allen Lagen, Masse-Vias unter dem Modul, eine
   nichtmetallische Front über der Antenne (eine Frontplatte aus Aluminium nur mit einem Fenster über x 0
-  bis 50,5; ohne dieses 1,5 bis 1,9 dB weniger bei 2,4 GHz). Das Zertifikat des Moduls deckt seine Antenne
+  bis 50,5; ohne dieses 1,4 bis 1,9 dB weniger bei 2,4 GHz). Das Zertifikat des Moduls deckt seine Antenne
   ab; die Strahlungstests des Lesers werden in seinem Gehäuse gemacht
   ([CE- und Marktcheckliste](hardware/touch-p4/compliance.md)). Die Inbetriebnahme misst die Reichweite auf
   beiden Bändern gegenüber einem Leser im Einsatz.

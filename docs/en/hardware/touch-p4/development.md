@@ -324,8 +324,8 @@ element's label.
 ### Revision history
 
 The same lines stand in the root sheet's title block (`HISTORY` in `scripts/bootstrap/build_sch.py`);
-a test fails when the two differ. Revision A has not been ordered yet; these are the dated states of
-its design.
+a test fails when the two differ. Revision A is final since 2026-12-04, checked by Jan Jaap, and not ordered yet; these are the dated
+states of its design.
 
 | Revision | Date | Change |
 |---|---|---|
@@ -342,6 +342,9 @@ its design.
 | A | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA) |
 | A | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
 | A | 2026-11-30 | DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120) |
+| A | 2026-12-03 | NFC loop copied from the red PN532 module V3 (3 turns), matching retuned, board 145.5 mm tall |
+| A | 2026-12-03 | Shield over the MCU: nine SMD clips on ground pads, a 0.2 mm snap-on lid (fab/shield) |
+| A | 2026-12-04 | Final: checked by Jan Jaap, frozen for the first order |
 
 ### Before an order
 
@@ -364,6 +367,4 @@ its design.
 
 - Upload the Gerber zip and the variant's BOM and CPL, and fill the order form as above.
 - Keep JLCPCB's order number with the commit that records the order (in its message).
-- The maintainer tags that commit `touch-p4-rev-<letter>` (for example `touch-p4-rev-A`); tools and
-  the generator do not create tags.
 - What the first boards show goes into the design notes, and what has to change into the next revision.
