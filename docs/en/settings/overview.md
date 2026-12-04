@@ -41,7 +41,7 @@ A key is never shown again after saving; the list identifies it by a short finge
 The benefits of all valid keys are combined:
 
 - **Modules:** every module that any of the keys grants.
-- **Usage limits:** for users and resources, the most generous value counts. A key that sets no limit makes that limit unlimited, even next to a key with a limit.
+- **Usage limits:** for users and resources, the most generous value counts. A key that sets no limit (or sets it to 0) makes that limit unlimited, even next to a key with a limit.
 
 A key that becomes invalid or expires grants nothing and is marked in the list; the other keys keep working. Attraccess only refuses to start when keys are stored and none of them is valid. If a change affects which plugins may load, Attraccess restarts automatically (see [License missing](plugins/installing-plugins.md#license-missing)).
 

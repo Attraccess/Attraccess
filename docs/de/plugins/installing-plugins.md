@@ -212,9 +212,10 @@ Fügen Sie unter **Einstellungen → Allgemein → Lizenzschlüssel** einen Schl
 geladen werden dürfen, startet Attraccess automatisch neu und das Plugin wird geladen (oder nicht mehr geladen). Das
 Entfernen eines Schlüssels wirkt genauso. Betrifft die Änderung kein Plugin, gibt es keinen Neustart. Ein ungültiger,
 abgelaufener oder nicht prüfbarer Schlüssel wird nicht hinzugefügt. Auch solange Schlüssel gespeichert sind und keiner
-davon gültig ist, gibt es keinen Neustart, weil Attraccess damit nicht starten würde: Korrigieren Sie zuerst die
-Schlüssel. Eine Lizenz, die während des Betriebs abläuft, wirkt ab dem nächsten Start. Zeigt ein Plugin
-trotz gültiger Lizenz **Lizenz fehlt**, konnte die Lizenz beim Start nicht geprüft werden: Starten Sie Attraccess neu.
+davon gültig ist, gibt es keinen Neustart, weil Attraccess damit nicht starten würde: Fügen Sie zuerst einen
+gültigen Schlüssel hinzu oder entfernen Sie die ungültigen. Eine Lizenz, die während des Betriebs abläuft, wirkt ab dem
+nächsten Start. Zeigt ein Plugin trotz gültiger Lizenz **Lizenz fehlt**, konnte die Lizenz beim Start nicht geprüft
+werden: Starten Sie Attraccess neu.
 
 ## Plugin entfernen
 

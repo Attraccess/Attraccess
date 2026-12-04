@@ -207,8 +207,8 @@ dependency does not load either and shows the usual dependency error.
 When you add a license key under **Settings → General → License keys** that changes which plugins may load, Attraccess
 restarts automatically and the plugin loads (or stops loading). Removing a key works the same way. If the change affects
 no plugin, there is no restart. A key that is invalid, expired or cannot be verified is not added. There is also no
-restart while keys are stored and none of them is valid, because Attraccess would refuse to start: correct the keys
-first. A license that expires while Attraccess runs takes
+restart while keys are stored and none of them is valid, because Attraccess would refuse to start: add a valid key
+or remove the invalid ones first. A license that expires while Attraccess runs takes
 effect at the next start. If a valid license shows **License missing**, the license could not be checked at startup:
 restart Attraccess.
 
