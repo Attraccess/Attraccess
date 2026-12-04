@@ -7,17 +7,17 @@
  },
  "schematic": {
   "files": {
-   "attractap-touch-p4-display.kicad_sch": "ec387365ad363eaab8b45e1cbb1873c28066fda8d5cd6275721eee0f1127b5d1",
-   "attractap-touch-p4-eth.kicad_sch": "911bab9850c48472a6d30ee2793d06b1a5a81c35997a40685346f6d4cd0a7f8a",
-   "attractap-touch-p4-mcu.kicad_sch": "442fa50005e93459c12023d3e3d7f1c4f77ae064cc050a3a5468fc34b4510046",
-   "attractap-touch-p4-mcu_power.kicad_sch": "c1ce6748bf8a3b3dd6ef2dfcb67b809cf1acff95b80815b4480ae84608194f5e",
-   "attractap-touch-p4-mech.kicad_sch": "161ac2c98de40ad93953bf5bf67e201b55af26212fa350e56f2fd0df178b1e0c",
-   "attractap-touch-p4-nfc.kicad_sch": "b58b5c5c3ac31755d80838ddbe344ea0104f3fadb1940208ddd3b8db0d32b7f0",
-   "attractap-touch-p4-power.kicad_sch": "9832eaf5a10c1ee09bbd7f945662286d0e6c324a99df691cc9f19ecbe19731e4",
-   "attractap-touch-p4-ui.kicad_sch": "004801f118a4cacb72a1200bda49a067d5ea9b95067cf702774406d786a067c9",
-   "attractap-touch-p4-wifi.kicad_sch": "638ab2a334fd193296faab6ba50125a1c0ee7bc75b5f953b9d791a00a75f3f87",
-   "attractap-touch-p4.kicad_sch": "37e9a48dc14857213bca94b05be515b8ca58c9cab8f3ebf0d783ddf2ed7be49f"
+   "attractap-touch-p4-display.kicad_sch": "2313cc94a04024bbb269eb241e7563a7c8491dd37e812a861e3357d9cd816dd3",
+   "attractap-touch-p4-eth.kicad_sch": "265c0a7e4f24adcd8af936e4de40acbfdd545b9b53795d14cf6b72ae141bf5db",
+   "attractap-touch-p4-mcu.kicad_sch": "c5db3b30178ad324167b669e3668073da2e8c1344ee5f7fb4b193c05b519e581",
+   "attractap-touch-p4-mcu_power.kicad_sch": "20b75912e7b4b5f4b78d03e9aedfbae8a729933b09ba0bdbd8e567d648656b01",
+   "attractap-touch-p4-mech.kicad_sch": "846c702a1b8f2d4b1a1614a1be36b33e7bb210157f4a634f27701219f5a6d80f",
+   "attractap-touch-p4-nfc.kicad_sch": "76a135e5ad98526add3b77367b4d23f15ec7bd2b92a0af6cbf8000a62f8a0fd9",
+   "attractap-touch-p4-power.kicad_sch": "e34009c98aba20dba9998ffd1733e744ee598d139d30c4aa378ba65fb904d3b5",
+   "attractap-touch-p4-ui.kicad_sch": "599f6164af163472fe8cf830fab7902f0bbde78b789a42bf34796ccb81a18326",
+   "attractap-touch-p4-wifi.kicad_sch": "d670e7841647c7eccc127d03ee2743c77e24895a21512c610d7011d0e888b046",
+   "attractap-touch-p4.kicad_sch": "8f87a818d45f2b3766645ce51a9bb704a80594a2725087f0427225f0f46510b3"
   },
-  "generator": "6ca0286105ccee2af83ea59c0d20a8e26a807ad00272788a03a7bfb893c1f87a"
+  "generator": "197bc6bceeddd44b4917c3021bbe808bac60b9925967f38850321bc89a2aaf2f"
  }
 }

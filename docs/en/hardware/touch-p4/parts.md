@@ -116,7 +116,11 @@ rating and package.
   needs a new firmware driver (the firmware talks the PN532 protocol) and a new matching network.
 - **Shield lid SHL801** (not assembled by JLCPCB): made to the drawing in `fab/shield/` (0.2 mm tin-plated
   steel, tinplate or nickel silver; STEP, flat DXF and bend table) by a shield-can or sheet metal maker that works
-  0.2 mm stock. Pressed into the clips by hand after test.
+  0.2 mm stock. Pressed into the clips by hand after test. For the first boards, without such a maker:
+  `fab/shield/shield-blanks-2x5.zip` is a JLCPCB stencil (0.2 mm stainless, 92.8 x 171.2 mm) whose apertures are ten
+  flat blanks, each held by four 0.5 mm tabs (`scripts/shield_stencil.py`). Order note: apertures 1:1, no
+  adjustment. Break the blanks out and bend them by hand along the relief notches; the hard stencil steel may crack
+  at the bend, so bend one first.
 - **Display panel** (not assembled by JLCPCB): a commodity part without a guaranteed part number. Agree
   on a fixed type with the supplier and check every batch against the drawing
   ([design notes](hardware/touch-p4/design-notes.md#display-mounting-and-flex)).

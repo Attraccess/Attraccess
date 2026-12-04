@@ -93,7 +93,7 @@ Zu beachten:
 
 - **VDE.** Eine deutsche benannte Stelle (VDE, 0366) verlangt eine EU-Baumusterprüfung, sobald nur Modulberichte vorliegen („RED Information Radio Modules“, 24. November 2020) [VDE RED modules p. 2]. Jedes Labor vor dem Angebot fragen, wie es das sieht; bei VDE nachfragen, ob die Aussage von 2020 noch gilt.
 - **Sendeleistung.** Die Grenzwerte gelten für die e.i.r.p.: 20 dBm auf 2,4 GHz [EN 300 328 §4.3.2.2.3], 5 GHz siehe [5-GHz-WLAN](#_5-ghz-wlan). Wo die Antenne des Lesers mehr Gewinn hat als die von Espressif, sinkt die Leistung um die Differenz. Die maximale Sendeleistung ist also eine Firmware-Einstellung, begrenzt durch das, was das Labor am Leser misst ([firmware-port.md](hardware/touch-p4/firmware-port.md), Regel zur Sendeleistung).
-- **Eine Funkkonfiguration.** Die Antenne ist Teil des Moduls: keine Antennenwahl, kein Antennenanschluss. Metall von der oberen linken Ecke fernhalten; im Modell kostet eine Metallwand hinter dem Leser 1,1 bis 1,7 dB auf 2,4 GHz ([design-notes.md](hardware/touch-p4/design-notes.md#antenne)).
+- **Eine Funkkonfiguration.** Die Antenne ist Teil des Moduls: keine Antennenwahl, kein Antennenanschluss. Metall von der oberen linken Ecke fernhalten; im Modell kostet eine Metallwand hinter dem Leser 1,0 bis 1,6 dB auf 2,4 GHz ([design-notes.md](hardware/touch-p4/design-notes.md#antenne)).
 - **US-Version (später).** Die FCC-Zulassung ist eine einzelne modulare Zulassung, mit 20 cm zu Personen und gleichzeitig sendenden Sendern, die nach den Verfahren der FCC bewertet werden [FCC-C5]. Diese Seite behandelt nur die EU.
 
 ## 5-GHz-WLAN

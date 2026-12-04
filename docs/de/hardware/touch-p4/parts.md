@@ -123,7 +123,11 @@ Bauteil mit gleichem Wert, gleicher Spannungsfestigkeit und gleichem Gehäuse.
   das Protokoll des PN532) und ein neues Anpassnetzwerk.
 - **Schirmdeckel SHL801** (nicht von JLCPCB bestückt): nach der Zeichnung in `fab/shield/` (0,2 mm verzinnter
   Stahl, Weißblech oder Neusilber; STEP, DXF-Abwicklung und Biegetabelle) von einem Hersteller für Schirmbleche
-  oder einem Blechbetrieb, der 0,2 mm verarbeitet. Nach dem Test von Hand in die Klammern gedrückt.
+  oder einem Blechbetrieb, der 0,2 mm verarbeitet. Nach dem Test von Hand in die Klammern gedrückt. Für die ersten
+  Platinen, ohne einen solchen Hersteller: `fab/shield/shield-blanks-2x5.zip` ist eine JLCPCB-Schablone (0,2 mm
+  Edelstahl, 92,8 x 171,2 mm), deren Öffnungen zehn flache Zuschnitte sind, jeder an vier Stegen von 0,5 mm gehalten
+  (`scripts/shield_stencil.py`). Bestellnotiz: Öffnungen 1:1, keine Anpassung. Die Zuschnitte herausbrechen und von
+  Hand an den Entlastungskerben biegen; der harte Schablonenstahl kann an der Biegung reißen, also zuerst einen biegen.
 - **Displaypanel** (nicht von JLCPCB bestückt): ein Standardteil ohne garantierte Teilenummer.
   Vereinbaren Sie mit dem Lieferanten einen festen Typ und prüfen Sie jede Charge gegen die Zeichnung
   ([Designnotizen](hardware/touch-p4/design-notes.md#displaymontage-und-flexkabel)).

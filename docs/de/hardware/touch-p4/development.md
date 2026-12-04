@@ -331,8 +331,8 @@ weiterhin die Beschriftung des Elements.
 ### Revisionsverlauf
 
 Dieselben Zeilen stehen im Schriftfeld des Stammblatts (`HISTORY` in `scripts/bootstrap/build_sch.py`); ein
-Test schlägt fehl, wenn beide voneinander abweichen. Revision A wurde noch nicht bestellt; dies sind die
-datierten Stände ihres Designs.
+Test schlägt fehl, wenn beide voneinander abweichen. Revision A ist seit 2026-12-04 final, geprüft von Jan Jaap, und noch nicht
+bestellt; dies sind die datierten Stände ihres Designs.
 
 | Revision | Datum | Änderung |
 |---|---|---|
@@ -349,6 +349,9 @@ datierten Stände ihres Designs.
 | A | 2026-11-27 | LED ring behind a current-limited switch (TPS2553, 255 to 334 mA) |
 | A | 2026-11-29 | Outside review: no USB fuse, polymer capacitors at the LEDs and the PoE output, 100 nF at the DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V inductor |
 | A | 2026-11-30 | DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120) |
+| A | 2026-12-03 | NFC loop copied from the red PN532 module V3 (3 turns), matching retuned, board 145.5 mm tall |
+| A | 2026-12-03 | Shield over the MCU: nine SMD clips on ground pads, a 0.2 mm snap-on lid (fab/shield) |
+| A | 2026-12-04 | Final: checked by Jan Jaap, frozen for the first order |
 
 ### Vor einer Bestellung
 
@@ -371,6 +374,4 @@ datierten Stände ihres Designs.
 
 - Laden Sie die Gerber-Zip sowie BOM und CPL der Variante hoch und füllen Sie das Bestellformular wie oben aus.
 - Halten Sie die Bestellnummer von JLCPCB beim Commit fest, der die Bestellung festhält (in seiner Nachricht).
-- Der Maintainer versieht diesen Commit mit dem Tag `touch-p4-rev-<letter>` (zum Beispiel `touch-p4-rev-A`);
-  Werkzeuge und der Generator legen keine Tags an.
 - Was die ersten Platinen zeigen, kommt in die Designnotizen, und was geändert werden muss, in die nächste Revision.

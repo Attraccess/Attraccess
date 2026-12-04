@@ -93,7 +93,7 @@ Points to watch:
 
 - **VDE.** One German notified body (VDE, 0366) wants an EU-type examination whenever only module reports exist ("RED Information Radio Modules", 24 November 2020) [VDE RED modules p. 2]. Ask each lab how it sees this before it quotes; reconfirm with VDE that the 2020 statement still holds.
 - **Transmit power.** The limits are e.i.r.p.: 20 dBm at 2.4 GHz [EN 300 328 §4.3.2.2.3], 5 GHz see [5 GHz Wi-Fi](#_5-ghz-wi-fi). Where the reader's antenna has more gain than Espressif's, the power comes down by the difference. So the maximum transmit power is a firmware setting, capped by what the lab measures on the reader ([firmware-port.md](hardware/touch-p4/firmware-port.md), transmit power rule).
-- **One radio configuration.** The antenna is part of the module: no antenna choice, no antenna connector. Keep metal away from the top left corner; in the model a metal wall behind the reader costs 1.1 to 1.7 dB at 2.4 GHz ([design-notes.md](hardware/touch-p4/design-notes.md#antenna)).
+- **One radio configuration.** The antenna is part of the module: no antenna choice, no antenna connector. Keep metal away from the top left corner; in the model a metal wall behind the reader costs 1.0 to 1.6 dB at 2.4 GHz ([design-notes.md](hardware/touch-p4/design-notes.md#antenna)).
 - **US version (later).** The FCC grant is a single modular approval, with 20 cm to persons and co-located transmitters evaluated by the FCC's procedures [FCC-C5]. This page covers the EU only.
 
 ## 5 GHz Wi-Fi

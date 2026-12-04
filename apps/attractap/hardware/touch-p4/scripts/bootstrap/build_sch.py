@@ -107,11 +107,11 @@ NOTES = {
 # Who drew and who checked this revision. The release procedure (docs/en/hardware/touch-p4/development.md) has the checker sign
 # here before an order.
 DRAWN_BY = 'Attraccess, generated from design.py'
-CHECKED_BY = 'nobody yet: sign-off before ordering (docs: Releasing)'
-# Revision A has not been built; these are the dated states of its design, newest last. The release notes have
+CHECKED_BY = 'Jan Jaap'
+# Revision A is final (2026-12-04) but not built yet; these are the dated states of its design, newest last. The release notes have
 # the same table (a test compares them).
 REV = 'A'
-DATE = '2026-11-30'
+DATE = '2026-12-04'
 HISTORY = [
     ('2026-11-15', 'First design, generated from the circuit description'),
     ('2026-11-21', 'Review: Ethernet jack, silkscreen, tamper sensors (accelerometer, hall switch, proximity)'),
@@ -133,6 +133,9 @@ HISTORY = [
                    'DC converter pins, six test points fewer, a via in every test pad, 5 V track off the 3.3 V '
                    'inductor'),
     ('2026-11-30', 'DC input: C120 a 10000 h hybrid capacitor with a 0.33 ohm damping resistor (R120)'),
+    ('2026-12-03', 'NFC loop copied from the red PN532 module V3 (3 turns), matching retuned, board 145.5 mm tall'),
+    ('2026-12-03', 'Shield over the MCU: nine SMD clips on ground pads, a 0.2 mm snap-on lid (fab/shield)'),
+    ('2026-12-04', 'Final: checked by Jan Jaap, frozen for the first order'),
 ]
 
 
@@ -369,7 +372,7 @@ def root_header():
                      'parts. Parts marked DNP are never fitted.', 15, 35, 2.0),
            root_text('Each block below is one schematic sheet. The pins are the nets that leave the sheet; '
                      'equal names are connected. GND, +3V3 and +5V are global.', 15, 40, 2.0),
-           root_text('Revision history (revision A, not built yet)', 15, 47, 1.8, bold=True)]
+           root_text('Revision history (revision A, final, not built yet)', 15, 47, 1.8, bold=True)]
     for k, (date, change) in enumerate(HISTORY):
         out.append(root_text('A   %s   %s' % (date, change), 15, HISTORY_Y + k * HISTORY_PITCH, 1.4))
     return out

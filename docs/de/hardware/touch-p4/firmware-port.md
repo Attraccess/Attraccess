@@ -267,7 +267,7 @@ Start setzen:
   befindet (`esp_wifi_set_max_tx_power()`, in Schritten von 0,25 dB). Das Zertifikat des Moduls nennt
   19,85 dBm bei 2,4 GHz (Grenzwert 20 dBm EIRP) und 20,58 bis 20,77 dBm in den drei 5-GHz-Bändern,
   gemessen auf Espressifs Platine. Hier sitzt die Antenne an anderer Stelle, und im Vollwellenmodell
-  strahlt sie in einigen 5-GHz-Kanälen bis zu 5,5 dB mehr ab als an Espressifs Position
+  strahlt sie in einigen 5-GHz-Kanälen bis zu 5,2 dB mehr ab als an Espressifs Position
   ([Designnotizen](hardware/touch-p4/design-notes.md#antenne)). Grenzen für eine Station ohne
   Radarerkennung: 20 dBm EIRP bei 2,4 GHz, 23 dBm von 5150 bis 5250 MHz, 20 dBm von 5250 bis 5725 MHz, es
   sei denn, die Firmware regelt die Sendeleistung (TPC), was das Labor dann bestätigen muss.

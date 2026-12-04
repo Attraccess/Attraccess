@@ -86,15 +86,15 @@ not reopened without a new reason.
 - **Reached.** Module at the top edge, top left; antenna over a 6.0 mm deep cut from x 8.6 to 37.5
   (11.5 mm beyond the open end, 2 mm beyond the ground point), no copper on any layer within 15 mm
   beside it. Ground point 51 mm from the right edge. 1.8 mm to the case's top wall, 4.7 mm to its front.
-  Full-wave model in the case with the display: -3.0 / -3.5 / -4.1 dB of power fed in at 2.4 GHz
-  (channels 1, 7, 13) and -3.8 / -2.5 / -4.0 dB at 5.18 / 5.50 / 5.70 GHz, against -1.1 / -1.1 / -1.2 and
-  -9.3 / -5.0 / -3.2 dB at Espressif's position 3: within 3 dB in every channel.
+  Full-wave model in the case with the display: -3.0 / -3.5 / -4.0 dB of power fed in at 2.4 GHz
+  (channels 1, 7, 13) and -4.1 / -2.7 / -4.0 dB at 5.18 / 5.50 / 5.70 GHz, against -1.1 / -1.1 / -1.2 and
+  -9.3 / -4.9 / -3.2 dB at Espressif's position 3: within 3 dB in every channel.
 - **Why.** Position 3 is the top right corner, where USB-C, its eFuse path, its ESD part and a mounting
   hole sit and the impedance-controlled USB pair starts; moving them reroutes the pair and moves the
   case's boss. Out over the edge the antenna needs a case 7 mm taller. 15 mm clearance does not fit with
   1.5 mm to the walls. The upper left mounting hole stops the cut at 11.5 mm.
 - **Mitigation.** The cut, the keep-out on all layers, ground vias under the module, a non-metal front over
-  the antenna (an aluminium face plate only with a window over x 0 to 50.5; without it 1.5 to 1.9 dB less
+  the antenna (an aluminium face plate only with a window over x 0 to 50.5; without it 1.4 to 1.9 dB less
   at 2.4 GHz). The module's certificate covers its antenna; the reader's radiated tests are done in its
   case ([CE and market checklist](hardware/touch-p4/compliance.md)). Bring-up measures range on both bands
   against a reader in use.

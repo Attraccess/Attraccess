@@ -167,8 +167,8 @@ Anteil der eingespeisten Leistung, der abgestrahlt wird (in Klammern: der aufgen
 viel davon zur Seite des Raums geht. Die Unterschiede zwischen den Fällen sind das Ergebnis; die absoluten
 Werte gehören zum Ersatz.
 
-Wichtigstes Ergebnis: Im Gehäuse mit dem Display strahlt der Ersatz bei 2,4 GHz -3,0 bis -4,1 dB der
-eingespeisten Leistung ab und bei 5 GHz -2,5 bis -4,0 dB, in jedem Kanal innerhalb von 3 dB von Position 3.
+Wichtigstes Ergebnis: Im Gehäuse mit dem Display strahlt der Ersatz bei 2,4 GHz -3,0 bis -4,0 dB der
+eingespeisten Leistung ab und bei 5 GHz -2,7 bis -4,1 dB, in jedem Kanal innerhalb von 3 dB von Position 3.
 Eine geschlossene Aluminium-Frontplatte kostet bei 2,4 GHz bis zu 1,9 dB mehr; mit einem Fenster über der
 Antenne kostet sie nichts. Die vollständige Tabelle und ihre Folgen stehen in den
 [Designnotizen](hardware/touch-p4/design-notes.md#antenne).

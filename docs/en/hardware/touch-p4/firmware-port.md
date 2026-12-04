@@ -254,7 +254,7 @@ start:
 - **Transmit power**: a setting capped at the value the test lab finds compliant on the reader
   (`esp_wifi_set_max_tx_power()`, steps of 0.25 dB). The module's certificate lists 19.85 dBm at 2.4 GHz
   (limit 20 dBm EIRP) and 20.58 to 20.77 dBm in the three 5 GHz bands, measured on Espressif's board.
-  Here the antenna sits elsewhere, and in the full-wave model it radiates up to 5.5 dB more in some 5 GHz
+  Here the antenna sits elsewhere, and in the full-wave model it radiates up to 5.2 dB more in some 5 GHz
   channels than at Espressif's position ([design notes](hardware/touch-p4/design-notes.md#antenna)). Limits for a station without radar detection: 20 dBm EIRP at 2.4 GHz, 23 dBm in 5150 to
   5250 MHz, 20 dBm in 5250 to 5725 MHz unless the firmware does transmit power control (TPC), which the lab
   then has to confirm.
