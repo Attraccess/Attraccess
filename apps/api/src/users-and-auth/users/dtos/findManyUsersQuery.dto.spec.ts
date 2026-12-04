@@ -72,3 +72,15 @@ describe('FindManyUsersQueryDto', () => {
     },
   );
 });
+
+describe('FindManyUsersQueryDto sorting', () => {
+  const invalid = async (query: Record<string, unknown>) =>
+    (await validate(plainToInstance(FindManyUsersQueryDto, query))).map((error) => error.property);
+
+  it('accepts the user sort fields in both directions and rejects anything else', async () => {
+    expect(await invalid({ sortBy: 'name', sortDirection: 'desc' })).toEqual([]);
+    expect(await invalid({ sortBy: 'externalIdentifier', sortDirection: 'asc' })).toEqual([]);
+    expect(await invalid({ sortBy: 'password' })).toEqual(['sortBy']);
+    expect(await invalid({ sortBy: 'name', sortDirection: 'DESC' })).toEqual(['sortDirection']);
+  });
+});

@@ -1,41 +1,44 @@
 import { maintenanceUserName } from '../maintenance-hub/maintenanceUserName';
-import {
-  Button,
-  Card,
-  cn,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { Button, Card, cn } from '@heroui/react';
 import {
   MaintenanceReasonDisplay,
   useFormattedMaintenanceReason,
 } from '../../../../components/MaintenanceReasonDisplay/index';
 import { HTMLAttributes, useMemo, useState } from 'react';
 import {
+  DataTable,
+  DataTableColumn,
   DateTimeDisplay,
   EmptyState,
   LabeledSwitch,
   PageAction,
   PageHeader,
-  TableActionsColumnHeader,
   TableRowActions,
+  toApiSort,
+  useTableUrlState,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { MarkDoneModal } from './mark-done/index';
 import { CheckCircleIcon, ConstructionIcon, ExternalLinkIcon, PlusIcon } from 'lucide-react';
 import { FlatSection } from '../../../../components/flatSection';
-import { ResourceMaintenance, useFindMaintenances } from '@attraccess/react-query-client';
+import {
+  MaintenanceSortField,
+  SortDirection,
+  ResourceMaintenance,
+  useFindMaintenances,
+} from '@attraccess/react-query-client';
 import { useNavigate } from 'react-router-dom';
 import de from './de.json';
 import en from './en.json';
 import { ResourceMaintenanceUpsertModal } from './upsert/index';
 import { useNow } from '../../../../hooks/useNow';
+
+const PAGE_SIZE = 10;
+
+/** The API's sort fields; the column ids match them. */
+const SORTABLE_COLUMNS: readonly `${MaintenanceSortField}`[] = ['startTime', 'endTime', 'completedAt'];
+
+type MaintenanceRow = ResourceMaintenance & { isActive: boolean; isPast: boolean };
 
 export interface Props extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   resourceId: number;
@@ -54,9 +57,24 @@ export function MaintenanceManagement(props: Props) {
   const formatReason = useFormattedMaintenanceReason();
 
   const [includePast, setIncludePast] = useState(false);
+  const table = useTableUrlState({
+    prefix: 'maintenance',
+    defaultSort: { column: 'startTime', direction: 'ascending' },
+    sortableColumns: SORTABLE_COLUMNS,
+  });
 
-  const { data: maintenances } = useFindMaintenances(
-    { path: { resourceId }, query: { includePast, includeActive: true, includeUpcoming: true } },
+  const { data: maintenances, isLoading } = useFindMaintenances(
+    {
+      path: { resourceId },
+      query: {
+        includePast,
+        includeActive: true,
+        includeUpcoming: true,
+        page: table.page,
+        limit: PAGE_SIZE,
+        ...toApiSort<MaintenanceSortField, SortDirection>(table.sort),
+      },
+    },
     undefined,
     {
       refetchInterval: 10000,
@@ -67,11 +85,11 @@ export function MaintenanceManagement(props: Props) {
 
   const maintenanceWithStatus = useMemo(
     () =>
-      (maintenances?.data ?? []).map((maintenance: ResourceMaintenance) => {
+      (maintenances?.data ?? []).map((maintenance: ResourceMaintenance): MaintenanceRow => {
         const isActive =
           new Date(maintenance.startTime) < now && (!maintenance.endTime || new Date(maintenance.endTime) > now);
 
-        const isPast = maintenance.endTime && new Date(maintenance.endTime) < now;
+        const isPast = !!maintenance.endTime && new Date(maintenance.endTime) < now;
 
         return {
           ...maintenance,
@@ -128,75 +146,93 @@ export function MaintenanceManagement(props: Props) {
   );
 
   const includePastSwitch = (
-    <div className="flex justify-end px-4 py-2 border-b border-divider">
-      <LabeledSwitch isSelected={includePast} onChange={setIncludePast}>
-        {t('filters.includePast')}
-      </LabeledSwitch>
-    </div>
+    <LabeledSwitch
+      isSelected={includePast}
+      onChange={(value) => {
+        setIncludePast(value);
+        table.setPage(1);
+      }}
+    >
+      {t('filters.includePast')}
+    </LabeledSwitch>
   );
 
-  const tableContent = (
-    <Table>
-      <TableScrollContainer>
-        <TableContent aria-label={t('table.ariaLabel')}>
-          <TableHeader>
-            <TableColumn isRowHeader>{t('table.columns.start')}</TableColumn>
-            <TableColumn>{t('table.columns.end')}</TableColumn>
-            <TableColumn>{t('table.columns.reason')}</TableColumn>
-            <TableColumn>{t('table.columns.createdBy')}</TableColumn>
-            <TableColumn>{t('table.columns.completedBy')}</TableColumn>
-            <TableColumn>{t('table.columns.completedAt')}</TableColumn>
-            <TableColumn>
-              <TableActionsColumnHeader />
-            </TableColumn>
-          </TableHeader>
-          <TableBody items={maintenanceWithStatus} renderEmptyState={() => <EmptyState />}>
-            {(maintenance) => (
-              <TableRow
-                className={cn(
-                  maintenance.isActive && 'border-l-8 border-l-warning',
-                  maintenance.isPast && 'line-through',
-                )}
-              >
-                <TableCell>
-                  <DateTimeDisplay date={maintenance.startTime} />
-                </TableCell>
-                <TableCell>
-                  <DateTimeDisplay date={maintenance.endTime} />
-                </TableCell>
-                <TableCell className="overflow-hidden text-ellipsis">
-                  <MaintenanceReasonDisplay reason={maintenance.reason} />
-                </TableCell>
-                <TableCell>{maintenanceUserName(maintenance.createdByUser) ?? '—'}</TableCell>
-                <TableCell>{maintenanceUserName(maintenance.completedByUser) ?? '—'}</TableCell>
-                <TableCell>
-                  {maintenance.completedAt ? <DateTimeDisplay date={maintenance.completedAt} /> : '—'}
-                </TableCell>
-                <TableCell>
-                  {maintenance.isActive && (
-                    <MarkDoneModal resourceId={resourceId} maintenanceId={maintenance.id}>
-                      {(openMarkDone: () => void) => (
-                        <TableRowActions
-                          itemName={formatReason(maintenance.reason)}
-                          actions={[
-                            {
-                              key: 'mark-done',
-                              label: t('actions.markDone.title'),
-                              icon: CheckCircleIcon,
-                              onPress: openMarkDone,
-                            },
-                          ]}
-                        />
-                      )}
-                    </MarkDoneModal>
-                  )}
-                </TableCell>
-              </TableRow>
+  const columns: DataTableColumn<MaintenanceRow>[] = [
+    {
+      id: 'startTime',
+      header: t('table.columns.start'),
+      isRowHeader: true,
+      sortable: true,
+      cell: (maintenance) => <DateTimeDisplay date={maintenance.startTime} />,
+    },
+    {
+      id: 'endTime',
+      header: t('table.columns.end'),
+      sortable: true,
+      cell: (maintenance) => <DateTimeDisplay date={maintenance.endTime} />,
+    },
+    {
+      id: 'reason',
+      header: t('table.columns.reason'),
+      cellClassName: 'overflow-hidden text-ellipsis',
+      cell: (maintenance) => <MaintenanceReasonDisplay reason={maintenance.reason} />,
+    },
+    {
+      id: 'createdBy',
+      header: t('table.columns.createdBy'),
+      cell: (maintenance) => maintenanceUserName(maintenance.createdByUser) ?? '—',
+    },
+    {
+      id: 'completedBy',
+      header: t('table.columns.completedBy'),
+      cell: (maintenance) => maintenanceUserName(maintenance.completedByUser) ?? '—',
+    },
+    {
+      id: 'completedAt',
+      header: t('table.columns.completedAt'),
+      sortable: true,
+      cell: (maintenance) => (maintenance.completedAt ? <DateTimeDisplay date={maintenance.completedAt} /> : '—'),
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (maintenance) =>
+        maintenance.isActive && (
+          <MarkDoneModal resourceId={resourceId} maintenanceId={maintenance.id}>
+            {(openMarkDone: () => void) => (
+              <TableRowActions
+                itemName={formatReason(maintenance.reason)}
+                actions={[
+                  {
+                    key: 'mark-done',
+                    label: t('actions.markDone.title'),
+                    icon: CheckCircleIcon,
+                    onPress: openMarkDone,
+                  },
+                ]}
+              />
             )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+          </MarkDoneModal>
+        ),
+    },
+  ];
+
+  const tableContent = (
+    <DataTable<MaintenanceRow>
+      aria-label={t('table.ariaLabel')}
+      columns={columns}
+      rows={maintenances ? maintenanceWithStatus : undefined}
+      rowProps={(maintenance) => ({
+        className: cn(maintenance.isActive && 'border-l-8 border-l-warning', maintenance.isPast && 'line-through'),
+      })}
+      mode="server"
+      state={table}
+      toolbar={includePastSwitch}
+      pageSize={PAGE_SIZE}
+      totalItems={maintenances?.total ?? 0}
+      isLoading={isLoading}
+    />
   );
 
   if (variant === 'flat') {
@@ -263,10 +299,7 @@ export function MaintenanceManagement(props: Props) {
         <PageHeader title={t('title')} icon={<ConstructionIcon />} noMargin actions={cardActions} />
       </Card.Header>
 
-      <Card.Content>
-        {includePastSwitch}
-        {tableContent}
-      </Card.Content>
+      <Card.Content>{tableContent}</Card.Content>
     </Card>
   );
 }

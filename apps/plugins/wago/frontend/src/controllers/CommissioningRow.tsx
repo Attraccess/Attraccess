@@ -1,4 +1,4 @@
-import { TableRowActions, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
+import { PINNED_ACTIONS_CELL_CLASS, TableRowActions, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Button, Chip, TableCell, TableRow } from '@heroui/react';
 import { InfoIcon } from 'lucide-react';
 import type { CommissioningSession } from '../api/client';
@@ -52,7 +52,7 @@ export function CommissioningRow({
           </Button>
         )}
       </TableCell>
-      <TableCell className={cellClass}>
+      <TableCell className={`${cellClass} ${PINNED_ACTIONS_CELL_CLASS}`}>
         <TableRowActions
           itemName={name}
           actions={[{ key: 'details', label: t('controllers.details'), icon: InfoIcon, onPress: onDetails }]}

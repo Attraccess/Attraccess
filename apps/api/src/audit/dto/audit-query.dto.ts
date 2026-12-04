@@ -15,6 +15,8 @@ import {
   ValidationOptions,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { AUDIT_SORT_FIELDS } from '@attraccess/application-models';
+import { SortOptionsDto } from '../../types/request';
 import {
   AUDIT_ACTION_QUERY_PATTERN,
   AUDIT_DOMAIN_QUERY_PATTERN,
@@ -80,7 +82,7 @@ const IsKnownEventPrefix = (validationOptions?: ValidationOptions) =>
     });
   };
 
-export class AuditQueryDto {
+export class AuditQueryDto extends SortOptionsDto(AUDIT_SORT_FIELDS, 'AuditSortField') {
   @ApiPropertyOptional({
     description: 'Event action prefix, e.g. resource. or a plugin domain prefix',
     pattern: AUDIT_EVENT_PREFIX_QUERY_PATTERN.source,
@@ -125,7 +127,10 @@ export class AuditQueryDto {
   @Max(100)
   limit = 50;
 
-  @ApiPropertyOptional({ description: 'Exclusive descending row ID cursor' })
+  @ApiPropertyOptional({
+    description:
+      'Exclusive row ID cursor: the last entry of the previous page (smaller ids newest first, larger oldest first)',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

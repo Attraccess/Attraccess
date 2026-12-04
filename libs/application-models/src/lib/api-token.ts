@@ -1,3 +1,5 @@
+import type { ListSort } from './list-sort';
+
 /** An API token as the application knows it. The token secret and its hash are never part of it. */
 export interface ApiTokenRecord {
   id: number;
@@ -29,4 +31,15 @@ export interface ApiTokenChanges {
 export interface ApiTokenPage {
   data: ApiTokenRecord[];
   total: number;
+}
+
+/** Fields the API token list can be sorted by; without one it lists the newest first. */
+export const API_TOKEN_SORT_FIELDS = ['name', 'createdAt', 'lastUsedAt', 'expiresAt'] as const;
+export type ApiTokenSortField = (typeof API_TOKEN_SORT_FIELDS)[number];
+
+/** A page of a user's active API tokens, optionally narrowed to names containing `search`. */
+export interface ApiTokenListQuery extends ListSort<ApiTokenSortField> {
+  page: number;
+  limit: number;
+  search?: string;
 }

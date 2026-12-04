@@ -12,6 +12,7 @@ import { AuditRecorder } from '../../audit/recorder/audit-event';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
 import { MetricsService } from '../../metrics/metrics.service';
 import { PaginationOptions } from '../../types/request';
+import type { BillingTransactionSortField, ListSort } from '@attraccess/application-models';
 import { assertBillingAmount } from '../billing-amount';
 import { BillingConfigurationDto } from '../dto/configuration.dto';
 import { RefundTransactionDto } from '../dto/refund-transaction.dto';
@@ -53,9 +54,16 @@ export class BillingLedger {
     return this.ledgerStore.findTransactionIdForUsage(usageId, userId);
   }
 
-  async getHistory(userId: number, options: PaginationOptions): Promise<BillingTransactionPage> {
-    const { page, limit } = options;
-    const { transactions, total } = await this.ledgerStore.listTransactionsForUser(userId, { page, limit });
+  async getHistory(
+    userId: number,
+    options: PaginationOptions & ListSort<BillingTransactionSortField>,
+  ): Promise<BillingTransactionPage> {
+    const { page, limit, sortBy, sortDirection } = options;
+    const { transactions, total } = await this.ledgerStore.listTransactionsForUser(
+      userId,
+      { page, limit },
+      { sortBy, sortDirection },
+    );
     return { data: transactions, total, page, limit };
   }
 

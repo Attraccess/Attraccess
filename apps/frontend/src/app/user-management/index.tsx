@@ -1,13 +1,12 @@
-import { PageAction, PageHeader, useDebounce, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { Button, TextField, InputGroup } from '@heroui/react';
-import { PaginatedUsersResponseDto, useFindMany } from '@attraccess/react-query-client';
-import { SearchIcon, UserPlusIcon, Users } from 'lucide-react';
-import { TableToolbar } from '../../components/TableToolbar/index';
+import { PageAction, PageHeader, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button } from '@heroui/react';
+import { PaginatedUsersResponseDto, useFindMany, UserSortField, SortDirection } from '@attraccess/react-query-client';
+import { UserPlusIcon, Users } from 'lucide-react';
 import { InviteUserModal } from './invite-user-modal/index';
-import { SimplePagination } from '../../components/simplePagination/index';
 import { UserManagementPageFiltersLabel } from './filters/UserManagementPageFiltersLabel';
 import { useUserManagementFilters } from './filters/useUserManagementFilters';
 import { UserTable } from './components/UserTable';
+import { USER_TABLE_SORT_COLUMNS } from './components/useUserTableColumns';
 import { useLastQueryError } from '../../api/useLastQueryError';
 import en from './en.json';
 import de from './de.json';
@@ -17,10 +16,11 @@ const PAGE_SIZE = 10;
 export function UserManagementPage() {
   const { t } = useTranslations({ en, de });
   const filters = useUserManagementFilters();
+  const table = useTableUrlState({
+    defaultSort: { column: 'name', direction: 'ascending' },
+    sortableColumns: USER_TABLE_SORT_COLUMNS,
+  });
   const {
-    page,
-    setPage,
-    search,
     roleIds,
     excludeRoleIds,
     roleMatch,
@@ -31,14 +31,13 @@ export function UserManagementPage() {
     hasSsoProvider,
     ssoProviderMatch,
     assignRoleId,
-    updateFilters,
     startRoleAssignment,
   } = filters;
-  const debouncedSearch = useDebounce(search, 500);
   const usersQuery = {
     limit: PAGE_SIZE,
-    page,
-    search: debouncedSearch,
+    page: table.page,
+    search: table.debouncedQuery.trim(),
+    ...toApiSort<UserSortField, SortDirection>(table.sort),
     roleIds,
     excludeRoleIds,
     roleMatch,
@@ -64,7 +63,6 @@ export function UserManagementPage() {
   // Kept through a retry, which clears `error` while it runs; a new page, search or filter drops it.
   const loadError = useLastQueryError(error, searchResult !== undefined, JSON.stringify(usersQuery));
 
-  const totalPages = searchResult?.total ? Math.ceil(searchResult.total / PAGE_SIZE) : 1;
   return (
     <div data-cy="user-management-page">
       <PageHeader
@@ -89,28 +87,11 @@ export function UserManagementPage() {
       />
 
       <div className="mt-6">
-        <TableToolbar
-          search={
-            <div className="space-y-2">
-              <TextField
-                value={search}
-                onChange={(value) => updateFilters((params) => (value ? params.set('q', value) : params.delete('q')))}
-                aria-label={t('table.inputs.search')}
-              >
-                <InputGroup>
-                  <InputGroup.Prefix>
-                    <SearchIcon size={16} />
-                  </InputGroup.Prefix>
-                  <InputGroup.Input placeholder={t('table.inputs.search')} data-cy="user-management-search-input" />
-                </InputGroup>
-              </TextField>
-              <UserManagementPageFiltersLabel filters={filters} />
-            </div>
-          }
-        />
-
         <UserTable
           searchResult={searchResult}
+          state={table}
+          pageSize={PAGE_SIZE}
+          toolbar={<UserManagementPageFiltersLabel filters={filters} />}
           roleIds={roleIds}
           assignRoleId={assignRoleId}
           isLoading={isPending && !loadError}
@@ -127,12 +108,6 @@ export function UserManagementPage() {
             </Button>
           </div>
         ) : null}
-
-        <div className="flex w-full justify-end mt-4">
-          {isFetchedSearchResult && (
-            <SimplePagination showControls page={page} total={totalPages} onChange={(page) => setPage(page)} />
-          )}
-        </div>
       </div>
     </div>
   );

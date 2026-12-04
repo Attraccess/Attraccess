@@ -29,7 +29,7 @@
   "attraccess": {
     "displayName": "Shelly",
     "description": "Control and monitor Shelly devices from Attraccess.",
-    "host": "^2.0.0-0",
+    "host": "^2.0.0-beta.2",
     "backend": "dist/index.js",
     "frontend": "frontend/remoteEntry.js",
     "styles": "frontend/style.css",

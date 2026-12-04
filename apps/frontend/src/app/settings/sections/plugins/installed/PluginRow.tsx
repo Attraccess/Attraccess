@@ -1,4 +1,4 @@
-import { TableRowActions } from '@attraccess/plugins-frontend-ui';
+import { PINNED_ACTIONS_CELL_CLASS, TableRowActions } from '@attraccess/plugins-frontend-ui';
 import type { InstalledNpmPluginDto, LoadedPluginManifest } from '@attraccess/react-query-client';
 import { Chip, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, History, Info, KeyRound, Trash2 } from 'lucide-react';
@@ -122,7 +122,7 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
           </Chip>
         )}
       </TableCell>
-      <TableCell>
+      <TableCell className={PINNED_ACTIONS_CELL_CLASS}>
         <TableRowActions
           itemName={plugin.name}
           data-cy={`plugins-list-actions-button-${plugin.id}`}

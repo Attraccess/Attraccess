@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import type { ApiTokenRecord, AuthenticatedSessionUser } from '@attraccess/application-models';
+import type { ApiTokenListQuery, ApiTokenRecord, AuthenticatedSessionUser } from '@attraccess/application-models';
 import { TokenHashService } from '../../../encryption/token-hash.service';
 import { RbacService } from '../../rbac/rbac.service';
 import { SESSION_USER_DIRECTORY, SessionUserDirectory } from '../session-store/session-user-directory.port';
@@ -19,10 +19,10 @@ export class ApiTokenService {
 
   async list(
     userId: number,
-    page: number,
-    limit: number,
+    query: ApiTokenListQuery,
   ): Promise<{ data: ApiTokenRecord[]; total: number; page: number; limit: number }> {
-    const { data, total } = await this.tokens.listActive(userId, page, limit);
+    const { page, limit } = query;
+    const { data, total } = await this.tokens.listActive(userId, query);
     const hidden = await this.rbacService.getUnavailablePermissionKeys();
     return { data: data.map((apiToken) => this.withoutHidden(apiToken, hidden)), total, page, limit };
   }

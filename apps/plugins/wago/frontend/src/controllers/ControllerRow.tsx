@@ -1,4 +1,4 @@
-import { TableRowActions, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
+import { PINNED_ACTIONS_CELL_CLASS, TableRowActions, useDateTimeFormatter } from '@attraccess/plugins-frontend-ui';
 import { Button, TableCell, TableRow } from '@heroui/react';
 import { InfoIcon } from 'lucide-react';
 import { useWagoTranslations } from '../i18n';
@@ -59,7 +59,7 @@ export function ControllerRow({
           )
         )}
       </TableCell>
-      <TableCell className={cellClass}>
+      <TableCell className={`${cellClass} ${PINNED_ACTIONS_CELL_CLASS}`}>
         <TableRowActions
           itemName={controller.name ?? controller.hardwareId}
           actions={[{ key: 'details', label: t('controllers.details'), icon: InfoIcon, onPress: onDetails }]}

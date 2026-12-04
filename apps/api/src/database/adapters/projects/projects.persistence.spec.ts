@@ -419,6 +419,42 @@ describe('project persistence adapters on real PostgreSQL', () => {
       ).toBe(1);
     });
 
+    it('sorts the history by resource name, times or duration, the id breaking ties', async () => {
+      await addUsage(2, 1, '2024-01-01T10:00:00Z', '2024-01-01T13:00:00Z');
+      await addUsage(1, 1, '2024-01-02T10:00:00Z', '2024-01-02T11:00:00Z');
+      await addUsage(2, 1, '2024-01-03T10:00:00Z', null);
+      const starts = async (sort: Parameters<typeof usage.listUsageHistory>[3]) =>
+        (await usage.listUsageHistory(1, {}, { page: 1, limit: 10 }, sort)).data.map((row) =>
+          new Date(row.startTime as string).toISOString().slice(0, 10),
+        );
+
+      expect(await starts({})).toEqual(['2024-01-03', '2024-01-02', '2024-01-01']);
+      expect(await starts({ sortBy: 'resource' })).toEqual(['2024-01-01', '2024-01-03', '2024-01-02']);
+      expect(await starts({ sortBy: 'startTime', sortDirection: 'asc' })).toEqual([
+        '2024-01-01',
+        '2024-01-02',
+        '2024-01-03',
+      ]);
+      expect(await starts({ sortBy: 'endTime', sortDirection: 'desc' })).toEqual([
+        '2024-01-02',
+        '2024-01-01',
+        '2024-01-03',
+      ]);
+      expect(await starts({ sortBy: 'usageInMinutes', sortDirection: 'desc' })).toEqual([
+        '2024-01-01',
+        '2024-01-02',
+        '2024-01-03',
+      ]);
+      // The running session (no end yet) comes last in both directions.
+      expect(await starts({ sortBy: 'usageInMinutes', sortDirection: 'asc' })).toEqual([
+        '2024-01-02',
+        '2024-01-01',
+        '2024-01-03',
+      ]);
+      const secondPage = await usage.listUsageHistory(1, {}, { page: 2, limit: 2 }, { sortBy: 'resource' });
+      expect(secondPage.data.map((row) => (row.resource as { name: string }).name)).toEqual(['Lathe']);
+    });
+
     it('reads the billing currency setting', async () => {
       expect(await usage.readBillingCurrency()).toBeNull();
       await query("INSERT INTO setting (parent, key, value) VALUES ('billing', 'currency', 'EUR')");

@@ -118,7 +118,8 @@
       "many": "{{count}} fields"
     },
     "emptyFiltered": "No forms match this filter.",
-    "editAction": "Edit form"
+    "editAction": "Edit form",
+    "searchPlaceholder": "Search forms …"
   },
   "scope": {
     "label": "Scope",

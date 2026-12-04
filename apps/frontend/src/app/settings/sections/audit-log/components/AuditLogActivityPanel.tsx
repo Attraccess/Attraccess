@@ -18,9 +18,11 @@ interface AuditLogActivityPanelProps {
 
 export function AuditLogActivityPanel({ filterState, exportError, onInspect }: AuditLogActivityPanelProps) {
   const { t } = useTranslations({ en, de });
-  const { cursors, setCursors, activeFilterCount, clearFilters } = filterState;
+  const { cursors, setCursors, table, activeFilterCount, clearFilters } = filterState;
   const { activity, appliedFilterError } = useAuditLogActivity(filterState);
   const items = activity.data?.items ?? [];
+  // The cursor pages in the table's order: oldest first, the next page holds newer events.
+  const isOldestFirst = table.sort?.direction === 'ascending';
   return (
     <Tabs.Panel id="activity" className="space-y-5 pt-5">
       <AuditLogFilters filterState={filterState} isRefreshing={activity.isFetching} />
@@ -58,7 +60,7 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
         </div>
       ) : (
         <>
-          <AuditEntriesTable items={items} onInspect={onInspect} />
+          <AuditEntriesTable items={items} state={table} onInspect={onInspect} />
           <MobileEntries items={items} onInspect={onInspect} />
         </>
       )}
@@ -75,7 +77,7 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
               onPress={() => setCursors((current) => current.slice(0, -1))}
             >
               <ChevronLeftIcon size={16} />
-              {t('previous')}
+              {t(isOldestFirst ? 'older' : 'newer')}
             </Button>
             <Button
               size="sm"
@@ -86,7 +88,7 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
                   setCursors((current) => [...current, activity.data.nextCursor ?? undefined]);
               }}
             >
-              {t('next')}
+              {t(isOldestFirst ? 'newer' : 'older')}
               <ChevronRightIcon size={16} />
             </Button>
           </div>

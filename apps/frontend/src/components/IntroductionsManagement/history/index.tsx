@@ -1,25 +1,18 @@
-import { DateTimeDisplay, EmptyState, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
-  Button,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalHeading,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableScrollContainer,
-  TableRow,
-} from '@heroui/react';
-import { useMemo, useState } from 'react';
+  DataTable,
+  DataTableColumn,
+  DateTimeDisplay,
+  StandardModal,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
+import { Button, ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { IntroductionStatusChip } from '../../IntroductionStatusChip';
 import { ResourceIntroductionHistoryItem } from '@attraccess/react-query-client';
 
 import en from './en.json';
 import de from './de.json';
+
+const ROWS_PER_PAGE = 10;
 
 interface Props {
   isOpen: boolean;
@@ -32,23 +25,28 @@ export function IntroductionHistoryModal(props: Readonly<Props>) {
 
   const { t } = useTranslations({ en, de });
 
-  const orderedHistory = useMemo(() => {
-    return [...history].sort((a, b) => {
-      const dateA = new Date(a.createdAt);
-      const dateB = new Date(b.createdAt);
-      return dateB.getTime() - dateA.getTime(); // descending order (newest first)
-    });
-  }, [history]);
-
-  const rowsPerPage = 10;
-  const [page] = useState(1);
-
-  const currentPage = useMemo(() => {
-    const start = (page - 1) * rowsPerPage;
-    const end = start + rowsPerPage;
-
-    return orderedHistory.slice(start, end);
-  }, [orderedHistory, page, rowsPerPage]);
+  const columns: DataTableColumn<ResourceIntroductionHistoryItem>[] = [
+    {
+      id: 'date',
+      header: t('table.columns.date'),
+      isRowHeader: true,
+      sortable: true,
+      sortValue: (item) => new Date(item.createdAt),
+      cell: (item) => <DateTimeDisplay date={item.createdAt} />,
+    },
+    {
+      id: 'action',
+      header: t('table.columns.action'),
+      sortable: true,
+      sortValue: (item) => item.action,
+      cell: (item) => <IntroductionStatusChip isValid={item.action === 'grant'} />,
+    },
+    {
+      id: 'comment',
+      header: t('table.columns.comment'),
+      cell: (item) => <blockquote className="text-sm whitespace-pre-wrap">{item.comment}</blockquote>,
+    },
+  ];
 
   return (
     <StandardModal
@@ -64,32 +62,14 @@ export function IntroductionHistoryModal(props: Readonly<Props>) {
             <ModalHeading>{t('modal.title')}</ModalHeading>
           </ModalHeader>
           <ModalBody>
-            <Table>
-              <TableScrollContainer>
-                <TableContent aria-label={t('table.ariaLabel')}>
-                  <TableHeader>
-                    <TableColumn isRowHeader>{t('table.columns.date')}</TableColumn>
-                    <TableColumn>{t('table.columns.action')}</TableColumn>
-                    <TableColumn>{t('table.columns.comment')}</TableColumn>
-                  </TableHeader>
-                  <TableBody items={currentPage} renderEmptyState={() => <EmptyState />}>
-                    {(item) => (
-                      <TableRow key={item.id} id={item.id}>
-                        <TableCell>
-                          <DateTimeDisplay date={item.createdAt} />
-                        </TableCell>
-                        <TableCell>
-                          <IntroductionStatusChip isValid={item.action === 'grant'} />
-                        </TableCell>
-                        <TableCell>
-                          <blockquote className="text-sm whitespace-pre-wrap">{item.comment}</blockquote>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </TableContent>
-              </TableScrollContainer>
-            </Table>
+            <DataTable
+              aria-label={t('table.ariaLabel')}
+              columns={columns}
+              rows={history}
+              pageSize={ROWS_PER_PAGE}
+              defaultSort={{ column: 'date', direction: 'descending' }}
+              persistInUrl={false}
+            />
           </ModalBody>
           <ModalFooter>
             <Button onPress={close}>{t('modal.closeButton')}</Button>

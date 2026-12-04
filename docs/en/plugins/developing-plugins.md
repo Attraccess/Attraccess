@@ -1827,6 +1827,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `StatusDialog`                                          | Notices (`info`, `success`, `warning`, `error`)                                   |
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                |
+| `DataTable`, `useTableUrlState`                         | Every table: sortable headers, search, filters, paging, empty and error states    |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                           |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                          |
 | `Button`                                                | Buttons with a pending spinner                                                    |
@@ -1881,6 +1882,63 @@ which get their own last section, and `confirm` asks before `onPress` runs:
   ]}
 />
 ```
+
+Build every table with `DataTable`, so all tables sort, search and page the same
+way. It wraps the HeroUI table and needs **Attraccess `2.0.0-beta.2` or later**:
+declare that as `attraccess.host`, `attraccessVersion.min` and in the peer
+dependency range when you use it. Each column has an `id`, a `header` and a
+`cell` renderer; `sortable` columns sort on a header press (first press
+ascending, second descending, one column at a time) and `searchable` ones are
+matched by the search field that `search` adds. An `isActions` column holds the
+`TableRowActions`: it is pinned to the right edge and never sorts.
+
+```tsx
+const columns: DataTableColumn<Server>[] = [
+  {
+    id: 'name',
+    header: t('name'),
+    isRowHeader: true,
+    sortable: true,
+    searchable: true,
+    sortValue: (server) => server.name,
+    cell: (server) => server.name,
+  },
+  {
+    id: 'lastSeen',
+    header: t('lastSeen'),
+    sortable: true,
+    className: 'hidden md:table-cell',
+    sortValue: (server) => server.lastSeenAt && new Date(server.lastSeenAt),
+    cell: (server) => <DateTimeDisplay date={server.lastSeenAt} />,
+  },
+  { id: 'actions', header: t('actions'), isActions: true, cell: (server) => <ServerActions server={server} /> },
+];
+
+<DataTable
+  aria-label={t('servers')}
+  columns={columns}
+  rows={servers}
+  search
+  pageSize={25}
+  defaultSort={{ column: 'name', direction: 'ascending' }}
+  isLoading={isLoading}
+  rowProps={(server) => ({ onAction: () => open(server.id), 'data-cy': `server-${server.id}` })}
+/>;
+```
+
+By default the table sorts, filters and pages the rows it is given in memory.
+Strings sort by locale and numerically ("Laser 2" before "Laser 10"), numbers
+and dates by value, and empty values always come last. Sort, search text and
+page are kept in the URL (`sort=<column>:<asc|desc>`, `q`, `page`), so a reload
+or a shared link restores the view; give each table a `urlPrefix` when a page
+shows more than one, and `persistInUrl={false}` to a table in a dialog. Your
+own filters go into the `toolbar` slot next to the search field.
+
+For a list the API pages, call `useTableUrlState()` yourself, pass its sort,
+search text (`debouncedQuery`, debounced by about 300 ms) and page to your
+query, and render the table with `mode="server"`, `state` and `totalItems`;
+`toApiSort(state.sort)` turns the sort into `sortBy` and `sortDirection` query
+params. A change of sort or search goes back to page 1.
 
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the

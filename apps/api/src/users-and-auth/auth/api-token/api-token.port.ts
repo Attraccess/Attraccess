@@ -1,12 +1,18 @@
-import type { ApiTokenChanges, ApiTokenPage, ApiTokenRecord, NewApiToken } from '@attraccess/application-models';
+import type {
+  ApiTokenChanges,
+  ApiTokenListQuery,
+  ApiTokenPage,
+  ApiTokenRecord,
+  NewApiToken,
+} from '@attraccess/application-models';
 
 /** DI token for the {@link ApiTokenStore}. */
 export const API_TOKEN_STORE = Symbol.for('attraccess.auth.api-token-store');
 
 /** Where API tokens live. Only the hash of a token secret is ever stored. */
 export interface ApiTokenStore {
-  /** The not revoked tokens of a user, newest first. Page numbers start at 1. */
-  listActive(userId: number, page: number, limit: number): Promise<ApiTokenPage>;
+  /** The not revoked tokens of a user, newest first unless sorted, whose name contains `search`. Pages start at 1. */
+  listActive(userId: number, query: ApiTokenListQuery): Promise<ApiTokenPage>;
   /** Stores the token and its permissions in one atomic step. */
   create(token: NewApiToken): Promise<ApiTokenRecord>;
   /** The not revoked token of this user; null when the user owns no such token. */

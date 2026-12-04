@@ -1,8 +1,10 @@
+import { USAGE_HISTORY_SORT_FIELDS } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsNumber, IsOptional, IsPositive, Min } from 'class-validator';
+import { SortOptionsDto } from '../../../types/request';
 
-export class GetResourceHistoryQueryDto {
+export class GetResourceHistoryQueryDto extends SortOptionsDto(USAGE_HISTORY_SORT_FIELDS, 'UsageHistorySortField') {
   @IsNumber()
   @IsOptional()
   @IsPositive()

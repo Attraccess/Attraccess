@@ -3,13 +3,17 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { instanceToPlain } from 'class-transformer';
 import {
   BillingTransactionStatus,
+  type ListSort,
   type ProjectUsageAggregates,
   type ProjectUsageDateRange,
   type ProjectUsageHistoryEntry,
+  type ProjectUsageHistorySortField,
 } from '@attraccess/application-models';
 import { BillingTransaction, ResourceUsage, Setting } from '@attraccess/database-entities';
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import type { ProjectUsageStore } from '../../../projects/project.port';
+import { applyListSort, type ListSortColumns } from '../list-sort';
+import { USAGE_DURATION_SORT_SQL } from '../usage/usage-duration-sort';
 
 type SummaryRaw = { totalSessions: string | null; totalMinutes: string | null };
 type SpendRaw = { totalSpend: string | null };
@@ -22,6 +26,18 @@ type ResourceSpendAggregateRaw = { resourceId: string; spend: string };
 const START_DAY = "to_char(usage.startTime AT TIME ZONE 'UTC', 'YYYY-MM-DD')";
 
 const SPEND_SUM = 'COALESCE(SUM(CASE WHEN tx.amount < 0 THEN -tx.amount ELSE 0 END), 0)';
+
+/**
+ * The SQL of each sortable project usage history field: `resource` is the lower-cased resource name and
+ * `usageInMinutes` the duration (null while a session runs) the listing selects.
+ */
+const PROJECT_USAGE_HISTORY_SORT_COLUMNS: ListSortColumns<ProjectUsageHistorySortField> = {
+  // The left-joined resource is missing once soft-deleted.
+  resource: { expression: 'resource_name_sort', nullable: true },
+  startTime: 'usage.startTime',
+  endTime: { expression: 'usage.endTime', nullable: true },
+  usageInMinutes: { expression: 'usage_duration_sort', nullable: true },
+};
 
 @Injectable()
 export class TypeOrmProjectUsageStore implements ProjectUsageStore {
@@ -44,6 +60,7 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
     projectId: number,
     range: ProjectUsageDateRange,
     paging: { page: number; limit: number },
+    sort: ListSort<ProjectUsageHistorySortField> = {},
   ): Promise<{ data: ProjectUsageHistoryEntry[]; total: number }> {
     const qb = this.usages
       .createQueryBuilder('usage')
@@ -52,7 +69,9 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
       .leftJoinAndSelect('usage.project', 'project')
       .where('usage.projectId = :projectId', { projectId })
       .andWhere('usage.lifecyclePending = FALSE')
-      .orderBy('usage.startTime', 'DESC');
+      .addSelect('LOWER(resource.name)', 'resource_name_sort')
+      .addSelect(USAGE_DURATION_SORT_SQL, 'usage_duration_sort');
+    if (!applyListSort(qb, sort, PROJECT_USAGE_HISTORY_SORT_COLUMNS, 'usage.id')) qb.orderBy('usage.startTime', 'DESC');
     this.applyDateFilters(qb, 'usage', range);
 
     const [rows, total] = await qb

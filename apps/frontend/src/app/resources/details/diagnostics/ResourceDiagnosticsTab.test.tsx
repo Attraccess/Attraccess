@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceDiagnosticsTab } from './ResourceDiagnosticsTab';
 
@@ -13,7 +14,10 @@ const useOperatingDurationMock = vi.fn();
 
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 
-vi.mock('react-router-dom', () => ({ useParams: () => ({ id: '11' }) }));
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  useParams: () => ({ id: '11' }),
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useResourceOperatingDiagnosticsGetState: (...args: unknown[]) => getState(...args),
   useResourceOperatingDiagnosticsGetTransitions: (...args: unknown[]) => getTransitions(...args),
@@ -25,6 +29,14 @@ vi.mock('../../operatingDuration', () => ({
 }));
 
 const MINUTE = 60_000;
+
+const renderTab = (url = '/') =>
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <ResourceDiagnosticsTab />
+    </MemoryRouter>,
+  );
+const sorted = (direction: 'asc' | 'desc') => ({ sortBy: 'timestamp', sortDirection: direction });
 
 describe('ResourceDiagnosticsTab', () => {
   beforeEach(() => {
@@ -73,21 +85,21 @@ describe('ResourceDiagnosticsTab', () => {
   });
 
   it('renders the current operating state', () => {
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     expect(screen.getByTestId('diagnostics-state-chip')).toHaveTextContent('Operating');
     expect(getState).toHaveBeenCalledWith({ path: { resourceId: 11 } });
   });
 
   it('renders data-quality issues as warnings', () => {
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     expect(screen.getByTestId('diagnostics-issue-stale-signal')).toBeInTheDocument();
     expect(screen.getByText('No signal recently')).toBeInTheDocument();
   });
 
   it('renders the shared unattributed summary with the shared duration formatter', () => {
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     // The summary comes from the shared operating-attribution endpoint (single derivation path).
     expect(useOperatingDurationMock).toHaveBeenCalledWith(
@@ -115,7 +127,7 @@ describe('ResourceDiagnosticsTab', () => {
       },
       isLoading: false,
     });
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     expect(screen.getByTestId('diagnostics-unattributed-unavailable')).toHaveTextContent(
       'No operating data has ever been recorded for this resource — durations are unavailable, not zero.',
@@ -125,7 +137,7 @@ describe('ResourceDiagnosticsTab', () => {
 
   it('offers authorized administrators a direct setup action when tracking is missing', () => {
     getDataQuality.mockReturnValue({ data: { trackingConfigured: false, issues: [] }, isLoading: false });
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
     expect(screen.getByRole('link', { name: 'Set up operating/idle signals' })).toHaveAttribute(
       'href',
       '/resources/11/flows',
@@ -134,7 +146,7 @@ describe('ResourceDiagnosticsTab', () => {
   });
 
   it('renders the derived transition history', () => {
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     const table = screen.getByTestId('diagnostics-transitions');
     expect(table).toHaveTextContent('Flow signal');
@@ -161,7 +173,7 @@ describe('ResourceDiagnosticsTab', () => {
       isFetching: false,
       refetch,
     });
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     await userEvent.click(screen.getByTestId('diagnostics-run-verification'));
 
@@ -186,13 +198,13 @@ describe('ResourceDiagnosticsTab', () => {
       isFetching: false,
       refetch: vi.fn(),
     });
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     expect(screen.getByTestId('diagnostics-verification')).toHaveTextContent('unavailable');
   });
 
   it('does not run verification before the operator asks for it', () => {
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
 
     expect(verifyTimeline).toHaveBeenCalledWith(
       expect.objectContaining({ path: { resourceId: 11 } }),
@@ -205,7 +217,7 @@ describe('ResourceDiagnosticsTab', () => {
     getTransitions.mockReturnValue({ data: undefined, isLoading: true });
     getDataQuality.mockReturnValue({ data: undefined, isLoading: true });
     useOperatingDurationMock.mockReturnValue({ data: undefined, isLoading: true });
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
     expect(screen.queryByTestId('diagnostics-state-chip')).toBeNull();
     expect(screen.queryByTestId('diagnostics-data-quality')).toBeNull();
     expect(screen.queryByTestId('diagnostics-transitions')).toBeNull();
@@ -228,7 +240,7 @@ describe('ResourceDiagnosticsTab', () => {
       isFetching: false,
       refetch: vi.fn(),
     });
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
     expect(screen.getByTestId('diagnostics-state-chip')).toHaveTextContent('Idle');
     expect(screen.getByTestId('diagnostics-data-quality')).toHaveTextContent(
       'No data-quality issues found in the scanned window.',
@@ -236,13 +248,33 @@ describe('ResourceDiagnosticsTab', () => {
     expect(screen.getByTestId('diagnostics-verification')).toHaveTextContent('Duration mismatch');
     expect(screen.queryByTestId('diagnostics-transitions')).toBeNull();
   });
+  it('sorts the transitions by timestamp on the server, oldest first on the first press', async () => {
+    const user = userEvent.setup();
+    renderTab('/?transitions.page=2');
+    expect(getTransitions).toHaveBeenLastCalledWith({
+      path: { resourceId: 11 },
+      query: { page: 2, limit: 10, ...sorted('desc') },
+    });
+    await user.click(screen.getByRole('columnheader', { name: 'Timestamp' }));
+    expect(getTransitions).toHaveBeenLastCalledWith({
+      path: { resourceId: 11 },
+      query: { page: 1, limit: 10, ...sorted('asc') },
+    });
+  });
+
   it('pages through transitions and changes the attribution range', async () => {
     const user = userEvent.setup();
-    render(<ResourceDiagnosticsTab />);
+    renderTab();
     await user.click(screen.getByRole('button', { name: 'Next' }));
-    expect(getTransitions).toHaveBeenLastCalledWith({ path: { resourceId: 11 }, query: { page: 2, limit: 10 } });
+    expect(getTransitions).toHaveBeenLastCalledWith({
+      path: { resourceId: 11 },
+      query: { page: 2, limit: 10, ...sorted('desc') },
+    });
     await user.click(screen.getByRole('button', { name: 'Previous' }));
-    expect(getTransitions).toHaveBeenLastCalledWith({ path: { resourceId: 11 }, query: { page: 1, limit: 10 } });
+    expect(getTransitions).toHaveBeenLastCalledWith({
+      path: { resourceId: 11 },
+      query: { page: 1, limit: 10, ...sorted('desc') },
+    });
     await user.click(screen.getByRole('button', { name: /Range$/ }));
     await user.click(await screen.findByRole('option', { name: 'Last 7 days' }));
     const bounds = useOperatingDurationMock.mock.calls.at(-1)?.[2];

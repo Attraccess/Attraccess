@@ -25,7 +25,8 @@ import { uniqueViolationConstraint } from '../../persistence-errors';
 import type { TransactionContext } from '../../transaction-context';
 import { TransactionContextResolver } from '../transaction-context';
 import { toUserAccount, toUserRecord } from './user-mapping';
-import { applyUserListFilters, USER_DISPLAY_NAME_SORT_SQL } from './user-list-query';
+import { applyListSort } from '../list-sort';
+import { applyUserListFilters, USER_DISPLAY_NAME_SORT_SQL, USER_SORT_COLUMNS } from './user-list-query';
 import { findRelations } from '../find-options';
 
 /**
@@ -117,13 +118,11 @@ export class TypeOrmUserStore implements UserStore {
 
     const builder = repository.createQueryBuilder('user');
     applyUserListFilters(builder, query);
-    const [users, total] = await builder
-      .addSelect(USER_DISPLAY_NAME_SORT_SQL, 'user_display_name_sort')
-      .orderBy('user_display_name_sort', 'ASC')
-      .addOrderBy('user.id', 'ASC')
-      .skip(skip)
-      .take(query.limit)
-      .getManyAndCount();
+    builder.addSelect(USER_DISPLAY_NAME_SORT_SQL, 'user_display_name_sort');
+    if (!applyListSort(builder, query, USER_SORT_COLUMNS, 'user.id')) {
+      builder.orderBy('user_display_name_sort', 'ASC').addOrderBy('user.id', 'ASC');
+    }
+    const [users, total] = await builder.skip(skip).take(query.limit).getManyAndCount();
     return { users: users.map(toUserAccount), total };
   }
 

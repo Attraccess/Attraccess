@@ -1,14 +1,5 @@
-import {
-  Card,
-  Spinner,
-  Table,
-  TableBody,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableScrollContainer,
-} from '@heroui/react';
-import { EmptyState, TableActionsColumnHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Card, Spinner } from '@heroui/react';
+import { DataTable, DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CompanionDevice, useListCompanionDevices, useGetCompanionVersions } from '@attraccess/react-query-client';
 import { DeviceRow } from './DeviceRow';
 import en from './en.json';
@@ -24,6 +15,33 @@ export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProp
     refetchInterval: 30000,
   });
   const { data: manifest } = useGetCompanionVersions();
+  // DeviceRow renders the cells (it loads each device's live status); the columns define headers, sort and search.
+  const columns: DataTableColumn<CompanionDevice>[] = [
+    {
+      id: 'name',
+      header: t('devices.columns.name'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (device) => device.name,
+    },
+    { id: 'status', header: t('devices.columns.status') },
+    {
+      id: 'lastSeen',
+      header: t('devices.columns.lastSeen'),
+      sortable: true,
+      sortValue: (device) => new Date(device.lastConnection),
+    },
+    {
+      id: 'version',
+      header: t('devices.columns.version'),
+      sortable: true,
+      searchable: true,
+      sortValue: (device) => device.appVersion,
+    },
+    { id: 'actions', header: null, isActions: true },
+  ];
+
   return (
     <Card>
       <Card.Header className="flex flex-col items-start gap-1">
@@ -36,31 +54,22 @@ export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProp
             <Spinner size="sm" />
           </div>
         ) : (
-          <Table>
-            <TableScrollContainer>
-              <TableContent aria-label={t('devices.title')}>
-                <TableHeader>
-                  <TableColumn isRowHeader>{t('devices.columns.name')}</TableColumn>
-                  <TableColumn>{t('devices.columns.status')}</TableColumn>
-                  <TableColumn>{t('devices.columns.lastSeen')}</TableColumn>
-                  <TableColumn>{t('devices.columns.version')}</TableColumn>
-                  <TableColumn id="actions">
-                    <TableActionsColumnHeader />
-                  </TableColumn>
-                </TableHeader>
-                <TableBody items={devices ?? []} renderEmptyState={() => <EmptyState />}>
-                  {(device) => (
-                    <DeviceRow
-                      key={device.id}
-                      device={device}
-                      latestVersion={manifest?.version ?? null}
-                      onRenameStart={onRenameStart}
-                    />
-                  )}
-                </TableBody>
-              </TableContent>
-            </TableScrollContainer>
-          </Table>
+          <DataTable
+            aria-label={t('devices.title')}
+            columns={columns}
+            rows={devices}
+            search
+            urlPrefix="devices"
+            dependencies={[manifest?.version, onRenameStart]}
+            renderRow={(device) => (
+              <DeviceRow
+                key={device.id}
+                device={device}
+                latestVersion={manifest?.version ?? null}
+                onRenameStart={onRenameStart}
+              />
+            )}
+          />
         )}
       </Card.Content>
     </Card>

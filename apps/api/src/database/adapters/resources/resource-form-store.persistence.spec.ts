@@ -151,6 +151,45 @@ describe('TypeOrmResourceFormStore on real PostgreSQL', () => {
     expect([second.total, second.items.map((item) => item.form.name)]).toEqual([3, ['Mine']]);
   });
 
+  it('sorts form names case-insensitively', async () => {
+    await store.createForm(global('Zebra'), []);
+    await store.createForm(global('alpha'), []);
+    await store.createForm(global('Beta'), []);
+    const names = async (sortDirection: 'asc' | 'desc') =>
+      (await store.listForms({ page: 1, limit: 10, sortBy: 'name', sortDirection })).items.map((item) => item.form.name);
+
+    expect(await names('asc')).toEqual(['alpha', 'Beta', 'Zebra']);
+    expect(await names('desc')).toEqual(['Zebra', 'Beta', 'alpha']);
+  });
+
+  it('sorts the form list and the submissions by a whitelisted field, the id breaking ties', async () => {
+    const groupId = await addGroup('Lasers', [resourceId]);
+    await store.createForm(global('Everywhere'), []);
+    await store.createForm(group('Grouped', groupId), []);
+    const mine = await store.createForm(form('Mine'), []);
+    const names = async (sort: Parameters<typeof store.listForms>[0]) =>
+      (await store.listForms(sort)).items.map((item) => item.form.name);
+
+    expect(await names({ page: 1, limit: 10, sortBy: 'name', sortDirection: 'desc' })).toEqual([
+      'Mine',
+      'Grouped',
+      'Everywhere',
+    ]);
+    expect(await names({ page: 1, limit: 10, sortBy: 'scope' })).toEqual(['Everywhere', 'Grouped', 'Mine']);
+    expect(await names({ page: 2, limit: 2, sortBy: 'scope', sortDirection: 'desc' })).toEqual(['Everywhere']);
+
+    const older = await submit(mine.id, resourceId, '2030-01-01T10:00:00Z');
+    const newer = await submit(mine.id, resourceId, '2030-01-02T10:00:00Z');
+    const sameTime = await submit(mine.id, resourceId, '2030-01-01T10:00:00Z');
+    const order = async (sort: { sortBy?: 'createdAt' | 'action'; sortDirection?: 'asc' | 'desc' }) =>
+      ids((await store.listSubmissions(mine.id, { page: 1, limit: 10, ...sort })).items);
+
+    expect(await order({})).toEqual([newer, sameTime, older]);
+    expect(await order({ sortBy: 'createdAt', sortDirection: 'asc' })).toEqual([older, sameTime, newer]);
+    expect(await order({ sortBy: 'createdAt', sortDirection: 'desc' })).toEqual([newer, sameTime, older]);
+    expect(await order({ sortBy: 'action' })).toEqual([older, newer, sameTime]);
+  });
+
   it('resolves global, group and resource forms in that order, each by id, and asks a shared form once', async () => {
     const lasers = await addGroup('Lasers', [resourceId]);
     const cutters = await addGroup('Cutters', [resourceId, otherResourceId]);

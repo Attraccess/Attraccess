@@ -1,26 +1,13 @@
 import { useCallback, useState } from 'react';
-import {
-  Input,
-  Label,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-  TextField,
-} from '@heroui/react';
+import { Input, Label, Skeleton, TextField } from '@heroui/react';
 import { KeyRound, Trash2 } from 'lucide-react';
 import { browserSupportsWebAuthn, startRegistration } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialCreationOptionsJSON } from '@simplewebauthn/browser';
 import {
   Button,
+  DataTable,
+  DataTableColumn,
   DateTimeDisplay,
-  EmptyState,
-  TableActionsColumnHeader,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -92,6 +79,51 @@ export function PasskeysCard() {
     [deletePasskey, refetch, showToast, t],
   );
 
+  const columns: DataTableColumn<Passkey>[] = [
+    {
+      id: 'name',
+      header: t('columns.name'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (passkey) => passkey.name,
+      cell: (passkey) => passkey.name,
+    },
+    {
+      id: 'lastUsed',
+      header: t('columns.lastUsed'),
+      sortable: true,
+      sortValue: (passkey) => (passkey.lastUsedAt ? new Date(passkey.lastUsedAt) : null),
+      cell: (passkey) => (passkey.lastUsedAt ? <DateTimeDisplay date={passkey.lastUsedAt} /> : t('neverUsed')),
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (passkey) => (
+        <TableRowActions
+          itemName={passkey.name}
+          actions={[
+            {
+              key: 'delete',
+              label: t('actions.delete'),
+              icon: Trash2,
+              tone: 'danger',
+              isDisabled: isDeleting,
+              onPress: () => handleDelete(passkey),
+              confirm: {
+                title: t('deleteConfirm.title', { name: passkey.name }),
+                message: t('deleteConfirm.message'),
+                confirmDataCy: `passkey-delete-confirm-${passkey.id}`,
+              },
+              'data-cy': `passkey-delete-${passkey.id}`,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
   if (!browserSupportsWebAuthn()) {
     return null;
   }
@@ -107,56 +139,17 @@ export function PasskeysCard() {
         <div className="text-sm text-default-500">{t('description')}</div>
       </div>
 
-      <Table data-cy="passkeys-table">
-        <TableScrollContainer>
-          <TableContent aria-label={t('title')}>
-            <TableHeader>
-              <TableColumn id="name" isRowHeader>
-                {t('columns.name')}
-              </TableColumn>
-              <TableColumn id="lastUsed">{t('columns.lastUsed')}</TableColumn>
-              <TableColumn id="actions">
-                <TableActionsColumnHeader />
-              </TableColumn>
-            </TableHeader>
-            <TableBody
-              items={passkeys ?? []}
-              dependencies={[isDeleting]}
-              renderEmptyState={() => <EmptyState message={t('empty')} />}
-            >
-              {(passkey) => (
-                <TableRow key={passkey.id} id={passkey.id} data-cy={`passkey-item-${passkey.id}`}>
-                  <TableCell>{passkey.name}</TableCell>
-                  <TableCell>
-                    {passkey.lastUsedAt ? <DateTimeDisplay date={passkey.lastUsedAt} /> : t('neverUsed')}
-                  </TableCell>
-                  <TableCell>
-                    <TableRowActions
-                      itemName={passkey.name}
-                      actions={[
-                        {
-                          key: 'delete',
-                          label: t('actions.delete'),
-                          icon: Trash2,
-                          tone: 'danger',
-                          isDisabled: isDeleting,
-                          onPress: () => handleDelete(passkey),
-                          confirm: {
-                            title: t('deleteConfirm.title', { name: passkey.name }),
-                            message: t('deleteConfirm.message'),
-                            confirmDataCy: `passkey-delete-confirm-${passkey.id}`,
-                          },
-                          'data-cy': `passkey-delete-${passkey.id}`,
-                        },
-                      ]}
-                    />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
+      <DataTable
+        aria-label={t('title')}
+        columns={columns}
+        rows={passkeys}
+        search
+        urlPrefix="passkeys"
+        dependencies={[isDeleting]}
+        rowProps={(passkey) => ({ 'data-cy': `passkey-item-${passkey.id}` })}
+        emptyMessage={t('empty')}
+        data-cy="passkeys-table"
+      />
 
       <TextField value={name} onChange={setName} isDisabled={isRegistering}>
         <Label>{t('nameLabel')}</Label>
