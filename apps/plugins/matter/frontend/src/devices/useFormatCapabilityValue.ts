@@ -1,0 +1,40 @@
+import { useNumberFormatter } from '@attraccess/plugins-frontend-ui';
+import { useCallback } from 'react';
+import { useMatterTranslations } from '../i18n';
+import type { CapabilityValueState } from './api';
+
+const NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 3 };
+/** How the UCUM-style unit codes of the catalogue read. */
+const UNIT_SYMBOL: Record<NonNullable<CapabilityValueState['unit']>, string> = {
+  Cel: '°C',
+  '%': '%',
+  W: 'W',
+  V: 'V',
+  A: 'A',
+  kWh: 'kWh',
+};
+
+/**
+ * A capability value as a person reads it: a number with its unit in the current language, a translated boolean or
+ * enum, or why it is unknown. Never raw JSON.
+ */
+export function useFormatCapabilityValue() {
+  const { t, tExists } = useMatterTranslations();
+  const formatNumber = useNumberFormatter(NUMBER);
+  return useCallback(
+    (profileKey: string, value: CapabilityValueState): string => {
+      if (value.value === null) return t(`devices.capabilities.unknown.${value.unknownReason ?? 'not_reported'}`);
+      if (typeof value.value === 'number') {
+        const text = formatNumber(value.value);
+        return value.unit ? `${text} ${UNIT_SYMBOL[value.unit]}` : text;
+      }
+      if (typeof value.value === 'boolean') {
+        const key = `profiles.booleans.${profileKey}.${value.key}.${String(value.value)}`;
+        return tExists(key) ? t(key) : t(value.value ? 'devices.state.yes' : 'devices.state.no');
+      }
+      const key = `profiles.enum.${value.value}`;
+      return tExists(key) ? t(key) : value.value;
+    },
+    [t, tExists, formatNumber],
+  );
+}

@@ -1,22 +1,20 @@
 // The device REST API (`/api/matter/nodes`, `/endpoints`, `/reconciliation`). Types mirror backend/devices/views.ts.
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 import { matterRequest } from '../matterApi';
+import type { CapabilityState, MatchedProfileView, PrimaryProfile } from '../../../shared/profiles';
 
 export const LIFECYCLE_STATES = ['unclaimed', 'claimed', 'detached', 'archived', 'removed'] as const;
 export type LifecycleState = (typeof LIFECYCLE_STATES)[number];
 export type DetachedReason = 'absent_from_sidecar' | 'fabric_mismatch' | 'fabric_absent';
 
-export const PROFILES = [
-  'on_off_actuator',
-  'dimmable_actuator',
-  'contact_sensor',
-  'occupancy_sensor',
-  'lock',
-  'power_meter',
-  'bridge_aggregator',
-  'generic',
-] as const;
-export type ProfileKey = (typeof PROFILES)[number];
+/**
+ * The endpoint's primary profile. The catalogue is shared with the backend (`shared/profiles`: plain data, no
+ * dependencies). An older backend may still send a key from before the catalogue: `primaryProfileOf` reads it.
+ */
+export { PRIMARY_PROFILES as PROFILES, primaryProfileOf } from '../../../shared/profiles';
+export type { CapabilityState, CapabilityValueState, MatchedProfileView } from '../../../shared/profiles';
+/** A primary profile, or a legacy key an older backend stored (read it with `primaryProfileOf`). */
+export type ProfileKey = PrimaryProfile | (string & {});
 
 export interface Metadata {
   displayName: string | null;
@@ -120,6 +118,8 @@ export interface MatterEndpointDetail extends MatterEndpointView {
     acceptedCommandIds: number[];
   }[];
   capabilities: { capability: string; sourceClusterId: number; details: unknown }[];
+  /** Every matched standard profile in precedence order. Absent from an older backend. */
+  profiles?: MatchedProfileView[];
 }
 
 /** Another administrator of the device: a fabric it is joined to. Read-only; Attraccess does not act for it. */
@@ -203,8 +203,14 @@ export const updateEndpoint = (id: string, metadata: Partial<Metadata>) =>
   api.request<MatterEndpointView>(`/endpoints/${encodeURIComponent(id)}`, { method: 'PATCH', body: metadata });
 export const getNodeHistory = (id: string, cursor?: string) =>
   api.request<HistoryPage>(`/nodes/${encodeURIComponent(id)}/history`, { query: { cursor } });
+/** The per-attribute state and, from a backend with the profile catalogue, the normalized capabilities. */
+export interface EndpointStateResponse {
+  endpointRef: string;
+  states: StateEntry[];
+  capabilities?: CapabilityState[];
+}
 export const getEndpointState = (id: string) =>
-  api.request<{ endpointRef: string; states: StateEntry[] }>(`/endpoints/${encodeURIComponent(id)}/state`);
+  api.request<EndpointStateResponse>(`/endpoints/${encodeURIComponent(id)}/state`);
 
 const action = <T = MatterNodeSummary>(id: string, name: string, body?: unknown) =>
   api.request<T>(`/nodes/${encodeURIComponent(id)}/${name}`, { method: 'POST', body: body ?? {} });

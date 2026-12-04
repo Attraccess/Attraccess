@@ -1,6 +1,6 @@
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
-import type { MatterEndpointDetail } from './api';
+import { primaryProfileOf, type MatterEndpointDetail } from './api';
 import { BridgeInfo } from './BridgeInfo';
 import type { EndpointCardOptions } from './EndpointTreeProps';
 import { FlowUsage } from './FlowUsage';
@@ -8,8 +8,9 @@ import { MetadataForm } from './MetadataForm';
 import { StateEntries } from './StateEntries';
 
 /**
- * One endpoint: its name (editable with `canEdit`), the profile as a human label, the bridge relation, the current
- * state and its flow usage. Raw device types and cluster IDs are in the Diagnostics section, not here.
+ * One endpoint: its name (editable with `canEdit`), the primary profile as a human label, the bridge relation, its
+ * capabilities and remaining state, and its flow usage. Raw device types and cluster IDs are in the Diagnostics
+ * section, not here.
  */
 export function EndpointCard({
   endpoint,
@@ -33,7 +34,7 @@ export function EndpointCard({
           {title}
         </h4>
         <Chip size="sm" variant="soft" data-cy="matter-endpoint-profile">
-          {t(`profile.${endpoint.profile}`)}
+          {t(`profile.${primaryProfileOf(endpoint.profile)}`)}
         </Chip>
       </div>
       <BridgeInfo endpoint={endpoint} bridgeName={bridgeName} />

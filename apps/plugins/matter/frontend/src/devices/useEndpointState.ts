@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useDocumentVisible } from '../useDocumentVisible';
 import { useMatterLive } from '../useMatterLive';
 import { useMatterResource, type MatterResource } from '../useMatterResource';
-import { getEndpointState, type StateEntry } from './api';
+import { getEndpointState, type EndpointStateResponse, type StateEntry } from './api';
 
 /** Without a deadline from the API, current entries are re-read this often so they can turn stale. */
 export const STATE_FRESHNESS_RECHECK_MS = 60_000;
@@ -29,7 +29,7 @@ function recheckDelay(states: readonly StateEntry[], now: number): number | null
 export function useEndpointState(
   endpointRef: string,
   enabled: boolean,
-): MatterResource<{ endpointRef: string; states: StateEntry[] }> & { stale: boolean } {
+): MatterResource<EndpointStateResponse> & { stale: boolean } {
   const load = useCallback(() => getEndpointState(endpointRef), [endpointRef]);
   const resource = useMatterResource(load, enabled);
   const { stale } = useMatterLive({

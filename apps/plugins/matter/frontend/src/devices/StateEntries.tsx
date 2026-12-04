@@ -1,14 +1,31 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip, Spinner } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
+import type { CapabilityState, StateEntry as StateEntryData } from './api';
+import { CapabilityItem } from './CapabilityItem';
 import { isRawStateKey } from './stateFormat';
 import { StateEntry } from './StateEntry';
 import { useEndpointState } from './useEndpointState';
 
+/** The clusters (state key prefixes) whose values a matched capability already shows. */
+function coveredClusters(capabilities: readonly CapabilityState[]): Set<string> {
+  return new Set(
+    capabilities.flatMap((capability) =>
+      capability.values.flatMap((value) => (value.raw ? [value.raw.stateKey.split('.')[0]] : [])),
+    ),
+  );
+}
+
+/** State entries no capability shows (a lock's state, say), without raw attribute IDs. */
+function remainingStates(states: readonly StateEntryData[], capabilities: readonly CapabilityState[]) {
+  const covered = coveredClusters(capabilities);
+  return states.filter((entry) => !isRawStateKey(entry.stateKey) && !covered.has(entry.stateKey.split('.')[0]));
+}
+
 /**
- * The current state of one endpoint with current/stale markers and observation times. Follows the `device-state` topic;
- * while that topic is unavailable a small "not live" chip says so (the page-level alert explains it). Entries for
- * attributes without a name (raw attribute IDs) are left out of this normal view.
+ * The current state of one endpoint: its capabilities (standard profiles) with normalized values, units, support,
+ * tested and freshness markers, then any other named state entries. Follows the `device-state` topic; while that
+ * topic is unavailable a small "not live" chip says so (the page-level alert explains it).
  */
 export function StateEntries({ endpointRef, enabled }: Readonly<{ endpointRef: string; enabled: boolean }>) {
   const { t } = useMatterTranslations();
@@ -21,9 +38,10 @@ export function StateEntries({ endpointRef, enabled }: Readonly<{ endpointRef: s
       </StatusAlert>
     );
   }
-  const states = (state.data?.states ?? []).filter((entry) => !isRawStateKey(entry.stateKey));
+  const capabilities = state.data?.capabilities ?? [];
+  const states = remainingStates(state.data?.states ?? [], capabilities);
   return (
-    <div className="mt:flex mt:flex-col mt:gap-1" data-cy="matter-state-entries">
+    <div className="mt:flex mt:flex-col mt:gap-2" data-cy="matter-state-entries">
       {state.stale && (
         <div>
           <Chip size="sm" variant="soft" color="warning" data-cy="matter-state-live-stale">
@@ -31,16 +49,24 @@ export function StateEntries({ endpointRef, enabled }: Readonly<{ endpointRef: s
           </Chip>
         </div>
       )}
-      {states.length === 0 ? (
-        <p className="mt:text-sm mt:text-muted" data-cy="matter-state-none">
-          {t('devices.state.none')}
-        </p>
-      ) : (
+      {capabilities.length > 0 && (
+        <ul className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-capabilities">
+          {capabilities.map((capability) => (
+            <CapabilityItem key={capability.key} capability={capability} />
+          ))}
+        </ul>
+      )}
+      {states.length > 0 && (
         <ul className="mt:flex mt:flex-col mt:gap-1">
           {states.map((entry) => (
             <StateEntry key={entry.stateKey} entry={entry} />
           ))}
         </ul>
+      )}
+      {capabilities.length === 0 && states.length === 0 && (
+        <p className="mt:text-sm mt:text-muted" data-cy="matter-state-none">
+          {t('devices.state.none')}
+        </p>
       )}
     </div>
   );

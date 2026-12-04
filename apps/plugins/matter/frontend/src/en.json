@@ -851,7 +851,8 @@
     },
     "diagnostics": {
       "title": "Diagnostics",
-      "text": "Raw device types, cluster, attribute and command IDs and capabilities, for support. You do not need them to use a device."
+      "text": "Raw device types, cluster, attribute and command IDs, clusters without a standard profile and where each capability value came from, for support. You do not need them to use a device.",
+      "provenance": "Endpoint {{number}}: capability values and their source"
     },
     "removed": {
       "removed_from_fabric": {
@@ -1066,6 +1067,30 @@
         "uncertain": "outcome uncertain"
       },
       "loading": "Loading history"
+    },
+    "capabilities": {
+      "support": {
+        "supported": "Supported",
+        "partial": "Partially supported",
+        "unsupported": "Not supported"
+      },
+      "tested": {
+        "tested_by_attraccess": "Tested by Attraccess",
+        "not_tested": "Not tested by Attraccess"
+      },
+      "unknown": {
+        "not_reported": "Not reported yet",
+        "null_from_device": "Unknown (the device sent no value)",
+        "malformed": "Unreadable value",
+        "out_of_range": "Out of range",
+        "unsupported_feature": "Not provided by the device"
+      },
+      "notSafety": "Convenience switch: not a machine-safety authorization.",
+      "counterEvent": {
+        "reset": "Counter reset",
+        "wrap": "Counter wrapped"
+      },
+      "periodic": "per period"
     }
   },
   "profile": {
@@ -1076,7 +1101,16 @@
     "lock": "Door lock",
     "power_meter": "Power meter",
     "bridge_aggregator": "Bridge",
-    "generic": "Device"
+    "generic": "Device",
+    "onOff": "Switch",
+    "dimmable": "Dimmable light",
+    "contact": "Contact sensor",
+    "occupancy": "Occupancy sensor",
+    "temperature": "Temperature sensor",
+    "humidity": "Humidity sensor",
+    "battery": "Battery",
+    "electricalPower": "Power meter",
+    "electricalEnergy": "Energy meter"
   },
   "health": {
     "loadError": "This could not be loaded.",
@@ -1224,6 +1258,179 @@
       "notReadyTitle": "Devices cannot be added yet",
       "notConnectedText": "Whether Matter is set up cannot be checked until the sidecar is connected.",
       "unreachableText": "The fabric cannot be checked right now. Try again in a moment."
+    }
+  },
+  "profiles": {
+    "onOff": {
+      "label": "Switch (On/Off)",
+      "description": "Switches a load on and off: a relay, plug or light. A convenience function, never a machine-safety authorization.",
+      "variants": {
+        "plug": "Plug",
+        "light": "Light",
+        "relay": "Relay"
+      },
+      "values": {
+        "on": "Power"
+      },
+      "commands": {
+        "on": "On",
+        "off": "Off",
+        "toggle": "Toggle"
+      }
+    },
+    "dimmable": {
+      "label": "Dimmer",
+      "description": "On/Off with a level (Level Control).",
+      "variants": {
+        "light": "Light",
+        "plug": "Plug",
+        "loadControl": "Load control"
+      },
+      "values": {
+        "level": "Level"
+      },
+      "commands": {
+        "moveToLevelWithOnOff": "Set level"
+      },
+      "args": {
+        "transitionTime": "Transition time"
+      }
+    },
+    "contact": {
+      "label": "Contact",
+      "description": "A contact sensor: closed or open.",
+      "variants": {
+        "contactSensor": "Contact sensor"
+      },
+      "values": {
+        "closed": "Contact"
+      }
+    },
+    "occupancy": {
+      "label": "Occupancy",
+      "description": "Whether someone is present.",
+      "variants": {
+        "occupancySensor": "Occupancy sensor"
+      },
+      "values": {
+        "occupied": "Occupancy"
+      }
+    },
+    "temperature": {
+      "label": "Temperature",
+      "description": "Measured temperature in °C.",
+      "variants": {
+        "temperatureSensor": "Temperature sensor"
+      },
+      "values": {
+        "temperature": "Temperature"
+      }
+    },
+    "humidity": {
+      "label": "Humidity",
+      "description": "Measured relative humidity in %.",
+      "variants": {
+        "humiditySensor": "Humidity sensor"
+      },
+      "values": {
+        "humidity": "Relative humidity"
+      }
+    },
+    "measurement": {
+      "minMeasuredValue": "Lowest measurable value",
+      "maxMeasuredValue": "Highest measurable value"
+    },
+    "battery": {
+      "label": "Battery",
+      "description": "Charge, charge level and whether the battery needs replacing.",
+      "values": {
+        "percent": "Charge",
+        "chargeLevel": "Charge level",
+        "replacementNeeded": "Replacement"
+      }
+    },
+    "electricalSensor": "Electrical sensor",
+    "electricalPower": {
+      "label": "Power",
+      "description": "Active power, voltage and current.",
+      "values": {
+        "activePower": "Active power",
+        "voltage": "Voltage",
+        "current": "Current"
+      }
+    },
+    "electricalEnergy": {
+      "label": "Energy",
+      "description": "Energy counters (cumulative) and energy per period.",
+      "values": {
+        "importedCumulative": "Energy imported",
+        "exportedCumulative": "Energy exported",
+        "importedPeriodic": "Energy imported in the period",
+        "exportedPeriodic": "Energy exported in the period"
+      }
+    },
+    "reachability": {
+      "label": "Reachability",
+      "description": "Whether the device can be reached: its Reachable attribute combined with the node health.",
+      "values": {
+        "reachable": "Reachable"
+      }
+    },
+    "health": {
+      "label": "Health",
+      "description": "The health of the device and the quality of its values.",
+      "values": {
+        "state": "Device health",
+        "valueQuality": "Value quality"
+      }
+    },
+    "enum": {
+      "ok": "OK",
+      "warning": "Low",
+      "critical": "Critical",
+      "reachable": "Reachable",
+      "sleeping": "Sleeping",
+      "stale": "Stale",
+      "unreachable": "Unreachable",
+      "faulted": "Fault",
+      "detached": "Detached",
+      "unknown": "Unknown",
+      "good": "Good",
+      "uncertain": "Uncertain",
+      "fault": "Fault",
+      "unavailable": "Unavailable"
+    },
+    "booleans": {
+      "onOff": {
+        "on": {
+          "true": "On",
+          "false": "Off"
+        }
+      },
+      "contact": {
+        "closed": {
+          "true": "Closed",
+          "false": "Open"
+        }
+      },
+      "occupancy": {
+        "occupied": {
+          "true": "Occupied",
+          "false": "Not occupied"
+        }
+      },
+      "battery": {
+        "replacementNeeded": {
+          "true": "Replace the battery",
+          "false": "Not needed"
+        }
+      },
+      "reachability": {
+        "reachable": {
+          "true": "Reachable",
+          "false": "Unreachable"
+        }
+      }
     }
   }
 }
