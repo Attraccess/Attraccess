@@ -26,7 +26,8 @@ describe('profile matching', () => {
     expect(keys([cluster(0x002f, [0x000c, 0x000e, 0x000f], 0b0010)])).toEqual(['battery', 'health']);
   });
 
-  it('does not call a leak or rain detector a contact sensor, but matches Boolean State without a device type', () => {
+  it('does not call a freeze, leak or rain detector a contact sensor, but matches Boolean State without a device type', () => {
+    expect(keys([cluster(0x0045, [0])], [0x0041])).toEqual(['health']);
     expect(keys([cluster(0x0045, [0])], [0x0043])).toEqual(['health']);
     expect(keys([cluster(0x0045, [0])], [0x0044])).toEqual(['health']);
     expect(keys([cluster(0x0045, [0])], [])).toEqual(['contact', 'health']);

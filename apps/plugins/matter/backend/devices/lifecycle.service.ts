@@ -1,7 +1,8 @@
 import type { PluginAuditPrincipal, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ConflictException, Inject, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { SidecarClientError } from '../client/errors';
-import { BRIDGED_REACHABLE_STATE_KEY, reachableFrom } from '../profiles/capabilities';
+import { BRIDGED_REACHABLE_STATE_KEY } from '../profiles/capabilities';
+import { reachableOfRow } from '../profiles/endpoint-input';
 import { MatterConnectionService } from '../connection/connection.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type MatterTables } from '../plugin-storage/access';
@@ -30,16 +31,6 @@ const METADATA_FIELDS = ['displayName', 'description', 'location'] as const;
  * on the state that was checked, so a reconciliation or another administrator in between can neither be overwritten
  * nor slip past the state check.
  */
-/** A stored Reachable row (JSON text) as `true`/`false`, or null when missing or unreadable. */
-function reachableOf(row: { reportedValue?: string | null } | undefined): boolean | null {
-  if (!row?.reportedValue) return null;
-  try {
-    return reachableFrom(JSON.parse(row.reportedValue));
-  } catch {
-    return null;
-  }
-}
-
 @Injectable()
 export class MatterLifecycleService {
   constructor(
@@ -102,7 +93,7 @@ export class MatterLifecycleService {
       endpoint,
       clusters: clusters.filter((cluster) => cluster.endpointRef === endpoint.id),
       capabilities: capabilities.filter((capability) => capability.endpointRef === endpoint.id),
-      reachable: reachableOf(reachableRows.find((row) => row.endpointRef === endpoint.id)),
+      reachable: reachableOfRow(reachableRows.find((row) => row.endpointRef === endpoint.id)),
     }));
     return { node, fabric, endpoints: detailed };
   }

@@ -16,6 +16,7 @@ import {
   RECONCILIATION_V4_FIELDS,
   V4_TABLES,
 } from './tables';
+import { profileCatalogueData } from './v5-data';
 
 type Column = { type: string; notNull: boolean; default: string | null };
 type Index = { columns: string[]; unique: boolean; partial: boolean };
@@ -223,10 +224,11 @@ describe('Matter storage baseline', () => {
     }
   });
 
-  it('adds the nullable energy counter event column in version 5, without a data step', () => {
+  it('adds the nullable energy counter event column in version 5, and cleans up for the profile catalogue', () => {
     const v5 = MATTER_STORAGE.migrations[4];
     expect(v5).toMatchObject({ version: 5, name: 'energy-counter-events' });
-    expect(v5.data).toBeUndefined();
+    // Superseded unnamed state rows and legacy profile keys (see v5-data.ts and its test in devices/capabilities.spec).
+    expect(v5.data).toBe(profileCatalogueData);
     expect((v5.steps ?? []).map((step) => (step.op === 'addColumn' ? [step.table, step.field] : step.op))).toEqual([
       ['endpointState', 'counterEvent'],
     ]);

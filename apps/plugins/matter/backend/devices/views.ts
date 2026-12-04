@@ -10,6 +10,7 @@ import type {
 import { silenceWindowMs } from './health';
 import { primaryProfileOf, type MatchedProfileView } from '../../shared/profiles';
 import { matchedProfileView } from '../profiles/capabilities';
+import { capabilityContextOf, matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles } from '../profiles/matching';
 
 export function nodeView(node: MatterNode) {
@@ -105,18 +106,8 @@ export function endpointProfiles(
   health: MatterNodeHealth | null,
   endpointReachable: boolean | null = null,
 ): MatchedProfileView[] {
-  const matches = matchProfiles({
-    clusters: clusters.map(clusterView),
-    deviceTypeIds: endpointView(endpoint).deviceTypes.map((type) => type.deviceTypeId),
-  });
-  const context = {
-    vendorId: node.vendorId,
-    productId: node.productId,
-    lifecycleState: node.lifecycleState,
-    health: health ? { state: health.healthState, since: health.healthSince } : null,
-    endpointReachable,
-  };
-  return matches.map((match) => matchedProfileView(match, context));
+  const context = capabilityContextOf(node, health, endpointReachable);
+  return matchProfiles(matchInputOf(endpoint, clusters)).map((match) => matchedProfileView(match, context));
 }
 
 export function nodeDetailView(

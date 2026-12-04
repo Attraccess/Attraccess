@@ -41,11 +41,14 @@ export const toKilowattHours = (milliwattHours: bigint): number => {
   return Number(milliwattHours / per) + Number(milliwattHours % per) / MWH_PER_KWH;
 };
 
+/** The Energy Measurement struct's `energy` range: 0 to 2^62 mWh. */
+export const MAX_ENERGY_MWH = 2n ** 62n;
+
 /** An EnergyMeasurementStruct as kWh with its period. Energy is never negative in the specification. */
 export const energyValue: ValueNormalizer = reported((raw): Normalized => {
   const energy = energyMilliwattHours(raw);
   if (energy === null) return unknown('malformed');
   const period = periodOf(raw as EnergyStruct);
-  if (energy < 0n) return { ...unknown('out_of_range'), period };
+  if (energy < 0n || energy > MAX_ENERGY_MWH) return { ...unknown('out_of_range'), period };
   return { ...known(toKilowattHours(energy)), period };
 });

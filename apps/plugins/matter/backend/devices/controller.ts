@@ -176,7 +176,7 @@ export class MatterDevicesController {
   ): Promise<{ endpointRef: string; states: StateEntryView[]; capabilities: CapabilityState[] }> {
     const endpoint = await this.lifecycle.getEndpoint(parseId(id));
     // `states` is the per-attribute state as before; `capabilities` adds the normalized standard profiles.
-    return { endpointRef: endpoint.id, ...(await this.state.readCapabilities(endpoint.id)) };
+    return { endpointRef: endpoint.id, ...(await this.state.readCapabilities(endpoint)) };
   }
 
   /** The standard profile catalogue: keys, value types, units, constraints, command descriptors and label keys. */

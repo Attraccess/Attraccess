@@ -88,6 +88,7 @@ export function featureNames(cluster: ClusterName, featureMap: number | null): s
 export const DEVICE_TYPE = {
   aggregator: 0x000e,
   contactSensor: 0x0015,
+  waterFreezeDetector: 0x0041,
   waterLeakDetector: 0x0043,
   rainSensor: 0x0044,
   occupancySensor: 0x0107,

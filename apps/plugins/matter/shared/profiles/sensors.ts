@@ -6,7 +6,7 @@ const labels = (key: string) => ({ labelKey: `profiles.${key}.label`, descriptio
 
 /**
  * Boolean State on a Contact Sensor: `true` means the contact is closed (Matter Device Library, Contact Sensor). Other
- * device types give the same cluster another meaning (a leak, rain), so they never match this profile.
+ * device types give the same cluster another meaning (freezing, a leak, rain), so they never match this profile.
  */
 export const CONTACT_PROFILE: ProfileDefinition = {
   key: 'contact',
@@ -21,7 +21,7 @@ export const CONTACT_PROFILE: ProfileDefinition = {
       deviceTypes: [DEVICE_TYPE.contactSensor],
     },
   ],
-  excludedDeviceTypes: [DEVICE_TYPE.waterLeakDetector, DEVICE_TYPE.rainSensor],
+  excludedDeviceTypes: [DEVICE_TYPE.waterFreezeDetector, DEVICE_TYPE.waterLeakDetector, DEVICE_TYPE.rainSensor],
   values: [
     {
       key: 'closed',

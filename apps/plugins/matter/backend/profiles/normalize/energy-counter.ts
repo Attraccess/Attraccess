@@ -12,11 +12,20 @@ import { toInteger } from './values';
  */
 export const WRAP_THRESHOLD = 2n ** 61n;
 
-function startOf(raw: unknown): string | null {
-  const struct = raw as { startTimestamp?: unknown; startSystime?: unknown };
-  const timestamp = toInteger(struct.startTimestamp);
-  const systime = toInteger(struct.startSystime);
-  return timestamp === null && systime === null ? null : `${timestamp}:${systime}`;
+type Start = { startTimestamp?: unknown; startSystime?: unknown };
+
+/**
+ * Both reports name a start, and it differs. Each field is compared only when both reports carry it, so a device that
+ * gains UTC time (and adds `startTimestamp` next to `startSystime`) has not been reset.
+ */
+function startChanged(previous: unknown, next: unknown): boolean {
+  const before = previous as Start;
+  const after = next as Start;
+  return (['startTimestamp', 'startSystime'] as const).some((field) => {
+    const a = toInteger(before[field]);
+    const b = toInteger(after[field]);
+    return a !== null && b !== null && a !== b;
+  });
 }
 
 /** The reset or wrap between two reports of a cumulative counter, or null when it simply went on counting. */
@@ -25,11 +34,7 @@ export function detectCounterEvent(previous: unknown, next: unknown, observedAt:
   const after = energyMilliwattHours(next);
   if (before === null || after === null) return null;
   const previousValue = toKilowattHours(before);
-  const startBefore = startOf(previous);
-  const startAfter = startOf(next);
-  if (startBefore !== null && startAfter !== null && startBefore !== startAfter) {
-    return { kind: 'reset', previousValue, at: observedAt };
-  }
+  if (startChanged(previous, next)) return { kind: 'reset', previousValue, at: observedAt };
   if (after >= before) return null;
   return { kind: before >= WRAP_THRESHOLD ? 'wrap' : 'reset', previousValue, at: observedAt };
 }

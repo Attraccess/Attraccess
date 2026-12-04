@@ -1,4 +1,5 @@
-import { CAPABILITY_CLUSTERS, deriveCapabilities, deriveProfile, stateKeyFor, type ClusterInput } from './profile';
+import { CLUSTER } from '../../shared/profiles';
+import { deriveCapabilities, deriveProfile, stateKeyFor, type ClusterInput } from './profile';
 
 const server = (clusterId: number, featureMap: number | null = null): ClusterInput => ({
   clusterId,
@@ -8,7 +9,7 @@ const server = (clusterId: number, featureMap: number | null = null): ClusterInp
 
 describe('capability profile mapping', () => {
   it('maps every minimum capability from its server cluster', () => {
-    for (const [capability, clusterId] of Object.entries(CAPABILITY_CLUSTERS)) {
+    for (const [capability, clusterId] of Object.entries(CLUSTER)) {
       expect(deriveCapabilities([server(clusterId)])).toEqual([
         { capability, sourceClusterId: clusterId, details: { featureMap: null, features: [] } },
       ]);

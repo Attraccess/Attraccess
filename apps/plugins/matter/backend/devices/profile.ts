@@ -1,39 +1,24 @@
 // Pure mapping from an endpoint's clusters to its capabilities, its primary profile and its state keys.
 // Deterministic: the same clusters always give the same result, in a stable order. The profiles themselves are the
 // standard profile catalogue (`shared/profiles`, matched in `backend/profiles`).
-import {
-  ATTRIBUTE,
-  CLUSTER,
-  PRIMARY_PROFILES,
-  featureNames,
-  type ClusterName,
-  type PrimaryProfile,
-} from '../../shared/profiles';
+import { ATTRIBUTE, CLUSTER, featureNames, type ClusterName, type PrimaryProfile } from '../../shared/profiles';
 import { primaryProfile, type EndpointClusterInput } from '../profiles/matching';
 import type { ClusterRole } from './entities';
 
-/** The clusters the plugin names, by capability key. The same names prefix the state keys. */
-export const CAPABILITY_CLUSTERS = CLUSTER;
-export type CapabilityKey = ClusterName;
-
-/** The values of an endpoint's stored primary profile. */
-export const PROFILES = PRIMARY_PROFILES;
-export type ProfileKey = PrimaryProfile;
-
 export type ClusterInput = { clusterId: number; role: ClusterRole; featureMap: number | null };
 export type DerivedCapability = {
-  capability: CapabilityKey;
+  capability: ClusterName;
   sourceClusterId: number;
   details: { featureMap: number | null; features: string[] };
 };
 
-const CAPABILITY_BY_CLUSTER = new Map<number, CapabilityKey>(
-  (Object.entries(CAPABILITY_CLUSTERS) as [CapabilityKey, number][]).map(([key, id]) => [id, key]),
+const CAPABILITY_BY_CLUSTER = new Map<number, ClusterName>(
+  (Object.entries(CLUSTER) as [ClusterName, number][]).map(([key, id]) => [id, key]),
 );
 
 /** Capabilities come from server clusters only. Unknown clusters produce none. Sorted by capability key. */
 export function deriveCapabilities(clusters: readonly ClusterInput[]): DerivedCapability[] {
-  const found = new Map<CapabilityKey, DerivedCapability>();
+  const found = new Map<ClusterName, DerivedCapability>();
   for (const cluster of clusters) {
     if (cluster.role !== 'server') continue;
     const capability = CAPABILITY_BY_CLUSTER.get(cluster.clusterId);
@@ -54,7 +39,7 @@ export function deriveCapabilities(clusters: readonly ClusterInput[]): DerivedCa
 export function deriveProfile(
   clusters: readonly (ClusterInput & Partial<Pick<EndpointClusterInput, 'attributeIds' | 'acceptedCommandIds'>>)[],
   deviceTypeIds: readonly number[] = [],
-): ProfileKey {
+): PrimaryProfile {
   return primaryProfile({
     clusters: clusters.map((cluster) => ({
       ...cluster,
@@ -66,8 +51,8 @@ export function deriveProfile(
 }
 
 /** Attribute names per capability, by attribute ID. Other attributes get `attr<id>`. */
-const ATTRIBUTE_NAMES = new Map<CapabilityKey, Map<number, string>>(
-  (Object.entries(ATTRIBUTE) as [CapabilityKey, Record<string, number>][]).map(([capability, attributes]) => [
+const ATTRIBUTE_NAMES = new Map<ClusterName, Map<number, string>>(
+  (Object.entries(ATTRIBUTE) as [ClusterName, Record<string, number>][]).map(([capability, attributes]) => [
     capability,
     new Map(Object.entries(attributes).map(([name, id]) => [id, name])),
   ]),
@@ -82,5 +67,5 @@ export function stateKeyFor(clusterId: number, attributeId: number): string | nu
 
 /** The cluster behind a state key's capability, for validating requests against an endpoint. */
 export function clusterOfCapability(capability: string): number | null {
-  return (CAPABILITY_CLUSTERS as Record<string, number>)[capability] ?? null;
+  return (CLUSTER as Record<string, number>)[capability] ?? null;
 }

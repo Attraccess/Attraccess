@@ -76,4 +76,15 @@ describe('standard profile catalogue', () => {
     expect(exported.find((profile) => profile.key === 'battery')?.testedByAttraccess).toEqual([]);
     expect(catalogueExport(PROFILE_CATALOGUE).every((profile) => profile.testedByAttraccess.length === 0)).toBe(true);
   });
+
+  it('describes the availability rules of every command in the order they are checked', () => {
+    const onOff = catalogueExport(PROFILE_CATALOGUE).find((profile) => profile.key === 'onOff');
+    expect(onOff?.commands[0].availabilityRules.map((entry) => entry.reason)).toEqual([
+      'feature_missing',
+      'not_accepted',
+      'not_claimed',
+      'unreachable',
+      'unreachable',
+    ]);
+  });
 });

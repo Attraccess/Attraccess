@@ -22,6 +22,7 @@ import {
   type PluginStorageIndex,
   type PluginStorageTable,
 } from '@attraccess/plugins-backend-sdk';
+import { profileCatalogueData } from './v5-data';
 
 /** Physical-name shorthand: the existing `plugin_matter_*` table. */
 const physical = (name: string) => `plugin_matter_${name}`;
@@ -510,6 +511,7 @@ export const MATTER_STORAGE = definePluginStorage({
       steps: Object.entries(ENDPOINT_STATE_V5_FIELDS).map(([field, definition]) =>
         step.addColumn('endpointState', field, definition),
       ),
+      data: profileCatalogueData,
     },
   ],
   adoption: { legacyMigrations: LEGACY_MIGRATIONS, namespace: 'matter' },

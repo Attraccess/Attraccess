@@ -59,11 +59,13 @@ describe('value normalization', () => {
   it('converts milli units and energy, with periods, and refuses negative energy', () => {
     expect(milliToUnit(-1_500, none, context())).toMatchObject({ value: -1.5 });
     expect(milliToUnit('nope', none, context())).toMatchObject({ unknownReason: 'malformed' });
-    // 12 345 678 901 234 567 890 mWh: beyond 2^53, sent as a decimal string.
-    expect(energyValue({ energy: '12345678901234567890' }, none, context()).value).toBeCloseTo(
-      12_345_678_901_234.568,
-      2,
-    );
+    // 2^53 + 1 mWh: beyond a safe JSON number, sent as a decimal string, and every mWh kept.
+    expect(energyValue({ energy: '9007199254740993' }, none, context()).value).toBeCloseTo(9_007_199_254.740993, 6);
+    // Above the struct's 2^62 mWh cap, even when it fits a 20-digit string.
+    expect(energyValue({ energy: '12345678901234567890' }, none, context())).toMatchObject({
+      value: null,
+      unknownReason: 'out_of_range',
+    });
     expect(energyValue({ energy: 12_345_000 }, none, context())).toMatchObject({ value: 12.345 });
     expect(energyValue({ energy: -1 }, none, context())).toMatchObject({ value: null, unknownReason: 'out_of_range' });
     expect(energyValue([1], none, context())).toMatchObject({ unknownReason: 'malformed' });
@@ -118,6 +120,20 @@ describe('cumulative energy counter events', () => {
 
   it('calls a new start timestamp a reset even when the counter grew', () => {
     expect(detectCounterEvent(struct(1_000, 10), struct(9_000, 20), AT)).toMatchObject({ kind: 'reset' });
+  });
+
+  it('compares each start field only when both reports carry it', () => {
+    // The device gained UTC time: a timestamp appears next to the same systime. The counter only grew.
+    expect(
+      detectCounterEvent(
+        { energy: 5_000, startSystime: 100 },
+        { energy: 6_000, startTimestamp: 1_700_000_000, startSystime: 100 },
+        AT,
+      ),
+    ).toBeNull();
+    expect(
+      detectCounterEvent({ energy: 5_000, startSystime: 100 }, { energy: 6_000, startSystime: 200 }, AT),
+    ).toMatchObject({ kind: 'reset' });
   });
 
   it('calls a fall from the top half of the Matter energy range (0 to 2^62) a wrap', () => {

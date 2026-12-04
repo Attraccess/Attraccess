@@ -81,9 +81,14 @@ function normalizeValue(
   context: NormalizeContext,
 ): Normalized {
   const raw = readingOf(entryOf(match, entries, value.definition.key));
-  if (raw === undefined && !value.listed) return unknown('unsupported_feature');
   const normalize = NORMALIZERS[match.definition.key][value.definition.key];
-  return normalize(raw, (key) => readingOf(entryOf(match, entries, key)), context);
+  const normalized = normalize(raw, (key) => readingOf(entryOf(match, entries, key)), context);
+  // An attribute the device does not list is unsupported, unless the value has another source (reachability falls
+  // back to node health when the optional Reachable attribute is absent).
+  if (raw === undefined && !value.listed && normalized.unknownReason === 'not_reported') {
+    return unknown('unsupported_feature');
+  }
+  return normalized;
 }
 
 /** Derived values (health) are current whenever the node's health is known. */

@@ -6,13 +6,13 @@ import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type MatterTables } from '../plugin-storage/access';
 import { MatterChangeBus, type MatterExternalChange } from './change-bus';
 import { pruneCommands } from './commands';
-import type { MatterEndpoint } from './entities';
+import type { MatterEndpoint, MatterNodeHealth } from './entities';
 import { stateKeyFor } from './profile';
 import type { CapabilityState, CounterEvent } from '../../shared/profiles';
 import { capabilityStates } from '../profiles/capabilities';
+import { capabilityContextOf, matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles } from '../profiles/matching';
 import { CUMULATIVE_ENERGY_STATE_KEYS, detectCounterEvent } from '../profiles/normalize';
-import type { MatterNodeHealth } from './entities';
 import {
   TIMEOUT_OUTCOME,
   applyOutcome,
@@ -134,38 +134,29 @@ export class MatterStateService {
    * profile it matches, with values, units, quality, freshness, constraints, command availability and provenance.
    */
   async readCapabilities(
-    endpointRef: string,
+    endpointOrRef: MatterEndpoint | string,
     now: number = Date.now(),
   ): Promise<{ states: StateEntryView[]; capabilities: CapabilityState[] }> {
     const { tables } = this.storage;
-    const [rows, endpoint] = await Promise.all([this.stateRows(endpointRef), tables.endpoints.get(endpointRef)]);
+    const endpoint = typeof endpointOrRef === 'string' ? await tables.endpoints.get(endpointOrRef) : endpointOrRef;
     if (!endpoint) return { states: [], capabilities: [] };
-    const [node, health, clusters] = await Promise.all([
+    const [rows, node, health, clusters] = await Promise.all([
+      this.stateRows(endpoint.id),
       tables.nodes.get(endpoint.nodeRef),
       tables.nodeHealth.get(endpoint.nodeRef) as Promise<MatterNodeHealth | null>,
-      tables.endpointClusters.find({ where: { endpointRef, removedAt: null } }),
+      tables.endpointClusters.find({ where: { endpointRef: endpoint.id, removedAt: null } }),
     ]);
-    const states = rows.map((row) => toView(row, now, livenessFrom(health)));
-    const matches = matchProfiles({
-      clusters: clusters.map((cluster) => ({
-        clusterId: cluster.clusterId,
-        role: cluster.role,
-        featureMap: cluster.featureMap,
-        attributeIds: parseNumbers(cluster.attributeIds),
-        acceptedCommandIds: parseNumbers(cluster.acceptedCommandIds),
-      })),
-      deviceTypeIds: parseDeviceTypes(endpoint.deviceTypes),
-    });
+    const liveness = livenessFrom(health);
+    const states = rows.map((row) => toView(row, now, liveness));
     const entries = states.map((view, index) => ({
       ...view,
       counterEvent: parseCounterEvent(rows[index].counterEvent),
     }));
-    const capabilities = capabilityStates(matches, entries, {
-      vendorId: node?.vendorId ?? null,
-      productId: node?.productId ?? null,
-      lifecycleState: node?.lifecycleState ?? 'unclaimed',
-      health: health ? { state: health.healthState, since: health.healthSince } : null,
-    });
+    const capabilities = capabilityStates(
+      matchProfiles(matchInputOf(endpoint, clusters)),
+      entries,
+      capabilityContextOf(node, health),
+    );
     return { states, capabilities };
   }
 
@@ -503,19 +494,6 @@ function livenessFrom(health: MatterNodeHealth | null): NodeLiveness | null {
       icd: parseIcd(health.icd),
     }),
   };
-}
-
-function parseNumbers(json: string): number[] {
-  const parsed = parseStored(json);
-  return Array.isArray(parsed) ? parsed.filter((entry): entry is number => typeof entry === 'number') : [];
-}
-
-function parseDeviceTypes(json: string): number[] {
-  const parsed = parseStored(json);
-  if (!Array.isArray(parsed)) return [];
-  return parsed
-    .map((entry) => (entry as { deviceTypeId?: unknown } | null)?.deviceTypeId)
-    .filter((id): id is number => typeof id === 'number');
 }
 
 function parseCounterEvent(json: string | null): CounterEvent | null {

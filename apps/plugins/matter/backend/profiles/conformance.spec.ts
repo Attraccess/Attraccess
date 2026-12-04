@@ -40,6 +40,43 @@ const byKey = (states: CapabilityState[], key: string) => states.find((state) =>
 const valueOf = (state: CapabilityState, key: string) => state.values.find((value) => value.key === key);
 
 describe('standard profile conformance', () => {
+  it('takes reachability from node health on a root endpoint without the optional Reachable attribute', () => {
+    const root: EndpointFixture = {
+      vendorId: 0xfff1,
+      productId: 0x8000,
+      deviceTypeIds: [0x0016],
+      clusters: [
+        { clusterId: 0x0028, role: 'server', featureMap: 0, attributeIds: [0x0001, 0x0002], acceptedCommandIds: [] },
+      ],
+      reports: [],
+    };
+    const reachable = (state: 'reachable' | 'unreachable' | 'unknown') =>
+      valueOf(byKey(evaluate(root, { health: { state, since: OBSERVED } }), 'reachability'), 'reachable');
+    expect(reachable('reachable')).toMatchObject({ value: true, unknownReason: null });
+    expect(reachable('unreachable')).toMatchObject({ value: false, unknownReason: null });
+    expect(reachable('unknown')).toMatchObject({ value: null, unknownReason: 'unsupported_feature' });
+  });
+
+  it('carries a faulted value on its own capability and in the health quality, leaving the others alone', () => {
+    const matches = matchProfiles({ clusters: CLIMATE_SENSOR.clusters, deviceTypeIds: CLIMATE_SENSOR.deviceTypeIds });
+    const fault = { code: 'read_failed', message: 'Read failed', at: OBSERVED };
+    const entries = entriesOf(CLIMATE_SENSOR).map((entry) =>
+      entry.stateKey === 'temperatureMeasurement.measuredValue'
+        ? { ...entry, fault, reported: { ...entry.reported, quality: 'fault' as const } }
+        : entry,
+    );
+    const states = capabilityStates(matches, entries, {
+      vendorId: null,
+      productId: null,
+      lifecycleState: 'claimed',
+      health: { state: 'reachable', since: OBSERVED },
+    });
+    expect(valueOf(byKey(states, 'temperature'), 'temperature')).toMatchObject({ fault, quality: 'fault' });
+    expect(valueOf(byKey(states, 'health'), 'valueQuality')).toMatchObject({ value: 'fault' });
+    expect(valueOf(byKey(states, 'humidity'), 'humidity')).toMatchObject({ fault: null, quality: 'good' });
+    expect(byKey(states, 'humidity').support).toBe('supported');
+  });
+
   it('makes the commands of a bridged endpoint unavailable while its bridge reports it unreachable', () => {
     const matches = matchProfiles({ clusters: SMART_PLUG.clusters, deviceTypeIds: SMART_PLUG.deviceTypeIds });
     const unreachable: StateEntryInput = {

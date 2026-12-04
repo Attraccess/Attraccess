@@ -1,8 +1,9 @@
 // The standard profiles end to end: inventory → profiles on the node detail, reports of the newly mapped clusters →
 // state keys, cumulative energy resets → counter events, and the normalized capabilities on the state read.
 import type { DeviceStatePayload } from '@attraccess/matter-contract';
-import { CLIMATE_SENSOR, SMART_PLUG, type EndpointFixture } from '../profiles/conformance.test-utils';
+import { CLIMATE_SENSOR, MALFORMED_DEVICE, SMART_PLUG, type EndpointFixture } from '../profiles/conformance.test-utils';
 import { createHarness, endpoint, inventory, node, type Harness } from '../testing/devices-harness.test-utils';
+import { profileCatalogueData } from '../plugin-storage/v5-data';
 import { MatterDevicesController } from './controller';
 import { emptyHealthRow } from './history-entries';
 
@@ -183,6 +184,72 @@ describe('Matter standard profiles on the device API', () => {
     expect(await read()).toMatchObject({ value: 0.003, counterEvent: { kind: 'reset' } });
   });
 
+  it('stores malformed reports for diagnostics without throwing, and degrades only their own values', async () => {
+    // The plug's clusters on endpoint 1, the sensor's on endpoint 2.
+    const plugClusters = new Set([0x0006, 0x0091]);
+    await expect(
+      h.state.ingest(
+        MALFORMED_DEVICE.reports.map((entry) => ({
+          type: 'device.state' as const,
+          payload: report(plugClusters.has(entry.clusterId) ? 1 : 2, entry),
+        })),
+        at(0),
+      ),
+    ).resolves.not.toThrow();
+    expect(h.state.stats.applied).toBe(MALFORMED_DEVICE.reports.length);
+    const stored = await h.one('endpointState', {
+      endpointRef: sensorRef,
+      stateKey: 'temperatureMeasurement.measuredValue',
+    });
+    expect(JSON.parse(stored.reportedValue as string)).toBe('hot');
+
+    const capabilities = async (ref: string) => (await h.state.readCapabilities(ref, T0 + 1_000)).capabilities;
+    const valueOf = (list: Awaited<ReturnType<typeof capabilities>>, profile: string, key: string) =>
+      list.find((entry) => entry.key === profile)?.values.find((value) => value.key === key);
+    const sensor = await capabilities(sensorRef);
+    expect(valueOf(sensor, 'temperature', 'temperature')).toMatchObject({ value: null, unknownReason: 'malformed' });
+    expect(valueOf(sensor, 'humidity', 'humidity')).toMatchObject({ value: null, unknownReason: 'out_of_range' });
+    expect(valueOf(sensor, 'battery', 'percent')).toMatchObject({ value: null, unknownReason: 'null_from_device' });
+    expect(valueOf(sensor, 'battery', 'replacementNeeded')).toMatchObject({ value: false, unknownReason: null });
+    const plug = await capabilities(plugRef);
+    expect(plug.find((entry) => entry.key === 'onOff')).toMatchObject({ support: 'supported' });
+    expect(valueOf(plug, 'onOff', 'on')).toMatchObject({ value: true });
+    expect(valueOf(plug, 'electricalEnergy', 'importedCumulative')).toMatchObject({
+      value: null,
+      unknownReason: 'malformed',
+      counterEvent: null,
+    });
+
+    // A valid counter after the malformed one is no reset.
+    await h.state.ingestReport(
+      report(1, { clusterId: 0x0091, attributeId: 0x0001, value: { energy: 1_000 } }, 1_000),
+      at(1_000),
+    );
+    expect(valueOf(await capabilities(plugRef), 'electricalEnergy', 'importedCumulative')).toMatchObject({
+      value: 0.001,
+      counterEvent: null,
+    });
+  });
+
+  it('calls a counter that falls without a start a reset, and one that falls from near 2^62 a wrap', async () => {
+    const energy = (value: number | string) => ({ clusterId: 0x0091, attributeId: 0x0001, value: { energy: value } });
+    const read = async (ms: number) =>
+      (await h.state.readCapabilities(plugRef, T0 + ms)).capabilities
+        .find((entry) => entry.key === 'electricalEnergy')
+        ?.values.find((value) => value.key === 'importedCumulative');
+    await h.state.ingestReport(report(1, energy(5_000_000), 0), at(0));
+    await h.state.ingestReport(report(1, energy(1_000), 1_000), at(1_000));
+    expect(await read(1_000)).toMatchObject({ value: 0.001, counterEvent: { kind: 'reset', previousValue: 5 } });
+
+    // 2^62 - 1000 mWh arrives as a decimal string (beyond 2^53).
+    const nearMax = (2n ** 62n - 1_000n).toString();
+    await h.state.ingestReport(report(1, energy(nearMax), 2_000), at(2_000));
+    await h.state.ingestReport(report(1, energy(7_000), 3_000), at(3_000));
+    const wrapped = await read(3_000);
+    expect(wrapped).toMatchObject({ value: 0.007, counterEvent: { kind: 'wrap', at: at(3_000) } });
+    expect(wrapped?.counterEvent?.previousValue).toBeCloseTo(4_611_686_018_427.387, 2);
+  });
+
   it('reads an endpoint stored with a profile key from before the catalogue as its catalogue key', async () => {
     await h.tables.endpoints.update({ id: plugRef }, { profile: 'on_off_actuator' });
     const nodeRef = (await h.one('endpoints', { id: plugRef })).nodeRef;
@@ -196,6 +263,27 @@ describe('Matter standard profiles on the device API', () => {
         }),
       ]),
     );
+    expect((await h.one('endpoints', { id: plugRef })).profile).toBe('onOff');
+  });
+
+  it('drops the superseded unnamed state rows and rewrites legacy profile keys when storage moves to version 5', async () => {
+    await h.state.ingest(
+      SMART_PLUG.reports.map((entry) => ({ type: 'device.state' as const, payload: report(1, entry) })),
+      at(0),
+    );
+    const named = await h.one('endpointState', { endpointRef: plugRef, stateKey: 'onOff.onOff' });
+    // A row stored before the catalogue named Electrical Power Measurement Voltage (0x0004), and an unknown attribute.
+    for (const stateKey of ['electricalPowerMeasurement.attr4', 'onOff.attr16385']) {
+      await h.tables.endpointState.insert({ ...named, id: `${named.id}-${stateKey}`, stateKey });
+    }
+    await h.tables.endpoints.update({ id: plugRef }, { profile: 'on_off_actuator' });
+
+    await profileCatalogueData({ tables: h.tables } as unknown as Parameters<typeof profileCatalogueData>[0]);
+
+    const keys = (await h.tables.endpointState.find({ where: { endpointRef: plugRef } })).map((row) => row.stateKey);
+    expect(keys).not.toContain('electricalPowerMeasurement.attr4');
+    expect(keys).toContain('onOff.attr16385');
+    expect(keys).toContain('onOff.onOff');
     expect((await h.one('endpoints', { id: plugRef })).profile).toBe('onOff');
   });
 

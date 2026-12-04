@@ -78,5 +78,5 @@ export const LEGACY_PRIMARY_PROFILES: Readonly<Record<string, PrimaryProfile>> =
 /** A stored primary profile as the API returns it: legacy keys translated, unknown keys as `generic`. */
 export function primaryProfileOf(stored: string): PrimaryProfile {
   if ((PRIMARY_PROFILES as readonly string[]).includes(stored)) return stored as PrimaryProfile;
-  return LEGACY_PRIMARY_PROFILES[stored] ?? 'generic';
+  return Object.hasOwn(LEGACY_PRIMARY_PROFILES, stored) ? LEGACY_PRIMARY_PROFILES[stored] : 'generic';
 }
