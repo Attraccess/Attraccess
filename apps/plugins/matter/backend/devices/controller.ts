@@ -33,6 +33,7 @@ import {
 import { MatterStateService, type IngestStats } from './state.service';
 import { endpointView, healthView, nodeDetailView, nodeView } from './views';
 import type { StateEntryView } from './state-machine';
+import { PROFILE_CATALOGUE, catalogueExport, type CapabilityState, type CatalogueProfile } from '../../shared/profiles';
 import type { z } from 'zod';
 
 /** `where` names the input in messages whose issue has no path: the body, the query or a path parameter. */
@@ -89,8 +90,8 @@ export class MatterDevicesController {
   @Get('nodes/:id')
   async getNode(@Param('id') id: string) {
     const detail = await this.lifecycle.getNode(parseId(id));
-    const health = await this.healthOf([detail.node.id]);
-    return { ...nodeDetailView(detail), health: healthView(health.get(detail.node.id) ?? null) };
+    const health = (await this.healthOf([detail.node.id])).get(detail.node.id) ?? null;
+    return { ...nodeDetailView(detail, health), health: healthView(health) };
   }
 
   @Auth(...MATTER_OPERATIONS.nodeHealth)
@@ -170,9 +171,19 @@ export class MatterDevicesController {
 
   @Auth(...MATTER_OPERATIONS.endpointState)
   @Get('endpoints/:id/state')
-  async endpointState(@Param('id') id: string): Promise<{ endpointRef: string; states: StateEntryView[] }> {
+  async endpointState(
+    @Param('id') id: string,
+  ): Promise<{ endpointRef: string; states: StateEntryView[]; capabilities: CapabilityState[] }> {
     const endpoint = await this.lifecycle.getEndpoint(parseId(id));
-    return { endpointRef: endpoint.id, states: await this.state.read(endpoint.id) };
+    // `states` is the per-attribute state as before; `capabilities` adds the normalized standard profiles.
+    return { endpointRef: endpoint.id, ...(await this.state.readCapabilities(endpoint)) };
+  }
+
+  /** The standard profile catalogue: keys, value types, units, constraints, command descriptors and label keys. */
+  @Auth(...MATTER_OPERATIONS.profileCatalogue)
+  @Get('profiles')
+  profileCatalogue(): { profiles: CatalogueProfile[] } {
+    return { profiles: catalogueExport(PROFILE_CATALOGUE) };
   }
 
   @Auth(...MATTER_OPERATIONS.reconciliationStatus)
