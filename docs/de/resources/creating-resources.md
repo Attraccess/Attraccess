@@ -68,7 +68,7 @@ Ein Öffnen wird als Aufschließen gespeichert. Die Nutzungshistorie zeigt es al
 
 ### Zustandsbenachrichtigungen
 
-Meldet eine Ressource ein [Zustandsproblem](flows/node-types.md#gesundheitsstatus-geändert), werden die Benutzer benachrichtigt, die Wartungen verwalten dürfen, sowie die Einweiser der Ressource und ihrer Gruppen. Sie erhalten eine E-Mail, eine Push-Nachricht des Browsers und eine Meldung in der geöffneten App – so, wie jeder es unter **Konto** → **Benachrichtigungen** → **Ressourcenzustand** eingestellt hat. Ein Gerät, das nur für ein paar Sekunden ausfällt, würde „beeinträchtigt“ und „wiederhergestellt“ direkt hintereinander verschicken. Die Karenzzeit verhindert das.
+Meldet eine Ressource ein [Zustandsproblem](flows/node-types.md#gesundheitsstatus-geändert), werden die Benutzer mit der Berechtigung **Ressourcen-Wartung verwalten** benachrichtigt, sowie die Einweiser und Wartenden der Ressource und ihrer Gruppen. Sie erhalten eine E-Mail, eine Push-Nachricht des Browsers und eine Meldung in der geöffneten App – so, wie jeder es unter **Konto** → **Benachrichtigungen** → **Ressourcenzustand** eingestellt hat. Ein Gerät, das nur für ein paar Sekunden ausfällt, würde „beeinträchtigt“ und „wiederhergestellt“ direkt hintereinander verschicken. Die Karenzzeit verhindert das.
 
 In den Ressourceneinstellungen stellen Sie unter **Automatisierung und Support** → **Zustandsbenachrichtigungen** die **Karenzzeit (Sekunden)** ein. Sie gilt für Maschinen und Türen. Der Standard sind 60 Sekunden, das Maximum 86400 (24 Stunden).
 
@@ -83,7 +83,7 @@ In den Ressourceneinstellungen stellen Sie unter **Automatisierung und Support**
 Nur die Benachrichtigungen warten. Der Zustand, die Sperre für neue Sitzungen, der Flow-Auslöser [Gesundheitsstatus geändert](flows/node-types.md#gesundheitsstatus-geändert), Attractap-Leser, Plugins, SCADA (Sparkplug B), die Benutzeroberfläche und das Audit-Protokoll ändern sich sofort.
 
 > [!NOTE]
-> Wartende Benachrichtigungen liegen im Arbeitsspeicher der API. Ein Neustart verwirft sie: Das Problem wird nicht als beeinträchtigt gemeldet, die spätere Erholung kann aber trotzdem gemeldet werden. Bei mehreren API-Instanzen kann eine Erholung, die eine andere Instanz verarbeitet, „wiederhergestellt“ verschicken, obwohl kein „beeinträchtigt“ verschickt wurde.
+> Ausstehende Benachrichtigungen liegen im Arbeitsspeicher der API. Ein Neustart verwirft sie: Das Problem wird nicht als beeinträchtigt gemeldet, die spätere Erholung kann aber trotzdem gemeldet werden. Bei mehreren API-Instanzen kann eine Erholung, die eine andere Instanz verarbeitet, „wiederhergestellt“ verschicken, obwohl kein „beeinträchtigt“ verschickt wurde.
 
 ## Ressource bearbeiten
 
