@@ -31,14 +31,26 @@ export type CapabilityContext = {
   productId: number | null;
   lifecycleState: string;
   health: { state: HealthState; since: string | null } | null;
+  /** A bridged endpoint's Bridged Device Basic Information `Reachable`, when reported; gates its commands. */
+  endpointReachable?: boolean | null;
 };
+
+/** The state key of a bridged endpoint's own Reachable attribute. */
+export const BRIDGED_REACHABLE_STATE_KEY = 'bridgedDeviceBasicInformation.reachable';
+
+/** A reported Reachable value: `true`/`false`, or null when nothing (or something unreadable) was reported. */
+export const reachableFrom = (value: unknown): boolean | null => (typeof value === 'boolean' ? value : null);
 
 /** The state key the plugin stores an attribute under: `<cluster>.<attribute>`, like `stateKeyFor`. */
 export const stateKeyOf = (source: AttributeSource): string => `${source.cluster}.${source.attribute}`;
 
 export function matchedProfileView(match: ProfileMatch, context: CapabilityContext): MatchedProfileView {
   const { definition } = match;
-  const node = { lifecycleState: context.lifecycleState, healthState: context.health?.state ?? null };
+  const node = {
+    lifecycleState: context.lifecycleState,
+    healthState: context.health?.state ?? null,
+    endpointReachable: context.endpointReachable ?? null,
+  };
   return {
     key: definition.key,
     group: definition.group,
@@ -131,9 +143,15 @@ export function capabilityStates(
   context: CapabilityContext,
 ): CapabilityState[] {
   const byKey = new Map(entries.map((entry) => [entry.stateKey, entry]));
-  const normalizeContext = { ...context, qualities: entries.map((entry) => entry.reported.quality) };
+  const endpointReachable =
+    context.endpointReachable ?? reachableFrom(readingOf(byKey.get(BRIDGED_REACHABLE_STATE_KEY)));
+  const normalizeContext = {
+    ...context,
+    endpointReachable,
+    qualities: entries.map((entry) => entry.reported.quality),
+  };
   return matches.map((match) => ({
-    ...matchedProfileView(match, context),
+    ...matchedProfileView(match, normalizeContext),
     primaryValue: match.definition.primaryValue,
     values: match.values
       .filter((value) => value.definition.role !== 'constraint')

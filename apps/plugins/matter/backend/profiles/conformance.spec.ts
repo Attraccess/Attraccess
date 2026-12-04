@@ -40,6 +40,29 @@ const byKey = (states: CapabilityState[], key: string) => states.find((state) =>
 const valueOf = (state: CapabilityState, key: string) => state.values.find((value) => value.key === key);
 
 describe('standard profile conformance', () => {
+  it('makes the commands of a bridged endpoint unavailable while its bridge reports it unreachable', () => {
+    const matches = matchProfiles({ clusters: SMART_PLUG.clusters, deviceTypeIds: SMART_PLUG.deviceTypeIds });
+    const unreachable: StateEntryInput = {
+      ...entriesOf(SMART_PLUG)[0],
+      stateKey: 'bridgedDeviceBasicInformation.reachable',
+      reported: { value: false, observedAt: OBSERVED, source: 'subscription_report', quality: 'good' },
+    };
+    const commandsWith = (entries: StateEntryInput[]) =>
+      byKey(
+        capabilityStates(matches, entries, {
+          vendorId: null,
+          productId: null,
+          lifecycleState: 'claimed',
+          health: { state: 'reachable', since: OBSERVED },
+        }),
+        'onOff',
+      ).commands;
+    expect(commandsWith(entriesOf(SMART_PLUG)).every((command) => command.available)).toBe(true);
+    expect(commandsWith([...entriesOf(SMART_PLUG), unreachable])).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'on', available: false, reason: 'unreachable' })]),
+    );
+  });
+
   it('maps every reported attribute of the fixtures to a named state key', () => {
     for (const fixture of [SMART_PLUG, CLIMATE_SENSOR, MALFORMED_DEVICE, UNKNOWN_VENDOR_DEVICE]) {
       for (const report of fixture.reports)

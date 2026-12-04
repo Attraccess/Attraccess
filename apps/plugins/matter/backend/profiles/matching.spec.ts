@@ -97,4 +97,12 @@ describe('command availability', () => {
     );
     expect(commandAvailability(on, servers(0, [1]), { ...claimed, healthState: null }).reason).toBe('unreachable');
   });
+
+  it('is unreachable on a bridged endpoint whose bridge reports the device unreachable', () => {
+    expect(commandAvailability(on, servers(0, [1]), { ...claimed, endpointReachable: false }).reason).toBe(
+      'unreachable',
+    );
+    expect(commandAvailability(on, servers(0, [1]), { ...claimed, endpointReachable: true }).available).toBe(true);
+    expect(commandAvailability(on, servers(0, [1]), { ...claimed, endpointReachable: null }).available).toBe(true);
+  });
 });

@@ -103,6 +103,7 @@ export function endpointProfiles(
   endpoint: MatterEndpoint,
   clusters: readonly MatterEndpointCluster[],
   health: MatterNodeHealth | null,
+  endpointReachable: boolean | null = null,
 ): MatchedProfileView[] {
   const matches = matchProfiles({
     clusters: clusters.map(clusterView),
@@ -113,6 +114,7 @@ export function endpointProfiles(
     productId: node.productId,
     lifecycleState: node.lifecycleState,
     health: health ? { state: health.healthState, since: health.healthSince } : null,
+    endpointReachable,
   };
   return matches.map((match) => matchedProfileView(match, context));
 }
@@ -125,6 +127,8 @@ export function nodeDetailView(
       endpoint: MatterEndpoint;
       clusters: MatterEndpointCluster[];
       capabilities: MatterEndpointCapability[];
+      /** A bridged endpoint's reported Reachable attribute, null when none was reported. */
+      reachable?: boolean | null;
     }[];
   },
   health: MatterNodeHealth | null = null,
@@ -141,12 +145,12 @@ export function nodeDetailView(
       status: detail.fabric.status,
       label: detail.fabric.label,
     },
-    endpoints: detail.endpoints.map(({ endpoint, clusters, capabilities }) => ({
+    endpoints: detail.endpoints.map(({ endpoint, clusters, capabilities, reachable }) => ({
       ...endpointView(endpoint),
       clusters: clusters.map(clusterView),
       capabilities: capabilities.map(capabilityView).sort((a, b) => a.capability.localeCompare(b.capability)),
       /** Matched standard profiles in catalogue precedence; the first one that is not node-level is `profile`. */
-      profiles: endpointProfiles(detail.node, endpoint, clusters, health),
+      profiles: endpointProfiles(detail.node, endpoint, clusters, health, reachable ?? null),
     })),
   };
 }
