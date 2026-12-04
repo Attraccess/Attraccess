@@ -1,11 +1,11 @@
 import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { postgresMigrations } from './index';
-import { ScadaFeedPublishValuesAfterBirth1796700000001 } from './1796700000001-scada-feed-publish-values-after-birth';
+import { ScadaFeedPublishValuesAfterBirth1796700000002 } from './1796700000002-scada-feed-publish-values-after-birth';
 
 jest.setTimeout(120_000);
 
-describe('ScadaFeedPublishValuesAfterBirth1796700000001 (persistence)', () => {
+describe('ScadaFeedPublishValuesAfterBirth1796700000002 (persistence)', () => {
   let source: DataSource;
 
   beforeEach(async () => {
@@ -16,7 +16,7 @@ describe('ScadaFeedPublishValuesAfterBirth1796700000001 (persistence)', () => {
   const run = async (direction: 'up' | 'down') => {
     const runner = source.createQueryRunner();
     try {
-      await new ScadaFeedPublishValuesAfterBirth1796700000001()[direction](runner);
+      await new ScadaFeedPublishValuesAfterBirth1796700000002()[direction](runner);
     } finally {
       await runner.release();
     }
