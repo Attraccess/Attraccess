@@ -5,6 +5,13 @@ import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 
 export type AuthState = 'unknown' | 'none' | 'required';
 
+/**
+ * The admin password Attraccess stores for the device (encrypted on the server; never sent back):
+ * `missing` — none stored, `stored` — stored and accepted, `rejected` — the device refused it or it can no longer be
+ * decrypted, so it has to be stored again.
+ */
+export type AdminPasswordState = 'missing' | 'stored' | 'rejected';
+
 export interface ShellyDevice {
   id: number;
   name: string;
@@ -12,6 +19,7 @@ export interface ShellyDevice {
   generation: number | null;
   model: string | null;
   authState: AuthState;
+  adminPasswordState: AdminPasswordState;
   lastProbeAt: string | null;
   lastProbeError: string | null;
   createdAt: string;
@@ -31,8 +39,19 @@ export function listDevices(): Promise<ShellyDevice[]> {
   return api.request<ShellyDevice[]>('/devices');
 }
 
-export function addDevice(input: { ipAddress: string; name?: string }): Promise<ShellyDevice> {
+/** A protected device with no usable stored admin password: only storing it (or deleting the device) is possible. */
+export function needsAdminPassword(device: Pick<ShellyDevice, 'authState' | 'adminPasswordState'>): boolean {
+  return device.authState === 'required' && device.adminPasswordState !== 'stored';
+}
+
+/** `adminPassword` is verified against a protected device before it is stored; a wrong one rejects the add. */
+export function addDevice(input: { ipAddress: string; name?: string; adminPassword?: string }): Promise<ShellyDevice> {
   return api.request<ShellyDevice>('/devices', { method: 'POST', body: input });
+}
+
+/** Verifies the device's admin password against the device and stores it encrypted on the server. */
+export function storeAdminPassword(id: number, password: string): Promise<ShellyDevice> {
+  return api.request<ShellyDevice>(`/devices/${id}/credentials`, { method: 'POST', body: { password } });
 }
 
 export function reprobeDevice(id: number): Promise<ShellyDevice> {
@@ -43,12 +62,9 @@ export function deleteDevice(id: number): Promise<{ deleted: boolean }> {
   return api.request<{ deleted: boolean }>(`/devices/${id}`, { method: 'DELETE' });
 }
 
-// POST so the optional device admin password travels in the body, not the URL.
-export function getDeviceInfo(
-  id: number,
-  input?: { username?: string; currentPassword?: string },
-): Promise<ShellyDeviceInfo> {
-  return api.request<ShellyDeviceInfo>(`/devices/${id}/info`, { method: 'POST', body: input ?? {} });
+// The server authenticates with the stored admin password.
+export function getDeviceInfo(id: number): Promise<ShellyDeviceInfo> {
+  return api.request<ShellyDeviceInfo>(`/devices/${id}/info`, { method: 'POST' });
 }
 
 export type FirmwareStage = 'stable' | 'beta';
@@ -74,20 +90,13 @@ export function listFirmware(): Promise<FirmwareOverviewEntry[]> {
   return api.request<FirmwareOverviewEntry[]>('/devices/firmware');
 }
 
-export function getFirmware(
-  id: number,
-  input?: { username?: string; currentPassword?: string },
-): Promise<FirmwareStatus> {
-  const params = new URLSearchParams();
-  if (input?.username) params.set('username', input.username);
-  if (input?.currentPassword) params.set('currentPassword', input.currentPassword);
-  const query = params.size ? `?${params.toString()}` : '';
-  return api.request<FirmwareStatus>(`/devices/${id}/firmware${query}`);
+export function getFirmware(id: number): Promise<FirmwareStatus> {
+  return api.request<FirmwareStatus>(`/devices/${id}/firmware`);
 }
 
 export function startFirmwareUpdate(
   id: number,
-  input: { stage: FirmwareStage; username?: string; currentPassword?: string },
+  input: { stage: FirmwareStage },
 ): Promise<{ started: true; stage: FirmwareStage }> {
   return api.request<{ started: true; stage: FirmwareStage }>(`/devices/${id}/firmware/update`, {
     method: 'POST',
@@ -95,10 +104,8 @@ export function startFirmwareUpdate(
   });
 }
 
-export function setAdminPassword(
-  id: number,
-  input: { username?: string; currentPassword?: string; password: string },
-): Promise<ShellyDevice> {
+/** Sets a new admin password on the device (authenticating with the stored one) and stores it. */
+export function setAdminPassword(id: number, input: { password: string }): Promise<ShellyDevice> {
   return api.request<ShellyDevice>(`/devices/${id}/auth`, { method: 'POST', body: input });
 }
 

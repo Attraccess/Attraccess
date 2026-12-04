@@ -11,7 +11,10 @@ The registry does not change the devices when you add or remove an entry.
 ## Prerequisites
 
 - Attraccess 2.0 or newer and the `shelly` plugin, installed as described in
-  [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE` permission for its own tables.
+  [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE` permission for its own tables
+  and `MANAGE_SECRETS` to store device admin passwords encrypted. Version 0.4.0 added `MANAGE_SECRETS`: an
+  administrator has to approve it when updating, because automatic updates never install a version that asks for more
+  permissions.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - Shelly devices that the Attraccess server can reach over the network by IP address. A new device that is not on the
@@ -23,21 +26,46 @@ The registry does not change the devices when you add or remove an entry.
 ## Where it appears
 
 **Shelly** in the sidebar opens the **Shelly Devices** page, a table with device, address, model, auth state and
-firmware.
+firmware. For a device with authentication, the auth column shows whether Attraccess has its admin password:
+**Password stored**, **Password missing** or **Password rejected**.
+
+## Admin passwords
+
+Attraccess stores each protected device's admin password once and uses it for every call that needs it: device info,
+firmware checks and updates, and changing the password. You are not asked for it again.
+
+- The password is checked against the device before it is stored. A wrong password is refused, and an unreachable
+  device cannot be unlocked until it answers again.
+- It is stored encrypted on the server (with a key derived from the server's `AUTH_SESSION_SECRET`) and is never
+  shown, returned or exported. There is one password per device, shared by everyone who can manage resources. The
+  username is always `admin`.
+- A protected device without a stored password offers only **Store admin password** and **Delete device** in its
+  menu. **Store admin password** probes the device again, checks the password and stores it. If the device no longer
+  has authentication (for example after a factory reset), nothing is stored and the device is unlocked.
+- If the device rejects the stored password (it was changed or the device was reset outside Attraccess), the call
+  fails, the row shows **Password rejected** and only **Store admin password** and **Delete device** remain.
+  The same happens if the password can no longer be decrypted, for example after `AUTH_SESSION_SECRET` changed.
+- When Attraccess finds a device without authentication (for example after a factory reset), it forgets the stored
+  password. If the device gets a password again, it shows **Password missing** until you store the new one.
+- The stored password is only sent the way its device generation expects it (Gen1 Basic, Gen2 and later Digest). If a
+  probe finds a device of another generation at the address, Attraccess forgets the stored password as well.
+- Devices found by **Discover** are added without a password. Store it from the device's menu.
 
 ## What you can do
 
 - **Set up over Bluetooth:** join a factory-reset device to your Wi-Fi from your browser, see
   [Set up a new device over Bluetooth](#set-up-a-new-device-over-bluetooth).
 - **Add device:** enter the device's IP address. Attraccess probes `GET /shelly` to detect the generation and model.
-  The name is optional.
+  The name is optional. For a device with authentication, you can also enter its **Admin password**: Attraccess checks
+  it against the device and stores it. If the password is wrong (or the device does not answer), nothing is added, so
+  you can correct it. Without a password the device is added with **Password missing**.
 - **Discover:** the **Discover devices** drawer listens for devices announcing over mDNS, then probes every address of
   a subnet. Leave the subnet empty to scan the server's own networks. Only private ranges up to a /22 are allowed.
   Everything found is added to the registry.
 - **View device info:** name, generation, timezone, uptime, network and Wi-Fi signal, and the output state with power,
-  voltage and current. A device with authentication asks for its admin password first.
+  voltage and current.
 - **Set admin password:** set or change the admin password that protects the device's local web interface and API.
-  If the device already has authentication enabled, enter the current password too.
+  Only the new password is asked for: Attraccess authenticates with the stored one and stores the new one afterwards.
 - **Manage firmware:** check for updates on the stable and beta channel and install them. The device reboots during
   the update and is offline for a moment.
 - **Re-probe device** to refresh its generation, model and auth state, and **Delete device** to remove it from the
@@ -46,7 +74,8 @@ firmware.
 ## Set up a new device over Bluetooth
 
 A factory-reset Shelly is not on your network, so Attraccess cannot reach it by IP address. **Set up over Bluetooth**
-connects to it from your browser, gives it an admin password and your Wi-Fi, and adds it to the registry.
+connects to it from your browser, gives it an admin password and your Wi-Fi, adds it to the registry and stores its
+admin password, so the device is ready to use without another prompt.
 
 **Requirements**
 
@@ -71,17 +100,21 @@ connects to it from your browser, gives it an admin password and your Wi-Fi, and
 5. Decide on **Switch off Bluetooth on the device after setup**, which is ticked by default. Leave it ticked unless you
    use the device as a BLU or BTHome gateway. While Bluetooth is on, anyone nearby can try to connect.
 6. Choose **Start setup**. Attraccess sets the admin password, configures the Wi-Fi, waits for the device to get an IP
-   address (up to 60 seconds), adds it to the registry and then switches Bluetooth off if requested. Keep the drawer
-   open until it finishes.
+   address (up to 60 seconds), adds it to the registry, stores its admin password and then switches Bluetooth off if
+   requested. Keep the drawer open until it finishes.
 
 **Good to know**
 
-- The Wi-Fi and admin passwords go from your browser straight to the device over Bluetooth. They are not sent to the
-  Attraccess server, not stored and not logged.
+- The Wi-Fi password goes from your browser straight to the device over Bluetooth. It is not sent to the Attraccess
+  server, not stored and not logged.
+- The admin password goes to the device over Bluetooth too. Once the device is added, your browser also sends it to
+  the Attraccess server, which checks it against the device and stores it encrypted (see
+  [Admin passwords](#admin-passwords)). If that fails, the setup still finishes; store the password later with
+  **Store admin password** in the device's menu.
 - If the device needs to restart to apply the Wi-Fi settings, it restarts and is not added yet. Add it with
-  **Discover** or **Add device** once it is online. Bluetooth stays on in that case.
-- If a device with that IP address is already in the registry, nothing is added. Bluetooth is still switched off if
-  you asked for it.
+  **Discover** or **Add device** once it is online, then store its admin password. Bluetooth stays on in that case.
+- If a device with that IP address is already in the registry, nothing is added, but the new admin password is stored
+  for it. Bluetooth is still switched off if you asked for it.
 - If the Bluetooth link drops, choose **Start over**. A device that already joined your Wi-Fi can be added with **Discover**.
 - If the device refuses to switch Bluetooth off, it stays set up and registered. Switch Bluetooth off in the device's
   web interface. If the device does not confirm it, Attraccess says so; check Bluetooth there too.

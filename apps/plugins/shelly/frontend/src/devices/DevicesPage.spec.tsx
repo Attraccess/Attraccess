@@ -66,11 +66,18 @@ describe('RowActions', () => {
 
     render(
       <RowActions
-        device={{ id: 1, name: 'Workshop light', ipAddress: '192.0.2.1' }}
+        device={{
+          id: 1,
+          name: 'Workshop light',
+          ipAddress: '192.0.2.1',
+          authState: 'required',
+          adminPasswordState: 'stored',
+        }}
         isBusy={false}
         onInfo={onInfo}
         onFirmware={() => undefined}
         onAuth={onAuth}
+        onStorePassword={() => undefined}
         onReprobe={() => undefined}
         onDelete={async () => undefined}
       />,

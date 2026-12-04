@@ -20,30 +20,46 @@
     "manageFirmware": "Firmware verwalten",
     "password": "Admin-Passwort festlegen",
     "reprobe": "Gerät erneut prüfen",
+    "storePassword": "Admin-Passwort hinterlegen",
     "delete": "Gerät löschen",
     "deleteDescription": "{{name}} ({{address}}) aus der Registrierung entfernen? Das Gerät selbst wird nicht verändert.",
     "bluetooth": "Über Bluetooth einrichten"
   },
-  "auth": { "none": "Keine Authentifizierung", "required": "Authentifizierung erforderlich", "unknown": "Unbekannt" },
+  "auth": {
+    "none": "Keine Authentifizierung",
+    "unknown": "Unbekannt",
+    "passwordStored": "Passwort hinterlegt",
+    "passwordMissing": "Passwort fehlt",
+    "passwordRejected": "Passwort abgelehnt"
+  },
   "add": {
     "title": "Gerät hinzufügen",
     "description": "Gib die IP-Adresse des Geräts ein. Wir prüfen GET /shelly, um Generation und Modell zu erkennen.",
     "ip": "IP-Adresse",
     "name": "Name (optional)",
     "placeholder": "Werkstattbeleuchtung",
+    "password": "Admin-Passwort (optional)",
+    "passwordDescription": "Für ein Gerät mit aktivierter Authentifizierung. Attraccess prüft es am Gerät und speichert es verschlüsselt, damit du es nicht erneut eingeben musst. Ist das Passwort falsch, wird das Gerät nicht hinzugefügt.",
     "error": "Gerät konnte nicht hinzugefügt werden",
     "required": "Eine IP-Adresse ist erforderlich."
   },
   "password": {
     "title": "Admin-Passwort",
-    "description": "Admin-Passwort von {{name}} ({{address}}) festlegen oder ändern.",
-    "current": "Aktuelles Passwort",
-    "currentDescription": "Erforderlich, da für dieses Gerät bereits die Authentifizierung aktiviert ist.",
+    "description": "Admin-Passwort von {{name}} ({{address}}) festlegen oder ändern. Attraccess speichert das neue Passwort verschlüsselt und verwendet es für jeden Aufruf des Geräts.",
     "new": "Neues Admin-Passwort",
     "newDescription": "Schützt die lokale Weboberfläche und API des Geräts.",
     "error": "Passwort konnte nicht festgelegt werden",
     "required": "Ein neues Passwort ist erforderlich.",
     "save": "Passwort speichern"
+  },
+  "storePassword": {
+    "title": "Admin-Passwort hinterlegen",
+    "description": "Für {{name}} ({{address}}) ist die Authentifizierung aktiviert. Gib sein Admin-Passwort einmal ein: Attraccess prüft es am Gerät und speichert es verschlüsselt für alle weiteren Aufrufe.",
+    "fieldDescription": "Das aktuelle Admin-Passwort des Geräts (Benutzername „admin“).",
+    "rejected": "Das Gerät akzeptiert das hinterlegte Passwort nicht mehr. Vermutlich wurde es außerhalb von Attraccess geändert oder das Gerät zurückgesetzt.",
+    "error": "Passwort konnte nicht hinterlegt werden",
+    "required": "Ein Passwort ist erforderlich.",
+    "save": "Prüfen und hinterlegen"
   },
   "discovery": {
     "title": "Geräte suchen",
@@ -69,9 +85,6 @@
   "info": {
     "title": "Geräteinformationen",
     "loadError": "Geräteinformationen konnten nicht geladen werden",
-    "auth": "Dieses Gerät erfordert eine Authentifizierung. Gib sein Admin-Passwort ein, um geschützte Informationen zu lesen.",
-    "passwordPlaceholder": "Admin-Passwort des Geräts",
-    "load": "Informationen laden",
     "notReported": "Nicht gemeldet",
     "on": "Ein",
     "off": "Aus",
@@ -189,7 +202,7 @@
       "wifiPassword": "Gib das WLAN-Passwort ein.",
       "adminPassword": "Ein Admin-Passwort ist erforderlich."
     },
-    "secretsNote": "WLAN- und Admin-Passwort gehen direkt von diesem Browser über Bluetooth an das Gerät. Sie werden nicht an Attraccess gesendet und nicht gespeichert.",
+    "secretsNote": "Das WLAN-Passwort geht direkt von diesem Browser über Bluetooth an das Gerät; es wird nicht an Attraccess gesendet und nicht gespeichert. Sobald das Gerät hinzugefügt ist, wird das Admin-Passwort auch an Attraccess gesendet, das es verschlüsselt speichert, damit du es nicht erneut eingeben musst.",
     "steps": {
       "password": "Admin-Passwort festlegen",
       "passwordCheck": "Admin-Passwort prüfen",
@@ -223,13 +236,15 @@
       "name": "Name",
       "ip": "IP-Adresse",
       "passwordSet": "Admin-Passwort festgelegt",
+      "passwordStored": "Admin-Passwort in Attraccess hinterlegt",
+      "passwordNotStored": "Attraccess konnte das Admin-Passwort nicht hinterlegen. Hinterlege es über „Admin-Passwort hinterlegen“ im Menü des Geräts.",
       "bluetoothOff": "Bluetooth ausgeschaltet",
       "bluetoothOn": "Bluetooth bleibt eingeschaltet",
       "bluetoothRefused": "Das Gerät hat das Ausschalten von Bluetooth abgelehnt. Es ist eingerichtet und registriert; schalte Bluetooth bei Bedarf in der Weboberfläche des Geräts aus.",
       "bluetoothUnknown": "Das Gerät hat nicht bestätigt, dass Bluetooth aus ist. Es ist eingerichtet und registriert; prüfe Bluetooth in der Weboberfläche des Geräts.",
       "alreadyRegistered": "Ein Gerät mit der IP {{ip}} ist in Attraccess bereits registriert, daher wurde nichts hinzugefügt.",
       "restartTitle": "Das Gerät startet neu",
-      "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, füge es über „Suchen“ (oder „Gerät hinzufügen“) hinzu. Bluetooth bleibt eingeschaltet."
+      "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, füge es über „Suchen“ (oder „Gerät hinzufügen“) hinzu und hinterlege dann sein Admin-Passwort. Bluetooth bleibt eingeschaltet."
     }
   }
 }

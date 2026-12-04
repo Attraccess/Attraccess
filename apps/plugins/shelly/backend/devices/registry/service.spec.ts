@@ -3,7 +3,7 @@ import {
   PluginStorageUniqueViolation,
   type PluginContext,
 } from '@attraccess/plugins-backend-sdk';
-import { DeviceRegistryService, type DeviceProbeFields } from './service';
+import { DeviceRegistryService, toPublicDevice, type DeviceProbeFields } from './service';
 import { shellyStorage } from './storage';
 
 const probe = (overrides: Partial<DeviceProbeFields> = {}): DeviceProbeFields => ({
@@ -19,7 +19,7 @@ function setup() {
   const fake = createInMemoryPluginStorage(shellyStorage);
   const open = jest.spyOn(fake.storage, 'open');
   const context = { storage: fake.storage } as unknown as PluginContext;
-  return { registry: new DeviceRegistryService(context), open };
+  return { registry: new DeviceRegistryService(context), open, rows: () => fake.rows('devices') };
 }
 
 describe('DeviceRegistryService', () => {
@@ -135,5 +135,117 @@ describe('DeviceRegistryService', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('admin password', () => {
+    const stored = { encrypted: 'ciphertext-1', username: 'admin' };
+
+    it('reports a device without a stored password as missing and exposes no credential column', async () => {
+      const { registry } = setup();
+      const created = await registry.create({ name: 'Lathe', ipAddress: '10.0.1.1', ...probe() });
+      expect(created.adminPasswordState).toBe('missing');
+      for (const device of [created, await registry.findById(created.id), ...(await registry.list())]) {
+        expect(Object.keys(device ?? {})).not.toEqual(
+          expect.arrayContaining([expect.stringMatching(/adminPasswordEncrypted|adminUsername|adminPasswordStatus/)]),
+        );
+        expect(JSON.stringify(device)).not.toContain('ciphertext');
+      }
+      expect(await registry.findAdminPassword(created.id)).toBeNull();
+    });
+
+    it('creates a device with a verified password and hands the ciphertext out only server-side', async () => {
+      const { registry, rows } = setup();
+      const created = await registry.create({
+        name: 'Mill',
+        ipAddress: '10.0.1.2',
+        ...probe({ authState: 'required' }),
+        adminPassword: stored,
+      });
+      expect(created.adminPasswordState).toBe('stored');
+      expect(JSON.stringify(await registry.list())).not.toContain('ciphertext-1');
+      expect(await registry.findAdminPassword(created.id)).toEqual(stored);
+      expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: 'ciphertext-1', adminPasswordStatus: 'stored' });
+    });
+
+    it('stores a password, then drops it when the device rejects it, until a new one is stored', async () => {
+      const { registry, rows } = setup();
+      const created = await registry.create({ name: 'Saw', ipAddress: '10.0.1.3', ...probe() });
+      await registry.saveAdminPassword(created.id, stored);
+      expect(await registry.findById(created.id)).toMatchObject({
+        authState: 'required',
+        adminPasswordState: 'stored',
+      });
+
+      await registry.markAdminPasswordRejected(created.id, 'ciphertext-1');
+      expect((await registry.findById(created.id))?.adminPasswordState).toBe('rejected');
+      expect(await registry.findAdminPassword(created.id)).toBeNull();
+      expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: null, adminPasswordStatus: 'rejected' });
+
+      await registry.saveAdminPassword(created.id, { encrypted: 'ciphertext-2', username: 'admin' });
+      expect((await registry.findById(created.id))?.adminPasswordState).toBe('stored');
+      expect(await registry.findAdminPassword(created.id)).toEqual({ encrypted: 'ciphertext-2', username: 'admin' });
+    });
+
+    it('drops the stored password once the device is seen without auth, so a later password reads as missing', async () => {
+      const { registry, rows } = setup();
+      const reset = await registry.create({ name: 'Drill', ipAddress: '10.0.1.4', ...probe() });
+      await registry.saveAdminPassword(reset.id, stored);
+      await registry.updateProbe(reset.id, probe({ authState: 'none' }));
+      expect(await registry.findById(reset.id)).toMatchObject({ authState: 'none', adminPasswordState: 'missing' });
+      expect(rows()[0]).toMatchObject({ adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null });
+
+      // Auth turned on again outside Attraccess: the device is locked until its password is stored.
+      await registry.updateAuthState(reset.id, 'required');
+      expect((await registry.findById(reset.id))?.adminPasswordState).toBe('missing');
+
+      const open = await registry.create({ name: 'Press', ipAddress: '10.0.1.5', ...probe() });
+      await registry.saveAdminPassword(open.id, stored);
+      await registry.updateAuthState(open.id, 'none');
+      expect(await registry.findAdminPassword(open.id)).toBeNull();
+
+      const offline = await registry.create({ name: 'Lathe', ipAddress: '10.0.1.6', ...probe() });
+      await registry.saveAdminPassword(offline.id, stored);
+      await registry.updateProbe(offline.id, probe({ authState: 'unknown', lastProbeError: 'timeout' }));
+      expect(await registry.findAdminPassword(offline.id)).toEqual(stored);
+    });
+
+    it('keeps a newer password when a call that sent the old one is refused afterwards', async () => {
+      const { registry } = setup();
+      const created = await registry.create({ name: 'Mill', ipAddress: '10.0.1.7', ...probe() });
+      await registry.saveAdminPassword(created.id, stored);
+      // Change password stored ciphertext-2 while a slow call with ciphertext-1 was still running.
+      await registry.saveAdminPassword(created.id, { encrypted: 'ciphertext-2', username: 'admin' });
+      await registry.markAdminPasswordRejected(created.id, 'ciphertext-1');
+      expect((await registry.findById(created.id))?.adminPasswordState).toBe('stored');
+      expect(await registry.findAdminPassword(created.id)).toEqual({ encrypted: 'ciphertext-2', username: 'admin' });
+    });
+
+    it('drops the stored password when a probe finds another generation at the address', async () => {
+      const { registry } = setup();
+      const created = await registry.create({ name: 'Router', ipAddress: '10.0.1.8', ...probe({ generation: 2 }) });
+      await registry.saveAdminPassword(created.id, stored);
+      await registry.updateProbe(created.id, probe({ generation: 2, authState: 'required' }));
+      expect(await registry.findAdminPassword(created.id)).toEqual(stored);
+
+      await registry.updateProbe(created.id, probe({ generation: 1, authState: 'required' }));
+      expect(await registry.findById(created.id)).toMatchObject({ generation: 1, adminPasswordState: 'missing' });
+      expect(await registry.findAdminPassword(created.id)).toBeNull();
+    });
+
+    it('treats a ciphertext without the stored status as missing', () => {
+      expect(
+        toPublicDevice({
+          ...probe(),
+          id: 1,
+          name: 'x',
+          ipAddress: '10.0.0.1',
+          createdAt: '',
+          updatedAt: '',
+          adminPasswordEncrypted: 'c',
+          adminUsername: null,
+          adminPasswordStatus: null,
+        }).adminPasswordState,
+      ).toBe('missing');
+    });
   });
 });

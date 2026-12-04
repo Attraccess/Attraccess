@@ -1,5 +1,5 @@
 import { ShellyDeviceApiService } from './device-api.service';
-import { ShellyHttpClient } from './http-client';
+import { ShellyHttpClient, ShellyUnauthorizedError } from './http-client';
 
 describe('ShellyDeviceApiService', () => {
   const fetchMock = jest.fn();
@@ -32,6 +32,7 @@ describe('ShellyDeviceApiService', () => {
       generation: 1,
       status: { relay: [{ ison: true }] },
       config: { name: 'Workshop relay' },
+      authChallenged: false,
     });
   });
 
@@ -56,7 +57,20 @@ describe('ShellyDeviceApiService', () => {
       generation: 2,
       status: { 'switch:0': { output: true } },
       config: { sys: { device: { name: 'Workshop relay' } } },
+      authChallenged: false,
     });
+  });
+
+  it('reports when the protected config read was challenged and accepted', async () => {
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      const authorized = 'Authorization' in ((init.headers as Record<string, string>) ?? {});
+      if (!authorized) return challenge(DIGEST);
+      return jsonResponse(url.endsWith('GetConfig') ? { sys: {} } : { ok: true });
+    });
+
+    const result = await service.getDeviceInfo({ ipAddress: '192.168.1.12', generation: 2, currentPassword: 'pw' });
+
+    expect(result).toMatchObject({ config: { sys: {} }, authChallenged: true });
   });
 
   it('sets Gen1 admin auth through settings login', async () => {
@@ -100,7 +114,41 @@ describe('ShellyDeviceApiService', () => {
       }),
     );
   });
+
+  it.each([
+    [1, 'http://192.168.1.14/settings'],
+    [2, 'http://192.168.1.14/rpc/Shelly.GetConfig'],
+  ])('verifies a Gen%s admin password with a protected read', async (generation, url) => {
+    fetchMock
+      .mockResolvedValueOnce(challenge(generation === 1 ? 'Basic realm="shelly"' : DIGEST))
+      .mockResolvedValueOnce(jsonResponse({}));
+
+    await expect(
+      service.verifyAdminPassword({ ipAddress: '192.168.1.14', generation, currentPassword: 'pw' }),
+    ).resolves.toBe('verified');
+    expect(fetchMock.mock.calls.map(([called]) => called)).toEqual([url, url]);
+  });
+
+  it('reports a device that answers the protected read without a challenge as not requiring a password', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}));
+    await expect(
+      service.verifyAdminPassword({ ipAddress: '192.168.1.15', generation: 2, currentPassword: 'pw' }),
+    ).resolves.toBe('not-required');
+  });
+
+  it('rejects a wrong password', async () => {
+    fetchMock.mockResolvedValueOnce(challenge(DIGEST)).mockResolvedValueOnce(new Response('', { status: 401 }));
+    await expect(
+      service.verifyAdminPassword({ ipAddress: '192.168.1.16', generation: 2, currentPassword: 'wrong' }),
+    ).rejects.toBeInstanceOf(ShellyUnauthorizedError);
+  });
 });
+
+const DIGEST = 'Digest realm="shelly", nonce="n", algorithm=SHA-256';
+
+function challenge(header: string): Response {
+  return new Response('', { status: 401, headers: { 'WWW-Authenticate': header } });
+}
 
 function jsonResponse(body: unknown): Response {
   return {

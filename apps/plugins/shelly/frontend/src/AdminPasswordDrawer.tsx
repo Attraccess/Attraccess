@@ -1,5 +1,6 @@
 // Admin password drawer (ATT-498): set or change the admin password of a
-// Shelly device via the plugin backend.
+// Shelly device via the plugin backend. The server authenticates with the stored
+// password and stores the new one, so only the new password is asked for.
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Form } from '@heroui/react';
 import { KeyRoundIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
@@ -23,14 +24,12 @@ export function AdminPasswordDrawer({
   onSaved: () => void;
 }) {
   const { t, tMessage } = useShellyTranslations();
-  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
 
   useEffect(() => {
     if (device) {
-      setCurrentPassword('');
       setPassword('');
       setError(null);
     }
@@ -48,7 +47,7 @@ export function AdminPasswordDrawer({
     setSubmitting(true);
     setError(null);
     try {
-      await setAdminPassword(device.id, { currentPassword: currentPassword || undefined, password: nextPassword });
+      await setAdminPassword(device.id, { password: nextPassword });
       onSaved();
       close();
     } catch (err) {
@@ -56,7 +55,7 @@ export function AdminPasswordDrawer({
     } finally {
       setSubmitting(false);
     }
-  }, [close, currentPassword, device, onSaved, password]);
+  }, [close, device, onSaved, password]);
 
   const onSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -88,16 +87,6 @@ export function AdminPasswordDrawer({
       </DrawerHeader>
       <DrawerBody>
         <Form onSubmit={onSubmit} className="sh:flex sh:flex-col sh:gap-4">
-          {device?.authState === 'required' && (
-            <PasswordInput
-              label={t('password.current')}
-              value={currentPassword}
-              onChange={setCurrentPassword}
-              description={t('password.currentDescription')}
-              autoComplete="current-password"
-              data-cy="shelly-auth-current-password"
-            />
-          )}
           <PasswordInput
             label={t('password.new')}
             value={password}

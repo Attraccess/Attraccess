@@ -9,7 +9,18 @@ describe('ShellyController ATT-501 firmware', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    controller = new ShellyController(registry as never, probe as never, {} as never, {} as never, firmware as never);
+    const credentials = {
+      callDevice: (device: { ipAddress: string; generation: number }, call: (target: object) => unknown) =>
+        call({ ipAddress: device.ipAddress, generation: device.generation }),
+    };
+    controller = new ShellyController(
+      registry as never,
+      probe as never,
+      {} as never,
+      {} as never,
+      firmware as never,
+      credentials as never,
+    );
   });
 
   it('keeps the overview usable when a single device fails its firmware check', async () => {
@@ -33,11 +44,7 @@ describe('ShellyController ATT-501 firmware', () => {
     registry.findById.mockResolvedValue({ id: 1, ipAddress: '192.168.1.10', generation: 2 });
 
     await expect(controller.startFirmwareUpdate(1, {})).resolves.toEqual({ started: true, stage: 'stable' });
-    expect(firmware.startUpdate).toHaveBeenCalledWith(
-      { ipAddress: '192.168.1.10', generation: 2, username: undefined, currentPassword: undefined },
-      'stable',
-      1,
-    );
+    expect(firmware.startUpdate).toHaveBeenCalledWith({ ipAddress: '192.168.1.10', generation: 2 }, 'stable');
   });
 
   it('rejects an unknown update stage', async () => {

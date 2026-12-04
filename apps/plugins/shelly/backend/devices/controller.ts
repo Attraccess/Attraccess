@@ -1,6 +1,5 @@
 import { Auth, PluginStorageUniqueViolation, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import {
-  BadGatewayException,
   BadRequestException,
   Body,
   ConflictException,
@@ -12,7 +11,6 @@ import {
   Param,
   ParseIntPipe,
   Post,
-  Query,
 } from '@nestjs/common';
 import { DeviceRegistryService } from './registry/service';
 import type { DiscoveryResult } from './discovery/service';
@@ -26,18 +24,23 @@ import type { FirmwareStage, FirmwareStatus } from '../firmware/service.service'
 import { ShellyFirmwareService } from '../firmware/service.service';
 import { ShellyProbeService } from './discovery/probe.service';
 import type { ProbeResult } from './types';
+import { DeviceCredentialsService } from './credentials/service';
+import type { StoredAdminPassword } from './registry/service';
+import { toDeviceCommunicationException } from './device-errors';
+import type { DeviceCredentials } from '../communication/http-client';
+import type { DeviceTarget } from './credentials/service';
 
 export interface AddDeviceBody {
   ipAddress?: string;
   name?: string;
+  /** Optional admin password of a protected device; verified against the device before it is stored. */
+  adminPassword?: string;
 }
 
-export interface DeviceInfoBody {
-  username?: string;
-  currentPassword?: string;
+/** Body of the store-password endpoint. */
+export interface StoreCredentialsBody {
+  password?: string;
 }
-
-export type DeviceInfoQuery = DeviceInfoBody;
 
 export interface DiscoverBody {
   /** Subnet to scan, e.g. `192.168.1.0/24`. Omitted: the host's own networks. */
@@ -51,7 +54,7 @@ export interface FirmwareOverviewEntry {
   error: string | null;
 }
 
-export interface FirmwareUpdateBody extends DeviceInfoQuery {
+export interface FirmwareUpdateBody {
   stage?: FirmwareStage;
 }
 
@@ -62,17 +65,24 @@ export interface ProbeOutcome {
 }
 
 export interface SetAuthBody {
-  username?: string;
-  currentPassword?: string;
   password?: string;
 }
 
+/** Longer than any Shelly accepts; bounds what is encrypted and stored. */
+const MAX_PASSWORD_LENGTH = 256;
+
 /**
- * Talking to the device failed (unreachable, rejected credentials, …). Surface
- * the reason as a 502 instead of letting it bubble up as an opaque 500.
+ * A non-empty password from a request body, or a 400. A new password is trimmed (as the admin password drawer does);
+ * a device's existing password is used exactly as typed, since the device compares it character by character.
  */
-export function toDeviceCommunicationException(err: unknown): BadGatewayException {
-  return new BadGatewayException(err instanceof Error ? err.message : String(err));
+function requirePassword(value: unknown, field: string, { trim }: { trim: boolean }): string {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new BadRequestException(`${field} is required`);
+  }
+  if (value.length > MAX_PASSWORD_LENGTH) {
+    throw new BadRequestException(`${field} must be at most ${MAX_PASSWORD_LENGTH} characters`);
+  }
+  return trim ? value.trim() : value;
 }
 
 @Auth('resources.update')
@@ -114,11 +124,47 @@ export class ShellyController {
     return updated as ShellyDevice & { generation: number };
   }
 
-  @Delete('devices/:id')
-  async remove(@Param('id', ParseIntPipe) id: number): Promise<{ deleted: boolean }> {
-    if (!(await this.registry.findById(id))) {
+  /** A device call with the stored credentials; a failure becomes the matching HTTP error (409, 502). */
+  protected async callDevice<T>(
+    device: ShellyDevice & { generation: number },
+    call: (target: DeviceTarget & DeviceCredentials) => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await this.credentials.callDevice(device, call);
+    } catch (err) {
+      throw toDeviceCommunicationException(err);
+    }
+  }
+
+  protected async requireDevice(id: number): Promise<ShellyDevice> {
+    const device = await this.registry.findById(id);
+    if (!device) {
       throw new NotFoundException(`device ${id} not found`);
     }
+    return device;
+  }
+
+  /**
+   * Checks the password given when adding a device. Only a protected device needs one; given for an unreachable
+   * device it cannot be checked, so the add is refused instead of silently dropping it.
+   */
+  protected async verifyNewDevicePassword(
+    ipAddress: string,
+    probed: ProbeOutcome,
+    password: string,
+  ): Promise<StoredAdminPassword | 'not-required' | null> {
+    if (!probed.result) {
+      throw toDeviceCommunicationException(
+        new Error(`the admin password cannot be checked, the device did not answer: ${probed.error}`),
+      );
+    }
+    if (probed.result.authState !== 'required') return null;
+    return this.credentials.verify({ ipAddress, generation: probed.result.generation }, password);
+  }
+
+  @Delete('devices/:id')
+  async remove(@Param('id', ParseIntPipe) id: number): Promise<{ deleted: boolean }> {
+    await this.requireDevice(id);
     await this.registry.delete(id);
     return { deleted: true };
   }
@@ -126,51 +172,64 @@ export class ShellyController {
   @Post('devices/:id/auth')
   @NotAnMcpTool('Credential flow: sets the device password')
   async setAuth(@Param('id', ParseIntPipe) id: number, @Body() body: SetAuthBody): Promise<ShellyDevice> {
-    const password = body?.password?.trim();
-    if (!password) {
-      throw new BadRequestException('password is required');
-    }
+    const password = requirePassword(body?.password, 'password', { trim: true });
     const device = await this.requireDeviceWithGeneration(id);
-    try {
-      await this.deviceApi.setAdminPassword({
-        ipAddress: device.ipAddress,
-        generation: device.generation,
-        username: body.username,
-        currentPassword: body.currentPassword,
-        password,
-      });
-    } catch (err) {
-      throw toDeviceCommunicationException(err);
-    }
-    await this.registry.updateAuthState(id, 'required');
-    const updated = await this.registry.findById(id);
-    if (!updated) {
-      throw new NotFoundException(`device ${id} not found`);
-    }
-    return updated;
+    // Encrypted before the device changes, so a host that cannot encrypt never leaves a password nobody knows.
+    const encrypted = this.credentials.encrypt(password);
+    await this.callDevice(device, (current) => this.deviceApi.setAdminPassword({ ...current, password }));
+    await this.credentials.store(id, encrypted);
+    return this.requireDevice(id);
   }
 
-  @Post('devices/:id/info')
-  async info(@Param('id', ParseIntPipe) id: number, @Body() body: DeviceInfoBody): Promise<ShellyDeviceInfo> {
-    const device = await this.requireDeviceWithGeneration(id);
-    try {
-      return await this.deviceApi.getDeviceInfo({
-        ipAddress: device.ipAddress,
-        generation: device.generation,
-        username: body?.username,
-        currentPassword: body?.currentPassword,
-      });
-    } catch (err) {
-      throw toDeviceCommunicationException(err);
+  @Post('devices/:id/credentials')
+  @NotAnMcpTool('Credential flow: stores the device admin password')
+  async storeCredentials(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: StoreCredentialsBody,
+  ): Promise<ShellyDevice> {
+    const password = requirePassword(body?.password, 'password', { trim: false });
+    const device = await this.requireDevice(id);
+    // Re-probe first: a device reset in the meantime has no auth any more and needs no password.
+    const probed = await this.tryProbe(device.ipAddress);
+    if (!probed.result) {
+      throw toDeviceCommunicationException(new Error(probed.error ?? 'device unreachable'));
     }
+    await this.registry.updateProbe(id, {
+      generation: probed.result.generation,
+      model: probed.result.model,
+      authState: probed.result.authState,
+      lastProbeAt: probed.at,
+      lastProbeError: null,
+    });
+    if (probed.result.authState === 'required') {
+      const verified = await this.credentials.verify(
+        { ipAddress: device.ipAddress, generation: probed.result.generation },
+        password,
+      );
+      if (verified === 'not-required') {
+        await this.registry.updateAuthState(id, 'none');
+      } else {
+        await this.credentials.store(id, verified);
+      }
+    }
+    return this.requireDevice(id);
+  }
+
+  // POST for compatibility with earlier clients; it takes no body any more.
+  @Post('devices/:id/info')
+  async info(@Param('id', ParseIntPipe) id: number): Promise<ShellyDeviceInfo> {
+    const device = await this.requireDeviceWithGeneration(id);
+    const { authChallenged, ...info } = await this.callDevice(device, (target) => this.deviceApi.getDeviceInfo(target));
+    if (device.authState === 'required' && authChallenged === false) {
+      // Auth was turned off outside Attraccess: the protected read went through without a challenge.
+      await this.registry.updateAuthState(id, 'none');
+    }
+    return info;
   }
 
   @Post('devices/:id/probe')
   async reprobe(@Param('id', ParseIntPipe) id: number): Promise<ShellyDevice> {
-    const device = await this.registry.findById(id);
-    if (!device) {
-      throw new NotFoundException(`device ${id} not found`);
-    }
+    const device = await this.requireDevice(id);
     const probed = await this.tryProbe(device.ipAddress);
     await this.registry.updateProbe(id, {
       // On a failed re-probe keep the previously-known values rather than
@@ -199,31 +258,14 @@ export class ShellyController {
       throw new BadRequestException(`stage must be "stable" or "beta"`);
     }
     const device = await this.requireDeviceWithGeneration(id);
-    await this.firmware.startUpdate(
-      {
-        ipAddress: device.ipAddress,
-        generation: device.generation,
-        username: body?.username,
-        currentPassword: body?.currentPassword,
-      },
-      stage,
-      id,
-    );
+    await this.callDevice(device, (target) => this.firmware.startUpdate(target, stage));
     return { started: true, stage };
   }
 
   @Get('devices/:id/firmware')
-  async firmwareStatus(
-    @Param('id', ParseIntPipe) id: number,
-    @Query() query: DeviceInfoQuery,
-  ): Promise<FirmwareStatus> {
+  async firmwareStatus(@Param('id', ParseIntPipe) id: number): Promise<FirmwareStatus> {
     const device = await this.requireDeviceWithGeneration(id);
-    return this.firmware.getStatus({
-      ipAddress: device.ipAddress,
-      generation: device.generation,
-      username: query.username,
-      currentPassword: query.currentPassword,
-    });
+    return this.callDevice(device, (target) => this.firmware.getStatus(target));
   }
 
   @Get('devices/firmware')
@@ -231,14 +273,14 @@ export class ShellyController {
     const devices = await this.registry.list();
     return Promise.all(
       devices.map(async (device): Promise<FirmwareOverviewEntry> => {
-        if (device.generation === null) {
+        const generation = device.generation;
+        if (generation === null) {
           return { deviceId: device.id, status: null, error: 'device generation is unknown; probe it first' };
         }
         try {
-          const status = await this.firmware.getStatus({
-            ipAddress: device.ipAddress,
-            generation: device.generation,
-          });
+          const status = await this.credentials.callDevice({ ...device, generation }, (target) =>
+            this.firmware.getStatus(target),
+          );
           return { deviceId: device.id, status, error: null };
         } catch (err) {
           return { deviceId: device.id, status: null, error: err instanceof Error ? err.message : String(err) };
@@ -262,20 +304,24 @@ export class ShellyController {
       throw new ConflictException(`a device with IP ${ipAddress} already exists`);
     }
     const name = (body?.name ?? '').trim() || ipAddress;
+    const adminPassword =
+      body?.adminPassword === undefined ? '' : requirePassword(body.adminPassword, 'adminPassword', { trim: false });
 
     // Probe is best-effort: a device that is offline at add time is still
     // persisted (with the probe error recorded) so the operator can re-probe
     // it later instead of losing the entry.
     const probed = await this.tryProbe(ipAddress);
+    const verified = adminPassword ? await this.verifyNewDevicePassword(ipAddress, probed, adminPassword) : null;
     try {
       return await this.registry.create({
         name,
         ipAddress,
         generation: probed.result?.generation ?? null,
         model: probed.result?.model ?? null,
-        authState: probed.result?.authState ?? 'unknown',
+        authState: verified === 'not-required' ? 'none' : (probed.result?.authState ?? 'unknown'),
         lastProbeAt: probed.at,
         lastProbeError: probed.error,
+        adminPassword: verified === 'not-required' || verified === null ? undefined : verified,
       });
     } catch (error) {
       // A concurrent add of the same address passed the check above and lost the unique key.
@@ -313,5 +359,6 @@ export class ShellyController {
     @Inject(DiscoveryService) protected readonly discovery: DiscoveryService,
     @Inject(ShellyDeviceApiService) protected readonly deviceApi: ShellyDeviceApiService,
     @Inject(ShellyFirmwareService) protected readonly firmware: ShellyFirmwareService,
+    @Inject(DeviceCredentialsService) protected readonly credentials: DeviceCredentialsService,
   ) {}
 }

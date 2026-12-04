@@ -17,6 +17,17 @@ export interface ShellyDeviceInfo {
   fetchedAt: string;
 }
 
+/** Device info plus whether the protected config read was challenged (server-side only, not part of the API). */
+export type ShellyDeviceInfoRead = ShellyDeviceInfo & { authChallenged: boolean };
+
+/**
+ * Outcome of checking an admin password against the device:
+ * - `verified`     — the device challenged the request and accepted the password.
+ * - `not-required` — the device answered without asking for credentials, so it has no auth enabled.
+ * A wrong password throws `ShellyUnauthorizedError`.
+ */
+export type AdminPasswordCheck = 'verified' | 'not-required';
+
 export interface SetAdminPasswordInput extends DeviceTarget, DeviceCredentials {
   password: string;
 }
@@ -27,20 +38,43 @@ export class ShellyDeviceApiService {
   // types for injection — always inject by an explicit token.
   constructor(@Inject(ShellyHttpClient) private readonly http: ShellyHttpClient) {}
 
-  async getDeviceInfo(target: DeviceTarget & DeviceCredentials): Promise<ShellyDeviceInfo> {
+  /**
+   * Status and config. The config read (Gen1 `/settings`, Gen2+ `Shelly.GetConfig`) is protected whenever auth is on,
+   * so `authChallenged` tells whether the device still asks for a password.
+   */
+  async getDeviceInfo(target: DeviceTarget & DeviceCredentials): Promise<ShellyDeviceInfoRead> {
     const [status, config] = await Promise.all(
       target.generation === 1
         ? [
             this.http.getJson(`http://${target.ipAddress}/status`, target),
-            this.http.getJson(`http://${target.ipAddress}/settings`, target),
+            this.http.getJsonWithAuthInfo(`http://${target.ipAddress}/settings`, target),
           ]
         : [
             this.http.getJson(`http://${target.ipAddress}/rpc/Shelly.GetStatus`, target),
-            this.http.getJson(`http://${target.ipAddress}/rpc/Shelly.GetConfig`, target),
+            this.http.getJsonWithAuthInfo(`http://${target.ipAddress}/rpc/Shelly.GetConfig`, target),
           ],
     );
 
-    return { generation: target.generation, status, config, fetchedAt: new Date().toISOString() };
+    return {
+      generation: target.generation,
+      status,
+      config: config.json,
+      fetchedAt: new Date().toISOString(),
+      authChallenged: config.authenticated,
+    };
+  }
+
+  /**
+   * Checks a password with one read that is protected whenever auth is on (Gen1 `/settings`, Gen2+
+   * `Shelly.GetConfig`; the `/shelly` and `Shelly.GetDeviceInfo` reads stay open and prove nothing).
+   */
+  async verifyAdminPassword(target: DeviceTarget & DeviceCredentials): Promise<AdminPasswordCheck> {
+    const url =
+      target.generation === 1
+        ? `http://${target.ipAddress}/settings`
+        : `http://${target.ipAddress}/rpc/Shelly.GetConfig`;
+    const { authenticated } = await this.http.getJsonWithAuthInfo(url, target);
+    return authenticated ? 'verified' : 'not-required';
   }
 
   async setAdminPassword(input: SetAdminPasswordInput): Promise<void> {
