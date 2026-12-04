@@ -60,7 +60,7 @@ The interface adapts to smaller screens automatically.
 
 ### Navigation on a phone
 
-On screens narrower than 768 px, the top bar shows the title of the page, with a back arrow where the page has one. The bar at the bottom holds **Dashboard**, **Resources**, **Projects**, **Messages** (with the number of unread messages) and **More**. A tab you have no access to is left out.
+On screens narrower than 768 px, the top bar shows the title of the page, with a back arrow where the page has one. The bar at the bottom holds **Dashboard**, **Resources**, **Projects**, **Messages** (with the number of unread messages) and **More**. A tab you have no access to is not shown; its place stays empty.
 
 **More** opens a sheet with all other pages, the help links and your account row: your name leads to **Account & security**, next to it are the buttons for the color mode, the language and logging out, and **⋯** holds **Logout everywhere** and, where available, **Install app**. Close the sheet by tapping outside it or **More** again.
 

@@ -60,7 +60,7 @@ Die Benutzeroberfläche passt sich automatisch an kleinere Bildschirme an.
 
 ### Navigation auf dem Handy
 
-Auf Bildschirmen, die schmaler als 768 px sind, zeigt die obere Leiste den Titel der Seite, mit einem Zurück-Pfeil, wenn die Seite einen hat. Die Leiste unten enthält **Dashboard**, **Ressourcen**, **Projekte**, **Nachrichten** (mit der Anzahl ungelesener Nachrichten) und **Mehr**. Ein Tab, auf den Sie keinen Zugriff haben, fehlt.
+Auf Bildschirmen, die schmaler als 768 px sind, zeigt die obere Leiste den Titel der Seite, mit einem Zurück-Pfeil, wenn die Seite einen hat. Die Leiste unten enthält **Dashboard**, **Ressourcen**, **Projekte**, **Nachrichten** (mit der Anzahl ungelesener Nachrichten) und **Mehr**. Ein Tab, auf den Sie keinen Zugriff haben, wird nicht angezeigt; sein Platz bleibt leer.
 
 **Mehr** öffnet ein Blatt mit allen weiteren Seiten, den Hilfelinks und Ihrer Kontozeile: Ihr Name führt zu **Konto & Sicherheit**, daneben liegen die Schaltflächen für Darstellung, Sprache und Abmelden, und **⋯** enthält **Überall abmelden** und, sofern verfügbar, **App installieren**. Sie schließen das Blatt, indem Sie daneben oder erneut auf **Mehr** tippen.
 
