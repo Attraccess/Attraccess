@@ -43,7 +43,7 @@ export function MoreSheet({ id, isOpen, onOpenChange }: MoreSheetProps) {
         <MoreSheetNavigation onNavigate={close} />
         <MoreSheetHelpLinks onNavigate={close} />
       </DrawerBody>
-      <MoreSheetAccount onNavigate={close} />
+      <MoreSheetAccount onClose={close} />
     </StandardDrawer>
   );
 }

@@ -18,6 +18,8 @@ export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps
     isActive && 'font-semibold',
   );
   const dataCy = `mobile-more-tile-${item.href.replace(/^\//, '')}`;
+  // A short label is for the eye; screen readers get the full name, which contains it.
+  const ariaLabel = item.shortLabel !== item.label ? item.label : undefined;
   const content = (
     <>
       <span
@@ -43,6 +45,7 @@ export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps
         target="_blank"
         rel="noopener noreferrer"
         className={className}
+        aria-label={ariaLabel}
         onClick={onNavigate}
         data-cy={dataCy}
       >
@@ -55,6 +58,7 @@ export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps
     <Link
       to={item.href}
       className={className}
+      aria-label={ariaLabel}
       aria-current={isActive ? 'page' : undefined}
       onClick={onNavigate}
       data-cy={dataCy}

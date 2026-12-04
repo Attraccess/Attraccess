@@ -14,10 +14,11 @@ export function MoreSheetNavigation({ onNavigate }: { onNavigate: () => void }) 
   return (
     <>
       {mainItems.length > 0 && <MoreSheetTileGrid items={mainItems} activeHref={activeHref} onNavigate={onNavigate} />}
-      {otherGroups.map((group) => (
-        <section key={group.id} aria-labelledby={headingId + group.id}>
+      {otherGroups.map((group, index) => (
+        // By index: a plugin's group id may contain characters that do not work in an id reference.
+        <section key={group.id} aria-labelledby={`${headingId}-${index}`}>
           <h2
-            id={headingId + group.id}
+            id={`${headingId}-${index}`}
             className="px-1.5 pb-0.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-muted"
           >
             {group.label}

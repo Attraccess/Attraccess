@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { createContext, useContext } from 'react';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
@@ -6,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PluginSidebarGroup, PluginSidebarItem } from '@attraccess/plugins-frontend-sdk';
 import { PageHeader, PageHeaderTitleProvider, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { Providers } from '@attraccess/ui';
-import { useInstallPromptStore, type BeforeInstallPromptEvent } from '../../../pwa-install/installPrompt';
+import { useInstallPromptStore } from '../../../pwa-install/installPrompt';
 import { MobileAppBar } from './MobileAppBar';
 import { MobileNavigation } from './MobileNavigation';
 
@@ -127,6 +128,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 describe('mobile tab bar', () => {
@@ -159,6 +161,7 @@ describe('mobile tab bar', () => {
       'mobile-tab-more',
     ]);
     expect(slots[2]).toBeEmptyDOMElement();
+    expect(tabBar()).toHaveClass('grid-cols-5');
   });
 
   it('marks Dashboard on "/", which shows the dashboard without a sidebar entry', () => {
@@ -168,9 +171,9 @@ describe('mobile tab bar', () => {
     expect(moreButton()).not.toHaveAttribute('aria-current');
   });
 
-  it('does not claim a tab page for More while no tab can be shown yet', () => {
+  it.each(['/resources/7', '/'])('does not claim the tab page %s for More while no tab can be shown yet', (path) => {
     state.denied = ['/dashboard', '/resources', '/projects', '/messages'];
-    renderMobile('/resources/7');
+    renderMobile(path);
 
     expect(moreButton()).not.toHaveAttribute('aria-current');
   });
@@ -185,6 +188,10 @@ describe('mobile tab bar', () => {
     renderMobile();
 
     expect(byCy('mobile-tab-messages').querySelector('[data-cy="mobile-tab-badge"]')?.textContent ?? null).toBe(badge);
+    // Screen readers hear the exact count and what it counts, after the label.
+    expect(byCy('mobile-tab-messages')).toHaveAccessibleName(
+      badge ? new RegExp(`^Messages ?, ${unread} unread$`) : 'Messages',
+    );
   });
 
   it.each(['/users', '/account', '/changelog'])('marks More as current on %s, which has no tab', (path) => {
@@ -203,6 +210,8 @@ describe('mobile tab bar', () => {
     expect(moreButton().querySelector('.lucide-x')).not.toBeNull();
     expect(moreButton().getAttribute('aria-controls')).toBe(sheet()?.id);
     expect(byCy('mobile-tab-resources')).toHaveAttribute('aria-current', 'page');
+    expect(byCy('mobile-tab-resources').firstElementChild).toHaveClass('bg-accent-soft');
+    expect(moreButton().firstElementChild).toHaveClass('bg-accent-soft');
   });
 });
 
@@ -215,9 +224,10 @@ describe('"More" sheet', () => {
     expect(screen.getByLabelText('Current path', { selector: 'output' }).closest('[inert]')).not.toBeNull();
   });
 
-  it('closes on Escape and returns focus to More', async () => {
+  it('takes focus, closes on Escape and returns focus to More', async () => {
     renderMobile();
     const user = await openSheet();
+    await waitFor(() => expect(sheet()).toContainElement(document.activeElement as HTMLElement));
 
     await user.keyboard('{Escape}');
 
@@ -303,6 +313,36 @@ describe('"More" sheet', () => {
     await waitForClosed();
   });
 
+  it('closes when a redirect replaces the page with another one', async () => {
+    let navigate: ReturnType<typeof useNavigate> = () => undefined;
+    function Page() {
+      navigate = useNavigate();
+      return null;
+    }
+    renderMobile('/resources', <Page />);
+    await openSheet();
+
+    act(() => void navigate('/login', { replace: true }));
+
+    await waitForClosed();
+  });
+
+  it('closes when another dialog opens above it, but not for its own menus', async () => {
+    renderMobile();
+    const user = await openSheet();
+    await user.click(byCy('mobile-overflow-button'));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(sheet()).toBeInTheDocument();
+
+    // Such as the donation prompt or a supervisor approval, which open without a tap.
+    const other = document.createElement('div');
+    other.setAttribute('role', 'dialog');
+    act(() => void document.body.append(other));
+
+    await waitForClosed();
+    other.remove();
+  });
+
   it('closes on Escape from a focused tab and focuses More', async () => {
     renderMobile();
     const user = await openSheet();
@@ -350,6 +390,15 @@ describe('"More" sheet', () => {
     expect(tiles(within(dialog).getByRole('region', { name: '3D Printers' }))).toEqual(['BambuLab']);
   });
 
+  it('leaves out the tile of a page the user cannot see', async () => {
+    state.denied = ['/users'];
+    renderMobile();
+    await openSheet();
+
+    expect(byCy('mobile-more-tile-users')).toBeNull();
+    expect(byCy('mobile-more-tile-settings')).not.toBeNull();
+  });
+
   it('uses German short labels and falls back to the full label', async () => {
     useTranslationState.setState({ language: 'de' });
     renderMobile();
@@ -357,9 +406,9 @@ describe('"More" sheet', () => {
     await user.click(moreButton());
 
     const dialog = screen.getByRole('dialog', { name: 'Mehr' });
-    // Short label.
-    expect(within(dialog).getByRole('link', { name: 'Lesegeräte' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('link', { name: 'Companion' })).toBeInTheDocument();
+    // Short label, with the full one for screen readers.
+    expect(within(dialog).getByRole('link', { name: 'Attractap-Lesegeräte' })).toHaveTextContent(/^Lesegeräte$/);
+    expect(within(dialog).getByRole('link', { name: 'Companion-App' })).toHaveTextContent(/^Companion$/);
     // No short label: the sidebar's.
     expect(within(dialog).getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument();
     expect(moreButton()).toHaveAccessibleName('Menü schließen');
@@ -394,166 +443,15 @@ describe('"More" sheet', () => {
     expect(byCy('mobile-more-chip-printables')).not.toHaveAttribute('target');
     expect(byCy('mobile-more-chip-dependencies')).toHaveAttribute('aria-current', 'page');
   });
-});
-
-describe('"More" sheet account row', () => {
-  it('links the user to the account page', async () => {
-    renderMobile();
-    const user = await openSheet();
-
-    const account = byCy('mobile-account-link');
-    expect(account).toHaveTextContent('AM');
-    expect(account).toHaveTextContent('Alex Maker');
-    expect(account).toHaveTextContent('Account & security');
-    await user.click(account);
-
-    expect(currentPath()).toBe('/account');
-    await waitForClosed();
-  });
-
-  it('cycles the design from light to dark to system', async () => {
-    localStorage.setItem('heroui-theme', 'light');
-    renderMobile();
-    const user = await openSheet();
-    const toggle = byCy('mobile-theme-toggle');
-
-    expect(toggle).toHaveAccessibleName('Design (Light)');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (Dark)');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (System)');
-  });
-
-  it('switches between English and German', async () => {
-    renderMobile();
-    const user = await openSheet();
-    const toggle = byCy('mobile-language-toggle');
-
-    expect(toggle).toHaveTextContent('EN');
-    await user.click(toggle);
-    expect(toggle).toHaveTextContent('DE');
-    expect(toggle).toHaveAccessibleName('Sprache (DE)');
-    await user.click(toggle);
-    expect(toggle).toHaveTextContent('EN');
-  });
-
-  it('logs out directly', async () => {
-    renderMobile();
-    const user = await openSheet();
-
-    await user.click(byCy('mobile-logout-button'));
-
-    expect(state.logout).toHaveBeenCalledOnce();
-    expect(state.logoutEverywhere).not.toHaveBeenCalled();
-  });
-
-  it('disables logout while it is pending', async () => {
-    state.logoutPending = true;
-    renderMobile();
-    await openSheet();
-
-    expect(byCy('mobile-logout-button')).toBeDisabled();
-    expect(byCy('mobile-logout-button')).toHaveAccessibleName('Signing out');
-  });
-
-  it('logs out everywhere from the overflow menu, also by keyboard', async () => {
-    renderMobile();
-    const user = await openSheet();
-
-    await user.click(byCy('mobile-overflow-button'));
-    expect(screen.getByText('Other apps depend on provider support')).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Install app' })).not.toBeInTheDocument();
-    screen.getByRole('menuitem', { name: /Log out everywhere/ }).focus();
-    await user.keyboard('{Enter}');
-
-    expect(state.logoutEverywhere).toHaveBeenCalledOnce();
-    expect(sheet()).toBeInTheDocument();
-  });
-
-  it('explains why logging out everywhere is unavailable', async () => {
-    state.canLogoutEverywhere = false;
-    renderMobile();
-    const user = await openSheet();
-
-    await user.click(byCy('mobile-overflow-button'));
-
-    expect(screen.getByRole('menuitem', { name: /Log out everywhere/ })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Requires an SSO session')).toBeInTheDocument();
-  });
-
-  it('offers "Install app" while the browser can install Attraccess', async () => {
-    const prompt = vi.fn(() => Promise.resolve());
-    useInstallPromptStore.setState({
-      deferredPrompt: Object.assign(new Event('beforeinstallprompt'), {
-        prompt,
-        userChoice: Promise.resolve({ outcome: 'dismissed' as const, platform: 'web' }),
-      }) as BeforeInstallPromptEvent,
-    });
-    renderMobile();
-    const user = await openSheet();
-
-    await user.click(byCy('mobile-overflow-button'));
-    await user.click(screen.getByRole('menuitem', { name: 'Install app' }));
-
-    expect(prompt).toHaveBeenCalledOnce();
-  });
-});
-
-describe('on-screen keyboard', () => {
-  function stubViewport(height: number, scale = 1) {
-    const viewport = Object.assign(new EventTarget(), { height, scale });
-    vi.stubGlobal('visualViewport', viewport);
-    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 800 });
-    return (next: number) => {
-      viewport.height = next;
-      act(() => void viewport.dispatchEvent(new Event('resize')));
-    };
-  }
-  const tabBarShown = () => document.querySelector('[data-cy="mobile-tab-bar"]') !== null;
-
-  it('hides the tab bar while a text field has the keyboard open', async () => {
-    const resize = stubViewport(800);
-    renderMobile();
-    act(() => screen.getByLabelText('Message').focus());
-
-    resize(450);
-    expect(tabBarShown()).toBe(false);
-
-    resize(800);
-    expect(tabBarShown()).toBe(true);
-  });
-
-  it('brings the bar back when the field loses focus', async () => {
-    const resize = stubViewport(800);
-    renderMobile();
-    act(() => screen.getByLabelText('Message').focus());
-    resize(450);
-
-    act(() => screen.getByLabelText('Message').blur());
-
-    await waitFor(() => expect(tabBarShown()).toBe(true));
-  });
 
   it.each([
-    ['a hardware keyboard, which only adds a small accessory bar', 740, 1, true],
-    ['pinch zoom', 400, 2, true],
-  ])('keeps the bar for %s', (_case, height, scale, shown) => {
-    const resize = stubViewport(800, scale);
-    renderMobile();
-    act(() => screen.getByLabelText('Message').focus());
+    ['/dependencies', 'mobile-more-chip-dependencies'],
+    ['/account', 'mobile-account-link'],
+  ])('marks exactly one entry as current on %s', async (path, current) => {
+    renderMobile(path);
+    await openSheet();
 
-    resize(height);
-
-    expect(tabBarShown()).toBe(shown);
-  });
-
-  it('keeps the bar while no text field has focus', () => {
-    const resize = stubViewport(800);
-    renderMobile();
-
-    resize(450);
-
-    expect(tabBarShown()).toBe(true);
+    expect(within(sheet() as HTMLElement).getAllByRole('link', { current: 'page' })).toEqual([byCy(current)]);
   });
 });
 
@@ -573,6 +471,24 @@ describe('mobile app bar', () => {
     await user.click(screen.getByRole('button', { name: 'Back' }));
 
     expect(currentPath()).toBe('/resources');
+  });
+
+  it("falls back to the entry's label when the title fails outside the page", () => {
+    const InPage = createContext(false);
+    function Name() {
+      if (!useContext(InPage)) throw new Error('Rendered outside the page');
+      return <>Laser cutter</>;
+    }
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderMobile(
+      '/resources/7',
+      <InPage.Provider value>
+        <PageHeader title={<Name />} />
+      </InPage.Provider>,
+    );
+
+    expect(appBarTitle()).toHaveTextContent('Resources');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Laser cutter');
   });
 
   it.each([

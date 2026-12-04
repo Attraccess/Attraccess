@@ -22,6 +22,7 @@
   "accountAndSecurity": "Account & security",
   "moreOptions": "More options",
   "back": "Back",
+  "unreadCount": "{{count}} unread",
   "groups": {
     "##default##": {
       "items": {

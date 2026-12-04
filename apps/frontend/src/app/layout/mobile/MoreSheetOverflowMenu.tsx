@@ -15,8 +15,11 @@ import { useInstallApp } from '../../../pwa-install';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 
-/** The rarer account actions: "Log out everywhere" and, where the browser offers it, "Install app". */
-export function MoreSheetOverflowMenu() {
+/**
+ * The rarer account actions: "Log out everywhere" and, where the browser offers it, "Install app". Both close the
+ * sheet first (`onClose`): logging out may stay on the same page, and installing may open its own dialog.
+ */
+export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslations({ en, de });
   const {
     logoutEverywhere,
@@ -41,6 +44,7 @@ export function MoreSheetOverflowMenu() {
         <DropdownMenu
           aria-label={t('moreOptions')}
           onAction={(key) => {
+            onClose();
             if (key === 'logout-everywhere') logoutEverywhere();
             if (key === 'install-app') installApp.install();
           }}

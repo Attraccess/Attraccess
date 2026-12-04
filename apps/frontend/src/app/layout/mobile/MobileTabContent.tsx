@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 import { Badge, cn } from '@heroui/react';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import de from '../sidebar.de.json';
+import en from '../sidebar.en.json';
 
 interface MobileTabContentProps {
   icon: ReactNode;
@@ -10,6 +13,8 @@ interface MobileTabContentProps {
 
 /** Icon in the "active" pill above the one-line label of a mobile tab bar slot. */
 export function MobileTabContent({ icon, label, isActive, badgeCount }: MobileTabContentProps) {
+  const { t } = useTranslations({ en, de });
+
   return (
     <>
       <span
@@ -21,7 +26,15 @@ export function MobileTabContent({ icon, label, isActive, badgeCount }: MobileTa
         {badgeCount ? (
           <Badge.Anchor>
             {icon}
-            <Badge color="accent" variant="primary" size="sm" className="rounded-full" data-cy="mobile-tab-badge">
+            {/* Screen readers hear the count after the label, with what it counts. */}
+            <Badge
+              color="accent"
+              variant="primary"
+              size="sm"
+              className="rounded-full"
+              aria-hidden
+              data-cy="mobile-tab-badge"
+            >
               {badgeCount > 99 ? '99+' : badgeCount}
             </Badge>
           </Badge.Anchor>
@@ -30,6 +43,7 @@ export function MobileTabContent({ icon, label, isActive, badgeCount }: MobileTa
         )}
       </span>
       <span className="w-full truncate text-center text-[10.5px] leading-tight">{label}</span>
+      {!!badgeCount && <span className="sr-only">{`, ${t('unreadCount', { count: badgeCount })}`}</span>}
     </>
   );
 }

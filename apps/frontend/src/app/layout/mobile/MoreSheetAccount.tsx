@@ -12,8 +12,11 @@ import { MoreSheetOverflowMenu } from './MoreSheetOverflowMenu';
 
 const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
 
-/** The sheet's footer row: the account link, design and language switches, and logout. */
-export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
+/**
+ * The sheet's footer row: the account link, design and language switches, and logout. `onClose` closes the sheet on
+ * the way to /account and before logging out, which may stay on the same page.
+ */
+export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
   const { t, language, setLanguage } = useTranslations({ en, de });
   const { user, logout, logoutPending, logoutPendingLabel } = useAuth();
   const { theme, setTheme } = useAppTheme();
@@ -28,7 +31,7 @@ export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
         to="/account"
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-foreground no-underline focus-visible:outline-2 focus-visible:outline-focus"
         aria-current={pathname === '/account' ? 'page' : undefined}
-        onClick={onNavigate}
+        onClick={onClose}
         data-cy="mobile-account-link"
       >
         <Avatar className="size-8 shrink-0">
@@ -67,12 +70,15 @@ export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
         className="size-[44px] shrink-0"
         aria-label={logoutPending ? logoutPendingLabel : t('logout')}
         isDisabled={logoutPending}
-        onPress={() => logout()}
+        onPress={() => {
+          onClose();
+          logout();
+        }}
         data-cy="mobile-logout-button"
       >
         <LogOutIcon className="size-5" />
       </Button>
-      <MoreSheetOverflowMenu />
+      <MoreSheetOverflowMenu onClose={onClose} />
     </div>
   );
 }

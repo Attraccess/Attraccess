@@ -1,0 +1,169 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { Providers } from '@attraccess/ui';
+import { useInstallPromptStore, type BeforeInstallPromptEvent } from '../../../pwa-install/installPrompt';
+import { MoreSheetAccount } from './MoreSheetAccount';
+
+const state = vi.hoisted(() => ({
+  logout: vi.fn(),
+  logoutEverywhere: vi.fn(),
+  logoutPending: false,
+  canLogoutEverywhere: true,
+}));
+
+vi.mock('../../../hooks/useAuth', () => ({
+  useAuth: () => ({
+    user: { id: 1, username: 'amaker', firstName: 'Alex', lastName: 'Maker' },
+    logout: state.logout,
+    logoutEverywhere: state.logoutEverywhere,
+    logoutEverywhereLabel: 'Log out everywhere',
+    logoutUnavailableReason: 'Requires an SSO session',
+    logoutPending: state.logoutPending,
+    canLogoutEverywhere: state.canLogoutEverywhere,
+    logoutPendingLabel: 'Signing out',
+    logoutProviderNotice: 'Other apps depend on provider support',
+  }),
+}));
+
+const onClose = vi.fn();
+
+function CurrentPath() {
+  return <output aria-label="Current path">{useLocation().pathname}</output>;
+}
+
+function renderAccountRow() {
+  render(
+    <MemoryRouter initialEntries={['/resources']}>
+      <Providers>
+        <MoreSheetAccount onClose={onClose} />
+        <CurrentPath />
+      </Providers>
+    </MemoryRouter>,
+  );
+  return userEvent.setup();
+}
+
+const byCy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLElement;
+const logoutEverywhereItem = () => screen.getByRole('menuitem', { name: /Log out everywhere/ });
+/** Whether the sheet was closed before `action` ran. */
+const closedBefore = (action: { mock: { invocationCallOrder: number[] } }) =>
+  onClose.mock.invocationCallOrder[0] < action.mock.invocationCallOrder[0];
+
+beforeEach(() => {
+  onClose.mockClear();
+  state.logout.mockClear();
+  state.logoutEverywhere.mockClear();
+  state.logoutPending = false;
+  state.canLogoutEverywhere = true;
+  useTranslationState.setState({ language: 'en' });
+  useInstallPromptStore.setState({ deferredPrompt: null });
+});
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('"More" sheet account row', () => {
+  it('links the user to the account page and closes the sheet', async () => {
+    const user = renderAccountRow();
+
+    const account = byCy('mobile-account-link');
+    expect(account).toHaveTextContent('AM');
+    expect(account).toHaveTextContent('Alex Maker');
+    expect(account).toHaveTextContent('Account & security');
+    await user.click(account);
+
+    expect(screen.getByLabelText('Current path')).toHaveTextContent('/account');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('cycles the design from light to dark to system', async () => {
+    localStorage.setItem('heroui-theme', 'light');
+    const user = renderAccountRow();
+    const toggle = byCy('mobile-theme-toggle');
+
+    expect(toggle).toHaveAccessibleName('Design (Light)');
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName('Design (Dark)');
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName('Design (System)');
+  });
+
+  it('switches between English and German', async () => {
+    const user = renderAccountRow();
+    const toggle = byCy('mobile-language-toggle');
+
+    expect(toggle).toHaveTextContent('EN');
+    await user.click(toggle);
+    expect(toggle).toHaveTextContent('DE');
+    expect(toggle).toHaveAccessibleName('Sprache (DE)');
+    await user.click(toggle);
+    expect(toggle).toHaveTextContent('EN');
+  });
+
+  it('closes the sheet and logs out directly', async () => {
+    const user = renderAccountRow();
+
+    await user.click(byCy('mobile-logout-button'));
+
+    expect(state.logout).toHaveBeenCalledOnce();
+    expect(state.logoutEverywhere).not.toHaveBeenCalled();
+    // Logging out on "/" stays on "/", so no navigation would close the sheet.
+    expect(closedBefore(state.logout)).toBe(true);
+  });
+
+  it('disables both ways to log out while logging out is pending', async () => {
+    state.logoutPending = true;
+    const user = renderAccountRow();
+
+    expect(byCy('mobile-logout-button')).toBeDisabled();
+    expect(byCy('mobile-logout-button')).toHaveAccessibleName('Signing out');
+    await user.click(byCy('mobile-overflow-button'));
+    expect(logoutEverywhereItem()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('closes the sheet and logs out everywhere from the overflow menu, also by keyboard', async () => {
+    const user = renderAccountRow();
+
+    await user.click(byCy('mobile-overflow-button'));
+    expect(screen.getByText('Other apps depend on provider support')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Install app' })).not.toBeInTheDocument();
+    logoutEverywhereItem().focus();
+    await user.keyboard('{Enter}');
+
+    expect(state.logoutEverywhere).toHaveBeenCalledOnce();
+    expect(closedBefore(state.logoutEverywhere)).toBe(true);
+  });
+
+  it('explains why logging out everywhere is unavailable', async () => {
+    state.canLogoutEverywhere = false;
+    const user = renderAccountRow();
+
+    await user.click(byCy('mobile-overflow-button'));
+
+    expect(logoutEverywhereItem()).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('Requires an SSO session')).toBeInTheDocument();
+  });
+
+  it('offers "Install app" while the browser can install Attraccess, closing the sheet first', async () => {
+    const prompt = vi.fn(() => Promise.resolve());
+    useInstallPromptStore.setState({
+      deferredPrompt: Object.assign(new Event('beforeinstallprompt'), {
+        prompt,
+        userChoice: Promise.resolve({ outcome: 'dismissed' as const, platform: 'web' }),
+      }) as BeforeInstallPromptEvent,
+    });
+    const user = renderAccountRow();
+
+    await user.click(byCy('mobile-overflow-button'));
+    await user.click(screen.getByRole('menuitem', { name: 'Install app' }));
+
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(closedBefore(prompt)).toBe(true);
+  });
+});

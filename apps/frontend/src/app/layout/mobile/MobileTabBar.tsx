@@ -27,13 +27,14 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
   const { pathname } = useLocation();
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   // "/" shows the dashboard for anyone with pins, but no sidebar entry points there.
+  const tabPathname = pathname === '/' ? '/dashboard' : pathname;
   const activeHref = sidebarHref ?? (pathname === '/' ? '/dashboard' : undefined);
 
   const slots = MOBILE_TAB_PATHS.map((path) => ({ path, item: defaultGroupItems?.find((item) => item.href === path) }));
   // With no tab at all the navigation has not loaded yet, so "More" must not claim a tab page as its own.
   const isOnTab = slots.some(({ item }) => item)
     ? slots.some(({ item }) => item && item.href === activeHref)
-    : !!activeSidebarHref([...MOBILE_TAB_PATHS], pathname);
+    : !!activeSidebarHref([...MOBILE_TAB_PATHS], tabPathname);
   const isMoreActive = isMoreOpen || !isOnTab;
 
   return (
