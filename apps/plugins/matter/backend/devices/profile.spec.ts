@@ -33,15 +33,20 @@ describe('capability profile mapping', () => {
     });
   });
 
-  it('picks exactly one primary profile by priority', () => {
-    const profile = (...ids: number[]) => deriveProfile(deriveCapabilities(ids.map((id) => server(id))));
-    expect(profile(0x0006)).toBe('on_off_actuator');
-    expect(profile(0x0006, 0x0008)).toBe('dimmable_actuator');
-    expect(profile(0x0045)).toBe('contact_sensor');
-    expect(profile(0x0406)).toBe('occupancy_sensor');
+  it('picks exactly one primary profile in catalogue precedence', () => {
+    const profile = (...ids: number[]) => deriveProfile(ids.map((id) => server(id)));
+    expect(profile(0x0006)).toBe('onOff');
+    expect(profile(0x0006, 0x0008)).toBe('dimmable');
+    expect(profile(0x0045)).toBe('contact');
+    expect(profile(0x0406)).toBe('occupancy');
+    expect(profile(0x0402, 0x0405)).toBe('humidity');
     expect(profile(0x0101, 0x0006)).toBe('lock');
-    expect(profile(0x0090)).toBe('power_meter');
-    expect(profile(0x0006, 0x0090)).toBe('on_off_actuator');
+    expect(profile(0x0090)).toBe('electricalPower');
+    expect(profile(0x0090, 0x0091)).toBe('electricalEnergy');
+    expect(profile(0x0006, 0x0090, 0x0402)).toBe('onOff');
+    expect(deriveProfile([server(0x002f, 0b10)])).toBe('battery');
+    // Reachability and health describe the node: never an endpoint's primary profile.
+    expect(profile(0x0028)).toBe('generic');
     expect(profile(0xfff1_0001)).toBe('generic');
     expect(deriveProfile([], [0x000e])).toBe('bridge_aggregator');
   });
@@ -50,5 +55,16 @@ describe('capability profile mapping', () => {
     expect(stateKeyFor(0x0006, 0)).toBe('onOff.onOff');
     expect(stateKeyFor(0x0006, 0x4001)).toBe('onOff.attr16385');
     expect(stateKeyFor(0xfff1_0001, 0)).toBeNull();
+  });
+
+  it('maps the clusters the standard profiles read to named state keys (ATT-1009)', () => {
+    expect(stateKeyFor(0x0402, 0)).toBe('temperatureMeasurement.measuredValue');
+    expect(stateKeyFor(0x0405, 0)).toBe('relativeHumidityMeasurement.measuredValue');
+    expect(stateKeyFor(0x002f, 0x000c)).toBe('powerSource.batPercentRemaining');
+    expect(stateKeyFor(0x002f, 0x000e)).toBe('powerSource.batChargeLevel');
+    expect(stateKeyFor(0x0090, 0x0004)).toBe('electricalPowerMeasurement.voltage');
+    expect(stateKeyFor(0x0091, 0x0002)).toBe('electricalEnergyMeasurement.cumulativeEnergyExported');
+    expect(stateKeyFor(0x0028, 0x0011)).toBe('basicInformation.reachable');
+    expect(stateKeyFor(0x0039, 0x0011)).toBe('bridgedDeviceBasicInformation.reachable');
   });
 });

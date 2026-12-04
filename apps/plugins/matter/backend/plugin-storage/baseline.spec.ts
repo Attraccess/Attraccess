@@ -12,6 +12,7 @@ import {
   MATTER_TABLES,
   NODE_V3_FIELDS,
   ENDPOINT_STATE_V4_FIELDS,
+  ENDPOINT_STATE_V5_FIELDS,
   RECONCILIATION_V4_FIELDS,
   V4_TABLES,
 } from './tables';
@@ -222,10 +223,20 @@ describe('Matter storage baseline', () => {
     }
   });
 
-  it('declares the head as the baseline plus the version 2 indexes and the version 3 and 4 columns', () => {
+  it('adds the nullable energy counter event column in version 5, without a data step', () => {
+    const v5 = MATTER_STORAGE.migrations[4];
+    expect(v5).toMatchObject({ version: 5, name: 'energy-counter-events' });
+    expect(v5.data).toBeUndefined();
+    expect((v5.steps ?? []).map((step) => (step.op === 'addColumn' ? [step.table, step.field] : step.op))).toEqual([
+      ['endpointState', 'counterEvent'],
+    ]);
+    expect(ENDPOINT_STATE_V5_FIELDS.counterEvent.nullable).toBe(true);
+  });
+
+  it('declares the head as the baseline plus the version 2 indexes and the version 3, 4 and 5 columns', () => {
     const added: Record<string, Record<string, unknown>> = {
       nodes: NODE_V3_FIELDS,
-      endpointState: ENDPOINT_STATE_V4_FIELDS,
+      endpointState: { ...ENDPOINT_STATE_V4_FIELDS, ...ENDPOINT_STATE_V5_FIELDS },
       reconciliationStatus: RECONCILIATION_V4_FIELDS,
     };
     for (const [name, table] of Object.entries(MATTER_TABLES)) {

@@ -84,6 +84,7 @@ const ROUTES: Route[] = [
   [MatterDevicesController, 'forceRemove', 'nodeForceRemove', 'post', `/matter/nodes/${ID}/force-remove`],
   [MatterDevicesController, 'updateEndpoint', 'endpointUpdate', 'patch', `/matter/endpoints/${ID}`],
   [MatterDevicesController, 'endpointState', 'endpointState', 'get', `/matter/endpoints/${ID}/state`],
+  [MatterDevicesController, 'profileCatalogue', 'profileCatalogue', 'get', '/matter/profiles'],
   [MatterDevicesController, 'reconciliationStatus', 'reconciliationStatus', 'get', '/matter/reconciliation'],
   [MatterDevicesController, 'trigger', 'reconciliationRun', 'post', '/matter/reconciliation'],
   [MatterCommissioningController, 'start', 'commissioningStart', 'post', '/matter/commissioning/sessions'],
@@ -197,6 +198,7 @@ describe('Matter route permissions', () => {
         'nodeHealth',
         'nodeHistory',
         'nodeList',
+        'profileCatalogue',
         'reconciliationStatus',
       ].sort(),
     );

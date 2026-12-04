@@ -334,7 +334,7 @@ describe('Matter lifecycle actions', () => {
       expect(repaired).toMatchObject({ lifecycleState: 'unclaimed', detachedReason: null, softwareVersion: 9 });
       expect(lastAudit()).toMatchObject({ action: 'matter.node_repaired', details: { reattached: true } });
       const profiles = (await h.tables.endpoints.find()).filter((e) => e.removedAt === null);
-      expect(profiles.map((e) => [e.endpointId, e.profile])).toEqual([[1, 'contact_sensor']]);
+      expect(profiles.map((e) => [e.endpointId, e.profile])).toEqual([[1, 'contact']]);
     });
 
     it('refreshes a claimed node without changing its state', async () => {

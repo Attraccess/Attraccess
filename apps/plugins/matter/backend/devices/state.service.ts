@@ -8,6 +8,11 @@ import { MatterChangeBus, type MatterExternalChange } from './change-bus';
 import { pruneCommands } from './commands';
 import type { MatterEndpoint } from './entities';
 import { stateKeyFor } from './profile';
+import type { CapabilityState, CounterEvent } from '../../shared/profiles';
+import { capabilityStates } from '../profiles/capabilities';
+import { matchProfiles } from '../profiles/matching';
+import { CUMULATIVE_ENERGY_STATE_KEYS, detectCounterEvent } from '../profiles/normalize';
+import type { MatterNodeHealth } from './entities';
 import {
   TIMEOUT_OUTCOME,
   applyOutcome,
@@ -119,34 +124,62 @@ export class MatterStateService {
   // --- reads ---------------------------------------------------------------------------------------------------
 
   async read(endpointRef: string, now: number = Date.now()): Promise<StateEntryView[]> {
-    const rows = await this.storage.tables.endpointState.find({
-      where: { endpointRef },
-      orderBy: [{ field: 'stateKey', direction: 'asc' }],
-    });
+    const rows = await this.stateRows(endpointRef);
     const liveness = rows.length === 0 ? null : await this.livenessOf(endpointRef);
     return rows.map((row) => toView(row, now, liveness));
   }
 
   /**
-   * The node's subscription vouches for its unchanged values while it is alive (reachable or sleeping), and a node's
-   * silence window is the least time its values stay current: a sleeping ICD's values do not go stale while it sleeps.
+   * The state entries (unchanged, as `read` returns them) and the endpoint's normalized capabilities: every standard
+   * profile it matches, with values, units, quality, freshness, constraints, command availability and provenance.
    */
+  async readCapabilities(
+    endpointRef: string,
+    now: number = Date.now(),
+  ): Promise<{ states: StateEntryView[]; capabilities: CapabilityState[] }> {
+    const { tables } = this.storage;
+    const [rows, endpoint] = await Promise.all([this.stateRows(endpointRef), tables.endpoints.get(endpointRef)]);
+    if (!endpoint) return { states: [], capabilities: [] };
+    const [node, health, clusters] = await Promise.all([
+      tables.nodes.get(endpoint.nodeRef),
+      tables.nodeHealth.get(endpoint.nodeRef) as Promise<MatterNodeHealth | null>,
+      tables.endpointClusters.find({ where: { endpointRef, removedAt: null } }),
+    ]);
+    const states = rows.map((row) => toView(row, now, livenessFrom(health)));
+    const matches = matchProfiles({
+      clusters: clusters.map((cluster) => ({
+        clusterId: cluster.clusterId,
+        role: cluster.role,
+        featureMap: cluster.featureMap,
+        attributeIds: parseNumbers(cluster.attributeIds),
+        acceptedCommandIds: parseNumbers(cluster.acceptedCommandIds),
+      })),
+      deviceTypeIds: parseDeviceTypes(endpoint.deviceTypes),
+    });
+    const entries = states.map((view, index) => ({
+      ...view,
+      counterEvent: parseCounterEvent(rows[index].counterEvent),
+    }));
+    const capabilities = capabilityStates(matches, entries, {
+      vendorId: node?.vendorId ?? null,
+      productId: node?.productId ?? null,
+      lifecycleState: node?.lifecycleState ?? 'unclaimed',
+      health: health ? { state: health.healthState, since: health.healthSince } : null,
+    });
+    return { states, capabilities };
+  }
+
+  private stateRows(endpointRef: string) {
+    return this.storage.tables.endpointState.find({
+      where: { endpointRef },
+      orderBy: [{ field: 'stateKey', direction: 'asc' }],
+    });
+  }
+
   private async livenessOf(endpointRef: string): Promise<NodeLiveness | null> {
     const endpoint = await this.storage.tables.endpoints.get(endpointRef);
     if (!endpoint) return null;
-    const health = await this.storage.tables.nodeHealth.get(endpoint.nodeRef);
-    if (!health || health.connectionState === null) return null;
-    const alive = health.healthState === 'reachable' || health.healthState === 'sleeping';
-    return {
-      confirmedAt: alive && health.subscriptionActive ? health.lastContactAt : null,
-      windowMs: silenceWindowMs({
-        connectionState: health.connectionState as NodeHealth['connectionState'],
-        subscriptionActive: health.subscriptionActive === true,
-        maxIntervalSec: health.maxIntervalSec,
-        intermittent: health.intermittent === true,
-        icd: parseIcd(health.icd),
-      }),
-    };
+    return livenessFrom((await this.storage.tables.nodeHealth.get(endpoint.nodeRef)) as MatterNodeHealth | null);
   }
 
   // --- internal API for the commands ticket ------------------------------------------------------------------
@@ -309,6 +342,10 @@ export class MatterStateService {
       receivedAt,
     );
     if (!next) return void (delta.outOfOrder += 1);
+    if (!payload.fault && CUMULATIVE_ENERGY_STATE_KEYS.has(stateKey)) {
+      const event = detectCounterEvent(parseStored(row.reportedValue), payload.value, payload.observedAt);
+      if (event) next.counterEvent = JSON.stringify(event);
+    }
     await tables.endpointState.upsert(next, { conflictOn: ['id'] });
     delta.touched.add(resolved.endpoint.id);
     if (next.externalChangeAt !== null && next.externalChangeAt !== row.externalChangeAt) {
@@ -447,4 +484,43 @@ function parseStored(json: string | null): unknown {
   } catch {
     return null;
   }
+}
+
+/**
+ * The node's subscription vouches for its unchanged values while it is alive (reachable or sleeping), and a node's
+ * silence window is the least time its values stay current: a sleeping ICD's values do not go stale while it sleeps.
+ */
+function livenessFrom(health: MatterNodeHealth | null): NodeLiveness | null {
+  if (!health || health.connectionState === null) return null;
+  const alive = health.healthState === 'reachable' || health.healthState === 'sleeping';
+  return {
+    confirmedAt: alive && health.subscriptionActive ? health.lastContactAt : null,
+    windowMs: silenceWindowMs({
+      connectionState: health.connectionState as NodeHealth['connectionState'],
+      subscriptionActive: health.subscriptionActive === true,
+      maxIntervalSec: health.maxIntervalSec,
+      intermittent: health.intermittent === true,
+      icd: parseIcd(health.icd),
+    }),
+  };
+}
+
+function parseNumbers(json: string): number[] {
+  const parsed = parseStored(json);
+  return Array.isArray(parsed) ? parsed.filter((entry): entry is number => typeof entry === 'number') : [];
+}
+
+function parseDeviceTypes(json: string): number[] {
+  const parsed = parseStored(json);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map((entry) => (entry as { deviceTypeId?: unknown } | null)?.deviceTypeId)
+    .filter((id): id is number => typeof id === 'number');
+}
+
+function parseCounterEvent(json: string | null): CounterEvent | null {
+  const parsed = parseStored(json) as Partial<CounterEvent> | null;
+  if (!parsed || (parsed.kind !== 'reset' && parsed.kind !== 'wrap') || typeof parsed.at !== 'string') return null;
+  const previousValue = typeof parsed.previousValue === 'number' ? parsed.previousValue : null;
+  return { kind: parsed.kind, previousValue, at: parsed.at };
 }

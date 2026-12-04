@@ -8,6 +8,9 @@ import type {
   MatterNodeHealth,
 } from './entities';
 import { silenceWindowMs } from './health';
+import { primaryProfileOf, type MatchedProfileView } from '../../shared/profiles';
+import { matchedProfileView } from '../profiles/capabilities';
+import { matchProfiles } from '../profiles/matching';
 
 export function nodeView(node: MatterNode) {
   return {
@@ -55,7 +58,8 @@ export function endpointView(endpoint: MatterEndpoint) {
     endpointId: endpoint.endpointId,
     parentEndpointId: endpoint.parentEndpointId,
     deviceTypes: JSON.parse(endpoint.deviceTypes) as { deviceTypeId: number; revision: number }[],
-    profile: endpoint.profile,
+    /** The primary profile, for display. A key stored before the profile catalogue reads as its catalogue key. */
+    profile: primaryProfileOf(endpoint.profile),
     metadata: { displayName: endpoint.displayName, description: endpoint.description, location: endpoint.location },
     bridged: endpoint.bridged
       ? {
@@ -93,15 +97,38 @@ export function capabilityView(capability: MatterEndpointCapability) {
   };
 }
 
-export function nodeDetailView(detail: {
-  node: MatterNode;
-  fabric: MatterFabric | null;
-  endpoints: {
-    endpoint: MatterEndpoint;
-    clusters: MatterEndpointCluster[];
-    capabilities: MatterEndpointCapability[];
-  }[];
-}) {
+/** Every standard profile the endpoint matches, in catalogue precedence order. */
+export function endpointProfiles(
+  node: MatterNode,
+  endpoint: MatterEndpoint,
+  clusters: readonly MatterEndpointCluster[],
+  health: MatterNodeHealth | null,
+): MatchedProfileView[] {
+  const matches = matchProfiles({
+    clusters: clusters.map(clusterView),
+    deviceTypeIds: endpointView(endpoint).deviceTypes.map((type) => type.deviceTypeId),
+  });
+  const context = {
+    vendorId: node.vendorId,
+    productId: node.productId,
+    lifecycleState: node.lifecycleState,
+    health: health ? { state: health.healthState, since: health.healthSince } : null,
+  };
+  return matches.map((match) => matchedProfileView(match, context));
+}
+
+export function nodeDetailView(
+  detail: {
+    node: MatterNode;
+    fabric: MatterFabric | null;
+    endpoints: {
+      endpoint: MatterEndpoint;
+      clusters: MatterEndpointCluster[];
+      capabilities: MatterEndpointCapability[];
+    }[];
+  },
+  health: MatterNodeHealth | null = null,
+) {
   return {
     ...nodeView(detail.node),
     /** Every fabric the device is joined to, Attraccess's own included. Read-only: other ecosystems manage theirs. */
@@ -118,6 +145,8 @@ export function nodeDetailView(detail: {
       ...endpointView(endpoint),
       clusters: clusters.map(clusterView),
       capabilities: capabilities.map(capabilityView).sort((a, b) => a.capability.localeCompare(b.capability)),
+      /** Matched standard profiles in catalogue precedence; the first one that is not node-level is `profile`. */
+      profiles: endpointProfiles(detail.node, endpoint, clusters, health),
     })),
   };
 }

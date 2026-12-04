@@ -49,7 +49,7 @@ describe('Matter devices controller', () => {
     const detail = await controller.getNode(listed.id);
     expect(detail.endpoints[1]).toMatchObject({
       endpointId: 1,
-      profile: 'dimmable_actuator',
+      profile: 'dimmable',
       deviceTypes: [{ deviceTypeId: 266, revision: 3 }],
     });
     expect(detail.endpoints[1].capabilities.map((c) => c.capability)).toEqual(['levelControl', 'onOff']);

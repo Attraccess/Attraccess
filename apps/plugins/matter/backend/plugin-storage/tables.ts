@@ -395,6 +395,14 @@ export const RECONCILIATION_V4_FIELDS = {
   lastTrigger: f.string({ column: 'last_trigger' }).optional(),
 };
 
+/**
+ * Version 5 (ATT-1009): the last reset or wrap of a cumulative energy counter (JSON text: kind, previous value in kWh,
+ * when). The state row keeps only the last value, so the event is recorded when the report that shows it arrives.
+ */
+export const ENDPOINT_STATE_V5_FIELDS = {
+  counterEvent: f.text({ column: 'counter_event' }).optional(),
+};
+
 const withFields = <T extends PluginStorageTable, F extends Record<string, PluginStorageField>>(
   definition: T,
   fields: F,
@@ -406,11 +414,11 @@ const withIndexes = <T extends PluginStorageTable>(definition: T, indexes: reado
   indexes: [...definition.indexes, ...indexes],
 });
 
-/** Head shape of the Matter tables: the baseline plus the indexes of version 2 and the additions of 3 and 4. */
+/** Head shape of the Matter tables: the baseline plus the indexes of version 2 and the additions of 3, 4 and 5. */
 export const MATTER_TABLES = {
   ...MATTER_BASELINE_TABLES,
   ...V4_TABLES,
-  endpointState: withFields(endpointState, ENDPOINT_STATE_V4_FIELDS),
+  endpointState: withFields(withFields(endpointState, ENDPOINT_STATE_V4_FIELDS), ENDPOINT_STATE_V5_FIELDS),
   reconciliationStatus: withFields(reconciliationStatus, RECONCILIATION_V4_FIELDS),
   fabrics: withIndexes(fabrics, LOOKUP_INDEXES.fabrics),
   nodes: withIndexes(withFields(nodes, NODE_V3_FIELDS), LOOKUP_INDEXES.nodes),
@@ -495,6 +503,13 @@ export const MATTER_STORAGE = definePluginStorage({
           step.addColumn('reconciliationStatus', field, definition),
         ),
       ],
+    },
+    {
+      version: 5,
+      name: 'energy-counter-events',
+      steps: Object.entries(ENDPOINT_STATE_V5_FIELDS).map(([field, definition]) =>
+        step.addColumn('endpointState', field, definition),
+      ),
     },
   ],
   adoption: { legacyMigrations: LEGACY_MIGRATIONS, namespace: 'matter' },
