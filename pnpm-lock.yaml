@@ -186,8 +186,7 @@ overrides:
   crap-score>@nestjs/common: ^12.5.1
   crap-score>@nestjs/core: ^12.5.1
   crap-score>nest-commander: ^3.21.0
-  monaco-editor>dompurify: ^3.5.1
-  yummies>dompurify: ^3.5.1
+  dompurify@<3.5.0: ^3.5.0
   '@tailwindcss/typography>postcss-selector-parser': ^6.1.5
   sockjs>uuid: ^11.1.1
   sparkplug-payload>protobufjs: ^7.6.6

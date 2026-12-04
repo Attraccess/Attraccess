@@ -503,6 +503,45 @@ describe('LoginForm credential and authenticator steps', () => {
     expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '012345' }));
   });
 
+  it('empties the field after a rejected code, so typing the next one sends exactly one more request', async () => {
+    loginMock
+      .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))
+      .mockRejectedValueOnce(apiFailure('TwoFactorInvalidCode'))
+      .mockResolvedValueOnce({});
+    const user = userEvent.setup();
+    renderLogin();
+    await submitCredentials(user);
+    await user.keyboard('111111');
+    expect(await screen.findByText('Server Error')).toBeInTheDocument();
+    const code = screen.getByRole('textbox', { name: 'Authenticator code' });
+    await waitFor(() => expect(code).toHaveFocus());
+    expect(code).toHaveValue('');
+    await user.keyboard('607072');
+    await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(3));
+    expect(loginMock).toHaveBeenLastCalledWith(expect.objectContaining({ twoFactorCode: '607072' }));
+  });
+
+  it.each(['TooManyAuthAttemptsException', 'network failure'])(
+    'keeps the code after %s without sending a request for each digit typed over it',
+    async (message) => {
+      loginMock.mockRejectedValueOnce(apiFailure('TwoFactorRequired')).mockRejectedValueOnce(apiFailure(message));
+      const user = userEvent.setup();
+      renderLogin();
+      await submitCredentials(user);
+      await user.keyboard('012345');
+      await waitFor(() => expect(loginMock).toHaveBeenCalledTimes(2));
+      const code = screen.getByRole('textbox', { name: 'Authenticator code' });
+      await waitFor(() => expect(code).toHaveFocus());
+      expect(code).toHaveValue('012345');
+      // A browser keeps the last slot of a full field selected; jsdom needs that selection set by hand.
+      for (const digit of '607072') {
+        await user.type(code, digit, { initialSelectionStart: 5, initialSelectionEnd: 6 });
+      }
+      expect(code).toHaveValue('012342');
+      expect(loginMock).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it('clears the previous code and error when credentials change', async () => {
     loginMock
       .mockRejectedValueOnce(apiFailure('TwoFactorRequired'))
