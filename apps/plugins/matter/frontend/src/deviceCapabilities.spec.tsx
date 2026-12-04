@@ -116,6 +116,12 @@ const battery = profile('battery', {
   ],
 });
 
+const dimmable = profile('dimmable', {
+  group: 'actuator',
+  primaryValue: 'level',
+  values: [value('level', { labelKey: 'profiles.dimmable.values.level', value: 128 })],
+});
+
 const energy = profile('electricalEnergy', {
   group: 'energy',
   primaryValue: 'importedCumulative',
@@ -126,6 +132,13 @@ const energy = profile('electricalEnergy', {
       unit: 'kWh',
       kind: 'cumulative',
       counterEvent: { kind: 'reset', previousValue: 12.5, at: OBSERVED },
+    }),
+    value('importedPeriodic', {
+      labelKey: 'profiles.electricalEnergy.values.importedPeriodic',
+      value: 0.15,
+      unit: 'kWh',
+      kind: 'periodic',
+      period: { startTimestamp: 1_764_892_800, endTimestamp: 1_764_896_400, startSystime: null, endSystime: null },
     }),
   ],
 });
@@ -176,7 +189,7 @@ beforeEach(() => {
         reported: { value: 1, observedAt: OBSERVED, receivedAt: OBSERVED },
       }),
     ],
-    capabilities: [onOff, temperature, battery, energy],
+    capabilities: [onOff, dimmable, temperature, battery, energy],
   });
   devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
   devices.getReconciliation.mockResolvedValue({
@@ -235,7 +248,20 @@ describe('device capabilities', () => {
     expect(level).toHaveTextContent('Low');
     expect(
       within(await capability('electricalEnergy')).getByTestId('matter-capability-counter-event'),
-    ).toHaveTextContent('Counter reset');
+    ).toHaveTextContent('Counter reset (was 12.5 kWh)');
+  });
+
+  it('shows a dimmer level as a percentage of the Matter range', async () => {
+    renderMatter('/matter/devices/node-1');
+    expect(within(await capability('dimmable')).getByTestId('matter-capability-value-text')).toHaveTextContent(
+      '50 % (128 of 254)',
+    );
+  });
+
+  it('shows the period a periodic energy value covers', async () => {
+    renderMatter('/matter/devices/node-1');
+    const period = within(await capability('electricalEnergy')).getByTestId('matter-capability-period');
+    expect(period).toHaveTextContent(/^per period, .*2025.* – .*2025/);
   });
 
   it('shows only the state entries no capability covers, and no raw IDs', async () => {
@@ -244,7 +270,7 @@ describe('device capabilities', () => {
     await capability('onOff');
     // The lock's state has no standard profile here; the plug and temperature entries are shown as capabilities.
     expect(entries.textContent).toMatch(/LockLocked/);
-    expect(within(entries).getAllByTestId('matter-capability-value')).toHaveLength(5);
+    expect(within(entries).getAllByTestId('matter-capability-value')).toHaveLength(7);
     expect(entries.textContent).not.toMatch(/0x0402|clusterId|measuredValue/);
   });
 
@@ -268,5 +294,6 @@ describe('device capabilities', () => {
     const provenance = await screen.findByTestId('matter-diagnostics-provenance');
     expect(provenance).toHaveTextContent('Endpoint 1: capability values and their source');
     expect(provenance).toHaveTextContent('"stateKey": "temperatureMeasurement.measuredValue"');
+    expect(provenance).toHaveTextContent('"clusterId": "0x0402"');
   });
 });

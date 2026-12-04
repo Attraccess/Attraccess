@@ -11,10 +11,9 @@ import { CLUSTER } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
 import type { MatterNodeDetail } from './api';
 import { EndpointProvenance } from './EndpointProvenance';
+import { hexId as hex } from './hexId';
 
 const KNOWN_CLUSTERS = new Set<number>(Object.values(CLUSTER));
-
-const hex = (id: number) => `0x${id.toString(16).toUpperCase().padStart(4, '0')}`;
 
 function raw(node: MatterNodeDetail): string {
   return JSON.stringify(

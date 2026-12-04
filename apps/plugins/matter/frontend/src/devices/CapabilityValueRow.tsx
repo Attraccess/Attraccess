@@ -2,6 +2,7 @@ import { DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityValueState } from './api';
+import { EnergyPeriod } from './EnergyPeriod';
 import { useFormatCapabilityValue } from './useFormatCapabilityValue';
 
 const FRESHNESS_COLOR = { fresh: 'success', stale: 'warning', unknown: 'default' } as const;
@@ -22,8 +23,8 @@ export function CapabilityValueRow({
       <span className="mt:font-medium">{t(value.labelKey)}</span>
       <span data-cy="matter-capability-value-text" className={value.value === null ? 'mt:text-muted' : undefined}>
         {format(profileKey, value)}
-        {value.kind === 'periodic' && ` (${t('devices.capabilities.periodic')})`}
       </span>
+      {value.kind === 'periodic' && <EnergyPeriod period={value.period} />}
       {value.freshness !== 'fresh' && (
         <Chip
           size="sm"
@@ -46,7 +47,12 @@ export function CapabilityValueRow({
       )}
       {value.counterEvent && (
         <span className="mt:text-muted" data-cy="matter-capability-counter-event">
-          {t(`devices.capabilities.counterEvent.${value.counterEvent.kind}`)}{' '}
+          {t(`devices.capabilities.counterEvent.${value.counterEvent.kind}`, {
+            previous:
+              value.counterEvent.previousValue === null
+                ? '–'
+                : format(profileKey, { ...value, value: value.counterEvent.previousValue, unknownReason: null }),
+          })}{' '}
           <DateTimeDisplay date={value.counterEvent.at} />
         </span>
       )}

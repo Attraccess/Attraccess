@@ -1087,10 +1087,11 @@
       },
       "notSafety": "Convenience switch: not a machine-safety authorization.",
       "counterEvent": {
-        "reset": "Counter reset",
-        "wrap": "Counter wrapped"
+        "reset": "Counter reset (was {{previous}})",
+        "wrap": "Counter wrapped (was {{previous}})"
       },
-      "periodic": "per period"
+      "periodic": "per period",
+      "level": "{{percent}} % ({{level}} of 254)"
     }
   },
   "profile": {
@@ -1270,7 +1271,7 @@
         "relay": "Relay"
       },
       "values": {
-        "on": "Power"
+        "on": "State"
       },
       "commands": {
         "on": "On",

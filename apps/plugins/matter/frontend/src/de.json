@@ -851,7 +851,7 @@
     },
     "diagnostics": {
       "title": "Diagnose",
-      "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs, Cluster ohne Standardprofil und woher jeder Fähigkeitswert stammt, für den Support. Für die Nutzung eines Geräts brauchen Sie sie nicht.",
+      "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs, Cluster ohne Standardprofil und woher jeder Fähigkeitswert stammt, für den Support. Für die Nutzung eines Geräts brauchst du sie nicht.",
       "provenance": "Endpunkt {{number}}: Fähigkeitswerte und ihre Quelle"
     },
     "removed": {
@@ -1087,10 +1087,11 @@
       },
       "notSafety": "Komfortschalter: keine Freigabe für die Maschinensicherheit.",
       "counterEvent": {
-        "reset": "Zähler zurückgesetzt",
-        "wrap": "Zähler übergelaufen"
+        "reset": "Zähler zurückgesetzt (vorher {{previous}})",
+        "wrap": "Zähler übergelaufen (vorher {{previous}})"
       },
-      "periodic": "je Zeitraum"
+      "periodic": "je Zeitraum",
+      "level": "{{percent}} % ({{level}} von 254)"
     }
   },
   "profile": {
@@ -1270,7 +1271,7 @@
         "relay": "Relais"
       },
       "values": {
-        "on": "Strom"
+        "on": "Schaltzustand"
       },
       "commands": {
         "on": "Ein",

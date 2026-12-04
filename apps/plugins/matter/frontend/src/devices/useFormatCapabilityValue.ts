@@ -4,6 +4,8 @@ import { useMatterTranslations } from '../i18n';
 import type { CapabilityValueState } from './api';
 
 const NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 3 };
+/** Matter's level range (Level Control CurrentLevel): 0 to 254. */
+const LEVEL_MAX = 254;
 /** How the UCUM-style unit codes of the catalogue read. */
 const UNIT_SYMBOL: Record<NonNullable<CapabilityValueState['unit']>, string> = {
   Cel: '°C',
@@ -24,6 +26,10 @@ export function useFormatCapabilityValue() {
   return useCallback(
     (profileKey: string, value: CapabilityValueState): string => {
       if (value.value === null) return t(`devices.capabilities.unknown.${value.unknownReason ?? 'not_reported'}`);
+      if (typeof value.value === 'number' && profileKey === 'dimmable' && value.key === 'level') {
+        const percent = Math.round((value.value / LEVEL_MAX) * 100);
+        return t('devices.capabilities.level', { percent: formatNumber(percent), level: formatNumber(value.value) });
+      }
       if (typeof value.value === 'number') {
         const text = formatNumber(value.value);
         return value.unit ? `${text} ${UNIT_SYMBOL[value.unit]}` : text;
