@@ -11,6 +11,7 @@ const state = vi.hoisted(() => ({
   invalidateQueries: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  topic: 'details',
   options: {} as { onSuccess: (resource: Resource) => void },
 }));
 
@@ -36,8 +37,10 @@ vi.mock('../../../components/toastProvider', () => ({
 }));
 
 vi.mock('../../../components/settingsDirectory', () => ({
-  SettingsDirectory: ({ groups }: { groups: { items: { key: string; content?: React.ReactNode }[] }[] }) =>
-    groups[0].items[0].content,
+  SettingsDirectory: ({ groups }: { groups: { items: { key: string; content?: React.ReactNode }[] }[] }) => {
+    const items = groups.flatMap((group) => group.items);
+    return items.find((item) => item.key === state.topic)?.content;
+  },
 }));
 vi.mock('../../plugins/PluginSettingsSlots', () => ({ ResourceSettingsPluginSlot: () => null }));
 vi.mock('../editModal/tabs/shared', () => ({
@@ -57,6 +60,7 @@ vi.mock('../editModal/resourceMetadataEditor', () => ({ ResourceMetadataEditor: 
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.topic = 'details';
   state.resource = { id: 1, name: 'Original', type: 'machine' } as Resource;
 });
 
@@ -88,7 +92,73 @@ it.each([
   fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Side door' } });
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
 
+  expect(state.mutate).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ accessOnly }) }));
+});
+
+const gracePeriod = () => screen.getByRole('spinbutton', { name: /healthNotifications\.gracePeriod\.label/ });
+const enterGracePeriod = (value: string) => fireEvent.change(gracePeriod(), { target: { value } });
+const showGracePeriod = (seconds: number) => {
+  state.topic = 'healthNotifications';
+  state.resource = {
+    id: 1,
+    name: 'Printer',
+    type: 'machine',
+    healthNotificationGracePeriodSeconds: seconds,
+  } as Resource;
+  render(<ResourceSettingsPage />);
+};
+
+it('shows 60 seconds for a resource without a grace period', () => {
+  state.topic = 'healthNotifications';
+  state.resource = { id: 1, name: 'Printer', type: 'machine' } as Resource;
+  render(<ResourceSettingsPage />);
+
+  expect(gracePeriod()).toHaveValue(60);
+});
+
+it('saves an edited health notification grace period as a number', () => {
+  showGracePeriod(90);
+  expect(gracePeriod()).toHaveValue(90);
+
+  enterGracePeriod('0');
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
   expect(state.mutate).toHaveBeenCalledWith(
-    expect.objectContaining({ body: expect.objectContaining({ accessOnly }) }),
+    expect.objectContaining({ body: expect.objectContaining({ healthNotificationGracePeriodSeconds: 0 }) }),
   );
+});
+
+it.each(['', '-1', '1.5', '86401'])('does not save the grace period "%s"', (value) => {
+  showGracePeriod(60);
+
+  enterGracePeriod(value);
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+  expect(state.mutate).not.toHaveBeenCalled();
+  expect(state.error).toHaveBeenCalledWith({ title: 'inputs.healthNotifications.gracePeriod.invalid' });
+});
+
+it('keeps the grace period as typed while it is edited', () => {
+  showGracePeriod(100);
+  const field = gracePeriod() as HTMLInputElement;
+
+  // Deleting the leading digit of 100 must not turn "00" into "0", or typing "2" saves 2 instead of 200.
+  enterGracePeriod('00');
+  expect(field.value).toBe('00');
+  enterGracePeriod('200');
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+  expect(state.mutate).toHaveBeenCalledWith(
+    expect.objectContaining({ body: expect.objectContaining({ healthNotificationGracePeriodSeconds: 200 }) }),
+  );
+});
+
+it('marks an invalid grace period at the field', () => {
+  showGracePeriod(60);
+  expect(screen.queryByText('inputs.healthNotifications.gracePeriod.invalid')).toBeNull();
+
+  enterGracePeriod('86401');
+
+  expect(gracePeriod()).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('inputs.healthNotifications.gracePeriod.invalid')).toBeTruthy();
 });

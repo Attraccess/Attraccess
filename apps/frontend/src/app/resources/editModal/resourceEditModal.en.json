@@ -4,6 +4,13 @@
     "update": "Update Resource"
   },
   "inputs": {
+    "healthNotifications": {
+      "gracePeriod": {
+        "label": "Grace period (seconds)",
+        "description": "How long a health problem must last before introducers and maintainers are notified. 0 notifies immediately. The health state itself, flows and the user interface still change immediately.",
+        "invalid": "The grace period must be 0 to 86400 whole seconds (24 hours). 0 notifies immediately."
+      }
+    },
     "type": {
       "options": {
         "machine": "Machine",

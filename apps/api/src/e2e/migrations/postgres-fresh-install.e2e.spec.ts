@@ -60,6 +60,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'ScadaFeed1796600000001',
       'ScadaFeedPersonalDataRevision1796600000002',
       'BillingManagerReportsExport1796600000003',
+      'ResourceHealthNotificationGrace1796700000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(

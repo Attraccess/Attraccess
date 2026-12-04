@@ -60,6 +60,7 @@ export function resourceAuditSnapshot(resource: ResourceRecord) {
     imageFilename: resource.imageFilename,
     allowTakeOver: resource.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd,
+    healthNotificationGracePeriodSeconds: resource.healthNotificationGracePeriodSeconds,
     maxParallelSessions: resource.maxParallelSessions,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes,
     requireSessionDurationEstimate: resource.requireSessionDurationEstimate,
@@ -97,6 +98,8 @@ export function applyResourceFields(resource: ResourceRecord, dto: UpdateResourc
   if (dto.allowTakeOver !== undefined) resource.allowTakeOver = dto.allowTakeOver;
   if (dto.askMaintenanceCheckOnSessionEnd !== undefined)
     resource.askMaintenanceCheckOnSessionEnd = dto.askMaintenanceCheckOnSessionEnd;
+  if (dto.healthNotificationGracePeriodSeconds !== undefined)
+    resource.healthNotificationGracePeriodSeconds = dto.healthNotificationGracePeriodSeconds;
   if (dto.maxParallelSessions !== undefined) resource.maxParallelSessions = dto.maxParallelSessions;
   if (dto.maxSessionDurationMinutes !== undefined) resource.maxSessionDurationMinutes = dto.maxSessionDurationMinutes;
   if (dto.requireSessionDurationEstimate !== undefined)
@@ -139,6 +142,9 @@ export function resourceUpdateAuditDetails(
     ...(before.allowTakeOver !== updatedResource.allowTakeOver ? ['allowTakeOver'] : []),
     ...(before.askMaintenanceCheckOnSessionEnd !== updatedResource.askMaintenanceCheckOnSessionEnd
       ? ['askMaintenanceCheckOnSessionEnd']
+      : []),
+    ...(before.healthNotificationGracePeriodSeconds !== updatedResource.healthNotificationGracePeriodSeconds
+      ? ['healthNotificationGracePeriodSeconds']
       : []),
     ...(before.maxParallelSessions !== updatedResource.maxParallelSessions ? ['maxParallelSessions'] : []),
     ...(before.maxSessionDurationMinutes !== updatedResource.maxSessionDurationMinutes
@@ -281,6 +287,7 @@ export class ResourcesService {
       documentationUrl: dto.documentationUrl || null,
       allowTakeOver: dto.allowTakeOver || false,
       askMaintenanceCheckOnSessionEnd: dto.askMaintenanceCheckOnSessionEnd ?? true,
+      healthNotificationGracePeriodSeconds: dto.healthNotificationGracePeriodSeconds ?? 60,
       maxParallelSessions: dto.maxParallelSessions ?? 1,
       ...durationSettings,
       type: dto.type,

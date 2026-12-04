@@ -31,6 +31,14 @@ export class Resource {
   askMaintenanceCheckOnSessionEnd!: boolean;
 
   @ApiProperty({
+    description: 'Seconds a health problem must last before maintainers are notified. 0 notifies immediately.',
+    example: 60,
+    default: 60,
+    type: Number,
+  })
+  healthNotificationGracePeriodSeconds!: number;
+
+  @ApiProperty({
     description:
       'Maximum number of people who can have an active session on this machine at the same time (machines only, 1-1000)',
     example: 1,
@@ -234,6 +242,7 @@ export function toResourceDto(record: ResourceRecord): Resource {
   const dto: Resource = {
     allowTakeOver: record.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: record.askMaintenanceCheckOnSessionEnd,
+    healthNotificationGracePeriodSeconds: record.healthNotificationGracePeriodSeconds,
     maxParallelSessions: record.maxParallelSessions,
     maxSessionDurationMinutes: record.maxSessionDurationMinutes,
     requireSessionDurationEstimate: record.requireSessionDurationEstimate,

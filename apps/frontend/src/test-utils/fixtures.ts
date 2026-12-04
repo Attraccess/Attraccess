@@ -14,6 +14,7 @@ export function createMockResource(overrides?: Partial<Resource>): Resource {
     imageFilename: 'test.jpg',
     allowTakeOver: false,
     askMaintenanceCheckOnSessionEnd: true,
+    healthNotificationGracePeriodSeconds: 60,
     maxParallelSessions: 1,
     maxSessionDurationMinutes: null,
     requireSessionDurationEstimate: false,

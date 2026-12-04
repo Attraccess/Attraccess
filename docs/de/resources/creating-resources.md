@@ -1,4 +1,5 @@
 # Ressourcen erstellen
+
 <!-- llms-description: So legen Sie eine Ressource an, bearbeiten und löschen sie; erfordert die Berechtigung Ressourcen verwalten. -->
 
 Sie benötigen die Berechtigung **Ressourcen verwalten**, um neue Ressourcen anzulegen.
@@ -9,17 +10,17 @@ Sie benötigen die Berechtigung **Ressourcen verwalten**, um neue Ressourcen anz
 2. Klicken Sie auf den **+** Button
 3. Füllen Sie das Formular aus:
 
-| Feld | Pflicht | Beschreibung |
-|------|---------|-------------|
-| **Name** | Ja | Name der Ressource (z.B. "Lasercutter Trotec") |
-| **Typ** | Ja | Maschine oder Tür |
-| **Beschreibung** | Nein | Detaillierte Beschreibung |
-| **Bild** | Nein | Foto der Ressource (JPG, PNG) |
-| **Übernahme erlauben** | Nein | Nächster Benutzer kann Sitzung übernehmen, ohne dass der vorherige sie beendet. Wirkt nur, wenn **Maximale parallele Sitzungen** 1 ist |
-| **Maximale parallele Sitzungen** | Nein | Nur Maschinen: Wie viele Personen die Maschine gleichzeitig nutzen dürfen (1–1000, Standard 1). Türen ignorieren diese Einstellung |
-| **Maximale Sitzungsdauer** | Nein | Nur Maschinen: Wie lange eine Sitzung höchstens laufen darf (1 Minute bis 30 Tage, in Stunden und Minuten). Leer bedeutet kein Limit. Türen ignorieren diese Einstellung |
-| **Dauerschätzung verlangen** | Nein | Nur Maschinen: Beim Start muss angegeben werden, wie lange die Maschine höchstens genutzt wird. Türen ignorieren diese Einstellung |
-| **Standardschätzung für Reader, die nicht nachfragen können (Minuten)** | Nein | Nur Maschinen: Wird verwendet, wenn eine Schätzung verlangt wird und keine maximale Sitzungsdauer gesetzt ist. Standard 60 Minuten |
+| Feld                                                                    | Pflicht | Beschreibung                                                                                                                                                             |
+| ----------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Name**                                                                | Ja      | Name der Ressource (z.B. "Lasercutter Trotec")                                                                                                                           |
+| **Typ**                                                                 | Ja      | Maschine oder Tür                                                                                                                                                        |
+| **Beschreibung**                                                        | Nein    | Detaillierte Beschreibung                                                                                                                                                |
+| **Bild**                                                                | Nein    | Foto der Ressource (JPG, PNG)                                                                                                                                            |
+| **Übernahme erlauben**                                                  | Nein    | Nächster Benutzer kann Sitzung übernehmen, ohne dass der vorherige sie beendet. Wirkt nur, wenn **Maximale parallele Sitzungen** 1 ist                                   |
+| **Maximale parallele Sitzungen**                                        | Nein    | Nur Maschinen: Wie viele Personen die Maschine gleichzeitig nutzen dürfen (1–1000, Standard 1). Türen ignorieren diese Einstellung                                       |
+| **Maximale Sitzungsdauer**                                              | Nein    | Nur Maschinen: Wie lange eine Sitzung höchstens laufen darf (1 Minute bis 30 Tage, in Stunden und Minuten). Leer bedeutet kein Limit. Türen ignorieren diese Einstellung |
+| **Dauerschätzung verlangen**                                            | Nein    | Nur Maschinen: Beim Start muss angegeben werden, wie lange die Maschine höchstens genutzt wird. Türen ignorieren diese Einstellung                                       |
+| **Standardschätzung für Reader, die nicht nachfragen können (Minuten)** | Nein    | Nur Maschinen: Wird verwendet, wenn eine Schätzung verlangt wird und keine maximale Sitzungsdauer gesetzt ist. Standard 60 Minuten                                       |
 
 4. Klicken Sie auf **Speichern**
 
@@ -64,6 +65,25 @@ Eine Tür bietet standardmäßig **Abschließen** und **Aufschließen**. In den 
 Die beiden Optionen lassen sich nicht kombinieren: Ist eine eingeschaltet, ist die andere gesperrt. Nur Türen können „Nur Zutritt“ sein.
 
 Ein Öffnen wird als Aufschließen gespeichert. Die Nutzungshistorie zeigt es als **Geöffnet**, und [Flows](flows/overview.md) mit dem Auslöser **Tür entriegelt** laufen auch dafür. Der Flow-Editor einer Nur-Zutritt-Tür bietet nur diesen Tür-Auslöser an: **Tür verriegelt** und **Tür-Falle geöffnet** würden nie ausgelöst. Die Bezeichnung in der Historie folgt der aktuellen Einstellung der Tür: Solange eine Tür „Nur Zutritt“ ist, erscheint auch ein früher gespeichertes Aufschließen als **Geöffnet**; ist die Option wieder aus, erscheint ihr Öffnen als **Aufgeschlossen**. Attractap-Leser mit älterer Firmware zeigen bei einer Nur-Zutritt-Tür **Aufschließen** an; das öffnet die Tür. Ihr **Abschließen** wird abgelehnt.
+
+### Zustandsbenachrichtigungen
+
+Meldet eine Ressource ein [Zustandsproblem](flows/node-types.md#gesundheitsstatus-geändert), werden die Benutzer mit der Berechtigung **Ressourcen-Wartung verwalten** benachrichtigt, sowie die Einweiser und Wartenden der Ressource und ihrer Gruppen. Sie erhalten eine E-Mail, eine Push-Nachricht des Browsers und eine Meldung in der geöffneten App – so, wie jeder es unter **Konto** → **Benachrichtigungen** → **Ressourcenzustand** eingestellt hat. Ein Gerät, das nur für ein paar Sekunden ausfällt, würde „beeinträchtigt“ und „wiederhergestellt“ direkt hintereinander verschicken. Die Karenzzeit verhindert das.
+
+In den Ressourceneinstellungen stellen Sie unter **Automatisierung und Support** → **Zustandsbenachrichtigungen** die **Karenzzeit (Sekunden)** ein. Sie gilt für Maschinen und Türen. Der Standard sind 60 Sekunden, das Maximum 86400 (24 Stunden).
+
+- Ein Problem muss die ganze Karenzzeit andauern, bevor **Ressource beeinträchtigt** verschickt wird (E-Mail-Betreff: „Ressource ausgefallen“). Die Nachricht nennt den Grund, der zu diesem Zeitpunkt gilt.
+- Ist das Problem innerhalb der Karenzzeit behoben, wird nichts verschickt: weder „beeinträchtigt“ noch „wiederhergestellt“.
+- Wurde „beeinträchtigt“ verschickt, folgt **Ressource wiederhergestellt** sofort, sobald das Problem behoben ist.
+- **0** benachrichtigt jede Änderung sofort.
+- Gezählt wird die ununterbrochene Dauer; mit jedem neuen Problem beginnt die Zeit von vorn. Ein Gerät, das immer wieder kürzer als die Karenzzeit ausfällt, wird nie gemeldet. Verringern Sie den Wert, wenn Sie davon erfahren wollen.
+- Eine Ressource kann mehrere Zustandsquellen haben. Jede hat ihre eigene Karenzzeit und eigene Nachrichten; „wiederhergestellt“ für eine Quelle kann also ankommen, während eine andere noch ein Problem hat.
+- Ein geänderter Wert gilt ab dem nächsten Problem.
+
+Nur die Benachrichtigungen warten. Der Zustand, die Sperre für neue Sitzungen, der Flow-Auslöser [Gesundheitsstatus geändert](flows/node-types.md#gesundheitsstatus-geändert), Attractap-Leser, Plugins, SCADA (Sparkplug B), die Benutzeroberfläche und das Audit-Protokoll ändern sich sofort.
+
+> [!NOTE]
+> Ausstehende Benachrichtigungen liegen im Arbeitsspeicher der API. Ein Neustart verwirft sie: Das Problem wird nicht als beeinträchtigt gemeldet, die spätere Erholung kann aber trotzdem gemeldet werden. Bei mehreren API-Instanzen kann eine Erholung, die eine andere Instanz verarbeitet, „wiederhergestellt“ verschicken, obwohl kein „beeinträchtigt“ verschickt wurde.
 
 ## Ressource bearbeiten
 

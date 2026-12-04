@@ -104,8 +104,9 @@ export class TypeOrmMaintenanceNotificationStore implements MaintenanceNotificat
     };
   }
 
-  findResource(resourceId: number) {
-    return this.recipients.findResource(resourceId);
+  async findResource(resourceId: number) {
+    const resource = await this.recipients.findResource(resourceId);
+    return resource && { id: resource.id, name: resource.name, groupIds: resource.groupIds };
   }
 
   findUsersByIds(userIds: number[]) {

@@ -1,4 +1,5 @@
 # Creating Resources
+
 <!-- llms-description: How to create, edit and delete a resource, which requires the Manage Resources permission. -->
 
 You need the **Manage Resources** permission to create new resources.
@@ -9,17 +10,17 @@ You need the **Manage Resources** permission to create new resources.
 2. Click the **+** button
 3. Fill in the form:
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| **Name** | Yes | Resource name (e.g. "Laser Cutter Trotec") |
-| **Type** | Yes | Machine or Door |
-| **Description** | No | Detailed description |
-| **Image** | No | Photo of the resource (JPG, PNG) |
-| **Allow Takeover** | No | Next user can take over session without the previous user ending it. Only takes effect when **Max parallel sessions** is 1 |
-| **Max parallel sessions** | No | Machines only: how many people may use the machine at the same time (1–1000, default 1). Doors ignore this setting |
-| **Max session time** | No | Machines only: the longest a session may run (1 minute to 30 days, as hours and minutes). Empty means no limit. Doors ignore this setting |
-| **Require duration estimate** | No | Machines only: users must say how long they will use the machine at most when they start. Doors ignore this setting |
-| **Default estimate for readers that cannot ask (minutes)** | No | Machines only: used when an estimate is required and no max session time is set. Default 60 minutes |
+| Field                                                      | Required | Description                                                                                                                               |
+| ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**                                                   | Yes      | Resource name (e.g. "Laser Cutter Trotec")                                                                                                |
+| **Type**                                                   | Yes      | Machine or Door                                                                                                                           |
+| **Description**                                            | No       | Detailed description                                                                                                                      |
+| **Image**                                                  | No       | Photo of the resource (JPG, PNG)                                                                                                          |
+| **Allow Takeover**                                         | No       | Next user can take over session without the previous user ending it. Only takes effect when **Max parallel sessions** is 1                |
+| **Max parallel sessions**                                  | No       | Machines only: how many people may use the machine at the same time (1–1000, default 1). Doors ignore this setting                        |
+| **Max session time**                                       | No       | Machines only: the longest a session may run (1 minute to 30 days, as hours and minutes). Empty means no limit. Doors ignore this setting |
+| **Require duration estimate**                              | No       | Machines only: users must say how long they will use the machine at most when they start. Doors ignore this setting                       |
+| **Default estimate for readers that cannot ask (minutes)** | No       | Machines only: used when an estimate is required and no max session time is set. Default 60 minutes                                       |
 
 4. Click **Save**
 
@@ -64,6 +65,25 @@ A door offers **Lock** and **Unlock** by default. In the resource settings under
 The two options cannot be combined: while one is on, the other is disabled. Only doors can be access only.
 
 An Open is recorded as an unlock, so the usage history shows it as **Opened** and [flows](flows/overview.md) with the **Door unlocked** trigger run for it. The flow editor of an access-only door offers only that door trigger: its **Door locked** and **Door unlatched** triggers would never run. The history label follows the door's current setting: while a door is access only, the unlocks recorded before also show as **Opened**, and once the option is off again, its Opens show as **Unlocked**. Attractap readers with older firmware show **Unlock** for an access-only door; it opens the door. Their **Lock** is refused.
+
+### Health Notifications
+
+A resource that reports a [health](flows/node-types.md#health-changed) problem notifies the users with the **Manage Resource Maintenance** permission and the introducers and maintainers of the resource and its groups. They are notified by email, browser push and a message in the open app, as each of them chose under **Account** → **Notifications** → **Resource health**. A device that drops off for a few seconds would send "degraded" and "recovered" right after each other. The grace period prevents that.
+
+In the resource settings under **Automation and support** → **Health notifications**, set the **Grace period (seconds)**. It applies to machines and doors. The default is 60 seconds, the maximum 86400 (24 hours).
+
+- A problem must last the whole grace period before **Resource degraded** is sent. The message shows the reason that applies at that moment.
+- If the problem is over within the grace period, nothing is sent: neither "degraded" nor "recovered".
+- After "degraded" was sent, **Resource recovered** is sent immediately when the problem is over.
+- **0** notifies every change immediately.
+- The period counts the time without interruption and starts again with every new problem. A device that keeps dropping off for less than the grace period is never reported. Lower the value if you want to hear about that.
+- A resource can have several health sources. Each has its own grace period timer and its own messages, so "recovered" for one source can arrive while another one still has a problem.
+- A changed value applies from the next problem on.
+
+Only the notifications wait. The health state, the block on new sessions, the [Health Changed](flows/node-types.md#health-changed) flow trigger, Attractap readers, plugins, SCADA (Sparkplug B), the user interface and the audit log change immediately.
+
+> [!NOTE]
+> Waiting notifications are kept in the memory of the API. A restart drops them: that problem is not reported as degraded, although its later recovery can still be reported. With several API instances, a recovery that another instance processes can send "recovered" although no "degraded" was sent.
 
 ## Editing a Resource
 

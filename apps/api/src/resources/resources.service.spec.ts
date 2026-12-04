@@ -227,6 +227,7 @@ describe('ResourcesService', () => {
         allowTakeOver: createDto.allowTakeOver || false,
         // On unless the creator says otherwise.
         askMaintenanceCheckOnSessionEnd: true,
+        healthNotificationGracePeriodSeconds: 60,
         maxParallelSessions: createDto.maxParallelSessions ?? 1,
         maxSessionDurationMinutes: null,
         requireSessionDurationEstimate: false,
@@ -254,6 +255,18 @@ describe('ResourcesService', () => {
       });
 
       expect(store.create).toHaveBeenCalledWith(expect.objectContaining({ askMaintenanceCheckOnSessionEnd: false }));
+    });
+
+    it('creates a resource that notifies immediately when asked to', async () => {
+      store.create.mockResolvedValue(createMockResource({ id: 1 }));
+
+      await service.createResource({
+        name: 'Lathe',
+        type: ResourceType.Machine,
+        healthNotificationGracePeriodSeconds: 0,
+      });
+
+      expect(store.create).toHaveBeenCalledWith(expect.objectContaining({ healthNotificationGracePeriodSeconds: 0 }));
     });
 
     it('audits only the safe resource projection when an actor is available', async () => {

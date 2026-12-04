@@ -327,6 +327,39 @@ describe('ResourcesService', () => {
       );
     });
 
+    it('saves and audits a changed health notification grace period', async () => {
+      const existingResource = createMockResource({ id: 1, healthNotificationGracePeriodSeconds: 60 });
+      jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(existingResource);
+      updateResourceScope.resourceRepository.save.mockImplementation(async (resource) => resource);
+
+      const saved = await updateResourceScope.service.updateResource(
+        1,
+        { healthNotificationGracePeriodSeconds: 0 },
+        undefined,
+        {
+          id: 9,
+        },
+      );
+
+      expect(saved.healthNotificationGracePeriodSeconds).toBe(0);
+      expect(updateResourceScope.audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ details: { changedFields: '["healthNotificationGracePeriodSeconds"]' } }),
+      );
+    });
+
+    it('keeps the health notification grace period when an update leaves it out', async () => {
+      const existingResource = createMockResource({ id: 1, healthNotificationGracePeriodSeconds: 300 });
+      jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(existingResource);
+      updateResourceScope.resourceRepository.save.mockImplementation(async (resource) => resource);
+
+      const saved = await updateResourceScope.service.updateResource(1, { allowTakeOver: true }, undefined, { id: 9 });
+
+      expect(saved.healthNotificationGracePeriodSeconds).toBe(300);
+      expect(updateResourceScope.audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({ details: { changedFields: '["allowTakeOver"]' } }),
+      );
+    });
+
     it('does not audit an unchanged resubmission', async () => {
       const resource = createMockResource({ id: 1, allowTakeOver: false });
       jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(resource);

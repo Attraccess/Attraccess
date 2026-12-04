@@ -16,6 +16,7 @@ export function createMockResource(overrides: Partial<Resource> = {}): Resource 
     documentationUrl: null,
     allowTakeOver: false,
     maxParallelSessions: 1,
+    healthNotificationGracePeriodSeconds: 60,
     retrainingMaxAgeDays: null,
     retrainingMaxInactivityDays: null,
     retrainingBlocksAccess: false,

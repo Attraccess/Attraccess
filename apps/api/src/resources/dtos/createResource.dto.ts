@@ -151,6 +151,22 @@ export class CreateResourceDto extends CreateResourceDtoDocumentation {
   askMaintenanceCheckOnSessionEnd?: boolean;
 
   @ApiProperty({
+    description:
+      'Seconds a health problem must last before maintainers are notified (email and in-app). 0 notifies immediately.',
+    required: false,
+    example: 60,
+    minimum: 0,
+    maximum: 86400,
+    type: Number,
+  })
+  @ToNumber()
+  @ValidateIf((o) => o.healthNotificationGracePeriodSeconds !== undefined)
+  @IsInt()
+  @Min(0)
+  @Max(86400)
+  healthNotificationGracePeriodSeconds?: number;
+
+  @ApiProperty({
     description: 'Maximum number of people who can use this machine at the same time (machines only)',
     required: false,
     example: 1,

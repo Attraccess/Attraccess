@@ -465,7 +465,7 @@ const mine = await context.resourceHealth.list(); // reconcile after a restart
 ```
 
 - The host stores the entry as `plugin:<pluginName>:<key>` with the source `plugin`. A key has 1 to 64 characters of `a-z`, `0-9`, `.`, `_` and `-`, and starts with a letter or digit. An invalid key throws.
-- A change of status notifies maintainers and introducers like a manual change does. Reporting the status an entry already has notifies nobody. `clear` of an unhealthy entry counts as recovered.
+- A change of status notifies maintainers and introducers like a manual change does; a problem only after the resource's [health notification grace period](resources/creating-resources.md#health-notifications). Reporting the status an entry already has notifies nobody. `clear` of an unhealthy entry counts as recovered.
 - The reason is trimmed, cut to 500 characters and dropped for `healthy`.
 - A plugin only ever sees and changes its own entries. Manual entries, flow entries and the entries of other plugins are untouched, so a manual unhealthy entry keeps the resource unhealthy.
 - An unknown resource is skipped. Administrators can clear a plugin entry by hand; report it again if the state persists.

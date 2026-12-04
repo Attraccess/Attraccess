@@ -16,6 +16,10 @@
     "groups": { "title": "Gruppen", "description": "Ressource Gruppen zuordnen" },
     "forms": { "title": "Formulare", "description": "Nutzungsformulare konfigurieren" },
     "flows": { "title": "Flows", "description": "Automatisierung konfigurieren" },
+    "healthNotifications": {
+      "title": "Zustandsbenachrichtigungen",
+      "description": "Wann Einweiser und Wartende benachrichtigt werden"
+    },
     "diagnostics": { "title": "Diagnose", "description": "Betriebs- und Flow-Diagnose prüfen" }
   }
 }

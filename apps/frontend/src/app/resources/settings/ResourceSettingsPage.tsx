@@ -1,6 +1,15 @@
 import { Navigate, useParams } from 'react-router-dom';
 import { Button, Spinner } from '@heroui/react';
-import { FolderIcon, Gauge, ListChecks, Settings2Icon, StethoscopeIcon, WorkflowIcon, WrenchIcon } from 'lucide-react';
+import {
+  BellIcon,
+  FolderIcon,
+  Gauge,
+  ListChecks,
+  Settings2Icon,
+  StethoscopeIcon,
+  WorkflowIcon,
+  WrenchIcon,
+} from 'lucide-react';
 import {
   ResourceType,
   UseGetOneResourceByIdKeyFn,
@@ -16,6 +25,8 @@ import type { SettingsDirectoryGroup } from '../../../components/settingsDirecto
 import { SharedDataTab } from '../editModal/tabs/shared';
 import { MachineTab } from '../editModal/tabs/machine';
 import { DoorTab } from '../editModal/tabs/door';
+import { HealthNotificationsTab } from '../editModal/tabs/healthNotifications';
+import { isValidGracePeriod } from '../editModal/tabs/isValidGracePeriod';
 import { RetrainingTab } from '../editModal/tabs/retraining';
 import { SupervisionTab } from '../editModal/tabs/supervision';
 import { ResourceReaderUiSettings } from '../../readerUi/ResourceReaderUiSettings';
@@ -40,6 +51,7 @@ export function fromResource(resource: Resource): FormData {
     allowTakeOver: resource.allowTakeOver ?? false,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd ?? true,
     maxParallelSessions: resource.maxParallelSessions ?? 1,
+    healthNotificationGracePeriodSeconds: resource.healthNotificationGracePeriodSeconds ?? 60,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes ?? null,
     requireSessionDurationEstimate: resource.requireSessionDurationEstimate ?? false,
     defaultSessionDurationEstimateMinutes: resource.defaultSessionDurationEstimateMinutes ?? null,
@@ -113,6 +125,10 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
     if (updateResource.isPending) return;
     if (!formData || !formData.name?.trim()) {
       toast.error({ title: t('inputs.name.required') });
+      return;
+    }
+    if (!isValidGracePeriod(formData.healthNotificationGracePeriodSeconds ?? 60)) {
+      toast.error({ title: t('inputs.healthNotifications.gracePeriod.invalid') });
       return;
     }
     const durationError = sessionDurationSettingsError(formData);
@@ -278,6 +294,19 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
           description: t('topics.flows.description'),
           icon: <WorkflowIcon size={19} />,
           to: `/resources/${resourceId}/flows`,
+        },
+        {
+          key: 'healthNotifications',
+          title: t('topics.healthNotifications.title'),
+          description: t('topics.healthNotifications.description'),
+          searchTerms: [t('inputs.healthNotifications.gracePeriod.label')],
+          icon: <BellIcon size={19} />,
+          content: (
+            <>
+              <HealthNotificationsTab {...editorProps} />
+              {saveButton}
+            </>
+          ),
         },
         {
           key: 'diagnostics',

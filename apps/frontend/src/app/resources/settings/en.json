@@ -16,6 +16,10 @@
     "groups": { "title": "Groups", "description": "Assign the resource to groups" },
     "forms": { "title": "Forms", "description": "Configure usage forms" },
     "flows": { "title": "Flows", "description": "Configure resource automation" },
+    "healthNotifications": {
+      "title": "Health notifications",
+      "description": "When introducers and maintainers are notified"
+    },
     "diagnostics": { "title": "Diagnostics", "description": "Inspect operating and flow diagnostics" }
   }
 }

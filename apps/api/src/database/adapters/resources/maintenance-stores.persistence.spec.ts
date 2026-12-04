@@ -289,6 +289,14 @@ describe('maintenance stores on real PostgreSQL', () => {
         [userId, introducer.id].sort(),
       );
     });
+
+    it('reads the health notification grace period of the resource', async () => {
+      await source.getRepository(Resource).update(resourceId, { healthNotificationGracePeriodSeconds: 300 });
+
+      expect(await new TypeOrmResourceRecipientStore(source).findResource(resourceId)).toEqual(
+        expect.objectContaining({ id: resourceId, name: 'Laser', healthNotificationGracePeriodSeconds: 300 }),
+      );
+    });
   });
 
   describe('maintenance schedules', () => {
