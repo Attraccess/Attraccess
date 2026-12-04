@@ -20,11 +20,11 @@ const COALESCE_MS = 400;
 describe('SCADA feed on a real broker', () => {
   const t = useScadaBroker();
 
-  it('births the node and every device with all metrics, then sends only changes in sequence', async () => {
+  it('births the node and every device with all metrics, sends their values, then only changes in sequence', async () => {
     const instance = t.start(undefined, { coalesceMs: COALESCE_MS });
     await t.enable(instance);
     const device = `resource-${t.resourceId}`;
-    const { node, born } = await t.births([device]);
+    const { node, born, values } = await t.births([device]);
 
     expect(node.topic).toBe(`spBv1.0/${GROUP}/NBIRTH/${NODE}`);
     expect(node.seq).toBe(0);
@@ -55,6 +55,14 @@ describe('SCADA feed on a real broker', () => {
     expect(birth.metrics.get('State/Status')?.value).toBe('free');
     expect(birth.metrics.get('Session/StartedAt')?.value).toBeNull();
 
+    // The values follow as data, for hosts that take none from births: static ones and nulls included.
+    expect(values?.node.seq).toBe(2);
+    expect(values?.node.metrics.get('Info/Version')?.value).toBe('9.9.9');
+    expect(values?.node.metrics.get('Stats/Resources')?.value).toBe(1);
+    expect(values?.devices.map((message) => [message.device, message.seq])).toEqual([[device, 3]]);
+    expect(values?.devices[0].metrics.get('Info/Name')?.value).toBe('Laser');
+    expect(values?.devices[0].metrics.get('Session/StartedAt')?.value).toBeNull();
+
     t.host.skip();
     const session = await t.startSession();
     const changedAt = Date.now();
@@ -67,8 +75,8 @@ describe('SCADA feed on a real broker', () => {
     const nodeData = await t.host.next('NDATA');
     const data = await t.host.next('DDATA', device);
     expect(Date.now() - changedAt).toBeLessThan(3_000);
-    expect(nodeData.seq).toBe(2);
-    expect(data.seq).toBe(3);
+    expect(nodeData.seq).toBe(4);
+    expect(data.seq).toBe(5);
     expect(nodeData.metrics.get('Stats/ActiveSessions')?.value).toBe(1);
     expect(data.metrics.get('State/Status')?.value).toBe('in_use');
     expect(data.metrics.get('Session/Id')?.value).toBe(session.id);
@@ -85,6 +93,31 @@ describe('SCADA feed on a real broker', () => {
       }
       expect([...message.metrics.keys()].filter((name) => name.endsWith('User'))).toEqual([]);
     }
+  });
+
+  it('sends only births and changes while values after births are switched off', async () => {
+    const instance = t.start(undefined, { coalesceMs: COALESCE_MS });
+    await t.enable(instance, { publishValuesAfterBirth: false });
+    const device = `resource-${t.resourceId}`;
+    const { values } = await t.births([device]);
+    expect(values).toBeNull();
+    await sleep(500);
+    expect(t.host.unread).toEqual([]);
+
+    await t.startSession();
+    instance.manager.changed({ kind: 'resource', ids: [t.resourceId] });
+    expect((await t.host.next('NDATA')).seq).toBe(2);
+    const data = await t.host.next('DDATA', device);
+    expect(data.seq).toBe(3);
+    expect(data.metrics.has('Info/Name')).toBe(false);
+
+    // Switching them on restarts the session, which now sends them.
+    t.host.skip();
+    await t.enable(instance);
+    expect((await t.host.next('NDEATH')).metrics.get('bdSeq')?.value).toBe(0);
+    const again = await t.births([device]);
+    expect(again.node.metrics.get('bdSeq')?.value).toBe(1);
+    expect(again.values?.devices[0].metrics.get('Info/Name')?.value).toBe('Laser');
   });
 
   it('publishes the name once personal data is switched on, after an NDEATH and a new session', async () => {
@@ -137,10 +170,13 @@ describe('SCADA feed on a real broker', () => {
     expect(again.node.seq).toBe(0);
     expect(again.born[0].seq).toBe(1);
     expect(again.node.metrics.get('bdSeq')?.value).toBe(0);
+    expect([again.values?.node.seq, again.values?.devices[0].seq]).toEqual([2, 3]);
 
     t.host.skip();
     instance.manager.requestRebirth(t.serverId);
-    expect((await t.births([device])).node.metrics.get('bdSeq')?.value).toBe(0);
+    const button = await t.births([device]);
+    expect(button.node.metrics.get('bdSeq')?.value).toBe(0);
+    expect(button.values?.devices[0].metrics.get('Info/Name')?.value).toBe('Laser');
 
     // The feed is read-only: a device command changes nothing.
     t.host.skip();

@@ -78,6 +78,8 @@ export const rebirthCommand = (): Buffer =>
 export class ScadaHost {
   readonly messages: Received[] = [];
   private cursor = 0;
+  /** Read out of order: `next`, `all` and `unread` pass over them. */
+  private readonly taken = new Set<Received>();
 
   private constructor(readonly client: MqttClient) {}
 
@@ -95,14 +97,20 @@ export class ScadaHost {
   }
 
   get unread(): Received[] {
-    return this.messages.slice(this.cursor);
+    return this.messages.slice(this.cursor).filter((message) => !this.taken.has(message));
+  }
+
+  /** Marks messages as read wherever they are, without moving the cursor. */
+  take(messages: Received[]): void {
+    for (const message of messages) this.taken.add(message);
   }
 
   async next(type: string, device: string | null = null, timeoutMs = 10_000): Promise<Received> {
     const deadline = Date.now() + timeoutMs;
     for (;;) {
       const index = this.messages.findIndex(
-        (message, i) => i >= this.cursor && message.type === type && message.device === device,
+        (message, i) =>
+          i >= this.cursor && !this.taken.has(message) && message.type === type && message.device === device,
       );
       if (index >= 0) {
         this.cursor = index + 1;
@@ -124,7 +132,9 @@ export class ScadaHost {
   async all(wanted: [type: string, device: string | null][], timeoutMs = 10_000): Promise<Received[]> {
     const start = this.cursor;
     const find = ([type, device]: [string, string | null]) =>
-      this.messages.findIndex((message, i) => i >= start && message.type === type && message.device === device);
+      this.messages.findIndex(
+        (message, i) => i >= start && !this.taken.has(message) && message.type === type && message.device === device,
+      );
     await eventually(
       () => wanted.every((entry) => find(entry) >= 0),
       `${wanted.map((entry) => entry.join(' ')).join(', ')}; got ${this.unread.map((m) => `${m.type} ${m.device}`)}`,

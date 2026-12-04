@@ -15,6 +15,7 @@ import { SettingsService } from '../settings/settings.service';
 import { McpTestApp, startMcpTestApp } from '../test-utils/mcp-app.test-fixture';
 import { ScadaFeedManager } from './feed/scada-feed.manager';
 import { eventually, ScadaHost, type Received } from './testing/scada-host.test-fixture';
+import { birthValues } from '../database/adapters/scada/scada-broker.test-fixture';
 
 const PUBLIC_URL = 'http://localhost:3000';
 const GROUP = 'AppWiring';
@@ -116,7 +117,17 @@ describe('SCADA feed of the running application', () => {
       .set('Cookie', `auth-session=${await app.createSessionToken(outsider)}`)
       .expect(403);
     const defaults = await app.http.get(feedUrl).set(browser).expect(200);
-    expect(defaults.body).toMatchObject({ enabled: false, groupId: 'Attraccess', personalData: 'off' });
+    expect(defaults.body).toMatchObject({
+      enabled: false,
+      groupId: 'Attraccess',
+      personalData: 'off',
+      publishValuesAfterBirth: true,
+    });
+    await app.http
+      .put(feedUrl)
+      .set(browser)
+      .send({ ...settings, publishValuesAfterBirth: 'yes' })
+      .expect(400);
     await app.http
       .put(feedUrl)
       .set(browser)
@@ -129,10 +140,11 @@ describe('SCADA feed of the running application', () => {
       .expect(400);
     await app.http.post(`${feedUrl}/rebirth`).set(browser).expect(409);
 
-    await app.http.put(feedUrl).set(browser).send(settings).expect(200);
+    // Left out, the values after births are on for a new feed.
+    const saved = await app.http.put(feedUrl).set(browser).send(settings).expect(200);
+    expect(saved.body.publishValuesAfterBirth).toBe(true);
     const device = `resource-${resource.id}`;
-    await host.next('NBIRTH');
-    await host.next('DBIRTH', device);
+    await birthValues(host, await host.next('NBIRTH'));
     await eventually(async () => {
       const status = await app.http.get(`${feedUrl}/status`).set(browser);
       return status.body.state === 'connected' && status.body.publishedDevices === 1;
@@ -142,8 +154,9 @@ describe('SCADA feed of the running application', () => {
 
     host.skip();
     await app.http.post(`${feedUrl}/rebirth`).set(browser).expect(202);
-    await host.next('NBIRTH');
+    const rebirth = await host.next('NBIRTH');
     await host.next('DBIRTH', device);
+    expect((await birthValues(host, rebirth)).devices.map((message) => message.device)).toEqual([device]);
 
     const usage = `/api/resources/${resource.id}/usage`;
     host.skip();
@@ -188,6 +201,7 @@ describe('SCADA feed of the running application', () => {
       await app.http.post(`${feedUrl}/rebirth`).set(browser).expect(202);
       const nodeBirth = await host.next('NBIRTH');
       const reborn = await host.next('DBIRTH', device);
+      await birthValues(host, nodeBirth);
       const between = host.messages.slice(from, host.messages.indexOf(nodeBirth));
       expect(between.filter((message) => message.device === device)).toEqual([switched]);
       // A switch is no attempt: the counters are those of the granted start and the refused second one.
@@ -243,6 +257,8 @@ describe('SCADA feed of the running application', () => {
       .expect(201);
     await host.next('DDEATH', device, DDATA_WITHIN_MS);
     await host.next('DBIRTH', device, DDATA_WITHIN_MS);
+    // Its values follow the new birth.
+    await host.next('DDATA', device, DDATA_WITHIN_MS);
     host.skip();
     await app.app
       .get(ResourceMeteringService)

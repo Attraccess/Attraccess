@@ -13,7 +13,7 @@ import {
 import type { TestDatabaseLocation } from '../../../test-utils/test-database';
 import { defaultFeedSettings } from '../../../scada/config/scada-feed-defaults';
 import type { ScadaTiming } from '../../../scada/feed/scada-timing';
-import { CuttableProxy, ScadaHost, type Received } from '../../../scada/testing/scada-host.test-fixture';
+import { CuttableProxy, eventually, ScadaHost, type Received } from '../../../scada/testing/scada-host.test-fixture';
 
 export const GROUP = 'Plant';
 export const NODE = 'attraccess-test';
@@ -78,6 +78,40 @@ export function expectQos0(messages: Received[]): void {
   expect(wrong).toEqual([]);
 }
 
+const valuesOf = (message: Received, without: string[] = []) =>
+  Object.fromEntries(
+    [...message.metrics.values()].filter(({ name }) => !without.includes(name)).map(({ name, value }) => [name, value]),
+  );
+
+/**
+ * The values snapshot after a birth: one NDATA with every NBIRTH metric but bdSeq, then one DDATA per DBIRTH of that
+ * birth, each with the values of its birth. Waits for all of them and marks them read.
+ */
+export async function birthValues(host: ScadaHost, node: Received): Promise<{ node: Received; devices: Received[] }> {
+  const start = host.messages.indexOf(node);
+  const after = (index: number, type: string, device: string | null = null) =>
+    host.messages.findIndex((m, i) => i > index && m.type === type && m.device === device);
+  await eventually(() => after(start, 'NDATA') >= 0, 'the NDATA after the births');
+  const ndataAt = after(start, 'NDATA');
+  const births = host.messages.slice(start + 1, ndataAt).filter((message) => message.type === 'DBIRTH');
+  await eventually(
+    () => births.every((birth) => after(ndataAt, 'DDATA', birth.device) >= 0),
+    `a DDATA after each of ${births.map((birth) => birth.device).join(', ')}`,
+  );
+  const ndata = host.messages[ndataAt];
+  expect(ndata.metrics.has('bdSeq')).toBe(false);
+  expect(valuesOf(ndata)).toEqual(valuesOf(node, ['bdSeq']));
+  const devices = births.map((birth) => {
+    const data = host.messages[after(ndataAt, 'DDATA', birth.device)];
+    expect([birth.device, valuesOf(data)]).toEqual([birth.device, valuesOf(birth)]);
+    return data;
+  });
+  // Each DDATA follows the NDATA directly, in the order of the births.
+  expect(host.messages.slice(ndataAt + 1, ndataAt + 1 + devices.length)).toEqual(devices);
+  host.take([ndata, ...devices]);
+  return { node: ndata, devices };
+}
+
 export interface ScadaBrokerTest {
   source: DataSource;
   host: ScadaHost;
@@ -89,8 +123,14 @@ export interface ScadaBrokerTest {
   /** One more API instance; its feed starts as the module starts it. */
   start(cluster?: ClusterService, timing?: Partial<ScadaTiming>): ScadaTestInstance;
   enable(instance: ScadaTestInstance, changes?: Partial<ReturnType<typeof defaultFeedSettings>>): Promise<void>;
-  /** The births of one session: NBIRTH and the DBIRTHs that follow it, in the order asked for. */
-  births(devices: string[]): Promise<{ node: Received; born: Received[] }>;
+  /**
+   * The births of one session: NBIRTH and the DBIRTHs that follow it, in the order asked for. While the feed sends
+   * values after births (the default), also the NDATA and DDATAs that follow, checked against the births and marked
+   * read; null otherwise.
+   */
+  births(
+    devices: string[],
+  ): Promise<{ node: Received; born: Received[]; values: { node: Received; devices: Received[] } | null }>;
   startSession(): Promise<ResourceUsage>;
   /** A cluster over a real Valkey, as several API instances share it. */
   valkeyCluster(name: string): Promise<ClusterService>;
@@ -106,6 +146,7 @@ export function useScadaBroker(): ScadaBrokerTest {
   let valkey: StartedTestContainer;
   let location: TestDatabaseLocation;
   let startedAt = 0;
+  let valuesAfterBirth = true;
   const instances: ScadaTestInstance[] = [];
   const clients: Redis[] = [];
   const brokerUrl = () => `mqtt://${broker.getHost()}:${broker.getMappedPort(1883)}`;
@@ -118,6 +159,7 @@ export function useScadaBroker(): ScadaBrokerTest {
       return instance;
     },
     async enable(instance, changes = {}) {
+      valuesAfterBirth = changes.publishValuesAfterBirth ?? true;
       await instance.feeds.saveSettings(
         test.serverId,
         { ...defaultFeedSettings(NODE), enabled: true, groupId: GROUP, ...changes },
@@ -128,7 +170,7 @@ export function useScadaBroker(): ScadaBrokerTest {
     async births(devices) {
       const node = await test.host.next('NBIRTH');
       const born = await test.host.all(devices.map((device) => ['DBIRTH', device]));
-      return { node, born };
+      return { node, born, values: valuesAfterBirth ? await birthValues(test.host, node) : null };
     },
     startSession() {
       return test.source.getRepository(ResourceUsage).save({
@@ -171,6 +213,7 @@ export function useScadaBroker(): ScadaBrokerTest {
 
   beforeEach(async () => {
     startedAt = Date.now();
+    valuesAfterBirth = true;
     location = await createTestDatabaseLocation();
     const source = await createTestDataSource({ location: location.location });
     test.source = source;

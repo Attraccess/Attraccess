@@ -256,6 +256,7 @@ rules['mqtt_server.scada_updated'] = {
     categories: text,
     disabledPlugins: text,
     personalData: enumeration('off', 'pseudonym', 'name'),
+    publishValuesAfterBirth: flag,
   },
 };
 rules['mqtt_server.scada_secret_regenerated'] = { subject: 'mqtt-server', fields: { serverName: text } };

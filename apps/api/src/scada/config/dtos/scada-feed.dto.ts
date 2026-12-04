@@ -1,11 +1,25 @@
 import { SPARKPLUG_ID_MAX_LENGTH, SPARKPLUG_ID_PATTERN, ScadaPersonalData } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsDefined, IsEnum, IsObject, IsString, Matches, ValidateIf, ValidateNested } from 'class-validator';
+import {
+  IsBoolean,
+  IsDefined,
+  IsEnum,
+  IsObject,
+  IsOptional,
+  IsString,
+  Matches,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
 import { rawValue } from '../../../resources/forms/dto/raw-value.transform';
 
 const ID_MESSAGE = (property: string) =>
   `${property} must be 1 to ${SPARKPLUG_ID_MAX_LENGTH} characters without "+", "/" or "#"`;
+
+const PUBLISH_VALUES_DESCRIPTION =
+  'After each NBIRTH and DBIRTH, publish the current values once more as NDATA and DDATA, for SCADA hosts such as ' +
+  'WAGO VC Hub that take no values from births. Left out on an update, the stored value stays (on for a new feed).';
 
 export class ScadaCategoriesDto {
   @ApiProperty({ type: Boolean, description: 'Resource status, operating state and health reason' })
@@ -85,6 +99,12 @@ export class UpdateScadaFeedDto {
   @ApiProperty({ enum: ScadaPersonalData, enumName: 'ScadaPersonalData' })
   @IsEnum(ScadaPersonalData)
   personalData!: ScadaPersonalData;
+
+  @ApiProperty({ type: Boolean, required: false, description: PUBLISH_VALUES_DESCRIPTION })
+  @IsOptional()
+  @rawValue()
+  @IsBoolean()
+  publishValuesAfterBirth?: boolean;
 }
 
 export class ScadaFeedPluginDto {
@@ -96,6 +116,9 @@ export class ScadaFeedPluginDto {
 }
 
 export class ScadaFeedDto extends UpdateScadaFeedDto {
+  @ApiProperty({ type: Boolean, description: PUBLISH_VALUES_DESCRIPTION })
+  override publishValuesAfterBirth!: boolean;
+
   @ApiProperty({ type: [ScadaFeedPluginDto], description: 'The plugins that contribute data to the feed' })
   plugins!: ScadaFeedPluginDto[];
 }

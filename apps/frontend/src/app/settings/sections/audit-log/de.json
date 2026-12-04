@@ -342,6 +342,7 @@
     "categories": "Datenkategorien",
     "disabledPlugins": "Abgeschaltete Plugins",
     "personalData": "Personenbezogene Daten",
+    "publishValuesAfterBirth": "Aktuelle Werte nach Births",
     "host": "Host",
     "port": "Port",
     "managementPort": "Verwaltungsport",

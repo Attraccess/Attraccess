@@ -37,6 +37,10 @@ export class ScadaFeed {
   @Column({ type: 'integer', default: 0 })
   personalDataRevision!: number;
 
+  /** After each birth, the current values go out once more as NDATA/DDATA (for hosts that ignore birth values). */
+  @Column({ type: 'boolean', default: true })
+  publishValuesAfterBirth!: boolean;
+
   /** Encrypted with the EncryptionService. */
   @Column({ type: 'text' })
   pseudonymSecret!: string;

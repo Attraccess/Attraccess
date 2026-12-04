@@ -35,6 +35,7 @@ function auditDetails(serverName: string, settings: ScadaFeedSettings): AuditDet
       .join(',')
       .slice(0, 256),
     personalData: settings.personalData,
+    publishValuesAfterBirth: settings.publishValuesAfterBirth ? 1 : 0,
   };
 }
 
@@ -72,6 +73,7 @@ export class ScadaFeedSettingsService {
   /** Every change restarts the edge node session: NDEATH, then new births. */
   async update(mqttServerId: number, dto: UpdateScadaFeedDto, actor: AuditActor): Promise<ScadaFeedDto> {
     const server = await this.requireServer(mqttServerId);
+    const stored = await this.feeds.find(mqttServerId);
     const next: ScadaFeedSettings = {
       enabled: dto.enabled,
       groupId: dto.groupId,
@@ -82,6 +84,7 @@ export class ScadaFeedSettingsService {
       ) as ScadaFeedSettings['categories'],
       pluginCategories: pluginCategories(dto.pluginCategories),
       personalData: dto.personalData,
+      publishValuesAfterBirth: dto.publishValuesAfterBirth ?? stored?.publishValuesAfterBirth ?? true,
     };
     if (next.enabled) await this.assertNoConflict(server, next);
     const saved = await this.feeds.saveSettings(mqttServerId, next, this.newSecret());
@@ -181,6 +184,7 @@ export class ScadaFeedSettingsService {
       categories: feed.categories,
       pluginCategories: feed.pluginCategories,
       personalData: feed.personalData,
+      publishValuesAfterBirth: feed.publishValuesAfterBirth,
       plugins,
     };
   }

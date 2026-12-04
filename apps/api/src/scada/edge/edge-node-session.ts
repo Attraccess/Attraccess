@@ -44,6 +44,11 @@ export interface EdgeNodeSessionOptions {
   logger: LoggerService;
   /** Changes of this long a window go out together. */
   coalesceMs: number;
+  /**
+   * After every NBIRTH and DBIRTH, the same values go out once more as NDATA and DDATA, for hosts (WAGO VC Hub) that
+   * take only the metric definitions from births. Off by default here; feeds turn it on.
+   */
+  publishValuesAfterBirth?: boolean;
   /** Rebirth requests within this long after the last rebirth they caused wait for its end. Defaults to 2 s. */
   rebirthMinIntervalMs?: number;
   /** State, birth or error changed. */
@@ -352,12 +357,23 @@ export class EdgeNodeSession {
     for (const [deviceId, metrics] of snapshot.devices) {
       if (metrics) await this.publishDevice('DBIRTH', deviceId, [...metrics.values()], metrics);
     }
+    if (this.options.publishValuesAfterBirth) await this.publishBirthValues(snapshot);
     if (this.stopped) return;
     this.born = true;
     this.state.lastBirthAt = new Date();
     this.state.lastError = null;
     this.setState('connected');
     this.scheduleFlush();
+  }
+
+  /** The values of the births just sent, as data: node metrics without bdSeq, then each device in birth order. */
+  private async publishBirthValues(snapshot: ScadaSnapshot): Promise<void> {
+    if (snapshot.node.size) await this.publish(nodeTopic(this.options.address, 'NDATA'), [...snapshot.node.values()]);
+    for (const [deviceId, metrics] of snapshot.devices) {
+      if (this.stopped) return;
+      if (metrics?.size)
+        await this.publish(deviceTopic(this.options.address, 'DDATA', deviceId), [...metrics.values()]);
+    }
   }
 
   private scheduleFlush(): void {
@@ -410,6 +426,9 @@ export class EdgeNodeSession {
       if (change.kind === 'death' || change.kind === 'rebirth') await this.publishDevice('DDEATH', deviceId, []);
       if (change.kind === 'birth' || change.kind === 'rebirth') {
         await this.publishDevice('DBIRTH', deviceId, change.metrics, next as MetricSet);
+        if (this.options.publishValuesAfterBirth && change.metrics.length) {
+          await this.publish(deviceTopic(this.options.address, 'DDATA', deviceId), change.metrics);
+        }
       } else if (change.kind === 'data') {
         await this.publishDevice('DDATA', deviceId, change.metrics, next as MetricSet);
       }
