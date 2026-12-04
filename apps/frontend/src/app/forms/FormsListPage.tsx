@@ -33,7 +33,7 @@ export function FormsListPage() {
   const columns = useFormsListColumns();
   const search = table.debouncedQuery.trim();
 
-  const { data, isLoading, isError } = useFormsList<PaginatedFormsResponseDto>(
+  const { data, isLoading, isError, isPlaceholderData } = useFormsList<PaginatedFormsResponseDto>(
     {
       query: {
         page: table.page,
@@ -100,6 +100,7 @@ export function FormsListPage() {
           </div>
         }
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         error={isError ? { title: t('globalList.loadError') } : null}
         emptyMessage={scope ? t('globalList.emptyFiltered') : t('globalList.empty')}
       />

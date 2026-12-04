@@ -54,7 +54,7 @@ export function FormSubmissionsPanel({
       return next;
     });
   const columns = useFormSubmissionColumns({ expanded, onToggle: toggle });
-  const { data, isLoading, isError } = useFormsListSubmissions<PaginatedFormSubmissionsResponseDto>(
+  const { data, isLoading, isError, isPlaceholderData } = useFormsListSubmissions<PaginatedFormSubmissionsResponseDto>(
     {
       path: { formId },
       query: {
@@ -100,6 +100,7 @@ export function FormSubmissionsPanel({
           </div>
         }
         isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
         error={isError ? { title: t('submissions.loadError') } : null}
         emptyMessage={t('submissions.empty')}
       />

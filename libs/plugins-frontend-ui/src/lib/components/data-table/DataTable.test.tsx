@@ -217,7 +217,9 @@ describe('DataTable', () => {
   });
 
   describe('server page clamp', () => {
-    function ServerTable(props: Readonly<{ rows: Machine[] | undefined; total: number | undefined }>) {
+    function ServerTable(
+      props: Readonly<{ rows: Machine[] | undefined; total: number | undefined; isPlaceholderData?: boolean }>,
+    ) {
       const state = useTableUrlState({ prefix: 'srv' });
       return (
         <DataTable<Machine>
@@ -226,6 +228,7 @@ describe('DataTable', () => {
           rows={props.rows}
           mode="server"
           totalItems={props.total}
+          isPlaceholderData={props.isPlaceholderData}
           pageSize={10}
           state={state}
         />
@@ -257,9 +260,15 @@ describe('DataTable', () => {
       expect(url()).toBe('?srv.page=2');
 
       // The same with an earlier query that matched nothing.
-      view.rerender(tree('/?srv.page=2', { rows: [], total: 0 }));
+      view.rerender(tree('/?srv.page=2', { rows: [], total: 0, isPlaceholderData: true }));
       await settle();
       expect(url()).toBe('?srv.page=2');
+    });
+
+    it('moves a page of a settled empty result back to page 1', async () => {
+      render(tree('/?srv.page=3&other=1', { rows: [], total: 0 }));
+      await settle();
+      expect(url()).toBe('?other=1');
     });
 
     it('keeps the page after a failed request the table is not told about', async () => {

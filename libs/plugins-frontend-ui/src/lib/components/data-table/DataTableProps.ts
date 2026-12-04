@@ -51,6 +51,11 @@ export interface DataTableProps<T extends object> {
   /** Without `state`: `false` keeps sort, search and page out of the URL (e.g. a table in a dialog). */
   persistInUrl?: boolean;
   isLoading?: boolean;
+  /**
+   * Server mode: the rows are an earlier query's, shown while this one loads (react-query `isPlaceholderData` with
+   * `placeholderData: keepPreviousData`). The page is then not clamped to the earlier total.
+   */
+  isPlaceholderData?: boolean;
   loadingLabel?: string;
   error?: DataTableErrorState | null;
   emptyContent?: ReactNode;

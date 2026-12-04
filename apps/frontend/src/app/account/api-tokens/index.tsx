@@ -58,6 +58,7 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
     data: tokenPage,
     isPending: isLoadingTokens,
     isError: isTokenListError,
+    isPlaceholderData,
     refetch: refetchTokens,
   } = useListApiTokens<ApiTokenPage>(
     {
@@ -155,7 +156,9 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
         aria-label={t('title')}
         data-cy="api-tokens-table"
         columns={columns}
-        rows={apiTokens}
+        // Without data (a failed request) the table keeps its page instead of treating it as an empty result.
+        rows={tokenPage ? apiTokens : undefined}
+        isPlaceholderData={isPlaceholderData}
         mode="server"
         state={table}
         totalItems={tokenPage?.total ?? 0}

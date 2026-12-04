@@ -6,14 +6,14 @@ import { pageCount } from './pageCount';
 import type { DataTableState } from './types';
 
 /**
- * The last page when the shown response is an API answer for a page past the end: no rows but a positive total.
- * A page with rows may be an earlier query's response kept while the new page loads (react-query's
- * `keepPreviousData`), and a total of 0 may be that too, or a failed request; neither says the page is past the end.
+ * The last page (1 for an empty result) when the shown response is the API's settled answer for a page past the end:
+ * no rows, the query's own data (not an earlier one kept as `isPlaceholderData`) and no error. Without rows data
+ * (`rows` undefined, e.g. a failed request the table is not told about) the page is kept.
  */
 function pastEndLastPage<T extends object>(props: DataTableProps<T>, page: number): number | undefined {
-  const { mode, isLoading, error, rows, totalItems, pageSize } = props;
-  if (mode !== 'server' || isLoading || error || !pageSize) return undefined;
-  if (rows?.length !== 0 || totalItems === undefined || totalItems <= 0) return undefined;
+  const { mode, isLoading, isPlaceholderData, error, rows, totalItems, pageSize } = props;
+  if (mode !== 'server' || isLoading || isPlaceholderData || error || !pageSize) return undefined;
+  if (rows?.length !== 0 || totalItems === undefined) return undefined;
   const lastPage = pageCount(totalItems, pageSize);
   return page > lastPage ? lastPage : undefined;
 }

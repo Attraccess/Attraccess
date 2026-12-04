@@ -222,7 +222,7 @@ export function MaintenanceManagement(props: Props) {
     <DataTable<MaintenanceRow>
       aria-label={t('table.ariaLabel')}
       columns={columns}
-      rows={maintenanceWithStatus}
+      rows={maintenances ? maintenanceWithStatus : undefined}
       rowProps={(maintenance) => ({
         className: cn(maintenance.isActive && 'border-l-8 border-l-warning', maintenance.isPast && 'line-through'),
       })}

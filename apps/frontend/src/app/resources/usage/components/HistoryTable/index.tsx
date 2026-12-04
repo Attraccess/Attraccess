@@ -194,7 +194,7 @@ export const HistoryTable = ({
       aria-label={t('table.ariaLabel')}
       data-cy="resource-usage-history-table"
       columns={columns}
-      rows={filteredHistory}
+      rows={usageHistory ? filteredHistory : undefined}
       rowProps={(session) => ({
         className: 'cursor-pointer',
         onAction: () => onSessionClick(session),
