@@ -1594,6 +1594,14 @@ Untertitel, Symbol und Aktionen bleiben im Inhalt. Rendere deinen Seitentitel mi
 `PageHeader`, sonst zeigt die Leiste die Beschriftung deines
 Seitenleisteneintrags.
 
+Ein Titel, der als Element übergeben wird, erscheint in dieser Leiste ein zweites
+Mal, außerhalb deiner Seite und ihrer Provider; er darf also nicht vom Kontext
+deiner Seite abhängen. Übergib bei einem Titel wie „Name + Chip“ ein `<span>` und
+setze `data-title-text` auf sein Kind mit dem Namen
+(`<span><span data-title-text>{name}</span><Chip/></span>`): Die Leiste kürzt dann
+nur den Namen und lässt den Chip sichtbar. Halte außerdem Seitenleisten-Beschriftungen kurz: Auf dem Handy
+zeigt das Menü **Mehr** sie unter einer Kachel in höchstens zwei Zeilen.
+
 Verwende `StatusDialog` für kurze Hinweise und Bestätigungen. Nur `error` zeigt
 eine rote (Danger-)Aktionsschaltfläche, alle anderen Status eine primäre. Escape
 ruft `onClose` auf, ein Klick auf den Hintergrund bewirkt nichts. Nimm

@@ -19,7 +19,7 @@ In light mode, Attraccess uses white main backgrounds with RAL 5021 water blue (
 
 The default appearance follows your operating system's color mode. You can optionally switch between light and dark mode using the color-mode button on the login page, in the user menu of the sidebar, or, on a phone, in the **More** menu of the bottom bar. Your choice is remembered in this browser for this Attraccess installation when local storage is available.
 
-Attraccess Companion also defaults to light. Its setup wizard has a color-mode button in the top-right corner on every step and remembers its own choice locally. This preference is separate from the web app and is not synced across apps or devices. Each newly created Companion kiosk window starts in light mode with a fresh session; it does not inherit the wizard's choice.
+Attraccess Companion also follows your operating system's color mode by default. Its setup wizard has a color-mode button in the top-right corner on every step and remembers its own choice locally. This preference is separate from the web app and is not synced across apps or devices. Each newly created Companion kiosk window starts with a fresh session that follows the operating system's color mode; it does not inherit the wizard's choice.
 
 This documentation has its own optional dark-mode toggle and remembers your choice separately.
 
