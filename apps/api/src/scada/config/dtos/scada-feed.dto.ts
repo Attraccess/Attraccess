@@ -19,7 +19,7 @@ const ID_MESSAGE = (property: string) =>
 
 const PUBLISH_VALUES_DESCRIPTION =
   'After each NBIRTH and DBIRTH, publish the current values once more as NDATA and DDATA, for SCADA hosts such as ' +
-  'WAGO VC Hub that take no values from births. Left out on an update, the stored value stays (on for a new feed).';
+  'WAGO VC Hub that take no values from births.';
 
 export class ScadaCategoriesDto {
   @ApiProperty({ type: Boolean, description: 'Resource status, operating state and health reason' })
@@ -100,7 +100,11 @@ export class UpdateScadaFeedDto {
   @IsEnum(ScadaPersonalData)
   personalData!: ScadaPersonalData;
 
-  @ApiProperty({ type: Boolean, required: false, description: PUBLISH_VALUES_DESCRIPTION })
+  @ApiProperty({
+    type: Boolean,
+    required: false,
+    description: `${PUBLISH_VALUES_DESCRIPTION} Left out, the stored value stays (on for a new feed).`,
+  })
   @IsOptional()
   @rawValue()
   @IsBoolean()

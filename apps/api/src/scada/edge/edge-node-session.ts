@@ -52,9 +52,10 @@ export interface EdgeNodeSessionOptions {
   /**
    * On a new connection, the values wait this long after the births. WAGO VC Hub drops data that comes too soon after
    * the births of a node that was offline (2 s was not enough in tests, 6 s was); a rebirth on an open connection needs
-   * no wait. Changes in the meantime go out after the values. Defaults to 10 s.
+   * no wait. Changes in the meantime go out after the values, and the session reports `connected` only once the values
+   * are out. Feeds use `ScadaTiming.birthValuesDelayMs`.
    */
-  birthValuesDelayMs?: number;
+  birthValuesDelayMs: number;
   /** Rebirth requests within this long after the last rebirth they caused wait for its end. Defaults to 2 s. */
   rebirthMinIntervalMs?: number;
   /** State, birth or error changed. */
@@ -67,7 +68,6 @@ const SEQ_MODULUS = 256;
 /** A stop never waits longer than this for the broker. */
 const STOP_TIMEOUT_MS = 2_000;
 const REBIRTH_MIN_INTERVAL_MS = 2_000;
-const BIRTH_VALUES_DELAY_MS = 10_000;
 /** Ignored commands are logged at most once per this long per session; the next line counts the others. */
 const IGNORED_LOG_INTERVAL_MS = 60_000;
 const MAX_LOGGED_TEXT = 100;
@@ -368,10 +368,7 @@ export class EdgeNodeSession {
     for (const [deviceId, metrics] of snapshot.devices) {
       if (metrics) await this.publishDevice('DBIRTH', deviceId, [...metrics.values()], metrics);
     }
-    if (this.options.publishValuesAfterBirth) {
-      if (!this.bornBefore) await this.waitBeforeValues();
-      await this.publishBirthValues(snapshot);
-    }
+    await this.publishBirthValues(snapshot);
     if (this.stopped) return;
     this.born = true;
     this.bornBefore = true;
@@ -382,7 +379,7 @@ export class EdgeNodeSession {
   }
 
   private waitBeforeValues(): Promise<void> {
-    const ms = this.options.birthValuesDelayMs ?? BIRTH_VALUES_DELAY_MS;
+    const ms = this.options.birthValuesDelayMs;
     if (ms <= 0 || this.stopped) return Promise.resolve();
     return new Promise((resolve) => {
       const timer = setTimeout(() => this.endValuesWait?.(), ms);
@@ -395,15 +392,24 @@ export class EdgeNodeSession {
     });
   }
 
-  /** The values of the births just sent, as data: node metrics without bdSeq, then each device in birth order. */
+  /**
+   * While switched on, the values of the births just sent, as data: node metrics without bdSeq, then each device in
+   * birth order. The first birth of a connection waits before them.
+   */
   private async publishBirthValues(snapshot: ScadaSnapshot): Promise<void> {
+    if (!this.options.publishValuesAfterBirth) return;
+    if (!this.bornBefore) await this.waitBeforeValues();
     if (this.stopped) return;
     if (snapshot.node.size) await this.publish(nodeTopic(this.options.address, 'NDATA'), [...snapshot.node.values()]);
     for (const [deviceId, metrics] of snapshot.devices) {
-      if (this.stopped) return;
-      if (metrics?.size)
-        await this.publish(deviceTopic(this.options.address, 'DDATA', deviceId), [...metrics.values()]);
+      if (metrics) await this.publishDeviceValues(deviceId, [...metrics.values()]);
     }
+  }
+
+  /** A device's values right after its DBIRTH, while switched on. Sends nothing once the session stopped. */
+  private async publishDeviceValues(deviceId: string, metrics: SparkplugMetric[]): Promise<void> {
+    if (!this.options.publishValuesAfterBirth || !metrics.length) return;
+    await this.publish(deviceTopic(this.options.address, 'DDATA', deviceId), metrics);
   }
 
   private scheduleFlush(): void {
@@ -456,9 +462,7 @@ export class EdgeNodeSession {
       if (change.kind === 'death' || change.kind === 'rebirth') await this.publishDevice('DDEATH', deviceId, []);
       if (change.kind === 'birth' || change.kind === 'rebirth') {
         await this.publishDevice('DBIRTH', deviceId, change.metrics, next as MetricSet);
-        if (this.options.publishValuesAfterBirth && change.metrics.length) {
-          await this.publish(deviceTopic(this.options.address, 'DDATA', deviceId), change.metrics);
-        }
+        await this.publishDeviceValues(deviceId, change.metrics);
       } else if (change.kind === 'data') {
         await this.publishDevice('DDATA', deviceId, change.metrics, next as MetricSet);
       }

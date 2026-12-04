@@ -364,7 +364,19 @@ describe('EdgeNodeSession', () => {
       await session.stop();
     });
 
-    it('follows the DBIRTH of a new device, and of a device whose metric set changed, with its values', async () => {
+    it.each([
+      {
+        on: true,
+        sent: [
+          'DBIRTH resource-2 3',
+          'DDATA resource-2 4',
+          'DDEATH resource-2 5',
+          'DBIRTH resource-2 6',
+          'DDATA resource-2 7',
+        ],
+      },
+      { on: false, sent: ['DBIRTH resource-2 2', 'DDEATH resource-2 3', 'DBIRTH resource-2 4'] },
+    ])('follows a device birth outside the full birth with its values only when on (on: $on)', async ({ on, sent }) => {
       const one = new Map([['Value', metric('Value', 1)]]);
       let devices = new Map([['resource-1', one]]);
       const read = async (): Promise<ScadaSnapshot> => ({
@@ -373,7 +385,7 @@ describe('EdgeNodeSession', () => {
         completePrefixes: [],
       });
       const { client, session, messages } = start({
-        publishValuesAfterBirth: true,
+        publishValuesAfterBirth: on,
         source: { full: read, partial: read },
       });
       const marked = async () => {
@@ -401,15 +413,11 @@ describe('EdgeNodeSession', () => {
       await marked();
 
       const received = messages();
-      expect(summary(received)).toEqual([
-        'DBIRTH resource-2 3',
-        'DDATA resource-2 4',
-        'DDEATH resource-2 5',
-        'DBIRTH resource-2 6',
-        'DDATA resource-2 7',
-      ]);
-      expect(values(received[1])).toEqual({ Value: 2 });
-      expect(values(received[4])).toEqual({ Value: 2, Extra: 3 });
+      expect(summary(received)).toEqual(sent);
+      if (on) {
+        expect(values(received[1])).toEqual({ Value: 2 });
+        expect(values(received[4])).toEqual({ Value: 2, Extra: 3 });
+      }
       await session.stop();
     });
 
@@ -511,6 +519,25 @@ describe('EdgeNodeSession', () => {
         await settle();
 
         expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1', 'DDATA resource-1 2']);
+        await session.stop();
+      });
+
+      it('answers a rebirth requested during the wait with a full birth right after the values', async () => {
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await settle();
+
+        session.rebirth();
+        await later();
+        await settle();
+
+        expect(summary(messages())).toEqual([
+          'NBIRTH 0',
+          'DBIRTH resource-1 1',
+          'DDATA resource-1 2',
+          'NBIRTH 0',
+          'DBIRTH resource-1 1',
+          'DDATA resource-1 2',
+        ]);
         await session.stop();
       });
 

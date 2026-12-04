@@ -84,7 +84,10 @@ export class ScadaFeedSettingsService {
       ) as ScadaFeedSettings['categories'],
       pluginCategories: pluginCategories(dto.pluginCategories),
       personalData: dto.personalData,
-      publishValuesAfterBirth: dto.publishValuesAfterBirth ?? stored?.publishValuesAfterBirth ?? true,
+      publishValuesAfterBirth:
+        dto.publishValuesAfterBirth ??
+        stored?.publishValuesAfterBirth ??
+        defaultFeedSettings(dto.edgeNodeId).publishValuesAfterBirth,
     };
     if (next.enabled) await this.assertNoConflict(server, next);
     const saved = await this.feeds.saveSettings(mqttServerId, next, this.newSecret());
