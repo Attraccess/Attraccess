@@ -86,7 +86,10 @@ export function usePageHeaderTitle(
   const hasBack = !!onBack;
 
   useLayoutEffect(() => {
-    if (!register || !header.current) return undefined;
+    // A header inside a drawer or modal titles that overlay, not the page behind it.
+    if (!register || !header.current || header.current.closest('[role="dialog"], [role="alertdialog"]')) {
+      return undefined;
+    }
     return register(header.current);
   }, [register, header]);
 

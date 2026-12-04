@@ -165,6 +165,36 @@ describe('PageHeader title in a host bar', () => {
     expect(header('Page')).toHaveClass('max-md:has-[[data-page-header-actions]:not(:empty)]:mb-4');
   });
 
+  it('never takes the title from a header inside a drawer or modal', () => {
+    renderHosted(
+      <div role="dialog" aria-label="Drawer">
+        <PageHeader title="In a drawer" backTo="/previous" />
+      </div>,
+    );
+
+    expect(bar()).toHaveTextContent('fallback');
+    expect(heading('In a drawer')).not.toHaveClass('max-md:sr-only');
+  });
+
+  it('takes a header without any content out of the layout flow below md', () => {
+    renderHosted(<PageHeader title="Only a title" />);
+
+    // A parent with a flex gap would otherwise keep that gap above the content.
+    expect(header('Only a title')).toHaveClass('max-md:not-has-[[data-page-header-actions]:not(:empty)]:sr-only');
+  });
+
+  it('adds no row gap above actions that stand alone below md', () => {
+    renderHosted(
+      <>
+        <PageHeader title="Page" actions={[{ key: 'add', label: 'Add', onPress: vi.fn() }]} />
+        <PageHeader title="Section" actions={[{ key: 'more', label: 'More', onPress: vi.fn() }]} />
+      </>,
+    );
+
+    expect(header('Page')).toHaveClass('max-md:gap-y-0');
+    expect(header('Section')).not.toHaveClass('max-md:gap-y-0');
+  });
+
   it('renders as before without a provider', () => {
     render(
       <MemoryRouter>

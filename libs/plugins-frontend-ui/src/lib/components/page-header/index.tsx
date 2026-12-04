@@ -54,7 +54,8 @@ export function PageHeader({
   const hasActions = !!actions && actions.some((a) => !a.isHidden);
 
   // With the title in the host's bar, a header without other content must not leave a gap behind.
-  const isEmptyBelowMd = isInTitleBar && !subtitle && !icon && !thumbnailSrc && !hasActions;
+  const hasOnlyActionsBelowMd = isInTitleBar && !subtitle && !icon && !thumbnailSrc;
+  const isEmptyBelowMd = hasOnlyActionsBelowMd && !hasActions;
 
   return (
     <div
@@ -62,8 +63,11 @@ export function PageHeader({
       className={cn(
         'flex items-center w-full justify-between mb-8 flex-wrap gap-4',
         noMargin && 'mb-0',
-        // The accessory may render nothing, so only a filled actions row keeps a margin.
-        isEmptyBelowMd && 'max-md:mb-0',
+        // Wrapped actions would otherwise sit a row gap below the empty title column.
+        hasOnlyActionsBelowMd && 'max-md:gap-y-0',
+        // The accessory may render nothing, so only a filled actions row keeps a margin. Without one the header also
+        // leaves the layout flow (the heading stays for screen readers), or a parent's gap would still apply to it.
+        isEmptyBelowMd && 'max-md:mb-0 max-md:not-has-[[data-page-header-actions]:not(:empty)]:sr-only',
         isEmptyBelowMd && !noMargin && 'max-md:has-[[data-page-header-actions]:not(:empty)]:mb-4',
       )}
     >
