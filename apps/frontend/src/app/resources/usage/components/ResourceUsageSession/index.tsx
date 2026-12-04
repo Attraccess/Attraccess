@@ -124,7 +124,16 @@ export function ResourceUsageSession({
   // A limit lowered to 1 while several sessions run still lists them all, so each one can be stopped.
   const isParallel = maxParallelSessions > 1 || activeSessionCount > 1;
 
-  const isLoading = isLoadingSession || isLoadingIntroStatus || isLoadingIntroducers;
+  // Upcoming ones too, so the start controls give way to the maintenance notice the moment one starts.
+  const { data: maintenances, isLoading: isLoadingMaintenances } = useFindMaintenances({
+    path: { resourceId },
+    query: { includeActive: true, includeUpcoming: true, includePast: false },
+  });
+  const now = useNow();
+  const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
+
+  // Wait for the maintenance read too, so start controls never flash up on a resource under maintenance.
+  const isLoading = isLoadingSession || isLoadingIntroStatus || isLoadingIntroducers || isLoadingMaintenances;
 
   const isIntroducer = useMemo(() => {
     return introducers?.some((introducer) => introducer.userId === user?.id);
@@ -138,14 +147,6 @@ export function ResourceUsageSession({
   const supervisionEnabled =
     resource.supervisionMode === SupervisionMode.SUPERVISION_ALLOWED ||
     resource.supervisionMode === SupervisionMode.SUPERVISION_REQUIRED;
-
-  // Upcoming ones too, so the start controls give way to the maintenance notice the moment one starts.
-  const { data: maintenances } = useFindMaintenances({
-    path: { resourceId },
-    query: { includeActive: true, includeUpcoming: true, includePast: false },
-  });
-  const now = useNow();
-  const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
 
   const renderStartArea = () => {
     if (!canStartSession && !supervisionEnabled) {

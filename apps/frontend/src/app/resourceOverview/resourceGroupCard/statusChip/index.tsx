@@ -24,7 +24,7 @@ export function StatusChip(props: Readonly<Props>) {
     isPending: isSessionPending,
   } = useResourceUsageGetActiveSession({ path: { resourceId } });
   // Upcoming ones too, so the chip turns to "In Maintenance" the moment one starts, without a refetch.
-  const { data: maintenances } = useFindMaintenances({
+  const { data: maintenances, isPending: isMaintenancePending } = useFindMaintenances({
     path: { resourceId },
     query: { includeActive: true, includeUpcoming: true, includePast: false },
   });
@@ -38,9 +38,9 @@ export function StatusChip(props: Readonly<Props>) {
     [maintenances, now],
   );
 
-  // Wait for the session read: showing "Available" first would be a guess, and in "introduced only" mode a
-  // wrong one that disappears a moment later.
-  if (isSessionPending) {
+  // Wait for both reads: showing "Available" first would be a guess, wrong for a resource under maintenance and,
+  // in "introduced only" mode, one that disappears a moment later.
+  if (isSessionPending || isMaintenancePending) {
     return null;
   }
 

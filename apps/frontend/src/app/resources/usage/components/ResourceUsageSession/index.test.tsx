@@ -22,7 +22,7 @@ const {
   parallel: { value: null as Record<string, unknown> | null },
   liveUpdate: { onUpdate: undefined as undefined | ((data: Record<string, unknown>) => void) },
   invalidateQueries: vi.fn(),
-  loading: { activeSession: false, canControl: false, introducers: false },
+  loading: { activeSession: false, canControl: false, introducers: false, maintenances: false },
   maintenances: { value: [] as Array<Record<string, unknown>> },
   clock: { now: new Date('2030-06-01T12:00:00Z') },
 }));
@@ -106,7 +106,7 @@ vi.mock('@attraccess/react-query-client', async () => ({
     'activeSession',
     { resourceId },
   ],
-  useFindMaintenances: () => ({ data: { data: maintenances.value } }),
+  useFindMaintenances: () => ({ data: { data: maintenances.value }, isLoading: loading.maintenances }),
   UseResourceUsageGetHistoryKeyFn: (params: unknown) => ['history', params],
   useGetProjectUsageHistoryKey: 'projectHistory',
   useGetProjectUsageStatsKey: 'projectStats',
@@ -132,6 +132,7 @@ describe('ResourceUsageSession routing', () => {
     loading.activeSession = false;
     loading.canControl = false;
     loading.introducers = false;
+    loading.maintenances = false;
     activeSession.value = null;
     parallel.value = null;
     invalidateQueries.mockClear();
@@ -159,6 +160,13 @@ describe('ResourceUsageSession routing', () => {
     renderSession(SupervisionMode.SUPERVISION_ALLOWED);
 
     expect(screen.getByTestId('maintenance-in-progress')).toBeInTheDocument();
+  });
+
+  it('shows no start controls while the maintenance read is pending', () => {
+    loading.maintenances = true;
+    renderSession(SupervisionMode.SUPERVISION_ALLOWED);
+
+    expect(screen.queryByTestId('start-controls')).not.toBeInTheDocument();
   });
 
   it('lets an introduced user start solo on supervision_allowed', () => {

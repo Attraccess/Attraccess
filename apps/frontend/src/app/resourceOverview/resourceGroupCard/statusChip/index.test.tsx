@@ -8,6 +8,7 @@ let sessionData: unknown;
 let maintenanceData: unknown;
 let sessionError: unknown;
 let sessionPending: boolean;
+let maintenancePending: boolean;
 let now: Date;
 const running = { id: 1, startTime: '2030-01-01T00:00:00Z', endTime: null, completedAt: null };
 
@@ -36,7 +37,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     error: sessionError,
     isPending: sessionPending,
   }),
-  useFindMaintenances: () => ({ data: maintenanceData }),
+  useFindMaintenances: () => ({ data: maintenanceData, isPending: maintenancePending }),
 }));
 
 const forbidden = () =>
@@ -52,11 +53,18 @@ describe('StatusChip', () => {
     maintenanceData = undefined;
     sessionError = undefined;
     sessionPending = false;
+    maintenancePending = false;
     now = new Date('2030-06-01T12:00:00Z');
   });
 
   it('shows nothing while the session read is pending, not a provisional Available', () => {
     sessionPending = true;
+    const { container } = render(<StatusChip resourceId={1} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('shows nothing while the maintenance read is pending, not an Available that turns into In Maintenance', () => {
+    maintenancePending = true;
     const { container } = render(<StatusChip resourceId={1} />);
     expect(container).toBeEmptyDOMElement();
   });
