@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { AppConfigType } from '../../config/app.config';
 import { resolveDatabaseBackend } from '../../database/backend';
 import { EncryptionService } from '../../encryption/encryption.service';
-import { resolveLicenseData } from '../../license/license.service';
+import { mergeLicenses, resolveLicenseData } from '../../license/license.service';
 import { APP_KEYS, APP_PARENT } from '../../settings/constants';
+import { readStoredLicenseKeys } from '../../settings/license-key-storage';
 import type { StandaloneSettingsRows } from '../../settings/settings-rows.port';
 import { SettingsStoreService } from '../../settings/settings-store.service';
 import { isLicenseGated, type PluginLicenseSnapshot } from './plugin-license';
@@ -16,20 +17,20 @@ export type OpenStartupSettings = () => Promise<StandaloneSettingsRows | null>;
 const openBackendStartupSettings: OpenStartupSettings = () => resolveDatabaseBackend().plugins.openStartupSettings();
 
 /**
- * Opening the database can wait (connection or lock timeout) and verifying the key is CPU work. Either way, startup waits a
+ * Opening the database can wait (connection or lock timeout) and verifying the keys is CPU work. Either way, startup waits a
  * bounded time only; past it, license-gated plugins stay unloaded.
  */
 export const STARTUP_LICENSE_TIMEOUT_MS = 15_000;
 
 /**
  * Determines the license once at startup, before AppModule (and so PluginModule.forRoot()) is imported, because
- * forRoot() decides synchronously which plugins load. The container does not exist yet, so this reads the license key
+ * forRoot() decides synchronously which plugins load. The container does not exist yet, so this reads the license keys
  * through a short-lived connection the database backend opens (`openSettings`), the way plugin migrations do, and
  * reuses the core license resolution.
  * On a fresh install the database does not exist yet, so there is no license until an administrator enters the key
- * (setup wizard or Settings → Application Settings); the environment is never read for it.
+ * (setup wizard or Settings → General); the environment is never read for it.
  *
- * Never throws: any failure (unreadable settings, a key that cannot be verified, the timeout) yields `null`, which
+ * Never throws: any failure (unreadable settings, the timeout) yields `null`, which
  * counts as "no valid license" for license-gated plugins. Ungated plugins are unaffected. Skips all work when no
  * plugin is gated.
  */
@@ -80,14 +81,13 @@ async function resolveStartupLicense(
   const rows = await openSettings();
   // A fresh install has no database yet; the backend does not create an empty one for it here.
   if (!rows) {
-    return resolveLicenseData(null, async () => null, appConfig.LICENSO_PUBLIC_KEY, logger);
+    return mergeLicenses([]);
   }
 
   onOpened(rows);
   const settings = new SettingsStoreService(rows, new EncryptionService(new ConfigService({ app: appConfig })));
-  const licenseKey = (await settings.getSecretSetting(APP_PARENT, APP_KEYS.licenseKey)).value;
   return resolveLicenseData(
-    licenseKey,
+    await readStoredLicenseKeys(settings),
     () => settings.getPlainSetting(APP_PARENT, APP_KEYS.url),
     appConfig.LICENSO_PUBLIC_KEY,
     logger,
