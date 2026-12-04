@@ -1,4 +1,5 @@
 import { MqttServerChangedEvent } from '../../mqtt/mqtt-server-changed.event';
+import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
 import type { ScadaPluginDataStore } from '../plugin-data/scada-plugin-data-store.port';
 import { ScadaChangeListener } from './scada-change.listener';
 import type { ScadaFeedManager } from './scada-feed.manager';
@@ -15,5 +16,15 @@ describe('ScadaChangeListener', () => {
 
     expect(pluginData.deleteFeedValuesOfDeletedServer).toHaveBeenCalledWith(3);
     expect(pluginData.deleteFeedValuesWithoutFeed).not.toHaveBeenCalled();
+  });
+
+  it('marks the resources of started maintenances dirty on this instance only', () => {
+    const feeds = { changed: jest.fn(), changedHere: jest.fn() };
+    const listener = new ScadaChangeListener(feeds as unknown as ScadaFeedManager, {} as ScadaPluginDataStore);
+
+    listener.onMaintenanceStarted(new ResourceMaintenanceStartedEvent([5, 7]));
+
+    expect(feeds.changedHere).toHaveBeenCalledWith({ kind: 'resource', ids: [5, 7] });
+    expect(feeds.changed).not.toHaveBeenCalled();
   });
 });

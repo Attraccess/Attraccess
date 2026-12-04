@@ -13,6 +13,7 @@ import {
 } from '../../resources/usage/events/resource-usage.events';
 import { ResourceChangedEvent } from '../../resources/events/resource-changed.event';
 import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
+import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
 import { ResourceFlowChangedEvent } from '../../resources/flows/events/resource-flow-changed.event';
 import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
 import { ResourceIntroducerChangedEvent } from '../../resources/introducers/events/resource-introducer-changed.event';
@@ -98,6 +99,13 @@ export class WebSocketEventService {
   public async onResourceMaintenanceChanged(event: ResourceMaintenanceChangedEvent) {
     this.logger.debug({ resourceId: event.resourceId }, 'Got resource maintenance changed event');
     this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
+  }
+
+  /** Every instance raises this for itself, so only its own readers are told. */
+  @OnEvent(ResourceMaintenanceStartedEvent.EVENT_NAME)
+  public onResourceMaintenanceStarted(event: ResourceMaintenanceStartedEvent) {
+    this.logger.debug({ resourceIds: event.resourceIds }, 'Got resource maintenance started event');
+    this.attractapGateway.sendResourceListToLocalReadersWithResources(event.resourceIds);
   }
 
   @OnEvent(ResourceHealthChangedEvent.EVENT_NAME)

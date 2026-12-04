@@ -101,6 +101,11 @@ export class ScadaFeedManager implements OnApplicationBootstrap, BeforeApplicati
     this.outboxTimer ??= setTimeout(() => this.sendOutbox(), BROADCAST_WINDOW_MS);
   }
 
+  /** Something changed that every instance notices by itself: only this instance's runners are told. */
+  changedHere(change: ScadaChange): void {
+    this.deliver(change);
+  }
+
   /** A feed's settings or its server changed: every instance re-reads them. */
   async configChanged(): Promise<void> {
     void this.cluster.bus.broadcast(SCADA_CONFIG_MESSAGE, {});
