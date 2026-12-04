@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import { shouldRetryQuery } from './retryRules';
+import { followResourceStatus } from './followResourceStatus';
 
 export { DEFAULT_RETRIES } from './retryRules';
 
@@ -12,3 +13,5 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+followResourceStatus(queryClient);

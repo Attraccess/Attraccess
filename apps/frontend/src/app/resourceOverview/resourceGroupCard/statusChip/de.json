@@ -4,6 +4,7 @@
     "inUseCount": "In Benutzung {{count}}/{{max}}",
     "full": "Voll",
     "available": "Verfügbar",
-    "maintenance": "In Wartung"
+    "maintenance": "In Wartung",
+    "outOfOrder": "Außer Betrieb"
   }
 }
