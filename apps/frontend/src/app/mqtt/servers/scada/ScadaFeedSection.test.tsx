@@ -264,6 +264,7 @@ describe('SCADA feed section', () => {
   });
 
   it('has values after births on by default', () => {
+    delete (mocks.feed as { publishValuesAfterBirth?: boolean }).publishValuesAfterBirth;
     show();
 
     expect(screen.getByRole('checkbox', { name: /^Send current values after births/ })).toBeChecked();
