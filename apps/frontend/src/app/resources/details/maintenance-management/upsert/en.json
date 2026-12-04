@@ -6,10 +6,10 @@
       "label": "Start time"
     },
     "hasEndDate": {
-      "label": "End time already known?"
+      "label": "Expected end known?"
     },
     "endTime": {
-      "label": "End time"
+      "label": "Expected end"
     },
     "reason": {
       "label": "Reason (optional)",

@@ -13,6 +13,7 @@ import type { ResourceGroupsService } from '../../resources/groups/resourceGroup
 import type { ResourceListVisibilityService } from '../../resources/visibility/resource-list-visibility.service';
 import type { ResourceActivityVisibilityService } from '../../resources/usage/authorization/resource-activity-visibility.service';
 import type { ResourceMaintenanceService } from '../../resources/maintenances/maintenance.service';
+import { maintenanceWindowEnd } from '../../resources/maintenances/maintenance-window';
 import type { ResourceUsageService } from '../../resources/usage/sessions/resource-usage.service';
 import type { RbacService } from '../../users-and-auth/rbac/rbac.service';
 import type { PluginCoreLookupPort, PluginCoreUser } from '../persistence/plugin-host-data.port';
@@ -193,12 +194,13 @@ export function createResourceAccessContext(getDeps: () => ResourceAccessDeps): 
     },
 
     async getMaintenanceWindows(resourceId, from, to): Promise<PluginMaintenanceWindow[]> {
-      const maintenances = await getDeps().maintenance.findOverlappingMaintenances(resourceId, from, to);
+      const now = new Date();
+      const maintenances = await getDeps().maintenance.findOverlappingMaintenances(resourceId, from, to, now);
       return maintenances.map((maintenance) => ({
         maintenanceId: maintenance.id,
         resourceId: maintenance.resourceId,
         startTime: maintenance.startTime,
-        endTime: maintenance.endTime ?? null,
+        endTime: maintenanceWindowEnd(maintenance, now),
         reason: maintenance.reason ?? null,
       }));
     },

@@ -58,12 +58,12 @@ export class TypeOrmMaintenanceEvaluationView implements MaintenanceEvaluationVi
       .createQueryBuilder('m')
       .where('m.resourceId = :resourceId', { resourceId })
       .andWhere('m.maintenanceScheduleId = :scheduleId', { scheduleId })
-      .andWhere('m.endTime IS NOT NULL')
-      .orderBy('m.endTime', 'DESC')
+      .andWhere('m.completedAt IS NOT NULL')
+      .orderBy('m.completedAt', 'DESC')
       .limit(1)
       .getOne();
 
-    if (lastDone?.endTime) return lastDone.endTime;
+    if (lastDone?.completedAt) return lastDone.completedAt;
 
     const resource = await this.manager.getRepository(Resource).findOne({
       where: { id: resourceId },

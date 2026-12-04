@@ -120,7 +120,8 @@ export class ResourceMaintenance {
   startTime!: Date;
 
   @ApiProperty({
-    description: 'When the maintenance ended (null if not ended yet)',
+    description:
+      'Expected end while the maintenance is unfinished (for information only; null if not known); the actual end once it is finished',
     required: false,
     type: String,
     example: '2025-01-01T00:00:00.000Z',
@@ -147,7 +148,8 @@ export class ResourceMaintenance {
   completedByUser?: ResourceActorUserDto | null;
 
   @ApiProperty({
-    description: 'When the maintenance was marked as done',
+    description:
+      'When the maintenance was finished (null while it is still upcoming or active). Only finishing ends a maintenance.',
     required: false,
     type: String,
     nullable: true,

@@ -30,6 +30,7 @@ export function createMaintenanceStoreFake(): MaintenanceStoreFake {
     page: jest.fn().mockResolvedValue({ data: [], total: 0 }),
     findById: jest.fn().mockResolvedValue(null),
     findOverlapping: jest.fn().mockResolvedValue([]),
+    resourceIdsStartedBetween: jest.fn().mockResolvedValue([]),
     hasActive: jest.fn().mockResolvedValue(false),
     activeResourceIds: jest.fn().mockResolvedValue(new Set()),
     introducerManagedResourceIds: jest.fn().mockResolvedValue(new Set()),

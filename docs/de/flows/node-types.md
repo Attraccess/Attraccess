@@ -97,13 +97,13 @@ Läuft, wenn sich der Gesundheitsstatus einer Ressource tatsächlich ändert; ei
 
 Typ: `input.resource.maintenance.created` · Alle Ressourcen · Ressourcen- und globale Flows
 
-Läuft, wenn ein Wartungszeitraum erstellt wird, manuell oder durch einen Wartungsplan. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `maintenance: { id, reason, startTime, endTime }`.
+Läuft, wenn eine Wartung erstellt wird, manuell oder durch einen Wartungsplan. Keine Einstellungen. Die Payload enthält den Ressourcenkontext und `maintenance: { id, reason, startTime, endTime }`, wobei `endTime` das erwartete Ende ist (oder `null`).
 
 ### Wartung beendet
 
 Typ: `input.resource.maintenance.finished` · Alle Ressourcen · Ressourcen- und globale Flows
 
-Läuft, wenn ein Wartungszeitraum endet. Keine Einstellungen. Verwendet dieselbe Payload-Form wie **Wartung erstellt**, mit gesetztem `endTime`.
+Läuft, wenn eine Wartung abgeschlossen (als erledigt markiert) wird. Eine Wartung endet nie durch Zeitablauf: Weder ihr Start noch ihr erwartetes Ende lösen einen Trigger aus. Keine Einstellungen. Verwendet dieselbe Payload-Form wie **Wartung erstellt**, mit `endTime` gleich der Abschlusszeit.
 
 ### Wartungsanfrage erstellt
 

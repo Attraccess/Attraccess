@@ -29,7 +29,7 @@ export function UpcomingSection(props: Props) {
               <div className="font-medium text-sm"><MaintenanceReasonDisplay reason={m.reason} /></div>
               <div className="text-xs text-default-600 flex flex-wrap gap-x-3 gap-y-1">
                 <span>{t('activity.live.start')}: <DateTimeDisplay date={m.startTime} /></span>
-                {m.endTime && <span>{t('activity.live.end')}: <DateTimeDisplay date={m.endTime} /></span>}
+                {m.endTime && <span>{t('activity.live.expectedEnd')}: <DateTimeDisplay date={m.endTime} /></span>}
               </div>
             </div>
           ))}
