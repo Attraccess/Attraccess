@@ -51,6 +51,7 @@ export default class ShellyPlugin implements AttraccessFrontendPlugin {
       {
         label: 'Shelly',
         path: '/shelly',
+        group: 'devices',
         icon: <WifiIcon className="sh:w-5 sh:h-5" />,
       },
     ];

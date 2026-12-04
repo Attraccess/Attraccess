@@ -25,7 +25,7 @@ The registry does not change the devices when you add or remove an entry.
 
 ## Where it appears
 
-**Shelly** in the sidebar opens the **Shelly Devices** page, a table with device, address, model, auth state and
+**Shelly** in the **Devices** group of the sidebar opens the **Shelly Devices** page, a table with device, address, model, auth state and
 firmware. For a device with authentication, the auth column shows whether Attraccess has its admin password:
 **Password stored**, **Password missing** or **Password rejected**.
 
