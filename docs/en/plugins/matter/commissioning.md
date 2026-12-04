@@ -70,6 +70,26 @@ A node is created only after the sidecar reports success **and** the plugin has 
 
 Every commissioning and every removal raises the fabric generation, so a [backup](plugins/matter/backup-restore.md) is taken automatically a short time later.
 
+### Naming the device
+
+The last step, **Name the device**, is optional; **Skip naming** keeps the device as it is.
+
+- **Device name**: what people at your space call the device, for example "Laser cutter plug". It appears in the device
+  list, on the device page and when you pick the device in flows.
+- **Location**: where the device is, so people can find it, for example "Workshop, left wall". Shown on the device page
+  and in the device list.
+- **Name the parts (optional)**: one device can have several parts that work on their own, for example the two sockets
+  of a power strip. Each part is labelled with its everyday type and its number, such as "Socket (part 1)" and "Socket
+  (part 2)". A part without a name keeps that label.
+
+The label comes from the part's Matter device type (light, socket, door lock, contact sensor and so on). For an unknown
+type it falls back to what the part can do (its profile, such as "Switch"), and else to "Unknown kind of part". A part
+is never shown by its number alone.
+
+Parts that only serve the device are not offered for naming: the device itself (root node), a bridge's aggregator,
+software updates (OTA) and a part that only reports the power supply. They are still registered, and the device page
+explains them. If only one part is left to name, the parts section is not shown: the device name covers it.
+
 ## Attestation
 
 Attestation proves that a device is a genuine, certified product. Attraccess is **strict**: any error-level finding fails the attempt. That includes an untrusted manufacturer root (PAA), a broken certificate chain, signature or nonce, a revoked device, a test certificate and a Certification Declaration of type "test". If the trust store is unavailable and no seed exists, it fails as well. Warnings are allowed and recorded, by finding type only.

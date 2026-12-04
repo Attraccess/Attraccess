@@ -70,6 +70,26 @@ Ein Node entsteht erst, wenn der Sidecar Erfolg meldet **und** das Plugin den No
 
 Jede Inbetriebnahme und jede Entfernung erhöht die Fabric-Generation, daher entsteht kurz darauf automatisch ein [Backup](plugins/matter/backup-restore.md).
 
+### Das Gerät benennen
+
+Der letzte Schritt, **Gerät benennen**, ist freiwillig; **Benennen überspringen** lässt das Gerät, wie es ist.
+
+- **Gerätename**: wie die Leute in Ihrem Space das Gerät nennen, zum Beispiel „Steckdose Lasercutter“. Er erscheint in
+  der Geräteliste, auf der Geräteseite und bei der Auswahl des Geräts in Flows.
+- **Ort**: wo das Gerät ist, damit man es findet, zum Beispiel „Werkstatt, linke Wand“. Wird auf der Geräteseite und in
+  der Geräteliste angezeigt.
+- **Teile benennen (optional)**: Ein Gerät kann mehrere Teile haben, die für sich arbeiten, zum Beispiel die zwei
+  Steckdosen einer Steckdosenleiste. Jedes Teil trägt seinen Alltagstyp und seine Nummer, etwa „Steckdose (Teil 1)“ und
+  „Steckdose (Teil 2)“. Ein Teil ohne Namen behält diese Bezeichnung.
+
+Die Bezeichnung kommt vom Matter-Gerätetyp des Teils (Licht, Steckdose, Türschloss, Kontaktsensor und so weiter). Bei
+einem unbekannten Typ nimmt sie, was das Teil kann (sein Profil, etwa „Schalter“), sonst „Unbekannte Art von Teil“.
+Ein Teil wird nie nur über seine Nummer gezeigt.
+
+Teile, die nur dem Gerät dienen, werden nicht zum Benennen angeboten: das Gerät selbst (Root Node), der Aggregator einer
+Bridge, Software-Updates (OTA) und ein Teil, das nur die Stromversorgung meldet. Sie werden trotzdem registriert, und
+die Geräteseite erklärt sie. Bleibt nur ein Teil zum Benennen übrig, entfällt der Abschnitt: Der Gerätename deckt es ab.
+
 ## Attestierung
 
 Die Attestierung belegt, dass ein Gerät ein echtes, zertifiziertes Produkt ist. Attraccess ist **strikt**: Jeder Befund auf Fehlerstufe lässt den Versuch scheitern. Dazu zählen ein nicht vertrauenswürdiges Hersteller-Root (PAA), eine fehlerhafte Zertifikatskette, Signatur oder Nonce, ein widerrufenes Gerät, ein Testzertifikat und eine Certification Declaration vom Typ „Test“. Ist der Vertrauensspeicher nicht verfügbar und gibt es kein Seed, scheitert es ebenfalls. Warnungen sind erlaubt und werden nur nach Befundtyp festgehalten.

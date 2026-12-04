@@ -122,14 +122,19 @@ ausführen** startet einen.
 
 - die Identität, die das Gerät meldet: Hersteller, Produkt, Seriennummer, Hardware- und Softwareversion, Attestierung,
 - Name, Beschreibung und Ort, bei einem übernommenen Gerät bearbeitbar (höchstens 100, 500 und 100 Zeichen),
-- die Endpunkte als Baum, jeweils mit ihrem primären Profil in verständlichen Worten (etwa „Türschloss“ oder
-  „Schalter“), einem bearbeitbaren Namen, der Bridge, hinter der sie hängen, und ob die Bridge sie sieht, sowie ihren
-  Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und Einheiten, **Unterstützt**
-  oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur zur
-  Information), Markierungen **Veraltet**, dem Grund für unbekannte Werte, Zählerrücksetzungen und -überläufe mit dem
-  Wert davor, dem Zeitraum periodischer Energiewerte, Dimmerstufen in Prozent und bei Schaltern dem Hinweis, dass sie
-  keine Freigabe im Sinne der Maschinensicherheit sind. Befehlsschaltflächen gibt es noch nicht. Weiterer aktueller
-  Zustand (etwa eines Schlosses) folgt mit Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
+- **Teile dieses Geräts**: die Endpunkte als Baum, mit demselben Erklärsatz wie im Benennen-Schritt. Jedes Teil trägt
+  seinen Namen als Titel, sonst seinen Alltagstyp mit Nummer (etwa „Steckdose (Teil 1)“ oder „Unbekannte Art von Teil
+  (Teil 3)“); ein benanntes Teil zeigt diese Typbezeichnung neben dem Namen. Ein Chip ergänzt das primäre Profil in
+  verständlichen Worten (etwa „Schalter“), wenn die Typbezeichnung das nicht schon sagt. Teile, die nur dem Gerät
+  dienen (das Gerät selbst, der Aggregator einer Bridge, Software-Updates, Stromversorgung), tragen eine einzeilige
+  Erklärung und kein Namensfeld, außer das Gerät hat kein anderes Teil. Jedes Teil hat einen bearbeitbaren Namen, die
+  Bridge, hinter der es hängt, und ob die Bridge es sieht, sowie seine Fähigkeiten: jedes zugeordnete
+  [Standardprofil](plugins/matter/profiles.md) mit Werten und Einheiten, **Unterstützt** oder **Teilweise
+  unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur zur Information),
+  Markierungen **Veraltet**, den Grund für unbekannte Werte, Zählerrücksetzungen und -überläufe mit dem Wert davor, den
+  Zeitraum periodischer Energiewerte, Dimmerstufen in Prozent und bei Schaltern den Hinweis, dass sie keine Freigabe im
+  Sinne der Maschinensicherheit sind. Befehlsschaltflächen gibt es noch nicht. Weiterer aktueller Zustand (etwa eines
+  Schlosses) folgt mit Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, wie lange das Gerät schweigen
   darf, seinen Energiesparmodus, eine aktive Störung und einen Hinweis, solange Ereignisse verpasst sein können,
 - ein Wert, der nach einer unbeobachteten Zeit verändert vorgefunden wurde, trägt **Unbeobachtet geändert**,
@@ -140,6 +145,16 @@ ausführen** startet einen.
 - einen eingeklappten Bereich **Diagnose** mit rohen Gerätetypen, Cluster-, Attribut- und Befehls-IDs, den Fähigkeiten
   und zugeordneten Profilen (mit dem, was fehlt) als JSON, den Clustern, die noch kein Profil liest, und für jeden
   Endpoint, woher jeder Fähigkeitswert stammt. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
+
+### Hilfetexte
+
+Name, Ort und Beschreibung sagen, wofür sie da sind, mit einem Beispiel und wo der Wert erscheint. Der
+Benennen-Schritt, die Geräteseite und der Übernehmen-Dialog nutzen dieselben Texte. Matter-Begriffe (Fabric, Sidecar,
+Inbetriebnahme, Einrichtungs- und Freigabecode, Wiederherstellungsschlüssel, Teil, Attestierung, Abgleich, übernommen
+und nicht übernommen) tragen dort, wo sie zuerst vorkommen, einen sichtbaren Erklärsatz und einen **?**-Knopf, der mehr
+Details öffnet. Der Knopf öffnet sich per Klick, Tippen oder mit Enter oder Leertaste und ist nach seiner Frage benannt
+(zum Beispiel „Was ist eine Fabric?“). Siehe
+[Matter-Begriffe in einfachen Worten](plugins/matter/overview.md#matter-begriffe-in-einfachen-worten).
 
 ## Infrastruktur
 
