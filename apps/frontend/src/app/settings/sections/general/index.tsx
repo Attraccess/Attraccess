@@ -2,7 +2,7 @@ import { Select } from '../../../../components/select';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FieldError, Form, Input, Spinner, TextField } from '@heroui/react';
-import { PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
   ResourceActivityVisibility,
@@ -18,7 +18,7 @@ import {
 import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
-import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton/index';
+import { LicenseKeys } from './LicenseKeys';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
@@ -41,7 +41,6 @@ const LIST_VISIBILITY_MODES = [ResourceListVisibility.AUTHENTICATED, ResourceLis
 type Draft = Partial<{
   url: string;
   publicInternetUrl: string;
-  licenseKey: string;
   defaultLanguage: 'en' | 'de';
   activityVisibility: ResourceActivityVisibility;
   listVisibility: ResourceListVisibility;
@@ -92,14 +91,11 @@ export function GeneralSection() {
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
 
   // Same query/mutation contract as the old AppSettingsForm — only the presentation changed.
-  // A license key is never returned by the API, so its baseline is always empty and any non-empty
-  // draft is a change.
   const savedUrl = settings?.app.url ?? '';
   const savedPublicUrl = settings?.app.publicInternetUrl ?? '';
 
   const url = draft.url ?? savedUrl;
   const publicInternetUrl = draft.publicInternetUrl ?? savedPublicUrl;
-  const licenseKey = draft.licenseKey ?? '';
   const savedLanguage = settings?.app.defaultLanguage ?? 'de';
   const defaultLanguage = draft.defaultLanguage ?? savedLanguage;
   const savedActivityVisibility = visibilitySettings?.activityVisibility;
@@ -116,7 +112,7 @@ export function GeneralSection() {
       // "unsaved changes" bar whose Save reverts them.
       queryClient.setQueryData(UseGetSystemSettingsKeyFn(), data);
       queryClient.invalidateQueries({ queryKey: UseGetSystemLanguageKeyFn() });
-      setDraft(withoutKeys(['url', 'publicInternetUrl', 'licenseKey', 'defaultLanguage']));
+      setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
     },
   });
   const { mutateAsync: saveVisibility, isPending: isSavingVisibility } = useUpdateResourceVisibilitySettings(
@@ -131,10 +127,7 @@ export function GeneralSection() {
   const isSaving = isSavingSettings || isSavingVisibility;
 
   const isSystemSettingsDirty =
-    url !== savedUrl ||
-    publicInternetUrl !== savedPublicUrl ||
-    licenseKey.trim() !== '' ||
-    defaultLanguage !== savedLanguage;
+    url !== savedUrl || publicInternetUrl !== savedPublicUrl || defaultLanguage !== savedLanguage;
   const isVisibilityDirty = activityVisibility !== savedActivityVisibility || listVisibility !== savedListVisibility;
   const isDirty = isSystemSettingsDirty || isVisibilityDirty;
 
@@ -171,10 +164,8 @@ export function GeneralSection() {
               url: trimmedUrl,
               // `null`, not `undefined`: the write is gated on the key being present and
               // `JSON.stringify` drops undefined, so emptying the field would be a no-op that still
-              // reports success. `licenseKey` is never returned by the API, so empty legitimately
-              // means "unchanged" there and stays undefined.
+              // reports success.
               publicInternetUrl: trimmedPublicUrl || null,
-              licenseKey: licenseKey.trim() || undefined,
               defaultLanguage,
             },
           },
@@ -282,22 +273,6 @@ export function GeneralSection() {
           </TextField>
         </SettingsRow>
 
-        <SettingsRow stacked label={t('inputs.licenseKey.label')} hint={t('inputs.licenseKey.description')}>
-          <div className="flex w-full flex-col gap-2">
-            <PasswordInput
-              isDisabled={isSaving}
-              aria-label={t('inputs.licenseKey.label')}
-              autoComplete="off"
-              value={licenseKey}
-              onChange={(next) => setDraft((current) => ({ ...current, licenseKey: next }))}
-            />
-            <CommunityLicenseButton
-              isDisabled={isSaving}
-              onAccept={(next) => setDraft((current) => ({ ...current, licenseKey: next }))}
-            />
-          </div>
-        </SettingsRow>
-
         <SettingsRow
           stacked
           hintId="list-visibility-hint"
@@ -344,6 +319,9 @@ export function GeneralSection() {
         </SettingsRow>
         <input type="submit" hidden />
       </Form>
+
+      {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
+      <LicenseKeys />
 
       <SettingsSaveBar
         isDirty={isDirty}

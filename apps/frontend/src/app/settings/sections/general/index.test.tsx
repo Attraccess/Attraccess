@@ -37,13 +37,8 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => toast,
 }));
-vi.mock('../../../../components/CommunityLicenseButton', () => ({
-  CommunityLicenseButton: ({ isDisabled }: { isDisabled: boolean }) => (
-    <button type="button" disabled={isDisabled}>
-      community license
-    </button>
-  ),
-}));
+// Has its own tests (LicenseKeys/index.test.tsx).
+vi.mock('./LicenseKeys', () => ({ LicenseKeys: () => null }));
 
 const saveSettings = vi.fn();
 const saveVisibility = vi.fn();
@@ -104,7 +99,6 @@ describe('GeneralSection', () => {
         app: {
           url: 'https://example.org',
           publicInternetUrl: null,
-          licenseKey: undefined,
           defaultLanguage: 'en',
         },
       },
@@ -133,20 +127,17 @@ describe('GeneralSection', () => {
     );
     const view = render(<GeneralSection />);
     await userEvent.type(urlField(), '/submitted');
-    await userEvent.type(screen.getByLabelText('inputs.licenseKey.label'), 'submitted-license');
     await userEvent.click(screen.getByRole('button', { name: 'saveBar.save' }));
     pending = true;
     view.rerender(<GeneralSection />);
-    for (const name of ['inputs.url.label', 'inputs.publicInternetUrl.label', 'inputs.licenseKey.label']) {
+    for (const name of ['inputs.url.label', 'inputs.publicInternetUrl.label']) {
       expect(screen.getByLabelText(name)).toBeDisabled();
       await userEvent.type(screen.getByLabelText(name), 'unsaved');
     }
     expect(screen.getByRole('button', { name: /inputs.defaultLanguage.label$/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /inputs.activityVisibility.label$/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /inputs.listVisibility.label$/ })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'community license' })).toBeDisabled();
     expect(urlField()).toHaveValue('https://example.org/submitted');
-    expect(screen.getByLabelText('inputs.licenseKey.label')).toHaveValue('submitted-license');
     await act(async () => fail?.());
     expect(toast.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: new Error('failed') }));
     expect(toast.success).not.toHaveBeenCalled();
@@ -154,7 +145,6 @@ describe('GeneralSection', () => {
     view.rerender(<GeneralSection />);
     expect(urlField()).toBeEnabled();
     expect(urlField()).toHaveValue('https://example.org/submitted');
-    expect(screen.getByLabelText('inputs.licenseKey.label')).toHaveValue('submitted-license');
     await userEvent.type(urlField(), '/retry');
     expect(urlField()).toHaveValue('https://example.org/submitted/retry');
   });
@@ -235,7 +225,6 @@ describe('GeneralSection', () => {
         app: {
           url: 'https://example.org/app',
           publicInternetUrl: null,
-          licenseKey: undefined,
           defaultLanguage: 'de',
         },
       },
@@ -258,7 +247,7 @@ describe('GeneralSection', () => {
 
     expect(saveSettings).toHaveBeenCalledWith({
       body: {
-        app: { url: 'https://example.org', publicInternetUrl: null, licenseKey: undefined, defaultLanguage: 'de' },
+        app: { url: 'https://example.org', publicInternetUrl: null, defaultLanguage: 'de' },
       },
     });
   });
@@ -348,7 +337,6 @@ describe('GeneralSection — Enter key', () => {
         app: {
           url: 'https://example.org/app',
           publicInternetUrl: null,
-          licenseKey: undefined,
           defaultLanguage: 'de',
         },
       },
