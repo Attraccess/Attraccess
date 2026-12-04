@@ -59,6 +59,29 @@ The rest of the page stays usable: the device list shows what Attraccess last kn
 section it belongs to. If the whole Matter page ever crashes, Attraccess contains it; the rest of the application keeps
 working.
 
+## Setting up Matter
+
+Devices join Attraccess's own Matter network identity, the **fabric**. On a fresh installation there is none yet. While
+the sidecar is connected but has no fabric, a **Set up Matter first** banner appears below the connection banner on every
+tab except Infrastructure and Commissioning (there the fabric card and the Commissioning notice offer the same). Users with `matter.devices.manage` get **Set up
+Matter**, which opens the setup dialog in place: you stay on the tab you were on. Everyone else reads that an
+administrator with **Manage Matter devices** has to set it up.
+
+The setup dialog explains the fabric and offers two ways:
+
+- **Set up new** creates a new fabric. After an explicit confirmation (**Create**), Attraccess creates the fabric, a
+  recovery key and the first backup, then shows the recovery key once. The dialog cannot be closed until you confirm you
+  saved the key. If a recovery key already existed, this step is skipped.
+- **Restore from backup** opens the restore wizard, for example after a reinstallation. It is disabled with the reason
+  when a restore is not possible (for example over an unencrypted connection).
+
+Opening or closing the dialog creates nothing; nothing is ever created or restored automatically. Afterwards the banner
+disappears and the Commissioning tab shows the flow without a reload.
+
+The order follows what has to be fixed first: while the sidecar is not connected, only the connection banner shows. When
+the fabric needs recovery, a **Matter needs recovery** banner leads to the recovery on Infrastructure (**Open
+recovery**, or **Open Infrastructure** for users who may only read); it never offers to set up a new fabric. See [Matter: Backup and Recovery](plugins/matter/backup-restore.md).
+
 ## Devices
 
 The list shows each device with its name (or product name and node ID), lifecycle state, whether it is reachable, vendor
@@ -106,7 +129,8 @@ certificate (PEM) while you type. If another administrator saves different setti
 keeps your edits and asks you to reload before you can save, so nothing is overwritten silently. **Clear CA certificate**
 can be undone until you save. The token is never shown again after saving. Everything else about the connection is in
 [Matter: Operator Guide](plugins/matter/operator.md), the fabric and backups in
-[Matter: Backup and Recovery](plugins/matter/backup-restore.md).
+[Matter: Backup and Recovery](plugins/matter/backup-restore.md). Without a fabric, the fabric card offers **Set up
+Matter**, which opens the same setup dialog as the banner.
 
 ## Thread Network, Commissioning and Software Updates
 
@@ -117,7 +141,9 @@ Each says so, based on what the sidecar reports (feature families `thread`, `com
   Zigbee and Wi-Fi. Sections for the dataset, Border Routers, radio co-processors and SMLIGHT diagnostics are
   placeholders.
 - **Commissioning** is a guided flow on its own page: prepare the device, enter or scan the code, watch the progress, name
-  the device. When the sidecar does not report the `commissioning` family, the tab says so and offers no input. Sharing,
+  the device. When the sidecar does not report the `commissioning` family, the tab says so and offers no input. The code
+  input appears only once a fabric exists: without one, the tab explains why and offers **Set up Matter** (or names who
+  has to do it); while the sidecar is not connected or the fabric needs recovery, it says so instead. Sharing,
   removal from the fabric and the device's other administrators are not on this tab: a device's own page shows them. See
   [Commissioning, Sharing and Removal](plugins/matter/commissioning.md).
 - **Software Updates** lists the software each device runs now. Finding, approving and applying updates comes with OTA

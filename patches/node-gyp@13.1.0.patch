@@ -1,0 +1,45 @@
+diff --git a/lib/install.js b/lib/install.js
+index 3580cdd003b210dd1a93baa759c7cddb05e8c79d..67bce23407244fe2b6791adaa3b8d80c95865b20 100644
+--- a/lib/install.js
++++ b/lib/install.js
+@@ -223,21 +223,30 @@ async function install (gyp, argv) {
+               throw new Error(`${res.status} response downloading ${release.tarballUrl}`)
+             }
+ 
+-            await pipeline(
+-              res.body,
+-              // content checksum
+-              new ShaSum((_, checksum) => {
+-                const filename = path.basename(release.tarballUrl).trim()
+-                contentShasums[filename] = checksum
+-                log.verbose('content checksum', filename, checksum)
+-              }),
+-              tar.extract({
++            // tar 8 is no longer a stream, and it stops reading at the end of the archive: save the whole download
++            // first, so the checksum covers every byte of it.
++            const downloadPath = `${tarExtractDir}.tgz`
++            try {
++              await pipeline(
++                res.body,
++                // content checksum
++                new ShaSum((_, checksum) => {
++                  const filename = path.basename(release.tarballUrl).trim()
++                  contentShasums[filename] = checksum
++                  log.verbose('content checksum', filename, checksum)
++                }),
++                createWriteStream(downloadPath)
++              )
++              await tar.extract({
++                file: downloadPath,
+                 strip: 1,
+                 cwd: tarExtractDir,
+                 filter: isValid,
+                 onwarn
+               })
+-            )
++            } finally {
++              await fs.rm(downloadPath, { force: true })
++            }
+           } catch (err) {
+           // something went wrong downloading the tarball?
+             if (err.code === 'ENOTFOUND') {

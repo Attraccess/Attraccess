@@ -125,7 +125,7 @@ describe('FabricBackupSection status', () => {
     expect(screen.getByText('Last successful backup')).toBeInTheDocument();
     expect(screen.getByText('Next scheduled run')).toBeInTheDocument();
     expect(screen.getByText(/Daily · generation 3/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create fabric' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-mismatch')).not.toBeInTheDocument();
     expect(screen.queryByText(/taken during recovery/)).not.toBeInTheDocument();
   });
@@ -173,20 +173,32 @@ describe('FabricBackupSection status', () => {
     expect(await screen.findByText(/Daily · generation 3 · .* · taken during recovery/)).toBeInTheDocument();
   });
 
-  it('offers to create the fabric only when the sidecar is connected and uninitialized', async () => {
+  it('offers the fabric setup only when the sidecar is connected and uninitialized', async () => {
     renderSection(uninitialized);
-    expect(await screen.findByRole('button', { name: 'Create fabric' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Set up Matter' })).toBeInTheDocument();
     cleanup();
     renderSection({ ...uninitialized, sidecar: { ...uninitialized.sidecar, reachable: false, state: 'unknown' } });
     expect(await screen.findByText('Sidecar not reachable')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Create fabric' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
   });
 
-  it('offers to restore a backup next to creating a fabric, for a fresh installation', async () => {
+  it('offers to restore a backup in the setup dialog, for a fresh installation', async () => {
     const user = userEvent.setup();
     renderSection({ ...uninitialized, backups: { ...uninitialized.backups, stored: [] } });
+    await user.click(await screen.findByRole('button', { name: 'Set up Matter' }));
     await user.click(await screen.findByRole('button', { name: 'Restore from backup' }));
     expect(await screen.findByLabelText(/Backup file/)).toBeInTheDocument();
+  });
+
+  it('does not offer the setup for an empty sidecar while Attraccess recorded a fabric, before detection', async () => {
+    renderSection({
+      ...uninitialized,
+      recorded: facts,
+      actions: { ...uninitialized.actions, canCreateFabric: false, canRestore: true },
+    });
+    await screen.findByText('Storage instance');
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
+    expect(screen.queryByText(en.fabric.uninitializedText)).not.toBeInTheDocument();
   });
 
   it('does not offer to create a fabric while recovery is required', async () => {
@@ -195,7 +207,7 @@ describe('FabricBackupSection status', () => {
       actions: { ...healthy.actions, canCreateFabric: true },
     });
     await screen.findByText('Recovery required');
-    expect(screen.queryByRole('button', { name: 'Create fabric' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -378,7 +390,11 @@ describe('recovery key reveal', () => {
     const user = userEvent.setup();
     api.createFabric.mockResolvedValue({ status: healthy, recoveryKey: reveal });
     renderSection(uninitialized);
-    await user.click(await screen.findByRole('button', { name: 'Create fabric' }));
+    // Infrastructure creates through the same setup dialog as the rest of the page (ATT-1464).
+    await user.click(await screen.findByRole('button', { name: 'Set up Matter' }));
+    await user.click(await screen.findByRole('button', { name: 'Set up new' }));
+    expect(api.createFabric).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Create' }));
     await screen.findByText('Your recovery key');
     return user;
   };
