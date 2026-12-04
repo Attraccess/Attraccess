@@ -39,7 +39,7 @@
   "canceling": "Registrierung wird abgebrochen",
   "cancelingDescription": "Zugriff wird widerrufen und Registrierungseinträge werden entfernt.",
   "confirming": "Identität der Steuerung wird bestätigt",
-  "confirmingDescription": "Vom Administrator bestätigter SSH-Host-Schlüssel wird gespeichert.",
+  "confirmingDescription": "Bestätigter SSH-Host-Schlüssel wird gespeichert.",
   "passport": "CC100-Gerätepass",
   "identity": "Identität",
   "runtime": "Laufzeitumgebung",

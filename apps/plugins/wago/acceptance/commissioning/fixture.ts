@@ -203,7 +203,7 @@ export async function commissioningFixture() {
     app.setGlobalPrefix('api');
     app.use((req: Request, _res: Response, next: NextFunction) => {
       Object.assign(req, {
-        user: { id: 42, effectivePermissions: new Set(['system.settings.manage', 'resources.update']) },
+        user: { id: 42, effectivePermissions: new Set(['resources.update']) },
       });
       next();
     });

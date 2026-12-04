@@ -1,4 +1,5 @@
 # Bedrohungsmodell und Pen-Test-Briefing der WAGO-Integration
+
 <!-- llms-description: Bedrohungsmodell und Pen-Test-Briefing für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen. -->
 
 > [!NOTE]
@@ -21,13 +22,13 @@ Codeverweise nennen eine Datei und ein Symbol, damit sie Zeilenverschiebungen ü
 
 ## Akteure und Vertrauensgrenzen
 
-| Grenze                          | Vertrauenswürdige Seite                                                | Weniger vertrauenswürdige Seite                    |
-| ------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
-| B1 Browser zur API              | Attraccess-Sitzung mit Plugin-Berechtigungen                           | Jeder Netzwerk-Client                              |
-| B2 API zum Broker               | Attraccess-Host und der darin konfigurierte MQTT-Servereintrag         | Der Broker und alles, was darauf veröffentlichen kann |
-| B3 Broker zum Controller        | Broker-Konto pro Controller mit einer Topic-Richtlinie                 | Die Controller-Laufzeit und alles in deren LAN     |
-| B4 Host zum Plugin              | Plugin-Code innerhalb seiner deklarierten Berechtigungen               | Andere Plugins                                     |
-| B5 API zum Controller über SSH  | Vom Betreiber bereitgestellter SSH-Schlüssel, nur für verwaltete Updates verwendet | Das Host-Betriebssystem des Controllers |
+| Grenze                         | Vertrauenswürdige Seite                                                            | Weniger vertrauenswürdige Seite                       |
+| ------------------------------ | ---------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| B1 Browser zur API             | Attraccess-Sitzung mit Plugin-Berechtigungen                                       | Jeder Netzwerk-Client                                 |
+| B2 API zum Broker              | Attraccess-Host und der darin konfigurierte MQTT-Servereintrag                     | Der Broker und alles, was darauf veröffentlichen kann |
+| B3 Broker zum Controller       | Broker-Konto pro Controller mit einer Topic-Richtlinie                             | Die Controller-Laufzeit und alles in deren LAN        |
+| B4 Host zum Plugin             | Plugin-Code innerhalb seiner deklarierten Berechtigungen                           | Andere Plugins                                        |
+| B5 API zum Controller über SSH | Vom Betreiber bereitgestellter SSH-Schlüssel, nur für verwaltete Updates verwendet | Das Host-Betriebssystem des Controllers               |
 
 Nachrichten vom Controller (B3) sind **nicht vertrauenswürdige Eingaben**, auch nach der Authentifizierung: Ein
 Zugangsdaten-Leck oder ein Laufzeitfehler darf die Serverressourcen nicht erschöpfen können.
@@ -56,12 +57,12 @@ Beanspruchung überschreibt rotierte Zugangsdaten; eine überdimensionierte Ank�
 
 **Lücken**
 
-| Lücke                                                                                                                                                                                      | Markierung                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| Ankündigungen wurden in beliebiger Größe geparst.                                                                                                                                          | hier behoben                         |
-| Das Beanspruchungs-Topic auf dem Controller akzeptierte vor dem Dekodieren unbegrenzte Payloads.                                                                                           | hier behoben (Verwerfen ab 64 KiB, gezählt) |
-| Erkennung und Beanspruchung laufen über den Transport, den der in Attraccess konfigurierte MQTT-Servereintrag verwendet; ohne TLS läuft das Beanspruchungs-Passwort unverschlüsselt durch das LAN. | für ATT-1057 gemeldet                |
-| Kopplungscodes sind kurz; es gibt keine serverseitige Sperre nach Fehlversuchen.                                                                                                           | für ATT-1057 gemeldet                |
+| Lücke                                                                                                                                                                                              | Markierung                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Ankündigungen wurden in beliebiger Größe geparst.                                                                                                                                                  | hier behoben                                |
+| Das Beanspruchungs-Topic auf dem Controller akzeptierte vor dem Dekodieren unbegrenzte Payloads.                                                                                                   | hier behoben (Verwerfen ab 64 KiB, gezählt) |
+| Erkennung und Beanspruchung laufen über den Transport, den der in Attraccess konfigurierte MQTT-Servereintrag verwendet; ohne TLS läuft das Beanspruchungs-Passwort unverschlüsselt durch das LAN. | für ATT-1057 gemeldet                       |
+| Kopplungscodes sind kurz; es gibt keine serverseitige Sperre nach Fehlversuchen.                                                                                                                   | für ATT-1057 gemeldet                       |
 
 ## 2. MQTT-Autorisierung
 
@@ -115,12 +116,12 @@ Log-Injection enthält.
 
 **Lücken**
 
-| Lücke                                                                                                                                                                                                                                                                                                                                                                  | Markierung                                                                                                               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Server-Einstiegspunkte lasen Payloads beliebiger Größe.                                                                                                                                                                                                                                                                                                                | hier behoben                                                                                                             |
-| Der Controller verarbeitete unbegrenzt viele gleichzeitige Nachrichten und Meldungen.                                                                                                                                                                                                                                                                                  | hier behoben                                                                                                             |
-| Die Ratenbegrenzung von Nachrichten pro Controller auf dem Server beschränkt sich auf das, was der Diagnosespeicher begrenzt.                                                                                                                                                                                                                                          | akzeptiertes Risiko (eine Flut kostet begrenzten Speicher; Ratenlimits auf Broker-Ebene liegen in der Hand des Betreibers) |
-| Die Zulassungslimits gelten pro Abonnement, nicht pro Client.                                                                                                                                                                                                                                                                                                          | akzeptiertes Risiko                                                                                                      |
+| Lücke                                                                                                                                                                                                                                                                                                                       | Markierung                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Server-Einstiegspunkte lasen Payloads beliebiger Größe.                                                                                                                                                                                                                                                                     | hier behoben                                                                                                                             |
+| Der Controller verarbeitete unbegrenzt viele gleichzeitige Nachrichten und Meldungen.                                                                                                                                                                                                                                       | hier behoben                                                                                                                             |
+| Die Ratenbegrenzung von Nachrichten pro Controller auf dem Server beschränkt sich auf das, was der Diagnosespeicher begrenzt.                                                                                                                                                                                               | akzeptiertes Risiko (eine Flut kostet begrenzten Speicher; Ratenlimits auf Broker-Ebene liegen in der Hand des Betreibers)               |
+| Die Zulassungslimits gelten pro Abonnement, nicht pro Client.                                                                                                                                                                                                                                                               | akzeptiertes Risiko                                                                                                                      |
 | Laufzeiten älter als `0.3.0` veröffentlichen Ablehnungsmeldungen beliebiger Größe. Der Server ignoriert jede Controller-Nachricht über 64 KiB oder tiefer als 8 Ebenen verschachtelt, sodass eine sehr große Ablehnung einer alten Laufzeit dazu führt, dass die Revision als veröffentlicht ohne Ablehnung angezeigt wird. | akzeptiertes Risiko (zuerst die Laufzeit aktualisieren, [Runbook 5](plugins/wago/recovery-runbooks.md#_5-laufzeit-upgrade-und-rollback)) |
 
 ## 4. Konfiguration
@@ -143,12 +144,12 @@ Rollback führt eine gefährliche Zuordnung wieder ein.
 
 **Lücken**
 
-| Lücke                                                                                                                                                                                                                                                                                                                                                                                                                                  | Markierung                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keine Limits für Größe, Tiefe, IDs oder Anzahl bei Konfigurationen.                                                                                                                                                                                                                                                                                                                                                                    | hier behoben                                                                                                                                       |
-| Die Laufzeit akzeptiert jede gewünschte Konfiguration, deren Hash zu ihrem Inhalt passt; es gibt keine Signatur über eine Revision. Weil das eigene Konto des Controllers auf seinem Desired-Topic veröffentlichen darf (Abschnitt 2), genügt sein Zugangsdatum allein, um eine retained Konfiguration darauf zu installieren.                                                                                                              | für ATT-1057 gemeldet                                                                                                                              |
+| Lücke                                                                                                                                                                                                                                                                                                                                                                             | Markierung                                                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keine Limits für Größe, Tiefe, IDs oder Anzahl bei Konfigurationen.                                                                                                                                                                                                                                                                                                               | hier behoben                                                                                                                                                            |
+| Die Laufzeit akzeptiert jede gewünschte Konfiguration, deren Hash zu ihrem Inhalt passt; es gibt keine Signatur über eine Revision. Weil das eigene Konto des Controllers auf seinem Desired-Topic veröffentlichen darf (Abschnitt 2), genügt sein Zugangsdatum allein, um eine retained Konfiguration darauf zu installieren.                                                    | für ATT-1057 gemeldet                                                                                                                                                   |
 | Ein ersetzter oder zurückgesetzter Controller hat keine gespeicherte akzeptierte Konfiguration. Eine vor diesen Limits veröffentlichte retained Revision, die sie überschreitet (zum Beispiel zwei eingebaute 879-3020-Zähler mit je 131 Punkten und 131 Kanälen), wird daher mit `configuration_limit_exceeded` abgewiesen. Controller, die sie bereits ausführen, behalten sie. | akzeptiertes Risiko (die Konfiguration verkleinern und eine neue Revision veröffentlichen, [Runbook 4](plugins/wago/recovery-runbooks.md#_4-einen-controller-ersetzen)) |
-| Ein Rollback veröffentlicht eine alte Revision unverändert; ihre Prüfung liegt in der Verantwortung des Betreibers.                                                                                                                                                                                                                                                                                                                    | akzeptiertes Risiko                                                                                                                                |
+| Ein Rollback veröffentlicht eine alte Revision unverändert; ihre Prüfung liegt in der Verantwortung des Betreibers.                                                                                                                                                                                                                                                               | akzeptiertes Risiko                                                                                                                                                     |
 
 ## 5. Befehle
 
@@ -195,10 +196,10 @@ anderes Plugin liest WAGO-Geheimnisse; ein Plugin sendet mehr, als es deklariert
 
 **Lücken**
 
-| Lücke                                                                                                                      | Markierung                                                                   |
-| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Der MQTT-Kontext wird von allen Plugins mit `ACCESS_MQTT_SERVERS` geteilt; es gibt keine Topic-Abgrenzung pro Plugin.      | für ATT-1057 gemeldet                                                        |
-| Eine hostweite Obergrenze für die Nachrichtengröße existiert nicht.                                                        | akzeptiertes Risiko (festgehaltenes Nicht-Ziel; Broker-Limit empfohlen)      |
+| Lücke                                                                                                                 | Markierung                                                              |
+| --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Der MQTT-Kontext wird von allen Plugins mit `ACCESS_MQTT_SERVERS` geteilt; es gibt keine Topic-Abgrenzung pro Plugin. | für ATT-1057 gemeldet                                                   |
+| Eine hostweite Obergrenze für die Nachrichtengröße existiert nicht.                                                   | akzeptiertes Risiko (festgehaltenes Nicht-Ziel; Broker-Limit empfohlen) |
 
 ## Pen-Test-Briefing
 
@@ -217,20 +218,20 @@ CC100 und Denial-of-Service, der nur die Netzwerkbandbreite sättigt.
 
 **Anzugreifende Einstiegspunkte**
 
-| Einstiegspunkt                                                                          | Richtung                | Zu brechendes Limit                                 |
-| --------------------------------------------------------------------------------------- | ----------------------- | --------------------------------------------------- |
-| `attraccess/wago/discovery/<hardwareId>`                                                | Controller zu Server    | 64 KiB, 8 Ebenen                                    |
-| `.../controllers/<id>/heartbeat`, `state`, `measurements`, `faults`, `acknowledgements` | Controller zu Server    | 64 KiB, 8 Ebenen                                    |
-| `.../controllers/<id>/configuration/reported`                                           | Controller zu Server    | 64 KiB, 8 Ebenen                                    |
-| `.../discovery/<id>/claim/ack`, `.../credentials/rotate/ack`                            | Controller zu Server    | 64 KiB, 8 Ebenen                                    |
-| `.../controllers/<id>/credentials/rotate/ack` während eine Netzwerkänderung verifiziert wird | Controller zu Server | 1 KiB                                               |
-| `.../controllers/<id>/commands`                                                         | Server zu Controller    | 64 KiB, 100 gleichzeitig                            |
-| `.../controllers/<id>/configuration/desired`                                            | Server zu Controller    | 1 MiB, Konfigurationslimits, unter der Update-Sperre dekodiert |
-| `.../discovery/<id>/claim`, `.../credentials/rotate`                                    | Server zu Controller    | 64 KiB                                              |
+| Einstiegspunkt                                                                               | Richtung             | Zu brechendes Limit                                            |
+| -------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
+| `attraccess/wago/discovery/<hardwareId>`                                                     | Controller zu Server | 64 KiB, 8 Ebenen                                               |
+| `.../controllers/<id>/heartbeat`, `state`, `measurements`, `faults`, `acknowledgements`      | Controller zu Server | 64 KiB, 8 Ebenen                                               |
+| `.../controllers/<id>/configuration/reported`                                                | Controller zu Server | 64 KiB, 8 Ebenen                                               |
+| `.../discovery/<id>/claim/ack`, `.../credentials/rotate/ack`                                 | Controller zu Server | 64 KiB, 8 Ebenen                                               |
+| `.../controllers/<id>/credentials/rotate/ack` während eine Netzwerkänderung verifiziert wird | Controller zu Server | 1 KiB                                                          |
+| `.../controllers/<id>/commands`                                                              | Server zu Controller | 64 KiB, 100 gleichzeitig                                       |
+| `.../controllers/<id>/configuration/desired`                                                 | Server zu Controller | 1 MiB, Konfigurationslimits, unter der Update-Sperre dekodiert |
+| `.../discovery/<id>/claim`, `.../credentials/rotate`                                         | Server zu Controller | 64 KiB                                                         |
 
 **Fixtures und Konten, die der Tester braucht**
 
-- Eine Wegwerf-Attraccess-Instanz mit installiertem WAGO-Plugin, ein Administratorkonto und ein zweites Konto ohne WAGO-Berechtigungen.
+- Eine Wegwerf-Attraccess-Instanz mit installiertem WAGO-Plugin, ein Konto mit `resources.update` (Ressourcen bearbeiten, die einzige WAGO-Berechtigung) und ein zweites Konto ohne sie (zum Beispiel nur mit `system.settings.manage`).
 - Ein dedizierter RabbitMQ-4-Broker (oder der Broker der Zuverlässigkeits-Testumgebung) mit einem administrativen Konto für den Tester und einem Konto mit minimalen Rechten pro simuliertem Controller, erstellt durch den normalen Registrierungsablauf.
 - Mindestens zwei simulierte Controller (`cc100-runtime/docker-compose.simulator.yml`), damit die Imitation zwischen Controllern ausprobiert werden kann.
 - Der Kopplungscode und der Fingerabdruck eines noch nicht beanspruchten Controllers; nicht die eines beanspruchten.

@@ -1,4 +1,6 @@
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { createWagoTestStorage } from './storage/testing';
+import { sessionRow } from './rows.test-utils';
 import { controller } from './wago-service.test-fixture';
 import type { AuthenticatedUser, PluginContext, PluginLiveTopic } from '@attraccess/plugins-backend-sdk';
 import { WagoLiveUpdatesService } from './wago-live-updates.service';
@@ -36,15 +38,19 @@ describe('WAGO bundled status sources', () => {
     return { topics, tables: test.tables, get };
   }
 
-  it('retains REST permissions, validates safe entity IDs, and distinguishes commissioning administration', async () => {
+  it('requires resources.update on every channel, validates safe entity IDs and addresses only stored entities', async () => {
     const { topics, tables } = await setup();
     const user = { id: 1, effectivePermissions: new Set(['resources.update']) } as AuthenticatedUser;
+    const settingsManager = { id: 2, effectivePermissions: new Set(['system.settings.manage']) } as AuthenticatedUser;
     await expect(
       topics.get('diagnostics').authorize({ topic: 'diagnostics', identifier: '1' }, user),
     ).resolves.toBeUndefined();
     await expect(
       topics.get('commissioning-sessions').authorize({ topic: 'commissioning-sessions' }, user),
-    ).rejects.toThrow();
+    ).resolves.toBeUndefined();
+    await expect(
+      topics.get('commissioning-sessions').authorize({ topic: 'commissioning-sessions' }, settingsManager),
+    ).rejects.toThrow(ForbiddenException);
     for (const identifier of ['0', '-1', '1.2', '1:a', '9007199254740992']) {
       await expect(topics.get('diagnostics').authorize({ topic: 'diagnostics', identifier }, user)).rejects.toThrow();
     }
@@ -52,22 +58,15 @@ describe('WAGO bundled status sources', () => {
     await expect(
       topics.get('diagnostics').authorize({ topic: 'diagnostics', identifier: '2' }, user),
     ).rejects.toThrow();
-    const admin = { id: 1, effectivePermissions: new Set(['system.settings.manage']) } as AuthenticatedUser;
     const verification = { topic: 'commissioning-verification', identifier: '5' };
-    await expect(topics.get('commissioning-verification').authorize(verification, admin)).rejects.toThrow();
-    await tables.commissioningSessions.insert({
-      id: 5,
-      hardwareId: 'cc100-01',
-      mqttServerId: 2,
-      targetHost: '192.168.1.10',
-      hostKeyFingerprint: 'fingerprint',
-      firmwareBaseline: 'baseline',
-      state: 'awaiting_delivery',
-      auditLog: '[]',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      updatedAt: '2026-01-01T00:00:00.000Z',
-    });
-    await expect(topics.get('commissioning-verification').authorize(verification, admin)).resolves.toBeUndefined();
+    await expect(topics.get('commissioning-verification').authorize(verification, user)).rejects.toThrow(
+      NotFoundException,
+    );
+    await tables.commissioningSessions.insert(sessionRow({ id: 5 }));
+    await expect(topics.get('commissioning-verification').authorize(verification, user)).resolves.toBeUndefined();
+    await expect(topics.get('commissioning-verification').authorize(verification, settingsManager)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('shares samplers, survives transient errors, and stops sampling on final unsubscribe', async () => {

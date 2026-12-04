@@ -14,10 +14,11 @@ import {
 import { WagoManagedRuntimeService } from '../managed/service';
 import { wagoAuditPrincipal } from '../../audit/index';
 import { WagoNetworkChangeService } from '../../network/service';
+import { WAGO_PERMISSION } from '../../permissions';
 
 @NotAnMcpTool('Credential flow and runtime lifecycle: network changes, root recovery and runtime updates of PLCs')
 @Controller('wago')
-@Auth('system.settings.manage')
+@Auth(WAGO_PERMISSION)
 export class WagoUpdatesController {
   constructor(
     @Inject(WagoManagedRuntimeService) private readonly managed: WagoManagedRuntimeService,

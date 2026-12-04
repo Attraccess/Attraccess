@@ -3,7 +3,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Die authentifizierte Administrationsoperation ändert das Broker-Passwort des Controllers,
+Die authentifizierte Operation für Ressourcenverwalter ändert das Broker-Passwort des Controllers,
 speichert eine verschlüsselte Wiederherstellungskopie, übergibt sie an den laufenden Controller und wartet
 bis zu 30 Sekunden darauf, dass sich der Controller mit den gespeicherten Zugangsdaten wieder verbindet.
 Nur diese Bestätigung der Wiederverbindung schließt `wago.credential_rotation` ab. Die API
@@ -57,7 +57,7 @@ allein zählen nie als abgeschlossener Widerruf oder abgeschlossene Rotation.
 Die Operationen verwenden die prozessinterne Controller-Warteschlange. Übergeben Sie deren Abbruchsignal und Frist an den Rotationsdienst.
 Rufen Sie `assertRemovalBroker` auf, bevor das Entfernen Zugangsdaten widerruft. Registrieren Sie `WagoCredentialRotationEntity`,
 `WagoCredentialRotationService` und `WagoCredentialRotation1780010610000` im
-Plugin. Der HTTP-Eigentümer muss sich mit `system.settings.manage` authentifizieren, den
+Plugin. Der HTTP-Eigentümer muss sich mit `resources.update` (Ressourcen bearbeiten) authentifizieren, den
 Principal aus der authentifizierten Anfrage ableiten und eine ausdrückliche Rotations- bzw. Wiederholungsabsicht verlangen.
 
 Abgeschlossene Zeilen behalten die monoton steigende Revision. Ein Downgrade weigert sich, die

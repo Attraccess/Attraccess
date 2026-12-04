@@ -305,7 +305,7 @@ are shown in the controller’s Details drawer; raw SSH output and credentials
 are never included.
 
 The **Recovery tools** section contains **Reveal root password (audited)**,
-an explicit administrator action that asks for confirmation.
+an explicit resource-manager action that asks for confirmation.
 It requires a recorded durable audit receipt before decrypting/returning the
 password, sends `Cache-Control: no-store`, and never returns the SSH private key.
 The secret is displayed only until hidden or the recovery section closes. Root SSH is denied
@@ -653,9 +653,9 @@ Record evidence against [ATT-984](https://linear.app/attraccess/issue/ATT-984/va
 
 ### Managed enrolment and reconciliation
 
-Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to administrators. Physical FW31 qualification remains a separate release requirement: recovery, SSH rejection, watchdog/reboot and repeated-update acceptance must be tested on an isolated bench controller.
+Managed enrolment, managed-access retry and automatic reconciliation are available without additional environment configuration. Commissioning verifies controller compatibility, runtime prerequisites and encrypted management credentials before proceeding. Background reconciliation starts with the plugin and only manages controllers with an enrolled identity. New runtime connections trigger immediate reconciliation; periodic heartbeats coalesce fallback fleet scans into at most one new scan per 30 seconds. Encrypted recovery disclosure and bootstrap-restoration actions remain available to resource managers (`resources.update`). Physical FW31 qualification remains a separate release requirement: recovery, SSH rejection, watchdog/reboot and repeated-update acceptance must be tested on an isolated bench controller.
 
-Administrators can retry a failed, blocked or recovery-required runtime update from
+Resource managers can retry a failed, blocked or recovery-required runtime update from
 the **Recovery tools** section in the controller’s **Details** drawer. This advances the durable retry deadline under the shared device
 lease; it preserves outstanding rollback and accepted-cleanup receipts and finishes
 those before starting a newer image.
@@ -668,7 +668,7 @@ A routine check of an unchanged runtime does not start an update. It is shown as
 ## Remove a controller
 
 **Remove controller** undoes the commissioning of a claimed CC100 over managed SSH
-before Attraccess deletes anything. It requires `system.settings.manage`, a reachable
+before Attraccess deletes anything. It requires `resources.update` (Update Resources), a reachable
 controller with no running operation and no pending MQTT/address change. It:
 
 1. restores the previous SSH policy;

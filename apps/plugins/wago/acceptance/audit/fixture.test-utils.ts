@@ -26,6 +26,14 @@ import { SessionPermissionSync } from '../../../../api/src/users-and-auth/auth/s
 
 export const pluginId = 'abcdefghijklmnopqrstu';
 export const principal = { userId: 42, authenticationMethod: 'api-token' as const, apiTokenId: 19 };
+/**
+ * WAGO needs only `resources.update`: `fixture-token` is a resource-manager token, and
+ * `settings-token` (system settings without resource permissions) is refused on every WAGO route.
+ */
+const apiTokenPermissions: Record<string, string[]> = {
+  'fixture-token': ['resources.update'],
+  'settings-token': ['system.settings.manage'],
+};
 export const verifier = 'v'.repeat(43);
 export const privateValue = 'fixture-only-password-never-audit';
 export const snapshot: WagoConfigurationSnapshot = {
@@ -167,16 +175,10 @@ export class AuditFixtureState {
           provide: ApiTokenService,
           useValue: {
             authenticate: async (token: string) =>
-              ['fixture-token', 'command-token'].includes(token)
+              token in apiTokenPermissions
                 ? {
                     user: { id: principal.userId },
-                    apiToken: {
-                      id: principal.apiTokenId,
-                      permissionKeys:
-                        token === 'command-token'
-                          ? ['resources.update']
-                          : ['resources.update', 'system.settings.manage'],
-                    },
+                    apiToken: { id: principal.apiTokenId, permissionKeys: apiTokenPermissions[token] },
                   }
                 : null,
           },

@@ -186,7 +186,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
     const controller = await state.deliverAndClaim();
     const rotate = state.observeRotationProvider();
     const path = `controllers/${controller.id}/credentials/rotate`;
-    await state.post(path, { confirm: true }, 'command-token').expect(403);
+    await state.post(path, { confirm: true }, 'settings-token').expect(403);
     await state.post(path, {}).expect(400);
     await state.post(path, { confirm: true, retry: 'yes' }).expect(400);
     // Successful discovery/claim alone cannot establish permanent runtime readiness.
@@ -572,17 +572,13 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
         );
       });
       const { body: result } = await state
-        .post(
-          `controllers/${controller.id}/commands`,
-          {
-            channelId: 'output',
-            action: 'set',
-            value: true,
-            expectedConfigurationRevision: revision.revision,
-            acknowledgementTimeoutSeconds: 1,
-          },
-          'command-token',
-        )
+        .post(`controllers/${controller.id}/commands`, {
+          channelId: 'output',
+          action: 'set',
+          value: true,
+          expectedConfigurationRevision: revision.revision,
+          acknowledgementTimeoutSeconds: 1,
+        })
         .expect(201);
       const expectedResult =
         status === 'accepted'
@@ -624,7 +620,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       username: 'wago-controller-manual-fixture',
       password: privateValue,
     };
-    await state.post(`controllers/${controller.id}/credentials/manual/complete`, input, 'command-token').expect(403);
+    await state.post(`controllers/${controller.id}/credentials/manual/complete`, input, 'settings-token').expect(403);
     expect(await state.rows('manual_credential_fallback')).toHaveLength(0);
     await state.post(`controllers/${controller.id}/credentials/manual/complete`, input).expect(201, {
       controllerId: controller.id,

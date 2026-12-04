@@ -19,6 +19,7 @@ import { WagoService } from '../controllers/service';
 import { channelEnabled, MAX_CONFIGURATION_ITEMS } from '../../shared/configuration-limits';
 import { MAX_CHANNELS } from './store';
 import { commandActionError, type CommandChannel } from '../../channel-behavior';
+import { WAGO_PERMISSION } from '../permissions';
 
 export function configurationRejections(
   latest: WagoConfigurationRevision | null,
@@ -432,7 +433,7 @@ export class WagoDiagnosticsService {
   }
 }
 
-@Auth('resources.update')
+@Auth(WAGO_PERMISSION)
 @Controller('wago')
 export class WagoDiagnosticsController {
   constructor(@Inject(WagoDiagnosticsService) private readonly diagnostics: WagoDiagnosticsService) {}

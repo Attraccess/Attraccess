@@ -1,8 +1,9 @@
 import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common';
 import { Auth } from '@attraccess/plugins-backend-sdk';
 import { WagoRuntimeArtifactsService } from './service';
+import { WAGO_PERMISSION } from '../../permissions';
 
-@Auth('system.settings.manage')
+@Auth(WAGO_PERMISSION)
 @Controller('wago/runtime-artifacts')
 export class WagoArtifactsController {
   constructor(@Inject(WagoRuntimeArtifactsService) private readonly artifacts: WagoRuntimeArtifactsService) {}
