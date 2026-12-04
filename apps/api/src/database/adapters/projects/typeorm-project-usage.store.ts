@@ -32,10 +32,11 @@ const SPEND_SUM = 'COALESCE(SUM(CASE WHEN tx.amount < 0 THEN -tx.amount ELSE 0 E
  * `usageInMinutes` the duration (null while a session runs) the listing selects.
  */
 const PROJECT_USAGE_HISTORY_SORT_COLUMNS: ListSortColumns<ProjectUsageHistorySortField> = {
-  resource: 'resource_name_sort',
+  // The left-joined resource is missing once soft-deleted.
+  resource: { expression: 'resource_name_sort', nullable: true },
   startTime: 'usage.startTime',
-  endTime: 'usage.endTime',
-  usageInMinutes: 'usage_duration_sort',
+  endTime: { expression: 'usage.endTime', nullable: true },
+  usageInMinutes: { expression: 'usage_duration_sort', nullable: true },
 };
 
 @Injectable()

@@ -78,8 +78,8 @@ const toSessionWithParties = (row: ResourceUsage): UsageSessionWithParties =>
 /** The SQL of each sortable usage history field; `usageInMinutes` is the duration alias the listing selects. */
 const USAGE_HISTORY_SORT_COLUMNS: ListSortColumns<UsageHistorySortField> = {
   startTime: 'usage.startTime',
-  endTime: 'usage.endTime',
-  usageInMinutes: 'usage_duration_sort',
+  endTime: { expression: 'usage.endTime', nullable: true },
+  usageInMinutes: { expression: 'usage_duration_sort', nullable: true },
 };
 
 /** TypeORM implementation of the usage session port. */

@@ -72,7 +72,6 @@ export function MaintenanceManagement(props: Props) {
         includeUpcoming: true,
         page: table.page,
         limit: PAGE_SIZE,
-        search: table.debouncedQuery || undefined,
         ...toApiSort<MaintenanceSortField, SortDirection>(table.sort),
       },
     },
@@ -229,7 +228,6 @@ export function MaintenanceManagement(props: Props) {
       })}
       mode="server"
       state={table}
-      search
       toolbar={includePastSwitch}
       pageSize={PAGE_SIZE}
       totalItems={maintenances?.total ?? 0}

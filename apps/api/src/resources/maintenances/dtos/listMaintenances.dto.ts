@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsOptional, IsNumber, Min, IsBoolean, IsString, MaxLength } from 'class-validator';
+import { IsOptional, IsNumber, Min, IsBoolean } from 'class-validator';
 import { MAINTENANCE_SORT_FIELDS } from '@attraccess/application-models';
 import { SortOptionsDto } from '../../../types/request';
 import { Type } from 'class-transformer';
@@ -65,10 +65,4 @@ export class ListMaintenancesDto extends SortOptionsDto(MAINTENANCE_SORT_FIELDS,
   @Type(() => Boolean)
   @ToBoolean()
   includePast?: boolean = false;
-
-  @ApiProperty({ description: 'Only maintenances whose reason contains this text', required: false })
-  @IsOptional()
-  @IsString()
-  @MaxLength(200)
-  search?: string;
 }

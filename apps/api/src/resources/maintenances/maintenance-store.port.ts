@@ -12,8 +12,6 @@ export interface MaintenancePageFilter {
   take: number;
   /** Without a field, soonest start first. */
   sort?: ListSort<MaintenanceSortField>;
-  /** Matches the reason, case-insensitively. */
-  search?: string;
 }
 
 /** Why a user may manage a resource's maintenance, or that the resource is gone. */

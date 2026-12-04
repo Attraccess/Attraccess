@@ -48,7 +48,6 @@ export class ResourceMaintenanceService {
       includePast = false,
       sortBy,
       sortDirection,
-      search,
     } = options;
     const skip = (page - 1) * limit;
 
@@ -68,7 +67,6 @@ export class ResourceMaintenanceService {
       skip,
       take: limit,
       sort: { sortBy, sortDirection },
-      search,
     });
 
     return { data, total, page, limit };

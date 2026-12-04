@@ -299,6 +299,27 @@ describe('PostgresAuditStore on independent connections', () => {
       expect(newest.entries.map((entry) => entry.subjectId)).toEqual([3, 2, 1]);
     });
 
+    it('lists oldest first within a time range, also when ids and times disagree', async () => {
+      const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+      // Ids 1..5 in insert order; their times are deliberately not in id order.
+      const times = [10, 1, 20, 2, 0.5];
+      for (const [index, days] of times.entries()) {
+        await observer.getRepository(AuditLog).insert({ ...draft(index + 1), at: daysAgo(days) });
+      }
+      const ascendingFrom = { notBefore: new Date(0), sortBy: 'at', sortDirection: 'asc', from: daysAgo(5) } as const;
+
+      const first = await store.findEntries(ascendingFrom, 2);
+      expect(first.entries.map((entry) => entry.subjectId)).toEqual([2, 4]);
+      expect(first.hasMore).toBe(true);
+      const next = await store.findEntries({ ...ascendingFrom, beforeId: first.entries[1].id }, 2);
+      expect(next.entries.map((entry) => entry.subjectId)).toEqual([5]);
+      expect(next.hasMore).toBe(false);
+      const bounded = await store.findEntries({ ...ascendingFrom, to: daysAgo(1.5) }, 5);
+      expect(bounded.entries.map((entry) => entry.subjectId)).toEqual([4]);
+      const empty = await store.findEntries({ ...ascendingFrom, from: daysAgo(0.1) }, 5);
+      expect(empty.entries).toEqual([]);
+    });
+
     it('hydrates legacy password-policy details from the overflow table', async () => {
       // The overflow table comes from the migration track.
       await main.query('INSERT INTO password_policy_audit_overflow VALUES (5, \'{"minLength":12}\')');

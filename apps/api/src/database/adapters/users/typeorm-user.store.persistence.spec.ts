@@ -214,10 +214,38 @@ describe('user store on real PostgreSQL', () => {
       expect(page.total).toBe(4);
     });
 
-    it('sorts by a whitelisted field in either direction, the id breaking ties, across pages', async () => {
-      expect(await names({ sortBy: 'email', sortDirection: 'desc' })).toEqual(['dave', 'carol', 'bob', 'alice']);
-      expect(await names({ sortBy: 'email', sortDirection: 'asc' })).toEqual(['alice', 'bob', 'carol', 'dave']);
-      expect(await names({ sortBy: 'name', sortDirection: 'desc' })).toEqual(['dave', 'carol', 'bob', 'alice']);
+    it('sorts by each whitelisted field in either direction, the id breaking ties, across pages', async () => {
+      // Id order is alice, bob, carol, dave; every sort field below orders them differently from it and from each other.
+      const users = source.getRepository(User);
+      await users.update(ids['alice'], {
+        firstName: 'Bert',
+        email: 'c-alice@example.com',
+        externalIdentifier: 'ext-3',
+      });
+      await users.update(ids['bob'], { email: 'd-bob@example.com', externalIdentifier: 'ext-1' });
+      await users.update(ids['carol'], { firstName: 'Anna', email: 'b-carol@example.com' });
+      await users.update(ids['dave'], { lastName: 'Cora', email: 'a-dave@example.com', externalIdentifier: 'ext-2' });
+
+      expect(await names({ sortBy: 'id', sortDirection: 'asc' })).toEqual(['alice', 'bob', 'carol', 'dave']);
+      expect(await names({ sortBy: 'id', sortDirection: 'desc' })).toEqual(['dave', 'carol', 'bob', 'alice']);
+      // The display name: first and last name, else the username (bob), case-insensitively.
+      expect(await names({ sortBy: 'name', sortDirection: 'asc' })).toEqual(['carol', 'alice', 'bob', 'dave']);
+      expect(await names({ sortBy: 'name', sortDirection: 'desc' })).toEqual(['dave', 'bob', 'alice', 'carol']);
+      expect(await names({ sortBy: 'email', sortDirection: 'asc' })).toEqual(['dave', 'carol', 'alice', 'bob']);
+      expect(await names({ sortBy: 'email', sortDirection: 'desc' })).toEqual(['bob', 'alice', 'carol', 'dave']);
+      // Users without an external identifier come last in both directions.
+      expect(await names({ sortBy: 'externalIdentifier', sortDirection: 'asc' })).toEqual([
+        'bob',
+        'dave',
+        'alice',
+        'carol',
+      ]);
+      expect(await names({ sortBy: 'externalIdentifier', sortDirection: 'desc' })).toEqual([
+        'alice',
+        'dave',
+        'bob',
+        'carol',
+      ]);
       // Ties are broken by the id in the sort's direction.
       expect(await names({ sortBy: 'isEmailVerified', sortDirection: 'desc' })).toEqual([
         'alice',

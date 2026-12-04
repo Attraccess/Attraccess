@@ -23,14 +23,9 @@ const AUDIT_USERS = ['createdByUser', 'completedByUser'];
 /** The SQL of each sortable maintenance field. */
 const MAINTENANCE_SORT_COLUMNS: ListSortColumns<MaintenanceSortField> = {
   startTime: 'maintenance.startTime',
-  endTime: 'maintenance.endTime',
-  completedAt: 'maintenance.completedAt',
+  endTime: { expression: 'maintenance.endTime', nullable: true },
+  completedAt: { expression: 'maintenance.completedAt', nullable: true },
 };
-
-/** Searches for the text as typed: `%`, `_` and backslashes match themselves. */
-function escapeLikePattern(text: string): string {
-  return text.replace(/[\\%_]/g, (character) => `\\${character}`);
-}
 
 @Injectable()
 export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore {
@@ -51,7 +46,7 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     resourceId: number,
     filter: MaintenancePageFilter,
   ): Promise<{ data: ResourceMaintenanceRecord[]; total: number }> {
-    const { includeUpcoming, includeActive, includePast, now, skip, take, sort = {}, search } = filter;
+    const { includeUpcoming, includeActive, includePast, now, skip, take, sort = {} } = filter;
     const queryBuilder = this.dataSource
       .getRepository(ResourceMaintenance)
       .createQueryBuilder('maintenance')
@@ -71,12 +66,6 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
         );
       }
       if (conditions.length > 0) queryBuilder.andWhere(`(${conditions.join(' OR ')})`, { now });
-    }
-
-    if (search?.trim()) {
-      queryBuilder.andWhere("maintenance.reason ILIKE :search ESCAPE '\\'", {
-        search: `%${escapeLikePattern(search.trim())}%`,
-      });
     }
 
     if (!applyListSort(queryBuilder, sort, MAINTENANCE_SORT_COLUMNS, 'maintenance.id')) {

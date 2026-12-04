@@ -138,7 +138,7 @@ describe('maintenance stores on real PostgreSQL', () => {
       ).toHaveLength(1);
     });
 
-    it('sorts by a whitelisted field and searches the reason as typed', async () => {
+    it('sorts by a whitelisted field, empty end times last in both directions', async () => {
       const make = (startTime: string, endTime: string | null, reason: string) =>
         maintenance.createManual({
           resourceId,
@@ -174,9 +174,6 @@ describe('maintenance stores on real PostgreSQL', () => {
         'Laser tube 50%',
       ]);
       expect(await reasons({ sort: { sortBy: 'endTime' } })).toEqual(['Belt', 'laser lens', 'Laser tube 50%']);
-      expect(await reasons({ search: 'LASER' })).toEqual(['laser lens', 'Laser tube 50%']);
-      expect(await reasons({ search: '50%' })).toEqual(['Laser tube 50%']);
-      expect(await reasons({ search: '_' })).toEqual([]);
     });
 
     it('finishes a maintenance with the completing user and reports active maintenance', async () => {

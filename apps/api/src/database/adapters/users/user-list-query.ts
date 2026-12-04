@@ -49,7 +49,7 @@ export const USER_SORT_COLUMNS: ListSortColumns<UserSortField> = {
   id: 'user.id',
   name: 'user_display_name_sort',
   email: 'user.email',
-  externalIdentifier: 'user.externalIdentifier',
+  externalIdentifier: { expression: 'user.externalIdentifier', nullable: true },
   isEmailVerified: 'user.isEmailVerified',
 };
 

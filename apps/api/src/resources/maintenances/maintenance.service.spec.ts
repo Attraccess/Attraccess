@@ -61,7 +61,6 @@ describe('MaintenanceService', () => {
           skip: 5,
           take: 5,
           sort: { sortBy: undefined, sortDirection: undefined },
-          search: undefined,
         });
       },
     );

@@ -36,8 +36,8 @@ function escapeLike(term: string): string {
 const API_TOKEN_SORT_COLUMNS: ListSortColumns<ApiTokenSortField> = {
   name: 'token_name_sort',
   createdAt: 'token.createdAt',
-  lastUsedAt: 'token.lastUsedAt',
-  expiresAt: 'token.expiresAt',
+  lastUsedAt: { expression: 'token.lastUsedAt', nullable: true },
+  expiresAt: { expression: 'token.expiresAt', nullable: true },
 };
 
 async function replacePermissions(

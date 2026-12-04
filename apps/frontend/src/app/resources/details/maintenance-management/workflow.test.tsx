@@ -116,28 +116,8 @@ it.each(['card', 'flat'] as const)(
       undefined,
       { refetchInterval: 10000 },
     );
-    if (variant === 'card') {
-      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'repair' } });
-      await waitFor(() =>
-        expect(state.query).toHaveBeenLastCalledWith(
-          {
-            path: { resourceId: 7 },
-            query: {
-              includePast: true,
-              includeActive: true,
-              includeUpcoming: true,
-              page: 1,
-              limit: 10,
-              sortBy: 'startTime',
-              sortDirection: 'asc',
-              search: 'repair',
-            },
-          },
-          undefined,
-          { refetchInterval: 10000 },
-        ),
-      );
-    }
+    // Reasons are shown translated, so a server search over the stored text could not find them.
+    expect(screen.queryByRole('searchbox')).toBeNull();
     if (variant === 'flat') {
       expect(screen.getAllByRole('button', { name: 'Mark as done' })).toHaveLength(1);
       fireEvent.click(screen.getByRole('button', { name: 'Mark as done' }));
