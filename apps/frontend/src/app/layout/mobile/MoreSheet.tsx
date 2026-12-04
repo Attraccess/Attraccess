@@ -24,21 +24,22 @@ export function MoreSheet({ id, isOpen, onOpenChange }: MoreSheetProps) {
     <StandardDrawer
       isOpen={isOpen}
       onOpenChange={onOpenChange}
-      backdropProps={{ className: ABOVE_TAB_BAR }}
-      // overflow-clip: the sheet slides in from below and must not paint over the tab bar on the way.
-      contentProps={{ placement: 'bottom', className: `${ABOVE_TAB_BAR} overflow-clip` }}
+      // The sheet slides in from below and must not paint over the tab bar on the way, or take its taps. HeroUI
+      // animates the content element itself, so the clip has to sit on the backdrop around it.
+      backdropProps={{ className: `${ABOVE_TAB_BAR} [clip-path:inset(0)]` }}
+      contentProps={{ placement: 'bottom', className: ABOVE_TAB_BAR }}
       dialogProps={{
         id,
         'aria-label': t('more'),
         // Leaves room for the top bar above the sheet.
         className:
-          'max-h-[calc(100%-3.75rem)] rounded-t-xl p-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
+          'max-h-[calc(100%-3.75rem)] rounded-t-[12px] p-0 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
         // Spread: object literals do not accept data attributes as plain keys.
         ...{ 'data-cy': 'mobile-more-sheet' },
       }}
     >
       <DrawerHandle className="pt-2" />
-      <DrawerBody className="m-0 px-1.5 py-0 pb-1">
+      <DrawerBody className="m-0 px-1.5 py-0">
         <MoreSheetNavigation onNavigate={close} />
         <MoreSheetHelpLinks onNavigate={close} />
       </DrawerBody>

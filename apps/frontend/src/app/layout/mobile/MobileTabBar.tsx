@@ -1,7 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { Button, cn } from '@heroui/react';
 import { LayoutGridIcon, XIcon } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { activeSidebarHref } from '../sidebar/activeSidebarHref';
 import { useActiveSidebarHref } from '../sidebar/useActiveSidebarHref';
 import { useSidebarNavigationGroups } from '../sidebar/useSidebarNavigationGroups';
 import de from '../sidebar.de.json';
@@ -21,10 +23,17 @@ interface MobileTabBarProps {
 export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: MobileTabBarProps) {
   const { t } = useTranslations({ en, de });
   const { defaultGroupItems } = useSidebarNavigationGroups();
-  const activeHref = useActiveSidebarHref();
+  const sidebarHref = useActiveSidebarHref();
+  const { pathname } = useLocation();
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
+  // "/" shows the dashboard for anyone with pins, but no sidebar entry points there.
+  const activeHref = sidebarHref ?? (pathname === '/' ? '/dashboard' : undefined);
 
   const slots = MOBILE_TAB_PATHS.map((path) => ({ path, item: defaultGroupItems?.find((item) => item.href === path) }));
-  const isOnTab = slots.some(({ item }) => item && item.href === activeHref);
+  // With no tab at all the navigation has not loaded yet, so "More" must not claim a tab page as its own.
+  const isOnTab = slots.some(({ item }) => item)
+    ? slots.some(({ item }) => item && item.href === activeHref)
+    : !!activeSidebarHref([...MOBILE_TAB_PATHS], pathname);
   const isMoreActive = isMoreOpen || !isOnTab;
 
   return (
@@ -37,7 +46,9 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
       // While the sheet is open, React Aria must neither make the bar inert nor treat a tap on it as outside.
       data-react-aria-top-layer={isMoreOpen ? true : undefined}
       onKeyDown={(event) => {
-        if (event.key === 'Escape' && isMoreOpen) onMoreOpenChange(false);
+        if (event.key !== 'Escape' || !isMoreOpen) return;
+        onMoreOpenChange(false);
+        moreButtonRef.current?.focus();
       }}
     >
       {slots.map(({ path, item }) => {
@@ -63,8 +74,14 @@ export function MobileTabBar({ isMoreOpen, onMoreOpenChange, moreSheetId }: Mobi
         );
       })}
       <Button
+        ref={moreButtonRef}
         variant="ghost"
-        className={cn(mobileTabClassName(isMoreActive), 'w-full rounded-none')}
+        // Drawn like the links beside it: no button fill, and their inset focus outline instead of the outer ring,
+        // which the screen edge would cut off.
+        className={cn(
+          mobileTabClassName(isMoreActive),
+          'w-full rounded-none bg-transparent px-0 focus-visible:outline-solid focus-visible:ring-0 focus-visible:ring-offset-0 [--ring-offset-width:0px]',
+        )}
         aria-label={isMoreOpen ? t('closeMenu') : undefined}
         aria-expanded={isMoreOpen}
         aria-controls={isMoreOpen ? moreSheetId : undefined}

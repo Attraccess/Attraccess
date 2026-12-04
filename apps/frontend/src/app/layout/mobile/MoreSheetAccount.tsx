@@ -38,13 +38,13 @@ export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
         </Avatar>
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm">{formatUserDisplayName(user)}</span>
-          <span className="block truncate text-[11px] text-muted">{t('accountAndSecurity')}</span>
+          <span className="block text-[11px] text-muted">{t('accountAndSecurity')}</span>
         </span>
       </Link>
       <Button
         variant="ghost"
         isIconOnly
-        className="size-11 shrink-0"
+        className="size-[44px] shrink-0"
         aria-label={t('design', { variant: t(`designVariants.${theme}`) })}
         onPress={() => setTheme(nextTheme(theme))}
         data-cy="mobile-theme-toggle"
@@ -54,8 +54,8 @@ export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
       <Button
         variant="ghost"
         isIconOnly
-        className="size-11 shrink-0 text-xs font-bold"
-        aria-label={t('language')}
+        className="size-[44px] shrink-0 text-xs font-bold"
+        aria-label={`${t('language')} (${language.toUpperCase()})`}
         onPress={() => setLanguage(language === 'en' ? 'de' : 'en')}
         data-cy="mobile-language-toggle"
       >
@@ -64,7 +64,7 @@ export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
       <Button
         variant="ghost"
         isIconOnly
-        className="size-11 shrink-0"
+        className="size-[44px] shrink-0"
         aria-label={logoutPending ? logoutPendingLabel : t('logout')}
         isDisabled={logoutPending}
         onPress={() => logout()}

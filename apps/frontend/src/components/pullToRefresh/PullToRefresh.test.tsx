@@ -18,6 +18,7 @@ function setup(onRefresh = vi.fn(() => Promise.resolve())) {
           <p>Nested text</p>
         </div>
         <p>Plain text</p>
+        <nav data-mobile-tab-bar>Tab bar</nav>
         <input aria-label="Username" />
         <input aria-label="Password" type="password" />
         <textarea aria-label="Notes" />
@@ -50,6 +51,7 @@ describe('PullToRefresh', () => {
     ['a textarea', () => screen.getByLabelText('Notes')],
     ['a select', () => screen.getByLabelText('Role')],
     ['a contenteditable child', () => screen.getByText('Rich text')],
+    ['the mobile tab bar', () => screen.getByText('Tab bar')],
   ])('leaves a touch on %s native, even when it moves down', (_, target) => {
     const { content } = setup();
     const prevented = drag(target(), [

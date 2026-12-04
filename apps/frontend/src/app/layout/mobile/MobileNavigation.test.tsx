@@ -161,6 +161,20 @@ describe('mobile tab bar', () => {
     expect(slots[2]).toBeEmptyDOMElement();
   });
 
+  it('marks Dashboard on "/", which shows the dashboard without a sidebar entry', () => {
+    renderMobile('/');
+
+    expect(byCy('mobile-tab-dashboard')).toHaveAttribute('aria-current', 'page');
+    expect(moreButton()).not.toHaveAttribute('aria-current');
+  });
+
+  it('does not claim a tab page for More while no tab can be shown yet', () => {
+    state.denied = ['/dashboard', '/resources', '/projects', '/messages'];
+    renderMobile('/resources/7');
+
+    expect(moreButton()).not.toHaveAttribute('aria-current');
+  });
+
   it.each([
     [0, null],
     [3, '3'],
@@ -270,6 +284,34 @@ describe('"More" sheet', () => {
     act(() => screen.getByText('Navigate elsewhere').click());
 
     await waitForClosed();
+  });
+
+  it('closes on back within the same path, but not when the page replaces its own query', async () => {
+    let navigate: ReturnType<typeof useNavigate> = () => undefined;
+    function Page() {
+      navigate = useNavigate();
+      return null;
+    }
+    renderMobile('/messages', <Page />);
+    act(() => void navigate('/messages?conversation=1'));
+    await openSheet();
+
+    act(() => void navigate('/messages?conversation=1&page=2', { replace: true }));
+    expect(sheet()).toBeInTheDocument();
+
+    act(() => void navigate(-1));
+    await waitForClosed();
+  });
+
+  it('closes on Escape from a focused tab and focuses More', async () => {
+    renderMobile();
+    const user = await openSheet();
+
+    act(() => byCy('mobile-tab-projects').focus());
+    await user.keyboard('{Escape}');
+
+    await waitForClosed();
+    await waitFor(() => expect(moreButton()).toHaveFocus());
   });
 
   it('lists the other pages as tiles, grouped like the sidebar', async () => {
@@ -390,7 +432,7 @@ describe('"More" sheet account row', () => {
     expect(toggle).toHaveTextContent('EN');
     await user.click(toggle);
     expect(toggle).toHaveTextContent('DE');
-    expect(toggle).toHaveAccessibleName('Sprache');
+    expect(toggle).toHaveAccessibleName('Sprache (DE)');
     await user.click(toggle);
     expect(toggle).toHaveTextContent('EN');
   });

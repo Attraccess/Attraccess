@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { MobileTabBar } from './MobileTabBar';
 import { MoreSheet } from './MoreSheet';
 import { useOnScreenKeyboard } from './useOnScreenKeyboard';
@@ -9,9 +9,17 @@ export function MobileNavigation() {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const moreSheetId = useId();
   const isKeyboardOpen = useOnScreenKeyboard();
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  const navigationType = useNavigationType();
+  const previousPathname = useRef(pathname);
 
-  useEffect(() => setIsMoreOpen(false), [pathname]);
+  // Any navigation closes the sheet, including back and forward within one path. Only a page replacing its own
+  // query does not count.
+  useEffect(() => {
+    const hasMoved = previousPathname.current !== pathname;
+    previousPathname.current = pathname;
+    if (hasMoved || navigationType !== 'REPLACE') setIsMoreOpen(false);
+  }, [pathname, key, navigationType]);
 
   return (
     <>

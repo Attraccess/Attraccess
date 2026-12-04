@@ -14,7 +14,7 @@ export function MobileTabContent({ icon, label, isActive, badgeCount }: MobileTa
     <>
       <span
         className={cn(
-          'flex h-7 w-13 shrink-0 items-center justify-center rounded-[14px] [&_svg]:size-5.5',
+          'flex h-7 w-13 max-w-full shrink-0 items-center justify-center rounded-[14px] [&_svg]:size-5.5',
           isActive && 'bg-accent-soft',
         )}
       >

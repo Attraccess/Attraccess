@@ -122,7 +122,7 @@ export function ProjectDetailsPage() {
         title={
           project ? (
             <span className="flex items-center gap-2">
-              {project.name}
+              <span data-title-text>{project.name}</span>
               {project.archivedAt && (
                 <Chip variant="soft" color="warning">
                   <ArchiveIcon className="size-3" />

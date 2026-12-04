@@ -32,12 +32,12 @@ export function MoreSheetOverflowMenu() {
     <Dropdown>
       <DropdownTrigger
         aria-label={t('moreOptions')}
-        className={`${buttonVariants({ variant: 'ghost', isIconOnly: true })} !inline-flex size-11 shrink-0 items-center justify-center`}
+        className={`${buttonVariants({ variant: 'ghost', isIconOnly: true })} !inline-flex size-[44px] shrink-0 items-center justify-center`}
         data-cy="mobile-overflow-button"
       >
         <EllipsisIcon className="size-5" />
       </DropdownTrigger>
-      <DropdownPopover placement="top end" className="max-w-xs">
+      <DropdownPopover placement="top end" className="max-w-[min(20rem,calc(100vw-1.5rem))]">
         <DropdownMenu
           aria-label={t('moreOptions')}
           onAction={(key) => {

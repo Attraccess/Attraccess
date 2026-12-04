@@ -23,7 +23,9 @@ export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps
       <span
         className={cn(
           'flex h-7.5 w-9.5 shrink-0 items-center justify-center rounded-[8px] bg-surface-secondary [&_svg]:size-5',
-          isActive && 'bg-accent text-accent-foreground',
+          // Logos with a fixed brand colour would be unreadable on the accent fill, so they take its foreground.
+          isActive &&
+            'bg-accent text-accent-foreground [&_svg_[fill]:not([fill=none])]:fill-current [&_svg[fill]:not([fill=none])]:fill-current',
         )}
       >
         {item.icon}
