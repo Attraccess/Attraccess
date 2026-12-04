@@ -144,7 +144,10 @@ describe('SCADA feed of the running application', () => {
     const saved = await app.http.put(feedUrl).set(browser).send(settings).expect(200);
     expect(saved.body.publishValuesAfterBirth).toBe(true);
     const device = `resource-${resource.id}`;
-    await birthValues(host, await host.next('NBIRTH'));
+    // The real app keeps the default wait of 10 s before the values of a new connection.
+    const firstBirth = await host.next('NBIRTH');
+    await host.next('DBIRTH', device);
+    expect((await birthValues(host, firstBirth, 20_000)).devices.map((message) => message.device)).toEqual([device]);
     await eventually(async () => {
       const status = await app.http.get(`${feedUrl}/status`).set(browser);
       return status.body.state === 'connected' && status.body.publishedDevices === 1;
@@ -157,6 +160,31 @@ describe('SCADA feed of the running application', () => {
     const rebirth = await host.next('NBIRTH');
     await host.next('DBIRTH', device);
     expect((await birthValues(host, rebirth)).devices.map((message) => message.device)).toEqual([device]);
+
+    // Stored off through the API, it stays off when a later update leaves it out. Each save restarts the session.
+    host.skip();
+    const off = await app.http
+      .put(feedUrl)
+      .set(browser)
+      .send({ ...settings, publishValuesAfterBirth: false })
+      .expect(200);
+    expect(off.body.publishValuesAfterBirth).toBe(false);
+    await host.next('NBIRTH');
+    host.skip();
+    await app.http.put(feedUrl).set(browser).send(settings).expect(200);
+    expect((await app.http.get(feedUrl).set(browser).expect(200)).body.publishValuesAfterBirth).toBe(false);
+    await host.next('NBIRTH');
+    await host.next('DBIRTH', device);
+    host.skip();
+    await app.http
+      .put(feedUrl)
+      .set(browser)
+      .send({ ...settings, publishValuesAfterBirth: true })
+      .expect(200);
+    const backOn = await host.next('NBIRTH');
+    await host.next('DBIRTH', device);
+    await birthValues(host, backOn, 20_000);
+    host.skip();
 
     const usage = `/api/resources/${resource.id}/usage`;
     host.skip();

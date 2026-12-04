@@ -58,9 +58,8 @@ describe('SCADA feed devices on a real broker', () => {
     const newBirth = await t.host.next('DBIRTH', `resource-${added.id}`);
     expect(newBirth.metrics.get('Info/Name')?.value).toBe('Lathe');
     // Directly after it, its values as data.
-    const newValues = t.host.messages[t.host.messages.indexOf(newBirth) + 1];
-    expect(newValues).toBeDefined();
-    expect([newValues.type, newValues.device]).toEqual(['DDATA', `resource-${added.id}`]);
+    const newValues = await t.host.next('DDATA', `resource-${added.id}`);
+    expect(t.host.messages.indexOf(newValues)).toBe(t.host.messages.indexOf(newBirth) + 1);
     expect(valuesOf(newValues)).toEqual(valuesOf(newBirth));
 
     const meter = await t.source.getRepository(ResourceMeter).save({ resourceId: t.resourceId, name: 'Energy kWh' });

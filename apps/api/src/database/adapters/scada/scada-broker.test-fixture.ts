@@ -85,18 +85,24 @@ const valuesOf = (message: Received, without: string[] = []) =>
 
 /**
  * The values snapshot after a birth: one NDATA with every NBIRTH metric but bdSeq, then one DDATA per DBIRTH of that
- * birth, each with the values of its birth. Waits for all of them and marks them read.
+ * birth, each with the values of its birth. Waits for all of them (up to `timeoutMs`; more than the feed's
+ * `birthValuesDelayMs` on a new connection) and marks them read.
  */
-export async function birthValues(host: ScadaHost, node: Received): Promise<{ node: Received; devices: Received[] }> {
+export async function birthValues(
+  host: ScadaHost,
+  node: Received,
+  timeoutMs = 10_000,
+): Promise<{ node: Received; devices: Received[] }> {
   const start = host.messages.indexOf(node);
   const after = (index: number, type: string, device: string | null = null) =>
     host.messages.findIndex((m, i) => i > index && m.type === type && m.device === device);
-  await eventually(() => after(start, 'NDATA') >= 0, 'the NDATA after the births');
+  await eventually(() => after(start, 'NDATA') >= 0, 'the NDATA after the births', timeoutMs);
   const ndataAt = after(start, 'NDATA');
   const births = host.messages.slice(start + 1, ndataAt).filter((message) => message.type === 'DBIRTH');
   await eventually(
     () => births.every((birth) => after(ndataAt, 'DDATA', birth.device) >= 0),
     `a DDATA after each of ${births.map((birth) => birth.device).join(', ')}`,
+    timeoutMs,
   );
   const ndata = host.messages[ndataAt];
   expect(ndata.metrics.has('bdSeq')).toBe(false);
