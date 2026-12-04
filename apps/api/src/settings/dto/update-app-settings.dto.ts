@@ -31,7 +31,7 @@ export class UpdateAppSettingsDto {
   @IsString()
   @MinLength(1)
   @ApiPropertyOptional({
-    description: 'License key to use for license validation.',
+    description: 'Replaces all stored license keys with this one key. Add further keys under /license-keys.',
     example: 'LICENSE_KEY',
   })
   licenseKey?: string;

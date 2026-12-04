@@ -14,7 +14,7 @@ import { AppConfigType } from '../config/app.config';
 describe('LicenseService', () => {
   let service: LicenseService;
   let configServiceGetMock: jest.Mock;
-  let settingsServiceGetLicenseKeyMock: jest.Mock;
+  let settingsServiceGetLicenseKeysMock: jest.Mock;
   let settingsServiceGetBackendUrlMock: jest.Mock;
 
   beforeEach(async () => {
@@ -30,7 +30,7 @@ describe('LicenseService', () => {
         {
           provide: SettingsService,
           useValue: {
-            getLicenseKey: (settingsServiceGetLicenseKeyMock = jest.fn()),
+            getLicenseKeys: (settingsServiceGetLicenseKeysMock = jest.fn()),
             getUrl: (settingsServiceGetBackendUrlMock = jest.fn().mockResolvedValue(null)),
           },
         },
@@ -60,7 +60,7 @@ describe('LicenseService', () => {
 
   it('returns non-profit full-access license data when LICENSE_KEY is the non-profit phrase', async () => {
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue(NON_PROFIT_KEY);
+    settingsServiceGetLicenseKeysMock.mockResolvedValue([NON_PROFIT_KEY]);
 
     const data = await service.getLicenseData();
 
@@ -85,7 +85,7 @@ describe('LicenseService', () => {
       },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
     const data = await service.getLicenseData();
 
@@ -109,7 +109,7 @@ describe('LicenseService', () => {
       },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://api.mycompany.com');
 
     const data = await service.getLicenseData();
@@ -125,7 +125,7 @@ describe('LicenseService', () => {
       payload: { cfg: { modules: {}, usageLimits: {} } },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
 
     await expect(service.verifyLicense()).rejects.toThrow(LicenseError);
@@ -139,7 +139,7 @@ describe('LicenseService', () => {
       payload: { cfg: { modules: { attractap: true }, usageLimits: {} } },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
 
     const data = await service.verifyLicense();
@@ -153,7 +153,7 @@ describe('LicenseService', () => {
       payload: { cfg: { modules: { attractap: true, sso: false }, usageLimits: {} } },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
 
     await expect(service.verifyLicense({ modules: [LicenseModuleType.SSO] })).rejects.toThrow(
@@ -173,7 +173,7 @@ describe('LicenseService', () => {
       },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
 
     const data = await service.verifyLicense({
@@ -194,7 +194,7 @@ describe('LicenseService', () => {
       },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
 
     await expect(service.verifyLicense({ usageLimits: { [LicenseUsageLimitType.USERS]: 10 } })).rejects.toThrow(
@@ -209,7 +209,7 @@ describe('LicenseService', () => {
       payload: { cfg: { modules: { attractap: true }, usageLimits: {} } },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
     settingsServiceGetBackendUrlMock.mockResolvedValue('https://frontend.example');
 
     await expect(service.verifyLicense({ modules: [LicenseModuleType.ATTRACTAP] })).resolves.toMatchObject({
@@ -219,7 +219,7 @@ describe('LicenseService', () => {
 
   it('never grants plugin modules with the non-profit key', async () => {
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue(NON_PROFIT_KEY);
+    settingsServiceGetLicenseKeysMock.mockResolvedValue([NON_PROFIT_KEY]);
 
     const data = await service.getLicenseData();
 
@@ -236,9 +236,122 @@ describe('LicenseService', () => {
       payload: { cfg: { modules: { wago: true, attractap: false }, usageLimits: {} } },
     });
     configServiceGetMock.mockReturnValue({ ...baseAppConfig });
-    settingsServiceGetLicenseKeyMock.mockResolvedValue('standard-key');
+    settingsServiceGetLicenseKeysMock.mockResolvedValue(['standard-key']);
 
     await expect(service.verifyLicense({ modules: ['wago'] })).resolves.toMatchObject({ modules: ['wago'] });
     await expect(service.verifyLicense({ modules: ['wago', 'attractap'] })).rejects.toThrow('attractap');
+  });
+
+  describe('several license keys', () => {
+    type Payload = { modules: Record<string, boolean>; usageLimits?: Record<string, number>; exp?: number };
+    const licenses: Record<string, Payload> = {
+      reservations: { modules: { reservations: true } },
+      base: { modules: { attractap: true, sso: true }, usageLimits: { users: 10, resources: 5 } },
+      bigger: { modules: { attractap: true }, usageLimits: { users: 50, resources: 2 } },
+      zero: { modules: {}, usageLimits: { users: 0, resources: 7 } },
+    };
+
+    beforeEach(() => {
+      configServiceGetMock.mockReturnValue({ ...baseAppConfig });
+      (verifyLicense as jest.Mock).mockImplementation(async (key: string) => {
+        if (key === 'throws') throw new Error('secret: throws');
+        if (key === 'garbage') return { valid: false, reason: 'Unexpected token in "garbage" is not valid JSON' };
+        if (key === 'expired') {
+          return { valid: false, reason: 'Expired', payload: { exp: 1000, cfg: { modules: { wago: true } } } };
+        }
+        const { exp, ...cfg } = licenses[key];
+        return { valid: true, payload: { exp, cfg } };
+      });
+    });
+
+    const dataFor = (...keys: string[]) => {
+      settingsServiceGetLicenseKeysMock.mockResolvedValue(keys);
+      return service.getLicenseData();
+    };
+
+    it('keeps core modules and unlimited usage next to a reservations-only key', async () => {
+      const data = await dataFor(NON_PROFIT_KEY, 'reservations');
+
+      expect(data.valid).toBe(true);
+      expect(data.isNonProfit).toBe(true);
+      expect(data.modules.sort()).toEqual([...Object.values(LicenseModuleType), 'reservations'].sort());
+      expect(data.usageLimits).toEqual({ users: Infinity, resources: Infinity });
+      await expect(
+        service.verifyLicense({ modules: ['reservations', 'sso'], usageLimits: { users: 1e9, resources: 1e9 } }),
+      ).resolves.toMatchObject({ valid: true });
+    });
+
+    it('takes the union of modules and the most generous value of each limit', async () => {
+      const data = await dataFor('base', 'bigger');
+      expect(data.modules).toEqual(['attractap', 'sso']);
+      expect(data.usageLimits).toEqual({ users: 50, resources: 5 });
+      expect(data.isNonProfit).toBe(false);
+    });
+
+    it.each([
+      ['does not set a limit', 'reservations', { users: Infinity, resources: Infinity }],
+      ['sets a limit to 0', 'zero', { users: Infinity, resources: 7 }],
+    ])('makes a limit unlimited when one valid key %s', async (_label, other, expected) => {
+      expect((await dataFor('base', other)).usageLimits).toEqual(expected);
+    });
+
+    it.each(['expired', 'throws', 'garbage'])('ignores a key that is %s', async (bad) => {
+      const data = await dataFor(bad, 'base');
+      expect(data).toEqual({
+        valid: true,
+        modules: ['attractap', 'sso'],
+        usageLimits: { users: 10, resources: 5 },
+        isNonProfit: false,
+      });
+    });
+
+    it('is invalid with the first reason when no stored key verifies, and grants nothing', async () => {
+      expect(await dataFor('expired', 'throws')).toEqual({
+        valid: false,
+        reason: 'Expired',
+        modules: [],
+        usageLimits: {},
+        isNonProfit: false,
+      });
+      await expect(service.verifyLicense()).rejects.toThrow('Expired');
+    });
+
+    it('is not configured without keys', async () => {
+      expect(await dataFor()).toMatchObject({ valid: false, reason: 'LICENSE_KEY_NOT_CONFIGURED', modules: [] });
+    });
+
+    it('adds balena once', async () => {
+      process.env.BALENA_DEVICE_UUID = 'device';
+      try {
+        const data = await dataFor(NON_PROFIT_KEY, 'reservations', 'base');
+        expect(data.modules.filter((module) => module === 'balena')).toHaveLength(1);
+      } finally {
+        delete process.env.BALENA_DEVICE_UUID;
+      }
+    });
+
+    it('reports each key on its own, never with its text, even in a failure reason', async () => {
+      licenses['dated'] = { modules: { wago: true }, usageLimits: { users: 3 }, exp: 4102444800 };
+      settingsServiceGetLicenseKeysMock.mockResolvedValue([NON_PROFIT_KEY, 'expired', 'garbage', 'throws', 'dated']);
+
+      const states = await service.getLicenseKeyStates();
+
+      expect(states.map(({ kind, valid, reason }) => [kind, valid, reason])).toEqual([
+        ['nonProfit', true, undefined],
+        ['commercial', false, 'Expired'],
+        ['commercial', false, 'LICENSE_VERIFICATION_FAILED'],
+        ['commercial', false, 'LICENSE_VERIFICATION_FAILED'],
+        ['commercial', true, undefined],
+      ]);
+      expect(states[1]).toMatchObject({ modules: [], usageLimits: {}, expiresAt: '1970-01-01T00:16:40.000Z' });
+      expect(states[4]).toMatchObject({
+        modules: ['wago'],
+        usageLimits: { users: 3 },
+        expiresAt: '2100-01-01T00:00:00.000Z',
+      });
+      for (const state of states) expect(state.id).toMatch(/^[0-9a-f]{12}$/);
+      expect(new Set(states.map((state) => state.id)).size).toBe(states.length);
+      expect(JSON.stringify(states)).not.toMatch(/garbage|throws|NON-PROFIT/);
+    });
   });
 });

@@ -54,10 +54,9 @@ describe('evaluateStartupLicense', () => {
     jest.clearAllMocks();
   });
 
-  const seed = async (licenseKey: string) => {
-    const store = new SettingsStoreService(settings, new EncryptionService(new ConfigService({ app: appConfig })));
-    await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, licenseKey);
-  };
+  const store = () => new SettingsStoreService(settings, new EncryptionService(new ConfigService({ app: appConfig })));
+  /** The single-key setting of earlier versions (and of the environment seed). */
+  const seed = (licenseKey: string) => store().setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, licenseKey);
 
   it('skips the database and Licenso when no plugin is license-gated', async () => {
     pluginsSpy.mockReturnValue([plainPlugin] as never);
@@ -144,7 +143,22 @@ describe('evaluateStartupLicense', () => {
   it('never throws on a Licenso error', async () => {
     await seed('licenso-key');
     (verifyLicense as jest.Mock).mockRejectedValue(new Error('network down'));
-    await expect(evaluate()).resolves.toBeNull();
+    await expect(evaluate()).resolves.toEqual({ valid: false, modules: [] });
+  });
+
+  it('merges the stored key list, ignoring a key that fails', async () => {
+    await store().setSecretSetting(
+      APP_PARENT,
+      APP_KEYS.licenseKeys,
+      JSON.stringify([NON_PROFIT_LICENSE_KEY, 'broken', 'reservations-key']),
+    );
+    (verifyLicense as jest.Mock).mockImplementation(async (key: string) => {
+      if (key === 'broken') throw new Error('malformed');
+      return { valid: true, payload: { cfg: { modules: { reservations: true } } } };
+    });
+    const snapshot = await evaluate();
+    expect(snapshot?.valid).toBe(true);
+    expect(snapshot?.modules).toEqual(expect.arrayContaining(['attractap', 'sso', 'reservations']));
   });
 
   it('never throws when the settings cannot be read (for example a missing settings table)', async () => {

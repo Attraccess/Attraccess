@@ -153,12 +153,15 @@ export class AppModule implements OnModuleInit {
 
   async onModuleInit() {
     try {
-      const licenseKey = await this.settingsService.getLicenseKey();
-      if (!licenseKey) {
+      const licenseKeys = await this.settingsService.getLicenseKeys();
+      if (licenseKeys.length === 0) {
         logger.warn('No license key configured yet. Skipping initial license validation.');
         return;
       }
 
+      for (const key of await this.licenseService.getLicenseKeyStates()) {
+        if (!key.valid) logger.warn(`License key ${key.id} is not valid (${key.reason}) and grants nothing.`);
+      }
       await this.licenseService.verifyLicense();
     } catch (error) {
       logger.error(error);

@@ -221,6 +221,17 @@ export const rules: Record<string, { subject: string; fields: Record<string, Che
   },
 };
 
+// Never the key itself: its fingerprint and kind only.
+for (const action of ['added', 'removed'])
+  rules[`settings.license_key_${action}`] = {
+    subject: 'setting',
+    fields: {
+      settingKey: enumeration('app.licenseKeys'),
+      licenseKeyId: (v: unknown) => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
+      licenseKeyKind: enumeration('nonProfit', 'commercial'),
+    },
+  };
+
 for (const action of ['updated', 'reset']) {
   rules[`email_template.${action}`] = { subject: 'email-template', fields: template };
   rules[`email_layout.${action}`] = { subject: 'email-layout', fields: {} };
@@ -307,6 +318,7 @@ export type AdministrationAuditAction =
   | 'settings.updated'
   | 'settings.api_key.generated'
   | 'settings.api_key.deleted'
+  | `settings.license_key_${'added' | 'removed'}`
   | `email_template.${'updated' | 'reset' | 'translations_set' | 'translations_deleted'}`
   | `email_layout.${'updated' | 'reset'}`
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
