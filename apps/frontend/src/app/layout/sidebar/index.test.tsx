@@ -87,7 +87,7 @@ function renderSidebar(isCollapsed = false, path = '/resources') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Providers>
-        <Sidebar isOpen toggleSidebar={vi.fn()} isCollapsed={isCollapsed} toggleCollapsed={vi.fn()} />
+        <Sidebar isCollapsed={isCollapsed} toggleCollapsed={vi.fn()} />
         <CurrentPath />
       </Providers>
     </MemoryRouter>,

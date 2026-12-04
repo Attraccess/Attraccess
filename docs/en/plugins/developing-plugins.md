@@ -1836,6 +1836,12 @@ plugins look and behave like core instead of carrying their own copies:
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Empty lists, centred loading indicator, page title with actions                   |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                      |
 
+Below 768 px the host shows the title and the back action of the first
+`PageHeader` on the page in its top bar. That header's heading then stays only
+for screen readers and its back button is not repeated; subtitle, icon and
+actions stay in the content. Render your page title with `PageHeader`, otherwise
+the bar shows the label of your sidebar entry.
+
 Use `StatusDialog` for short notices and confirmations. Only `error` renders a
 red (danger) action button; every other status renders a primary one. Escape
 calls `onClose`, a click on the backdrop does nothing. Reach for

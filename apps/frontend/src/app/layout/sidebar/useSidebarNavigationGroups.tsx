@@ -8,16 +8,21 @@ import { SidebarItem, useSidebarItems } from './navigation';
 import { usePluginSidebarContributions } from './usePluginSidebarContributions';
 import { useShowNavItem } from './useShowNavItem';
 
+export interface NavigationItem extends NavLinkProps {
+  /** For places too narrow for the full label, such as the mobile tabs and tiles. */
+  shortLabel: string;
+}
+
 export interface NavigationGroup {
   id: string;
   label: string;
   icon: React.ReactNode;
-  items: NavLinkProps[];
+  items: NavigationItem[];
 }
 
 /** Navigation groups of the main sidebar area (built-in routes plus plugin contributions), split into the ungrouped items and the named groups. */
 export function useSidebarNavigationGroups() {
-  const { t } = useTranslations({ en, de });
+  const { t, tExists } = useTranslations({ en, de });
   const sidebarItems = useSidebarItems();
   const { pluginNavItems, pluginNavGroups } = usePluginSidebarContributions();
   const showNavItem = useShowNavItem();
@@ -32,9 +37,15 @@ export function useSidebarNavigationGroups() {
     };
     const groups: NavigationGroup[] = [defaultGroup];
 
-    const navItem = (item: SidebarItem, groupKey: string): NavLinkProps => ({
+    const shortLabel = (item: SidebarItem, groupKey: string) => {
+      const shortKey = `groups.${groupKey}.shortItems.${item.translationKey}`;
+      return t(tExists(shortKey) ? shortKey : `groups.${groupKey}.items.${item.translationKey}`);
+    };
+
+    const navItem = (item: SidebarItem, groupKey: string): NavigationItem => ({
       href: item.path,
       label: t('groups.' + groupKey + '.items.' + item.translationKey),
+      shortLabel: shortLabel(item, groupKey),
       icon: <item.icon size={16} aria-hidden />,
       badgeCount: item.badgeCount,
       isExternal: item.isExternal,
@@ -70,13 +81,14 @@ export function useSidebarNavigationGroups() {
       group.items.push({
         href: item.path,
         label: item.label,
+        shortLabel: item.label,
         icon: item.icon ?? <PuzzleIcon size={16} aria-hidden />,
         'data-cy': `sidebar-plugin-nav-${item.path.replace(/\//g, '-')}`,
       });
     });
 
     return groups.filter((group) => group.items.length > 0);
-  }, [showNavItem, sidebarItems, pluginNavItems, pluginNavGroups, t]);
+  }, [showNavItem, sidebarItems, pluginNavItems, pluginNavGroups, t, tExists]);
 
   const defaultGroupItems = useMemo(() => {
     return navigationGroups.find((group) => group.id === '##default##')?.items;

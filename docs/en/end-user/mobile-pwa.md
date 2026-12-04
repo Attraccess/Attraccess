@@ -33,7 +33,7 @@ A Progressive Web App runs in your browser but can be installed on your home scr
 
 1. Open **Chrome** and navigate to your Attraccess instance
 2. Choose **Install app**:
-   - **Signed in:** open the menu (☰, top left), then the user menu (the gear icon at the bottom of the sidebar), and tap **Install app**
+   - **Signed in:** tap **More** in the bottom bar, then **⋯** next to your name, and tap **Install app**
    - **Signed out:** tap the download icon next to the dark-mode toggle in the top right corner
    - Or tap **Install** in the small **Install Attraccess** card at the bottom of the page
 3. Confirm by tapping **Install**
@@ -57,6 +57,14 @@ Once installed, you can use Attraccess on your phone just like on a desktop:
 - Manage your account
 
 The interface adapts to smaller screens automatically.
+
+### Navigation on a phone
+
+On screens narrower than 768 px, the top bar shows the title of the page, with a back arrow where the page has one. The bar at the bottom holds **Dashboard**, **Resources**, **Projects**, **Messages** (with the number of unread messages) and **More**. A tab you have no access to is left out.
+
+**More** opens a sheet with all other pages, the help links and your account row: your name leads to **Account & security**, next to it are the buttons for the color mode, the language and logging out, and **⋯** holds **Logout everywhere** and, where available, **Install app**. Close the sheet by tapping outside it or **More** again.
+
+The bottom bar hides while the on-screen keyboard is open.
 
 ## App Updates
 

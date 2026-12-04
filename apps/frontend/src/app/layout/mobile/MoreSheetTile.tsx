@@ -1,0 +1,58 @@
+import { Link } from 'react-router-dom';
+import { cn } from '@heroui/react';
+import type { NavigationItem } from '../sidebar/useSidebarNavigationGroups';
+
+interface MoreSheetTileProps {
+  item: NavigationItem;
+  isActive: boolean;
+  onNavigate: () => void;
+}
+
+/** One page in the "More" sheet: its icon in a soft square above a short label. */
+export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps) {
+  const className = cn(
+    'flex h-full min-h-14.5 flex-col items-center gap-1 rounded-lg px-0.5 pb-1.5 pt-2 text-center text-[10.5px] leading-tight text-foreground no-underline hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    isActive && 'font-semibold',
+  );
+  const dataCy = `mobile-more-tile-${item.href.replace(/^\//, '')}`;
+  const content = (
+    <>
+      <span
+        className={cn(
+          'flex h-7.5 w-9.5 shrink-0 items-center justify-center rounded-[8px] bg-surface-secondary [&_svg]:size-5',
+          isActive && 'bg-accent text-accent-foreground',
+        )}
+      >
+        {item.icon}
+      </span>
+      <span className="line-clamp-2 w-full hyphens-auto break-words">{item.shortLabel}</span>
+    </>
+  );
+
+  if (item.isExternal) {
+    return (
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        onClick={onNavigate}
+        data-cy={dataCy}
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <Link
+      to={item.href}
+      className={className}
+      aria-current={isActive ? 'page' : undefined}
+      onClick={onNavigate}
+      data-cy={dataCy}
+    >
+      {content}
+    </Link>
+  );
+}

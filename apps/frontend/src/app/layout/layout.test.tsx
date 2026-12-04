@@ -26,26 +26,15 @@ vi.mock('../billing/dashboard/summary/live-updates', () => ({
   },
 }));
 vi.mock('./sidebar/index', () => ({
-  Sidebar: ({
-    isOpen,
-    isCollapsed,
-    toggleCollapsed,
-  }: {
-    isOpen: boolean;
-    isCollapsed: boolean;
-    toggleCollapsed: () => void;
-  }) => (
+  Sidebar: ({ isCollapsed, toggleCollapsed }: { isCollapsed: boolean; toggleCollapsed: () => void }) => (
     <aside>
-      <span>
-        Sidebar {isOpen ? 'open' : 'closed'} {isCollapsed ? 'collapsed' : 'expanded'}
-      </span>
+      <span>Sidebar {isCollapsed ? 'collapsed' : 'expanded'}</span>
       <button onClick={toggleCollapsed}>Collapse</button>
     </aside>
   ),
 }));
-vi.mock('./header', () => ({
-  Header: ({ toggleSidebar }: { toggleSidebar: () => void }) => <button onClick={toggleSidebar}>Menu</button>,
-}));
+vi.mock('./mobile/MobileAppBar', () => ({ MobileAppBar: () => <header>Mobile app bar</header> }));
+vi.mock('./mobile/MobileNavigation', () => ({ MobileNavigation: () => <nav>Mobile navigation</nav> }));
 vi.mock('../../components/DonationPrompt', () => ({ DonationPrompt: () => <div>Donation prompt</div> }));
 vi.mock('../../components/UpdateNotificationBanner', () => ({
   UpdateNotificationBanner: () => <div>Update banner</div>,
@@ -85,6 +74,9 @@ beforeEach(() => {
   state.authenticated = true;
   state.needsTwoFactorSetup = false;
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1200 });
+  vi.mocked(window.matchMedia).mockImplementation(
+    (query) => ({ matches: window.innerWidth >= 768, media: query }) as MediaQueryList,
+  );
 });
 afterEach(() => {
   cleanup();
@@ -98,25 +90,38 @@ it('renders unauthenticated content with server status and disables live subscri
   expect(screen.queryByRole('complementary')).toBeNull();
   expect(state.live.enabled).toBe(false);
 });
-it('persists desktop collapse, adapts to viewport changes and closes the sidebar after navigation', () => {
+it('persists the desktop sidebar collapse', () => {
   const view = open();
-  expect(screen.getByText('Sidebar open expanded')).toBeTruthy();
+  expect(screen.getByText('Sidebar expanded')).toBeTruthy();
   expect(screen.getByText('Plugin restart banner')).toBeTruthy();
+  expect(screen.queryByText('Mobile app bar')).toBeNull();
+  expect(screen.queryByText('Mobile navigation')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
-  expect(screen.getByText('Sidebar open collapsed')).toBeTruthy();
+  expect(screen.getByText('Sidebar collapsed')).toBeTruthy();
   expect(localStorage.getItem('attraccess.sidebar-collapsed')).toBe('true');
   view.unmount();
   open();
-  expect(screen.getByText('Sidebar open collapsed')).toBeTruthy();
+  expect(screen.getByText('Sidebar collapsed')).toBeTruthy();
+});
+it('swaps the sidebar for the mobile bars below md without remounting the page', () => {
+  const view = open();
+  const page = screen.getByText('Page contents');
   act(() => {
     window.innerWidth = 390;
     window.dispatchEvent(new Event('resize'));
   });
-  expect(screen.getByText('Sidebar closed expanded')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Menu' }));
-  expect(screen.getByText('Sidebar open expanded')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Navigate' }));
-  expect(screen.getByText('Sidebar closed expanded')).toBeTruthy();
+  expect(screen.queryByRole('complementary')).toBeNull();
+  const shell = view.container.querySelector('[data-app-shell]') as HTMLElement;
+  // The bar, the scrolling content and the tab bar stack in one column, in this order.
+  expect(shell.textContent).toMatch(/Mobile app bar.*Server status.*Page contents.*Mobile navigation/);
+  expect(screen.getByText('Page contents')).toBe(page);
+  act(() => {
+    window.innerWidth = 1200;
+    window.dispatchEvent(new Event('resize'));
+  });
+  expect(screen.getByRole('complementary')).toBeTruthy();
+  expect(screen.queryByText('Mobile navigation')).toBeNull();
+  expect(screen.getByText('Page contents')).toBe(page);
 });
 it('refreshes billing data on live updates and gates subscriptions during two-factor setup', () => {
   const view = open();
@@ -151,9 +156,9 @@ it('keeps sidebar collapse usable in memory when storage reads and writes fail',
     throw new DOMException('Storage write is blocked', 'QuotaExceededError');
   });
   open();
-  expect(screen.getByText('Sidebar open expanded')).toBeTruthy();
+  expect(screen.getByText('Sidebar expanded')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
-  expect(screen.getByText('Sidebar open collapsed')).toBeTruthy();
+  expect(screen.getByText('Sidebar collapsed')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Collapse' }));
-  expect(screen.getByText('Sidebar open expanded')).toBeTruthy();
+  expect(screen.getByText('Sidebar expanded')).toBeTruthy();
 });

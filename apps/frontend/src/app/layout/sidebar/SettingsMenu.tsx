@@ -16,6 +16,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { useInstallApp } from '../../../pwa-install';
+import { nextTheme } from '../nextTheme';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 
@@ -44,7 +45,7 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
 
   const cycleTheme = () => {
     keepSettingsMenuOpen.current = true;
-    setTheme(theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light');
+    setTheme(nextTheme(theme));
     window.requestAnimationFrame(() => {
       keepSettingsMenuOpen.current = false;
     });

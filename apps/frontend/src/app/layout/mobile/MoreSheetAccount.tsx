@@ -1,0 +1,78 @@
+import { Link, useLocation } from 'react-router-dom';
+import { Avatar, AvatarFallback, Button } from '@heroui/react';
+import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { getUserInitials, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { formatUserDisplayName } from '@attraccess/shared';
+import { useAppTheme } from '@attraccess/ui';
+import { useAuth } from '../../../hooks/useAuth';
+import { nextTheme } from '../nextTheme';
+import de from '../sidebar.de.json';
+import en from '../sidebar.en.json';
+import { MoreSheetOverflowMenu } from './MoreSheetOverflowMenu';
+
+const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
+
+/** The sheet's footer row: the account link, design and language switches, and logout. */
+export function MoreSheetAccount({ onNavigate }: { onNavigate: () => void }) {
+  const { t, language, setLanguage } = useTranslations({ en, de });
+  const { user, logout, logoutPending, logoutPendingLabel } = useAuth();
+  const { theme, setTheme } = useAppTheme();
+  const { pathname } = useLocation();
+  const ThemeIcon = THEME_ICONS[theme];
+
+  if (!user) return null;
+
+  return (
+    <div className="flex shrink-0 items-center border-t border-separator px-2.5 py-1.5">
+      <Link
+        to="/account"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg text-foreground no-underline focus-visible:outline-2 focus-visible:outline-focus"
+        aria-current={pathname === '/account' ? 'page' : undefined}
+        onClick={onNavigate}
+        data-cy="mobile-account-link"
+      >
+        <Avatar className="size-8 shrink-0">
+          <AvatarFallback className="bg-accent text-xs font-bold text-accent-foreground">
+            {getUserInitials(user)}
+          </AvatarFallback>
+        </Avatar>
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-sm">{formatUserDisplayName(user)}</span>
+          <span className="block truncate text-[11px] text-muted">{t('accountAndSecurity')}</span>
+        </span>
+      </Link>
+      <Button
+        variant="ghost"
+        isIconOnly
+        className="size-11 shrink-0"
+        aria-label={t('design', { variant: t(`designVariants.${theme}`) })}
+        onPress={() => setTheme(nextTheme(theme))}
+        data-cy="mobile-theme-toggle"
+      >
+        <ThemeIcon className="size-5" />
+      </Button>
+      <Button
+        variant="ghost"
+        isIconOnly
+        className="size-11 shrink-0 text-xs font-bold"
+        aria-label={t('language')}
+        onPress={() => setLanguage(language === 'en' ? 'de' : 'en')}
+        data-cy="mobile-language-toggle"
+      >
+        {language.toUpperCase()}
+      </Button>
+      <Button
+        variant="ghost"
+        isIconOnly
+        className="size-11 shrink-0"
+        aria-label={logoutPending ? logoutPendingLabel : t('logout')}
+        isDisabled={logoutPending}
+        onPress={() => logout()}
+        data-cy="mobile-logout-button"
+      >
+        <LogOutIcon className="size-5" />
+      </Button>
+      <MoreSheetOverflowMenu />
+    </div>
+  );
+}

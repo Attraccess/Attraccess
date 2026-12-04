@@ -28,7 +28,9 @@ function anchor(corner: Corner): React.CSSProperties {
   const [vertical, horizontal] = corner.split('-');
   const sideInset = (side: string) => `calc(${INSET} + env(safe-area-inset-${side}))`;
   return {
-    [vertical]: sideInset(vertical),
+    // Bottom corners sit above the mobile tab bar; the variable is zero without one.
+    [vertical]:
+      vertical === 'bottom' ? `calc(${sideInset(vertical)} + var(--mobile-tab-bar-offset, 0px))` : sideInset(vertical),
     [horizontal]: sideInset(horizontal),
   };
 }

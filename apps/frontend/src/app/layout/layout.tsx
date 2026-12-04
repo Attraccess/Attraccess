@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { PageHeaderTitleProvider } from '@attraccess/plugins-frontend-ui';
 import { Sidebar } from './sidebar/index';
-import { Header } from './header';
+import { MobileAppBar } from './mobile/MobileAppBar';
+import { MobileNavigation } from './mobile/MobileNavigation';
 import { DonationPrompt } from '../../components/DonationPrompt';
 import { UpdateNotificationBanner } from '../../components/UpdateNotificationBanner';
 import { PluginRestartBanner } from '../../components/PluginRestartBanner';
@@ -20,31 +21,19 @@ interface LayoutProps {
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'attraccess.sidebar-collapsed';
 
+// The md breakpoint, as the query Tailwind's md: classes use, so the layout and the CSS switch together.
+const isDesktopViewport = () => window.matchMedia('(min-width: 48rem)').matches;
+
 export function Layout({ children }: LayoutProps) {
-  // Initialize synchronously from the viewport so the first paint is correct —
-  // a false initial value would animate the sidebar open/collapsed on every load.
-  const [isOpen, setIsOpen] = useState(() => window.innerWidth >= 768);
-  const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 768);
+  // Initialize synchronously from the viewport so the first paint is already the right layout.
+  const [isDesktop, setIsDesktop] = useState(isDesktopViewport);
 
-  // Set the initial sidebar state based on screen size
   useEffect(() => {
-    const handleResize = () => {
-      const desktop = window.innerWidth >= 768; // 768px is the md breakpoint in Tailwind
-      setIsOpen(desktop);
-      setIsDesktop(desktop);
-    };
-
-    // Set initial state
+    const handleResize = () => setIsDesktop(isDesktopViewport());
     handleResize();
-
-    // Update on window resize
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
-
-  const toggleSidebar = () => {
-    setIsOpen(!isOpen);
-  };
 
   // Desktop-only: collapse the sidebar to an icon rail for more content space
   const [isCollapsed, setIsCollapsed] = useState(() => {
@@ -64,17 +53,6 @@ export function Layout({ children }: LayoutProps) {
       return !prev;
     });
   }, []);
-
-  const location = useLocation();
-  const isFirstRender = useRef(true);
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-
-    setIsOpen(false);
-  }, [location.pathname]);
 
   const { user: currentUser, isAuthenticated, needsTwoFactorSetup } = useAuth();
   const queryClient = useQueryClient();
@@ -103,46 +81,49 @@ export function Layout({ children }: LayoutProps) {
 
   // --vvh tracks the visually-visible height, so the shell shrinks when the mobile
   // keyboard opens instead of leaving bottom-anchored UI underneath it.
+  // The side and bottom insets are zero except on devices with a notch or home indicator (viewport-fit=cover).
   return (
-    <div className="flex h-[var(--vvh,100dvh)] min-h-0 bg-background">
-      {/* Sidebar */}
-      <Sidebar
-        isOpen={isOpen}
-        toggleSidebar={toggleSidebar}
-        isCollapsed={isDesktop && isCollapsed}
-        toggleCollapsed={toggleCollapsed}
-      />
+    <PageHeaderTitleProvider>
+      <div
+        className="flex h-[var(--vvh,100dvh)] min-h-0 bg-background md:pb-[env(safe-area-inset-bottom)] md:pl-[env(safe-area-inset-left)] md:pr-[env(safe-area-inset-right)]"
+        data-app-shell
+      >
+        {isDesktop && <Sidebar isCollapsed={isCollapsed} toggleCollapsed={toggleCollapsed} />}
 
-      {/* Main Content */}
-      {/* min-w-0: without it this flex item keeps min-width:auto and wide content
-          (e.g. the resource detail tab bar) pushes the column past the viewport
-          instead of scrolling inside it. */}
-      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-        {/* Mobile Header */}
-        <Header toggleSidebar={toggleSidebar} />
+        {/* Main Content */}
+        {/* min-w-0: without it this flex item keeps min-width:auto and wide content
+            (e.g. the resource detail tab bar) pushes the column past the viewport
+            instead of scrolling inside it. */}
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          {!isDesktop && <MobileAppBar />}
 
-        {/* Update notification banner (admins only) */}
-        <UpdateNotificationBanner />
+          <div className="flex-1 min-h-0 flex flex-col max-md:pl-[env(safe-area-inset-left)] max-md:pr-[env(safe-area-inset-right)]">
+            {/* Update notification banner (admins only) */}
+            <UpdateNotificationBanner />
 
-        {/* Plugin changes waiting for a restart (plugin administrators only) */}
-        <PluginRestartBanner />
+            {/* Plugin changes waiting for a restart (plugin administrators only) */}
+            <PluginRestartBanner />
 
-        {/* Server unavailable inline notice */}
-        <ServerNotAvailable />
+            {/* Server unavailable inline notice */}
+            <ServerNotAvailable />
 
-        <GlobalMessagingLive enabled={isAuthenticated && !needsTwoFactorSetup} />
-        <GlobalSystemNotificationsLive enabled={isAuthenticated && !needsTwoFactorSetup} />
-        <GlobalPushNotifications enabled={isAuthenticated && !needsTwoFactorSetup} userId={currentUser?.id} />
+            <GlobalMessagingLive enabled={isAuthenticated && !needsTwoFactorSetup} />
+            <GlobalSystemNotificationsLive enabled={isAuthenticated && !needsTwoFactorSetup} />
+            <GlobalPushNotifications enabled={isAuthenticated && !needsTwoFactorSetup} userId={currentUser?.id} />
 
-        {/* Page Content. While the install card floats over the bottom, extra room lets the last controls scroll
-            above it. */}
-        <main className="flex-1 min-h-0 overflow-auto p-4 md:p-6 lg:p-8 bg-background app-scroll-container [:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]">
-          {children}
-        </main>
+            {/* Page Content. While the install card floats over the bottom, extra room lets the last controls scroll
+                above it. */}
+            <main className="flex-1 min-h-0 overflow-auto p-4 md:p-6 lg:p-8 bg-background app-scroll-container [:root:has([data-install-banner])_&]:pb-[calc(10rem+env(safe-area-inset-bottom))]">
+              {children}
+            </main>
+          </div>
 
-        {/* Global donation prompt for eligible users */}
-        <DonationPrompt />
+          {!isDesktop && <MobileNavigation />}
+
+          {/* Global donation prompt for eligible users */}
+          <DonationPrompt />
+        </div>
       </div>
-    </div>
+    </PageHeaderTitleProvider>
   );
 }

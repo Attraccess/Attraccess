@@ -33,7 +33,7 @@ Eine Progressive Web App läuft in Ihrem Browser, kann aber auf Ihrem Startbilds
 
 1. Öffnen Sie **Chrome** und navigieren Sie zu Ihrer Attraccess-Instanz
 2. Wählen Sie **App installieren**:
-   - **Angemeldet:** Öffnen Sie das Menü (☰ oben links), dann das Benutzermenü (das Zahnrad unten in der Seitenleiste), und tippen Sie auf **App installieren**
+   - **Angemeldet:** Tippen Sie in der unteren Leiste auf **Mehr**, dann auf **⋯** neben Ihrem Namen, und tippen Sie auf **App installieren**
    - **Abgemeldet:** Tippen Sie auf das Download-Symbol neben dem Schalter für den dunklen Modus oben rechts
    - Oder tippen Sie in der kleinen Karte **Attraccess installieren** unten auf der Seite auf **Installieren**
 3. Bestätigen Sie mit **Installieren**
@@ -57,6 +57,14 @@ Nach der Installation können Sie Attraccess auf Ihrem Handy genauso nutzen wie 
 - Konto verwalten
 
 Die Benutzeroberfläche passt sich automatisch an kleinere Bildschirme an.
+
+### Navigation auf dem Handy
+
+Auf Bildschirmen, die schmaler als 768 px sind, zeigt die obere Leiste den Titel der Seite, mit einem Zurück-Pfeil, wenn die Seite einen hat. Die Leiste unten enthält **Dashboard**, **Ressourcen**, **Projekte**, **Nachrichten** (mit der Anzahl ungelesener Nachrichten) und **Mehr**. Ein Tab, auf den Sie keinen Zugriff haben, fehlt.
+
+**Mehr** öffnet ein Blatt mit allen weiteren Seiten, den Hilfelinks und Ihrer Kontozeile: Ihr Name führt zu **Konto & Sicherheit**, daneben liegen die Schaltflächen für Darstellung, Sprache und Abmelden, und **⋯** enthält **Überall abmelden** und, sofern verfügbar, **App installieren**. Sie schließen das Blatt, indem Sie daneben oder erneut auf **Mehr** tippen.
+
+Die untere Leiste ist ausgeblendet, solange die Bildschirmtastatur geöffnet ist.
 
 ## App-Updates
 
