@@ -1,19 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { instanceToPlain } from 'class-transformer';
 import {
   BillingTransactionStatus,
   type ListSort,
   type ProjectUsageAggregates,
   type ProjectUsageDateRange,
-  type ProjectUsageHistoryEntry,
   type ProjectUsageHistorySortField,
+  type UsageSession,
 } from '@attraccess/application-models';
 import { BillingTransaction, ResourceUsage, Setting } from '@attraccess/database-entities';
 import { Repository, SelectQueryBuilder } from 'typeorm';
 import type { ProjectUsageStore } from '../../../projects/project.port';
 import { applyListSort, type ListSortColumns } from '../list-sort';
 import { USAGE_DURATION_SORT_SQL } from '../usage/usage-duration-sort';
+import { toUsageSession } from '../usage/usage-session-mapping';
 
 type SummaryRaw = { totalSessions: string | null; totalMinutes: string | null };
 type SpendRaw = { totalSpend: string | null };
@@ -61,7 +61,7 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
     range: ProjectUsageDateRange,
     paging: { page: number; limit: number },
     sort: ListSort<ProjectUsageHistorySortField> = {},
-  ): Promise<{ data: ProjectUsageHistoryEntry[]; total: number }> {
+  ): Promise<{ data: UsageSession[]; total: number }> {
     const qb = this.usages
       .createQueryBuilder('usage')
       .leftJoinAndSelect('usage.user', 'user')
@@ -78,8 +78,7 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
       .skip((paging.page - 1) * paging.limit)
       .take(paging.limit)
       .getManyAndCount();
-    // The serialized entity applies the same @Exclude rules the HTTP layer applied to the entity before.
-    return { data: rows.map((row) => instanceToPlain(row) as ProjectUsageHistoryEntry), total };
+    return { data: rows.map(toUsageSession), total };
   }
 
   async readAggregates(projectId: number, range: ProjectUsageDateRange): Promise<ProjectUsageAggregates> {

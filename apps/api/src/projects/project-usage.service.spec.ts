@@ -6,6 +6,11 @@ import { ProjectUsageStatsQueryDto } from './dto/project-usage-stats-query.dto';
 import { mergeSessionsIntoRuns, sumMachineMinutes } from './project-usage-statistics';
 import { ProjectAccessService } from './project-access.service';
 import { PROJECT_USAGE_STORE } from './project.port';
+import type { UsageSessionViewer } from '../resources/usage/dtos/usage-session-response';
+import {
+  expectOnlyUserSummaries,
+  sessionWithPrivateUsers,
+} from '../resources/usage/dtos/usage-session-response.test-fixture';
 
 const usageSession = (resourceId: number, startTime: string, endTime: string) => ({
   resourceId,
@@ -51,7 +56,7 @@ describe('ProjectUsageService', () => {
       projectAccessService.getAccessOrThrow.mockResolvedValue(undefined);
       usageStore.listUsageHistory.mockResolvedValue({ data: [{ id: 1 }], total: 3 });
 
-      const result = await service.getProjectUsageHistory(1, 5, {
+      const result = await service.getProjectUsageHistory({ id: 1 }, 5, {
         page: 1,
         limit: 1,
       } as GetProjectUsageHistoryQueryDto);
@@ -66,6 +71,38 @@ describe('ProjectUsageService', () => {
       expect(result.data).toHaveLength(1);
       expect(result.total).toBe(3);
       expect(result.nextPage).toBe(2);
+    });
+
+    // ATT-1449: every project member reads the history, so it must not carry other members' account data.
+    describe('as a project member', () => {
+      const query = { page: 1, limit: 10 } as GetProjectUsageHistoryQueryDto;
+      const history = async (viewer: UsageSessionViewer) => {
+        projectAccessService.getAccessOrThrow.mockResolvedValue(undefined);
+        usageStore.listUsageHistory.mockResolvedValue({ data: [sessionWithPrivateUsers()], total: 1 });
+        return (await service.getProjectUsageHistory(viewer, 9, query)).data[0];
+      };
+
+      it('gets every embedded user as the summary only', async () => {
+        const session = await history({ id: 2, effectivePermissions: new Set(['billing.manage']) as never });
+        expect(expectOnlyUserSummaries(session)).toEqual([
+          '$.user',
+          '$.supervisorUser',
+          '$.project.owner',
+          '$.formSubmissions[0].user',
+        ]);
+        expect(session).not.toHaveProperty('billingTransaction');
+      });
+
+      it("gets another member's billing factor only with a billing or resource permission", async () => {
+        expect(await history({ id: 7 })).not.toHaveProperty('billingFactor');
+        expect(await history({ id: 7, effectivePermissions: new Set(['users.read']) as never })).not.toHaveProperty(
+          'billingFactor',
+        );
+        expect((await history({ id: 2 })).billingFactor).toBe(80);
+        expect((await history({ id: 7, effectivePermissions: new Set(['billing.read']) as never })).billingFactor).toBe(
+          80,
+        );
+      });
     });
   });
 

@@ -44,13 +44,16 @@ export class ResourcesController {
     private readonly listVisibility: ResourceListVisibilityService,
   ) {}
 
-  private transformResource(resource: ResourceRecord): Resource {
-    return toResourceDto({
-      ...resource,
-      imageFilename: resource.imageFilename
-        ? this.resourceImageService.getPublicPath(resource.id, resource.imageFilename)
-        : null,
-    });
+  private transformResource(resource: ResourceRecord, viewer: AuthenticatedRequest['user']): Resource {
+    return toResourceDto(
+      {
+        ...resource,
+        imageFilename: resource.imageFilename
+          ? this.resourceImageService.getPublicPath(resource.id, resource.imageFilename)
+          : null,
+      },
+      viewer,
+    );
   }
 
   @Post()
@@ -69,7 +72,7 @@ export class ResourcesController {
     @UploadedFile() image?: FileUpload,
   ): Promise<Resource> {
     const resource = await this.resourcesService.createResource(createDto, image, req.user);
-    return this.transformResource(resource);
+    return this.transformResource(resource, req.user);
   }
 
   @Get()
@@ -111,7 +114,7 @@ export class ResourcesController {
 
     return {
       ...resources,
-      data: resources.data.map((resource) => this.transformResource(resource)),
+      data: resources.data.map((resource) => this.transformResource(resource, req.user)),
       visibilityScope: permittedForUserId === undefined ? 'all' : 'permitted',
     };
   }
@@ -151,7 +154,7 @@ export class ResourcesController {
     return this.activityVisibility
       .applyToResources(inUse, access, req.user.id)
       .filter((resource) => resource.usages.length > 0)
-      .map((resource) => this.transformResource(resource));
+      .map((resource) => this.transformResource(resource, req.user));
   }
 
   @Get(':id')
@@ -178,7 +181,7 @@ export class ResourcesController {
     const [visible] = this.activityVisibility.applyToResources([resource], access, req.user.id);
     // The embedded introductions are the full access list; they follow the same rule as the People tab.
     const introductions = (await this.introducers.canViewAccessLists(id, req.user)) ? visible.introductions : [];
-    return this.transformResource({ ...visible, introductions });
+    return this.transformResource({ ...visible, introductions }, req.user);
   }
 
   @Put(':id')
@@ -198,7 +201,7 @@ export class ResourcesController {
     @UploadedFile() image?: FileUpload,
   ): Promise<Resource> {
     const resource = await this.resourcesService.updateResource(id, updateDto, image, req.user);
-    return this.transformResource(resource);
+    return this.transformResource(resource, req.user);
   }
 
   @Delete(':id')

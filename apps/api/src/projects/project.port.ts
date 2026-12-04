@@ -9,8 +9,8 @@ import type {
   ProjectRecord,
   ProjectUsageAggregates,
   ProjectUsageDateRange,
-  ProjectUsageHistoryEntry,
   ProjectUsageHistorySortField,
+  UsageSession,
   UserContact,
 } from '@attraccess/application-models';
 import type { TransactionScope } from '../database/unit-of-work';
@@ -76,7 +76,7 @@ export interface ProjectUsageStore {
     page: { page: number; limit: number },
     /** Without a field, newest start first. */
     sort?: ListSort<ProjectUsageHistorySortField>,
-  ): Promise<{ data: ProjectUsageHistoryEntry[]; total: number }>;
+  ): Promise<{ data: UsageSession[]; total: number }>;
   readAggregates(projectId: number, range: ProjectUsageDateRange): Promise<ProjectUsageAggregates>;
   /** The configured billing currency code, null when none is set. */
   readBillingCurrency(): Promise<string | null>;

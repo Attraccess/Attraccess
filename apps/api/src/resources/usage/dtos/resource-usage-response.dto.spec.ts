@@ -81,13 +81,33 @@ describe('ResourceUsage API description', () => {
     expect(properties.endTime).toMatchObject({ type: 'string', format: 'date-time' });
     expect(properties.usageAction).toMatchObject({ allOf: [{ $ref: '#/components/schemas/ResourceUsageAction' }] });
     expect(properties.resource).toMatchObject({ allOf: [{ $ref: '#/components/schemas/Resource' }] });
-    expect(properties.user).toMatchObject({ allOf: [{ $ref: '#/components/schemas/User' }] });
-    expect(properties.supervisorUser).toMatchObject({ allOf: [{ $ref: '#/components/schemas/User' }] });
-    expect(properties.project).toMatchObject({ allOf: [{ $ref: '#/components/schemas/Project' }] });
+    expect(properties.project).toMatchObject({ allOf: [{ $ref: '#/components/schemas/ResourceUsageProject' }] });
     expect(properties.formSubmissions).toMatchObject({
       type: 'array',
-      items: { $ref: '#/components/schemas/FormSubmission' },
+      items: { $ref: '#/components/schemas/ResourceUsageFormSubmission' },
     });
+  });
+
+  // ATT-1449: a session names its users, it does not describe their accounts.
+  it('describes every user of a session as the user summary', () => {
+    const summary = { allOf: [{ $ref: '#/components/schemas/UserSummaryDto' }] };
+    const { properties } = schema('ResourceUsage') as { properties: Record<string, Record<string, unknown>> };
+    const project = schema('ResourceUsageProject') as { properties: Record<string, Record<string, unknown>> };
+    const submission = schema('ResourceUsageFormSubmission') as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+
+    expect(properties.user).toMatchObject(summary);
+    expect(properties.supervisorUser).toMatchObject(summary);
+    expect(project.properties.owner).toMatchObject(summary);
+    expect(submission.properties.user).toMatchObject(summary);
+    expect(Object.keys((schema('UserSummaryDto') as { properties: object }).properties)).toEqual([
+      'id',
+      'username',
+      'firstName',
+      'lastName',
+    ]);
+    expect(properties.billingFactor.description).toContain("Only present for the session's user");
   });
 
   it('is what the usage and supervision endpoints respond with', () => {

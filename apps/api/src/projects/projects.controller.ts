@@ -133,7 +133,7 @@ export class ProjectsController {
     @Param('id', ParseIntPipe) id: number,
     @Query() query: GetProjectUsageHistoryQueryDto,
   ): Promise<ProjectUsageHistoryResponseDto> {
-    return await this.projectUsageService.getProjectUsageHistory(req.user.id, id, query);
+    return await this.projectUsageService.getProjectUsageHistory(req.user, id, query);
   }
 
   @Get(':id/usage/stats')

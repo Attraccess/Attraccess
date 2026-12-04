@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { usageSessionResponseFor, type UsageSessionViewer } from '../resources/usage/dtos/usage-session-response';
 import { Currency } from '../billing/dto/set-configuration.dto';
 import { computeNextPage } from '../types/response';
 import { GetProjectUsageHistoryQueryDto } from './dto/get-project-usage-history-query.dto';
@@ -16,12 +17,13 @@ export class ProjectUsageService {
     private readonly projectAccessService: ProjectAccessService,
   ) {}
 
+  /** Every project member sees the history; each session's billing factor only who may see it (ATT-1449). */
   async getProjectUsageHistory(
-    userId: number,
+    viewer: UsageSessionViewer,
     projectId: number,
     query: GetProjectUsageHistoryQueryDto,
   ): Promise<ProjectUsageHistoryResponseDto> {
-    await this.projectAccessService.getAccessOrThrow(userId, projectId);
+    await this.projectAccessService.getAccessOrThrow(viewer.id, projectId);
 
     const { data, total } = await this.usageStore.listUsageHistory(
       projectId,
@@ -33,7 +35,7 @@ export class ProjectUsageService {
     const nextPage = computeNextPage(query.page, query.limit, total);
 
     return {
-      data,
+      data: data.map(usageSessionResponseFor(viewer)),
       total,
       page: query.page,
       limit: query.limit,

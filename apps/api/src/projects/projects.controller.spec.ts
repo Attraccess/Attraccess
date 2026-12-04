@@ -271,7 +271,7 @@ describe('ProjectsController', () => {
 
       const result = await controller.getUsageHistory(req as AuthenticatedRequest, 99, query);
 
-      expect(projectUsageService.getProjectUsageHistory).toHaveBeenCalledWith(10, 99, query);
+      expect(projectUsageService.getProjectUsageHistory).toHaveBeenCalledWith(req.user, 99, query);
       expect(result).toEqual(history);
     });
   });

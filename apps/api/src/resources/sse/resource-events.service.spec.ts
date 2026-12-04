@@ -20,6 +20,7 @@ import {
 } from '../usage/events/resource-usage.events';
 import { ResourceHealthChangedEvent } from '../health/events/resource-health-changed.event';
 import { isActiveUsage } from '../usage/sessions/active-usage';
+import { expectOnlyUserSummaries, sessionWithPrivateUsers } from '../usage/dtos/usage-session-response.test-fixture';
 
 const flush = () => new Promise<void>((done) => setImmediate(done));
 
@@ -262,15 +263,24 @@ describe('session and health events', () => {
     sub.unsubscribe();
   });
 
-  it('carries the started session with its user as the public profile, never the mail address', async () => {
+  it('carries the started session with its users as summaries only and without the billing factor', async () => {
     const { service, callback, sub } = await open();
-    const user = { id: 7, username: 'ada', locale: 'en', email: 'ada@example.test' } as User;
-    service.handleResourceUsage(startedEvent({ id: 3, userId: 7, user }));
+    service.handleResourceUsage(
+      new ResourceSessionStartedEvent(sessionWithPrivateUsers({ resource: { id: 1 } as Resource })),
+    );
     await flush();
-    const { usage } = callback.mock.calls[0][0].data;
-    expect(usage).toMatchObject({ id: 3, user: { id: 7, username: 'ada' } });
-    expect(JSON.stringify(usage)).not.toContain('ada@example.test');
-    expect(usage.user).not.toHaveProperty('email');
+    const { usage, eventType } = callback.mock.calls[0][0].data;
+    expect(eventType).toBe(ResourceSessionStartedEvent.EVENT_NAME);
+    expect(usage).toMatchObject({ id: 10, user: { id: 2, username: 'user-2' } });
+    // Every viewer of the feed gets the same payload (SSE and the live-updates `resource` topic alike).
+    expect(expectOnlyUserSummaries(usage)).toEqual([
+      '$.user',
+      '$.supervisorUser',
+      '$.project.owner',
+      '$.formSubmissions[0].user',
+    ]);
+    expect(usage).not.toHaveProperty('billingFactor');
+    expect(usage).not.toHaveProperty('billingTransaction');
     sub.unsubscribe();
   });
 

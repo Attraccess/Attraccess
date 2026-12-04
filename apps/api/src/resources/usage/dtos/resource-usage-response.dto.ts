@@ -1,10 +1,12 @@
 import { ProjectSwitchCharging, ResourceUsageAction } from '@attraccess/application-models';
 import { ApiProperty, ApiSchema, getSchemaPath } from '@nestjs/swagger';
+import { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
+import { UsageSessionFormSubmissionDto, UsageSessionProjectDto } from './usage-session-relations.dto';
 
 /**
  * The usage session as the API describes it. The schema keeps the name `ResourceUsage` the published API
- * description (and the generated clients) use. The related user, resource, project and form submissions refer to
- * the schemas of their own endpoints by name.
+ * description (and the generated clients) use. Every user in it is a user summary (ATT-1449); the resource refers to
+ * the schema of its own endpoints by name.
  */
 @ApiSchema({ name: 'ResourceUsage' })
 export class ResourceUsageResponseDto {
@@ -33,7 +35,8 @@ export class ResourceUsageResponseDto {
   creditsPerUsage!: number | null;
 
   @ApiProperty({
-    description: 'User billing percentage snapshotted at session start; null for legacy sessions',
+    description:
+      "User billing percentage snapshotted at session start; null for legacy sessions. Only present for the session's user, billing readers and managers, and resource managers; never in live events.",
     nullable: true,
     required: false,
     type: Number,
@@ -130,11 +133,12 @@ export class ResourceUsageResponseDto {
   resource!: unknown;
 
   @ApiProperty({
-    description: 'The user who used the resource',
+    description: 'The user who used the resource (null once deleted)',
     required: false,
-    allOf: [{ $ref: getSchemaPath('User') }],
+    nullable: true,
+    type: () => UserSummaryDto,
   })
-  user!: unknown;
+  user!: UserSummaryDto | null;
 
   @ApiProperty({ description: 'The duration of the usage session in minutes', example: 120 })
   usageInMinutes!: number;
@@ -179,16 +183,17 @@ export class ResourceUsageResponseDto {
   @ApiProperty({
     description: 'The project this usage session belongs to',
     required: false,
-    allOf: [{ $ref: getSchemaPath('Project') }],
+    nullable: true,
+    type: () => UsageSessionProjectDto,
   })
-  project!: unknown;
+  project!: UsageSessionProjectDto | null;
 
   @ApiProperty({
     description: 'The form submissions that belong to this resource usage',
-    type: 'array',
-    items: { $ref: getSchemaPath('FormSubmission') },
+    type: () => UsageSessionFormSubmissionDto,
+    isArray: true,
   })
-  formSubmissions!: unknown[];
+  formSubmissions!: UsageSessionFormSubmissionDto[];
 
   @ApiProperty({ description: 'Whether the resource usage is finalized' })
   isFinalized!: boolean;
@@ -203,9 +208,10 @@ export class ResourceUsageResponseDto {
   supervisorUserId!: number | null;
 
   @ApiProperty({
-    description: 'The supervisor who supervised this session',
+    description: 'The supervisor who supervised this session (null if unsupervised or supervisor deleted)',
     required: false,
-    allOf: [{ $ref: getSchemaPath('User') }],
+    nullable: true,
+    type: () => UserSummaryDto,
   })
-  supervisorUser!: unknown;
+  supervisorUser!: UserSummaryDto | null;
 }

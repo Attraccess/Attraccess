@@ -54,9 +54,6 @@ export interface ProjectUsageDateRange {
   endDate?: Date;
 }
 
-/** A session of a project as the usage history shows it (the serialized session with its user and resource). */
-export type ProjectUsageHistoryEntry = Readonly<Record<string, unknown>> & { id: number };
-
 export interface ProjectUsageAggregates {
   summary: { totalSessions: number; totalMinutes: number };
   perResource: Array<{ resourceId: number; resourceName: string | null; sessions: number; minutes: number }>;
