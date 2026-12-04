@@ -38,7 +38,7 @@ function setup({
   };
   const visibility = {
     resolve: jest.fn(async () => access),
-    // The real rule: own sessions always, others only with full or anonymous access.
+    // Like the real rule for what these tests need: own sessions always, others only with activity access.
     viewUsage: jest.fn((session: { userId: number }, viewerAccess: ResourceActivityAccess, viewerId: number) =>
       session.userId === viewerId || viewerAccess !== 'none' ? session : null,
     ),

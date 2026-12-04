@@ -1,4 +1,4 @@
-import { QueryClient, type QueryKey } from '@tanstack/react-query';
+import { QueryClient, type InvalidateQueryFilters, type QueryKey } from '@tanstack/react-query';
 import {
   UseGetResourceStatusKeyFn,
   useFindMaintenancesKey,
@@ -40,16 +40,20 @@ export function statusKeyFollowing(queryKey: QueryKey | undefined): QueryKey | u
  */
 export class StatusFollowingQueryClient extends QueryClient {
   override invalidateQueries(...args: Parameters<QueryClient['invalidateQueries']>): Promise<void> {
-    return this.#withStatus(super.invalidateQueries(...args), args[0]?.queryKey);
+    return this.#withStatus(super.invalidateQueries(...args), args[0]?.queryKey, args[0]?.refetchType);
   }
 
   override resetQueries(...args: Parameters<QueryClient['resetQueries']>): Promise<void> {
     return this.#withStatus(super.resetQueries(...args), args[0]?.queryKey);
   }
 
-  #withStatus(source: Promise<void>, queryKey: QueryKey | undefined): Promise<void> {
+  #withStatus(
+    source: Promise<void>,
+    queryKey: QueryKey | undefined,
+    refetchType?: InvalidateQueryFilters['refetchType'],
+  ): Promise<void> {
     const statusKey = statusKeyFollowing(queryKey);
     if (!statusKey) return source;
-    return Promise.all([source, super.invalidateQueries({ queryKey: statusKey })]).then(() => undefined);
+    return Promise.all([source, super.invalidateQueries({ queryKey: statusKey, refetchType })]).then(() => undefined);
   }
 }
