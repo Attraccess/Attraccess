@@ -41,6 +41,21 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
     }
   }, [challengeCredentials, isPending]);
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  // Set when the user completes the code, so the next render submits it once without a click.
+  const autoSubmitCode = useRef(false);
+  const changeTwoFactorCode = useCallback(
+    (value: string) => {
+      // Typing over a full code replaces its last digit; each of those keystrokes must not be another attempt.
+      autoSubmitCode.current = /^\d{6}$/.test(value) && !/^\d{6}$/.test(twoFactorCode);
+      setTwoFactorCode(value);
+    },
+    [twoFactorCode],
+  );
+  useEffect(() => {
+    if (!autoSubmitCode.current) return;
+    autoSubmitCode.current = false;
+    formRef.current?.requestSubmit();
+  }, [twoFactorCode]);
   // Remounts the error card per attempt, so its resend field starts from the identifier just submitted.
   const [attempt, setAttempt] = useState(0);
 
@@ -89,6 +104,9 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
             const message = getLoginErrorMessage(mutationError);
             if (message === 'TwoFactorRequired') {
               setChallengeCredentials(credentials);
+            } else if (message === 'TwoFactorInvalidCode') {
+              // Start the next code in an empty field. Other failures keep the code so the button can retry it.
+              setTwoFactorCode('');
             } else if (
               [
                 'UnkownUserOrPasswordException',
@@ -149,7 +167,7 @@ export function LoginFormContent(props: Readonly<{ onForgotPassword: () => void 
             label={t('twoFactorCode')}
             name="twoFactorCode"
             value={twoFactorCode}
-            onChange={setTwoFactorCode}
+            onChange={changeTwoFactorCode}
             isDisabled={isPending}
             autoFocus
             data-cy="login-form-two-factor-input"
