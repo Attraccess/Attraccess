@@ -12,9 +12,17 @@ import type { MatterChangeBus } from '../devices/change-bus';
 import type { MatterReconciliationService } from '../devices/reconciliation.service';
 import type { MatterFabricService } from '../fabric/fabric.service';
 import { recordedFabricRow } from '../fabric/facts';
+import { primaryProfileOf } from '../../shared/profiles';
 import { matterStorage } from '../plugin-storage/access';
 import { registerCommissionedNode, RegistryConflictError, type RegisteredNode } from './registry-writer';
-import { isActive, type ExistingAction, type FailureCode, type Session, type SessionFailure } from './session';
+import {
+  isActive,
+  type ExistingAction,
+  type FailureCode,
+  type Session,
+  type SessionEndpoint,
+  type SessionFailure,
+} from './session';
 
 const SUBJECT = 'matter.commissioning_session' as const;
 /** Failures after which the device may have joined the fabric anyway: a reconciliation lists it as unclaimed. */
@@ -164,6 +172,9 @@ export class CommissioningSettlement {
       endpointId: endpoint.endpointId,
       id: endpoint.id,
       displayName: endpoint.displayName,
+      deviceTypes: JSON.parse(endpoint.deviceTypes) as SessionEndpoint['deviceTypes'],
+      profile: primaryProfileOf(endpoint.profile),
+      parentEndpointId: endpoint.parentEndpointId ?? null,
     }));
     session.state = 'succeeded';
     session.step = 'completed';
