@@ -290,6 +290,8 @@ describe('ResourceListService', () => {
                   isUnderMaintenance: true,
                   isHealthy: true,
                   healthReason: '',
+                  // Maintenance wins over the running session.
+                  status: 'maintenance',
                   maxParallelSessions: 1,
                   activeSessionCount: 1,
                   canStart: false,
