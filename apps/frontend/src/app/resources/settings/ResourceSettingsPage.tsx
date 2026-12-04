@@ -26,6 +26,7 @@ import { SharedDataTab } from '../editModal/tabs/shared';
 import { MachineTab } from '../editModal/tabs/machine';
 import { DoorTab } from '../editModal/tabs/door';
 import { HealthNotificationsTab } from '../editModal/tabs/healthNotifications';
+import { isValidGracePeriod } from '../editModal/tabs/isValidGracePeriod';
 import { RetrainingTab } from '../editModal/tabs/retraining';
 import { SupervisionTab } from '../editModal/tabs/supervision';
 import { ResourceReaderUiSettings } from '../../readerUi/ResourceReaderUiSettings';
@@ -126,9 +127,7 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
       toast.error({ title: t('inputs.name.required') });
       return;
     }
-    // An emptied field is NaN; the API takes whole seconds from 0 to a day only.
-    const grace = formData.healthNotificationGracePeriodSeconds ?? 0;
-    if (!Number.isInteger(grace) || grace < 0 || grace > 86400) {
+    if (!isValidGracePeriod(formData.healthNotificationGracePeriodSeconds ?? 0)) {
       toast.error({ title: t('inputs.healthNotifications.gracePeriod.invalid') });
       return;
     }
@@ -300,6 +299,7 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
           key: 'healthNotifications',
           title: t('topics.healthNotifications.title'),
           description: t('topics.healthNotifications.description'),
+          searchTerms: [t('inputs.healthNotifications.gracePeriod.label')],
           icon: <BellIcon size={19} />,
           content: (
             <>

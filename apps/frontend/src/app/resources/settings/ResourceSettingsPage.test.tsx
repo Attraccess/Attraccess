@@ -129,3 +129,28 @@ it.each(['', '-1', '1.5', '86401'])('does not save the grace period "%s"', (valu
   expect(state.mutate).not.toHaveBeenCalled();
   expect(state.error).toHaveBeenCalledWith({ title: 'inputs.healthNotifications.gracePeriod.invalid' });
 });
+
+it('keeps the grace period as typed while it is edited', () => {
+  showGracePeriod(100);
+  const field = gracePeriod() as HTMLInputElement;
+
+  // Deleting the leading digit of 100 must not turn "00" into "0", or typing "2" saves 2 instead of 200.
+  enterGracePeriod('00');
+  expect(field.value).toBe('00');
+  enterGracePeriod('200');
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
+
+  expect(state.mutate).toHaveBeenCalledWith(
+    expect.objectContaining({ body: expect.objectContaining({ healthNotificationGracePeriodSeconds: 200 }) }),
+  );
+});
+
+it('marks an invalid grace period at the field', () => {
+  showGracePeriod(60);
+  expect(screen.queryByText('inputs.healthNotifications.gracePeriod.invalid')).toBeNull();
+
+  enterGracePeriod('86401');
+
+  expect(gracePeriod()).toHaveAttribute('aria-invalid', 'true');
+  expect(screen.getByText('inputs.healthNotifications.gracePeriod.invalid')).toBeTruthy();
+});
