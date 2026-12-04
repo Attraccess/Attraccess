@@ -4,6 +4,7 @@ import { Pagination } from '@heroui/react';
 import { useTranslations } from '../../i18n';
 import en from './en.json';
 import de from './de.json';
+import { pageCount } from './pageCount';
 
 interface DataTablePaginationProps {
   page: number;
@@ -11,10 +12,6 @@ interface DataTablePaginationProps {
   totalItems: number;
   onPageChange: (page: number) => void;
   'data-cy'?: string;
-}
-
-export function pageCount(totalItems: number, pageSize: number) {
-  return Math.max(1, Math.ceil(totalItems / pageSize));
 }
 
 /** Renders nothing while everything fits on one page. */

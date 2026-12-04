@@ -177,7 +177,7 @@ describe('DataTable', () => {
         <DataTable<Machine>
           aria-label="Server"
           columns={columns}
-          rows={machines.slice(0, 2)}
+          rows={machines}
           mode="server"
           totalItems={40}
           pageSize={2}
@@ -193,51 +193,118 @@ describe('DataTable', () => {
         <Location />
       </MemoryRouter>,
     );
-    expect(rowNames()).toEqual(['Laser', 'Drill']);
+    // The API pages: the table shows the rows it is given, more than a page here, as they are.
+    const givenOrder = ['Laser', 'Drill', 'Printer 10', 'Printer 2'];
+    expect(rowNames()).toEqual(givenOrder);
     expect(screen.getByText('5–6 of 40')).toBeInTheDocument();
 
     await userEvent.click(header('Name'));
     expect(queries.at(-1)).toBe('name||1');
+    expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
+    expect(rowNames()).toEqual(givenOrder);
 
     await userEvent.type(search(), 'la');
     expect(queries.at(-1)).toBe('name||1');
     await act(() => vi.advanceTimersByTimeAsync(350));
     expect(queries.at(-1)).toBe('name|la|1');
     expect(url()).toBe('?srv.sort=name:asc&srv.q=la');
+    expect(rowNames()).toEqual(givenOrder);
+
+    // Clearing the search reaches the query at once, without waiting for the debounce.
+    await userEvent.clear(search());
+    expect(queries.at(-1)).toBe('name||1');
+    expect(url()).toBe('?srv.sort=name:asc');
   });
 
-  it('moves a server table past its last page back to the last page', async () => {
-    function ServerTable({ total }: Readonly<{ total: number }>) {
+  describe('server page clamp', () => {
+    function ServerTable(props: Readonly<{ rows: Machine[] | undefined; total: number | undefined }>) {
       const state = useTableUrlState({ prefix: 'srv' });
       return (
         <DataTable<Machine>
           aria-label="Server"
           columns={columns}
-          rows={[]}
+          rows={props.rows}
           mode="server"
-          totalItems={total}
+          totalItems={props.total}
           pageSize={10}
           state={state}
         />
       );
     }
-    const view = render(
-      <MemoryRouter initialEntries={['/?srv.page=9999&other=1']}>
-        <ServerTable total={12} />
+    const tree = (initialUrl: string, props: Parameters<typeof ServerTable>[0]) => (
+      <MemoryRouter initialEntries={[initialUrl]}>
+        <ServerTable {...props} />
         <Location />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
-    expect(await screen.findByText('11–12 of 12')).toBeInTheDocument();
-    expect(url()).toBe('?srv.page=2&other=1');
+    const settle = () => act(async () => undefined);
 
-    // The last rows go away, e.g. deleted elsewhere: back to page 1.
-    view.rerender(
-      <MemoryRouter initialEntries={['/?srv.page=9999&other=1']}>
-        <ServerTable total={0} />
+    it('moves a server table past its last page back to the last page', async () => {
+      const view = render(tree('/?srv.page=9999&other=1', { rows: [], total: 12 }));
+      expect(await screen.findByText('11–12 of 12')).toBeInTheDocument();
+      expect(url()).toBe('?srv.page=2&other=1');
+
+      // The last rows go away, e.g. deleted elsewhere: the API answers page 2 with no rows and a total of 10.
+      view.rerender(tree('/?srv.page=9999&other=1', { rows: [], total: 10 }));
+      await settle();
+      expect(url()).toBe('?other=1');
+    });
+
+    it('keeps the page while an earlier query’s rows stand in for it', async () => {
+      // e.g. Forward from `?q=x` (3 results) to `?page=2`: react-query keeps the 3 rows until page 2 arrives.
+      const view = render(tree('/?srv.page=2', { rows: machines.slice(0, 3), total: 3 }));
+      await settle();
+      expect(url()).toBe('?srv.page=2');
+
+      // The same with an earlier query that matched nothing.
+      view.rerender(tree('/?srv.page=2', { rows: [], total: 0 }));
+      await settle();
+      expect(url()).toBe('?srv.page=2');
+    });
+
+    it('keeps the page after a failed request the table is not told about', async () => {
+      const view = render(tree('/?srv.page=3', { rows: undefined, total: 0 }));
+      await settle();
+      expect(url()).toBe('?srv.page=3');
+
+      view.rerender(tree('/?srv.page=3', { rows: undefined, total: undefined }));
+      await settle();
+      expect(url()).toBe('?srv.page=3');
+    });
+  });
+
+  it('keeps sort and search when new rows arrive', async () => {
+    const tree = (rows: Machine[]) => (
+      <MemoryRouter>
+        <DataTable<Machine> aria-label="Machines" columns={columns} rows={rows} search />
         <Location />
-      </MemoryRouter>,
+      </MemoryRouter>
     );
-    expect(url()).toBe('?other=1');
+    const view = render(tree(machines));
+    await userEvent.click(header('Name'));
+    await userEvent.type(search(), 'printer');
+    expect(rowNames()).toEqual(['Printer 2', 'Printer 10']);
+
+    // A live refetch: new row objects, as many as before, one of them renamed.
+    view.rerender(
+      tree(machines.map((machine) => ({ ...machine, name: machine.id === 1 ? 'Printer 3' : machine.name }))),
+    );
+    expect(search()).toHaveValue('printer');
+    expect(header('Name')).toHaveAttribute('aria-sort', 'ascending');
+    expect(rowNames()).toEqual(['Printer 2', 'Printer 3', 'Printer 10']);
+    expect(url()).toBe('?sort=name:asc&q=printer');
+  });
+
+  it('shows the loading state, not "no match", while a searched client table loads', () => {
+    renderTable('/?q=printer', { rows: undefined, isLoading: true, loadingLabel: 'Loading machines' });
+    expect(screen.getByRole('progressbar', { name: 'Loading machines' })).toBeInTheDocument();
+    expect(screen.queryByText('No entries match your search')).not.toBeInTheDocument();
+  });
+
+  it('marks the search field and its input for end-to-end tests', () => {
+    renderTable('/', { 'data-cy': 'machines' });
+    expect(document.querySelector('[data-cy="machines-search"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy="machines-search-input"]')).toBe(search());
   });
 
   it('keeps sort and search out of the URL when asked to', async () => {

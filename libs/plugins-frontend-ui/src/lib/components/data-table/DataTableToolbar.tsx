@@ -37,7 +37,10 @@ export function DataTableToolbar(props: Readonly<DataTableToolbarProps>) {
         >
           <SearchField.Group>
             <SearchField.SearchIcon />
-            <SearchField.Input placeholder={placeholder ?? t('search.placeholder')} />
+            <SearchField.Input
+              placeholder={placeholder ?? t('search.placeholder')}
+              data-cy={props['data-cy'] ? `${props['data-cy']}-search-input` : undefined}
+            />
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>

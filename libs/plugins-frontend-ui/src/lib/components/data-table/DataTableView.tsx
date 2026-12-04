@@ -12,8 +12,8 @@ import {
   TableScrollContainer,
   TableSortableColumnHeader,
 } from '@heroui/react';
-import { TableActionsColumnHeader } from '../table-row-actions/TableActionsColumnHeader';
 import { PINNED_ACTIONS_CELL_CLASS, PINNED_ACTIONS_COLUMN_CLASS } from '../table-row-actions/pinnedActionsColumn';
+import { DataTableColumnHeader } from './DataTableColumnHeader';
 import { DataTableEmptyContent } from './DataTableEmptyContent';
 import { DataTablePagination } from './DataTablePagination';
 import type { DataTableProps } from './DataTableProps';
@@ -24,12 +24,6 @@ import { useServerPageClamp } from './useServerPageClamp';
 
 function defaultRowId(row: unknown): string | number {
   return (row as { id: string | number }).id;
-}
-
-function ColumnHeader<T extends object>({ column }: Readonly<{ column: DataTableColumn<T> }>) {
-  if (column.isActions) return <TableActionsColumnHeader />;
-  if (column.isHeaderHidden) return <span className="sr-only">{column.header}</span>;
-  return column.header;
 }
 
 function headerColumn<T extends object>(column: DataTableColumn<T>) {
@@ -49,7 +43,7 @@ function headerColumn<T extends object>(column: DataTableColumn<T>) {
           <TableSortableColumnHeader sortDirection={sortDirection}>{column.header}</TableSortableColumnHeader>
         )
       ) : (
-        <ColumnHeader column={column} />
+        <DataTableColumnHeader column={column} />
       )}
     </TableColumn>
   );

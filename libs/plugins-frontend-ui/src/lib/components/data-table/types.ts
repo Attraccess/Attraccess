@@ -1,6 +1,6 @@
 // Types of the shared data table: column definitions, sort and the table state the URL or local state holds
 // FEATURE: one sortable and filterable table for core and plugins
-import type { Key, ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { TableColumnProps, TableRowProps } from '@heroui/react';
 
 export type DataTableSortDirection = 'ascending' | 'descending';
@@ -79,6 +79,3 @@ export interface DataTableErrorState {
 export type DataTableDataAttributes = { [key: `data-${string}`]: string | number | boolean | undefined };
 
 export type DataTableRowProps = Omit<TableRowProps<object>, 'id' | 'children' | 'columns'> & DataTableDataAttributes;
-
-export type DataTableRowRenderer<T> = (row: T) => ReactElement;
-export type DataTableRowKey = Key;
