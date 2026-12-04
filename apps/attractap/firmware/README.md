@@ -404,6 +404,30 @@ time.
 Compatibility: an older reader never announces the capability and gets none of the list fields; an older server sends
 none of them, so the reader offers no switch. `mode` has no default; the payload without it was never released.
 
+## Ending a session (ATT-1450)
+
+A display reader names the session a stop is meant for. For the card holder's own session that is `ownUsageId` at the
+moment **End session** (or the row's **Stop**) is tapped; the id travels through "Is the machine OK?", the reason, the
+end forms, their resend and a retry. So an answer given later never ends a newer session of the same person. A
+force-stop names the other person's session, as before.
+
+| Direction       | Event                         | Payload                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reader → server | `STOP_RESOURCE_USAGE_SESSION` | `resourceId`, `usageId` (the card holder's own session of the tap, or the other person's session of a force-stop; without it the server ends the card holder's newest own session), optional `maintenanceRequest.reason`, `cardSessionId`, `requestId`                                                                                                                  |
+| Server → reader | `STOP_RESOURCE_USAGE_SESSION` | `success: true` with `endedOwnSession`, `durationSeconds`, `billingSummary`, `maintenanceRequestFiled`; or `error`: `SESSION_ALREADY_ENDED` (the named own session and every continuation of it have ended; nothing was ended), `MachineBusyError`, `SessionChangeInterruptedError` or the message of a pending project switch (all retryable), or the server's message |
+
+The server follows the own session through project switches: after a split it ends the record the session runs on now
+(and files the maintenance request with it). It waits up to 10 seconds for a switch that is still pending, then refuses
+with the retryable error; it resends the resource's row after `SESSION_ALREADY_ENDED` and the retryable errors. The
+reader shows `SESSION_ALREADY_ENDED` as "The session had already ended." or, when the stop carried a reason, as "Report
+not sent: The session had already ended. Please report it again."; the reason stays the draft for the next report.
+When the list shows no own session any more when the question is answered, the reader says the same without sending
+anything.
+
+Compatibility: a new reader against an older server sends its own id. That server ends exactly that session and
+answers `No active session found` when it was split meanwhile: nothing wrong ends, and the reader shows a generic
+error. An older reader sends no `usageId` for its own session and the server ends the newest own session, as before.
+
 ## Bluetooth setup (2.11.0)
 
 `src/bt_setup/` (ATT-1315 for the bridge, ATT-1371 for the readers): the web app's **Set up over Bluetooth**

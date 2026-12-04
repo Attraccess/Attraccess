@@ -90,14 +90,14 @@ void ReaderWorkflow::testParallelSessions()
     parallelList({3, false, true, {{7, "Robin"}, {10, "Kim"}}});
     clearStatus(); // the stop success screen
 
-    // My own session: "In use by you" and Stop, which never names a usageId.
+    // My own session: "In use by you" and Stop, which names the own session of the tap (ATT-1450).
     parallelList({3, true, false, {{7, "Robin"}, {10, "Kim"}}});
     assert(label(lv_screen_active(), "Sitzung beenden"));
     assert(!lv_obj_is_visible(requireLabel(lv_screen_active(), "Ressource verwenden")));
     display.capture(output, "parallel-04-details-own-session");
     click("Sitzung beenden");
     assert(server.count("STOP_RESOURCE_USAGE_SESSION") == stops + 2);
-    assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].isNull());
+    assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 9);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"Stop denied")");
 
     // A crowded machine lists at most 16 sessions (reader memory bound); the rest stay unlisted.
@@ -127,7 +127,7 @@ void ReaderWorkflow::testParallelSessions()
     assert(label(lv_screen_active(), "Sitzung von Kim beenden"));
     assert(!label(lv_screen_active(), (std::string("Sitzung von ") + username + " beenden").c_str()));
     click("Sitzung beenden");
-    assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].isNull());
+    assert(server.last("STOP_RESOURCE_USAGE_SESSION")["data"]["payload"]["usageId"].as<int>() == 9);
     actionReply("STOP_RESOURCE_USAGE_SESSION", R"("error":"Stop denied")");
 
     // A card that may only end other sessions (no introducer/manager role) still gets the picker.

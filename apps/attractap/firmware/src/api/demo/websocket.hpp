@@ -59,8 +59,15 @@ private:
         uint32_t projectId = 0;
         // Whether this record continues a split.
         bool continuation = false;
+        // The records a split continued; a stop naming one of them ends this one (ATT-1450).
+        std::vector<uint32_t> earlierIds;
     };
     std::vector<DemoSession> _sessions[DemoStore::RESOURCE_COUNT];
+    // Owners of the last ended records (and the records they continued), so a stop naming one of the card holder's
+    // own ended sessions gets SESSION_ALREADY_ENDED like from the server.
+    std::vector<std::pair<uint32_t, std::string>> _endedSessions;
+    void rememberEnded(const DemoSession &session);
+    bool isOwnEndedSession(uint32_t usageId) const;
     uint32_t _nextSessionId = 1;
     static uint16_t maxParallelSessionsFor(uint32_t resourceId);
     // The shared 3D printer requires an estimate and has a maximum session time, so demo builds exercise the

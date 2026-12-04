@@ -6,16 +6,39 @@
 #include "../platform.hpp"
 
 #ifdef HAS_LVGL_DISPLAY
-const API::ResourceBrief *Application::ownSessionToStop(uint32_t usageId) const {
+const API::ResourceBrief *Application::ownSessionOfSelected() const {
   // Only a list personalised for the card holder knows which session is theirs.
   if (this->cardAuthenticationData.username != this->resourceList.authenticatedUsername) return nullptr;
   for (uint16_t i = 0; i < this->resourceList.count; ++i) {
     const auto &resource = this->resourceList.items[i];
-    if (resource.id != this->selectedResourceId) continue;
-    // Never a force-stop of somebody else's session.
-    return resource.hasOwnUsage && (usageId == 0 || usageId == resource.ownUsageId) ? &resource : nullptr;
+    if (resource.id == this->selectedResourceId) return resource.hasOwnUsage ? &resource : nullptr;
   }
   return nullptr;
+}
+
+const API::ResourceBrief *Application::ownSessionToStop(uint32_t usageId) const {
+  // Never a force-stop of somebody else's session, and only the one session named.
+  const auto *resource = this->ownSessionOfSelected();
+  return resource && usageId != 0 && usageId == resource->ownUsageId ? resource : nullptr;
+}
+
+uint32_t Application::ownUsageIdOfSelected() const {
+  const bool personalized = this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
+  for (uint16_t i = 0; i < this->resourceList.count; ++i) {
+    const auto &resource = this->resourceList.items[i];
+    if (resource.id != this->selectedResourceId) continue;
+    if (!resource.isOwnedBy(this->cardAuthenticationData.username, personalized)) return 0;
+    return personalized ? resource.ownUsageId : resource.activeUsageId;
+  }
+  return 0;
+}
+
+void Application::showSessionAlreadyEnded(bool reasonTyped, bool returnToList) {
+  // A typed reason must not vanish without a word; it stays the draft and is offered again.
+  this->showStatus(reasonTyped ? StatusScreen::warning(FirmwareI18n::Message::ReportNotSent,
+                                                       FirmwareI18n::Message::SessionAlreadyEndedReportAgain)
+                               : StatusScreen::warning(FirmwareI18n::Message::SessionAlreadyEnded, FirmwareI18n::Text()),
+                   returnToList);
 }
 
 bool Application::asksMaintenanceCheck(uint32_t usageId) const {
@@ -87,15 +110,12 @@ void Application::continueStopAfterCheck(const std::string &reason) {
   // Back to the screen the stop came from, then the interrupted stop runs with the answer.
   Display::returnFromTransient();
   // Only the session counts here: a setting or license that changed while the question was open must not swallow the
-  // stop.
-  if (!this->unlocked || this->selectedResourceId != this->maintenanceResourceId ||
-      !this->ownSessionToStop(this->maintenanceStopUsageId)) {
-    // The session ended or changed while the question was open: there is nothing left to stop.
+  // stop. Any own session lets it through: the reader cannot tell the continuation of a project switch from a newer
+  // session, so the stop names the session of the tap and the server decides (ATT-1450).
+  if (!this->unlocked || this->selectedResourceId != this->maintenanceResourceId || !this->ownSessionOfSelected()) {
+    // The session ended while the question was open: there is nothing left to stop.
     this->returnToListAfterAction = false;
-    // A typed reason must not vanish without a word.
-    if (this->unlocked && !reason.empty())
-      this->showStatus(StatusScreen::warning(FirmwareI18n::Message::ReportNotSent,
-                                             FirmwareI18n::Message::SessionAlreadyEndedReportAgain));
+    if (this->unlocked) this->showSessionAlreadyEnded(!reason.empty());
     return;
   }
   this->pendingActionMaintenanceReason = reason;
