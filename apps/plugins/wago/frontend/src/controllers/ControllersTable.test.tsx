@@ -1,7 +1,9 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as rtlRender, screen, waitFor, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CommissioningSession, CommissioningVerification, WagoController } from '../api/client';
 import { ControllersTable } from './ControllersTable';
@@ -24,6 +26,8 @@ vi.mock('../api/client', () => ({
   removeController,
 }));
 let client: QueryClient;
+/** The table keeps its sort, search and page in the URL. */
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 const session = { id: 7, hardwareId: 'fixture', state: 'awaiting_verification' } as CommissioningSession;
 const controller = {
   id: 1,
@@ -598,13 +602,13 @@ it('renders and polls only the current page, and finds devices by name, ID and a
   fireEvent.change(search, { target: { value: '192.168.1.69' } });
   expect(await within(table).findByText('Workshop 69')).toBeTruthy();
   expect(within(table).getAllByRole('row')).toHaveLength(2);
-  expect(screen.queryByRole('navigation', { name: 'Controller pages' })).toBeNull();
+  expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull();
   fireEvent.change(search, { target: { value: 'cc100-70' } });
   expect(await within(table).findByText('Workshop 70')).toBeTruthy();
   fireEvent.change(search, { target: { value: 'Workshop 68' } });
   expect(await within(table).findByText('Workshop 68')).toBeTruthy();
   fireEvent.change(search, { target: { value: 'does not exist' } });
-  expect(await within(table).findByText('No matching controllers.')).toBeTruthy();
+  expect(await within(table).findByText('No entries match your search')).toBeTruthy();
 });
 
 it('uses natural German column and registration labels', async () => {

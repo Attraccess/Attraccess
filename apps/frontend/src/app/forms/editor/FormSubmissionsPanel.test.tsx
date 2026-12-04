@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFieldType } from '@attraccess/react-query-client';
+import { MemoryRouter } from 'react-router-dom';
 import { FormSubmissionsPanel } from './FormSubmissionsPanel';
 
 const submissions = vi.hoisted(() => vi.fn());
@@ -44,7 +45,9 @@ it('shows an image answer as thumbnails next to the other answers, never as the 
     },
   });
   const { container } = render(
-    <FormSubmissionsPanel formId={1} resources={[]} resourceId={null} onResourceIdChange={vi.fn()} />,
+    <MemoryRouter>
+      <FormSubmissionsPanel formId={1} resources={[]} resourceId={null} onResourceIdChange={vi.fn()} />
+    </MemoryRouter>,
   );
 
   fireEvent.click(container.querySelector('[data-cy="form-submission-toggle-5"]') as Element);

@@ -57,7 +57,7 @@ import { UpdateResourceBillingConfigurationDto } from './dto/update-resource-bil
 import { LiveNotificationsService } from './live-notifications/live-notifications.service';
 
 import { SumUpService } from './sumup/sumup.service';
-import { PaginationOptionsDto } from '../types/request';
+import { ListBillingTransactionsQueryDto } from './dto/list-transactions-query.dto';
 
 import { ModifyBalanceDto } from './dto/modify-balance.dto';
 
@@ -213,7 +213,7 @@ export class BillingController {
   })
   async getBillingTransactions(
     @Param('userId', ParseIntPipe) userId: number,
-    @Query() query: PaginationOptionsDto,
+    @Query() query: ListBillingTransactionsQueryDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<TransactionsDto> {
     if (userId !== request.user.id && !request.user.effectivePermissions?.has('billing.manage')) {

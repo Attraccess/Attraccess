@@ -255,6 +255,32 @@ describe('UsersAdminController', () => {
       expect(usersService.findMany).not.toHaveBeenCalled();
     });
 
+    it.each(['email', 'externalIdentifier', 'isEmailVerified'] as const)(
+      'should throw ForbiddenException when sorting by %s without users.read',
+      async (sortBy) => {
+        await expect(
+          controller.findMany({ page: 1, limit: 10, sortBy, sortDirection: 'asc' }, makeRequest()),
+        ).rejects.toThrow(ForbiddenException);
+        expect(usersService.findMany).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['id', 'name'] as const)('should allow sorting by %s without users.read', async (sortBy) => {
+      jest.spyOn(usersService, 'findMany').mockResolvedValue(paginated(1, 10, 0));
+
+      await controller.findMany({ page: 1, limit: 10, sortBy, sortDirection: 'desc' }, makeRequest());
+
+      expect(usersService.findMany).toHaveBeenCalledWith(expect.objectContaining({ sortBy, sortDirection: 'desc' }));
+    });
+
+    it('should allow sorting by hidden fields with users.read', async () => {
+      jest.spyOn(usersService, 'findMany').mockResolvedValue(paginated(1, 10, 0));
+
+      await controller.findMany({ page: 1, limit: 10, sortBy: 'email' }, makeRequest(['users.read']));
+
+      expect(usersService.findMany).toHaveBeenCalledWith(expect.objectContaining({ sortBy: 'email' }));
+    });
+
     it('should throw ForbiddenException when advanced filters are supplied without users.read', async () => {
       await expect(controller.findMany({ page: 1, limit: 10, emailVerified: true }, makeRequest())).rejects.toThrow(
         ForbiddenException,

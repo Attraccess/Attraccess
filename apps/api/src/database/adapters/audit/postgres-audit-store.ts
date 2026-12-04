@@ -303,9 +303,19 @@ export class PostgresAuditStore implements AuditStore {
       });
     if (filter.from !== undefined) builder.andWhere('audit.at >= :from', { from: filter.from });
     if (filter.to !== undefined) builder.andWhere('audit.at <= :to', { to: filter.to });
-    if (filter.beforeId !== undefined) builder.andWhere('audit.id < :beforeId', { beforeId: filter.beforeId });
+    // Oldest first only when asked to; the cursor then moves towards larger ids.
+    const ascending = filter.sortBy === 'at' && filter.sortDirection !== 'desc';
+    if (filter.beforeId !== undefined)
+      builder.andWhere(ascending ? 'audit.id > :beforeId' : 'audit.id < :beforeId', { beforeId: filter.beforeId });
+    if (ascending && filter.from !== undefined) {
+      // ORDER BY id ASC would walk the primary key from the oldest retained entry up to `from`. Starting at the
+      // smallest id inside the time range skips that walk; the ids and times of entries need not agree for this
+      // bound to hold. `+ 0` stops the planner answering MIN(id) by the same primary key walk, so it uses the `at` index.
+      const to = filter.to !== undefined ? ' AND bound.at <= :to' : '';
+      builder.andWhere(`audit.id >= (SELECT MIN(bound.id + 0) FROM "audit_log" bound WHERE bound.at >= :from${to})`);
+    }
     const rows = await builder
-      .orderBy('audit.id', 'DESC')
+      .orderBy('audit.id', ascending ? 'ASC' : 'DESC')
       .take(limit + 1)
       .getMany();
     const entries: AuditEntry[] = rows.slice(0, limit);

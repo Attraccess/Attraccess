@@ -1,8 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsISO8601, IsOptional, IsPositive, Max, Min } from 'class-validator';
+import { OPERATING_TRANSITION_SORT_FIELDS } from '@attraccess/application-models';
+import { SortOptionsDto } from '../../../types/request';
 
-export class OperatingDiagnosticsPageQueryDto {
+export class OperatingDiagnosticsPageQueryDto extends SortOptionsDto(
+  OPERATING_TRANSITION_SORT_FIELDS,
+  'OperatingTransitionSortField',
+) {
   @IsInt()
   @IsOptional()
   @IsPositive()

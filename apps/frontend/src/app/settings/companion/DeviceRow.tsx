@@ -5,6 +5,7 @@ import { lt, valid } from 'semver';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   I18nTransComponent,
+  PINNED_ACTIONS_CELL_CLASS,
   TableRowActions,
   useDateTimeFormatter,
   useTranslations,
@@ -73,7 +74,7 @@ export function DeviceRow({ device, latestVersion, onRenameStart }: DeviceRowPro
           )}
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell className={PINNED_ACTIONS_CELL_CLASS}>
         <TableRowActions
           itemName={device.name}
           actions={[

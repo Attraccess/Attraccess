@@ -1,4 +1,9 @@
-import type { OperatingIntervalRecord, OperatingTimelineSession } from '@attraccess/application-models';
+import type {
+  ListSort,
+  OperatingIntervalRecord,
+  OperatingTimelineSession,
+  OperatingTransitionSortField,
+} from '@attraccess/application-models';
 import type { TransactionContext } from '../../database/transaction-context';
 
 export const OPERATING_TIMELINE_STORE = Symbol.for('attraccess.operating-intervals.timeline-store');
@@ -71,8 +76,13 @@ export interface OperatingTimelineStore {
     resourceId: number,
   ): Promise<{ open: OperatingIntervalRecord | null; latest: OperatingIntervalRecord | null }>;
 
-  /** Intervals newest first, page by page (1-based). */
-  pageIntervals(resourceId: number, page: number, limit: number): Promise<OperatingTimelinePage>;
+  /** Intervals page by page (1-based): newest start first, or by start in the direction `sort` gives. */
+  pageIntervals(
+    resourceId: number,
+    page: number,
+    limit: number,
+    sort?: ListSort<OperatingTransitionSortField>,
+  ): Promise<OperatingTimelinePage>;
 
   /** Intervals that started or ended after `since`, earliest first. */
   findIntervalsActiveSince(resourceId: number, since: Date): Promise<OperatingIntervalRecord[]>;

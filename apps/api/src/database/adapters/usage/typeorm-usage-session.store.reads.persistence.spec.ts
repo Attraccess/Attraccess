@@ -145,6 +145,22 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
       expect(own.total).toBe(1);
     });
 
+    it('sort the history by a whitelisted field, the id breaking ties and running sessions ending last', async () => {
+      await stored(5, { userId: 1 });
+      const ids = async (sort: Parameters<typeof a.store.findHistory>[4]) =>
+        (await a.store.findHistory(1, 1, 10, undefined, sort)).data.map((session) => session.id);
+
+      expect(await ids({})).toEqual([5, 2, 1]);
+      expect(await ids({ sortBy: 'startTime' })).toEqual([1, 2, 5]);
+      expect(await ids({ sortBy: 'endTime', sortDirection: 'asc' })).toEqual([1, 2, 5]);
+      expect(await ids({ sortBy: 'endTime', sortDirection: 'desc' })).toEqual([2, 1, 5]);
+      expect(await ids({ sortBy: 'usageInMinutes', sortDirection: 'desc' })).toEqual([2, 1, 5]);
+      expect(await ids({ sortBy: 'usageInMinutes', sortDirection: 'asc' })).toEqual([1, 2, 5]);
+      expect((await a.store.findHistory(1, 2, 2, undefined, { sortBy: 'startTime' })).data.map((s) => s.id)).toEqual([
+        5,
+      ]);
+    });
+
     it('show a session that was just ended, with its end notes, to every instance', async () => {
       await stored(5, { userId: 1 });
 

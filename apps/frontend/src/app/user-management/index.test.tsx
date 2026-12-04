@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -20,7 +21,6 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
     useTranslations: () => ({ t: (key: string) => key }),
-    useDebounce: (value: unknown) => value,
     AttraccessUser: ({ user }: { user: { username: string } }) => <span>{user.username}</span>,
   }))()),
 }));
@@ -99,17 +99,57 @@ it('restores role, email and SSO filters from the URL and removes only the selec
   });
   expect(screen.getByTestId('location').textContent).not.toContain('roleId');
 });
-it('preserves exclusion filters and resets pagination when the search changes', () => {
+it('preserves exclusion filters and resets pagination when the search changes', async () => {
   state.total = 21;
   mount('?excludeRoleId=3&roleOperator=none&excludeSsoProviderId=8&ssoProviderOperator=none&hasSsoProvider=true');
   fireEvent.click(screen.getByRole('button', { name: /next/i }));
   expect(state.query).toHaveBeenLastCalledWith({
     query: expect.objectContaining({ page: 2, excludeRoleIds: [3], excludeSsoProviderIds: [8], hasSsoProvider: true }),
   });
-  fireEvent.change(screen.getByLabelText('table.inputs.search'), { target: { value: 'new search' } });
+  fireEvent.change(screen.getByLabelText('table.inputs.search'), { target: { value: ' new search ' } });
+  await waitFor(() =>
+    expect(state.query).toHaveBeenLastCalledWith({
+      query: expect.objectContaining({
+        page: 1,
+        search: 'new search',
+        excludeRoleIds: [3],
+        excludeSsoProviderIds: [8],
+      }),
+    }),
+  );
+});
+it('sorts across all pages by the pressed column header', async () => {
+  state.total = 21;
+  mount('?roleId=2');
   expect(state.query).toHaveBeenLastCalledWith({
-    query: expect.objectContaining({ page: 1, search: 'new search', excludeRoleIds: [3], excludeSsoProviderIds: [8] }),
+    query: expect.objectContaining({ sortBy: 'name', sortDirection: 'asc' }),
   });
+  fireEvent.click(screen.getByRole('button', { name: /next/i }));
+
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.id/ }));
+  expect(state.query).toHaveBeenLastCalledWith({
+    query: expect.objectContaining({ page: 1, sortBy: 'id', sortDirection: 'asc', roleIds: [2] }),
+  });
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.id/ }));
+  expect(state.query).toHaveBeenLastCalledWith({
+    query: expect.objectContaining({ page: 1, sortBy: 'id', sortDirection: 'desc', roleIds: [2] }),
+  });
+  expect(screen.getByTestId('location').textContent).toBe('/users?roleId=2&sort=id%3Adesc');
+});
+it('does not sort by the icon-only email verification column', async () => {
+  mount('?sort=isEmailVerified:asc');
+  // An unknown sort falls back to the default order.
+  expect(state.query).toHaveBeenLastCalledWith({
+    query: expect.objectContaining({ sortBy: 'name', sortDirection: 'asc' }),
+  });
+  const header = screen.getByRole('columnheader', { name: /table\.columns\.isEmailVerified/ });
+  expect(header).not.toHaveAttribute('aria-sort');
+  expect(screen.getByRole('columnheader', { name: /table\.columns\.id/ })).toHaveAttribute('aria-sort', 'none');
+  const requests = state.query.mock.calls.length;
+  await userEvent.click(header);
+  expect(state.query.mock.calls.slice(requests)).not.toContainEqual([
+    { query: expect.objectContaining({ sortBy: 'isEmailVerified' }) },
+  ]);
 });
 it('renders elevated roles once, omits default roles, and supports user navigation', () => {
   state.rows = [
@@ -200,7 +240,7 @@ it('offers a retry instead of the empty message when loading failed', () => {
   mount();
   expect(screen.getByText('table.loadError.title')).toBeInTheDocument();
   expect(screen.queryByText('No entries found')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: 'table.loadError.retry' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(state.refetch).toHaveBeenCalledTimes(1);
 });
 it('keeps the load error, with Retry busy, while the retry runs', () => {
@@ -210,7 +250,7 @@ it('keeps the load error, with Retry busy, while the retry runs', () => {
   view.rerender(tree());
   expect(screen.getByText('table.loadError.title')).toBeInTheDocument();
   expect(screen.queryByRole('progressbar', { name: 'table.loading' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: /table.loadError.retry/ })).toHaveAttribute('data-pending', 'true');
+  expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
 });
 it('nests no button inside another button and adds a filter from the "Add filter" trigger (ATT-1331)', async () => {
   const { container } = mount();

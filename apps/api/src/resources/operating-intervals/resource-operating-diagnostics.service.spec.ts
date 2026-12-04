@@ -91,13 +91,35 @@ describe('ResourceOperatingDiagnosticsService', () => {
         [fixture.at(10, '08:00:00').toISOString(), 'operating', 1],
       ]);
       expect(page.items.every((item) => item.source === 'flow-signal')).toBe(true);
-      expect(fixture.timeline.pageIntervals).toHaveBeenCalledWith(1, 1, 20);
+      expect(fixture.timeline.pageIntervals).toHaveBeenCalledWith(1, 1, 20, {});
+    });
+
+    it('derives ascending transitions when sorted oldest first', async () => {
+      fixture.timeline.pageIntervals.mockResolvedValue(
+        pageOf(
+          [
+            fixture.interval(1, fixture.at(10, '08:00:00'), fixture.at(10, '09:00:00')),
+            fixture.interval(2, fixture.at(12, '09:00:00'), null),
+          ],
+          2,
+        ),
+      );
+      const sort = { sortBy: 'timestamp', sortDirection: 'asc' } as const;
+
+      const page = await fixture.service.getTransitionHistory(1, 1, 20, sort);
+
+      expect(page.items.map((item) => [item.state, item.intervalId])).toEqual([
+        ['operating', 1],
+        ['idle', 1],
+        ['operating', 2],
+      ]);
+      expect(fixture.timeline.pageIntervals).toHaveBeenCalledWith(1, 1, 20, sort);
     });
 
     it('skips interval rows for later pages', async () => {
       await fixture.service.getTransitionHistory(1, 3, 5);
 
-      expect(fixture.timeline.pageIntervals).toHaveBeenCalledWith(1, 3, 5);
+      expect(fixture.timeline.pageIntervals).toHaveBeenCalledWith(1, 3, 5, {});
     });
   });
 

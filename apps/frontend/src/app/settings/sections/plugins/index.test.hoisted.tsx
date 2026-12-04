@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import type { UserEvent } from '@testing-library/user-event';
 import type { PropsWithChildren, ReactElement } from 'react';
 import { afterEach, beforeEach, vi } from 'vitest';
@@ -182,7 +183,11 @@ export const DEFAULT_UPDATE_POLICY = {
 
 let queryClient = new QueryClient();
 function QueryWrapper({ children }: PropsWithChildren) {
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    </MemoryRouter>
+  );
 }
 /** Renders with a fresh query client per test; rerender keeps the same wrapper. */
 export function renderWithQuery(ui: ReactElement) {

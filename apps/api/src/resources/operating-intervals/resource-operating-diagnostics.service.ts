@@ -2,6 +2,7 @@
 // All views are derived directly from `resource_operating_interval` rows; there are no persisted
 // aggregates yet, so verification recomputes derived durations from the timeline and compares.
 import { ResourceFlowNodeType } from '@attraccess/application-models';
+import type { ListSort, OperatingTransitionSortField } from '@attraccess/application-models';
 
 import { Inject, Injectable } from '@nestjs/common';
 
@@ -60,8 +61,13 @@ export class ResourceOperatingDiagnosticsService {
    * contributes an `operating` transition at its start and, once closed, an `idle` transition at
    * its end. Pagination is over interval rows, so a page holds up to `2 * limit` transitions.
    */
-  async getTransitionHistory(resourceId: number, page: number, limit: number): Promise<OperatingTransitionPageDto> {
-    const { intervals, total: totalIntervals } = await this.timeline.pageIntervals(resourceId, page, limit);
+  async getTransitionHistory(
+    resourceId: number,
+    page: number,
+    limit: number,
+    sort: ListSort<OperatingTransitionSortField> = {},
+  ): Promise<OperatingTransitionPageDto> {
+    const { intervals, total: totalIntervals } = await this.timeline.pageIntervals(resourceId, page, limit, sort);
 
     const items: OperatingTransitionDto[] = intervals.flatMap((interval) => {
       const transitions: OperatingTransitionDto[] = [
@@ -86,9 +92,10 @@ export class ResourceOperatingDiagnosticsService {
       }
       return transitions;
     });
-    // Interval rows are ordered newest-first, but a row's idle transition precedes the next row's
-    // operating transition only by row order — sort the derived page to keep timestamps descending.
-    items.sort((left, right) => right.timestamp.getTime() - left.timestamp.getTime());
+    // Interval rows come in start order, but a row's idle transition precedes the next row's operating transition
+    // only by row order — sort the derived page to keep the timestamps in the page's direction (newest first by default).
+    const sign = sort.sortBy && sort.sortDirection !== 'desc' ? 1 : -1;
+    items.sort((left, right) => sign * (left.timestamp.getTime() - right.timestamp.getTime()));
 
     return { items, totalIntervals, page, limit };
   }

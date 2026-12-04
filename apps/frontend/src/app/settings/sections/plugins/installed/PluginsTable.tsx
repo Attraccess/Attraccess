@@ -1,6 +1,5 @@
-import { EmptyState, TableActionsColumnHeader } from '@attraccess/plugins-frontend-ui';
-import { useGetPlugins } from '@attraccess/react-query-client';
-import { Table, TableBody, TableColumn, TableContent, TableHeader, TableScrollContainer } from '@heroui/react';
+import { DataTable, DataTableColumn } from '@attraccess/plugins-frontend-ui';
+import { LoadedPluginManifest, useGetPlugins } from '@attraccess/react-query-client';
 import type { FailedPlugin, MarketplaceDetailRequest, VersionPlugin } from '../types';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 import { PluginRow } from './PluginRow';
@@ -17,42 +16,62 @@ export function PluginsTable({ onShowError, onShowDetails, onManageVersion, onDe
   const { t } = usePluginsTranslations();
   const { data: plugins } = useGetPlugins();
   const { installedByDirectory } = useInstalledNpmPlugins();
+  const registryUrl = (plugin: LoadedPluginManifest) => installedByDirectory.get(plugin.pluginDirectory)?.registryUrl;
+
+  // The cells are rendered by PluginRow; the columns only define headers, sorting and search.
+  const columns: DataTableColumn<LoadedPluginManifest>[] = [
+    {
+      id: 'name',
+      header: t('columns.name'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (plugin) => plugin.name,
+    },
+    { id: 'version', header: t('columns.version'), sortable: true, sortValue: (plugin) => plugin.version },
+    {
+      id: 'directory',
+      header: t('columns.directory'),
+      className: 'hidden sm:table-cell',
+      sortable: true,
+      searchable: true,
+      sortValue: (plugin) => plugin.pluginDirectory,
+    },
+    { id: 'permissions', header: t('columns.permissions'), className: 'hidden sm:table-cell' },
+    {
+      id: 'source',
+      header: t('columns.source'),
+      className: 'hidden md:table-cell',
+      sortable: true,
+      searchable: true,
+      sortValue: registryUrl,
+    },
+    { id: 'status', header: t('columns.status'), sortable: true, sortValue: (plugin) => plugin.status },
+    { id: 'actions', header: null, isActions: true },
+  ];
 
   return (
-    <Table data-cy="plugins-list-table">
-      <TableScrollContainer>
-        {/* Arrow mode (child focus): arrow keys land on the row's actions trigger, and focus returns to that trigger
-            when its menu or a dialog opened from it closes, instead of to the last focused cell. */}
-        <TableContent aria-label={t('title')} keyboardNavigationBehavior="arrow">
-          <TableHeader>
-            <TableColumn isRowHeader>{t('columns.name')}</TableColumn>
-            <TableColumn>{t('columns.version')}</TableColumn>
-            <TableColumn className="hidden sm:table-cell">{t('columns.directory')}</TableColumn>
-            <TableColumn className="hidden sm:table-cell">{t('columns.permissions')}</TableColumn>
-            <TableColumn className="hidden md:table-cell">{t('columns.source')}</TableColumn>
-            <TableColumn>{t('columns.status')}</TableColumn>
-            <TableColumn id="actions">
-              <TableActionsColumnHeader />
-            </TableColumn>
-          </TableHeader>
-          <TableBody
-            items={plugins ?? []}
-            dependencies={[installedByDirectory, onShowError, onShowDetails, onManageVersion, onDelete]}
-            renderEmptyState={() => <EmptyState />}
-          >
-            {(plugin) => (
-              <PluginRow
-                plugin={plugin}
-                installed={installedByDirectory.get(plugin.pluginDirectory)}
-                onShowError={onShowError}
-                onShowDetails={onShowDetails}
-                onManageVersion={onManageVersion}
-                onDelete={onDelete}
-              />
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable
+      aria-label={t('title')}
+      columns={columns}
+      rows={plugins}
+      search
+      urlPrefix="installed"
+      // Arrow mode (child focus): arrow keys land on the row's actions trigger, and focus returns to that trigger
+      // when its menu or a dialog opened from it closes, instead of to the last focused cell.
+      contentProps={{ keyboardNavigationBehavior: 'arrow' }}
+      dependencies={[installedByDirectory, onShowError, onShowDetails, onManageVersion, onDelete]}
+      renderRow={(plugin) => (
+        <PluginRow
+          plugin={plugin}
+          installed={installedByDirectory.get(plugin.pluginDirectory)}
+          onShowError={onShowError}
+          onShowDetails={onShowDetails}
+          onManageVersion={onManageVersion}
+          onDelete={onDelete}
+        />
+      )}
+      data-cy="plugins-list-table"
+    />
   );
 }

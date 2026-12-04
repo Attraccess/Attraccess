@@ -1,4 +1,5 @@
-import { useAuditControllerList } from '@attraccess/react-query-client';
+import { type DataTableState, toApiSort } from '@attraccess/plugins-frontend-ui';
+import { AuditSortField, SortDirection, useAuditControllerList } from '@attraccess/react-query-client';
 import { type DefaultOptions, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../hooks/useAuth';
 import { AuditFilters, filterRequest, filterVocabulary, rejectsEventPrefix } from './audit-log-model';
@@ -20,16 +21,24 @@ function defaultRetries(
 export function useAuditLogActivity({
   applied,
   cursors,
+  table,
 }: {
   applied: AuditFilters;
   cursors: Array<number | undefined>;
+  /** Its sort is newest or oldest first; the cursors page in that order. */
+  table: Pick<DataTableState, 'sort'>;
 }) {
   const { hasPermission } = useAuth();
   const meta = useAuditLogMeta();
   const defaultRetry = useQueryClient().getDefaultOptions().queries?.retry;
   // Applied filters can turn invalid once meta loads; never fall back to an unfiltered list then.
   const parsed = filterRequest(applied, filterVocabulary(meta.data));
-  const request = { ...parsed.request, beforeId: cursors.at(-1), limit: 50 };
+  const request = {
+    ...parsed.request,
+    ...toApiSort<AuditSortField, SortDirection>(table.sort),
+    beforeId: cursors.at(-1),
+    limit: 50,
+  };
   const activity = useAuditControllerList({ query: request }, undefined, {
     enabled: hasPermission('system.audit.read') && !parsed.error,
     // A rejected prefix stays rejected: retrying only delays the validation message by the retry backoff.

@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { PasskeysCard } from './index';
@@ -50,20 +51,20 @@ afterEach(() => {
 });
 it('hides unsupported browsers and displays loading and empty states', () => {
   state.supported = false;
-  const view = render(<PasskeysCard />);
+  const view = render(<PasskeysCard />, { wrapper: MemoryRouter });
   expect(view.container).toBeEmptyDOMElement();
   view.unmount();
   state.supported = true;
   state.loading = true;
-  const loading = render(<PasskeysCard />);
+  const loading = render(<PasskeysCard />, { wrapper: MemoryRouter });
   expect(loading.container.querySelector('.skeleton')).toBeTruthy();
   loading.unmount();
   state.loading = false;
-  render(<PasskeysCard />);
+  render(<PasskeysCard />, { wrapper: MemoryRouter });
   expect(screen.getByText('empty')).toBeTruthy();
 });
 it.each([' Laptop ', ''])('registers a passkey with name %s and refreshes the list', async (name) => {
-  render(<PasskeysCard />);
+  render(<PasskeysCard />, { wrapper: MemoryRouter });
   fireEvent.change(screen.getByRole('textbox', { name: 'nameLabel' }), { target: { value: name } });
   fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'success.added', type: 'success' }));
@@ -79,7 +80,7 @@ it.each(['NotAllowedError', 'AbortError', 'NetworkError'])(
   async (name) => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     state.register.mockRejectedValue(Object.assign(new Error('Registration failed'), { name }));
-    render(<PasskeysCard />);
+    render(<PasskeysCard />, { wrapper: MemoryRouter });
     fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
     await waitFor(() => expect(state.register).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.getByRole('button', { name: 'actions.add' })).not.toBeDisabled());
@@ -99,7 +100,7 @@ it('lists last-use information and handles successful and failed deletion', asyn
     { id: 1, name: 'Laptop' },
     { id: 2, name: 'Phone', lastUsedAt: '2026-09-01' },
   ];
-  render(<PasskeysCard />);
+  render(<PasskeysCard />, { wrapper: MemoryRouter });
   expect(screen.getByText('neverUsed')).toBeTruthy();
   expect(screen.getByText('2026-09-01')).toBeTruthy();
   const user = userEvent.setup();
@@ -122,7 +123,7 @@ it('lists last-use information and handles successful and failed deletion', asyn
 });
 it('deletes a passkey only after the confirmation, not on cancel', async () => {
   state.keys = [{ id: 1, name: 'Laptop' }];
-  render(<PasskeysCard />);
+  render(<PasskeysCard />, { wrapper: MemoryRouter });
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Actions for Laptop' }));
   await user.click(screen.getByRole('menuitem', { name: 'actions.delete' }));

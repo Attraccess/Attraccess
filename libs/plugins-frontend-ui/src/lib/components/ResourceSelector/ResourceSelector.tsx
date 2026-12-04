@@ -65,12 +65,13 @@ export function ResourceSelector(props: Readonly<Props>) {
         </InputGroup>
       </TextField>
       <TableRoot
-        aria-label={t('table.ariaLabel')}
         className={listClassName}
         style={{ maxHeight: LIST_HEADER_HEIGHT_PX + MAX_VISIBLE_ROWS * LIST_ROW_HEIGHT_PX, overflowY: 'auto' }}
       >
         <TableScrollContainer>
           <TableContent
+            // The grid itself needs the name; on the wrapper screen readers never hear it.
+            aria-label={t('table.ariaLabel')}
             selectionMode={multiple ? 'multiple' : 'single'}
             selectedKeys={new Set(selection.map(String))}
             onSelectionChange={(keys) => {

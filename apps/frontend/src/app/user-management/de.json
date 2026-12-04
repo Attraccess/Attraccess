@@ -4,7 +4,7 @@
   "table": {
     "ariaLabel": "Benutzerverwaltung",
     "inputs": {
-      "search": "Suche"
+      "search": "Benutzer suchen …"
     },
     "columns": {
       "isEmailVerified": "Email bestätigt",
@@ -19,8 +19,7 @@
     "noRoles": "Keine erhöhten Rollen",
     "loadError": {
       "title": "Die Benutzer konnten nicht geladen werden",
-      "description": "Der Server ist nicht erreichbar oder hat einen Fehler gemeldet.",
-      "retry": "Erneut versuchen"
+      "description": "Der Server ist nicht erreichbar oder hat einen Fehler gemeldet."
     },
     "loading": "Benutzer werden geladen"
   },

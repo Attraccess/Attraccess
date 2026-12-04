@@ -92,7 +92,9 @@ export function useStartSessionWithConfirmation(resourceId: number, options: Opt
             }
             // The page's copy of the machine's duration settings is stale: reload it so the next start asks.
             if (getApiErrorCode(error as ApiError)?.startsWith('SESSION_DURATION_')) {
-              void queryClient.invalidateQueries({ queryKey: UseGetOneResourceByIdKeyFn({ path: { id: resourceId } }) });
+              void queryClient.invalidateQueries({
+                queryKey: UseGetOneResourceByIdKeyFn({ path: { id: resourceId } }),
+              });
             }
             onCallError?.(error as ApiError, requestBody);
           },
