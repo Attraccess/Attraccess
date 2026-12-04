@@ -3,6 +3,7 @@ import { Button, Spinner } from '@heroui/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Fact } from '../Fact';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { matterTabPath } from '../matterPaths';
 import { useMatterPermissions } from '../permissions';
@@ -169,6 +170,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
       {!(removed && node.endpoints.length === 0) && (
         <section className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-endpoints">
           <h3 className="mt:text-lg mt:font-semibold">{t('devices.endpoint.title')}</h3>
+          <TermExplanation term="endpoint" className="mt:text-muted" />
           <EndpointTree
             endpoints={node.endpoints}
             bridgeName={name}

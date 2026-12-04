@@ -1,4 +1,5 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { StepHeading } from './StepHeading';
 
@@ -8,6 +9,7 @@ export function PrepareStep({ onContinue }: Readonly<{ onContinue: () => void }>
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-prepare-step">
       <StepHeading>{t('commissioning.prepare.title')}</StepHeading>
+      <TermExplanation term="commissioning" />
       <ul className="mt:list-disc mt:pl-5 mt:text-sm">
         {(['network', 'window', 'code', 'sharing'] as const).map((item) => (
           <li key={item}>{t(`commissioning.prepare.${item}`)}</li>

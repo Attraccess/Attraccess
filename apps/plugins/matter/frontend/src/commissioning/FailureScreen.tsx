@@ -1,6 +1,7 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath, matterTabPath } from '../matterPaths';
 import type { CommissioningSessionView } from './api';
@@ -69,6 +70,7 @@ export function FailureScreen({
             {t('commissioning.failure.attestation_failed.findings', { findings: findings.join(', ') })}
           </span>
         )}
+        {code === 'attestation_failed' && <TermExplanation term="attestation" className="mt:mt-1" />}
         {existing && (
           <span className="mt:mt-1 mt:block" data-cy="matter-failure-existing">
             {t(`commissioning.failure.already_commissioned.${existingAction}`)}

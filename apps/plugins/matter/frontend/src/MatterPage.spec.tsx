@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSettings, ConnectionStatus } from './api';
 import { MatterPage } from './MatterPage';
 import { setMatterAuthData } from './permissions';
+import { actionButtons } from './test-utils/actionButtons';
 import { STATUS_POLL_MS } from './useMatterPage';
 
 const api = vi.hoisted(() => ({
@@ -490,7 +491,7 @@ describe('MatterPage permissions', () => {
     expect(api.getSettings).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(/Sidecar URL/)).not.toBeInTheDocument();
     // No control at all on the tab: whatever a later change adds there must check manage too.
-    expect(within(byCy('matter-infrastructure-tab') as HTMLElement).queryAllByRole('button')).toHaveLength(0);
+    expect(actionButtons(byCy('matter-infrastructure-tab') as HTMLElement)).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Retry now' })).not.toBeInTheDocument();
   });
 

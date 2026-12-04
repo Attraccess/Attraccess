@@ -10,21 +10,30 @@ export type MetadataField = keyof Metadata;
 /** The backend's limits (backend/devices/schemas.ts). */
 export const METADATA_LIMITS: Record<MetadataField, number> = { displayName: 100, description: 500, location: 100 };
 
+/** The shared field help (the same keys as the naming step and the claim dialog). */
+const FIELD_HELP: Record<MetadataField, string> = {
+  displayName: 'help.field.name',
+  location: 'help.field.location',
+  description: 'help.field.description',
+};
+
 /**
  * Inline editor for a device's or endpoint's name, description and location (`fields` picks which). Validates the
- * lengths before saving and sends only what changed; empty text clears a field. Render it only with
- * `matter.devices.manage`.
+ * lengths before saving and sends only what changed; empty text clears a field. `part` names a part (endpoint) instead
+ * of the device, with the part-specific help. Render it only with `matter.devices.manage`.
  */
 export function MetadataForm({
   value,
   fields,
   onSave,
   idPrefix,
+  part = false,
 }: Readonly<{
   value: Metadata;
   fields: readonly MetadataField[];
   onSave: (changes: Partial<Metadata>) => Promise<unknown>;
   idPrefix: string;
+  part?: boolean;
 }>) {
   const { t } = useMatterTranslations();
   const stored: Record<MetadataField, string> = {
@@ -82,7 +91,10 @@ export function MetadataForm({
           ) : (
             <Input autoComplete="off" data-cy={`${idPrefix}-${field}`} />
           )}
-          <Description>{t('devices.metadata.maxLength', { max: METADATA_LIMITS[field] })}</Description>
+          <Description>
+            {t(part && field === 'displayName' ? 'help.field.partName' : FIELD_HELP[field])}{' '}
+            {t('devices.metadata.maxLength', { max: METADATA_LIMITS[field] })}
+          </Description>
           {/* HeroUI hides the description while the field is invalid, so the error carries the message. */}
           <FieldError data-cy={`${idPrefix}-${field}-error`}>
             {t('devices.validation.length', { max: METADATA_LIMITS[field] })}

@@ -1,5 +1,6 @@
 import { Button, ConfirmableButton, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import type { FabricBackupStatus } from './api';
 import { Field } from './Field';
@@ -38,6 +39,7 @@ export function KeyCard({
         <Card.Title>{t('fabric.key.cardTitle')}</Card.Title>
       </Card.Header>
       <Card.Content className="mt:flex mt:flex-col mt:gap-3">
+        <TermExplanation term="recoveryKey" className="mt:text-muted" />
         {recoveryKey.present ? (
           <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:sm:grid-cols-2">
             <Field label={t('fabric.key.keyId')}>{recoveryKey.keyId}</Field>

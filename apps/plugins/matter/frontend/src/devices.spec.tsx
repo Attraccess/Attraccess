@@ -429,6 +429,10 @@ describe('reconciliation', () => {
 describe('the device detail', () => {
   const bridged = endpoint(3, {
     parentEndpointId: 2,
+    deviceTypes: [
+      { deviceTypeId: 0x0013, revision: 3 },
+      { deviceTypeId: 0x010a, revision: 3 },
+    ],
     profile: 'onOff',
     bridged: {
       uniqueId: 'b-1',
@@ -442,9 +446,9 @@ describe('the device detail', () => {
   const full = detail('node-1', {
     metadata: { displayName: 'Hub', description: 'Main hub', location: 'Cellar' },
     endpoints: [
-      endpoint(0, { profile: 'generic' }),
-      endpoint(1, { profile: 'lock' }),
-      endpoint(2, { profile: 'bridge_aggregator' }),
+      endpoint(0, { profile: 'generic', deviceTypes: [{ deviceTypeId: 0x0016, revision: 3 }] }),
+      endpoint(1, { profile: 'lock', deviceTypes: [{ deviceTypeId: 0x000a, revision: 3 }] }),
+      endpoint(2, { profile: 'bridge_aggregator', deviceTypes: [{ deviceTypeId: 0x000e, revision: 2 }] }),
       bridged,
     ],
   });
@@ -453,7 +457,7 @@ describe('the device detail', () => {
     devices.getNode.mockResolvedValue(full);
   });
 
-  it('shows identity, the endpoint tree with human profile labels and no raw IDs', async () => {
+  it('shows identity, the parts with everyday type labels and no raw IDs', async () => {
     renderMatter('/matter/devices/node-1');
     const tree = await screen.findByTestId('matter-endpoint-tree');
     expect(screen.getByTestId('matter-device-name')).toHaveTextContent('Hub');
@@ -461,10 +465,27 @@ describe('the device detail', () => {
     expect(identity).toHaveTextContent('Acme');
     expect(identity).toHaveTextContent('SN-node-1');
     expect(identity).toHaveTextContent('Verified');
+    // Each part by its type and number; never a number alone.
+    const titles = within(tree)
+      .getAllByTestId('matter-endpoint-name')
+      .map((title) => title.textContent);
+    expect(titles).toEqual(['The device itself (part 0)', 'Door lock (part 1)', 'Bridge (part 2)', 'Socket (part 3)']);
+    // The profile chip only where it adds to the type label: not "Door lock" twice, not "Bridge" twice.
     const profiles = within(tree)
       .getAllByTestId('matter-endpoint-profile')
       .map((chip) => chip.textContent);
-    expect(profiles).toEqual(['Device', 'Door lock', 'Bridge', 'Switch']);
+    expect(profiles).toEqual(['Switch']);
+    // Parts that only serve the device say what they are for.
+    const explanations = within(tree)
+      .getAllByTestId('matter-endpoint-explanation')
+      .map((entry) => entry.textContent);
+    expect(explanations).toEqual([
+      'Settings that belong to the whole device. Nothing to name here.',
+      'The bridge itself. The devices it connects appear as their own parts.',
+    ]);
+    expect(screen.getByTestId('matter-endpoints')).toHaveTextContent(
+      'One device can have several parts that work on their own.',
+    );
     // Endpoint 3 is nested under endpoint 2, which is under endpoint 0; endpoint 1 has no children.
     const subtree = (endpointId: number) =>
       tree
@@ -567,6 +588,38 @@ describe('the device detail', () => {
     await waitFor(() =>
       expect(devices.updateEndpoint).toHaveBeenCalledWith('endpoint-1', { displayName: 'Front door' }),
     );
+  });
+
+  it('titles a named part by its name with its type beside it, and renames no utility part', async () => {
+    devices.getNode.mockResolvedValue(
+      detail('node-1', {
+        endpoints: [
+          endpoint(0, { profile: 'generic', deviceTypes: [{ deviceTypeId: 0x0016, revision: 3 }] }),
+          endpoint(1, { metadata: { displayName: 'Left socket', description: null, location: null } }),
+          endpoint(2),
+        ],
+      }),
+    );
+    renderMatter('/matter/devices/node-1');
+    const tree = await screen.findByTestId('matter-endpoint-tree');
+    const card = (endpointId: number) => tree.querySelector(`[data-endpoint-id="${endpointId}"]`) as HTMLElement;
+    expect(within(card(1)).getByTestId('matter-endpoint-name')).toHaveTextContent('Left socket');
+    expect(within(card(1)).getByTestId('matter-endpoint-type')).toHaveTextContent('Socket (part 1)');
+    expect(within(card(2)).getByTestId('matter-endpoint-name')).toHaveTextContent('Socket (part 2)');
+    expect(within(card(2)).queryByTestId('matter-endpoint-type')).not.toBeInTheDocument();
+    expect(within(card(2)).getByText(/Name for this part, for example "Left socket"/)).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-endpoint-0-metadata-form')).not.toBeInTheDocument();
+    expect(within(card(0)).getByTestId('matter-endpoint-explanation')).toHaveTextContent('Nothing to name here.');
+  });
+
+  it('lets the only part be renamed, even a utility part', async () => {
+    devices.getNode.mockResolvedValue(
+      detail('node-1', {
+        endpoints: [endpoint(0, { profile: 'generic', deviceTypes: [{ deviceTypeId: 0x0016, revision: 3 }] })],
+      }),
+    );
+    renderMatter('/matter/devices/node-1');
+    expect(await screen.findByTestId('matter-endpoint-0-metadata-form')).toBeInTheDocument();
   });
 
   it('offers a read-only user no edit form and no lifecycle action', async () => {

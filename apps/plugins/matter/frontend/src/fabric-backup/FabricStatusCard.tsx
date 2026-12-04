@@ -1,6 +1,7 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Card, Chip } from '@heroui/react';
 import { useState } from 'react';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import type { FabricBackupStatus } from './api';
 import { Field } from './Field';
@@ -93,6 +94,7 @@ export function FabricStatusCard(props: CardProps) {
         <Card.Title>{t('fabric.statusTitle')}</Card.Title>
       </Card.Header>
       <Card.Content className="mt:flex mt:flex-col mt:gap-4">
+        <TermExplanation term="fabric" className="mt:text-muted" />
         <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
           <Chip color={chip.color} variant="soft" data-cy="matter-fabric-state">
             {t(`fabric.state.${chip.key}`)}

@@ -22,7 +22,12 @@ export function EndpointTree({
 }: Readonly<{ endpoints: readonly MatterEndpointDetail[] } & EndpointCardOptions>) {
   return (
     <div data-cy="matter-endpoint-tree">
-      <EndpointBranch parent={null} tree={buildEndpointTree(endpoints)} {...options} />
+      <EndpointBranch
+        parent={null}
+        tree={buildEndpointTree(endpoints)}
+        {...options}
+        soleEndpoint={endpoints.length === 1}
+      />
     </div>
   );
 }

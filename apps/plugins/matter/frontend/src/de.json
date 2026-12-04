@@ -578,8 +578,8 @@
       "title": "Gerät benennen",
       "name": "Gerätename",
       "location": "Ort",
-      "endpoints": "Namen der Endpunkte",
-      "endpointsHint": "Optional. Leere Namen bleiben unverändert.",
+      "endpoints": "Teile benennen (optional)",
+      "endpointsHint": "Das Benennen ist freiwillig. Ein Teil ohne Namen behält seine Typbezeichnung.",
       "save": "Speichern und abschließen",
       "skip": "Benennen überspringen",
       "openDevice": "Gerät öffnen",
@@ -650,7 +650,6 @@
     },
     "claim": {
       "title": "Gerät übernehmen",
-      "text": "Mit dem Übernehmen wird dieses Gerät Teil deiner Installation und kann in Flows genutzt werden.",
       "name": "Name (optional)",
       "nameHint": "Höchstens 100 Zeichen. Du kannst ihn später ändern."
     },
@@ -748,8 +747,7 @@
       "resolveFirst": "Repariere oder verknüpfe das Gerät neu, um es zu bearbeiten."
     },
     "endpoint": {
-      "title": "Endpunkte",
-      "number": "Endpunkt {{number}}"
+      "title": "Teile dieses Geräts"
     },
     "identity": {
       "title": "Identität",
@@ -899,7 +897,6 @@
     },
     "share": {
       "title": "Mit einem anderen Controller teilen",
-      "text": "Öffnet ein Kopplungsfenster, damit Apple Home, Google Home, Home Assistant oder ein anderer Controller dieses Gerät ebenfalls hinzufügen kann. Attraccess behält seinen eigenen Zugriff.",
       "open": "Mit anderem Controller teilen",
       "confirmTitle": "{{name}} teilen?",
       "confirmText": "Ein einmaliger Code öffnet für einige Minuten ein Kopplungsfenster. Wer den Code in dieser Zeit hat, kann das Gerät einem anderen Ökosystem hinzufügen.",
@@ -1437,6 +1434,116 @@
           "false": "Nicht erreichbar"
         }
       }
+    }
+  },
+  "help": {
+    "field": {
+      "name": "Der Name, unter dem die Leute in eurem Space dieses Gerät kennen, zum Beispiel „Steckdose Lasercutter“. Er erscheint in der Geräteliste, auf der Geräteseite und wenn du das Gerät in Flows auswählst.",
+      "location": "Wo das Gerät ist, damit man es findet, zum Beispiel „Werkstatt, linke Wand“. Wird auf der Geräteseite und in der Geräteliste angezeigt.",
+      "description": "Was man sonst über das Gerät wissen sollte, zum Beispiel was daran hängt oder wen man fragen kann. Wird auf der Geräteseite angezeigt.",
+      "partName": "Name für dieses Teil, zum Beispiel „Linke Steckdose“. Wird auf der Geräteseite und in Flows angezeigt."
+    }
+  },
+  "deviceType": {
+    "withNumber": "{{type}} (Teil {{number}})",
+    "unknown": "Unbekannte Art von Teil",
+    "light": "Licht",
+    "dimmableLight": "Dimmbares Licht",
+    "socket": "Steckdose",
+    "dimmableSocket": "Dimmbare Steckdose",
+    "builtInSwitch": "Einbauschalter",
+    "builtInDimmer": "Einbaudimmer",
+    "lightSwitch": "Lichtschalter",
+    "button": "Taster",
+    "doorLock": "Türschloss",
+    "contactSensor": "Tür-/Fensterkontakt",
+    "presenceSensor": "Präsenzmelder",
+    "temperatureSensor": "Temperatursensor",
+    "humiditySensor": "Feuchtesensor",
+    "lightSensor": "Lichtsensor",
+    "energyMeter": "Energiezähler",
+    "energyManagement": "Energiemanagement",
+    "fan": "Ventilator",
+    "blind": "Rollladen/Jalousie",
+    "thermostat": "Thermostat",
+    "bridgedDevice": "Über die Bridge angebundenes Gerät",
+    "bridge": "Bridge",
+    "root": "Das Gerät selbst",
+    "powerSource": "Stromversorgung oder Akku",
+    "softwareUpdates": "Software-Updates",
+    "explain": {
+      "root": "Einstellungen, die zum ganzen Gerät gehören. Hier gibt es nichts zu benennen.",
+      "bridge": "Die Bridge selbst. Die Geräte, die sie anbindet, erscheinen als eigene Teile.",
+      "powerSource": "Meldet, wie das Gerät versorgt wird, zum Beispiel den Akkustand. Hier gibt es nichts zu benennen.",
+      "softwareUpdates": "Damit kann das Gerät Software-Updates empfangen. Hier gibt es nichts zu benennen."
+    }
+  },
+  "glossary": {
+    "commissioning": {
+      "name": "Inbetriebnahme",
+      "question": "Was ist die Inbetriebnahme?",
+      "short": "Bei der Inbetriebnahme wird ein Matter-Gerät zu Attraccess hinzugefügt, damit Attraccess es steuern kann.",
+      "more": "Dabei prüft Attraccess, ob das Gerät echt ist, gibt ihm die Schlüssel deiner Fabric und liest aus, welche Teile es hat. Danach hört das Gerät auf Attraccess. Es kann trotzdem mit anderen Apps geteilt werden."
+    },
+    "setupCode": {
+      "name": "Einrichtungscode",
+      "question": "Was ist ein Einrichtungscode?",
+      "short": "Der Einrichtungscode ist der QR-Code oder die 11- oder 21-stellige Nummer, die einem neuen Gerät beiliegt.",
+      "more": "Er steht auf dem Gerät, der Verpackung oder in der Anleitung. Er zeigt, dass du das Gerät in der Hand hast. Attraccess nutzt ihn einmal zum Hinzufügen und speichert ihn nie."
+    },
+    "sharingCode": {
+      "name": "Freigabecode",
+      "question": "Was ist ein Freigabecode?",
+      "short": "Ein Freigabecode ist ein befristeter Code aus einer anderen Matter-App, für ein Gerät, das diese App schon steuert.",
+      "more": "Apple Home, Google Home, SmartThings und Home Assistant erzeugen ihn mit „Teilen“ oder „Kopplungsmodus aktivieren“. Er funktioniert wie ein Einrichtungscode, aber nur für ein paar Minuten. Danach funktioniert das Gerät in beiden Apps. Matter nennt ihn auch manuellen Kopplungscode."
+    },
+    "attestation": {
+      "name": "Attestierung",
+      "question": "Was ist die Attestierung?",
+      "short": "Die Attestierung prüft das Zertifikat des Geräts, um sicherzugehen, dass es ein echtes, zertifiziertes Matter-Gerät ist.",
+      "more": "Jedes zertifizierte Matter-Gerät trägt ein Zertifikat seines Herstellers. Schlägt die Prüfung fehl, kann das Gerät eine Fälschung, ein Prototyp oder ein Entwicklungsboard sein. So ein Gerät lässt sich nur mit einer Entwicklungs-Ausnahme hinzufügen und wird dann als nicht verifiziert angezeigt."
+    },
+    "fabric": {
+      "name": "Fabric",
+      "question": "Was ist eine Fabric?",
+      "short": "Die Fabric ist das sichere Matter-Netz deiner Attraccess-Installation: die Geräte, die ihr vertrauen, und ihre Schlüssel.",
+      "more": "Jede Matter-App hat ihre eigene Fabric. Ein Gerät kann gleichzeitig zu mehreren Fabrics gehören, zum Beispiel zu deiner und zu der von Apple Home. Die Schlüssel der Fabric liegen im Sidecar. Ohne Backup davon heißt ein verlorener Sidecar, dass du jedes Gerät neu hinzufügen musst."
+    },
+    "sidecar": {
+      "name": "Sidecar",
+      "question": "Was ist der Sidecar?",
+      "short": "Der Sidecar ist ein kleiner eigener Dienst, der für Attraccess per Matter mit den Geräten spricht.",
+      "more": "Attraccess spricht Matter nicht selbst. Es verbindet sich über eine URL und ein Token mit dem Matter-Sidecar. Der Sidecar muss im selben Netzwerk wie die Geräte sein und verwahrt die Schlüssel der Fabric."
+    },
+    "recoveryKey": {
+      "name": "Wiederherstellungsschlüssel",
+      "question": "Was ist ein Wiederherstellungsschlüssel?",
+      "short": "Der Wiederherstellungsschlüssel verschlüsselt die Fabric-Backups. Bewahre ihn sicher außerhalb von Attraccess auf.",
+      "more": "Ein Backup enthält die Schlüssel der Fabric und ist deshalb verschlüsselt. Um ein Backup wiederherzustellen, zum Beispiel auf einem neuen Server, brauchst du den Wiederherstellungsschlüssel, mit dem es erstellt wurde. Attraccess zeigt den Schlüssel nur einmal. Ohne ihn sind die Backups nicht nutzbar."
+    },
+    "endpoint": {
+      "name": "Teile (Endpunkte)",
+      "question": "Was ist ein Teil?",
+      "short": "Ein Gerät kann mehrere Teile haben, die für sich arbeiten. Attraccess kann jedes Teil einzeln schalten oder auslesen, zum Beispiel die zwei Steckdosen einer Steckdosenleiste.",
+      "more": "In Matter heißt ein Teil Endpunkt, und jeder hat eine Nummer. Manche Teile dienen nur dem Gerät selbst, zum Beispiel seinen Einstellungen, der Stromversorgung oder Software-Updates. Sie brauchen keinen Namen."
+    },
+    "reconciliation": {
+      "name": "Abgleich",
+      "question": "Was ist der Abgleich?",
+      "short": "Der Abgleich vergleicht die Geräte, die Attraccess kennt, mit den Geräten im Sidecar und bringt die Liste auf den aktuellen Stand.",
+      "more": "Er läuft von selbst in Abständen. Er nimmt Geräte auf, die der Sidecar hat, Attraccess aber noch nicht kennt (als nicht übernommen), und markiert verschwundene Geräte als getrennt. Er löscht nie ein Gerät."
+    },
+    "claiming": {
+      "name": "Übernommen und nicht übernommen",
+      "question": "Was heißt übernommen und nicht übernommen?",
+      "short": "Übernommene Geräte nutzt deine Installation, sie können in Flows verwendet werden. Nicht übernommene Geräte sind in der Fabric, werden aber noch nicht genutzt.",
+      "more": "Ein Gerät, das du hier hinzufügst, ist sofort übernommen. Ein Gerät, das auf anderem Weg in die Fabric kommt, zum Beispiel nach einer Wiederherstellung oder einem Abgleich, ist zuerst nicht übernommen. Übernimm es, um es zu benennen und zu nutzen."
+    },
+    "sharing": {
+      "name": "Teilen",
+      "question": "Was bewirkt Teilen?",
+      "short": "Öffnet ein Kopplungsfenster, damit Apple Home, Google Home, Home Assistant oder ein anderer Controller dieses Gerät ebenfalls hinzufügen kann. Attraccess behält seinen eigenen Zugriff.",
+      "more": "Teilen erzeugt einen Freigabecode (den manuellen Kopplungscode unten), der ein paar Minuten gilt. Gib ihn in der anderen App ein. Das Gerät gehört dann zu beiden Fabrics, und jede App steuert es für sich."
     }
   }
 }

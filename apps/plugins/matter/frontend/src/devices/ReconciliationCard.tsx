@@ -3,6 +3,7 @@ import { Card, Chip, Spinner } from '@heroui/react';
 import { useState } from 'react';
 import { errorMessage } from '../errorMessage';
 import { HEALTH_LEVEL_COLOR, reconciliationLevel } from '../healthLevel';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { runReconciliation, type ReconciliationStatus } from './api';
 import { RetryButton } from './RetryButton';
@@ -45,6 +46,7 @@ export function ReconciliationCard({
         <Card.Title>{t('devices.reconciliation.title')}</Card.Title>
       </Card.Header>
       <Card.Content className="mt:flex mt:flex-col mt:gap-3">
+        <TermExplanation term="reconciliation" className="mt:text-muted" />
         {loading && <Spinner size="sm" />}
         {error && !data && (
           <StatusAlert

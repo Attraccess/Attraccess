@@ -1,5 +1,7 @@
 import { Button, ConfirmableButton, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useEffect, useState } from 'react';
+import { MatterTerm } from '../glossary/MatterTerm';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { closeShareWindow, openShareWindow, type ShareWindow } from './api';
@@ -66,7 +68,9 @@ export function ShareSection({ nodeRecordId, name }: Readonly<{ nodeRecordId: st
       data-cy="matter-share"
     >
       <h3 className="mt:font-semibold">{t('devices.share.title')}</h3>
-      <p className="mt:text-sm mt:text-muted">{t('devices.share.text')}</p>
+      <p className="mt:text-muted">
+        <TermExplanation term="sharing" />
+      </p>
       {error !== null && (
         <StatusAlert status="danger" title={t('devices.share.failed')} data-cy="matter-share-error">
           {errorText(error)}
@@ -81,7 +85,9 @@ export function ShareSection({ nodeRecordId, name }: Readonly<{ nodeRecordId: st
         <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-share-window">
           <QrImage text={window.qrCode} label={t('devices.share.qrLabel', { name })} />
           <dl className="mt:grid mt:gap-1 mt:text-sm">
-            <dt className="mt:text-muted">{t('devices.share.manualCode')}</dt>
+            <dt className="mt:text-muted">
+              {t('devices.share.manualCode')} <MatterTerm term="sharingCode" />
+            </dt>
             <dd className="mt:font-mono mt:text-lg" data-cy="matter-share-manual">
               {window.manualCode}
             </dd>

@@ -1,6 +1,7 @@
 import { StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { Checkbox } from '@heroui/react';
 import { useState } from 'react';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 
 /**
@@ -37,6 +38,9 @@ export function OverrideDialog({
     >
       <div className="mt:flex mt:flex-col mt:gap-3">
         <p>{t('commissioning.override.risk')}</p>
+        <p>
+          <TermExplanation term="attestation" />
+        </p>
         {findings.length > 0 && (
           <p className="mt:text-sm">
             {t('commissioning.override.findings')} {findings.join(', ')}

@@ -2,6 +2,7 @@ import { Button, ConfirmableButton, StatusAlert } from '@attraccess/plugins-fron
 import { Description, FieldError, Form, Input, Label, TextField } from '@heroui/react';
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import type { ConnectionSettings, SettingsInput } from './api';
+import { TermExplanation } from './glossary/TermExplanation';
 import { useMatterTranslations } from './i18n';
 import { CaField } from './settings/CaField';
 import { CredentialField } from './settings/CredentialField';
@@ -83,6 +84,7 @@ export function SettingsForm({ settings, onSave, onRemove }: Props) {
   return (
     <section className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-settings">
       <h2 className="mt:text-lg mt:font-semibold">{t('form.title')}</h2>
+      <TermExplanation term="sidecar" className="mt:text-muted" />
       {draft.changedElsewhere && draft.dirty && (
         <StatusAlert status="warning" title={t('form.changedElsewhere')} data-cy="matter-settings-stale">
           {t('form.changedElsewhereText')}

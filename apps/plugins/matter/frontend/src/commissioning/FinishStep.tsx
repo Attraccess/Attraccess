@@ -3,6 +3,10 @@ import { Description, FieldError, Input, Label, TextField } from '@heroui/react'
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MAX_NAME_LENGTH } from '../devices/ClaimDialog';
+import { isNamingRelevant } from '../devices/endpointType';
+import { useEndpointLabel } from '../devices/useEndpointLabel';
+import { MatterTerm } from '../glossary/MatterTerm';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath } from '../matterPaths';
 import { useMatterErrorText } from '../useMatterErrorText';
@@ -13,12 +17,14 @@ import { useFocusOnChange } from './useFocusOnChange';
 const tooLong = (value: string) => value.trim().length > MAX_NAME_LENGTH;
 
 /**
- * Step 4: the device is in the fabric and already claimed by you. Name it (device, location, endpoints), or skip: the
- * device stays as it is. `onDone` runs when the page should return to the start of the flow.
+ * Step 4: the device is in the fabric and already claimed by you. Name it (device, location, parts), or skip: the
+ * device stays as it is. `onDone` runs when the page should return to the start of the flow. Parts that only serve the
+ * device (root, bridge, power source, software updates) are not offered; with one part left, the device name covers it.
  */
 export function FinishStep({ session, onDone }: Readonly<{ session: CommissioningSessionView; onDone: () => void }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
+  const { label } = useEndpointLabel();
   const navigate = useNavigate();
   const [name, setName] = useState('');
   const [location, setLocation] = useState('');
@@ -29,6 +35,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
   const invalid = [name, location, ...Object.values(endpointNames)].some(tooLong);
   const done = saved || session.finished;
   const container = useFocusOnChange<HTMLDivElement>(done ? 'done' : 'naming');
+  const parts = session.endpoints.filter(isNamingRelevant);
 
   const finish = async (withNames: boolean) => {
     setBusy(true);
@@ -88,23 +95,31 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
         {session.attestation?.status === 'overridden' && (
           <span className="mt:mt-1 mt:block" data-cy="matter-finish-overridden">
             {t('commissioning.finish.overridden')}
+            <TermExplanation term="attestation" className="mt:mt-1" />
           </span>
         )}
       </StatusAlert>
       <TextField value={name} onChange={setName} isInvalid={tooLong(name)}>
         <Label>{t('commissioning.finish.name')}</Label>
         <Input autoComplete="off" data-cy="matter-finish-name" />
+        <Description>{t('help.field.name')}</Description>
         <FieldError data-cy="matter-finish-name-error">{t('devices.validation.nameLength')}</FieldError>
       </TextField>
       <TextField value={location} onChange={setLocation} isInvalid={tooLong(location)}>
         <Label>{t('commissioning.finish.location')}</Label>
         <Input autoComplete="off" data-cy="matter-finish-location" />
+        <Description>{t('help.field.location')}</Description>
         <FieldError data-cy="matter-finish-location-error">{t('devices.validation.nameLength')}</FieldError>
       </TextField>
-      {session.endpoints.length > 0 && (
+      {parts.length > 1 && (
         <fieldset className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-finish-endpoints">
-          <legend className="mt:font-medium">{t('commissioning.finish.endpoints')}</legend>
-          {session.endpoints.map((endpoint) => {
+          <legend className="mt:font-medium">
+            {t('commissioning.finish.endpoints')} <MatterTerm term="endpoint" />
+          </legend>
+          <p className="mt:text-sm" data-cy="matter-finish-endpoints-intro">
+            {t('glossary.endpoint.short')} {t('commissioning.finish.endpointsHint')}
+          </p>
+          {parts.map((endpoint) => {
             const value = endpointNames[endpoint.id] ?? endpoint.displayName ?? '';
             return (
               <TextField
@@ -113,7 +128,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
                 onChange={(next) => setEndpointNames((previous) => ({ ...previous, [endpoint.id]: next }))}
                 isInvalid={tooLong(value)}
               >
-                <Label>{t('devices.endpoint.number', { number: endpoint.endpointId })}</Label>
+                <Label>{label(endpoint)}</Label>
                 <Input autoComplete="off" data-cy={`matter-finish-endpoint-${endpoint.endpointId}`} />
                 <FieldError data-cy={`matter-finish-endpoint-${endpoint.endpointId}-error`}>
                   {t('devices.validation.nameLength')}
@@ -121,7 +136,6 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
               </TextField>
             );
           })}
-          <Description>{t('commissioning.finish.endpointsHint')}</Description>
         </fieldset>
       )}
       {error !== null && (

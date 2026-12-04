@@ -578,8 +578,8 @@
       "title": "Name the device",
       "name": "Device name",
       "location": "Location",
-      "endpoints": "Endpoint names",
-      "endpointsHint": "Optional. Empty names stay as they are.",
+      "endpoints": "Name the parts (optional)",
+      "endpointsHint": "Naming a part is optional. A part without a name keeps its type label.",
       "save": "Save and finish",
       "skip": "Skip naming",
       "openDevice": "Open the device",
@@ -650,7 +650,6 @@
     },
     "claim": {
       "title": "Claim device",
-      "text": "Claiming makes this device part of your installation, so it can be used in flows.",
       "name": "Name (optional)",
       "nameHint": "At most 100 characters. You can change it later."
     },
@@ -748,8 +747,7 @@
       "resolveFirst": "Repair or relink the device to edit it."
     },
     "endpoint": {
-      "title": "Endpoints",
-      "number": "Endpoint {{number}}"
+      "title": "Parts of this device"
     },
     "identity": {
       "title": "Identity",
@@ -899,7 +897,6 @@
     },
     "share": {
       "title": "Share with another controller",
-      "text": "Opens a pairing window so Apple Home, Google Home, Home Assistant or another controller can add this device as well. Attraccess keeps its own access.",
       "open": "Share with another controller",
       "confirmTitle": "Share {{name}}?",
       "confirmText": "A one-time code opens a pairing window for a few minutes. Anyone who has the code during that time can add the device to another ecosystem.",
@@ -1437,6 +1434,116 @@
           "false": "Unreachable"
         }
       }
+    }
+  },
+  "help": {
+    "field": {
+      "name": "What people at your space call this device, for example \"Laser cutter plug\". It appears in the device list, on the device page and when you pick the device in flows.",
+      "location": "Where the device is, so people can find it, for example \"Workshop, left wall\". Shown on the device page and in the device list.",
+      "description": "Anything else people should know about the device, for example what it powers or who to ask about it. Shown on the device page.",
+      "partName": "Name for this part, for example \"Left socket\". Shown on the device page and in flows."
+    }
+  },
+  "deviceType": {
+    "withNumber": "{{type}} (part {{number}})",
+    "unknown": "Unknown kind of part",
+    "light": "Light",
+    "dimmableLight": "Dimmable light",
+    "socket": "Socket",
+    "dimmableSocket": "Dimmable socket",
+    "builtInSwitch": "Built-in switch",
+    "builtInDimmer": "Built-in dimmer",
+    "lightSwitch": "Light switch",
+    "button": "Button",
+    "doorLock": "Door lock",
+    "contactSensor": "Door/window contact",
+    "presenceSensor": "Presence sensor",
+    "temperatureSensor": "Temperature sensor",
+    "humiditySensor": "Humidity sensor",
+    "lightSensor": "Light sensor",
+    "energyMeter": "Energy meter",
+    "energyManagement": "Energy management",
+    "fan": "Fan",
+    "blind": "Blind or shutter",
+    "thermostat": "Thermostat",
+    "bridgedDevice": "Device connected through the bridge",
+    "bridge": "Bridge",
+    "root": "The device itself",
+    "powerSource": "Power supply or battery",
+    "softwareUpdates": "Software updates",
+    "explain": {
+      "root": "Settings that belong to the whole device. Nothing to name here.",
+      "bridge": "The bridge itself. The devices it connects appear as their own parts.",
+      "powerSource": "Reports how the device is powered, for example its battery level. Nothing to name here.",
+      "softwareUpdates": "Lets the device receive software updates. Nothing to name here."
+    }
+  },
+  "glossary": {
+    "commissioning": {
+      "name": "Commissioning",
+      "question": "What is commissioning?",
+      "short": "Commissioning adds a Matter device to Attraccess, so Attraccess can control it.",
+      "more": "During commissioning Attraccess checks that the device is genuine, gives it the keys of your fabric and reads which parts it has. Afterwards the device listens to Attraccess. It can still be shared with other apps."
+    },
+    "setupCode": {
+      "name": "Setup code",
+      "question": "What is a setup code?",
+      "short": "The setup code is the QR code or 11 or 21 digit number that comes with a new device.",
+      "more": "It is printed on the device, its packaging or its manual. It proves that you have the device in hand. Attraccess uses it once to add the device and never saves it."
+    },
+    "sharingCode": {
+      "name": "Sharing code",
+      "question": "What is a sharing code?",
+      "short": "A sharing code is a temporary code from another Matter app, used for a device that app already controls.",
+      "more": "Apple Home, Google Home, SmartThings and Home Assistant can make one with \"Share\" or \"Turn on pairing mode\". It works like a setup code, but only for a few minutes. The device then works in both apps. Matter also calls it a manual pairing code."
+    },
+    "attestation": {
+      "name": "Attestation",
+      "question": "What is attestation?",
+      "short": "Attestation checks the device's certificate, to make sure it is a genuine, certified Matter device.",
+      "more": "Every certified Matter device carries a certificate from its maker. If the check fails, the device may be counterfeit, a prototype or a development board. Such a device can only be added with a development override, and is then shown as not verified."
+    },
+    "fabric": {
+      "name": "Fabric",
+      "question": "What is a fabric?",
+      "short": "The fabric is the secure Matter network of your Attraccess installation: the devices that trust it and its keys.",
+      "more": "Each Matter app has its own fabric. One device can belong to several fabrics at once, for example yours and Apple Home's. The fabric's keys live in the sidecar. Without a backup of them, a lost sidecar means adding every device again."
+    },
+    "sidecar": {
+      "name": "Sidecar",
+      "question": "What is the sidecar?",
+      "short": "The sidecar is a small separate service that talks Matter to the devices on behalf of Attraccess.",
+      "more": "Attraccess does not speak Matter itself. It connects to the Matter sidecar over a URL and a token. The sidecar must be on the same network as the devices, and it keeps the fabric's keys."
+    },
+    "recoveryKey": {
+      "name": "Recovery key",
+      "question": "What is a recovery key?",
+      "short": "The recovery key encrypts the fabric backups. Keep it somewhere safe outside Attraccess.",
+      "more": "A backup holds the fabric's keys, so it is encrypted. To restore a backup, for example on a new server, you need the recovery key it was made with. Attraccess shows the key only once. Without it, the backups cannot be used."
+    },
+    "endpoint": {
+      "name": "Parts (endpoints)",
+      "question": "What is a part?",
+      "short": "One device can have several parts that work on their own. Attraccess can switch or read each part separately, for example the two sockets of a power strip.",
+      "more": "In Matter a part is called an endpoint, and each has a number. Some parts only serve the device itself, for example its settings, power supply or software updates. They need no name."
+    },
+    "reconciliation": {
+      "name": "Reconciliation",
+      "question": "What is reconciliation?",
+      "short": "Reconciliation compares the devices Attraccess knows with the devices the sidecar has, and brings the list up to date.",
+      "more": "It runs on its own from time to time. It adds devices the sidecar has but Attraccess does not know yet (as unclaimed), and marks devices that are gone as detached. It never deletes a device."
+    },
+    "claiming": {
+      "name": "Claimed and unclaimed",
+      "question": "What do claimed and unclaimed mean?",
+      "short": "Claimed devices are used by your installation and can be used in flows. Unclaimed devices are in the fabric but not in use yet.",
+      "more": "A device you add here is claimed right away. A device that turns up in the fabric some other way, for example after a restore or a reconciliation, starts unclaimed. Claim it to name it and use it."
+    },
+    "sharing": {
+      "name": "Sharing",
+      "question": "What does sharing do?",
+      "short": "Opens a pairing window so Apple Home, Google Home, Home Assistant or another controller can add this device as well. Attraccess keeps its own access.",
+      "more": "Sharing makes a sharing code (the manual pairing code below) that is valid for a few minutes. Enter it in the other app. The device then belongs to both fabrics, and each app controls it on its own."
     }
   }
 }
