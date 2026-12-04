@@ -27,6 +27,7 @@ export const FAST_TIMING: Partial<ScadaTiming> = {
   statusHeartbeatMs: 200,
   reconnectMinMs: 100,
   reconnectMaxMs: 200,
+  birthValuesDelayMs: 50,
 };
 
 export interface ScadaTestInstance {

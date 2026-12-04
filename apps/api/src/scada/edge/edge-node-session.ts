@@ -49,6 +49,12 @@ export interface EdgeNodeSessionOptions {
    * take only the metric definitions from births. Off by default here; feeds turn it on.
    */
   publishValuesAfterBirth?: boolean;
+  /**
+   * On a new connection, the values wait this long after the births. WAGO VC Hub drops data that comes too soon after
+   * the births of a node that was offline (2 s was not enough in tests, 6 s was); a rebirth on an open connection needs
+   * no wait. Changes in the meantime go out after the values. Defaults to 10 s.
+   */
+  birthValuesDelayMs?: number;
   /** Rebirth requests within this long after the last rebirth they caused wait for its end. Defaults to 2 s. */
   rebirthMinIntervalMs?: number;
   /** State, birth or error changed. */
@@ -61,6 +67,7 @@ const SEQ_MODULUS = 256;
 /** A stop never waits longer than this for the broker. */
 const STOP_TIMEOUT_MS = 2_000;
 const REBIRTH_MIN_INTERVAL_MS = 2_000;
+const BIRTH_VALUES_DELAY_MS = 10_000;
 /** Ignored commands are logged at most once per this long per session; the next line counts the others. */
 const IGNORED_LOG_INTERVAL_MS = 60_000;
 const MAX_LOGGED_TEXT = 100;
@@ -115,6 +122,10 @@ export class EdgeNodeSession {
   private readonly devices = new Map<string, MetricSet>();
   private pending = emptyDirty();
   private flushTimer: NodeJS.Timeout | null = null;
+  /** A birth of this connection completed: later births send their values without waiting. */
+  private bornBefore = false;
+  /** Ends the wait before the values after births early, when the session stops. */
+  private endValuesWait: (() => void) | null = null;
   private birthQueued = false;
   private readonly host: PrimaryHostState | null;
   private readonly state: EdgeNodeSessionStatus;
@@ -357,17 +368,36 @@ export class EdgeNodeSession {
     for (const [deviceId, metrics] of snapshot.devices) {
       if (metrics) await this.publishDevice('DBIRTH', deviceId, [...metrics.values()], metrics);
     }
-    if (this.options.publishValuesAfterBirth) await this.publishBirthValues(snapshot);
+    if (this.options.publishValuesAfterBirth) {
+      if (!this.bornBefore) await this.waitBeforeValues();
+      await this.publishBirthValues(snapshot);
+    }
     if (this.stopped) return;
     this.born = true;
+    this.bornBefore = true;
     this.state.lastBirthAt = new Date();
     this.state.lastError = null;
     this.setState('connected');
     this.scheduleFlush();
   }
 
+  private waitBeforeValues(): Promise<void> {
+    const ms = this.options.birthValuesDelayMs ?? BIRTH_VALUES_DELAY_MS;
+    if (ms <= 0 || this.stopped) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.endValuesWait?.(), ms);
+      timer.unref?.();
+      this.endValuesWait = () => {
+        clearTimeout(timer);
+        this.endValuesWait = null;
+        resolve();
+      };
+    });
+  }
+
   /** The values of the births just sent, as data: node metrics without bdSeq, then each device in birth order. */
   private async publishBirthValues(snapshot: ScadaSnapshot): Promise<void> {
+    if (this.stopped) return;
     if (snapshot.node.size) await this.publish(nodeTopic(this.options.address, 'NDATA'), [...snapshot.node.values()]);
     for (const [deviceId, metrics] of snapshot.devices) {
       if (this.stopped) return;
@@ -490,6 +520,7 @@ export class EdgeNodeSession {
   private clearTimers(): void {
     if (this.flushTimer) clearTimeout(this.flushTimer);
     if (this.rebirthTimer) clearTimeout(this.rebirthTimer);
+    this.endValuesWait?.();
     this.flushTimer = null;
     this.rebirthTimer = null;
   }

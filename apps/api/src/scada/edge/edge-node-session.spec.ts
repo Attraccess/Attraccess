@@ -56,6 +56,7 @@ describe('EdgeNodeSession', () => {
       connect: () => client as never,
       logger: { log: () => undefined, warn: () => undefined, error: () => undefined },
       coalesceMs: 0,
+      birthValuesDelayMs: 0,
       onStatus: () => undefined,
       onClosed: () => undefined,
       ...options,
@@ -472,6 +473,57 @@ describe('EdgeNodeSession', () => {
 
       expect(messages().map((message) => message.type)).toEqual(['NBIRTH', 'DBIRTH', 'NDEATH']);
       expect(session.status.lastBirthAt).toBeNull();
+    });
+
+    describe('with a wait before the values', () => {
+      const wait = 60;
+      const later = () => new Promise((resolve) => setTimeout(resolve, wait + 20));
+
+      it('sends the values only after the wait, and a change marked during it after them', async () => {
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await settle();
+        expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1']);
+        expect(session.status.state).not.toBe('connected');
+
+        await change(session);
+        expect(messages()).toHaveLength(2);
+        await later();
+        await settle();
+
+        expect(summary(messages())).toEqual([
+          'NBIRTH 0',
+          'DBIRTH resource-1 1',
+          'DDATA resource-1 2',
+          'DDATA resource-1 3',
+        ]);
+        expect(messages()[3].metrics.get('Value')?.value).toBe(value);
+        expect(session.status.state).toBe('connected');
+        await session.stop();
+      });
+
+      it('does not wait after a rebirth on the same connection', async () => {
+        const { client, session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await later();
+        await settle();
+        client.published.length = 0;
+
+        session.rebirth();
+        await settle();
+
+        expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1', 'DDATA resource-1 2']);
+        await session.stop();
+      });
+
+      it('ends the wait when stopped and sends only the NDEATH after the births', async () => {
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: 60_000 });
+        await settle();
+
+        await session.stop();
+        await settle();
+
+        expect(messages().map((message) => message.type)).toEqual(['NBIRTH', 'DBIRTH', 'NDEATH']);
+        expect(session.status.lastBirthAt).toBeNull();
+      });
     });
 
     it('sends only the births when switched off', async () => {

@@ -179,6 +179,7 @@ export class ScadaFeedRunner {
       logger: this.dependencies.logger,
       coalesceMs: this.dependencies.timing.coalesceMs,
       publishValuesAfterBirth: feed.publishValuesAfterBirth,
+      birthValuesDelayMs: this.dependencies.timing.birthValuesDelayMs,
       onStatus: () => {
         if (this.session !== session) return;
         const { state, lastError } = session.status;
