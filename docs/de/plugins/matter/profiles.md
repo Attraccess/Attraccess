@@ -44,11 +44,14 @@ Ein Endpoint kann mehrere Profile haben: Eine Steckdose mit Leistungsmessung ist
 `electricalEnergy` und `health`. Die Profile stehen in fester Reihenfolge (Aktoren, Sensoren, Batterie, Energie,
 Erreichbarkeit, Zustand; bei Gleichstand nach Schlüssel), sodass derselbe Endpoint immer dieselbe Liste ergibt.
 
-Das **primäre Profil** ist der erste Treffer in dieser Reihenfolge (Erreichbarkeit und Zustand zählen nicht). Es
-benennt den Endpoint auf der Geräteseite in verständlichen Worten. Ein Türschloss behält das primäre Profil `lock`, der
-Aggregator-Endpoint einer Bridge `bridge_aggregator`; ein Endpoint ohne Profil ist `generic`. Gerätetypen wählen nur
-die Variante (Steckdose, Licht, Relais) und schließen einzelne Bedeutungen eines gemeinsamen Clusters aus; ob ein
-Profil passt, entscheiden sie nie.
+Das **primäre Profil** stammt aus der ersten passenden Gruppe (Erreichbarkeit und Zustand zählen nicht). Innerhalb
+dieser Gruppe entscheiden die Gerätetypen des Endpoints: Ein Temperatursensor, der auch die Luftfeuchte misst, ist
+`temperature`, und nennt der Endpoint mehrere passende Gerätetypen, gewinnt der zuerst genannte. Ohne passenden
+Gerätetyp entscheidet die Reihenfolge oben. Das primäre Profil benennt den Endpoint auf der Geräteseite in
+verständlichen Worten. Ein Türschloss behält das primäre Profil `lock`, der Aggregator-Endpoint einer Bridge
+`bridge_aggregator`; ein Endpoint ohne Profil ist `generic`. Gerätetypen wählen die Variante (Steckdose, Licht, Relais)
+und das primäre Profil und schließen einzelne Bedeutungen eines gemeinsamen Clusters aus; ob ein Profil passt,
+entscheiden sie nie.
 
 Vor dem Katalog gespeicherte Endpoints funktionieren weiter: Das Plugin-Update schreibt ihre alten Schlüssel für das
 primäre Profil (etwa `on_off_actuator` oder `contact_sensor`) auf die neuen Schlüssel um, und ein Schlüssel aus einer

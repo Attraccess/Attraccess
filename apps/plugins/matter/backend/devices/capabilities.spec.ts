@@ -84,7 +84,8 @@ describe('Matter standard profiles on the device API', () => {
         { id: 'toggle', available: false, reason: 'not_claimed' },
       ],
     });
-    expect(sensor.profile).toBe('humidity');
+    // A Temperature Sensor (listed first) with humidity is a temperature sensor.
+    expect(sensor.profile).toBe('temperature');
   });
 
   it('stores reports of the newly mapped clusters under named state keys, none counted as unmapped', async () => {

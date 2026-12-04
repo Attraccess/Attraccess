@@ -44,7 +44,8 @@ describe('Matter reconciliation', () => {
       const endpoints = await h.tables.endpoints.find({ orderBy: [{ field: 'endpointId' }] });
       expect(endpoints.map((e) => [e.endpointId, e.profile])).toEqual([
         [0, 'generic'],
-        [1, 'dimmable'],
+        // On/Off Plug-in Unit with Level Control: the device type decides.
+        [1, 'onOff'],
       ]);
       const capabilities = await h.rows<{ capability: string }>('plugin_matter_endpoint_capabilities');
       expect(capabilities.map((c) => c.capability).sort()).toEqual(['basicInformation', 'levelControl', 'onOff']);

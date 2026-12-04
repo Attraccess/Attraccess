@@ -40,7 +40,14 @@ describe('capability profile mapping', () => {
     expect(profile(0x0006, 0x0008)).toBe('dimmable');
     expect(profile(0x0045)).toBe('contact');
     expect(profile(0x0406)).toBe('occupancy');
+    // Without a device type, catalogue order (key order inside a group); the device type decides otherwise.
     expect(profile(0x0402, 0x0405)).toBe('humidity');
+    const climate = [server(0x0402), server(0x0405)];
+    expect(deriveProfile(climate, [0x0302])).toBe('temperature');
+    expect(deriveProfile(climate, [0x0302, 0x0307])).toBe('temperature');
+    expect(deriveProfile(climate, [0x0307, 0x0302])).toBe('humidity');
+    // Groups still come first: a plug's actuator beats its temperature sensor whatever the device types.
+    expect(deriveProfile([server(0x0006), server(0x0402)], [0x0302, 0x010a])).toBe('onOff');
     expect(profile(0x0101, 0x0006)).toBe('lock');
     expect(profile(0x0090)).toBe('electricalPower');
     expect(profile(0x0090, 0x0091)).toBe('electricalEnergy');

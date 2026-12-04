@@ -160,13 +160,27 @@ export function matchProfiles(input: MatchInput): ProfileMatch[] {
   );
 }
 
+/** Where the endpoint lists the device type the match's variant names: earlier is the endpoint's main purpose. */
+const deviceTypeRank = (match: ProfileMatch, deviceTypeIds: readonly number[]): number => {
+  const index = match.variant ? deviceTypeIds.findIndex((id) => match.variant?.deviceTypes.includes(id)) : -1;
+  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+};
+
 /**
  * The endpoint's primary profile, for display: an Aggregator is a bridge and a Door Lock a lock (their behaviour from
- * before the catalogue); otherwise the first matched profile that describes the endpoint rather than its node.
+ * before the catalogue); otherwise a profile of the first matched group that describes the endpoint rather than its
+ * node. Inside that group the endpoint's device types decide (a Temperature Sensor with humidity is a temperature
+ * sensor; the device type it lists first wins), then catalogue order.
  */
 export function primaryProfile(input: MatchInput): PrimaryProfile {
   if (input.deviceTypeIds.includes(DEVICE_TYPE.aggregator)) return 'bridge_aggregator';
   if (serverClusters(input.clusters).has('doorLock')) return 'lock';
-  const first = matchProfiles(input).find((match) => !NODE_LEVEL_GROUPS.includes(match.definition.group));
-  return (first?.definition.key as PrimaryProfile | undefined) ?? 'generic';
+  const endpointLevel = matchProfiles(input).filter((match) => !NODE_LEVEL_GROUPS.includes(match.definition.group));
+  if (endpointLevel.length === 0) return 'generic';
+  const group = endpointLevel.filter((match) => match.definition.group === endpointLevel[0].definition.group);
+  // A stable sort keeps catalogue order among matches of the same rank.
+  const [first] = [...group].sort(
+    (a, b) => deviceTypeRank(a, input.deviceTypeIds) - deviceTypeRank(b, input.deviceTypeIds),
+  );
+  return first.definition.key as PrimaryProfile;
 }

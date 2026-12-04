@@ -44,10 +44,13 @@ An endpoint can match several profiles: a smart plug with power metering is `onO
 `electricalEnergy` and `health` at once. Profiles are listed in a fixed order (actuators, sensors, battery, energy,
 reachability, health; ties by key), so the same endpoint always gives the same list.
 
-The **primary profile** is the first match in that order (Reachability and Health do not count). It names the endpoint
-in plain words on the device page, on each endpoint. A door lock keeps the primary profile `lock` and a bridge's aggregator endpoint
-`bridge_aggregator`; an endpoint without any profile is `generic`. Device types only pick the variant (plug, light,
-relay) and exclude a few meanings of a shared cluster; they never decide whether a profile matches.
+The **primary profile** comes from the first group that matches (Reachability and Health do not count). Inside that
+group the endpoint's device types decide: a Temperature Sensor that also measures humidity is `temperature`, and when
+the endpoint lists several matching device types, the one it lists first wins. Without a matching device type the
+order above decides. The primary profile names the endpoint in plain words on the device page, on each endpoint. A door
+lock keeps the primary profile `lock` and a bridge's aggregator endpoint `bridge_aggregator`; an endpoint without any
+profile is `generic`. Device types pick the variant (plug, light, relay), the primary profile and exclude a few
+meanings of a shared cluster; they never decide whether a profile matches.
 
 Endpoints stored before the catalogue keep working: the plugin update rewrites their old primary profile keys (such as
 `on_off_actuator` or `contact_sensor`) to the new keys, and a key restored from an older backup is read as its new key
