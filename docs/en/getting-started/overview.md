@@ -1,4 +1,5 @@
 # Overview
+
 <!-- llms-description: Introduces Attraccess as a source-available platform for machine access control, with its key features, technology stack and licensing. -->
 
 ## What is Attraccess?
@@ -70,7 +71,9 @@ The linked `LICENSE.md` contains the full terms in German and takes precedence o
 
 ### Activation
 
-Activating licensed features requires a license key, including for free installations. Enter it in the **License Key** field of the [Setup Wizard](setup/first-time-setup.md) or under **Settings → Application Settings**.
+Activating licensed features requires a license key, including for free installations. Enter it in the **License Key** field of the [Setup Wizard](setup/first-time-setup.md) or add it under **Settings → General → License keys**.
+
+Several license keys can be combined: the installation gets every module of each valid key and the most generous usage limits (see [License keys](settings/overview.md#license-keys)). For example, a non-profit organization keeps the special key below and adds a commercial key for the Reservations plugin next to it.
 
 For qualifying non-commercial use, copy the following special key exactly after reviewing the license terms:
 
