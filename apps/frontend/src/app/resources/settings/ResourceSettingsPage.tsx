@@ -127,7 +127,7 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
       toast.error({ title: t('inputs.name.required') });
       return;
     }
-    if (!isValidGracePeriod(formData.healthNotificationGracePeriodSeconds ?? 0)) {
+    if (!isValidGracePeriod(formData.healthNotificationGracePeriodSeconds ?? 60)) {
       toast.error({ title: t('inputs.healthNotifications.gracePeriod.invalid') });
       return;
     }

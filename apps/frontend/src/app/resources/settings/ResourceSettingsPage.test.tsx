@@ -108,6 +108,14 @@ const showGracePeriod = (seconds: number) => {
   render(<ResourceSettingsPage />);
 };
 
+it('shows 60 seconds for a resource without a grace period', () => {
+  state.topic = 'healthNotifications';
+  state.resource = { id: 1, name: 'Printer', type: 'machine' } as Resource;
+  render(<ResourceSettingsPage />);
+
+  expect(gracePeriod()).toHaveValue(60);
+});
+
 it('saves an edited health notification grace period as a number', () => {
   showGracePeriod(90);
   expect(gracePeriod()).toHaveValue(90);

@@ -18,7 +18,7 @@
     "flows": { "title": "Flows", "description": "Automatisierung konfigurieren" },
     "healthNotifications": {
       "title": "Zustandsbenachrichtigungen",
-      "description": "Wann Verantwortliche benachrichtigt werden"
+      "description": "Wann Einweiser und Wartende benachrichtigt werden"
     },
     "diagnostics": { "title": "Diagnose", "description": "Betriebs- und Flow-Diagnose prüfen" }
   }
