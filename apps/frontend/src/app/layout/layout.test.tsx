@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   authenticated: true,
   needsTwoFactorSetup: false,
   invalidate: vi.fn(),
+  mediaListeners: new Set<() => void>(),
   live: {} as { enabled: boolean; onUpdate: () => void },
 }));
 vi.mock('../../hooks/useAuth', () => ({
@@ -61,6 +62,12 @@ function Page() {
     </Layout>
   );
 }
+function resizeTo(width: number) {
+  act(() => {
+    window.innerWidth = width;
+    state.mediaListeners.forEach((listener) => listener());
+  });
+}
 function open() {
   return render(
     <MemoryRouter>
@@ -74,8 +81,15 @@ beforeEach(() => {
   state.authenticated = true;
   state.needsTwoFactorSetup = false;
   Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1200 });
+  state.mediaListeners.clear();
   vi.mocked(window.matchMedia).mockImplementation(
-    (query) => ({ matches: window.innerWidth >= 768, media: query }) as MediaQueryList,
+    (query) =>
+      ({
+        matches: window.innerWidth >= 768,
+        media: query,
+        addEventListener: (_type: string, listener: () => void) => state.mediaListeners.add(listener),
+        removeEventListener: (_type: string, listener: () => void) => state.mediaListeners.delete(listener),
+      }) as unknown as MediaQueryList,
   );
 });
 afterEach(() => {
@@ -89,6 +103,14 @@ it('renders unauthenticated content with server status and disables live subscri
   expect(screen.getByText('Server status')).toBeTruthy();
   expect(screen.queryByRole('complementary')).toBeNull();
   expect(state.live.enabled).toBe(false);
+});
+it('keeps the mobile bars out of the unauthenticated layout below md', () => {
+  state.authenticated = false;
+  window.innerWidth = 390;
+  open();
+  expect(screen.getByText('Page contents')).toBeTruthy();
+  expect(screen.queryByText('Mobile app bar')).toBeNull();
+  expect(screen.queryByText('Mobile navigation')).toBeNull();
 });
 it('persists the desktop sidebar collapse', () => {
   const view = open();
@@ -106,19 +128,13 @@ it('persists the desktop sidebar collapse', () => {
 it('swaps the sidebar for the mobile bars below md without remounting the page', () => {
   const view = open();
   const page = screen.getByText('Page contents');
-  act(() => {
-    window.innerWidth = 390;
-    window.dispatchEvent(new Event('resize'));
-  });
+  resizeTo(390);
   expect(screen.queryByRole('complementary')).toBeNull();
   const shell = view.container.querySelector('[data-app-shell]') as HTMLElement;
   // The bar, the scrolling content and the tab bar stack in one column, in this order.
   expect(shell.textContent).toMatch(/Mobile app bar.*Server status.*Page contents.*Mobile navigation/);
   expect(screen.getByText('Page contents')).toBe(page);
-  act(() => {
-    window.innerWidth = 1200;
-    window.dispatchEvent(new Event('resize'));
-  });
+  resizeTo(1200);
   expect(screen.getByRole('complementary')).toBeTruthy();
   expect(screen.queryByText('Mobile navigation')).toBeNull();
   expect(screen.getByText('Page contents')).toBe(page);

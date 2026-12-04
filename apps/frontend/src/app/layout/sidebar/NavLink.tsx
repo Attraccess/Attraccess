@@ -6,8 +6,6 @@ import React from 'react';
 export interface NavLinkProps {
   href: string;
   label: string;
-  /** Only the mobile navigation shows it; the sidebar keeps the full label. */
-  shortLabel?: string;
   icon: React.ReactNode;
   isExternal?: boolean;
   target?: string;
@@ -22,8 +20,6 @@ export interface NavLinkProps {
 export function NavLink({
   href,
   label,
-  // Kept out of `rest`, which lands on the link element.
-  shortLabel: _shortLabel,
   icon,
   isExternal,
   target,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { PageHeaderTitleProvider } from '@attraccess/plugins-frontend-ui';
 import { Sidebar } from './sidebar/index';
 import { MobileAppBar } from './mobile/MobileAppBar';
@@ -11,6 +11,7 @@ import { useLiveTransactionUpdates } from '../billing/dashboard/summary/live-upd
 import { useQueryClient } from '@tanstack/react-query';
 import { UseGetBillingBalanceKeyFn, useGetBillingTransactionsKey } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
+import { useMediaQuery } from '../../hooks/useIsDesktop';
 import { GlobalMessagingLive } from '../messaging/GlobalMessagingLive';
 import { GlobalSystemNotificationsLive } from '../notifications/GlobalSystemNotificationsLive';
 import { GlobalPushNotifications } from '../notifications/GlobalPushNotifications';
@@ -21,19 +22,10 @@ interface LayoutProps {
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'attraccess.sidebar-collapsed';
 
-// The md breakpoint, as the query Tailwind's md: classes use, so the layout and the CSS switch together.
-const isDesktopViewport = () => window.matchMedia('(min-width: 48rem)').matches;
-
 export function Layout({ children }: LayoutProps) {
-  // Initialize synchronously from the viewport so the first paint is already the right layout.
-  const [isDesktop, setIsDesktop] = useState(isDesktopViewport);
-
-  useEffect(() => {
-    const handleResize = () => setIsDesktop(isDesktopViewport());
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+  // The md breakpoint, as the query Tailwind's md: classes use, so the layout and the CSS switch together. Read
+  // synchronously, so the first paint is already the right layout.
+  const isDesktop = useMediaQuery('(min-width: 48rem)');
 
   // Desktop-only: collapse the sidebar to an icon rail for more content space
   const [isCollapsed, setIsCollapsed] = useState(() => {

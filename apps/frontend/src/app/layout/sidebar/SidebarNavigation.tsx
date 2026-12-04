@@ -23,7 +23,8 @@ export function SidebarNavigation({ isCollapsed }: SidebarNavigationProps) {
   return (
     <div className="flex-grow overflow-y-auto py-4">
       <nav className="px-2 space-y-1">
-        {(defaultGroupItems ?? []).map((item) => (
+        {/* The short label is only for the mobile navigation; the sidebar keeps the full one. */}
+        {(defaultGroupItems ?? []).map(({ shortLabel: _shortLabel, ...item }) => (
           <NavLink key={item.href} {...item} collapsed={isCollapsed} isActive={item.href === activeHref} />
         ))}
         {isCollapsed ? (
@@ -57,7 +58,7 @@ export function SidebarNavigation({ isCollapsed }: SidebarNavigationProps) {
                 </AccordionHeading>
                 <AccordionPanel>
                   <AccordionBody className="px-0 pt-0 pb-0">
-                    {group.items.map((item) => (
+                    {group.items.map(({ shortLabel: _shortLabel, ...item }) => (
                       <NavLink key={item.href} {...item} indent isActive={item.href === activeHref} />
                     ))}
                   </AccordionBody>
