@@ -120,10 +120,16 @@ describe('cumulative energy counter events', () => {
     expect(detectCounterEvent(struct(1_000, 10), struct(9_000, 20), AT)).toMatchObject({ kind: 'reset' });
   });
 
-  it('calls a fall from the top half of the int64 range a wrap', () => {
+  it('calls a fall from the top half of the Matter energy range (0 to 2^62) a wrap', () => {
+    // Matter caps the energy field at 2^62, so a conformant counter wraps below the int64 limit.
+    const nearMatterMax = (2n ** 62n - 1_000n).toString();
+    expect(detectCounterEvent(struct(nearMatterMax), struct(5), AT)).toMatchObject({ kind: 'wrap' });
+    expect(detectCounterEvent(struct(WRAP_THRESHOLD.toString()), struct(5), AT)).toMatchObject({ kind: 'wrap' });
     const top = (2n ** 63n - 1n).toString();
     expect(detectCounterEvent(struct(top), struct(5), AT)).toMatchObject({ kind: 'wrap' });
-    expect(detectCounterEvent(struct(WRAP_THRESHOLD.toString()), struct(5), AT)).toMatchObject({ kind: 'wrap' });
+    expect(detectCounterEvent(struct((WRAP_THRESHOLD - 1n).toString()), struct(5), AT)).toMatchObject({
+      kind: 'reset',
+    });
   });
 
   it('ignores values it cannot read', () => {

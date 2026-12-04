@@ -1,13 +1,16 @@
 // Resets and wraps of a cumulative energy counter, detected when a report arrives (the state row keeps only the last
-// value). A counter that goes down, or that names a new start, was reset; one that falls from the top half of the
-// int64 range wrapped. Either is kept as a `counterEvent` with the value before it: nothing here ever yields a
+// value). A counter that goes down, or that names a new start, was reset; one that falls from the top half of its
+// range wrapped. Either is kept as a `counterEvent` with the value before it: nothing here ever yields a
 // negative delta.
 import { energyMilliwattHours, toKilowattHours } from './electrical';
 import type { CounterEvent } from './types';
 import { toInteger } from './values';
 
-/** A counter at or above this (2^62, half the int64 range) that falls has wrapped rather than been reset. */
-export const WRAP_THRESHOLD = 2n ** 62n;
+/**
+ * A counter at or above this that falls has wrapped rather than been reset: 2^61, half the Matter energy range (the
+ * Energy Measurement struct caps `energy` at 2^62 mWh, so a conformant device wraps there, below the int64 limit).
+ */
+export const WRAP_THRESHOLD = 2n ** 61n;
 
 function startOf(raw: unknown): string | null {
   const struct = raw as { startTimestamp?: unknown; startSystime?: unknown };
