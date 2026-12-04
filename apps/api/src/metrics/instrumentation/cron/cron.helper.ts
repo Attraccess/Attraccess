@@ -11,7 +11,8 @@ export type CronJobName =
   | 'maintenance_evaluator'
   | 'flow_daily_cleanup'
   | 'flow_minute_tick'
-  | 'session_auto_end';
+  | 'session_auto_end'
+  | 'maintenance_start_watch';
 
 @Injectable()
 export class CronTimer {

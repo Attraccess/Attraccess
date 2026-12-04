@@ -54,14 +54,14 @@
         "maintenance": {
           "created": {
             "title": "Maintenance created",
-            "description": "Triggers when a maintenance is created for a resource. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime.",
+            "description": "Triggers when a maintenance is created for a resource. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (the expected end, if known).",
             "outputs": {
               "output": "Output"
             }
           },
           "finished": {
             "title": "Maintenance finished",
-            "description": "Triggers when a maintenance of a resource is finished. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime.",
+            "description": "Triggers when a maintenance of a resource is marked as done. Passing its expected end does not trigger it. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (the completion time).",
             "outputs": {
               "output": "Output"
             }

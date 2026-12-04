@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react';
+import { Button, Chip } from '@heroui/react';
 import { maintenanceUserName } from './maintenanceUserName';
 import { useTranslations, DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
 import { CheckCircleIcon } from 'lucide-react';
@@ -6,16 +6,18 @@ import { ResourceMaintenance } from '@attraccess/react-query-client';
 import { MaintenanceReasonDisplay } from '../../../../components/MaintenanceReasonDisplay';
 import { MarkDoneModal } from '../maintenance-management/mark-done';
 import { SectionCard } from './section-card';
+import { isMaintenanceOverdue } from '../../../../utils/maintenanceState';
 import de from './de.json';
 import en from './en.json';
 
 interface Props {
   resourceId: number;
   liveMaintenances: ResourceMaintenance[];
+  now: Date;
 }
 
 export function LiveSection(props: Props) {
-  const { resourceId, liveMaintenances } = props;
+  const { resourceId, liveMaintenances, now } = props;
   const { t } = useTranslations({ de, en });
 
   if (liveMaintenances.length === 0) return null;
@@ -44,8 +46,15 @@ export function LiveSection(props: Props) {
                   {t('activity.live.start')}: <DateTimeDisplay date={m.startTime} />
                 </span>
                 {m.endTime && (
-                  <span>
-                    {t('activity.live.end')}: <DateTimeDisplay date={m.endTime} />
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <span>
+                      {t('activity.live.expectedEnd')}: <DateTimeDisplay date={m.endTime} />
+                    </span>
+                    {isMaintenanceOverdue(m, now) && (
+                      <Chip size="sm" variant="soft" color="warning">
+                        {t('activity.live.overdue')}
+                      </Chip>
+                    )}
                   </span>
                 )}
                 {maintenanceUserName(m.createdByUser) && (

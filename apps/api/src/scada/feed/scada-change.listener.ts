@@ -7,6 +7,7 @@ import { ResourceDataChangedEvent } from '../../resources/events/resource-data-c
 import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
 import { ResourceMaintenanceRequestCreatedEvent } from '../../resources/maintenances/events/maintenance-request-created.event';
 import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
+import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
 import { ResourceOperatingStateChangedEvent } from '../../resources/operating-intervals/events/resource-operating-state-changed.event';
 import { ResourceReleaseDecisionEvent } from '../../resources/release-decisions/release-decision.event';
 import {
@@ -85,6 +86,12 @@ export class ScadaChangeListener {
   @OnEvent(ResourceUsageProjectReassignedEvent.EVENT_NAME)
   onResourceEvent(event: { resourceId: number }): void {
     this.resource(event.resourceId);
+  }
+
+  /** Every instance's start watcher raises this for itself, so it is not passed on to the others. */
+  @OnEvent(ResourceMaintenanceStartedEvent.EVENT_NAME)
+  onMaintenanceStarted(event: ResourceMaintenanceStartedEvent): void {
+    this.feeds.changedHere({ kind: 'resource', ids: event.resourceIds });
   }
 
   @OnEvent(ResourceDataChangedEvent.EVENT_NAME)
