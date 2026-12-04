@@ -42,9 +42,9 @@ Every enabled feed on a broker needs its own identity. Attraccess refuses to ena
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `spBv1.0/<group>/NBIRTH/<node>`          | Node birth: `seq` 0, `bdSeq` and all node metrics                                                        |
 | `spBv1.0/<group>/NDEATH/<node>`          | Node death, set as MQTT Will (QoS 1, not retained)                                                       |
-| `spBv1.0/<group>/NDATA/<node>`           | Changed node metrics; with values after births on, also all of them right after a birth                  |
+| `spBv1.0/<group>/NDATA/<node>`           | Changed node metrics; with values after births on, also all of them after a birth                        |
 | `spBv1.0/<group>/DBIRTH/<node>/<device>` | Device birth with all its metrics and values                                                             |
-| `spBv1.0/<group>/DDATA/<node>/<device>`  | Changed device metrics; with values after births on, also all of them right after its birth              |
+| `spBv1.0/<group>/DDATA/<node>/<device>`  | Changed device metrics; with values after births on, also all of them after its birth                    |
 | `spBv1.0/<group>/DDEATH/<node>/<device>` | Device removed                                                                                           |
 | `spBv1.0/<group>/NCMD/<node>`            | Rebirth command (subscribed)                                                                             |
 | `spBv1.0/STATE/<hostId>`                 | Primary host state (subscribed). The 2.2 topic `STATE/<hostId>` with `ONLINE`/`OFFLINE` is accepted too. |
@@ -52,7 +52,7 @@ Every enabled feed on a broker needs its own identity. Attraccess refuses to ena
 - Behaviour follows Sparkplug B 3.0. Each feed has its own MQTT connection (client ID `<server client ID or attraccess>-spb-<edge node ID>`, clean session). `bdSeq` counts up with every connection and wraps after 255.
 - Births and data use QoS 0, not retained. Every payload and metric has a UTC timestamp in milliseconds. `seq` counts from 0 to 255 and wraps.
 - Apart from the values after births (next point), data is sent only when something changes. Changes within about 200 ms are combined.
-- With **Send current values after births** on (the default), every birth is followed by the current values as data, from the same read: the order is NBIRTH (`seq` 0), every DBIRTH, one NDATA with every node metric except `bdSeq`, then one DDATA per device in the order of the DBIRTHs, each with all metrics of its DBIRTH. `seq` simply continues. A device born later (a new resource or reader, or a device whose metrics changed) gets its DDATA right after its DBIRTH. A change made during a birth follows as normal data afterwards.
+- With **Send current values after births** on (the default), every birth is followed by the current values as data, from the same read: the order is NBIRTH (`seq` 0), every DBIRTH, one NDATA with every node metric except `bdSeq`, then one DDATA per device in the order of the DBIRTHs, each with all metrics of its DBIRTH. `seq` simply continues. On a new connection, the values follow the births after 10 seconds, because VC Hub drops data that comes too soon after the births of a node that was offline; after a rebirth they follow at once. A device born later (a new resource or reader, or a device whose metrics changed) gets its DDATA right after its DBIRTH. A change made during a birth or that wait follows as normal data after the values.
 - A metric without a value (for example `Session/Id` while nothing runs) is sent with `is_null`. It is still part of the birth.
 - A metric that is not in the current birth is never sent as data. When the metrics of a device change (a meter is added or removed, a plugin changes its metrics, a firmware version becomes known), the device gets a DDEATH and a new DBIRTH.
 - A new resource, reader or plugin device gets a DBIRTH; a removed one a DDEATH.
@@ -84,12 +84,15 @@ Click **Send rebirth now** in the feed's status panel. The topics must read `spB
 
 WAGO VC Hub reads the feed with its **MQTT SparkplugB** driver. It can use its own built-in broker:
 
-1. In VC Hub, enable the built-in MQTT broker under **Node → MQTT Broker** (TCP port `1883`).
-2. Add an **MQTT SparkplugB** group and, in it, a node, for example group `Attraccess` and node `Makerspace`. They must match the feed's **Group ID** and **Edge node ID**. The node generates edge credentials with the username `<Group>.<Node>` (here `Attraccess.Makerspace`).
-3. In Attraccess, [add an MQTT server](devices/mqtt/server-setup.md) with the VC Hub computer as host, port `1883` and those credentials. Then switch on the SCADA feed on that server with the same group and edge node ID.
-4. In VC Hub, create I/O tags under **Tags → Asset** and bind them with the data-source picker to the metrics of the node or its devices.
+1. In VC Hub, open **Node → MQTT Broker**, switch on **Enable TCP** (**TCP Port** `1883`) and confirm the **Security Warning**. Then click **OK** at the bottom of the page to save.
+2. Open **Devices → Devices**, tab **MQTT SparkplugB**. Click **Add Group** (**Group Name**, for example `Attraccess`), then **Add Node** on the group row (**Node Name**, for example `Makerspace`). Both names must match the feed's **Group ID** and **Edge node ID**. A new node is disabled: set its **Enabled Status** to enabled. **View** on the node shows, in the section **Basic**, the edge credentials: the **Username** `<Group>.<Node>` (here `Attraccess.Makerspace`) and the **Password**.
+3. In Attraccess, [add an MQTT server](devices/mqtt/server-setup.md) with the VC Hub computer as host, port `1883` and those credentials. In its SCADA feed section, enter the same **Group ID** and **Edge node ID** (the edge node ID is prefilled, so replace it), switch on **Publish the SCADA feed** and click **Save SCADA feed**.
+4. In VC Hub, open **Tags → Asset**, click **Manage Tags** on an asset, then **+ → I/O Tag**. Set **Name** and **Data Type** first, because the picker only shows metrics of that type. Click the link icon next to **Data Source**, choose **MQTT SparkplugB → Attraccess → Makerspace** (and `resource-<id>` for a resource), tick the metric and confirm with **OK**. Expand the tag row to see its **Quality**.
 
-VC Hub 5.2.0 takes only the metric definitions from birth messages, never their values. Keep **Send current values after births** on (the default), so tags get their values straight after connect and after every rebirth, static ones such as `Info/Name`, `Info/Version` or `Stats/Resources` included. After you add or delete tags, VC Hub reloads its tag engine and resets the tags to defaults with bad quality (✕): click **Send rebirth now** to fill them again.
+VC Hub 5.2.0 takes only the metric definitions from birth messages, never their values. Keep **Send current values after births** on (the default), so tags get their values after every connect (about 10 seconds after the births) and after every rebirth, static ones such as `Info/Name`, `Info/Version` or `Stats/Resources` included. After you add tags, VC Hub reloads them: they keep their last value but show `Bad_NotConnected`. Click **Send rebirth now** to fill them.
+
+- VC Hub shows a metric without a value (such as `Session/Id` with no session running) as `0` with `Good` quality on an Integer tag.
+- After a resource is deleted, VC Hub can keep its tags at their last value with `Good` quality until the next connect.
 
 ### Several API instances
 
