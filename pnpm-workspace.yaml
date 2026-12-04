@@ -29,8 +29,8 @@ overrides:
   'crap-score>@nestjs/common': ^12.5.1
   'crap-score>@nestjs/core': ^12.5.1
   'crap-score>nest-commander': ^3.21.0
-  # monaco-editor 0.57.0 (latest) pins dompurify 3.4.15.
-  'monaco-editor>dompurify': ^3.4.17
+  # dompurify <3.5.0 has GHSA-hrxw-jjj6-2g2j; monaco-editor 0.57.0 (latest) pins 3.4.15 and yummies resolves 3.4.18.
+  'dompurify@<3.5.0': ^3.5.0
   # @tailwindcss/typography 0.5.20 (latest) pins postcss-selector-parser 6.0.10.
   '@tailwindcss/typography>postcss-selector-parser': ^6.1.5
   # sockjs 0.3.24 (latest, via webpack-dev-server 5) asks for uuid ^8; it only calls uuid.v4().
