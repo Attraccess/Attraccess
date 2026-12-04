@@ -1,7 +1,8 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip, Spinner } from '@heroui/react';
+import { useEffect } from 'react';
 import { useMatterTranslations } from '../i18n';
-import type { CapabilityState, StateEntry as StateEntryData } from './api';
+import type { CapabilityState, EndpointStateResponse, StateEntry as StateEntryData } from './api';
 import { CapabilityItem } from './CapabilityItem';
 import { isRawStateKey } from './stateFormat';
 import { StateEntry } from './StateEntry';
@@ -25,11 +26,23 @@ function remainingStates(states: readonly StateEntryData[], capabilities: readon
 /**
  * The current state of one endpoint: its capabilities (standard profiles) with normalized values, units, support,
  * tested and freshness markers, then any other named state entries. Follows the `device-state` topic; while that
- * topic is unavailable a small "not live" chip says so (the page-level alert explains it).
+ * topic is unavailable a small "not live" chip says so (the page-level alert explains it). Every state it loads goes
+ * to `onLoaded` (Diagnostics shows its provenance from it).
  */
-export function StateEntries({ endpointRef, enabled }: Readonly<{ endpointRef: string; enabled: boolean }>) {
+export function StateEntries({
+  endpointRef,
+  enabled,
+  onLoaded,
+}: Readonly<{
+  endpointRef: string;
+  enabled: boolean;
+  onLoaded: (endpointRef: string, state: EndpointStateResponse) => void;
+}>) {
   const { t } = useMatterTranslations();
   const state = useEndpointState(endpointRef, enabled);
+  useEffect(() => {
+    if (state.data) onLoaded(endpointRef, state.data);
+  }, [endpointRef, state.data, onLoaded]);
   if (state.loading) return <Spinner size="sm" />;
   if (state.error && !state.data) {
     return (

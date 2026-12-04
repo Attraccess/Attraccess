@@ -1,6 +1,6 @@
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
-import { primaryProfileOf, type MatterEndpointDetail } from './api';
+import type { MatterEndpointDetail } from './api';
 import { BridgeInfo } from './BridgeInfo';
 import type { EndpointCardOptions } from './EndpointTreeProps';
 import { FlowUsage } from './FlowUsage';
@@ -19,6 +19,7 @@ export function EndpointCard({
   canRead,
   showFlowUsage,
   onRename,
+  onStateLoaded,
 }: Readonly<{ endpoint: MatterEndpointDetail } & EndpointCardOptions>) {
   const { t } = useMatterTranslations();
   const title = endpoint.metadata.displayName ?? t('devices.endpoint.number', { number: endpoint.endpointId });
@@ -34,7 +35,7 @@ export function EndpointCard({
           {title}
         </h4>
         <Chip size="sm" variant="soft" data-cy="matter-endpoint-profile">
-          {t(`profile.${primaryProfileOf(endpoint.profile)}`)}
+          {t(`profile.${endpoint.profile}`)}
         </Chip>
       </div>
       <BridgeInfo endpoint={endpoint} bridgeName={bridgeName} />
@@ -46,7 +47,7 @@ export function EndpointCard({
           onSave={(changes) => onRename(endpoint.id, changes)}
         />
       )}
-      <StateEntries endpointRef={endpoint.id} enabled={canRead} />
+      <StateEntries endpointRef={endpoint.id} enabled={canRead} onLoaded={onStateLoaded} />
       {showFlowUsage && <FlowUsage endpointRef={endpoint.id} />}
     </section>
   );

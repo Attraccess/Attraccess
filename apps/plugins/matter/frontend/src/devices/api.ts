@@ -7,14 +7,13 @@ export const LIFECYCLE_STATES = ['unclaimed', 'claimed', 'detached', 'archived',
 export type LifecycleState = (typeof LIFECYCLE_STATES)[number];
 export type DetachedReason = 'absent_from_sidecar' | 'fabric_mismatch' | 'fabric_absent';
 
-/**
- * The endpoint's primary profile. The catalogue is shared with the backend (`shared/profiles`: plain data, no
- * dependencies). An older backend may still send a key from before the catalogue: `primaryProfileOf` reads it.
- */
-export { PRIMARY_PROFILES as PROFILES, primaryProfileOf } from '../../../shared/profiles';
-export type { CapabilityState, CapabilityValueState, MatchedProfileView } from '../../../shared/profiles';
-/** A primary profile, or a legacy key an older backend stored (read it with `primaryProfileOf`). */
-export type ProfileKey = PrimaryProfile | (string & {});
+// The profile catalogue is shared with the backend (`shared/profiles`: plain data, no dependencies).
+export type {
+  CapabilityState,
+  CapabilityValueState,
+  MatchedProfileView,
+  PrimaryProfile,
+} from '../../../shared/profiles';
 
 export interface Metadata {
   displayName: string | null;
@@ -101,7 +100,8 @@ export interface MatterEndpointView {
   endpointId: number;
   parentEndpointId: number | null;
   deviceTypes: { deviceTypeId: number; revision: number }[];
-  profile: ProfileKey;
+  /** The primary profile; the API already reads a key stored before the profile catalogue as its catalogue key. */
+  profile: PrimaryProfile;
   metadata: Metadata;
   bridged: EndpointBridge | null;
   lastSeenAt: string;
@@ -118,8 +118,8 @@ export interface MatterEndpointDetail extends MatterEndpointView {
     acceptedCommandIds: number[];
   }[];
   capabilities: { capability: string; sourceClusterId: number; details: unknown }[];
-  /** Every matched standard profile in precedence order. Absent from an older backend. */
-  profiles?: MatchedProfileView[];
+  /** Every matched standard profile in precedence order. */
+  profiles: MatchedProfileView[];
 }
 
 /** Another administrator of the device: a fabric it is joined to. Read-only; Attraccess does not act for it. */
@@ -203,11 +203,11 @@ export const updateEndpoint = (id: string, metadata: Partial<Metadata>) =>
   api.request<MatterEndpointView>(`/endpoints/${encodeURIComponent(id)}`, { method: 'PATCH', body: metadata });
 export const getNodeHistory = (id: string, cursor?: string) =>
   api.request<HistoryPage>(`/nodes/${encodeURIComponent(id)}/history`, { query: { cursor } });
-/** The per-attribute state and, from a backend with the profile catalogue, the normalized capabilities. */
+/** The per-attribute state and the normalized capabilities (matched standard profiles with their values). */
 export interface EndpointStateResponse {
   endpointRef: string;
   states: StateEntry[];
-  capabilities?: CapabilityState[];
+  capabilities: CapabilityState[];
 }
 export const getEndpointState = (id: string) =>
   api.request<EndpointStateResponse>(`/endpoints/${encodeURIComponent(id)}/state`);

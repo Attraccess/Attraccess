@@ -1,16 +1,18 @@
-import { Spinner } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
+import type { EndpointStateResponse } from './api';
 import { hexId } from './hexId';
-import { useEndpointState } from './useEndpointState';
 
-/** Where each capability value of one endpoint came from (cluster, attribute, raw value): diagnostics only. */
-export function EndpointProvenance({ endpointRef, endpointId }: Readonly<{ endpointRef: string; endpointId: number }>) {
+/**
+ * Where each capability value of one endpoint came from (cluster, attribute, raw value): diagnostics only. It shows the
+ * state the endpoint card already loaded and follows live; nothing when that card has not loaded any.
+ */
+export function EndpointProvenance({
+  state,
+  endpointId,
+}: Readonly<{ state: EndpointStateResponse | undefined; endpointId: number }>) {
   const { t } = useMatterTranslations();
-  const state = useEndpointState(endpointRef, true);
-  const capabilities = state.data?.capabilities ?? [];
-  if (state.loading) return <Spinner size="sm" />;
-  if (capabilities.length === 0) return null;
-  const provenance = capabilities.map((capability) => ({
+  if (!state || state.capabilities.length === 0) return null;
+  const provenance = state.capabilities.map((capability) => ({
     profile: capability.key,
     values: capability.values.map((value) => ({
       key: value.key,

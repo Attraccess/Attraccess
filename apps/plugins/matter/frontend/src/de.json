@@ -930,7 +930,7 @@
         "unreachable": "Nicht erreichbar",
         "faulted": "Störung",
         "detached": "Getrennt",
-        "unknown": "Erreichbarkeit unbekannt"
+        "unknown": "Zustand unbekannt"
       },
       "explanation": {
         "reachable": "Das Gerät meldet sich im erwarteten Intervall.",
@@ -1090,8 +1090,13 @@
         "reset": "Zähler zurückgesetzt (vorher {{previous}})",
         "wrap": "Zähler übergelaufen (vorher {{previous}})"
       },
-      "periodic": "je Zeitraum",
-      "level": "{{percent}} % ({{level}} von 254)"
+      "period": {
+        "label": "Zeitraum",
+        "from": "ab",
+        "until": "bis",
+        "length": "Länge des Zeitraums"
+      },
+      "level": "{{percent}} ({{level}} von 254)"
     }
   },
   "profile": {
@@ -1104,7 +1109,7 @@
     "bridge_aggregator": "Bridge",
     "generic": "Gerät",
     "onOff": "Schalter",
-    "dimmable": "Dimmbares Licht",
+    "dimmable": "Dimmer",
     "contact": "Kontaktsensor",
     "occupancy": "Belegungssensor",
     "temperature": "Temperatursensor",
@@ -1343,11 +1348,11 @@
     },
     "battery": {
       "label": "Batterie",
-      "description": "Ladung, Ladestand und ob die Batterie getauscht werden muss.",
+      "description": "Ladestand, Batteriestatus und ob die Batterie getauscht werden muss.",
       "values": {
-        "percent": "Ladung",
-        "chargeLevel": "Ladestand",
-        "replacementNeeded": "Tausch"
+        "percent": "Ladestand",
+        "chargeLevel": "Batteriestatus",
+        "replacementNeeded": "Batterietausch"
       }
     },
     "electricalSensor": "Elektrischer Sensor",
@@ -1366,8 +1371,8 @@
       "values": {
         "importedCumulative": "Bezogene Energie",
         "exportedCumulative": "Eingespeiste Energie",
-        "importedPeriodic": "Bezogene Energie im Zeitraum",
-        "exportedPeriodic": "Eingespeiste Energie im Zeitraum"
+        "importedPeriodic": "Bezogene Energie im letzten Zeitraum",
+        "exportedPeriodic": "Eingespeiste Energie im letzten Zeitraum"
       }
     },
     "reachability": {
@@ -1422,7 +1427,7 @@
       },
       "battery": {
         "replacementNeeded": {
-          "true": "Batterie tauschen",
+          "true": "Nötig",
           "false": "Nicht nötig"
         }
       },

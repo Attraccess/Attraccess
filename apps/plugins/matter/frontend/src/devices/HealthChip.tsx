@@ -14,10 +14,10 @@ export const HEALTH_COLOR = {
 } as const satisfies Record<HealthState, string>;
 
 /** A node's derived health, as reported by the plugin (reachable, sleeping, stale, unreachable, ...). */
-export function HealthChip({ state }: Readonly<{ state: HealthState }>) {
+export function HealthChip({ state, size }: Readonly<{ state: HealthState; size?: 'sm' | 'md' | 'lg' }>) {
   const { t } = useMatterTranslations();
   return (
-    <Chip color={HEALTH_COLOR[state]} variant="soft" data-cy={`matter-health-${state}`}>
+    <Chip color={HEALTH_COLOR[state]} variant="soft" size={size} data-cy={`matter-health-${state}`}>
       {t(`devices.health.state.${state}`)}
     </Chip>
   );

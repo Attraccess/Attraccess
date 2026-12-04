@@ -9,7 +9,7 @@ import {
 import { useState } from 'react';
 import { CLUSTER } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
-import type { MatterNodeDetail } from './api';
+import type { EndpointStateResponse, MatterNodeDetail } from './api';
 import { EndpointProvenance } from './EndpointProvenance';
 import { hexId as hex } from './hexId';
 
@@ -47,7 +47,7 @@ function raw(node: MatterNodeDetail): string {
         unsupportedClusters: endpoint.clusters
           .filter((cluster) => cluster.role === 'server' && !KNOWN_CLUSTERS.has(cluster.clusterId))
           .map((cluster) => hex(cluster.clusterId)),
-        profiles: (endpoint.profiles ?? []).map((profile) => ({
+        profiles: endpoint.profiles.map((profile) => ({
           key: profile.key,
           variant: profile.variant,
           support: profile.support,
@@ -64,9 +64,13 @@ function raw(node: MatterNodeDetail): string {
 /**
  * Raw device types, cluster, attribute and command IDs, the capabilities and matched profiles JSON with the clusters no
  * profile reads, and where each capability value came from: for support and development, never part of a normal
- * workflow. Collapsed by default, and the content is not even rendered until it is opened.
+ * workflow. Collapsed by default, and the content is not even rendered until it is opened. The provenance comes from
+ * `endpointStates`, the state the endpoint cards loaded: Diagnostics opens no request or subscription of its own.
  */
-export function DiagnosticsSection({ node }: Readonly<{ node: MatterNodeDetail }>) {
+export function DiagnosticsSection({
+  node,
+  endpointStates,
+}: Readonly<{ node: MatterNodeDetail; endpointStates: ReadonlyMap<string, EndpointStateResponse> }>) {
   const { t } = useMatterTranslations();
   const [open, setOpen] = useState(false);
   return (
@@ -91,7 +95,11 @@ export function DiagnosticsSection({ node }: Readonly<{ node: MatterNodeDetail }
                     {raw(node)}
                   </pre>
                   {node.endpoints.map((endpoint) => (
-                    <EndpointProvenance key={endpoint.id} endpointRef={endpoint.id} endpointId={endpoint.endpointId} />
+                    <EndpointProvenance
+                      key={endpoint.id}
+                      state={endpointStates.get(endpoint.id)}
+                      endpointId={endpoint.endpointId}
+                    />
                   ))}
                 </div>
               )}

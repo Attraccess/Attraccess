@@ -2,18 +2,23 @@ import { DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityValueState } from './api';
+import { CapabilityValue } from './CapabilityValue';
 import { EnergyPeriod } from './EnergyPeriod';
 import { useFormatCapabilityValue } from './useFormatCapabilityValue';
 
 const FRESHNESS_COLOR = { fresh: 'success', stale: 'warning', unknown: 'default' } as const;
 
-/** One value of a capability: label, formatted value and unit, freshness, faults and counter events. */
+/**
+ * One value of a capability: label, formatted value and unit, freshness, observation time, faults and counter events.
+ * An unknown value already says why it is unknown, so it gets no "no data" freshness chip as well.
+ */
 export function CapabilityValueRow({
   profileKey,
   value,
 }: Readonly<{ profileKey: string; value: CapabilityValueState }>) {
   const { t } = useMatterTranslations();
   const format = useFormatCapabilityValue();
+  const showFreshness = value.freshness !== 'fresh' && !(value.value === null && value.freshness === 'unknown');
   return (
     <li
       className="mt:flex mt:flex-wrap mt:items-center mt:gap-x-3 mt:gap-y-1 mt:text-sm"
@@ -21,11 +26,9 @@ export function CapabilityValueRow({
       data-value-key={value.key}
     >
       <span className="mt:font-medium">{t(value.labelKey)}</span>
-      <span data-cy="matter-capability-value-text" className={value.value === null ? 'mt:text-muted' : undefined}>
-        {format(profileKey, value)}
-      </span>
+      <CapabilityValue profileKey={profileKey} value={value} />
       {value.kind === 'periodic' && <EnergyPeriod period={value.period} />}
-      {value.freshness !== 'fresh' && (
+      {showFreshness && (
         <Chip
           size="sm"
           variant="soft"
@@ -44,6 +47,11 @@ export function CapabilityValueRow({
         <Chip size="sm" variant="soft" color="warning" data-cy="matter-state-unobserved">
           {t('devices.state.changedWhileUnobserved')}
         </Chip>
+      )}
+      {value.observedAt && (
+        <span className="mt:text-muted" data-cy="matter-capability-observed">
+          {t('devices.state.observed')}: <DateTimeDisplay date={value.observedAt} />
+        </span>
       )}
       {value.counterEvent && (
         <span className="mt:text-muted" data-cy="matter-capability-counter-event">

@@ -1090,8 +1090,13 @@
         "reset": "Counter reset (was {{previous}})",
         "wrap": "Counter wrapped (was {{previous}})"
       },
-      "periodic": "per period",
-      "level": "{{percent}} % ({{level}} of 254)"
+      "period": {
+        "label": "Period",
+        "from": "from",
+        "until": "until",
+        "length": "Period length"
+      },
+      "level": "{{percent}} ({{level}} of 254)"
     }
   },
   "profile": {
@@ -1104,7 +1109,7 @@
     "bridge_aggregator": "Bridge",
     "generic": "Device",
     "onOff": "Switch",
-    "dimmable": "Dimmable light",
+    "dimmable": "Dimmer",
     "contact": "Contact sensor",
     "occupancy": "Occupancy sensor",
     "temperature": "Temperature sensor",
@@ -1343,11 +1348,11 @@
     },
     "battery": {
       "label": "Battery",
-      "description": "Charge, charge level and whether the battery needs replacing.",
+      "description": "Battery level, battery status and whether the battery needs replacing.",
       "values": {
-        "percent": "Charge",
-        "chargeLevel": "Charge level",
-        "replacementNeeded": "Replacement"
+        "percent": "Battery level",
+        "chargeLevel": "Battery status",
+        "replacementNeeded": "Battery replacement"
       }
     },
     "electricalSensor": "Electrical sensor",
@@ -1366,8 +1371,8 @@
       "values": {
         "importedCumulative": "Energy imported",
         "exportedCumulative": "Energy exported",
-        "importedPeriodic": "Energy imported in the period",
-        "exportedPeriodic": "Energy exported in the period"
+        "importedPeriodic": "Energy imported in the last period",
+        "exportedPeriodic": "Energy exported in the last period"
       }
     },
     "reachability": {
@@ -1393,7 +1398,7 @@
       "sleeping": "Sleeping",
       "stale": "Stale",
       "unreachable": "Unreachable",
-      "faulted": "Fault",
+      "faulted": "Faulted",
       "detached": "Detached",
       "unknown": "Unknown",
       "good": "Good",
@@ -1422,7 +1427,7 @@
       },
       "battery": {
         "replacementNeeded": {
-          "true": "Replace the battery",
+          "true": "Needed",
           "false": "Not needed"
         }
       },
