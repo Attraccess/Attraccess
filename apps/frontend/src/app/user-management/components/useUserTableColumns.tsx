@@ -4,7 +4,7 @@ import { AttraccessUser, type DataTableColumn, useTranslations } from '@attracce
 import { Chip, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { KeyIcon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
 import { useMemo } from 'react';
-import { SsoProvider, useListRoles, User, UserRole } from '@attraccess/react-query-client';
+import { SsoProvider, useListRoles, User, UserRole, UserSortField } from '@attraccess/react-query-client';
 import { useRbacCatalogTranslations } from '../../../hooks/useRbacCatalogTranslations';
 import { useSsoProviders } from '../useSsoProviders';
 import { getSsoAuthenticationDetails } from '../../../components/userNameForm/getSsoAuthenticationDetails';
@@ -15,7 +15,7 @@ import de from '../de.json';
 export const DEFAULT_ROLE_KEYS = new Set(['user']);
 
 /** Column ids the users API sorts by (`UserSortField`). */
-export const USER_TABLE_SORT_COLUMNS = ['isEmailVerified', 'id', 'name', 'externalIdentifier'] as const;
+export const USER_TABLE_SORT_COLUMNS: readonly `${UserSortField}`[] = ['id', 'name', 'externalIdentifier'];
 
 /** The elevated (non-default) roles of a user, each once. */
 function elevatedRolesOf(user: User) {
@@ -55,7 +55,6 @@ export function useUserTableColumns(): DataTableColumn<User>[] {
     {
       id: 'isEmailVerified',
       header: t('table.columns.isEmailVerified'),
-      sortable: true,
       width: '0',
       className: 'hidden md:table-cell',
       cell: (user) => (user.isEmailVerified ? <ShieldCheckIcon /> : <ShieldOffIcon />),

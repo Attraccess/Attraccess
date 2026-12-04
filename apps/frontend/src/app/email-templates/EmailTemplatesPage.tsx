@@ -27,7 +27,7 @@ export function EmailTemplatesPage() {
   // The Email settings section — these editors are sub-routes of it and navigate to its siblings.
   const basePath = '/settings/email';
 
-  const { data: emailTemplates } = useEmailTemplateControllerFindAll();
+  const { data: emailTemplates, isLoading } = useEmailTemplateControllerFindAll();
 
   const openEditor = useCallback(
     (type: string) => {
@@ -101,6 +101,7 @@ export function EmailTemplatesPage() {
         aria-label="Email templates table"
         columns={columns}
         rows={tableItems}
+        isLoading={isLoading}
         getRowId={(item) => item.key}
         search
         rowProps={(item) => ({

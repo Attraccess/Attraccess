@@ -7,12 +7,13 @@ import {
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { Trash2 } from 'lucide-react';
+import type { ApiTokenSortField } from '@attraccess/react-query-client';
 import type { ApiToken } from './index';
 import en from './en.json';
 import de from './de.json';
 
 /** Column ids the API token list sorts by (`ApiTokenSortField`). */
-export const API_TOKEN_TABLE_SORT_COLUMNS = ['name', 'lastUsedAt', 'expiresAt'] as const;
+export const API_TOKEN_TABLE_SORT_COLUMNS: readonly `${ApiTokenSortField}`[] = ['name', 'lastUsedAt', 'expiresAt'];
 
 interface ApiTokenColumnsOptions {
   isRevoking: boolean;

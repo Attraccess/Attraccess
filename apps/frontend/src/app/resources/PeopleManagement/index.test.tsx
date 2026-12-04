@@ -335,11 +335,21 @@ it('allows group-scoped role removal and cancelling an introduction change', asy
   await waitFor(() => expect(state.revokeIntroduction).toHaveBeenCalledWith(1, ''));
 });
 
+it('shows the loading indicator, not "no match", while a searched list loads', () => {
+  state.loading = true;
+  render(
+    <MemoryRouter initialEntries={['/?people.q=alex']}>
+      <PeopleManagement target={{ type: 'resource', id: 7 }} canManageIntroducers canManageIntroductions />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('progressbar')).toBeTruthy();
+  expect(screen.queryByText('No entries match your search')).toBeNull();
+});
 it('shows loading and fetch failure states without stale people', () => {
   state.loading = true;
   const view = mount();
   expect(screen.queryByText('Alex')).toBeNull();
-  expect(document.querySelector('[data-cy="people-loading-spinner"]')).toBeTruthy();
+  expect(screen.getByRole('progressbar')).toBeTruthy();
   view.unmount();
   state.error = true;
   mount();

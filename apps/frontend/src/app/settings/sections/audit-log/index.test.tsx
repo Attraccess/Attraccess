@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, UseAuditControllerMetaKeyFn } from '@attraccess/react-query-client';
@@ -117,6 +117,25 @@ function mount(queries: { retry: number | false; retryDelay?: number } = { retry
       </QueryClientProvider>
     </MemoryRouter>,
   );
+}
+/** Like `mount`, with a data router whose history the test can walk, as the browser's Back button does. */
+function mountWithDataRouter() {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: (
+          <QueryClientProvider client={client}>
+            <AuditLogSection />
+          </QueryClientProvider>
+        ),
+      },
+    ],
+    { initialEntries: ['/'] },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
 }
 async function inspect(id: number) {
   await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^Actions for .+ \\(#${id}\\)$`) }));
@@ -355,6 +374,30 @@ describe('audit admin workflows', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Newer' }));
     await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
     expect(screen.getByRole('button', { name: 'Older' })).toBeEnabled();
+  });
+
+  it('starts on the first page when Back restores the previous sort', async () => {
+    list.mockImplementation(async ({ beforeId }) => ({
+      items: [{ ...entry, id: beforeId ? 50 : 52 }],
+      nextCursor: beforeId ? null : 51,
+    }));
+    const router = mountWithDataRouter();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    await userEvent.click(screen.getByRole('columnheader', { name: /Time/ }));
+    await waitFor(() => expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ sortDirection: 'asc' })));
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    // Oldest first, the next page holds newer events.
+    await userEvent.click(screen.getByRole('button', { name: 'Newer' }));
+    await screen.findByRole('button', { name: /^Actions for .+ \(#50\)$/ });
+    expect(screen.getByText(/^Page 2/)).toBeInTheDocument();
+
+    await act(() => router.navigate(-1));
+
+    // The cursor of the oldest-first order means nothing newest first.
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    expect(screen.getByText(/^Page 1/)).toBeInTheDocument();
+    expect(list.mock.lastCall?.[0].beforeId).toBeUndefined();
+    expect(list.mock.lastCall?.[0].sortDirection).not.toBe('asc');
   });
 
   it('validates IDs before applying filters and preserves the current result on invalid input', async () => {

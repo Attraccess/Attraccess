@@ -1,7 +1,7 @@
 // Columns of the paired-reader tables: name, firmware, last connection and the row actions
 // FEATURE: reader tables sort and filter like every other table
 import { Chip } from '@heroui/react';
-import { ActivityIcon, ArrowRightIcon, PencilIcon, Trash2Icon } from 'lucide-react';
+import { ActivityIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import {
   DataTableColumn,
   TableRowActions,
@@ -11,6 +11,7 @@ import {
 import type { Attractap, AttractapConversionState, AttractapFirmware } from '@attraccess/react-query-client';
 import { isBleBridge } from '../bleBridge';
 import { ReaderSecurityChips } from '../secureConversion/ReaderSecurityChips';
+import { FirmwareChip } from './FirmwareChip';
 import de from './de.json';
 import en from './en.json';
 
@@ -19,25 +20,6 @@ interface AttractapReaderColumnsOptions {
   conversion: { readerId: number; state: AttractapConversionState } | null;
   onEdit: (readerId: number) => void;
   onDelete: (readerId: number) => Promise<unknown>;
-}
-
-function FirmwareChip({
-  reader,
-  firmwares,
-}: Readonly<{ reader: Attractap; firmwares: AttractapFirmware[] | undefined }>) {
-  const latestFirmware = firmwares?.find(
-    (firmware) => firmware.name === reader.firmware.name && firmware.variant === reader.firmware.variant,
-  );
-  if (!latestFirmware || reader.firmware.version === latestFirmware.version) {
-    return <Chip>v{reader.firmware.version}</Chip>;
-  }
-  return (
-    <Chip color="warning">
-      <span className="whitespace-nowrap">
-        v{reader.firmware.version} <ArrowRightIcon size={14} className="inline" /> v{latestFirmware.version}
-      </span>
-    </Chip>
-  );
 }
 
 export function useAttractapReaderColumns(options: AttractapReaderColumnsOptions): DataTableColumn<Attractap>[] {

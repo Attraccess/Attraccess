@@ -221,7 +221,11 @@ export function RfidCardList({ userId }: { userId?: number }) {
     enabled: userId !== undefined && canReadUser,
   });
 
-  const { data: cards, error: cardsError } = useGetAllCards({ query: { userId } }, undefined, {
+  const {
+    data: cards,
+    error: cardsError,
+    isLoading: isLoadingCards,
+  } = useGetAllCards({ query: { userId } }, undefined, {
     refetchInterval: 5000,
     enabled:
       (!license || license.modules.includes('attractap')) &&
@@ -288,7 +292,14 @@ export function RfidCardList({ userId }: { userId?: number }) {
         cardId={cardToDeleteId}
       />
 
-      <DataTable aria-label={t('nfcCards')} columns={columns} rows={cards} search data-cy="nfc-card-list-table" />
+      <DataTable
+        aria-label={t('nfcCards')}
+        columns={columns}
+        rows={cards}
+        isLoading={isLoadingCards}
+        search
+        data-cy="nfc-card-list-table"
+      />
     </>
   );
 }

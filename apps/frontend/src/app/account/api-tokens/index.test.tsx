@@ -241,3 +241,26 @@ it('offers plugin permission keys the owner holds and scopes a token to them', a
     }),
   );
 });
+it('sorts by the pressed column header and searches tokens on the server', async () => {
+  state.total = 1;
+  state.tokens = [{ id: 1, name: 'CI', permissionKeys: ['resources.view'], lastUsedAt: null, expiresAt: null }];
+  open();
+  // Without a sort the endpoint keeps its own order.
+  expect(state.query).toHaveBeenLastCalledWith({ query: { limit: 10, page: 1, search: undefined } });
+
+  await userEvent.click(screen.getByRole('columnheader', { name: /columns\.lastUsed/ }));
+  expect(state.query).toHaveBeenLastCalledWith({
+    query: { limit: 10, page: 1, search: undefined, sortBy: 'lastUsedAt', sortDirection: 'asc' },
+  });
+  await userEvent.click(screen.getByRole('columnheader', { name: /columns\.lastUsed/ }));
+  expect(state.query).toHaveBeenLastCalledWith({
+    query: { limit: 10, page: 1, search: undefined, sortBy: 'lastUsedAt', sortDirection: 'desc' },
+  });
+
+  fireEvent.change(screen.getByLabelText('searchPlaceholder'), { target: { value: ' deploy ' } });
+  await waitFor(() =>
+    expect(state.query).toHaveBeenLastCalledWith({
+      query: { limit: 10, page: 1, search: 'deploy', sortBy: 'lastUsedAt', sortDirection: 'desc' },
+    }),
+  );
+});

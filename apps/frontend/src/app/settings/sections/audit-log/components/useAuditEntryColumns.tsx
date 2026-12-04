@@ -7,7 +7,7 @@ import {
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { EyeIcon } from 'lucide-react';
-import { AuditEntryDto } from '@attraccess/react-query-client';
+import { AuditEntryDto, AuditSortField } from '@attraccess/react-query-client';
 import { useAuditDomainLabel } from '../useAuditDomainLabel';
 import { actor } from './actor';
 import { auditLabel } from './auditLabel';
@@ -16,7 +16,7 @@ import en from '../en.json';
 import de from '../de.json';
 
 /** Column ids the audit log API sorts by (`AuditSortField`). */
-export const AUDIT_TABLE_SORT_COLUMNS = ['at'] as const;
+export const AUDIT_TABLE_SORT_COLUMNS: readonly `${AuditSortField}`[] = ['at'];
 
 export function useAuditEntryColumns(onInspect: (entry: AuditEntryDto) => void): DataTableColumn<AuditEntryDto>[] {
   const { t } = useTranslations({ en, de });

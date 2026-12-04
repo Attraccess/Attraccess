@@ -1,7 +1,6 @@
 // The columns of a resource's usage history table, by resource type and what the viewer may see
 // FEATURE: the usage history sorts by its time and duration columns across all pages
 import { type ReactElement } from 'react';
-import { Chip } from '@heroui/react';
 import { Resource, ResourceUsage } from '@attraccess/react-query-client';
 import {
   AttraccessUser,
@@ -10,44 +9,15 @@ import {
   DurationDisplay,
   TFunction,
 } from '@attraccess/plugins-frontend-ui';
-import { DoorOpenIcon, LockIcon, MessageSquareText, UnlockIcon } from 'lucide-react';
 import { ContinuationLabel } from '../ContinuationLabel';
+import { DoorAction } from './DoorAction';
+import { SessionDuration } from './SessionDuration';
 
 export interface HistoryTableColumnOptions {
   showUser: boolean;
   renderProjectCell?: (session: ResourceUsage) => ReactElement;
   /** Shows the machine running time; `durationMs` reads it for a session (undefined while unknown). */
   operatingDuration?: { canView: boolean; durationMs: (session: ResourceUsage) => number | undefined };
-}
-
-function DoorAction({ session, resource, t }: Readonly<{ session: ResourceUsage; resource: Resource; t: TFunction }>) {
-  // An access-only door has a single action, Open, stored as a door unlock.
-  const actionKey = resource.accessOnly && session.usageAction === 'door.unlock' ? 'door.open' : session.usageAction;
-  return (
-    <div className="flex items-center gap-2 flex-row flex-grow w-full">
-      {session.usageAction === 'door.lock' && <LockIcon />}
-      {actionKey === 'door.unlock' && <UnlockIcon />}
-      {(actionKey === 'door.unlatch' || actionKey === 'door.open') && <DoorOpenIcon />}
-      {t('rows.door.action.' + actionKey)}
-    </div>
-  );
-}
-
-function SessionDuration({ session, t }: Readonly<{ session: ResourceUsage; t: TFunction }>) {
-  const hasNotes = ((session.startNotes || '') + (session.endNotes || '')).trim().length > 0;
-  return (
-    <div className="flex items-center gap-2">
-      <DurationDisplay
-        minutes={session.usageInMinutes >= 0 ? session.usageInMinutes : null}
-        alternativeText={
-          <Chip color="accent" variant="soft">
-            {t('rows.machine.inProgress')}
-          </Chip>
-        }
-      />
-      {hasNotes && <MessageSquareText className="w-4 h-4" role="img" aria-label={t('rows.machine.hasNotes')} />}
-    </div>
-  );
 }
 
 function machineColumns(

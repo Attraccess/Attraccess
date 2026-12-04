@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Spinner } from '@heroui/react';
-import { DataTable, EmptyState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { DataTable, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { PeopleRowActionsProps } from './PeopleRowActions';
 import { PersonRow } from './types';
 import { usePeopleColumns } from './usePeopleColumns';
@@ -26,22 +25,16 @@ export function PeopleTable(props: Readonly<PeopleTableProps>) {
     <DataTable
       aria-label={t('title')}
       columns={columns}
+      // No stale people while the list loads.
       rows={isLoading ? [] : rows}
+      isLoading={isLoading}
       getRowId={(row) => row.user.id}
       search
       toolbar={toolbar}
       isFiltered={isFiltered}
       onClearFilters={onClearFilters}
       urlPrefix="people"
-      emptyContent={
-        isLoading ? (
-          <div className="flex justify-center py-12">
-            <Spinner data-cy="people-loading-spinner" />
-          </div>
-        ) : (
-          <EmptyState message={t('emptyState')} />
-        )
-      }
+      emptyMessage={t('emptyState')}
     />
   );
 }

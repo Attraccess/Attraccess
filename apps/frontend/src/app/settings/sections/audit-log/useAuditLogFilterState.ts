@@ -27,6 +27,8 @@ export interface AuditLogFilterState {
   setToDateValid: (valid: boolean) => void;
 }
 
+const FIRST_PAGE: Array<number | undefined> = [undefined];
+
 /**
  * Shared by the audit filter form (edits the draft), the activity list/pager (reads the applied filters) and the export
  * button. Owned by the section, above the tabs: the form's disclosure and date-validity state lives here too, because
@@ -36,25 +38,28 @@ export interface AuditLogFilterState {
 export function useAuditLogFilterState(): AuditLogFilterState {
   const [filters, setFilters] = useState<AuditFilters>(emptyFilters);
   const [applied, setApplied] = useState<AuditFilters>(emptyFilters);
-  const [cursors, setCursors] = useState<Array<number | undefined>>([undefined]);
+  const [paging, setPaging] = useState<{ sortKey: string; cursors: Array<number | undefined> }>({
+    sortKey: '',
+    cursors: [undefined],
+  });
   const [filterError, setFilterError] = useState<string>();
   const [dateFieldResetCount, setDateFieldResetCount] = useState(0);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [advanced, setAdvanced] = useState(false);
   const [fromDateValid, setFromDateValid] = useState(true);
   const [toDateValid, setToDateValid] = useState(true);
-  const urlState = useTableUrlState({
+  const table = useTableUrlState({
     defaultSort: { column: 'at', direction: 'descending' },
     sortableColumns: AUDIT_TABLE_SORT_COLUMNS,
   });
-  // The cursors belong to one order: another sort starts on its first page.
-  const table: DataTableState = {
-    ...urlState,
-    setSort: (sort) => {
-      setCursors([undefined]);
-      urlState.setSort(sort);
-    },
-  };
+  // The cursors belong to one order: another sort, also one restored by Back or Forward, starts on its first page.
+  const sortKey = table.sort ? `${table.sort.column}:${table.sort.direction}` : '';
+  const cursors = paging.sortKey === sortKey ? paging.cursors : FIRST_PAGE;
+  const setCursors: Dispatch<SetStateAction<Array<number | undefined>>> = (next) =>
+    setPaging((current) => {
+      const currentCursors = current.sortKey === sortKey ? current.cursors : FIRST_PAGE;
+      return { sortKey, cursors: typeof next === 'function' ? next(currentCursors) : next };
+    });
   const updateFilter = (key: keyof AuditFilters, value: string) =>
     setFilters((current) => ({ ...current, [key]: value }));
   const clearFilters = () => {

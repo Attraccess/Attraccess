@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Permission, RoleWithUsageDto } from '@attraccess/react-query-client';
 import { Button, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useRbacCatalogTranslations } from '../../../../hooks/useRbacCatalogTranslations';
+import { RolePermissionsCell } from './RolePermissionsCell';
 import en from './en.json';
 import de from './de.json';
 
@@ -14,46 +15,6 @@ interface RoleColumnsOptions {
   permissions: Permission[] | undefined;
   onEdit: (role: RoleWithUsageDto) => void;
   onDelete: (role: RoleWithUsageDto) => void;
-}
-
-function RolePermissionsCell({ role, permissions, onEdit }: Readonly<{ role: RoleWithUsageDto } & RoleColumnsOptions>) {
-  const { t } = useTranslations({ en, de });
-  const { permissionLabel, roleName } = useRbacCatalogTranslations();
-  return (
-    <Tooltip>
-      <TooltipTrigger>
-        <Button
-          size="sm"
-          variant="ghost"
-          className="min-h-6 min-w-6 p-0"
-          aria-label={t('table.actions.viewPermissions', { role: roleName(role) })}
-          onPress={() => onEdit(role)}
-          data-cy={`roles-table-permissions-${role.key}`}
-        >
-          <Chip size="sm" variant="secondary" className="pointer-events-none min-h-6 min-w-6">
-            {role.rolePermissions?.length ?? 0}
-          </Chip>
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent showArrow>
-        <div className="max-w-64">
-          {(role.rolePermissions ?? []).length > 0 ? (
-            <ul className="list-disc pl-4 text-left">
-              {role.rolePermissions?.map(({ permissionKey }) => (
-                <li key={permissionKey}>
-                  {permissionLabel(
-                    permissions?.find((permission) => permission.key === permissionKey) ?? { key: permissionKey },
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            t('table.noPermissions')
-          )}
-        </div>
-      </TooltipContent>
-    </Tooltip>
-  );
 }
 
 export function useRoleColumns(options: RoleColumnsOptions): DataTableColumn<RoleWithUsageDto>[] {
@@ -108,7 +69,7 @@ export function useRoleColumns(options: RoleColumnsOptions): DataTableColumn<Rol
       className: 'hidden sm:table-cell text-center',
       sortable: true,
       sortValue: (role) => role.rolePermissions?.length ?? 0,
-      cell: (role) => <RolePermissionsCell role={role} {...options} />,
+      cell: (role) => <RolePermissionsCell role={role} permissions={options.permissions} onEdit={onEdit} />,
     },
     {
       id: 'users',

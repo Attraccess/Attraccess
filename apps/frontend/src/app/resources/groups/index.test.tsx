@@ -111,3 +111,26 @@ it('filters and searches groups and assigns a newly created group', async () => 
   await waitFor(() => expect(state.add).toHaveBeenCalledWith({ path: { groupId: 3, resourceId: 7 } }));
   expect(client.getQueryData(['resource', 7])).toMatchObject({ groups: [{ id: 1 }, { id: 3 }] });
 });
+it('lists the assigned groups first by default, each part alphabetically', () => {
+  const groups = state.groups;
+  state.groups = [
+    { id: 4, name: 'Assembly', description: '' },
+    { id: 1, name: 'Printers', description: '' },
+    { id: 2, name: 'Workshop', description: '' },
+    { id: 3, name: 'Ceramics', description: '' },
+  ];
+  try {
+    client.setQueryData(['resource', 7], { id: 7, name: 'Printer', groups: [state.groups[1], state.groups[3]] });
+    const { container } = mount();
+    const rows = [...container.querySelectorAll('[data-assigned]')];
+    // Ceramics (3) and Printers (1) are assigned; Assembly (4) and Workshop (2) are not.
+    expect(rows.map((row) => row.getAttribute('data-cy'))).toEqual([
+      'resource-group-row-3',
+      'resource-group-row-1',
+      'resource-group-row-4',
+      'resource-group-row-2',
+    ]);
+  } finally {
+    state.groups = groups;
+  }
+});

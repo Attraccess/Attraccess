@@ -9,13 +9,13 @@ import {
   type TFunction,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
-import { FormFieldType, FormSubmissionListItemDto } from '@attraccess/react-query-client';
+import { FormFieldType, FormSubmissionListItemDto, FormSubmissionSortField } from '@attraccess/react-query-client';
 import { FormImageAnswer } from '../images/FormImageAnswer';
 import en from '../en.json';
 import de from '../de.json';
 
 /** Column ids the submissions API sorts by (`FormSubmissionSortField`). */
-export const FORM_SUBMISSIONS_TABLE_SORT_COLUMNS = ['createdAt', 'action'] as const;
+export const FORM_SUBMISSIONS_TABLE_SORT_COLUMNS: readonly `${FormSubmissionSortField}`[] = ['createdAt', 'action'];
 
 type Answer = { value?: unknown; fieldDefinition?: { name?: string; position?: number; type?: FormFieldType } };
 

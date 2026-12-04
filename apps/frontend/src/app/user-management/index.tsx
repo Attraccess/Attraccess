@@ -1,11 +1,4 @@
-import {
-  PageAction,
-  PageHeader,
-  toApiSort,
-  useDebounce,
-  useTableUrlState,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { PageAction, PageHeader, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Button } from '@heroui/react';
 import { PaginatedUsersResponseDto, useFindMany, UserSortField, SortDirection } from '@attraccess/react-query-client';
 import { UserPlusIcon, Users } from 'lucide-react';
@@ -40,11 +33,10 @@ export function UserManagementPage() {
     assignRoleId,
     startRoleAssignment,
   } = filters;
-  const debouncedSearch = useDebounce(table.query, 300);
   const usersQuery = {
     limit: PAGE_SIZE,
     page: table.page,
-    search: debouncedSearch,
+    search: table.debouncedQuery.trim(),
     ...toApiSort<UserSortField, SortDirection>(table.sort),
     roleIds,
     excludeRoleIds,

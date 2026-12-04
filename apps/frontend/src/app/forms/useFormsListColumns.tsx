@@ -4,14 +4,14 @@ import { type DataTableColumn, TableRowActions, useTranslations } from '@attracc
 import { Chip } from '@heroui/react';
 import { PencilIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { FormListItemDto } from '@attraccess/react-query-client';
+import type { FormListItemDto, FormSortField } from '@attraccess/react-query-client';
 import { useScopeLabel } from './useScopeLabel';
 import { scopeChipColor } from './scopeChipColor';
 import en from './en.json';
 import de from './de.json';
 
 /** Column ids the forms list API sorts by (`FormSortField`). */
-export const FORMS_TABLE_SORT_COLUMNS = ['name', 'scope'] as const;
+export const FORMS_TABLE_SORT_COLUMNS: readonly `${FormSortField}`[] = ['name', 'scope'];
 
 export function useFormsListColumns(): DataTableColumn<FormListItemDto>[] {
   const { t } = useTranslations({ en, de });
