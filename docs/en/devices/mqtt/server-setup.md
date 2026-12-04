@@ -84,6 +84,12 @@ rabbitmq-plugins enable rabbitmq_mqtt
 
 RabbitMQ then accepts MQTT connections on port `1883` by default.
 
+For the [SCADA feed](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker), also switch on the plugin's Sparkplug mode in `rabbitmq.conf` and restart RabbitMQ; otherwise `spBv1.0/...` topics arrive as `spBv1/0/...`:
+
+```ini
+mqtt.sparkplug = true
+```
+
 ## Multiple Servers
 
 You can connect Attraccess to multiple MQTT brokers. This is useful when:
