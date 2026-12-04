@@ -20,6 +20,9 @@ import * as de from './resource-health-notification.de.json';
 
 const t = createTranslator({ en, de });
 
+/** A recovery is stored before it is reported; this long the grace period's end waits for that report. */
+const RECOVERY_REPORT_DELAY_MS = 10_000;
+
 interface PendingNotification {
   /** Identifies the report that scheduled it, so an outdated callback does nothing. */
   token: symbol;
@@ -27,6 +30,8 @@ interface PendingNotification {
   resource: Promise<NotifiedResource | null>;
   /** Unset while the resource is being read. */
   timer?: NodeJS.Timeout;
+  /** Set when the grace period ends: whether the problem was notified. */
+  notified?: Promise<boolean>;
 }
 
 /**
@@ -62,11 +67,9 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
         await this.notifyAfterGracePeriod(key, event);
         return;
       }
-      // A problem that is still waiting was never notified, so neither is its recovery.
-      const waiting = await superseded?.resource.catch((): null => null);
-      if (!waiting?.healthNotificationGracePeriodSeconds) {
-        await this.notify(event);
-      }
+      // A problem that was never notified has no recovery to notify; one that is going out is notified first.
+      if (superseded && !(await this.wasNotified(superseded))) return;
+      await this.notify(event);
     } catch (error) {
       this.logFailure(event.resourceId, error);
     }
@@ -83,6 +86,13 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
     clearTimeout(entry?.timer);
     this.pending.delete(key);
     return entry;
+  }
+
+  private async wasNotified(problem: PendingNotification): Promise<boolean> {
+    if (problem.notified) return problem.notified;
+    // Still waiting, unless the resource turns out to have no grace period.
+    const resource = await problem.resource.catch((): null => null);
+    return !resource?.healthNotificationGracePeriodSeconds;
   }
 
   private async notifyAfterGracePeriod(key: string, event: ResourceHealthChangedEvent): Promise<void> {
@@ -109,13 +119,26 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
 
     entry.timer = setTimeout(() => {
       if (!isCurrent()) return;
-      this.pending.delete(key);
-      void this.notifyIfStillUnhealthy(event).catch((error) => this.logFailure(event.resourceId, error));
+      // The entry stays until this is decided, so a recovery arriving meanwhile knows what happened.
+      entry.notified = this.notifyIfStillUnhealthy(event).catch((error) => {
+        this.logFailure(event.resourceId, error);
+        return true;
+      });
+      void entry.notified.then((notified) => {
+        if (!isCurrent()) return;
+        if (notified) {
+          forget();
+          return;
+        }
+        entry.timer = setTimeout(forget, RECOVERY_REPORT_DELAY_MS);
+        entry.timer.unref();
+      });
     }, graceSeconds * 1000);
     entry.timer.unref();
   }
 
-  private async notifyIfStillUnhealthy(event: ResourceHealthChangedEvent): Promise<void> {
+  /** False when there was no problem left to notify. */
+  private async notifyIfStillUnhealthy(event: ResourceHealthChangedEvent): Promise<boolean> {
     const entries = await this.healthStore.listForResource(event.resourceId);
     const current = entries.find((candidate) => candidate.identifier === event.identifier);
     const resource = await this.recipientStore.findResource(event.resourceId);
@@ -123,7 +146,7 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
       this.logger.debug(
         `Resource ${event.resourceId} "${event.identifier}" is gone or healthy again; skipping notifications`,
       );
-      return;
+      return false;
     }
 
     await this.notify(
@@ -136,6 +159,7 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
       ),
       resource,
     );
+    return true;
   }
 
   private async notify(event: ResourceHealthChangedEvent, known?: NotifiedResource | null): Promise<void> {

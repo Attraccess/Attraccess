@@ -122,6 +122,59 @@ describe('Resource health notification grace period', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it('sends nothing for a recovery that is stored but not yet reported as the grace period ends', async () => {
+    await listener.handleHealthChanged(down());
+    health.listForResource.mockResolvedValue([entry('printer', HEALTHY)]);
+    await wait(60);
+
+    await listener.handleHealthChanged(up());
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('does not wait forever for the report of that recovery', async () => {
+    await listener.handleHealthChanged(down());
+    health.listForResource.mockResolvedValue([entry('printer', HEALTHY)]);
+    await wait(70);
+
+    // Another API instance handled that recovery; a later one here is notified as usual.
+    await listener.handleHealthChanged(up());
+
+    expect(sent()).toEqual([expect.stringContaining('Resource recovered: Printer')]);
+  });
+
+  it('sends a recovery only after the problem that is still going out', async () => {
+    let finishProblem: () => void = () => undefined;
+    dispatch.mockImplementationOnce(() => new Promise<void>((resolve) => (finishProblem = resolve)));
+    await listener.handleHealthChanged(down());
+    await wait(60);
+
+    const recovery = listener.handleHealthChanged(up());
+    await wait(1);
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    finishProblem();
+    await recovery;
+
+    expect(sent()).toEqual([
+      'Resource degraded: Printer | Offline',
+      expect.stringContaining('Resource recovered: Printer'),
+    ]);
+  });
+
+  it('sends nothing for a recovery that arrives while the entry is being checked', async () => {
+    await listener.handleHealthChanged(down());
+    let finishCheck: (entries: unknown[]) => void = () => undefined;
+    health.listForResource.mockReturnValue(new Promise((resolve) => (finishCheck = resolve)));
+    await wait(60);
+
+    const recovery = listener.handleHealthChanged(up());
+    finishCheck([entry('printer', HEALTHY)]);
+    await recovery;
+
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
   it('times every source of a resource on its own', async () => {
     health.listForResource.mockResolvedValue([entry('printer'), entry('camera')]);
     await listener.handleHealthChanged(down('printer', 'Offline'));
