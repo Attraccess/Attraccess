@@ -135,8 +135,14 @@ export interface PluginAuditPrincipal {
 
 /**
  * An event no user started, such as a scheduled job or a reconciliation the plugin ran on its own. The audit log
- * shows "System" as the actor. Never attribute such an event to a user instead, and do not audit state changes the
- * plugin merely observed.
+ * shows "System" as the actor. Never attribute such an event to a user instead.
+ *
+ * Do not audit state changes the plugin merely observed (telemetry, a sensor value, a device going briefly quiet).
+ * The exception is a physical actuation or a security-relevant fact the plugin observed on a device it manages: a lock
+ * operated by key or keypad, a lock error or alarm, a door opened, another administrator added to the device, or a
+ * period the plugin could not observe. Those belong in the audit log as the device's actuation history. Record them
+ * with this system principal and name where they came from in a detail field (for example `origin`), never as an
+ * Attraccess user who did not act.
  */
 export interface PluginAuditSystemPrincipal {
   kind: 'system';
@@ -166,12 +172,58 @@ export interface PluginAuditEvent {
 /** Only `recorded` means the host durably accepted the event. */
 export type PluginAuditReceipt = { status: 'recorded' } | { status: 'unavailable' };
 
+/** Most entries one `query` returns. */
+export const PLUGIN_AUDIT_QUERY_MAX_LIMIT = 100;
+
+/**
+ * Reads the calling plugin's own audit entries. Every filter narrows the result; a filter naming another plugin's or
+ * a core domain, action or subject type matches nothing. Entries older than the configured retention are never
+ * returned.
+ */
+export interface PluginAuditQuery {
+  /** One of the plugin's declared domains. Without it, all of them. */
+  domain?: string;
+  action?: string;
+  /** Entries whose action starts with this prefix, e.g. `matter.lock_`. */
+  actionPrefix?: string;
+  outcome?: 'attempted' | 'succeeded' | 'failed';
+  subject?: { type: string; id?: number };
+  /** Inclusive time bounds. */
+  from?: Date;
+  to?: Date;
+  /** The `nextCursor` of the previous page. */
+  cursor?: string;
+  /** 1 to {@link PLUGIN_AUDIT_QUERY_MAX_LIMIT}; 50 by default. */
+  limit?: number;
+}
+
+/** One stored entry of the plugin, newest first in a page. */
+export interface PluginAuditEntry {
+  id: string;
+  at: Date;
+  domain: string;
+  action: string;
+  operationId: string;
+  outcome: 'attempted' | 'succeeded' | 'failed';
+  /** `system` for events no user started. */
+  actor: { kind: 'user'; userId: number } | { kind: 'system' };
+  subject: { type: string; id: number | null };
+  details: Readonly<Record<string, string | number | boolean | null>>;
+}
+
+/** `unavailable`: the audit store cannot be read now; the plugin must not treat it as "no entries". */
+export type PluginAuditPage =
+  { status: 'ok'; items: PluginAuditEntry[]; nextCursor: string | null } | { status: 'unavailable' };
+
 export interface PluginAuditContext {
   record(event: PluginAuditEvent): Promise<PluginAuditReceipt>;
+  /** Reads the plugin's own entries. Absent on hosts predating the plugin audit read API (ATT-1004). */
+  query?(query: PluginAuditQuery): Promise<PluginAuditPage>;
 }
 
 export interface PluginAuditHostProvider {
   record(event: PluginAuditEvent & { pluginId: string }): Promise<PluginAuditReceipt>;
+  query?(query: PluginAuditQuery & { pluginId: string }): Promise<PluginAuditPage>;
 }
 
 const dottedName = (prefix: string, value: unknown, maxLength: number): boolean => {

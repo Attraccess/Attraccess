@@ -1,6 +1,6 @@
 {
   "name": "shelly",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "main": {
     "backend": {
       "directory": "dist",
@@ -16,5 +16,5 @@
   "attraccessVersion": {
     "min": "2.0.0-beta.2"
   },
-  "permissions": ["PLUGIN_STORAGE"]
+  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS"]
 }

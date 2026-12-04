@@ -49,6 +49,13 @@ export function SetupPhaseView({
         </>
       );
     case 'done':
-      return <SetupResult outcome={phase.outcome} name={phase.name} passwordSet={!phase.info.auth_en} />;
+      return (
+        <SetupResult
+          outcome={phase.outcome}
+          name={phase.name}
+          passwordSet={!phase.info.auth_en}
+          passwordStored={phase.passwordStored}
+        />
+      );
   }
 }

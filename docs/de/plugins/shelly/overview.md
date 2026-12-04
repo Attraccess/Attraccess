@@ -11,7 +11,10 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
 ## Voraussetzungen
 
 - Attraccess 2.0 oder neuer und das Plugin `shelly`, installiert wie unter
-  [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigung `PLUGIN_STORAGE` für seine eigenen Tabellen.
+  [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigung `PLUGIN_STORAGE` für seine eigenen Tabellen
+  und `MANAGE_SECRETS`, um Admin-Passwörter der Geräte verschlüsselt zu speichern. Version 0.4.0 hat `MANAGE_SECRETS`
+  hinzugefügt: Eine Administratorin oder ein Administrator muss die Berechtigung beim Update bestätigen, denn
+  automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -24,22 +27,52 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
 ## Wo es erscheint
 
 **Shelly** in der Seitenleiste öffnet die Seite **Shelly-Geräte**, eine Tabelle mit Gerät, Adresse, Modell,
-Authentifizierungsstatus und Firmware.
+Authentifizierungsstatus und Firmware. Bei einem Gerät mit Authentifizierung zeigt die Spalte, ob Attraccess sein
+Admin-Passwort hat: **Passwort hinterlegt**, **Passwort fehlt** oder **Passwort abgelehnt**.
+
+## Admin-Passwörter
+
+Attraccess speichert das Admin-Passwort eines geschützten Geräts einmal und verwendet es für jeden Aufruf, der es
+braucht: Geräteinformationen, Firmware-Prüfung und -Update sowie das Ändern des Passworts. Sie werden nicht erneut
+danach gefragt.
+
+- Das Passwort wird vor dem Speichern am Gerät geprüft. Ein falsches Passwort wird abgelehnt; ein nicht erreichbares
+  Gerät lässt sich erst freischalten, wenn es wieder antwortet.
+- Es wird verschlüsselt auf dem Server gespeichert (mit einem Schlüssel, der aus `AUTH_SESSION_SECRET` des Servers
+  abgeleitet wird), und es wird nie angezeigt, zurückgegeben oder exportiert. Es gibt ein Passwort pro Gerät für alle,
+  die Ressourcen verwalten dürfen. Der Benutzername ist immer `admin`.
+- Ein geschütztes Gerät ohne hinterlegtes Passwort bietet in seinem Menü nur **Admin-Passwort hinterlegen** und
+  **Gerät löschen** an. **Admin-Passwort hinterlegen** prüft das Gerät erneut, prüft das Passwort und speichert es. Hat
+  das Gerät keine Authentifizierung mehr (zum Beispiel nach einem Zurücksetzen), wird nichts gespeichert und das Gerät
+  ist freigeschaltet.
+- Lehnt das Gerät das hinterlegte Passwort ab (es wurde außerhalb von Attraccess geändert oder das Gerät
+  zurückgesetzt), schlägt der Aufruf fehl, die Zeile zeigt **Passwort abgelehnt**, und nur
+  **Admin-Passwort hinterlegen** und **Gerät löschen** bleiben. Dasselbe passiert, wenn sich das Passwort nicht mehr
+  entschlüsseln lässt, zum Beispiel nachdem sich `AUTH_SESSION_SECRET` geändert hat.
+- Findet Attraccess ein Gerät ohne Authentifizierung (zum Beispiel nach einem Zurücksetzen), verwirft es das
+  hinterlegte Passwort. Bekommt das Gerät wieder ein Passwort, zeigt es **Passwort fehlt**, bis Sie das neue hinterlegen.
+- Das hinterlegte Passwort wird nur so gesendet, wie es die Generation des Geräts erwartet (Gen1 Basic, ab Gen2
+  Digest). Findet eine Prüfung unter der Adresse ein Gerät einer anderen Generation, verwirft Attraccess das
+  hinterlegte Passwort ebenfalls.
+- Über **Suchen** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es über das Menü des Geräts.
 
 ## Was Sie tun können
 
 - **Über Bluetooth einrichten:** Nehmen Sie ein zurückgesetztes Gerät aus Ihrem Browser heraus in Ihr WLAN auf, siehe
   [Neues Gerät über Bluetooth einrichten](#neues-gerät-über-bluetooth-einrichten).
 - **Gerät hinzufügen:** Geben Sie die IP-Adresse des Geräts ein. Attraccess prüft `GET /shelly`, um Generation und
-  Modell zu erkennen. Der Name ist optional.
+  Modell zu erkennen. Der Name ist optional. Bei einem Gerät mit Authentifizierung können Sie zusätzlich sein
+  **Admin-Passwort** angeben: Attraccess prüft es am Gerät und speichert es. Ist das Passwort falsch (oder antwortet
+  das Gerät nicht), wird nichts hinzugefügt, damit Sie es korrigieren können. Ohne Passwort wird das Gerät mit
+  **Passwort fehlt** hinzugefügt.
 - **Suchen:** Der Bereich **Geräte suchen** lauscht auf Geräte, die sich per mDNS melden, und prüft danach jede Adresse
   eines Subnetzes. Lassen Sie das Subnetz leer, um die eigenen Netze des Servers zu durchsuchen. Erlaubt sind nur
   private Bereiche bis höchstens /22. Alles Gefundene wird ins Register übernommen.
 - **Geräteinformationen anzeigen:** Name, Generation, Zeitzone, Betriebszeit, Netzwerk und WLAN-Signal sowie der
-  Ausgangszustand mit Leistung, Spannung und Stromstärke. Ein Gerät mit Authentifizierung fragt zuerst nach seinem Admin-Passwort.
+  Ausgangszustand mit Leistung, Spannung und Stromstärke.
 - **Admin-Passwort festlegen:** Legen Sie das Admin-Passwort fest oder ändern Sie es; es schützt die lokale
-  Weboberfläche und API des Geräts. Ist für das Gerät bereits die Authentifizierung aktiviert, geben Sie zusätzlich das
-  aktuelle Passwort ein.
+  Weboberfläche und API des Geräts. Nur das neue Passwort wird abgefragt: Attraccess meldet sich mit dem hinterlegten
+  an und speichert danach das neue.
 - **Firmware verwalten:** Prüfen Sie, ob im stabilen oder im Beta-Kanal Firmware-Aktualisierungen
   verfügbar sind, und installieren Sie sie. Das Gerät startet
   beim Update neu und ist kurz offline.
@@ -50,7 +83,8 @@ Authentifizierungsstatus und Firmware.
 
 Ein zurückgesetzter Shelly ist nicht in Ihrem Netzwerk, daher erreicht Attraccess ihn nicht per IP-Adresse.
 **Über Bluetooth einrichten** verbindet sich aus Ihrem Browser mit dem Gerät, vergibt ein Admin-Passwort, trägt Ihr
-WLAN ein und fügt das Gerät dem Register hinzu.
+WLAN ein, fügt das Gerät dem Register hinzu und hinterlegt sein Admin-Passwort, sodass das Gerät ohne weitere Abfrage
+einsatzbereit ist.
 
 **Voraussetzungen**
 
@@ -79,17 +113,22 @@ WLAN ein und fügt das Gerät dem Register hinzu.
    es aktiviert, außer Sie nutzen das Gerät als BLU- oder BTHome-Gateway. Solange Bluetooth an ist, kann jeder in der
    Nähe versuchen, sich zu verbinden.
 6. Wählen Sie **Einrichtung starten**. Attraccess setzt das Admin-Passwort, konfiguriert das WLAN, wartet bis zu 60
-   Sekunden auf eine IP-Adresse, fügt das Gerät dem Register hinzu und schaltet danach auf Wunsch Bluetooth aus. Lassen
-   Sie den Bereich geöffnet, bis alles abgeschlossen ist.
+   Sekunden auf eine IP-Adresse, fügt das Gerät dem Register hinzu, hinterlegt sein Admin-Passwort und schaltet danach
+   auf Wunsch Bluetooth aus. Lassen Sie den Bereich geöffnet, bis alles abgeschlossen ist.
 
 **Gut zu wissen**
 
-- WLAN- und Admin-Passwort gehen aus Ihrem Browser direkt über Bluetooth an das Gerät. Sie werden nicht an den
+- Das WLAN-Passwort geht aus Ihrem Browser direkt über Bluetooth an das Gerät. Es wird nicht an den
   Attraccess-Server gesendet, nicht gespeichert und nicht protokolliert.
+- Das Admin-Passwort geht ebenfalls über Bluetooth an das Gerät. Sobald das Gerät hinzugefügt ist, sendet Ihr Browser
+  es zusätzlich an den Attraccess-Server, der es am Gerät prüft und verschlüsselt speichert (siehe
+  [Admin-Passwörter](#admin-passwörter)). Schlägt das fehl, wird die Einrichtung trotzdem abgeschlossen; hinterlegen
+  Sie das Passwort später über **Admin-Passwort hinterlegen** im Menü des Geräts.
 - Muss das Gerät neu starten, um die WLAN-Einstellungen zu übernehmen, startet es neu und wird noch nicht hinzugefügt.
-  Fügen Sie es mit **Suchen** oder **Gerät hinzufügen** hinzu, sobald es online ist. Bluetooth bleibt in diesem Fall an.
-- Ist ein Gerät mit dieser IP-Adresse bereits im Register, wird nichts hinzugefügt. Bluetooth wird trotzdem
-  ausgeschaltet, wenn Sie das gewünscht haben.
+  Fügen Sie es mit **Suchen** oder **Gerät hinzufügen** hinzu, sobald es online ist, und hinterlegen Sie dann sein
+  Admin-Passwort. Bluetooth bleibt in diesem Fall an.
+- Ist ein Gerät mit dieser IP-Adresse bereits im Register, wird nichts hinzugefügt, aber das neue Admin-Passwort wird
+  für dieses Gerät hinterlegt. Bluetooth wird trotzdem ausgeschaltet, wenn Sie das gewünscht haben.
 - Bricht die Bluetooth-Verbindung ab, wählen Sie **Von vorn beginnen**. Ein Gerät, das bereits Ihrem WLAN beigetreten ist, fügen Sie
   mit **Suchen** hinzu.
 - Lehnt das Gerät das Ausschalten von Bluetooth ab, bleibt es eingerichtet und registriert. Schalten Sie Bluetooth in

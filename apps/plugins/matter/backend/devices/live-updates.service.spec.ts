@@ -39,9 +39,10 @@ describe('MatterLiveUpdatesService', () => {
   });
   afterEach(() => h.close());
 
-  it('registers the devices and device-state topics', () => {
+  it('registers the devices, device-state and device-health topics', () => {
     expect(topics['devices']).toMatchObject({ topic: 'devices', identifier: 'none' });
     expect(topics['device-state']).toMatchObject({ topic: 'device-state', identifier: 'required' });
+    expect(topics['device-health']).toMatchObject({ topic: 'device-health', identifier: 'required' });
   });
 
   it('degrades to polling on a host without live updates instead of failing to start', () => {
@@ -51,7 +52,7 @@ describe('MatterLiveUpdatesService', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('unregisters both topics on shutdown', () => {
+  it('unregisters every topic on shutdown', () => {
     const service = new MatterLiveUpdatesService(
       { liveUpdates: { register: () => unregister } } as unknown as PluginContext,
       h.bus,
@@ -59,7 +60,7 @@ describe('MatterLiveUpdatesService', () => {
     );
     service.onModuleInit();
     service.onModuleDestroy();
-    expect(unregister).toHaveBeenCalledTimes(2);
+    expect(unregister).toHaveBeenCalledTimes(3);
   });
 
   describe('authorize', () => {
@@ -99,6 +100,23 @@ describe('MatterLiveUpdatesService', () => {
         await expect(subscribe('not-a-uuid', who)).rejects.toBeInstanceOf(ForbiddenException);
       }
       expect(getEndpoint).not.toHaveBeenCalled();
+    });
+
+    it("lets readers follow an existing node's health and history, and refuses others before any lookup", async () => {
+      await h.reconcile(inventory('1', [node('5')]));
+      const nodeRow = await h.one('nodes', { nodeId: '5' });
+      const subscribe = (identifier: string | undefined, who = user(READ)) =>
+        Promise.resolve(topics['device-health'].authorize({ topic: 'device-health', identifier }, who));
+      const getNode = jest.spyOn(h.lifecycle, 'getNode');
+
+      for (const who of [user([]), user(['thread.network.read']), user(['matter.devices.manage'])]) {
+        await expect(subscribe(nodeRow.id, who)).rejects.toBeInstanceOf(ForbiddenException);
+      }
+      expect(getNode).not.toHaveBeenCalled();
+      await expect(subscribe(nodeRow.id)).resolves.toBeUndefined();
+      await expect(subscribe(undefined)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(subscribe('not-a-uuid')).rejects.toBeInstanceOf(NotFoundException);
+      await expect(subscribe('3f2c8a0e-6b7d-4c19-9d3f-0a1b2c3d4e5f')).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 

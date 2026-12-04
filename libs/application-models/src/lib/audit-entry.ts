@@ -43,6 +43,8 @@ export type AuditSortField = (typeof AUDIT_SORT_FIELDS)[number];
 /** Filters of the audit listing. `notBefore` is the retention cutoff; every filter narrows the result. */
 export interface AuditEntryFilter extends ListSort<AuditSortField> {
   notBefore: Date;
+  /** Only entries a plugin recorded: the plugin audit read API is scoped by it. */
+  pluginId?: string;
   domain?: string;
   action?: string;
   outcome?: AuditOutcome;

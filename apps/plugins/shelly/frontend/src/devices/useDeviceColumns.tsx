@@ -16,6 +16,7 @@ export interface DeviceColumnsOptions {
   setInfoDevice: (device: ShellyDevice) => void;
   setFirmwareDevice: (device: ShellyDevice) => void;
   setAuthDevice: (device: ShellyDevice) => void;
+  setStorePasswordDevice: (device: ShellyDevice) => void;
   onDelete: (device: ShellyDevice) => Promise<void>;
   withRowBusy: (id: number, action: () => Promise<unknown>) => Promise<void>;
 }
@@ -28,6 +29,7 @@ export function useDeviceColumns({
   setInfoDevice,
   setFirmwareDevice,
   setAuthDevice,
+  setStorePasswordDevice,
   onDelete,
   withRowBusy,
 }: DeviceColumnsOptions): DataTableColumn<ShellyDevice>[] {
@@ -98,9 +100,10 @@ export function useDeviceColumns({
       header: t('devices.auth'),
       className: 'sh:hidden sh:sm:table-cell',
       sortable: true,
-      sortValue: (device) => device.authState,
+      // Groups by auth state, then by whether a password is stored.
+      sortValue: (device) => `${device.authState}:${device.adminPasswordState ?? ''}`,
       cellClassName: 'sh:whitespace-nowrap',
-      cell: (device) => <AuthChip state={device.authState} />,
+      cell: (device) => <AuthChip device={device} />,
     },
     {
       id: 'firmware',
@@ -121,6 +124,7 @@ export function useDeviceColumns({
           onInfo={() => setInfoDevice(device)}
           onFirmware={() => setFirmwareDevice(device)}
           onAuth={() => setAuthDevice(device)}
+          onStorePassword={() => setStorePasswordDevice(device)}
           onReprobe={() => withRowBusy(device.id, () => reprobeDevice(device.id))}
           onDelete={() => onDelete(device)}
         />

@@ -4,7 +4,7 @@
 // through the record port (`context.storage`, requires the PLUGIN_STORAGE permission declared in plugin.json).
 import { Inject, Injectable } from '@nestjs/common';
 import type { PluginContext, PluginStorageTablesApi } from '@attraccess/plugins-backend-sdk';
-import { shellyStorage, type ShellyDevice } from './storage';
+import { shellyStorage, type AdminPasswordState, type ShellyDevice, type ShellyDeviceRow } from './storage';
 import type { AuthState } from '../types';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
@@ -19,6 +19,35 @@ export interface DeviceProbeFields {
   authState: AuthState;
   lastProbeAt: string | null;
   lastProbeError: string | null;
+}
+
+/** The encrypted admin password of a device, as stored. Server-side only. */
+export interface StoredAdminPassword {
+  encrypted: string;
+  username: string;
+}
+
+/**
+ * A device seen without auth (factory reset, auth switched off) has no password, so a stored one is stale: drop it.
+ * Otherwise a device that turns auth on again would show "Password stored" and keep its actions while every call fails.
+ */
+function clearedPasswordWhenOpen(
+  authState: AuthState,
+): Partial<Pick<ShellyDeviceRow, 'adminPasswordEncrypted' | 'adminUsername' | 'adminPasswordStatus'>> {
+  return authState === 'none' ? { adminPasswordEncrypted: null, adminUsername: null, adminPasswordStatus: null } : {};
+}
+
+/** The state the API reports: only a stored, not rejected ciphertext counts as `stored`. */
+export function adminPasswordStateOf(row: ShellyDeviceRow): AdminPasswordState {
+  if (row.adminPasswordStatus === 'rejected') return 'rejected';
+  return row.adminPasswordEncrypted && row.adminPasswordStatus === 'stored' ? 'stored' : 'missing';
+}
+
+/** Strips the credential columns from a row and adds the derived password state. */
+export function toPublicDevice(row: ShellyDeviceRow): ShellyDevice {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { adminPasswordEncrypted, adminUsername, adminPasswordStatus, ...device } = row;
+  return { ...device, adminPasswordState: adminPasswordStateOf(row) };
 }
 
 @Injectable()
@@ -43,18 +72,33 @@ export class DeviceRegistryService {
         { field: 'id', direction: 'asc' },
       ],
     });
-    return rows as ShellyDevice[];
+    return (rows as ShellyDeviceRow[]).map(toPublicDevice);
+  }
+
+  private async findRow(id: number): Promise<ShellyDeviceRow | null> {
+    return (await this.devices.findOne({ where: { id } })) as ShellyDeviceRow | null;
   }
 
   async findById(id: number): Promise<ShellyDevice | null> {
-    return (await this.devices.findOne({ where: { id } })) as ShellyDevice | null;
+    const row = await this.findRow(id);
+    return row ? toPublicDevice(row) : null;
   }
 
   async findByIp(ipAddress: string): Promise<ShellyDevice | null> {
-    return (await this.devices.findOne({ where: { ipAddress } })) as ShellyDevice | null;
+    const row = (await this.devices.findOne({ where: { ipAddress } })) as ShellyDeviceRow | null;
+    return row ? toPublicDevice(row) : null;
   }
 
-  async create(input: { name: string; ipAddress: string } & DeviceProbeFields): Promise<ShellyDevice> {
+  /** The stored admin password of a device, or null when none is usable (missing or rejected). */
+  async findAdminPassword(id: number): Promise<StoredAdminPassword | null> {
+    const row = await this.findRow(id);
+    if (!row?.adminPasswordEncrypted || adminPasswordStateOf(row) !== 'stored') return null;
+    return { encrypted: row.adminPasswordEncrypted, username: row.adminUsername ?? 'admin' };
+  }
+
+  async create(
+    input: { name: string; ipAddress: string; adminPassword?: StoredAdminPassword } & DeviceProbeFields,
+  ): Promise<ShellyDevice> {
     const now = new Date().toISOString();
     const row = await this.devices.insert({
       name: input.name,
@@ -64,13 +108,20 @@ export class DeviceRegistryService {
       authState: input.authState,
       lastProbeAt: input.lastProbeAt,
       lastProbeError: input.lastProbeError,
+      adminPasswordEncrypted: input.adminPassword?.encrypted ?? null,
+      adminUsername: input.adminPassword?.username ?? null,
+      adminPasswordStatus: input.adminPassword ? 'stored' : null,
       createdAt: now,
       updatedAt: now,
     });
-    return row as ShellyDevice;
+    return toPublicDevice(row as ShellyDeviceRow);
   }
 
   async updateProbe(id: number, patch: DeviceProbeFields): Promise<void> {
+    // A different generation on the same address is another device: its password is not ours to send there.
+    const before = await this.findRow(id);
+    const otherDevice =
+      before?.generation != null && patch.generation != null && before.generation !== patch.generation;
     await this.devices.update(
       { id },
       {
@@ -79,13 +130,42 @@ export class DeviceRegistryService {
         authState: patch.authState,
         lastProbeAt: patch.lastProbeAt,
         lastProbeError: patch.lastProbeError,
+        ...clearedPasswordWhenOpen(otherDevice ? 'none' : patch.authState),
         updatedAt: new Date().toISOString(),
       },
     );
   }
 
   async updateAuthState(id: number, authState: AuthState): Promise<void> {
-    await this.devices.update({ id }, { authState, updatedAt: new Date().toISOString() });
+    await this.devices.update(
+      { id },
+      { authState, ...clearedPasswordWhenOpen(authState), updatedAt: new Date().toISOString() },
+    );
+  }
+
+  /** Stores a verified, encrypted admin password; the device is known to require it. */
+  async saveAdminPassword(id: number, password: StoredAdminPassword): Promise<void> {
+    await this.devices.update(
+      { id },
+      {
+        authState: 'required',
+        adminPasswordEncrypted: password.encrypted,
+        adminUsername: password.username,
+        adminPasswordStatus: 'stored',
+        updatedAt: new Date().toISOString(),
+      },
+    );
+  }
+
+  /**
+   * The device refused the stored password (or it cannot be decrypted): drop it until a new one is stored. Only when
+   * `encrypted` is still the stored ciphertext, so a call that started before a password change cannot wipe the new one.
+   */
+  async markAdminPasswordRejected(id: number, encrypted: string): Promise<void> {
+    await this.devices.update(
+      { id, adminPasswordEncrypted: encrypted },
+      { adminPasswordEncrypted: null, adminPasswordStatus: 'rejected', updatedAt: new Date().toISOString() },
+    );
   }
 
   async delete(id: number): Promise<void> {

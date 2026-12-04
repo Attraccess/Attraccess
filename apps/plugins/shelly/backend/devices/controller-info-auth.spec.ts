@@ -16,16 +16,26 @@ describe('ShellyController ATT-498 device info and auth', () => {
     getDeviceInfo: jest.fn(),
     setAdminPassword: jest.fn(),
   };
+  const credentials = {
+    callDevice: jest.fn(),
+    encrypt: jest.fn(),
+    store: jest.fn(),
+  };
   let controller: ShellyController;
 
   beforeEach(() => {
     jest.resetAllMocks();
+    credentials.callDevice.mockImplementation((device, call) =>
+      call({ ipAddress: device.ipAddress, generation: device.generation }),
+    );
+    credentials.encrypt.mockReturnValue({ encrypted: 'cipher', username: 'admin' });
     controller = new ShellyController(
       registry as never,
       probe as never,
       discovery as never,
       deviceApi as never,
       {} as never,
+      credentials as never,
     );
   });
 
@@ -38,41 +48,40 @@ describe('ShellyController ATT-498 device info and auth', () => {
       fetchedAt: 'now',
     });
 
-    await expect(controller.info(1, {})).resolves.toEqual({
+    await expect(controller.info(1)).resolves.toEqual({
       generation: 2,
       status: { ok: true },
       config: { name: 'Relay' },
       fetchedAt: 'now',
     });
-    expect(deviceApi.getDeviceInfo).toHaveBeenCalledWith({
-      ipAddress: '192.168.1.20',
-      generation: 2,
-      username: undefined,
-      currentPassword: undefined,
-    });
+    expect(deviceApi.getDeviceInfo).toHaveBeenCalledWith({ ipAddress: '192.168.1.20', generation: 2 });
   });
 
-  it('sets the admin password and marks auth required', async () => {
+  it('sets the admin password with the stored one and stores the new one', async () => {
     const updated = { id: 1, ipAddress: '192.168.1.21', generation: 1, authState: 'required' };
     registry.findById
       .mockResolvedValueOnce({ id: 1, ipAddress: '192.168.1.21', generation: 1 })
       .mockResolvedValueOnce(updated);
+    credentials.callDevice.mockImplementation((device, call) =>
+      call({ ipAddress: device.ipAddress, generation: device.generation, username: 'admin', currentPassword: 'old' }),
+    );
 
-    await expect(controller.setAuth(1, { password: 'secret', currentPassword: 'old' })).resolves.toBe(updated);
+    await expect(controller.setAuth(1, { password: ' secret ' })).resolves.toBe(updated);
+    expect(credentials.encrypt).toHaveBeenCalledWith('secret');
     expect(deviceApi.setAdminPassword).toHaveBeenCalledWith({
       ipAddress: '192.168.1.21',
       generation: 1,
-      username: undefined,
+      username: 'admin',
       currentPassword: 'old',
       password: 'secret',
     });
-    expect(registry.updateAuthState).toHaveBeenCalledWith(1, 'required');
+    expect(credentials.store).toHaveBeenCalledWith(1, { encrypted: 'cipher', username: 'admin' });
   });
 
   it('throws not found for missing devices', async () => {
     registry.findById.mockResolvedValue(null);
 
-    await expect(controller.info(404, {})).rejects.toBeInstanceOf(NotFoundException);
+    await expect(controller.info(404)).rejects.toBeInstanceOf(NotFoundException);
   });
   it('validates manual registration and persists successful probe metadata', async () => {
     await expect(controller.add({ ipAddress: ' ' })).rejects.toBeInstanceOf(BadRequestException);

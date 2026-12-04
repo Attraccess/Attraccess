@@ -338,6 +338,160 @@ export const subscriptionSchema = z.strictObject({
 });
 export const subscriptionParamsSchema = z.strictObject({ subscriptionId: uuidSchema });
 
+/**
+ * The sidecar subscribes to every commissioned node itself (all attributes plus urgent events) and re-establishes the
+ * subscription after a loss. `subscriptions.create` and `subscriptions.delete` stay unsupported: the plugin reads the
+ * managed subscriptions' health instead.
+ */
+export const connectionStateSchema = z.enum(['connected', 'reconnecting', 'disconnected', 'discovering']);
+/** Why the health last changed. A code only. */
+export const healthReasonSchema = z.enum([
+  'subscription_established',
+  'subscription_lost',
+  'subscription_alive',
+  'connected',
+  'reconnecting',
+  'disconnected',
+  'discovery_pending',
+  'check_in_missed',
+  'checked_in',
+  'peer_left',
+  'node_restarted',
+  'unknown',
+]);
+/** Intermittently connected device (ICD) facts: they decide how long silence is normal. */
+export const icdFactsSchema = z.strictObject({
+  /** `lit`: long idle time, the device may sleep for hours and checks in. `sit`: short idle time. */
+  operatingMode: z.enum(['sit', 'lit']).nullable(),
+  idleModeDurationSec: z.int().min(0).max(0xffff_ffff).nullable(),
+  /**
+   * How long a LIT device may go between check-ins when nobody answers them (`MaximumCheckInBackoff`, at least the idle
+   * mode duration). Absent from devices and sidecars that do not report it.
+   */
+  maximumCheckInBackoffSec: z.int().min(0).max(0xffff_ffff).nullable().optional(),
+  activeModeDurationMs: z.int().min(0).max(0xffff_ffff).nullable(),
+  /** The controller is registered for check-in messages. */
+  checkInRegistered: z.boolean(),
+  /** Session parameters the device reported: how often it polls while idle and while active. */
+  sessionIdleIntervalMs: z.int().min(0).max(0xffff_ffff).nullable(),
+  sessionActiveIntervalMs: z.int().min(0).max(0xffff_ffff).nullable(),
+});
+export type IcdFacts = z.infer<typeof icdFactsSchema>;
+/** Health of the managed subscription to one node. Also the payload of the `subscription.report` event. */
+export const nodeHealthSchema = z.strictObject({
+  fabricId: matterId64Schema,
+  nodeId: matterId64Schema,
+  connectionState: connectionStateSchema,
+  subscriptionActive: z.boolean(),
+  /** The negotiated maximum report interval while a subscription is active. */
+  maxIntervalSec: z.int().min(1).max(0xffff).nullable(),
+  /** The device may sleep: an ICD, a sleepy Thread end device or a battery device. */
+  intermittent: z.boolean(),
+  icd: icdFactsSchema.nullable(),
+  /** The last data report (attribute or event) the subscription delivered. */
+  lastReportAt: timestampSchema.nullable(),
+  /** The last sign of life: a report, an empty keep-alive report or a check-in. */
+  lastAliveAt: timestampSchema.nullable(),
+  /** The highest event number the sidecar has seen from the node. */
+  maxEventNumber: matterId64Schema.nullable(),
+  reason: healthReasonSchema,
+  changedAt: timestampSchema,
+});
+export type NodeHealth = z.infer<typeof nodeHealthSchema>;
+export const subscriptionStatusListSchema = z.strictObject({
+  /** The sidecar manages the subscriptions; consumers do not create their own. */
+  managed: z.literal(true),
+  fabricId: matterId64Schema.nullable(),
+  nodes: z.array(nodeHealthSchema).max(1_000),
+});
+
+/** A bounded JSON attribute value: structured values (lists, structs) stay bounded. */
+export const attributeValueSchema = z.union([
+  z.string().max(1_024),
+  z.number(),
+  z.boolean(),
+  z.null(),
+  z.array(z.unknown()).max(64),
+  z.record(z.string(), z.unknown()),
+]);
+export const attributeSnapshotSchema = z.strictObject({
+  endpointId: endpointIdSchema,
+  clusterId: clusterIdSchema,
+  attributeId: clusterIdSchema,
+  value: attributeValueSchema,
+});
+export const MAX_SNAPSHOT_ATTRIBUTES = 2_000;
+/** The values the sidecar holds for one node right now, from its subscription cache. */
+export const nodeStateSnapshotSchema = z.strictObject({
+  fabricId: matterId64Schema,
+  nodeId: matterId64Schema,
+  health: nodeHealthSchema,
+  /** The profile clusters only (on/off, level, sensors, door lock, power source, administrators). */
+  attributes: z.array(attributeSnapshotSchema).max(MAX_SNAPSHOT_ATTRIBUTES),
+  /** True when the node had more values than fit. */
+  truncated: z.boolean(),
+  /** When the sidecar took the snapshot. Values were current at the node's `lastReportAt`. */
+  takenAt: timestampSchema,
+});
+export type NodeStateSnapshot = z.infer<typeof nodeStateSnapshotSchema>;
+export const nodeStateListSchema = z.strictObject({
+  fabricId: matterId64Schema.nullable(),
+  nodes: z.array(nodeStateSnapshotSchema).max(1_000),
+});
+
+export const eventPrioritySchema = z.enum(['debug', 'info', 'critical']);
+/** One Matter event of one node. Stable identity: (fabricId, nodeId, eventNumber). */
+export const deviceEventPayloadSchema = z.strictObject({
+  fabricId: matterId64Schema,
+  nodeId: matterId64Schema,
+  endpointId: endpointIdSchema,
+  clusterId: clusterIdSchema,
+  eventId: clusterIdSchema,
+  /** Monotonic per node and preserved across restarts of the device. A decimal string: it is 64 bits. */
+  eventNumber: matterId64Schema,
+  priority: eventPrioritySchema,
+  /** Wall-clock time the device stamped, when it has one. */
+  deviceTimestamp: timestampSchema.nullable(),
+  /** Milliseconds since the device booted, for devices without a clock. */
+  systemTimestampMs: z.int().min(0).nullable(),
+  /** When the sidecar received the event. */
+  receivedAt: timestampSchema,
+  /** The event's fields, JSON-normalised: 64-bit numbers as decimal strings, bytes as hex. Null when too large. */
+  data: z.record(z.string(), z.unknown()).nullable(),
+  /** `subscription`: delivered live. `read`: recovered by an explicit read from `eventMin`. */
+  source: z.enum(['subscription', 'read']),
+  /** Delivered by the initial report of a new subscription, not observed as it happened. */
+  priming: z.literal(true).optional(),
+});
+export type DeviceEventPayload = z.infer<typeof deviceEventPayloadSchema>;
+
+export const MAX_EVENT_READ_EVENTS = 500;
+export const eventReadRequestSchema = z.strictObject({
+  /** The first event number to read; the device returns every event it still holds from there. */
+  eventMin: matterId64Schema,
+  deadlineMs: deadlineSchema.optional(),
+});
+/**
+ * `complete`: every event the device still holds from `eventMin` on. `truncated`: the device no longer holds the oldest
+ * ones (the first returned number is above `eventMin`); the range in between is lost. `hasMore` is separate: the answer
+ * hit `MAX_EVENT_READ_EVENTS` and the rest follows on a read from `newestEventNumber + 1`. `unavailable`: nothing could
+ * be read now; `reason` tells why.
+ */
+export const eventReadResultSchema = z.strictObject({
+  fabricId: matterId64Schema,
+  nodeId: matterId64Schema,
+  status: z.enum(['complete', 'truncated', 'unavailable']),
+  reason: z.enum(['asleep', 'unreachable', 'timeout', 'busy']).nullable(),
+  eventMin: matterId64Schema,
+  /** The lowest event number the device returned; above `eventMin` when the device lost older ones. */
+  oldestEventNumber: matterId64Schema.nullable(),
+  newestEventNumber: matterId64Schema.nullable(),
+  /** More events follow `newestEventNumber`: read again from there. */
+  hasMore: z.boolean(),
+  events: z.array(deviceEventPayloadSchema).max(MAX_EVENT_READ_EVENTS),
+});
+export type EventReadResult = z.infer<typeof eventReadResultSchema>;
+
 // --- thread -----------------------------------------------------------------------------------
 
 /** The Thread dataset is network key material. It appears only in requests. */

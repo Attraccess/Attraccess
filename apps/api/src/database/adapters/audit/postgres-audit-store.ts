@@ -48,6 +48,7 @@ const NAME_SOURCES = {
 } as const;
 
 const FILTER_COLUMNS = [
+  'pluginId',
   'domain',
   'action',
   'outcome',

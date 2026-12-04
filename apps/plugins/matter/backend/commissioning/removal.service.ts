@@ -57,6 +57,7 @@ export class MatterNodeRemovalService {
     }
     const fabric = await tables.fabrics.get(node.fabricRef);
     const release = this.gate.enter('removal');
+    const departed = this.changes.expectDeparture(node.id);
     try {
       const connection = this.connectionService.connection;
       if (connection.status().state !== 'connected') {
@@ -71,6 +72,7 @@ export class MatterNodeRemovalService {
       const generation = await this.removeOnSidecar(node, input.mode, principal);
       return await this.record(node, input.mode, generation, principal);
     } finally {
+      departed();
       release();
     }
   }

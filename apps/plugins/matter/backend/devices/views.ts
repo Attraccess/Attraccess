@@ -5,7 +5,9 @@ import type {
   MatterEndpointCluster,
   MatterFabric,
   MatterNode,
+  MatterNodeHealth,
 } from './entities';
+import { silenceWindowMs } from './health';
 
 export function nodeView(node: MatterNode) {
   return {
@@ -134,5 +136,62 @@ export function parseAdministrators(json: string | null): AdministratorView[] {
     return Array.isArray(parsed) ? (parsed as AdministratorView[]) : [];
   } catch {
     return [];
+  }
+}
+
+/** A node's health for the device page and list. `null` facts mean the sidecar has not reported the node yet. */
+export function healthView(row: MatterNodeHealth | null) {
+  if (!row) {
+    return {
+      state: 'unknown' as const,
+      since: null,
+      reason: null,
+      lastContactAt: null,
+      connectionState: null,
+      subscriptionActive: null,
+      maxIntervalSec: null,
+      intermittent: null,
+      icd: null,
+      silenceWindowMs: null,
+      lastRecoveredAt: null,
+      fault: null,
+      recovering: null,
+    };
+  }
+  const icd = parseJson(row.icd);
+  return {
+    state: row.healthState,
+    since: row.healthSince,
+    reason: row.healthReason,
+    lastContactAt: row.lastContactAt,
+    connectionState: row.connectionState,
+    subscriptionActive: row.subscriptionActive,
+    maxIntervalSec: row.maxIntervalSec,
+    intermittent: row.intermittent,
+    icd,
+    /** How long the node may stay silent before it counts as stale: from its interval and ICD facts. */
+    silenceWindowMs:
+      row.connectionState === null
+        ? null
+        : silenceWindowMs({
+            connectionState: row.connectionState as 'connected',
+            subscriptionActive: row.subscriptionActive === true,
+            maxIntervalSec: row.maxIntervalSec,
+            intermittent: row.intermittent === true,
+            icd: icd as never,
+          }),
+    lastRecoveredAt: row.lastRecoveredAt,
+    fault: row.faultCode ? { code: row.faultCode, at: row.faultAt } : null,
+    /** Events may have been missed since then; a recovery read is pending. */
+    recovering: row.recoverFrom ? { unobservedSince: row.unobservedSince } : null,
+  };
+}
+
+function parseJson(json: string | null): unknown {
+  if (!json) return null;
+  try {
+    return JSON.parse(json) as unknown;
+  } catch {
+    return null;
   }
 }

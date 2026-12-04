@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.16)
+project(attractap_console_tests LANGUAGES CXX)
+
+enable_testing()
+add_executable(console_write_test console_write_test.cpp)
+target_include_directories(console_write_test PRIVATE ../../src)
+target_compile_features(console_write_test PRIVATE cxx_std_17)
+target_compile_options(console_write_test PRIVATE -Wall -Wextra -Wpedantic)
+add_test(NAME console_write_test COMMAND console_write_test)
+set_tests_properties(console_write_test PROPERTIES TIMEOUT 5)

@@ -1,6 +1,5 @@
 import {
   Button,
-  PasswordInput,
   StandardDrawer,
   StatusAlert,
   TableDataLoadingIndicator,
@@ -30,40 +29,44 @@ export function FirmwareDrawer({
   device,
   onOpenChange,
   onUpdated,
+  onFailed,
 }: {
   device: ShellyDevice | null;
   onOpenChange: (open: boolean) => void;
   onUpdated: () => void;
+  /** A failed call may have changed the device (e.g. its stored password was rejected): reload the list. */
+  onFailed: () => void;
 }) {
   const { t, tMessage } = useShellyTranslations();
   const [status, setStatus] = useState<FirmwareStatus | null>(null);
-  const [currentPassword, setCurrentPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
   const [installing, setInstalling] = useState<FirmwareStage | null>(null);
   const [installedVersion, setInstalledVersion] = useState<string | null>(null);
   const targetVersion = useRef<string | null>(null);
   const deadline = useRef(0);
+  // Latest callback without making `load` (and the load on open) depend on its identity.
+  const onFailedRef = useRef(onFailed);
+  useEffect(() => {
+    onFailedRef.current = onFailed;
+  });
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
 
-  const fetchStatus = useCallback(async () => {
-    if (!device) return null;
-    return getFirmware(device.id, { currentPassword: currentPassword || undefined });
-  }, [device, currentPassword]);
-
+  // The server authenticates with the stored admin password.
   const load = useCallback(async () => {
     if (!device) return;
     setLoading(true);
     setError(null);
     try {
-      setStatus(await fetchStatus());
+      setStatus(await getFirmware(device.id));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      onFailedRef.current();
     } finally {
       setLoading(false);
     }
-  }, [device, fetchStatus]);
+  }, [device]);
 
   useEffect(() => {
     if (!device) return;
@@ -72,9 +75,7 @@ export function FirmwareDrawer({
     setInstalledVersion(null);
     setError(null);
     void load();
-    // Deliberately keyed on `device` alone: `load` also changes with the typed
-    // password, which must not refetch on every keystroke.
-  }, [device]);
+  }, [device, load]);
 
   const install = useCallback(
     async (stage: FirmwareStage) => {
@@ -84,13 +85,14 @@ export function FirmwareDrawer({
       targetVersion.current = status?.available[stage] ?? null;
       deadline.current = Date.now() + UPDATE_TIMEOUT_MS;
       try {
-        await startFirmwareUpdate(device.id, { stage, currentPassword: currentPassword || undefined });
+        await startFirmwareUpdate(device.id, { stage });
       } catch (err) {
         setInstalling(null);
         setError(err instanceof Error ? err.message : String(err));
+        onFailedRef.current();
       }
     },
-    [currentPassword, device, status],
+    [device, status],
   );
 
   usePluginLiveUpdates<{ eventType: 'snapshot'; value: FirmwareStatus } | { eventType: 'unavailable' }>({
@@ -146,17 +148,6 @@ export function FirmwareDrawer({
       </DrawerHeader>
       <DrawerBody>
         <div className="sh:flex sh:flex-col sh:gap-4">
-          {device?.authState === 'required' && (
-            <PasswordInput
-              label={t('password.current')}
-              value={currentPassword}
-              onChange={setCurrentPassword}
-              description={t('password.currentDescription')}
-              autoComplete="current-password"
-              data-cy="shelly-firmware-current-password"
-            />
-          )}
-
           {error && (
             <StatusAlert status="danger" title={t('firmware.error')} data-cy="shelly-firmware-error">
               {tMessage(error)}

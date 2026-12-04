@@ -30,7 +30,7 @@ describe('matter plugin backend', () => {
       MatterFabricController,
       MatterBackupController,
     ]);
-    expect(module.providers).toHaveLength(21);
+    expect(module.providers).toHaveLength(24);
     expect(plugin.storage).toBe(MATTER_STORAGE);
     expect(plugin.auditDomains).toEqual([MATTER_AUDIT_DOMAIN]);
   });
@@ -142,7 +142,7 @@ describe('host-version declarations', () => {
   });
 
   it('use the plugin release listed in the table', () => {
-    expect(combination.plugin).toBe('0.5.1-alpha.0');
+    expect(combination.plugin).toBe('0.5.2-alpha.0');
     expect(read('package.json').version).toBe(combination.plugin);
     expect(read('plugin.json').version).toBe(combination.plugin);
   });

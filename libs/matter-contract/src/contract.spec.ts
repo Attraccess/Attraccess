@@ -3,6 +3,7 @@ import {
   ERROR_STATUS,
   FEATURE_FAMILIES,
   MAX_BACKUP_BODY_BYTES,
+  MAX_STATE_SNAPSHOT_BYTES,
   MAX_MESSAGE_BYTES,
   OPERATIONS,
   SERVICE_TOKEN_PATTERN,
@@ -211,6 +212,13 @@ describe('families', () => {
     expect(MAX_MESSAGE_BYTES).toBe(1024 * 1024);
   });
 
+  it('gives the state snapshots a response limit above the general message limit', () => {
+    expect(MAX_STATE_SNAPSHOT_BYTES).toBeGreaterThan(MAX_MESSAGE_BYTES);
+    for (const id of ['nodes.state.list', 'nodes.state.get']) {
+      expect(OPERATIONS.find((operation) => operation.id === id)?.bodyLimitBytes).toBe(MAX_STATE_SNAPSHOT_BYTES);
+    }
+  });
+
   it('keeps requested, accepted and reported outcomes distinct', () => {
     const request = { requestId: id, endpointId: 1, clusterId: 6, commandId: 1 };
     expect(commandRequestSchema.parse(request).payload).toEqual({});
@@ -324,6 +332,107 @@ describe('events and messages', () => {
     );
   });
 
+  it('validates device.event payloads with a stable identity and bounded data', () => {
+    const deviceEvent = {
+      fabricId: '1',
+      nodeId: '5',
+      endpointId: 1,
+      clusterId: 0x101,
+      eventId: 2,
+      eventNumber: '18446744073709551615',
+      priority: 'critical',
+      deviceTimestamp: '2026-10-29T10:00:00.000Z',
+      systemTimestampMs: null,
+      receivedAt: '2026-10-29T10:00:01.000Z',
+      data: { lockOperationType: 1, operationSource: 3, fabricIndex: null },
+      source: 'subscription',
+    };
+    const parse = (payload: unknown) => eventEnvelopeSchema.safeParse({ ...event, type: 'device.event', payload });
+    expect(parse(deviceEvent).success).toBe(true);
+    expect(parse({ ...deviceEvent, priming: true, source: 'read', data: null }).success).toBe(true);
+    // The event number is 64 bits and travels as a decimal string.
+    expect(parse({ ...deviceEvent, eventNumber: 7 }).success).toBe(false);
+    expect(parse({ ...deviceEvent, eventNumber: '18446744073709551616' }).success).toBe(false);
+    expect(parse({ ...deviceEvent, priority: 'urgent' }).success).toBe(false);
+    expect(parse({ ...deviceEvent, source: 'subscription_report' }).success).toBe(false);
+    expect(parse({ ...deviceEvent, priming: false }).success).toBe(false);
+    const withoutFabric: Record<string, unknown> = { ...deviceEvent };
+    delete withoutFabric.fabricId;
+    expect(parse(withoutFabric).success).toBe(false);
+  });
+
+  it('validates subscription.report health and the priming marker of device.state', () => {
+    const health = {
+      fabricId: '1',
+      nodeId: '5',
+      connectionState: 'connected',
+      subscriptionActive: true,
+      maxIntervalSec: 60,
+      intermittent: true,
+      icd: {
+        operatingMode: 'lit',
+        idleModeDurationSec: 3600,
+        activeModeDurationMs: 300,
+        checkInRegistered: true,
+        sessionIdleIntervalMs: 5000,
+        sessionActiveIntervalMs: 300,
+      },
+      lastReportAt: '2026-10-29T10:00:00.000Z',
+      lastAliveAt: '2026-10-29T10:00:00.000Z',
+      maxEventNumber: '42',
+      reason: 'subscription_established',
+      changedAt: '2026-10-29T10:00:00.000Z',
+    };
+    const parse = (payload: unknown) =>
+      eventEnvelopeSchema.safeParse({ ...event, type: 'subscription.report', payload });
+    expect(parse(health).success).toBe(true);
+    expect(parse({ ...health, icd: null, maxIntervalSec: null, lastReportAt: null }).success).toBe(true);
+    expect(parse({ ...health, connectionState: 'online' }).success).toBe(false);
+    expect(parse({ ...health, reason: 'battery_low' }).success).toBe(false);
+    expect(parse({ anything: 1 }).success).toBe(false);
+    const state = {
+      nodeId: '5',
+      endpointId: 1,
+      clusterId: 6,
+      attributeId: 0,
+      value: true,
+      observedAt: '2026-10-29T10:00:00.000Z',
+      source: 'subscription_report',
+    };
+    expect(
+      eventEnvelopeSchema.safeParse({ ...event, type: 'device.state', payload: { ...state, priming: true } }).success,
+    ).toBe(true);
+    expect(
+      eventEnvelopeSchema.safeParse({ ...event, type: 'device.state', payload: { ...state, priming: false } }).success,
+    ).toBe(false);
+  });
+
+  it('routes the snapshot, event recovery and subscription status operations', () => {
+    const route = (method: string, path: string) => {
+      const found = findOperation(method, path);
+      return found.kind === 'match' ? [found.match.operation.id, found.match.params] : found.kind;
+    };
+    expect(route('GET', '/v1/state')).toEqual(['nodes.state.list', {}]);
+    expect(route('GET', '/v1/nodes/5/state')).toEqual(['nodes.state.get', { nodeId: '5' }]);
+    expect(route('POST', '/v1/nodes/5/events/read')).toEqual(['nodes.events.read', { nodeId: '5' }]);
+    expect(route('GET', '/v1/subscriptions')).toEqual(['subscriptions.list', {}]);
+    expect(route('GET', '/v1/nodes/5')).toEqual(['inventory.get', { nodeId: '5' }]);
+    const read = families.eventReadResultSchema.safeParse({
+      fabricId: '1',
+      nodeId: '5',
+      status: 'unavailable',
+      reason: 'asleep',
+      eventMin: '10',
+      oldestEventNumber: null,
+      newestEventNumber: null,
+      hasMore: false,
+      events: [],
+    });
+    expect(read.success).toBe(true);
+    expect(families.eventReadRequestSchema.safeParse({ eventMin: 10 }).success).toBe(false);
+    expect(families.eventReadRequestSchema.safeParse({ eventMin: '10', deadlineMs: 5_000 }).success).toBe(true);
+  });
+
   it('round-trips cursors and rejects malformed ones', () => {
     const cursor = formatCursor(id, 7);
     expect(cursorSchema.safeParse(cursor).success).toBe(true);
@@ -391,25 +500,25 @@ describe('client helpers', () => {
     expect(isHostSupported('9.9.9', '1.11.0')).toBe(false);
   });
 
-  it.each(['0.5.1', '0.5.1-alpha.0', '0.5.1-nightly.1211.1', '0.5.1+abc'])(
-    'matches the published plugin version %s to the 0.5.1 table entry',
+  it.each(['0.5.2', '0.5.2-alpha.0', '0.5.2-nightly.1211.1', '0.5.2+abc'])(
+    'matches the published plugin version %s to the 0.5.2 table entry',
     (version) => {
       expect(combinationForPlugin(version)).toBe(COMPATIBILITY_TABLE[0]);
-      expect(expectedSidecarVersion(version)).toBe('0.5.1-alpha.0');
+      expect(expectedSidecarVersion(version)).toBe('0.5.2-alpha.0');
       expect(isHostSupported(version, '2.0.0')).toBe(true);
-      expect(releaseLine(version)).toBe('0.5.1');
-      expect(sameRelease(version, '0.5.1-alpha.0')).toBe(true);
+      expect(releaseLine(version)).toBe('0.5.2');
+      expect(sameRelease(version, '0.5.2-alpha.0')).toBe(true);
     },
   );
 
-  it.each(['0.5.0', '0.5.2', '0.6.0-alpha.0', '1.5.1', '0.5', 'latest', '', 'v0.5.1', ' 0.5.1', '0.5.1\n'])(
+  it.each(['0.5.1', '0.5.3', '0.6.0-alpha.0', '1.5.2', '0.5', 'latest', '', 'v0.5.2', ' 0.5.2', '0.5.2\n'])(
     'does not match another release line or an invalid version: "%s"',
     (version) => {
       expect(combinationForPlugin(version)).toBeUndefined();
       expect(expectedSidecarVersion(version)).toBeUndefined();
       expect(isHostSupported(version, '2.0.0')).toBe(false);
-      expect(sameRelease(version, '0.5.1-alpha.0')).toBe(false);
-      expect(sameRelease('0.5.1-alpha.0', version)).toBe(false);
+      expect(sameRelease(version, '0.5.2-alpha.0')).toBe(false);
+      expect(sameRelease('0.5.2-alpha.0', version)).toBe(false);
     },
   );
 

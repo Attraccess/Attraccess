@@ -4,15 +4,28 @@ import { PLUGIN_TABLES, readTables, replaceTables, tableColumns } from './tables
 
 /**
  * The plugin tables a backup deliberately leaves out: the backups themselves, the recovery keys (never in a backup),
- * and the connection settings (an encrypted credential bound to this host).
+ * the connection settings (an encrypted credential bound to this host), and the runtime state of ATT-1004: node health
+ * (rebuilt from the next reports), the stream position (meaningless for a restored sidecar) and the dedup ledger (it
+ * guards the audit log, which a restore does not roll back).
  */
-const NOT_BACKED_UP = ['plugin_matter_backups', 'plugin_matter_recovery_keys', 'plugin_matter_connection'];
+const NOT_BACKED_UP = [
+  'plugin_matter_backups',
+  'plugin_matter_recovery_keys',
+  'plugin_matter_connection',
+  'plugin_matter_node_health',
+  'plugin_matter_stream_position',
+  'plugin_matter_dedup_keys',
+];
 
 describe('the tables a backup carries', () => {
   const backedUp = PLUGIN_TABLES.map(([name]) => name);
 
   it('covers every declared table, or excludes it on purpose', () => {
-    const declared = Object.values(MATTER_STORAGE.tables).map((table) => table.physicalName as string);
+    // Tables added after 1.x carry no physicalName: the host derives `plugin_<namespace>_<table>`.
+    const derived = (logical: string) => `plugin_matter_${logical.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`)}`;
+    const declared = Object.entries(MATTER_STORAGE.tables).map(
+      ([logical, table]) => (table.physicalName as string | undefined) ?? derived(logical),
+    );
     expect(declared).toHaveLength(Object.keys(MATTER_STORAGE.tables).length);
     expect([...declared].sort()).toEqual([...backedUp, ...NOT_BACKED_UP].sort());
   });

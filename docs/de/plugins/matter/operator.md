@@ -1,11 +1,11 @@
 # Matter: Betriebsanleitung
 
-<!-- llms-description: Betriebsanleitung für den Matter-Sidecar: Bauen und starten, Konfiguration, Anbindung an Attraccess, Topologien und Token-Rotation. -->
+<!-- llms-description: Betriebsanleitung für den Matter-Sidecar: Bauen und starten, Konfiguration, Anbindung an Attraccess, Topologien, Token-Rotation und Fehlersuche bei Geräten. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Fabric und Backup, noch keine Geräte (auf Sidecar-Seite).** Der Sidecar lässt sich bauen, starten, absichern und mit Attraccess verbinden und kann eine dauerhafte Matter-Fabric mit verschlüsseltem Backup und Wiederherstellung halten (siehe [Backup und Wiederherstellung](plugins/matter/backup-restore.md)). Er steuert aber noch keine Geräte und listet auch keine auf. Die Geräteeinträge des Plugins bleiben daher leer, und `GET /matter/reconciliation` meldet `skipped_unavailable`. Lesen Sie zuerst die [Architektur](plugins/matter/architecture.md) und das [Datenmodell](plugins/matter/data-model.md). Spielen Sie bei einem Update zuerst den Sidecar und dann das Plugin ein: Ein nicht zusammenpassendes Paar erscheint als `incompatible`.
+> **Was der Sidecar tut.** Der Sidecar hält eine dauerhafte Matter-Fabric mit verschlüsseltem Backup und Wiederherstellung (siehe [Backup und Wiederherstellung](plugins/matter/backup-restore.md)). Er nimmt Geräte in Betrieb, teilt und entfernt sie (siehe [Inbetriebnahme](plugins/matter/commissioning.md)), listet sie für den Abgleich auf und hält je Gerät ein Abonnement, über das er Zustand, Ereignisse und Erreichbarkeit an das Plugin überträgt. Lesen Sie zuerst die [Architektur](plugins/matter/architecture.md) und das [Datenmodell](plugins/matter/data-model.md). Spielen Sie bei einem Update zuerst den Sidecar und dann das Plugin ein: Ein nicht zusammenpassendes Paar erscheint als `incompatible`.
 
 ## Bauen und starten
 
@@ -163,6 +163,16 @@ Die Fehlermeldung ist englisch, weil sie Teil des Vertrags ist. Fehlerhafte oder
 Plugin- und Sidecar-Versionen werden nach `major.minor.patch` verglichen; ein Prerelease- oder Nightly-Suffix wird ignoriert. Das npm-Release `0.5.1` und Nightly-Builds wie `0.5.1-nightly.<run>.<attempt>` funktionieren daher mit einem Sidecar, der `0.5.1-alpha.0` meldet. Plugin-Pakete und Sidecars, die vor Einführung dieser Regel (ATT-1374) gebaut wurden, vergleichen weiterhin die vollständige Version, sodass eine Mischung aus alt und neu als `incompatible` erscheint. Ein alter Sidecar meldet dasselbe `0.5.1-alpha.0` und ist an der Version nicht zu erkennen: Vergleichen Sie `build.commit` aus `/version` mit dem Commit des installierten Plugin-Pakets (`gitHead` oder `attraccess.publishedCommit` im npm-Paket, zum Beispiel `npm view @attraccess/plugin-matter@<version> gitHead`). Bauen Sie den Sidecar immer aus diesem Commit (`git checkout <commit>`, dann [Bauen und starten](#bauen-und-starten)).
 
 So beheben Sie es: Vergleichen Sie `received` mit `supported` und bringen Sie Attraccess, das Matter-Plugin oder den Sidecar **per Update oder Downgrade** auf einen Stand, bei dem alle drei einer unterstützten Kombination entsprechen. Mit `/version` sehen Sie, was der Sidecar ausführt. Eine falsche Wire-Version liefert HTTP 426 und nennt die unterstützte Version. Es gibt keinen Fallback auf eine andere Wire-Version: Ein nicht passender Sidecar braucht ein Update oder Downgrade.
+
+## Fehlersuche bei Geräten
+
+Der Reiter **Systemzustand** der Matter-Seite zeigt die Zustände der Geräte und den letzten Abgleich mit dem Auslöser, der ihn gestartet hat. Die eigene Seite eines Geräts zeigt seinen Zustand und seinen Verlauf. Die Zustände und Einträge beschreibt das [Datenmodell](plugins/matter/data-model.md#zustand-und-verlauf-der-geräte).
+
+- **Schlafend oder offline.** `sleeping` ist ein Batteriegerät oder ein anderes zeitweise verbundenes Gerät zwischen zwei Check-ins; es ist nicht offline. Als `unreachable` gilt es erst, wenn sein Fenster der Funkstille abgelaufen ist oder der Sidecar einen verpassten Check-in oder das Verlassen des Geräts meldet. Bei einem Schloss mit langer Ruhezeit kann das etwa 90 Minuten dauern.
+- **Veraltet.** Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet. Prüfen Sie das Netz des Geräts (WLAN, Thread) und seine Stromversorgung.
+- **Lücken im Verlauf.** Ein Eintrag `history_gap` bedeutet, dass das Gerät einige Ereignisse nicht mehr hatte, als das Plugin sie wieder lesen konnte, etwa nach einem langen Ausfall des Sidecars. Der Eintrag nennt die Ereignisnummern, die verpasst worden sein können. Mehr lässt sich nicht nachholen. Bei einem Gerät, das mit einem anderen Ökosystem geteilt ist, kann eine Lücke auch aus dessen privaten Ereignissen bestehen, die das Gerät nur ihm zeigt (siehe [Datenmodell](plugins/matter/data-model.md#wiederherstellung-nach-unbeobachteter-zeit)).
+- **Auslöser des Abgleichs.** Der Reiter Systemzustand zeigt, warum der letzte Abgleich lief: ein Neustart des Sidecars, verpasste Ereignisse, ein Neustart des Geräts, ein wiederhergestelltes Abonnement, eine Änderung der Administratoren, eine Fabric-Abweichung, der Verbindungsaufbau, eine Inbetriebnahme oder ein manueller Lauf. Häufige Geräteneustarts oder wiederhergestellte Abonnements deuten auf ein instabiles Gerät oder Netz hin.
+- **Gar kein Verlauf.** Der Verlauf wird im Audit-Log gespeichert. Solange die Audit-Erfassung pausiert oder die Domäne `matter` unter **Einstellungen → Auditprotokoll → Protokollierung** abgeschaltet ist, wird nichts eingetragen, und diese Ereignisse fehlen dauerhaft.
 
 ## Herunterfahren
 

@@ -8,7 +8,7 @@
 //          POST /rpc/Shelly.Update        -> starts the OTA ({ stage: 'stable' | 'beta' })
 //
 // Both are normalised into FirmwareStatus so the UI does not need to branch.
-import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { createSharedLiveSampler } from '@attraccess/plugins-backend-sdk';
 import { ShellyHttpClient, type DeviceCredentials } from '../communication/http-client';
 import type { Observable } from 'rxjs';
@@ -56,11 +56,7 @@ interface Gen2CheckForUpdateResponse {
 }
 
 @Injectable()
-export class ShellyFirmwareService implements OnModuleDestroy {
-  private readonly targets = new Map<
-    number,
-    { target: DeviceTarget & DeviceCredentials; timer: ReturnType<typeof setTimeout> }
-  >();
+export class ShellyFirmwareService {
   private readonly sample = createSharedLiveSampler<number, FirmwareStatus>();
   // esbuild does not emit decorator metadata, so Nest cannot infer constructor
   // types for injection — always inject by an explicit token.
@@ -75,7 +71,7 @@ export class ShellyFirmwareService implements OnModuleDestroy {
    * unreachable for a while, so callers must poll getStatus() rather than expect
    * a completion signal here.
    */
-  async startUpdate(target: DeviceTarget & DeviceCredentials, stage: FirmwareStage, deviceId?: number): Promise<void> {
+  async startUpdate(target: DeviceTarget & DeviceCredentials, stage: FirmwareStage): Promise<void> {
     if (target.generation === 1) {
       const url = new URL(`http://${target.ipAddress}/ota`);
       url.searchParams.set(stage === 'beta' ? 'beta' : 'update', 'true');
@@ -83,25 +79,14 @@ export class ShellyFirmwareService implements OnModuleDestroy {
     } else {
       await this.http.postJson(`http://${target.ipAddress}/rpc/Shelly.Update`, { stage }, target);
     }
-    if (deviceId !== undefined) {
-      clearTimeout(this.targets.get(deviceId)?.timer);
-      // Credentials stay server-side, only for this bounded firmware operation.
-      const timeout = setTimeout(() => this.targets.delete(deviceId), 5 * 60_000);
-      timeout.unref();
-      this.targets.set(deviceId, { target: { ...target }, timer: timeout });
-    }
   }
 
-  observe(deviceId: number, resolveTarget: () => Promise<DeviceTarget>): Observable<{ data: object }> {
-    return this.sample(deviceId, 5_000, async () => {
-      const target = this.targets.get(deviceId)?.target ?? (await resolveTarget());
-      return this.getStatus(target);
-    });
-  }
-
-  onModuleDestroy(): void {
-    this.targets.forEach(({ timer }) => clearTimeout(timer));
-    this.targets.clear();
+  /**
+   * Live firmware status of one device, sampled every 5 s and shared by all subscribers. `read` makes the device call
+   * (with the stored credentials, so a password changed or rejected meanwhile is picked up on the next sample).
+   */
+  observe(deviceId: number, read: () => Promise<FirmwareStatus>): Observable<{ data: object }> {
+    return this.sample(deviceId, 5_000, read);
   }
 
   private async getGen1Status(target: DeviceTarget & DeviceCredentials): Promise<FirmwareStatus> {

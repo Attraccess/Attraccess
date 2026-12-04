@@ -1,4 +1,5 @@
 # Audit-Protokoll
+
 <!-- llms-description: Wie Sie das Audit-Protokoll durchsuchen, filtern, prüfen und exportieren sowie Aufzeichnung und Aufbewahrung steuern. -->
 
 Unter **Einstellungen → Auditprotokoll** können Sie erfasste Aktivitäten nachvollziehen. Der Reiter **Aktivitäten** zeigt die neuesten Ereignisse zuerst. Unter **Protokollierung** legen Sie Erfassung und Aufbewahrung fest.
@@ -64,6 +65,8 @@ Im Reiter **Protokollierung**:
 Mit **Speichern** übernehmen Sie die Änderungen. **Verwerfen** stellt die gespeicherten Einstellungen wieder her. Scheitert das Speichern, bleibt der Entwurf für einen erneuten Versuch erhalten. Eine Pause löscht vorhandene Historie nicht; während der Pause ausgeführte Vorgänge werden später nicht nachträglich erfasst.
 
 Die verfügbaren Bereiche richten sich nach Anwendungsversion und Integrationen. Aktivitäten eines installierten Plugins erscheinen in einem eigenen Bereich. Das Audit-Protokoll erfasst ausgewählte administrative und betriebliche Ereignisse. Es speichert keine vollständigen Geräte-Telemetrieströme, Zugangsdaten oder ungefilterten Anfrageinhalte.
+
+Manche Plugins tragen ein, was ein Gerät gemeldet hat, nicht nur, was ein Benutzer getan hat: Das Matter-Plugin trägt Schließvorgänge, Schlossfehler und -alarme, Türzustände und Änderungen der Administratoren seiner Geräte als [Verlauf](plugins/matter/data-model.md#zustand-und-verlauf-der-geräte) ein. Solche Einträge nennen das System als Handelnden und sagen in ihren Details, woher die Aktion kam (etwa vom Tastenfeld oder von einem anderen Smart-Home-System). Sie nennen nie einen Attraccess-Benutzer, der nicht gehandelt hat. Ein Plugin kann seine eigenen Einträge zurücklesen, um sie auf seinen Seiten zu zeigen. Die Aufbewahrungsfrist gilt auch dafür; die Domäneneinstellungen nicht, daher bleiben Einträge lesbar, die vor dem Abschalten einer Domäne erfasst wurden. Solange die Erfassung pausiert oder die Domäne des Plugins abgeschaltet ist, wird nichts Neues erfasst, und der Verlauf des Plugins hat für diese Zeit eine Lücke. Ein Plugin kann Einträge weder ändern noch löschen.
 
 ## Weitere Informationen
 

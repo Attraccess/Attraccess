@@ -91,7 +91,8 @@ Wiederherstellung auf der Infrastruktur (**Wiederherstellung öffnen**, für Ben
 
 ## Geräte
 
-Die Liste zeigt jedes Gerät mit Name (oder Produktname und Node-ID), Lebenszyklus-Zustand, Erreichbarkeit, Hersteller und
+Die Liste zeigt jedes Gerät mit Name (oder Produktname und Node-ID), Lebenszyklus-Zustand, Zustand (erreichbar, schläft,
+veraltet, nicht erreichbar, Störung; ein schlafendes Gerät erscheint nicht als offline), Hersteller und
 Produkt, Software- und Hardwareversion, Anzahl der Endpunkte und dem Zeitpunkt, zu dem es zuletzt gesehen wurde.
 **Anzeigen** filtert nach Zustand; archivierte und entfernte Geräte sind ausgeblendet, solange Sie sie nicht einbeziehen.
 
@@ -124,7 +125,13 @@ ausführen** startet einen.
 - die Endpunkte als Baum, jeweils mit ihrem Profil in verständlichen Worten (etwa „Türschloss“ oder „Schalter“), einem
   bearbeitbaren Namen, der Bridge, hinter der sie hängen, und ob die Bridge sie sieht, sowie ihrem aktuellen Zustand mit
   Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
+- **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, wie lange das Gerät schweigen
+  darf, seinen Energiesparmodus, eine aktive Störung und einen Hinweis, solange Ereignisse verpasst sein können,
+- ein Wert, der nach einer unbeobachteten Zeit verändert vorgefunden wurde, trägt **Unbeobachtet geändert**,
 - wo das Gerät in Flows verwendet wird (noch nicht verfügbar: Die Seite sagt „In keinem Flow verwendet“),
+- **Verlauf**: was das Gerät gemeldet hat, neueste zuerst, mit der Herkunft (ein anderes Ökosystem, das Tastenfeld, ein
+  Attraccess-Befehl), nachträglich gelesene Einträge als solche markiert, und **Ältere Einträge anzeigen** für mehr. Er
+  wird aus dem Audit-Log gelesen; ist das nicht lesbar, sagt die Seite das, statt einen leeren Verlauf zu zeigen,
 - einen eingeklappten Bereich **Diagnose** mit rohen Gerätetypen, Cluster-, Attribut- und Befehls-IDs und den Fähigkeiten
   als JSON. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
 
@@ -160,7 +167,7 @@ Jeder sagt das, ausgehend von dem, was der Sidecar meldet (Funktionsfamilien `th
 
 ## Systemzustand
 
-Eine Seite mit Verbindung, Kompatibilität, Fabric, Backup, Abgleich und Ereigniszählern, den Funktionsfamilien, die der
+Eine Seite mit Verbindung, Kompatibilität, Fabric, Backup, Abgleich und Ereigniszählern, Gerätezuständen, den Funktionsfamilien, die der
 Sidecar unterstützt, und für Benutzer mit `thread.network.read` einem Thread-Platzhalter. Eine Karte, die nicht in
 Ordnung ist, verlinkt auf den Tab, auf dem Sie das beheben können. Die Verbindungskarten folgen dem Status, den die Seite
 alle 5 Sekunden prüft; Fabric, Backup und Abgleich aktualisieren sich alle 30 Sekunden. Beides pausiert, solange der

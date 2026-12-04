@@ -11,6 +11,7 @@ import { DiscoverDrawer } from '../DiscoverDrawer';
 import { FirmwareDrawer } from './firmware/FirmwareDrawer';
 import { useShellyTranslations } from '../i18n';
 import { DevicesTable } from './DevicesTable';
+import { StoreAdminPasswordDrawer } from './StoreAdminPasswordDrawer';
 
 export function DevicesPage() {
   const { t } = useShellyTranslations();
@@ -20,24 +21,42 @@ export function DevicesPage() {
   const [rowBusyId, setRowBusyId] = useState<number | null>(null);
   const [infoDevice, setInfoDevice] = useState<ShellyDevice | null>(null);
   const [authDevice, setAuthDevice] = useState<ShellyDevice | null>(null);
+  const [storePasswordDevice, setStorePasswordDevice] = useState<ShellyDevice | null>(null);
   const [firmwareDevice, setFirmwareDevice] = useState<ShellyDevice | null>(null);
   const [firmware, setFirmware] = useState<Record<number, FirmwareOverviewEntry>>({});
   const addDrawer = useOverlayState();
   const discoverDrawer = useOverlayState();
   const bluetoothDrawer = useOverlayState();
 
+  // The rows only (a rejected password locks its row), without the firmware check of every device that `refresh`
+  // runs: after a failed drawer call or firmware check.
+  const reloadDevices = useCallback(async () => {
+    try {
+      setDevices(await listDevices());
+    } catch (err) {
+      setPageError(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+
   // Firmware checks talk to every device (and, on Gen2+, to the Shelly update
   // server), so they run after the list rather than holding the table hostage.
   // A failure only degrades the firmware column.
-  const refreshFirmware = useCallback(async (known: ShellyDevice[] = []) => {
-    try {
-      const entries = await listFirmware();
-      setFirmware(Object.fromEntries(entries.map((entry) => [entry.deviceId, entry])));
-    } catch (err) {
-      const error = err instanceof Error ? err.message : String(err);
-      setFirmware(Object.fromEntries(known.map((device) => [device.id, { deviceId: device.id, status: null, error }])));
-    }
-  }, []);
+  const refreshFirmware = useCallback(
+    async (known: ShellyDevice[] = []) => {
+      try {
+        const entries = await listFirmware();
+        setFirmware(Object.fromEntries(entries.map((entry) => [entry.deviceId, entry])));
+        // A failed check may have marked a stored password rejected: reload the rows so they lock right away.
+        if (entries.some((entry) => entry.error)) void reloadDevices();
+      } catch (err) {
+        const error = err instanceof Error ? err.message : String(err);
+        setFirmware(
+          Object.fromEntries(known.map((device) => [device.id, { deviceId: device.id, status: null, error }])),
+        );
+      }
+    },
+    [reloadDevices],
+  );
 
   const refresh = useCallback(async () => {
     try {
@@ -135,6 +154,7 @@ export function DevicesPage() {
           setInfoDevice={setInfoDevice}
           setFirmwareDevice={setFirmwareDevice}
           setAuthDevice={setAuthDevice}
+          setStorePasswordDevice={setStorePasswordDevice}
           onDelete={removeDevice}
           withRowBusy={withRowBusy}
         />
@@ -147,16 +167,26 @@ export function DevicesPage() {
         onRegistered={refresh}
       />
       <DiscoverDrawer isOpen={discoverDrawer.isOpen} onOpenChange={discoverDrawer.setOpen} onDiscovered={refresh} />
-      <DeviceInfoDrawer device={infoDevice} onOpenChange={(open) => !open && setInfoDevice(null)} />
+      <DeviceInfoDrawer
+        device={infoDevice}
+        onOpenChange={(open) => !open && setInfoDevice(null)}
+        onFailed={reloadDevices}
+      />
       <AdminPasswordDrawer
         device={authDevice}
         onOpenChange={(open) => !open && setAuthDevice(null)}
         onSaved={refresh}
       />
+      <StoreAdminPasswordDrawer
+        device={storePasswordDevice}
+        onOpenChange={(open) => !open && setStorePasswordDevice(null)}
+        onStored={refresh}
+      />
       <FirmwareDrawer
         device={firmwareDevice}
         onOpenChange={(open) => !open && setFirmwareDevice(null)}
         onUpdated={() => void refreshFirmware(devices)}
+        onFailed={reloadDevices}
       />
     </div>
   );

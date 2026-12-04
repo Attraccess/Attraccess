@@ -18,6 +18,7 @@ const devices = vi.hoisted(() => ({
   listNodes: vi.fn(),
   getNode: vi.fn(),
   getEndpointState: vi.fn(),
+  getNodeHistory: vi.fn(),
   getReconciliation: vi.fn(),
   runReconciliation: vi.fn(),
   updateNode: vi.fn(),
@@ -56,6 +57,7 @@ beforeEach(() => {
   devices.listNodes.mockResolvedValue([]);
   devices.getReconciliation.mockResolvedValue(NEVER_RUN);
   devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [] });
+  devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
 });
 
 afterEach(() => {

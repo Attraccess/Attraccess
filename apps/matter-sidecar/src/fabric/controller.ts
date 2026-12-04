@@ -15,6 +15,11 @@ export type ControllerOptions = {
   nodeIdFloor?: number;
   /** UDP port of the controller's Matter endpoint. 0 picks a free one. */
   port: number;
+  /**
+   * Called with the node after it is created and before it starts, so an observer sees the peers' first reports.
+   * The returned function is called when the node stops.
+   */
+  observe?: (node: ServerNode) => () => void;
 };
 
 /**
@@ -24,6 +29,7 @@ export type ControllerOptions = {
  */
 export class MatterController {
   #node: ServerNode | undefined;
+  #unobserve: (() => void) | undefined;
 
   constructor(private readonly options: ControllerOptions) {}
 
@@ -59,9 +65,11 @@ export class MatterController {
         ...(this.options.nodeIdFloor === undefined ? {} : { nextNodeId: NodeId(BigInt(this.options.nodeIdFloor)) }),
       },
     });
+    this.#unobserve = this.options.observe?.(node);
     try {
       await node.start();
     } catch (error) {
+      this.#release();
       await node.close().catch(() => undefined);
       throw error;
     }
@@ -71,7 +79,18 @@ export class MatterController {
   async stop(): Promise<void> {
     const node = this.#node;
     this.#node = undefined;
+    this.#release();
     if (node) await node.close();
+  }
+
+  #release() {
+    const unobserve = this.#unobserve;
+    this.#unobserve = undefined;
+    try {
+      unobserve?.();
+    } catch {
+      // An observer never fails the controller's lifecycle.
+    }
   }
 
   /** The controller fabric as matter.js loaded it, or undefined when there is none. */

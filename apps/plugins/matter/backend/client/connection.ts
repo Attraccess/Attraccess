@@ -89,6 +89,7 @@ export class SidecarConnection {
   private config: SidecarClientConfig | null = null;
   private client: SidecarHttpClient | null = null;
   private stream: SidecarEventStream | null = null;
+  private seededCursor: string | null = null;
   private generation = 0;
   private attempt = 0;
   private retryTimer: NodeJS.Timeout | undefined;
@@ -125,6 +126,20 @@ export class SidecarConnection {
   onReconciliationRequired(handler: (reason: ReconciliationReason) => void): () => void {
     this.reconcileHandlers.add(handler);
     return () => this.reconcileHandlers.delete(handler);
+  }
+
+  /**
+   * The stream position stored before the plugin restarted. It is used when the stream first connects, so events
+   * published while the plugin was down are replayed (or, when they are gone, reported as a reconciliation).
+   */
+  seedCursor(cursor: string | null): void {
+    this.seededCursor = cursor;
+    if (cursor !== null) this.stream?.seed(cursor);
+  }
+
+  /** The event stream's position: after a fresh start, the head the sidecar named when the stream connected. */
+  streamCursor(): string | null {
+    return this.stream?.cursor ?? null;
   }
 
   onStateChange(handler: (status: ConnectionStatus) => void): () => void {
@@ -280,6 +295,10 @@ export class SidecarConnection {
       handlers,
       this.options.pingIntervalMs,
     );
+    if (this.seededCursor !== null) {
+      this.stream.seed(this.seededCursor);
+      this.seededCursor = null;
+    }
     try {
       this.stream.connect(url, handlers);
     } catch (error) {

@@ -846,7 +846,8 @@
             "false": "Unreachable"
           }
         }
-      }
+      },
+      "changedWhileUnobserved": "Changed while not observed"
     },
     "diagnostics": {
       "title": "Diagnostics",
@@ -918,6 +919,153 @@
       "fabric": "Fabric {{index}}",
       "unlabeled": "No label",
       "vendor": "Vendor {{vendorId}}"
+    },
+    "health": {
+      "title": "Health",
+      "state": {
+        "reachable": "Reachable",
+        "sleeping": "Sleeping",
+        "stale": "Stale",
+        "unreachable": "Unreachable",
+        "faulted": "Faulted",
+        "detached": "Detached",
+        "unknown": "Health unknown"
+      },
+      "explanation": {
+        "reachable": "The device reports within its expected interval.",
+        "sleeping": "The device saves power and is asleep within its expected silence. It is not offline.",
+        "stale": "The device is connected but has not reported within its expected interval.",
+        "unreachable": "The sidecar lost the device. Commands cannot reach it.",
+        "faulted": "The device reports a fault that needs attention.",
+        "detached": "The sidecar no longer lists this device.",
+        "unknown": "Nothing is known yet: the sidecar is not connected or has not reported the device."
+      },
+      "since": "Since",
+      "lastContact": "Last sign of life",
+      "reportInterval": "Report interval",
+      "silenceWindow": "Silence allowed",
+      "seconds": "{{count}} s",
+      "icd": "Power saving",
+      "icdMode": {
+        "lit": "Long idle (LIT)",
+        "sit": "Short idle (SIT)",
+        "unknown": "Intermittent"
+      },
+      "idle": "idle {{count}} s",
+      "lastRecovered": "Last recovered",
+      "faultTitle": "Device fault",
+      "fault": {
+        "lock_jammed": "The lock is jammed.",
+        "door_jammed": "The door is jammed."
+      },
+      "recoveringTitle": "Events may have been missed",
+      "recoveringText": "Nothing observed the device for a while. Attraccess reads its event log when it is reachable again; missed events then appear in the history.",
+      "reason": "Reason",
+      "reasons": {
+        "subscription_established": "Subscription established",
+        "subscription_lost": "Subscription lost",
+        "subscription_alive": "Keep-alive received",
+        "connected": "Connected",
+        "reconnecting": "Reconnecting",
+        "disconnected": "Disconnected",
+        "discovery_pending": "Looking for the device on the network",
+        "check_in_missed": "Check-in missed",
+        "checked_in": "Checked in",
+        "peer_left": "Device left the fabric",
+        "node_restarted": "Device restarted",
+        "unknown": "Unknown"
+      }
+    },
+    "history": {
+      "title": "History",
+      "text": "What the device reported: lock operations, errors, alarms, door states, command outcomes and administrator changes. Entries come from the audit log.",
+      "empty": "Nothing recorded yet.",
+      "unavailable": "The history cannot be read right now",
+      "moreError": "Older entries could not be loaded",
+      "more": "Show older entries",
+      "failed": "Failed",
+      "recovered": "Recovered later",
+      "operational": "Operational",
+      "origin": {
+        "attraccess_command": "Attraccess command",
+        "external_fabric": "Other ecosystem",
+        "manual": "By hand",
+        "keypad": "Keypad",
+        "automatic": "Automatic",
+        "schedule": "Schedule",
+        "device": "Device",
+        "unknown": "Origin unknown"
+      },
+      "lockOperation": {
+        "lock": "Locked",
+        "unlock": "Unlocked",
+        "nonAccess": "Non-access event",
+        "forced": "Forced",
+        "unlatch": "Unlatched",
+        "unknown": "Lock operation"
+      },
+      "transition": {
+        "unreachable": "became unreachable",
+        "faulted": "reported a fault",
+        "recovered": "recovered"
+      },
+      "change": {
+        "fabric_added": "An administrator was added",
+        "fabric_removed": "An administrator was removed",
+        "access_control_changed": "Access control changed",
+        "node_left": "The device left a fabric"
+      },
+      "trigger": {
+        "connect": "a connection",
+        "sidecar_restart": "a sidecar restart",
+        "missed_sequence": "missed events",
+        "subscription_reestablished": "a restored subscription",
+        "node_restarted": "a device restart",
+        "administrators_changed": "an administrator change",
+        "fabric_mismatch": "a fabric mismatch",
+        "commissioned": "commissioning",
+        "manual": "a manual run",
+        "recovery": "recovery"
+      },
+      "action": {
+        "lock_operated": "{{operation}}",
+        "lock_operation_failed": "Lock operation failed: {{operation}} ({{error}})",
+        "lock_alarm": "Lock alarm: {{alarm}}",
+        "door_state_changed": "Door: {{door}}",
+        "lock_user_changed": "Lock users or credentials changed",
+        "lock_state_changed": "Lock changed outside Attraccess: {{lock}}",
+        "command_outcome": "Attraccess command: {{outcome}}",
+        "administrators_changed": "{{change}}",
+        "history_gap": "Events {{fromEventNumber}}–{{toEventNumber}} may have been missed",
+        "node_health_changed": "The device {{transition}}",
+        "ota_update": "Firmware update",
+        "node_commissioned": "Added to Attraccess",
+        "node_removed_from_fabric": "Removed from Attraccess",
+        "node_force_removed_from_fabric": "Removed from Attraccess (forced)"
+      },
+      "alarm": {
+        "0": "Lock jammed",
+        "1": "Lock reset to factory settings",
+        "3": "Lock radio power cycled",
+        "4": "Wrong code entered too often",
+        "5": "Front escutcheon removed",
+        "6": "Door forced open",
+        "7": "Door ajar",
+        "8": "Forced user (duress)"
+      },
+      "operationError": {
+        "0": "unspecified error",
+        "1": "invalid credential",
+        "2": "user disabled",
+        "3": "restricted",
+        "4": "battery too low"
+      },
+      "commandOutcome": {
+        "reported": "confirmed by the device",
+        "failed": "failed",
+        "uncertain": "outcome uncertain"
+      },
+      "loading": "Loading history"
     }
   },
   "profile": {
@@ -1021,11 +1169,23 @@
         "futureTimestamp": "future timestamp",
         "oversizedValue": "oversized",
         "dropped": "dropped"
+      },
+      "trigger": "Started after {{trigger}}",
+      "recovery": {
+        "snapshotValues": "values from the snapshot",
+        "eventsRecovered": "events recovered",
+        "gaps": "gaps",
+        "pending": "devices to read again"
       }
     },
     "thread": {
       "title": "Thread",
       "text": "Thread health (Border Routers, radios) appears here once Thread support is available."
+    },
+    "devices": {
+      "title": "Device health",
+      "none": "No active devices.",
+      "subscriptions": "Subscriptions: {{active}} active · {{inactive}} not active"
     }
   },
   "fabricSetup": {

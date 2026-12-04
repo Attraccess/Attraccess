@@ -2,7 +2,8 @@
 //
 // A persisted device registry with a manual add-by-IP flow and a
 // generation/model probe (ATT-496), plus mDNS + subnet-scan auto-discovery that
-// populates it (ATT-497), and device info + admin password management (ATT-498).
+// populates it (ATT-497), and device info + admin password management (ATT-498). The device admin password is
+// stored encrypted with the host's `context.secrets` (MANAGE_SECRETS) and used for every authenticated device call.
 // Built as a first-class nx app (tag type:plugin); see
 // apps/plugins/scripts for the shared esbuild/Vite/zip recipe.
 //
@@ -21,6 +22,7 @@ import { ShellyDeviceApiService } from './communication/device-api.service';
 import { ShellyFirmwareService } from './firmware/service.service';
 import { ShellyHttpClient } from './communication/http-client';
 import { ShellyLiveUpdatesService } from './firmware/live-updates.service';
+import { DeviceCredentialsService } from './devices/credentials/service';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
 // locally (do not import the value) so the artifact has no runtime dependency on
@@ -44,6 +46,7 @@ const plugin: PluginBackendModule = {
         DiscoveryService,
         ShellyHttpClient,
         ShellyDeviceApiService,
+        DeviceCredentialsService,
         ShellyFirmwareService,
         ShellyLiveUpdatesService,
       ],

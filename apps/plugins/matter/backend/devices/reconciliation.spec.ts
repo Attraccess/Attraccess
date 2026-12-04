@@ -275,6 +275,8 @@ describe('Matter reconciliation', () => {
           'matter.node_detached',
           'matter.node_quarantined',
           'matter.node_quarantined',
+          // The run itself, recorded under the mismatch it found (operational history).
+          'matter.reconciliation_run',
         ].sort(),
       );
       // Idempotent afterwards, and a mismatch is not auto-resolved.
@@ -303,7 +305,12 @@ describe('Matter reconciliation', () => {
       expect(status.lastSummary?.changes).toMatchObject({ nodesDetached: 1, nodesQuarantined: 1 });
       expect(await h.one('nodes', { id: old.id })).toMatchObject({ detachedReason: 'fabric_mismatch' });
       expect(h.actions().sort()).toEqual(
-        ['matter.fabric_mismatch_detected', 'matter.node_detached', 'matter.node_quarantined'].sort(),
+        [
+          'matter.fabric_mismatch_detected',
+          'matter.node_detached',
+          'matter.node_quarantined',
+          'matter.reconciliation_run',
+        ].sort(),
       );
       expect((await h.reconcile(inventory('2', [node('5')]))).lastSummary?.changeCount).toBe(0);
       // The old fabric returning does not re-attach them by itself any more.

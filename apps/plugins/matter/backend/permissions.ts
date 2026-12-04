@@ -99,6 +99,9 @@ export const MATTER_OPERATIONS = {
   nodeGet: [MATTER_READ],
   endpointState: [MATTER_READ],
   reconciliationStatus: [MATTER_READ],
+  /** A node's health and its Actuation History (ATT-1004). */
+  nodeHealth: [MATTER_READ],
+  nodeHistory: [MATTER_READ],
 
   // Existing routes: settings, fabric, recovery key, backup and restore (D4).
   /** The settings form (URL and CA). The credential is never returned. */
@@ -165,6 +168,8 @@ export const MATTER_OPERATIONS = {
   // Future: live topics (authorize on subscribe and on every lease renewal).
   liveDeviceInventory: [MATTER_READ],
   liveDeviceState: [MATTER_READ],
+  /** A node's health and history changed (ATT-1004). */
+  liveDeviceHealth: [MATTER_READ],
   liveThread: [THREAD_READ],
 } as const satisfies Record<string, readonly PermissionKey[]>;
 

@@ -21,7 +21,7 @@ afterEach(() => {
 
 type Handlers = Pick<
   ComponentProps<typeof DevicesTable>,
-  'setInfoDevice' | 'setFirmwareDevice' | 'setAuthDevice' | 'onDelete' | 'withRowBusy'
+  'setInfoDevice' | 'setFirmwareDevice' | 'setAuthDevice' | 'setStorePasswordDevice' | 'onDelete' | 'withRowBusy'
 >;
 
 const baseDevice: ShellyDevice = {
@@ -31,6 +31,7 @@ const baseDevice: ShellyDevice = {
   generation: 2,
   model: 'Plus1',
   authState: 'required',
+  adminPasswordState: 'stored',
   lastProbeAt: null,
   lastProbeError: null,
   createdAt: '2026-09-22',
@@ -42,6 +43,7 @@ function handlers(): Handlers {
     setInfoDevice: vi.fn(),
     setFirmwareDevice: vi.fn(),
     setAuthDevice: vi.fn(),
+    setStorePasswordDevice: vi.fn(),
     onDelete: vi.fn(async () => undefined),
     withRowBusy: vi.fn(async (_id: number, action: () => Promise<unknown>) => {
       await action();
@@ -96,7 +98,7 @@ describe('DevicesTable', () => {
     expect(cells.getAllByText('192.0.2.7')).toHaveLength(2);
     expect(cells.getByTitle('Plus1')).toHaveTextContent('Plus1');
     expect(cells.getByText('Gen 2+')).toBeInTheDocument();
-    expect(cells.getByText('Auth required')).toBeInTheDocument();
+    expect(cells.getByText('Password stored')).toBeInTheDocument();
     expect(cells.getByRole('button', { name: 'Firmware update available: 1.4.0' })).toBeInTheDocument();
     expect(cells.getByText('1.4.0 available')).toBeInTheDocument();
     expect(cells.queryByRole('button', { name: /Probe failed/ })).not.toBeInTheDocument();
@@ -157,5 +159,51 @@ describe('DevicesTable', () => {
     expect(dialog).toHaveTextContent('Remove Workshop light (192.0.2.7) from the registry?');
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
     expect(actions.onDelete).toHaveBeenCalledWith(baseDevice);
+  });
+
+  it.each([
+    ['missing', 'Password missing'],
+    ['rejected', 'Password rejected'],
+  ] as const)(
+    'offers only "Store admin password" and "Delete" for a protected device whose password is %s',
+    async (adminPasswordState, label) => {
+      const user = userEvent.setup();
+      const actions = handlers();
+      const locked: ShellyDevice = { ...baseDevice, adminPasswordState };
+      renderTable({ devices: [locked], actions });
+
+      expect(row(7).getByText(label)).toBeInTheDocument();
+      await user.click(row(7).getByRole('button', { name: 'Actions for Workshop light' }));
+      const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent?.trim());
+      expect(items).toEqual(['Store admin password', 'Delete device']);
+
+      await user.click(screen.getByRole('menuitem', { name: /Store admin password/ }));
+      expect(actions.setStorePasswordDevice).toHaveBeenCalledWith(locked);
+    },
+  );
+
+  it('shows the normal actions without "Store admin password" for open and unlocked devices', async () => {
+    const user = userEvent.setup();
+    const devices: ShellyDevice[] = [
+      { ...baseDevice, id: 1, name: 'Open relay', authState: 'none', adminPasswordState: 'missing' },
+      { ...baseDevice, id: 2, name: 'Unlocked relay' },
+    ];
+    renderTable({ devices, actions: handlers() });
+
+    for (const [id, name] of [
+      [1, 'Open relay'],
+      [2, 'Unlocked relay'],
+    ] as const) {
+      await user.click(row(id).getByRole('button', { name: `Actions for ${name}` }));
+      const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent?.trim());
+      expect(items).toEqual([
+        'View device info',
+        'Manage firmware',
+        'Set admin password',
+        'Re-probe device',
+        'Delete device',
+      ]);
+      await user.keyboard('{Escape}');
+    }
   });
 });

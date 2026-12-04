@@ -22,7 +22,10 @@ import type {
   MatterEndpointState,
   MatterFabric,
   MatterNode,
+  MatterDedupKey,
+  MatterNodeHealth,
   MatterReconciliationStatus,
+  MatterStreamPosition,
 } from '../devices/entities';
 import { MATTER_STORAGE } from './tables';
 
@@ -62,6 +65,9 @@ export interface MatterTables {
   reconciliationStatus: MatterTable<MatterReconciliationStatus>;
   recoveryKeys: MatterTable<MatterRecoveryKey>;
   backups: MatterTable<MatterBackup>;
+  streamPosition: MatterTable<MatterStreamPosition>;
+  nodeHealth: MatterTable<MatterNodeHealth>;
+  dedupKeys: MatterTable<MatterDedupKey>;
 }
 
 type Table = MatterTable<Record<string, unknown>>;

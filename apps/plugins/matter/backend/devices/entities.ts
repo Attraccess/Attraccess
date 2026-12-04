@@ -19,6 +19,17 @@ export type StateSource = 'subscription_report' | 'read' | 'command_response';
 export type StateQuality = 'good' | 'uncertain' | 'fault' | 'unavailable';
 export type CommandState = 'none' | 'requested' | 'accepted' | 'reported' | 'uncertain' | 'failed';
 export type ReconciliationResult = 'applied' | 'skipped_unavailable' | 'skipped_non_authoritative' | 'failed';
+/** `sleeping` is an intermittently connected device inside its expected silence, not an offline one. */
+export type HealthState = 'reachable' | 'sleeping' | 'stale' | 'unreachable' | 'faulted' | 'detached' | 'unknown';
+export const HEALTH_STATES: readonly HealthState[] = [
+  'reachable',
+  'sleeping',
+  'stale',
+  'unreachable',
+  'faulted',
+  'detached',
+  'unknown',
+];
 
 type Tables = typeof MATTER_TABLES;
 /** The declared row with some of its string columns narrowed. */
@@ -56,6 +67,15 @@ export type MatterReconciliationStatus = Narrow<
   PluginStorageRow<Tables['reconciliationStatus']>,
   { lastResult: ReconciliationResult | null }
 >;
+
+export type MatterStreamPosition = PluginStorageRow<Tables['streamPosition']>;
+export type MatterNodeHealth = Narrow<
+  PluginStorageRow<Tables['nodeHealth']>,
+  { healthState: HealthState; knownHealthState: HealthState | null }
+>;
+export type MatterDedupKey = PluginStorageRow<Tables['dedupKeys']>;
+/** The singleton row of the stream position. */
+export const STREAM_POSITION_ROW_ID = 1;
 
 /** The singleton row describing the last reconciliation run. */
 export const RECONCILIATION_ROW_ID = 1;
