@@ -131,7 +131,9 @@ export function ProjectsSelect(props: Props) {
             </SearchField.Group>
           </SearchField>
           <ListBox
-            aria-label={label ?? props.ariaLabel ?? 'Projects Select'}
+            // With a visible label the list is also named after it ("Suggestions, Project"); repeating the label here
+            // would read it out twice.
+            aria-label={label ? t('suggestions') : (props.ariaLabel ?? 'Projects Select')}
             className="max-h-72 overflow-y-auto"
             renderEmptyState={() => (
               <ProjectListNotice
@@ -151,7 +153,10 @@ export function ProjectsSelect(props: Props) {
               <ListBoxLoadMoreItem
                 isLoading={options.isLoading || options.isFetchingNextPage}
                 onLoadMore={() => {
-                  if (options.hasNextPage && !options.isFetchingNextPage) void options.fetchNextPage();
+                  // After a failed page the end of the list stays in view; only "Try again" asks for it again.
+                  if (options.hasNextPage && !options.isFetchingNextPage && !options.isError) {
+                    void options.fetchNextPage();
+                  }
                 }}
               >
                 <div className="flex items-center justify-center gap-2 p-2 text-sm text-muted">

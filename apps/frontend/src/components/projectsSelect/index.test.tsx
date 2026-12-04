@@ -12,6 +12,7 @@ interface Project {
 const state = vi.hoisted(() => ({
   projects: [] as Array<{ id: number; name: string }>,
   failList: false,
+  failPage: 0,
   findMany: vi.fn(),
   findOne: vi.fn(),
   loadMore: [] as Array<() => void>,
@@ -19,7 +20,7 @@ const state = vi.hoisted(() => ({
 
 /** A server like `GET /projects`: name search, sorted by name, offset pages with `nextPage`. */
 function serveProjects(query: { page: number; limit: number; search?: string; includeArchived?: boolean }) {
-  if (state.failList) throw new Error('offline');
+  if (state.failList || query.page === state.failPage) throw new Error('offline');
   const matching = state.projects.filter(
     (project) => !query.search || project.name.toLowerCase().includes(query.search.toLowerCase()),
   );
@@ -109,6 +110,7 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
   state.loadMore = [];
   state.failList = false;
+  state.failPage = 0;
   state.projects = [
     { id: 8, name: 'Research' },
     { id: 7, name: 'Workshop' },
@@ -181,9 +183,11 @@ it('locks the select while disabled', () => {
   expect(trigger(/Workshop/).hasAttribute('disabled')).toBe(true);
 });
 
-it('is named by its visible label alone, once', () => {
+it('is named by its visible label alone, once', async () => {
   mount(<ProjectsSelect value={7} selectedProject={{ id: 7, name: 'Workshop' }} label="New project" />);
   expect(screen.getByRole('button', { name: /^Workshop New project$|^New project Workshop$/ })).toBeTruthy();
+  openPicker(/Workshop/);
+  expect(await screen.findByRole('listbox', { name: 'Suggestions New project' })).toBeTruthy();
 });
 
 it.each([
@@ -232,6 +236,29 @@ describe('with more projects than one page holds', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Project 57' }));
     expect(state.findMany).toHaveBeenCalledWith({ limit: 50, search: undefined, includeArchived: undefined, page: 2 });
     expect(change).toHaveBeenCalledWith(57, { id: 57, name: 'Project 57' });
+  });
+
+  it('stops loading more after a page fails, until asked to try again', async () => {
+    mount(<ProjectsSelect value={undefined} placeholder="Choose project" />);
+    openPicker(/Choose project/);
+    expect(await screen.findByRole('option', { name: 'Project 50' })).toBeTruthy();
+
+    state.failPage = 2;
+    act(() => state.loadMore.at(-1)?.());
+    expect(await screen.findByText('The projects could not be loaded.')).toBeTruthy();
+    // The end of the list is still in view; it must not ask for the failed page again on its own.
+    act(() => state.loadMore.at(-1)?.());
+    await act(async () => undefined);
+    const pageTwoRequests = () => state.findMany.mock.calls.filter(([query]) => query.page === 2).length;
+    expect(pageTwoRequests()).toBe(1);
+    expect(screen.queryByText('Loading more projects…')).toBeNull();
+    expect(screen.getByRole('option', { name: 'Project 50' })).toBeTruthy();
+
+    state.failPage = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByText('The projects could not be loaded.')).toBeNull());
+    act(() => state.loadMore.at(-1)?.());
+    expect(await screen.findByRole('option', { name: 'Project 57' })).toBeTruthy();
   });
 
   it('searches on the server and picks a found project, whose name stays after the search is cleared', async () => {

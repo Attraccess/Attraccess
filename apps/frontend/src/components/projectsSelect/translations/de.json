@@ -4,5 +4,6 @@
   "loadingMore": "Weitere Projekte werden geladen…",
   "empty": "Keine Projekte gefunden",
   "loadError": "Die Projekte konnten nicht geladen werden.",
-  "retry": "Erneut versuchen"
+  "retry": "Erneut versuchen",
+  "suggestions": "Vorschläge"
 }
