@@ -106,15 +106,14 @@ describe('"More" sheet account row', () => {
     expect(toggle).toHaveTextContent('EN');
   });
 
-  it('closes the sheet and logs out directly', async () => {
+  it('logs out directly and keeps the sheet open to show it is pending', async () => {
     const user = renderAccountRow();
 
     await user.click(byCy('mobile-logout-button'));
 
     expect(state.logout).toHaveBeenCalledOnce();
     expect(state.logoutEverywhere).not.toHaveBeenCalled();
-    // Logging out on "/" stays on "/", so no navigation would close the sheet.
-    expect(closedBefore(state.logout)).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('disables both ways to log out while logging out is pending', async () => {
@@ -127,7 +126,7 @@ describe('"More" sheet account row', () => {
     expect(logoutEverywhereItem()).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('closes the sheet and logs out everywhere from the overflow menu, also by keyboard', async () => {
+  it('logs out everywhere from the overflow menu, also by keyboard', async () => {
     const user = renderAccountRow();
 
     await user.click(byCy('mobile-overflow-button'));
@@ -137,7 +136,7 @@ describe('"More" sheet account row', () => {
     await user.keyboard('{Enter}');
 
     expect(state.logoutEverywhere).toHaveBeenCalledOnce();
-    expect(closedBefore(state.logoutEverywhere)).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('explains why logging out everywhere is unavailable', async () => {

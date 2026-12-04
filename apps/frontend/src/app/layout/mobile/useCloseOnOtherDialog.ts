@@ -12,10 +12,16 @@ export function useCloseOnOtherDialog(sheetId: string, isOpen: boolean, close: (
   useEffect(() => {
     if (!isOpen) return undefined;
     const closeIfCovered = () => {
+      const sheet = document.getElementById(sheetId);
+      // A dialog still animating out does not count.
       const isCovered = [...document.querySelectorAll(OTHER_DIALOGS)].some(
-        (dialog) => dialog.id !== sheetId && !dialog.closest(`[id="${sheetId}"]`),
+        (dialog) => !sheet?.contains(dialog) && !dialog.closest('[data-exiting]'),
       );
-      if (isCovered) close();
+      if (!isCovered) return;
+      // React Aria reads the top layer once, when the other dialog hides the rest of the page. Without an opening
+      // animation that happens before React re-renders the tab bar, so the attribute must go now.
+      document.querySelector('[data-mobile-tab-bar]')?.removeAttribute('data-react-aria-top-layer');
+      close();
     };
     const observer = new MutationObserver(closeIfCovered);
     observer.observe(document.body, { childList: true, subtree: true });

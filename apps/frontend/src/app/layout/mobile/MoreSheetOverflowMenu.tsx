@@ -16,8 +16,8 @@ import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 
 /**
- * The rarer account actions: "Log out everywhere" and, where the browser offers it, "Install app". Both close the
- * sheet first (`onClose`): logging out may stay on the same page, and installing may open its own dialog.
+ * The rarer account actions: "Log out everywhere" and, where the browser offers it, "Install app". Installing closes
+ * the sheet first (`onClose`), as it may open its own dialog.
  */
 export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslations({ en, de });
@@ -44,9 +44,11 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
         <DropdownMenu
           aria-label={t('moreOptions')}
           onAction={(key) => {
-            onClose();
             if (key === 'logout-everywhere') logoutEverywhere();
-            if (key === 'install-app') installApp.install();
+            if (key === 'install-app') {
+              onClose();
+              installApp.install();
+            }
           }}
         >
           <DropdownItem

@@ -41,6 +41,8 @@ export function useOnScreenKeyboard(): boolean {
     // Moving between fields passes through "nothing focused"; look again once focus has settled.
     const updateSoon = () => {
       window.clearTimeout(focusTimer);
+      // The bar must not flash while focus settles in the next field.
+      window.clearTimeout(graceTimer);
       focusTimer = window.setTimeout(update, 50);
     };
     update();

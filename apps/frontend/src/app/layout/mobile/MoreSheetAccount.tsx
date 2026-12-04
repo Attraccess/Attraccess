@@ -14,7 +14,7 @@ const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
 
 /**
  * The sheet's footer row: the account link, design and language switches, and logout. `onClose` closes the sheet on
- * the way to /account and before logging out, which may stay on the same page.
+ * the way to /account. Logging out leaves it open, so its pending state shows; once signed out, the shell goes away.
  */
 export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
   const { t, language, setLanguage } = useTranslations({ en, de });
@@ -70,10 +70,7 @@ export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
         className="size-[44px] shrink-0"
         aria-label={logoutPending ? logoutPendingLabel : t('logout')}
         isDisabled={logoutPending}
-        onPress={() => {
-          onClose();
-          logout();
-        }}
+        onPress={() => logout()}
         data-cy="mobile-logout-button"
       >
         <LogOutIcon className="size-5" />
