@@ -18,6 +18,10 @@ Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.com
 
 The device is created as **claimed** by the user who commissioned it. There is no separate claim step. A user with only `matter.devices.commission` can still name the device in step 4.
 
+### First: a fabric
+
+Commissioning adds the device to Attraccess's Matter **fabric**, so one has to exist first. Until it does, the tab shows no code input. Instead it explains why and offers **Set up Matter**, which opens the setup dialog on the same tab (create a new fabric or restore one from a backup, then save the recovery key); when it is done, the tab shows the steps above without a reload. Setting up needs `matter.devices.manage`; other users read that an administrator with **Manage Matter devices** has to do it. While the sidecar is not connected, or the fabric needs recovery, the tab says so instead, and the recovery leads to the Infrastructure tab. See [Setting up Matter](plugins/matter/admin-ui.md#setting-up-matter).
+
 ### Input forms
 
 The code step offers three tabs. All of them lead to the same request:

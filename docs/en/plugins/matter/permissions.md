@@ -42,16 +42,17 @@ tokens work when both the token and its owner hold the key.
 
 ### Available now
 
-| Operation                                                                                                                      | Key                     |
-| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------- |
-| `GET connection/status`, `GET fabric`, `GET backups` (metadata)                                                                | `matter.devices.read`   |
-| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                  | `matter.devices.read`   |
-| `GET connection` (the settings form with URL and CA; the service token is never returned)                                      | `matter.devices.manage` |
-| `PUT connection`, `DELETE connection`                                                                                          | `matter.devices.manage` |
-| `POST fabric/create`, recovery key generate, acknowledge and rotate, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage` |
-| `POST backups`, `GET backups/:id/download`                                                                                     | `matter.devices.manage` |
-| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                     | `matter.devices.manage` |
-| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`         | `matter.devices.manage` |
+| Operation                                                                                                                      | Key                         |
+| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| `GET connection/status`, `GET fabric`, `GET backups` (metadata)                                                                | `matter.devices.read`       |
+| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                  | `matter.devices.read`       |
+| `GET commissioning/readiness` (only whether a fabric is ready: no identifiers, key or backup data)                             | `matter.devices.commission` |
+| `GET connection` (the settings form with URL and CA; the service token is never returned)                                      | `matter.devices.manage`     |
+| `PUT connection`, `DELETE connection`                                                                                          | `matter.devices.manage`     |
+| `POST fabric/create`, recovery key generate, acknowledge and rotate, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage`     |
+| `POST backups`, `GET backups/:id/download`                                                                                     | `matter.devices.manage`     |
+| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                     | `matter.devices.manage`     |
+| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`         | `matter.devices.manage`     |
 
 All paths are under `/api/matter/`. The recovery key and backup download also work with an API token that carries
 `matter.devices.manage`.

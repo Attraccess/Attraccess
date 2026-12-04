@@ -6,6 +6,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useMatterTranslations } from './i18n';
 import { MatterConnectionProvider } from './MatterConnectionContext';
 import { MatterDegradedBanner } from './MatterDegradedBanner';
+import { FabricSetupProvider } from './fabric-setup/FabricSetupProvider';
+import { MatterFabricSetupBanner } from './fabric-setup/MatterFabricSetupBanner';
 import { MATTER_BASE_PATH } from './matterPaths';
 import { MATTER_TABS } from './matterTabs';
 import { useMatterPermissions } from './permissions';
@@ -68,15 +70,21 @@ export function MatterPage() {
 
   return (
     <MatterConnectionProvider value={connection}>
-      {shell(
-        <>
-          <MatterDegradedBanner permissions={permissions} onInfrastructure={active.key === 'infrastructure'} />
-          <RoutedTabs items={items} basePath={MATTER_BASE_PATH} aria-label={t('tabs.label')} data-cy="matter-tabs" />
-          <div className="mt:min-w-0" data-cy={`matter-tab-${active.key}`}>
-            {content}
-          </div>
-        </>,
-      )}
+      <FabricSetupProvider permissions={permissions} polling={active.key !== 'infrastructure'}>
+        {shell(
+          <>
+            <MatterDegradedBanner permissions={permissions} onInfrastructure={active.key === 'infrastructure'} />
+            <MatterFabricSetupBanner
+              permissions={permissions}
+              hidden={active.key === 'infrastructure' || active.key === 'commissioning'}
+            />
+            <RoutedTabs items={items} basePath={MATTER_BASE_PATH} aria-label={t('tabs.label')} data-cy="matter-tabs" />
+            <div className="mt:min-w-0" data-cy={`matter-tab-${active.key}`}>
+              {content}
+            </div>
+          </>,
+        )}
+      </FabricSetupProvider>
     </MatterConnectionProvider>
   );
 }

@@ -19,6 +19,7 @@ import { MatterLifecycleService } from '../devices/lifecycle.service';
 import { idParamSchema } from '../devices/schemas';
 import { nodeDetailView, nodeView } from '../devices/views';
 import { forbidden } from '../fabric/errors';
+import { MatterFabricService, type FabricReadiness } from '../fabric/fabric.service';
 import { MATTER_OPERATIONS } from '../permissions';
 import { MatterCommissioningService } from './commissioning.service';
 import { MatterNodeRemovalService } from './removal.service';
@@ -49,7 +50,18 @@ export class MatterCommissioningController {
     @Inject(MatterNodeRemovalService) private readonly removal: MatterNodeRemovalService,
     @Inject(MatterNodeSharingService) private readonly sharing: MatterNodeSharingService,
     @Inject(MatterLifecycleService) private readonly lifecycle: MatterLifecycleService,
+    @Inject(MatterFabricService) private readonly fabric: Pick<MatterFabricService, 'readiness'>,
   ) {}
+
+  /**
+   * Whether a fabric exists to commission into, for users who may commission but not read the fabric status
+   * (ATT-1464). A state only: no fabric identifiers, fingerprints, key or backup information.
+   */
+  @Auth(...MATTER_OPERATIONS.commissioningReadiness)
+  @Get('commissioning/readiness')
+  readiness(): Promise<{ state: FabricReadiness }> {
+    return this.fabric.readiness();
+  }
 
   @Auth(...MATTER_OPERATIONS.commissioningStart)
   @Post('commissioning/sessions')

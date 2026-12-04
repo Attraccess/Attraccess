@@ -135,6 +135,8 @@ export const MATTER_OPERATIONS = {
   /** Start, cancel and finish (name) a commissioning session. */
   commissioningStart: [MATTER_COMMISSION],
   commissioningStatus: [MATTER_COMMISSION],
+  /** Whether a fabric exists to commission into (ATT-1464): a state only, no fabric identifiers or secrets. */
+  commissioningReadiness: [MATTER_COMMISSION],
   /** Opens (and closes) a commissioning window so another controller can join. */
   commissioningShare: [MATTER_COMMISSION],
   /** Normal and forced removal from the fabric through the sidecar. */

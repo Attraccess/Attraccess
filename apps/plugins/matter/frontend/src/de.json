@@ -162,11 +162,9 @@
       "storage_instance_changed": "Der Speicher des Sidecars ist eine andere Instanz als die in Attraccess gespeicherte.",
       "sidecar_recovery_required": "Der Sidecar meldet, dass er wiederhergestellt werden muss."
     },
-    "uninitializedText": "Der Sidecar hat noch keine Fabric. Lege sie an, um Geräte einzubinden.",
-    "uninitializedTextReadOnly": "Der Sidecar hat noch keine Fabric. Ein Administrator muss sie anlegen, bevor Geräte eingebunden werden können.",
-    "create": "Fabric anlegen",
-    "createHint": "Legt die Matter-Fabric auf dem Sidecar, einen Wiederherstellungsschlüssel und das erste Backup an.",
-    "restoreInstead": "Hast du schon ein Backup einer Matter-Fabric, zum Beispiel nach einer Neuinstallation? Stelle es wieder her, statt eine neue Fabric anzulegen, damit die Geräte steuerbar bleiben.",
+    "uninitializedText": "Der Sidecar hat noch keine Fabric. Richte Matter ein, um Geräte einzubinden.",
+    "uninitializedTextReadOnly": "Der Sidecar hat noch keine Fabric. Ein Administrator muss Matter einrichten, bevor Geräte eingebunden werden können.",
+    "createHint": "Öffnet die Einrichtung: eine neue Fabric mit Wiederherstellungsschlüssel und erstem Backup anlegen oder eine aus einem Backup wiederherstellen.",
     "createError": "Die Fabric konnte nicht angelegt werden",
     "fabricId": "Fabric-ID",
     "generationLabel": "Fabric-Generation",
@@ -320,7 +318,7 @@
     "network": "Der Server war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
     "not_found": "Das gibt es nicht mehr. Lade die Seite neu.",
     "invalid_code": "Der Einrichtungscode ist ungültig. Prüfe ihn und gib ihn erneut ein.",
-    "fabric_absent": "Der Matter-Sidecar hat noch keine Fabric. Lege die Fabric zuerst auf dem Tab „Infrastruktur“ an.",
+    "fabric_absent": "Der Matter-Sidecar hat noch keine Fabric. Richte zuerst Matter ein.",
     "fabric_mismatch": "Das Gerät gehört nicht zur aktuellen Fabric des Sidecars. Es wurde nichts geändert.",
     "node_not_on_sidecar": "Der Matter-Sidecar kennt dieses Gerät nicht. Es wurde nichts geändert. Starte auf dem Tab „Geräte“ einen Abgleich.",
     "not_shareable": "Nur ein übernommenes Gerät in der Fabric kann geteilt werden.",
@@ -989,7 +987,7 @@
         "ok": "Der Sidecar hat die Fabric, die das Plugin aufgezeichnet hat.",
         "recovery": "Plugin und Sidecar sind sich über die Fabric uneins. Wähle in der Infrastruktur, wie du wiederherstellst.",
         "unreachable": "Die Fabric kann nicht geprüft werden, solange der Sidecar nicht erreichbar ist.",
-        "uninitialized": "Der Sidecar hat noch keine Fabric. Lege in der Infrastruktur eine an.",
+        "uninitialized": "Der Sidecar hat noch keine Fabric. Richte zuerst Matter ein.",
         "unknown": "Der Fabric-Status ist nicht bekannt."
       }
     },
@@ -1028,6 +1026,44 @@
     "thread": {
       "title": "Thread",
       "text": "Der Thread-Zustand (Border Router, Funkmodule) erscheint hier, sobald Thread unterstützt wird."
+    }
+  },
+  "fabricSetup": {
+    "open": "Matter einrichten",
+    "askAdmin": "Ein Administrator mit der Berechtigung „Matter-Geräte verwalten“ (matter.devices.manage) muss Matter einrichten, bevor Geräte hinzugefügt werden können.",
+    "askAdminRecovery": "Ein Administrator mit der Berechtigung „Matter-Geräte verwalten“ (matter.devices.manage) muss die Fabric auf dem Tab „Infrastruktur“ wiederherstellen.",
+    "openRecovery": "Wiederherstellung öffnen",
+    "banner": {
+      "title": "Zuerst Matter einrichten",
+      "text": "Matter hat noch keine Fabric, daher können keine Geräte hinzugefügt werden."
+    },
+    "recovery": {
+      "title": "Matter muss wiederhergestellt werden",
+      "text": "Die Matter-Fabric passt nicht zu dieser Installation. Geräte können erst nach der Wiederherstellung hinzugefügt werden."
+    },
+    "dialog": {
+      "title": "Matter einrichten",
+      "explain": "Die Fabric ist die eigene, sichere Matter-Netzwerkidentität von Attraccess. Jedes Gerät, das du hinzufügst, tritt ihr bei. Sie wird einmal angelegt, mit einem Wiederherstellungsschlüssel geschützt und automatisch gesichert.",
+      "explainBackup": "Attraccess neu installiert und ein Backup vorhanden? Stelle es stattdessen wieder her: Mit einer neuen Fabric müsste jedes Gerät auf Werkseinstellungen zurückgesetzt werden.",
+      "loading": "Fabric-Status wird geladen…",
+      "new": "Neu einrichten",
+      "newText": "Eine neue Fabric, ihren Wiederherstellungsschlüssel und das erste Backup anlegen.",
+      "newBlocked": "Nicht verfügbar: Der Sidecar ist nicht bereit für eine neue Fabric.",
+      "restore": "Aus Backup wiederherstellen",
+      "restoreText": "Die Fabric einer früheren Installation mit all ihren Geräten zurückholen.",
+      "confirmTitle": "Neue Fabric anlegen?",
+      "confirmText": "Attraccess legt die Fabric auf dem Sidecar, einen Wiederherstellungsschlüssel und das erste Backup an. Direkt nach diesem Schritt siehst du den Wiederherstellungsschlüssel einmal: Bewahre ihn sicher auf.",
+      "create": "Anlegen",
+      "back": "Zurück",
+      "cancel": "Abbrechen"
+    },
+    "gate": {
+      "loading": "Fabric wird geprüft…",
+      "noFabricText": "Geräte, die du hinzufügst, treten der Matter-Fabric von Attraccess bei. Es gibt noch keine Fabric, daher können erst Geräte hinzugefügt werden, wenn Matter eingerichtet ist.",
+      "recoveryText": "Die Fabric passt nicht zu dieser Installation, daher können erst nach der Wiederherstellung Geräte hinzugefügt werden.",
+      "notReadyTitle": "Geräte können noch nicht hinzugefügt werden",
+      "notConnectedText": "Ob Matter eingerichtet ist, lässt sich erst prüfen, wenn der Sidecar verbunden ist.",
+      "unreachableText": "Die Fabric lässt sich gerade nicht prüfen. Versuche es gleich noch einmal."
     }
   }
 }

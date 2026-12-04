@@ -85,6 +85,7 @@ const ROUTES: Route[] = [
   [MatterDevicesController, 'reconciliationStatus', 'reconciliationStatus', 'get', '/matter/reconciliation'],
   [MatterDevicesController, 'trigger', 'reconciliationRun', 'post', '/matter/reconciliation'],
   [MatterCommissioningController, 'start', 'commissioningStart', 'post', '/matter/commissioning/sessions'],
+  [MatterCommissioningController, 'readiness', 'commissioningReadiness', 'get', '/matter/commissioning/readiness'],
   [MatterCommissioningController, 'current', 'commissioningStatus', 'get', '/matter/commissioning/sessions/current'],
   [MatterCommissioningController, 'get', 'commissioningStatus', 'get', `/matter/commissioning/sessions/${ID}`],
   [MatterCommissioningController, 'cancel', 'commissioningStart', 'delete', `/matter/commissioning/sessions/${ID}`],
@@ -206,7 +207,7 @@ describe('Matter route permissions', () => {
 
   it('keeps commissioning, sharing and removal from the fabric on the commission key alone', () => {
     const commissioning = ROUTES.filter(([controller]) => controller === MatterCommissioningController);
-    expect(commissioning.length).toBe(8);
+    expect(commissioning.length).toBe(9);
     for (const [, , operation] of commissioning) {
       expect(MATTER_OPERATIONS[operation]).toEqual(['matter.devices.commission']);
     }

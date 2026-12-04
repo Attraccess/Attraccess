@@ -32,6 +32,7 @@ vi.mock('./commissioning/api', async (original) => ({
 }));
 vi.mock('./commissioning/loadImagePixels', () => image);
 vi.mock('./fabric-backup/api', () => ({ getFabricStatus: vi.fn() }));
+vi.mock('./fabric-setup/api', () => ({ getCommissioningReadiness: async () => ({ state: 'ready' }) }));
 vi.mock('./fabric-backup/FabricBackupSection', () => ({ FabricBackupSection: () => null }));
 
 configure({ testIdAttribute: 'data-cy' });

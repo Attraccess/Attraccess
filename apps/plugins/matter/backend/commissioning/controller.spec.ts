@@ -22,7 +22,7 @@ describe('the commissioning controller', () => {
   let controller: MatterCommissioningController;
   beforeEach(async () => {
     h = await createCommissioningHarness();
-    controller = new MatterCommissioningController(h.commissioning, h.removal, h.sharing, h.lifecycle);
+    controller = new MatterCommissioningController(h.commissioning, h.removal, h.sharing, h.lifecycle, h.fabric);
     h.connection.handlers['commissioning.start'] = () => sidecarSession({ attestationOverrideAllowed: true });
   });
   afterEach(() => h.close());
@@ -77,6 +77,12 @@ describe('the commissioning controller', () => {
       controller.start({ setupCode: CODE, attestationOverride: { confirmed: false } }, as(KEYS)),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(controller.start(body, as(KEYS))).resolves.toMatchObject({ state: 'pending' });
+  });
+
+  it('answers the fabric readiness as a state only (ATT-1464)', async () => {
+    await expect(controller.readiness()).resolves.toEqual({ state: 'ready' });
+    h.connection.setState('degraded');
+    await expect(controller.readiness()).resolves.toEqual({ state: 'not_connected' });
   });
 
   it('answers null when the caller has no session, and validates the remove and share bodies', async () => {

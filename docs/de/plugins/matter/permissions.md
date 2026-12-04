@@ -44,16 +44,17 @@ Einrichtungsdaten oder Thread-Geheimnisse. API-Tokens funktionieren, wenn Token 
 
 ### Bereits verfügbar
 
-| Aktion                                                                                                                                         | Schlüssel               |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| `GET connection/status`, `GET fabric`, `GET backups` (Metadaten)                                                                               | `matter.devices.read`   |
-| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                                  | `matter.devices.read`   |
-| `GET connection` (das Einstellungsformular mit URL und CA; das Service-Token wird nie zurückgegeben)                                           | `matter.devices.manage` |
-| `PUT connection`, `DELETE connection`                                                                                                          | `matter.devices.manage` |
-| `POST fabric/create`, Wiederherstellungsschlüssel erzeugen, bestätigen und rotieren, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage` |
-| `POST backups`, `GET backups/:id/download`                                                                                                     | `matter.devices.manage` |
-| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                                     | `matter.devices.manage` |
-| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`                         | `matter.devices.manage` |
+| Aktion                                                                                                                                         | Schlüssel                   |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `GET connection/status`, `GET fabric`, `GET backups` (Metadaten)                                                                               | `matter.devices.read`       |
+| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                                  | `matter.devices.read`       |
+| `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen, Schlüssel oder Backup-Daten)                                   | `matter.devices.commission` |
+| `GET connection` (das Einstellungsformular mit URL und CA; das Service-Token wird nie zurückgegeben)                                           | `matter.devices.manage`     |
+| `PUT connection`, `DELETE connection`                                                                                                          | `matter.devices.manage`     |
+| `POST fabric/create`, Wiederherstellungsschlüssel erzeugen, bestätigen und rotieren, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage`     |
+| `POST backups`, `GET backups/:id/download`                                                                                                     | `matter.devices.manage`     |
+| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                                     | `matter.devices.manage`     |
+| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`                         | `matter.devices.manage`     |
 
 Alle Pfade liegen unter `/api/matter/`. Wiederherstellungsschlüssel und Backup-Download funktionieren auch mit einem
 API-Token, das `matter.devices.manage` trägt.

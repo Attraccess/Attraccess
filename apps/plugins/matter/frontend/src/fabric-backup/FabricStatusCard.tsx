@@ -3,7 +3,6 @@ import { Card, Chip } from '@heroui/react';
 import { useState } from 'react';
 import { useMatterTranslations } from '../i18n';
 import type { FabricBackupStatus } from './api';
-import { restoreBlocker } from './blockers';
 import { Field } from './Field';
 
 /** The leading and trailing hex digits are enough to tell certificates apart; the whole value is one click away. */
@@ -60,46 +59,34 @@ function RecoveryAlert({ status }: Readonly<{ status: FabricBackupStatus }>) {
   );
 }
 
-/** `canManage`: holds `matter.devices.manage`; without it the create and restore actions are hidden. */
-type CreateProps = Readonly<
-  { status: FabricBackupStatus; busy: boolean; creating: boolean; canManage: boolean } & Handlers
->;
-type Handlers = { onCreate: () => void; onRestore: () => void };
+/** `canManage`: holds `matter.devices.manage`; without it the setup entry is hidden. */
+type CardProps = Readonly<{ status: FabricBackupStatus; busy: boolean; canManage: boolean; onSetup: () => void }>;
 
-/** Create the fabric, or restore one instead, on a connected sidecar without a fabric. */
-function CreateActions({ status, busy, creating, onCreate, onRestore }: CreateProps) {
+/**
+ * The way to a fabric on a connected sidecar without one: the same setup dialog as the banner and the Commissioning
+ * tab (new or restore, then the recovery key), so a fabric is never created without its confirmation.
+ */
+function SetupEntry({ busy, onSetup }: Readonly<{ busy: boolean; onSetup: () => void }>) {
   const { t } = useMatterTranslations();
-  const blocker = restoreBlocker(status);
   return (
     <div>
-      <div className="mt:flex mt:flex-wrap mt:gap-2">
-        <Button isDisabled={busy} isPending={creating} onPress={onCreate} data-cy="matter-fabric-create">
-          {t('fabric.create')}
-        </Button>
-        <Button
-          variant="secondary"
-          isDisabled={busy || blocker !== null}
-          onPress={onRestore}
-          data-cy="matter-restore-open-empty"
-        >
-          {t('fabric.restore.open')}
-        </Button>
-      </div>
+      <Button isDisabled={busy} onPress={onSetup} data-cy="matter-fabric-setup-open">
+        {t('fabricSetup.open')}
+      </Button>
       <p className="mt:mt-1 mt:text-sm mt:text-muted">{t('fabric.createHint')}</p>
-      <p className="mt:text-sm mt:text-muted">
-        {blocker ? t(`fabric.blocked.${blocker}`) : t('fabric.restoreInstead')}
-      </p>
     </div>
   );
 }
 
 /** Fabric identity and state as the sidecar reports it, with what Attraccess recorded while they disagree. */
-export function FabricStatusCard(props: CreateProps) {
+export function FabricStatusCard(props: CardProps) {
   const { status } = props;
   const { t } = useMatterTranslations();
   const chip = stateChip(status);
   const { sidecar, recovery, actions } = status;
-  const uninitialized = sidecar.reachable && sidecar.state === 'uninitialized' && !recovery.required;
+  // A recorded fabric on an empty sidecar is a recovery case, even before the mismatch is detected: no setup offer.
+  const uninitialized =
+    sidecar.reachable && sidecar.state === 'uninitialized' && !recovery.required && status.recorded === null;
   return (
     <Card data-cy="matter-fabric-card">
       <Card.Header>
@@ -139,7 +126,9 @@ export function FabricStatusCard(props: CreateProps) {
             </dl>
           </div>
         )}
-        {props.canManage && uninitialized && actions.canCreateFabric && <CreateActions {...props} />}
+        {props.canManage && uninitialized && actions.canCreateFabric && (
+          <SetupEntry busy={props.busy} onSetup={props.onSetup} />
+        )}
       </Card.Content>
     </Card>
   );

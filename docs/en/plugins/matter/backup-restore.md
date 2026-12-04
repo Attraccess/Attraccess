@@ -43,7 +43,7 @@ You can also click **Back up now** at any time. The **Backups** card shows the l
 
 ## The recovery key
 
-When you create the fabric, Attraccess generates a **256-bit recovery key**, shown as grouped upper-case letters and digits (for example `ABCD-EFGH-…`). Backups are encrypted with a key derived from it.
+You create the fabric with **Set up Matter** (the banner, the Commissioning tab or the fabric card on Infrastructure all open the same setup dialog; see [Setting up Matter](plugins/matter/admin-ui.md#setting-up-matter)). When you create the fabric, Attraccess generates a **256-bit recovery key**, shown as grouped upper-case letters and digits (for example `ABCD-EFGH-…`). Backups are encrypted with a key derived from it.
 
 - The key is shown **exactly once**. You can copy it or download it as a text file. You must tick the acknowledgement checkbox before the dialog closes.
 - **Store it off the server**, for example in a password manager and on paper in a safe place. It is never shown again and never appears in logs, the audit log or a backup.
@@ -83,7 +83,8 @@ The sidecar never deletes storage that may be the only copy of a fabric. Broken 
 
 1. Install a fresh Attraccess **and** start a sidecar with a **fresh, empty storage volume** (see `MATTER_SIDECAR_STORAGE_DIR` in the [operator guide](plugins/matter/operator.md#configuration)).
 2. Install the **same Matter plugin release** that made the backup and connect it to the sidecar.
-3. Open **Devices → Matter**. The sidecar reports no fabric, so Attraccess offers **Restore from backup**.
+3. Open **Devices → Matter**. The sidecar reports no fabric, so Attraccess offers **Set up Matter**: choose it, then
+   **Restore from backup** (or use **Restore from backup** on the backups card on the Infrastructure tab).
 4. Upload your backup file, enter the recovery key, validate and restore.
 5. Afterwards, factory-reset and commission again any device that was added after the backup was made.
 
