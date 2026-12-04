@@ -170,8 +170,12 @@ describe('SCADA feed devices on a real broker', () => {
     // A write for the setting the feed no longer has is dropped.
     await scada.setPersonal(stale, target, { Holder: 'booked by Zebulon' });
     const code = pseudonym('secret', t.userId);
+    // Data again, not the birth: otherwise the values that follow it would land among the Off messages below.
     await eventually(
-      () => t.host.messages.some((m) => m.metrics.get('Holder')?.value === `booked by ${code}`),
+      () =>
+        t.host.messages.some(
+          (m) => m.type === 'DDATA' && m.device === device && m.metrics.get('Holder')?.value === `booked by ${code}`,
+        ),
       'the pseudonym',
     );
     expect(t.host.unread.filter(named)).toEqual([]);
