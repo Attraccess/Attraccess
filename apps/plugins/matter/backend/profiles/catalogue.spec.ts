@@ -1,0 +1,67 @@
+import {
+  LEGACY_PRIMARY_PROFILES,
+  PRIMARY_PROFILES,
+  PROFILE_CATALOGUE,
+  PROFILE_GROUPS,
+  PROFILE_KEYS,
+  TESTED_BY_ATTRACCESS,
+  primaryProfileOf,
+  testedStatus,
+} from '../../shared/profiles';
+import { NORMALIZERS } from './normalize';
+
+describe('standard profile catalogue', () => {
+  it('lists every profile once, group by group in the fixed order and by key inside a group', () => {
+    expect(PROFILE_CATALOGUE.map((profile) => profile.key)).toEqual([
+      'dimmable',
+      'onOff',
+      'contact',
+      'humidity',
+      'occupancy',
+      'temperature',
+      'battery',
+      'electricalEnergy',
+      'electricalPower',
+      'reachability',
+      'health',
+    ]);
+    expect([...new Set(PROFILE_CATALOGUE.map((profile) => profile.group))]).toEqual([...PROFILE_GROUPS]);
+    expect(PROFILE_CATALOGUE).toHaveLength(PROFILE_KEYS.length);
+  });
+
+  it('marks every profile, actuators included, as non-safety', () => {
+    for (const profile of PROFILE_CATALOGUE) expect(profile.safetyClass).toBe('non_safety');
+    const actuators = PROFILE_CATALOGUE.filter((profile) => profile.group === 'actuator');
+    expect(actuators.map((profile) => profile.key)).toEqual(['dimmable', 'onOff']);
+  });
+
+  it('has a normalizer for every shown value and a primary value among them', () => {
+    for (const profile of PROFILE_CATALOGUE) {
+      const shown = profile.values.filter((value) => value.role !== 'constraint');
+      expect(shown.map((value) => value.key)).toContain(profile.primaryValue);
+      for (const value of shown) expect(NORMALIZERS[profile.key][value.key]).toBeInstanceOf(Function);
+    }
+  });
+
+  it('is serializable configuration metadata for the UI and flow nodes', () => {
+    expect(JSON.parse(JSON.stringify(PROFILE_CATALOGUE))).toEqual(PROFILE_CATALOGUE);
+  });
+
+  it('keeps legacy primary profile keys readable and maps unknown ones to generic', () => {
+    for (const [legacy, current] of Object.entries(LEGACY_PRIMARY_PROFILES)) {
+      expect(primaryProfileOf(legacy)).toBe(current);
+      expect(PRIMARY_PROFILES).toContain(current);
+    }
+    expect(primaryProfileOf('lock')).toBe('lock');
+    expect(primaryProfileOf('somethingElse')).toBe('generic');
+  });
+
+  it('ships an empty tested list and reports tested status without gating anything', () => {
+    expect(TESTED_BY_ATTRACCESS).toEqual([]);
+    expect(testedStatus(1, 2, 'onOff')).toBe('not_tested');
+    const list = [{ vendorId: 1, productId: 2, profileKey: 'onOff' as const }];
+    expect(testedStatus(1, 2, 'onOff', list)).toBe('tested_by_attraccess');
+    expect(testedStatus(1, 2, 'battery', list)).toBe('not_tested');
+    expect(testedStatus(null, null, 'onOff', list)).toBe('not_tested');
+  });
+});
