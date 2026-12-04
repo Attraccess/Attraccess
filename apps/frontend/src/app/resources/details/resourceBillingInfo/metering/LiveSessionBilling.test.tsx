@@ -43,9 +43,12 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 
 const props = { resourceId: 7, currency: 'EUR', minorUnit: 2, dlClass: '', valueClass: '' };
 
+/** My own session (the API gives its user the billing factor; null is a legacy session) unless overridden. */
 function mock(usage: object | null, live: object | null) {
   vi.mocked(useResourceUsageGetActiveSession).mockReturnValue({
-    data: { usage: usage ? { id: 10, user: { id: 1, username: 'Alex' }, ...usage } : null },
+    data: {
+      usage: usage ? { id: 10, userId: 1, user: { id: 1, username: 'Alex' }, billingFactor: null, ...usage } : null,
+    },
   } as ReturnType<typeof useResourceUsageGetActiveSession>);
   vi.mocked(useGetResourceMeteringLive).mockReturnValue({
     data: {
@@ -88,6 +91,7 @@ describe('LiveSessionBilling', () => {
               id: 10,
               userId: 1,
               user: { id: 1, username: 'Alex' },
+              billingFactor: null,
               startTime: '2026-09-28T10:01:00Z',
               creditsPerUsage: 100,
               meterRates: [{ meterId: 1, name: 'Heartbeats', creditsPerUnit: 30 }],
@@ -120,6 +124,34 @@ describe('LiveSessionBilling', () => {
       parallel({ sessionId: 's10', usageId: 10, meterName: 'Heartbeats', creditsPerUnit: 30, chargeCredits: null });
       render(<LiveSessionBilling {...props} />);
       expect(screen.getByText(en.live.estimateWaiting)).toBeInTheDocument();
+    });
+  });
+
+  // ATT-1449: the API leaves the billing factor of someone else's session out unless the viewer may see it.
+  describe("someone else's session", () => {
+    const theirs = {
+      userId: 2,
+      user: { id: 2, username: 'Bo' },
+      startTime: '2026-09-28T10:00:00Z',
+      creditsPerUsage: 100,
+    };
+
+    it('shows no estimate without its billing factor, never one with the 100 fallback', () => {
+      mock(null, null);
+      // No billingFactor key at all, as the API answers a viewer who may not see it.
+      vi.mocked(useResourceUsageGetActiveSession).mockReturnValue({
+        data: { usage: { id: 10, ...theirs } },
+      } as unknown as ReturnType<typeof useResourceUsageGetActiveSession>);
+      render(<LiveSessionBilling {...props} />);
+      expect(screen.getByText(en.live.sessionTime)).toBeInTheDocument();
+      expect(document.querySelector('[data-cy="live-bill-estimate"]')).toBeNull();
+      expect(screen.queryByText('1 EUR')).not.toBeInTheDocument();
+    });
+
+    it('shows the estimate when the viewer was given its billing factor', () => {
+      mock({ ...theirs, billingFactor: 50 }, null);
+      render(<LiveSessionBilling {...props} />);
+      expect(screen.getByText('0.5 EUR')).toBeInTheDocument();
     });
   });
 
