@@ -32,6 +32,7 @@ describe('ShellyDeviceApiService', () => {
       generation: 1,
       status: { relay: [{ ison: true }] },
       config: { name: 'Workshop relay' },
+      authChallenged: false,
     });
   });
 
@@ -56,7 +57,20 @@ describe('ShellyDeviceApiService', () => {
       generation: 2,
       status: { 'switch:0': { output: true } },
       config: { sys: { device: { name: 'Workshop relay' } } },
+      authChallenged: false,
     });
+  });
+
+  it('reports when the protected config read was challenged and accepted', async () => {
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      const authorized = 'Authorization' in ((init.headers as Record<string, string>) ?? {});
+      if (!authorized) return challenge(DIGEST);
+      return jsonResponse(url.endsWith('GetConfig') ? { sys: {} } : { ok: true });
+    });
+
+    const result = await service.getDeviceInfo({ ipAddress: '192.168.1.12', generation: 2, currentPassword: 'pw' });
+
+    expect(result).toMatchObject({ config: { sys: {} }, authChallenged: true });
   });
 
   it('sets Gen1 admin auth through settings login', async () => {

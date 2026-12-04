@@ -219,7 +219,12 @@ export class ShellyController {
   @Post('devices/:id/info')
   async info(@Param('id', ParseIntPipe) id: number): Promise<ShellyDeviceInfo> {
     const device = await this.requireDeviceWithGeneration(id);
-    return this.callDevice(device, (target) => this.deviceApi.getDeviceInfo(target));
+    const { authChallenged, ...info } = await this.callDevice(device, (target) => this.deviceApi.getDeviceInfo(target));
+    if (device.authState === 'required' && authChallenged === false) {
+      // Auth was turned off outside Attraccess: the protected read went through without a challenge.
+      await this.registry.updateAuthState(id, 'none');
+    }
+    return info;
   }
 
   @Post('devices/:id/probe')

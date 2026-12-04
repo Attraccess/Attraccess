@@ -194,6 +194,28 @@ describe('ShellyController stored admin password', () => {
       expect(env.firmware.startUpdate).not.toHaveBeenCalled();
     });
 
+    it('drops the stored password when the protected info read is no longer challenged', async () => {
+      const env = setup();
+      const device = await unlocked(env);
+      env.deviceApi.getDeviceInfo.mockResolvedValue({ generation: 2, status: {}, config: {}, authChallenged: false });
+
+      await expect(env.controller.info(device.id)).resolves.not.toHaveProperty('authChallenged');
+      expect(await env.registry.findById(device.id)).toMatchObject({ authState: 'none' });
+      expect(env.rows()[0].adminPasswordEncrypted).toBeNull();
+    });
+
+    it('keeps the stored password when the info read was challenged', async () => {
+      const env = setup();
+      const device = await unlocked(env);
+      env.deviceApi.getDeviceInfo.mockResolvedValue({ generation: 2, status: {}, config: {}, authChallenged: true });
+
+      await env.controller.info(device.id);
+      expect(await env.registry.findById(device.id)).toMatchObject({
+        authState: 'required',
+        adminPasswordState: 'stored',
+      });
+    });
+
     it('marks the stored password rejected when the device answers 401, and stops using it', async () => {
       const env = setup();
       const device = await unlocked(env);

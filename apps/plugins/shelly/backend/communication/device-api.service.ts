@@ -17,6 +17,9 @@ export interface ShellyDeviceInfo {
   fetchedAt: string;
 }
 
+/** Device info plus whether the protected config read was challenged (server-side only, not part of the API). */
+export type ShellyDeviceInfoRead = ShellyDeviceInfo & { authChallenged: boolean };
+
 /**
  * Outcome of checking an admin password against the device:
  * - `verified`     — the device challenged the request and accepted the password.
@@ -35,20 +38,30 @@ export class ShellyDeviceApiService {
   // types for injection — always inject by an explicit token.
   constructor(@Inject(ShellyHttpClient) private readonly http: ShellyHttpClient) {}
 
-  async getDeviceInfo(target: DeviceTarget & DeviceCredentials): Promise<ShellyDeviceInfo> {
+  /**
+   * Status and config. The config read (Gen1 `/settings`, Gen2+ `Shelly.GetConfig`) is protected whenever auth is on,
+   * so `authChallenged` tells whether the device still asks for a password.
+   */
+  async getDeviceInfo(target: DeviceTarget & DeviceCredentials): Promise<ShellyDeviceInfoRead> {
     const [status, config] = await Promise.all(
       target.generation === 1
         ? [
             this.http.getJson(`http://${target.ipAddress}/status`, target),
-            this.http.getJson(`http://${target.ipAddress}/settings`, target),
+            this.http.getJsonWithAuthInfo(`http://${target.ipAddress}/settings`, target),
           ]
         : [
             this.http.getJson(`http://${target.ipAddress}/rpc/Shelly.GetStatus`, target),
-            this.http.getJson(`http://${target.ipAddress}/rpc/Shelly.GetConfig`, target),
+            this.http.getJsonWithAuthInfo(`http://${target.ipAddress}/rpc/Shelly.GetConfig`, target),
           ],
     );
 
-    return { generation: target.generation, status, config, fetchedAt: new Date().toISOString() };
+    return {
+      generation: target.generation,
+      status,
+      config: config.json,
+      fetchedAt: new Date().toISOString(),
+      authChallenged: config.authenticated,
+    };
   }
 
   /**
