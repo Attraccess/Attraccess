@@ -176,7 +176,7 @@ Swagger documentation is available at `/api` when the server is running.
 
 ## Licensing & Activation
 
-Attraccess includes license verification. Enter your key in the setup wizard or under **Settings → Application Settings**; Attraccess does not read it from environment variables.
+Attraccess includes license verification. Enter your key in the setup wizard or add keys under **Settings → General → License keys** (several keys are combined); Attraccess does not read it from environment variables.
 
 - Commercial users: Use the license key you received after purchasing a license.
 - Non-profit organizations: You can use Attraccess for free by entering the following special key:
@@ -187,7 +187,7 @@ I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICE
 
 Licensed features require a valid configured key.
 
-Plugins fall under the core license unless they ship their own `LICENSE.md`. The WAGO and Reservations plugins have their own commercial license and need a paid license module (`wago`, `reservations`); the non-profit key does not unlock them.
+Plugins fall under the core license unless they ship their own `LICENSE.md`. The WAGO and Reservations plugins have their own commercial license and need a paid license module (`wago`, `reservations`). The non-profit key alone does not unlock them; a key with the module can be added next to it.
 
 ## Contributing
 
