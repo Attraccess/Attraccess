@@ -44,7 +44,7 @@ services:
     image: rabbitmq:4.4.0-management
     hostname: rabbitmq
     restart: unless-stopped
-    command: '/bin/bash -c "rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_amqp1_0; rabbitmq-server"'
+    command: '/bin/bash -c "echo mqtt.sparkplug = true > /etc/rabbitmq/conf.d/90-attraccess-sparkplug.conf; rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_amqp1_0; rabbitmq-server"'
     ports:
       - '5672:5672' # AMQP
       - '15672:15672' # Management UI
