@@ -15,6 +15,7 @@ import { addPluginMetrics, publishedPluginMetrics } from './plugin-metrics';
 import type { ScadaResourceRow } from './scada-snapshot-store.port';
 import type { MetricSet } from './scada-snapshot.types';
 import { readableMaintenanceReason } from './maintenance-reason';
+import { deriveResourceStatus } from '../../resources/status/resource-status';
 
 export interface ResourceMetricsInput {
   row: ScadaResourceRow;
@@ -37,9 +38,11 @@ export const withEarlierConsumption = (running: string, earlierBillionths = '0')
   Math.round(Number(running) * BILLIONTHS + Number(earlierBillionths)) / BILLIONTHS;
 
 export function resourceStatus(row: ScadaResourceRow): ScadaResourceStatus {
-  if (row.maintenance) return 'maintenance';
-  if (row.unhealthyReasons) return 'out_of_order';
-  return row.activeSessions.length > 0 ? 'in_use' : 'free';
+  return deriveResourceStatus({
+    inMaintenance: Boolean(row.maintenance),
+    outOfOrder: Boolean(row.unhealthyReasons),
+    activeSessionCount: row.activeSessions.length,
+  });
 }
 
 function writeState(writer: MetricWriter, row: ScadaResourceRow): void {
