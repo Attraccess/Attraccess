@@ -38,7 +38,7 @@ export function MoreSheet({ id, isOpen, onOpenChange }: MoreSheetProps) {
       }}
     >
       <DrawerHandle className="pt-2" />
-      <DrawerBody className="m-0 px-2.5 py-0 pb-1">
+      <DrawerBody className="m-0 px-1.5 py-0 pb-1">
         <MoreSheetNavigation onNavigate={close} />
         <MoreSheetHelpLinks onNavigate={close} />
       </DrawerBody>

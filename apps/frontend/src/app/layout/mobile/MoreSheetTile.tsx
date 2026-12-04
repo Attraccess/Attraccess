@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@heroui/react';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { NavigationItem } from '../sidebar/useSidebarNavigationGroups';
 
 interface MoreSheetTileProps {
@@ -10,8 +11,10 @@ interface MoreSheetTileProps {
 
 /** One page in the "More" sheet: its icon in a soft square above a short label. */
 export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps) {
+  // For the hyphenation of a long label.
+  const language = useTranslationState((state) => state.language);
   const className = cn(
-    'flex h-full min-h-14.5 flex-col items-center gap-1 rounded-lg px-0.5 pb-1.5 pt-2 text-center text-[10.5px] leading-tight text-foreground no-underline hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+    'flex h-full min-h-14.5 flex-col items-center gap-1 rounded-lg pb-1.5 pt-2 text-center text-[10.5px] leading-tight text-foreground no-underline hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
     isActive && 'font-semibold',
   );
   const dataCy = `mobile-more-tile-${item.href.replace(/^\//, '')}`;
@@ -25,7 +28,9 @@ export function MoreSheetTile({ item, isActive, onNavigate }: MoreSheetTileProps
       >
         {item.icon}
       </span>
-      <span className="line-clamp-2 w-full hyphens-auto break-words">{item.shortLabel}</span>
+      <span lang={language} className="line-clamp-2 w-full hyphens-auto break-words tracking-tight">
+        {item.shortLabel}
+      </span>
     </>
   );
 

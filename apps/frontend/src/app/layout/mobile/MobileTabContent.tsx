@@ -21,7 +21,7 @@ export function MobileTabContent({ icon, label, isActive, badgeCount }: MobileTa
         {badgeCount ? (
           <Badge.Anchor>
             {icon}
-            <Badge color="accent" variant="primary" size="sm" data-cy="mobile-tab-badge">
+            <Badge color="accent" variant="primary" size="sm" className="rounded-full" data-cy="mobile-tab-badge">
               {badgeCount > 99 ? '99+' : badgeCount}
             </Badge>
           </Badge.Anchor>
