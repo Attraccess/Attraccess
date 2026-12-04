@@ -62,4 +62,23 @@ describe('MaintenanceStartWatcherService', () => {
 
     expect(store.resourceIdsStartedBetween).toHaveBeenNthCalledWith(2, boot, minute(2));
   });
+
+  it('skips a run while the previous one is still reading', async () => {
+    let finishRead: (ids: number[]) => void = () => undefined;
+    store.resourceIdsStartedBetween.mockReturnValueOnce(
+      new Promise<number[]>((resolve) => {
+        finishRead = resolve;
+      }),
+    );
+    jest.setSystemTime(minute(1));
+    const first = watcher.run();
+
+    await watcher.run();
+    expect(store.resourceIdsStartedBetween).toHaveBeenCalledTimes(1);
+
+    finishRead([3]);
+    await first;
+    expect(store.resourceIdsStartedBetween).toHaveBeenCalledTimes(1);
+    expect(emitted).toHaveLength(1);
+  });
 });

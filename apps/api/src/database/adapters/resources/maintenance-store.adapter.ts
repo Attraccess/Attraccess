@@ -234,13 +234,22 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     maintenanceId: number,
     completedAt: Date,
     completedByUserId?: number,
-  ): Promise<ResourceMaintenanceRecord> {
-    const repository = this.dataSource.getRepository(ResourceMaintenance);
-    const maintenance = await repository.findOneByOrFail({ id: maintenanceId });
-    maintenance.endTime = completedAt;
-    maintenance.completedAt = completedAt;
-    if (completedByUserId != null) maintenance.completedByUser = { id: completedByUserId } as User;
-    await repository.save(maintenance);
+  ): Promise<ResourceMaintenanceRecord | null> {
+    // One conditional UPDATE: of two concurrent finishes only the first matches the unfinished row.
+    const result = await this.dataSource
+      .getRepository(ResourceMaintenance)
+      .createQueryBuilder()
+      .update(ResourceMaintenance)
+      .set({
+        completedAt,
+        endTime: completedAt,
+        ...(completedByUserId != null ? { completedByUser: { id: completedByUserId } as User } : {}),
+      })
+      .where('id = :maintenanceId', { maintenanceId })
+      .andWhere('"completedAt" IS NULL')
+      .andWhere('"startTime" <= :completedAt', { completedAt })
+      .execute();
+    if (!result.affected) return null;
     return this.reload(maintenanceId);
   }
 

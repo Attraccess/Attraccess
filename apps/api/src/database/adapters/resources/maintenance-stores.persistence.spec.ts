@@ -204,11 +204,79 @@ describe('maintenance stores on real PostgreSQL', () => {
 
       const finished = await maintenance.markFinished(created.id, new Date('2021-01-01T00:00:00Z'), userId);
 
-      expect(finished.endTime).toEqual(new Date('2021-01-01T00:00:00Z'));
-      expect(finished.completedAt).toEqual(new Date('2021-01-01T00:00:00Z'));
-      expect(finished.completedByUser?.username).toBe('alice');
+      expect(finished?.endTime).toEqual(new Date('2021-01-01T00:00:00Z'));
+      expect(finished?.completedAt).toEqual(new Date('2021-01-01T00:00:00Z'));
+      expect(finished?.completedByUser?.username).toBe('alice');
       expect(await maintenance.hasActive({ resourceId }, new Date())).toBe(false);
       expect(await maintenance.activeResourceIds([resourceId], new Date())).toEqual(new Set());
+    });
+
+    it('finishes a maintenance only once: a second finish matches no row and changes nothing', async () => {
+      const created = await maintenance.createManual({
+        resourceId,
+        startTime: new Date('2020-01-01T00:00:00Z'),
+        endTime: new Date('2020-02-01T00:00:00Z'),
+        reason: null,
+      });
+      const bob = await newUser('bob');
+      await maintenance.markFinished(created.id, new Date('2021-01-01T00:00:00Z'), userId);
+
+      expect(await maintenance.markFinished(created.id, new Date('2022-01-01T00:00:00Z'), bob.id)).toBeNull();
+
+      const stored = await maintenance.findById(created.id);
+      expect(stored?.completedAt).toEqual(new Date('2021-01-01T00:00:00Z'));
+      expect(stored?.endTime).toEqual(new Date('2021-01-01T00:00:00Z'));
+      expect(stored?.completedByUser?.username).toBe('alice');
+    });
+
+    it('does not finish a maintenance that starts after the finish time or does not exist', async () => {
+      const created = await maintenance.createManual({
+        resourceId,
+        startTime: new Date('2030-01-01T00:00:00Z'),
+        endTime: null,
+        reason: null,
+      });
+
+      expect(await maintenance.markFinished(created.id, new Date('2029-12-31T23:59:59Z'), userId)).toBeNull();
+      expect(await maintenance.markFinished(999_999, new Date('2030-01-02T00:00:00Z'))).toBeNull();
+      expect((await maintenance.findById(created.id))?.completedAt).toBeNull();
+    });
+
+    it('lists the distinct resources with an unfinished maintenance started in (after, until]', async () => {
+      const after = new Date('2030-06-01T00:00:00Z');
+      const until = new Date('2030-06-01T01:00:00Z');
+      const newResource = async (name: string) =>
+        (
+          await source
+            .getRepository(Resource)
+            .save(source.getRepository(Resource).create({ name, type: ResourceType.Machine }))
+        ).id;
+      const make = async (forResource: number, startTime: Date, finish = false) => {
+        const created = await maintenance.createManual({
+          resourceId: forResource,
+          startTime,
+          endTime: null,
+          reason: null,
+        });
+        if (finish) await maintenance.markFinished(created.id, new Date(startTime.getTime() + 1000));
+      };
+      const atAfter = await newResource('at after');
+      const justAfter = await newResource('just after');
+      const atUntil = await newResource('at until');
+      const pastUntil = await newResource('past until');
+      const finished = await newResource('finished');
+      await make(atAfter, after); // excluded: the lower bound is exclusive
+      await make(justAfter, new Date(after.getTime() + 1000));
+      await make(atUntil, until);
+      await make(pastUntil, new Date(until.getTime() + 1000)); // excluded
+      await make(finished, new Date(after.getTime() + 60_000), true); // excluded: already finished
+      // Two on one resource: listed once.
+      await make(resourceId, new Date(after.getTime() + 5000));
+      await make(resourceId, new Date(after.getTime() + 10_000));
+
+      expect(await maintenance.resourceIdsStartedBetween(after, until)).toEqual(
+        [resourceId, justAfter, atUntil].sort((a, b) => a - b),
+      );
     });
 
     it.each([
@@ -252,6 +320,8 @@ describe('maintenance stores on real PostgreSQL', () => {
       await make('finished', '2030-05-01T00:00:00Z', '2030-09-01T00:00:00Z', '2030-05-02T00:00:00Z');
       await make('estimate-ahead', '2030-05-03T00:00:00Z', '2030-06-10T00:00:00Z');
       await make('overdue', '2030-05-04T00:00:00Z', '2030-05-05T00:00:00Z');
+      // An estimate of exactly now has passed too, as in maintenanceWindowEnd.
+      await make('estimate-now', '2030-05-05T12:00:00Z', '2030-06-01T00:00:00Z');
       await make('open', '2030-05-06T00:00:00Z', null);
       await make('later', '2030-07-01T00:00:00Z', '2030-07-02T00:00:00Z');
 
@@ -265,11 +335,21 @@ describe('maintenance stores on real PostgreSQL', () => {
       expect(await overlapping('2030-06-01T00:00:00Z', '2030-06-01T00:00:01Z')).toEqual([
         'estimate-ahead',
         'overdue',
+        'estimate-now',
         'open',
       ]);
       // After the future estimate only the overdue and open-ended ones remain.
-      expect(await overlapping('2030-06-10T00:00:00Z', '2030-06-11T00:00:00Z')).toEqual(['overdue', 'open']);
-      expect(await overlapping('2030-07-01T12:00:00Z', '2030-07-01T13:00:00Z')).toEqual(['overdue', 'open', 'later']);
+      expect(await overlapping('2030-06-10T00:00:00Z', '2030-06-11T00:00:00Z')).toEqual([
+        'overdue',
+        'estimate-now',
+        'open',
+      ]);
+      expect(await overlapping('2030-07-01T12:00:00Z', '2030-07-01T13:00:00Z')).toEqual([
+        'overdue',
+        'estimate-now',
+        'open',
+        'later',
+      ]);
     });
 
     it('creates scheduled maintenance inside the caller transaction and returns null for a missing resource', async () => {

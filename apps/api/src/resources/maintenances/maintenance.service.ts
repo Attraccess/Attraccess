@@ -264,7 +264,11 @@ export class ResourceMaintenanceService {
       throw new BadRequestException('Maintenance has not started yet');
     }
 
+    // The store finishes only a still unfinished maintenance, so of two concurrent finishes only one succeeds.
     const savedMaintenance = await this.store.markFinished(maintenanceId, now, options?.userId);
+    if (!savedMaintenance) {
+      throw new BadRequestException('Maintenance is already finished');
+    }
     this.eventEmitter.emit(
       ResourceMaintenanceChangedEvent.EVENT_NAME,
       new ResourceMaintenanceChangedEvent(maintenance.resourceId, savedMaintenance.id, 'finished'),

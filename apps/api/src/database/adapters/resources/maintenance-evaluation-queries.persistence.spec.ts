@@ -230,11 +230,15 @@ describe('buildScheduleEvaluationQuery (real PostgreSQL)', () => {
         )
       )[0];
 
+    const evaluation = async () => (await runAggregate([[RESOURCE, scheduleNew, oldBaseline]]))[0];
+
     expect(await state()).toMatchObject({ baseline: oldBaseline, hasActiveMaintenance: true });
+    expect(await evaluation()).toMatchObject({ baseline: oldBaseline, hasActiveMaintenance: true });
 
     const completedAt = new Date('2026-06-05T10:00:00.000Z');
     await maintenances.update({ id: overdue.id }, { endTime: completedAt, completedAt });
 
     expect(await state()).toMatchObject({ baseline: completedAt, hasActiveMaintenance: false });
+    expect(await evaluation()).toMatchObject({ baseline: completedAt, hasActiveMaintenance: false });
   });
 });

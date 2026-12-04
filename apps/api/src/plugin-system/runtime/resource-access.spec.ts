@@ -356,7 +356,12 @@ describe('plugin resourceAccess', () => {
   });
 
   describe('maintenance windows and sessions', () => {
+    afterEach(() => jest.useRealTimers());
+
     it('maps overlapping maintenances to their window end: actual end, future estimate or open-ended', async () => {
+      // A fixed clock: the estimate of maintenance 2 is ahead of it, the one of maintenance 4 has passed.
+      const now = new Date('2030-01-01T08:00:00Z');
+      jest.useFakeTimers({ now });
       const from = new Date('2030-01-01T00:00:00Z');
       const to = new Date('2030-01-02T00:00:00Z');
       maintenance.findOverlappingMaintenances.mockResolvedValue([
@@ -417,7 +422,7 @@ describe('plugin resourceAccess', () => {
           reason: 'overdue',
         },
       ]);
-      expect(maintenance.findOverlappingMaintenances).toHaveBeenCalledWith(1, from, to, expect.any(Date));
+      expect(maintenance.findOverlappingMaintenances).toHaveBeenCalledWith(1, from, to, now);
     });
 
     it('maps running sessions', async () => {

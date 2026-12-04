@@ -185,7 +185,7 @@ describe('MaintenanceService', () => {
     it('should throw error if maintenance already finished', async () => {
       fixture.store.findById.mockResolvedValue({
         ...fixture.mockMaintenance,
-        endTime: new Date('2025-01-02T00:00:00.000Z'),
+        endTime: null,
         completedAt: new Date('2025-01-02T00:00:00.000Z'),
       });
 
@@ -193,6 +193,21 @@ describe('MaintenanceService', () => {
         new BadRequestException('Maintenance is already finished'),
       );
       expect(fixture.store.markFinished).not.toHaveBeenCalled();
+    });
+
+    it('reports a maintenance finished concurrently as already finished, without emitting a change', async () => {
+      fixture.store.findById.mockResolvedValue({
+        ...fixture.mockMaintenance,
+        startTime: new Date(Date.now() - 3600_000),
+        completedAt: null,
+      });
+      fixture.store.markFinished.mockResolvedValue(null);
+
+      await expect(fixture.service.finishMaintenance(1, { userId: 5 })).rejects.toThrow(
+        new BadRequestException('Maintenance is already finished'),
+      );
+      expect(fixture.store.markFinished).toHaveBeenCalledTimes(1);
+      expect(fixture.eventEmitter.emit).not.toHaveBeenCalled();
     });
 
     it.each([

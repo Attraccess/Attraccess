@@ -89,9 +89,13 @@ export interface ResourceMaintenanceStore {
     context?: ResourcePersistenceContext,
   ): Promise<ResourceMaintenanceRecord | null>;
 
+  /**
+   * Finish a started, unfinished maintenance atomically: completedAt and endTime become `completedAt`. Null when the
+   * maintenance is missing, already finished (e.g. by a concurrent finish) or starts after `completedAt`.
+   */
   markFinished(
     maintenanceId: number,
     completedAt: Date,
     completedByUserId?: number,
-  ): Promise<ResourceMaintenanceRecord>;
+  ): Promise<ResourceMaintenanceRecord | null>;
 }
