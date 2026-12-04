@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { LicenseError, LicenseModuleType, LicenseService, LicenseUsageLimitType } from './license.service';
@@ -245,7 +246,10 @@ describe('LicenseService', () => {
   describe('several license keys', () => {
     type Payload = { modules: Record<string, boolean>; usageLimits?: Record<string, number>; exp?: number };
     const licenses: Record<string, Payload> = {
-      reservations: { modules: { reservations: true } },
+      // Limits a paid key might state: the community key next to it keeps usage unlimited all the same.
+      reservations: { modules: { reservations: true }, usageLimits: { users: 5, resources: 3 } },
+      noLimits: { modules: { reservations: true } },
+      minusOne: { modules: {}, usageLimits: { users: -1, resources: 1 } },
       base: { modules: { attractap: true, sso: true }, usageLimits: { users: 10, resources: 5 } },
       bigger: { modules: { attractap: true }, usageLimits: { users: 50, resources: 2 } },
       zero: { modules: {}, usageLimits: { users: 0, resources: 7 } },
@@ -262,6 +266,12 @@ describe('LicenseService', () => {
         const { exp, ...cfg } = licenses[key];
         return { valid: true, payload: { exp, cfg } };
       });
+    });
+
+    let logged: jest.SpyInstance[] = [];
+    afterEach(() => {
+      for (const spy of logged) spy.mockRestore();
+      logged = [];
     });
 
     const dataFor = (...keys: string[]) => {
@@ -289,8 +299,9 @@ describe('LicenseService', () => {
     });
 
     it.each([
-      ['does not set a limit', 'reservations', { users: Infinity, resources: Infinity }],
+      ['does not set a limit', 'noLimits', { users: Infinity, resources: Infinity }],
       ['sets a limit to 0', 'zero', { users: Infinity, resources: 7 }],
+      ['sets a limit to -1', 'minusOne', { users: Infinity, resources: 5 }],
     ])('makes a limit unlimited when one valid key %s', async (_label, other, expected) => {
       expect((await dataFor('base', other)).usageLimits).toEqual(expected);
     });
@@ -316,6 +327,37 @@ describe('LicenseService', () => {
       await expect(service.verifyLicense()).rejects.toThrow('Expired');
     });
 
+    describe('startup check', () => {
+      let warn: jest.SpyInstance;
+      beforeEach(() => {
+        warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      });
+      afterEach(() => warn.mockRestore());
+
+      it('starts without keys', async () => {
+        settingsServiceGetLicenseKeysMock.mockResolvedValue([]);
+        await expect(service.verifyStoredKeysAtStartup()).resolves.toBeUndefined();
+      });
+
+      it('starts when one key is valid and warns about the others by id only', async () => {
+        settingsServiceGetLicenseKeysMock.mockResolvedValue(['expired', 'base']);
+        await expect(service.verifyStoredKeysAtStartup()).resolves.toBeUndefined();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(warn.mock.calls[0][0]).toMatch(/^License key [0-9a-f]{12} is not valid \(Expired\)/);
+        expect(warn.mock.calls[0][0]).not.toContain('expired');
+      });
+
+      it('refuses to start when keys are stored and none is valid', async () => {
+        settingsServiceGetLicenseKeysMock.mockResolvedValue(['expired', 'throws']);
+        const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+        try {
+          await expect(service.verifyStoredKeysAtStartup()).rejects.toThrow(new LicenseError('Expired'));
+        } finally {
+          error.mockRestore();
+        }
+      });
+    });
+
     it('is not configured without keys', async () => {
       expect(await dataFor()).toMatchObject({ valid: false, reason: 'LICENSE_KEY_NOT_CONFIGURED', modules: [] });
     });
@@ -330,7 +372,12 @@ describe('LicenseService', () => {
       }
     });
 
-    it('reports each key on its own, never with its text, even in a failure reason', async () => {
+    it('reports each key on its own, never with its text, even in a failure reason or the log', async () => {
+      logged = [
+        jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined),
+        jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined),
+        jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined),
+      ];
       licenses['dated'] = { modules: { wago: true }, usageLimits: { users: 3 }, exp: 4102444800 };
       settingsServiceGetLicenseKeysMock.mockResolvedValue([NON_PROFIT_KEY, 'expired', 'garbage', 'throws', 'dated']);
 
@@ -352,6 +399,9 @@ describe('LicenseService', () => {
       for (const state of states) expect(state.id).toMatch(/^[0-9a-f]{12}$/);
       expect(new Set(states.map((state) => state.id)).size).toBe(states.length);
       expect(JSON.stringify(states)).not.toMatch(/garbage|throws|NON-PROFIT/);
+      expect(logged[0]).toHaveBeenCalledWith(expect.stringContaining(states[3].id));
+      const logText = JSON.stringify(logged.flatMap((spy) => spy.mock.calls));
+      expect(logText).not.toMatch(/garbage|throws|secret|NON-PROFIT/);
     });
   });
 });

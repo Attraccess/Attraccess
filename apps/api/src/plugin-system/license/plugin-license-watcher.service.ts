@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { OnEvent } from '@nestjs/event-emitter';
-import { LicenseService } from '../../license/license.service';
+import { LICENSE_KEY_NOT_CONFIGURED, LicenseService } from '../../license/license.service';
 import { LICENSE_KEY_CHANGED_EVENT } from '../../settings/constants';
 import { arePluginsDisabled } from '../plugins-disabled';
 import { PluginService } from '../plugin.service';
@@ -33,7 +33,7 @@ export class PluginLicenseWatcher {
       // would take the API down, so keep running and let the admin correct the keys; the next startup applies them.
       // Removing every key is different: startup skips the check, so a restart is safe and unloads the plugins that
       // need a license.
-      if (!data.valid && data.reason !== 'LICENSE_KEY_NOT_CONFIGURED') {
+      if (!data.valid && data.reason !== LICENSE_KEY_NOT_CONFIGURED) {
         this.logger.warn(`No stored license key is valid (${data.reason ?? 'unknown reason'}); not restarting.`);
         return;
       }

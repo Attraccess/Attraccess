@@ -209,6 +209,13 @@ export const pkg = {
   checkState: enumeration('up-to-date', 'available', 'blocked', 'failed'),
 };
 
+// Never the key itself: its fingerprint and kind only.
+const licenseKeyFields: Record<string, Check> = {
+  settingKey: enumeration('app.licenseKeys'),
+  licenseKeyId: (v: unknown) => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
+  licenseKeyKind: enumeration('nonProfit', 'commercial'),
+};
+
 export const rules: Record<string, { subject: string; fields: Record<string, Check> }> = {
   'settings.updated': { subject: 'setting', fields: settings },
   'settings.api_key.generated': {
@@ -219,18 +226,9 @@ export const rules: Record<string, { subject: string; fields: Record<string, Che
     subject: 'setting',
     fields: { settingKey: enumeration('metrics.apiKeyConfigured'), configured: flag },
   },
+  'settings.license_key.added': { subject: 'setting', fields: licenseKeyFields },
+  'settings.license_key.removed': { subject: 'setting', fields: licenseKeyFields },
 };
-
-// Never the key itself: its fingerprint and kind only.
-for (const action of ['added', 'removed'])
-  rules[`settings.license_key_${action}`] = {
-    subject: 'setting',
-    fields: {
-      settingKey: enumeration('app.licenseKeys'),
-      licenseKeyId: (v: unknown) => typeof v === 'string' && /^[0-9a-f]{12}$/.test(v),
-      licenseKeyKind: enumeration('nonProfit', 'commercial'),
-    },
-  };
 
 for (const action of ['updated', 'reset']) {
   rules[`email_template.${action}`] = { subject: 'email-template', fields: template };
@@ -318,7 +316,8 @@ export type AdministrationAuditAction =
   | 'settings.updated'
   | 'settings.api_key.generated'
   | 'settings.api_key.deleted'
-  | `settings.license_key_${'added' | 'removed'}`
+  | 'settings.license_key.added'
+  | 'settings.license_key.removed'
   | `email_template.${'updated' | 'reset' | 'translations_set' | 'translations_deleted'}`
   | `email_layout.${'updated' | 'reset'}`
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`

@@ -42,6 +42,7 @@ export const COMMERCIAL_LICENSE_KIND = 'commercial';
 export type LicenseKeyKind = typeof NON_PROFIT_LICENSE_KIND | typeof COMMERCIAL_LICENSE_KIND;
 
 export const LICENSE_VERIFICATION_FAILED = 'LICENSE_VERIFICATION_FAILED';
+export const LICENSE_KEY_NOT_CONFIGURED = 'LICENSE_KEY_NOT_CONFIGURED';
 
 /** What one stored key grants on its own. An invalid key grants nothing. Never carries the key itself. */
 export interface ResolvedLicenseKey {
@@ -64,12 +65,13 @@ export function licenseKeyKind(licenseKey: string): LicenseKeyKind {
 }
 
 /**
- * Verifies one key. Never throws: a key that cannot be verified is an invalid key, so it cannot take the other keys
- * down with it. The non-profit key grants core modules only, never plugin modules.
+ * Verifies one key against the device id (see {@link resolveLicenseKeys}). Never throws: a key that cannot be verified
+ * is an invalid key, so it cannot take the other keys down with it. The non-profit key grants core modules only, never
+ * plugin modules.
  */
 export async function resolveLicenseKey(
   licenseKey: string,
-  getUrl: () => Promise<string | null>,
+  deviceId: string,
   licensoPublicKey: string,
   logger?: Logger,
 ): Promise<ResolvedLicenseKey> {
@@ -95,7 +97,6 @@ export async function resolveLicenseKey(
     usageLimits: {},
     ...(expiresAt ? { expiresAt } : {}),
   });
-  const deviceId = buildLicensoDeviceId(await getUrl());
 
   try {
     // Lazy-load ESM dependency to keep Jest/CommonJS happy in tests
@@ -122,13 +123,17 @@ export async function resolveLicenseKey(
   }
 }
 
-export function resolveLicenseKeys(
+/** Verifies each key on its own. The application URL (the Licenso device id) is read once for all of them. */
+export async function resolveLicenseKeys(
   licenseKeys: string[],
   getUrl: () => Promise<string | null>,
   licensoPublicKey: string,
   logger?: Logger,
 ): Promise<ResolvedLicenseKey[]> {
-  return Promise.all(licenseKeys.map((key) => resolveLicenseKey(key, getUrl, licensoPublicKey, logger)));
+  // The device id matters only to Licenso keys; the community key needs no settings read.
+  const needsDeviceId = licenseKeys.some((key) => licenseKeyKind(key) === COMMERCIAL_LICENSE_KIND);
+  const deviceId = needsDeviceId ? buildLicensoDeviceId(await getUrl()) : '';
+  return Promise.all(licenseKeys.map((key) => resolveLicenseKey(key, deviceId, licensoPublicKey, logger)));
 }
 
 /**
@@ -140,7 +145,7 @@ export function mergeLicenses(keys: ResolvedLicenseKey[]): LicenseDataDto {
   if (valid.length === 0) {
     return {
       valid: false,
-      reason: keys.length === 0 ? 'LICENSE_KEY_NOT_CONFIGURED' : keys[0].reason,
+      reason: keys.length === 0 ? LICENSE_KEY_NOT_CONFIGURED : keys[0].reason,
       modules: [],
       usageLimits: {},
       isNonProfit: false,
@@ -215,17 +220,41 @@ export class LicenseService {
 
   /** Every stored key verified on its own, in the order the keys were added. */
   public async getLicenseKeyStates(): Promise<ResolvedLicenseKey[]> {
+    return this.resolveKeys(await this.settingsService.getLicenseKeys());
+  }
+
+  /** What `licenseKeys` would grant if they were stored. */
+  public async resolveKeys(licenseKeys: string[]): Promise<ResolvedLicenseKey[]> {
     const appConfig = this.configService.get<AppConfigType>('app');
     if (!appConfig) {
       throw new LicenseError('Application configuration not loaded');
     }
 
     return resolveLicenseKeys(
-      await this.settingsService.getLicenseKeys(),
+      licenseKeys,
       () => this.settingsService.getUrl(),
       appConfig.LICENSO_PUBLIC_KEY,
       this.logger,
     );
+  }
+
+  /**
+   * The startup check: with keys stored, at least one must be valid. A bad key next to a valid one is only a warning,
+   * and without any key the API starts unlicensed.
+   */
+  public async verifyStoredKeysAtStartup(): Promise<void> {
+    const states = await this.getLicenseKeyStates();
+    if (states.length === 0) {
+      this.logger.warn('No license key configured yet. Skipping initial license validation.');
+      return;
+    }
+    for (const key of states) {
+      if (!key.valid) this.logger.warn(`License key ${key.id} is not valid (${key.reason}) and grants nothing.`);
+    }
+    const merged = mergeLicenses(states);
+    if (!merged.valid) {
+      throw new LicenseError(merged.reason);
+    }
   }
 
   public async verifyLicense(requirements?: LicenseRequirements): Promise<LicenseDataDto> {

@@ -198,8 +198,8 @@
     "settings.updated": "System settings updated",
     "settings.api_key.generated": "Metrics API key generated",
     "settings.api_key.deleted": "Metrics API key deleted",
-    "settings.license_key_added": "License key added",
-    "settings.license_key_removed": "License key removed",
+    "settings.license_key.added": "License key added",
+    "settings.license_key.removed": "License key removed",
     "email_template.updated": "Email template updated",
     "email_template.reset": "Email template reset",
     "email_template.translations_set": "Email translations updated",
@@ -486,6 +486,10 @@
     "failedChecks": "Failed checks"
   },
   "fieldValues": {
+    "licenseKeyKind": {
+      "nonProfit": "Community / non-profit",
+      "commercial": "Commercial"
+    },
     "allocation": {
       "shared": "Shared and split",
       "per-session": "Measured per session"

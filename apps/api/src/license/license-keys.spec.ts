@@ -114,8 +114,8 @@ describe('license key administration', () => {
 
     const events = audit.record.mock.calls.map(([event]) => event);
     expect(events.map((event) => [event.action, event.details.licenseKeyId, event.details.licenseKeyKind])).toEqual([
-      ['settings.license_key_added', idOf('reservations-secret'), 'commercial'],
-      ['settings.license_key_removed', idOf('reservations-secret'), 'commercial'],
+      ['settings.license_key.added', idOf('reservations-secret'), 'commercial'],
+      ['settings.license_key.removed', idOf('reservations-secret'), 'commercial'],
     ]);
     for (const event of events) {
       expect(
@@ -156,6 +156,29 @@ describe('license key administration', () => {
     await expect(controller.add({ key: 'sso-surplus' }, req)).rejects.toMatchObject({
       status: 400,
       response: { code: 'LICENSE_KEY_LIMIT_REACHED' },
+    });
+    expect(stored).toHaveLength(MAX_LICENSE_KEYS);
+  });
+
+  it('checks again when the keys are written, for requests that were verified at the same time', async () => {
+    const [first, second] = await Promise.allSettled([
+      controller.add({ key: 'sso-twice' }, req),
+      controller.add({ key: 'sso-twice' }, req),
+    ]);
+    const settled = [first, second];
+    expect(settled.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(settled.find((result) => result.status === 'rejected')).toMatchObject({ reason: { status: 409 } });
+    expect(stored).toEqual(['sso-twice']);
+    expect(events.emit).toHaveBeenCalledTimes(1);
+
+    stored = Array.from({ length: MAX_LICENSE_KEYS - 1 }, (_, index) => `sso-${index}`);
+    const results = await Promise.allSettled([
+      controller.add({ key: 'sso-a' }, req),
+      controller.add({ key: 'sso-b' }, req),
+    ]);
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((result) => result.status === 'rejected')).toMatchObject({
+      reason: { response: { code: 'LICENSE_KEY_LIMIT_REACHED' } },
     });
     expect(stored).toHaveLength(MAX_LICENSE_KEYS);
   });

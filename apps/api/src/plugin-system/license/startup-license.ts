@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { AppConfigType } from '../../config/app.config';
 import { resolveDatabaseBackend } from '../../database/backend';
 import { EncryptionService } from '../../encryption/encryption.service';
-import { resolveLicenseData } from '../../license/license.service';
+import { mergeLicenses, resolveLicenseData } from '../../license/license.service';
 import { APP_KEYS, APP_PARENT } from '../../settings/constants';
 import { readStoredLicenseKeys } from '../../settings/license-key-storage';
 import type { StandaloneSettingsRows } from '../../settings/settings-rows.port';
@@ -81,7 +81,7 @@ async function resolveStartupLicense(
   const rows = await openSettings();
   // A fresh install has no database yet; the backend does not create an empty one for it here.
   if (!rows) {
-    return resolveLicenseData([], async () => null, appConfig.LICENSO_PUBLIC_KEY, logger);
+    return mergeLicenses([]);
   }
 
   onOpened(rows);

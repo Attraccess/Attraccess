@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppConfigType } from '../../config/app.config';
 import { EncryptionService } from '../../encryption/encryption.service';
-import { NON_PROFIT_LICENSE_KEY } from '../../license/license.service';
+import { LicenseModuleType, NON_PROFIT_LICENSE_KEY } from '../../license/license.service';
 import { APP_KEYS, APP_PARENT } from '../../settings/constants';
 import type { StandaloneSettingsRows } from '../../settings/settings-rows.port';
 import { SettingsStoreService } from '../../settings/settings-store.service';
@@ -150,15 +150,19 @@ describe('evaluateStartupLicense', () => {
     await store().setSecretSetting(
       APP_PARENT,
       APP_KEYS.licenseKeys,
-      JSON.stringify([NON_PROFIT_LICENSE_KEY, 'broken', 'reservations-key']),
+      JSON.stringify([NON_PROFIT_LICENSE_KEY, 'broken', 'expired', 'reservations-key', 'also-reservations']),
     );
+    // A leftover single key of an earlier version no longer counts once the list exists.
+    await seed('wago-key');
     (verifyLicense as jest.Mock).mockImplementation(async (key: string) => {
       if (key === 'broken') throw new Error('malformed');
+      if (key === 'expired') return { valid: false, reason: 'Expired', payload: { cfg: { modules: { wago: true } } } };
+      if (key === 'wago-key') return { valid: true, payload: { cfg: { modules: { wago: true } } } };
       return { valid: true, payload: { cfg: { modules: { reservations: true } } } };
     });
     const snapshot = await evaluate();
     expect(snapshot?.valid).toBe(true);
-    expect(snapshot?.modules).toEqual(expect.arrayContaining(['attractap', 'sso', 'reservations']));
+    expect([...(snapshot?.modules ?? [])].sort()).toEqual([...Object.values(LicenseModuleType), 'reservations'].sort());
   });
 
   it('never throws when the settings cannot be read (for example a missing settings table)', async () => {

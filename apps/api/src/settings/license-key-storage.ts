@@ -1,5 +1,8 @@
+import { Logger } from '@nestjs/common';
 import { APP_KEYS, APP_PARENT } from './constants';
 import type { SettingsStoreService } from './settings-store.service';
+
+const logger = new Logger('LicenseKeyStorage');
 
 /**
  * The stored license keys, in the order they were added. Shared by {@link SettingsService} and the plugin license
@@ -23,7 +26,14 @@ export async function writeStoredLicenseKeys(store: SettingsStoreService, keys: 
     return;
   }
   await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKeys, JSON.stringify(keys));
-  await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, null);
+  try {
+    // The list now takes precedence, so a leftover old key no longer counts; removing it is only tidying up.
+    await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, null);
+  } catch (error) {
+    logger.warn(
+      `Could not remove the old single license key setting (${(error as Error)?.name}); the stored key list takes precedence.`,
+    );
+  }
 }
 
 /**

@@ -1,13 +1,11 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { auditSubjectKeyId } from '../audit/policies/administration';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../audit/recorder/audit-event';
-import { AppConfigType } from '../config/app.config';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
 import { LicenseKeyDto } from './dtos/license-key.dto';
-import { LicenseService, licenseKeyId, licenseKeyKind, resolveLicenseKey } from './license.service';
+import { LicenseService, licenseKeyId, licenseKeyKind } from './license.service';
 
 export const MAX_LICENSE_KEYS = 20;
 
@@ -17,7 +15,6 @@ export class LicenseKeysService {
   constructor(
     private readonly licenseService: LicenseService,
     private readonly settingsService: SettingsService,
-    private readonly configService: ConfigService,
     private readonly eventEmitter: EventEmitter2,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
@@ -31,11 +28,7 @@ export class LicenseKeysService {
     const key = licenseKey.trim();
     this.assertCanAdd(key, await this.settingsService.getLicenseKeys());
 
-    const state = await resolveLicenseKey(
-      key,
-      () => this.settingsService.getUrl(),
-      this.configService.getOrThrow<AppConfigType>('app').LICENSO_PUBLIC_KEY,
-    );
+    const [state] = await this.licenseService.resolveKeys([key]);
     if (!state.valid) {
       throw new BadRequestException({
         statusCode: 400,
@@ -50,7 +43,7 @@ export class LicenseKeysService {
       this.assertCanAdd(key, keys);
       return [...keys, key];
     });
-    await this.changed('settings.license_key_added', key, actor);
+    await this.changed('settings.license_key.added', key, actor);
     return state;
   }
 
@@ -61,7 +54,7 @@ export class LicenseKeysService {
       if (removed === undefined) throw new NotFoundException('No license key with this id is stored');
       return keys.filter((key) => key !== removed);
     });
-    await this.changed('settings.license_key_removed', removed as string, actor);
+    await this.changed('settings.license_key.removed', removed as string, actor);
   }
 
   private assertCanAdd(key: string, keys: string[]): void {
@@ -82,7 +75,7 @@ export class LicenseKeysService {
   }
 
   private async changed(
-    action: 'settings.license_key_added' | 'settings.license_key_removed',
+    action: 'settings.license_key.added' | 'settings.license_key.removed',
     key: string,
     actor: AuditActor,
   ): Promise<void> {

@@ -22,7 +22,7 @@ export class LicenseKeyDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    description: 'Usage limits of this key. A missing, null or 0 value means unlimited.',
+    description: 'Usage limits of this key. A missing, null, 0 or -1 value means unlimited.',
   })
   usageLimits!: Record<string, number>;
 
@@ -35,6 +35,10 @@ export class AddLicenseKeyDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(16384)
-  @ApiProperty({ description: 'The license key. It is stored encrypted and never returned.' })
+  @ApiProperty({
+    description: 'The license key. It is stored encrypted and never returned.',
+    format: 'password',
+    writeOnly: true,
+  })
   key!: string;
 }

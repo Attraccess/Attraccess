@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { validate } from 'class-validator';
 import { UpdateAppSettingsDto } from './dto/update-app-settings.dto';
@@ -93,6 +94,29 @@ describe('SettingsService', () => {
       secrets.set(APP_KEYS.licenseKey, 'old-key');
       expect(await service.getLicenseKeys()).toEqual(['old-key']);
       expect((await service.getAppSettings()).licenseKeyConfigured).toBe(true);
+    });
+
+    it('ignores a leftover old single key once the list exists', async () => {
+      secrets.set(APP_KEYS.licenseKeys, JSON.stringify(['new-key']));
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      expect(await service.getLicenseKeys()).toEqual(['new-key']);
+    });
+
+    it('keeps the written list when the old single key cannot be removed', async () => {
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      const write = store.setSecretSetting.getMockImplementation();
+      store.setSecretSetting.mockImplementation(async (parent, key, value) => {
+        if (key === APP_KEYS.licenseKey) throw new Error('connection lost');
+        return write?.(parent, key, value);
+      });
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      try {
+        await expect(service.updateLicenseKeys((keys) => [...keys, 'new-key'])).resolves.toBeUndefined();
+        expect(await service.getLicenseKeys()).toEqual(['old-key', 'new-key']);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('old single license key'));
+      } finally {
+        warn.mockRestore();
+      }
     });
 
     it('moves the old single key into the list on the first change', async () => {

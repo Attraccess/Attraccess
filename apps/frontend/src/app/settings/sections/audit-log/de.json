@@ -198,8 +198,8 @@
     "settings.updated": "Systemeinstellungen geändert",
     "settings.api_key.generated": "Metrik-API-Schlüssel erstellt",
     "settings.api_key.deleted": "Metrik-API-Schlüssel gelöscht",
-    "settings.license_key_added": "Lizenzschlüssel hinzugefügt",
-    "settings.license_key_removed": "Lizenzschlüssel entfernt",
+    "settings.license_key.added": "Lizenzschlüssel hinzugefügt",
+    "settings.license_key.removed": "Lizenzschlüssel entfernt",
     "email_template.updated": "E-Mail-Vorlage geändert",
     "email_template.reset": "E-Mail-Vorlage zurückgesetzt",
     "email_template.translations_set": "E-Mail-Übersetzungen geändert",
@@ -486,6 +486,10 @@
     "failedChecks": "Fehlgeschlagene Prüfungen"
   },
   "fieldValues": {
+    "licenseKeyKind": {
+      "nonProfit": "Community / Non-Profit",
+      "commercial": "Kommerziell"
+    },
     "allocation": {
       "shared": "Geteilt und aufgeteilt",
       "per-session": "Pro Sitzung gemessen"
