@@ -1,8 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { BadRequestException } from '@nestjs/common';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
+import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/named-session-not-active.error';
+import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { AttractapEventType } from '../../websocket.types';
-import { AttractapSessionHandler } from './session.handler';
+import { AttractapSessionHandler, READER_SWITCH_WAIT_MS } from './session.handler';
 
 const user = { id: 1, username: 'u' };
 
@@ -79,6 +82,55 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
       expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
         resourceIds: new Set([10]),
       });
+    });
+  });
+
+  // ATT-1450: the reader names the card holder's own session of the tap.
+  describe('a stop that names a session', () => {
+    const stopEvent = (usageId?: number) =>
+      ({
+        type: AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
+        payload: { resourceId: 10, requestId: 4, ...(usageId === undefined ? {} : { usageId }) },
+      }) as any;
+
+    it('follows the own session for at most the reader wait, which stays well inside the reader timeout', async () => {
+      const { handler, usage, socket } = setup();
+      usage.endSession.mockResolvedValueOnce({ id: 12, userId: 1 });
+      await handler.handleStopResourceUsageSession(socket, stopEvent(9));
+      expect(usage.endSession).toHaveBeenCalledWith(
+        10,
+        user,
+        expect.objectContaining({ usageId: 9 }),
+        expect.objectContaining({ followOwnSessionWithinMs: READER_SWITCH_WAIT_MS }),
+      );
+      expect(READER_SWITCH_WAIT_MS).toBeLessThanOrEqual(15_000);
+    });
+
+    it('answers SESSION_ALREADY_ENDED when the own session is gone, and refreshes the row', async () => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      usage.endSession.mockRejectedValueOnce(new OwnSessionAlreadyEndedError());
+      await handler.handleStopResourceUsageSession(socket, stopEvent(9));
+      expect(lastReply()).toMatchObject({ error: 'SESSION_ALREADY_ENDED', requestId: 4 });
+      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
+        resourceIds: new Set([10]),
+      });
+    });
+
+    it('reports a pending project switch as retryable and refreshes the row', async () => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      const pending = new ProjectSwitchPendingError();
+      usage.endSession.mockRejectedValueOnce(pending);
+      await handler.handleStopResourceUsageSession(socket, stopEvent(9));
+      expect(lastReply()).toMatchObject({ error: pending.message, requestId: 4 });
+      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalled();
+    });
+
+    it("keeps the message of somebody else's session that is gone", async () => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      usage.endSession.mockRejectedValueOnce(new BadRequestException('No active session found'));
+      await handler.handleStopResourceUsageSession(socket, stopEvent(5));
+      expect(lastReply()).toMatchObject({ error: 'No active session found' });
+      expect(resourceListService.sendResourceListToSocket).not.toHaveBeenCalled();
     });
   });
 });

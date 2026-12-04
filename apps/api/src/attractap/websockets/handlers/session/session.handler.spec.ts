@@ -10,7 +10,7 @@ import { ResourceInUseError } from '../../../../resources/usage/errors/resource-
 import { inheritTestScope } from '../../../../test-utils/inherit-test-scope';
 import { AttractapEvent, AttractapEventType } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
-import { AttractapSessionHandler } from './session.handler';
+import { AttractapSessionHandler, READER_SWITCH_WAIT_MS } from './session.handler';
 import { resetTestFixture } from './fixtures/setup.test-fixture';
 import { createHandleStartResourceUsageSessionFixture } from './fixtures/start-session.test-fixture';
 import { createHandleStopResourceUsageSessionFixture } from './fixtures/stop-session.test-fixture';
@@ -567,7 +567,7 @@ describe('AttractapSessionHandler – session + flow button', () => {
         10,
         fixture.mockUser,
         { formSubmissions },
-        { auditOrigin: { id: 1, authenticationMethod: null } },
+        { auditOrigin: { id: 1, authenticationMethod: null }, followOwnSessionWithinMs: READER_SWITCH_WAIT_MS },
       );
       expect(fixture.mockFormsHandler.clearFormDraft).toHaveBeenCalledWith(
         fixture.mockSocket,

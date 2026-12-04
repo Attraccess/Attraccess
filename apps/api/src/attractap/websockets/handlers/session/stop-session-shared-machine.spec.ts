@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Test } from '@nestjs/testing';
 import { AttractapFormsHandler } from '../forms/forms.handler';
-import { AttractapSessionHandler } from './session.handler';
+import { AttractapSessionHandler, READER_SWITCH_WAIT_MS } from './session.handler';
 import { SessionEndMaintenanceRequests } from '../../../../resources/usage/sessions/session-end-maintenance-requests';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { AttractapService } from '../../../attractap.service';
@@ -97,6 +97,7 @@ describe('AttractapSessionHandler stop on a machine shared by several people', (
 
     expect(endSession).toHaveBeenCalledWith(10, expect.anything(), expect.objectContaining({ usageId: 55 }), {
       auditOrigin: { id: 7, authenticationMethod: null },
+      followOwnSessionWithinMs: READER_SWITCH_WAIT_MS,
     });
     expect(reply(socket).data.payload).toMatchObject({ success: true, endedOwnSession: false, durationSeconds: 60 });
     expect(reply(socket).data.payload).not.toHaveProperty('billingSummary');

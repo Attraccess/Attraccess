@@ -1,6 +1,7 @@
 import type { UsageSession, UsageSessionResource, UsageSessionUser } from '@attraccess/application-models';
 import { ResourceType } from '@attraccess/application-models';
 import { BadRequestException } from '@nestjs/common';
+import { NamedSessionNotActiveError } from '../errors/named-session-not-active.error';
 import { NoOwnActiveSessionError } from '../errors/no-own-active-session.error';
 import { publishedState } from './published-state';
 
@@ -34,7 +35,7 @@ export function pickSessionToEnd<T extends Pick<UsageSession, 'id' | 'userId'>>(
 ): T {
   if (usageId !== undefined) {
     const target = sessions.find((session) => session.id === usageId);
-    if (!target) throw new BadRequestException('No active session found');
+    if (!target) throw new NamedSessionNotActiveError();
     return target;
   }
   if (sessions.length === 0) throw new BadRequestException('No active session found');

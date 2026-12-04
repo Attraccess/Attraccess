@@ -54,7 +54,12 @@ import { ResourceInUseError } from '../../../../resources/usage/errors/resource-
 import { ResourceFullError } from '../../../../resources/usage/errors/resource-full.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
+import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/named-session-not-active.error';
+import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
+
+/** How long a reader stop of an own session waits for a pending project switch; the reader gives up after 60 s. */
+export const READER_SWITCH_WAIT_MS = 10_000;
 
 @Injectable()
 export class AttractapSessionHandler {
@@ -505,7 +510,7 @@ export class AttractapSessionHandler {
     const userId = socket.state.verifiedUserId;
     const { resourceId, usageId, maintenanceRequest } = data.payload as {
       resourceId: number;
-      /** Force-stop of a chosen session of someone else; without it the card holder's own session ends. */
+      /** The session to end: someone else's (force-stop) or the card holder's own one; without it their newest. */
       usageId?: number;
       /** The "Is the machine OK?" answer; the reader resends it with the STOP that follows the end forms. */
       maintenanceRequest?: unknown;
@@ -547,9 +552,7 @@ export class AttractapSessionHandler {
           resourceId,
           user,
           { formSubmissions, ...(Number.isInteger(usageId) ? { usageId } : {}) },
-          {
-            auditOrigin: { id: user.id, authenticationMethod: null },
-          },
+          { auditOrigin: { id: user.id, authenticationMethod: null }, followOwnSessionWithinMs: READER_SWITCH_WAIT_MS },
         )
         .finally(releaseCardSession);
       this.formsHandler.clearFormDraft(socket, resourceId, ResourceFormAction.END);
@@ -569,10 +572,16 @@ export class AttractapSessionHandler {
         void this.startGate.afterStop(socket, { resourceId, userId: user.id, sessionId: usage.id });
       }
     } catch (error) {
-      if (error instanceof MachineBusyError || error instanceof SessionChangeInterruptedError) {
-        // Retryable: the reader shows its error, and the refreshed row shows whether the session still runs.
+      if (
+        error instanceof MachineBusyError ||
+        error instanceof SessionChangeInterruptedError ||
+        error instanceof ProjectSwitchPendingError ||
+        error instanceof OwnSessionAlreadyEndedError
+      ) {
+        // Retryable, or the named own session is gone: the refreshed row shows what runs now.
         this.logger.warn(`Stopping a session on resource ${resourceId} was refused: ${error.message}`);
-        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: error.message });
+        const code = error instanceof OwnSessionAlreadyEndedError ? 'SESSION_ALREADY_ENDED' : error.message;
+        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: code });
         await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
         return;
       }
