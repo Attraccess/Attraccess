@@ -12,6 +12,8 @@ import {
   useGetSystemSettings,
   UseGetSystemSettingsKeyFn,
   UseGetSystemLanguageKeyFn,
+  UseGetLicenseInformationKeyFn,
+  UseListLicenseKeysKeyFn,
   useUpdateResourceVisibilitySettings,
   useUpdateSystemSettings,
 } from '@attraccess/react-query-client';
@@ -112,6 +114,9 @@ export function GeneralSection() {
       // "unsaved changes" bar whose Save reverts them.
       queryClient.setQueryData(UseGetSystemSettingsKeyFn(), data);
       queryClient.invalidateQueries({ queryKey: UseGetSystemLanguageKeyFn() });
+      // Commercial keys are verified against the application URL, so a new one changes which of them are valid.
+      queryClient.invalidateQueries({ queryKey: UseListLicenseKeysKeyFn() });
+      queryClient.invalidateQueries({ queryKey: UseGetLicenseInformationKeyFn() });
       setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
     },
   });
@@ -207,121 +212,124 @@ export function GeneralSection() {
 
   return (
     <SettingsSection title={t('title')} description={t('description')}>
-      {/* A real <form> so the fields' native constraints exist to be validated; submitting it (the
-          Enter key) routes to the same guarded save the save bar uses. */}
-      {/* `validationBehavior="aria"` is load-bearing, not decoration. RAC's Form defaults to
-          "native" and sets `noValidate` only when it is not — so with the default, the browser's
-          own constraint check runs first on implicit submission (Enter) and swallows the `submit`
-          event whenever `isRequired`/`type="url"` fail. handleSave would never run, so
-          hasAttemptedSave would never flip, so the FieldError would never render, and react-aria
-          suppresses the native bubble on top: pressing Enter on an empty URL would do nothing at
-          all. In "aria" mode the constraints become advisory (aria-required) and submit always
-          reaches the guard below, which is the only validator now. */}
-      <Form
-        validationBehavior="aria"
-        className="flex flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSave();
-        }}
-      >
-        <SettingsRow stacked label={t('inputs.url.label')} hint={t('inputs.url.description')}>
-          <TextField
-            isDisabled={isSaving}
-            isRequired
-            className="w-full"
-            aria-label={t('inputs.url.label')}
-            value={url}
-            isInvalid={hasAttemptedSave && !!urlError}
-            onChange={(next) => setDraft((current) => ({ ...current, url: next }))}
+      {/* One group, so the key list is spaced like the rows above it and not like a section of its own. */}
+      <div className="flex flex-col">
+        {/* A real <form> so the fields' native constraints exist to be validated; submitting it (the
+            Enter key) routes to the same guarded save the save bar uses. */}
+        {/* `validationBehavior="aria"` is load-bearing, not decoration. RAC's Form defaults to
+            "native" and sets `noValidate` only when it is not — so with the default, the browser's
+            own constraint check runs first on implicit submission (Enter) and swallows the `submit`
+            event whenever `isRequired`/`type="url"` fail. handleSave would never run, so
+            hasAttemptedSave would never flip, so the FieldError would never render, and react-aria
+            suppresses the native bubble on top: pressing Enter on an empty URL would do nothing at
+            all. In "aria" mode the constraints become advisory (aria-required) and submit always
+            reaches the guard below, which is the only validator now. */}
+        <Form
+          validationBehavior="aria"
+          className="flex flex-col"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSave();
+          }}
+        >
+          <SettingsRow stacked label={t('inputs.url.label')} hint={t('inputs.url.description')}>
+            <TextField
+              isDisabled={isSaving}
+              isRequired
+              className="w-full"
+              aria-label={t('inputs.url.label')}
+              value={url}
+              isInvalid={hasAttemptedSave && !!urlError}
+              onChange={(next) => setDraft((current) => ({ ...current, url: next }))}
+            >
+              <Input type="url" />
+              <FieldError>{urlError}</FieldError>
+            </TextField>
+          </SettingsRow>
+          <SettingsRow stacked label={t('inputs.defaultLanguage.label')}>
+            <Select
+              aria-label={t('inputs.defaultLanguage.label')}
+              value={defaultLanguage}
+              onChange={(next) => {
+                if (next === 'en' || next === 'de') setDraft((current) => ({ ...current, defaultLanguage: next }));
+              }}
+              items={[
+                { key: 'en', label: 'English' },
+                { key: 'de', label: 'Deutsch' },
+              ]}
+              isDisabled={isSaving}
+              fullWidth
+            />
+          </SettingsRow>
+
+          <SettingsRow
+            stacked
+            label={t('inputs.publicInternetUrl.label')}
+            hint={t('inputs.publicInternetUrl.description')}
           >
-            <Input type="url" />
-            <FieldError>{urlError}</FieldError>
-          </TextField>
-        </SettingsRow>
-        <SettingsRow stacked label={t('inputs.defaultLanguage.label')}>
-          <Select
-            aria-label={t('inputs.defaultLanguage.label')}
-            value={defaultLanguage}
-            onChange={(next) => {
-              if (next === 'en' || next === 'de') setDraft((current) => ({ ...current, defaultLanguage: next }));
-            }}
-            items={[
-              { key: 'en', label: 'English' },
-              { key: 'de', label: 'Deutsch' },
-            ]}
-            isDisabled={isSaving}
-            fullWidth
-          />
-        </SettingsRow>
+            <TextField
+              isDisabled={isSaving}
+              className="w-full"
+              aria-label={t('inputs.publicInternetUrl.label')}
+              value={publicInternetUrl}
+              isInvalid={hasAttemptedSave && !!publicUrlError}
+              onChange={(next) => setDraft((current) => ({ ...current, publicInternetUrl: next }))}
+            >
+              <Input type="url" />
+              <FieldError>{publicUrlError}</FieldError>
+            </TextField>
+          </SettingsRow>
 
-        <SettingsRow
-          stacked
-          label={t('inputs.publicInternetUrl.label')}
-          hint={t('inputs.publicInternetUrl.description')}
-        >
-          <TextField
-            isDisabled={isSaving}
-            className="w-full"
-            aria-label={t('inputs.publicInternetUrl.label')}
-            value={publicInternetUrl}
-            isInvalid={hasAttemptedSave && !!publicUrlError}
-            onChange={(next) => setDraft((current) => ({ ...current, publicInternetUrl: next }))}
+          <SettingsRow
+            stacked
+            hintId="list-visibility-hint"
+            label={t('inputs.listVisibility.label')}
+            hint={t(listVisibilityHintKey(isVisibilityError, listVisibility))}
           >
-            <Input type="url" />
-            <FieldError>{publicUrlError}</FieldError>
-          </TextField>
-        </SettingsRow>
+            <Select
+              aria-label={t('inputs.listVisibility.label')}
+              aria-describedby="list-visibility-hint"
+              value={listVisibility}
+              onChange={(next) => {
+                const mode = LIST_VISIBILITY_MODES.find((candidate) => candidate === next);
+                if (mode) setDraft((current) => ({ ...current, listVisibility: mode }));
+              }}
+              items={LIST_VISIBILITY_MODES.map((mode) => ({
+                key: mode,
+                label: t(`inputs.listVisibility.${mode}`),
+              }))}
+              isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
+              fullWidth
+            />
+          </SettingsRow>
+          <SettingsRow
+            stacked
+            hintId="activity-visibility-hint"
+            label={t('inputs.activityVisibility.label')}
+            hint={t(activityVisibilityHintKey(isVisibilityError, activityVisibility))}
+          >
+            <Select
+              aria-label={t('inputs.activityVisibility.label')}
+              aria-describedby="activity-visibility-hint"
+              value={activityVisibility}
+              onChange={(next) => {
+                const mode = ACTIVITY_VISIBILITY_MODES.find((candidate) => candidate === next);
+                if (mode) setDraft((current) => ({ ...current, activityVisibility: mode }));
+              }}
+              items={ACTIVITY_VISIBILITY_MODES.map((mode) => ({
+                key: mode,
+                label: t(`inputs.activityVisibility.${mode}`),
+              }))}
+              isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
+              fullWidth
+            />
+          </SettingsRow>
+          <input type="submit" hidden />
+        </Form>
 
-        <SettingsRow
-          stacked
-          hintId="list-visibility-hint"
-          label={t('inputs.listVisibility.label')}
-          hint={t(listVisibilityHintKey(isVisibilityError, listVisibility))}
-        >
-          <Select
-            aria-label={t('inputs.listVisibility.label')}
-            aria-describedby="list-visibility-hint"
-            value={listVisibility}
-            onChange={(next) => {
-              const mode = LIST_VISIBILITY_MODES.find((candidate) => candidate === next);
-              if (mode) setDraft((current) => ({ ...current, listVisibility: mode }));
-            }}
-            items={LIST_VISIBILITY_MODES.map((mode) => ({
-              key: mode,
-              label: t(`inputs.listVisibility.${mode}`),
-            }))}
-            isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
-            fullWidth
-          />
-        </SettingsRow>
-        <SettingsRow
-          stacked
-          hintId="activity-visibility-hint"
-          label={t('inputs.activityVisibility.label')}
-          hint={t(activityVisibilityHintKey(isVisibilityError, activityVisibility))}
-        >
-          <Select
-            aria-label={t('inputs.activityVisibility.label')}
-            aria-describedby="activity-visibility-hint"
-            value={activityVisibility}
-            onChange={(next) => {
-              const mode = ACTIVITY_VISIBILITY_MODES.find((candidate) => candidate === next);
-              if (mode) setDraft((current) => ({ ...current, activityVisibility: mode }));
-            }}
-            items={ACTIVITY_VISIBILITY_MODES.map((mode) => ({
-              key: mode,
-              label: t(`inputs.activityVisibility.${mode}`),
-            }))}
-            isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
-            fullWidth
-          />
-        </SettingsRow>
-        <input type="submit" hidden />
-      </Form>
-
-      {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
-      <LicenseKeys />
+        {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
+        <LicenseKeys />
+      </div>
 
       <SettingsSaveBar
         isDirty={isDirty}

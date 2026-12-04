@@ -16,6 +16,8 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetSystemSettings: vi.fn(),
   UseGetSystemSettingsKeyFn: () => ['settings'],
   UseGetSystemLanguageKeyFn: () => ['system-language'],
+  UseGetLicenseInformationKeyFn: () => ['license-information'],
+  UseListLicenseKeysKeyFn: () => ['license-keys'],
   useUpdateSystemSettings: vi.fn(),
   useGetResourceVisibilitySettings: vi.fn(),
   UseGetResourceVisibilitySettingsKeyFn: () => ['visibility'],
@@ -27,12 +29,13 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     useTranslations: () => ({ t: (key: string) => key, tExists: () => false }),
   }))()),
 }));
-const { setQueryData, toast } = vi.hoisted(() => ({
+const { setQueryData, invalidateQueries, toast } = vi.hoisted(() => ({
   setQueryData: vi.fn(),
+  invalidateQueries: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn(), apiError: vi.fn() },
 }));
 vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData }),
+  useQueryClient: () => ({ invalidateQueries, setQueryData }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => toast,
@@ -291,6 +294,9 @@ describe('GeneralSection', () => {
     await act(async () => onSuccess?.(afterSave));
 
     expect(setQueryData).toHaveBeenCalledWith(['settings'], afterSave);
+    // Which license keys are valid depends on the application URL.
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-keys'] });
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['license-information'] });
     expect(saveBar(container)).toBeNull();
 
     vi.mocked(useGetSystemSettings).mockReturnValue({
