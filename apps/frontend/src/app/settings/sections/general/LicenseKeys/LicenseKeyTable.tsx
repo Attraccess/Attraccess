@@ -95,7 +95,11 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
                     <span className="font-medium">
                       {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
                     </span>
-                    <span>{t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}</span>
+                    <span>
+                      {t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}{' '}
+                      {/* The community key needs no copy: the community button adds it again. */}
+                      {t(licenseKey.kind === 'nonProfit' ? 'remove.addCommunityAgain' : 'remove.keepCopy')}
+                    </span>
                   </span>
                 ),
                 confirmDataCy: 'license-key-remove-confirm',

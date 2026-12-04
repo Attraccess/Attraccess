@@ -5,7 +5,7 @@ import {
   UseListLicenseKeysKeyFn,
 } from '@attraccess/react-query-client';
 
-/** Used by LicenseKeys and AddLicenseKeyDialog: refetch everything that depends on the stored license keys. */
+/** Used by LicenseKeys and AddLicenseKeyForm: refetch everything that depends on the stored license keys. */
 export function useRefreshLicenseQueries() {
   const queryClient = useQueryClient();
   return () =>

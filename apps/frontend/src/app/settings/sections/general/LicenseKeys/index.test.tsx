@@ -147,6 +147,43 @@ describe('LicenseKeys', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['settings'] });
   });
 
+  it('tells to keep a copy of a commercial key, but not of the community key', async () => {
+    renderKeys();
+    await screen.findByText(community.id);
+
+    await userEvent.click(within(rowOf(reservations.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(en.remove.keepCopy);
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+    await userEvent.click(within(rowOf(community.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(en.remove.addCommunityAgain);
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent(en.remove.keepCopy);
+  });
+
+  it('reports a failed removal and still refreshes the list, as the key may already be gone', async () => {
+    vi.mocked(removeLicenseKey).mockRejectedValue(apiError({ message: 'No license key with this id is stored' }));
+    renderKeys();
+    await screen.findByText(reservations.id);
+    vi.mocked(listLicenseKeys).mockClear();
+
+    await userEvent.click(within(rowOf(reservations.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: 'The license key could not be removed',
+        description: 'No license key with this id is stored',
+      }),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    await waitFor(() => expect(listLicenseKeys).toHaveBeenCalled());
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['license-information'] });
+  });
+
   it('adds a pasted key through the dialog, which closes and forgets it', async () => {
     stored = [community];
     vi.mocked(addLicenseKey).mockImplementation(async () => {

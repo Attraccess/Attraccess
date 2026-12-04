@@ -16,7 +16,7 @@ export function LicenseKeyStatus({ licenseKey }: Readonly<{ licenseKey: LicenseK
 
   return (
     <div className="flex flex-col items-start gap-1 sm:min-w-24">
-      <Chip color={valid ? 'success' : 'danger'} variant="soft">
+      <Chip size="sm" color={valid ? 'success' : 'danger'} variant="soft">
         {t(valid ? 'status.valid' : 'status.invalid')}
       </Chip>
       {showReason && <span className="text-xs">{licenseReasonText(t, tExists, reason)}</span>}
