@@ -61,6 +61,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'ScadaFeedPersonalDataRevision1796600000002',
       'BillingManagerReportsExport1796600000003',
       'ResourceHealthNotificationGrace1796700000000',
+      'MaintenanceCompletedBackfill1796700000001',
       'ScadaFeedPublishValuesAfterBirth1796700000002',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');

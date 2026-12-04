@@ -116,20 +116,42 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       expect(await store.findByHash('unknown')).toBeNull();
     });
 
+    it('sorts by a whitelisted field with empty values last and searches names', async () => {
+      const store = tokenStoreOn(first);
+      const beta = await issue(store, { name: 'beta deploy', expiresAt: new Date('2030-01-01') });
+      const alpha = await issue(store, { name: 'Alpha 100%', expiresAt: null });
+      // Upper and lower case mixed: names sort case-insensitively.
+      const gamma = await issue(store, { name: 'Gamma deploy', expiresAt: new Date('2029-01-01') });
+      const ids = async (query: Partial<Parameters<TypeOrmApiTokenStore['listActive']>[1]>) =>
+        (await store.listActive(1, { page: 1, limit: 10, ...query })).data.map((token) => token.id);
+
+      expect(await ids({})).toEqual([gamma.id, alpha.id, beta.id]);
+      expect(await ids({ sortBy: 'name' })).toEqual([alpha.id, beta.id, gamma.id]);
+      expect(await ids({ sortBy: 'name', sortDirection: 'desc' })).toEqual([gamma.id, beta.id, alpha.id]);
+      expect(await ids({ sortBy: 'expiresAt', sortDirection: 'asc' })).toEqual([gamma.id, beta.id, alpha.id]);
+      expect(await ids({ sortBy: 'expiresAt', sortDirection: 'desc' })).toEqual([beta.id, gamma.id, alpha.id]);
+      expect(await ids({ search: 'DEPLOY', sortBy: 'name' })).toEqual([beta.id, gamma.id]);
+      expect(await ids({ search: '0%' })).toEqual([alpha.id]);
+      expect(await ids({ search: '_' })).toEqual([]);
+    });
+
     it('lists only active tokens of the owner, newest first, and drops them once revoked', async () => {
       const store = tokenStoreOn(first);
       const older = await issue(store, { name: 'Older' });
       const newer = await issue(store, { name: 'Newer' });
       const foreign = await issue(store, { userId: 2, name: 'Another owner' });
 
-      expect((await store.listActive(1, 1, 10)).data.map((token) => token.id)).toEqual([newer.id, older.id]);
-      expect((await store.listActive(1, 2, 1)).data.map((token) => token.id)).toEqual([older.id]);
-      expect((await store.listActive(1, 1, 10)).total).toBe(2);
+      expect((await store.listActive(1, { page: 1, limit: 10 })).data.map((token) => token.id)).toEqual([
+        newer.id,
+        older.id,
+      ]);
+      expect((await store.listActive(1, { page: 2, limit: 1 })).data.map((token) => token.id)).toEqual([older.id]);
+      expect((await store.listActive(1, { page: 1, limit: 10 })).total).toBe(2);
 
       await store.revoke(older.id, new Date());
 
-      expect((await store.listActive(1, 1, 10)).data.map((token) => token.id)).toEqual([newer.id]);
-      expect((await store.listActive(2, 1, 10)).data.map((token) => token.id)).toEqual([foreign.id]);
+      expect((await store.listActive(1, { page: 1, limit: 10 })).data.map((token) => token.id)).toEqual([newer.id]);
+      expect((await store.listActive(2, { page: 1, limit: 10 })).data.map((token) => token.id)).toEqual([foreign.id]);
       expect((await first.getRepository(ApiToken).findOneByOrFail({ id: older.id })).revokedAt).toBeInstanceOf(Date);
     });
 

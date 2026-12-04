@@ -40,7 +40,15 @@ export class ResourceMaintenanceService {
     resourceId: number,
     options: ListMaintenancesDto = {},
   ): Promise<{ data: ResourceMaintenanceRecord[]; total: number; page: number; limit: number }> {
-    const { page = 1, limit = 10, includeUpcoming = true, includeActive = true, includePast = false } = options;
+    const {
+      page = 1,
+      limit = 10,
+      includeUpcoming = true,
+      includeActive = true,
+      includePast = false,
+      sortBy,
+      sortDirection,
+    } = options;
     const skip = (page - 1) * limit;
 
     if (!(await this.store.resourceExists(resourceId))) {
@@ -58,6 +66,7 @@ export class ResourceMaintenanceService {
       now: new Date(),
       skip,
       take: limit,
+      sort: { sortBy, sortDirection },
     });
 
     return { data, total, page, limit };
@@ -77,11 +86,18 @@ export class ResourceMaintenanceService {
   }
 
   /**
-   * Maintenances whose window overlaps [from, to). A window is [startTime, endTime ?? infinity): open-ended
-   * maintenance (running or announced without an end) reaches until it is finished.
+   * Maintenances whose window overlaps [from, to). endTime is only an estimate, so the window is
+   * [startTime, completedAt) once finished, [startTime, endTime) while unfinished with the estimate still ahead,
+   * and [startTime, infinity) while unfinished without an estimate or with one that has passed: such a maintenance
+   * stays active until someone finishes it. {@link maintenanceWindowEnd} gives the end for a record.
    */
-  async findOverlappingMaintenances(resourceId: number, from: Date, to: Date): Promise<ResourceMaintenanceRecord[]> {
-    return this.store.findOverlapping(resourceId, from, to);
+  async findOverlappingMaintenances(
+    resourceId: number,
+    from: Date,
+    to: Date,
+    now: Date = new Date(),
+  ): Promise<ResourceMaintenanceRecord[]> {
+    return this.store.findOverlapping(resourceId, from, to, now);
   }
 
   async hasActiveMaintenance(
@@ -224,7 +240,8 @@ export class ResourceMaintenanceService {
   }
 
   /**
-   * Finish a maintenance (set end time, completedAt, and optionally completedBy from the calling user).
+   * Finish an active maintenance: completedAt and endTime become now (the actual end replaces the estimate) and
+   * completedBy the calling user, when given. Only this ends a maintenance; its estimated endTime never does.
    */
   async finishMaintenance(
     maintenanceId: number,
@@ -236,11 +253,22 @@ export class ResourceMaintenanceService {
       throw new NotFoundException(`Maintenance with ID ${maintenanceId} not found`);
     }
 
-    if (maintenance.endTime) {
+    if (maintenance.completedAt) {
       throw new BadRequestException('Maintenance is already finished');
     }
 
-    const savedMaintenance = await this.store.markFinished(maintenanceId, new Date(), options?.userId);
+    // endTime is only an estimate: an active maintenance can be finished before or after it. One that has not
+    // started yet cannot, as its actual end would lie before its start.
+    const now = new Date();
+    if (new Date(maintenance.startTime) > now) {
+      throw new BadRequestException('Maintenance has not started yet');
+    }
+
+    // The store finishes only a still unfinished maintenance, so of two concurrent finishes only one succeeds.
+    const savedMaintenance = await this.store.markFinished(maintenanceId, now, options?.userId);
+    if (!savedMaintenance) {
+      throw new BadRequestException('Maintenance is already finished');
+    }
     this.eventEmitter.emit(
       ResourceMaintenanceChangedEvent.EVENT_NAME,
       new ResourceMaintenanceChangedEvent(maintenance.resourceId, savedMaintenance.id, 'finished'),

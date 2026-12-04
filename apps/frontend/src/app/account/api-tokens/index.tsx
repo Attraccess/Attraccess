@@ -1,38 +1,21 @@
 import { LocaleDateField } from '../../../components/localeDateField';
-import {
-  Input,
-  Label,
-  Skeleton,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-  TextField,
-} from '@heroui/react';
-import { Copy, KeyRound, Trash2, X } from 'lucide-react';
-import {
-  Button,
-  DateTimeDisplay,
-  EmptyState,
-  TableActionsColumnHeader,
-  TableRowActions,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { Input, Label, Skeleton, TextField } from '@heroui/react';
+import { Copy, KeyRound, X } from 'lucide-react';
+import { keepPreviousData } from '@tanstack/react-query';
+import { Button, DataTable, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PermissionPicker } from '../../../components/permissionPicker/index';
-import { SimplePagination } from '../../../components/simplePagination/index';
 import { useEffect, useMemo, useState } from 'react';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useRbacCatalogTranslations } from '../../../hooks/useRbacCatalogTranslations';
 import {
+  ApiTokenSortField,
+  SortDirection,
   useCreateApiToken,
   useListApiTokens,
   useRevokeApiToken,
   useListPermissions,
 } from '@attraccess/react-query-client';
+import { API_TOKEN_TABLE_SORT_COLUMNS, useApiTokenColumns } from './useApiTokenColumns';
 import en from './en.json';
 import de from './de.json';
 
@@ -63,7 +46,9 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
   const { showToast } = useToastMessage();
   const { permissionLabel, permissionDescription, permissionCategory } = useRbacCatalogTranslations();
   const { data: allPermissions } = useListPermissions();
-  const [page, setPage] = useState(1);
+  // The account page shows several tables, so the URL params of this one are prefixed.
+  const table = useTableUrlState({ prefix: 'tokens', sortableColumns: API_TOKEN_TABLE_SORT_COLUMNS });
+  const { page, setPage } = table;
   const [name, setName] = useState('');
   const [permissionKeys, setPermissionKeys] = useState<Set<string>>(() => new Set());
   const [expiresAt, setExpiresAt] = useState('');
@@ -73,8 +58,21 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
     data: tokenPage,
     isPending: isLoadingTokens,
     isError: isTokenListError,
+    isPlaceholderData,
     refetch: refetchTokens,
-  } = useListApiTokens<ApiTokenPage>({ query: { limit: PAGE_SIZE, page } });
+  } = useListApiTokens<ApiTokenPage>(
+    {
+      query: {
+        limit: PAGE_SIZE,
+        page,
+        search: table.debouncedQuery.trim() || undefined,
+        ...toApiSort<ApiTokenSortField, SortDirection>(table.sort),
+      },
+    },
+    undefined,
+    // Keeps the table, and the focus in its search field, while another page, search or sort loads.
+    { placeholderData: keepPreviousData },
+  );
   const { mutateAsync: createApiToken, isPending: isCreating } = useCreateApiToken<CreatedApiToken>();
   const { mutateAsync: revokeApiToken, isPending: isRevoking } = useRevokeApiToken();
   const availablePermissionDetails = useMemo(
@@ -126,6 +124,8 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
     showToast({ title: t('success.copied'), type: 'success' });
   };
 
+  const columns = useApiTokenColumns({ isRevoking, onRevoke: revokeToken });
+
   if (isLoadingTokens) return <Skeleton className="w-full h-10" />;
   const apiTokens = tokenPage?.data ?? [];
 
@@ -152,62 +152,19 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
         </div>
       )}
 
-      <Table>
-        <TableScrollContainer>
-          <TableContent aria-label={t('title')}>
-            <TableHeader>
-              <TableColumn id="name" isRowHeader>
-                {t('columns.name')}
-              </TableColumn>
-              <TableColumn id="permissions">{t('columns.permissions')}</TableColumn>
-              <TableColumn id="lastUsed">{t('columns.lastUsed')}</TableColumn>
-              <TableColumn id="expires">{t('columns.expires')}</TableColumn>
-              <TableColumn id="actions">
-                <TableActionsColumnHeader />
-              </TableColumn>
-            </TableHeader>
-            <TableBody items={apiTokens} renderEmptyState={() => <EmptyState message={t('empty')} />}>
-              {(apiToken) => (
-                <TableRow key={apiToken.id} id={apiToken.id}>
-                  <TableCell>{apiToken.name}</TableCell>
-                  <TableCell>{apiToken.permissionKeys.join(', ')}</TableCell>
-                  <TableCell>
-                    {apiToken.lastUsedAt ? <DateTimeDisplay date={apiToken.lastUsedAt} /> : t('neverUsed')}
-                  </TableCell>
-                  <TableCell>
-                    {apiToken.expiresAt ? <DateTimeDisplay date={apiToken.expiresAt} /> : t('neverExpires')}
-                  </TableCell>
-                  <TableCell>
-                    <TableRowActions
-                      itemName={apiToken.name}
-                      actions={[
-                        {
-                          key: 'revoke',
-                          label: t('actions.revoke'),
-                          icon: Trash2,
-                          tone: 'danger',
-                          isDisabled: isRevoking,
-                          onPress: () => revokeToken(apiToken),
-                          confirm: {
-                            title: t('revokeConfirm.title', { name: apiToken.name }),
-                            message: t('revokeConfirm.message'),
-                          },
-                        },
-                      ]}
-                    />
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
-      <SimplePagination
-        page={page}
-        total={Math.max(1, Math.ceil((tokenPage?.total ?? 0) / PAGE_SIZE))}
-        onChange={setPage}
-        showControls
+      <DataTable<ApiToken>
         aria-label={t('title')}
+        data-cy="api-tokens-table"
+        columns={columns}
+        // Without data (a failed request) the table keeps its page instead of treating it as an empty result.
+        rows={tokenPage ? apiTokens : undefined}
+        isPlaceholderData={isPlaceholderData}
+        mode="server"
+        state={table}
+        totalItems={tokenPage?.total ?? 0}
+        pageSize={PAGE_SIZE}
+        search={{ placeholder: t('searchPlaceholder') }}
+        emptyMessage={t('empty')}
       />
 
       <TextField value={name} onChange={setName} isDisabled={isCreating}>

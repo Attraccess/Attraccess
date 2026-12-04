@@ -9,6 +9,7 @@ import { ResourceMaintenanceService } from './maintenance.service';
 import { ResourceMaintenanceController } from './maintenance.controller';
 import { CanManageMaintenanceGuard } from './canManageMaintenance.guard';
 import { MaintenanceScheduleEvaluatorService } from './maintenance-schedule-evaluator.service';
+import { MaintenanceStartWatcherService } from './maintenance-start-watcher.service';
 import { MaintenanceScheduleService } from './maintenance-schedule.service';
 import { MaintenanceScheduleController } from './maintenance-schedule.controller';
 import { MaintenanceRequestService } from './maintenance-request.service';
@@ -35,6 +36,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceMaintenanceService,
     CanManageMaintenanceGuard,
     MaintenanceScheduleEvaluatorService,
+    MaintenanceStartWatcherService,
     MaintenanceScheduleService,
     MaintenanceRequestService,
     MaintenanceRequestNotificationListener,

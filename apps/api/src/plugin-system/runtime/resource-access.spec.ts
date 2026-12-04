@@ -356,7 +356,12 @@ describe('plugin resourceAccess', () => {
   });
 
   describe('maintenance windows and sessions', () => {
-    it('maps overlapping maintenances, keeping open-ended windows open', async () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('maps overlapping maintenances to their window end: actual end, future estimate or open-ended', async () => {
+      // A fixed clock: the estimate of maintenance 2 is ahead of it, the one of maintenance 4 has passed.
+      const now = new Date('2030-01-01T08:00:00Z');
+      jest.useFakeTimers({ now });
       const from = new Date('2030-01-01T00:00:00Z');
       const to = new Date('2030-01-02T00:00:00Z');
       maintenance.findOverlappingMaintenances.mockResolvedValue([
@@ -372,7 +377,24 @@ describe('plugin resourceAccess', () => {
           resourceId: 1,
           startTime: new Date('2030-01-01T10:00:00Z'),
           endTime: new Date('2030-01-01T12:00:00Z'),
+          completedAt: null,
           reason: undefined,
+        } as never,
+        {
+          id: 3,
+          resourceId: 1,
+          startTime: new Date('2020-01-01T00:00:00Z'),
+          endTime: new Date('2030-01-01T06:00:00Z'),
+          completedAt: new Date('2030-01-01T06:00:00Z'),
+          reason: 'finished',
+        } as never,
+        {
+          id: 4,
+          resourceId: 1,
+          startTime: new Date('2020-01-01T00:00:00Z'),
+          endTime: new Date('2020-01-02T00:00:00Z'),
+          completedAt: null,
+          reason: 'overdue',
         } as never,
       ]);
       await expect(access.getMaintenanceWindows(1, from, to)).resolves.toEqual([
@@ -384,8 +406,23 @@ describe('plugin resourceAccess', () => {
           endTime: new Date('2030-01-01T12:00:00Z'),
           reason: null,
         },
+        {
+          maintenanceId: 3,
+          resourceId: 1,
+          startTime: new Date('2020-01-01T00:00:00Z'),
+          endTime: new Date('2030-01-01T06:00:00Z'),
+          reason: 'finished',
+        },
+        // Unfinished with an estimate that has passed: still active, so the window stays open.
+        {
+          maintenanceId: 4,
+          resourceId: 1,
+          startTime: new Date('2020-01-01T00:00:00Z'),
+          endTime: null,
+          reason: 'overdue',
+        },
       ]);
-      expect(maintenance.findOverlappingMaintenances).toHaveBeenCalledWith(1, from, to);
+      expect(maintenance.findOverlappingMaintenances).toHaveBeenCalledWith(1, from, to, now);
     });
 
     it('maps running sessions', async () => {

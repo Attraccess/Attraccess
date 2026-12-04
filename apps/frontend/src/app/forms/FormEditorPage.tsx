@@ -18,7 +18,7 @@ import {
 import { useToastMessage } from '../../components/toastProvider';
 import { EditableForm } from './types';
 import { FormEditorBody } from './editor/FormEditorBody';
-import { FormSubmissionsPanel } from './editor/FormSubmissionsPanel';
+import { FORM_SUBMISSIONS_PAGE_PARAM, FormSubmissionsPanel } from './editor/FormSubmissionsPanel';
 import { DeletedFormSubmissions } from './DeletedFormSubmissions';
 import {
   EMPTY_FORM,
@@ -175,7 +175,10 @@ export function FormEditorPage() {
         formId={numericFormId}
         resourceId={submissionsResourceId}
         onResourceIdChange={(resourceId) =>
-          updateSearch({ resourceId: resourceId === null ? null : String(resourceId) })
+          updateSearch({
+            resourceId: resourceId === null ? null : String(resourceId),
+            [FORM_SUBMISSIONS_PAGE_PARAM]: null,
+          })
         }
       />
     ) : (
@@ -261,7 +264,10 @@ export function FormEditorPage() {
               }))}
               resourceId={submissionsResourceId}
               onResourceIdChange={(resourceId) =>
-                updateSearch({ resourceId: resourceId === null ? null : String(resourceId) })
+                updateSearch({
+                  resourceId: resourceId === null ? null : String(resourceId),
+                  [FORM_SUBMISSIONS_PAGE_PARAM]: null,
+                })
               }
             />
           </TabPanel>

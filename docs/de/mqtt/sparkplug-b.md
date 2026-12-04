@@ -174,7 +174,7 @@ Der Typ ist der Sparkplug-Datentyp.
 | `State/StatusCode`    | Int32   | Der Status als Zahl für Alarmierung: 0 free, 1 in_use, 2 out_of_order, 3 maintenance                      |
 | `State/InUse`         | Boolean | Mindestens eine Sitzung läuft                                                                             |
 | `State/OutOfOrder`    | Boolean | Der Zustand der Ressource ist „unhealthy“                                                                 |
-| `State/InMaintenance` | Boolean | Eine Wartung ist aktiv                                                                                    |
+| `State/InMaintenance` | Boolean | Eine Wartung ist aktiv (begonnen, nicht abgeschlossen)                                                    |
 | `State/Operating`     | Boolean | Die Maschine läuft (von Flows gemeldete Betriebsintervalle)                                               |
 | `Health/Reason`       | String  | Gründe der fehlerhaften Zustandseinträge, mit `; ` verbunden. Leer, wenn alles in Ordnung ist. Freitext.  |
 
@@ -243,9 +243,9 @@ Je nicht archiviertem Zähler gibt es einen Satz Zähler-Metriken.
 
 | Metrik                     | Typ      | Bedeutung und Einheit                                                                                                                          |
 | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Maintenance/Active`       | Boolean  | Eine Wartung ist aktiv                                                                                                                         |
+| `Maintenance/Active`       | Boolean  | Eine Wartung ist aktiv (begonnen, nicht abgeschlossen)                                                                                         |
 | `Maintenance/Reason`       | String   | Ihr Grund, Freitext. Eine von einem Zeitplan angelegte Wartung hat einen erzeugten englischen Text: Name des Zeitplans und was erreicht wurde. |
-| `Maintenance/Since`        | DateTime | Ihr Beginn. „Überfällig“ kennt Attraccess nicht: Leiten Sie es daraus ab.                                                                      |
+| `Maintenance/Since`        | DateTime | Ihr Beginn. Das erwartete Ende wird nicht veröffentlicht, das „Überfällig“ der Web-App gibt es hier daher nicht.                               |
 | `Maintenance/Due`          | Boolean  | Eine aktive Wartung wurde von einem Zeitplan angelegt: Service ist fällig                                                                      |
 | `Maintenance/OpenRequests` | Int32    | Offene Wartungsanfragen                                                                                                                        |
 

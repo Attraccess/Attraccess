@@ -98,6 +98,26 @@ describe('TypeOrmBillingLedgerStore on real PostgreSQL', () => {
       expect(shown[1].resourceUsage.resource).toEqual(expect.objectContaining({ id: resource.id }));
     });
 
+    it('sorts the history by a whitelisted field, newest first by default', async () => {
+      const { user } = await db.seed(db.primary, 'sorted');
+      const insert = (amount: number, status: BillingTransactionStatus) =>
+        main.ledger.insertTransaction({ userId: user.id, amount, status });
+      const first = await insert(-5, BillingTransactionStatus.Completed);
+      const second = await insert(10, BillingTransactionStatus.Pending);
+      const third = await insert(-20, BillingTransactionStatus.Completed);
+      const ids = async (sort: Parameters<typeof main.ledger.listTransactionsForUser>[2]) =>
+        (await main.ledger.listTransactionsForUser(user.id, { page: 1, limit: 10 }, sort)).transactions.map(
+          (transaction) => transaction.id,
+        );
+
+      expect(await ids(undefined)).toEqual([third.id, second.id, first.id]);
+      expect(await ids({ sortBy: 'amount' })).toEqual([third.id, first.id, second.id]);
+      expect(await ids({ sortBy: 'amount', sortDirection: 'desc' })).toEqual([second.id, first.id, third.id]);
+      expect(await ids({ sortBy: 'id', sortDirection: 'asc' })).toEqual([first.id, second.id, third.id]);
+      // The status is a PostgreSQL enum: it sorts in lifecycle order (pending, completed, failed).
+      expect(await ids({ sortBy: 'status', sortDirection: 'asc' })).toEqual([second.id, first.id, third.id]);
+    });
+
     it('returns the detail of one transaction only to its owner', async () => {
       const { user } = await db.seed(db.primary, 'owner');
       const created = await main.ledger.insertTransaction({

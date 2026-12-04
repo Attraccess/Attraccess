@@ -40,6 +40,6 @@ describe('ResourceMaintenanceService change events and windows', () => {
 
     await expect(fixture.service.findOverlappingMaintenances(1, from, to)).resolves.toEqual([fixture.mockMaintenance]);
 
-    expect(fixture.store.findOverlapping).toHaveBeenCalledWith(1, from, to);
+    expect(fixture.store.findOverlapping).toHaveBeenCalledWith(1, from, to, expect.any(Date));
   });
 });

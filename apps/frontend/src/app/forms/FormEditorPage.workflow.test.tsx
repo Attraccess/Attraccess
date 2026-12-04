@@ -279,15 +279,23 @@ it('starts a new resource filter of the submissions on its first page', async ()
   mount('/forms/11?tab=submissions');
   await userEvent.click(await screen.findByRole('button', { name: /next/i }));
   await waitFor(() =>
-    expect(state.submissionsQuery).toHaveBeenLastCalledWith({ path: { formId: 11 }, query: { page: 2, limit: 20 } }),
+    expect(state.submissionsQuery).toHaveBeenLastCalledWith(
+      { path: { formId: 11 }, query: { page: 2, limit: 20, sortBy: 'createdAt', sortDirection: 'desc' } },
+      undefined,
+      expect.anything(),
+    ),
   );
   await userEvent.click(screen.getByRole('button', { name: /Resource$/ }));
   await userEvent.click(await screen.findByRole('option', { name: 'Laser B' }));
   await waitFor(() =>
-    expect(state.submissionsQuery).toHaveBeenLastCalledWith({
-      path: { formId: 11 },
-      query: { page: 1, limit: 20, resourceId: 2 },
-    }),
+    expect(state.submissionsQuery).toHaveBeenLastCalledWith(
+      {
+        path: { formId: 11 },
+        query: { page: 1, limit: 20, resourceId: 2, sortBy: 'createdAt', sortDirection: 'desc' },
+      },
+      undefined,
+      expect.anything(),
+    ),
   );
 });
 it('lists submissions filtered to the resource it was opened for, with their answers', async () => {
@@ -313,10 +321,11 @@ it('lists submissions filtered to the resource it was opened for, with their ans
   };
   mount('/forms/11?tab=submissions&resourceId=1');
   expect(await screen.findByTestId('location')).toHaveTextContent('tab=submissions');
-  expect(state.submissionsQuery).toHaveBeenCalledWith({
-    path: { formId: 11 },
-    query: { page: 1, limit: 20, resourceId: 1 },
-  });
+  expect(state.submissionsQuery).toHaveBeenCalledWith(
+    { path: { formId: 11 }, query: { page: 1, limit: 20, resourceId: 1, sortBy: 'createdAt', sortDirection: 'desc' } },
+    undefined,
+    expect.anything(),
+  );
   expect(screen.getByText('ada')).toBeTruthy();
   expect(screen.getAllByText('Laser A').length).toBeGreaterThan(0);
   expect(screen.getByText('End')).toBeTruthy();

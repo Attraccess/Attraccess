@@ -36,7 +36,15 @@ describe('maintenance evaluation store on real PostgreSQL', () => {
   ) =>
     manager
       .getRepository(ResourceMaintenance)
-      .save({ resourceId, maintenanceSchedule: { id: scheduleId }, startTime, endTime, reason: null });
+      // A maintenance ends only when finished: a given end is its completion here.
+      .save({
+        resourceId,
+        maintenanceSchedule: { id: scheduleId },
+        startTime,
+        endTime,
+        completedAt: endTime,
+        reason: null,
+      });
   const addSession = (endTime: Date | null, lifecyclePending = false) =>
     source.getRepository(ResourceUsage).save({
       resourceId,
@@ -116,6 +124,30 @@ describe('maintenance evaluation store on real PostgreSQL', () => {
       await addMaintenance(null, new Date('2025-04-01T00:00:00.000Z'));
 
       expect(await store.current().baselineDate(resourceId, scheduleId)).toEqual(new Date('2025-03-01T12:00:00.000Z'));
+    });
+
+    it('takes the baseline from completedAt, ignoring the estimated end of finished and unfinished maintenances', async () => {
+      const maintenances = source.getRepository(ResourceMaintenance);
+      // Finished on 2025-02-10, although it was expected to last until 2025-02-20.
+      await maintenances.save({
+        resourceId,
+        maintenanceSchedule: { id: scheduleId },
+        startTime: new Date('2025-02-01T00:00:00.000Z'),
+        endTime: new Date('2025-02-20T00:00:00.000Z'),
+        completedAt: new Date('2025-02-10T00:00:00.000Z'),
+        reason: null,
+      });
+      // Unfinished, with an estimated end after every completion: no baseline.
+      await maintenances.save({
+        resourceId,
+        maintenanceSchedule: { id: scheduleId },
+        startTime: new Date('2025-03-01T00:00:00.000Z'),
+        endTime: new Date('2025-03-02T00:00:00.000Z'),
+        completedAt: null,
+        reason: null,
+      });
+
+      expect(await store.current().baselineDate(resourceId, scheduleId)).toEqual(new Date('2025-02-10T00:00:00.000Z'));
     });
 
     it('counts only completed sessions that ended since the baseline', async () => {

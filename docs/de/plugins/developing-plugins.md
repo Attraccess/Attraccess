@@ -1106,13 +1106,13 @@ gesendet hat.
 Weitere Events für Plugins, die Wartung, Gesundheit und laufende Sitzungen verfolgen (alle benötigen
 `LISTEN_EVENTS`, Zeitangaben sind `Date`):
 
-| Event                                           | Payload                                                                                           | Wird gesendet                                                                                                                                                                                                                  |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SystemEvent.MAINTENANCE_CHANGED`               | `{ resourceId, maintenanceId, action: 'created' \| 'updated' \| 'finished', startTime, endTime }` | Nachdem ein Wartungsfenster angelegt oder beendet wurde. Core sendet derzeit nur `created` und `finished`; `updated` ist für einen künftigen Bearbeitungspfad reserviert. `endTime` ist `null`, solange kein Ende gesetzt ist. |
-| `SystemEvent.RESOURCE_HEALTH_CHANGED`           | `{ resourceId, status, previousStatus, reason, identifier }`                                      | Nur bei einem echten Statuswechsel eines Gesundheitseintrags.                                                                                                                                                                  |
-| `SystemEvent.RESOURCE_USAGE_SESSION_STARTED`    | `{ resourceId, usageId, userId, startTime, supervisorUserId }`                                    | Eine Person startet eine Sitzung auf einer freien Ressource (keine Übernahme). `supervisorUserId` ist bei beaufsichtigten Starts gesetzt.                                                                                      |
-| `SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER` | `{ resourceId, usageId, userId, startTime, previousUsageId, previousUserId }`                     | Eine Person übernimmt eine laufende Sitzung. Gilt für die **neue** Person.                                                                                                                                                     |
-| `SystemEvent.RESOURCE_USAGE_SESSION_ENDED`      | `{ resourceId, usageId, userId, startTime, endTime, reason: 'ended' \| 'taken_over' }`            | Eine Sitzung endet, ausdrücklich oder durch Übernahme.                                                                                                                                                                         |
+| Event                                           | Payload                                                                                           | Wird gesendet                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SystemEvent.MAINTENANCE_CHANGED`               | `{ resourceId, maintenanceId, action: 'created' \| 'updated' \| 'finished', startTime, endTime }` | Nachdem ein Wartungsfenster angelegt oder beendet wurde. Core sendet derzeit nur `created` und `finished`; `updated` ist für einen künftigen Bearbeitungspfad reserviert. `endTime` ist bei `created` das erwartete Ende (oder `null`) und bei `finished` die Abschlusszeit; eine Wartung endet nie durch Zeitablauf. |
+| `SystemEvent.RESOURCE_HEALTH_CHANGED`           | `{ resourceId, status, previousStatus, reason, identifier }`                                      | Nur bei einem echten Statuswechsel eines Gesundheitseintrags.                                                                                                                                                                                                                                                         |
+| `SystemEvent.RESOURCE_USAGE_SESSION_STARTED`    | `{ resourceId, usageId, userId, startTime, supervisorUserId }`                                    | Eine Person startet eine Sitzung auf einer freien Ressource (keine Übernahme). `supervisorUserId` ist bei beaufsichtigten Starts gesetzt.                                                                                                                                                                             |
+| `SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER` | `{ resourceId, usageId, userId, startTime, previousUsageId, previousUserId }`                     | Eine Person übernimmt eine laufende Sitzung. Gilt für die **neue** Person.                                                                                                                                                                                                                                            |
+| `SystemEvent.RESOURCE_USAGE_SESSION_ENDED`      | `{ resourceId, usageId, userId, startTime, endTime, reason: 'ended' \| 'taken_over' }`            | Eine Sitzung endet, ausdrücklich oder durch Übernahme.                                                                                                                                                                                                                                                                |
 
 `SystemEvent.RESOURCE_SESSION_LIMIT_CHANGED` trägt eine `ResourceSessionLimitChangedPayload`:
 
@@ -1256,7 +1256,7 @@ Scheduler. Unbekannte Personen und Ressourcen ergeben negative Antworten (`false
 | `hasPermission(principal, permission)`          | Ob die Person eine RBAC-Berechtigung wie `resources.update` besitzt, beschränkt auf den Bereich der Anfrage.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `listResourceIdsIntroduced(principal)`          | Ressourcen, in die die Person im Sinne von `canStart` eingewiesen ist (gültige Einweisung, Einweisende/Wartende, `resources.update`).                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `listResourceIdsMaintained(principal)`          | Ressourcen, deren Wartung die Person verwalten darf.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `getMaintenanceWindows(resourceId, from, to)`   | Fenster, die `[from, to)` überschneiden, als `{ maintenanceId, resourceId, startTime, endTime \| null, reason \| null }`. Offene Wartung zählt bis zu ihrem Abschluss.                                                                                                                                                                                                                                                                                                                                                                                           |
+| `getMaintenanceWindows(resourceId, from, to)`   | Fenster, die `[from, to)` überschneiden, als `{ maintenanceId, resourceId, startTime, endTime \| null, reason \| null }`. Eine abgeschlossene Wartung deckt `[startTime, Abschluss)` ab; eine offene `[startTime, erwartetes Ende)`, solange dieses Ende bevorsteht, sonst ist sie offen (`endTime: null`) bis zu ihrem Abschluss. `endTime` ist dieses Fensterende.                                                                                                                                                                                             |
 | `getActiveSessions(resourceId)`                 | Laufende Sitzungen `{ usageId, userId, startTime }`, die früheste zuerst.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 #### Sichtbarkeit von Maschinen
@@ -1573,18 +1573,19 @@ und diese Hosts teilen die Bibliothek.
 `@attraccess/plugins-frontend-ui` enthält auch die UI-Bausteine des Hosts, damit
 Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubringen:
 
-| Komponente                                              | Verwendung                                                                  |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `StatusDialog`                                          | Hinweise (`info`, `success`, `warning`, `error`)                            |
-| `ConfirmableButton`                                     | Button, der vor seiner Aktion in einem `StatusDialog` um Bestätigung bittet |
-| `TableRowActions`, `TableActionsColumnHeader`           | Aktionen einer Tabellenzeile: ⋮-Menü in der letzten Spalte „Aktionen“       |
-| `DeleteConfirmationModal`                               | **Veraltet**: nutze `ConfirmableButton`                                     |
-| `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                        |
-| `Button`                                                | Buttons mit Ladeanzeige                                                     |
-| `AlertStatusIcon`, `StatusAlert`                        | Hinweise mit Statussymbol                                                   |
-| `LabeledSwitch`, `PasswordInput`                        | Schalter mit Beschriftung, Passwortfeld mit Anzeigen/Verbergen              |
-| `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Leere Listen, zentrierte Ladeanzeige, Seitenkopf mit Aktionen               |
-| `DateTimeDisplay`, `useDateTimeFormatter`               | Datum und Uhrzeit nach den Einstellungen des Benutzers                      |
+| Komponente                                              | Verwendung                                                                        |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `StatusDialog`                                          | Hinweise (`info`, `success`, `warning`, `error`)                                  |
+| `ConfirmableButton`                                     | Button, der vor seiner Aktion in einem `StatusDialog` um Bestätigung bittet       |
+| `TableRowActions`, `TableActionsColumnHeader`           | Aktionen einer Tabellenzeile: ⋮-Menü in der letzten Spalte „Aktionen“             |
+| `DataTable`, `useTableUrlState`                         | Jede Tabelle: sortierbare Spalten, Suche, Filter, Seiten, Leer- und Fehlerzustand |
+| `DeleteConfirmationModal`                               | **Veraltet**: nutze `ConfirmableButton`                                           |
+| `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                              |
+| `Button`                                                | Buttons mit Ladeanzeige                                                           |
+| `AlertStatusIcon`, `StatusAlert`                        | Hinweise mit Statussymbol                                                         |
+| `LabeledSwitch`, `PasswordInput`                        | Schalter mit Beschriftung, Passwortfeld mit Anzeigen/Verbergen                    |
+| `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Leere Listen, zentrierte Ladeanzeige, Seitenkopf mit Aktionen                     |
+| `DateTimeDisplay`, `useDateTimeFormatter`               | Datum und Uhrzeit nach den Einstellungen des Benutzers                            |
 
 Verwende `StatusDialog` für kurze Hinweise und Bestätigungen. Nur `error` zeigt
 eine rote (Danger-)Aktionsschaltfläche, alle anderen Status eine primäre. Escape
@@ -1634,6 +1635,67 @@ zerstörerische Aktionen, die einen eigenen letzten Abschnitt bekommen, und
   ]}
 />
 ```
+
+Baue jede Tabelle mit `DataTable`, damit alle Tabellen gleich sortieren, suchen
+und blättern. Sie umhüllt die HeroUI-Tabelle und braucht **Attraccess
+`2.0.0-beta.2` oder neuer**: Trage das als `attraccess.host`,
+`attraccessVersion.min` und in den Bereich der Peer-Abhängigkeit ein, wenn du sie
+nutzt. Jede Spalte hat eine `id`, einen `header` und einen `cell`-Renderer;
+`sortable`-Spalten sortieren beim Klick auf die Überschrift (erster Klick
+aufsteigend, zweiter absteigend, immer nur eine Spalte) und `searchable`-Spalten
+durchsucht das Suchfeld, das `search` hinzufügt. Eine Spalte mit `isActions`
+enthält die `TableRowActions`: Sie bleibt am rechten Rand fixiert und sortiert
+nie.
+
+```tsx
+const columns: DataTableColumn<Server>[] = [
+  {
+    id: 'name',
+    header: t('name'),
+    isRowHeader: true,
+    sortable: true,
+    searchable: true,
+    sortValue: (server) => server.name,
+    cell: (server) => server.name,
+  },
+  {
+    id: 'lastSeen',
+    header: t('lastSeen'),
+    sortable: true,
+    className: 'hidden md:table-cell',
+    sortValue: (server) => server.lastSeenAt && new Date(server.lastSeenAt),
+    cell: (server) => <DateTimeDisplay date={server.lastSeenAt} />,
+  },
+  { id: 'actions', header: t('actions'), isActions: true, cell: (server) => <ServerActions server={server} /> },
+];
+
+<DataTable
+  aria-label={t('servers')}
+  columns={columns}
+  rows={servers}
+  search
+  pageSize={25}
+  defaultSort={{ column: 'name', direction: 'ascending' }}
+  isLoading={isLoading}
+  rowProps={(server) => ({ onAction: () => open(server.id), 'data-cy': `server-${server.id}` })}
+/>;
+```
+
+Standardmäßig sortiert, filtert und blättert die Tabelle die übergebenen Zeilen
+im Speicher. Texte sortieren nach Sprache und numerisch („Laser 2“ vor
+„Laser 10“), Zahlen und Daten nach Wert, und leere Werte stehen immer am Ende.
+Sortierung, Suchtext und Seite stehen in der URL (`sort=<spalte>:<asc|desc>`,
+`q`, `page`), sodass ein Neuladen oder ein geteilter Link die Ansicht
+wiederherstellt. Gib jeder Tabelle ein `urlPrefix`, wenn eine Seite mehrere
+zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`. Eigene Filter
+gehören in den Slot `toolbar` neben dem Suchfeld.
+
+Für eine Liste, die die API seitenweise liefert, rufe `useTableUrlState()` selbst
+auf, gib Sortierung, Suchtext (`debouncedQuery`, etwa 300 ms verzögert) und Seite
+an deine Abfrage weiter und rendere die Tabelle mit `mode="server"`, `state` und
+`totalItems`; `toApiSort(state.sort)` macht aus der Sortierung die
+Query-Parameter `sortBy` und `sortDirection`. Eine geänderte Sortierung oder Suche
+springt zurück auf Seite 1.
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen

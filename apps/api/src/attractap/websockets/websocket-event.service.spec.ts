@@ -13,6 +13,7 @@ import {
 } from '../../resources/usage/events/resource-usage.events';
 import { ResourceChangedEvent } from '../../resources/events/resource-changed.event';
 import { ResourceMaintenanceChangedEvent } from '../../resources/maintenances/events/resource-maintenance-changed.event';
+import { ResourceMaintenanceStartedEvent } from '../../resources/maintenances/events/resource-maintenance-started.event';
 import { ResourceHealthChangedEvent } from '../../resources/health/events/resource-health-changed.event';
 import { ResourceIntroducerChangedEvent } from '../../resources/introducers/events/resource-introducer-changed.event';
 import { ResourceHealthStatus } from '@attraccess/application-models';
@@ -24,7 +25,13 @@ import { ResourceGroupNotFoundException } from '../../resources/groups/errors/gr
 describe('WebSocketEventService', () => {
   let service: WebSocketEventService;
   let gateway: jest.Mocked<
-    Pick<AttractapGateway, 'sendResourceList' | 'disconnectReader' | 'sendResourceListToReadersWithResources'>
+    Pick<
+      AttractapGateway,
+      | 'sendResourceList'
+      | 'disconnectReader'
+      | 'sendResourceListToReadersWithResources'
+      | 'sendResourceListToLocalReadersWithResources'
+    >
   >;
   let resourceGroupsService: jest.Mocked<Pick<ResourceGroupsService, 'getOne'>>;
 
@@ -33,6 +40,7 @@ describe('WebSocketEventService', () => {
       sendResourceList: jest.fn().mockResolvedValue(undefined),
       disconnectReader: jest.fn().mockResolvedValue(undefined),
       sendResourceListToReadersWithResources: jest.fn().mockResolvedValue(undefined),
+      sendResourceListToLocalReadersWithResources: jest.fn(),
     };
     resourceGroupsService = {
       getOne: jest.fn(),
@@ -166,6 +174,14 @@ describe('WebSocketEventService', () => {
       const event = { resourceId: 40 } as ResourceMaintenanceChangedEvent;
       await service.onResourceMaintenanceChanged(event);
       expect(gateway.sendResourceListToReadersWithResources).toHaveBeenCalledWith([40]);
+    });
+  });
+
+  describe('onResourceMaintenanceStarted', () => {
+    it("pushes the resource list to this instance's readers only", () => {
+      service.onResourceMaintenanceStarted(new ResourceMaintenanceStartedEvent([40, 41]));
+      expect(gateway.sendResourceListToLocalReadersWithResources).toHaveBeenCalledWith([40, 41]);
+      expect(gateway.sendResourceListToReadersWithResources).not.toHaveBeenCalled();
     });
   });
 

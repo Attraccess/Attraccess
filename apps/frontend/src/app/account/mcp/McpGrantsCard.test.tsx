@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { McpGrantsCard } from './McpGrantsCard';
@@ -63,7 +64,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 it('lists the connected apps with permissions and dates, marking self-registered ones unverified', () => {
-  render(<McpGrantsCard oauthEnabled />);
+  render(<McpGrantsCard oauthEnabled />, { wrapper: MemoryRouter });
   const rows = screen.getAllByRole('row').slice(1);
   expect(rows).toHaveLength(2);
   const first = within(rows[0]);
@@ -81,7 +82,7 @@ it('lists the connected apps with permissions and dates, marking self-registered
 it('collapses a long permission list to the first few labels, keeping the full list as a tooltip', async () => {
   const keys = ['a.one', 'b.two', 'c.three', 'd.four', 'plugin.thing'];
   state.grants = [grant({ permissionKeys: keys })];
-  render(<McpGrantsCard oauthEnabled />);
+  render(<McpGrantsCard oauthEnabled />, { wrapper: MemoryRouter });
   const cell = within(screen.getAllByRole('row')[1]);
   expect(cell.getByText('label a.one, label b.two, label c.three')).toBeTruthy();
   expect(cell.queryByText(/label d\.four/)).toBeNull();
@@ -97,22 +98,22 @@ it('collapses a long permission list to the first few labels, keeping the full l
 
 it('shows an empty state when OAuth is enabled and nothing is connected', () => {
   state.grants = [];
-  render(<McpGrantsCard oauthEnabled />);
+  render(<McpGrantsCard oauthEnabled />, { wrapper: MemoryRouter });
   expect(screen.getByText('grants.empty')).toBeTruthy();
 });
 
 it('stays hidden without OAuth unless grants remain', () => {
   state.grants = [];
-  const { container } = render(<McpGrantsCard oauthEnabled={false} />);
+  const { container } = render(<McpGrantsCard oauthEnabled={false} />, { wrapper: MemoryRouter });
   expect(container.querySelector('[data-cy="mcp-grants-card"]')).toBeNull();
   cleanup();
   state.grants = [grant({})];
-  render(<McpGrantsCard oauthEnabled={false} />);
+  render(<McpGrantsCard oauthEnabled={false} />, { wrapper: MemoryRouter });
   expect(screen.getByText('Claude Code')).toBeTruthy();
 });
 
 const revoke = async (name: string) => {
-  render(<McpGrantsCard oauthEnabled />);
+  render(<McpGrantsCard oauthEnabled />, { wrapper: MemoryRouter });
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: `Actions for ${name}` }));
   await user.click(screen.getByRole('menuitem', { name: 'grants.actions.revoke' }));
@@ -139,7 +140,7 @@ it('reports a failed revoke and keeps the list as it is', async () => {
 
 it('reports a list that cannot be loaded', async () => {
   state.error = true;
-  render(<McpGrantsCard oauthEnabled />);
+  render(<McpGrantsCard oauthEnabled />, { wrapper: MemoryRouter });
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'grants.errors.loadFailed', type: 'error' }));
 });
 

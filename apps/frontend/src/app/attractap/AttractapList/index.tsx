@@ -1,38 +1,15 @@
-import { isBleBridge } from '../bleBridge';
 import { pairedReadersOnly } from '../cardWriting';
 import { isReaderStale } from '../readerStaleness';
-import {
-  Card,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-  Chip,
-} from '@heroui/react';
-import { ActivityIcon, CpuIcon, LogsIcon, PencilIcon, Trash2Icon, ArrowRightIcon } from 'lucide-react';
+import { CpuIcon, LogsIcon } from 'lucide-react';
 import { AttractapEditor } from '../AttractapEditor/AttractapEditor';
 import { ReadersToPair } from '../pairing/ReadersToPair';
-import { ReaderSecurityChips } from '../secureConversion/ReaderSecurityChips';
 import { AttractapHardwareSetup } from '../HardwareSetup/index';
 import { WebSerialConsole } from '../HardwareSetup/WebSerialConsole/index';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { PageAction, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
-  EmptyState,
-  PageAction,
-  PageHeader,
-  TableActionsColumnHeader,
-  TableRowActions,
-  useDateTimeFormatter,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
-import {
-  Attractap,
   useDeleteReader,
   useGetActiveSecureConversion,
   useGetFirmwares,
@@ -45,6 +22,7 @@ import {
 import { useToastMessage } from '../../../components/toastProvider';
 import { useNow } from '../../../hooks/useNow';
 import { useAuth } from '../../../hooks/useAuth';
+import { AttractapReadersTable } from './AttractapReadersTable';
 import de from './de.json';
 import en from './en.json';
 
@@ -115,8 +93,6 @@ export function AttractapList() {
     }
   }, [readersError, t, toast]);
 
-  const formatDateTime = useDateTimeFormatter();
-
   const now = useNow();
 
   const { stale: staleReaders, active: activeReaders } = useMemo(() => {
@@ -131,39 +107,9 @@ export function AttractapList() {
       }
     }
 
-    active.sort((a, b) => a.name.localeCompare(b.name));
-    stale.sort((a, b) => {
-      const aLastConnection = new Date(a.lastConnection);
-      const bLastConnection = new Date(b.lastConnection);
-      return bLastConnection.getTime() - aLastConnection.getTime();
-    });
-
     return { stale, active };
   }, [allReaders, now]);
   const noPairedReaders = allReaders !== undefined && activeReaders.length + staleReaders.length === 0;
-
-  const firmwareUpdateChip = useCallback(
-    (reader: Attractap) => {
-      const latestFirmware = firmwares?.find((firmware) => {
-        return firmware.name === reader.firmware.name && firmware.variant === reader.firmware.variant;
-      });
-
-      const isSame = reader.firmware.version === latestFirmware?.version;
-
-      if (isSame || !latestFirmware) {
-        return <Chip>v{reader.firmware.version}</Chip>;
-      }
-
-      return (
-        <Chip color="warning">
-          <span className="whitespace-nowrap">
-            v{reader.firmware.version} <ArrowRightIcon size={14} className="inline" /> v{latestFirmware.version}
-          </span>
-        </Chip>
-      );
-    },
-    [firmwares],
-  );
 
   if (license && !license.modules.includes('attractap')) {
     return null;
@@ -217,125 +163,17 @@ export function AttractapList() {
 
       <div className="flex flex-col gap-4">
         <ReadersToPair readers={readersToPair ?? []} onPaired={setOpenedReaderEditor} />
-        {[activeReaders, staleReaders].map((readers, tableIndex) => (
-          <Card key={tableIndex}>
-            <Card.Header>
-              <PageHeader
-                noMargin
-                title={t(`table.${tableIndex === 0 ? 'active' : 'stale'}.title`)}
-                subtitle={t(`table.${tableIndex === 0 ? 'active' : 'stale'}.description`)}
-              />
-            </Card.Header>
-            <Card.Content>
-              <Table data-cy={`attractap-list-table-${tableIndex === 0 ? 'active' : 'stale'}`}>
-                <TableScrollContainer>
-                  <TableContent aria-label={`${tableIndex === 0 ? 'active' : 'stale'} attractaps`}>
-                    <TableHeader>
-                      <TableColumn isRowHeader>{t('table.columns.name')}</TableColumn>
-                      <TableColumn>{t('table.columns.type')}</TableColumn>
-                      <TableColumn>{t('table.columns.lastConnection')}</TableColumn>
-                      <TableColumn>
-                        <TableActionsColumnHeader />
-                      </TableColumn>
-                    </TableHeader>
-                    <TableBody
-                      items={readers ?? []}
-                      renderEmptyState={() => (
-                        <>
-                          <EmptyState message={t('table.noData')} />
-                          {/* With no paired reader at all, say where readers come from (e.g. right after the upgrade). */}
-                          {tableIndex === 0 && noPairedReaders && (
-                            <p
-                              className="pb-6 text-center text-sm text-default-500"
-                              data-cy="attractap-list-empty-hint"
-                            >
-                              {t('table.emptyHint')}
-                            </p>
-                          )}
-                        </>
-                      )}
-                    >
-                      {(reader) => (
-                        <TableRow
-                          key={reader.id}
-                          id={reader.id}
-                          className={tableIndex === 1 ? 'border-l-8 border-l-warning' : ''}
-                        >
-                          <TableCell>
-                            {reader.name}
-                            <ReaderSecurityChips
-                              reader={reader}
-                              conversionState={conversion?.readerId === reader.id ? conversion.state : null}
-                            />
-                            {isBleBridge(reader) && (
-                              <>
-                                <br />
-                                <Chip
-                                  variant="soft"
-                                  color="accent"
-                                  className="whitespace-nowrap"
-                                  data-cy={`attractap-list-ble-bridge-${reader.id}`}
-                                >
-                                  {t('bleBridge')}
-                                </Chip>
-                              </>
-                            )}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">
-                            {reader.firmware.name ? (
-                              <>
-                                {reader.firmware.name} ({reader.firmware.variant})
-                                <br />
-                                {firmwareUpdateChip(reader)}
-                              </>
-                            ) : (
-                              // A reader paired a moment ago has not reported its firmware yet.
-                              '–'
-                            )}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap">{formatDateTime(reader.lastConnection)}</TableCell>
-                          <TableCell>
-                            <TableRowActions
-                              itemName={reader.name}
-                              actions={[
-                                {
-                                  key: 'edit',
-                                  label: t('table.actions.editReader'),
-                                  icon: PencilIcon,
-                                  onPress: () => setOpenedReaderEditor(reader.id),
-                                  'data-cy': `attractap-list-edit-reader-button-${reader.id}`,
-                                },
-                                {
-                                  key: 'diagnostics',
-                                  label: t('table.actions.diagnostics'),
-                                  icon: ActivityIcon,
-                                  href: `/attractap/readers/${reader.id}/diagnostics`,
-                                  'data-cy': `attractap-list-diagnostics-reader-button-${reader.id}`,
-                                },
-                                {
-                                  key: 'delete',
-                                  label: t('table.actions.deleteReader'),
-                                  icon: Trash2Icon,
-                                  tone: 'danger',
-                                  onPress: () => deleteReader({ path: { readerId: reader.id } }),
-                                  confirm: {
-                                    title: t('deleteConfirm.title', { name: reader.name }),
-                                    message: t('deleteConfirm.message'),
-                                    confirmDataCy: `attractap-list-delete-reader-confirm-${reader.id}`,
-                                  },
-                                  'data-cy': `attractap-list-delete-reader-button-${reader.id}`,
-                                },
-                              ]}
-                            />
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </TableContent>
-                </TableScrollContainer>
-              </Table>
-            </Card.Content>
-          </Card>
+        {(['active', 'stale'] as const).map((kind) => (
+          <AttractapReadersTable
+            key={kind}
+            kind={kind}
+            readers={kind === 'active' ? activeReaders : staleReaders}
+            firmwares={firmwares}
+            conversion={conversion}
+            showEmptyHint={kind === 'active' && noPairedReaders}
+            onEdit={setOpenedReaderEditor}
+            onDelete={(readerId) => deleteReader({ path: { readerId } })}
+          />
         ))}
       </div>
     </>

@@ -174,7 +174,7 @@ The type is the Sparkplug data type.
 | `State/StatusCode`    | Int32   | The status as a number for alarming: 0 free, 1 in_use, 2 out_of_order, 3 maintenance                       |
 | `State/InUse`         | Boolean | At least one session is running                                                                            |
 | `State/OutOfOrder`    | Boolean | The resource health is unhealthy                                                                           |
-| `State/InMaintenance` | Boolean | A maintenance is active                                                                                    |
+| `State/InMaintenance` | Boolean | A maintenance is active (started, not completed)                                                           |
 | `State/Operating`     | Boolean | The machine is operating (operating intervals reported by flows)                                           |
 | `Health/Reason`       | String  | Reasons of the unhealthy health entries, joined with `; `. Empty while healthy. Free text.                 |
 
@@ -243,9 +243,9 @@ One set of meter metrics exists per meter that is not archived.
 
 | Metric                     | Type     | Meaning and unit                                                                                                                 |
 | -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `Maintenance/Active`       | Boolean  | A maintenance is active                                                                                                          |
+| `Maintenance/Active`       | Boolean  | A maintenance is active (started, not completed)                                                                                 |
 | `Maintenance/Reason`       | String   | Its reason, free text. A maintenance created by a schedule has a generated English text: the schedule name and what was reached. |
-| `Maintenance/Since`        | DateTime | Its start. "Overdue" is not an Attraccess concept: derive it from this.                                                          |
+| `Maintenance/Since`        | DateTime | Its start. The expected end is not published, so the web app's "Overdue" is not available here.                                  |
 | `Maintenance/Due`          | Boolean  | An active maintenance was created by a schedule: service is due                                                                  |
 | `Maintenance/OpenRequests` | Int32    | Open maintenance requests                                                                                                        |
 

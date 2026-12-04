@@ -25,15 +25,13 @@ describe('Shared machines: restart, waiting and audit', () => {
   const scope = createUsageLifecyclePersistenceAroundExternalFlowsFixture();
 
   const addUsers = async (count: number, firstId = 10) => {
-    const users = await scope.source
-      .getRepository(User)
-      .save(
-        Array.from({ length: count }, (_, index) => ({
-          id: firstId + index,
-          username: `user-${firstId + index}`,
-          email: `user-${firstId + index}@example.test`,
-        })),
-      );
+    const users = await scope.source.getRepository(User).save(
+      Array.from({ length: count }, (_, index) => ({
+        id: firstId + index,
+        username: `user-${firstId + index}`,
+        email: `user-${firstId + index}@example.test`,
+      })),
+    );
     users.forEach((user) => Object.assign(user, { effectivePermissions: new Set(['resources.update']) }));
     return users;
   };

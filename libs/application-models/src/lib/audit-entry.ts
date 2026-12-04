@@ -1,3 +1,5 @@
+import type { ListSort } from './list-sort';
+
 export type AuditOutcome = 'attempted' | 'succeeded' | 'failed';
 
 /** How a principal authenticated. Extend this list (not a copy of it) when a new method is added. */
@@ -31,8 +33,15 @@ export interface AuditEntry extends AuditEntryDraft {
   at: Date;
 }
 
+/**
+ * The audit log sorts by time only: it is paged by a row cursor, which follows the id, and ids follow time.
+ * Without a sort it lists the newest first.
+ */
+export const AUDIT_SORT_FIELDS = ['at'] as const;
+export type AuditSortField = (typeof AUDIT_SORT_FIELDS)[number];
+
 /** Filters of the audit listing. `notBefore` is the retention cutoff; every filter narrows the result. */
-export interface AuditEntryFilter {
+export interface AuditEntryFilter extends ListSort<AuditSortField> {
   notBefore: Date;
   /** Only entries a plugin recorded: the plugin audit read API is scoped by it. */
   pluginId?: string;
@@ -47,7 +56,7 @@ export interface AuditEntryFilter {
   eventPrefix?: string;
   from?: Date;
   to?: Date;
-  /** Cursor: only entries with a smaller id. */
+  /** Cursor, the last entry of the previous page: only entries after it in the listing's order (newest first: smaller ids). */
   beforeId?: number;
 }
 

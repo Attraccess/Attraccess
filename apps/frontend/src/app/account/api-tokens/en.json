@@ -4,6 +4,7 @@
   "title": "API tokens",
   "description": "Create least-privilege tokens for the REST API. A token can use only the permissions you select and currently hold.",
   "empty": "You have not created an API token yet.",
+  "searchPlaceholder": "Search tokens …",
   "neverUsed": "Never",
   "neverExpires": "Never",
   "columns": { "name": "Name", "permissions": "Permissions", "lastUsed": "Last used", "expires": "Expires" },

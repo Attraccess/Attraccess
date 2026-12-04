@@ -1,15 +1,5 @@
-import {
-  Badge,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Badge } from '@heroui/react';
+import { DataTable, DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { type CsvRowError, getCsvRowErrorFieldKey, getCsvRowErrorReasonKey } from './csvRowErrors';
 import en from './en.json';
 import de from './de.json';
@@ -29,6 +19,13 @@ export function CsvRowErrorsTable({ rowErrors }: Readonly<{ rowErrors: CsvRowErr
     return reasonKey ? t(reasonKey) : error.message;
   };
 
+  const columns: DataTableColumn<CsvRowError>[] = [
+    { id: 'row', header: t('errors.columns.row'), isRowHeader: true, cell: (error) => `#${error.row}` },
+    { id: 'field', header: t('errors.columns.field'), cell: translateErrorField },
+    { id: 'message', header: t('errors.columns.message'), cell: translateErrorReason },
+    { id: 'value', header: t('errors.columns.value'), cell: (error) => error.value ?? '-' },
+  ];
+
   return (
     <div className="flex flex-col gap-2 border border-default-200 rounded-medium p-3">
       <Badge.Anchor>
@@ -38,28 +35,13 @@ export function CsvRowErrorsTable({ rowErrors }: Readonly<{ rowErrors: CsvRowErr
         </Badge>
       </Badge.Anchor>
 
-      <Table>
-        <TableScrollContainer>
-          <TableContent aria-label="csv-invite-errors">
-            <TableHeader>
-              <TableColumn isRowHeader>{t('errors.columns.row')}</TableColumn>
-              <TableColumn>{t('errors.columns.field')}</TableColumn>
-              <TableColumn>{t('errors.columns.message')}</TableColumn>
-              <TableColumn>{t('errors.columns.value')}</TableColumn>
-            </TableHeader>
-            <TableBody items={rowErrors}>
-              {(error) => (
-                <TableRow key={`${error.row}-${error.field ?? 'general'}`}>
-                  <TableCell>#{error.row}</TableCell>
-                  <TableCell>{translateErrorField(error)}</TableCell>
-                  <TableCell>{translateErrorReason(error)}</TableCell>
-                  <TableCell>{error.value ?? '-'}</TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
+      {/* Kept in file row order. */}
+      <DataTable<CsvRowError>
+        aria-label="csv-invite-errors"
+        columns={columns}
+        rows={rowErrors}
+        getRowId={(error) => `${error.row}-${error.field ?? 'general'}`}
+      />
     </div>
   );
 }

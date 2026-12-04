@@ -1,15 +1,5 @@
-import { TableActionsColumnHeader, TableRowActions } from '@attraccess/plugins-frontend-ui';
-import {
-  Chip,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { DataTable, DataTableColumn, TableRowActions } from '@attraccess/plugins-frontend-ui';
+import { Chip } from '@heroui/react';
 import { KeyRoundIcon, PencilIcon, Trash2Icon } from 'lucide-react';
 import { useRef } from 'react';
 import { useRabbitmqTranslations } from '../i18n';
@@ -55,85 +45,102 @@ export function RabbitmqUserTable({ users, canManage, onEdit, onPermissions, onD
     }
   };
 
+  const columns: DataTableColumn<RabbitmqUser>[] = [
+    {
+      id: 'name',
+      header: t('users.username'),
+      isRowHeader: true,
+      sortable: true,
+      searchable: true,
+      sortValue: (user) => user.name,
+      cellClassName: 'rmq:whitespace-nowrap rmq:font-medium',
+      cell: (user) => user.name,
+    },
+    {
+      id: 'tags',
+      header: t('users.tags'),
+      sortable: true,
+      searchable: true,
+      sortValue: (user) => user.tags.join(', '),
+      cell: (user) =>
+        user.tags.length === 0 ? (
+          <span className="rmq:text-xs rmq:text-default-400">{t('users.none')}</span>
+        ) : (
+          <div className="rmq:flex rmq:flex-wrap rmq:gap-1">
+            {user.tags.map((tag) => (
+              <Chip key={tag} size="sm" color="accent" variant="soft">
+                {tag}
+              </Chip>
+            ))}
+          </div>
+        ),
+    },
+    {
+      id: 'access',
+      header: t('users.access'),
+      sortable: true,
+      searchable: true,
+      sortValue: (user) => user.permissions.map((permission) => permission.vhost).join(', '),
+      cell: (user) => <PermissionChips user={user} />,
+    },
+  ];
+  if (canManage) {
+    columns.push({
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (user) => (
+        <TableRowActions
+          itemName={user.name}
+          actions={[
+            {
+              key: 'edit',
+              label: t('users.edit'),
+              icon: PencilIcon,
+              onPress: () => onEdit(user),
+              'data-cy': `rabbitmq-user-edit-button-${user.name}`,
+            },
+            {
+              key: 'permissions',
+              label: t('users.permissions'),
+              icon: KeyRoundIcon,
+              onPress: () => onPermissions(user),
+              'data-cy': `rabbitmq-user-permissions-button-${user.name}`,
+            },
+            {
+              key: 'delete',
+              label: t('users.deleteTitle'),
+              icon: Trash2Icon,
+              tone: 'danger',
+              onPress: () => confirmDelete(user),
+              'data-cy': `rabbitmq-user-delete-button-${user.name}`,
+              confirm: {
+                title: t('users.deleteTitle'),
+                message: <RabbitmqUserDeleteMessage name={user.name} ref={deleteMessage} />,
+                confirmLabel: t('common.delete'),
+                cancelLabel: t('common.cancel'),
+                'data-cy': `rabbitmq-user-delete-modal-${user.name}`,
+                confirmDataCy: 'rabbitmq-user-delete-confirm-button',
+                cancelDataCy: 'rabbitmq-user-delete-cancel-button',
+              },
+            },
+          ]}
+        />
+      ),
+    });
+  }
+
   return (
-    <Table data-cy="rabbitmq-user-panel-table">
-      <TableScrollContainer>
-        <TableContent aria-label={t('users.title')}>
-          <TableHeader>
-            <TableColumn isRowHeader>{t('users.username')}</TableColumn>
-            <TableColumn>{t('users.tags')}</TableColumn>
-            <TableColumn>{t('users.access')}</TableColumn>
-            {canManage && (
-              <TableColumn id="actions">
-                <TableActionsColumnHeader />
-              </TableColumn>
-            )}
-          </TableHeader>
-          <TableBody items={users} dependencies={[language]}>
-            {(user) => (
-              <TableRow key={user.name} id={user.name}>
-                <TableCell className="rmq:whitespace-nowrap rmq:font-medium">{user.name}</TableCell>
-                <TableCell>
-                  {user.tags.length === 0 ? (
-                    <span className="rmq:text-xs rmq:text-default-400">{t('users.none')}</span>
-                  ) : (
-                    <div className="rmq:flex rmq:flex-wrap rmq:gap-1">
-                      {user.tags.map((tag) => (
-                        <Chip key={tag} size="sm" color="accent" variant="soft">
-                          {tag}
-                        </Chip>
-                      ))}
-                    </div>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <PermissionChips user={user} />
-                </TableCell>
-                {canManage && (
-                  <TableCell>
-                    <TableRowActions
-                      itemName={user.name}
-                      actions={[
-                        {
-                          key: 'edit',
-                          label: t('users.edit'),
-                          icon: PencilIcon,
-                          onPress: () => onEdit(user),
-                          'data-cy': `rabbitmq-user-edit-button-${user.name}`,
-                        },
-                        {
-                          key: 'permissions',
-                          label: t('users.permissions'),
-                          icon: KeyRoundIcon,
-                          onPress: () => onPermissions(user),
-                          'data-cy': `rabbitmq-user-permissions-button-${user.name}`,
-                        },
-                        {
-                          key: 'delete',
-                          label: t('users.deleteTitle'),
-                          icon: Trash2Icon,
-                          tone: 'danger',
-                          onPress: () => confirmDelete(user),
-                          'data-cy': `rabbitmq-user-delete-button-${user.name}`,
-                          confirm: {
-                            title: t('users.deleteTitle'),
-                            message: <RabbitmqUserDeleteMessage name={user.name} ref={deleteMessage} />,
-                            confirmLabel: t('common.delete'),
-                            cancelLabel: t('common.cancel'),
-                            'data-cy': `rabbitmq-user-delete-modal-${user.name}`,
-                            confirmDataCy: 'rabbitmq-user-delete-confirm-button',
-                            cancelDataCy: 'rabbitmq-user-delete-cancel-button',
-                          },
-                        },
-                      ]}
-                    />
-                  </TableCell>
-                )}
-              </TableRow>
-            )}
-          </TableBody>
-        </TableContent>
-      </TableScrollContainer>
-    </Table>
+    <DataTable<RabbitmqUser>
+      aria-label={t('users.title')}
+      data-cy="rabbitmq-user-panel-table"
+      columns={columns}
+      rows={users}
+      getRowId={(user) => user.name}
+      urlPrefix="rmqUsers"
+      defaultSort={{ column: 'name', direction: 'ascending' }}
+      search
+      dependencies={[language]}
+    />
   );
 }

@@ -1,9 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional, IsNumber, Min, IsBoolean } from 'class-validator';
+import { MAINTENANCE_SORT_FIELDS } from '@attraccess/application-models';
+import { SortOptionsDto } from '../../../types/request';
 import { Type } from 'class-transformer';
 import { ToBoolean } from '../../../common/request-transformers';
 
-export class ListMaintenancesDto {
+export class ListMaintenancesDto extends SortOptionsDto(MAINTENANCE_SORT_FIELDS, 'MaintenanceSortField') {
   @ApiProperty({
     description: 'Page number for pagination',
     example: 1,
@@ -29,7 +31,7 @@ export class ListMaintenancesDto {
   limit?: number = 10;
 
   @ApiProperty({
-    description: 'Include upcoming maintenances (start time in the future)',
+    description: 'Include upcoming maintenances (start time in the future, not finished)',
     example: true,
     required: false,
     default: true,
@@ -41,7 +43,7 @@ export class ListMaintenancesDto {
   includeUpcoming?: boolean = true;
 
   @ApiProperty({
-    description: 'Include active maintenances (currently ongoing)',
+    description: 'Include active maintenances (started and not finished, whatever the expected end says)',
     example: true,
     required: false,
     default: true,
@@ -53,7 +55,7 @@ export class ListMaintenancesDto {
   includeActive?: boolean = true;
 
   @ApiProperty({
-    description: 'Include past maintenances (already finished)',
+    description: 'Include past maintenances (finished)',
     example: false,
     required: false,
     default: false,

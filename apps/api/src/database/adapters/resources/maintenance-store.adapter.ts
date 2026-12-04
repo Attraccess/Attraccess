@@ -2,7 +2,7 @@ import { Injectable, Optional, Inject } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, In } from 'typeorm';
 import { Resource, ResourceIntroducer, ResourceMaintenance, User } from '@attraccess/database-entities';
-import type { ResourceMaintenanceRecord } from '@attraccess/application-models';
+import type { MaintenanceSortField, ResourceMaintenanceRecord } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../../../resources/resource-persistence-context';
 import type {
   CreateManualMaintenanceInput,
@@ -15,9 +15,20 @@ import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { managerFor } from './persistence-context';
 import { toMaintenanceRecord } from './maintenance-mappers';
 import { findRelations } from '../find-options';
+import { applyListSort, type ListSortColumns } from '../list-sort';
 import { RESOURCE_LOCK, lockResource } from './resource-locks';
 
 const AUDIT_USERS = ['createdByUser', 'completedByUser'];
+
+/** The SQL of each sortable maintenance field. */
+const MAINTENANCE_SORT_COLUMNS: ListSortColumns<MaintenanceSortField> = {
+  startTime: 'maintenance.startTime',
+  endTime: { expression: 'maintenance.endTime', nullable: true },
+  completedAt: { expression: 'maintenance.completedAt', nullable: true },
+};
+
+/** Not finished yet. endTime is only an estimate; only finishing (completedAt) ends a maintenance. */
+const UNFINISHED = 'maintenance.completedAt IS NULL';
 
 @Injectable()
 export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore {
@@ -38,29 +49,24 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     resourceId: number,
     filter: MaintenancePageFilter,
   ): Promise<{ data: ResourceMaintenanceRecord[]; total: number }> {
-    const { includeUpcoming, includeActive, includePast, now, skip, take } = filter;
+    const { includeUpcoming, includeActive, includePast, now, skip, take, sort = {} } = filter;
     const queryBuilder = this.dataSource
       .getRepository(ResourceMaintenance)
       .createQueryBuilder('maintenance')
       .where('maintenance.resourceId = :resourceId', { resourceId });
 
     if (!(includeUpcoming && includeActive && includePast)) {
+      // endTime is only an estimate: a maintenance is past once it is finished (completedAt), never by time.
       const conditions: string[] = [];
-      if (includeUpcoming) conditions.push('maintenance.startTime > :now');
-      if (includeActive) {
-        conditions.push(
-          '(maintenance.startTime <= :now AND (maintenance.endTime IS NULL OR maintenance.endTime > :now))',
-        );
-      }
-      if (includePast) {
-        conditions.push(
-          '(maintenance.startTime <= :now AND (maintenance.endTime IS NOT NULL AND maintenance.endTime < :now))',
-        );
-      }
+      if (includeUpcoming) conditions.push(`(maintenance.startTime > :now AND ${UNFINISHED})`);
+      if (includeActive) conditions.push(`(maintenance.startTime <= :now AND ${UNFINISHED})`);
+      if (includePast) conditions.push('maintenance.completedAt IS NOT NULL');
       if (conditions.length > 0) queryBuilder.andWhere(`(${conditions.join(' OR ')})`, { now });
     }
 
-    queryBuilder.orderBy('maintenance.startTime', 'ASC');
+    if (!applyListSort(queryBuilder, sort, MAINTENANCE_SORT_COLUMNS, 'maintenance.id')) {
+      queryBuilder.orderBy('maintenance.startTime', 'ASC');
+    }
     const total = await queryBuilder.getCount();
     queryBuilder
       .leftJoinAndSelect('maintenance.createdByUser', 'createdByUser')
@@ -76,13 +82,21 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     return entity ? toMaintenanceRecord(entity) : null;
   }
 
-  async findOverlapping(resourceId: number, from: Date, to: Date): Promise<ResourceMaintenanceRecord[]> {
+  async findOverlapping(resourceId: number, from: Date, to: Date, now: Date): Promise<ResourceMaintenanceRecord[]> {
     const rows = await this.dataSource
       .getRepository(ResourceMaintenance)
       .createQueryBuilder('maintenance')
       .where('maintenance.resourceId = :resourceId', { resourceId })
       .andWhere('maintenance.startTime < :to', { to })
-      .andWhere('(maintenance.endTime IS NULL OR maintenance.endTime > :from)', { from })
+      // Window end: completedAt once finished; else the estimate while it is still ahead; else open-ended.
+      .andWhere(
+        `(CASE
+            WHEN maintenance.completedAt IS NOT NULL THEN maintenance.completedAt > :from
+            WHEN maintenance.endTime IS NOT NULL AND maintenance.endTime > :now THEN maintenance.endTime > :from
+            ELSE TRUE
+          END)`,
+        { from, now },
+      )
       .orderBy('maintenance.startTime', 'ASC')
       .addOrderBy('maintenance.id', 'ASC')
       .getMany();
@@ -104,7 +118,7 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
       .createQueryBuilder('maintenance')
       .where('maintenance.resourceId = :resourceId', { resourceId: filter.resourceId })
       .andWhere('maintenance.startTime <= :now', { now })
-      .andWhere('maintenance.endTime IS NULL');
+      .andWhere(UNFINISHED);
     if (filter.scheduleId) {
       query.andWhere('maintenance.maintenanceScheduleId = :scheduleId', { scheduleId: filter.scheduleId });
     }
@@ -118,9 +132,22 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
       .select('DISTINCT maintenance.resourceId', 'resourceId')
       .where('maintenance.resourceId IN (:...resourceIds)', { resourceIds })
       .andWhere('maintenance.startTime <= :now', { now })
-      .andWhere('maintenance.endTime IS NULL')
+      .andWhere(UNFINISHED)
       .getRawMany<{ resourceId: number }>();
     return new Set(active.map((row) => Number(row.resourceId)));
+  }
+
+  async resourceIdsStartedBetween(after: Date, until: Date): Promise<number[]> {
+    const rows = await this.dataSource
+      .getRepository(ResourceMaintenance)
+      .createQueryBuilder('maintenance')
+      .select('DISTINCT maintenance.resourceId', 'resourceId')
+      .where('maintenance.startTime > :after', { after })
+      .andWhere('maintenance.startTime <= :until', { until })
+      .andWhere(UNFINISHED)
+      .orderBy('"resourceId"', 'ASC')
+      .getRawMany<{ resourceId: number }>();
+    return rows.map((row) => Number(row.resourceId));
   }
 
   async introducerManagedResourceIds(
@@ -207,13 +234,22 @@ export class TypeOrmResourceMaintenanceStore implements ResourceMaintenanceStore
     maintenanceId: number,
     completedAt: Date,
     completedByUserId?: number,
-  ): Promise<ResourceMaintenanceRecord> {
-    const repository = this.dataSource.getRepository(ResourceMaintenance);
-    const maintenance = await repository.findOneByOrFail({ id: maintenanceId });
-    maintenance.endTime = completedAt;
-    maintenance.completedAt = completedAt;
-    if (completedByUserId != null) maintenance.completedByUser = { id: completedByUserId } as User;
-    await repository.save(maintenance);
+  ): Promise<ResourceMaintenanceRecord | null> {
+    // One conditional UPDATE: of two concurrent finishes only the first matches the unfinished row.
+    const result = await this.dataSource
+      .getRepository(ResourceMaintenance)
+      .createQueryBuilder()
+      .update(ResourceMaintenance)
+      .set({
+        completedAt,
+        endTime: completedAt,
+        ...(completedByUserId != null ? { completedByUser: { id: completedByUserId } as User } : {}),
+      })
+      .where('id = :maintenanceId', { maintenanceId })
+      .andWhere('"completedAt" IS NULL')
+      .andWhere('"startTime" <= :completedAt', { completedAt })
+      .execute();
+    if (!result.affected) return null;
     return this.reload(maintenanceId);
   }
 

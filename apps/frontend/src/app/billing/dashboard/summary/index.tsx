@@ -1,26 +1,14 @@
 import {
+  DataTable,
+  DataTableColumn,
   DateTimeDisplay,
-  EmptyState,
   PageHeader,
-  TableActionsColumnHeader,
-  TableDataLoadingIndicator,
   TableRowActions,
+  toApiSort,
+  useTableUrlState,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
-import {
-  Chip,
-  cn,
-  Skeleton,
-  Spinner,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableContent,
-  TableHeader,
-  TableRow,
-  TableScrollContainer,
-} from '@heroui/react';
+import { Chip, cn, Skeleton, Spinner } from '@heroui/react';
 import { CreditCardIcon, RotateCcwIcon } from 'lucide-react';
 import { TransactionDetailsModal } from './transactionDetailsModal/index';
 import { RefundModal } from './transactionDetailsModal/refund/index';
@@ -30,6 +18,8 @@ import en from './en.json';
 import { useAuth } from '../../../../hooks/useAuth';
 import {
   BillingTransaction,
+  BillingTransactionSortField,
+  SortDirection,
   BillingTransactionStatus,
   useGetBillingBalance,
   useGetBillingConfiguration,
@@ -42,6 +32,9 @@ import { useCallback, useMemo, useState } from 'react';
 function initiatorDisplayName(transaction: BillingTransaction): string {
   return transaction.initiator ? formatUserDisplayName(transaction.initiator) : '';
 }
+
+/** The API's sort fields; the column ids match them. */
+const SORTABLE_COLUMNS: readonly `${BillingTransactionSortField}`[] = ['id', 'createdAt', 'status', 'amount'];
 
 export interface Props {
   className?: string;
@@ -67,10 +60,21 @@ export function SummaryCard(props: Props) {
     },
   );
 
-  const [transactionsPage] = useState(1);
+  const table = useTableUrlState({
+    prefix: 'transactions',
+    defaultSort: { column: 'createdAt', direction: 'descending' },
+    sortableColumns: SORTABLE_COLUMNS,
+  });
 
   const { data: transactions, isLoading: isLoadingTransactions } = useGetBillingTransactions(
-    { path: { userId: userId ?? 0 }, query: { page: transactionsPage, limit: transactionsPerPage } },
+    {
+      path: { userId: userId ?? 0 },
+      query: {
+        page: table.page,
+        limit: transactionsPerPage,
+        ...toApiSort<BillingTransactionSortField, SortDirection>(table.sort),
+      },
+    },
     undefined,
     {
       enabled: !!userId && !isDisabled,
@@ -171,6 +175,74 @@ export function SummaryCard(props: Props) {
     return <Skeleton className="h-10 w-full" />;
   }
 
+  const columns: DataTableColumn<BillingTransaction>[] = [
+    {
+      id: 'id',
+      header: t('transactions.table.columns.id'),
+      isRowHeader: true,
+      sortable: true,
+      cell: (transaction) => transaction.id,
+    },
+    {
+      id: 'createdAt',
+      header: t('transactions.table.columns.dateTime'),
+      sortable: true,
+      cellClassName: 'whitespace-nowrap',
+      cell: (transaction) => <DateTimeDisplay date={transaction.createdAt} />,
+    },
+    {
+      id: 'status',
+      header: t('transactions.table.columns.status'),
+      sortable: true,
+      cell: (transaction) => (
+        <Chip color={statusColor(transaction.status)}>
+          {t('transactions.table.cells.status.' + transaction.status)}
+        </Chip>
+      ),
+    },
+    {
+      id: 'details',
+      header: t('transactions.table.columns.details'),
+      headerClassName: 'w-full',
+      cellClassName: 'max-w-[200px] overflow-hidden text-ellipsis whitespace-nowrap',
+      cell: (transaction) => getDetailsCellContent(transaction),
+    },
+    {
+      id: 'amount',
+      header: t('transactions.table.columns.amount'),
+      sortable: true,
+      cell: (transaction) => (
+        <span className={cn(transaction.amount < 0 ? 'text-danger' : 'text-success')}>
+          {transaction.amount > 0 && '+'}
+          {formatCredits(transaction.amount)}
+        </span>
+      ),
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (transaction) => (
+        <RefundModal userId={userId ?? transaction.userId} transactionId={transaction.id}>
+          {(onOpen) => (
+            <TableRowActions
+              itemName={`#${transaction.id}`}
+              actions={[
+                {
+                  key: 'refund',
+                  label: t('transactions.table.actions.refund') as string,
+                  icon: RotateCcwIcon,
+                  tone: 'danger',
+                  onPress: onOpen,
+                },
+              ]}
+            />
+          )}
+        </RefundModal>
+      ),
+    },
+  ];
+
   return (
     <div className={cn('w-full flex flex-col gap-6', className)}>
       <PageHeader title={t('title')} noMargin icon={<CreditCardIcon />} />
@@ -186,71 +258,20 @@ export function SummaryCard(props: Props) {
         </p>
       )}
 
-      <Table>
-        <TableScrollContainer>
-          <TableContent aria-label={t('transactions.table.ariaLabel')} onRowAction={(key) => openDetails(Number(key))}>
-            <TableHeader>
-              <TableColumn isRowHeader>{t('transactions.table.columns.id')}</TableColumn>
-              <TableColumn>{t('transactions.table.columns.dateTime')}</TableColumn>
-              <TableColumn>{t('transactions.table.columns.status')}</TableColumn>
-              <TableColumn className="w-full">{t('transactions.table.columns.details')}</TableColumn>
-              <TableColumn>{t('transactions.table.columns.amount')}</TableColumn>
-              <TableColumn>
-                <TableActionsColumnHeader />
-              </TableColumn>
-            </TableHeader>
-            <TableBody
-              items={transactions?.data ?? []}
-              renderEmptyState={() =>
-                isLoadingTransactions ? (
-                  <TableDataLoadingIndicator label={t('transactions.table.loading') as string} />
-                ) : (
-                  <EmptyState message={t('transactions.table.empty') as string} />
-                )
-              }
-            >
-              {(transaction) => (
-                <TableRow key={transaction.id} id={transaction.id} className="wrap-none cursor-pointer">
-                  <TableCell>{transaction.id}</TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    <DateTimeDisplay date={transaction.createdAt} />
-                  </TableCell>
-                  <TableCell>
-                    <Chip color={statusColor(transaction.status)}>
-                      {t('transactions.table.cells.status.' + transaction.status)}
-                    </Chip>
-                  </TableCell>
-                  <TableCell className="max-w-[200px] overflow-hidden text-ellipsis whitespace-nowrap">
-                    {getDetailsCellContent(transaction)}
-                  </TableCell>
-                  <TableCell className={cn(transaction.amount < 0 ? 'text-danger' : 'text-success')}>
-                    {transaction.amount > 0 && '+'}
-                    {formatCredits(transaction.amount)}
-                  </TableCell>
-                  <TableCell>
-                    <RefundModal userId={userId ?? transaction.userId} transactionId={transaction.id}>
-                      {(onOpen) => (
-                        <TableRowActions
-                          itemName={`#${transaction.id}`}
-                          actions={[
-                            {
-                              key: 'refund',
-                              label: t('transactions.table.actions.refund') as string,
-                              icon: RotateCcwIcon,
-                              tone: 'danger',
-                              onPress: onOpen,
-                            },
-                          ]}
-                        />
-                      )}
-                    </RefundModal>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </TableContent>
-        </TableScrollContainer>
-      </Table>
+      <DataTable<BillingTransaction>
+        aria-label={t('transactions.table.ariaLabel')}
+        columns={columns}
+        rows={transactions?.data}
+        rowProps={() => ({ className: 'cursor-pointer' })}
+        contentProps={{ onRowAction: (key) => openDetails(Number(key)) }}
+        mode="server"
+        state={table}
+        pageSize={transactionsPerPage}
+        totalItems={transactions?.total ?? 0}
+        isLoading={isLoadingTransactions}
+        loadingLabel={t('transactions.table.loading') as string}
+        emptyMessage={t('transactions.table.empty') as string}
+      />
 
       {openedTransactionId && userId && (
         <TransactionDetailsModal

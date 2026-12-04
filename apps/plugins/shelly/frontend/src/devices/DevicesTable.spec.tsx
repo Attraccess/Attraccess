@@ -2,6 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ComponentProps } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reprobeDevice, type FirmwareOverviewEntry, type ShellyDevice } from '../api';
@@ -63,6 +64,8 @@ function renderTable({
 }) {
   return render(
     <DevicesTable devices={devices} firmware={firmware} rowBusyId={rowBusyId} onAdd={vi.fn()} {...actions} />,
+    // The table keeps its sort and search in the URL.
+    { wrapper: MemoryRouter },
   );
 }
 

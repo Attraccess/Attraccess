@@ -1,4 +1,5 @@
-import { AuthenticationType, type UserListQuery } from '@attraccess/application-models';
+import { AuthenticationType, type UserListQuery, type UserSortField } from '@attraccess/application-models';
+import type { ListSortColumns } from '../list-sort';
 import { AuthenticationDetail, User, UserRole } from '@attraccess/database-entities';
 import { Brackets, SelectQueryBuilder } from 'typeorm';
 
@@ -42,6 +43,15 @@ const FULL_NAME_SQL = `NULLIF(TRIM(CONCAT_WS(' ', user.firstName, user.lastName)
 
 /** The sort key of a user: the display name, case-insensitively. */
 export const USER_DISPLAY_NAME_SORT_SQL = `LOWER(COALESCE(${FULL_NAME_SQL}, user.username))`;
+
+/** The SQL of each sortable user field; `name` is the display name alias the listing selects. */
+export const USER_SORT_COLUMNS: ListSortColumns<UserSortField> = {
+  id: 'user.id',
+  name: 'user_display_name_sort',
+  email: 'user.email',
+  externalIdentifier: { expression: 'user.externalIdentifier', nullable: true },
+  isEmailVerified: 'user.isEmailVerified',
+};
 
 function applyRoleFilters(query: SelectQueryBuilder<User>, options: UserListQuery): void {
   const requestedRoleIds = options.roleIds ?? (options.roleId === undefined ? undefined : [options.roleId]);

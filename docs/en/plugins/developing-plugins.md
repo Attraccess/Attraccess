@@ -701,13 +701,13 @@ the core flow that emitted the event.
 Further events for plugins that follow maintenance, health and live sessions
 (all require `LISTEN_EVENTS`, payloads are `Date`-typed as in the SDK):
 
-| Event                                           | Payload                                                                                           | Fires                                                                                                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SystemEvent.MAINTENANCE_CHANGED`               | `{ resourceId, maintenanceId, action: 'created' \| 'updated' \| 'finished', startTime, endTime }` | After a maintenance window was created or finished. Core currently emits `created` and `finished` only; `updated` is reserved for a future edit path. `endTime` is `null` while open-ended. |
-| `SystemEvent.RESOURCE_HEALTH_CHANGED`           | `{ resourceId, status, previousStatus, reason, identifier }`                                      | Only on a real status transition of a health entry.                                                                                                                                         |
-| `SystemEvent.RESOURCE_USAGE_SESSION_STARTED`    | `{ resourceId, usageId, userId, startTime, supervisorUserId }`                                    | A user started a session on an idle resource (not a takeover). `supervisorUserId` is set for supervised starts.                                                                             |
-| `SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER` | `{ resourceId, usageId, userId, startTime, previousUsageId, previousUserId }`                     | A user took over a running session. Fires for the **new** user.                                                                                                                             |
-| `SystemEvent.RESOURCE_USAGE_SESSION_ENDED`      | `{ resourceId, usageId, userId, startTime, endTime, reason: 'ended' \| 'taken_over' }`            | A session ended, explicitly or because it was taken over.                                                                                                                                   |
+| Event                                           | Payload                                                                                           | Fires                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SystemEvent.MAINTENANCE_CHANGED`               | `{ resourceId, maintenanceId, action: 'created' \| 'updated' \| 'finished', startTime, endTime }` | After a maintenance window was created or finished. Core currently emits `created` and `finished` only; `updated` is reserved for a future edit path. `endTime` is the expected end (or `null`) on `created` and the completion time on `finished`; a maintenance never ends by time. |
+| `SystemEvent.RESOURCE_HEALTH_CHANGED`           | `{ resourceId, status, previousStatus, reason, identifier }`                                      | Only on a real status transition of a health entry.                                                                                                                                                                                                                                   |
+| `SystemEvent.RESOURCE_USAGE_SESSION_STARTED`    | `{ resourceId, usageId, userId, startTime, supervisorUserId }`                                    | A user started a session on an idle resource (not a takeover). `supervisorUserId` is set for supervised starts.                                                                                                                                                                       |
+| `SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER` | `{ resourceId, usageId, userId, startTime, previousUsageId, previousUserId }`                     | A user took over a running session. Fires for the **new** user.                                                                                                                                                                                                                       |
+| `SystemEvent.RESOURCE_USAGE_SESSION_ENDED`      | `{ resourceId, usageId, userId, startTime, endTime, reason: 'ended' \| 'taken_over' }`            | A session ended, explicitly or because it was taken over.                                                                                                                                                                                                                             |
 
 `SystemEvent.RESOURCE_SESSION_LIMIT_CHANGED` carries a `ResourceSessionLimitChangedPayload`:
 
@@ -849,7 +849,7 @@ resources yield negative answers (`false`, all-false, `[]`) rather than errors.
 | `hasPermission(principal, permission)`          | Whether the user holds an RBAC permission such as `resources.update`, limited to the request's scope.                                                                                                                                                                                                                                                                                                                                                                            |
 | `listResourceIdsIntroduced(principal)`          | Resources the user is introduced to in the sense of `canStart` (valid introduction, introducer/maintainer, `resources.update`).                                                                                                                                                                                                                                                                                                                                                  |
 | `listResourceIdsMaintained(principal)`          | Resources whose maintenance the user can manage.                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `getMaintenanceWindows(resourceId, from, to)`   | Windows overlapping `[from, to)` as `{ maintenanceId, resourceId, startTime, endTime \| null, reason \| null }`. Open-ended maintenance counts until it is finished.                                                                                                                                                                                                                                                                                                             |
+| `getMaintenanceWindows(resourceId, from, to)`   | Windows overlapping `[from, to)` as `{ maintenanceId, resourceId, startTime, endTime \| null, reason \| null }`. A finished maintenance covers `[startTime, completion)`; an unfinished one `[startTime, expected end)` while that end is ahead, else it is open-ended (`endTime: null`) until finished. `endTime` is that window end.                                                                                                                                           |
 | `getActiveSessions(resourceId)`                 | Running sessions `{ usageId, userId, startTime }`, earliest first.                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 #### Machine visibility
@@ -1827,6 +1827,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `StatusDialog`                                          | Notices (`info`, `success`, `warning`, `error`)                                   |
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                |
+| `DataTable`, `useTableUrlState`                         | Every table: sortable headers, search, filters, paging, empty and error states    |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                           |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                          |
 | `Button`                                                | Buttons with a pending spinner                                                    |
@@ -1881,6 +1882,63 @@ which get their own last section, and `confirm` asks before `onPress` runs:
   ]}
 />
 ```
+
+Build every table with `DataTable`, so all tables sort, search and page the same
+way. It wraps the HeroUI table and needs **Attraccess `2.0.0-beta.2` or later**:
+declare that as `attraccess.host`, `attraccessVersion.min` and in the peer
+dependency range when you use it. Each column has an `id`, a `header` and a
+`cell` renderer; `sortable` columns sort on a header press (first press
+ascending, second descending, one column at a time) and `searchable` ones are
+matched by the search field that `search` adds. An `isActions` column holds the
+`TableRowActions`: it is pinned to the right edge and never sorts.
+
+```tsx
+const columns: DataTableColumn<Server>[] = [
+  {
+    id: 'name',
+    header: t('name'),
+    isRowHeader: true,
+    sortable: true,
+    searchable: true,
+    sortValue: (server) => server.name,
+    cell: (server) => server.name,
+  },
+  {
+    id: 'lastSeen',
+    header: t('lastSeen'),
+    sortable: true,
+    className: 'hidden md:table-cell',
+    sortValue: (server) => server.lastSeenAt && new Date(server.lastSeenAt),
+    cell: (server) => <DateTimeDisplay date={server.lastSeenAt} />,
+  },
+  { id: 'actions', header: t('actions'), isActions: true, cell: (server) => <ServerActions server={server} /> },
+];
+
+<DataTable
+  aria-label={t('servers')}
+  columns={columns}
+  rows={servers}
+  search
+  pageSize={25}
+  defaultSort={{ column: 'name', direction: 'ascending' }}
+  isLoading={isLoading}
+  rowProps={(server) => ({ onAction: () => open(server.id), 'data-cy': `server-${server.id}` })}
+/>;
+```
+
+By default the table sorts, filters and pages the rows it is given in memory.
+Strings sort by locale and numerically ("Laser 2" before "Laser 10"), numbers
+and dates by value, and empty values always come last. Sort, search text and
+page are kept in the URL (`sort=<column>:<asc|desc>`, `q`, `page`), so a reload
+or a shared link restores the view; give each table a `urlPrefix` when a page
+shows more than one, and `persistInUrl={false}` to a table in a dialog. Your
+own filters go into the `toolbar` slot next to the search field.
+
+For a list the API pages, call `useTableUrlState()` yourself, pass its sort,
+search text (`debouncedQuery`, debounced by about 300 ms) and page to your
+query, and render the table with `mode="server"`, `state` and `totalItems`;
+`toApiSort(state.sort)` turns the sort into `sortBy` and `sortDirection` query
+params. A change of sort or search goes back to page 1.
 
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the

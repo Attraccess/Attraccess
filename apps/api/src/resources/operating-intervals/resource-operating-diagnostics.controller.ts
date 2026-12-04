@@ -51,7 +51,10 @@ export class ResourceOperatingDiagnosticsController {
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Query() query: OperatingDiagnosticsPageQueryDto,
   ): Promise<OperatingTransitionPageDto> {
-    return this.diagnosticsService.getTransitionHistory(resourceId, query.page ?? 1, query.limit ?? 20);
+    return this.diagnosticsService.getTransitionHistory(resourceId, query.page ?? 1, query.limit ?? 20, {
+      sortBy: query.sortBy,
+      sortDirection: query.sortDirection,
+    });
   }
 
   // Unattributed summaries are served by GET resources/:resourceId/operating-attribution?start&end

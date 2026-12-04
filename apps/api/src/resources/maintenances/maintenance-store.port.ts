@@ -1,4 +1,4 @@
-import type { ResourceMaintenanceRecord } from '@attraccess/application-models';
+import type { ListSort, MaintenanceSortField, ResourceMaintenanceRecord } from '@attraccess/application-models';
 import type { ResourcePersistenceContext } from '../resource-persistence-context';
 
 export const RESOURCE_MAINTENANCE_STORE = Symbol.for('attraccess.resources.maintenance-store');
@@ -10,6 +10,8 @@ export interface MaintenancePageFilter {
   now: Date;
   skip: number;
   take: number;
+  /** Without a field, soonest start first. */
+  sort?: ListSort<MaintenanceSortField>;
 }
 
 /** Why a user may manage a resource's maintenance, or that the resource is gone. */
@@ -34,7 +36,7 @@ export interface CreateScheduledMaintenanceInput {
 export interface ResourceMaintenanceStore {
   resourceExists(resourceId: number): Promise<boolean>;
 
-  /** Maintenances of a resource, soonest start first, with the users that created and completed them. */
+  /** Maintenances of a resource, soonest start first unless sorted, with the users that created and completed them. */
   page(
     resourceId: number,
     filter: MaintenancePageFilter,
@@ -42,18 +44,28 @@ export interface ResourceMaintenanceStore {
 
   findById(maintenanceId: number): Promise<ResourceMaintenanceRecord | null>;
 
-  /** Maintenances whose window [startTime, endTime ?? infinity) overlaps [from, to), soonest first. */
-  findOverlapping(resourceId: number, from: Date, to: Date): Promise<ResourceMaintenanceRecord[]>;
+  /**
+   * Maintenances whose window overlaps [from, to), soonest first. The window is [startTime, completedAt) once
+   * finished; [startTime, endTime) while unfinished and the estimated end is still after `now`; otherwise
+   * [startTime, infinity), as an unfinished maintenance whose estimate has passed is still active.
+   */
+  findOverlapping(resourceId: number, from: Date, to: Date, now: Date): Promise<ResourceMaintenanceRecord[]>;
 
-  /** True when a maintenance of the resource (optionally of one schedule) started and has no end yet. */
+  /**
+   * True when a maintenance of the resource (optionally of one schedule) is active: started and not finished.
+   * endTime is only an estimate and plays no part.
+   */
   hasActive(
     filter: { resourceId: number; scheduleId?: number },
     now: Date,
     context?: ResourcePersistenceContext,
   ): Promise<boolean>;
 
-  /** The resources of the list that have a maintenance which started and has no end yet. */
+  /** The resources of the list that have an active maintenance (started and not finished). */
   activeResourceIds(resourceIds: number[], now: Date): Promise<Set<number>>;
+
+  /** Distinct resources with an unfinished maintenance whose start lies in (after, until]. */
+  resourceIdsStartedBetween(after: Date, until: Date): Promise<number[]>;
 
   /** The resources of the list a user is introducer or maintainer of, directly or through a group. */
   introducerManagedResourceIds(
@@ -77,9 +89,13 @@ export interface ResourceMaintenanceStore {
     context?: ResourcePersistenceContext,
   ): Promise<ResourceMaintenanceRecord | null>;
 
+  /**
+   * Finish a started, unfinished maintenance atomically: completedAt and endTime become `completedAt`. Null when the
+   * maintenance is missing, already finished (e.g. by a concurrent finish) or starts after `completedAt`.
+   */
   markFinished(
     maintenanceId: number,
     completedAt: Date,
     completedByUserId?: number,
-  ): Promise<ResourceMaintenanceRecord>;
+  ): Promise<ResourceMaintenanceRecord | null>;
 }
