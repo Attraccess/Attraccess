@@ -11,25 +11,25 @@ Diese Seite beschreibt, wie Attraccess Matter-Geräte speichert, was der gespeic
 
 ## Begriffe
 
-| Deutsch                  | English               | Bedeutung                                                                                                                     |
-| ------------------------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Node                     | Node                  | Ein in Betrieb genommenes Matter-Gerät, wie Attraccess es kennt. Bestimmt durch Fabric und Node-ID.                           |
-| Endpoint                 | Endpoint              | Ein einzeln ansprechbarer Teil eines Nodes, etwa eine Steckdose einer Steckdosenleiste. Bestimmt durch Node und Endpoint-ID.  |
-| Überbrücktes Gerät       | Bridged device        | Ein Gerät hinter einer Matter-Bridge. Es erscheint als Endpoint der Bridge und hat eine eigene eindeutige ID.                 |
-| Cluster                  | Cluster               | Eine Gruppe von Attributen und Befehlen, die ein Endpoint unterstützt, etwa On/Off.                                           |
-| Fähigkeitsprofil         | Capability profile    | Was ein Endpoint kann (etwa `onOff`), aus seinen Clustern abgeleitet, plus ein primäres Profil wie `on_off_actuator`.         |
-| Angeforderter Zustand    | Requested State       | Der Wert, den Attraccess vom Gerät verlangt hat. Eine Anforderung, keine Tatsache.                                            |
-| Angenommener Befehl      | Accepted Command      | Der Sidecar hat den Befehl angenommen. Das heißt **nicht**, dass das Gerät ihn ausgeführt hat.                                |
-| Gemeldeter Zustand       | Reported State        | Der zuletzt vom Gerät gemeldete Wert mit dem Zeitpunkt der Beobachtung.                                                       |
-| Veraltet                 | Stale                 | Die letzte Meldung ist älter als die Zeit, in der sie erneuert werden sollte. Wird als Frische `stale` angezeigt.             |
-| Externe Zustandsänderung | External State Change | Das Gerät meldete einen anderen Wert, obwohl kein Befehl unterwegs war: Jemand hat das Gerät direkt bedient.                  |
-| Störung                  | Fault                 | Gerät oder Sidecar meldeten eine Störung für einen Wert. Die Qualität des Werts ist `fault`, bis eine gute Meldung eintrifft. |
-| Unsichere Ausführung     | Uncertain Actuation   | Ein physischer Befehl lief in eine Zeitüberschreitung. Ob er wirkte, ist unbekannt. Er wird nie automatisch wiederholt.       |
-| Nicht übernommen         | Unclaimed             | Der Sidecar listet den Node, aber kein Administrator hat ihn übernommen. In Quarantäne: Nichts kann ihn verwenden.            |
-| Übernommen               | Claimed               | Ein Administrator hat den Node übernommen.                                                                                    |
-| Getrennt                 | Detached              | Der Eintrag existiert in Attraccess, aber der Sidecar listet ihn in der erwarteten Fabric nicht (mehr). Nichts wird gelöscht. |
-| Archiviert               | Archived              | Von einem Administrator beiseitegelegt. Der Abgleich fasst ihn nicht an.                                                      |
-| Entfernt                 | Removed               | Stillgelegt. Die Zeile bleibt als Historie. Dieselbe Identität kann später als neuer Eintrag wieder auftauchen.               |
+| Deutsch                  | English               | Bedeutung                                                                                                                                                                                            |
+| ------------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node                     | Node                  | Ein in Betrieb genommenes Matter-Gerät, wie Attraccess es kennt. Bestimmt durch Fabric und Node-ID.                                                                                                  |
+| Endpoint                 | Endpoint              | Ein einzeln ansprechbarer Teil eines Nodes, etwa eine Steckdose einer Steckdosenleiste. Bestimmt durch Node und Endpoint-ID.                                                                         |
+| Überbrücktes Gerät       | Bridged device        | Ein Gerät hinter einer Matter-Bridge. Es erscheint als Endpoint der Bridge und hat eine eigene eindeutige ID.                                                                                        |
+| Cluster                  | Cluster               | Eine Gruppe von Attributen und Befehlen, die ein Endpoint unterstützt, etwa On/Off.                                                                                                                  |
+| Fähigkeitsprofil         | Capability profile    | Was ein Endpoint kann (etwa `onOff` oder `temperature`), aus seinen Clustern abgeleitet; der erste Treffer ist sein primäres Profil. Siehe [Standard-Fähigkeitsprofile](plugins/matter/profiles.md). |
+| Angeforderter Zustand    | Requested State       | Der Wert, den Attraccess vom Gerät verlangt hat. Eine Anforderung, keine Tatsache.                                                                                                                   |
+| Angenommener Befehl      | Accepted Command      | Der Sidecar hat den Befehl angenommen. Das heißt **nicht**, dass das Gerät ihn ausgeführt hat.                                                                                                       |
+| Gemeldeter Zustand       | Reported State        | Der zuletzt vom Gerät gemeldete Wert mit dem Zeitpunkt der Beobachtung.                                                                                                                              |
+| Veraltet                 | Stale                 | Die letzte Meldung ist älter als die Zeit, in der sie erneuert werden sollte. Wird als Frische `stale` angezeigt.                                                                                    |
+| Externe Zustandsänderung | External State Change | Das Gerät meldete einen anderen Wert, obwohl kein Befehl unterwegs war: Jemand hat das Gerät direkt bedient.                                                                                         |
+| Störung                  | Fault                 | Gerät oder Sidecar meldeten eine Störung für einen Wert. Die Qualität des Werts ist `fault`, bis eine gute Meldung eintrifft.                                                                        |
+| Unsichere Ausführung     | Uncertain Actuation   | Ein physischer Befehl lief in eine Zeitüberschreitung. Ob er wirkte, ist unbekannt. Er wird nie automatisch wiederholt.                                                                              |
+| Nicht übernommen         | Unclaimed             | Der Sidecar listet den Node, aber kein Administrator hat ihn übernommen. In Quarantäne: Nichts kann ihn verwenden.                                                                                   |
+| Übernommen               | Claimed               | Ein Administrator hat den Node übernommen.                                                                                                                                                           |
+| Getrennt                 | Detached              | Der Eintrag existiert in Attraccess, aber der Sidecar listet ihn in der erwarteten Fabric nicht (mehr). Nichts wird gelöscht.                                                                        |
+| Archiviert               | Archived              | Von einem Administrator beiseitegelegt. Der Abgleich fasst ihn nicht an.                                                                                                                             |
+| Entfernt                 | Removed               | Stillgelegt. Die Zeile bleibt als Historie. Dieselbe Identität kann später als neuer Eintrag wieder auftauchen.                                                                                      |
 
 ## Wer wofür maßgeblich ist
 
@@ -148,11 +148,11 @@ Ein Sidecar-Release, das einzelne Nodes nicht lesen kann, antwortet mit `unsuppo
 
 Jeder Endpoint hat pro Zustandsschlüssel wie `onOff.onOff` eine Zeile, die an Ort und Stelle aktualisiert wird. Häufige Meldungen aktualisieren nur diese Zeile. Sie erzeugen keine Historie und keine Audit-Einträge.
 
-`GET /matter/endpoints/:id/state` liefert `{ endpointRef, states: [...] }`, einen Eintrag pro Zustandsschlüssel mit diesen Feldern:
+`GET /matter/endpoints/:id/state` liefert `{ endpointRef, states: [...], capabilities: [...] }`. `capabilities` enthält die zugeordneten [Standardprofile](plugins/matter/profiles.md) des Endpoints mit normalisierten Werten und Einheiten. `states` hat einen Eintrag pro Zustandsschlüssel mit diesen Feldern:
 
 | Feld                     | Bedeutung                                                                                                                                                                                                                                                     |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`               | `<capability>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                                                        |
+| `stateKey`               | `<cluster>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                                                           |
 | `reported`               | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                                                                                  |
 | `freshness`              | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                                                                      |
 | `staleAfterMs`           | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                                                                                 |
@@ -338,10 +338,11 @@ Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.rea
 | Endpunkt                                                                                 | Zweck                                                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `GET /matter/nodes?lifecycleState=&includeInactive=`                                     | Nodes auflisten (archivierte und entfernte nur auf Anfrage)                                 |
-| `GET /matter/nodes/:id`                                                                  | Ein Node mit Endpoints, Clustern und Fähigkeiten                                            |
+| `GET /matter/nodes/:id`                                                                  | Ein Node mit Endpoints, Clustern, Fähigkeiten und zugeordneten Profilen                     |
 | `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | `displayName`, `description`, `location` bearbeiten                                         |
 | `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | Die Aktionen oben                                                                           |
-| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states }`: die Zustandseinträge eines Endpoints                             |
+| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states, capabilities }`: Zustandseinträge und normalisierte Profilwerte     |
+| `GET /matter/profiles`                                                                   | Der [Profilkatalog](plugins/matter/profiles.md)                                             |
 | `GET /matter/nodes/:id/health`                                                           | Der Zustand des Nodes (auch Teil von `GET /matter/nodes` und `/nodes/:id`)                  |
 | `GET /matter/nodes/:id/history?cursor=&limit=`                                           | Der Verlauf des Nodes, neueste zuerst, aus dem Audit-Log (503, solange es nicht lesbar ist) |
 | `GET /matter/reconciliation`, `POST /matter/reconciliation`                              | Letztes Ergebnis und die Ereigniszähler (`events`); jetzt einen Abgleich ausführen          |

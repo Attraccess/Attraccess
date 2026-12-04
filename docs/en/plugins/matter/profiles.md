@@ -1,0 +1,102 @@
+# Matter: Standard Capability Profiles
+
+<!-- llms-description: Matter standard capability profiles (switches, sensors, battery, energy, reachability, health): matching, normalized values and units, support and tested status. -->
+
+> [!NOTE]
+> Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
+
+A **capability profile** describes something an endpoint can do in Attraccess terms: switch a load, measure a
+temperature, report a battery level. The Matter plugin derives the profiles of every endpoint from its standard Matter
+clusters, features and attributes. No vendor or product list is involved: any device that implements the clusters
+gets the same profiles, whoever made it.
+
+The profiles only **describe** devices in this release. They show normalized values on the device page and in the API
+and list the commands a profile knows, but Attraccess does not send those commands yet.
+
+## The catalogue
+
+| Profile            | Group        | Matched from                                                            | Values (unit)                                                                     |
+| ------------------ | ------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `onOff`            | Actuator     | On/Off (0x0006). Variants by device type: plug, light, relay            | `on` (on/off)                                                                     |
+| `dimmable`         | Actuator     | On/Off and Level Control (0x0008). Variants: light, plug, load control  | `level` (0 to 254)                                                                |
+| `contact`          | Sensor       | Boolean State (0x0045), not on a water leak detector or rain sensor     | `closed` (`true` means the contact is closed)                                     |
+| `occupancy`        | Sensor       | Occupancy Sensing (0x0406)                                              | `occupied`                                                                        |
+| `temperature`      | Sensor       | Temperature Measurement (0x0402)                                        | `temperature` (°C)                                                                |
+| `humidity`         | Sensor       | Relative Humidity Measurement (0x0405)                                  | `humidity` (%)                                                                    |
+| `battery`          | Battery      | Power Source (0x002F) with the battery feature                          | `percent` (%), `chargeLevel` (`ok`, `warning`, `critical`), `replacementNeeded`   |
+| `electricalPower`  | Energy       | Electrical Power Measurement (0x0090)                                   | `activePower` (W), `voltage` (V), `current` (A)                                   |
+| `electricalEnergy` | Energy       | Electrical Energy Measurement (0x0091)                                  | Imported and exported energy, cumulative and periodic (kWh), each with its period |
+| `reachability`     | Reachability | Bridged Device Basic Information (0x0039) or Basic Information (0x0028) | `reachable`, from the Reachable attribute and the node's health                   |
+| `health`           | Health       | Every endpoint                                                          | `state` (the node's health), `valueQuality` (the worst quality of the endpoint)   |
+
+`GET /matter/profiles` returns the catalogue: for each profile its clusters, device types, features, values with
+units and constraints, commands with their arguments, safety class and label keys.
+
+### Actuators are never safety functions
+
+`onOff` and `dimmable` are convenience switching. Their safety class is `non_safety`: switching a plug on is never a
+machine-safety authorization. The device page says so on every actuator.
+
+## Matching
+
+An endpoint can match several profiles: a smart plug with power metering is `onOff`, `electricalPower`,
+`electricalEnergy` and `health` at once. Profiles are listed in a fixed order (actuators, sensors, battery, energy,
+reachability, health; ties by key), so the same endpoint always gives the same list.
+
+The **primary profile** is the first match in that order (Reachability and Health do not count). It names the endpoint
+in plain words in the device list. A door lock keeps the primary profile `lock` and a bridge's aggregator endpoint
+`bridge_aggregator`; an endpoint without any profile is `generic`. Device types only pick the variant (plug, light,
+relay) and exclude a few meanings of a shared cluster; they never decide whether a profile matches.
+
+Endpoints stored before the catalogue keep working: their old primary profile keys (such as `on_off_actuator` or
+`contact_sensor`) are read as the new keys, and the next reconciliation stores the new key.
+
+## Support and tested
+
+| Field     | Values                                                           | Meaning                                                                                                                                                                            |
+| --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `support` | `supported`, `partial`, `unsupported`                            | Whether the plugin can serve the profile on this endpoint. `partial`: an expected attribute (such as a sensor's measuring range) is missing; the values that are there still work. |
+| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | What the endpoint lacks for the profile                                                                                                                                            |
+| `tested`  | `tested_by_attraccess`, `not_tested`                             | Information only: whether Attraccess tested this product with this profile. It never limits what you can do with a device.                                                         |
+
+## Values
+
+Each value of a profile comes with:
+
+- `value`: the normalized value, or `null` with `unknownReason`: `not_reported` (nothing reported yet),
+  `null_from_device` (the device sent no value), `malformed` (unreadable), `out_of_range` or `unsupported_feature` (the
+  device does not provide it),
+- `unit`: `Cel`, `%`, `W`, `V`, `A` or `kWh`,
+- `quality`, `freshness` (`fresh`, `stale`, `unknown`) and `observedAt`, with the same rules as the
+  [state entries](plugins/matter/data-model.md#state); a sleeping device stays fresh while it is within its sleep
+  window,
+- `constraints`: minimum, maximum and step. Sensors narrow them to the range the device reports,
+- `raw`: the cluster, attribute, state key, raw value and its source. The device page shows it only in **Diagnostics**.
+
+Conversions: temperature and humidity arrive in hundredths, battery percentage in half percent, power, voltage and
+current in milliwatts, millivolts and milliamperes, energy in milliwatt hours. Large counters arrive as strings and
+keep their precision. A malformed value of one attribute makes only that value unknown; everything else on the
+endpoint keeps working.
+
+### Energy counters
+
+Cumulative energy only grows. When a device reports a smaller cumulative value, Attraccess records a **counter event**
+with the value before it and the time: `wrap` when the counter was near the end of its range, otherwise `reset` (also
+when the device reports a new start time). The new value is shown as it is; Attraccess never computes a negative
+amount. Periodic energy is the energy of one period, shown with its start and end.
+
+### Commands
+
+Each profile lists its commands with `available` and, when not available, `reason`: `feature_missing` (the device's
+features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list),
+`not_claimed` or `unreachable`. They are descriptions only; executing them comes in a later release.
+
+## API
+
+| Endpoint                          | Profiles in the response                                                                                   |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes/:id`           | Each endpoint's `profile` (primary) and `profiles`: every match with support, tested, missing and commands |
+| `GET /matter/endpoints/:id/state` | `states` unchanged, plus `capabilities`: every match with its normalized values                            |
+| `GET /matter/profiles`            | The catalogue                                                                                              |
+
+All of them need `matter.devices.read` (see [Permissions](plugins/matter/permissions.md)).
