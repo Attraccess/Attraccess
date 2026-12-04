@@ -46,8 +46,10 @@ export function LiveSection(props: Props) {
                   {t('activity.live.start')}: <DateTimeDisplay date={m.startTime} />
                 </span>
                 {m.endTime && (
-                  <span className="inline-flex items-center gap-1">
-                    {t('activity.live.expectedEnd')}: <DateTimeDisplay date={m.endTime} />
+                  <span className="inline-flex flex-wrap items-center gap-1">
+                    <span>
+                      {t('activity.live.expectedEnd')}: <DateTimeDisplay date={m.endTime} />
+                    </span>
                     {isMaintenanceOverdue(m, now) && (
                       <Chip size="sm" variant="soft" color="warning">
                         {t('activity.live.overdue')}

@@ -1,11 +1,13 @@
 import { useCanManageMaintenance, useFindMaintenances } from '@attraccess/react-query-client';
-import { useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { DateTimeDisplay, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { MaintenanceReasonDisplay } from '../../../../../../components/MaintenanceReasonDisplay';
 import { ResourceIntroducersList } from '../../../../../../components/ResourceIntroducersList';
 import { StartSessionControls } from '../../StartSessionControls';
 import { MarkDoneModal } from '../../../../details/maintenance-management/mark-done';
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Chip } from '@heroui/react';
 import { CheckCircleIcon } from 'lucide-react';
+import { useNow } from '../../../../../../hooks/useNow';
+import { isMaintenanceOverdue } from '../../../../../../utils/maintenanceState';
 
 import de from './de.json';
 import en from './en.json';
@@ -29,7 +31,7 @@ export function MaintenanceInProgressDisplay(props: Props) {
 
   const { data: permissions } = useCanManageMaintenance({ path: { resourceId } });
 
-  const formatDateTime = useDateTimeFormatter({ showDate: true, showTime: true });
+  const now = useNow();
 
   return (
     <div className="flex flex-col gap-4">
@@ -37,11 +39,23 @@ export function MaintenanceInProgressDisplay(props: Props) {
         <Alert status="warning" key={maintenance.id}>
           <AlertContent>
             <AlertTitle>{t('alert.title')}</AlertTitle>
-            <AlertDescription>
-              {t('alert.description', {
-                start: formatDateTime(maintenance.startTime, t('alert.noDate')),
-                end: formatDateTime(maintenance.endTime, t('alert.noDate')),
-              })}
+            {/* The end is only an estimate: the maintenance lasts until someone finishes it. */}
+            <AlertDescription className="flex flex-wrap gap-x-3 gap-y-1">
+              <span>
+                {t('alert.since')}: <DateTimeDisplay date={maintenance.startTime} />
+              </span>
+              {maintenance.endTime && (
+                <span className="inline-flex flex-wrap items-center gap-1">
+                  <span>
+                    {t('alert.expectedEnd')}: <DateTimeDisplay date={maintenance.endTime} />
+                  </span>
+                  {isMaintenanceOverdue(maintenance, now) && (
+                    <Chip size="sm" variant="soft" color="warning">
+                      {t('alert.overdue')}
+                    </Chip>
+                  )}
+                </span>
+              )}
             </AlertDescription>
             <div className="mt-4 flex flex-col">
               <small className="text-sm text-gray-500">{t('alert.reason.label')}</small>
