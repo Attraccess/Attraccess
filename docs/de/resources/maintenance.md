@@ -22,8 +22,14 @@ Manuelle Wartungseinträge dokumentieren einzelne Wartungsarbeiten an einer Ress
 |------|-------------|-------------|
 | **Grund** | Ja | Welche Wartung durchgeführt wird |
 | **Startzeit** | Ja | Wann die Wartung beginnt |
+| **Erwartetes Ende** | Nein | Wann Sie voraussichtlich fertig sind. Wird nur zur Information angezeigt |
 
 5. Klicken Sie auf **Speichern**
+
+Eine Wartung sperrt die Ressource ab ihrem Start, bis jemand sie abschließt, unabhängig vom erwarteten Ende. Ist das erwartete Ende vorbei, bleibt die Wartung aktiv und wird als **Überfällig** markiert. Eine Wartung mit einer Startzeit in der Zukunft wird als bevorstehend geführt und sperrt die Ressource erst ab ihrem Start.
+
+> [!NOTE]
+> Das gilt auch für die API: Ein beim Anlegen gesendetes `endTime` ist nur das erwartete Ende. Um bereits erledigte Wartung zu erfassen, legen Sie sie an und schließen sie danach ab.
 
 <!-- TODO: Screenshot eines Wartungseintrags einfügen -->
 
@@ -31,8 +37,10 @@ Manuelle Wartungseinträge dokumentieren einzelne Wartungsarbeiten an einer Ress
 
 1. Öffnen Sie die Detailseite der Ressource
 2. Finden Sie den offenen Wartungseintrag im Bereich **Wartung**
-3. Klicken Sie auf **Abschließen**
-4. Endzeit und abschließender Benutzer werden automatisch erfasst
+3. Klicken Sie auf **Als erledigt markieren**
+4. Abschlusszeit und abschließender Benutzer werden automatisch erfasst. Die Endzeit wird zur Abschlusszeit und ersetzt das erwartete Ende
+
+Eine aktive Wartung können Sie vor oder nach ihrem erwarteten Ende abschließen. Eine Wartung, die noch nicht begonnen hat, kann nicht abgeschlossen werden.
 
 ### Details eines Wartungseintrags
 
@@ -41,7 +49,8 @@ Jeder Wartungseintrag enthält:
 | Feld | Beschreibung |
 |------|-------------|
 | **Startzeit** | Wann die Wartung begonnen hat |
-| **Endzeit** | Wann die Wartung abgeschlossen wurde |
+| **Endzeit** | Solange die Wartung offen ist, das erwartete Ende; nach dem Abschluss, wann sie abgeschlossen wurde |
+| **Abgeschlossen am** | Wann die Wartung als erledigt markiert wurde |
 | **Grund** | Beschreibung der durchgeführten Wartungsarbeiten |
 | **Erstellt von** | Benutzer, der den Eintrag erstellt hat |
 | **Abgeschlossen von** | Benutzer, der den Eintrag als erledigt markiert hat |

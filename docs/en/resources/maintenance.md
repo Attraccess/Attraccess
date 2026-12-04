@@ -22,8 +22,14 @@ Manual maintenance records track individual maintenance tasks performed on a res
 |-------|----------|-------------|
 | **Reason** | Yes | What maintenance is being performed |
 | **Start Time** | Yes | When maintenance begins |
+| **Expected end** | No | When you expect to be done. Shown to users for information only |
 
 5. Click **Save**
+
+A maintenance blocks the resource from its start until someone completes it, whatever the expected end says. When the expected end passes, the maintenance stays active and is marked **Overdue**. A maintenance with a start time in the future is listed as upcoming and does not block the resource until it starts.
+
+> [!NOTE]
+> This also applies to the API: an `endTime` sent when creating a maintenance is only the expected end. To record maintenance that already happened, create it and then finish it.
 
 <!-- TODO: Screenshot of creating a maintenance record -->
 
@@ -31,8 +37,10 @@ Manual maintenance records track individual maintenance tasks performed on a res
 
 1. Open the resource detail page
 2. Find the open maintenance record in the **Maintenance** section
-3. Click **Complete**
-4. The end time and completing user are recorded automatically
+3. Click **Mark as done**
+4. The completion time and completing user are recorded automatically. The end time becomes the completion time, replacing the expected end
+
+You can complete an active maintenance before or after its expected end. A maintenance that has not started yet cannot be completed.
 
 ### Maintenance Record Details
 
@@ -41,7 +49,8 @@ Each maintenance record contains:
 | Field | Description |
 |-------|-------------|
 | **Start Time** | When maintenance started |
-| **End Time** | When maintenance was completed |
+| **End Time** | The expected end while the maintenance is open; when it was completed once it is done |
+| **Completed At** | When the maintenance was marked as done |
 | **Reason** | Description of the maintenance work |
 | **Created By** | User who created the record |
 | **Completed By** | User who marked it as complete |
