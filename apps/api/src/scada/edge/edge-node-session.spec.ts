@@ -484,19 +484,27 @@ describe('EdgeNodeSession', () => {
     });
 
     describe('with a wait before the values', () => {
-      const wait = 60;
-      const later = () => new Promise((resolve) => setTimeout(resolve, wait + 20));
+      // Fake timers: the wait ends only when a test advances the clock past it.
+      const wait = 60_000;
+      const tick = () => jest.advanceTimersByTimeAsync(5);
+      const pastWait = () => jest.advanceTimersByTimeAsync(wait + 5);
+
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
 
       it('sends the values only after the wait, and a change marked during it after them', async () => {
         const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
-        await settle();
+        await tick();
         expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1']);
         expect(session.status.state).not.toBe('connected');
 
-        await change(session);
+        value += 1;
+        session.markDirty({ ...emptyDirty(), resourceIds: new Set([1]) });
+        await tick();
         expect(messages()).toHaveLength(2);
-        await later();
-        await settle();
+        await jest.advanceTimersByTimeAsync(wait - 100);
+        expect(messages()).toHaveLength(2);
+        await pastWait();
 
         expect(summary(messages())).toEqual([
           'NBIRTH 0',
@@ -511,12 +519,12 @@ describe('EdgeNodeSession', () => {
 
       it('does not wait after a rebirth on the same connection', async () => {
         const { client, session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
-        await later();
-        await settle();
+        await tick();
+        await pastWait();
         client.published.length = 0;
 
         session.rebirth();
-        await settle();
+        await tick();
 
         expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1', 'DDATA resource-1 2']);
         await session.stop();
@@ -524,11 +532,13 @@ describe('EdgeNodeSession', () => {
 
       it('answers a rebirth requested during the wait with a full birth right after the values', async () => {
         const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
-        await settle();
+        await tick();
+        expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1']);
 
         session.rebirth();
-        await later();
-        await settle();
+        await tick();
+        expect(messages()).toHaveLength(2);
+        await pastWait();
 
         expect(summary(messages())).toEqual([
           'NBIRTH 0',
@@ -542,11 +552,11 @@ describe('EdgeNodeSession', () => {
       });
 
       it('ends the wait when stopped and sends only the NDEATH after the births', async () => {
-        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: 60_000 });
-        await settle();
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await tick();
 
         await session.stop();
-        await settle();
+        await tick();
 
         expect(messages().map((message) => message.type)).toEqual(['NBIRTH', 'DBIRTH', 'NDEATH']);
         expect(session.status.lastBirthAt).toBeNull();
