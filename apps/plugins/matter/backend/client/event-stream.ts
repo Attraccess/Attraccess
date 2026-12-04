@@ -101,6 +101,14 @@ export class SidecarEventStream {
     return this.socket?.readyState === WebSocket.OPEN;
   }
 
+  /**
+   * Resumes from a cursor stored before the plugin restarted. Only before the first connection: a cursor the stream
+   * already holds is newer. A cursor of another sidecar process is answered with `reconciliation-required`.
+   */
+  seed(cursor: string): void {
+    if (this.lastCursor === null && parseCursor(cursor)) this.lastCursor = cursor;
+  }
+
   /** Drops the cursor and the seen IDs. The next connection is a fresh start. */
   reset(): void {
     this.lastCursor = null;

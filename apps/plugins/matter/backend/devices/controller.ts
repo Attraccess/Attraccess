@@ -9,12 +9,17 @@ import {
   Param,
   Patch,
   Post,
+  Optional,
   Query,
   Req,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { z as zod } from 'zod';
 import { MATTER_OPERATIONS } from '../permissions';
 import { principalOf } from '../connection/controller';
 import { validationMessages } from '../connection/validation';
+import { MatterDeviceEventService } from './device-events.service';
+import { DEFAULT_HISTORY_LIMIT, MatterHistoryService, type HistoryPage } from './history.service';
 import { MatterLifecycleService } from './lifecycle.service';
 import { MatterReconciliationService, type ReconciliationStatusView } from './reconciliation.service';
 import {
@@ -26,7 +31,7 @@ import {
   relinkSchema,
 } from './schemas';
 import { MatterStateService, type IngestStats } from './state.service';
-import { endpointView, nodeDetailView, nodeView } from './views';
+import { endpointView, healthView, nodeDetailView, nodeView } from './views';
 import type { StateEntryView } from './state-machine';
 import type { z } from 'zod';
 
@@ -38,6 +43,11 @@ function parse<S extends z.ZodType>(schema: S, value: unknown, where = 'body'): 
 }
 
 const parseId = (id: string): string => parse(idParamSchema, id, 'id');
+
+const historyQuerySchema = zod.strictObject({
+  cursor: zod.string().min(1).max(256).optional(),
+  limit: zod.coerce.number().int().min(1).max(100).default(DEFAULT_HISTORY_LIMIT),
+});
 
 export type ReconciliationStatusResponse = ReconciliationStatusView & {
   /** Event counters since the plugin started: applied, and ignored by reason. */
@@ -53,7 +63,13 @@ export class MatterDevicesController {
     @Inject(MatterLifecycleService) private readonly lifecycle: MatterLifecycleService,
     @Inject(MatterReconciliationService) private readonly reconciliation: MatterReconciliationService,
     @Inject(MatterStateService) private readonly state: MatterStateService,
+    @Optional() @Inject(MatterDeviceEventService) private readonly deviceEvents?: MatterDeviceEventService,
+    @Optional() @Inject(MatterHistoryService) private readonly history?: MatterHistoryService,
   ) {}
+
+  private async healthOf(nodeRefs: string[]) {
+    return this.deviceEvents ? this.deviceEvents.healthOf(nodeRefs) : new Map();
+  }
 
   @Auth(...MATTER_OPERATIONS.nodeList)
   @Get('nodes')
@@ -61,13 +77,38 @@ export class MatterDevicesController {
     const filter = parse(listQuerySchema, query, 'query');
     const nodes = await this.lifecycle.listNodes(filter);
     const counts = await this.lifecycle.endpointCounts(nodes.map((node) => node.id));
-    return nodes.map((node) => ({ ...nodeView(node), endpointCount: counts.get(node.id) ?? 0 }));
+    const health = await this.healthOf(nodes.map((node) => node.id));
+    return nodes.map((node) => ({
+      ...nodeView(node),
+      endpointCount: counts.get(node.id) ?? 0,
+      health: healthView(health.get(node.id) ?? null),
+    }));
   }
 
   @Auth(...MATTER_OPERATIONS.nodeGet)
   @Get('nodes/:id')
   async getNode(@Param('id') id: string) {
-    return nodeDetailView(await this.lifecycle.getNode(parseId(id)));
+    const detail = await this.lifecycle.getNode(parseId(id));
+    const health = await this.healthOf([detail.node.id]);
+    return { ...nodeDetailView(detail), health: healthView(health.get(detail.node.id) ?? null) };
+  }
+
+  @Auth(...MATTER_OPERATIONS.nodeHealth)
+  @Get('nodes/:id/health')
+  async nodeHealth(@Param('id') id: string) {
+    const { node } = await this.lifecycle.getNode(parseId(id));
+    return healthView((await this.healthOf([node.id])).get(node.id) ?? null);
+  }
+
+  /** The node's Actuation History, newest first, from the audit log. 503 when the audit log cannot be read now. */
+  @Auth(...MATTER_OPERATIONS.nodeHistory)
+  @Get('nodes/:id/history')
+  async nodeHistory(@Param('id') id: string, @Query() query: unknown): Promise<Extract<HistoryPage, { status: 'ok' }>> {
+    const { cursor, limit } = parse(historyQuerySchema, query, 'query');
+    const { node } = await this.lifecycle.getNode(parseId(id));
+    const page = this.history ? await this.history.page(node.id, cursor, limit) : { status: 'unavailable' as const };
+    if (page.status !== 'ok') throw new ServiceUnavailableException('The audit log cannot be read right now.');
+    return page;
   }
 
   @Auth(...MATTER_OPERATIONS.nodeUpdate)

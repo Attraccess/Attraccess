@@ -23,10 +23,13 @@ import { MatterSettingsService } from './connection/settings.service';
 import { DeviceAuditService } from './devices/audit.service';
 import { MatterChangeBus } from './devices/change-bus';
 import { MatterDevicesController } from './devices/controller';
+import { MatterDeviceEventService } from './devices/device-events.service';
+import { MatterHistoryService } from './devices/history.service';
 import { MatterIngestionService } from './devices/ingestion.service';
 import { MatterLifecycleService } from './devices/lifecycle.service';
 import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterReconciliationService } from './devices/reconciliation.service';
+import { MatterRecoveryService } from './devices/recovery.service';
 import { MatterStateService } from './devices/state.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
@@ -63,6 +66,10 @@ const plugin: PluginBackendModule = {
         DeviceAuditService,
         MatterChangeBus,
         MatterStateService,
+        // ATT-1004: device events, health, recovery and the Actuation History.
+        MatterDeviceEventService,
+        MatterRecoveryService,
+        MatterHistoryService,
         MatterReconciliationService,
         MatterLifecycleService,
         MatterIngestionService,

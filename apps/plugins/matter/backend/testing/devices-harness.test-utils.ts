@@ -78,9 +78,13 @@ export class ScriptedSidecar {
   /** Delay before `inventory.list` answers, to hold a run open. */
   listDelayMs = 0;
 
+  /** When the current connection state began; a new value is a new connection. */
+  since = '2026-01-01T00:00:00.000Z';
+
   status(): ConnectionStatus {
     return {
       state: this.state,
+      since: this.since,
       reason: this.state === 'connected' ? null : 'unavailable',
       capabilities:
         this.inventoryAvailable === null
@@ -201,7 +205,7 @@ export async function createHarness() {
   const audit = jest.fn(async () => ({ status: 'recorded' as const }));
   const context = {
     hostVersion: '2.0.0',
-    manifest: { id: 'matter', name: 'matter', version: '0.5.1-alpha.0', pluginDirectory: 'matter' },
+    manifest: { id: 'matter', name: 'matter', version: '0.5.2-alpha.0', pluginDirectory: 'matter' },
     logger: { debug: jest.fn(), warn: jest.fn(), error: jest.fn(), log: jest.fn() },
     storage: fake.storage,
     persistence: fake.persistence,

@@ -18,6 +18,11 @@ export type Report = {
   fault?: { code: string; message: string };
   /** The subscription's maximum interval; staleness becomes twice that. */
   maxIntervalSec?: number;
+  /**
+   * The value was not watched as it changed: a subscription's first (priming) report or a reconciliation snapshot. A
+   * difference to the stored value is recorded as "changed while not observed", never as an external change.
+   */
+  reconciled?: boolean;
 };
 
 export type OutcomeInput = {
@@ -47,6 +52,7 @@ export function emptyState(endpointRef: string, stateKey: string, id: string, no
     commandReportedAt: null,
     externalChangeAt: null,
     externalChangeValue: null,
+    changedWhileUnobservedAt: null,
     faultCode: null,
     faultMessage: null,
     faultAt: null,
@@ -193,13 +199,21 @@ export function applyReport(row: MatterEndpointState, report: Report, receivedAt
     row.requestedAt !== null &&
     time(receivedAt) >= time(row.requestedAt) &&
     value === row.requestedValue;
+  const differs = row.reportedValue !== null && row.reportedValue !== value;
+  // An observed change replaces a value that was found changed while unobserved, whatever caused it.
+  if (differs && !report.reconciled) next.changedWhileUnobservedAt = null;
   if (resolvesCommand) {
     next.commandState = 'reported';
     next.commandReportedAt = valueAwaited ? (row.commandReportedAt ?? report.observedAt) : report.observedAt;
-  } else if (!isPending(row.commandState) && row.reportedValue !== null && row.reportedValue !== value) {
-    // Nothing of ours is in flight (or it already settled): somebody or something else changed the device.
-    next.externalChangeAt = report.observedAt;
-    next.externalChangeValue = value;
+  } else if (differs) {
+    if (report.reconciled) {
+      // Found changed after a period nobody observed: when and by whom is unknown, so it is no transition.
+      next.changedWhileUnobservedAt = receivedAt;
+    } else if (!isPending(row.commandState)) {
+      // Nothing of ours is in flight (or it already settled): somebody or something else changed the device.
+      next.externalChangeAt = report.observedAt;
+      next.externalChangeValue = value;
+    }
   }
   return next;
 }
@@ -229,19 +243,39 @@ export type StateEntryView = {
    */
   confirmed: boolean;
   externalChange: { at: string; value: unknown } | null;
+  /** A reconciliation found the value changed while the device was not observed; when and by whom is unknown. */
+  changedWhileUnobserved: { at: string } | null;
   fault: { code: string; message: string; at: string } | null;
   uncertainActuation: boolean;
 };
 
 const parse = (text: string | null): unknown => (text === null ? null : (JSON.parse(text) as unknown));
 
-export function freshnessOf(row: MatterEndpointState, now: number): StateEntryView['freshness'] {
+/**
+ * What the node's health says about its values at read time. A Matter subscription reports every change, so while it
+ * is alive an unchanged value is still current: `confirmedAt` is the last sign of life of that subscription. A node
+ * that may sleep is allowed its whole silence window (`windowMs`) before its values count as stale.
+ */
+export type NodeLiveness = { confirmedAt: string | null; windowMs: number | null };
+
+export function freshnessOf(
+  row: MatterEndpointState,
+  now: number,
+  liveness: NodeLiveness | null = null,
+): StateEntryView['freshness'] {
   if (row.reportedAt === null) return 'unknown';
-  return now - Date.parse(row.reportedAt) > row.staleAfterMs ? 'stale' : 'fresh';
+  const confirmed = liveness?.confirmedAt ? Date.parse(liveness.confirmedAt) : 0;
+  const observed = Math.max(Date.parse(row.reportedAt), confirmed);
+  const allowed = Math.max(row.staleAfterMs, liveness?.windowMs ?? 0);
+  return now - observed > allowed ? 'stale' : 'fresh';
 }
 
-/** Freshness is computed here, at read time, from the observation time and `staleAfterMs`. */
-export function toView(row: MatterEndpointState, now: number = Date.now()): StateEntryView {
+/** Freshness is computed here, at read time, from the observation time, `staleAfterMs` and the node's liveness. */
+export function toView(
+  row: MatterEndpointState,
+  now: number = Date.now(),
+  liveness: NodeLiveness | null = null,
+): StateEntryView {
   const confirmed =
     row.commandState === 'reported' &&
     row.requestedValue !== null &&
@@ -260,7 +294,7 @@ export function toView(row: MatterEndpointState, now: number = Date.now()): Stat
       source: row.source,
       quality: row.quality,
     },
-    freshness: freshnessOf(row, now),
+    freshness: freshnessOf(row, now, liveness),
     staleAfterMs: row.staleAfterMs,
     requested: {
       value: parse(row.requestedValue),
@@ -272,6 +306,7 @@ export function toView(row: MatterEndpointState, now: number = Date.now()): Stat
     command: { state: row.commandState, acceptedAt: row.acceptedAt, reportedAt: row.commandReportedAt },
     confirmed,
     externalChange: row.externalChangeAt ? { at: row.externalChangeAt, value: parse(row.externalChangeValue) } : null,
+    changedWhileUnobserved: row.changedWhileUnobservedAt ? { at: row.changedWhileUnobservedAt } : null,
     fault:
       row.faultCode && row.faultAt ? { code: row.faultCode, message: row.faultMessage ?? '', at: row.faultAt } : null,
     uncertainActuation: row.commandState === 'uncertain',

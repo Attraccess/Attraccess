@@ -521,6 +521,37 @@ const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
 - Mit `PUBLISH_SCADA_DATA` kann ein Plugin in einem Feed mit _Pseudonym_ das Pseudonym jedes Benutzers abfragen und so erkennen, wer hinter einem Code steht. Betreiber sollten diese Berechtigung nur Plugins erteilen, denen sie vertrauen; nutzen Sie sie für nichts anderes als das Schreiben Ihrer eigenen Werte.
 - Attraccess **kann nicht prüfen**, was Sie schreiben. Ob ein Feed mit _Pseudonym_ frei von Namen bleibt, hängt von Ihrem Plugin ab.
 
+### Audit-Einträge
+
+Ein Plugin, das in seinem Backend-Modul `auditDomains` deklariert, schreibt Einträge über `context.audit`. Der Host
+prüft jeden Eintrag gegen die Deklaration: Nur deklarierte Aktionen, Subjekttypen und begrenzte Detailfelder werden
+angenommen.
+
+```ts
+await context.audit?.record({
+  action: 'my-plugin.door_opened',
+  operationId,
+  principal, // der handelnde Benutzer oder PLUGIN_AUDIT_SYSTEM_PRINCIPAL
+  outcome: 'succeeded',
+  subject: { type: 'my-plugin.door', id: 42 },
+  details: { origin: 'keypad' },
+});
+```
+
+- **Wer eingetragen wird.** Tragen Sie einen Benutzer nur für eine Aktion ein, die dieser Benutzer ausgelöst hat. Was
+  das Plugin selbst entscheidet, wird mit `PLUGIN_AUDIT_SYSTEM_PRINCIPAL` eingetragen. Ebenso eine Sicherheitstatsache,
+  die das Plugin nur beobachtet hat, etwa ein Türschloss, das am Tastenfeld oder von einem anderen System bedient wurde:
+  Tragen Sie sie als System ein, mit einem Detail, das die Herkunft nennt, nie als Attraccess-Benutzer, der nicht
+  gehandelt hat.
+- **Eigene Einträge lesen.** `context.audit.query(...)` liefert die eigenen Einträge des aufrufenden Plugins, neueste
+  zuerst, höchstens 100 pro Seite (`PLUGIN_AUDIT_QUERY_MAX_LIMIT`). Filtern Sie nach `domain`, `action`,
+  `actionPrefix`, `outcome`, `subject` (`{ type, id? }`), `from` und `to`; übergeben Sie den `nextCursor` einer Seite
+  als `cursor` für die nächste. Ein Filter, der die Domäne, Aktion oder den Subjekttyp eines anderen Plugins oder des
+  Kerns nennt, findet nichts. Einträge, die älter als die eingestellte Aufbewahrungsdauer sind, werden nie geliefert.
+  Die Antwort ist `{ status: 'unavailable' }`, wenn das Audit-Log gerade nicht gelesen werden kann: Behandeln Sie das
+  nie als "keine Einträge".
+- **Optional im Kontext.** Ältere Hosts haben kein `query`; prüfen Sie es vor der Nutzung.
+
 ### Ressourcen-Gesundheit
 
 Eine Ressource ist ungesund, solange einer ihrer Gesundheitseinträge ungesund ist, und eine ungesunde Ressource sperrt die Nutzung für Personen ohne Wartungsrecht. Mit `REPORT_RESOURCE_HEALTH` kann ein Plugin über `context.resourceHealth` eigene Einträge führen:

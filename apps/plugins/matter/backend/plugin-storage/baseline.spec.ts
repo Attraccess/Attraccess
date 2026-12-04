@@ -11,6 +11,9 @@ import {
   MATTER_STORAGE,
   MATTER_TABLES,
   NODE_V3_FIELDS,
+  ENDPOINT_STATE_V4_FIELDS,
+  RECONCILIATION_V4_FIELDS,
+  V4_TABLES,
 } from './tables';
 
 type Column = { type: string; notNull: boolean; default: string | null };
@@ -202,11 +205,37 @@ describe('Matter storage baseline', () => {
     }
   });
 
-  it('declares the head as the baseline plus the version 2 indexes and the version 3 columns', () => {
+  it('creates the health, stream position and ledger tables and adds two nullable columns in version 4', () => {
+    const v4 = MATTER_STORAGE.migrations[3];
+    expect(v4).toMatchObject({ version: 4, name: 'subscription-health' });
+    expect(v4.data).toBeUndefined();
+    const steps = (v4.steps ?? []).map((step) =>
+      step.op === 'addColumn' ? [step.table, step.field] : step.op === 'createTable' ? step.table : step.op,
+    );
+    expect(steps).toEqual([
+      ...Object.keys(V4_TABLES),
+      ['endpointState', 'changedWhileUnobservedAt'],
+      ['reconciliationStatus', 'lastTrigger'],
+    ]);
+    for (const definition of [...Object.values(ENDPOINT_STATE_V4_FIELDS), ...Object.values(RECONCILIATION_V4_FIELDS)]) {
+      expect(definition.nullable).toBe(true);
+    }
+  });
+
+  it('declares the head as the baseline plus the version 2 indexes and the version 3 and 4 columns', () => {
+    const added: Record<string, Record<string, unknown>> = {
+      nodes: NODE_V3_FIELDS,
+      endpointState: ENDPOINT_STATE_V4_FIELDS,
+      reconciliationStatus: RECONCILIATION_V4_FIELDS,
+    };
     for (const [name, table] of Object.entries(MATTER_TABLES)) {
+      if (name in V4_TABLES) {
+        expect(table).toBe(V4_TABLES[name as keyof typeof V4_TABLES]);
+        continue;
+      }
       const baseline = MATTER_BASELINE_TABLES[name as keyof typeof MATTER_BASELINE_TABLES];
       const extra = LOOKUP_INDEXES[name as keyof typeof LOOKUP_INDEXES] ?? [];
-      const fields = name === 'nodes' ? { ...baseline.fields, ...NODE_V3_FIELDS } : baseline.fields;
+      const fields = { ...baseline.fields, ...(added[name] ?? {}) };
       expect(table).toEqual({ ...baseline, fields, indexes: [...baseline.indexes, ...extra] });
     }
   });

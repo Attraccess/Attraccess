@@ -1,4 +1,5 @@
 # Audit log
+
 <!-- llms-description: How to browse, filter, inspect and export the audit log of recorded activity and control recording and retention. -->
 
 Open **Settings → Audit log** to inspect recorded activity. The **Activity** tab shows the newest events first; **Logging settings** controls future capture and retention.
@@ -64,6 +65,8 @@ On **Logging settings**:
 Select **Save** to persist changes, or **Discard** to return to the saved settings. A failed save keeps the draft available for another attempt. Pausing capture does not erase retained history; actions performed while capture is paused are not reconstructed later.
 
 The available domains follow the installed application version and integrations. Activity from an installed plugin appears under its own domain. The audit log records selected administrative and operational events, rather than raw device telemetry, complete credentials, or unfiltered request bodies.
+
+Some plugins record what a device reported, not only what a user did: the Matter plugin records lock operations, lock errors and alarms, door states and administrator changes of its devices as its [Actuation History](plugins/matter/data-model.md#health-and-actuation-history). Such entries name the system as the actor and say in their details where the action came from (for example the keypad or another smart-home system). They never name an Attraccess user who did not act. A plugin can read back its own entries to show them on its pages. The retention period applies to those reads too; the domain settings do not, so entries recorded before a domain was switched off stay readable. While recording is paused or the plugin's domain is switched off, nothing new is recorded, so the plugin's history has a gap for that time. A plugin cannot change or delete entries.
 
 ## Related pages
 

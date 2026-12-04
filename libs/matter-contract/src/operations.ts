@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { FeatureFamily, MAX_BACKUP_BODY_BYTES } from './constants';
+import { FeatureFamily, MAX_BACKUP_BODY_BYTES, MAX_STATE_SNAPSHOT_BYTES } from './constants';
 import { capabilityReportSchema } from './capabilities';
 import * as f from './families';
 
@@ -17,7 +17,7 @@ export type OperationDefinition = {
   response: z.ZodType;
   /** Physical effects: a timeout is reported as `uncertain` and is never retried automatically. */
   physical?: boolean;
-  /** Own request body limit in bytes; the sidecar's general message limit applies when absent. */
+  /** Own body limit in bytes for the request and the response; the general message limit applies when absent. */
   bodyLimitBytes?: number;
   /** Carries fabric secrets: the sidecar refuses it on plain HTTP to a non-loopback address. */
   secretsOnWire?: true;
@@ -133,6 +133,38 @@ const DEFINITIONS = [
     response: f.nodeListSchema,
   }),
   op({
+    id: 'nodes.state.list',
+    family: 'subscriptions',
+    method: 'GET',
+    path: '/v1/state',
+    versioned: true,
+    summary: 'Current values and subscription health of every node, from the subscription cache',
+    response: f.nodeStateListSchema,
+    bodyLimitBytes: MAX_STATE_SNAPSHOT_BYTES,
+  }),
+  op({
+    id: 'nodes.state.get',
+    family: 'subscriptions',
+    method: 'GET',
+    path: '/v1/nodes/{nodeId}/state',
+    versioned: true,
+    summary: 'Current values and subscription health of one node, from the subscription cache',
+    params: f.nodeParamsSchema,
+    response: f.nodeStateSnapshotSchema,
+    bodyLimitBytes: MAX_STATE_SNAPSHOT_BYTES,
+  }),
+  op({
+    id: 'nodes.events.read',
+    family: 'subscriptions',
+    method: 'POST',
+    path: '/v1/nodes/{nodeId}/events/read',
+    versioned: true,
+    summary: 'Read the events a node still holds from an event number on, to recover what a subscription missed',
+    params: f.nodeParamsSchema,
+    body: f.eventReadRequestSchema,
+    response: f.eventReadResultSchema,
+  }),
+  op({
     id: 'inventory.get',
     family: 'inventory',
     method: 'GET',
@@ -193,6 +225,15 @@ const DEFINITIONS = [
     body: f.commandRequestSchema,
     response: f.commandResultSchema,
     physical: true,
+  }),
+  op({
+    id: 'subscriptions.list',
+    family: 'subscriptions',
+    method: 'GET',
+    path: '/v1/subscriptions',
+    versioned: true,
+    summary: 'Health of the managed subscription to each node',
+    response: f.subscriptionStatusListSchema,
   }),
   op({
     id: 'subscriptions.create',

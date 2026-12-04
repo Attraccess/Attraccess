@@ -308,6 +308,7 @@ awaiting it, a timer or an event handler is not covered: an error there is yours
 | `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).              | `REPORT_RESOURCE_HEALTH` |
 | `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md). | `READER_DEVICES`         |
 | `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                   | `PUBLISH_SCADA_DATA`     |
+| `context.audit`                                           | Record entries in the audit domains your plugin declares, and read your own entries back. See [Audit entries](#audit-entries).                                    | none (`auditDomains`)    |
 
 > [!IMPORTANT]
 > A plugin has no database access. Keep data of your own in declared tables through `context.storage`
@@ -419,6 +420,34 @@ const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
 - Without the license module `scada`, `feeds()` returns an empty list, `watchFeeds` reports no feeds, `pseudonym()` returns `null` and `setPersonal()` does nothing. After your plugin is uninstalled, its code that still runs gets no feeds and no pseudonyms.
 - With `PUBLISH_SCADA_DATA`, a plugin can ask for the pseudonym of any user in a _Pseudonym_ feed, so it can tell who is behind a code. Operators should grant this permission only to plugins they trust; do not use it for anything but writing your own values.
 - Attraccess **cannot check** what you write. Whether a _Pseudonym_ feed stays free of names depends on your plugin.
+
+### Audit entries
+
+A plugin that declares `auditDomains` on its backend module records entries through `context.audit`. The host checks
+each entry against the declaration: only declared actions, subject types and bounded detail fields are accepted.
+
+```ts
+await context.audit?.record({
+  action: 'my-plugin.door_opened',
+  operationId,
+  principal, // the user who acted, or PLUGIN_AUDIT_SYSTEM_PRINCIPAL
+  outcome: 'succeeded',
+  subject: { type: 'my-plugin.door', id: 42 },
+  details: { origin: 'keypad' },
+});
+```
+
+- **Who is recorded.** Record the user only for an action that user started. Something the plugin decided by itself
+  is recorded with `PLUGIN_AUDIT_SYSTEM_PRINCIPAL`. So is a security fact the plugin only observed, such as a door lock
+  operated at its keypad or by another system: record it as the system with a detail that says where it came from,
+  never as an Attraccess user who did not act.
+- **Reading your own entries.** `context.audit.query(...)` returns the calling plugin's own entries, newest first, at
+  most 100 per page (`PLUGIN_AUDIT_QUERY_MAX_LIMIT`). Filter by `domain`, `action`, `actionPrefix`, `outcome`,
+  `subject` (`{ type, id? }`), `from` and `to`; pass the `nextCursor` of a page as `cursor` for the next one. A filter
+  that names another plugin's or a core domain, action or subject type matches nothing. Entries older than the
+  configured retention are never returned. The answer is `{ status: 'unavailable' }` when the audit log cannot be read
+  right now: never treat that as "no entries".
+- **Optional on the context.** Older hosts have no `query`; check for it before use.
 
 ### Resource health
 

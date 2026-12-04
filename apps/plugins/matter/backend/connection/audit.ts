@@ -75,6 +75,175 @@ const REMOVED_FROM_FABRIC = {
   ...GENERATION,
   registryUpdated: { type: 'boolean' },
 } as const;
+// Actuation History (ATT-1004): what the device itself reported, recorded as the system with where it came from.
+// Never an Attraccess user who did not act; never telemetry. `category` separates security entries (actuations, lock
+// errors and alarms, door state, command outcomes, administrators, gaps) from operational ones (health edges,
+// reconciliation runs); `ota` is reserved for firmware updates.
+export const ACTUATION_ORIGINS = [
+  'attraccess_command',
+  'external_fabric',
+  'manual',
+  'keypad',
+  'automatic',
+  'schedule',
+  'device',
+  'unknown',
+] as const;
+export type ActuationOrigin = (typeof ACTUATION_ORIGINS)[number];
+export const HISTORY_CATEGORIES = ['security', 'operational', 'ota'] as const;
+export const OBSERVATIONS = ['live', 'recovered'] as const;
+export const RECONCILIATION_TRIGGERS = [
+  'connect',
+  'sidecar_restart',
+  'missed_sequence',
+  'subscription_reestablished',
+  'node_restarted',
+  'administrators_changed',
+  'fabric_mismatch',
+  'commissioned',
+  'manual',
+  'recovery',
+] as const;
+export type ReconciliationTrigger = (typeof RECONCILIATION_TRIGGERS)[number];
+export const HEALTH_TRANSITIONS = ['unreachable', 'faulted', 'recovered'] as const;
+const HEALTH_STATE_VALUES = [
+  'reachable',
+  'sleeping',
+  'stale',
+  'unreachable',
+  'faulted',
+  'detached',
+  'unknown',
+] as const;
+const ENUM_VALUE = { type: 'number', integer: true, min: 0, max: 255 } as const;
+const COUNT = { type: 'number', integer: true, min: 0 } as const;
+const ISO_TIME = {
+  type: 'string',
+  pattern: '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z',
+} as const;
+const HISTORY_COMMON = {
+  ...NODE_REF,
+  endpointRef: UUID_FIELD,
+  ...FABRIC_ID,
+  ...NODE_ID,
+  endpointId: { type: 'number', integer: true, min: 0, max: 65_534 },
+  category: { type: 'string', oneOf: HISTORY_CATEGORIES },
+  origin: { type: 'string', oneOf: ACTUATION_ORIGINS },
+  observation: { type: 'string', oneOf: OBSERVATIONS },
+  eventNumber: DECIMAL_ID_FIELD,
+  /** When the device said it happened; absent for devices without a clock. */
+  deviceTimestamp: ISO_TIME,
+  /** Milliseconds since the device booted, for devices without a clock. */
+  systemTimestampMs: COUNT,
+  receivedAt: ISO_TIME,
+  requestId: UUID_FIELD,
+} as const;
+const LOCK_FIELDS = {
+  lockOperationType: ENUM_VALUE,
+  operationSource: ENUM_VALUE,
+  userIndex: COUNT,
+  fabricIndex: ENUM_VALUE,
+} as const;
+const HISTORY_ACTIONS = [
+  { action: 'matter.lock_operated', subjectTypes: ['matter.node'], details: { ...HISTORY_COMMON, ...LOCK_FIELDS } },
+  {
+    action: 'matter.lock_operation_failed',
+    subjectTypes: ['matter.node'],
+    details: { ...HISTORY_COMMON, ...LOCK_FIELDS, operationError: ENUM_VALUE },
+  },
+  { action: 'matter.lock_alarm', subjectTypes: ['matter.node'], details: { ...HISTORY_COMMON, alarm: ENUM_VALUE } },
+  {
+    action: 'matter.door_state_changed',
+    subjectTypes: ['matter.node'],
+    details: { ...HISTORY_COMMON, doorState: ENUM_VALUE },
+  },
+  {
+    action: 'matter.lock_user_changed',
+    subjectTypes: ['matter.node'],
+    details: {
+      ...HISTORY_COMMON,
+      lockDataType: ENUM_VALUE,
+      dataOperationType: ENUM_VALUE,
+      operationSource: ENUM_VALUE,
+      userIndex: COUNT,
+      fabricIndex: ENUM_VALUE,
+    },
+  },
+  {
+    action: 'matter.lock_state_changed',
+    subjectTypes: ['matter.node'],
+    details: { ...HISTORY_COMMON, lockState: ENUM_VALUE, previousLockState: ENUM_VALUE },
+  },
+  {
+    action: 'matter.command_outcome',
+    subjectTypes: ['matter.node'],
+    details: {
+      ...HISTORY_COMMON,
+      outcome: { type: 'string', oneOf: ['reported', 'failed', 'uncertain'] },
+      failure: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
+      clusterId: { type: 'number', integer: true, min: 0 },
+      commandId: { type: 'number', integer: true, min: 0 },
+      requestedBy: { type: 'number', integer: true, min: 1 },
+    },
+  },
+  {
+    action: 'matter.administrators_changed',
+    subjectTypes: ['matter.node'],
+    details: {
+      ...HISTORY_COMMON,
+      change: { type: 'string', oneOf: ['fabric_added', 'fabric_removed', 'access_control_changed', 'node_left'] },
+      commissionedFabrics: COUNT,
+      previousCommissionedFabrics: COUNT,
+    },
+  },
+  {
+    action: 'matter.history_gap',
+    subjectTypes: ['matter.node'],
+    details: {
+      ...HISTORY_COMMON,
+      fromEventNumber: DECIMAL_ID_FIELD,
+      toEventNumber: DECIMAL_ID_FIELD,
+      unobservedSince: ISO_TIME,
+    },
+  },
+  {
+    action: 'matter.node_health_changed',
+    subjectTypes: ['matter.node'],
+    details: {
+      ...HISTORY_COMMON,
+      transition: { type: 'string', oneOf: HEALTH_TRANSITIONS },
+      healthState: { type: 'string', oneOf: HEALTH_STATE_VALUES },
+      previousHealthState: { type: 'string', oneOf: HEALTH_STATE_VALUES },
+      reason: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
+      fault: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
+    },
+  },
+  {
+    action: 'matter.reconciliation_run',
+    subjectTypes: ['matter.fabric'],
+    details: {
+      ...INITIATOR,
+      category: { type: 'string', oneOf: HISTORY_CATEGORIES },
+      trigger: { type: 'string', oneOf: RECONCILIATION_TRIGGERS },
+      result: { type: 'string', oneOf: ['applied', 'skipped_unavailable', 'skipped_non_authoritative', 'failed'] },
+      changeCount: COUNT,
+      eventsRecovered: COUNT,
+      gaps: COUNT,
+      pending: COUNT,
+    },
+  },
+  // Reserved for firmware updates (OTA); nothing records it yet.
+  {
+    action: 'matter.ota_update',
+    subjectTypes: ['matter.node'],
+    details: {
+      ...NODE_REF,
+      category: { type: 'string', oneOf: HISTORY_CATEGORIES },
+      state: { type: 'string', oneOf: ['queued', 'transferring', 'applied', 'failed'] },
+      targetSoftwareVersion: COUNT,
+    },
+  },
+] as const;
 const COMMISSIONING_ACTIONS = [
   {
     action: 'matter.commissioning_started',
@@ -354,5 +523,6 @@ export const MATTER_AUDIT_DOMAIN: PluginAuditDomainDeclaration = {
       details: { fabricRef: UUID_FIELD, choice: { type: 'string', oneOf: ['accept_sidecar', 'start_new', 'restore'] } },
     },
     ...COMMISSIONING_ACTIONS,
+    ...HISTORY_ACTIONS,
   ],
 };

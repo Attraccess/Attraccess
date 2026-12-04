@@ -1,9 +1,15 @@
-import type { CommissioningProgressPayload } from '@attraccess/matter-contract';
+import type {
+  CommissioningProgressPayload,
+  DeviceEventPayload,
+  DeviceStatePayload,
+  NodeHealth,
+} from '@attraccess/matter-contract';
 import type { SidecarConfig } from './config';
 import { toleratedFindings } from './commissioning/attestation-policy';
 import type { CommissioningService, CommissioningTuning } from './commissioning/service';
 import { FabricManager, type FabricManagerOptions } from './fabric/manager';
 import type { Logger } from './logger';
+import type { SubscriptionMonitor } from './subscriptions/monitor';
 import { SIDECAR_VERSION, loadedMatterJsVersion } from './version';
 
 export type MatterPlatform = {
@@ -12,6 +18,8 @@ export type MatterPlatform = {
   fabric?: FabricManager;
   /** Commissioning of IP-reachable devices. Present together with `fabric`. */
   commissioning?: CommissioningService;
+  /** The managed subscriptions of the controller. Present together with `fabric`. */
+  subscriptions?: SubscriptionMonitor;
   /** Releases matter.js resources. Idempotent. */
   close(): Promise<void>;
 };
@@ -31,6 +39,10 @@ export type PlatformContext = {
   onFabricChanged: ConstructorParameters<typeof FabricManager>[0]['onFabricChanged'];
   /** Publishes `commissioning.progress` on the event stream. */
   onCommissioningProgress?: (payload: CommissioningProgressPayload) => void;
+  /** Publishes what the managed subscriptions report: attribute values, device events and subscription health. */
+  onDeviceState?: (payload: DeviceStatePayload) => void;
+  onDeviceEvent?: (payload: DeviceEventPayload) => void;
+  onSubscriptionReport?: (payload: NodeHealth) => void;
 };
 
 /**
@@ -52,6 +64,20 @@ export async function loadMatterPlatform(
     onFabricChanged: context.onFabricChanged,
     ...tuning,
   });
+  // Loaded here, not at the top, so importing this module opens no matter.js (see the note below).
+  const { SubscriptionMonitor: Monitor } =
+    require('./subscriptions/monitor') as typeof import('./subscriptions/monitor');
+  const subscriptions = new Monitor({
+    fabricId: () => fabric.status().fabricId,
+    logger: context.logger,
+    publish: {
+      state: (payload) => context.onDeviceState?.(payload),
+      event: (payload) => context.onDeviceEvent?.(payload),
+      health: (payload) => context.onSubscriptionReport?.(payload),
+    },
+  });
+  // Registered before init, which may resume the controller: the monitor must see the first reports.
+  fabric.onController((node) => subscriptions.observe(node));
   try {
     await fabric.init();
   } catch (error) {
@@ -81,6 +107,7 @@ export async function loadMatterPlatform(
     version,
     fabric,
     commissioning,
+    subscriptions,
     close: async () => {
       // A commissioning holds the fabric gate for minutes; abort it first so the fabric close does not wait it out.
       await commissioning.close();

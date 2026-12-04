@@ -10,5 +10,15 @@ export function createPluginAuditContext(pluginId: string, resolve: () => Plugin
         return { status: 'unavailable' };
       }
     },
+    async query(query) {
+      try {
+        const host = resolve();
+        if (!host.query) return { status: 'unavailable' };
+        // The host scopes the read to this plugin; whatever the plugin passes, the pluginId is the caller's.
+        return await host.query({ ...query, pluginId });
+      } catch {
+        return { status: 'unavailable' };
+      }
+    },
   };
 }

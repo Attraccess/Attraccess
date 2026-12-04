@@ -2,9 +2,10 @@
 // controller from test code. This module is excluded from the shipped build (tsconfig.app.json) and is reachable
 // through no HTTP route and no environment flag. Public commissioning and commands belong to later tickets.
 import { Endpoint, Logger, LogLevel, Seconds, ServerNode, VendorId } from '@matter/main';
-import { OnOffClient } from '@matter/main/behaviors';
+import { DoorLockServer, OnOffClient, PowerSourceServer } from '@matter/main/behaviors';
+import { DoorLock, PowerSource } from '@matter/main/clusters';
 import { DiscoveryCapabilitiesSchema, ManualPairingCodeCodec, QrPairingCodeCodec } from '@matter/main/types';
-import { OnOffLightDevice } from '@matter/main/devices';
+import { DoorLockDevice, OnOffLightDevice } from '@matter/main/devices';
 import { NodeJsEnvironment } from '@matter/nodejs';
 import { randomInt } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
@@ -169,7 +170,7 @@ export async function commissionVirtualDevice(controller: MatterController, devi
   return String(peer.state.commissioning.peerAddress?.nodeId);
 }
 
-async function onlinePeer(controller: MatterController, nodeId: string, timeoutMs: number) {
+export async function onlinePeer(controller: MatterController, nodeId: string, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
     const peer = [...controller.serverNode.peers].find(
@@ -199,4 +200,133 @@ export async function openSharingWindow(
   const peer = await onlinePeer(controller, nodeId, 60_000);
   const window = await peer.openEnhancedCommissioningWindow(Seconds(seconds));
   return { manual: window.manualPairingCode, qr: window.qrPairingCode };
+}
+
+/** The door lock endpoint: DoorLock with a door position sensor, plus a replaceable battery. */
+const VirtualLockDevice = DoorLockDevice.with(
+  DoorLockServer.with('DoorPositionSensor'),
+  PowerSourceServer.with('Battery'),
+);
+
+export type VirtualLock = Credentials & {
+  codes: SetupCodes;
+  node: ServerNode;
+  lock: Endpoint<typeof VirtualLockDevice>;
+  storageDir: string;
+  port: number;
+  /** Changes the lock state as the device would after a turn of the knob. */
+  setLockState(state: DoorLock.LockState): Promise<void>;
+  setDoorState(state: DoorLock.DoorState): Promise<void>;
+  setBattery(percent: number): Promise<void>;
+  /** Emits a LockOperation event, as a keypad, a key or another fabric would cause. */
+  emitLockOperation(type: DoorLock.LockOperationType, source: DoorLock.OperationSource): Promise<void>;
+  emitLockOperationError(type: DoorLock.LockOperationType, error: DoorLock.OperationError): Promise<void>;
+  emitAlarm(code: DoorLock.AlarmCode): Promise<void>;
+  fabricIds(): string[];
+  stop(): Promise<void>;
+};
+
+/**
+ * Starts a commissionable door lock (DoorLock and a battery PowerSource) with its own storage and Matter port. Starting
+ * it again with the same `storageDir` restarts the same device: it keeps its fabrics and its event numbers.
+ */
+export async function startVirtualLock(storageDir: string, port: number, fixed?: Credentials): Promise<VirtualLock> {
+  Logger.level = LogLevel.ERROR;
+  const environment = NodeJsEnvironment();
+  environment.vars.set('path.root', storageDir);
+  environment.vars.set('storage.path', storageDir);
+  environment.vars.set('runtime.signals', false);
+  environment.vars.set('runtime.unhandlederrors', false);
+  const credentials = fixed ?? randomCommissioningCredentials();
+  const node = await ServerNode.create({
+    environment,
+    id: 'virtual-lock',
+    network: { port },
+    commissioning: credentials,
+    productDescription: { deviceType: DoorLockDevice.deviceType, name: 'Virtual lock' },
+    basicInformation: {
+      vendorName: 'Attraccess tests',
+      vendorId: VendorId(TEST_VENDOR_ID),
+      nodeLabel: 'Virtual lock',
+      productName: 'Virtual lock',
+      productLabel: 'Virtual lock',
+      productId: 0x8001,
+      serialNumber: 'virtual-lock-1',
+      uniqueId: 'virtual-lock-1',
+      hardwareVersion: 1,
+      hardwareVersionString: '1',
+      softwareVersion: 1,
+      softwareVersionString: '1',
+    },
+  });
+  const lock = new Endpoint(VirtualLockDevice, {
+    id: 'lock',
+    doorLock: {
+      lockState: DoorLock.LockState.Locked,
+      lockType: DoorLock.LockType.DeadBolt,
+      actuatorEnabled: true,
+      operatingMode: DoorLock.OperatingMode.Normal,
+      doorState: DoorLock.DoorState.DoorClosed,
+    },
+    powerSource: {
+      status: PowerSource.PowerSourceStatus.Active,
+      order: 0,
+      description: 'Battery',
+      batChargeLevel: PowerSource.BatChargeLevel.Ok,
+      batReplacementNeeded: false,
+      batReplaceability: PowerSource.BatReplaceability.UserReplaceable,
+      batPercentRemaining: 180,
+    },
+  });
+  await node.add(lock);
+  await node.start();
+  lastStarted = credentials;
+  const emit = async (
+    name: 'lockOperation' | 'lockOperationError' | 'doorLockAlarm',
+    payload: Record<string, unknown>,
+  ) =>
+    await lock.act((agent) => {
+      const events = agent.get(DoorLockServer).events as unknown as Record<
+        string,
+        { emit(payload: unknown, context: unknown): void }
+      >;
+      events[name].emit(payload, agent.context);
+    });
+  return {
+    ...credentials,
+    codes: setupCodesFor(credentials),
+    node,
+    lock,
+    storageDir,
+    port,
+    setLockState: async (lockState) => {
+      await lock.set({ doorLock: { lockState } });
+    },
+    setDoorState: async (doorState) => {
+      await lock.set({ doorLock: { doorState } });
+    },
+    setBattery: async (percent) => {
+      await lock.set({ powerSource: { batPercentRemaining: Math.round(percent * 2) } });
+    },
+    emitLockOperation: (lockOperationType, operationSource) =>
+      emit('lockOperation', {
+        lockOperationType,
+        operationSource,
+        userIndex: null,
+        fabricIndex: null,
+        sourceNode: null,
+      }),
+    emitLockOperationError: (lockOperationType, operationError) =>
+      emit('lockOperationError', {
+        lockOperationType,
+        operationSource: DoorLock.OperationSource.Keypad,
+        operationError,
+        userIndex: null,
+        fabricIndex: null,
+        sourceNode: null,
+      }),
+    emitAlarm: (alarmCode) => emit('doorLockAlarm', { alarmCode }),
+    fabricIds: () => Object.values(node.state.operationalCredentials.fabrics).map((fabric) => String(fabric.fabricId)),
+    stop: () => node.close(),
+  };
 }

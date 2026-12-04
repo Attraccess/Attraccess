@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import { ApiError } from '../api-error';
 import type { Logger } from '../logger';
+import type { ServerNode } from '@matter/main';
 import { MatterController, type ControllerOptions } from './controller';
 import { freshProgress, RestoreSwap, type SwapProgress } from './restore-swap';
 import { packSnapshot, unpackStage, type StageSummary } from './snapshot';
@@ -81,6 +82,7 @@ export class FabricManager {
   #staged: Staged | undefined;
   #pending: PendingFinalize | undefined;
   readonly #changeListeners = new Set<(status: FabricStatus) => void>();
+  readonly #controllerObservers = new Set<(node: ServerNode) => () => void>();
 
   constructor(private readonly options: FabricManagerOptions) {
     this.layout = layoutFor(options.storageDir);
@@ -95,6 +97,14 @@ export class FabricManager {
   /** Calls `listener` after every announced change of the fabric (commission, removal, create, restore). */
   onFabricChange(listener: (status: FabricStatus) => void): void {
     this.#changeListeners.add(listener);
+  }
+
+  /**
+   * Calls `observer` with every controller node before it starts (resume, create, restore), so it sees the first
+   * reports of the peers. The function it returns is called when that node stops.
+   */
+  onController(observer: (node: ServerNode) => () => void): void {
+    this.#controllerObservers.add(observer);
   }
 
   /** The sidecar logger, for the node operations served next to this manager. */
@@ -236,7 +246,19 @@ export class FabricManager {
   }
 
   #newController(nodeIdFloor?: number): MatterController {
-    const options: ControllerOptions = { layout: this.layout, nodeIdFloor, port: this.options.matterPort };
+    const observe = (node: ServerNode) => {
+      const releases = [...this.#controllerObservers].map((observer) => {
+        try {
+          return observer(node);
+        } catch {
+          return () => undefined;
+        }
+      });
+      return () => {
+        for (const release of releases) release();
+      };
+    };
+    const options: ControllerOptions = { layout: this.layout, nodeIdFloor, port: this.options.matterPort, observe };
     return this.options.createController?.(options) ?? new MatterController(options);
   }
 

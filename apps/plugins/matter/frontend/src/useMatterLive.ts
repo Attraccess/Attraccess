@@ -16,7 +16,7 @@ export const LIVE_FALLBACK_POLL_MS = 15_000;
  * has one (`plugin.json` requires Attraccess 2.0.0 or later), so there is no separate fallback for a host without it.
  */
 export function useMatterLive(options: {
-  topic: 'devices' | 'device-state';
+  topic: 'devices' | 'device-state' | 'device-health';
   identifier?: string;
   enabled: boolean;
   refetch: () => unknown;

@@ -5,7 +5,6 @@ import {
   findOperation,
   type OperationId,
   type TypedOperation,
-  type FeatureFamily,
   type OperationDefinition,
 } from '@attraccess/matter-contract';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -171,11 +170,15 @@ function operationLimit(operation: OperationDefinition, deps: PipelineDeps): num
   return operation.bodyLimitBytes ?? deps.config.maxMessageBytes;
 }
 
-function unsupported(family: FeatureFamily): ErrorReply {
+/**
+ * An operation without a handler. It names the operation, not only its family: a family can be available while some
+ * of its operations are not (`subscriptions` lists status but does not create or delete subscriptions).
+ */
+function unsupported(operation: OperationDefinition): ErrorReply {
   return {
     code: 'unsupported_capability',
-    message: `The "${family}" capability is defined by the contract but not available in this sidecar release.`,
-    details: { family },
+    message: `The "${operation.id}" operation is defined by the contract but not available in this sidecar release.`,
+    details: { family: operation.family, operation: operation.id },
   };
 }
 
@@ -209,7 +212,7 @@ async function respond(
   const input = await parseInput(req, operation, params, limit);
   if ('error' in input && input.error) return { error: input.error };
   const handler = deps.features[operation.id];
-  if (!handler) return { error: unsupported(operation.family) };
+  if (!handler) return { error: unsupported(operation) };
   return runFeature(
     operation,
     handler,

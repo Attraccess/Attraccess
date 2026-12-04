@@ -1,8 +1,9 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { SidecarClientError } from '../client/errors';
 import type { SidecarConnection } from '../client/connection';
+import type { ReconciliationTrigger } from '../connection/audit';
 import { MatterConnectionService } from '../connection/connection.service';
 import { MatterFabricGuard } from '../fabric/guard';
 import { PLUGIN_CONTEXT } from '../plugin-context';
@@ -10,6 +11,7 @@ import { matterStorage, type MatterTables } from '../plugin-storage/access';
 import { DeviceAuditService, type AuditActor, type AuditBy, type DeviceAuditSubject } from './audit.service';
 import { MatterChangeBus } from './change-bus';
 import { pruneCommands } from './commands';
+import { MatterRecoveryService, type RecoveryResult } from './recovery.service';
 import {
   RECONCILIATION_ROW_ID,
   type DetachedReason,
@@ -38,6 +40,10 @@ export type ReconciliationSummary = {
   changeCount: number;
   observed: Observations;
   nodesListed: number;
+  /** What started the run; several triggers that coalesced into one run are all listed. */
+  triggers?: ReconciliationTrigger[];
+  /** Snapshot values applied and events recovered after the inventory (ATT-1004). */
+  recovery?: RecoveryResult;
 };
 
 export type ReconciliationStatusView = {
@@ -46,6 +52,7 @@ export type ReconciliationStatusView = {
   lastResult: ReconciliationResult | null;
   lastSummary: ReconciliationSummary | null;
   sidecarFabricId: string | null;
+  lastTrigger: ReconciliationTrigger | null;
 };
 
 type PendingAudit = { action: string; subject: DeviceAuditSubject; details: Record<string, string | number | boolean> };
@@ -56,7 +63,18 @@ export type ReconciliationOptions = {
    * would apply the sidecar's view (and detach nodes) before the administrator decided.
    */
   allowInRecovery?: boolean;
+  /** Why the run starts. Defaults to `manual` for an administrator and `connect` otherwise. */
+  trigger?: ReconciliationTrigger;
+  /** The nodes the trigger concerns (a subscription that came back); the inventory is reconciled in full anyway. */
+  nodeRefs?: readonly string[];
 };
+
+/** Triggers worth an operational history entry even when the run changed nothing. */
+const NOTABLE_TRIGGERS: ReadonlySet<ReconciliationTrigger> = new Set([
+  'sidecar_restart',
+  'missed_sequence',
+  'fabric_mismatch',
+]);
 
 /** The part of the connection reconciliation needs; `SidecarConnection` satisfies it. */
 export type InventorySource = Pick<SidecarConnection, 'request' | 'status'>;
@@ -81,6 +99,9 @@ export class MatterReconciliationService {
   private queuedPrincipal: AuditBy = null;
   /** Whether a trigger that joined the queued run allowed it to run in recovery. */
   private queuedAllowInRecovery = false;
+  private queuedTriggers = new Set<ReconciliationTrigger>();
+  /** Nodes the queued run's triggers concern; null when one of them concerns every node. */
+  private queuedNodeRefs: Set<string> | null = new Set();
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
@@ -88,6 +109,7 @@ export class MatterReconciliationService {
     @Inject(DeviceAuditService) private readonly audit: DeviceAuditService,
     @Inject(MatterFabricGuard) private readonly guard: MatterFabricGuard,
     @Inject(MatterChangeBus) private readonly changes: MatterChangeBus,
+    @Optional() @Inject(MatterRecoveryService) private readonly recovery?: MatterRecoveryService,
   ) {}
 
   private get source(): InventorySource {
@@ -103,29 +125,53 @@ export class MatterReconciliationService {
    * into one follow-up run that starts when the current one ends.
    */
   request(by: AuditBy = null, options: ReconciliationOptions = {}): Promise<ReconciliationStatusView> {
-    if (!this.current) {
-      this.current = this.execute(by, options).finally(() => {
-        this.current = undefined;
-      });
-      return this.current;
-    }
+    if (!this.current) return this.start(by, options, [triggerOf(by, options)]);
     if (by) this.queuedPrincipal = by;
     // The run a recovery choice asked for must not lose its permission by joining the queue.
     if (options.allowInRecovery) this.queuedAllowInRecovery = true;
+    this.queuedTriggers.add(triggerOf(by, options));
+    if (!options.nodeRefs) this.queuedNodeRefs = null;
+    else if (this.queuedNodeRefs) for (const ref of options.nodeRefs) this.queuedNodeRefs.add(ref);
     this.queued ??= this.current
       .catch(() => undefined)
       .then(() => {
         const queuedPrincipal = this.queuedPrincipal;
         const allowInRecovery = this.queuedAllowInRecovery;
+        const triggers = [...this.queuedTriggers];
+        const nodeRefs = this.queuedNodeRefs;
         this.queued = undefined;
         this.queuedPrincipal = null;
         this.queuedAllowInRecovery = false;
-        return this.request(queuedPrincipal, { allowInRecovery });
+        this.queuedTriggers = new Set();
+        this.queuedNodeRefs = new Set();
+        return this.start(
+          queuedPrincipal,
+          { allowInRecovery, nodeRefs: nodeRefs ? [...nodeRefs] : undefined },
+          triggers,
+        );
       });
     return this.queued;
   }
 
-  private async execute(by: AuditBy, options: ReconciliationOptions): Promise<ReconciliationStatusView> {
+  /** Runs now; a run that is already going is waited for by the queued one, never doubled. */
+  private start(
+    by: AuditBy,
+    options: ReconciliationOptions,
+    triggers: ReconciliationTrigger[],
+  ): Promise<ReconciliationStatusView> {
+    if (this.current) return this.request(by, { ...options, trigger: primaryTrigger(triggers) });
+    this.current = this.execute(by, options, triggers).finally(() => {
+      this.current = undefined;
+    });
+    return this.current;
+  }
+
+  private async execute(
+    by: AuditBy,
+    options: ReconciliationOptions,
+    triggers: ReconciliationTrigger[],
+  ): Promise<ReconciliationStatusView> {
+    const trigger = primaryTrigger(triggers);
     const startedAt = new Date().toISOString();
     let result: ReconciliationResult;
     let summary: ReconciliationSummary = emptySummary();
@@ -136,12 +182,24 @@ export class MatterReconciliationService {
       result = outcome.result;
       summary = outcome.summary;
       fabricId = outcome.fabricId;
+      if (result === 'applied' && this.recovery) {
+        try {
+          summary.recovery = await this.recovery.recover(trigger, options.nodeRefs);
+        } catch {
+          // The inventory is applied; the values and events are fetched again on the next run.
+          this.context.logger.warn?.('Recovering Matter state and events after reconciliation failed.');
+        }
+      }
     } catch (error) {
       result = 'failed';
       summary = { ...emptySummary(), reason: error instanceof Error ? error.name : 'error' };
       this.context.logger.warn?.('Matter reconciliation failed.');
       audits.length = 0;
     }
+    // A mismatch found on the way is what the run is recorded under.
+    if (audits.some((entry) => entry.action === 'matter.fabric_mismatch_detected')) triggers.push('fabric_mismatch');
+    const recordedTrigger = primaryTrigger(triggers);
+    summary.triggers = triggers;
     await matterStorage(this.context).transaction(async ({ reconciliationStatus }) => {
       const previous = await reconciliationStatus.get(RECONCILIATION_ROW_ID);
       await reconciliationStatus.upsert(
@@ -153,6 +211,7 @@ export class MatterReconciliationService {
           lastSummary: JSON.stringify(summary),
           // A skipped run did not learn the fabric: keep what the last applied run saw.
           sidecarFabricId: result === 'applied' ? fabricId : (previous?.sidecarFabricId ?? null),
+          lastTrigger: recordedTrigger,
         },
         { conflictOn: ['id'] },
       );
@@ -167,6 +226,7 @@ export class MatterReconciliationService {
     for (const entry of audits) {
       await this.audit.record(entry.action, actor, entry.subject, { ...entry.details, initiator });
     }
+    await this.recordRun(actor, initiator, recordedTrigger, result, summary, fabricId);
     return this.status();
   }
 
@@ -214,6 +274,45 @@ export class MatterReconciliationService {
     if (blocked) return skipped(blocked);
     summary.changeCount = totalChanges(summary.changes);
     return { result: 'applied', summary, fabricId: list.fabricId };
+  }
+
+  /**
+   * One operational history entry for a run that mattered: it failed, recovered events or found a gap, or a notable
+   * trigger (sidecar restart, missed events, fabric mismatch) started it. Routine runs are not recorded, so a
+   * reconnecting sidecar does not flood the history; the lifecycle entries already describe the records it changed.
+   */
+  private async recordRun(
+    actor: AuditActor,
+    initiator: string,
+    trigger: ReconciliationTrigger,
+    result: ReconciliationResult,
+    summary: ReconciliationSummary,
+    fabricId: string | null,
+  ): Promise<void> {
+    const recovery = summary.recovery;
+    const notable =
+      result === 'failed' ||
+      (result === 'applied' &&
+        ((recovery?.eventsRecovered ?? 0) > 0 || (recovery?.gaps ?? 0) > 0 || NOTABLE_TRIGGERS.has(trigger)));
+    if (!notable || fabricId === null) return;
+    const fabric = await matterStorage(this.context).tables.fabrics.findOne({ where: { fabricId, retiredAt: null } });
+    if (!fabric) return;
+    await this.audit.record(
+      'matter.reconciliation_run',
+      actor,
+      { type: 'matter.fabric', ref: fabric.id },
+      {
+        initiator,
+        category: 'operational',
+        trigger,
+        result,
+        changeCount: summary.changeCount,
+        eventsRecovered: recovery?.eventsRecovered ?? 0,
+        gaps: recovery?.gaps ?? 0,
+        pending: recovery?.pending ?? 0,
+      },
+      result === 'failed' ? 'failed' : 'succeeded',
+    );
   }
 
   /** Why the plugin's records must not follow the sidecar right now, if anything stops it. */
@@ -428,5 +527,28 @@ function viewOf(row: MatterReconciliationStatus | null): ReconciliationStatusVie
     lastResult: row?.lastResult ?? null,
     lastSummary: row?.lastSummary ? (JSON.parse(row.lastSummary) as ReconciliationSummary) : null,
     sidecarFabricId: row?.sidecarFabricId ?? null,
+    lastTrigger: (row?.lastTrigger as ReconciliationTrigger | null | undefined) ?? null,
   };
+}
+
+function triggerOf(by: AuditBy, options: ReconciliationOptions): ReconciliationTrigger {
+  return options.trigger ?? (by ? 'manual' : 'connect');
+}
+
+/** The trigger a coalesced run is recorded under: the one that says most about why state may have been missed. */
+// A record, so a trigger added to RECONCILIATION_TRIGGERS without a rank does not compile. Lower ranks first.
+const TRIGGER_RANK: Readonly<Record<ReconciliationTrigger, number>> = {
+  fabric_mismatch: 0,
+  sidecar_restart: 1,
+  missed_sequence: 2,
+  node_restarted: 3,
+  subscription_reestablished: 4,
+  administrators_changed: 5,
+  recovery: 6,
+  manual: 7,
+  commissioned: 8,
+  connect: 9,
+};
+function primaryTrigger(triggers: readonly ReconciliationTrigger[]): ReconciliationTrigger {
+  return [...triggers].sort((left, right) => TRIGGER_RANK[left] - TRIGGER_RANK[right])[0] ?? 'connect';
 }

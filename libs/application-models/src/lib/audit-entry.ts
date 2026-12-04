@@ -34,6 +34,8 @@ export interface AuditEntry extends AuditEntryDraft {
 /** Filters of the audit listing. `notBefore` is the retention cutoff; every filter narrows the result. */
 export interface AuditEntryFilter {
   notBefore: Date;
+  /** Only entries a plugin recorded: the plugin audit read API is scoped by it. */
+  pluginId?: string;
   domain?: string;
   action?: string;
   outcome?: AuditOutcome;

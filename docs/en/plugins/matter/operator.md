@@ -1,11 +1,11 @@
 # Matter: Operator Guide
 
-<!-- llms-description: Operator guide for the Matter sidecar: build and start, configuration, connecting Attraccess, topologies and credential rotation. -->
+<!-- llms-description: Operator guide for the Matter sidecar: build and start, configuration, connecting Attraccess, topologies, credential rotation and device troubleshooting. -->
 
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Fabric and backup, no devices yet (on the sidecar side).** The sidecar can be built, started, secured and connected to Attraccess, and it can hold a persistent Matter fabric with encrypted backup and recovery (see [Backup and Recovery](plugins/matter/backup-restore.md)). It still controls no devices and does not list any, so the plugin's device records stay empty and `GET /matter/reconciliation` reports `skipped_unavailable`. Read the [architecture](plugins/matter/architecture.md) and the [data model](plugins/matter/data-model.md) first. When you upgrade, deploy the sidecar first and then the plugin: a mismatched pair shows as `incompatible`.
+> **What the sidecar does.** The sidecar holds a persistent Matter fabric with encrypted backup and recovery (see [Backup and Recovery](plugins/matter/backup-restore.md)). It commissions, shares and removes devices (see [Commissioning](plugins/matter/commissioning.md)), lists them for reconciliation and keeps one subscription per device, over which it streams state, events and health to the plugin. Read the [architecture](plugins/matter/architecture.md) and the [data model](plugins/matter/data-model.md) first. When you upgrade, deploy the sidecar first and then the plugin: a mismatched pair shows as `incompatible`.
 
 ## Build and start
 
@@ -163,6 +163,16 @@ Malformed or missing release values are never echoed; they appear as `null` in `
 Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.1` and nightly builds such as `0.5.1-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.1-alpha.0`. Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.1-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
 
 To fix it, compare `received` with `supported`, then **upgrade or downgrade** Attraccess, the Matter plugin or the sidecar until all three match a supported combination. Use `/version` to see what the sidecar runs. A wrong wire version answers HTTP 426 and names the supported version. There is no fallback to another wire version: a mismatched sidecar must be upgraded or downgraded.
+
+## Troubleshooting devices
+
+The **Health** tab of the Matter page shows device health counts and the last reconciliation, with the trigger that started it. A device's own page shows its health and its Actuation History. The states and entries are described in the [data model](plugins/matter/data-model.md#health-and-actuation-history).
+
+- **Sleeping or offline.** `sleeping` is a battery or other intermittently connected device between check-ins; it is not offline. It counts as `unreachable` only once its silence window has passed, or when the sidecar reports a missed check-in or that the device left. For a long-idle lock that can take about 90 minutes.
+- **Stale.** The sidecar is connected to the device, but the device has not reported within its window. Check the device's network (Wi-Fi, Thread) and power.
+- **Gaps in the history.** A `history_gap` entry means the device no longer held some events when the plugin could read them again, for example after a long sidecar outage. The entry names the event numbers that may have been missed. Nothing more can be recovered. On a device shared with another ecosystem, a gap can also be that ecosystem's private events, which the device shows only to it (see [Data model](plugins/matter/data-model.md#recovery-after-missed-observation)).
+- **Reconciliation triggers.** The Health tab shows why the last reconciliation ran: a sidecar restart, missed events, a device restart, a restored subscription, an administrator change, a fabric mismatch, the connection, a commissioning or a manual run. Frequent device restarts or restored subscriptions point to an unstable device or network.
+- **No history at all.** The Actuation History is stored in the audit log. While audit recording is paused, or the `matter` domain is switched off under **Settings → Audit log → Logging settings**, nothing is recorded, and those events stay missing.
 
 ## Shutdown
 
