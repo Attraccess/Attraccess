@@ -126,13 +126,16 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
     const bool multi = resource.isMultiSession();
     const bool accessMatches = username == cachedResourceList.authenticatedUsername;
     const bool ownsUsage = signedIn && resource.isOwnedBy(username, accessMatches && resource.accessKnown);
-    const auto occupancy = multi ? SessionOccupancy::caption(resource, ownsUsage) : FirmwareI18n::Text();
-    if (!occupancy.empty()) status = occupancy;
+    // The server's one status rule (maintenance > out of order > in use > free), as the web badges and SCADA show it.
+    const API::ResourceStatus coreStatus = API::statusOf(resource);
+    const bool blocked = coreStatus == API::ResourceStatus::Maintenance || coreStatus == API::ResourceStatus::OutOfOrder;
+    const auto occupancy = multi && !blocked ? SessionOccupancy::caption(resource, ownsUsage) : FirmwareI18n::Text();
+    if (coreStatus == API::ResourceStatus::Maintenance) status = FirmwareI18n::Message::UnderMaintenance;
+    else if (coreStatus == API::ResourceStatus::OutOfOrder) status = FirmwareI18n::Message::OutOfOrder;
+    else if (!occupancy.empty()) status = occupancy;
     else if (!multi && resource.hasActiveUsage) status = ownsUsage
         ? FirmwareI18n::Text(FirmwareI18n::Message::InUseByYou)
         : FirmwareI18n::Text::format(FirmwareI18n::Message::InUseBy, {FirmwareI18n::Text::literal(resource.activeUser) /* i18n-data: Server-supplied resource/user/introducer name, description, health reason or flow caption; preserve exact contents. */});
-    else if (resource.isUnderMaintenance) status = FirmwareI18n::Message::Maintenance;
-    else if (!resource.isHealthy) status = FirmwareI18n::Message::Unavailable;
     else if (signedIn && resource.accessKnown && !resource.hasIntroduction && !resource.requiresSupervisor && !resource.isIntroducer && !resource.canManageResource) status = FirmwareI18n::Message::IntroductionRequired;
     else if (status.empty()) status = FirmwareI18n::Message::Available;
     auto *description = text(details, status, &attractap_font_montserrat_latin1_14, DisplayTheme::muted());
@@ -141,7 +144,8 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
     // The users of a parallel machine, cut to whole names that fit the line. Call it once the row has its final
     // width: after the signed-out border or the signed-in action button.
     auto showUsers = [&] {
-        if (!multi || resource.activeSessions.empty()) return;
+        // Maintenance and out of order keep the line: they win over who is using the machine.
+        if (!multi || blocked || resource.activeSessions.empty()) return;
         const auto users = SessionOccupancy::usersCaption(resource.activeSessions, resource.activeSessionCount,
             resource.maxParallelSessions, ownsUsage ? resource.activeUsageId : 0, description);
         if (!users.empty()) FirmwareI18n::setLabel(description, users);
@@ -150,7 +154,7 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
         // Core status always wins; a plugin only gets the line that would show the description or "Available".
         RowStatus &row = rowStatus[rowStatusCount++];
         row = RowStatus{resource.id, details, description, nullptr,
-            resource.hasActiveUsage || resource.isUnderMaintenance || !resource.isHealthy ||
+            resource.hasActiveUsage || coreStatus != API::ResourceStatus::Free ||
             (signedIn && resource.accessKnown && !resource.hasIntroduction && !resource.requiresSupervisor && !resource.isIntroducer && !resource.canManageResource), 0};
         patchRowStatus(row);
     }
@@ -161,8 +165,11 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
         // A single-session machine in use reads like a full one.
         using SessionOccupancy::Level;
         const Level level = multi ? SessionOccupancy::level(resource) : resource.hasActiveUsage ? Level::Full : Level::Free;
-        const bool blocked = resource.isUnderMaintenance || !resource.isHealthy;
-        lv_obj_set_style_border_color(details, level == Level::Free && blocked ? DisplayTheme::warning() : SessionOccupancy::color(level), 0);
+        // As the web chip: maintenance in the warning color, out of order in the danger color.
+        lv_obj_set_style_border_color(details,
+            coreStatus == API::ResourceStatus::Maintenance ? DisplayTheme::warning()
+            : coreStatus == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger()
+            : SessionOccupancy::color(level), 0);
         return;
     }
     const auto action = accessMatches ? resourceListAction(resource, username) : ResourceListAction::None;
@@ -176,9 +183,9 @@ void ResourceListScreen::addResourceListItem(const API::ResourceBrief &resource)
     case ResourceListAction::Takeover: caption = FirmwareI18n::Message::TakeOver; break;
     default:
         if (!accessMatches || !resource.accessKnown) { caption = FirmwareI18n::Message::LoadingAlt; color = DisplayTheme::muted(); }
+        else if (blocked) caption = FirmwareI18n::Message::UnavailableLocked;
         else if (multi && resource.isFull()) { caption = FirmwareI18n::Message::ResourceFull; color = DisplayTheme::muted(); }
         else if (resource.hasActiveUsage) { caption = FirmwareI18n::Message::InUseAlt; color = DisplayTheme::muted(); }
-        else if (resource.isUnderMaintenance || !resource.isHealthy) caption = FirmwareI18n::Message::UnavailableLocked;
         break;
     }
     auto *primary = makeButton(true, color);
