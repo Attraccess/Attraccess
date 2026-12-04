@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ResourceHealthStatus } from '@attraccess/application-models';
 import { ResourceHealthNotificationListener } from './resource-health-notification.listener';
 import { ResourceHealthChangedEvent } from './events/resource-health-changed.event';
@@ -126,6 +127,8 @@ describe('Resource health notification grace period', () => {
     await listener.handleHealthChanged(down());
     health.listForResource.mockResolvedValue([entry('printer', HEALTHY)]);
     await wait(60);
+    // The recovery is audited before it is reported.
+    await wait(5);
 
     await listener.handleHealthChanged(up());
 
@@ -200,13 +203,49 @@ describe('Resource health notification grace period', () => {
     expect(sent()).toEqual(['Resource degraded: Printer | Offline']);
   });
 
-  it('keeps a changed grace period for the next problem', async () => {
+  it('applies a changed grace period from the next problem on', async () => {
     await listener.handleHealthChanged(down());
     store.findResource.mockResolvedValue(resource(3600));
 
     await wait(60);
-
     expect(dispatch).toHaveBeenCalledTimes(1);
+
+    await listener.handleHealthChanged(up());
+    await listener.handleHealthChanged(down());
+    await wait(3599);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    await wait(1);
+    expect(dispatch).toHaveBeenCalledTimes(3);
+  });
+
+  it('waits the grace period for a first report that is already a problem', async () => {
+    await listener.handleHealthChanged(new ResourceHealthChangedEvent(3, 'printer', UNHEALTHY, 'Offline', null));
+
+    await wait(59);
+    expect(dispatch).not.toHaveBeenCalled();
+    await wait(1);
+    expect(sent()).toEqual(['Resource degraded: Printer | Offline']);
+  });
+
+  it('collects the recipients when the grace period ends', async () => {
+    const maintainer = { id: 2, email: 'maintainer@example.test', locale: 'en' };
+    await listener.handleHealthChanged(down());
+    rbac.getUserIdsWithPermission.mockResolvedValue([2]);
+    store.findUsersByIds.mockResolvedValue([maintainer]);
+
+    await wait(60);
+
+    expect(store.findUsersByIds).toHaveBeenCalledWith([2]);
+    expect(dispatch.mock.calls[0][0].recipients).toEqual([maintainer]);
+  });
+
+  it('describes a problem without a reason by its change of status', async () => {
+    health.listForResource.mockResolvedValue([{ identifier: 'printer', status: UNHEALTHY, reason: null }]);
+    await listener.handleHealthChanged(down());
+
+    await wait(60);
+
+    expect(sent()).toEqual(['Resource degraded: Printer | Printer changed from healthy to unhealthy']);
   });
 
   it('is cancelled by the recovery that clearing the entry reports', async () => {
@@ -222,10 +261,10 @@ describe('Resource health notification grace period', () => {
 
   it('sends nothing for a recovery that arrives while the grace period is still being read', async () => {
     await Promise.all([listener.handleHealthChanged(down()), listener.handleHealthChanged(up())]);
+    expect(jest.getTimerCount()).toBe(0);
     await wait(600);
 
     expect(dispatch).not.toHaveBeenCalled();
-    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('still sends both without a grace period when the recovery arrives during the read', async () => {
@@ -255,12 +294,17 @@ describe('Resource health notification grace period', () => {
     timeouts.mockRestore();
   });
 
-  it('contains failures after the grace period', async () => {
+  it('logs failures after the grace period and still sends the recovery', async () => {
+    const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     await listener.handleHealthChanged(down());
     health.listForResource.mockRejectedValue(new Error('Database gone'));
 
     await wait(60);
-
     expect(dispatch).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledWith(expect.stringContaining('Database gone'), expect.anything());
+
+    await listener.handleHealthChanged(up());
+    expect(sent()).toEqual([expect.stringContaining('Resource recovered: Printer')]);
+    logged.mockRestore();
   });
 });

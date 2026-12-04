@@ -272,7 +272,6 @@ describe('maintenance stores on real PostgreSQL', () => {
         id: resourceId,
         name: 'Laser',
         groupIds: [group.id],
-        healthNotificationGracePeriodSeconds: 60,
       });
       expect(await notifications.findResource(999)).toBeNull();
       expect(await notifications.findIntroducerUsers(resourceId, [group.id])).toEqual([
@@ -288,6 +287,14 @@ describe('maintenance stores on real PostgreSQL', () => {
       expect(await notifications.findIntroducerUsers(resourceId, [])).toEqual([]);
       expect((await notifications.findUsersByIds([userId, introducer.id])).map((user) => user.id).sort()).toEqual(
         [userId, introducer.id].sort(),
+      );
+    });
+
+    it('reads the health notification grace period of the resource', async () => {
+      await source.getRepository(Resource).update(resourceId, { healthNotificationGracePeriodSeconds: 300 });
+
+      expect(await new TypeOrmResourceRecipientStore(source).findResource(resourceId)).toEqual(
+        expect.objectContaining({ id: resourceId, name: 'Laser', healthNotificationGracePeriodSeconds: 300 }),
       );
     });
   });

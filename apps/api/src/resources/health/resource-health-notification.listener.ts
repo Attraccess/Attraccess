@@ -20,8 +20,16 @@ import * as de from './resource-health-notification.de.json';
 
 const t = createTranslator({ en, de });
 
-/** A recovery is stored before it is reported; this long the grace period's end waits for that report. */
+/**
+ * A recovery is stored, then audited, then reported; this long a grace period that ended on it waits for that report.
+ * A report later than this sends a lone "recovered".
+ */
 const RECOVERY_REPORT_DELAY_MS = 10_000;
+
+/** No resource or no grace period notifies at once. */
+function gracePeriodMs(resource: NotifiedResource | null): number {
+  return Math.max(0, resource?.healthNotificationGracePeriodSeconds ?? 0) * 1000;
+}
 
 interface PendingNotification {
   /** Identifies the report that scheduled it, so an outdated callback does nothing. */
@@ -30,7 +38,7 @@ interface PendingNotification {
   resource: Promise<NotifiedResource | null>;
   /** Unset while the resource is being read. */
   timer?: NodeJS.Timeout;
-  /** Set when the grace period ends: whether the problem was notified. */
+  /** Set when the grace period ends: whether the problem was notified. A failure counts as notified: its recovery is sent. */
   notified?: Promise<boolean>;
 }
 
@@ -92,7 +100,7 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
     if (problem.notified) return problem.notified;
     // Still waiting, unless the resource turns out to have no grace period.
     const resource = await problem.resource.catch((): null => null);
-    return !resource?.healthNotificationGracePeriodSeconds;
+    return gracePeriodMs(resource) === 0;
   }
 
   private async notifyAfterGracePeriod(key: string, event: ResourceHealthChangedEvent): Promise<void> {
@@ -109,8 +117,8 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
       forget();
       throw error;
     });
-    const graceSeconds = resource?.healthNotificationGracePeriodSeconds ?? 0;
-    if (graceSeconds <= 0) {
+    const delayMs = gracePeriodMs(resource);
+    if (delayMs === 0) {
       forget();
       await this.notify(event, resource);
       return;
@@ -133,7 +141,7 @@ export class ResourceHealthNotificationListener implements OnModuleDestroy {
         entry.timer = setTimeout(forget, RECOVERY_REPORT_DELAY_MS);
         entry.timer.unref();
       });
-    }, graceSeconds * 1000);
+    }, delayMs);
     entry.timer.unref();
   }
 
