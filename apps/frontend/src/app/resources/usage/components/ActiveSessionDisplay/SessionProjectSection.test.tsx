@@ -53,7 +53,7 @@ vi.mock('../../../../../components/projectsSelect', () => ({
     onChange,
     ...props
   }: {
-    onChange: (id: number | undefined) => void;
+    onChange: (id: number | undefined, project?: { id: number; name: string }) => void;
     value?: number | null;
     label?: string;
     ariaLabel?: string;
@@ -63,8 +63,10 @@ vi.mock('../../../../../components/projectsSelect', () => ({
     return (
       <div>
         <button onClick={() => onChange(undefined)}>pick none</button>
-        <button onClick={() => onChange(7)}>pick current</button>
-        <button onClick={() => onChange(8)}>pick other</button>
+        <button onClick={() => onChange(7, { id: 7, name: 'Rocket' })}>pick current</button>
+        <button onClick={() => onChange(8, { id: 8, name: 'Boat' })}>pick other</button>
+        {/* A project beyond the first page of the list, found by scrolling or searching. */}
+        <button onClick={() => onChange(23, { id: 23, name: 'Project 23' })}>pick far</button>
       </div>
     );
   },
@@ -163,6 +165,7 @@ describe('switching the project of the running session', () => {
 
   it.each([
     ['the picked project', 'pick other', 'project → Boat'],
+    ['a project beyond the first page', 'pick far', 'project → Project 23'],
     ['"No project"', 'pick none', 'noProject → mode.newProject'],
   ])('names %s in what each choice does', async (_name, pick, text) => {
     const user = userEvent.setup();
@@ -210,6 +213,7 @@ describe('switching the project of the running session', () => {
   it.each([
     ['whole-session', 'project-reassign', 'pick other', 8],
     ['whole-session', 'project-reassign', 'pick none', null],
+    ['whole-session', 'project-reassign', 'pick far', 23],
     ['split', 'project-switch', 'pick other', 8],
     ['split', 'project-switch', 'pick none', null],
   ])('asks for the forms of %s, then changes the named session', async (mode, formAction, pick, projectId) => {

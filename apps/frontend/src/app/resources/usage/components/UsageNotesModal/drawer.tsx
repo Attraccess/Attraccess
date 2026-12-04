@@ -222,6 +222,7 @@ export const UsageNotesDrawer = memo(
                       // The drawer shows an unassigned session through the placeholder.
                       value={resolveProjectId(session) ?? undefined}
                       onChange={(projectId) => onProjectChange(session, projectId)}
+                      selectedProject={session.project}
                       placeholder={projectPlaceholder}
                       includeUnassignedOption
                       unassignedLabel={projectPlaceholder}

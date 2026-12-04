@@ -4,7 +4,11 @@ import { useFindManyProjects } from '@attraccess/react-query-client';
 import en from './switchProject/en.json';
 import de from './switchProject/de.json';
 
-/** Says why the projects to switch to are not there (yet); renders nothing once they are. */
+/**
+ * Says why the projects to switch to are not there (yet); renders nothing once they are. It follows the first page
+ * of projects that also decides whether the session offers a change at all (`SessionProjectSection`); the picker
+ * searches and pages on its own and shows its own loading and error states in its list.
+ */
 export function ProjectListStatus() {
   const { t } = useTranslations({ en, de });
   const { data, isLoading, isError, refetch } = useFindManyProjects({ query: {} });

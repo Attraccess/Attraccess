@@ -2,12 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { Button, StandardModal, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PROJECT_CHANGE_FORM_ACTION } from '@attraccess/application-models';
-import {
-  FormSubmissionRequestDto,
-  ProjectChangeMode,
-  ResourceUsage,
-  useFindManyProjects,
-} from '@attraccess/react-query-client';
+import { FormSubmissionRequestDto, ProjectChangeMode, ResourceUsage } from '@attraccess/react-query-client';
 import { ProjectsSelect } from '../../../../../components/projectsSelect';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
 import { useSwitchSessionProject } from './useSwitchSessionProject';
@@ -23,12 +18,6 @@ interface SwitchProjectDialogProps {
   onClose: () => void;
 }
 
-/** The name of the chosen project, `null` for "No project", `undefined` while the list does not have it. */
-function projectName(projectId: number | null, projects: ReadonlyArray<{ id: number; name: string }> | undefined) {
-  if (projectId === null) return null;
-  return projects?.find((project) => project.id === projectId)?.name;
-}
-
 /**
  * Picks the new project of the running session ("No project" is a choice of its own) and whether the whole session
  * moves there or is split at this moment.
@@ -38,8 +27,10 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
   // The session the dialog was opened for; `usage` follows whichever record runs now.
   const [openedFor] = useState(usage);
   const currentProjectId = openedFor.project?.id ?? null;
-  // Undefined until something is picked.
-  const [selected, setSelected] = useState<number | null | undefined>(undefined);
+  // Undefined until something is picked; `null` is "No project". The picker hands over the name with the project,
+  // which may come from any page or search of its list.
+  const [picked, setPicked] = useState<{ id: number; name?: string } | null | undefined>(undefined);
+  const selected = picked === undefined ? undefined : (picked?.id ?? null);
   const [mode, setMode] = useState<ProjectChangeMode>(ProjectChangeMode.WHOLE_SESSION);
   const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const [isCollectingForms, setIsCollectingForms] = useState(false);
@@ -66,9 +57,9 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
 
   // The current project is not offered; nothing else is a switch either.
   const unchanged = selected === undefined || selected === currentProjectId;
-  // The list the select shows, from the same cache.
-  const { data: projects } = useFindManyProjects({ query: {} });
-  const targetProjectName = unchanged ? undefined : projectName(selected, projects?.data);
+  // The name of the chosen project, `null` for "No project", `undefined` when it is not known.
+  let targetProjectName: string | null | undefined;
+  if (!unchanged) targetProjectName = picked === null ? null : picked?.name;
 
   const confirm = async () => {
     if (unchanged) return;
@@ -115,7 +106,9 @@ export function SwitchProjectDialog({ resourceId, usage, onClose }: Readonly<Swi
             <>
               <ProjectsSelect
                 value={selected}
-                onChange={(projectId) => setSelected(projectId ?? null)}
+                onChange={(projectId, project) =>
+                  setPicked(projectId === undefined ? null : { id: projectId, name: project?.name })
+                }
                 label={t('dialog.select')}
                 placeholder={t('dialog.placeholder')}
                 includeUnassignedOption

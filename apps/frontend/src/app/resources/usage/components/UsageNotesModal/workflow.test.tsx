@@ -5,14 +5,21 @@ import { UsageNotesDrawer } from './drawer';
 vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useFindManyProjects: () => ({
+  useFindManyProjectsInfinite: () => ({
     data: {
-      data: [
-        { id: 7, name: 'Workshop' },
-        { id: 8, name: 'Research' },
+      pages: [
+        {
+          data: [
+            { id: 8, name: 'Research' },
+            { id: 7, name: 'Workshop' },
+          ],
+          nextPage: null,
+        },
       ],
     },
+    hasNextPage: false,
   }),
+  useFindOneProject: () => ({ data: undefined }),
 }));
 afterEach(cleanup);
 const session = {
