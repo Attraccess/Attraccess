@@ -38,6 +38,10 @@ describe('profile matching', () => {
     expect(variant([0x010a])).toBe('plug');
     expect(variant([0x0100])).toBe('light');
     expect(variant([0x010f])).toBe('relay');
+    // On/Off of a dimmable device type switches the same kind of load.
+    expect(variant([0x0101])).toBe('light');
+    expect(variant([0x010b])).toBe('plug');
+    expect(variant([0x0110])).toBe('relay');
     expect(variant([0x0999])).toBeNull();
   });
 

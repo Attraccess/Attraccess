@@ -14,9 +14,22 @@ export const ON_OFF_PROFILE: ProfileDefinition = {
   clusters: { required: ['onOff'], anyOf: [] },
   understoodFeatures: { onOff: ['lighting', 'deadFrontBehavior', 'offOnly'] },
   variants: [
-    { key: 'plug', labelKey: `${on}.variants.plug`, deviceTypes: [DEVICE_TYPE.onOffPlugInUnit] },
-    { key: 'light', labelKey: `${on}.variants.light`, deviceTypes: [DEVICE_TYPE.onOffLight] },
-    { key: 'relay', labelKey: `${on}.variants.relay`, deviceTypes: [DEVICE_TYPE.mountedOnOffControl] },
+    // The dimmable device types switch the same load, so their On/Off reads as the same variant.
+    {
+      key: 'plug',
+      labelKey: `${on}.variants.plug`,
+      deviceTypes: [DEVICE_TYPE.onOffPlugInUnit, DEVICE_TYPE.dimmablePlugInUnit],
+    },
+    {
+      key: 'light',
+      labelKey: `${on}.variants.light`,
+      deviceTypes: [DEVICE_TYPE.onOffLight, DEVICE_TYPE.dimmableLight],
+    },
+    {
+      key: 'relay',
+      labelKey: `${on}.variants.relay`,
+      deviceTypes: [DEVICE_TYPE.mountedOnOffControl, DEVICE_TYPE.mountedDimmableLoadControl],
+    },
   ],
   values: [
     {
