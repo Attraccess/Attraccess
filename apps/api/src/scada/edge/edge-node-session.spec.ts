@@ -342,7 +342,8 @@ describe('EdgeNodeSession', () => {
       const [nbirth, dbirth, , ndata, ddata] = received;
       expect(nbirth.metrics.has('bdSeq')).toBe(true);
       expect(ndata.metrics.has('bdSeq')).toBe(false);
-      const { bdSeq: _bdSeq, ...nodeValues } = values(nbirth);
+      const nodeValues = values(nbirth);
+      delete nodeValues.bdSeq;
       expect(values(ndata)).toEqual(nodeValues);
       expect(ndata.metrics.get('Info/Owner')?.value).toBeNull();
       expect(values(ddata)).toEqual(values(dbirth));
