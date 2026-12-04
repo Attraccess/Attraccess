@@ -7,7 +7,7 @@
     "ariaLabel": "Maintenance",
     "columns": {
       "start": "Start",
-      "end": "End",
+      "end": "End / expected end",
       "reason": "Reason",
       "createdBy": "Created by",
       "completedBy": "Completed by",

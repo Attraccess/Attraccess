@@ -8,6 +8,10 @@ let sessionData: unknown;
 let maintenanceData: unknown;
 let sessionError: unknown;
 let sessionPending: boolean;
+let now: Date;
+const running = { id: 1, startTime: '2030-01-01T00:00:00Z', endTime: null, completedAt: null };
+
+vi.mock('../../../../hooks/useNow', () => ({ useNow: () => now }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -48,6 +52,7 @@ describe('StatusChip', () => {
     maintenanceData = undefined;
     sessionError = undefined;
     sessionPending = false;
+    now = new Date('2030-06-01T12:00:00Z');
   });
 
   it('shows nothing while the session read is pending, not a provisional Available', () => {
@@ -64,7 +69,7 @@ describe('StatusChip', () => {
 
   it('still shows maintenance when activity is not visible to the viewer (403)', () => {
     sessionError = forbidden();
-    maintenanceData = { data: [{ id: 1 }] };
+    maintenanceData = { data: [running] };
     render(<StatusChip resourceId={1} />);
     expect(screen.getByText('In Maintenance')).toBeInTheDocument();
     expect(screen.queryByText('Available')).not.toBeInTheDocument();
@@ -82,7 +87,7 @@ describe('StatusChip', () => {
   });
 
   it('shows In Maintenance when active maintenance exists and no session', () => {
-    maintenanceData = { data: [{ id: 1 }] };
+    maintenanceData = { data: [running] };
     render(<StatusChip resourceId={1} />);
     expect(screen.getByText('In Maintenance')).toBeInTheDocument();
     expect(screen.queryByText('Available')).not.toBeInTheDocument();
@@ -90,7 +95,7 @@ describe('StatusChip', () => {
 
   it('prioritizes an active session over maintenance', () => {
     sessionData = { usage: { id: 1 } };
-    maintenanceData = { data: [{ id: 1 }] };
+    maintenanceData = { data: [running] };
     render(<StatusChip resourceId={1} />);
     expect(screen.getByText('In Use')).toBeInTheDocument();
     expect(screen.queryByText('In Maintenance')).not.toBeInTheDocument();
@@ -124,5 +129,24 @@ describe('StatusChip', () => {
     sessionData = { usage: null, activeSessionCount: 0, maxParallelSessions: 3 };
     render(<StatusChip resourceId={1} />);
     expect(screen.getByText('Available')).toBeInTheDocument();
+  });
+
+  it('ignores an upcoming maintenance and turns to In Maintenance once its start passes', () => {
+    maintenanceData = { data: [{ id: 2, startTime: '2030-06-01T12:00:30Z', endTime: null, completedAt: null }] };
+    now = new Date('2030-06-01T12:00:00Z');
+    const { rerender } = render(<StatusChip resourceId={1} />);
+    expect(screen.getByText('Available')).toBeInTheDocument();
+
+    now = new Date('2030-06-01T12:00:30Z');
+    rerender(<StatusChip resourceId={1} />);
+    expect(screen.getByText('In Maintenance')).toBeInTheDocument();
+  });
+
+  it('stays In Maintenance after the expected end has passed while the maintenance is unfinished', () => {
+    maintenanceData = {
+      data: [{ id: 3, startTime: '2030-05-01T00:00:00Z', endTime: '2030-05-02T00:00:00Z', completedAt: null }],
+    };
+    render(<StatusChip resourceId={1} />);
+    expect(screen.getByText('In Maintenance')).toBeInTheDocument();
   });
 });

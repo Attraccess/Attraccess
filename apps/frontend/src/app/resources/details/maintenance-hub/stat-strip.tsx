@@ -1,10 +1,8 @@
 import { Card, CardContent } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { isMaintenanceActive, isMaintenanceUpcoming } from '../../../../utils/maintenanceState';
 import { useMemo } from 'react';
-import {
-  ResourceMaintenance,
-  ResourceMaintenanceSchedule,
-} from '@attraccess/react-query-client';
+import { ResourceMaintenance, ResourceMaintenanceSchedule } from '@attraccess/react-query-client';
 import de from './de.json';
 import en from './en.json';
 
@@ -28,14 +26,10 @@ export function StatStrip(props: Props) {
   const { t } = useTranslations({ de, en });
 
   const stats = useMemo(() => {
-    const active = maintenances.filter((m) => {
-      const start = new Date(m.startTime);
-      const end = m.endTime ? new Date(m.endTime) : null;
-      return start <= now && (!end || end > now);
-    }).length;
+    const active = maintenances.filter((m) => isMaintenanceActive(m, now)).length;
 
     const upcoming = maintenances
-      .filter((m) => new Date(m.startTime) > now)
+      .filter((m) => isMaintenanceUpcoming(m, now))
       .sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
     const nextRun = upcoming[0]
       ? t('stats.nextRunRelative', { value: relativeHours(new Date(upcoming[0].startTime), now) })

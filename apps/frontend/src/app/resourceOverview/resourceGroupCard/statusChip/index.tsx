@@ -3,6 +3,8 @@ import { useFindMaintenances, useResourceUsageGetActiveSession } from '@attracce
 import { Chip } from '@heroui/react';
 import { useMemo } from 'react';
 import { isForbiddenError } from '../../../../api/isForbiddenError';
+import { useNow } from '../../../../hooks/useNow';
+import { isMaintenanceActive } from '../../../../utils/maintenanceState';
 
 import en from './en.json';
 import de from './de.json';
@@ -21,14 +23,20 @@ export function StatusChip(props: Readonly<Props>) {
     error: sessionError,
     isPending: isSessionPending,
   } = useResourceUsageGetActiveSession({ path: { resourceId } });
-  const { data: activeMaintenances } = useFindMaintenances({ path: { resourceId }, query: { includeActive: true } });
+  // Upcoming ones too, so the chip turns to "In Maintenance" the moment one starts, without a refetch.
+  const { data: maintenances } = useFindMaintenances({
+    path: { resourceId },
+    query: { includeActive: true, includeUpcoming: true, includePast: false },
+  });
+  const now = useNow();
 
   const maxSessions = session?.maxParallelSessions ?? 1;
   const sessionCount = session?.activeSessionCount ?? (session?.usage ? 1 : 0);
 
-  const isUnderMaintenance = useMemo(() => {
-    return (activeMaintenances?.data?.length ?? 0) > 0;
-  }, [activeMaintenances]);
+  const isUnderMaintenance = useMemo(
+    () => (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now)),
+    [maintenances, now],
+  );
 
   // Wait for the session read: showing "Available" first would be a guess, and in "introduced only" mode a
   // wrong one that disappears a moment later.

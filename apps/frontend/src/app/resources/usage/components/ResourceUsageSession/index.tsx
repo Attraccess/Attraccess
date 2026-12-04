@@ -32,6 +32,8 @@ import { FlatSection } from '../../../../../components/flatSection';
 import { RequestMaintenanceButton } from '../../../details/maintenance-management/request';
 import { InstantMaintenanceButton } from '../../../details/maintenance-management/instant';
 import { sessionStartOf } from '../../sessionDuration';
+import { useNow } from '../../../../../hooks/useNow';
+import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
 
 // A plugin's start-blocked answer may have changed (e.g. a booking began or ended). Only that one query depends on
 // it, so it must not refetch the session state of every viewer.
@@ -137,14 +139,20 @@ export function ResourceUsageSession({
     resource.supervisionMode === SupervisionMode.SUPERVISION_ALLOWED ||
     resource.supervisionMode === SupervisionMode.SUPERVISION_REQUIRED;
 
-  const { data: activeMaintenances } = useFindMaintenances({ path: { resourceId }, query: { includeActive: true } });
+  // Upcoming ones too, so the start controls give way to the maintenance notice the moment one starts.
+  const { data: maintenances } = useFindMaintenances({
+    path: { resourceId },
+    query: { includeActive: true, includeUpcoming: true, includePast: false },
+  });
+  const now = useNow();
+  const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
 
   const renderStartArea = () => {
     if (!canStartSession && !supervisionEnabled) {
       return <IntroductionRequiredDisplay resourceId={resourceId} />;
     }
 
-    if (activeMaintenances?.data?.length && activeMaintenances.data.length > 0) {
+    if (isUnderMaintenance) {
       return (
         <>
           {!canStartSession && <IntroductionRequiredDisplay resourceId={resourceId} />}
@@ -230,7 +238,7 @@ export function ResourceUsageSession({
       <div className="space-y-4">
         <RetrainingStatusBanner resourceId={resourceId} />
         {renderContent()}
-        {!isLoading && !(activeMaintenances?.data?.length && activeMaintenances.data.length > 0) && (
+        {!isLoading && !isUnderMaintenance && (
           <div className="flex justify-end gap-2">
             <RequestMaintenanceButton resourceId={resourceId} />
             <InstantMaintenanceButton resourceId={resourceId} />

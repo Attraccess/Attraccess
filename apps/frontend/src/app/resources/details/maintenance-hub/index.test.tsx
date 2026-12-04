@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   loading: false,
   error: false,
   allowed: true,
-  maintenances: [] as { id: number; startTime: string; endTime?: string }[],
+  maintenances: [] as { id: number; startTime: string; endTime?: string; completedAt?: string }[],
   live: [] as { id: number }[],
   upcoming: [] as { id: number }[],
   history: [] as { id: number }[],
@@ -115,17 +115,29 @@ it('blocks maintenance management without permission', () => {
   fireEvent.click(screen.getByRole('button', { name: 'actions.backToResource' }));
   expect(screen.getByText('/resources/7')).toBeTruthy();
 });
-it('partitions live, future and historical work and sorts upcoming and past work', () => {
+it('partitions live, future and historical work by completion, not expected end, and sorts upcoming and past work', () => {
   state.maintenances = [
     { id: 1, startTime: '2026-09-01T11:00:00Z' },
     { id: 2, startTime: '2026-09-01T10:00:00Z', endTime: '2026-09-01T13:00:00Z' },
     { id: 3, startTime: '2026-09-03T10:00:00Z' },
-    { id: 4, startTime: '2026-09-02T10:00:00Z' },
-    { id: 5, startTime: '2026-08-01T10:00:00Z', endTime: '2026-08-01T11:00:00Z' },
-    { id: 6, startTime: '2026-08-31T10:00:00Z', endTime: '2026-09-01T12:00:00Z' },
+    { id: 4, startTime: '2026-09-02T10:00:00Z', endTime: '2026-09-02T12:00:00Z' },
+    {
+      id: 5,
+      startTime: '2026-08-01T10:00:00Z',
+      endTime: '2026-08-01T11:00:00Z',
+      completedAt: '2026-08-01T11:00:00Z',
+    },
+    {
+      id: 6,
+      startTime: '2026-08-31T10:00:00Z',
+      endTime: '2026-08-31T12:00:00Z',
+      completedAt: '2026-08-31T12:00:00Z',
+    },
+    // Unfinished although its expected end has passed: still live.
+    { id: 7, startTime: '2026-08-30T10:00:00Z', endTime: '2026-08-30T11:00:00Z' },
   ];
   show();
-  expect(state.live.map((m) => m.id)).toEqual([1, 2]);
+  expect(state.live.map((m) => m.id)).toEqual([1, 2, 7]);
   expect(state.upcoming.map((m) => m.id)).toEqual([4, 3]);
   expect(state.history.map((m) => m.id)).toEqual([6, 5]);
 });

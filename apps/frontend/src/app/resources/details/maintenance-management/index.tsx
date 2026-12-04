@@ -32,6 +32,8 @@ import de from './de.json';
 import en from './en.json';
 import { ResourceMaintenanceUpsertModal } from './upsert/index';
 import { useNow } from '../../../../hooks/useNow';
+import { isMaintenanceActive, isMaintenancePast } from '../../../../utils/maintenanceState';
+import { MaintenanceEndDisplay } from '../../../../components/MaintenanceEndDisplay';
 
 const PAGE_SIZE = 10;
 
@@ -86,10 +88,9 @@ export function MaintenanceManagement(props: Props) {
   const maintenanceWithStatus = useMemo(
     () =>
       (maintenances?.data ?? []).map((maintenance: ResourceMaintenance): MaintenanceRow => {
-        const isActive =
-          new Date(maintenance.startTime) < now && (!maintenance.endTime || new Date(maintenance.endTime) > now);
-
-        const isPast = !!maintenance.endTime && new Date(maintenance.endTime) < now;
+        // The expected end never ends a maintenance: it is active until finished, also once overdue.
+        const isActive = isMaintenanceActive(maintenance, now);
+        const isPast = isMaintenancePast(maintenance);
 
         return {
           ...maintenance,
@@ -169,7 +170,7 @@ export function MaintenanceManagement(props: Props) {
       id: 'endTime',
       header: t('table.columns.end'),
       sortable: true,
-      cell: (maintenance) => <DateTimeDisplay date={maintenance.endTime} />,
+      cell: (maintenance) => <MaintenanceEndDisplay maintenance={maintenance} now={now} />,
     },
     {
       id: 'reason',
@@ -263,7 +264,7 @@ export function MaintenanceManagement(props: Props) {
                     {maintenance.endTime && (
                       <>
                         {' – '}
-                        <DateTimeDisplay date={maintenance.endTime} />
+                        <MaintenanceEndDisplay maintenance={maintenance} now={now} />
                       </>
                     )}
                   </div>

@@ -12,6 +12,7 @@ import {
   useGetOneResourceById,
 } from '@attraccess/react-query-client';
 import { useNow } from '../../../../hooks/useNow';
+import { isMaintenanceActive, isMaintenanceUpcoming } from '../../../../utils/maintenanceState';
 import { StatStrip } from './stat-strip';
 import { SchedulesTab } from './schedules-tab';
 import { RequestsSection } from './requests-section';
@@ -65,10 +66,9 @@ export function MaintenanceHubPage() {
     const upcoming: ResourceMaintenance[] = [];
     const past: ResourceMaintenance[] = [];
     for (const m of maintenancesEnvelope?.data ?? []) {
-      const start = new Date(m.startTime);
-      const end = m.endTime ? new Date(m.endTime) : null;
-      if (start <= now && (!end || end > now)) live.push(m);
-      else if (start > now) upcoming.push(m);
+      // Only finishing ends a maintenance; its expected end does not.
+      if (isMaintenanceActive(m, now)) live.push(m);
+      else if (isMaintenanceUpcoming(m, now)) upcoming.push(m);
       else past.push(m);
     }
     upcoming.sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
@@ -127,7 +127,9 @@ export function MaintenanceHubPage() {
 
       <StatStrip schedules={schedules ?? []} maintenances={maintenancesEnvelope?.data ?? []} now={now} />
 
-      {isLoadingMaintenances ? null : <LiveSection resourceId={resourceId} liveMaintenances={partitioned.live} />}
+      {isLoadingMaintenances ? null : (
+        <LiveSection resourceId={resourceId} liveMaintenances={partitioned.live} now={now} />
+      )}
       <RequestsSection resourceId={resourceId} />
       <UpcomingSection upcomingMaintenances={partitioned.upcoming} />
       <SchedulesTab

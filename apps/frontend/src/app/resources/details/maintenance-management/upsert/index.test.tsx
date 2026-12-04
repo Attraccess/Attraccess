@@ -47,8 +47,8 @@ it('blocks incomplete start and enabled end segments until completed or the end 
   await user.click(save);
   expect(create).toHaveBeenCalledTimes(1);
   create.mockClear();
-  await user.click(screen.getByRole('switch', { name: 'End time already known?' }));
-  expect(screen.getByRole('group', { name: 'End time' })).toBeVisible();
+  await user.click(screen.getByRole('switch', { name: 'Expected end known?' }));
+  expect(screen.getByRole('group', { name: 'Expected end' })).toBeVisible();
   await user.click(screen.getAllByRole('spinbutton', { name: /day/i })[1]);
   await user.keyboard('{Backspace}{Backspace}');
   await user.click(save);
@@ -61,7 +61,7 @@ it('blocks incomplete start and enabled end segments until completed or the end 
   create.mockClear();
   await user.click(screen.getAllByRole('spinbutton', { name: /day/i })[1]);
   await user.keyboard('{Backspace}{Backspace}');
-  await user.click(screen.getByRole('switch', { name: 'End time already known?' }));
+  await user.click(screen.getByRole('switch', { name: 'Expected end known?' }));
   await user.click(save);
   expect(create).toHaveBeenCalledWith(
     expect.objectContaining({ body: expect.objectContaining({ endTime: undefined }) }),

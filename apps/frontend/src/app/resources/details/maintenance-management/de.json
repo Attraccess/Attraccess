@@ -7,7 +7,7 @@
     "ariaLabel": "Wartungsarbeiten",
     "columns": {
       "start": "Start",
-      "end": "Ende",
+      "end": "Ende / erwartetes Ende",
       "reason": "Grund",
       "createdBy": "Angelegt von",
       "completedBy": "Abgeschlossen von",

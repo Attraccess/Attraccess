@@ -57,7 +57,9 @@
       "createdBy": "by {{name}}",
       "markDone": "Mark done",
       "start": "Start",
-      "end": "End"
+      "end": "End",
+      "expectedEnd": "Expected end",
+      "overdue": "Overdue"
     },
     "upcoming": {
       "label": "Upcoming",

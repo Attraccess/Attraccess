@@ -71,6 +71,26 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 it.each(['card', 'flat'] as const)(
+  'offers Mark as done on an unfinished maintenance whose expected end has passed (%s)',
+  async (variant) => {
+    state.rows = [
+      { id: 4, startTime: '2026-08-30T10:00:00Z', endTime: '2026-08-31T10:00:00Z', reason: 'Overdue repair' },
+    ];
+    render(
+      <MemoryRouter>
+        <MaintenanceManagement resourceId={7} variant={variant} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Overdue')).toBeTruthy();
+    if (variant === 'flat') fireEvent.click(screen.getByRole('button', { name: 'Mark as done' }));
+    else {
+      await userEvent.click(screen.getByRole('button', { name: 'Actions for Overdue repair' }));
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Mark as done' }));
+    }
+    expect(state.done).toHaveBeenCalledWith(4);
+  },
+);
+it.each(['card', 'flat'] as const)(
   'renders active, past and upcoming maintenance in %s mode and filters history',
   async (variant) => {
     render(
@@ -141,7 +161,7 @@ it.each([false, true])('creates a maintenance period with optional end time (%s)
   );
   fireEvent.click(screen.getByText('New period'));
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Replace filter' } });
-  if (withEnd) fireEvent.click(screen.getByRole('switch', { name: 'End time already known?' }));
+  if (withEnd) fireEvent.click(screen.getByRole('switch', { name: 'Expected end known?' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(state.create).toHaveBeenCalledWith({
     path: { resourceId: 7 },
