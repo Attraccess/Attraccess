@@ -19,7 +19,7 @@ and list the commands a profile knows, but Attraccess does not send those comman
 | ------------------ | ------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `dimmable`         | Actuator     | On/Off and Level Control (0x0008). Variants: light, plug, load control  | `level` (0 to 254)                                                                |
 | `onOff`            | Actuator     | On/Off (0x0006). Variants by device type: plug, light, relay            | `on` (on/off)                                                                     |
-| `contact`          | Sensor       | Boolean State (0x0045), not on a water leak detector or rain sensor     | `closed` (`true` means the contact is closed)                                     |
+| `contact`          | Sensor       | Boolean State (0x0045), not on a freeze, leak or rain detector          | `closed` (`true` means the contact is closed)                                     |
 | `humidity`         | Sensor       | Relative Humidity Measurement (0x0405)                                  | `humidity` (%)                                                                    |
 | `occupancy`        | Sensor       | Occupancy Sensing (0x0406)                                              | `occupied`                                                                        |
 | `temperature`      | Sensor       | Temperature Measurement (0x0402)                                        | `temperature` (°C)                                                                |
@@ -30,7 +30,7 @@ and list the commands a profile knows, but Attraccess does not send those comman
 | `health`           | Health       | Every endpoint                                                          | `state` (the node's health), `valueQuality` (the worst quality of the endpoint)   |
 
 `GET /matter/profiles` returns the catalogue in this order: for each profile its clusters, device types, features,
-values with units and constraints, commands with their arguments, safety class, label keys and `testedByAttraccess`
+values with units and constraints, commands with their arguments and availability rules (`availabilityRules`), safety class, label keys and `testedByAttraccess`
 (the products Attraccess tested it with).
 
 ### Actuators are never safety functions
@@ -45,12 +45,14 @@ An endpoint can match several profiles: a smart plug with power metering is `onO
 reachability, health; ties by key), so the same endpoint always gives the same list.
 
 The **primary profile** is the first match in that order (Reachability and Health do not count). It names the endpoint
-in plain words in the device list. A door lock keeps the primary profile `lock` and a bridge's aggregator endpoint
+in plain words on the device page, on each endpoint. A door lock keeps the primary profile `lock` and a bridge's aggregator endpoint
 `bridge_aggregator`; an endpoint without any profile is `generic`. Device types only pick the variant (plug, light,
 relay) and exclude a few meanings of a shared cluster; they never decide whether a profile matches.
 
-Endpoints stored before the catalogue keep working: their old primary profile keys (such as `on_off_actuator` or
-`contact_sensor`) are read as the new keys, and the next reconciliation stores the new key.
+Endpoints stored before the catalogue keep working: the plugin update rewrites their old primary profile keys (such as
+`on_off_actuator` or `contact_sensor`) to the new keys, and a key restored from an older backup is read as its new key
+until the next reconciliation stores it. The update also removes state entries stored under unnamed attribute keys
+(such as `electricalPowerMeasurement.attr4`) that now have a name; new reports go to the named key.
 
 ## Support and tested
 
@@ -66,7 +68,7 @@ Each value of a profile comes with:
 
 - `value`: the normalized value, or `null` with `unknownReason`: `not_reported` (nothing reported yet),
   `null_from_device` (the device sent no value), `malformed` (unreadable), `out_of_range` or `unsupported_feature` (the
-  device does not provide it),
+  device does not list the attribute),
 - `unit`: `Cel`, `%`, `W`, `V`, `A` or `kWh`,
 - `quality`, `freshness` (`fresh`, `stale`, `unknown`) and `observedAt`, with the same rules as the
   [state entries](plugins/matter/data-model.md#state); a sleeping device stays fresh while it is within its sleep
@@ -78,6 +80,13 @@ Conversions: temperature and humidity arrive in hundredths, battery percentage i
 current in milliwatts, millivolts and milliamperes, energy in milliwatt hours. Large counters arrive as strings and
 keep their precision. A malformed value of one attribute makes only that value unknown; everything else on the
 endpoint keeps working.
+
+### Reachability
+
+Reachability belongs to the endpoint that carries a Reachable attribute: the root endpoint 0 (Basic Information) and
+each bridged endpoint (Bridged Device Basic Information). A node that is unreachable or detached is not reachable,
+whatever the attribute last said. When the root endpoint does not have the optional attribute, its node's health
+decides. Other endpoints of the node show only the `health` profile.
 
 ### Energy counters
 

@@ -19,7 +19,7 @@ API und nennen die Befehle, die ein Profil kennt, aber Attraccess sendet diese B
 | ------------------ | -------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `dimmable`         | Aktor          | On/Off und Level Control (0x0008). Varianten: Licht, Steckdose, Laststeuerung | `level` (0 bis 254)                                                                     |
 | `onOff`            | Aktor          | On/Off (0x0006). Varianten nach Gerätetyp: Steckdose, Licht, Relais           | `on` (an/aus)                                                                           |
-| `contact`          | Sensor         | Boolean State (0x0045), nicht bei Wassermelder oder Regensensor               | `closed` (`true` heißt: Kontakt geschlossen)                                            |
+| `contact`          | Sensor         | Boolean State (0x0045), nicht bei Frost-, Wasser- oder Regenmelder            | `closed` (`true` heißt: Kontakt geschlossen)                                            |
 | `humidity`         | Sensor         | Relative Humidity Measurement (0x0405)                                        | `humidity` (%)                                                                          |
 | `occupancy`        | Sensor         | Occupancy Sensing (0x0406)                                                    | `occupied`                                                                              |
 | `temperature`      | Sensor         | Temperature Measurement (0x0402)                                              | `temperature` (°C)                                                                      |
@@ -30,7 +30,7 @@ API und nennen die Befehle, die ein Profil kennt, aber Attraccess sendet diese B
 | `health`           | Zustand        | Jeder Endpoint                                                                | `state` (Zustand des Nodes), `valueQuality` (die schlechteste Qualität des Endpoints)   |
 
 `GET /matter/profiles` liefert den Katalog in dieser Reihenfolge: für jedes Profil Cluster, Gerätetypen, Features,
-Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, Sicherheitsklasse, Übersetzungsschlüssel und
+Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse, Übersetzungsschlüssel und
 `testedByAttraccess` (die Produkte, mit denen Attraccess es getestet hat).
 
 ### Aktoren sind nie Sicherheitsfunktionen
@@ -45,14 +45,16 @@ Ein Endpoint kann mehrere Profile haben: Eine Steckdose mit Leistungsmessung ist
 Erreichbarkeit, Zustand; bei Gleichstand nach Schlüssel), sodass derselbe Endpoint immer dieselbe Liste ergibt.
 
 Das **primäre Profil** ist der erste Treffer in dieser Reihenfolge (Erreichbarkeit und Zustand zählen nicht). Es
-benennt den Endpoint in der Geräteliste in verständlichen Worten. Ein Türschloss behält das primäre Profil `lock`, der
+benennt den Endpoint auf der Geräteseite in verständlichen Worten. Ein Türschloss behält das primäre Profil `lock`, der
 Aggregator-Endpoint einer Bridge `bridge_aggregator`; ein Endpoint ohne Profil ist `generic`. Gerätetypen wählen nur
 die Variante (Steckdose, Licht, Relais) und schließen einzelne Bedeutungen eines gemeinsamen Clusters aus; ob ein
 Profil passt, entscheiden sie nie.
 
-Vor dem Katalog gespeicherte Endpoints funktionieren weiter: Ihre alten Schlüssel für das primäre Profil (etwa
-`on_off_actuator` oder `contact_sensor`) werden als die neuen Schlüssel gelesen, und der nächste Abgleich speichert den
-neuen Schlüssel.
+Vor dem Katalog gespeicherte Endpoints funktionieren weiter: Das Plugin-Update schreibt ihre alten Schlüssel für das
+primäre Profil (etwa `on_off_actuator` oder `contact_sensor`) auf die neuen Schlüssel um, und ein Schlüssel aus einer
+älteren Sicherung wird bis zum nächsten Abgleich als sein neuer Schlüssel gelesen. Das Update entfernt außerdem
+Zustandseinträge unter unbenannten Attributschlüsseln (etwa `electricalPowerMeasurement.attr4`), die jetzt einen Namen
+haben; neue Meldungen landen unter dem benannten Schlüssel.
 
 ## Unterstützung und Teststatus
 
@@ -68,7 +70,7 @@ Jeder Wert eines Profils hat:
 
 - `value`: den normalisierten Wert, oder `null` mit `unknownReason`: `not_reported` (noch nichts gemeldet),
   `null_from_device` (das Gerät hat keinen Wert gesendet), `malformed` (unlesbar), `out_of_range` oder
-  `unsupported_feature` (das Gerät liefert ihn nicht),
+  `unsupported_feature` (das Gerät führt das Attribut nicht),
 - `unit`: `Cel`, `%`, `W`, `V`, `A` oder `kWh`,
 - `quality`, `freshness` (`fresh`, `stale`, `unknown`) und `observedAt`, nach denselben Regeln wie die
   [Zustandseinträge](plugins/matter/data-model.md#zustand); ein schlafendes Gerät bleibt innerhalb seines
@@ -81,6 +83,13 @@ Umrechnungen: Temperatur und Luftfeuchte kommen in Hundertsteln, der Batteriesta
 Spannung und Strom in Milliwatt, Millivolt und Milliampere, Energie in Milliwattstunden. Große Zähler kommen als
 Zeichenketten und behalten ihre Genauigkeit. Ein fehlerhafter Wert eines Attributs macht nur diesen Wert unbekannt;
 alles andere am Endpoint funktioniert weiter.
+
+### Erreichbarkeit
+
+Erreichbarkeit gehört zu dem Endpoint, der ein Reachable-Attribut hat: dem Root-Endpoint 0 (Basic Information) und
+jedem überbrückten Endpoint (Bridged Device Basic Information). Ein Node, der nicht erreichbar oder getrennt ist, ist
+nicht erreichbar, egal was das Attribut zuletzt meldete. Fehlt dem Root-Endpoint das optionale Attribut, entscheidet
+der Zustand seines Nodes. Die anderen Endpoints des Nodes zeigen nur das Profil `health`.
 
 ### Energiezähler
 
