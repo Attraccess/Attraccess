@@ -33,7 +33,7 @@ import {
 import { MatterStateService, type IngestStats } from './state.service';
 import { endpointView, healthView, nodeDetailView, nodeView } from './views';
 import type { StateEntryView } from './state-machine';
-import { PROFILE_CATALOGUE, type CapabilityState, type ProfileDefinition } from '../../shared/profiles';
+import { PROFILE_CATALOGUE, catalogueExport, type CapabilityState, type CatalogueProfile } from '../../shared/profiles';
 import type { z } from 'zod';
 
 /** `where` names the input in messages whose issue has no path: the body, the query or a path parameter. */
@@ -182,8 +182,8 @@ export class MatterDevicesController {
   /** The standard profile catalogue: keys, value types, units, constraints, command descriptors and label keys. */
   @Auth(...MATTER_OPERATIONS.profileCatalogue)
   @Get('profiles')
-  profileCatalogue(): { profiles: readonly ProfileDefinition[] } {
-    return { profiles: PROFILE_CATALOGUE };
+  profileCatalogue(): { profiles: CatalogueProfile[] } {
+    return { profiles: catalogueExport(PROFILE_CATALOGUE) };
   }
 
   @Auth(...MATTER_OPERATIONS.reconciliationStatus)

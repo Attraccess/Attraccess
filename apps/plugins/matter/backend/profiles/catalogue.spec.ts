@@ -5,6 +5,7 @@ import {
   PROFILE_GROUPS,
   PROFILE_KEYS,
   TESTED_BY_ATTRACCESS,
+  catalogueExport,
   primaryProfileOf,
   testedStatus,
 } from '../../shared/profiles';
@@ -63,5 +64,16 @@ describe('standard profile catalogue', () => {
     expect(testedStatus(1, 2, 'onOff', list)).toBe('tested_by_attraccess');
     expect(testedStatus(1, 2, 'battery', list)).toBe('not_tested');
     expect(testedStatus(null, null, 'onOff', list)).toBe('not_tested');
+  });
+
+  it('exports each profile with the products Attraccess tested it with', () => {
+    const list = [{ vendorId: 1, productId: 2, profileKey: 'onOff' as const }];
+    const exported = catalogueExport(PROFILE_CATALOGUE, list);
+    expect(exported.map((profile) => profile.key)).toEqual(PROFILE_CATALOGUE.map((profile) => profile.key));
+    expect(exported.find((profile) => profile.key === 'onOff')?.testedByAttraccess).toEqual([
+      { vendorId: 1, productId: 2 },
+    ]);
+    expect(exported.find((profile) => profile.key === 'battery')?.testedByAttraccess).toEqual([]);
+    expect(catalogueExport(PROFILE_CATALOGUE).every((profile) => profile.testedByAttraccess.length === 0)).toBe(true);
   });
 });

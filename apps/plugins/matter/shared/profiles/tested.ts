@@ -1,7 +1,7 @@
 // Products Attraccess tested with a profile. Filled by the physical acceptance matrix (ATT-1014). Informational only:
 // an untested product with the standard clusters gets the same profiles and is fully usable.
 import type { TestedStatus } from './capability-state';
-import type { ProfileKey } from './types';
+import type { ProfileDefinition, ProfileKey } from './types';
 
 export interface TestedProduct {
   vendorId: number;
@@ -10,6 +10,24 @@ export interface TestedProduct {
 }
 
 export const TESTED_BY_ATTRACCESS: readonly TestedProduct[] = [];
+
+/** A profile of the catalogue export, with the products Attraccess tested it with (the `tested` source). */
+export type CatalogueProfile = ProfileDefinition & {
+  testedByAttraccess: readonly { vendorId: number; productId: number }[];
+};
+
+/** The catalogue as `GET /matter/profiles` returns it: each definition with its tested products. */
+export function catalogueExport(
+  catalogue: readonly ProfileDefinition[],
+  list: readonly TestedProduct[] = TESTED_BY_ATTRACCESS,
+): CatalogueProfile[] {
+  return catalogue.map((profile) => ({
+    ...profile,
+    testedByAttraccess: list
+      .filter((entry) => entry.profileKey === profile.key)
+      .map(({ vendorId, productId }) => ({ vendorId, productId })),
+  }));
+}
 
 export function testedStatus(
   vendorId: number | null,

@@ -203,5 +203,7 @@ describe('Matter standard profiles on the device API', () => {
     const { profiles } = controller.profileCatalogue();
     expect(profiles.map((profile) => profile.key)).toContain('electricalEnergy');
     expect(profiles.every((profile) => profile.safetyClass === 'non_safety')).toBe(true);
+    // The tested source ships with the catalogue; it starts empty (ATT-1014 fills it).
+    expect(profiles.every((profile) => Array.isArray(profile.testedByAttraccess))).toBe(true);
   });
 });
