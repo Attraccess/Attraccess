@@ -170,7 +170,7 @@ export function MaintenanceManagement(props: Props) {
       id: 'endTime',
       header: t('table.columns.end'),
       sortable: true,
-      cell: (maintenance) => <MaintenanceEndDisplay maintenance={maintenance} now={now} />,
+      cell: (maintenance) => <MaintenanceEndDisplay maintenance={maintenance} now={now} fallback="—" />,
     },
     {
       id: 'reason',
@@ -259,7 +259,8 @@ export function MaintenanceManagement(props: Props) {
                 )}
               >
                 <div className="flex-1 min-w-0">
-                  <div className="text-foreground-700 text-xs whitespace-nowrap overflow-hidden text-ellipsis">
+                  {/* Wraps rather than truncates, so the Overdue chip after the end is never cut off. */}
+                  <div className="text-foreground-700 text-xs flex flex-wrap items-center gap-x-1">
                     <DateTimeDisplay date={maintenance.startTime} />
                     {maintenance.endTime && (
                       <>

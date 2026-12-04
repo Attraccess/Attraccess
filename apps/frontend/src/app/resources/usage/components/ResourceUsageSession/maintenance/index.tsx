@@ -7,22 +7,25 @@ import { MarkDoneModal } from '../../../../details/maintenance-management/mark-d
 import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Chip } from '@heroui/react';
 import { CheckCircleIcon } from 'lucide-react';
 import { useNow } from '../../../../../../hooks/useNow';
-import { isMaintenanceOverdue } from '../../../../../../utils/maintenanceState';
+import { isMaintenanceActive, isMaintenanceOverdue } from '../../../../../../utils/maintenanceState';
 
 import de from './de.json';
 import en from './en.json';
 
 interface Props {
   resourceId: number;
+  /** The time ResourceUsageSession decided by, so this lists exactly the maintenances that made it show. */
+  now: Date;
 }
 
 export function MaintenanceInProgressDisplay(props: Props) {
-  const { resourceId } = props;
+  const { resourceId, now } = props;
 
   const { t } = useTranslations({ en, de });
 
-  const { data: activeMaintenances } = useFindMaintenances(
-    { path: { resourceId }, query: { includeActive: true, includeUpcoming: false, includePast: false } },
+  // The same read as ResourceUsageSession (shared cache), polled so a finish elsewhere shows here.
+  const { data: maintenances } = useFindMaintenances(
+    { path: { resourceId }, query: { includeActive: true, includeUpcoming: true, includePast: false } },
     undefined,
     {
       refetchInterval: 5000,
@@ -31,11 +34,13 @@ export function MaintenanceInProgressDisplay(props: Props) {
 
   const { data: permissions } = useCanManageMaintenance({ path: { resourceId } });
 
-  const now = useNow();
+  const activeMaintenances = (maintenances?.data ?? []).filter((maintenance) => isMaintenanceActive(maintenance, now));
+  // Overdue needs a running clock; minute precision is plenty for it.
+  const clock = useNow(60_000);
 
   return (
     <div className="flex flex-col gap-4">
-      {(activeMaintenances?.data ?? []).map((maintenance) => (
+      {activeMaintenances.map((maintenance) => (
         <Alert status="warning" key={maintenance.id}>
           <AlertContent>
             <AlertTitle>{t('alert.title')}</AlertTitle>
@@ -49,7 +54,7 @@ export function MaintenanceInProgressDisplay(props: Props) {
                   <span>
                     {t('alert.expectedEnd')}: <DateTimeDisplay date={maintenance.endTime} />
                   </span>
-                  {isMaintenanceOverdue(maintenance, now) && (
+                  {isMaintenanceOverdue(maintenance, clock) && (
                     <Chip size="sm" variant="soft" color="warning">
                       {t('alert.overdue')}
                     </Chip>

@@ -10,9 +10,10 @@ let sessionError: unknown;
 let sessionPending: boolean;
 let maintenancePending: boolean;
 let now: Date;
+let maintenanceQuery: unknown;
 const running = { id: 1, startTime: '2030-01-01T00:00:00Z', endTime: null, completedAt: null };
 
-vi.mock('../../../../hooks/useNow', () => ({ useNow: () => now }));
+vi.mock('../../../../hooks/useMaintenanceNow', () => ({ useMaintenanceNow: () => now }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -37,7 +38,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     error: sessionError,
     isPending: sessionPending,
   }),
-  useFindMaintenances: () => ({ data: maintenanceData, isPending: maintenancePending }),
+  useFindMaintenances: (options: { query: unknown }) => {
+    maintenanceQuery = options.query;
+    return { data: maintenanceData, isPending: maintenancePending };
+  },
 }));
 
 const forbidden = () =>
@@ -55,6 +59,11 @@ describe('StatusChip', () => {
     sessionPending = false;
     maintenancePending = false;
     now = new Date('2030-06-01T12:00:00Z');
+  });
+
+  it('reads upcoming maintenances too, so it can flip at their start without a refetch', () => {
+    render(<StatusChip resourceId={1} />);
+    expect(maintenanceQuery).toEqual({ includeActive: true, includeUpcoming: true, includePast: false });
   });
 
   it('shows nothing while the session read is pending, not a provisional Available', () => {

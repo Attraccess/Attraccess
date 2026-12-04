@@ -55,7 +55,7 @@
       "endsIn": "ends in {{time}}",
       "startedAgo": "Started {{time}} ago",
       "createdBy": "by {{name}}",
-      "markDone": "Mark done",
+      "markDone": "Mark as done",
       "start": "Start",
       "end": "End",
       "expectedEnd": "Expected end",

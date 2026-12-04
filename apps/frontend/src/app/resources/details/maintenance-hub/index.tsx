@@ -4,8 +4,10 @@ import { Button, Spinner } from '@heroui/react';
 import { PlusIcon, ArrowLeft, CalendarClockIcon } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
+  MaintenanceSortField,
   ResourceMaintenance,
   ResourceType,
+  SortDirection,
   useCanManageMaintenance,
   useFindMaintenanceSchedules,
   useFindMaintenances,
@@ -23,6 +25,9 @@ import { ScheduleFormDrawer } from './schedule-form-drawer';
 import { ResourceMaintenanceUpsertModal } from '../maintenance-management/upsert';
 import de from './de.json';
 import en from './en.json';
+
+/** Enough for every unfinished maintenance of one resource, and the recent history. */
+const HUB_PAGE_SIZE = 100;
 
 export function MaintenanceHubPage() {
   const { id } = useParams<{ id: string }>();
@@ -42,10 +47,34 @@ export function MaintenanceHubPage() {
 
   const { data: schedules, isLoading: isLoadingSchedules } = useFindMaintenanceSchedules({ path: { resourceId } });
 
-  const { data: maintenancesEnvelope, isLoading: isLoadingMaintenances } = useFindMaintenances(
-    { path: { resourceId }, query: { includePast: true, includeActive: true, includeUpcoming: true } },
+  // Unfinished and finished maintenances are read separately, so a long history can never push a running
+  // maintenance (and its Mark as done button) off the page.
+  const { data: openEnvelope, isLoading: isLoadingMaintenances } = useFindMaintenances(
+    {
+      path: { resourceId },
+      query: { includeActive: true, includeUpcoming: true, includePast: false, limit: HUB_PAGE_SIZE },
+    },
     undefined,
     { refetchInterval: 10_000 },
+  );
+  const { data: pastEnvelope } = useFindMaintenances(
+    {
+      path: { resourceId },
+      query: {
+        includeActive: false,
+        includeUpcoming: false,
+        includePast: true,
+        limit: HUB_PAGE_SIZE,
+        sortBy: MaintenanceSortField.START_TIME,
+        sortDirection: SortDirection.DESC,
+      },
+    },
+    undefined,
+    { refetchInterval: 10_000 },
+  );
+  const maintenances = useMemo(
+    () => [...(openEnvelope?.data ?? []), ...(pastEnvelope?.data ?? [])],
+    [openEnvelope, pastEnvelope],
   );
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -65,7 +94,7 @@ export function MaintenanceHubPage() {
     const live: ResourceMaintenance[] = [];
     const upcoming: ResourceMaintenance[] = [];
     const past: ResourceMaintenance[] = [];
-    for (const m of maintenancesEnvelope?.data ?? []) {
+    for (const m of maintenances) {
       // Only finishing ends a maintenance; its expected end does not.
       if (isMaintenanceActive(m, now)) live.push(m);
       else if (isMaintenanceUpcoming(m, now)) upcoming.push(m);
@@ -74,7 +103,7 @@ export function MaintenanceHubPage() {
     upcoming.sort((a, b) => +new Date(a.startTime) - +new Date(b.startTime));
     past.sort((a, b) => +new Date(b.startTime) - +new Date(a.startTime));
     return { live, upcoming, past };
-  }, [maintenancesEnvelope, now]);
+  }, [maintenances, now]);
 
   if (isLoadingResource || isLoadingPerms) {
     return (
@@ -125,7 +154,7 @@ export function MaintenanceHubPage() {
         </Button>
       </div>
 
-      <StatStrip schedules={schedules ?? []} maintenances={maintenancesEnvelope?.data ?? []} now={now} />
+      <StatStrip schedules={schedules ?? []} maintenances={maintenances} now={now} />
 
       {isLoadingMaintenances ? null : (
         <LiveSection resourceId={resourceId} liveMaintenances={partitioned.live} now={now} />

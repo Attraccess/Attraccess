@@ -23,7 +23,7 @@ const {
   liveUpdate: { onUpdate: undefined as undefined | ((data: Record<string, unknown>) => void) },
   invalidateQueries: vi.fn(),
   loading: { activeSession: false, canControl: false, introducers: false, maintenances: false },
-  maintenances: { value: [] as Array<Record<string, unknown>> },
+  maintenances: { value: [] as Array<Record<string, unknown>>, query: undefined as unknown },
   clock: { now: new Date('2030-06-01T12:00:00Z') },
 }));
 
@@ -73,7 +73,7 @@ vi.mock('../OtherUserSessionDisplay', () => ({
 }));
 vi.mock('../RetrainingStatusBanner', () => ({ RetrainingStatusBanner: () => null }));
 vi.mock('./maintenance', () => ({ MaintenanceInProgressDisplay: () => <div data-testid="maintenance-in-progress" /> }));
-vi.mock('../../../../../hooks/useNow', () => ({ useNow: () => clock.now }));
+vi.mock('../../../../../hooks/useMaintenanceNow', () => ({ useMaintenanceNow: () => clock.now }));
 vi.mock('../../../details/maintenance-management/request', () => ({ RequestMaintenanceButton: () => null }));
 vi.mock('../../../details/maintenance-management/instant', () => ({ InstantMaintenanceButton: () => null }));
 
@@ -106,7 +106,10 @@ vi.mock('@attraccess/react-query-client', async () => ({
     'activeSession',
     { resourceId },
   ],
-  useFindMaintenances: () => ({ data: { data: maintenances.value }, isLoading: loading.maintenances }),
+  useFindMaintenances: (options: { query: unknown }) => {
+    maintenances.query = options.query;
+    return { data: { data: maintenances.value }, isLoading: loading.maintenances };
+  },
   UseResourceUsageGetHistoryKeyFn: (params: unknown) => ['history', params],
   useGetProjectUsageHistoryKey: 'projectHistory',
   useGetProjectUsageStatsKey: 'projectStats',
@@ -145,6 +148,8 @@ describe('ResourceUsageSession routing', () => {
     const { rerender } = renderSession(SupervisionMode.SUPERVISION_ALLOWED);
     expect(screen.getByTestId('start-controls')).toBeInTheDocument();
     expect(screen.queryByTestId('maintenance-in-progress')).not.toBeInTheDocument();
+    // Upcoming ones are read too, so the flip needs no refetch.
+    expect(maintenances.query).toEqual({ includeActive: true, includeUpcoming: true, includePast: false });
 
     clock.now = new Date('2030-06-01T12:00:30Z');
     rerender(<ResourceUsageSession resourceId={7} resource={createMockResource({ id: 7 })} />);

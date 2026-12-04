@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({
     onClose: () => void;
   },
   create: vi.fn(),
+  queries: [] as Record<string, unknown>[],
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -30,7 +31,12 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useGetOneResourceById: () => ({ data: state.resource, isLoading: state.loading, error: state.error }),
   useCanManageMaintenance: () => ({ data: { canManage: state.allowed } }),
   useFindMaintenanceSchedules: () => ({ data: [] }),
-  useFindMaintenances: () => ({ data: { data: state.maintenances } }),
+  useFindMaintenances: (options: { query: { includePast?: boolean } }) => {
+    state.queries.push(options.query);
+    // The hub reads unfinished and finished maintenances separately.
+    const finished = options.query.includePast === true;
+    return { data: { data: state.maintenances.filter((m) => !!m.completedAt === finished) } };
+  },
 }));
 vi.mock('../../../../hooks/useNow', () => ({ useNow: () => new Date('2026-09-01T12:00:00Z') }));
 vi.mock('./stat-strip', () => ({ StatStrip: () => null }));
@@ -93,6 +99,7 @@ beforeEach(() => {
     live: [],
     upcoming: [],
     history: [],
+    queries: [],
   });
 });
 afterEach(cleanup);
@@ -156,4 +163,13 @@ it('opens creation and editing with the correct resource and operating-duration 
   expect(state.drawer.isOpen).toBe(false);
   fireEvent.click(screen.getByText('Edit schedule'));
   expect(state.drawer).toMatchObject({ isOpen: true, scheduleId: 4 });
+});
+it('reads unfinished maintenances apart from the history, so a long history cannot hide a running one', () => {
+  show();
+  expect(state.queries).toContainEqual(
+    expect.objectContaining({ includeActive: true, includeUpcoming: true, includePast: false }),
+  );
+  expect(state.queries).toContainEqual(
+    expect.objectContaining({ includeActive: false, includeUpcoming: false, includePast: true, sortDirection: 'desc' }),
+  );
 });

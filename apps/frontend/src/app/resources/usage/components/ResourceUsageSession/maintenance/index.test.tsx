@@ -34,7 +34,7 @@ describe('MaintenanceInProgressDisplay', () => {
 
   it('labels the end of an unfinished maintenance as the expected end, not as its end', () => {
     maintenances.value = [{ ...started, endTime: '2030-06-01T14:00:00Z' }];
-    render(<MaintenanceInProgressDisplay resourceId={7} />);
+    render(<MaintenanceInProgressDisplay resourceId={7} now={clock.now} />);
 
     expect(screen.getByText('alert.since', { exact: false })).toHaveTextContent('2030-06-01T10:00:00Z');
     expect(screen.getByText('alert.expectedEnd', { exact: false })).toHaveTextContent('2030-06-01T14:00:00Z');
@@ -43,16 +43,27 @@ describe('MaintenanceInProgressDisplay', () => {
 
   it('marks a passed expected end as overdue while the maintenance is still running', () => {
     maintenances.value = [{ ...started, endTime: '2030-06-01T11:00:00Z' }];
-    render(<MaintenanceInProgressDisplay resourceId={7} />);
+    render(<MaintenanceInProgressDisplay resourceId={7} now={clock.now} />);
 
     expect(screen.getByText('alert.overdue')).toBeInTheDocument();
   });
 
   it('shows no end at all when no expected end is known', () => {
     maintenances.value = [{ ...started, endTime: null }];
-    render(<MaintenanceInProgressDisplay resourceId={7} />);
+    render(<MaintenanceInProgressDisplay resourceId={7} now={clock.now} />);
 
     expect(screen.getByText('alert.since', { exact: false })).toBeInTheDocument();
     expect(screen.queryByText('alert.expectedEnd', { exact: false })).not.toBeInTheDocument();
+  });
+
+  it('lists only the maintenances that have started, by the time its parent decided with', () => {
+    maintenances.value = [
+      { ...started, endTime: null },
+      { ...started, id: 2, startTime: '2030-06-01T13:00:00Z', reason: 'Not yet' },
+    ];
+    render(<MaintenanceInProgressDisplay resourceId={7} now={clock.now} />);
+
+    expect(screen.getByText('Belt change')).toBeInTheDocument();
+    expect(screen.queryByText('Not yet')).not.toBeInTheDocument();
   });
 });

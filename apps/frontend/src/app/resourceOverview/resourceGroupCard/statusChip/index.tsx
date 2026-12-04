@@ -3,7 +3,7 @@ import { useFindMaintenances, useResourceUsageGetActiveSession } from '@attracce
 import { Chip } from '@heroui/react';
 import { useMemo } from 'react';
 import { isForbiddenError } from '../../../../api/isForbiddenError';
-import { useNow } from '../../../../hooks/useNow';
+import { useMaintenanceNow } from '../../../../hooks/useMaintenanceNow';
 import { isMaintenanceActive } from '../../../../utils/maintenanceState';
 
 import en from './en.json';
@@ -28,7 +28,7 @@ export function StatusChip(props: Readonly<Props>) {
     path: { resourceId },
     query: { includeActive: true, includeUpcoming: true, includePast: false },
   });
-  const now = useNow();
+  const now = useMaintenanceNow(maintenances?.data);
 
   const maxSessions = session?.maxParallelSessions ?? 1;
   const sessionCount = session?.activeSessionCount ?? (session?.usage ? 1 : 0);

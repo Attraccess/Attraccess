@@ -32,7 +32,7 @@ import { FlatSection } from '../../../../../components/flatSection';
 import { RequestMaintenanceButton } from '../../../details/maintenance-management/request';
 import { InstantMaintenanceButton } from '../../../details/maintenance-management/instant';
 import { sessionStartOf } from '../../sessionDuration';
-import { useNow } from '../../../../../hooks/useNow';
+import { useMaintenanceNow } from '../../../../../hooks/useMaintenanceNow';
 import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
 
 // A plugin's start-blocked answer may have changed (e.g. a booking began or ended). Only that one query depends on
@@ -129,7 +129,7 @@ export function ResourceUsageSession({
     path: { resourceId },
     query: { includeActive: true, includeUpcoming: true, includePast: false },
   });
-  const now = useNow();
+  const now = useMaintenanceNow(maintenances?.data);
   const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
 
   // Wait for the maintenance read too, so start controls never flash up on a resource under maintenance.
@@ -157,7 +157,7 @@ export function ResourceUsageSession({
       return (
         <>
           {!canStartSession && <IntroductionRequiredDisplay resourceId={resourceId} />}
-          <MaintenanceInProgressDisplay resourceId={resourceId} />
+          <MaintenanceInProgressDisplay resourceId={resourceId} now={now} />
         </>
       );
     }
