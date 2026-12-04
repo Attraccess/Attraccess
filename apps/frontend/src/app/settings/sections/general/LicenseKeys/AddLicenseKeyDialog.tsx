@@ -63,12 +63,15 @@ function AddLicenseKeyForm({ onClose }: Readonly<{ onClose: () => void }>) {
             label={t('add.inputLabel')}
             description={t('add.inputDescription')}
             autoComplete="off"
-            isDisabled={isPending}
+            // Read-only, not disabled: a disabled field would drop the focus, also after a rejected key.
+            isReadOnly={isPending}
             value={licenseKey}
             onChange={setLicenseKey}
           />
           {error ? (
-            <StatusAlert status="danger">{addLicenseKeyErrorText(t, tExists, error as Error)}</StatusAlert>
+            <div role="alert">
+              <StatusAlert status="danger">{addLicenseKeyErrorText(t, tExists, error as Error)}</StatusAlert>
+            </div>
           ) : null}
         </Form>
       </ModalBody>

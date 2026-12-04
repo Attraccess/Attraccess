@@ -2,6 +2,9 @@ import { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
 import { getApiErrorCode, getApiErrorMessage } from '../../../../../utils/apiError';
 
+/** A missing limit, 0 and -1 mean unlimited; so does the API's null for an infinite one. */
+export const limitValue = (limit: unknown) => (typeof limit === 'number' && limit > 0 ? limit : undefined);
+
 /** The translated reason a key is invalid; the server's text for one without a translation. */
 export function licenseReasonText(t: TFunction, tExists: TExists, reason: string | undefined): string {
   if (!reason) return '';

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { addLicenseKey, LicenseKeyDto, listLicenseKeys, removeLicenseKey } from '@attraccess/react-query-client';
 import { COMMUNITY_LICENSE_KEY } from '../../../../../components/CommunityLicenseButton';
 import { LicenseKeys } from '.';
@@ -87,7 +88,10 @@ describe('LicenseKeys', () => {
       return undefined as never;
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    useTranslationState.getState().setLanguage('en');
+  });
 
   it('shows each key with its kind, modules, limits and state', async () => {
     renderKeys();
@@ -104,6 +108,16 @@ describe('LicenseKeys', () => {
     expect(rowOf(expired.id)).toHaveTextContent('Invalid');
     expect(rowOf(expired.id)).toHaveTextContent('Expired');
     expect(rowOf(expired.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('writes the expiry date in the app language and says only once that a key expired', async () => {
+    useTranslationState.getState().setLanguage('de');
+    stored = [{ ...expired, expiresAt: '2020-03-04T12:00:00.000Z' }];
+    renderKeys();
+    await screen.findByText(expired.id);
+
+    expect(rowOf(expired.id)).toHaveTextContent('Abgelaufen am 04.03.2020');
+    expect(within(rowOf(expired.id)).queryByText('Abgelaufen')).toBeNull();
   });
 
   it('lists the keys in the order they were added and sorts them by a column', async () => {
@@ -123,6 +137,8 @@ describe('LicenseKeys', () => {
     await userEvent.click(within(rowOf(reservations.id)).getByRole('button', { name: /actions for/i }));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
     expect(removeLicenseKey).not.toHaveBeenCalled();
+    // Several keys share a kind, so the question names the one it is about.
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(`Key: Commercial (${reservations.id})`);
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
 
     await waitFor(() => expect(screen.queryByText(reservations.id)).toBeNull());
@@ -169,6 +185,8 @@ describe('LicenseKeys', () => {
 
     expect(await within(dialog).findByText(text)).toBeInTheDocument();
     expect(within(dialog).getByLabelText('License key')).toHaveValue('bad');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(text);
+    expect(within(dialog).getByLabelText('License key')).toHaveFocus();
   });
 
   it('adds the community key after its confirmation, and offers it only while it is not stored', async () => {

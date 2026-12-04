@@ -27,7 +27,7 @@ export function LicenseKeys() {
       toast.success({ title: t('add.success') });
     },
     onError(error) {
-      toast.error({ title: addLicenseKeyErrorText(t, tExists, error as Error) });
+      toast.error({ title: t('add.failed'), description: addLicenseKeyErrorText(t, tExists, error as Error) });
     },
   });
   const { mutateAsync: removeKey } = useRemoveLicenseKey(undefined, {

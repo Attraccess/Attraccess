@@ -42,9 +42,11 @@
     "inputDescription": "The key is verified before it is saved.",
     "submit": "Add",
     "cancel": "Cancel",
-    "success": "License key added"
+    "success": "License key added",
+    "failed": "The license key could not be added"
   },
   "remove": {
+    "target": "Key: {{kind}} ({{id}})",
     "action": "Remove",
     "title": "Remove license key?",
     "message": "Its modules and usage limits are no longer available, unless another key grants them. The key cannot be shown again, so you need to keep a copy to add it later.",

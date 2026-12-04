@@ -1,4 +1,3 @@
-import { Chip } from '@heroui/react';
 import { Trash2 } from 'lucide-react';
 import {
   DataTable,
@@ -8,14 +7,11 @@ import {
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { LicenseKeyDto } from '@attraccess/react-query-client';
-import { licenseReasonText } from './licenseKeyText';
+import { LicenseKeyLimits } from './LicenseKeyLimits';
+import { LicenseKeyStatus } from './LicenseKeyStatus';
+import { limitValue } from './licenseKeyText';
 import en from './en.json';
 import de from './de.json';
-
-const KNOWN_LIMITS = ['users', 'resources'];
-
-/** A missing limit, 0 and -1 mean unlimited; so does the API's null for an infinite one. */
-const limitValue = (limit: unknown) => (typeof limit === 'number' && limit > 0 ? limit : undefined);
 
 interface LicenseKeyTableProps {
   /** In the order the keys were added; undefined while loading or after a failed load. */
@@ -27,14 +23,10 @@ interface LicenseKeyTableProps {
 }
 
 export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Readonly<LicenseKeyTableProps>) {
-  const { t, tExists } = useTranslations({ en, de });
+  const { t } = useTranslations({ en, de });
 
-  const limitsOf = (usageLimits: Record<string, unknown>) =>
-    [...new Set([...KNOWN_LIMITS, ...Object.keys(usageLimits)])].map((name) => {
-      const label = tExists(`limits.${name}`) ? t(`limits.${name}`) : name;
-      return { name, text: `${label}: ${limitValue(usageLimits[name]) ?? t('limits.unlimited')}` };
-    });
-
+  // On narrow screens the modules and limits columns are hidden, so that the status stays in view; the first column
+  // lists them instead.
   const columns: DataTableColumn<LicenseKeyDto>[] = [
     {
       id: 'key',
@@ -46,12 +38,21 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
         <div className="flex flex-col">
           <span>{t(`kind.${licenseKey.kind}`)}</span>
           <span className="font-mono text-xs text-muted">{licenseKey.id}</span>
+          {licenseKey.valid && (
+            <>
+              <span className="mt-1 text-xs sm:hidden">{licenseKey.modules.join(', ')}</span>
+              <div className="mt-1 text-xs text-muted lg:hidden">
+                <LicenseKeyLimits usageLimits={licenseKey.usageLimits} />
+              </div>
+            </>
+          )}
         </div>
       ),
     },
     {
       id: 'modules',
       header: t('columns.modules'),
+      className: 'hidden sm:table-cell',
       sortable: true,
       sortValue: (licenseKey) => licenseKey.modules.join(', '),
       cell: (licenseKey) => licenseKey.modules.join(', ') || '—',
@@ -59,39 +60,19 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
     {
       id: 'limits',
       header: t('columns.limits'),
+      className: 'hidden lg:table-cell',
       sortable: true,
       // By the user limit; unlimited ranks highest, an invalid key has none.
       sortValue: (licenseKey) =>
         licenseKey.valid ? (limitValue(licenseKey.usageLimits['users']) ?? Number.MAX_SAFE_INTEGER) : undefined,
-      cell: (licenseKey) =>
-        licenseKey.valid
-          ? limitsOf(licenseKey.usageLimits).map((limit) => (
-              <div key={limit.name} className="whitespace-nowrap">
-                {limit.text}
-              </div>
-            ))
-          : '—',
+      cell: (licenseKey) => (licenseKey.valid ? <LicenseKeyLimits usageLimits={licenseKey.usageLimits} /> : '—'),
     },
     {
       id: 'status',
       header: t('columns.status'),
       sortable: true,
       sortValue: (licenseKey) => t(licenseKey.valid ? 'status.valid' : 'status.invalid'),
-      cell: (licenseKey) => (
-        <div className="flex flex-col items-start gap-1">
-          <Chip color={licenseKey.valid ? 'success' : 'danger'}>
-            {t(licenseKey.valid ? 'status.valid' : 'status.invalid')}
-          </Chip>
-          {!licenseKey.valid && <span>{licenseReasonText(t, tExists, licenseKey.reason)}</span>}
-          {licenseKey.expiresAt && (
-            <span className="text-xs text-muted">
-              {t(new Date(licenseKey.expiresAt) < new Date() ? 'status.expired' : 'status.expires', {
-                date: new Date(licenseKey.expiresAt).toLocaleDateString(),
-              })}
-            </span>
-          )}
-        </div>
-      ),
+      cell: (licenseKey) => <LicenseKeyStatus licenseKey={licenseKey} />,
     },
     {
       id: 'actions',
@@ -109,7 +90,14 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
               onPress: () => onRemove(licenseKey.id),
               confirm: {
                 title: t('remove.title'),
-                message: t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message'),
+                message: (
+                  <span className="flex flex-col gap-2">
+                    <span className="font-medium">
+                      {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
+                    </span>
+                    <span>{t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}</span>
+                  </span>
+                ),
                 confirmDataCy: 'license-key-remove-confirm',
               },
               'data-cy': `license-key-remove-${licenseKey.id}`,

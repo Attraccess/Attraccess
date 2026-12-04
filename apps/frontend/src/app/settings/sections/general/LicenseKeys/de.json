@@ -12,7 +12,7 @@
     "status": "Status"
   },
   "kind": {
-    "nonProfit": "Community / gemeinnützig",
+    "nonProfit": "Community / Non-Profit",
     "commercial": "Kommerziell"
   },
   "limits": {
@@ -42,9 +42,11 @@
     "inputDescription": "Der Schlüssel wird vor dem Speichern geprüft.",
     "submit": "Hinzufügen",
     "cancel": "Abbrechen",
-    "success": "Lizenzschlüssel hinzugefügt"
+    "success": "Lizenzschlüssel hinzugefügt",
+    "failed": "Der Lizenzschlüssel konnte nicht hinzugefügt werden"
   },
   "remove": {
+    "target": "Schlüssel: {{kind}} ({{id}})",
     "action": "Entfernen",
     "title": "Lizenzschlüssel entfernen?",
     "message": "Seine Module und Nutzungsgrenzen stehen nicht mehr zur Verfügung, außer ein anderer Schlüssel gewährt sie. Der Schlüssel kann nicht erneut angezeigt werden; bewahre eine Kopie auf, um ihn später wieder hinzuzufügen.",
