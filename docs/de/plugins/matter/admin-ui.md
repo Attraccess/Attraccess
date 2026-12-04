@@ -60,6 +60,35 @@ Der Rest der Seite bleibt nutzbar: Die Geräteliste zeigt, was Attraccess zuletz
 betrifft nur den Bereich, zu dem sie gehört. Sollte die ganze Matter-Seite einmal abstürzen, fängt Attraccess das ab; der
 Rest der Anwendung arbeitet weiter.
 
+## Matter einrichten
+
+Geräte treten der eigenen Matter-Netzwerkidentität von Attraccess bei, der **Fabric**. Bei einer frischen Installation
+gibt es noch keine. Solange der Sidecar verbunden ist, aber keine Fabric hat, erscheint unter dem Verbindungsbanner auf
+jedem Tab außer Infrastruktur und Inbetriebnahme (dort bieten die Fabric-Karte und der Hinweis der Inbetriebnahme
+dasselbe) ein Banner **Zuerst Matter einrichten**.
+Benutzer mit `matter.devices.manage` erhalten **Matter einrichten**, das den Einrichtungsdialog an Ort und Stelle öffnet:
+Sie bleiben auf dem Tab, auf dem Sie waren. Alle anderen lesen, dass ein Administrator mit **Matter-Geräte verwalten**
+die Einrichtung übernehmen muss.
+
+Der Einrichtungsdialog erklärt die Fabric und bietet zwei Wege:
+
+- **Neu einrichten** legt eine neue Fabric an. Nach einer ausdrücklichen Bestätigung (**Anlegen**) legt Attraccess die
+  Fabric, einen Wiederherstellungsschlüssel und das erste Backup an und zeigt den Wiederherstellungsschlüssel einmal an.
+  Der Dialog lässt sich erst schließen, wenn Sie bestätigt haben, dass Sie den Schlüssel gesichert haben. Gab es schon
+  einen Wiederherstellungsschlüssel, entfällt dieser Schritt.
+- **Aus Backup wiederherstellen** öffnet den Wiederherstellungsassistenten, zum Beispiel nach einer Neuinstallation. Ist
+  keine Wiederherstellung möglich (etwa über eine unverschlüsselte Verbindung), ist die Option mit Begründung
+  deaktiviert.
+
+Das Öffnen oder Schließen des Dialogs legt nichts an; nichts wird je automatisch angelegt oder wiederhergestellt. Danach
+verschwindet das Banner, und der Tab Inbetriebnahme zeigt den Ablauf ohne Neuladen.
+
+Die Reihenfolge folgt dem, was zuerst behoben werden muss: Solange der Sidecar nicht verbunden ist, erscheint nur das
+Verbindungsbanner. Muss die Fabric wiederhergestellt werden, führt ein Banner **Matter muss wiederhergestellt werden** zur
+Wiederherstellung auf der Infrastruktur (**Wiederherstellung öffnen**, für Benutzer, die nur lesen dürfen, **Infrastruktur
+öffnen**); eine neue Fabric bietet es nie an. Siehe
+[Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+
 ## Geräte
 
 Die Liste zeigt jedes Gerät mit Name (oder Produktname und Node-ID), Lebenszyklus-Zustand, Erreichbarkeit, Hersteller und
@@ -109,7 +138,8 @@ Einstellungen, sagt Ihnen das Formular das, behält Ihre Änderungen und verlang
 So wird nichts stillschweigend überschrieben. **CA-Zertifikat entfernen** lässt sich bis zum Speichern rückgängig machen.
 Das Token wird nach dem Speichern nie wieder angezeigt. Alles Weitere zur Verbindung steht in
 [Matter: Betriebsanleitung](plugins/matter/operator.md), Fabric und Backups in
-[Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+[Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md). Ohne Fabric bietet die Fabric-Karte **Matter
+einrichten** an, das denselben Einrichtungsdialog wie das Banner öffnet.
 
 ## Thread-Netzwerk, Inbetriebnahme und Software-Updates
 
@@ -120,7 +150,9 @@ Jeder sagt das, ausgehend von dem, was der Sidecar meldet (Funktionsfamilien `th
   2,4-GHz-Band teilen. Bereiche für Dataset, Border Router, Radio-Co-Prozessoren und SMLIGHT-Diagnose sind Platzhalter.
 - **Inbetriebnahme** ist ein geführter Ablauf auf einer eigenen Seite: Gerät vorbereiten, Code eingeben oder scannen,
   Fortschritt verfolgen, Gerät benennen. Meldet der Sidecar die Familie `commissioning` nicht, sagt der Tab das und bietet
-  keine Eingabe an. Teilen, das Entfernen aus der Fabric und die weiteren Administratoren eines Geräts stehen nicht in
+  keine Eingabe an. Die Code-Eingabe erscheint erst, wenn es eine Fabric gibt: Ohne Fabric erklärt der Tab den Grund und
+  bietet **Matter einrichten** an (oder nennt, wer das übernehmen muss); ist der Sidecar nicht verbunden oder muss die
+  Fabric wiederhergestellt werden, sagt er das stattdessen. Teilen, das Entfernen aus der Fabric und die weiteren Administratoren eines Geräts stehen nicht in
   diesem Tab, sondern auf der Seite des Geräts selbst. Siehe
   [Inbetriebnahme, Teilen und Entfernen](plugins/matter/commissioning.md).
 - **Software-Updates** listet die Software, die jedes Gerät gerade nutzt. Updates finden, freigeben und einspielen kommt
