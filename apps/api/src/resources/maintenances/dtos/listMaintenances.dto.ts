@@ -31,7 +31,7 @@ export class ListMaintenancesDto extends SortOptionsDto(MAINTENANCE_SORT_FIELDS,
   limit?: number = 10;
 
   @ApiProperty({
-    description: 'Include upcoming maintenances (start time in the future)',
+    description: 'Include upcoming maintenances (start time in the future, not finished)',
     example: true,
     required: false,
     default: true,
@@ -43,7 +43,7 @@ export class ListMaintenancesDto extends SortOptionsDto(MAINTENANCE_SORT_FIELDS,
   includeUpcoming?: boolean = true;
 
   @ApiProperty({
-    description: 'Include active maintenances (currently ongoing)',
+    description: 'Include active maintenances (started and not finished, whatever the expected end says)',
     example: true,
     required: false,
     default: true,
@@ -55,7 +55,7 @@ export class ListMaintenancesDto extends SortOptionsDto(MAINTENANCE_SORT_FIELDS,
   includeActive?: boolean = true;
 
   @ApiProperty({
-    description: 'Include past maintenances (already finished)',
+    description: 'Include past maintenances (finished)',
     example: false,
     required: false,
     default: false,

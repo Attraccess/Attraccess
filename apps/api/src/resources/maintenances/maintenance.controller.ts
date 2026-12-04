@@ -222,7 +222,9 @@ export class ResourceMaintenanceController {
   @ApiOperation({
     summary: 'Mark a maintenance as done',
     description:
-      'Finish an active maintenance (set end time, completedAt, completedBy). Only maintenance users can call this.',
+      'Finish an active (started, not yet finished) maintenance, before or after its expected end. Sets completedAt, ' +
+      'completedBy and endTime to now, so the actual end replaces the estimate. Only finishing ends a maintenance; ' +
+      'its endTime never does. Only maintenance users can call this.',
     operationId: 'finishMaintenance',
   })
   @ApiParam({
@@ -242,7 +244,7 @@ export class ResourceMaintenanceController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Bad request - maintenance is already finished',
+    description: 'Bad request - maintenance is already finished or has not started yet',
   })
   @ApiResponse({
     status: 401,

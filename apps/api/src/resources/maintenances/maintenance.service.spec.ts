@@ -183,12 +183,51 @@ describe('MaintenanceService', () => {
     });
 
     it('should throw error if maintenance already finished', async () => {
-      fixture.store.findById.mockResolvedValue({ ...fixture.mockMaintenance, endTime: new Date() });
+      fixture.store.findById.mockResolvedValue({
+        ...fixture.mockMaintenance,
+        endTime: new Date('2025-01-02T00:00:00.000Z'),
+        completedAt: new Date('2025-01-02T00:00:00.000Z'),
+      });
 
       await expect(fixture.service.finishMaintenance(1)).rejects.toThrow(
         new BadRequestException('Maintenance is already finished'),
       );
       expect(fixture.store.markFinished).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a future expected end', new Date(Date.now() + 2 * 24 * 3600_000)],
+      ['an expected end that has passed', new Date(Date.now() - 3600_000)],
+    ])('finishes an active maintenance with %s, using one time for the actual end', async (_label, endTime) => {
+      fixture.store.findById.mockResolvedValue({
+        ...fixture.mockMaintenance,
+        startTime: new Date(Date.now() - 26 * 3600_000),
+        endTime,
+        completedAt: null,
+      });
+      fixture.store.markFinished.mockResolvedValue(fixture.mockMaintenance);
+      const before = Date.now();
+
+      await fixture.service.finishMaintenance(1, { userId: 5 });
+
+      const [, completedAt] = fixture.store.markFinished.mock.calls[0];
+      expect(completedAt.getTime()).toBeGreaterThanOrEqual(before);
+      expect(completedAt.getTime()).toBeLessThanOrEqual(Date.now());
+      expect(fixture.store.markFinished).toHaveBeenCalledWith(1, completedAt, 5);
+    });
+
+    it('refuses to finish a maintenance that has not started yet', async () => {
+      fixture.store.findById.mockResolvedValue({
+        ...fixture.mockMaintenance,
+        startTime: new Date(Date.now() + 3600_000),
+        completedAt: null,
+      });
+
+      await expect(fixture.service.finishMaintenance(1)).rejects.toThrow(
+        new BadRequestException('Maintenance has not started yet'),
+      );
+      expect(fixture.store.markFinished).not.toHaveBeenCalled();
+      expect(fixture.eventEmitter.emit).not.toHaveBeenCalled();
     });
   });
 

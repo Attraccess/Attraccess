@@ -90,7 +90,7 @@ describe('maintenance stores on real PostgreSQL', () => {
       );
     });
 
-    it('filters upcoming, active and past maintenances and pages them soonest first', async () => {
+    it('filters upcoming, active and past maintenances by completedAt, not endTime, and pages them soonest first', async () => {
       const now = new Date('2030-06-01T00:00:00Z');
       const make = (startTime: string, endTime: string | null) =>
         maintenance.createManual({
@@ -99,9 +99,13 @@ describe('maintenance stores on real PostgreSQL', () => {
           endTime: endTime ? new Date(endTime) : null,
           reason: startTime,
         });
-      await make('2030-07-01T00:00:00Z', null);
-      await make('2030-05-01T00:00:00Z', null);
-      await make('2030-04-01T00:00:00Z', '2030-04-02T00:00:00Z');
+      await make('2030-07-01T00:00:00Z', '2030-07-02T00:00:00Z'); // upcoming
+      await make('2030-06-01T00:00:00Z', null); // starts exactly now: active
+      await make('2030-05-01T00:00:00Z', null); // active, open-ended
+      await make('2030-05-15T00:00:00Z', '2030-08-01T00:00:00Z'); // active, expected end ahead
+      await make('2030-04-01T00:00:00Z', '2030-04-02T00:00:00Z'); // active, expected end passed (overdue)
+      const done = await make('2030-03-01T00:00:00Z', '2030-09-01T00:00:00Z');
+      await maintenance.markFinished(done.id, new Date('2030-03-02T00:00:00Z')); // past, finished early
 
       const page = (flags: Partial<{ includeUpcoming: boolean; includeActive: boolean; includePast: boolean }>) =>
         maintenance.page(resourceId, {
@@ -113,15 +117,27 @@ describe('maintenance stores on real PostgreSQL', () => {
           skip: 0,
           take: 10,
         });
+      const reasons = async (flags: Parameters<typeof page>[0]) => (await page(flags)).data.map((m) => m.reason);
 
-      expect((await page({ includeUpcoming: true })).data.map((m) => m.reason)).toEqual(['2030-07-01T00:00:00Z']);
-      expect((await page({ includeActive: true })).data.map((m) => m.reason)).toEqual(['2030-05-01T00:00:00Z']);
-      expect((await page({ includePast: true })).data.map((m) => m.reason)).toEqual(['2030-04-01T00:00:00Z']);
-      const all = await page({ includeUpcoming: true, includeActive: true, includePast: true });
-      expect(all.total).toBe(3);
-      expect(all.data.map((m) => m.reason)).toEqual([
+      expect(await reasons({ includeUpcoming: true })).toEqual(['2030-07-01T00:00:00Z']);
+      expect(await reasons({ includeActive: true })).toEqual([
         '2030-04-01T00:00:00Z',
         '2030-05-01T00:00:00Z',
+        '2030-05-15T00:00:00Z',
+        '2030-06-01T00:00:00Z',
+      ]);
+      expect(await reasons({ includePast: true })).toEqual(['2030-03-01T00:00:00Z']);
+      // Each row falls into exactly one class: the three filters partition the list.
+      expect((await page({ includeUpcoming: true, includeActive: true })).total).toBe(5);
+      expect((await page({ includeActive: true, includePast: true })).total).toBe(5);
+      const all = await page({ includeUpcoming: true, includeActive: true, includePast: true });
+      expect(all.total).toBe(6);
+      expect(all.data.map((m) => m.reason)).toEqual([
+        '2030-03-01T00:00:00Z',
+        '2030-04-01T00:00:00Z',
+        '2030-05-01T00:00:00Z',
+        '2030-05-15T00:00:00Z',
+        '2030-06-01T00:00:00Z',
         '2030-07-01T00:00:00Z',
       ]);
       expect(
@@ -189,8 +205,71 @@ describe('maintenance stores on real PostgreSQL', () => {
       const finished = await maintenance.markFinished(created.id, new Date('2021-01-01T00:00:00Z'), userId);
 
       expect(finished.endTime).toEqual(new Date('2021-01-01T00:00:00Z'));
+      expect(finished.completedAt).toEqual(new Date('2021-01-01T00:00:00Z'));
       expect(finished.completedByUser?.username).toBe('alice');
       expect(await maintenance.hasActive({ resourceId }, new Date())).toBe(false);
+      expect(await maintenance.activeResourceIds([resourceId], new Date())).toEqual(new Set());
+    });
+
+    it.each([
+      ['an expected end in the future', '2099-01-01T00:00:00Z'],
+      ['an expected end that has passed', '2020-01-02T00:00:00Z'],
+    ])('treats a started, unfinished maintenance with %s as active', async (_label, endTime) => {
+      await maintenance.createManual({
+        resourceId,
+        startTime: new Date('2020-01-01T00:00:00Z'),
+        endTime: new Date(endTime),
+        reason: null,
+      });
+
+      expect(await maintenance.hasActive({ resourceId }, new Date())).toBe(true);
+      expect(await maintenance.activeResourceIds([resourceId], new Date())).toEqual(new Set([resourceId]));
+    });
+
+    it('does not treat an upcoming maintenance as active', async () => {
+      await maintenance.createManual({
+        resourceId,
+        startTime: new Date('2099-01-01T00:00:00Z'),
+        endTime: null,
+        reason: null,
+      });
+
+      expect(await maintenance.hasActive({ resourceId }, new Date())).toBe(false);
+      expect(await maintenance.activeResourceIds([resourceId], new Date())).toEqual(new Set());
+    });
+
+    it('overlaps by the window end: actual end once finished, a future estimate, else open-ended', async () => {
+      const now = new Date('2030-06-01T00:00:00Z');
+      const make = async (reason: string, startTime: string, endTime: string | null, completedAt?: string) => {
+        const created = await maintenance.createManual({
+          resourceId,
+          startTime: new Date(startTime),
+          endTime: endTime ? new Date(endTime) : null,
+          reason,
+        });
+        if (completedAt) await maintenance.markFinished(created.id, new Date(completedAt));
+      };
+      await make('finished', '2030-05-01T00:00:00Z', '2030-09-01T00:00:00Z', '2030-05-02T00:00:00Z');
+      await make('estimate-ahead', '2030-05-03T00:00:00Z', '2030-06-10T00:00:00Z');
+      await make('overdue', '2030-05-04T00:00:00Z', '2030-05-05T00:00:00Z');
+      await make('open', '2030-05-06T00:00:00Z', null);
+      await make('later', '2030-07-01T00:00:00Z', '2030-07-02T00:00:00Z');
+
+      const overlapping = async (from: string, to: string) =>
+        (await maintenance.findOverlapping(resourceId, new Date(from), new Date(to), now)).map((m) => m.reason);
+
+      // [start, completedAt): the finished one no longer reaches the original estimate.
+      expect(await overlapping('2030-05-01T12:00:00Z', '2030-05-01T13:00:00Z')).toEqual(['finished']);
+      expect(await overlapping('2030-05-02T00:00:00Z', '2030-05-02T01:00:00Z')).toEqual([]);
+      // Now: everything started and unfinished, whatever its estimate says.
+      expect(await overlapping('2030-06-01T00:00:00Z', '2030-06-01T00:00:01Z')).toEqual([
+        'estimate-ahead',
+        'overdue',
+        'open',
+      ]);
+      // After the future estimate only the overdue and open-ended ones remain.
+      expect(await overlapping('2030-06-10T00:00:00Z', '2030-06-11T00:00:00Z')).toEqual(['overdue', 'open']);
+      expect(await overlapping('2030-07-01T12:00:00Z', '2030-07-01T13:00:00Z')).toEqual(['overdue', 'open', 'later']);
     });
 
     it('creates scheduled maintenance inside the caller transaction and returns null for a missing resource', async () => {

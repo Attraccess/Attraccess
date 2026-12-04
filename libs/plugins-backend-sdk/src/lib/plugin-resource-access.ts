@@ -14,7 +14,11 @@ export interface PluginMaintenanceWindow {
   maintenanceId: number;
   resourceId: number;
   startTime: Date;
-  /** Null for open-ended maintenance that is still running or announced without an end. */
+  /**
+   * End of the window: the actual end once the maintenance is finished; the expected end while it is unfinished
+   * and that estimate is still ahead; null (open-ended) while it is unfinished without an estimate or past it. A
+   * maintenance only ends when someone finishes it, never by time.
+   */
   endTime: Date | null;
   reason: string | null;
 }
@@ -138,8 +142,9 @@ export interface PluginResourceAccessContext {
   listResourceIdsMaintained(principal: PluginAccessPrincipal): Promise<number[]>;
 
   /**
-   * Maintenance windows overlapping [from, to). A window covers [startTime, endTime ?? infinity), so
-   * open-ended maintenance counts from its start until it is finished.
+   * Maintenance windows overlapping [from, to). A finished maintenance covers [startTime, completedAt); an
+   * unfinished one covers [startTime, expected end) while that estimate is still ahead, else [startTime, infinity),
+   * because it stays active until someone finishes it. The returned endTime is that window end.
    */
   getMaintenanceWindows(resourceId: number, from: Date, to: Date): Promise<PluginMaintenanceWindow[]>;
 

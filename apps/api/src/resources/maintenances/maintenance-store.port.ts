@@ -44,18 +44,28 @@ export interface ResourceMaintenanceStore {
 
   findById(maintenanceId: number): Promise<ResourceMaintenanceRecord | null>;
 
-  /** Maintenances whose window [startTime, endTime ?? infinity) overlaps [from, to), soonest first. */
-  findOverlapping(resourceId: number, from: Date, to: Date): Promise<ResourceMaintenanceRecord[]>;
+  /**
+   * Maintenances whose window overlaps [from, to), soonest first. The window is [startTime, completedAt) once
+   * finished; [startTime, endTime) while unfinished and the estimated end is still after `now`; otherwise
+   * [startTime, infinity), as an unfinished maintenance whose estimate has passed is still active.
+   */
+  findOverlapping(resourceId: number, from: Date, to: Date, now: Date): Promise<ResourceMaintenanceRecord[]>;
 
-  /** True when a maintenance of the resource (optionally of one schedule) started and has no end yet. */
+  /**
+   * True when a maintenance of the resource (optionally of one schedule) is active: started and not finished.
+   * endTime is only an estimate and plays no part.
+   */
   hasActive(
     filter: { resourceId: number; scheduleId?: number },
     now: Date,
     context?: ResourcePersistenceContext,
   ): Promise<boolean>;
 
-  /** The resources of the list that have a maintenance which started and has no end yet. */
+  /** The resources of the list that have an active maintenance (started and not finished). */
   activeResourceIds(resourceIds: number[], now: Date): Promise<Set<number>>;
+
+  /** Distinct resources with an unfinished maintenance whose start lies in (after, until]. */
+  resourceIdsStartedBetween(after: Date, until: Date): Promise<number[]>;
 
   /** The resources of the list a user is introducer or maintainer of, directly or through a group. */
   introducerManagedResourceIds(

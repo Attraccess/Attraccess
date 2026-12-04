@@ -36,7 +36,8 @@ describe('maintenance evaluation store on real PostgreSQL', () => {
   ) =>
     manager
       .getRepository(ResourceMaintenance)
-      .save({ resourceId, maintenanceSchedule: { id: scheduleId }, startTime, endTime, reason: null });
+      // A maintenance ends only when finished: a given end is its completion here.
+      .save({ resourceId, maintenanceSchedule: { id: scheduleId }, startTime, endTime, completedAt: endTime, reason: null });
   const addSession = (endTime: Date | null, lifecyclePending = false) =>
     source.getRepository(ResourceUsage).save({
       resourceId,
