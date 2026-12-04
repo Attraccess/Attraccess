@@ -57,7 +57,7 @@ export function MaintenanceHubPage() {
     undefined,
     { refetchInterval: 10_000 },
   );
-  const { data: pastEnvelope } = useFindMaintenances(
+  const { data: pastEnvelope, isLoading: isLoadingPast } = useFindMaintenances(
     {
       path: { resourceId },
       query: {
@@ -168,7 +168,7 @@ export function MaintenanceHubPage() {
         onCreate={openCreateDrawer}
         onEdit={openEditDrawer}
       />
-      <HistorySection pastMaintenances={partitioned.past} />
+      {isLoadingPast ? null : <HistorySection pastMaintenances={partitioned.past} />}
 
       <ScheduleFormDrawer
         resourceId={resourceId}

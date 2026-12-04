@@ -22,12 +22,14 @@ export function useMaintenanceNow(maintenances: readonly MaintenanceTiming[] | u
     return next;
   }, [maintenances, now]);
 
+  // Re-armed on every wake-up (now changes), so a wake-up before the start, after a long wait taken in steps or a
+  // clock correction, schedules the next one.
   useEffect(() => {
     if (nextStart === null) return;
     const delay = Math.min(Math.max(nextStart - Date.now(), 0), MAX_TIMEOUT_MS);
     const timer = setTimeout(() => setNow(new Date()), delay);
     return () => clearTimeout(timer);
-  }, [nextStart]);
+  }, [nextStart, now]);
 
   return now;
 }

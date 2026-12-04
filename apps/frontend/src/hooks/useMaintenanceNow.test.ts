@@ -27,6 +27,20 @@ it('moves only when the next upcoming maintenance starts', () => {
   expect(vi.getTimerCount()).toBe(0);
 });
 
+it('takes a wait longer than setTimeout allows in steps and still flips at the start', () => {
+  const start = new Date('2026-11-01T12:00:00Z');
+  const { result } = renderHook(() => useMaintenanceNow([{ startTime: start.toISOString() }]));
+
+  act(() => vi.advanceTimersByTime(2_147_483_647));
+  expect(result.current.getTime()).toBeLessThan(start.getTime());
+
+  // Each wake-up re-arms the next step; React schedules it after the act, so step until the start.
+  for (let step = 0; step < 3 && result.current.getTime() < start.getTime(); step++) {
+    act(() => vi.advanceTimersByTime(Math.min(start.getTime() - Date.now(), 2_147_483_647)));
+  }
+  expect(result.current.getTime()).toBe(start.getTime());
+});
+
 it('runs no timer when nothing is upcoming', () => {
   renderHook(() => useMaintenanceNow([{ startTime: '2026-09-01T11:00:00Z' }]));
   expect(vi.getTimerCount()).toBe(0);
