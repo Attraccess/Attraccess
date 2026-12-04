@@ -49,7 +49,7 @@ Each maintenance record contains:
 | Field | Description |
 |-------|-------------|
 | **Start Time** | When maintenance started |
-| **End Time** | The expected end while the maintenance is open; when it was completed once it is done |
+| **End / expected end** | The expected end while the maintenance is open; when it was completed once it is done |
 | **Completed At** | When the maintenance was marked as done |
 | **Reason** | Description of the maintenance work |
 | **Created By** | User who created the record |

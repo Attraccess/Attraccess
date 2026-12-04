@@ -26,7 +26,7 @@ Manuelle Wartungseinträge dokumentieren einzelne Wartungsarbeiten an einer Ress
 
 5. Klicken Sie auf **Speichern**
 
-Eine Wartung sperrt die Ressource ab ihrem Start, bis jemand sie abschließt, unabhängig vom erwarteten Ende. Ist das erwartete Ende vorbei, bleibt die Wartung aktiv und wird als **Überfällig** markiert. Eine Wartung mit einer Startzeit in der Zukunft wird als bevorstehend geführt und sperrt die Ressource erst ab ihrem Start.
+Eine Wartung sperrt die Ressource ab ihrem Start, bis jemand sie abschließt, unabhängig vom erwarteten Ende. Ist das erwartete Ende vorbei, bleibt die Wartung aktiv und wird als **Überfällig** markiert. Eine Wartung mit einer Startzeit in der Zukunft wird als anstehend geführt und sperrt die Ressource erst ab ihrem Start.
 
 > [!NOTE]
 > Das gilt auch für die API: Ein beim Anlegen gesendetes `endTime` ist nur das erwartete Ende. Um bereits erledigte Wartung zu erfassen, legen Sie sie an und schließen sie danach ab.
@@ -49,7 +49,7 @@ Jeder Wartungseintrag enthält:
 | Feld | Beschreibung |
 |------|-------------|
 | **Startzeit** | Wann die Wartung begonnen hat |
-| **Endzeit** | Solange die Wartung offen ist, das erwartete Ende; nach dem Abschluss, wann sie abgeschlossen wurde |
+| **Ende / erwartetes Ende** | Solange die Wartung offen ist, das erwartete Ende; nach dem Abschluss, wann sie abgeschlossen wurde |
 | **Abgeschlossen am** | Wann die Wartung als erledigt markiert wurde |
 | **Grund** | Beschreibung der durchgeführten Wartungsarbeiten |
 | **Erstellt von** | Benutzer, der den Eintrag erstellt hat |

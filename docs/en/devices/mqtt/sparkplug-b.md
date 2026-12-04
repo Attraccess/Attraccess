@@ -207,7 +207,7 @@ One set of meter metrics exists per meter that is not archived.
 | -------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `Maintenance/Active`       | Boolean  | A maintenance is active (started, not completed)                                                                                 |
 | `Maintenance/Reason`       | String   | Its reason, free text. A maintenance created by a schedule has a generated English text: the schedule name and what was reached. |
-| `Maintenance/Since`        | DateTime | Its start. "Overdue" is not an Attraccess concept: derive it from this.                                                          |
+| `Maintenance/Since`        | DateTime | Its start. The expected end is not published, so the web app's "Overdue" is not available here.                                  |
 | `Maintenance/Due`          | Boolean  | An active maintenance was created by a schedule: service is due                                                                  |
 | `Maintenance/OpenRequests` | Int32    | Open maintenance requests                                                                                                        |
 

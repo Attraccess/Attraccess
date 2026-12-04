@@ -207,7 +207,7 @@ Je nicht archiviertem Zähler gibt es einen Satz Zähler-Metriken.
 | -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Maintenance/Active`       | Boolean  | Eine Wartung ist aktiv (begonnen, nicht abgeschlossen)                                                                                         |
 | `Maintenance/Reason`       | String   | Ihr Grund, Freitext. Eine von einem Zeitplan angelegte Wartung hat einen erzeugten englischen Text: Name des Zeitplans und was erreicht wurde. |
-| `Maintenance/Since`        | DateTime | Ihr Beginn. „Überfällig“ kennt Attraccess nicht: Leiten Sie es daraus ab.                                                                      |
+| `Maintenance/Since`        | DateTime | Ihr Beginn. Das erwartete Ende wird nicht veröffentlicht, das „Überfällig“ der Web-App gibt es hier daher nicht.                               |
 | `Maintenance/Due`          | Boolean  | Eine aktive Wartung wurde von einem Zeitplan angelegt: Service ist fällig                                                                      |
 | `Maintenance/OpenRequests` | Int32    | Offene Wartungsanfragen                                                                                                                        |
 
