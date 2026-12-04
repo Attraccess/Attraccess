@@ -469,9 +469,9 @@ describe('MatterFabricService', () => {
       expect((await h.keys.current())?.keyId).toBe(before?.keyId);
       expect(status.recovery.required).toBe(false);
       expect(status.recorded?.fabricId).toBe(h.backend.storage?.fabricId);
-      expect(status.backups.stored[0]).toMatchObject({
+      // Backups of the old and the new fabric can share a createdAt millisecond, so look the new one up by fabric.
+      expect(status.backups.stored.find((backup) => backup.fabricId === h.backend.storage?.fabricId)).toMatchObject({
         trigger: 'fabric_created',
-        fabricId: h.backend.storage?.fabricId,
       });
       expect(h.actions()).toEqual(expect.arrayContaining(['matter.recovery_action_chosen', 'matter.fabric_created']));
       const [chosen] = callsOf(h, 'matter.recovery_action_chosen');
