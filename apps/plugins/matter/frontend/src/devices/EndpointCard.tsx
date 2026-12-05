@@ -21,6 +21,7 @@ export function EndpointCard({
   bridgeName,
   canEdit,
   canRead,
+  testControls,
   showFlowUsage,
   onRename,
   onStateLoaded,
@@ -74,7 +75,7 @@ export function EndpointCard({
           onSave={(changes) => onRename(endpoint.id, changes)}
         />
       )}
-      <StateEntries endpointRef={endpoint.id} enabled={canRead} onLoaded={onStateLoaded} />
+      <StateEntries endpointRef={endpoint.id} enabled={canRead} testControls={testControls} onLoaded={onStateLoaded} />
       {showFlowUsage && <FlowUsage endpointRef={endpoint.id} />}
     </section>
   );

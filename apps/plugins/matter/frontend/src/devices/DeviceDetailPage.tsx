@@ -1,6 +1,7 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Button, Spinner } from '@heroui/react';
 import { ArrowLeftIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Fact } from '../Fact';
 import { TermExplanation } from '../glossary/TermExplanation';
@@ -25,6 +26,7 @@ import { HistorySection } from './HistorySection';
 import { NodeHealthChip } from './NodeHealthChip';
 import { ResolutionCallout } from './ResolutionCallout';
 import { ShareSection } from './ShareSection';
+import { TestControlsLock } from './TestControlsLock';
 import { useEndpointStates } from './useEndpointStates';
 import { useNodeDetail } from './useNodeDetail';
 
@@ -37,7 +39,9 @@ import { useNodeDetail } from './useNodeDetail';
 export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
   const { t } = useMatterTranslations();
   const navigate = useNavigate();
-  const { canRead, canManage, canCommission } = useMatterPermissions();
+  const { canRead, canManage, canCommission, canCommandDirect } = useMatterPermissions();
+  // The device whose test controls are unlocked. Not stored: leaving the page locks them again.
+  const [unlockedNode, setUnlockedNode] = useState<string | null>(null);
   const detail = useNodeDetail(nodeId, canRead);
   const endpointStates = useEndpointStates();
   const node = detail.data;
@@ -81,6 +85,9 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
   const usable = !needsResolution(node.lifecycleState);
   // A removed device is history: no other administrators to show and no endpoints to list.
   const removed = node.lifecycleState === 'removed';
+  const unlocked = unlockedNode === nodeId;
+  const testControls = canCommandDirect && node.lifecycleState === 'claimed' ? { unlocked } : null;
+  const hasCommands = node.endpoints.some((part) => part.profiles?.some((profile) => profile.commands.length > 0));
   const refreshed = <T,>(action: Promise<T>) => action.then(async (result) => (await detail.refetch(), result));
 
   return (
@@ -173,11 +180,15 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
         <section className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-endpoints">
           <h3 className="mt:text-lg mt:font-semibold">{t('devices.endpoint.title')}</h3>
           <TermExplanation term="endpoint" className="mt:text-muted" />
+          {testControls && hasCommands && (
+            <TestControlsLock unlocked={unlocked} onChange={(next) => setUnlockedNode(next ? nodeId : null)} />
+          )}
           <EndpointTree
             endpoints={node.endpoints}
             bridgeName={name}
             canEdit={editable}
             canRead={canRead}
+            testControls={testControls}
             showFlowUsage={usable}
             onRename={(endpointRef, changes) => refreshed(updateEndpoint(endpointRef, changes))}
             onStateLoaded={endpointStates.report}

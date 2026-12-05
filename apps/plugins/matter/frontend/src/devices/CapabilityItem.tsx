@@ -2,15 +2,27 @@ import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
 import { CapabilityValueRow } from './CapabilityValueRow';
+import { TestControls } from './TestControls';
+import type { TestControlsAccess } from './EndpointTreeProps';
 
 const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: 'danger' } as const;
 
 /**
  * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
- * actuator the hint that it is a convenience switch, never a machine-safety authorization. No command buttons: the
- * commands are only described (ATT-1011 executes them).
+ * actuator the hint that it is a convenience switch, never a machine-safety authorization. With `testControls` (the
+ * user may send direct commands to a claimed device) a capability with commands gets its test controls.
  */
-export function CapabilityItem({ capability }: Readonly<{ capability: CapabilityState }>) {
+export function CapabilityItem({
+  capability,
+  endpointRef,
+  testControls,
+  stateVersion,
+}: Readonly<{
+  capability: CapabilityState;
+  endpointRef: string;
+  testControls: TestControlsAccess | null;
+  stateVersion: unknown;
+}>) {
   const { t } = useMatterTranslations();
   return (
     <li className="mt:flex mt:flex-col mt:gap-1" data-cy="matter-capability" data-profile={capability.key}>
@@ -36,6 +48,14 @@ export function CapabilityItem({ capability }: Readonly<{ capability: Capability
           <CapabilityValueRow key={value.key} profileKey={capability.key} value={value} />
         ))}
       </ul>
+      {testControls && capability.commands.length > 0 && (
+        <TestControls
+          endpointRef={endpointRef}
+          capability={capability}
+          unlocked={testControls.unlocked}
+          stateVersion={stateVersion}
+        />
+      )}
     </li>
   );
 }

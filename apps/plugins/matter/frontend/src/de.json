@@ -1058,9 +1058,16 @@
         "4": "Batterie zu schwach"
       },
       "commandOutcome": {
+        "requested": "angefordert",
+        "confirmed": "vom Gerät bestätigt",
         "reported": "vom Gerät bestätigt",
+        "rejected": "vom Gerät abgelehnt",
         "failed": "fehlgeschlagen",
-        "uncertain": "Ergebnis ungewiss"
+        "not_sent": "nicht gesendet",
+        "contradicted": "vom Gerät widersprochen",
+        "unconfirmed": "angenommen, nicht bestätigt",
+        "uncertain": "Ergebnis ungewiss",
+        "sidecar_lost_after_acceptance": "Sidecar nach Annahme verloren"
       },
       "loading": "Verlauf wird geladen"
     },
@@ -1093,6 +1100,79 @@
         "length": "Länge des Zeitraums"
       },
       "level": "{{percent}} ({{level}} von 254)"
+    },
+    "commands": {
+      "notSafety": "Diese Testbedienung ist keine Maschinensicherheitssteuerung.",
+      "unlock": "Testbedienung entsperren",
+      "lock": "Testbedienung sperren",
+      "lockedHint": "Testbedienung ist gesperrt",
+      "unlockedHint": "Entsperrt: Die Tasten schalten das echte Gerät sofort",
+      "dialog": {
+        "title": "Testbedienung entsperren?",
+        "switches": "Die Testbedienung schaltet das echte Gerät sofort, ohne noch einmal zu fragen.",
+        "notSafety": "Ein/Aus und Dimmen sind keine Maschinensicherheitssteuerung. Verlass dich nie darauf, um eine Maschine sicher zu machen.",
+        "noRepeat": "Ein Befehl mit Zeitüberschreitung wird nie automatisch wiederholt. Das Gerät kann geschaltet haben oder nicht.",
+        "understand": "Mir ist klar, dass diese Tasten das echte Gerät schalten",
+        "confirm": "Entsperren"
+      },
+      "level": "Stufe (0–{{max}})",
+      "read": "Jetzt auslesen",
+      "last": "Letzter Befehl: {{command}}",
+      "unanswered": "Keine Antwort von Attraccess. Drücke dieselbe Taste noch einmal: Der Befehl wird höchstens einmal gesendet.",
+      "pending": {
+        "requested": "Befehl wird gesendet…",
+        "accepted": "Vom Gerät angenommen, wartet auf Bestätigung",
+        "settled": "Abgeschlossen"
+      },
+      "result": {
+        "confirmed": "Bestätigt: Das Gerät meldet den angeforderten Wert",
+        "rejected": "Das Gerät hat den Befehl abgelehnt ({{status}})",
+        "not_sent": "Nicht gesendet: Der Befehl hat das Gerät nie erreicht",
+        "contradicted": "Das Gerät hat den Befehl angenommen, meldet aber einen anderen Wert",
+        "unconfirmed": "Angenommen, aber nicht bestätigt. Es kann geschaltet haben oder nicht; wird nicht wiederholt.",
+        "uncertain": {
+          "timeout": "Keine rechtzeitige Antwort. Es kann geschaltet haben oder nicht; wird nicht wiederholt.",
+          "sidecar_lost_before_acceptance": "Die Verbindung zum Matter-Sidecar brach vor einer Antwort ab. Es kann geschaltet haben oder nicht; wird nicht wiederholt.",
+          "interrupted": "Attraccess wurde neu gestartet, während der Befehl lief. Es kann geschaltet haben oder nicht; wird nicht wiederholt."
+        },
+        "sidecar_lost_after_acceptance": "Angenommen, dann brach die Verbindung zum Matter-Sidecar ab. Es kann geschaltet haben oder nicht; wird nicht wiederholt."
+      },
+      "lateReport": {
+        "matches": "Eine spätere Meldung zeigt den angeforderten Wert. Das Ergebnis oben ändert sich nicht.",
+        "differs": "Eine spätere Meldung zeigt einen anderen als den angeforderten Wert. Das Ergebnis oben ändert sich nicht."
+      },
+      "unavailable": {
+        "feature_missing": "Dieses Gerät unterstützt den Befehl nicht.",
+        "not_accepted": "Das Gerät nimmt diesen Befehl nicht an.",
+        "not_claimed": "Übernimm das Gerät zuerst.",
+        "unreachable": "Nicht verfügbar, solange das Gerät nicht erreichbar ist."
+      },
+      "refusal": {
+        "permission_denied": "Du darfst keine direkten Befehle senden.",
+        "command_id_conflict": "Diese Befehls-ID wurde schon für einen anderen Befehl verwendet.",
+        "unknown_device": "Dieses Gerät gibt es nicht mehr.",
+        "unknown_endpoint": "Diesen Teil gibt es nicht mehr.",
+        "unknown_command": "Dieser Teil kennt den Befehl nicht.",
+        "invalid_arguments": "Der Wert passt nicht zu diesem Befehl.",
+        "not_claimed": "Das Gerät ist nicht übernommen.",
+        "unsupported_feature": "Dieses Gerät unterstützt den Befehl nicht.",
+        "device_unreachable": "Nicht gesendet: Das Gerät ist nicht erreichbar.",
+        "device_stale": "Nicht gesendet: Das Gerät hat sich länger als erwartet nicht gemeldet.",
+        "sidecar_unavailable": "Nicht gesendet: Der Matter-Sidecar ist nicht verbunden.",
+        "sidecar_incompatible": "Nicht gesendet: Dieser Matter-Sidecar kann keine Befehle ausführen.",
+        "confirmation_required": "Nicht gesendet: Das Einschalten braucht eine Bestätigung.",
+        "command_in_flight": "Nicht gesendet: Ein anderer Befehl für diesen Teil ist noch nicht abgeschlossen.",
+        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“."
+      },
+      "readFailure": {
+        "read_in_flight": "Dieses Gerät wird gerade schon ausgelesen.",
+        "sidecar_unavailable": "Der Matter-Sidecar ist nicht verbunden.",
+        "sidecar_incompatible": "Dieser Matter-Sidecar kann keine Werte auf Anforderung lesen.",
+        "device_unreachable": "Das Gerät hat nicht geantwortet.",
+        "timeout": "Das Gerät hat nicht rechtzeitig geantwortet.",
+        "unknown_endpoint": "Diesen Teil gibt es nicht mehr.",
+        "unknown_device": "Dieses Gerät gibt es nicht mehr."
+      }
     }
   },
   "profile": {

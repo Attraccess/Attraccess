@@ -1058,9 +1058,16 @@
         "4": "battery too low"
       },
       "commandOutcome": {
+        "requested": "requested",
+        "confirmed": "confirmed by the device",
         "reported": "confirmed by the device",
+        "rejected": "rejected by the device",
         "failed": "failed",
-        "uncertain": "outcome uncertain"
+        "not_sent": "not sent",
+        "contradicted": "contradicted by the device",
+        "unconfirmed": "accepted, not confirmed",
+        "uncertain": "outcome uncertain",
+        "sidecar_lost_after_acceptance": "sidecar lost after acceptance"
       },
       "loading": "Loading history"
     },
@@ -1093,6 +1100,79 @@
         "length": "Period length"
       },
       "level": "{{percent}} ({{level}} of 254)"
+    },
+    "commands": {
+      "notSafety": "These test controls are not a machine-safety control.",
+      "unlock": "Unlock test controls",
+      "lock": "Lock test controls",
+      "lockedHint": "Test controls are locked",
+      "unlockedHint": "Unlocked: the buttons switch the real device at once",
+      "dialog": {
+        "title": "Unlock test controls?",
+        "switches": "The test controls switch the real device immediately, without asking again.",
+        "notSafety": "On/Off and dimming are not a machine-safety control. Never rely on them to make a machine safe.",
+        "noRepeat": "A command that times out is never repeated automatically. It may or may not have switched the device.",
+        "understand": "I understand that these buttons switch the real device",
+        "confirm": "Unlock"
+      },
+      "level": "Level (0–{{max}})",
+      "read": "Read now",
+      "last": "Last command: {{command}}",
+      "unanswered": "No answer from Attraccess. Press the same button again: the command is sent at most once.",
+      "pending": {
+        "requested": "Sending the command…",
+        "accepted": "Accepted by the device, waiting for confirmation",
+        "settled": "Finished"
+      },
+      "result": {
+        "confirmed": "Confirmed: the device reports the requested value",
+        "rejected": "The device rejected the command ({{status}})",
+        "not_sent": "Not sent: the command never reached the device",
+        "contradicted": "The device accepted the command but reports a different value",
+        "unconfirmed": "Accepted, but not confirmed. It may or may not have switched; not repeated.",
+        "uncertain": {
+          "timeout": "No answer in time. It may or may not have switched; not repeated.",
+          "sidecar_lost_before_acceptance": "The connection to the Matter sidecar was lost before an answer. It may or may not have switched; not repeated.",
+          "interrupted": "Attraccess restarted while the command was under way. It may or may not have switched; not repeated."
+        },
+        "sidecar_lost_after_acceptance": "Accepted, then the connection to the Matter sidecar was lost. It may or may not have switched; not repeated."
+      },
+      "lateReport": {
+        "matches": "A later report shows the requested value. The result above does not change.",
+        "differs": "A later report shows another value than requested. The result above does not change."
+      },
+      "unavailable": {
+        "feature_missing": "This device does not support the command.",
+        "not_accepted": "The device does not accept this command.",
+        "not_claimed": "Claim the device first.",
+        "unreachable": "Not available while the device is not reachable."
+      },
+      "refusal": {
+        "permission_denied": "You are not allowed to send direct commands.",
+        "command_id_conflict": "This command ID was already used for another command.",
+        "unknown_device": "This device no longer exists.",
+        "unknown_endpoint": "This part no longer exists.",
+        "unknown_command": "This part has no such command.",
+        "invalid_arguments": "The value is not valid for this command.",
+        "not_claimed": "The device is not claimed.",
+        "unsupported_feature": "This device does not support the command.",
+        "device_unreachable": "Not sent: the device is not reachable.",
+        "device_stale": "Not sent: the device has not reported for longer than expected.",
+        "sidecar_unavailable": "Not sent: the Matter sidecar is not connected.",
+        "sidecar_incompatible": "Not sent: this Matter sidecar cannot execute commands.",
+        "confirmation_required": "Not sent: switching power on needs a confirmation.",
+        "command_in_flight": "Not sent: another command for this part has not finished yet.",
+        "state_unknown": "Not sent: the current state is not known, so Toggle is not possible. Use \"Read now\" first."
+      },
+      "readFailure": {
+        "read_in_flight": "A read of this device is already running.",
+        "sidecar_unavailable": "The Matter sidecar is not connected.",
+        "sidecar_incompatible": "This Matter sidecar cannot read values on demand.",
+        "device_unreachable": "The device did not answer.",
+        "timeout": "The device did not answer in time.",
+        "unknown_endpoint": "This part no longer exists.",
+        "unknown_device": "This device no longer exists."
+      }
     }
   },
   "profile": {
