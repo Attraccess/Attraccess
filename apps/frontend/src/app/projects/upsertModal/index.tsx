@@ -115,6 +115,17 @@ export function UpsertProjectModal(props: Props) {
   }, [existingProject]);
 
   const formRef = useRef<HTMLFormElement>(null);
+  // Remounts the form (and the image upload's own preview state) on every open.
+  const [formKey, setFormKey] = useState(0);
+
+  // Every open starts from the saved project, or empty when creating: nothing typed into an earlier, closed drawer.
+  const openDrawer = useCallback(() => {
+    setName(existingProject?.name ?? '');
+    setDescription(existingProject?.description ?? '');
+    setLogo(undefined);
+    setFormKey((key) => key + 1);
+    open();
+  }, [existingProject, open]);
 
   const onSubmit = useCallback(() => {
     if (!formRef.current?.checkValidity()) {
@@ -144,7 +155,7 @@ export function UpsertProjectModal(props: Props) {
 
   return (
     <>
-      {children(open)}
+      {children(openDrawer)}
       <StandardDrawer isOpen={isOpen} onOpenChange={setOpen}>
         <DrawerHeader>
           <DrawerHeading className="text-lg font-semibold">
@@ -154,6 +165,7 @@ export function UpsertProjectModal(props: Props) {
 
         <DrawerBody>
           <Form
+            key={formKey}
             ref={formRef}
             onSubmit={(e) => {
               e.preventDefault();

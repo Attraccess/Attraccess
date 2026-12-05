@@ -280,6 +280,21 @@ it('opens project creation and submits the form before refreshing cached details
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project', 8] });
   expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'actions.create.success.title' }));
 });
+it('starts a reopened create drawer empty, not with text typed before it was closed', async () => {
+  render(
+    <MemoryRouter>
+      <UpsertProjectModal>{(open) => <button onClick={open}>New project</button>}</UpsertProjectModal>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByText('New project'));
+  fireEvent.change(await screen.findByRole('textbox', { name: 'inputs.name.label' }), {
+    target: { value: 'Abandoned' },
+  });
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'inputs.name.label' }), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'inputs.name.label' })).toBeNull());
+  fireEvent.click(screen.getByText('New project'));
+  expect(await screen.findByRole('textbox', { name: 'inputs.name.label' })).toHaveValue('');
+});
 it('loads existing project fields and explicitly deletes the previous logo', async () => {
   state.existing = { id: 4, name: 'Existing', description: 'Original', logo: 'logo.png' };
   render(
