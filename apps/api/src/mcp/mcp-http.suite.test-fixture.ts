@@ -6,7 +6,8 @@ const ADMIN_PERMISSIONS = ['users.api-tokens.manage', 'users.roles.manage', 'sys
 type ToolResult = { isError?: boolean; content: Array<{ type: string; text: string }> };
 const resultOf = (body: { result: ToolResult }) => body.result;
 
-export function describeMcpApiTokenEndpoint(app: () => McpTestApp) {
+/** Runs from `mcp-shared-app.integration.spec.ts`, on the application all MCP suites there share. */
+export function describeMcpApiTokenEndpoint(app: () => McpTestApp): void {
   describe('MCP endpoint with API tokens (real application)', () => {
     let t: McpTestApp;
     let admin: { id: number; roleId: number };

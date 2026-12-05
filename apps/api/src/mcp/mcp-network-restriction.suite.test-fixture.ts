@@ -8,8 +8,11 @@ interface ToolResult {
 }
 const resultOf = (body: { result: ToolResult }) => body.result;
 
-/** An MCP tool call is judged by the origin of the outer MCP request, never by the private socket it runs through. */
-export function describeMcpNetworkRestriction(app: () => McpTestApp) {
+/**
+ * An MCP tool call is judged by the origin of the outer MCP request, never by the private socket it runs through. Runs
+ * from `mcp-shared-app.integration.spec.ts`, on the application all MCP suites there share.
+ */
+export function describeMcpNetworkRestriction(app: () => McpTestApp): void {
   describe('network restriction for MCP tool calls (real application)', () => {
     let t: McpTestApp;
     let token: string;
@@ -42,8 +45,9 @@ export function describeMcpNetworkRestriction(app: () => McpTestApp) {
     });
 
     // The application is shared with other suites: every block that restricts it lifts the restriction again.
+    // `config` is unset when the application did not start; that error is already reported.
     const unrestrict = async () => {
-      await config.update({ enabled: false });
+      await config?.update({ enabled: false });
     };
 
     it('does not restrict anything while the restriction is off', async () => {

@@ -14,7 +14,8 @@ const pkce = () => {
   return { verifier, challenge: createHash('sha256').update(verifier).digest('base64url') };
 };
 
-export function describeMcpOAuthConsentChoice(app: () => McpTestApp) {
+/** Runs from `mcp-shared-app.integration.spec.ts`, on the application all MCP suites there share. */
+export function describeMcpOAuthConsentChoice(app: () => McpTestApp): void {
   describe('MCP OAuth consent: choosing permissions, and the grant list (real application)', () => {
     let t: McpTestApp;
 
