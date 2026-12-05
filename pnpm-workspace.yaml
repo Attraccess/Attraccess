@@ -40,9 +40,18 @@ overrides:
   'sparkplug-payload>protobufjs': ^7.6.6
   # @cyclonedx/cdxgen 12.9.2 (latest) pins body-parser 2.3.0 for its optional server mode.
   '@cyclonedx/cdxgen>body-parser': ^2.4.0
-  # glob 9-14.0.1 has an advisory; js-beautify, test-exclude, mjml-cli, workbox-build and cdxgen (all latest)
-  # still ask for older majors. glob kept the same CJS/ESM exports up to 14.
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
+  # glob <14.0.6 has advisories; js-beautify, test-exclude, mjml-cli, workbox-build and cdxgen (all latest)
+  # still ask for older majors. glob kept the same CJS/ESM exports from 9 to 14. glob 7 and 8 have another API, so
+  # their dependents are moved off them below.
+  'glob@>=9.0.0 <14.0.6': ^14.0.6
+  # @electron/asar 3 needs glob 7. asar 4 is ESM-only and so is @electron/universal 3, which goes with it;
+  # app-builder-lib 26 loads both with import(). electron-builder 27 asks for these versions itself.
+  '@electron/asar': ^4.3.4
+  '@electron/universal': ^3.0.6
+  # Only the Squirrel.Windows target uses it (the companion builds NSIS); it needs temp > rimraf 2 > glob 7.
+  'app-builder-lib>electron-builder-squirrel-windows': '-'
+  # eslint 8 (crap-score) asks for file-entry-cache 6 > flat-cache 3 > rimraf 3 > glob 7; 8 has the same API.
+  'eslint@8>file-entry-cache': ^8.0.0
   # minimatch 11 (the only fixed release) dropped makeRe/AST, which nx, eslint and @angular-devkit still call: one
   # patched 10.x instead (see patchedDependencies and auditConfig).
   'minimatch@>=7.0.0 <11.0.1': 10.2.6
@@ -50,8 +59,8 @@ overrides:
   # still work; node-gyp, @balena/compose-parser and @cyclonedx/cdxgen piped Node streams into it, which
   # patchedDependencies adapts. scripts/tar-patches.test.mjs checks this.
   'tar@<8': ^8.0.5
-  # minimatch 11.0.0-11.0.6 has an advisory; @verdaccio/core and @verdaccio/package-filter pin 11.0.3.
-  'minimatch@>=11.0.0 <11.0.7': ^11.0.8
+  # minimatch 11.0.0-11.0.9 has advisories; @verdaccio/core and @verdaccio/package-filter pin 11.0.3.
+  'minimatch@>=11.0.0 <11.0.10': ^11.0.10
   # websocket-driver <0.8.2 has advisories; sockjs 0.3.24 (latest, via webpack-dev-server) asks for ^0.7.
   'websocket-driver@<0.8.2': ^0.8.3
   # @nestjs/platform-ws 12.5.1 pins ws 8.22.1, which has an advisory.
