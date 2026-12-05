@@ -1,5 +1,6 @@
 import type { UsageSessionUser } from '@attraccess/application-models';
 
+import { LifecycleInProgressError } from '../errors/lifecycle-in-progress.error';
 import { NamedSessionNotActiveError, OwnSessionAlreadyEndedError } from '../errors/named-session-not-active.error';
 import { ProjectSwitchPendingError } from '../errors/project-switch-pending.error';
 
@@ -66,6 +67,54 @@ describe('UsageSessionEnds: a stop that names the own session (followOwnSessionW
       ProjectSwitchPendingError,
     );
     expect(scope.store.sessionById(1)?.endTime).toBeNull();
+  });
+
+  describe('while another change of the machine holds the end off', () => {
+    const holdMachine = () =>
+      scope.store.saveAttempt({
+        id: 'takeover',
+        resourceId: 1,
+        kind: 'takeover',
+        candidateUsageId: null,
+        previousUsageId: null,
+        transitionTime: new Date(),
+      } as never);
+    const release = () => scope.store.deleteAttempt('takeover', 1);
+
+    it('waits for it and then ends nothing when it ended the named session and a newer one runs', async () => {
+      runningSession(scope, { id: 1, userId: owner.id });
+      await holdMachine();
+      setTimeout(() => {
+        void scope.store.endSessionIfOpen(1, { endTime: new Date(), endNotes: null });
+        runningSession(scope, { id: 2, userId: owner.id });
+        void release();
+      }, 50);
+
+      await expect(
+        scope.service.endSession(1, owner, { usageId: 1 }, { followOwnSessionWithinMs: 5_000 }),
+      ).rejects.toBeInstanceOf(OwnSessionAlreadyEndedError);
+      expect(scope.store.sessionById(2)?.endTime).toBeNull();
+    });
+
+    it('waits for it and ends the named session when that still runs', async () => {
+      runningSession(scope, { id: 1, userId: owner.id });
+      await holdMachine();
+      setTimeout(() => void release(), 50);
+
+      await expect(
+        scope.service.endSession(1, owner, { usageId: 1 }, { followOwnSessionWithinMs: 5_000 }),
+      ).resolves.toMatchObject({ id: 1 });
+    });
+
+    it('gives up with the busy refusal once its wait is over', async () => {
+      runningSession(scope, { id: 1, userId: owner.id });
+      await holdMachine();
+
+      await expect(scope.service.endSession(1, owner, { usageId: 1 }, reader)).rejects.toBeInstanceOf(
+        LifecycleInProgressError,
+      );
+      expect(scope.store.sessionById(1)?.endTime).toBeNull();
+    });
   });
 
   it("ends somebody else's named session as before and never follows it", async () => {

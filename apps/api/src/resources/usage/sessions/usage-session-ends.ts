@@ -46,7 +46,7 @@ import {
 
 import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
 
-import { acrossProjectSwitches, ProjectSwitchWait } from './across-project-switches';
+import { acrossProjectSwitches, ProjectSwitchWait, RETRY_FIRST_MS, RETRY_MAX_MS } from './across-project-switches';
 import { pickSessionToEnd } from './active-usage';
 
 import { SessionChangeTurns } from './session-change-turns';
@@ -151,7 +151,11 @@ export class UsageSessionEnds {
     return session?.resourceId === resourceId && session.userId === user.id;
   }
 
-  /** The session the reader named, or the part a project switch continued it as; never a newer session. */
+  /**
+   * The session the reader named, or the part a project switch continued it as; never a newer session. A start, stop
+   * or takeover of the machine that holds this end off (for example the web ending this very session a moment
+   * earlier) is waited for within the same `waitMs`, so the answer says whether the named session still ran after it.
+   */
   private async endOwnNamedSession(
     resourceId: number,
     user: UsageSessionUser,
@@ -159,17 +163,25 @@ export class UsageSessionEnds {
     options: EndSessionOptions,
     waitMs: number,
   ): Promise<UsageSession> {
-    try {
-      return await this.endFollowingSwitches(
-        resourceId,
-        user,
-        dto,
-        { ...options, followProjectSwitch: true },
-        { waitMs },
-      );
-    } catch (error) {
-      if (error instanceof NamedSessionNotActiveError) throw new OwnSessionAlreadyEndedError();
-      throw error;
+    const giveUpAt = Date.now() + waitMs;
+    let pauseMs = RETRY_FIRST_MS;
+    for (;;) {
+      try {
+        return await this.endFollowingSwitches(
+          resourceId,
+          user,
+          dto,
+          { ...options, followProjectSwitch: true },
+          { waitMs: Math.max(0, giveUpAt - Date.now()) },
+        );
+      } catch (error) {
+        if (error instanceof NamedSessionNotActiveError) throw new OwnSessionAlreadyEndedError();
+        // Refused before anything changed (the check runs first in the end's transaction), so trying again is safe.
+        const left = giveUpAt - Date.now();
+        if (!(error instanceof LifecycleInProgressError) || left <= 0) throw error;
+        await new Promise((resolve) => setTimeout(resolve, Math.min(pauseMs, left)));
+        pauseMs = Math.min(pauseMs * 2, RETRY_MAX_MS);
+      }
     }
   }
 
