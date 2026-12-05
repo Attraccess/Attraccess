@@ -46,6 +46,12 @@
           "label": "Benutzerrollen verwalten",
           "description": "Erlaubt das Zuweisen und Entziehen von Rollen"
         }
+      },
+      "api-tokens": {
+        "manage": {
+          "label": "API-Tokens verwalten",
+          "description": "Erlaubt das Erstellen, Anzeigen, Bearbeiten und Widerrufen persönlicher API-Tokens"
+        }
       }
     },
     "system": {
@@ -53,6 +59,12 @@
         "manage": {
           "label": "Systemeinstellungen verwalten",
           "description": "Erlaubt das Ändern der Systemkonfiguration"
+        }
+      },
+      "audit": {
+        "read": {
+          "label": "Audit-Protokoll lesen",
+          "description": "Erlaubt das Lesen der aufbewahrten Audit-Ereignisse der Verwaltung"
         }
       },
       "sso": {
