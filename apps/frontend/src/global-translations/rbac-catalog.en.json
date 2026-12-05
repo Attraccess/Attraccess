@@ -40,11 +40,20 @@
       },
       "roles": {
         "manage": { "label": "Manage User Roles", "description": "Allows assigning and revoking roles for users" }
+      },
+      "api-tokens": {
+        "manage": {
+          "label": "Manage API Tokens",
+          "description": "Allows creating, viewing, updating, and revoking personal API tokens"
+        }
       }
     },
     "system": {
       "settings": {
         "manage": { "label": "Manage System Settings", "description": "Allows changing system configuration" }
+      },
+      "audit": {
+        "read": { "label": "Read Audit Log", "description": "Allows reading retained administration audit events" }
       },
       "sso": { "manage": { "label": "Manage SSO", "description": "Allows managing SSO provider configuration" } },
       "plugins": {
