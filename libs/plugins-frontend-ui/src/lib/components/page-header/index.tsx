@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Button, cn } from '@heroui/react';
 import { PageAction, PageHeaderActions } from './actions';
 import { usePageHeaderAccessory } from './accessory';
-import { usePageHeaderTitle } from './title';
+import { usePageHeaderTitle } from './usePageHeaderTitle';
 
 export type {
   PageAction,
@@ -15,7 +15,9 @@ export type {
 } from './actions';
 export { PageHeaderActions } from './actions';
 export { PageHeaderAccessoryProvider, type PageHeaderAccessoryProviderProps } from './accessory';
-export { PageHeaderTitleProvider, usePublishedPageTitle, type PublishedPageTitle } from './title';
+export { PageHeaderTitleProvider } from './PageHeaderTitleProvider';
+export { usePublishedPageTitle } from './usePublishedPageTitle';
+export type { PublishedPageTitle } from './pageHeaderTitleContext';
 
 interface PageHeaderProps {
   title: string | ReactNode;

@@ -14,7 +14,8 @@ const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
 
 /**
  * The sheet's footer row: the account link, design and language switches, and logout. `onClose` closes the sheet on
- * the way to /account. Logging out leaves it open, so its pending state shows; once signed out, the shell goes away.
+ * the way to /account. Logging out needs no close: useAuth counts as signed out as soon as logout starts, so the
+ * shell and the sheet go away at once, as the desktop user menu does.
  */
 export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
   const { t, language, setLanguage } = useTranslations({ en, de });
