@@ -469,6 +469,15 @@ describe('MatterPage recovery', () => {
     expect(screen.queryByText('The status could not be loaded.')).not.toBeInTheDocument();
   });
 
+  it('explains the sidecar in the settings form when the status card is missing', async () => {
+    api.getStatus.mockRejectedValue(new Error('Failed to fetch'));
+    api.getSettings.mockResolvedValue(configured);
+    renderAt('/matter/infrastructure');
+    expect(await screen.findByText('The status could not be loaded.')).toBeInTheDocument();
+    await screen.findByLabelText(/Sidecar URL/);
+    expect(byCy('matter-settings')).toContainElement(byCy('matter-term-sidecar-short'));
+  });
+
   it('shows the settings form once the API is back after a failed first load', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.getStatus.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue(baseStatus);

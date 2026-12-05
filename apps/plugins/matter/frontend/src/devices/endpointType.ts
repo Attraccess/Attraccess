@@ -92,6 +92,7 @@ export function endpointTypeKey(endpoint: EndpointTypeInput): string {
 
 /** Profiles each type label already says; their chip would only repeat it in other words. */
 const PROFILES_SAID_BY_TYPE: Readonly<Record<string, readonly string[]>> = {
+  'deviceType.builtInSwitch': ['onOff', 'on_off_actuator'],
   'deviceType.dimmableLight': ['dimmable', 'dimmable_actuator'],
   'deviceType.dimmableSocket': ['dimmable', 'dimmable_actuator'],
   'deviceType.builtInDimmer': ['dimmable', 'dimmable_actuator'],

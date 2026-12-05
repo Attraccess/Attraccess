@@ -665,6 +665,7 @@ describe('the device detail', () => {
     );
     renderMatter('/matter/devices/node-1');
     expect(await screen.findByTestId('matter-endpoint-0-metadata-form')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-endpoint-explanation')).not.toBeInTheDocument();
     // A root with a battery profile is still "The device itself", and its chip says what the label does not.
     const root = screen.getByTestId('matter-endpoint-tree').querySelector('[data-endpoint-id="0"]') as HTMLElement;
     expect(within(root).getByTestId('matter-endpoint-type')).toHaveTextContent('The device itself (part 0)');

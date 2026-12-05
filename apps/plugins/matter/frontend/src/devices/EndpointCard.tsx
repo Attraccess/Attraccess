@@ -12,8 +12,9 @@ import { useEndpointLabel } from './useEndpointLabel';
 /**
  * One part (endpoint): its name, else its everyday type with its number ("Socket (part 1)"); a named part shows that
  * type label too. The profile chip only when it says something the type label does not. A utility part (root, bridge,
- * power source, software updates) says what it is for and is not renamed, unless it is the node's only part. Raw
- * device types and cluster IDs are in the Diagnostics section, not here.
+ * power source, software updates) says what it is for and is not renamed, unless it is the node's only part or already
+ * has a name: then it gets the rename form in place of its "Nothing to name here" explanation. Raw device types and
+ * cluster IDs are in the Diagnostics section, not here.
  */
 export function EndpointCard({
   endpoint,
@@ -30,6 +31,8 @@ export function EndpointCard({
   const typed = label(endpoint);
   const name = endpoint.metadata.displayName;
   const utility = explanation(endpoint);
+  // The node's only part, or a utility part that already has a name (so it can be changed or cleared), keeps the form.
+  const renamable = !utility || soleEndpoint || name !== null;
   // The profile says what the part can do; shown only when it adds to the type label ("Socket" + "Switch").
   const showProfile = showsProfileChip(endpoint);
   return (
@@ -54,15 +57,13 @@ export function EndpointCard({
           </Chip>
         )}
       </div>
-      {/* A node's only part keeps its rename form, so it does not say "Nothing to name here". */}
-      {utility && !soleEndpoint && (
+      {utility && !renamable && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-endpoint-explanation">
           {utility}
         </p>
       )}
       <BridgeInfo endpoint={endpoint} bridgeName={bridgeName} />
-      {/* A utility part that already has a name keeps the form, so the name can still be changed or cleared. */}
-      {canEdit && (!utility || soleEndpoint || name) && (
+      {canEdit && renamable && (
         <MetadataForm
           value={endpoint.metadata}
           fields={['displayName']}

@@ -493,10 +493,11 @@ describe('naming and finishing', () => {
     expect(screen.getByLabelText('Socket (part 2)')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-finish-endpoint-0')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Endpoint \d/)).not.toBeInTheDocument();
-    for (const input of screen
+    const partFields = screen
       .getAllByRole('textbox')
-      .filter((box) => box.dataset.cy?.startsWith('matter-finish-endpoint-')))
-      expect(input).toHaveAccessibleName(/^.+ \(part \d+\)$/);
+      .filter((box) => box.dataset.cy?.startsWith('matter-finish-endpoint-'));
+    expect(partFields).toHaveLength(2);
+    for (const input of partFields) expect(input).toHaveAccessibleName(/^.+ \(part \d+\)$/);
   });
 
   it.each([

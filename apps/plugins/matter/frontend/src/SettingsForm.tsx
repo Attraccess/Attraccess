@@ -3,6 +3,7 @@ import { Description, FieldError, Form, Input, Label, TextField } from '@heroui/
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import type { ConnectionSettings, SettingsInput } from './api';
 import { MatterTerm } from './glossary/MatterTerm';
+import { TermExplanation } from './glossary/TermExplanation';
 import { useMatterTranslations } from './i18n';
 import { CaField } from './settings/CaField';
 import { CredentialField } from './settings/CredentialField';
@@ -16,6 +17,8 @@ type Props = Readonly<{
   /** Resolves with the settings as stored, which the form then shows. */
   onSave: (input: SettingsInput) => Promise<ConnectionSettings>;
   onRemove: () => Promise<void>;
+  /** Say what the sidecar is here: the status card that otherwise says it above is missing (its status failed to load). */
+  explainSidecar?: boolean;
 }>;
 
 const EMPTY: ConnectionSettings = {
@@ -35,7 +38,7 @@ const EMPTY: ConnectionSettings = {
  * administrator reloads, so nothing is overwritten silently. URL, token and CA certificate are checked while typing.
  * After a dialog closes, the focus returns to the control that started the action.
  */
-export function SettingsForm({ settings, onSave, onRemove }: Props) {
+export function SettingsForm({ settings, onSave, onRemove, explainSidecar = false }: Props) {
   const { t } = useMatterTranslations();
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<SettingsNotice>(null);
@@ -83,10 +86,12 @@ export function SettingsForm({ settings, onSave, onRemove }: Props) {
 
   return (
     <section className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-settings">
-      {/* The status card right above already says what the sidecar is; here only its detail button. */}
-      <h2 className="mt:text-lg mt:font-semibold">
-        {t('form.title')} <MatterTerm term="sidecar" />
-      </h2>
+      {/* The status card above already says what the sidecar is; then only its detail button, outside the heading. */}
+      <div className="mt:flex mt:items-center mt:gap-1">
+        <h2 className="mt:text-lg mt:font-semibold">{t('form.title')}</h2>
+        {!explainSidecar && <MatterTerm term="sidecar" />}
+      </div>
+      {explainSidecar && <TermExplanation term="sidecar" className="mt:text-muted" />}
       {draft.changedElsewhere && draft.dirty && (
         <StatusAlert status="warning" title={t('form.changedElsewhere')} data-cy="matter-settings-stale">
           {t('form.changedElsewhereText')}

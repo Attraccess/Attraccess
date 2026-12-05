@@ -93,6 +93,7 @@ describe('showsProfileChip', () => {
   it.each([
     [types(0x010a), 'onOff', true],
     [types(0x0100), 'onOff', true],
+    [types(0x010f), 'onOff', false],
     [types(0x010a), 'generic', false],
     [types(0x000a), 'lock', false],
     [types(0x0015), 'contact', false],

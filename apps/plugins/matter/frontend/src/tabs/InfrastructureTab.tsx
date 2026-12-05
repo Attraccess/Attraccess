@@ -33,7 +33,9 @@ export function InfrastructureTab() {
           {settingsError}
         </StatusAlert>
       )}
-      {permissions.canManage && settings && <SettingsForm settings={settings} onSave={save} onRemove={remove} />}
+      {permissions.canManage && settings && (
+        <SettingsForm settings={settings} onSave={save} onRemove={remove} explainSidecar={!status} />
+      )}
       {permissions.canRead && <FabricBackupSection canManage={permissions.canManage} onFabricChanged={adopt} />}
     </div>
   );
