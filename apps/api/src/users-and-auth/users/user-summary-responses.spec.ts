@@ -8,10 +8,6 @@ import {
   toUserSummary,
   type ProjectRecord,
 } from '@attraccess/application-models';
-import type { BillingTransaction, Message, User } from '@attraccess/database-entities';
-import { toTransactionDetail } from '../../database/adapters/billing/billing-mappers';
-import { toMessage, toMessagingUser } from '../../database/adapters/messaging/typeorm-conversation-store';
-import { toActorUser } from '../../database/adapters/resources/maintenance-mappers';
 import { toBillingTransactionDto } from '../../billing/dto/billing-dto.mapper';
 import { toProjectDto, toProjectInvitationDto, toProjectMemberDto } from '../../projects/dto/project.dto';
 import {
@@ -23,14 +19,6 @@ import { toIntroductionDto } from '../../resources/introductions/dtos/introducti
 import { expectOnlyUserSummaries, privateUser, privateUserRecord } from './user-summary.test-fixture';
 
 const at = new Date('2026-09-28T10:00:00Z');
-
-/** A stored user row as TypeORM reads it, with secrets, lock state and the password hash of its login. */
-const userRow = (id: number) =>
-  ({
-    ...privateUserRecord(id),
-    authenticationDetails: [{ id: 1, type: 'local_password', password: 'hash' }],
-    userRoles: [{ roleId: 1 }],
-  }) as unknown as User;
 
 const project = (ownerId: number): ProjectRecord => ({
   id: 9,
@@ -56,54 +44,21 @@ describe('user summaries in responses', () => {
     expect(toUserSummary({ ...privateUser(2), deletedAt: at }).isDeleted).toBe(true);
   });
 
-  describe('billing transactions', () => {
-    const row = {
+  // The store mappers are covered in database/adapters/user-summary-mappers.spec.ts; these give the response mappers
+  // full accounts, as a store that handed over more would.
+  it('names the initiator of a billing transaction with a summary', () => {
+    const transaction = {
       id: 1,
       userId: 2,
       createdAt: at,
       updatedAt: at,
       amount: 5,
       initiatorId: 3,
-      initiator: userRow(3),
-      resourceUsageId: null,
-      refundOfId: null,
       status: BillingTransactionStatus.Completed,
       items: [],
-    } as unknown as BillingTransaction;
-
-    it('names the initiator with a summary when read from storage', () => {
-      expect(expectOnlyUserSummaries(toBillingTransactionDto(toTransactionDetail(row)))).toEqual(['$.initiator']);
-    });
-
-    it('reduces the initiator to a summary even when a store hands over more', () => {
-      const detail = { ...toTransactionDetail(row), initiator: privateUserRecord(3) };
-      expect(expectOnlyUserSummaries(toBillingTransactionDto(detail))).toEqual(['$.initiator']);
-    });
-  });
-
-  describe('messaging', () => {
-    const message = {
-      id: 1,
-      conversationId: 4,
-      senderId: 2,
-      content: 'Hi',
-      referenceType: null,
-      referenceId: null,
-      referenceLabel: null,
-      referenceUrl: null,
-      createdAt: at,
-      sender: userRow(2),
-    } as unknown as Message;
-
-    it('names the sender of a message (list and live event) with a summary', () => {
-      expect(expectOnlyUserSummaries(toMessage(message))).toEqual(['$.sender']);
-    });
-
-    it('names the other participant of a conversation with a summary', () => {
-      expect(expectOnlyUserSummaries({ otherParticipant: toMessagingUser(userRow(3)) })).toEqual([
-        '$.otherParticipant',
-      ]);
-    });
+      initiator: privateUserRecord(3),
+    };
+    expect(expectOnlyUserSummaries(toBillingTransactionDto(transaction))).toEqual(['$.initiator']);
   });
 
   describe('projects', () => {
@@ -146,7 +101,7 @@ describe('user summaries in responses', () => {
       endTime: null,
       reason: null,
       completedAt: at,
-      createdByUser: toActorUser(userRow(3)),
+      createdByUser: privateUserRecord(3),
       completedByUser: privateUserRecord(4),
     };
 
@@ -164,7 +119,7 @@ describe('user summaries in responses', () => {
         status: MaintenanceRequestStatus.RESOLVED,
         resolvedAt: at,
         createdByUser: privateUserRecord(5),
-        resolvedByUser: toActorUser(userRow(6)),
+        resolvedByUser: privateUserRecord(6),
         resultingMaintenance: maintenance,
       });
       expect(expectOnlyUserSummaries(dto)).toEqual([
@@ -173,11 +128,6 @@ describe('user summaries in responses', () => {
         '$.resultingMaintenance.createdByUser',
         '$.resultingMaintenance.completedByUser',
       ]);
-    });
-
-    it('keeps an unread user absent and a deleted one null', () => {
-      expect(toActorUser(undefined)).toBeUndefined();
-      expect(toActorUser(null)).toBeNull();
     });
   });
 
@@ -205,7 +155,7 @@ describe('user summaries in responses', () => {
       retrainingNotifiedAt: null,
       retrainingRequiredAuditedAt: null,
       createdAt: at,
-      receiverUser: toActorUser(userRow(3)),
+      receiverUser: privateUserRecord(3),
       tutorUser: privateUserRecord(4),
       history: [
         {
