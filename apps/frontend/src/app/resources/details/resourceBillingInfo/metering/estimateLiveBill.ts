@@ -16,6 +16,20 @@ export function hasBillingFactor(usage: Pick<ResourceUsage, 'billingFactor'>): b
   return usage.billingFactor !== undefined;
 }
 
+/** Whether anything in the running session costs credits: a fee per use, minutes, or a paid meter. */
+export function hasBillableRates(
+  usage: Pick<ResourceUsage, 'creditsPerUsage' | 'sessionDurationCreditsPerMinute'>,
+  paidRates: readonly unknown[],
+  meters: readonly { creditsPerUnit?: number | null }[],
+): boolean {
+  return (
+    (usage.creditsPerUsage ?? 0) > 0 ||
+    (usage.sessionDurationCreditsPerMinute ?? 0) > 0 ||
+    paidRates.length > 0 ||
+    meters.some((meter) => (meter.creditsPerUnit ?? 0) > 0)
+  );
+}
+
 /**
  * What the running record would be billed if it ended now, rounded like the server does. Null when the figures cannot
  * be charged exactly: a running estimate must not crash the resource page or show an imprecise charge. Also null
