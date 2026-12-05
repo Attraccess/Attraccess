@@ -67,7 +67,11 @@ describe('usage session response', () => {
   });
 
   it('copies only the allowed session fields, so a new private field on the session does not reach callers', () => {
-    const response = toUsageSessionResponse(sessionWithPrivateUsers(), { showBillingFactor: true });
+    const session = { ...sessionWithPrivateUsers(), privateNote: 'secret', ownerCreditBalance: 4242 } as UsageSession;
+    const response = toUsageSessionResponse(session, { showBillingFactor: true });
+
+    expect(response).not.toHaveProperty('privateNote');
+    expect(response).not.toHaveProperty('ownerCreditBalance');
 
     expect(Object.keys(response).sort()).toEqual(
       [

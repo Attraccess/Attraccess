@@ -111,6 +111,53 @@ function toFormSubmissionResponse(submission: UsageSessionFormSubmission): Usage
 }
 
 /**
+ * Every field of a session, decided one by one: `true` fields are copied as they are, the others are mapped below or
+ * never sent. A field added to `UsageSession` does not compile until it is listed here, and a key the type does not
+ * know (a column a read happened to carry) is never copied.
+ */
+const COPIED_SESSION_FIELDS = {
+  id: true,
+  usageAction: true,
+  resourceId: true,
+  userId: true,
+  startTime: true,
+  startNotes: true,
+  endTime: true,
+  endNotes: true,
+  usageInMinutes: true,
+  projectId: true,
+  previousUsageId: true,
+  projectSwitchCharging: true,
+  sessionStartTime: true,
+  isFinalized: true,
+  lifecyclePending: true,
+  supervisorUserId: true,
+  sessionDurationCreditsPerMinute: true,
+  operatingDurationCreditsPerMinute: true,
+  creditsPerUsage: true,
+  meterRates: true,
+  attributedOperatingDurationInMinutes: true,
+  autoEndAt: true,
+  maxAutoEndAt: true,
+  estimatedDurationMinutes: true,
+  // Only for callers who may see it (see canSeeSessionBilling).
+  billingFactor: false,
+  // The warning bookkeeping is internal, and the bill is read through the billing endpoints.
+  autoEndWarnedOffsetMinutes: false,
+  billingTransaction: false,
+  // Mapped: users become summaries, the resource loses its own sessions.
+  resource: false,
+  user: false,
+  project: false,
+  supervisorUser: false,
+  formSubmissions: false,
+} as const satisfies Record<keyof UsageSession, boolean>;
+
+const COPIED_SESSION_KEYS = (Object.keys(COPIED_SESSION_FIELDS) as (keyof UsageSession)[]).filter(
+  (key) => COPIED_SESSION_FIELDS[key],
+);
+
+/**
  * The response of a session for one caller. Copies only the keys the session has, so a redacted view stays redacted.
  * Live events use it with `showBillingFactor: false`, since they reach every viewer alike.
  */
@@ -118,12 +165,13 @@ export function toUsageSessionResponse(
   session: UsageSession,
   { showBillingFactor }: UsageSessionResponseOptions,
 ): UsageSessionResponse {
-  const { user, supervisorUser, formSubmissions, project, billingFactor, resource, ...rest } = session;
-  // The warning bookkeeping is internal, and the bill is read through the billing endpoints.
-  delete rest.autoEndWarnedOffsetMinutes;
-  delete rest.billingTransaction;
+  const { user, supervisorUser, formSubmissions, project, billingFactor, resource } = session;
+  const copied: Partial<Record<keyof UsageSession, unknown>> = {};
+  for (const key of COPIED_SESSION_KEYS) {
+    if (key in session) copied[key] = session[key];
+  }
   return {
-    ...rest,
+    ...(copied as UsageSessionResponse),
     ...(resource === undefined ? {} : { resource: toResourceResponse(resource) }),
     ...(showBillingFactor && 'billingFactor' in session ? { billingFactor } : {}),
     ...(user === undefined ? {} : { user: summaryRelation(user) }),
