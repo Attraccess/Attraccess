@@ -112,7 +112,10 @@ describe('MatterRestoreService', () => {
       );
       // Reconciliation ran, and a new backup was taken after the restore.
       expect(h.connection.requests).toContain('inventory.list');
-      expect(result.status.backups.stored[0]).toMatchObject({ trigger: 'restore', fabricGeneration: 2 });
+      expect(result.status.backups.stored.find((b) => b.trigger === 'restore')).toMatchObject({
+        trigger: 'restore',
+        fabricGeneration: 2,
+      });
       // No pre-restore backup: there was no healthy fabric to protect.
       expect(result.status.backups.stored.map((b) => b.trigger)).not.toContain('pre_restore');
       expect(h.actions()).toEqual([
@@ -178,7 +181,10 @@ describe('MatterRestoreService', () => {
       expect((await h.keys.currentKey())?.key.equals(key)).toBe(true);
       const row = await h.one('recoveryKeys', { keyId });
       expect(row.encryptedKey).not.toContain(key.toString('base64'));
-      expect(result.status.backups.stored[0]).toMatchObject({ trigger: 'restore', recoveryKeyId: keyId });
+      expect(result.status.backups.stored.find((b) => b.trigger === 'restore')).toMatchObject({
+        trigger: 'restore',
+        recoveryKeyId: keyId,
+      });
       expect(auditCalls('matter.recovery_key_generated')).toEqual([
         expect.objectContaining({ details: { keyId, source: 'restore' } }),
       ]);
@@ -281,9 +287,9 @@ describe('MatterRestoreService', () => {
       const validation = await h.restore.validate(stored(), undefined, ADMIN);
       await h.restore.confirm(validation.validationId, originalFabricId, ADMIN);
       const triggers = (await h.backups.list()).map((b) => b.trigger);
-      // Backups of one millisecond have random ids, so the two oldest cannot be ordered among themselves.
-      expect(triggers.slice(0, 2)).toEqual(['restore', 'pre_restore']);
-      expect(triggers.slice(2).sort()).toEqual(['fabric_created', 'manual']);
+      // Backups made in the same millisecond have random ids, so the list cannot order them (a fast run makes all four
+      // in a few milliseconds); the audit calls below pin the order of the restore's two.
+      expect([...triggers].sort()).toEqual(['fabric_created', 'manual', 'pre_restore', 'restore']);
       // The pre-restore and the post-restore backup belong to the restore's operation.
       const backups = auditCalls('matter.backup_succeeded');
       expect(backups.map((entry) => entry.details['trigger'])).toEqual(['pre_restore', 'restore']);

@@ -1,0 +1,41 @@
+import { Chip } from '@heroui/react';
+import { useMatterTranslations } from '../i18n';
+import type { CapabilityState } from './api';
+import { CapabilityValueRow } from './CapabilityValueRow';
+
+const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: 'danger' } as const;
+
+/**
+ * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
+ * actuator the hint that it is a convenience switch, never a machine-safety authorization. No command buttons: the
+ * commands are only described (ATT-1011 executes them).
+ */
+export function CapabilityItem({ capability }: Readonly<{ capability: CapabilityState }>) {
+  const { t } = useMatterTranslations();
+  return (
+    <li className="mt:flex mt:flex-col mt:gap-1" data-cy="matter-capability" data-profile={capability.key}>
+      <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
+        <span className="mt:font-semibold" data-cy="matter-capability-label">
+          {t(capability.labelKey)}
+          {capability.variantLabelKey && ` · ${t(capability.variantLabelKey)}`}
+        </span>
+        <Chip size="sm" variant="soft" color={SUPPORT_COLOR[capability.support]} data-cy="matter-capability-support">
+          {t(`devices.capabilities.support.${capability.support}`)}
+        </Chip>
+        <Chip size="sm" variant="soft" data-cy="matter-capability-tested">
+          {t(`devices.capabilities.tested.${capability.tested}`)}
+        </Chip>
+      </div>
+      {capability.group === 'actuator' && (
+        <p className="mt:text-sm mt:text-muted" data-cy="matter-capability-not-safety">
+          {t('devices.capabilities.notSafety')}
+        </p>
+      )}
+      <ul className="mt:flex mt:flex-col mt:gap-1">
+        {capability.values.map((value) => (
+          <CapabilityValueRow key={value.key} profileKey={capability.key} value={value} />
+        ))}
+      </ul>
+    </li>
+  );
+}

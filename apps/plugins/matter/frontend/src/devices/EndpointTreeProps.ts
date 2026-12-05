@@ -1,4 +1,4 @@
-import type { Metadata } from './api';
+import type { EndpointStateResponse, Metadata } from './api';
 
 /** What every endpoint card in a node's tree shares. */
 export interface EndpointCardOptions {
@@ -11,4 +11,6 @@ export interface EndpointCardOptions {
   /** The flow usage of each endpoint is shown; not for a device that is not usable yet. */
   showFlowUsage: boolean;
   onRename: (endpointRef: string, changes: Partial<Metadata>) => Promise<unknown>;
+  /** Each card reports the state it loaded, so Diagnostics shows its provenance without loading it again. */
+  onStateLoaded: (endpointRef: string, state: EndpointStateResponse) => void;
 }

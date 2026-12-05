@@ -54,7 +54,11 @@ describe('MatterFabricService', () => {
       });
       expect(status.recovery).toEqual({ required: false, mismatch: null });
       expect(status.backups.stored).toHaveLength(1);
-      expect(status.backups.stored[0]).toMatchObject({ trigger: 'fabric_created', actor: '7', fabricGeneration: 1 });
+      expect(status.backups.stored.find((b) => b.trigger === 'fabric_created')).toMatchObject({
+        trigger: 'fabric_created',
+        actor: '7',
+        fabricGeneration: 1,
+      });
       expect(status.backups.lastAttempt).toMatchObject({ outcome: 'succeeded', trigger: 'fabric_created' });
       expect(status.actions).toMatchObject({ canCreateFabric: false, canBackup: true, canRestore: true });
       expect(h.actions()).toEqual(
@@ -147,7 +151,10 @@ describe('MatterFabricService', () => {
       expect(rotated.keyId).not.toBe(recoveryKey?.keyId);
       const status = await h.fabric.status();
       expect(status.recoveryKey).toMatchObject({ keyId: rotated.keyId, acknowledged: false });
-      expect(status.backups.stored[0]).toMatchObject({ recoveryKeyId: rotated.keyId, trigger: 'manual' });
+      expect(status.backups.stored.find((b) => b.trigger === 'manual')).toMatchObject({
+        recoveryKeyId: rotated.keyId,
+        trigger: 'manual',
+      });
       expect(h.actions()).toEqual(
         expect.arrayContaining(['matter.recovery_key_acknowledged', 'matter.recovery_key_rotated']),
       );
@@ -435,7 +442,10 @@ describe('MatterFabricService', () => {
       expect(status.recorded).toMatchObject({ fabricId: '4242', fabricGeneration: 7 });
       expect(h.connection.requests).toContain('inventory.list');
       expect(h.backend.calls.slice(before)).toContain('backup.snapshot');
-      expect(status.backups.stored[0]).toMatchObject({ fabricId: '4242', trigger: 'fabric_changed' });
+      expect(status.backups.stored.find((b) => b.trigger === 'fabric_changed')).toMatchObject({
+        fabricId: '4242',
+        trigger: 'fabric_changed',
+      });
       expect(h.actions()).toEqual(expect.arrayContaining(['matter.recovery_action_chosen', 'matter.backup_succeeded']));
       // Audited on the row of the fabric the plugin had recorded when the administrator chose.
       const old = await h.one('fabrics', { fabricId: original });
@@ -469,9 +479,9 @@ describe('MatterFabricService', () => {
       expect((await h.keys.current())?.keyId).toBe(before?.keyId);
       expect(status.recovery.required).toBe(false);
       expect(status.recorded?.fabricId).toBe(h.backend.storage?.fabricId);
-      expect(status.backups.stored[0]).toMatchObject({
+      // Backups of the old and the new fabric can share a createdAt millisecond, so look the new one up by fabric.
+      expect(status.backups.stored.find((backup) => backup.fabricId === h.backend.storage?.fabricId)).toMatchObject({
         trigger: 'fabric_created',
-        fabricId: h.backend.storage?.fabricId,
       });
       expect(h.actions()).toEqual(expect.arrayContaining(['matter.recovery_action_chosen', 'matter.fabric_created']));
       const [chosen] = callsOf(h, 'matter.recovery_action_chosen');

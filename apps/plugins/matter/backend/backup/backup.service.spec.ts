@@ -57,7 +57,7 @@ describe('MatterBackupService', () => {
   it('records the plugin migration the installation ran last', async () => {
     const view = await h.backups.backup('manual', ADMIN);
     const row = await h.one('backups', { id: view.id });
-    expect(row.pluginMigration).toBe('v4:subscription-health');
+    expect(row.pluginMigration).toBe('v5:energy-counter-events');
   });
 
   it('keeps the newest ten and prunes the rest', async () => {

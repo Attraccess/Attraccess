@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsOptional, IsString, IsUrl, MinLength, ValidateIf } from 'class-validator';
+import { IsIn, IsOptional, IsString, IsUrl, MaxLength, MinLength, ValidateIf } from 'class-validator';
 
 /** Allow URLs without TLD (e.g. http://localhost:3000) for development. */
 const urlOptions = { require_tld: false };
@@ -30,8 +30,9 @@ export class UpdateAppSettingsDto {
   @IsOptional()
   @IsString()
   @MinLength(1)
+  @MaxLength(16384)
   @ApiPropertyOptional({
-    description: 'License key to use for license validation.',
+    description: 'Replaces all stored license keys with this one key. Add further keys under /license-keys.',
     example: 'LICENSE_KEY',
   })
   licenseKey?: string;

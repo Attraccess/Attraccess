@@ -7,9 +7,10 @@
 
 Das Plugin **Matter** ist die Grundlage für die Unterstützung von Matter-Smart-Home-Geräten in Attraccess. Es verbindet
 sich mit einem separaten **Matter-Sidecar**-Prozess, der als Einziger den Matter-Stack ausführt. Ein Administrator
-erstellt und verwaltet in Attraccess die Matter-Fabric, ihre verschlüsselten Backups und die Wiederherstellung. Im
-aktuellen Release steuert der Sidecar noch keine Geräte und listet auch keine auf, daher gibt es noch keine
-Geräte-Oberfläche.
+erstellt und verwaltet in Attraccess die Matter-Fabric, ihre verschlüsselten Backups und die Wiederherstellung. In
+Betrieb genommene Geräte werden mit ihren [Standard-Fähigkeitsprofilen](plugins/matter/profiles.md) (Schalter,
+Sensoren, Batterie, Energie) und normalisierten Werten aufgelistet. Steuern kann Attraccess Geräte noch nicht: Die
+Profile beschreiben Befehle, aber nichts sendet sie.
 
 ## Voraussetzungen
 

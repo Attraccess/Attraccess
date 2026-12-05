@@ -11,25 +11,25 @@ This page describes how Attraccess records Matter devices, what the stored state
 
 ## Terminology
 
-| English               | Deutsch                  | Meaning                                                                                                                   |
-| --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| Node                  | Node                     | One commissioned Matter device as Attraccess knows it. Identified by the fabric and the node ID.                          |
-| Endpoint              | Endpoint                 | An independently addressable part of a node, such as one socket of a power strip. Identified by node and endpoint ID.     |
-| Bridged device        | Überbrücktes Gerät       | A device behind a Matter bridge. It appears as an endpoint of the bridge and has its own unique ID.                       |
-| Cluster               | Cluster                  | A group of attributes and commands an endpoint supports, such as On/Off.                                                  |
-| Capability profile    | Fähigkeitsprofil         | What an endpoint can do (such as `onOff`), derived from its clusters, plus one primary profile such as `on_off_actuator`. |
-| Requested State       | Angeforderter Zustand    | The value Attraccess asked a device to take. It is a request, not a fact.                                                 |
-| Accepted Command      | Angenommener Befehl      | The sidecar took the command. It does **not** mean the device did it.                                                     |
-| Reported State        | Gemeldeter Zustand       | The last value the device reported, with the time it was observed.                                                        |
-| Stale                 | Veraltet                 | The last report is older than the time it should have been refreshed within. Shown as freshness `stale`.                  |
-| External State Change | Externe Zustandsänderung | The device reported a different value although no command was in flight: someone used the device directly.                |
-| Fault                 | Störung                  | The device or sidecar reported a fault for a value. The value's quality is `fault` until a good report arrives.           |
-| Uncertain Actuation   | Unsichere Ausführung     | A physical command timed out. Whether it took effect is unknown. It is never retried automatically.                       |
-| Unclaimed             | Nicht übernommen         | The sidecar lists the node, but no administrator has taken it over. Quarantined: nothing can use it.                      |
-| Claimed               | Übernommen               | An administrator took the node over.                                                                                      |
-| Detached              | Getrennt                 | The record exists in Attraccess, but the sidecar does not list it (any more) in the expected fabric. Nothing is deleted.  |
-| Archived              | Archiviert               | Set aside by an administrator. Reconciliation leaves it alone.                                                            |
-| Removed               | Entfernt                 | Retired. The row stays as history. The same identity can appear again later as a new record.                              |
+| English               | Deutsch                  | Meaning                                                                                                                                                                                                                 |
+| --------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Node                  | Node                     | One commissioned Matter device as Attraccess knows it. Identified by the fabric and the node ID.                                                                                                                        |
+| Endpoint              | Endpoint                 | An independently addressable part of a node, such as one socket of a power strip. Identified by node and endpoint ID.                                                                                                   |
+| Bridged device        | Überbrücktes Gerät       | A device behind a Matter bridge. It appears as an endpoint of the bridge and has its own unique ID.                                                                                                                     |
+| Cluster               | Cluster                  | A group of attributes and commands an endpoint supports, such as On/Off.                                                                                                                                                |
+| Capability profile    | Fähigkeitsprofil         | What an endpoint can do (such as `onOff` or `temperature`), derived from its clusters; the first match (refined by device type) is its primary profile. See [Standard Capability Profiles](plugins/matter/profiles.md). |
+| Requested State       | Angeforderter Zustand    | The value Attraccess asked a device to take. It is a request, not a fact.                                                                                                                                               |
+| Accepted Command      | Angenommener Befehl      | The sidecar took the command. It does **not** mean the device did it.                                                                                                                                                   |
+| Reported State        | Gemeldeter Zustand       | The last value the device reported, with the time it was observed.                                                                                                                                                      |
+| Stale                 | Veraltet                 | The last report is older than the time it should have been refreshed within. Shown as freshness `stale`.                                                                                                                |
+| External State Change | Externe Zustandsänderung | The device reported a different value although no command was in flight: someone used the device directly.                                                                                                              |
+| Fault                 | Störung                  | The device or sidecar reported a fault for a value. The value's quality is `fault` until a good report arrives.                                                                                                         |
+| Uncertain Actuation   | Unsichere Ausführung     | A physical command timed out. Whether it took effect is unknown. It is never retried automatically.                                                                                                                     |
+| Unclaimed             | Nicht übernommen         | The sidecar lists the node, but no administrator has taken it over. Quarantined: nothing can use it.                                                                                                                    |
+| Claimed               | Übernommen               | An administrator took the node over.                                                                                                                                                                                    |
+| Detached              | Getrennt                 | The record exists in Attraccess, but the sidecar does not list it (any more) in the expected fabric. Nothing is deleted.                                                                                                |
+| Archived              | Archiviert               | Set aside by an administrator. Reconciliation leaves it alone.                                                                                                                                                          |
+| Removed               | Entfernt                 | Retired. The row stays as history. The same identity can appear again later as a new record.                                                                                                                            |
 
 ## Who is authoritative for what
 
@@ -148,11 +148,11 @@ A sidecar release that cannot read single nodes answers `unsupported_capability`
 
 Each endpoint has one row per state key such as `onOff.onOff`, updated in place. High-frequency reports only update that row. They create no history and no audit entries.
 
-`GET /matter/endpoints/:id/state` returns `{ endpointRef, states: [...] }`, one entry per state key with these fields:
+`GET /matter/endpoints/:id/state` returns `{ endpointRef, states: [...], capabilities: [...] }`. `capabilities` holds the endpoint's matched [standard profiles](plugins/matter/profiles.md) with normalized values and units. `states` has one entry per state key with these fields:
 
 | Field                    | Meaning                                                                                                                                                                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`               | `<capability>.<attribute>`, for example `onOff.onOff`                                                                                                                                                                         |
+| `stateKey`               | `<cluster>.<attribute>`, for example `onOff.onOff`                                                                                                                                                                            |
 | `reported`               | The last value, when it was observed and received, where it came from (`subscription_report`, `read`, `command_response`) and its quality                                                                                     |
 | `freshness`              | `fresh`, `stale` or `unknown` (never reported), computed when you read it from `observedAt` and `staleAfterMs`                                                                                                                |
 | `staleAfterMs`           | Milliseconds after `observedAt` at which the value counts as stale: 600000 (10 minutes) by default, or twice the subscription's maximum interval when known                                                                   |
@@ -324,10 +324,11 @@ All endpoints are under `/api/matter/…`. Reading needs `matter.devices.read`, 
 | Endpoint                                                                                 | Purpose                                                                                      |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `GET /matter/nodes?lifecycleState=&includeInactive=`                                     | List nodes (archived and removed are hidden unless requested)                                |
-| `GET /matter/nodes/:id`                                                                  | One node with endpoints, clusters and capabilities                                           |
+| `GET /matter/nodes/:id`                                                                  | One node with endpoints, clusters, capabilities and matched profiles                         |
 | `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | Edit `displayName`, `description`, `location`                                                |
 | `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | The actions above                                                                            |
-| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states }`: the state entries of an endpoint                                  |
+| `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states, capabilities }`: the state entries and normalized profile values     |
+| `GET /matter/profiles`                                                                   | The [profile catalogue](plugins/matter/profiles.md)                                          |
 | `GET /matter/nodes/:id/health`                                                           | The node's health (also part of `GET /matter/nodes` and `/nodes/:id`)                        |
 | `GET /matter/nodes/:id/history?cursor=&limit=`                                           | The node's Actuation History, newest first, from the audit log (503 while it cannot be read) |
 | `GET /matter/reconciliation`, `POST /matter/reconciliation`                              | Last result and the event counters (`events`); run a reconciliation now                      |

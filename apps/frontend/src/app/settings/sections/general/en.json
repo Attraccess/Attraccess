@@ -1,6 +1,6 @@
 {
   "title": "General",
-  "description": "The URLs this instance is reached at, its license, who can see the machine list, and who can see resource activity.",
+  "description": "The URLs this instance is reached at, its license keys, who can see the machine list, and who can see resource activity.",
   "loading": "Loading settings...",
   "inputs": {
     "url": {
@@ -17,10 +17,6 @@
       "errors": {
         "invalid": "Enter a full URL, including http:// or https://."
       }
-    },
-    "licenseKey": {
-      "label": "License Key",
-      "description": "Paste a new license key to update. Leave empty to keep the current one. If a valid new key changes which plugins may load (for example WAGO), the server restarts automatically."
     },
     "defaultLanguage": {
       "label": "Default system language"

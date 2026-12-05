@@ -1,0 +1,64 @@
+{
+  "label": "License keys",
+  "hint": "The benefits of all valid keys are combined: every module of each key, and for each usage limit the most generous value. A key is never shown again after saving. If a change affects which plugins may load (for example Reservations), the server restarts automatically.",
+  "tableLabel": "Stored license keys",
+  "loading": "Loading license keys...",
+  "loadFailed": "The license keys could not be loaded.",
+  "empty": "No license key stored.",
+  "columns": {
+    "key": "License",
+    "modules": "Modules",
+    "limits": "Usage limits",
+    "status": "Status"
+  },
+  "kind": {
+    "nonProfit": "Community / non-profit",
+    "commercial": "Commercial"
+  },
+  "limits": {
+    "users": "Users",
+    "resources": "Resources",
+    "unlimited": "unlimited"
+  },
+  "status": {
+    "valid": "Valid",
+    "invalid": "Invalid",
+    "expires": "Expires {{date}}",
+    "expired": "Expired {{date}}"
+  },
+  "reason": {
+    "Expired": "Expired",
+    "Device mismatch": "Issued for another application URL",
+    "Bad signature": "Signature does not match",
+    "Bad prefix": "Not a license key",
+    "Malformed token": "The key is incomplete or damaged",
+    "Unsupported header": "Unsupported key format",
+    "LICENSE_VERIFICATION_FAILED": "The key could not be verified"
+  },
+  "add": {
+    "button": "Add license key",
+    "title": "Add license key",
+    "inputLabel": "License key",
+    "inputDescription": "The key is verified before it is saved.",
+    "submit": "Add",
+    "cancel": "Cancel",
+    "success": "License key added",
+    "failed": "The license key could not be added"
+  },
+  "remove": {
+    "target": "Key: {{kind}} ({{id}})",
+    "action": "Remove",
+    "title": "Remove license key?",
+    "message": "Its modules and usage limits are no longer available, unless another key grants them.",
+    "messageLast": "This is the only license key. Without it, licensed features are no longer available.",
+    "keepCopy": "The key cannot be shown again, so you need to keep a copy to add it later.",
+    "addCommunityAgain": "You can add it again at any time with \"Use community / non-profit license\".",
+    "success": "License key removed",
+    "failed": "The license key could not be removed"
+  },
+  "errors": {
+    "invalid": "This license key is not valid: {{reason}}",
+    "duplicate": "This license key is already stored.",
+    "limit": "No further license key can be stored. Remove one first."
+  }
+}
