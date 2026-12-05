@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
+import { clearUserFilterParams } from './filterParams';
 import type { FilterKey, UserManagementFilters } from './types';
 
 export const FILTER_KEYS: FilterKey[] = ['role', 'emailVerified', 'ssoProvider'];
@@ -46,21 +47,7 @@ export function useUserManagementFilters(): UserManagementFilters {
     updateFilters((params) => {
       params.delete('filter');
       activeFilters.filter((key) => key !== filter).forEach((key) => params.append('filter', key));
-      if (filter === 'role') {
-        params.delete('roleId');
-        params.delete('excludeRoleId');
-        params.delete('roleMatch');
-        params.delete('roleOperator');
-      }
-      if (filter === 'emailVerified') params.delete('emailVerified');
-      if (filter === 'ssoProvider') {
-        params.delete('ssoProviderId');
-        params.delete('excludeSsoProviderId');
-        params.delete('ssoProviderNone');
-        params.delete('hasSsoProvider');
-        params.delete('ssoProviderMatch');
-        params.delete('ssoProviderOperator');
-      }
+      clearUserFilterParams(params, filter);
     });
 
   const replaceFilter = (current: FilterKey, next: FilterKey) => {
@@ -68,21 +55,7 @@ export function useUserManagementFilters(): UserManagementFilters {
     updateFilters((params) => {
       params.delete('filter');
       activeFilters.map((key) => (key === current ? next : key)).forEach((key) => params.append('filter', key));
-      if (current === 'role') {
-        params.delete('roleId');
-        params.delete('excludeRoleId');
-        params.delete('roleMatch');
-        params.delete('roleOperator');
-      }
-      if (current === 'emailVerified') params.delete('emailVerified');
-      if (current === 'ssoProvider') {
-        params.delete('ssoProviderId');
-        params.delete('excludeSsoProviderId');
-        params.delete('ssoProviderNone');
-        params.delete('hasSsoProvider');
-        params.delete('ssoProviderMatch');
-        params.delete('ssoProviderOperator');
-      }
+      clearUserFilterParams(params, current);
     });
   };
 

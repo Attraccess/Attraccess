@@ -232,8 +232,11 @@ it('keeps the empty messages for a loaded empty result', () => {
   expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   view.unmount();
 
-  mount('?roleId=3');
-  expect(screen.getByText('empty.role')).toBeInTheDocument();
+  // A filter that matches nobody is a "no match", cleared together with the search like in every table.
+  mount('?roleId=3&q=ada');
+  expect(screen.getByText('No entries match your search and filters')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  expect(screen.getByTestId('location').textContent).toBe('/users');
 });
 it('offers a retry instead of the empty message when loading failed', () => {
   state.status = 'error';
