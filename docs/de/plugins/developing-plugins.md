@@ -1709,8 +1709,10 @@ zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`.
 
 Filter deklarierst du mit `filters`, damit jede Tabelle sie gleich zeigt: nach
 dem Suchfeld, eine Änderung springt zurück auf Seite 1, und ein leeres Ergebnis
-bietet **Suche und Filter zurücksetzen** an. Ein Filter ist ein beschriftetes
-Auswahlfeld: eine `id` (sein URL-Parameter, mit Präfix wie die anderen), ein
+bietet **Suche und Filter zurücksetzen** an (bei einer Tabelle ohne Suchfeld
+**Filter zurücksetzen**). Ein Filter ist ein beschriftetes Auswahlfeld: eine
+`id` (sein URL-Parameter, mit Präfix wie die anderen, oder ein fester `urlKey`,
+wenn ein Link weiter funktionieren muss), ein
 `label`, seine `options` und der `defaultValue`, der nichts filtert und nie in
 die URL geschrieben wird. Ein Ja/Nein-Filter ist ein Auswahlfeld mit zwei
 Werten, kein Schalter. Im Client-Modus entscheidet `matches(row, value)`,
@@ -1720,7 +1722,9 @@ kein „keine Treffer“. Ein Editor, der für ein Auswahlfeld zu umfangreich is
 ist ein Filter `{ kind: 'custom', content, isActive, onClear }` in einer
 eigenen Zeile; `clearUrlParams` entfernt seine URL-Parameter in derselben
 Änderung wie die Suche. Der Slot `toolbar` ist für andere Bedienelemente, etwa
-eine Schaltfläche zum Anlegen.
+eine Schaltfläche zum Anlegen. `smallScreenContent`, etwa eine Liste von
+Karten, ersetzt die Tabelle unterhalb des Breakpoints `md`, solange es Zeilen
+gibt; Lade-, Fehler- und Leerzustand kommen weiter von der Tabelle.
 
 ```tsx
 const filters: DataTableFilter<Server>[] = [
