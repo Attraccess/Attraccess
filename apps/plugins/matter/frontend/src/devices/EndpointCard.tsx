@@ -6,6 +6,7 @@ import type { EndpointCardOptions } from './EndpointTreeProps';
 import { FlowUsage } from './FlowUsage';
 import { MetadataForm } from './MetadataForm';
 import { StateEntries } from './StateEntries';
+import { profileKey, showsProfileChip } from './endpointType';
 import { useEndpointLabel } from './useEndpointLabel';
 
 /**
@@ -25,13 +26,12 @@ export function EndpointCard({
   soleEndpoint = false,
 }: Readonly<{ endpoint: MatterEndpointDetail } & EndpointCardOptions>) {
   const { t } = useMatterTranslations();
-  const { label, typeLabel, explanation } = useEndpointLabel();
+  const { label, explanation } = useEndpointLabel();
   const typed = label(endpoint);
   const name = endpoint.metadata.displayName;
   const utility = explanation(endpoint);
-  const profile = t(`profile.${endpoint.profile}`);
   // The profile says what the part can do; shown only when it adds to the type label ("Socket" + "Switch").
-  const showProfile = endpoint.profile !== 'generic' && profile !== typeLabel(endpoint);
+  const showProfile = showsProfileChip(endpoint);
   return (
     // Not a Card: the rename field would share the Card's fill and be invisible (ATT-294 / ATT-834).
     <section
@@ -50,17 +50,19 @@ export function EndpointCard({
         )}
         {showProfile && (
           <Chip size="sm" variant="soft" data-cy="matter-endpoint-profile">
-            {profile}
+            {t(profileKey(endpoint.profile))}
           </Chip>
         )}
       </div>
-      {utility && (
+      {/* A node's only part keeps its rename form, so it does not say "Nothing to name here". */}
+      {utility && !soleEndpoint && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-endpoint-explanation">
           {utility}
         </p>
       )}
       <BridgeInfo endpoint={endpoint} bridgeName={bridgeName} />
-      {canEdit && (!utility || soleEndpoint) && (
+      {/* A utility part that already has a name keeps the form, so the name can still be changed or cleared. */}
+      {canEdit && (!utility || soleEndpoint || name) && (
         <MetadataForm
           value={endpoint.metadata}
           fields={['displayName']}

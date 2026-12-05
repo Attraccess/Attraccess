@@ -82,6 +82,9 @@ describe('the device list', () => {
     devices.listNodes.mockResolvedValue(nodes);
     renderMatter('/matter/devices');
     await screen.findByText('Workshop lamp');
+    expect(screen.getByTestId('matter-term-claiming-short')).toHaveTextContent(
+      'Unclaimed devices are in the fabric but not in use yet.',
+    );
     const cards = screen.getAllByTestId(/matter-node-(unclaimed|detached|claimed)/);
     expect(cards.map((card) => card.getAttribute('data-cy'))).toEqual([
       'matter-node-unclaimed',
@@ -235,6 +238,13 @@ describe('lifecycle actions', () => {
     const card = await screen.findByTestId('matter-node-unclaimed');
     await user.click(within(card).getByRole('button', { name: /^Claim: / }));
     const dialog = await screen.findByTestId('matter-claim-dialog');
+    // The same field help as the finish step and the device page, plus the note that it can change later.
+    expect(within(dialog).getByLabelText('Name (optional)')).toHaveAccessibleDescription(
+      expect.stringMatching(/^What people at your space call this device, .* You can change it later/),
+    );
+    expect(within(dialog).getByTestId('matter-term-claiming-short')).toHaveTextContent(
+      'Claimed devices are used by your installation',
+    );
     await user.type(within(dialog).getByLabelText('Name (optional)'), '  Printer plug ');
     await user.click(within(dialog).getByRole('button', { name: 'Claim' }));
     await waitFor(() => expect(devices.claimNode).toHaveBeenCalledWith('node-2', 'Printer plug'));
@@ -392,6 +402,9 @@ describe('reconciliation', () => {
     renderMatter('/matter/devices');
     const card = await screen.findByTestId('matter-reconciliation');
     expect(await within(card).findByText('Applied')).toBeInTheDocument();
+    expect(within(card).getByTestId('matter-term-reconciliation-short')).toHaveTextContent(
+      'Reconciliation compares the devices',
+    );
     expect(within(card).getByText('5 devices listed, 3 changes')).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Run reconciliation now' }));
     await waitFor(() => expect(devices.runReconciliation).toHaveBeenCalledTimes(1));
@@ -499,7 +512,7 @@ describe('the device detail', () => {
     expect(card(subtree(0), 2)).not.toBeNull();
     expect(card(subtree(1), 3)).toBeNull();
     expect(within(subtree(2)).getAllByTestId('matter-endpoint')).toHaveLength(2);
-    expect(document.body.textContent).not.toMatch(/0x0006|0x010A|clusterId|attributeIds/);
+    expect(document.body.textContent).not.toMatch(/0x[0-9a-f]{4}|clusterId|attributeIds/i);
   });
 
   it('shows the bridge relation and the aggregator, with the bridged reachability', async () => {
@@ -560,10 +573,17 @@ describe('the device detail', () => {
     const form = await screen.findByTestId('matter-node-metadata-form');
     const name = within(form).getByLabelText('Name');
     expect(name).toHaveValue('Hub');
+    // The finish step's field help, joined with the length limit.
+    expect(name).toHaveAccessibleDescription(
+      expect.stringMatching(/^What people at your space call this device, .*At most 100 characters\.$/),
+    );
+    expect(within(form).getByLabelText('Location')).toHaveAccessibleDescription(
+      expect.stringContaining('Where the device is, so people can find it'),
+    );
     expect(within(form).getByTestId('matter-node-metadata-save')).toBeDisabled();
     await user.clear(name);
     await user.type(name, 'x'.repeat(101));
-    expect(within(form).getAllByText('At most 100 characters.').length).toBeGreaterThan(0);
+    expect(within(form).getByTestId('matter-node-displayName-error')).toHaveTextContent('At most 100 characters.');
     expect(within(form).getByTestId('matter-node-metadata-save')).toBeDisabled();
     await user.clear(name);
     await user.type(name, 'Basement hub');
@@ -626,6 +646,29 @@ describe('the device detail', () => {
     );
     renderMatter('/matter/devices/node-1');
     expect(await screen.findByTestId('matter-endpoint-0-metadata-form')).toBeInTheDocument();
+    // No "Nothing to name here." right above its own rename form.
+    expect(screen.queryByTestId('matter-endpoint-explanation')).not.toBeInTheDocument();
+  });
+
+  it('keeps the rename form of a utility part that already has a name, so it can be cleared', async () => {
+    devices.getNode.mockResolvedValue(
+      detail('node-1', {
+        endpoints: [
+          endpoint(0, {
+            profile: 'battery',
+            deviceTypes: [{ deviceTypeId: 0x0016, revision: 3 }],
+            metadata: { displayName: 'Old root name', description: null, location: null },
+          }),
+          endpoint(1),
+        ],
+      }),
+    );
+    renderMatter('/matter/devices/node-1');
+    expect(await screen.findByTestId('matter-endpoint-0-metadata-form')).toBeInTheDocument();
+    // A root with a battery profile is still "The device itself", and its chip says what the label does not.
+    const root = screen.getByTestId('matter-endpoint-tree').querySelector('[data-endpoint-id="0"]') as HTMLElement;
+    expect(within(root).getByTestId('matter-endpoint-type')).toHaveTextContent('The device itself (part 0)');
+    expect(within(root).getByTestId('matter-endpoint-profile')).toHaveTextContent('Battery');
   });
 
   it('offers a read-only user no edit form and no lifecycle action', async () => {
@@ -650,7 +693,7 @@ describe('the device detail', () => {
     await screen.findByTestId('matter-endpoint-tree');
     expect(screen.getByTestId('matter-diagnostics-toggle')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByTestId('matter-diagnostics-json')).not.toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/0x0006|0x010A|attributeIds/);
+    expect(document.body.textContent).not.toMatch(/0x[0-9a-f]{4}|attributeIds/i);
 
     await user.click(screen.getByTestId('matter-diagnostics-toggle'));
     const json = await screen.findByTestId('matter-diagnostics-json');
@@ -672,6 +715,8 @@ describe('the device detail', () => {
     expect(screen.queryByTestId('matter-flow-usage')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-node-metadata-form')).not.toBeInTheDocument();
     expect(screen.getByTestId('matter-metadata-resolve-first')).toHaveTextContent('Claim the device to name it.');
+    // The unclaimed chip is explained right on the page, before anyone opens the claim dialog.
+    expect(screen.getByTestId('matter-term-claiming-short')).toHaveTextContent('Unclaimed devices are in the fabric');
     // Diagnostics stay available for support.
     expect(screen.getByTestId('matter-diagnostics')).toBeInTheDocument();
   });
@@ -694,6 +739,7 @@ describe('the device detail', () => {
     expect(screen.getByTestId('matter-metadata-resolve-first')).toHaveTextContent(
       'Repair or relink the device to edit it.',
     );
+    expect(screen.queryByTestId('matter-term-claiming-short')).not.toBeInTheDocument();
     expect(screen.getByTestId('matter-action-repair').className).toContain('button--primary');
   });
 

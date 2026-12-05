@@ -125,6 +125,9 @@ describe('MatterPage', () => {
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     expect(screen.getByText('0.5.1-alpha.0')).toBeInTheDocument();
     expect(screen.getByText('0.18.0')).toBeInTheDocument();
+    // Explained once in the status card; the settings form below only has its "?" button.
+    expect(document.querySelectorAll('[data-cy="matter-term-sidecar-short"]')).toHaveLength(1);
+    expect(byCy('matter-term-sidecar-short')).toHaveTextContent('The sidecar is a small separate service');
   });
 
   it('never shows the token again: only "configured" and a replace action', async () => {

@@ -9,7 +9,10 @@ import { MatterTerm } from './MatterTerm';
 export function TermExplanation({ term, className }: Readonly<{ term: GlossaryTerm; className?: string }>) {
   const { t } = useMatterTranslations();
   return (
-    <span className={`mt:block mt:text-sm ${className ?? ''}`} data-cy={`matter-term-${term}-short`}>
+    <span
+      className={['mt:block mt:text-sm', className].filter(Boolean).join(' ')}
+      data-cy={`matter-term-${term}-short`}
+    >
       {t(`glossary.${term}.short`)} <MatterTerm term={term} />
     </span>
   );

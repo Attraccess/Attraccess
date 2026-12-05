@@ -90,6 +90,21 @@ async function openCodeStep() {
 }
 
 describe('the code step: every input form leads to the same request', () => {
+  it('explains commissioning, then the setup code and the sharing code in plain words', async () => {
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-prepare-step');
+    expect(screen.getByTestId('matter-term-commissioning-short')).toHaveTextContent(
+      'Commissioning adds a Matter device',
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('matter-prepare-continue'));
+    await screen.findByTestId('matter-code-step');
+    expect(screen.getByTestId('matter-term-setupCode-short')).toHaveTextContent('The setup code is the QR code');
+    expect(screen.getByTestId('matter-term-sharingCode-short')).toHaveTextContent(
+      'A sharing code is a temporary code from another Matter app',
+    );
+  });
+
   it('sends a typed 11-digit code, with spaces and hyphens removed', async () => {
     const user = await openCodeStep();
     await user.type(screen.getByTestId('matter-code-input'), '3497 011-2332');
@@ -455,12 +470,17 @@ describe('naming and finishing', () => {
   it('explains every field, the parts and attestation in plain words', async () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     renderMatter('/matter/commissioning');
-    const step = await screen.findByTestId('matter-finish-step');
-    expect(step).toHaveTextContent('What people at your space call this device, for example "Laser cutter plug".');
-    expect(step).toHaveTextContent('Where the device is, so people can find it, for example "Workshop, left wall".');
-    expect(screen.getByTestId('matter-finish-endpoints')).toHaveTextContent('Name the parts (optional)');
+    await screen.findByTestId('matter-finish-step');
+    // Each help text belongs to its own field.
+    expect(screen.getByTestId('matter-finish-name')).toHaveAccessibleDescription(
+      expect.stringContaining('What people at your space call this device, for example "Laser cutter plug".'),
+    );
+    expect(screen.getByTestId('matter-finish-location')).toHaveAccessibleDescription(
+      expect.stringContaining('Where the device is, so people can find it, for example "Workshop, left wall".'),
+    );
+    expect(screen.getByRole('group', { name: 'Name the parts (optional)' })).toBeInTheDocument();
     expect(screen.getByTestId('matter-finish-endpoints-intro')).toHaveTextContent(
-      'for example the two sockets of a power strip. Naming a part is optional.',
+      'for example the two sockets of a power strip. A part without a name keeps its type label.',
     );
     expect(screen.getByTestId('matter-finish-overridden')).toHaveTextContent('Attestation checks the device');
   });
@@ -473,6 +493,10 @@ describe('naming and finishing', () => {
     expect(screen.getByLabelText('Socket (part 2)')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-finish-endpoint-0')).not.toBeInTheDocument();
     expect(screen.queryByText(/^Endpoint \d/)).not.toBeInTheDocument();
+    for (const input of screen
+      .getAllByRole('textbox')
+      .filter((box) => box.dataset.cy?.startsWith('matter-finish-endpoint-')))
+      expect(input).toHaveAccessibleName(/^.+ \(part \d+\)$/);
   });
 
   it.each([
@@ -484,8 +508,9 @@ describe('naming and finishing', () => {
     ],
     [
       'an unknown type with a known profile',
-      [part(1, [0xfff1], { profile: 'lock' }), part(2, [SOCKET])],
-      'Door lock (part 1)',
+      // The profile's own wording ("Contact sensor"), not the device type's ("Door/window contact").
+      [part(1, [0xfff1], { profile: 'contact' }), part(2, [SOCKET])],
+      'Contact sensor (part 1)',
     ],
     [
       'no device types from an older backend',

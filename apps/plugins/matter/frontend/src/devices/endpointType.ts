@@ -46,15 +46,6 @@ export const DEVICE_TYPE_LABELS: Readonly<Record<number, string>> = {
   [UTILITY_DEVICE_TYPES.otaProvider]: 'softwareUpdates',
 };
 
-/** The `deviceType.explain.*` key of each utility device type. */
-const UTILITY_EXPLANATIONS: Readonly<Record<number, string>> = {
-  [UTILITY_DEVICE_TYPES.rootNode]: 'root',
-  [UTILITY_DEVICE_TYPES.aggregator]: 'bridge',
-  [UTILITY_DEVICE_TYPES.powerSource]: 'powerSource',
-  [UTILITY_DEVICE_TYPES.otaRequestor]: 'softwareUpdates',
-  [UTILITY_DEVICE_TYPES.otaProvider]: 'softwareUpdates',
-};
-
 const UTILITY_IDS = new Set<number>(Object.values(UTILITY_DEVICE_TYPES));
 
 /** Only these say less about a part than its profile does. */
@@ -68,18 +59,62 @@ export interface EndpointTypeInput {
 
 const typeIds = (endpoint: EndpointTypeInput) => (endpoint.deviceTypes ?? []).map((type) => type.deviceTypeId);
 
+/** The i18n key of a profile's label. */
+export const profileKey = (profile: string) => `profile.${profile}`;
+
 /**
- * The i18n key of the part's everyday type label. The first known device type that does the part's own job, else its
- * profile (when it says more than `generic`), else a known utility or bridge type, else the honest unknown label. Never
- * a number.
+ * The utility type that names a utility part: the root before the others, a power source last, so the label and the
+ * explanation always say the same, whatever order the device reports its types in.
+ */
+function utilityTypeOf(endpoint: EndpointTypeInput): number | undefined {
+  if (!isUtilityEndpoint(endpoint)) return undefined;
+  const ids = typeIds(endpoint);
+  if (ids.includes(UTILITY_DEVICE_TYPES.rootNode)) return UTILITY_DEVICE_TYPES.rootNode;
+  return ids.find((id) => id !== UTILITY_DEVICE_TYPES.powerSource) ?? ids[0];
+}
+
+/**
+ * The i18n key of the part's everyday type label. The first known device type that does the part's own job; else, for
+ * a part that only serves the device, its utility type (the root is "The device itself" even when its profile is
+ * `battery`); else its profile (when it says more than `generic`); else a bridged node's type; else the honest unknown
+ * label. Never a number.
  */
 export function endpointTypeKey(endpoint: EndpointTypeInput): string {
   const known = typeIds(endpoint).filter((id) => DEVICE_TYPE_LABELS[id] !== undefined);
   const primary = known.find((id) => !isSecondary(id));
   if (primary !== undefined) return `deviceType.${DEVICE_TYPE_LABELS[primary]}`;
-  if (endpoint.profile && endpoint.profile !== 'generic') return `profile.${endpoint.profile}`;
+  const utility = utilityTypeOf(endpoint);
+  if (utility !== undefined) return `deviceType.${DEVICE_TYPE_LABELS[utility]}`;
+  if (endpoint.profile && endpoint.profile !== 'generic') return profileKey(endpoint.profile);
   if (known.length > 0) return `deviceType.${DEVICE_TYPE_LABELS[known[0]]}`;
   return 'deviceType.unknown';
+}
+
+/** Profiles each type label already says; their chip would only repeat it in other words. */
+const PROFILES_SAID_BY_TYPE: Readonly<Record<string, readonly string[]>> = {
+  'deviceType.dimmableLight': ['dimmable', 'dimmable_actuator'],
+  'deviceType.dimmableSocket': ['dimmable', 'dimmable_actuator'],
+  'deviceType.builtInDimmer': ['dimmable', 'dimmable_actuator'],
+  'deviceType.doorLock': ['lock'],
+  'deviceType.contactSensor': ['contact', 'contact_sensor'],
+  'deviceType.presenceSensor': ['occupancy', 'occupancy_sensor'],
+  'deviceType.temperatureSensor': ['temperature'],
+  'deviceType.humiditySensor': ['humidity'],
+  'deviceType.energyMeter': ['electricalEnergy', 'electricalPower', 'power_meter'],
+  'deviceType.bridge': ['bridge_aggregator'],
+  'deviceType.powerSource': ['battery'],
+};
+
+/**
+ * Whether the part's profile chip adds to its type label ("Socket" + "Switch"), decided on keys so it does not depend
+ * on one language's wording. Never for `generic`, nor when the label already is the profile or says the same thing.
+ */
+export function showsProfileChip(endpoint: EndpointTypeInput): boolean {
+  const profile = endpoint.profile;
+  if (!profile || profile === 'generic') return false;
+  const typeKey = endpointTypeKey(endpoint);
+  if (typeKey === profileKey(profile)) return false;
+  return !(PROFILES_SAID_BY_TYPE[typeKey] ?? []).includes(profile);
 }
 
 /** Every device type of the part only serves the device (root, bridge, power source, software updates). */
@@ -96,8 +131,6 @@ export const isNamingRelevant = (endpoint: EndpointTypeInput): boolean => !isUti
 
 /** The `deviceType.explain.*` key that says what a utility part is for, or null for any other part. */
 export function utilityExplanationKey(endpoint: EndpointTypeInput): string | null {
-  if (!isUtilityEndpoint(endpoint)) return null;
-  const ids = typeIds(endpoint);
-  const id = ids.find((candidate) => candidate !== UTILITY_DEVICE_TYPES.powerSource) ?? ids[0];
-  return `deviceType.explain.${UTILITY_EXPLANATIONS[id]}`;
+  const utility = utilityTypeOf(endpoint);
+  return utility === undefined ? null : `deviceType.explain.${DEVICE_TYPE_LABELS[utility]}`;
 }

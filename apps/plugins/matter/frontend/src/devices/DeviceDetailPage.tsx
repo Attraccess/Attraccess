@@ -93,6 +93,8 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
         <LifecycleChip state={node.lifecycleState} />
         {!removed && <NodeHealthChip node={node} />}
       </div>
+      {/* An unclaimed device says what that chip means before anyone opens the claim dialog. */}
+      {node.lifecycleState === 'unclaimed' && <TermExplanation term="claiming" className="mt:text-muted" />}
       {detail.error && (
         <StatusAlert status="warning" title={t('devices.refreshError')} data-cy="matter-device-refresh-error">
           {detail.error}

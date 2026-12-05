@@ -1,4 +1,5 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import type { MatterPermissions } from '../permissions';
 import { useFabricSetup } from './FabricSetupContext';
@@ -22,6 +23,7 @@ export function MatterFabricSetupBanner({
     return (
       <StatusAlert status="warning" title={t('fabricSetup.banner.title')} data-cy="matter-fabric-setup-banner">
         <span className="mt:block">{t('fabricSetup.banner.text')}</span>
+        <TermExplanation term="fabric" />
         <SetupMatterAction dataCy="matter-fabric-setup-banner" />
       </StatusAlert>
     );

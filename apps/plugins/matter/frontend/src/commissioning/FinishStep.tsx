@@ -113,11 +113,10 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
       </TextField>
       {parts.length > 1 && (
         <fieldset className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-finish-endpoints">
-          <legend className="mt:font-medium">
-            {t('commissioning.finish.endpoints')} <MatterTerm term="endpoint" />
-          </legend>
+          {/* The "?" sits in the intro, not the legend, so the group's accessible name stays the heading alone. */}
+          <legend className="mt:font-medium">{t('commissioning.finish.endpoints')}</legend>
           <p className="mt:text-sm" data-cy="matter-finish-endpoints-intro">
-            {t('glossary.endpoint.short')} {t('commissioning.finish.endpointsHint')}
+            {t('glossary.endpoint.short')} {t('commissioning.finish.endpointsHint')} <MatterTerm term="endpoint" />
           </p>
           {parts.map((endpoint) => {
             const value = endpointNames[endpoint.id] ?? endpoint.displayName ?? '';

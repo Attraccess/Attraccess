@@ -123,6 +123,12 @@ describe('FabricBackupSection status', () => {
     renderSection(healthy);
     expect(await screen.findByText('Initialized')).toBeInTheDocument();
     expect(screen.getByText('FAB-1')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy=matter-term-fabric-short]')).toHaveTextContent(
+      'The fabric is the secure Matter network',
+    );
+    expect(document.querySelector('[data-cy=matter-term-recoveryKey-short]')).toHaveTextContent(
+      'The recovery key encrypts the fabric backups.',
+    );
     expect(screen.getByText('Last successful backup')).toBeInTheDocument();
     expect(screen.getByText('Next scheduled run')).toBeInTheDocument();
     expect(screen.getByText(/Daily · generation 3/)).toBeInTheDocument();

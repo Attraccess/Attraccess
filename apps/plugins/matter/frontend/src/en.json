@@ -579,7 +579,7 @@
       "name": "Device name",
       "location": "Location",
       "endpoints": "Name the parts (optional)",
-      "endpointsHint": "Naming a part is optional. A part without a name keeps its type label.",
+      "endpointsHint": "A part without a name keeps its type label.",
       "save": "Save and finish",
       "skip": "Skip naming",
       "openDevice": "Open the device",
@@ -866,7 +866,7 @@
       },
       "merged": {
         "title": "Merged into another device",
-        "text": "This record was relinked into a detached device, which now carries its identity and endpoints. Its history is kept."
+        "text": "This record was relinked into a detached device, which now carries its identity and parts. Its history is kept."
       },
       "replaced": {
         "title": "Replaced",
@@ -899,7 +899,7 @@
       "open": "Share with another controller",
       "confirmTitle": "Share {{name}}?",
       "confirmText": "A one-time code opens a pairing window for a few minutes. Anyone who has the code during that time can add the device to another ecosystem.",
-      "manualCode": "Manual pairing code",
+      "manualCode": "Sharing code (manual pairing code)",
       "qrText": "QR text",
       "qrLabel": "QR code to share {{name}}",
       "countdown": "The window closes in {{minutes}}:{{seconds}}.",
@@ -1198,7 +1198,7 @@
       "events": {
         "applied": "applied",
         "outOfOrder": "out of order",
-        "unknownEndpoint": "unknown endpoint",
+        "unknownEndpoint": "unknown part",
         "inactiveNode": "inactive device",
         "unmappedCluster": "unmapped",
         "unknownCommand": "unknown command",
@@ -1494,7 +1494,7 @@
       "name": "Sharing code",
       "question": "What is a sharing code?",
       "short": "A sharing code is a temporary code from another Matter app, used for a device that app already controls.",
-      "more": "Apple Home, Google Home, SmartThings and Home Assistant can make one with \"Share\" or \"Turn on pairing mode\". It works like a setup code, but only for a few minutes. The device then works in both apps. Matter also calls it a manual pairing code."
+      "more": "The app that already controls the device makes it: Apple Home, Google Home, SmartThings and Home Assistant with \"Share\" or \"Turn on pairing mode\", Attraccess with \"Share with another controller\". It works like a setup code, but only for a few minutes. The device then works in both apps. Matter also calls it a manual pairing code."
     },
     "attestation": {
       "name": "Attestation",
@@ -1517,14 +1517,14 @@
     "recoveryKey": {
       "name": "Recovery key",
       "question": "What is a recovery key?",
-      "short": "The recovery key encrypts the fabric backups. Keep it somewhere safe outside Attraccess.",
+      "short": "The recovery key encrypts the fabric backups. You need it to restore one.",
       "more": "A backup holds the fabric's keys, so it is encrypted. To restore a backup, for example on a new server, you need the recovery key it was made with. Attraccess shows the key only once. Without it, the backups cannot be used."
     },
     "endpoint": {
       "name": "Parts (endpoints)",
       "question": "What is a part?",
       "short": "One device can have several parts that work on their own. Attraccess can switch or read each part separately, for example the two sockets of a power strip.",
-      "more": "In Matter a part is called an endpoint, and each has a number. Some parts only serve the device itself, for example its settings, power supply or software updates. They need no name."
+      "more": "In Matter a part is called an endpoint, and each has a number. Some parts only serve the device itself, for example its settings, power supply or software updates. These parts need no name."
     },
     "reconciliation": {
       "name": "Reconciliation",
@@ -1542,7 +1542,7 @@
       "name": "Sharing",
       "question": "What does sharing do?",
       "short": "Opens a pairing window so Apple Home, Google Home, Home Assistant or another controller can add this device as well. Attraccess keeps its own access.",
-      "more": "Sharing makes a sharing code (the manual pairing code below) that is valid for a few minutes. Enter it in the other app. The device then belongs to both fabrics, and each app controls it on its own."
+      "more": "Sharing makes a sharing code (the manual pairing code shown while the window is open) that is valid for a few minutes. Enter it in the other app. The device then belongs to both fabrics, and each app controls it on its own."
     }
   }
 }
