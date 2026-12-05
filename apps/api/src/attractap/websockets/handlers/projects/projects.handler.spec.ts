@@ -78,6 +78,21 @@ describe('AttractapProjectsHandler', () => {
       );
     });
 
+    it("sends each project's id and name only, never its owner (ATT-1449)", async () => {
+      mockProjectsService.findMany.mockResolvedValue([
+        {
+          id: 1,
+          name: 'Project A',
+          description: null,
+          owner: { id: 9, username: 'owner', email: 'owner@example.test', creditBalance: 500, billingFactor: 50 },
+        },
+      ]);
+
+      await handler.handleProjectsOfUserRequest(mockSocket as any, { payload: {} } as AttractapEvent['data']);
+
+      expect(mockSocket.sendMessage.mock.lastCall[0].data.payload.projects).toEqual([{ id: 1, name: 'Project A' }]);
+    });
+
     it('defaults to page=1 and limit=10 when payload is empty', async () => {
       const data = { payload: {} } as AttractapEvent['data'];
 

@@ -23,7 +23,7 @@ import { StandardModal } from '../StandardModal';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { AttraccessUser } from '../attraccess-user/AttraccessUser';
 
-import { PaginatedUsersResponseDto, useFindManyInfinite, useGetCurrent } from '@attraccess/react-query-client';
+import { PaginatedUsersResponseDto, useFindManyInfinite } from '@attraccess/react-query-client';
 import { InfiniteData } from '@tanstack/react-query';
 import type { HTMLAttributes } from 'react';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -32,19 +32,11 @@ import { type UserIdentity } from '../attraccess-user/AttraccessUser';
 import de from './de.json';
 import en from './en.json';
 import { groupUsersByLetter } from './UserSearch.utils';
+import { useCanSearchByEmail } from './useCanSearchByEmail';
 
 const PAGE_SIZE = 50;
 
 const SEARCH_DEBOUNCE_MS = 300;
-
-/**
- * Whether the signed-in person finds users by e-mail: the API matches e-mail only for `users.read` holders. Reads the
- * current user the app cached at sign-in and never fetches it.
- */
-function useCanSearchByEmail(): boolean {
-  const { data: currentUser } = useGetCurrent({}, undefined, { enabled: false });
-  return currentUser?.effectivePermissions?.includes('users.read') ?? false;
-}
 
 function useUserSearch({
   isOpen,

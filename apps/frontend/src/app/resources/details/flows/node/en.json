@@ -558,7 +558,7 @@
                 },
                 "payloadPath": {
                   "label": "Payload path",
-                  "helpText": "Dot path on the payload where the value will be written, e.g. user.email."
+                  "helpText": "Dot path on the payload where the value will be written, e.g. user.note."
                 }
               }
             }

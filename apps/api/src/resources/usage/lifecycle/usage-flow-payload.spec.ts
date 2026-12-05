@@ -90,6 +90,45 @@ describe('flow payload privacy', () => {
     });
   });
 
+  it('sends only the known session fields, so a new relation on the session does not reach flows unmapped', () => {
+    const json = JSON.parse(JSON.stringify(usageFlowPayload(sessionWithPrivateUsers())));
+
+    expect(Object.keys(json).sort()).toEqual(
+      [
+        'attributedOperatingDurationInMinutes',
+        'autoEndAt',
+        'autoEndWarnedOffsetMinutes',
+        'creditsPerUsage',
+        'endNotes',
+        'endTime',
+        'estimatedDurationMinutes',
+        'formSubmissions',
+        'id',
+        'isFinalized',
+        'lifecyclePending',
+        'maxAutoEndAt',
+        'meterRates',
+        'operatingDurationCreditsPerMinute',
+        'previousUsageId',
+        'project',
+        'projectId',
+        'projectSwitchCharging',
+        'resource',
+        'resourceId',
+        'sessionDurationCreditsPerMinute',
+        'sessionStartTime',
+        'startNotes',
+        'startTime',
+        'supervisorUser',
+        'supervisorUserId',
+        'usageAction',
+        'usageInMinutes',
+        'user',
+        'userId',
+      ].sort(),
+    );
+  });
+
   it('carries neither the bill nor the session billing factor', () => {
     const payload = usageFlowPayload(sessionWithPrivateUsers());
 

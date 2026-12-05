@@ -27,8 +27,8 @@ export function toUserSummary(user: UserSummarySource): UserSummary {
   return {
     id: user.id,
     username: user.username,
-    firstName: user.firstName,
-    lastName: user.lastName,
+    firstName: user.firstName ?? null,
+    lastName: user.lastName ?? null,
     isDeleted: user.isDeleted ?? !!user.deletedAt,
   };
 }

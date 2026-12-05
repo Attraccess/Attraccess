@@ -307,7 +307,7 @@ describe('ProjectsController', () => {
 
       expect(projectAccessService.ensureOwner).toHaveBeenCalledWith(1, 2);
       expect(projectsService.listMembers).toHaveBeenCalledWith(2);
-      expect(result).toEqual({ owner: { id: 1, isDeleted: false }, members });
+      expect(result).toEqual({ owner: { id: 1, firstName: null, lastName: null, isDeleted: false }, members });
     });
 
     it('names the owner and the members with user summaries only (ATT-1449)', async () => {

@@ -222,7 +222,7 @@ describe('BillingController', () => {
             status: 'completed',
             items: [item],
             // The initiator is the user summary (ATT-1449).
-            initiator: { ...initiator, isDeleted: false },
+            initiator: { ...initiator, firstName: null, lastName: null, isDeleted: false },
             resourceUsage,
             refundOf: {
               id: 2,

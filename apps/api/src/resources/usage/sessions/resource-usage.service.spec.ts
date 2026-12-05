@@ -21,6 +21,7 @@ import { ResourceInUseError } from '../errors/resource-in-use.error';
 
 import { ResourceSessionStartedEvent, ResourceUsageSessionTakenOverEvent } from '../events/resource-usage.events';
 
+import { privateUserRecord } from '../../../users-and-auth/users/user-summary.test-fixture';
 import { arrangeIntroducedUser, InMemoryUsageScope, runningSession } from './fixtures/arrangements.test-fixture';
 
 const BASE_FLOW_ARGS = { lifecycleAttemptId: expect.any(String), actorUserId: 1 };
@@ -265,6 +266,23 @@ describe('ResourceUsageService', () => {
         undefined,
         BASE_FLOW_ARGS,
       );
+    });
+
+    it('names both users in the TAKEOVER flow by their display fields only, never the principal (ATT-1449)', async () => {
+      await arrangeTakeOver();
+      // A web start passes the full principal: e-mail, balance, tokens and lock state included.
+      const principal = { ...privateUserRecord(user.id), ...user } as unknown as UsageSessionUser;
+
+      await scope.service.startSession(1, principal, takeOver);
+
+      const payload = scope.flows.runFlow.mock.calls[0][2];
+      const flowUserKeys = ['displayName', 'firstName', 'id', 'lastName', 'username'];
+      expect(Object.keys(payload.newUser).sort()).toEqual(flowUserKeys);
+      expect(Object.keys(payload.oldUser).sort()).toEqual(flowUserKeys);
+      const text = JSON.stringify(payload);
+      for (const secret of ['@example.test', 'reset-', 'verify-', 'delete-', '4242', 'ext-']) {
+        expect(text).not.toContain(secret);
+      }
     });
 
     it('triggers only the TAKEOVER flow on a takeover and not STARTED/STOPPED; billing unchanged', async () => {
