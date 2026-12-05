@@ -36,6 +36,8 @@ import { USER_STORE, UserIdentityTakenError, type UserIdentityField, type UserSt
 export type UserListOptions = PaginationOptions &
   ListSort<UserSortField> & {
     search?: string;
+    /** Whether `search` also matches e-mail addresses; only for callers who may read them (`users.read`). */
+    searchEmail?: boolean;
     ids?: number[];
     roleId?: number;
     roleIds?: number[];

@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { MessageRecord, MessagingUser } from '@attraccess/application-models';
-import { UserSchemaRef } from '../../types/user-schema-ref';
+import { UserSummaryDto } from '../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 import { Message } from './message.dto';
 
 export class ConversationListItemDto {
@@ -10,7 +10,11 @@ export class ConversationListItemDto {
   })
   id!: number;
 
-  @UserSchemaRef({ description: 'The other participant of this 1:1 conversation', nullable: true })
+  @ApiProperty({
+    description: 'The other participant of this 1:1 conversation',
+    nullable: true,
+    type: () => UserSummaryDto,
+  })
   otherParticipant!: MessagingUser | null;
 
   @ApiProperty({

@@ -1,10 +1,32 @@
 import {
   FormFieldType,
+  type ProjectRecord,
   ResourceFormAction,
   type UsageFormSubmissionDraft,
   type UsageSession,
 } from '@attraccess/application-models';
-import { usageFlowPayload, withDisplayName } from './usage-flow-payload';
+import { flowProject, flowUser, usageFlowPayload } from './usage-flow-payload';
+import { privateUserRecord } from '../../../users-and-auth/users/user-summary.test-fixture';
+import { sessionWithPrivateUsers } from '../dtos/usage-session-response.test-fixture';
+
+/** The only keys a user in a flow payload may have (ATT-1449). */
+const FLOW_USER_KEYS = ['displayName', 'firstName', 'id', 'lastName', 'username'];
+
+/** Every object in the payload that carries a `username`, with its path and keys. */
+function flowUsers(json: unknown, path = '$'): { path: string; keys: string[] }[] {
+  if (Array.isArray(json)) return json.flatMap((item, index) => flowUsers(item, `${path}[${index}]`));
+  if (!json || typeof json !== 'object') return [];
+  const own = 'username' in json ? [{ path, keys: Object.keys(json).sort() }] : [];
+  return [...own, ...Object.entries(json).flatMap(([key, value]) => flowUsers(value, `${path}.${key}`))];
+}
+
+function expectOnlyFlowUsers(payload: unknown): string[] {
+  const json = JSON.parse(JSON.stringify(payload));
+  const users = flowUsers(json);
+  for (const user of users) expect(user).toEqual({ path: user.path, keys: FLOW_USER_KEYS });
+  expect(JSON.stringify(json)).not.toContain('@example.test');
+  return users.map((user) => user.path);
+}
 
 const session = (user: Record<string, unknown>): UsageSession =>
   ({ id: 1, userId: 5, resource: { id: 2, name: 'Laser' }, user }) as unknown as UsageSession;
@@ -53,15 +75,62 @@ describe('usageFlowPayload', () => {
   });
 });
 
-describe('withDisplayName', () => {
-  it('adds the computed display name to a takeover user and keeps the other fields', () => {
-    expect(withDisplayName({ id: 5, username: 'ada', firstName: 'Ada', lastName: null })).toEqual({
-      id: 5,
-      username: 'ada',
-      firstName: 'Ada',
-      lastName: null,
-      displayName: 'Ada',
+/** ATT-1449: flows forward their input to webhooks, MQTT and plugins, so it names users and carries no billing data. */
+describe('flow payload privacy', () => {
+  it('reduces the user, the supervisor and the project owner to flow users', () => {
+    const payload = usageFlowPayload(sessionWithPrivateUsers());
+
+    expect(expectOnlyFlowUsers(payload)).toEqual(['$.user', '$.supervisorUser', '$.project.owner']);
+    expect(payload.user).toEqual({
+      id: 2,
+      username: 'user-2',
+      firstName: 'First 2',
+      lastName: 'Last 2',
+      displayName: 'First 2 Last 2',
     });
-    expect(withDisplayName({ id: 6, username: 'plain' }).displayName).toBe('plain');
+  });
+
+  it('carries neither the bill nor the session billing factor', () => {
+    const payload = usageFlowPayload(sessionWithPrivateUsers());
+
+    expect(payload).not.toHaveProperty('billingTransaction');
+    expect(payload).not.toHaveProperty('billingFactor');
+    expect(payload).toMatchObject({ id: 10, userId: 2, sessionDurationCreditsPerMinute: 5 });
+  });
+
+  it('drops the sessions and introductions of the resource, which would carry other users', () => {
+    const resource = {
+      id: 1,
+      name: 'Laser',
+      usages: [sessionWithPrivateUsers({ id: 11 })],
+      introductions: [{ receiverUser: privateUserRecord(7) }],
+    } as unknown as UsageSession['resource'];
+
+    const payload = usageFlowPayload(sessionWithPrivateUsers({ resource }));
+
+    expect(payload.resource).not.toHaveProperty('usages');
+    expect(payload.resource).not.toHaveProperty('introductions');
+    expect(payload.resource).toMatchObject({ id: 1, name: 'Laser', metadata: null });
+  });
+
+  it('keeps an absent supervisor absent and a deleted one null', () => {
+    expect(usageFlowPayload(sessionWithPrivateUsers({ supervisorUser: undefined })).supervisorUser).toBeUndefined();
+    expect(usageFlowPayload(sessionWithPrivateUsers({ supervisorUser: null })).supervisorUser).toBeNull();
+  });
+
+  it('makes a takeover user of a full account principal without its secrets', () => {
+    const takeover = { newUser: flowUser(privateUserRecord(6)), oldUser: flowUser(privateUserRecord(2)) };
+
+    expect(expectOnlyFlowUsers(takeover)).toEqual(['$.newUser', '$.oldUser']);
+    expect(JSON.stringify(takeover)).not.toMatch(/verify-|reset-|delete-|seed-|ext-/);
+    expect(flowUser({ id: 6, username: 'plain' }).displayName).toBe('plain');
+  });
+
+  it('reduces the owner of a project in a project change to a flow user', () => {
+    const project = sessionWithPrivateUsers().project as ProjectRecord;
+
+    expect(expectOnlyFlowUsers({ previousProject: flowProject(project) })).toEqual(['$.previousProject.owner']);
+    expect(flowProject(null)).toBeNull();
+    expect(flowProject({ ...project, owner: undefined })).not.toHaveProperty('owner');
   });
 });

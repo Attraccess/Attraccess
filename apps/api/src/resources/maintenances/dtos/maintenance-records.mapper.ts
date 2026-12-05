@@ -4,32 +4,17 @@ import type {
   ResourceMaintenanceRecord,
   ResourceMaintenanceRequestRecord,
 } from '@attraccess/application-models';
-import type { ResourceActorUserDto } from './resource-actor-user.dto';
+import { toUserSummaryRelation } from '@attraccess/application-models';
+import type { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 import type {
   ResourceMaintenance,
   ResourceMaintenanceRequest,
   ResourceMaintenanceSchedule,
 } from './maintenance-records.dto';
 
-/** Copies exactly the response fields; nothing that is not named here can reach the client. */
-export function toActorUserDto(user: ResourceActorUser | null | undefined): ResourceActorUserDto | null | undefined {
-  if (!user) return user;
-  return {
-    id: user.id,
-    username: user.username,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    locale: user.locale,
-    dateTimeLocale: user.dateTimeLocale,
-    isEmailVerified: user.isEmailVerified,
-    isDisabled: user.isDisabled,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    deletedAt: user.deletedAt,
-    externalIdentifier: user.externalIdentifier,
-    creditBalance: user.creditBalance,
-    billingFactor: user.billingFactor,
-  };
+/** The user shown next to an action, as the user summary: nothing that is not named there can reach the client. */
+export function toActorUserDto(user: ResourceActorUser | null | undefined): UserSummaryDto | null | undefined {
+  return toUserSummaryRelation(user);
 }
 
 export function toMaintenanceDto(record: ResourceMaintenanceRecord): ResourceMaintenance {

@@ -90,11 +90,27 @@ describe('TypeOrmBillingLedgerStore on real PostgreSQL', () => {
         order: { createdAt: 'DESC', id: 'DESC' },
       });
       expect(total).toBe(2);
-      expect(asJson(transactions.map(toBillingTransactionDto))).toEqual(asJson(instanceToPlain(entitiesBefore)));
+      // The same, except that the initiator is the user summary (ATT-1449).
+      const summaryOf = (user: {
+        id: number;
+        username: string;
+        firstName: string | null;
+        lastName: string | null;
+      }) => ({
+        id: user.id,
+        username: user.username,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        isDeleted: false,
+      });
+      const expected = asJson(instanceToPlain(entitiesBefore)).map((row: { initiator?: unknown }) =>
+        row.initiator ? { ...row, initiator: summaryOf(row.initiator as Parameters<typeof summaryOf>[0]) } : row,
+      );
+      expect(asJson(transactions.map(toBillingTransactionDto))).toEqual(expected);
       // Mail addresses and other excluded user fields never appear.
       const shown = asJson(transactions);
       expect(JSON.stringify(shown)).not.toContain('a@h.test');
-      expect(shown[1].initiator).toEqual(expect.objectContaining({ id: initiator.id, username: 'admin-history' }));
+      expect(shown[1].initiator).toEqual(summaryOf(initiator));
       expect(shown[1].resourceUsage.resource).toEqual(expect.objectContaining({ id: resource.id }));
     });
 

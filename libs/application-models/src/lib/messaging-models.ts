@@ -1,22 +1,8 @@
+import type { UserSummary } from './user-summary';
 import type { MessageReferenceType } from './message';
 
-/** The public part of an account as other participants of a conversation see it. */
-export interface MessagingUser {
-  id: number;
-  username: string;
-  firstName: string | null;
-  lastName: string | null;
-  locale: string;
-  dateTimeLocale: string | null;
-  isEmailVerified: boolean;
-  isDisabled: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt?: Date | null;
-  externalIdentifier: string | null;
-  creditBalance: number;
-  billingFactor: number;
-}
+/** A conversation participant or sender: the shared user summary (ATT-1449). */
+export type MessagingUser = UserSummary;
 
 export interface ConversationRecord {
   id: number;

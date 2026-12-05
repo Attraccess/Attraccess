@@ -36,6 +36,29 @@ describe('AttraccessUser', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
+  it.each([
+    ['a user summary with isDeleted', { isDeleted: true }],
+    ['a full account with deletedAt', { deletedAt: '2026-01-01T00:00:00Z' }],
+  ])('strikes through the name of a deleted user from %s', (_source, deleted) => {
+    render(
+      <AttraccessUser
+        user={{ id: 7, username: 'ada', firstName: 'Ada', lastName: 'Lovelace', ...deleted }}
+        interactive={false}
+      />,
+    );
+    expect(screen.getByText('Ada Lovelace').closest('del')).not.toBeNull();
+  });
+
+  it('does not mark a user whose summary says isDeleted false', () => {
+    render(
+      <AttraccessUser
+        user={{ id: 7, username: 'ada', firstName: 'Ada', lastName: 'Lovelace', isDeleted: false }}
+        interactive={false}
+      />,
+    );
+    expect(screen.getByText('Ada Lovelace').closest('del')).toBeNull();
+  });
+
   it('shows the display name with the username as secondary text when a name is set', () => {
     render(
       <AttraccessUser user={{ id: 7, username: 'ada', firstName: 'Ada', lastName: 'Lovelace' }} interactive={false} />,

@@ -48,11 +48,9 @@ import { FindManyProjectsQueryDto } from './dto/find-many-query.dto';
 
 import { FindManyProjectsResponseDto } from './dto/find-many-response.dto';
 
-import type { ProjectRecord } from '@attraccess/application-models';
+import { toUserSummary, type ProjectRecord } from '@attraccess/application-models';
 
 import { ProjectInvitationDto, toProjectDto, toProjectInvitationDto, toProjectMemberDto } from './dto/project.dto';
-
-import { toUserDto } from '../users-and-auth/users/dtos/user.dto';
 
 import { CreateProjectInvitationDto } from './dto/create-project-invitation.dto';
 
@@ -255,7 +253,7 @@ export class ProjectsController {
     const members = await this.projectsService.listMembers(id);
 
     return {
-      owner: toUserDto(project.owner as NonNullable<typeof project.owner>),
+      owner: toUserSummary(project.owner as NonNullable<typeof project.owner>),
       members: members.map(toProjectMemberDto),
     };
   }

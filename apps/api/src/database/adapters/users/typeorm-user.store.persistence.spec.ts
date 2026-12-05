@@ -297,7 +297,16 @@ describe('user store on real PostgreSQL', () => {
     });
 
     it('folds the email search term in JavaScript, including non-ASCII letters', async () => {
-      expect(await names({ search: 'ÄRGER@Example.com' })).toEqual(['dave']);
+      expect(await names({ search: 'ÄRGER@Example.com', searchEmail: true })).toEqual(['dave']);
+    });
+
+    it('matches e-mail addresses only when the caller may read them (ATT-1449)', async () => {
+      await source.getRepository(User).update(ids['bob'], { email: 'secret-mailbox@example.com' });
+      expect(await names({ search: 'secret-mailbox' })).toEqual([]);
+      expect(await names({ search: 'secret-mailbox', emailVerified: false })).toEqual([]);
+      expect(await names({ search: 'secret-mailbox', searchEmail: true })).toEqual(['bob']);
+      // Names still match without e-mail search.
+      expect(await names({ search: 'bob' })).toEqual(['bob']);
     });
 
     it('requires any or every selected role and excludes roles', async () => {

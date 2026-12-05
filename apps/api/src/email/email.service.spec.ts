@@ -147,6 +147,27 @@ describe('EmailService', () => {
     expect(callArg.html).not.toContain('999');
   });
 
+  it('names the inviter of a project invitation without their e-mail address (ATT-1449)', async () => {
+    const { service } = scope.setup();
+    const sendEmail = jest.spyOn(service as any, 'sendEmail').mockResolvedValue(undefined);
+    const inviter = { username: 'ada', firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com' };
+
+    await service.sendProjectInvitationEmail(
+      scope.makeUser({ id: 2, username: 'bob', email: 'bob@example.com' }),
+      { id: 9, name: 'Thesis', description: null },
+      { id: 1, inviter, requestedRole: 'member' },
+    );
+
+    const context = sendEmail.mock.calls[0][2] as { inviter: Record<string, unknown> };
+    expect(context.inviter).toEqual({
+      username: 'ada',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      displayName: 'Ada Lovelace',
+    });
+    expect(JSON.stringify(context)).not.toContain('ada@example.com');
+  });
+
   it('sends resource takeover email with expected context', async () => {
     const { service, sendMail } = scope.setup();
     const user = scope.makeUser({ id: 2, username: 'bob', email: 'bob@example.com' });

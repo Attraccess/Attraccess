@@ -23,17 +23,20 @@ export function applyUserListFilters(query: SelectQueryBuilder<User>, options: U
   applySsoFilters(query, options);
 
   if (options.search) {
+    const search = options.search;
     query.andWhere(
-      new Brackets((where) =>
+      new Brackets((where) => {
         where
-          .where('LOWER(user.username) LIKE LOWER(:search)')
-          .orWhere('LOWER(user.email) LIKE :emailSearch')
+          .where('LOWER(user.username) LIKE LOWER(:search)', { search: `%${search}%` })
           .orWhere('LOWER(user.firstName) LIKE LOWER(:search)')
           .orWhere('LOWER(user.lastName) LIKE LOWER(:search)')
-          .orWhere(`LOWER(${FULL_NAME_SQL}) LIKE LOWER(:search)`),
-      ),
-      // Emails are stored lower-cased, so the email term is trimmed and lower-cased like the stored value.
-      { search: `%${options.search}%`, emailSearch: `%${options.search.trim().toLowerCase()}%` },
+          .orWhere(`LOWER(${FULL_NAME_SQL}) LIKE LOWER(:search)`);
+        // Only callers who may read e-mail addresses find users by them; for everyone else a match would reveal
+        // the address one guessed letter at a time (ATT-1449). Emails are stored lower-cased, so the term is too.
+        if (options.searchEmail) {
+          where.orWhere('LOWER(user.email) LIKE :emailSearch', { emailSearch: `%${search.trim().toLowerCase()}%` });
+        }
+      }),
     );
   }
 }

@@ -1,33 +1,11 @@
-import {
-  ResourceFormAction,
-  ResourceUsageAction,
-  type UsageSession,
-  type UserContact,
-} from '@attraccess/application-models';
+import { ResourceFormAction, ResourceUsageAction, type UsageSession } from '@attraccess/application-models';
+import { privateUser } from '../../../users-and-auth/users/user-summary.test-fixture';
 
-/** The only keys a user embedded in a usage-session response may have (ATT-1449). */
-export const USER_SUMMARY_KEYS = ['firstName', 'id', 'lastName', 'username'];
-
-/** A user with every private account field set, so a leak of any of them shows. */
-export function privateUser(id: number): UserContact {
-  return {
-    id,
-    username: `user-${id}`,
-    firstName: `First ${id}`,
-    lastName: `Last ${id}`,
-    email: `user-${id}@example.test`,
-    locale: 'de',
-    dateTimeLocale: 'de-DE',
-    isEmailVerified: true,
-    isDisabled: false,
-    createdAt: new Date('2026-01-01T00:00:00Z'),
-    updatedAt: new Date('2026-01-02T00:00:00Z'),
-    deletedAt: null,
-    externalIdentifier: `ext-${id}`,
-    creditBalance: 4242,
-    billingFactor: 37,
-  };
-}
+export {
+  USER_SUMMARY_KEYS,
+  expectOnlyUserSummaries,
+  privateUser,
+} from '../../../users-and-auth/users/user-summary.test-fixture';
 
 /**
  * A running session of user 2 with every relation that embeds a user: the user, the supervisor (3), the project
@@ -94,25 +72,4 @@ export function sessionWithPrivateUsers(overrides: Partial<UsageSession> = {}): 
     } as UsageSession['billingTransaction'],
     ...overrides,
   };
-}
-
-/** Every object in the JSON that carries a `username`, with its path. */
-function embeddedUsers(json: unknown, path = '$'): { path: string; keys: string[] }[] {
-  if (Array.isArray(json)) return json.flatMap((item, index) => embeddedUsers(item, `${path}[${index}]`));
-  if (!json || typeof json !== 'object') return [];
-  const own = 'username' in json ? [{ path, keys: Object.keys(json).sort() }] : [];
-  return [...own, ...Object.entries(json).flatMap(([key, value]) => embeddedUsers(value, `${path}.${key}`))];
-}
-
-/**
- * Allow-list check of a response: every embedded user is exactly the summary, so a new private field fails too.
- * Returns the paths of the users found, for asserting which relations were checked.
- */
-export function expectOnlyUserSummaries(response: unknown): string[] {
-  const json = JSON.parse(JSON.stringify(response));
-  const users = embeddedUsers(json);
-  // The path in both sides names the relation that failed.
-  for (const user of users) expect(user).toEqual({ path: user.path, keys: USER_SUMMARY_KEYS });
-  expect(JSON.stringify(json)).not.toContain('@example.test');
-  return users.map((user) => user.path);
 }

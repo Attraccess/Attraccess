@@ -72,9 +72,8 @@ describe('ProjectInvitationsController', () => {
     expect(body).not.toContain('@example.test');
     expect(body).not.toContain('email');
     expect(body).not.toContain('Token');
-    expect(JSON.parse(body)[0].inviter).toEqual(
-      expect.objectContaining({ id: 1, username: 'user1', isDisabled: false, creditBalance: 0 }),
-    );
+    expect(JSON.parse(body)[0].inviter).toEqual({ id: 1, username: 'user1', isDeleted: false });
+    expect(body).not.toContain('creditBalance');
   });
 
   it('accepts an invitation', async () => {

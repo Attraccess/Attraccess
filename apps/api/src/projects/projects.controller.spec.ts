@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ProjectsController } from './projects.controller';
+import { expectOnlyUserSummaries, privateUserRecord } from '../users-and-auth/users/user-summary.test-fixture';
 import { ProjectsService } from './projects.service';
 import { FileStorageService } from '../common/services/file-storage.service';
 import { FindManyProjectsQueryDto } from './dto/find-many-query.dto';
@@ -306,7 +307,18 @@ describe('ProjectsController', () => {
 
       expect(projectAccessService.ensureOwner).toHaveBeenCalledWith(1, 2);
       expect(projectsService.listMembers).toHaveBeenCalledWith(2);
-      expect(result).toEqual({ owner, members });
+      expect(result).toEqual({ owner: { id: 1, isDeleted: false }, members });
+    });
+
+    it('names the owner and the members with user summaries only (ATT-1449)', async () => {
+      projectAccessService.ensureOwner.mockResolvedValueOnce({ owner: privateUserRecord(1) });
+      projectsService.listMembers.mockResolvedValueOnce([
+        { id: 1, projectId: 2, userId: 5, role: 'member', joinedAt: new Date(), user: privateUserRecord(5) },
+      ]);
+
+      const result = await controller.listMembers({ user: { id: 1 } } as AuthenticatedRequest, 2);
+
+      expect(expectOnlyUserSummaries(result)).toEqual(['$.owner', '$.members[0].user']);
     });
 
     it('never serializes private user fields of the owner or the members', async () => {

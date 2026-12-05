@@ -1,12 +1,13 @@
 import {
   ProjectInvitationStatus,
   ProjectMemberRole,
+  toUserSummary,
   type ProjectInvitationRecord,
   type ProjectMemberRecord,
   type ProjectRecord,
 } from '@attraccess/application-models';
 import { ApiProperty, ApiSchema } from '@nestjs/swagger';
-import { UserDto, toUserDto } from '../../users-and-auth/users/dtos/user.dto';
+import { UserSummaryDto } from '../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 
 @ApiSchema({ name: 'Project' })
 export class ProjectDto {
@@ -22,8 +23,8 @@ export class ProjectDto {
   @ApiProperty({ description: 'The date and time the project was archived', required: false, nullable: true })
   archivedAt!: Date | null;
 
-  @ApiProperty({ description: 'The ID of the user that owns the project', type: () => UserDto })
-  owner!: UserDto;
+  @ApiProperty({ description: 'The user that owns the project', type: () => UserSummaryDto })
+  owner!: UserSummaryDto;
 
   @ApiProperty({ description: 'The name of the project' })
   name!: string;
@@ -55,8 +56,8 @@ export class ProjectMemberDto {
   @ApiProperty({ description: 'User ID of the member' })
   userId!: number;
 
-  @ApiProperty({ description: 'User that belongs to the project', type: () => UserDto })
-  user?: UserDto;
+  @ApiProperty({ description: 'User that belongs to the project', type: () => UserSummaryDto })
+  user?: UserSummaryDto;
 
   @ApiProperty({
     description: 'Role of the member within the project',
@@ -83,14 +84,14 @@ export class ProjectInvitationDto {
   @ApiProperty({ description: 'User ID that created the invitation' })
   inviterId!: number;
 
-  @ApiProperty({ description: 'Inviter user', type: () => UserDto })
-  inviter?: UserDto;
+  @ApiProperty({ description: 'Inviter user', type: () => UserSummaryDto })
+  inviter?: UserSummaryDto;
 
   @ApiProperty({ description: 'User ID that is being invited' })
   invitedUserId!: number;
 
-  @ApiProperty({ description: 'Invited user', type: () => UserDto })
-  invitedUser?: UserDto;
+  @ApiProperty({ description: 'Invited user', type: () => UserSummaryDto })
+  invitedUser?: UserSummaryDto;
 
   @ApiProperty({
     description: 'Current status of the invitation',
@@ -125,7 +126,7 @@ export function toProjectDto(project: ProjectRecord): ProjectDto {
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
     archivedAt: project.archivedAt,
-    ...(project.owner ? { owner: toUserDto(project.owner) } : {}),
+    ...(project.owner ? { owner: toUserSummary(project.owner) } : {}),
     name: project.name,
     description: project.description,
     logo: project.logo,
@@ -139,7 +140,7 @@ export function toProjectMemberDto(member: ProjectMemberRecord): ProjectMemberDt
     userId: member.userId,
     role: member.role,
     joinedAt: member.joinedAt,
-    ...(member.user ? { user: toUserDto(member.user) } : {}),
+    ...(member.user ? { user: toUserSummary(member.user) } : {}),
   };
 }
 
@@ -155,7 +156,7 @@ export function toProjectInvitationDto(invitation: ProjectInvitationRecord): Pro
     createdAt: invitation.createdAt,
     updatedAt: invitation.updatedAt,
     ...(invitation.project ? { project: toProjectDto(invitation.project) } : {}),
-    ...(invitation.inviter ? { inviter: toUserDto(invitation.inviter) } : {}),
-    ...(invitation.invitedUser ? { invitedUser: toUserDto(invitation.invitedUser) } : {}),
+    ...(invitation.inviter ? { inviter: toUserSummary(invitation.inviter) } : {}),
+    ...(invitation.invitedUser ? { invitedUser: toUserSummary(invitation.invitedUser) } : {}),
   };
 }

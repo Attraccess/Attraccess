@@ -28,7 +28,8 @@ const entityJson = (row: unknown) =>
   JSON.parse(JSON.stringify(instanceToPlain(row)), function (key, value) {
     if (key === 'autoEndWarnedOffsetMinutes' || key === 'billingTransaction') return undefined;
     if (value && typeof value === 'object' && !Array.isArray(value) && 'username' in value) {
-      return Object.fromEntries(USER_SUMMARY_KEYS.map((name) => [name, value[name]]));
+      const summary = { ...value, isDeleted: value.deletedAt != null };
+      return Object.fromEntries(USER_SUMMARY_KEYS.map((name) => [name, summary[name]]));
     }
     return value;
   });

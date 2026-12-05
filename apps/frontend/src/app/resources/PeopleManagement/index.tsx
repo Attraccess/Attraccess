@@ -7,7 +7,6 @@ import { PeopleHeader } from './PeopleHeader';
 import { PeopleTable } from './PeopleTable';
 import { FilterMode, PeopleManagementProps, AddMode } from './types';
 import { useOverlayState } from '@heroui/react';
-import { User } from '@attraccess/react-query-client';
 import type { UserIdentity } from '@attraccess/plugins-frontend-ui';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { usePeopleMutations } from './usePeopleMutations';
@@ -69,7 +68,7 @@ export function PeopleManagement(
   );
 
   const handleIntroductionChange = useCallback(
-    (user: User, action: 'grant' | 'revoke', comment: string) =>
+    (user: UserIdentity, action: 'grant' | 'revoke', comment: string) =>
       action === 'grant'
         ? mutations.grantIntroduction(user.id, comment)
         : mutations.revokeIntroduction(user.id, comment),

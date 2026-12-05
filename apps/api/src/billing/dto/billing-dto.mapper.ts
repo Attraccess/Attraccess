@@ -5,6 +5,7 @@ import type {
   BillingTransactionRecord,
   ResourceBillingConfigurationRecord,
 } from '@attraccess/application-models';
+import { toUserSummaryRelation } from '@attraccess/application-models';
 import { BillingTransactionDto, BillingTransactionItemDto } from './billing-transaction.dto';
 import { ResourceBillingConfigurationValuesDto } from './resource-billing-configuration.dto';
 import { TransactionsDto } from './transactions.dto';
@@ -47,7 +48,8 @@ export function toBillingTransactionDto(
     status: transaction.status,
     items: transaction.items?.map(toBillingTransactionItemDto),
     switchedSession: transaction.switchedSession,
-    initiator: detail.initiator,
+    // Mapped again here, so whatever a store returns, the response only names the initiator (ATT-1449).
+    initiator: toUserSummaryRelation(detail.initiator),
     resourceUsage: detail.resourceUsage,
     refundOf: detail.refundOf ? toBillingTransactionDto(detail.refundOf) : detail.refundOf,
   };
