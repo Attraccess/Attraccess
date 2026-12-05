@@ -119,7 +119,8 @@ starts one.
   (part 3)"); a named part shows that type label beside the name. A chip adds the primary profile in plain words (such
   as "Switch") when the type label does not already say it. Parts that only serve the device (the device itself, a
   bridge's aggregator, software updates, power supply) carry a one-line explanation and no name field, unless the
-  device has no other part. Each part has an editable name, the bridge it sits behind and whether the bridge sees it,
+  device has no other part or the part already has a name. Every other part has an editable name. Each part shows the
+  bridge it sits behind and whether the bridge sees it,
   and its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and units,
   **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
   only), **Stale** markers, why a value is unknown, counter resets and wraps with the value before them, the period of

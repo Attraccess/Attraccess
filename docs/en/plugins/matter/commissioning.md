@@ -82,10 +82,10 @@ The last step, **Name the device**, is optional; **Skip naming** keeps the devic
   of a power strip. Each part is labelled with its everyday type and its number, such as "Socket (part 1)" and "Socket
   (part 2)". A part without a name keeps that label.
 
-The label comes from the part's Matter device type (light, socket, door lock, contact sensor and so on). For an unknown
-type it falls back to what the part can do (its profile, such as "Switch" or "Battery"), then to a type that only says
-the part serves the device or sits behind a bridge (such as "Power supply or battery"), and else to "Unknown kind of
-part". A part is never shown by its number alone.
+The label comes from the part's Matter device type (light, socket, door lock, contact sensor and so on). A part that
+only serves the device is named for that (such as "The device itself" or "Power supply or battery"). For an unknown
+type the label falls back to what the part can do (its profile, such as "Switch"), then to "Device connected through
+the bridge" for a bridged device, and else to "Unknown kind of part". A part is never shown by its number alone.
 
 Parts that only serve the device are not offered for naming: the device itself (root node), a bridge's aggregator,
 software updates (OTA) and a part that only reports the power supply. They are still registered, and the device page

@@ -82,10 +82,11 @@ Der letzte Schritt, **Gerät benennen**, ist freiwillig; **Benennen überspringe
   Steckdosen einer Steckdosenleiste. Jedes Teil trägt seinen Alltagstyp und seine Nummer, etwa „Steckdose (Teil 1)“ und
   „Steckdose (Teil 2)“. Ein Teil ohne Namen behält diese Bezeichnung.
 
-Die Bezeichnung kommt vom Matter-Gerätetyp des Teils (Licht, Steckdose, Türschloss, Kontaktsensor und so weiter). Bei
-einem unbekannten Typ nimmt sie, was das Teil kann (sein Profil, etwa „Schalter“ oder „Batterie“), dann einen Typ, der
-nur sagt, dass das Teil dem Gerät dient oder hinter einer Bridge sitzt (etwa „Stromversorgung oder Akku“), sonst
-„Unbekannte Art von Teil“. Ein Teil wird nie nur über seine Nummer gezeigt.
+Die Bezeichnung kommt vom Matter-Gerätetyp des Teils (Licht, Steckdose, Türschloss, Kontaktsensor und so weiter). Ein
+Teil, das nur dem Gerät dient, wird danach benannt (etwa „Das Gerät selbst“ oder „Stromversorgung oder Akku“). Bei
+einem unbekannten Typ nimmt die Bezeichnung, was das Teil kann (sein Profil, etwa „Schalter“), dann „Über die Bridge
+angebundenes Gerät“ für ein Gerät hinter einer Bridge, sonst „Unbekannte Art von Teil“. Ein Teil wird nie nur über
+seine Nummer gezeigt.
 
 Teile, die nur dem Gerät dienen, werden nicht zum Benennen angeboten: das Gerät selbst (Root Node), der Aggregator einer
 Bridge, Software-Updates (OTA) und ein Teil, das nur die Stromversorgung meldet. Sie werden trotzdem registriert, und

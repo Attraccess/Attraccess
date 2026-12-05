@@ -1823,19 +1823,20 @@ and `attraccessVersion.min`, and those hosts share this module.
 `@attraccess/plugins-frontend-ui` also ships the host's UI building blocks, so
 plugins look and behave like core instead of carrying their own copies:
 
-| Component                                               | Use it for                                                                        |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `StatusDialog`                                          | Notices (`info`, `success`, `warning`, `error`)                                   |
-| `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action |
-| `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                |
-| `DataTable`, `useTableUrlState`                         | Every table: sortable headers, search, filters, paging, empty and error states    |
-| `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                           |
-| `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                          |
-| `Button`                                                | Buttons with a pending spinner                                                    |
-| `AlertStatusIcon`, `StatusAlert`                        | Alerts with a status icon                                                         |
-| `LabeledSwitch`, `PasswordInput`                        | Switch with label, password field with show/hide                                  |
-| `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Empty lists, centred loading indicator, page title with actions                   |
-| `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                      |
+| Component                                               | Use it for                                                                         |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `StatusDialog`                                          | Notices (`info`, `success`, `warning`, `error`)                                    |
+| `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action  |
+| `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                 |
+| `DataTable`, `useTableUrlState`                         | Every table: sortable headers, search, filters, paging, empty and error states     |
+| `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                            |
+| `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                           |
+| `Button`                                                | Buttons with a pending spinner                                                     |
+| `AlertStatusIcon`, `StatusAlert`                        | Alerts with a status icon                                                          |
+| `HelpPopover`                                           | A "?" button that opens optional detail; keep the essential help visible beside it |
+| `LabeledSwitch`, `PasswordInput`                        | Switch with label, password field with show/hide                                   |
+| `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Empty lists, centred loading indicator, page title with actions                    |
+| `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                       |
 
 Below 768 px the host shows the title and the back action of the first
 `PageHeader` on the page in its top bar. That header's heading then stays only

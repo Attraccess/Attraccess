@@ -127,8 +127,9 @@ ausführen** startet einen.
   (Teil 3)“); ein benanntes Teil zeigt diese Typbezeichnung neben dem Namen. Ein Chip ergänzt das primäre Profil in
   verständlichen Worten (etwa „Schalter“), wenn die Typbezeichnung das nicht schon sagt. Teile, die nur dem Gerät
   dienen (das Gerät selbst, der Aggregator einer Bridge, Software-Updates, Stromversorgung), tragen eine einzeilige
-  Erklärung und kein Namensfeld, außer das Gerät hat kein anderes Teil. Jedes Teil hat einen bearbeitbaren Namen, die
-  Bridge, hinter der es hängt, und ob die Bridge es sieht, sowie seine Fähigkeiten: jedes zugeordnete
+  Erklärung und kein Namensfeld, außer das Gerät hat kein anderes Teil oder das Teil hat schon einen Namen. Jedes andere
+  Teil hat einen bearbeitbaren Namen. Jedes Teil zeigt die Bridge, hinter der es hängt, und ob die Bridge es sieht,
+  sowie seine Fähigkeiten: jedes zugeordnete
   [Standardprofil](plugins/matter/profiles.md) mit Werten und Einheiten, **Unterstützt** oder **Teilweise
   unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur zur Information),
   Markierungen **Veraltet**, den Grund für unbekannte Werte, Zählerrücksetzungen und -überläufe mit dem Wert davor, den
