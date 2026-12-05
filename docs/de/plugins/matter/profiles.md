@@ -10,8 +10,10 @@ messen, einen Batteriestand melden. Das Matter-Plugin leitet die Profile jedes E
 Features und Attributen ab. Eine Hersteller- oder Produktliste gibt es nicht: Jedes Gerät, das die Cluster umsetzt,
 bekommt dieselben Profile, egal von wem es stammt.
 
-In diesem Release **beschreiben** die Profile Geräte nur. Sie zeigen normalisierte Werte auf der Geräteseite und in der
-API und nennen die Befehle, die ein Profil kennt, aber Attraccess sendet diese Befehle noch nicht.
+Die Profile **beschreiben** Geräte: Sie zeigen normalisierte Werte auf der Geräteseite und in der API und nennen die
+typisierten Befehle, die ein Profil kennt. Genau diese Befehle, und nichts sonst, lassen sich als
+[direkte Befehle](plugins/matter/data-model.md#direkte-befehle) senden; rohe Cluster- und Befehls-IDs werden nie
+ausgeführt.
 
 ## Der Katalog
 
@@ -107,8 +109,19 @@ und wird mit Beginn und Ende angezeigt.
 Jedes Profil nennt seine Befehle mit `available` und, wenn nicht verfügbar, `reason`: `feature_missing` (die Features
 des Geräts schließen ihn aus, etwa „An“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
 Befehle des Endpoints), `not_claimed` oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
-meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Es sind nur Beschreibungen; ausgeführt werden sie in
-einem späteren Release.
+meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; ist das Gerät hinter der Bridge
+weg, endet er als abgelehnt oder ungewiss.
+
+| Profil     | Befehl                 | Argumente                                                           | Angeforderter Wert      | `confirm: true` |
+| ---------- | ---------------------- | ------------------------------------------------------------------- | ----------------------- | --------------- |
+| `onOff`    | `on`                   | keine                                                               | ein                     | ja              |
+| `onOff`    | `off`                  | keine                                                               | aus                     | nein            |
+| `onOff`    | `toggle`               | keine                                                               | das Gegenteil von jetzt | ja              |
+| `dimmable` | `moveToLevelWithOnOff` | `level` (0 bis 254), optional `transitionTime` (0 bis 65534, 0,1 s) | die Stufe (über 0: ein) | ab Stufe 1      |
+
+Ein Gerät, das die Stufe begrenzt (viele Leuchten gehen nie unter 1), endet als `contradicted`. Eine `transitionTime`,
+die länger als das Bestätigungsfenster (10 s) ist, endet ebenfalls als `contradicted`, weil die Stufe noch nicht
+erreicht ist. Ohne `transitionTime` nutzt das Gerät seine eigene Ein/Aus-Übergangszeit.
 
 ## API
 

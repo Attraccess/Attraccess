@@ -44,17 +44,19 @@ Einrichtungsdaten oder Thread-Geheimnisse. API-Tokens funktionieren, wenn Token 
 
 ### Bereits verfügbar
 
-| Aktion                                                                                                                                         | Schlüssel                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `GET connection/status`, `GET fabric`, `GET backups` (Metadaten)                                                                               | `matter.devices.read`       |
-| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                                  | `matter.devices.read`       |
-| `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen, Schlüssel oder Backup-Daten)                                   | `matter.devices.commission` |
-| `GET connection` (das Einstellungsformular mit URL und CA; das Service-Token wird nie zurückgegeben)                                           | `matter.devices.manage`     |
-| `PUT connection`, `DELETE connection`                                                                                                          | `matter.devices.manage`     |
-| `POST fabric/create`, Wiederherstellungsschlüssel erzeugen, bestätigen und rotieren, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage`     |
-| `POST backups`, `GET backups/:id/download`                                                                                                     | `matter.devices.manage`     |
-| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                                     | `matter.devices.manage`     |
-| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`                         | `matter.devices.manage`     |
+| Aktion                                                                                                                                         | Schlüssel                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `GET connection/status`, `GET fabric`, `GET backups` (Metadaten)                                                                               | `matter.devices.read`           |
+| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                                  | `matter.devices.read`           |
+| `GET commands/:commandId` (Ergebnis eines Befehls), `POST endpoints/:id/read` („Jetzt auslesen“, ändert nichts am Gerät)                       | `matter.devices.read`           |
+| `POST endpoints/:id/commands` (direkte Befehle)                                                                                                | `matter.devices.command-direct` |
+| `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen, Schlüssel oder Backup-Daten)                                   | `matter.devices.commission`     |
+| `GET connection` (das Einstellungsformular mit URL und CA; das Service-Token wird nie zurückgegeben)                                           | `matter.devices.manage`         |
+| `PUT connection`, `DELETE connection`                                                                                                          | `matter.devices.manage`         |
+| `POST fabric/create`, Wiederherstellungsschlüssel erzeugen, bestätigen und rotieren, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage`         |
+| `POST backups`, `GET backups/:id/download`                                                                                                     | `matter.devices.manage`         |
+| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                                     | `matter.devices.manage`         |
+| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`                         | `matter.devices.manage`         |
 
 Alle Pfade liegen unter `/api/matter/`. Wiederherstellungsschlüssel und Backup-Download funktionieren auch mit einem
 API-Token, das `matter.devices.manage` trägt.
@@ -67,7 +69,6 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Inbetriebnahme starten und ihren Status lesen, Gerät teilen, aus der Fabric entfernen | `matter.devices.commission`                                         |
 | Fehlgeschlagene Attestierung bei der Inbetriebnahme übergehen                         | `matter.devices.commission` **und** `matter.devices.manage`         |
-| Direkte Testbefehle                                                                   | `matter.devices.command-direct`                                     |
 | Status von OTA-Updates                                                                | `matter.devices.read`                                               |
 | OTA-Update freigeben und anwenden                                                     | `matter.devices.manage`                                             |
 | Thread-Status und Dataset-Metadaten (nicht geheim)                                    | `thread.network.read`                                               |
@@ -83,8 +84,14 @@ den normalen Flow- und Ressourcenberechtigungen. Denselben Befehl direkt zu send
 
 ### Bestätigung für direkte Befehle
 
-Direkte Befehle, die ein Gerät **entriegeln**, **den Riegel zurückziehen** oder **einschalten**, verlangen vor dem
-Senden eine Bestätigung des Benutzers. Diese Regel gilt, sobald direkte Befehle verfügbar sind.
+Direkte Befehle, die ein Gerät **entriegeln**, **den Riegel zurückziehen** oder **einschalten**, brauchen eine
+ausdrückliche Bestätigung. In der API muss der Body `confirm: true` enthalten, sonst wird der Befehl mit
+`confirmation_required` abgelehnt. Einschalten sind `on`, `toggle` und eine Dimmstufe über 0; `off` und Stufe 0 brauchen
+keine Bestätigung. Befehle zum Entriegeln und Riegelzurückziehen gibt es noch nicht.
+
+Die Geräteseite fragt nicht vor jedem Befehl. Ihre Testbedienung ist **gesperrt**, bis Sie sie in einem Dialog mit
+Pflicht-Kontrollkästchen entsperren; das Entsperren ist die Bestätigung und endet, wenn Sie die Seite verlassen. Flows
+nutzen dieses Kennzeichen nicht: Sie folgen den Flow- und Ressourcenberechtigungen.
 
 ## Audit
 
@@ -96,7 +103,10 @@ Backup-Downloads und abgebrochene Wiederherstellungen werden ebenfalls festgehal
 - Aktionen, die Attraccess selbst ausführt, etwa der automatische Abgleich, zeigen **System oder anonym** als
   Akteur.
 - Zustandsänderungen, die Geräte von sich aus melden, werden nicht protokolliert und haben keinen Akteur.
-- Abgelehnte Versuche (`403`) werden nicht protokolliert.
+- Ein [direkter Befehl](plugins/matter/data-model.md#direkte-befehle) wird als `matter.command_outcome` festgehalten:
+  die Anforderung mit dem Benutzer, der ihn gesendet hat, sein Ergebnis als System mit dem Anforderer als Detail.
+- Abgelehnte Versuche (`403`) und Befehle, die abgewiesen wurden, bevor etwas gesendet wurde, werden nicht
+  protokolliert.
 
 ## Hinweise zum Upgrade
 

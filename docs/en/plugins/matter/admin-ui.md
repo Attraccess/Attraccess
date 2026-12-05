@@ -99,7 +99,7 @@ Devices that need a decision come first and are explained:
 | Archived  | Hidden from the list, not usable.                                                      | **Restore**, **Force remove**                                    |
 | Removed   | Gone from Attraccess; history is kept.                                                 | –                                                                |
 
-Unclaimed and detached devices offer nothing but these actions: no command and no "use" button. **Relink** asks you to
+Unclaimed and detached devices offer nothing but these actions: no test controls and no "use" button. **Relink** asks you to
 choose the unclaimed device that replaced the detached one. If vendor, product or serial number differ, you confirm that
 in a second step. **Force remove** asks for a confirmation that says it only removes the device from Attraccess: it does
 not factory-reset the device and does not remove it from the Matter fabric. See
@@ -124,7 +124,8 @@ starts one.
   **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
   only), **Stale** markers, why a value is unknown, counter resets and wraps with the value before them, the period of
   periodic energy values, dimmer levels as a percentage, and on switches the note that they are not a machine-safety
-  authorization. There are no command buttons yet. Other current state (such as a lock's) follows with **Current** or
+  authorization. Parts with commands can have [test controls](#test-controls), and **Read now** reads the values
+  fresh from the device. Other current state (such as a lock's) follows with **Current** or
   **Stale** markers and the time of the observation,
 - **Health**: the state and since when, the last sign of life, the report interval, how long the device may stay
   silent, its power-saving mode, an active fault, and a notice while events may have been missed,
@@ -136,6 +137,26 @@ starts one.
 - a collapsed **Diagnostics** section with raw device types, cluster, attribute and command IDs, the capabilities and
   matched profiles (with what is missing) as JSON, the clusters no profile reads yet, and for each endpoint where every
   capability value came from. You never need it to use a device; it is meant for support.
+
+### Test controls
+
+Users with `matter.devices.command-direct` see test controls on each capability of a claimed device that has commands:
+**On**, **Off** and **Toggle**, and for dimmers a level (0 to 254) with **Set level**. A command the device cannot take
+now is disabled, with the reason in plain words. Next to the controls the page says that they are **not a
+machine-safety control**.
+
+The controls start **locked**. **Unlock test controls** opens a dialog that says they switch the real device at once,
+that On/Off is not a machine-safety control and that a command that timed out is never repeated. Unlock only after
+ticking **I understand**. From then on commands are sent without further questions. **Lock test controls**, leaving the
+page or reloading locks them again; the unlock is not stored.
+
+Under each capability the page shows the outcome of its last command and updates it live: waiting for confirmation,
+confirmed, rejected (with the device's status), not sent, contradicted, unconfirmed, uncertain ("may or may not have
+switched; not repeated"), a late report, or why the command was refused. If no answer arrives, pressing the same button
+again checks the same command; it is never sent twice. The outcomes are described under
+[Direct commands](plugins/matter/data-model.md#direct-commands).
+
+**Read now** (needs only `matter.devices.read`, no unlock) reads the part's values from the device.
 
 ### Help texts
 

@@ -5,7 +5,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Konnektivität, Datenmodell und Fabric-Persistenz.** Dieses Release legt das Fundament für Matter-Unterstützung: einen versionierten Vertrag (Contract), einen eigenständigen Sidecar mit Health-, Versions- und Event-Stream-Endpunkten, ein Plugin, das sich sicher mit ihm verbindet, das [Gerätedatenmodell](plugins/matter/data-model.md) des Plugins (Nodes, Endpoints, Zustand und Lebenszyklus, mit Admin-REST-Endpunkten) und eine dauerhafte Matter-Fabric mit verschlüsseltem [Backup und Wiederherstellung](plugins/matter/backup-restore.md). Der Sidecar kann Geräte noch **nicht** in Betrieb nehmen (Commissioning), nicht auflisten, keine Befehle senden, Thread nicht verwalten und keine Firmware-Updates einspielen; das Datenmodell bleibt damit leer, und es gibt keine Geräte-Oberfläche. Planen Sie keine Gerätesteuerung damit. Diese Funktionen folgen in späteren Tickets (siehe [Wie es weitergeht](#wie-es-weitergeht)).
+> **Was es gibt.** Einen versionierten Vertrag (Contract), einen eigenständigen Sidecar und ein Plugin, das sich sicher mit ihm verbindet, Geräte in Betrieb nimmt, das [Gerätedatenmodell](plugins/matter/data-model.md) aus verwalteten Abonnements aktuell hält, die Fabric mit verschlüsseltem [Backup und Wiederherstellung](plugins/matter/backup-restore.md) verwaltet und [direkte Befehle](plugins/matter/data-model.md#direkte-befehle) sendet. Flow-Nodes, Thread und Firmware-Updates folgen in späteren Tickets (siehe [Wie es weitergeht](#wie-es-weitergeht)). Matter-Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 ## Plugin plus Sidecar
 
@@ -78,9 +78,13 @@ Jeder Fehler nutzt einen Umschlag: `{ "error": { "code", "message", "correlation
 | `sidecar_unavailable`              | 503       | Der Sidecar fährt herunter oder (nur WebSocket) es sind bereits 64 Event-Stream-Clients verbunden                                    |
 | `timeout`                          | 504       | Die Frist der Anfrage ist abgelaufen                                                                                                 |
 
-`GET /v1/capabilities` listet jede Familie mit `defined`, `available` und, falls nicht verfügbar, einem `reason`. In diesem Release sind `health`, `fabric`, `backup`, `commissioning`, `inventory` und `subscriptions` verfügbar; `commands`, `thread` und `ota` nicht. Eine Anfrage an eine nicht verfügbare Familie wird validiert und dann mit `unsupported_capability` beantwortet. Platzhalter täuschen nie Erfolg vor: kein vorgetäuschtes Commissioning, kein leeres Inventar, das als verbindlich dargestellt wird, kein vorgetäuscht abgeschlossener Befehl.
+`GET /v1/capabilities` listet jede Familie mit `defined`, `available` und, falls nicht verfügbar, einem `reason`. In diesem Release sind `health`, `fabric`, `backup`, `commissioning`, `inventory`, `commands` und `subscriptions` verfügbar; `thread` und `ota` nicht. Eine Anfrage an eine nicht verfügbare Familie wird validiert und dann mit `unsupported_capability` beantwortet. Platzhalter täuschen nie Erfolg vor: kein vorgetäuschtes Commissioning, kein leeres Inventar, das als verbindlich dargestellt wird, kein vorgetäuscht abgeschlossener Befehl.
 
 **Zeitüberschreitungen und physische Befehle.** Angefordertes, akzeptiertes und gemeldetes Ergebnis sind getrennte Werte. Überschreitet eine Anfrage für eine physische Operation ihre Frist, wird das Ergebnis als `uncertain` mit `retryable: false` gemeldet. Ein mehrdeutiger physischer Befehl wird nie automatisch wiederholt.
+
+**Befehle** (`POST /v1/nodes/{nodeId}/commands`) rufen einen Cluster-Befehl auf einem gekoppelten Node auf und antworten `accepted` (das Gerät meldete SUCCESS: Protokollannahme, keine physische Ausführung), `failed` mit `failureCode` (Status des Geräts wie `UNSUPPORTED_COMMAND`, `CONSTRAINT_ERROR` oder `BUSY`, oder `not_sent`, wenn er nachweislich nie abging: keine Sitzung, unbekannter Node, Endpoint oder Befehl, kein Controller) oder `uncertain` (Frist abgelaufen oder Sitzung nach dem Senden verloren). Jedes Ergebnis wird auch als Event `command.outcome` veröffentlicht, auch eines, das erst nach der Antwort `uncertain` eintrifft. Die Request-ID ist der Idempotenzschlüssel: Eine Wiederholung innerhalb von 10 Minuten ruft nie erneut auf (die letzten 1.000 liegen im Speicher), und der Sidecar wiederholt selbst nie einen Aufruf.
+
+**Attribute lesen** (`POST /v1/nodes/{nodeId}/attributes/read`, Familie `subscriptions`, bis zu 16 Profilattribute eines Endpoints) liest frische Werte vom Gerät, nicht aus dem Abonnement-Cache, gibt sie mit `observedAt` zurück und veröffentlicht sie als `device.state`-Events mit `source: "read"`. Am Gerät ändert sich nichts.
 
 ## Fabric-Zustände
 
@@ -137,7 +141,7 @@ Der Sidecar steuert physische Anlagen und vertraut deshalb einem Aufrufer nie al
 - **Bind-Adresse und Host-Allowlist.** Standardmäßig bindet der Sidecar an `127.0.0.1` und akzeptiert nur Loopback-`Host`-Namen. `MATTER_SIDECAR_BIND_HOST` wählt ausdrücklich eine andere Adresse; dann ist `MATTER_SIDECAR_ALLOWED_HOSTS` (kommagetrennte Liste der Hostnamen, die Clients verwenden) Pflicht, und jeder andere `Host` wird mit 403 abgewiesen.
 - **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE` (beide oder keine) lassen den Sidecar HTTPS und WSS sprechen. Eine Nicht-Loopback-Bindung **ohne** TLS wird beim Start abgelehnt, außer `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` ist ausdrücklich gesetzt. Das ist nur für ein vertrauenswürdiges Container-Netz oder einen TLS-terminierenden Reverse-Proxy gedacht; der Sidecar protokolliert dann eine Warnung. Zertifikate werden beim Start gelesen; eine Erneuerung braucht einen Neustart. Gegenseitiges TLS (mTLS) wird nicht unterstützt.
 - Commissioning-Geheimnisse (Setup-Codes), Thread-Dataset-Material und Fabric-Geheimnisse erscheinen nur in Anfragen, nie in Antworten, Events, Health-Ausgaben oder Logs. Die einzige Ausnahme ist ein Backup-Snapshot, der den Fabric-Speicher bewusst enthält; er wird über unverschlüsseltes HTTP von einer entfernten Adresse abgelehnt, und das Plugin verschlüsselt ihn vor dem Speichern.
-- Ein generisches Matter-„On“ kann das Bedienen einer Maschine nicht autorisieren. Entriegeln, Zurückziehen des Riegels oder Einschalten von Geräten erfordert künftig eine eigene Berechtigung plus ausdrückliche Bestätigung. Die Durchsetzung gehört zu den späteren Feature-Tickets.
+- Ein generisches Matter-„On“ kann das Bedienen einer Maschine nicht autorisieren. Direkte Befehle brauchen eine eigene Berechtigung, und Einschalten (später auch Entriegeln und Riegelzurückziehen) zusätzlich eine ausdrückliche Bestätigung (siehe [Berechtigungen](plugins/matter/permissions.md#bestätigung-für-direkte-befehle)).
 
 ## Das Plugin verbindet sich mit dem Sidecar
 
@@ -170,6 +174,6 @@ Das Plugin startet die Verbindung, ohne auf den Sidecar zu warten. **Ein fehlend
 ## Wie es weitergeht
 
 - [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): Produktives Packaging und Deployment.
-- Spätere Matter-Feature-Tickets: Commissioning, das Geräteinventar des Sidecars, Befehle und Subscriptions, Geräte-Oberfläche und Flow-Nodes, Thread, OTA und eine eigene Berechtigung. Inbetriebnahme, das Inventar und verwaltete Abonnements mit Zustand, Geräteereignissen und Nachlesen sind umgesetzt (siehe [Datenmodell](plugins/matter/data-model.md)). Für Befehle, Thread und OTA antwortet der Sidecar weiterhin mit `unsupported_capability`.
+- Spätere Matter-Feature-Tickets: der Befehls-Flow-Node, das Türschloss-Profil, das Bridge-Modell, Thread und OTA. Für Thread und OTA antwortet der Sidecar weiterhin mit `unsupported_capability`.
 
 Siehe auch die [Betriebsanleitung](plugins/matter/operator.md).

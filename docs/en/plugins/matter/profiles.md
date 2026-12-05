@@ -10,8 +10,9 @@ temperature, report a battery level. The Matter plugin derives the profiles of e
 clusters, features and attributes. No vendor or product list is involved: any device that implements the clusters
 gets the same profiles, whoever made it.
 
-The profiles only **describe** devices in this release. They show normalized values on the device page and in the API
-and list the commands a profile knows, but Attraccess does not send those commands yet.
+The profiles **describe** devices: they show normalized values on the device page and in the API and list the typed
+commands a profile knows. Those commands, and nothing else, can be sent as [direct commands](plugins/matter/data-model.md#direct-commands);
+raw cluster and command IDs can never be executed.
 
 ## The catalogue
 
@@ -103,7 +104,19 @@ Attraccess never computes a negative amount. Periodic energy is the energy of on
 Each profile lists its commands with `available` and, when not available, `reason`: `feature_missing` (the device's
 features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list),
 `not_claimed` or `unreachable` (the node is not reachable or sleeping, or a bridge reports the bridged device behind
-this endpoint unreachable). They are descriptions only; executing them comes in a later release.
+this endpoint unreachable). A bridge that never reports `Reachable` leaves it unknown: that does not block a command,
+which then ends as rejected or uncertain if the device behind the bridge is gone.
+
+| Profile    | Command                | Arguments                                                         | Requested value         | `confirm: true` |
+| ---------- | ---------------------- | ----------------------------------------------------------------- | ----------------------- | --------------- |
+| `onOff`    | `on`                   | none                                                              | on                      | yes             |
+| `onOff`    | `off`                  | none                                                              | off                     | no              |
+| `onOff`    | `toggle`               | none                                                              | the opposite of now     | yes             |
+| `dimmable` | `moveToLevelWithOnOff` | `level` (0 to 254), optional `transitionTime` (0 to 65534, 0.1 s) | the level (above 0: on) | above level 0   |
+
+A device that clamps the level (many lights never go below 1) ends as `contradicted`. A `transitionTime` longer than
+the confirmation window (10 s) also ends as `contradicted`, because the level has not arrived yet. Without a
+`transitionTime` the device uses its own On/Off transition time.
 
 ## API
 

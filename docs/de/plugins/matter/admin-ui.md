@@ -106,7 +106,7 @@ Geräte, die eine Entscheidung brauchen, stehen zuerst und werden erklärt:
 | Archiviert       | In der Liste ausgeblendet, nicht nutzbar.                                                        | **Wiederherstellen**, **Entfernen erzwingen**                                   |
 | Entfernt         | Aus Attraccess entfernt; der Verlauf bleibt erhalten.                                            | –                                                                               |
 
-Nicht übernommene und getrennte Geräte bieten nichts außer diesen Aktionen: keinen Befehl und keine „Benutzen“-Schaltfläche.
+Nicht übernommene und getrennte Geräte bieten nichts außer diesen Aktionen: keine Testbedienung und keine „Benutzen“-Schaltfläche.
 **Neu verknüpfen** lässt Sie das nicht übernommene Gerät wählen, das das getrennte ersetzt hat. Unterscheiden sich
 Hersteller, Produkt oder Seriennummer, bestätigen Sie das in einem zweiten Schritt. **Entfernen erzwingen** verlangt eine
 Bestätigung, die sagt, dass das Gerät nur aus Attraccess entfernt wird: Es wird nicht auf Werkseinstellungen
@@ -134,7 +134,7 @@ ausführen** startet einen.
   unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur zur Information),
   Markierungen **Veraltet**, den Grund für unbekannte Werte, Zählerrücksetzungen und -überläufe mit dem Wert davor, den
   Zeitraum periodischer Energiewerte, Dimmerstufen in Prozent und bei Schaltern den Hinweis, dass sie keine Freigabe im
-  Sinne der Maschinensicherheit sind. Befehlsschaltflächen gibt es noch nicht. Weiterer aktueller Zustand (etwa eines
+  Sinne der Maschinensicherheit sind. Teile mit Befehlen können eine [Testbedienung](#testbedienung) haben, und **Jetzt auslesen** liest die Werte frisch vom Gerät. Weiterer aktueller Zustand (etwa eines
   Schlosses) folgt mit Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, wie lange das Gerät schweigen
   darf, seinen Energiesparmodus, eine aktive Störung und einen Hinweis, solange Ereignisse verpasst sein können,
@@ -146,6 +146,27 @@ ausführen** startet einen.
 - einen eingeklappten Bereich **Diagnose** mit rohen Gerätetypen, Cluster-, Attribut- und Befehls-IDs, den Fähigkeiten
   und zugeordneten Profilen (mit dem, was fehlt) als JSON, den Clustern, die noch kein Profil liest, und für jeden
   Endpoint, woher jeder Fähigkeitswert stammt. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
+
+### Testbedienung
+
+Benutzer mit `matter.devices.command-direct` sehen bei jeder Fähigkeit mit Befehlen eines übernommenen Geräts eine
+Testbedienung: **Ein**, **Aus** und **Umschalten**, bei Dimmern eine Stufe (0 bis 254) mit **Stufe setzen**. Ein Befehl,
+den das Gerät gerade nicht annehmen kann, ist deaktiviert, mit dem Grund in einfachen Worten. Neben der Bedienung steht,
+dass sie **keine Maschinensicherheitssteuerung** ist.
+
+Die Testbedienung startet **gesperrt**. **Testbedienung entsperren** öffnet einen Dialog, der erklärt, dass sie das echte
+Gerät sofort schaltet, dass Ein/Aus keine Maschinensicherheitssteuerung ist und dass ein Befehl mit Zeitüberschreitung
+nie wiederholt wird. Entsperrt wird erst nach dem Ankreuzen des Kontrollkästchens. Danach werden Befehle ohne weitere
+Rückfragen gesendet. **Testbedienung sperren**, das Verlassen oder Neuladen der Seite sperren sie wieder; das Entsperren
+wird nicht gespeichert.
+
+Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
+Bestätigung, bestätigt, abgelehnt (mit dem Status des Geräts), nicht gesendet, widersprochen, nicht bestätigt, ungewiss
+(„kann geschaltet haben oder nicht; wird nicht wiederholt“), eine späte Meldung oder warum der Befehl abgewiesen wurde.
+Kommt keine Antwort, prüft ein erneuter Druck auf dieselbe Taste denselben Befehl; er wird nie zweimal gesendet. Die
+Ergebnisse beschreibt [Direkte Befehle](plugins/matter/data-model.md#direkte-befehle).
+
+**Jetzt auslesen** (braucht nur `matter.devices.read`, kein Entsperren) liest die Werte des Teils vom Gerät.
 
 ### Hilfetexte
 

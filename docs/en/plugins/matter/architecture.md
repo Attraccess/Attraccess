@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Connectivity, data model and fabric persistence.** This release provides the foundation for Matter support: a versioned contract, a standalone sidecar with health, version and event-stream endpoints, a plugin that connects to it securely, the plugin's [device data model](plugins/matter/data-model.md) (nodes, endpoints, state and lifecycle, with admin REST endpoints), and a persistent Matter fabric with encrypted [backup and recovery](plugins/matter/backup-restore.md). The sidecar does **not** yet commission devices, list devices, send commands, manage Thread or install firmware updates, so the data model stays empty against it, and there is no device UI. Do not plan equipment control around it. Those features follow in later tickets (see [What comes later](#what-comes-later)).
+> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, commissions devices, keeps the [device data model](plugins/matter/data-model.md) current from managed subscriptions, manages the fabric with encrypted [backup and recovery](plugins/matter/backup-restore.md) and sends [direct commands](plugins/matter/data-model.md#direct-commands). Flow nodes, Thread and firmware updates follow in later tickets (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
 
 ## Plugin plus sidecar
 
@@ -78,9 +78,13 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 | `sidecar_unavailable`              | 503       | The sidecar is shutting down, or (WebSocket only) 64 event stream clients are already connected                |
 | `timeout`                          | 504       | The request deadline passed                                                                                    |
 
-`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric`, `backup`, `commissioning`, `inventory` and `subscriptions` are available; `commands`, `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
+`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric`, `backup`, `commissioning`, `inventory`, `commands` and `subscriptions` are available; `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
 
 **Timeouts and physical commands.** Requested, accepted and reported outcomes are distinct values. When a request for a physical operation times out, the result is reported as `uncertain` with `retryable: false`. An ambiguous physical command is never retried automatically.
+
+**Commands** (`POST /v1/nodes/{nodeId}/commands`) invoke one cluster command on a paired node and answer `accepted` (the device returned SUCCESS: protocol acceptance, not physical completion), `failed` with `failureCode` (the device's status such as `UNSUPPORTED_COMMAND`, `CONSTRAINT_ERROR` or `BUSY`, or `not_sent` when it provably never left: no session, unknown node, endpoint or command, no controller) or `uncertain` (deadline passed or session lost after sending). Every outcome is also published as a `command.outcome` event, including one that arrives after the answer already said `uncertain`. The request ID is the idempotency key: a repeat within 10 minutes never invokes again (the last 1,000 are kept in memory), and the sidecar never retries an invoke itself.
+
+**Attribute reads** (`POST /v1/nodes/{nodeId}/attributes/read`, family `subscriptions`, up to 16 profile attributes of one endpoint) read fresh values from the device, not from the subscription cache, return them with `observedAt` and publish them as `device.state` events with `source: "read"`. They change nothing on the device.
 
 ## Fabric states
 
@@ -137,7 +141,7 @@ The sidecar controls physical equipment, so it never trusts a caller by network 
 - **Bind address and Host allow-list.** By default the sidecar binds to `127.0.0.1` and accepts only loopback `Host` names. `MATTER_SIDECAR_BIND_HOST` opts into another address; then `MATTER_SIDECAR_ALLOWED_HOSTS` (a comma-separated list of the host names clients use) is required, and any other `Host` is refused with 403.
 - **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` (both or neither) make the sidecar serve HTTPS and WSS. A non-loopback bind **without** TLS is refused at startup unless `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` is set explicitly, which is meant only for a trusted container network or a TLS-terminating reverse proxy; the sidecar logs a warning when it is used. Certificates are read at start-up; renewing them needs a restart. Mutual TLS is not supported.
 - Commissioning secrets (setup codes), Thread dataset material and fabric secrets appear only in requests, never in responses, events, health output or logs. The one exception is a backup snapshot, which carries fabric storage by design; it is refused over plain HTTP from a remote address, and the plugin encrypts it before storing it.
-- A generic Matter "On" cannot authorize operating a machine. Unlock, unbolt or power-on of equipment will require a dedicated permission plus explicit confirmation. Enforcement belongs to the later feature tickets.
+- A generic Matter "On" cannot authorize operating a machine. Direct commands need their own permission, and power-on (later also unlock and unbolt) an explicit confirmation as well (see [Permissions](plugins/matter/permissions.md#confirmation-for-direct-commands)).
 
 ## The plugin connects to the sidecar
 
@@ -170,6 +174,6 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 ## What comes later
 
 - [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): production packaging and deployment.
-- Later Matter feature tickets: commissioning, the sidecar's device inventory, commands and subscriptions, device UI and flow nodes, Thread, OTA and a dedicated permission. Commissioning, the inventory and managed subscriptions with health, device events and recovery reads are implemented (see the [data model](plugins/matter/data-model.md)). The sidecar still answers `unsupported_capability` for commands, Thread and OTA.
+- Later Matter feature tickets: the command flow node, the Door Lock profile, the bridge model, Thread and OTA. The sidecar still answers `unsupported_capability` for Thread and OTA.
 
 See also the [operator guide](plugins/matter/operator.md).

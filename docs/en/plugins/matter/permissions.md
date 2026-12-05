@@ -42,17 +42,19 @@ tokens work when both the token and its owner hold the key.
 
 ### Available now
 
-| Operation                                                                                                                      | Key                         |
-| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
-| `GET connection/status`, `GET fabric`, `GET backups` (metadata)                                                                | `matter.devices.read`       |
-| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                  | `matter.devices.read`       |
-| `GET commissioning/readiness` (only whether a fabric is ready: no identifiers, key or backup data)                             | `matter.devices.commission` |
-| `GET connection` (the settings form with URL and CA; the service token is never returned)                                      | `matter.devices.manage`     |
-| `PUT connection`, `DELETE connection`                                                                                          | `matter.devices.manage`     |
-| `POST fabric/create`, recovery key generate, acknowledge and rotate, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage`     |
-| `POST backups`, `GET backups/:id/download`                                                                                     | `matter.devices.manage`     |
-| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                     | `matter.devices.manage`     |
-| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`         | `matter.devices.manage`     |
+| Operation                                                                                                                      | Key                             |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `GET connection/status`, `GET fabric`, `GET backups` (metadata)                                                                | `matter.devices.read`           |
+| `GET nodes`, `GET nodes/:id`, `GET endpoints/:id/state`, `GET reconciliation`                                                  | `matter.devices.read`           |
+| `GET commands/:commandId` (the outcome of a command), `POST endpoints/:id/read` ("Read now", changes nothing on the device)    | `matter.devices.read`           |
+| `POST endpoints/:id/commands` (direct commands)                                                                                | `matter.devices.command-direct` |
+| `GET commissioning/readiness` (only whether a fabric is ready: no identifiers, key or backup data)                             | `matter.devices.commission`     |
+| `GET connection` (the settings form with URL and CA; the service token is never returned)                                      | `matter.devices.manage`         |
+| `PUT connection`, `DELETE connection`                                                                                          | `matter.devices.manage`         |
+| `POST fabric/create`, recovery key generate, acknowledge and rotate, `POST recovery/accept-sidecar`, `POST recovery/start-new` | `matter.devices.manage`         |
+| `POST backups`, `GET backups/:id/download`                                                                                     | `matter.devices.manage`         |
+| `POST restore/validate`, `POST restore/confirm`, `POST restore/:id/cancel`                                                     | `matter.devices.manage`         |
+| `PATCH nodes/:id`, claim, relink, repair, archive, restore, force-remove, `PATCH endpoints/:id`, `POST reconciliation`         | `matter.devices.manage`         |
 
 All paths are under `/api/matter/`. The recovery key and backup download also work with an API token that carries
 `matter.devices.manage`.
@@ -65,7 +67,6 @@ These operations do not exist yet. Their keys are fixed now, so you can prepare 
 | --------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Start commissioning and read its status, share a device, remove from fabric | `matter.devices.commission`                                 |
 | Override a failed attestation during commissioning                          | `matter.devices.commission` **and** `matter.devices.manage` |
-| Direct test commands                                                        | `matter.devices.command-direct`                             |
 | OTA update status                                                           | `matter.devices.read`                                       |
 | Approve and apply an OTA update                                             | `matter.devices.manage`                                     |
 | Thread status and dataset metadata (non-secret)                             | `thread.network.read`                                       |
@@ -80,8 +81,13 @@ normal flow and resource permissions. Sending the same command directly needs `m
 
 ### Confirmation for direct commands
 
-Direct commands that **unlock**, **unbolt** or **power on** a device will ask the user to confirm before they are
-sent. This rule applies as soon as direct commands are available.
+Direct commands that **unlock**, **unbolt** or **power on** a device need an explicit confirmation. In the API the body
+must say `confirm: true`, or the command is refused with `confirmation_required`. Power-on is `on`, `toggle` and a
+dimmer level above 0; `off` and level 0 need no confirmation. Unlock and unbolt commands do not exist yet.
+
+The device page does not ask before every command. Its test controls are **locked** until you unlock them in a dialog
+with a required checkbox; the unlock is the confirmation, and it ends when you leave the page. Flows do not use this
+flag: they follow the flow and resource permissions.
 
 ## Audit
 
@@ -93,7 +99,9 @@ are recorded too.
 - Actions that Attraccess runs on its own, such as automatic reconciliation, show **System or anonymous** as the
   actor.
 - State changes that devices report by themselves are not audited and have no actor.
-- Denied attempts (`403`) are not recorded.
+- A [direct command](plugins/matter/data-model.md#direct-commands) is recorded as `matter.command_outcome`: the request
+  with the user who sent it, its result as the system with the requester as a detail.
+- Denied attempts (`403`) and commands refused before anything was sent are not recorded.
 
 ## Upgrade notes
 
