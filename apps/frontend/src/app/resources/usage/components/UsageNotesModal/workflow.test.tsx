@@ -48,7 +48,7 @@ it('lets owners reassign completed sessions and forwards close', async () => {
       onClose={close}
       session={session}
       projectLabel="Project"
-      projectPlaceholder="Unassigned"
+      projectPlaceholder="No project"
       resolveProjectId={() => 7}
       onProjectChange={change}
       operatingDurationMs={60000}
@@ -70,7 +70,7 @@ it('shows read-only project attribution for another user or an ongoing session',
       onClose={vi.fn()}
       session={{ ...session, userId: 2 }}
       projectLabel="Project"
-      projectPlaceholder="Unassigned"
+      projectPlaceholder="No project"
       resolveProjectId={() => 7}
       onProjectChange={vi.fn()}
     />,
@@ -84,10 +84,10 @@ it('shows read-only project attribution for another user or an ongoing session',
       onClose={vi.fn()}
       session={{ ...session, endTime: null, project: null, startNotes: ' ' }}
       projectLabel="Project"
-      projectPlaceholder="Unassigned"
+      projectPlaceholder="No project"
     />,
   );
-  expect(screen.getByText('Unassigned')).toBeTruthy();
+  expect(screen.getByText('No project')).toBeTruthy();
   expect(screen.getByText('No notes provided')).toBeTruthy();
   expect(screen.queryByText('End Notes')).toBeNull();
 });

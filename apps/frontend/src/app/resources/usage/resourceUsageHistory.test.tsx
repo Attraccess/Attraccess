@@ -88,7 +88,7 @@ vi.mock('../../../components/projectsSelect', () => ({
       onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
       disabled={isDisabled}
     >
-      <option value="">Unassigned</option>
+      <option value="">No project</option>
       <option value="4">Old project</option>
       <option value="5">New project</option>
     </select>

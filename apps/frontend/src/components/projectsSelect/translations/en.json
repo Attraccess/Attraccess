@@ -1,6 +1,6 @@
 {
   "field": "Project",
-  "unassigned": "Unassigned",
+  "unassigned": "No project",
   "search": "Search projects",
   "loading": "Loading projects…",
   "loadingMore": "Loading more projects…",

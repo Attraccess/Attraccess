@@ -1,5 +1,5 @@
 export default {
-  unassignedProject: 'Unassigned',
+  unassignedProject: 'No project',
   loadError: 'Unable to load usage details.',
   retry: 'Try again',
   billingLoadError: 'Unable to load the related billing overview.',

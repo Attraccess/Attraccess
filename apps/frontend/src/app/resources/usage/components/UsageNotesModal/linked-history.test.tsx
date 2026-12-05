@@ -123,6 +123,12 @@ it('omits billing actions for sessions without a transaction or owned by another
   expect(state.fetchBilling).toHaveBeenLastCalledWith({ path: { usageId: 8 } }, undefined, { enabled: false });
 });
 
+it('calls a session without a project "No project", like the history row', () => {
+  state.session = { ...session, userId: 2, project: null } as ResourceUsage;
+  render(<UsageNotesModal isOpen resourceId={2} usageId={8} onClose={vi.fn()} />);
+  expect(within(screen.getByRole('dialog')).getByText('No project')).toBeTruthy();
+});
+
 it('fetches usage details by ID only while open and shows a retryable error', () => {
   const view = render(<UsageNotesModal isOpen={false} resourceId={2} usageId={8} onClose={vi.fn()} />);
   expect(state.fetchSession).not.toHaveBeenCalled();
