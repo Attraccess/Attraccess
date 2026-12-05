@@ -55,6 +55,8 @@ export class TypeOrmProjectStore implements ProjectStore {
     const projects = await qb
       .orderBy('project.name', 'ASC')
       .addOrderBy('project.createdAt', 'DESC')
+      // The unique id makes the order total, so offset pages never repeat or skip tied rows.
+      .addOrderBy('project.id', 'DESC')
       .skip((query.page - 1) * query.limit)
       .take(query.limit)
       .getMany();

@@ -131,6 +131,31 @@ describe('project persistence adapters on real PostgreSQL', () => {
       expect([a.id, b.id]).toHaveLength(2);
     });
 
+    it('pages through projects with the same name and creation time once each, newest id first', async () => {
+      const tied: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        tied.push((await projects.create({ ownerId: i === 2 ? 3 : 1, name: 'Same', description: null })).id);
+      }
+      await query('INSERT INTO project_members ("projectId", "userId", role) VALUES ($1, 1, $2)', [tied[2], 'viewer']);
+      const later = await projects.create({ ownerId: 1, name: 'Zulu', description: null });
+      await query('UPDATE "project" SET "createdAt" = $1 WHERE id = ANY($2)', ['2026-03-01T12:00:00Z', tied]);
+
+      const pageThrough = async () => {
+        const ids: number[] = [];
+        for (let page = 1; page <= 3; page++) {
+          ids.push(...(await projects.listAccessible(1, { page, limit: 2 })).map((project) => project.id));
+        }
+        return ids;
+      };
+
+      const expected = [...[...tied].sort((x, y) => y - x), later.id];
+      const ids = await pageThrough();
+      expect(ids).toEqual(expected);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids).toHaveLength(await projects.countAccessible(1, {}));
+      expect(await pageThrough()).toEqual(expected);
+    });
+
     it('matches names case-insensitively and treats LIKE wildcards and backslashes literally', async () => {
       await projects.create({ ownerId: 1, name: 'Laser Cutter', description: null });
       await projects.create({ ownerId: 1, name: '100%_a\\b', description: null });
