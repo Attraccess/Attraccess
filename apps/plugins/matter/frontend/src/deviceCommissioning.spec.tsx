@@ -37,7 +37,7 @@ beforeEach(() => {
   api.getSettings.mockResolvedValue(null);
   devices.listNodes.mockResolvedValue([]);
   devices.getReconciliation.mockResolvedValue({});
-  devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [] });
+  devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [], capabilities: [] });
   devices.getNode.mockResolvedValue(detail('node-1'));
 });
 

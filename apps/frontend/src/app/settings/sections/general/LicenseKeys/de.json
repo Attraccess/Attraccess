@@ -1,0 +1,64 @@
+{
+  "label": "Lizenzschlüssel",
+  "hint": "Die Leistungen aller gültigen Schlüssel werden zusammengefasst: alle Module jedes Schlüssels und je Nutzungsgrenze der großzügigste Wert. Ein Schlüssel wird nach dem Speichern nie wieder angezeigt. Wirkt sich eine Änderung darauf aus, welche Plugins geladen werden dürfen (z. B. Reservierungen), startet der Server automatisch neu.",
+  "tableLabel": "Gespeicherte Lizenzschlüssel",
+  "loading": "Lizenzschlüssel werden geladen...",
+  "loadFailed": "Die Lizenzschlüssel konnten nicht geladen werden.",
+  "empty": "Kein Lizenzschlüssel gespeichert.",
+  "columns": {
+    "key": "Lizenz",
+    "modules": "Module",
+    "limits": "Nutzungsgrenzen",
+    "status": "Status"
+  },
+  "kind": {
+    "nonProfit": "Community / Non-Profit",
+    "commercial": "Kommerziell"
+  },
+  "limits": {
+    "users": "Benutzer",
+    "resources": "Ressourcen",
+    "unlimited": "unbegrenzt"
+  },
+  "status": {
+    "valid": "Gültig",
+    "invalid": "Ungültig",
+    "expires": "Läuft ab am {{date}}",
+    "expired": "Abgelaufen am {{date}}"
+  },
+  "reason": {
+    "Expired": "Abgelaufen",
+    "Device mismatch": "Für eine andere Anwendungs-URL ausgestellt",
+    "Bad signature": "Signatur stimmt nicht",
+    "Bad prefix": "Kein Lizenzschlüssel",
+    "Malformed token": "Der Schlüssel ist unvollständig oder beschädigt",
+    "Unsupported header": "Nicht unterstütztes Schlüsselformat",
+    "LICENSE_VERIFICATION_FAILED": "Der Schlüssel konnte nicht geprüft werden"
+  },
+  "add": {
+    "button": "Lizenzschlüssel hinzufügen",
+    "title": "Lizenzschlüssel hinzufügen",
+    "inputLabel": "Lizenzschlüssel",
+    "inputDescription": "Der Schlüssel wird vor dem Speichern geprüft.",
+    "submit": "Hinzufügen",
+    "cancel": "Abbrechen",
+    "success": "Lizenzschlüssel hinzugefügt",
+    "failed": "Der Lizenzschlüssel konnte nicht hinzugefügt werden"
+  },
+  "remove": {
+    "target": "Schlüssel: {{kind}} ({{id}})",
+    "action": "Entfernen",
+    "title": "Lizenzschlüssel entfernen?",
+    "message": "Seine Module und Nutzungsgrenzen stehen nicht mehr zur Verfügung, außer ein anderer Schlüssel gewährt sie.",
+    "messageLast": "Dies ist der einzige Lizenzschlüssel. Ohne ihn stehen lizenzierte Funktionen nicht mehr zur Verfügung.",
+    "keepCopy": "Der Schlüssel kann nicht erneut angezeigt werden; bewahre eine Kopie auf, um ihn später wieder hinzuzufügen.",
+    "addCommunityAgain": "Du kannst ihn jederzeit mit „Community-/Non-Profit-Lizenz verwenden“ wieder hinzufügen.",
+    "success": "Lizenzschlüssel entfernt",
+    "failed": "Der Lizenzschlüssel konnte nicht entfernt werden"
+  },
+  "errors": {
+    "invalid": "Dieser Lizenzschlüssel ist nicht gültig: {{reason}}",
+    "duplicate": "Dieser Lizenzschlüssel ist bereits gespeichert.",
+    "limit": "Es kann kein weiterer Lizenzschlüssel gespeichert werden. Entferne zuerst einen."
+  }
+}

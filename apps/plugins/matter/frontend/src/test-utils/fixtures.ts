@@ -83,7 +83,7 @@ export const endpoint = (endpointId: number, overrides: Partial<MatterEndpointDe
   endpointId,
   parentEndpointId: endpointId === 0 ? null : 0,
   deviceTypes: [{ deviceTypeId: 0x010a, revision: 3 }],
-  profile: 'on_off_actuator',
+  profile: 'onOff',
   metadata: { displayName: null, description: null, location: null },
   bridged: null,
   lastSeenAt: '2026-11-06T10:00:00.000Z',
@@ -99,6 +99,7 @@ export const endpoint = (endpointId: number, overrides: Partial<MatterEndpointDe
     },
   ],
   capabilities: [{ capability: 'onOff', sourceClusterId: 0x0006, details: { lighting: true } }],
+  profiles: [],
   ...overrides,
 });
 

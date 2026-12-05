@@ -65,3 +65,22 @@ describe('restoring nodes across the version 3 columns', () => {
     await expect(replaceTables(h.tables, written)).resolves.toBeUndefined();
   });
 });
+
+describe('restoring a backup from before storage version 5', () => {
+  it('drops the superseded unnamed state rows and rewrites legacy profile keys again', async () => {
+    const h = await createHarness();
+    for (const stateKey of ['electricalPowerMeasurement.attr4', 'electricalPowerMeasurement.voltage']) {
+      await h.tables.endpointState.insert({
+        id: stateKey,
+        endpointRef: 'e1',
+        stateKey,
+        updatedAt: 't',
+      } as never);
+    }
+    const written = await readTables(h.tables);
+    await replaceTables(h.tables, written);
+    expect((await h.tables.endpointState.find({})).map((row) => row.stateKey)).toEqual([
+      'electricalPowerMeasurement.voltage',
+    ]);
+  });
+});

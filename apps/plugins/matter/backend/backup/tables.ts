@@ -8,6 +8,7 @@ import type { PluginStorageField, PluginStorageTable } from '@attraccess/plugins
 import type { MatterTables } from '../plugin-storage/access';
 import { MATTER_TABLES } from '../plugin-storage/tables';
 import type { TableRows } from './format';
+import { profileCatalogueData } from '../plugin-storage/v5-data';
 
 type Logical = Exclude<keyof typeof MATTER_TABLES, 'connection' | 'recoveryKeys' | 'backups'>;
 
@@ -164,6 +165,8 @@ export async function replaceTables(tables: MatterTables, rows: TableRows): Prom
     if (decoded.length > 0)
       await (tables[logical] as unknown as InsertAll).insertMany(decoded as Record<string, unknown>[]);
   }
+  // A backup from before storage version 5 brings back what its data step cleaned up; clean it up again.
+  await profileCatalogueData({ tables } as unknown as Parameters<typeof profileCatalogueData>[0]);
 }
 
 type DeleteAll = { delete(where: Record<string, unknown>): Promise<number> };

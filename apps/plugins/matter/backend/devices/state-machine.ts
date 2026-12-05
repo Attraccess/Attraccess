@@ -53,6 +53,7 @@ export function emptyState(endpointRef: string, stateKey: string, id: string, no
     externalChangeAt: null,
     externalChangeValue: null,
     changedWhileUnobservedAt: null,
+    counterEvent: null,
     faultCode: null,
     faultMessage: null,
     faultAt: null,

@@ -1,12 +1,33 @@
 // The page keeps its own copies of a few backend and contract constants, so the bundle does not pull in the backend or
-// zod. These checks fail when a copy drifts from its source (e.g. a new profile would otherwise show a raw key).
+// zod. These checks fail when a copy drifts from its source, or when the shared profile catalogue names a text the
+// page does not have (it would otherwise show a raw key).
 import { FEATURE_FAMILIES as CONTRACT_FAMILIES, SERVICE_TOKEN_PATTERN } from '@attraccess/matter-contract';
 import { describe, expect, it } from 'vitest';
+import de from './de.json';
+import en from './en.json';
 import { LIFECYCLE_STATES as BACKEND_LIFECYCLE_STATES } from '../../backend/devices/constants';
-import { PROFILES as BACKEND_PROFILES } from '../../backend/devices/profile';
+import { LEGACY_PRIMARY_PROFILES, PRIMARY_PROFILES, PROFILE_CATALOGUE } from '../../shared/profiles';
 import { FEATURE_FAMILIES } from './capabilities';
-import { LIFECYCLE_STATES, PROFILES } from './devices/api';
+import { LIFECYCLE_STATES } from './devices/api';
 import { SERVICE_TOKEN } from './settingsValidation';
+
+/** The text at a dotted key, or undefined. */
+const textAt = (copy: Record<string, unknown>, key: string): unknown =>
+  key
+    .split('.')
+    .reduce<unknown>(
+      (node, part) => (node !== null && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined),
+      copy,
+    );
+
+/** Every translation key the catalogue references: labels, descriptions, variants, values, commands and arguments. */
+const catalogueKeys = PROFILE_CATALOGUE.flatMap((profile) => [
+  profile.labelKey,
+  profile.descriptionKey,
+  ...profile.variants.map((variant) => variant.labelKey),
+  ...profile.values.map((value) => value.labelKey),
+  ...profile.commands.flatMap((command) => [command.labelKey, ...command.args.map((arg) => arg.labelKey)]),
+]);
 
 describe('frontend copies of backend and contract constants', () => {
   it('has the contract feature families', () => expect(FEATURE_FAMILIES).toEqual(CONTRACT_FAMILIES));
@@ -17,6 +38,23 @@ describe('frontend copies of backend and contract constants', () => {
   });
 
   it('has the backend lifecycle states', () => expect(LIFECYCLE_STATES).toEqual(BACKEND_LIFECYCLE_STATES));
+});
 
-  it('has the backend profiles', () => expect(PROFILES).toEqual(BACKEND_PROFILES));
+describe('texts of the profile catalogue', () => {
+  it.each([
+    ['en', en],
+    ['de', de],
+  ])('has every catalogue text in %s', (_language, copy) => {
+    expect(catalogueKeys.length).toBeGreaterThan(PROFILE_CATALOGUE.length * 3);
+    for (const key of catalogueKeys) expect(typeof textAt(copy, key), key).toBe('string');
+  });
+
+  it.each([
+    ['en', en],
+    ['de', de],
+  ])('labels every primary profile in %s, legacy keys included', (_language, copy) => {
+    for (const key of [...PRIMARY_PROFILES, ...Object.keys(LEGACY_PRIMARY_PROFILES)]) {
+      expect(typeof textAt(copy, `profile.${key}`), `profile.${key}`).toBe('string');
+    }
+  });
 });

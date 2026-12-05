@@ -122,9 +122,14 @@ ausführen** startet einen.
 
 - die Identität, die das Gerät meldet: Hersteller, Produkt, Seriennummer, Hardware- und Softwareversion, Attestierung,
 - Name, Beschreibung und Ort, bei einem übernommenen Gerät bearbeitbar (höchstens 100, 500 und 100 Zeichen),
-- die Endpunkte als Baum, jeweils mit ihrem Profil in verständlichen Worten (etwa „Türschloss“ oder „Schalter“), einem
-  bearbeitbaren Namen, der Bridge, hinter der sie hängen, und ob die Bridge sie sieht, sowie ihrem aktuellen Zustand mit
-  Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
+- die Endpunkte als Baum, jeweils mit ihrem primären Profil in verständlichen Worten (etwa „Türschloss“ oder
+  „Schalter“), einem bearbeitbaren Namen, der Bridge, hinter der sie hängen, und ob die Bridge sie sieht, sowie ihren
+  Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und Einheiten, **Unterstützt**
+  oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess getestet** (nur zur
+  Information), Markierungen **Veraltet**, dem Grund für unbekannte Werte, Zählerrücksetzungen und -überläufe mit dem
+  Wert davor, dem Zeitraum periodischer Energiewerte, Dimmerstufen in Prozent und bei Schaltern dem Hinweis, dass sie
+  keine Freigabe im Sinne der Maschinensicherheit sind. Befehlsschaltflächen gibt es noch nicht. Weiterer aktueller
+  Zustand (etwa eines Schlosses) folgt mit Markierungen **Aktuell** oder **Veraltet** und dem Zeitpunkt der Beobachtung,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, wie lange das Gerät schweigen
   darf, seinen Energiesparmodus, eine aktive Störung und einen Hinweis, solange Ereignisse verpasst sein können,
 - ein Wert, der nach einer unbeobachteten Zeit verändert vorgefunden wurde, trägt **Unbeobachtet geändert**,
@@ -132,8 +137,9 @@ ausführen** startet einen.
 - **Verlauf**: was das Gerät gemeldet hat, neueste zuerst, mit der Herkunft (ein anderes Ökosystem, das Tastenfeld, ein
   Attraccess-Befehl), nachträglich gelesene Einträge als solche markiert, und **Ältere Einträge anzeigen** für mehr. Er
   wird aus dem Audit-Log gelesen; ist das nicht lesbar, sagt die Seite das, statt einen leeren Verlauf zu zeigen,
-- einen eingeklappten Bereich **Diagnose** mit rohen Gerätetypen, Cluster-, Attribut- und Befehls-IDs und den Fähigkeiten
-  als JSON. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
+- einen eingeklappten Bereich **Diagnose** mit rohen Gerätetypen, Cluster-, Attribut- und Befehls-IDs, den Fähigkeiten
+  und zugeordneten Profilen (mit dem, was fehlt) als JSON, den Clustern, die noch kein Profil liest, und für jeden
+  Endpoint, woher jeder Fähigkeitswert stammt. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
 
 ## Infrastruktur
 

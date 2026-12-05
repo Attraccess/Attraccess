@@ -1,0 +1,127 @@
+import { Trash2 } from 'lucide-react';
+import {
+  DataTable,
+  DataTableColumn,
+  DataTableErrorState,
+  TableRowActions,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
+import { LicenseKeyDto } from '@attraccess/react-query-client';
+import { LicenseKeyLimits } from './LicenseKeyLimits';
+import { LicenseKeyStatus } from './LicenseKeyStatus';
+import { limitValue } from './licenseKeyText';
+import en from './en.json';
+import de from './de.json';
+
+interface LicenseKeyTableProps {
+  /** In the order the keys were added; undefined while loading or after a failed load. */
+  licenseKeys: LicenseKeyDto[] | undefined;
+  isLoading: boolean;
+  error: DataTableErrorState | null;
+  /** Runs after the user confirmed; rejects to keep the confirmation open. */
+  onRemove: (id: string) => Promise<unknown>;
+}
+
+export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Readonly<LicenseKeyTableProps>) {
+  const { t } = useTranslations({ en, de });
+
+  // On narrow screens the modules and limits columns are hidden, so that the status stays in view; the first column
+  // lists them instead.
+  const columns: DataTableColumn<LicenseKeyDto>[] = [
+    {
+      id: 'key',
+      header: t('columns.key'),
+      isRowHeader: true,
+      sortable: true,
+      sortValue: (licenseKey) => t(`kind.${licenseKey.kind}`),
+      cell: (licenseKey) => (
+        <div className="flex flex-col">
+          <span>{t(`kind.${licenseKey.kind}`)}</span>
+          <span className="font-mono text-xs text-muted">{licenseKey.id}</span>
+          {licenseKey.valid && (
+            <>
+              <span className="mt-1 text-xs sm:hidden">{licenseKey.modules.join(', ')}</span>
+              <div className="mt-1 text-xs text-muted lg:hidden">
+                <LicenseKeyLimits usageLimits={licenseKey.usageLimits} />
+              </div>
+            </>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: 'modules',
+      header: t('columns.modules'),
+      className: 'hidden sm:table-cell',
+      sortable: true,
+      sortValue: (licenseKey) => licenseKey.modules.join(', '),
+      cell: (licenseKey) => licenseKey.modules.join(', ') || '—',
+    },
+    {
+      id: 'limits',
+      header: t('columns.limits'),
+      className: 'hidden lg:table-cell',
+      sortable: true,
+      // By the user limit; unlimited ranks highest, an invalid key has none.
+      sortValue: (licenseKey) =>
+        licenseKey.valid ? (limitValue(licenseKey.usageLimits['users']) ?? Number.MAX_SAFE_INTEGER) : undefined,
+      cell: (licenseKey) => (licenseKey.valid ? <LicenseKeyLimits usageLimits={licenseKey.usageLimits} /> : '—'),
+    },
+    {
+      id: 'status',
+      header: t('columns.status'),
+      sortable: true,
+      sortValue: (licenseKey) => t(licenseKey.valid ? 'status.valid' : 'status.invalid'),
+      cell: (licenseKey) => <LicenseKeyStatus licenseKey={licenseKey} />,
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (licenseKey) => (
+        <TableRowActions
+          itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
+          actions={[
+            {
+              key: 'remove',
+              label: t('remove.action'),
+              icon: Trash2,
+              tone: 'danger',
+              onPress: () => onRemove(licenseKey.id),
+              confirm: {
+                title: t('remove.title'),
+                message: (
+                  <span className="flex flex-col gap-2">
+                    <span className="font-medium">
+                      {t('remove.target', { kind: t(`kind.${licenseKey.kind}`), id: licenseKey.id })}
+                    </span>
+                    <span>
+                      {t(licenseKeys?.length === 1 ? 'remove.messageLast' : 'remove.message')}{' '}
+                      {/* The community key needs no copy: the community button adds it again. */}
+                      {t(licenseKey.kind === 'nonProfit' ? 'remove.addCommunityAgain' : 'remove.keepCopy')}
+                    </span>
+                  </span>
+                ),
+                confirmDataCy: 'license-key-remove-confirm',
+              },
+              'data-cy': `license-key-remove-${licenseKey.id}`,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <DataTable
+      aria-label={t('tableLabel')}
+      columns={columns}
+      rows={licenseKeys}
+      urlPrefix="licenses"
+      isLoading={isLoading}
+      loadingLabel={t('loading')}
+      error={error}
+      emptyMessage={t('empty')}
+    />
+  );
+}

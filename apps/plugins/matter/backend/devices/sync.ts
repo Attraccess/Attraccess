@@ -172,16 +172,19 @@ function endpointPatch(
   const clusters = view.clusters.map((cluster) => ({
     clusterId: cluster.clusterId,
     role: cluster.role,
-    featureMap: cluster.featureMap,
+    featureMap: cluster.featureMap ?? null,
+    attributeIds: cluster.attributeIds,
+    acceptedCommandIds: cluster.acceptedCommandIds,
   }));
-  const capabilities = deriveCapabilities(clusters);
   const types = [...view.deviceTypes].sort((a, b) => a.deviceTypeId - b.deviceTypeId);
   const bridged = view.bridged;
   return {
     parentEndpointId: view.parentEndpointId,
     deviceTypes: JSON.stringify(types),
+    // The primary profile from the standard profile catalogue. A key stored before the catalogue is rewritten here,
+    // on the first reconciliation after an upgrade.
     profile: deriveProfile(
-      capabilities,
+      clusters,
       types.map((type) => type.deviceTypeId),
     ),
     bridged: bridged !== null,
