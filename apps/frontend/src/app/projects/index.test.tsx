@@ -1,9 +1,20 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProjectsListPage } from './index';
 import { useDateTimePreferences, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { UpsertProjectModal } from './upsertModal';
+type ListedProject = {
+  id: number;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  archivedAt?: string | null;
+  logo?: string | null;
+  owner?: { username: string; firstName?: string; lastName?: string };
+};
 type MutationOptions = {
   onSuccess: (value: unknown) => void;
   onError: (error: unknown) => void;
@@ -11,8 +22,7 @@ type MutationOptions = {
 };
 const state = vi.hoisted(() => ({
   translate: (key: string) => key,
-  projects: undefined as
-    undefined | { data: { id: number; name: string; description: string; archivedAt?: string; logo?: string }[] },
+  projects: undefined as undefined | { data: ListedProject[]; total: number },
   existing: undefined as undefined | { id: number; name: string; description: string; logo?: string },
   invitations: [] as {
     id: number;
@@ -22,6 +32,7 @@ const state = vi.hoisted(() => ({
     createdAt: string;
   }[],
   loading: false,
+  failed: false,
   invitationsLoading: false,
   list: vi.fn(),
   accept: vi.fn(),
@@ -37,9 +48,9 @@ vi.mock('@attraccess/react-query-client', () => ({
   useFindManyProjectsKey: 'projects',
   UseListMyProjectInvitationsKeyFn: () => ['invitations'],
   UseFindOneProjectKeyFn: ({ path: { id } }: { path: { id: number } }) => ['project', id],
-  useFindManyProjects: (args: unknown) => {
-    state.list(args);
-    return { data: state.projects, isLoading: state.loading };
+  useFindManyProjects: (...args: unknown[]) => {
+    state.list(...args);
+    return { data: state.projects, isLoading: state.loading, isError: state.failed, isPlaceholderData: false };
   },
   useFindOneProject: () => ({ data: state.existing }),
   useListMyProjectInvitations: () => ({
@@ -67,7 +78,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({ t: state.translate, tExists: () => true }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  keepPreviousData: 'keep-previous-data',
+  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+}));
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.error, error: state.error }),
 }));
@@ -79,6 +93,7 @@ beforeEach(() => {
     existing: undefined,
     invitations: [],
     loading: false,
+    failed: false,
     invitationsLoading: false,
   });
   state.accept.mockResolvedValue(undefined);
@@ -90,7 +105,8 @@ afterEach(() => {
   useTranslationState.setState({ language: 'en' });
 });
 function Location() {
-  return <output>{useLocation().search}</output>;
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname + location.search}</output>;
 }
 function show(path = '/projects') {
   return render(
@@ -100,15 +116,117 @@ function show(path = '/projects') {
     </MemoryRouter>,
   );
 }
-it('shows project cards, archived state and switches the archive query filter', () => {
-  state.projects = { data: [{ id: 1, name: 'Restoration', description: 'Repair a lathe', archivedAt: '2026-01-01' }] };
-  show();
-  expect(screen.getByRole('link', { name: /Restoration/ })).toHaveAttribute('href', '/projects/1');
-  expect(screen.getByAltText('Restoration')).toHaveAttribute('src', '/project-no-thumbnail.svg');
-  expect(screen.getByText('filters.archivedBadge')).toBeTruthy();
-  fireEvent.click(screen.getByRole('switch', { name: 'filters.includeArchived' }));
-  expect(state.list).toHaveBeenLastCalledWith({ query: { page: 1, includeArchived: true } });
+const project = (id: number, extra: Partial<ListedProject> = {}): ListedProject => ({
+  id,
+  name: `Project ${id}`,
+  description: null,
+  createdAt: '2026-01-02T10:00:00Z',
+  owner: { username: 'ada' },
+  ...extra,
 });
+const listCall = (query: Record<string, unknown>) => [
+  { query: { page: 1, limit: 25, includeArchived: false, sortBy: 'name', sortDirection: 'asc', ...query } },
+  undefined,
+  { placeholderData: 'keep-previous-data' },
+];
+const location = () => screen.getByTestId('location').textContent;
+
+it('lists projects in a table with logo, archived chip, description, owner and creation date', () => {
+  state.projects = {
+    data: [
+      project(1, { name: 'Restoration', description: 'Repair a lathe', archivedAt: '2026-01-01', logo: 'lathe.png' }),
+      project(2, { name: 'Robot', owner: { username: 'bob', firstName: 'Bob', lastName: 'Builder' } }),
+    ],
+    total: 2,
+  };
+  show();
+  const table = screen.getByRole('grid', { name: 'table.label' });
+  const restoration = within(table).getByText('Restoration').closest('tr') as HTMLElement;
+  expect(within(restoration).getByText('filters.archivedBadge')).toBeInTheDocument();
+  expect(within(restoration).getByText('Repair a lathe')).toBeInTheDocument();
+  expect(within(restoration).getByText('ada')).toBeInTheDocument();
+  expect(
+    within(restoration).getByText(
+      new Intl.DateTimeFormat('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(
+        new Date('2026-01-02T10:00:00Z'),
+      ),
+    ),
+  ).toBeInTheDocument();
+  const robot = within(table).getByText('Robot').closest('tr') as HTMLElement;
+  expect(within(robot).queryByText('filters.archivedBadge')).toBeNull();
+  expect(within(robot).getByText('—')).toBeInTheDocument();
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({}));
+});
+
+it('pages through more projects than fit on one page', async () => {
+  state.projects = { data: Array.from({ length: 25 }, (_, index) => project(index + 1)), total: 30 };
+  show();
+  await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(location()).toBe('/projects?page=2');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ page: 2 }));
+});
+
+it('searches by name on the server and goes back to page 1', async () => {
+  state.projects = { data: [project(1)], total: 1 };
+  show('/projects?page=3');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ page: 3 }));
+  await userEvent.type(screen.getByPlaceholderText('table.searchPlaceholder'), ' Laser ');
+  expect(location()).toBe('/projects?q=+Laser+');
+  await waitFor(() => expect(state.list).toHaveBeenLastCalledWith(...listCall({ search: 'Laser' })));
+});
+
+it('sorts by the column in the URL and writes a changed sort back to it', async () => {
+  state.projects = { data: [project(1)], total: 1 };
+  show('/projects?sort=createdAt:desc&page=2');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ page: 2, sortBy: 'createdAt', sortDirection: 'desc' }));
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.name/ }));
+  expect(location()).toBe('/projects');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({}));
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.name/ }));
+  expect(location()).toBe('/projects?sort=name%3Adesc');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ sortDirection: 'desc' }));
+});
+
+it('shows archived projects on request and goes back to page 1', () => {
+  state.projects = { data: [project(1)], total: 1 };
+  show('/projects?page=2&q=lab');
+  fireEvent.click(screen.getByRole('switch', { name: 'filters.includeArchived' }));
+  expect(location()).toBe('/projects?q=lab');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ includeArchived: true, search: 'lab' }));
+});
+
+it('opens a project from its row by mouse and by keyboard', async () => {
+  state.projects = { data: [project(4, { name: 'Lathe' }), project(5, { name: 'Laser' })], total: 2 };
+  const { unmount } = show();
+  await userEvent.click(screen.getByText('Lathe'));
+  expect(location()).toBe('/projects/4');
+  unmount();
+
+  show();
+  const row = screen.getByText('Laser').closest('tr') as HTMLElement;
+  expect(row).toHaveAttribute('data-cy', 'projects-table-row-5');
+  act(() => row.focus());
+  await userEvent.keyboard('{Enter}');
+  expect(location()).toBe('/projects/5');
+});
+
+it('tells an empty list, a search without matches and a failed load apart', () => {
+  state.projects = { data: [], total: 0 };
+  const { unmount } = show();
+  expect(screen.getByText('table.empty')).toBeInTheDocument();
+  unmount();
+
+  show('/projects?q=nothing');
+  expect(screen.queryByText('table.empty')).toBeNull();
+  expect(document.querySelector('[data-cy="projects-table-no-match"]')).toBeInTheDocument();
+  cleanup();
+
+  state.projects = undefined;
+  state.failed = true;
+  show();
+  expect(screen.getByText('table.loadError')).toBeInTheDocument();
+});
+
 it('highlights a linked invitation, accepts it and refreshes both lists', async () => {
   state.invitations = [
     {
@@ -120,7 +238,7 @@ it('highlights a linked invitation, accepts it and refreshes both lists', async 
     },
   ];
   show('/projects?invitationId=7&keep=yes');
-  expect(screen.getByText('?keep=yes')).toBeTruthy();
+  expect(location()).toBe('/projects?keep=yes');
   fireEvent.click(screen.getByRole('button', { name: 'invitations.actions.accept' }));
   expect(state.accept).toHaveBeenCalledWith({ path: { invitationId: 7 } });
   act(() => {

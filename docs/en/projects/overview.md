@@ -14,11 +14,16 @@ A project in Attraccess is a way to:
 
 ## Project Overview
 
-The **Projects** page in the sidebar shows all projects you have access to. From here you can:
+The **Projects** page in the sidebar shows all projects you have access to in a table with their logo, name, description, owner and creation date. From here you can:
 
-- View your projects and their status
+- **Search** projects by name. The search ignores upper and lower case and finds the text anywhere in the name.
+- **Sort** by name or by creation date, ascending or descending, by clicking the column header. By default the table is sorted by name.
+- **Page** through the list, 25 projects per page.
+- Switch on **Show archived projects** to include archived projects. They are marked **Archived**.
 - Create new projects
-- Open a project to see its details and team members
+- Click a row (or select it and press Enter) to open the project with its details and team members
+
+Search, sort and page are kept in the page address, so reloading the page or sharing the link shows the same view.
 
 <!-- TODO: Screenshot of the projects overview page -->
 

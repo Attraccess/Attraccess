@@ -1,10 +1,14 @@
 import { Card, Skeleton, Chip } from '@heroui/react';
+import { useNavigate } from 'react-router-dom';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { FolderIcon, PlusIcon } from 'lucide-react';
 import { UpsertProjectModal } from './upsertModal/index';
-import { ProjectCard } from './projectCard/index';
 import {
   ApiError,
+  FindManyProjectsResponseDto,
+  Project,
+  ProjectSortField,
+  SortDirection,
   AcceptProjectInvitationMutationResult,
   DeclineProjectInvitationMutationResult,
   UseListMyProjectInvitationsKeyFn,
@@ -16,10 +20,12 @@ import {
 } from '@attraccess/react-query-client';
 import {
   Button,
-  EmptyState,
+  DataTable,
   LabeledSwitch,
   PageHeader,
+  toApiSort,
   useDateTimeFormatter,
+  useTableUrlState,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -27,15 +33,43 @@ import de from './de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import { useToastMessage } from '../../components/toastProvider';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { useInvitationHighlight } from './useInvitationHighlight';
+import { PROJECTS_TABLE_SORT_COLUMNS, useProjectsListColumns } from './useProjectsListColumns';
 
+const PAGE_SIZE = 25;
+
+/** The projects the user owns or belongs to, searched, sorted and paged by the server, and their invitations. */
 export function ProjectsListPage() {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
-  const page = 1;
+  const navigate = useNavigate();
   const [includeArchived, setIncludeArchived] = useState(false);
-  const { data: projects, isLoading } = useFindManyProjects({ query: { page, includeArchived } });
+  const table = useTableUrlState({
+    defaultSort: { column: 'name', direction: 'ascending' },
+    sortableColumns: PROJECTS_TABLE_SORT_COLUMNS,
+  });
+  const columns = useProjectsListColumns();
+  const search = table.debouncedQuery.trim();
+  const {
+    data: projects,
+    isLoading,
+    isError,
+    isPlaceholderData,
+  } = useFindManyProjects<FindManyProjectsResponseDto>(
+    {
+      query: {
+        page: table.page,
+        limit: PAGE_SIZE,
+        includeArchived,
+        ...(search ? { search } : {}),
+        ...toApiSort<ProjectSortField, SortDirection>(table.sort),
+      },
+    },
+    undefined,
+    // Keeps the rows, and the focus in the search field, while another page, search or sort loads.
+    { placeholderData: keepPreviousData },
+  );
   const { data: invitations, isLoading: isLoadingInvitations } = useListMyProjectInvitations();
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
@@ -193,12 +227,6 @@ export function ProjectsListPage() {
         ]}
       />
 
-      <div className="flex flex-wrap items-center justify-end gap-3 mb-4">
-        <LabeledSwitch isSelected={includeArchived} onChange={setIncludeArchived}>
-          {t('filters.includeArchived')}
-        </LabeledSwitch>
-      </div>
-
       {(isLoadingInvitations || hasInvitations) && (
         <Card className="mb-6">
           <Card.Header className="flex flex-col items-start gap-1">
@@ -209,19 +237,37 @@ export function ProjectsListPage() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-4">
-        {!projects && isLoading && (
-          <>
-            <Skeleton className="w-full h-24" />
-            <Skeleton className="w-full h-24" />
-            <Skeleton className="w-full h-24" />
-          </>
-        )}
-        {projects?.data?.length === 0 && !isLoading && <EmptyState />}
-        {projects?.data?.map((project) => (
-          <ProjectCard key={project.id} project={project} archivedLabel={t('filters.archivedBadge')} />
-        ))}
-      </div>
+      <DataTable<Project>
+        aria-label={t('table.label')}
+        data-cy="projects-table"
+        columns={columns}
+        rows={projects?.data ?? []}
+        mode="server"
+        state={table}
+        totalItems={projects?.total ?? 0}
+        pageSize={PAGE_SIZE}
+        search={{ placeholder: t('table.searchPlaceholder') }}
+        toolbar={
+          <LabeledSwitch
+            isSelected={includeArchived}
+            onChange={(value) => {
+              table.setPage(1);
+              setIncludeArchived(value);
+            }}
+          >
+            {t('filters.includeArchived')}
+          </LabeledSwitch>
+        }
+        rowProps={(project) => ({
+          className: 'cursor-pointer',
+          onAction: () => navigate(`/projects/${project.id}`),
+          'data-cy': `projects-table-row-${project.id}`,
+        })}
+        isLoading={isLoading}
+        isPlaceholderData={isPlaceholderData}
+        error={isError ? { title: t('table.loadError') } : null}
+        emptyMessage={t('table.empty')}
+      />
     </div>
   );
 }

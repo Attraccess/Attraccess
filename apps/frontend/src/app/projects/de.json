@@ -24,5 +24,17 @@
       "accept": "Einladung angenommen",
       "decline": "Einladung abgelehnt"
     }
+  },
+  "table": {
+    "label": "Projekte",
+    "searchPlaceholder": "Projekte nach Namen suchen…",
+    "empty": "Noch keine Projekte.",
+    "loadError": "Die Projekte konnten nicht geladen werden.",
+    "columns": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "owner": "Besitzer",
+      "createdAt": "Erstellt"
+    }
   }
 }

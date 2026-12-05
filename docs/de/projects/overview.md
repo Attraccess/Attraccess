@@ -14,11 +14,16 @@ Ein Projekt in Attraccess ermöglicht:
 
 ## Projektübersicht
 
-Die Seite **Projekte** in der Seitenleiste zeigt alle Projekte, auf die Sie Zugriff haben. Von hier aus können Sie:
+Die Seite **Projekte** in der Seitenleiste zeigt alle Projekte, auf die Sie Zugriff haben, in einer Tabelle mit Logo, Name, Beschreibung, Besitzer und Erstellungsdatum. Von hier aus können Sie:
 
-- Ihre Projekte und deren Status einsehen
+- Projekte nach Namen **suchen**. Die Suche unterscheidet nicht zwischen Groß- und Kleinschreibung und findet den Text an jeder Stelle des Namens.
+- Nach Name oder Erstellungsdatum auf- oder absteigend **sortieren**, indem Sie auf die Spaltenüberschrift klicken. Standardmäßig ist die Tabelle nach Name sortiert.
+- Durch die Liste **blättern**, 25 Projekte pro Seite.
+- Mit **Archivierte Projekte anzeigen** auch archivierte Projekte einblenden. Sie sind als **Archiviert** markiert.
 - Neue Projekte erstellen
-- Ein Projekt öffnen, um Details und Teammitglieder zu sehen
+- Eine Zeile anklicken (oder auswählen und Enter drücken), um das Projekt mit Details und Teammitgliedern zu öffnen
+
+Suche, Sortierung und Seite bleiben in der Adresse der Seite erhalten. Nach dem Neuladen oder über einen geteilten Link sehen Sie dieselbe Ansicht.
 
 <!-- TODO: Screenshot der Projektübersichtsseite -->
 
