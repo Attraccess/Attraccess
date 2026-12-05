@@ -67,6 +67,10 @@ export interface ProjectUsageAggregates {
   };
 }
 
+/** Fields the project list can be sorted by; without one it lists by name, then newest first. */
+export const PROJECT_SORT_FIELDS = ['name', 'createdAt'] as const;
+export type ProjectSortField = (typeof PROJECT_SORT_FIELDS)[number];
+
 /** Fields a project's usage history can be sorted by; newest `startTime` first is the default order. */
 export const PROJECT_USAGE_HISTORY_SORT_FIELDS = ['resource', 'startTime', 'endTime', 'usageInMinutes'] as const;
 export type ProjectUsageHistorySortField = (typeof PROJECT_USAGE_HISTORY_SORT_FIELDS)[number];

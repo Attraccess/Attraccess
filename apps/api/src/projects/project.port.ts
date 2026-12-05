@@ -7,6 +7,7 @@ import type {
   ProjectMemberRecord,
   ProjectMemberRole,
   ProjectRecord,
+  ProjectSortField,
   ProjectUsageAggregates,
   ProjectUsageDateRange,
   ProjectUsageHistorySortField,
@@ -23,10 +24,13 @@ export interface ProjectStore {
   findMembership(projectId: number, userId: number): Promise<ProjectMemberRecord | null>;
   /** The memberships of one user within the given projects. */
   findMembershipsOfUser(userId: number, projectIds: number[]): Promise<ProjectMemberRecord[]>;
-  /** Projects the user owns or is a member of, by name then newest first. `page` is 1-based. */
+  /**
+   * Projects the user owns or is a member of, in `sortBy` order with the id breaking ties, or by name then newest
+   * first without a sort. `page` is 1-based.
+   */
   listAccessible(
     userId: number,
-    query: AccessibleProjectsQuery & { page: number; limit: number },
+    query: AccessibleProjectsQuery & ListSort<ProjectSortField> & { page: number; limit: number },
   ): Promise<ProjectRecord[]>;
   countAccessible(userId: number, query: AccessibleProjectsQuery): Promise<number>;
   create(project: { ownerId: number; name: string; description: string | null }): Promise<ProjectRecord>;
