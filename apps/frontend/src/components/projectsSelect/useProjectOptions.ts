@@ -43,7 +43,8 @@ export function useProjectOptions({ isOpen, search, includeArchived }: UseProjec
 
   return {
     projects,
-    isSearching: effectiveSearch !== undefined,
+    /** Text is typed into the search, whether or not the server has been asked about it yet. */
+    isSearching: typedSearch !== '',
     /** Typed text the server has not been asked about yet; the list shown belongs to the previous search. */
     isSearchPending: typedSearch !== debouncedSearch,
     isLoading: query.isLoading,

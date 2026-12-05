@@ -67,7 +67,8 @@ export function ProjectsSelect(props: Props) {
 
   const options = useProjectOptions({ isOpen, search, includeArchived });
   const selectedId = value ?? undefined;
-  const selectedName = useSelectedProjectName(selectedId, options.projects, [picked, selectedProject]);
+  // The caller's project is current; the loaded pages come next, and the project picked here (which may be stale) last.
+  const selectedName = useSelectedProjectName(selectedId, [selectedProject, ...options.projects, picked]);
   // `null` is a chosen "unassigned", `undefined` is nothing chosen yet.
   const isUnassignedSelected = value === null && includeUnassignedOption;
   const selectedKey = isUnassignedSelected ? UNASSIGNED_KEY : (selectedId?.toString() ?? null);
@@ -79,7 +80,7 @@ export function ProjectsSelect(props: Props) {
     isOpen,
     projects: options.projects,
     selected: selectedId !== undefined && selectedName ? { key: String(selectedId), label: selectedName } : undefined,
-    // A search looks for projects; clearing it brings the unassigned option back.
+    // A search looks for projects, from the first typed character on; clearing it brings the unassigned option back.
     unassigned:
       includeUnassignedOption && !options.isSearching ? { key: UNASSIGNED_KEY, label: unassignedText } : undefined,
   });

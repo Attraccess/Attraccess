@@ -370,6 +370,41 @@ describe('with more projects than one page holds', () => {
     await waitFor(() => expect(queryClient.getQueryState(['project', 99])?.status).toBe('error'));
     expect(trigger(/Choose project/)).toBeTruthy();
     expect(screen.queryByText('99')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('The projects could not be loaded.')).toBeNull();
+  });
+
+  it('prefers the name the caller knows over a stale one from the loaded pages', async () => {
+    const { rerender } = mount(<ProjectsSelect value={2} placeholder="Choose project" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Project 02/ }));
+    await screen.findByRole('option', { name: 'Project 01' });
+    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull());
+
+    rerender(<ProjectsSelect value={2} selectedProject={{ id: 2, name: 'Renamed 02' }} placeholder="Choose project" />);
+    expect(trigger(/Renamed 02/)).toBeTruthy();
+  });
+
+  it('does not pick "unassigned" with Enter once a search is typed, even before the request is sent', async () => {
+    const change = vi.fn();
+    mount(
+      <ProjectsSelect
+        value={undefined}
+        placeholder="Choose project"
+        onChange={change}
+        includeUnassignedOption
+        unassignedLabel="No project"
+      />,
+    );
+    openPicker(/Choose project/);
+    await screen.findByRole('option', { name: 'Project 01' });
+
+    const searchbox = screen.getByRole('searchbox');
+    fireEvent.change(searchbox, { target: { value: 'no pro' } });
+    expect(screen.queryByRole('option', { name: 'No project' })).toBeNull();
+    fireEvent.keyDown(searchbox, { key: 'Enter' });
+
+    expect(change).not.toHaveBeenCalled();
   });
 });
 
