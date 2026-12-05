@@ -4,10 +4,11 @@ import {
   MaintenanceReasonDisplay,
   useFormattedMaintenanceReason,
 } from '../../../../components/MaintenanceReasonDisplay/index';
-import { HTMLAttributes, useMemo, useState } from 'react';
+import { HTMLAttributes, useMemo } from 'react';
 import {
   DataTable,
   DataTableColumn,
+  type DataTableFilter,
   DateTimeDisplay,
   EmptyState,
   LabeledSwitch,
@@ -36,6 +37,7 @@ import { isMaintenanceActive, isMaintenancePast } from '../../../../utils/mainte
 import { MaintenanceEndDisplay } from '../../../../components/MaintenanceEndDisplay';
 
 const PAGE_SIZE = 10;
+const PAST_FILTER = 'past';
 
 /** The API's sort fields; the column ids match them. */
 const SORTABLE_COLUMNS: readonly `${MaintenanceSortField}`[] = ['startTime', 'endTime', 'completedAt'];
@@ -58,12 +60,26 @@ export function MaintenanceManagement(props: Props) {
   const navigate = useNavigate();
   const formatReason = useFormattedMaintenanceReason();
 
-  const [includePast, setIncludePast] = useState(false);
+  const filters: DataTableFilter<MaintenanceRow>[] = [
+    {
+      id: PAST_FILTER,
+      label: t('filters.past.label'),
+      defaultValue: 'hide',
+      options: [
+        { value: 'hide', label: t('filters.past.hide') },
+        { value: 'show', label: t('filters.past.show') },
+      ],
+      expandingValues: ['show'],
+      'data-cy': 'maintenance-past-filter',
+    },
+  ];
   const table = useTableUrlState({
     prefix: 'maintenance',
     defaultSort: { column: 'startTime', direction: 'ascending' },
     sortableColumns: SORTABLE_COLUMNS,
+    filters,
   });
+  const includePast = table.filters[PAST_FILTER] === 'show';
 
   const { data: maintenances, isLoading } = useFindMaintenances(
     {
@@ -133,7 +149,11 @@ export function MaintenanceManagement(props: Props) {
       >
         <ExternalLinkIcon className="w-4 h-4" />
       </Button>
-      <LabeledSwitch isSelected={includePast} onChange={setIncludePast}>
+      {/* The compact list is not a table; its switch sets the same filter the table's dropdown does. */}
+      <LabeledSwitch
+        isSelected={includePast}
+        onChange={(value) => table.setFilter(PAST_FILTER, value ? 'show' : 'hide')}
+      >
         {t('filters.includePast')}
       </LabeledSwitch>
       <ResourceMaintenanceUpsertModal resourceId={resourceId}>
@@ -144,18 +164,6 @@ export function MaintenanceManagement(props: Props) {
         )}
       </ResourceMaintenanceUpsertModal>
     </>
-  );
-
-  const includePastSwitch = (
-    <LabeledSwitch
-      isSelected={includePast}
-      onChange={(value) => {
-        setIncludePast(value);
-        table.setPage(1);
-      }}
-    >
-      {t('filters.includePast')}
-    </LabeledSwitch>
   );
 
   const columns: DataTableColumn<MaintenanceRow>[] = [
@@ -229,7 +237,7 @@ export function MaintenanceManagement(props: Props) {
       })}
       mode="server"
       state={table}
-      toolbar={includePastSwitch}
+      filters={filters}
       pageSize={PAGE_SIZE}
       totalItems={maintenances?.total ?? 0}
       isLoading={isLoading}

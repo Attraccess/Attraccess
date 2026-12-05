@@ -119,7 +119,14 @@ it.each(['card', 'flat'] as const)(
       undefined,
       { refetchInterval: 10000 },
     );
-    fireEvent.click(screen.getByRole('switch', { name: 'Include past' }));
+    if (variant === 'flat') {
+      // The compact list is not a table and keeps its switch; it sets the same filter.
+      fireEvent.click(screen.getByRole('switch', { name: 'Include past' }));
+    } else {
+      expect(screen.queryByRole('switch')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: /Past maintenance$/ }));
+      await userEvent.click(await screen.findByRole('option', { name: 'Show' }));
+    }
     expect(state.query).toHaveBeenLastCalledWith(
       {
         path: { resourceId: 7 },

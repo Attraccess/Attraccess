@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceUsageHistory } from './resourceUsageHistory';
@@ -201,7 +202,9 @@ it('filters users, paginates and opens session notes from the real history table
       enabled: true,
     },
   );
-  fireEvent.click(screen.getByRole('switch'));
+  expect(screen.queryByRole('switch')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: /Sessions of$/ }));
+  await userEvent.click(await screen.findByRole('option', { name: 'All users' }));
   expect(state.query).toHaveBeenLastCalledWith(
     {
       path: { resourceId: 7 },

@@ -1,5 +1,11 @@
 import { useMemo } from 'react';
-import { DataTable, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  type DataTableFilter,
+  toApiSort,
+  useTableUrlState,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { historyTableColumns } from './historyTableColumns';
 import {
   useResourceUsageGetHistory,
@@ -22,7 +28,7 @@ import { invalidateSwitchedRecords } from '../../invalidateSwitchedSession';
 
 export interface HistoryTableProps {
   resourceId: number;
-  showAllUsers?: boolean;
+  /** Also offers the filter that shows the sessions of every user, not only the own ones. */
   canUpdateResources: boolean;
   onSessionClick: (session: ResourceUsage) => void;
   projectPlaceholder: string;
@@ -71,13 +77,13 @@ export const ProjectAssignmentCell = ({
 };
 
 const ROWS_PER_PAGE = 5;
+const USERS_FILTER = 'users';
 
 /** The API's sort fields; the column ids match them. */
 const SORTABLE_COLUMNS: readonly `${UsageHistorySortField}`[] = ['startTime', 'endTime', 'usageInMinutes'];
 
 export const HistoryTable = ({
   resourceId,
-  showAllUsers = false,
   canUpdateResources,
   onSessionClick,
   projectPlaceholder,
@@ -88,11 +94,28 @@ export const HistoryTable = ({
 }: HistoryTableProps) => {
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
+  const filters: DataTableFilter<ResourceUsage>[] = canUpdateResources
+    ? [
+        {
+          id: USERS_FILTER,
+          label: t('filters.users.label'),
+          defaultValue: 'me',
+          options: [
+            { value: 'me', label: t('filters.users.me') },
+            { value: 'all', label: t('filters.users.all') },
+          ],
+          expandingValues: ['all'],
+          'data-cy': 'resource-usage-history-users-filter',
+        },
+      ]
+    : [];
   const table = useTableUrlState({
     prefix: 'history',
     defaultSort: { column: 'startTime', direction: 'descending' },
     sortableColumns: SORTABLE_COLUMNS,
+    filters,
   });
+  const showAllUsers = canUpdateResources && table.filters[USERS_FILTER] === 'all';
   const queryClient = useQueryClient();
 
   // The history tab shows no session panel that would refresh it after a switch made elsewhere.
@@ -171,7 +194,7 @@ export const HistoryTable = ({
 
   const columns = resource
     ? historyTableColumns(t, resource, {
-        showUser: canUpdateResources && showAllUsers,
+        showUser: showAllUsers,
         renderProjectCell: (session) => (
           <ProjectAssignmentCell
             session={session}
@@ -202,6 +225,7 @@ export const HistoryTable = ({
       })}
       mode="server"
       state={table}
+      filters={filters}
       pageSize={ROWS_PER_PAGE}
       totalItems={usageHistory?.total ?? 0}
       isLoading={isLoading || !resource}
