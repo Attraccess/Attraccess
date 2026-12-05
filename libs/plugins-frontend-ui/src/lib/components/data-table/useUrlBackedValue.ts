@@ -7,7 +7,10 @@ import { useEffect, useRef, useState } from 'react';
  * value until then and the next keystroke appends to that, losing characters. This keeps the typed value locally
  * and writes it with `write`. A URL change that is not one of these writes (back/forward, a link) replaces it.
  */
-export function useUrlBackedValue(urlValue: string, write: (value: string) => void): [string, (value: string) => void] {
+export function useUrlBackedValue(
+  urlValue: string,
+  write: (value: string) => void,
+): [string, (value: string) => void, (value: string) => void] {
   const [value, setValue] = useState(urlValue);
   // Values written but not yet seen in the URL, oldest first.
   const pending = useRef<string[]>([]);
@@ -22,11 +25,15 @@ export function useUrlBackedValue(urlValue: string, write: (value: string) => vo
     setValue(urlValue);
   }, [urlValue]);
 
-  const update = (next: string) => {
+  // Shows `next` at once, for a caller that writes it to the URL itself (e.g. together with other params).
+  const show = (next: string) => {
     if (next === urlValue) pending.current = [];
     else pending.current.push(next);
     setValue(next);
+  };
+  const update = (next: string) => {
+    show(next);
     write(next);
   };
-  return [value, update];
+  return [value, update, show];
 }

@@ -62,7 +62,6 @@
     "all": "Match all"
   },
   "empty": {
-    "role": "No users are assigned to {{role}}.",
     "assignRole": "Choose a user to assign this role"
   }
 }

@@ -1,25 +1,18 @@
 export type GroupFilter = 'all' | 'assigned' | 'available';
 
-export interface FilterAndSortGroupsArgs<G extends { id: number; name: string }> {
-  groups: readonly G[];
-  assignedIds: ReadonlySet<number>;
-  filter: GroupFilter;
+export const GROUP_FILTERS: readonly GroupFilter[] = ['all', 'assigned', 'available'];
+
+/** Whether a group with this assignment belongs to the chosen filter ("all" takes every group). */
+export function matchesGroupFilter(isAssigned: boolean, filter: string): boolean {
+  if (filter === 'assigned') return isAssigned;
+  if (filter === 'available') return !isAssigned;
+  return true;
 }
 
 /**
- * The groups of the chosen filter, alphabetically. The table's default sort (assigned first) keeps this order within
- * each bucket; its search field narrows further.
+ * The groups alphabetically. The table's default sort (assigned first) keeps this order within each bucket; its
+ * filter and search field narrow it.
  */
-export function filterAndSortGroups<G extends { id: number; name: string }>({
-  groups,
-  assignedIds,
-  filter,
-}: FilterAndSortGroupsArgs<G>): G[] {
-  const matchFilter = (g: G) => {
-    if (filter === 'assigned') return assignedIds.has(g.id);
-    if (filter === 'available') return !assignedIds.has(g.id);
-    return true;
-  };
-
-  return groups.filter(matchFilter).sort((a, b) => a.name.localeCompare(b.name));
+export function sortGroupsByName<G extends { name: string }>(groups: readonly G[]): G[] {
+  return [...groups].sort((a, b) => a.name.localeCompare(b.name));
 }

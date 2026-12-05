@@ -5,7 +5,11 @@
     "create": "Projekt erstellen"
   },
   "filters": {
-    "includeArchived": "Archivierte Projekte anzeigen",
+    "archived": {
+      "label": "Archivierte Projekte",
+      "hide": "Ausblenden",
+      "show": "Anzeigen"
+    },
     "archivedBadge": "Archiviert"
   },
   "invitations": {
@@ -23,6 +27,19 @@
     "success": {
       "accept": "Einladung angenommen",
       "decline": "Einladung abgelehnt"
+    }
+  },
+  "table": {
+    "label": "Projekte",
+    "searchPlaceholder": "Projekte nach Namen suchen…",
+    "empty": "Noch keine Projekte.",
+    "emptyActive": "Keine aktiven Projekte. Stelle „Archivierte Projekte“ auf „Anzeigen“, um archivierte zu sehen.",
+    "loadError": "Die Projekte konnten nicht geladen werden.",
+    "columns": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "owner": "Besitzer",
+      "createdAt": "Erstellt am"
     }
   }
 }

@@ -1,11 +1,10 @@
-import { HTMLAttributes, useCallback, useMemo, useState } from 'react';
+import { HTMLAttributes, useCallback, useState } from 'react';
 import { AlertCircle, AwardIcon, ShieldCheckIcon, WrenchIcon } from 'lucide-react';
-import { Select } from '../../../components/select/index';
 import { AddPersonDrawer } from './AddPersonDrawer';
 import { HistoryModalLoader } from './HistoryModalLoader';
 import { PeopleHeader } from './PeopleHeader';
 import { PeopleTable } from './PeopleTable';
-import { FilterMode, PeopleManagementProps, AddMode } from './types';
+import { PeopleManagementProps, AddMode } from './types';
 import { useOverlayState } from '@heroui/react';
 import type { UserIdentity } from '@attraccess/plugins-frontend-ui';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -20,7 +19,6 @@ export function PeopleManagement(
   const { target, canManageIntroducers, canManageIntroductions, hideHeader, className, ...rest } = props;
   const { t } = useTranslations({ en, de });
 
-  const [filter, setFilter] = useState<FilterMode>('all');
   const [addMode, setAddMode] = useState<AddMode | null>(null);
   const [addComment, setAddComment] = useState('');
   const { isOpen: isAddOpen, open: openAdd, close: closeAdd } = useOverlayState();
@@ -31,13 +29,6 @@ export function PeopleManagement(
   const { rows, isLoading, hasError } = usePeopleRows({ target });
 
   const mutations = usePeopleMutations({ target });
-
-  const filteredRows = useMemo(() => {
-    if (filter === 'introducers') return rows.filter((r) => r.isIntroducer);
-    if (filter === 'maintainers') return rows.filter((r) => r.isMaintainer);
-    if (filter === 'introduced') return rows.filter((r) => r.hasValidIntroduction);
-    return rows;
-  }, [rows, filter]);
 
   const handleAddOpen = useCallback(
     (mode: AddMode) => {
@@ -109,25 +100,8 @@ export function PeopleManagement(
   const body = (
     <PeopleTable
       target={target}
-      rows={filteredRows}
+      rows={rows}
       isLoading={isLoading}
-      toolbar={
-        <Select
-          aria-label={t('filters.all')}
-          value={filter}
-          onChange={(key) => setFilter(key as FilterMode)}
-          items={[
-            { key: 'all', label: t('filters.all') },
-            { key: 'introducers', label: t('filters.introducers') },
-            { key: 'maintainers', label: t('filters.maintainers') },
-            { key: 'introduced', label: t('filters.introduced') },
-          ]}
-          data-cy="people-filter"
-          className="max-w-xs"
-        />
-      }
-      isFiltered={filter !== 'all'}
-      onClearFilters={() => setFilter('all')}
       canManageIntroducers={canManageIntroducers}
       canManageIntroductions={canManageIntroductions}
       pendingIntroducer={mutations.pendingIntroducer}

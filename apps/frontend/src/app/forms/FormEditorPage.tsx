@@ -18,7 +18,7 @@ import {
 import { useToastMessage } from '../../components/toastProvider';
 import { EditableForm } from './types';
 import { FormEditorBody } from './editor/FormEditorBody';
-import { FORM_SUBMISSIONS_PAGE_PARAM, FormSubmissionsPanel } from './editor/FormSubmissionsPanel';
+import { FormSubmissionsPanel } from './editor/FormSubmissionsPanel';
 import { DeletedFormSubmissions } from './DeletedFormSubmissions';
 import {
   EMPTY_FORM,
@@ -85,7 +85,6 @@ export function FormEditorPage() {
   const [form, setForm] = useState<EditableForm>(() => initialForm(searchParams));
 
   const tab: EditorTab = !isCreateMode && searchParams.get('tab') === 'submissions' ? 'submissions' : 'form';
-  const submissionsResourceId = Number(searchParams.get('resourceId')) || null;
   const updateSearch = (changes: Record<string, string | null>) =>
     setSearchParams(
       (current) => {
@@ -170,20 +169,7 @@ export function FormEditorPage() {
   }
 
   if (isFormMissing && !isLoadingDeletedForm) {
-    return deletedFormSubmissions ? (
-      <DeletedFormSubmissions
-        formId={numericFormId}
-        resourceId={submissionsResourceId}
-        onResourceIdChange={(resourceId) =>
-          updateSearch({
-            resourceId: resourceId === null ? null : String(resourceId),
-            [FORM_SUBMISSIONS_PAGE_PARAM]: null,
-          })
-        }
-      />
-    ) : (
-      <NotFound />
-    );
+    return deletedFormSubmissions ? <DeletedFormSubmissions formId={numericFormId} /> : <NotFound />;
   }
 
   if (!isCreateMode && (isLoadingForm || isFormMissing)) {
@@ -262,13 +248,6 @@ export function FormEditorPage() {
                 id: resource.resourceId,
                 name: resource.resourceName,
               }))}
-              resourceId={submissionsResourceId}
-              onResourceIdChange={(resourceId) =>
-                updateSearch({
-                  resourceId: resourceId === null ? null : String(resourceId),
-                  [FORM_SUBMISSIONS_PAGE_PARAM]: null,
-                })
-              }
             />
           </TabPanel>
         </Tabs>

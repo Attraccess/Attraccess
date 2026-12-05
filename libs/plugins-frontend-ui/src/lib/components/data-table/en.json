@@ -4,8 +4,18 @@
     "placeholder": "Search …"
   },
   "noMatch": {
-    "message": "No entries match your search",
-    "clear": "Clear search"
+    "search": {
+      "message": "No entries match your search",
+      "clear": "Clear search"
+    },
+    "filters": {
+      "message": "No entries match your filters",
+      "clear": "Clear filters"
+    },
+    "searchAndFilters": {
+      "message": "No entries match your search and filters",
+      "clear": "Clear search and filters"
+    }
   },
   "loadError": {
     "title": "Could not load the entries",

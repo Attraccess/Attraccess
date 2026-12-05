@@ -1,8 +1,7 @@
 import { HTMLAttributes, useCallback, useMemo, useState } from 'react';
-import { GroupIcon } from 'lucide-react';
+import { GroupIcon, PlusIcon } from 'lucide-react';
 import { FlatSection } from '../../../components/flatSection';
 import { ResourceGroupUpsertModal } from '../../resource-groups/upsertModal/resourceGroupUpsertModal';
-import { GroupsToolbar } from './GroupsToolbar';
 import { ResourceGroupsTable } from './ResourceGroupsTable';
 import {
   UseResourceIntroductionsGetPeopleKeyFn,
@@ -15,12 +14,12 @@ import {
   useResourceGroupsGetMany,
   useResourceGroupsRemoveResource,
 } from '@attraccess/react-query-client';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import en from './en.json';
 import de from './de.json';
 import { useToastMessage } from '../../../components/toastProvider';
-import { filterAndSortGroups, GroupFilter } from './groupsFilter';
+import { sortGroupsByName } from './groupsFilter';
 
 export type ManageResourceGroupsProps = Omit<HTMLAttributes<HTMLElement>, 'children'> & {
   resourceId: number;
@@ -35,7 +34,6 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: groups } = useResourceGroupsGetMany();
 
-  const [filter, setFilter] = useState<GroupFilter>('all');
   const [pendingGroupIds, setPendingGroupIds] = useState<ReadonlySet<number>>(new Set());
 
   const assignedIds = useMemo<ReadonlySet<number>>(
@@ -115,16 +113,7 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
     [handleToggle],
   );
 
-  const visibleGroups = useMemo(
-    () => filterAndSortGroups({ groups: allGroups, assignedIds, filter }),
-    [allGroups, assignedIds, filter],
-  );
-
-  const counts = useMemo(() => {
-    let assigned = 0;
-    for (const g of allGroups) if (assignedIds.has(g.id)) assigned += 1;
-    return { assigned, available: allGroups.length - assigned };
-  }, [allGroups, assignedIds]);
+  const sortedGroups = useMemo(() => sortGroupsByName(allGroups), [allGroups]);
 
   const resourceName = resource?.name ?? '';
 
@@ -132,28 +121,17 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
     <ResourceGroupUpsertModal onUpserted={onGroupCreated}>
       {(onOpen: () => void) => (
         <ResourceGroupsTable
-          groups={visibleGroups}
+          groups={sortedGroups}
           assignedIds={assignedIds}
           pendingGroupIds={pendingGroupIds}
           resourceName={resourceName}
           emptyMessage={t('empty.noGroups')}
           onToggle={handleToggle}
-          isFiltered={filter !== 'all'}
-          onClearFilters={() => setFilter('all')}
           toolbar={
-            <GroupsToolbar
-              filter={filter}
-              onFilterChange={setFilter}
-              filterLabels={{
-                all: t('filter.all'),
-                assigned: t('filter.assigned'),
-                available: t('filter.available'),
-              }}
-              assignedCount={counts.assigned}
-              availableCount={counts.available}
-              newGroupLabel={t('newGroup')}
-              onNewGroup={onOpen}
-            />
+            <Button variant="secondary" size="sm" onPress={onOpen} data-cy="resource-groups-new-group-button">
+              <PlusIcon size={16} />
+              {t('newGroup')}
+            </Button>
           }
         />
       )}

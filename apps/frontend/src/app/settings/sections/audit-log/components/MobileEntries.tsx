@@ -20,7 +20,7 @@ export function MobileEntries({
   const domainLabel = useAuditDomainLabel();
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   return (
-    <div className="space-y-3 md:hidden">
+    <div className="space-y-3 md:hidden" data-cy="audit-log-mobile-entries">
       {items.map((entry) => (
         <Card key={entry.id} variant="secondary">
           <Card.Header>

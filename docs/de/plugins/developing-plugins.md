@@ -1705,15 +1705,56 @@ im Speicher. Texte sortieren nach Sprache und numerisch („Laser 2“ vor
 Sortierung, Suchtext und Seite stehen in der URL (`sort=<spalte>:<asc|desc>`,
 `q`, `page`), sodass ein Neuladen oder ein geteilter Link die Ansicht
 wiederherstellt. Gib jeder Tabelle ein `urlPrefix`, wenn eine Seite mehrere
-zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`. Eigene Filter
-gehören in den Slot `toolbar` neben dem Suchfeld.
+zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`.
+
+Filter deklarierst du mit `filters`, damit jede Tabelle sie gleich zeigt: nach
+dem Suchfeld, eine Änderung springt zurück auf Seite 1, und ein leeres Ergebnis
+bietet an, zurückzusetzen, was es einschränkt: **Suche zurücksetzen**, **Filter
+zurücksetzen** oder **Suche und Filter zurücksetzen**. Ein Filter ist ein
+beschriftetes Auswahlfeld: eine `id` (sein URL-Parameter, mit Präfix wie die
+anderen, oder ein fester `urlKey`, wenn ein Link weiter funktionieren muss), ein
+`label`, seine `options` und sein `defaultValue`, der nie in die URL geschrieben
+wird. Ein Wert in der URL, der nicht zu den `options` gehört, gilt als Standard.
+Ein Ja/Nein-Filter ist ein Auswahlfeld mit zwei Werten, kein Schalter. Im
+Client-Modus entscheidet `matches(row, value)`, welche Zeilen passen; für den
+Standardwert, der meist nichts filtert, wird es nicht aufgerufen. Werte in
+`expandingValues` zeigen mehr Zeilen als der Standard (etwa „Archivierte
+anzeigen“): Sie zählen nicht als Filter, ein leeres Ergebnis ist dort also kein
+„keine Treffer“, Zurücksetzen behält sie, und im Client-Modus ist der Standard
+eines solchen Filters die engere Ansicht, daher läuft `matches` auch für ihn.
+Ein Editor, der für ein Auswahlfeld zu umfangreich ist,
+ist ein Filter `{ kind: 'custom', content, isActive, onClear }` in einer
+eigenen Zeile; `clearUrlParams` entfernt seine URL-Parameter in derselben
+Änderung wie die Suche. Der Slot `toolbar` ist für andere Bedienelemente, etwa
+eine Schaltfläche zum Anlegen. `smallScreenContent`, etwa eine Liste von
+Karten, ersetzt die Tabelle unterhalb des Breakpoints `md`, solange es Zeilen
+gibt; Lade-, Fehler- und Leerzustand kommen weiter von der Tabelle.
+
+```tsx
+const filters: DataTableFilter<Server>[] = [
+  {
+    id: 'status',
+    label: t('status'),
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: t('allStatuses') },
+      { value: 'online', label: t('online') },
+    ],
+    matches: (server, value) => server.status === value,
+  },
+];
+
+<DataTable aria-label={t('servers')} columns={columns} rows={servers} search filters={filters} />;
+```
 
 Für eine Liste, die die API seitenweise liefert, rufe `useTableUrlState()` selbst
 auf, gib Sortierung, Suchtext (`debouncedQuery`, etwa 300 ms verzögert) und Seite
 an deine Abfrage weiter und rendere die Tabelle mit `mode="server"`, `state` und
 `totalItems`; `toApiSort(state.sort)` macht aus der Sortierung die
-Query-Parameter `sortBy` und `sortDirection`. Eine geänderte Sortierung oder Suche
-springt zurück auf Seite 1.
+Query-Parameter `sortBy` und `sortDirection`. Gib dieselben `filters` an
+`useTableUrlState({ filters })` und an die Tabelle und schicke
+`state.filters[id]` an deine Abfrage. Eine geänderte Sortierung, Suche oder ein
+geänderter Filter springt zurück auf Seite 1.
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen

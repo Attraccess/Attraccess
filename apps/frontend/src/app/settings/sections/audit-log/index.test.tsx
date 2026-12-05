@@ -483,8 +483,38 @@ describe('audit admin workflows', () => {
     mount();
     expect(await screen.findByText('Activity could not be loaded.')).toBeInTheDocument();
     expect(screen.queryByText('No activity found')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
+  });
+
+  it('tells an empty log apart from a filter that matches nothing and clears the filter from there', async () => {
+    const user = userEvent.setup();
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    const { container } = mount();
+    expect(await screen.findByText(en.emptyMessage)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Event prefix'), { target: { value: 'resource.' } });
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }));
+    expect(await screen.findByText('No entries match your filters')).toBeInTheDocument();
+    await user.click(container.querySelector('[data-cy="audit-log-table-clear-search"]') as HTMLElement);
+    await waitFor(() => expect(list.mock.lastCall?.[0]).not.toHaveProperty('eventPrefix'));
+    expect(await screen.findByText(en.emptyMessage)).toBeInTheDocument();
+  });
+
+  it('keeps the last page, its cards and the pager when a refresh fails, and offers to retry', async () => {
+    const { container } = mount();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    expect(container.querySelector('[data-cy="audit-log-mobile-entries"]')).toHaveTextContent('Laser cutter');
+    list.mockRejectedValueOnce(new Error('offline'));
+    await act(() => client.refetchQueries());
+    const alert = await waitFor(() => {
+      const found = container.querySelector('[data-cy="audit-log-refresh-error"]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(screen.getByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
+    expect(screen.getByText(/events on this page/)).toBeInTheDocument();
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(container.querySelector('[data-cy="audit-log-refresh-error"]')).toBeNull());
   });
 
   it.each(['foo', 'nonsense.created'])('rejects the unknown event prefix %s before requesting it', async (prefix) => {
@@ -523,9 +553,9 @@ describe('audit admin workflows', () => {
     await user.click(screen.getByRole('button', { name: 'Apply filters' }));
     expect(await screen.findByText('Enter a valid event prefix.')).toBeInTheDocument();
     expect(screen.queryByText('Activity could not be loaded.')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await user.click(screen.getByRole('button', { name: /^Clear filters/ }));
     expect(await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
     expect(list.mock.lastCall?.[0]).not.toHaveProperty('eventPrefix');
   });
@@ -587,7 +617,7 @@ describe('audit admin workflows', () => {
     );
     mount();
     expect(await screen.findByText('Activity could not be loaded.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.queryByText('Enter a valid event prefix.')).not.toBeInTheDocument();
   });
 });

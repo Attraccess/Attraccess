@@ -1,6 +1,7 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { ListBillingTransactionsQueryDto } from '../billing/dto/list-transactions-query.dto';
+import { FindManyProjectsQueryDto } from '../projects/dto/find-many-query.dto';
 import { GetProjectUsageHistoryQueryDto } from '../projects/dto/get-project-usage-history-query.dto';
 import { ListMaintenancesDto } from '../resources/maintenances/dtos/listMaintenances.dto';
 import { OperatingDiagnosticsPageQueryDto } from '../resources/operating-intervals/dtos/operating-diagnostics-query.dto';
@@ -12,6 +13,7 @@ const dtos: [string, new () => object, string][] = [
   ['maintenances', ListMaintenancesDto, 'completedAt'],
   ['project usage history', GetProjectUsageHistoryQueryDto, 'resource'],
   ['billing transactions', ListBillingTransactionsQueryDto, 'amount'],
+  ['projects', FindManyProjectsQueryDto, 'name'],
 ];
 
 async function invalidProperties(dto: new () => object, query: Record<string, unknown>) {

@@ -1947,14 +1947,53 @@ Strings sort by locale and numerically ("Laser 2" before "Laser 10"), numbers
 and dates by value, and empty values always come last. Sort, search text and
 page are kept in the URL (`sort=<column>:<asc|desc>`, `q`, `page`), so a reload
 or a shared link restores the view; give each table a `urlPrefix` when a page
-shows more than one, and `persistInUrl={false}` to a table in a dialog. Your
-own filters go into the `toolbar` slot next to the search field.
+shows more than one, and `persistInUrl={false}` to a table in a dialog.
+
+Declare filters with `filters`, so every table shows them the same way: after
+the search field, a change goes back to page 1, and an empty result offers to
+clear what narrows it: **Clear search**, **Clear filters** or **Clear search and
+filters**. A filter is a labelled dropdown: an `id` (its URL param, prefixed
+like the others, or a fixed `urlKey` when a link must keep working), a `label`,
+its `options` and its `defaultValue`, which is never written to the URL. A URL
+value outside the `options` reads as the default. A yes/no filter is a dropdown
+with two values, not a switch. In client mode `matches(row, value)` decides
+which rows pass; it is not called for the default value, which usually filters
+nothing. Values listed in `expandingValues` show more rows than the default
+(such as "Show archived"): they do not count as a filter, so an empty result
+there is not a "no match", clearing keeps them, and in client mode the default
+of such a filter is the narrower view, so `matches` runs for it too. An editor
+too rich for a dropdown
+is a `{ kind: 'custom', content, isActive, onClear }` filter on its own row;
+`clearUrlParams` clears its URL params in the same change as the search. The
+`toolbar` slot is for other controls, such as a create button.
+`smallScreenContent`, such as a list of cards, replaces the table below the `md`
+breakpoint while there are rows; the loading, error and empty states still come
+from the table.
+
+```tsx
+const filters: DataTableFilter<Server>[] = [
+  {
+    id: 'status',
+    label: t('status'),
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: t('allStatuses') },
+      { value: 'online', label: t('online') },
+    ],
+    matches: (server, value) => server.status === value,
+  },
+];
+
+<DataTable aria-label={t('servers')} columns={columns} rows={servers} search filters={filters} />;
+```
 
 For a list the API pages, call `useTableUrlState()` yourself, pass its sort,
 search text (`debouncedQuery`, debounced by about 300 ms) and page to your
 query, and render the table with `mode="server"`, `state` and `totalItems`;
 `toApiSort(state.sort)` turns the sort into `sortBy` and `sortDirection` query
-params. A change of sort or search goes back to page 1.
+params. Pass the same `filters` to `useTableUrlState({ filters })` and to the
+table, and send `state.filters[id]` to your query. A change of sort, search or
+filter goes back to page 1.
 
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the
