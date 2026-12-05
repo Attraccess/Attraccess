@@ -1,9 +1,10 @@
 # Globale Flows
+
 <!-- llms-description: Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, MQTT, Companion oder Variablen; mit Knoten und Triggern. -->
 
 Ein globaler Flow ist ein benannter Flow, der nicht an eine einzelne Ressource gebunden ist. Er reagiert auf Ereignisse **jeder** Ressource sowie auf andere Quellen wie MQTT, Companion, Variablen und Plugins. Verwenden Sie ihn für Regeln, die überall gelten sollen, statt denselben Flow an jeder Ressource neu aufzubauen -- zum Beispiel einen Webhook oder eine MQTT-Benachrichtigung senden, sobald eine beliebige Maschine startet, eine Tür entriegelt wird, eine Ressource nicht mehr gesund ist oder eine Wartungsanfrage eingeht.
 
-Globale Flows nutzen denselben [Flow-Editor](flows/flow-editor.md), dieselben [Payloads](flows/payloads-variables-templates.md) und dieselbe Ausführungs-Engine wie Ressourcen-Flows.
+Globale Flows nutzen denselben [Flow-Editor](flows/flow-editor.md), dieselben [Payloads](flows/payloads-variables-templates.md) und dieselbe Ausführungs-Engine wie [Ressourcen-Flows](flows/overview.md#flows-einer-ressource). Die Liste unter **Geräte** → **Flows** zeigt nur globale Flows; die Flows einer Ressource stehen in deren Einstellungen.
 
 ## Wo finde ich globale Flows?
 
@@ -42,21 +43,21 @@ Die vollständige Liste finden Sie unter [Knotentypen](flows/node-types.md).
 
 Ein Trigger in einem globalen Flow löst **einmal pro passendem Ereignis** aus, für jede Ressource des passenden Typs:
 
-| Trigger                                             | Löst aus für                                                                                                      |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Nutzung gestartet, beendet, übernommen; Projektwechsel | Jede Maschine                                                                                                     |
-| Tür verriegelt, entriegelt, Falle geöffnet          | Jede Tür                                                                                                          |
-| Keine Aktivität                                     | Jede Maschine mit aktiver Sitzung, einmal pro Minute geprüft mit der **Mindestinaktivität (Minuten)** des Knotens |
-| Gesundheitsstatus geändert                          | Jede Ressource, bei einer echten Statusänderung                                                                   |
-| Wartung erstellt, beendet, Wartungsanfrage erstellt | Jede Ressource                                                                                                    |
-| MQTT-Nachricht empfangen                            | Passendes Topic und passender Server, wie in Ressourcen-Flows                                                     |
-| Companion-Eingaben                                  | Das gewählte Companion-Gerät                                                                                      |
-| Variable geändert                                   | Siehe unten                                                                                                       |
-| Plugin-Trigger (z. B. [WAGO](plugins/wago/overview.md)-Ereignis empfangen)      | Was das Plugin meldet                                                                                             |
+| Trigger                                                                    | Löst aus für                                                                                                      |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Nutzung gestartet, beendet, übernommen; Projektwechsel                     | Jede Maschine                                                                                                     |
+| Tür verriegelt, entriegelt, Falle geöffnet                                 | Jede Tür                                                                                                          |
+| Keine Aktivität                                                            | Jede Maschine mit aktiver Sitzung, einmal pro Minute geprüft mit der **Mindestinaktivität (Minuten)** des Knotens |
+| Gesundheitsstatus geändert                                                 | Jede Ressource, bei einer echten Statusänderung                                                                   |
+| Wartung erstellt, beendet, Wartungsanfrage erstellt                        | Jede Ressource                                                                                                    |
+| MQTT-Nachricht empfangen                                                   | Passendes Topic und passender Server, wie in Ressourcen-Flows                                                     |
+| Companion-Eingaben                                                         | Das gewählte Companion-Gerät                                                                                      |
+| Variable geändert                                                          | Siehe unten                                                                                                       |
+| Plugin-Trigger (z. B. [WAGO](plugins/wago/overview.md)-Ereignis empfangen) | Was das Plugin meldet                                                                                             |
 
 Wissenswert:
 
-- **Keine Aktivität:** Jeder Keine-Aktivität-Knoten hat pro Maschine seinen eigenen Zeitplan. Ein Knoten mit 5 Minuten löst nach 5, 10, 15 … Minuten Inaktivität aus, einer mit 10 Minuten nach 10, 20 … Minuten. Globale Knoten und Knoten im Flow der Ressource beeinflussen sich nicht gegenseitig. Siehe [Keine Aktivität](flows/node-types.md#keine-aktivität).
+- **Keine Aktivität:** Jeder Keine-Aktivität-Knoten hat pro Maschine seinen eigenen Zeitplan. Ein Knoten mit 5 Minuten löst nach 5, 10, 15 … Minuten Inaktivität aus, einer mit 10 Minuten nach 10, 20 … Minuten. Globale Knoten und Knoten in den Flows der Ressource beeinflussen sich nicht gegenseitig. Siehe [Keine Aktivität](flows/node-types.md#keine-aktivität).
 - **Wartungsanfrage erstellt:** Jeder angemeldete Benutzer kann für eine Ressource eine Wartungsanfrage stellen und damit diesen Trigger auslösen. Verbinden Sie ihn nur mit Aktionen, die jeder Benutzer auslösen dürfte.
 - **Variable geändert:** Mit dem Bereich `global` löst der Flow aus, wenn sich diese globale Variable ändert. Mit dem Bereich `resource` löst er aus, wenn sich dieser Schlüssel an **irgendeiner** Ressource ändert; diese Ressource wird zur auslösenden Ressource.
 
@@ -83,12 +84,12 @@ Knoten, die auf eine Ressource wirken -- Aktive Sitzung beenden, Abrechnungs Pos
 > [!WARNING]
 > Globale Flows laufen **innerhalb** von Starts, Stopps, Übernahmen und Projektwechseln. Ein fehlerhafter oder langsamer globaler Flow beeinträchtigt jede Maschine.
 
-Bei Nutzung gestartet, beendet und übernommen, bei **Projekt gewechselt (Aufteilung)** und **Projekt geändert (ganze Sitzung)** sowie bei Tür-Ereignissen laufen die passenden Trigger-Knoten aller aktivierten globalen Flows im **selben Durchlauf** wie der eigene Flow der Ressource:
+Bei Nutzung gestartet, beendet und übernommen, bei **Projekt gewechselt (Aufteilung)** und **Projekt geändert (ganze Sitzung)** sowie bei Tür-Ereignissen laufen die passenden Trigger-Knoten aller aktivierten globalen Flows im **selben Durchlauf** wie die eigenen eingeschalteten Flows der Ressource:
 
 - gleiche Transaktion und derselbe Sitzungswechsel, auf den weitere Sitzungswechsel an dieser Maschine warten
-- gleichzeitig mit dem eigenen Flow der Ressource, und es wird gemeinsam darauf gewartet
+- gleichzeitig mit den eigenen Flows der Ressource, und es wird gemeinsam darauf gewartet
 
-Das hat dieselben Folgen wie ein Knoten im eigenen Flow der Maschine:
+Das hat dieselben Folgen wie ein Knoten in einem eigenen Flow der Maschine:
 
 - Ein globaler Knoten mit Fehlerverhalten **Flow abbrechen** oder ein Fehler ohne Fehlerausgang bricht den Start, das Ende, die Übernahme oder den Projektwechsel ab und macht den Vorgang rückgängig.
 - Ein langsamer globaler Flow (Warten, HTTP-Anfrage senden ohne Timeout, Auf MQTT-Nachricht warten) verzögert Start, Ende oder Projektwechsel an jeder Maschine.
@@ -104,7 +105,7 @@ Alle anderen Trigger (Gesundheit, Wartung, MQTT, Companion, Variablen, Plugins, 
 
 ### Warnungen für gemeinsam genutzte Maschinen
 
-Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen listet auch aktivierte globale Flows auf. Sie meldet Flows, deren Start-, Ende-, Übernahme- oder Projektwechsel-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Globale Flows erscheinen mit ihrem Namen und verlinken auf `/devices/flows/:flowId`.
+Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen prüft alle aktivierten Flows der Ressource und alle aktivierten globalen Flows. Sie meldet Flows, deren Start-, Ende-, Übernahme- oder Projektwechsel-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Jeder Eintrag nennt seinen Flow und verlinkt auf dessen Editor: `/resources/:id/flows/:flowId` für einen Flow der Ressource, `/devices/flows/:flowId` für einen globalen Flow.
 
 ## Beispiel: Webhook bei jedem Sitzungsstart
 

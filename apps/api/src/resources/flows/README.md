@@ -11,29 +11,39 @@ Flows consist of:
 
 ## API Endpoints
 
-### Get Resource Flow
+### Flows of a Resource
+
+A resource has any number of named flows. All routes require `resources.update` (and the resource must be visible to the caller); a `:flowId` that does not exist, is a global flow or belongs to another resource is a 404.
 
 ```
-GET /resources/:resourceId/flows
+GET    /resources/:resourceId/flows                                  # id, name, description, enabled, nodeCount, createdAt, updatedAt; ordered by id
+POST   /resources/:resourceId/flows                                  # { name (1-200), description? (<=2000), enabled? (default true) }
+GET    /resources/:resourceId/flows/:flowId
+PATCH  /resources/:resourceId/flows/:flowId                          # name, description, enabled
+DELETE /resources/:resourceId/flows/:flowId                          # with its nodes and edges
+GET    /resources/:resourceId/flows/:flowId/canvas                   # nodes, edges, validationErrors
+PUT    /resources/:resourceId/flows/:flowId/canvas                   # replaces all nodes and edges of this flow
+GET    /resources/:resourceId/flows/:flowId/logs
+GET    /resources/:resourceId/flows/:flowId/logs/recording
+POST   /resources/:resourceId/flows/:flowId/logs/recording/keep-alive
+SSE    /resources/:resourceId/flows/:flowId/logs/live
+POST   /resources/:resourceId/flows/:flowId/node-schemas/:nodeType
+POST   /resources/:resourceId/flows/:flowId/node-previews/:nodeType
 ```
 
-Retrieves the complete flow configuration for a resource, including all nodes and edges.
+Node and edge ids are unique across all flows: saving a canvas with an id another flow uses (also another flow of the same resource) is a 400.
 
-### Save Resource Flow
+The editor receives live log entries over the shared live-update stream, topic `{ topic: 'flow-logs', resourceId, flowId }`.
 
-```
-PUT /resources/:resourceId/flows
-```
+These replaced `GET|PUT /resources/:resourceId/flow` (the one canvas of a resource) and `/resources/:resourceId/flow/logs*`.
 
-Saves the complete flow configuration for a resource. This replaces all existing nodes and edges with the provided data.
-
-### Delete Resource Flow
+### Across the Flows of a Resource
 
 ```
-DELETE /resources/:resourceId/flows
+GET  /resources/:resourceId/flow/buttons                    # buttons of enabled flows
+POST /resources/:resourceId/flow/buttons/:buttonId/press    # runs that button's flow; 404 UNKNOWN_BUTTON_ID for a disabled flow
+GET  /resources/:resourceId/flow/node-schemas
 ```
-
-Deletes the complete flow configuration for a resource, removing all nodes and edges.
 
 ### Shared Machine Flow Warnings
 
@@ -41,7 +51,7 @@ Deletes the complete flow configuration for a resource, removing all nodes and e
 GET /resources/:resourceId/flow/shared-machine-warnings
 ```
 
-Lists the session start, stop, takeover and project change triggers that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node that checks `activeSessions`. The resource settings page shows it in the "Resource type and behavior" section when the limit is raised above 1.
+Lists the session start, stop, takeover and project change triggers, of the resource's enabled flows and the enabled global flows, that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node that checks `activeSessions`. The resource settings page shows it in the "Resource type and behavior" section when the limit is raised above 1.
 
 ## Session Counts
 
@@ -63,7 +73,7 @@ Start, stop and takeover payloads carry `activeSessions: { before, after, limit 
 
 ## Request/Response Format
 
-### Save Flow Request
+### Save Canvas Request
 
 ```json
 {
@@ -132,21 +142,22 @@ All `/flows` endpoints require `resources.update`.
 - `GET /flows`, `POST /flows`, `GET|PATCH|DELETE /flows/:flowId` - CRUD of global flows (name, optional description, `enabled`, default `true`)
 - `GET|PUT /flows/:flowId/canvas` - read and save the nodes and edges of a flow
 - `GET /flows/node-schemas` - node schemas including plugin nodes; each carries `supportedFlowScopes: ('resource' | 'global')[]` (`supportedByResource` stays and applies to resource flows only)
-- resolve/preview of dynamic node schemas, logs, recording and live SSE, mirroring the resource flow endpoints
+- resolve/preview of dynamic node schemas, logs, recording and live SSE, mirroring the resource flow endpoints (log recordings are keyed by flow id)
 
 ### Data Model
 
-Global flows live in the `flow` table (name, description, enabled). `resource_flow_node` and `resource_flow_edge` now have a nullable `resourceId` and a nullable `flowId`. **Exactly one** of the two must be set: a node or edge belongs either to a resource flow or to a global flow (check constraint). Both foreign keys cascade on delete.
+Resource flows and global flows are rows of the `flow` table (name, description, enabled, scope, `resourceId`). A `resource` flow has `resourceId` set, a `global` flow has it NULL (check constraint). Every row of `resource_flow_node` and `resource_flow_edge` belongs to a flow (`flowId NOT NULL`) and carries a copy of the flow's `resourceId`, which the stores always write. Tell the kinds apart by `flow.scope` or `resourceId`, never by `flowId`.
 
 ### Node Scopes
 
-Every node declares `flowScopes` (`'resource'`, `'global'` or both). The resource-only core nodes are `input.button`, `input.resource.metering.start`, `input.resource.metering.collect`, `output.resource.metering.ready` and `output.resource.metering.report`; all other core nodes support both. Saving or importing a flow with an unsupported node fails validation and names the node. Plugin nodes default to resource-only until the plugin sets `flowScopes`. `resolveConfigSchema` receives `{ flowScope, resourceId, flowId, purpose? }`; `resourceId` is `null` in global flows. `supportedByAllResources` filters resource flows only.
+Every node declares `flowScopes` (`'resource'`, `'global'` or both). The resource-only core nodes are `input.button`, `input.resource.metering.start`, `input.resource.metering.collect`, `output.resource.metering.ready` and `output.resource.metering.report`; all other core nodes support both. Saving or importing a flow with an unsupported node fails validation and names the node. Plugin nodes default to resource-only until the plugin sets `flowScopes`. `resolveConfigSchema` receives `{ flowScope, resourceId, flowId, purpose? }`; `flowId` is set in both, `resourceId` is `null` in global flows. `supportedByAllResources` filters resource flows only.
 
 ### Execution Semantics
 
-- A disabled flow never runs: no trigger matches and no-activity is skipped. Its MQTT topics are not subscribed at startup, but disabling or deleting a flow never unsubscribes; dispatch ignores disabled flows, so messages on those topics run nothing. Disabling during a run lets that run finish.
+- A disabled flow never runs: no trigger matches, and no-activity and heartbeat evaluation skip it; its buttons are hidden and cannot be pressed. This holds for resource flows and global flows alike. Meter definitions are read from all flows of a resource, enabled or not; metering nodes of a disabled flow do not run.
+- Every trigger that concerns a resource reaches the matching nodes of all its enabled flows. Each flow gets its own run id and log; they run concurrently and are settled together, so a lifecycle-fatal error wins over an ordinary one across all of them. Its MQTT topics are not subscribed at startup, but disabling or deleting a flow never unsubscribes; dispatch ignores disabled flows, so messages on those topics run nothing. Disabling during a run lets that run finish.
 - A trigger in a global flow fires once per matching event for any resource of the right type. The new triggers `input.resource.health.changed`, `input.resource.maintenance.created`, `input.resource.maintenance.finished` and `input.resource.maintenance-request.created` exist in both flow types. Health fires only on a real status change.
-- For usage start/stop/takeover and door events the matching trigger nodes of enabled global flows run in the **same run** as the resource's own flow: same transaction, same per-machine session-change turn, concurrent with the resource flow and awaited together. A failing global node (failure behavior `fail-flow`, or an error) therefore aborts and rolls back the start, stop or takeover, and a slow global flow delays it. All other triggers (health, maintenance, MQTT, Companion, variables, plugin, no activity) run as in resource flows.
+- For usage start/stop/takeover and door events the matching trigger nodes of enabled global flows run in the **same run** as the resource's enabled flows: same transaction, same per-machine session-change turn, concurrent with them and awaited together. A failing global node (failure behavior `fail-flow`, or an error) therefore aborts and rolls back the start, stop or takeover, and a slow global flow delays it. All other triggers (health, maintenance, MQTT, Companion, variables, plugin, no activity) run as in resource flows.
 - No activity checks every minute with each node's `minInactivityMinutes`. Every no-activity node keeps its own schedule per (node, resource), measured from the later of the last activity and its own last firing, so a 5-min and a 10-min node fire at 5, 10, 15… and 10, 20…; firing one node does not reset the others, and global and resource nodes do not affect each other.
 - A global heartbeat node only watches resources that have beaten through it since startup; after a restart a resource that never beats again is not marked unhealthy. Global and resource heartbeat nodes are tracked separately.
 - `input.resource.maintenance-request.created` can be fired by any authenticated user, since any signed-in user can create a maintenance request.
@@ -159,7 +170,7 @@ For resource events the payload contains `resource: { id, name, type, metadata }
 
 ### Shared Machine Warnings
 
-The shared-machine warning also lists enabled global flows, labelled with the flow's name and linking to `/devices/flows/:flowId`.
+The shared-machine warning covers the resource's enabled flows and the enabled global flows, each entry labelled with the flow's name and linking to `/resources/:resourceId/flows/:flowId` or `/devices/flows/:flowId`.
 
 ## Authentication
 
@@ -167,9 +178,10 @@ All endpoints require the `resources.update` permission.
 
 ## Database Schema
 
-Resource flows and global flows share two node/edge tables:
+Resource flows and global flows share the tables:
 
+- `flow` - one row per named flow; a resource flow is deleted with its resource (CASCADE)
 - `resource_flow_node` - Stores individual flow nodes
 - `resource_flow_edge` - Stores connections between nodes
 
-Both tables have foreign keys to the `resource` table (resource flows) and to the `flow` table (global flows), each with CASCADE delete; exactly one owner is set per row.
+Nodes and edges are deleted with their flow (CASCADE).

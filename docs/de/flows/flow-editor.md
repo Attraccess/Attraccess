@@ -1,13 +1,16 @@
 # Flow-Editor
+
 <!-- llms-description: So nutzen Sie den visuellen Flow-Editor, um Knoten hinzuzufügen, zu verbinden, zu konfigurieren und automatisch anzuordnen. -->
 
-Der Flow-Editor ist ein visuelles Drag-and-Drop-Werkzeug zum Erstellen von Automatisierungs-Workflows. Er ist über den Tab **Flows** auf jeder Ressourcen-Detailseite erreichbar.
+Der Flow-Editor ist ein visuelles Drag-and-Drop-Werkzeug zum Erstellen von Automatisierungs-Workflows. Er bearbeitet immer einen Flow; eine Ressource kann [mehrere Flows](flows/overview.md#flows-einer-ressource) haben.
 
 ## Editor öffnen
 
-1. Navigieren Sie zur [Detailseite](resources/resource-details.md) einer Ressource
-2. Klicken Sie auf den Tab **Flows**
-3. Klicken Sie auf einen bestehenden Flow, um ihn zu bearbeiten, oder auf **Flow erstellen**, um einen neuen zu beginnen
+1. Navigieren Sie zur [Detailseite](resources/resource-details.md) einer Ressource und öffnen Sie deren **Einstellungen**
+2. Öffnen Sie **Flows**
+3. Klicken Sie in der Liste auf einen Flow, um ihn zu bearbeiten, oder auf **Flow erstellen**, um einen neuen zu beginnen
+
+Über der Arbeitsfläche zeigt der Editor Name, Beschreibung und Ein/Aus-Schalter des Flows. **Details bearbeiten** ändert Name und Beschreibung, der Zurück-Pfeil führt zur Liste. Speichern, Import und Export, die Logs und die Prüfungen der Knoten gelten nur für diesen Flow.
 
 <!-- TODO: Screenshot des Flow-Editors -->
 
@@ -56,7 +59,7 @@ Klicken Sie auf den **Auto-Layout** Button in der Werkzeugleiste, um alle Knoten
 
 ## Import & Export
 
-Sie können Flows zwischen Ressourcen teilen oder sichern:
+Sie können einen Flow in einen anderen Flow oder eine andere Ressource kopieren oder sichern:
 
 | Aktion     | Vorgehensweise                                                              |
 | ---------- | --------------------------------------------------------------------------- |
@@ -65,6 +68,8 @@ Sie können Flows zwischen Ressourcen teilen oder sichern:
 
 > [!NOTE]
 > Importierte Flows müssen möglicherweise angepasst werden, wenn die Zielressource andere Einstellungen hat als die Quellressource.
+
+Die Exportdatei eines Ressourcen-Flows ist nach Ressource und Flow benannt. Ein Import ersetzt die Arbeitsfläche des geöffneten Flows und gibt jedem Knoten eine neue ID; dieselbe Datei lässt sich daher in mehrere Flows importieren.
 
 ## Ausführungsprotokolle
 

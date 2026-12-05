@@ -1,13 +1,16 @@
 # Flow Editor
+
 <!-- llms-description: How to use the visual flow editor to add, connect and configure nodes and auto-layout automation workflows. -->
 
-The Flow Editor is a visual drag-and-drop tool for building automation workflows. It is accessible from the **Flows** tab on any resource detail page.
+The Flow Editor is a visual drag-and-drop tool for building automation workflows. It edits one flow at a time; a resource can have [several flows](flows/overview.md#flows-of-a-resource).
 
 ## Opening the Editor
 
-1. Navigate to a resource's [detail page](resources/resource-details.md)
-2. Click the **Flows** tab
-3. Click on an existing flow to edit it, or click **Create Flow** to start a new one
+1. Navigate to a resource's [detail page](resources/resource-details.md) and open its **Settings**
+2. Open **Flows**
+3. Click on a flow in the list to edit it, or click **Create flow** to start a new one
+
+The editor shows the flow's name, description and on/off switch above the canvas. **Edit details** changes name and description, and the back arrow returns to the list. Saving, import and export, the logs and the checks of the nodes apply to this flow only.
 
 <!-- TODO: Screenshot of the Flow Editor -->
 
@@ -56,7 +59,7 @@ Click the **Auto-Layout** button in the toolbar to automatically arrange all nod
 
 ## Import & Export
 
-You can share flows between resources or back them up:
+You can copy a flow to another flow or resource, or back it up:
 
 | Action     | How                                                                    |
 | ---------- | ---------------------------------------------------------------------- |
@@ -65,6 +68,8 @@ You can share flows between resources or back them up:
 
 > [!NOTE]
 > Imported flows may need adjustment if the target resource has different settings than the source.
+
+The export file of a resource flow is named after the resource and the flow. An import replaces the canvas of the open flow and gives every node a new ID, so the same file can be imported into several flows.
 
 ## Execution Logs
 

@@ -1018,12 +1018,14 @@ const myNode: PluginFlowNodeDefinition = {
 {
   flowScope: 'resource' | 'global';
   resourceId: number | null; // set only in resource flows
-  flowId: number | null; // set only in global flows
+  flowId: number | null; // the flow that contains the node, in both kinds
   purpose?: 'editor' | 'preview';
 }
 ```
 
-Plugins that do not opt in to global flows never see `null` in `resourceId`. Nodes that do opt in must handle both cases, and use `flowId` to identify a global flow, for example as the owner of a channel.
+Plugins that do not opt in to global flows never see `null` in `resourceId`. Nodes that do opt in must handle both cases. A resource can have several flows, so identify the owner of, for example, a channel by `flowId`, and tell the two kinds apart by `flowScope` (or `resourceId`), never by whether `flowId` is set.
+
+The same holds for the nodes that `context.hostData.flows.findNodes` returns: `flowId` and `flowName` are set for every node, `resourceId` is `null` only for global flows, and `excludeFlowId` leaves out one flow of either kind. Releases before several flows per resource passed `flowId: null` for resource flows.
 
 ### Packaging the backend
 
