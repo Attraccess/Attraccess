@@ -96,7 +96,7 @@ describe('the device list', () => {
     expect(within(cards[2]).getByTestId('matter-lifecycle-claimed')).toHaveTextContent('Claimed');
   });
 
-  it('shows vendor/product, software with hardware, endpoints, reachability and last seen', async () => {
+  it('shows vendor/product, software with hardware, parts, reachability and last seen', async () => {
     devices.listNodes.mockResolvedValue([nodes[0]]);
     renderMatter('/matter/devices');
     const card = await screen.findByTestId('matter-node-claimed');
@@ -104,6 +104,9 @@ describe('the device list', () => {
     expect(within(card).getByTestId('matter-node-software')).toHaveTextContent('1.0.3');
     expect(within(card).getByTestId('matter-node-software')).toHaveTextContent('Hardware 2');
     expect(within(card).getByText('2')).toBeInTheDocument();
+    // The UI word for an endpoint is "part"; "endpoint" stays in the glossary and Diagnostics.
+    expect(within(card).getByText('Parts')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/endpoint/i);
     expect(within(card).getByTestId('matter-reachability-reachable')).toHaveTextContent('Reachable');
     expect(within(card).getByText('Last seen')).toBeInTheDocument();
   });
@@ -505,7 +508,10 @@ describe('the device detail', () => {
     expect(behind).toHaveTextContent('Behind bridge Hub');
     expect(within(behind).getByTestId('matter-bridged-as')).toHaveTextContent('Bridged device: Hall lamp');
     expect(within(behind).getByTestId('matter-reachability-unreachable')).toBeInTheDocument();
-    expect(screen.getByTestId('matter-bridge-aggregator')).toHaveTextContent('Bridge');
+    // The aggregator card says "Bridge" once, in its title; no extra chip repeats it.
+    expect(screen.queryByTestId('matter-bridge-aggregator')).not.toBeInTheDocument();
+    const aggregator = document.querySelector('[data-endpoint-id="2"]') as HTMLElement;
+    expect(aggregator.textContent?.match(/Bridge/g)).toHaveLength(1);
   });
 
   it('shows the flow usage placeholder once per endpoint and the back link', async () => {

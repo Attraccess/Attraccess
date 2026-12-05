@@ -163,7 +163,10 @@ describe('a fresh installation, for an administrator', () => {
 
     await user.click(within(gate).getByRole('button', { name: 'Set up Matter' }));
     const dialog = await screen.findByTestId('matter-fabric-setup-dialog');
-    expect(dialog).toHaveTextContent(/secure Matter network identity/);
+    expect(dialog).toHaveTextContent(/secure Matter network of your Attraccess installation/);
+    expect(dialog).toHaveTextContent(/Every device you add joins the fabric/);
+    // The glossary line already defines the fabric; the dialog text must not define it a second time.
+    expect(dialog.textContent?.match(/The fabric is/g)).toHaveLength(1);
     expect(await within(dialog).findByRole('button', { name: 'Restore from backup' })).toBeEnabled();
     await user.click(within(dialog).getByRole('button', { name: 'Set up new' }));
     expect(fabric.createFabric).not.toHaveBeenCalled();

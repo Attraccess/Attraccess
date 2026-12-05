@@ -479,7 +479,7 @@
         "attestation": "Gerätezertifikat prüfen",
         "adding_fabric": "Gerät zur Attraccess-Fabric hinzufügen",
         "case": "Sicher verbinden",
-        "interrogating": "Endpunkte des Geräts auslesen"
+        "interrogating": "Teile des Geräts auslesen"
       },
       "state": {
         "done": "erledigt",
@@ -600,7 +600,7 @@
     "vendorProduct": "Hersteller / Produkt",
     "software": "Software",
     "hardware": "Hardware {{version}}",
-    "endpoints": "Endpunkte",
+    "endpoints": "Teile",
     "lastSeen": "Zuletzt gesehen",
     "details": "Details",
     "detailsFor": "Details: {{name}}",
@@ -644,7 +644,6 @@
       "none": "In keinem Flow verwendet."
     },
     "bridge": {
-      "aggregator": "Bridge",
       "behind": "Hinter Bridge {{bridge}}",
       "reportedAs": "Gerät hinter der Bridge: {{name}}"
     },
@@ -1240,7 +1239,7 @@
     },
     "dialog": {
       "title": "Matter einrichten",
-      "explain": "Die Fabric ist die eigene, sichere Matter-Netzwerkidentität von Attraccess. Jedes Gerät, das du hinzufügst, tritt ihr bei. Sie wird einmal angelegt, mit einem Wiederherstellungsschlüssel geschützt und automatisch gesichert.",
+      "explain": "Jedes Gerät, das du hinzufügst, tritt der Fabric bei. Sie wird einmal angelegt, mit einem Wiederherstellungsschlüssel geschützt und automatisch gesichert.",
       "explainBackup": "Attraccess neu installiert und ein Backup vorhanden? Stelle es stattdessen wieder her: Mit einer neuen Fabric müsste jedes Gerät auf Werkseinstellungen zurückgesetzt werden.",
       "loading": "Fabric-Status wird geladen…",
       "new": "Neu einrichten",
@@ -1438,7 +1437,7 @@
   },
   "help": {
     "field": {
-      "name": "Der Name, unter dem die Leute in eurem Space dieses Gerät kennen, zum Beispiel „Steckdose Lasercutter“. Er erscheint in der Geräteliste, auf der Geräteseite und wenn du das Gerät in Flows auswählst.",
+      "name": "Der Name, unter dem die Leute in deinem Space dieses Gerät kennen, zum Beispiel „Steckdose Lasercutter“. Er erscheint in der Geräteliste, auf der Geräteseite und wenn du das Gerät in Flows auswählst.",
       "location": "Wo das Gerät ist, damit man es findet, zum Beispiel „Werkstatt, linke Wand“. Wird auf der Geräteseite und in der Geräteliste angezeigt.",
       "description": "Was man sonst über das Gerät wissen sollte, zum Beispiel was daran hängt oder wen man fragen kann. Wird auf der Geräteseite angezeigt.",
       "partName": "Name für dieses Teil, zum Beispiel „Linke Steckdose“. Wird auf der Geräteseite und in Flows angezeigt."

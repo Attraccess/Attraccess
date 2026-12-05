@@ -479,7 +479,7 @@
         "attestation": "Checking the device certificate",
         "adding_fabric": "Adding the device to the Attraccess fabric",
         "case": "Connecting securely",
-        "interrogating": "Reading the device's endpoints"
+        "interrogating": "Reading the device's parts"
       },
       "state": {
         "done": "done",
@@ -600,7 +600,7 @@
     "vendorProduct": "Vendor / product",
     "software": "Software",
     "hardware": "Hardware {{version}}",
-    "endpoints": "Endpoints",
+    "endpoints": "Parts",
     "lastSeen": "Last seen",
     "details": "Details",
     "detailsFor": "Details: {{name}}",
@@ -644,7 +644,6 @@
       "none": "Not used in any flow."
     },
     "bridge": {
-      "aggregator": "Bridge",
       "behind": "Behind bridge {{bridge}}",
       "reportedAs": "Bridged device: {{name}}"
     },
@@ -1240,7 +1239,7 @@
     },
     "dialog": {
       "title": "Set up Matter",
-      "explain": "The fabric is Attraccess's own secure Matter network identity. Every device you add joins it. It is created once, protected by a recovery key and backed up automatically.",
+      "explain": "Every device you add joins the fabric. It is created once, protected by a recovery key and backed up automatically.",
       "explainBackup": "Reinstalled Attraccess and have a backup? Restore it instead: with a new fabric, every device would need a factory reset.",
       "loading": "Loading the fabric status…",
       "new": "Set up new",
