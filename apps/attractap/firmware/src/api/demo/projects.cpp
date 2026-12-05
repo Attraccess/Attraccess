@@ -94,6 +94,7 @@ void DemoWebsocket::handleSwitchProject(JsonObjectConst payload)
     // record. The reader keeps the session's start and deadline either way.
     if (split)
     {
+        own->earlierIds.push_back(own->id);
         own->id = _nextSessionId++;
         own->continuation = true;
     }

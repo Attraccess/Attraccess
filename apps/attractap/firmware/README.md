@@ -363,8 +363,8 @@ Running session: the session area of the details screen shows "Stops automatical
 **Extend** button. The countdown is neutral and turns amber in the last 15 minutes. Extend opens a screen with +1 h,
 +2 h, +4 h, +6 h, +12 h, +24 h and "Extend to maximum". The server resends the list after an extension, and also after
 one made on the web, so the screen updates live and closes when the session no longer has a deadline (or another
-session took its place). Extending needs the same identity as stopping: the card holder's own session (sent without
-`usageId`), or, on a machine with one session at a time, another person's session where the reader offers the card
+session took its place). Extending needs the same identity as stopping: the card holder's own session (an extension
+sends it without `usageId`), or, on a machine with one session at a time, another person's session where the reader offers the card
 holder the force-stop (an introducer or a resource manager). Then the request names that session's `usageId`, like the
 force-stop, and the extension screen shows the owner's name. The server checks the rule of ending a session either way.
 On a machine with parallel sessions the reader extends only the own session.
@@ -403,6 +403,34 @@ time.
 
 Compatibility: an older reader never announces the capability and gets none of the list fields; an older server sends
 none of them, so the reader offers no switch. `mode` has no default; the payload without it was never released.
+
+## Ending a session (ATT-1450)
+
+A display reader names the session a stop is meant for. For the card holder's own session that is `ownUsageId` at the
+moment **End session** (or the row's **Stop**) is tapped; the id travels through "Is the machine OK?", the reason, the
+end forms and their resend. So an answer given later never ends a newer session of the same person. Tapping the button
+again after a refused stop is a new tap: it names the own session the reader shows then and asks "Is the machine OK?"
+again. A force-stop names the other person's session, as before.
+
+| Direction       | Event                         | Payload                                                                                                                                                                                                                                                                                                                                                                 |
+| --------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reader → server | `STOP_RESOURCE_USAGE_SESSION` | `resourceId`, `usageId` (the card holder's own session of the tap, or the other person's session of a force-stop; without it the server ends the card holder's newest own session), optional `maintenanceRequest.reason`, `cardSessionId`, `requestId`                                                                                                                  |
+| Server → reader | `STOP_RESOURCE_USAGE_SESSION` | `success: true` with `endedOwnSession`, `durationSeconds`, `billingSummary`, `maintenanceRequestFiled`; or `error`: `SESSION_ALREADY_ENDED` (the named own session and every continuation of it have ended; nothing was ended), `MachineBusyError`, `SessionChangeInterruptedError` or the message of a pending project switch (all retryable), or the server's message |
+
+The server follows the own session through project switches: after a split it ends the record the session runs on now
+(and files the maintenance request with it). It waits up to 10 seconds for a switch that is still pending, then refuses
+with the retryable error. Within the same 10 seconds it also waits for another start, stop or takeover of the machine
+that holds the stop off (for example the web ending this session a moment earlier), so the answer says whether the
+named session still ran after it. It resends the resource's row after `SESSION_ALREADY_ENDED` and the retryable errors. The
+reader shows `SESSION_ALREADY_ENDED` with an error beep as "Nothing ended" / "The session had already ended." or, when
+the stop carried a reason, as "Report not sent" / "The session had already ended. Please report it again."; the reason
+stays the draft for the next report.
+When the list shows no own session any more when the question is answered, the reader says the same without sending
+anything.
+
+Compatibility: a new reader against an older server sends its own id. That server ends exactly that session and
+answers `No active session found` when it was split meanwhile: nothing wrong ends, and the reader shows a generic
+error (also when the stop carried a reason, which stays the draft). An older reader sends no `usageId` for its own session and the server ends the newest own session, as before.
 
 ## Bluetooth setup (2.11.0)
 

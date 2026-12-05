@@ -71,8 +71,13 @@ void Application::showActionFailure(uint32_t resourceId, const std::string &erro
   if (!shown) showFullScreen();
 }
 
-void Application::reportActionFailure(const API::ActionResult &result, uint32_t resourceId, bool returnToList) {
-  if (result.error == "INSUFFICIENT_BALANCE" && result.sumUpEnabled) {
+void Application::reportActionFailure(const API::ActionResult &result, uint32_t resourceId, bool returnToList,
+                                      bool stopCarriedReason) {
+  if (result.type == "STOP_RESOURCE_USAGE_SESSION" && result.error == "SESSION_ALREADY_ENDED") {
+    // The session of the tap is gone and nothing was ended; the refreshed list shows what runs now (ATT-1450).
+    this->logger.errorf("Action failed: %s", result.error.c_str());
+    this->showSessionAlreadyEnded(stopCarriedReason, returnToList);
+  } else if (result.error == "INSUFFICIENT_BALANCE" && result.sumUpEnabled) {
     this->beeper.errorBeep();
     this->openTopUp();
   } else if (result.error == "INSUFFICIENT_BALANCE") {
@@ -124,8 +129,9 @@ void Application::handleFormFlowError(const API::ActionResult &result) {
   // The fields could not be loaded: the form closes and the button that opened it says why.
   const uint32_t resourceId = this->pendingUiResourceId;
   const bool returnToList = this->returnToListAfterAction;
+  const bool stopCarriedReason = !this->pendingActionMaintenanceReason.empty();
   this->handleFormsCancel();
-  this->reportActionFailure(result, resourceId, returnToList);
+  this->reportActionFailure(result, resourceId, returnToList, stopCarriedReason);
 }
 
 void Application::showSignInFailed(const FirmwareI18n::Text &message) {

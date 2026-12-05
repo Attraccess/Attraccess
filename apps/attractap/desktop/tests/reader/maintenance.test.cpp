@@ -10,7 +10,8 @@ void ReaderWorkflow::testMaintenance()
     struct Scenario {
         bool own = false; const char *otherUser = nullptr; bool manager = false;
         bool canRequest = true; bool ask = true; bool underMaintenance = false; bool introduced = true;
-        bool door = false; bool accessOnly = false; const char *name = "Laser";
+        bool door = false; bool accessOnly = false; const char *name = "Laser"; uint32_t usageId = 9;
+        bool continued = false;
     };
     const auto maintenanceList = [&](const Scenario &scenario) {
         JsonDocument doc;
@@ -39,9 +40,11 @@ void ReaderWorkflow::testMaintenance()
         r["activeSessionCount"] = running ? 1 : 0;
         if (running) {
             auto session = scenario.own ? r["ownUsageSession"].to<JsonObject>() : r["activeUsageSession"].to<JsonObject>();
-            session["id"] = 9; session["user"]["username"] = scenario.own ? username.c_str() : scenario.otherUser;
+            session["id"] = scenario.usageId; session["user"]["username"] = scenario.own ? username.c_str() : scenario.otherUser;
             session["startTime"] = "2026-01-01T10:00:00Z";
             if (scenario.own) r["activeUsageSession"] = session;
+            // A split (ATT-1421): the session runs on as a new record.
+            if (scenario.own && scenario.continued) { r["canSwitchProject"] = true; r["ownSessionContinued"] = true; }
             r["activeUsageSessions"].add(session);
         }
         std::string payload; serializeJson(doc, payload); server.push("RESOURCE_LIST", payload);
@@ -54,6 +57,7 @@ void ReaderWorkflow::testMaintenance()
     const char *stop = "STOP_RESOURCE_USAGE_SESSION";
     const auto asking = [] { return lv_screen_active() == Display::maintenanceCheckScreen.getScreen(); };
     const auto enteringReason = [] { return lv_screen_active() == Display::maintenanceReasonScreen.getScreen(); };
+    const auto sentUsageId = [&] { return server.last(stop)["data"]["payload"]["usageId"] | 0u; };
     const auto sentReason = [&] {
         const auto request = server.last(stop);
         return std::string(request["data"]["payload"]["maintenanceRequest"]["reason"] | "");
@@ -79,6 +83,8 @@ void ReaderWorkflow::testMaintenance()
     click("Maschine ist in Ordnung");
     assert(server.count(stop) == stops + 1);
     assert(server.last(stop)["data"]["payload"]["maintenanceRequest"].isNull());
+    // An own stop names the session of the tap (ATT-1450), here from the list row.
+    assert(sentUsageId() == 9);
     actionReply(stop, R"("error":"MachineBusyError")");
     maintenanceList(ownSession);
     clearStatus();
@@ -110,7 +116,7 @@ void ReaderWorkflow::testMaintenance()
     }
     display.capture(output, "maintenance-02-reason");
     click("Weiter");
-    assert(server.count(stop) == stops + 2 && sentReason() == "Säge stumpf");
+    assert(server.count(stop) == stops + 2 && sentReason() == "Säge stumpf" && sentUsageId() == 9);
 
     // The end forms follow, and the resent stop carries the same answer without asking again.
     const auto formRequest = [&] {
@@ -125,7 +131,7 @@ void ReaderWorkflow::testMaintenance()
     click("Absenden");
     server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"end","formId":8,"offset":0,"valid":true})");
     pump();
-    assert(!asking() && server.count(stop) == stops + 3 && sentReason() == "Säge stumpf");
+    assert(!asking() && server.count(stop) == stops + 3 && sentReason() == "Säge stumpf" && sentUsageId() == 9);
     actionReply(stop, R"("success":true,"durationSeconds":60,"endedOwnSession":true,"maintenanceRequestFiled":true)");
     assert(lv_screen_active() == Display::sessionSummaryScreen.getScreen());
     assert(label(lv_screen_active(), "Wartungsteam benachrichtigt"));
@@ -207,6 +213,85 @@ void ReaderWorkflow::testMaintenance()
     assert(label(lv_screen_active(), "Die Sitzung war schon beendet. Bitte erneut melden."));
     display.capture(output, "maintenance-08-session-gone");
     clearStatus();
+    // Without a reason it says that the session had already ended.
+    maintenanceList(ownSession);
+    if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+    click("Sitzung beenden");
+    maintenanceList(Scenario{});
+    click("Maschine ist in Ordnung");
+    assert(server.count(stop) == beforeGone);
+    assert(label(lv_screen_active(), "Die Sitzung war schon beendet."));
+    clearStatus();
+
+    // ATT-1450: the answer ends only the session of the tap. When it ended meanwhile and the card holder started a new
+    // one (here or elsewhere), the stop still names the old one; the server ends nothing and says so.
+    Scenario newer = ownSession; newer.usageId = 10;
+    const auto tapEnd = [&] {
+        maintenanceList(ownSession);
+        if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+        click("Sitzung beenden");
+        assert(asking());
+    };
+    // (a) "Machine is OK".
+    tapEnd();
+    maintenanceList(newer);
+    const auto beforeNewer = server.count(stop);
+    click("Maschine ist in Ordnung");
+    assert(server.count(stop) == beforeNewer + 1 && sentUsageId() == 9);
+    actionReply(stop, R"("error":"SESSION_ALREADY_ENDED")");
+    maintenanceList(newer);
+    assert(label(lv_screen_active(), "Die Sitzung war schon beendet."));
+    display.capture(output, "maintenance-16-session-already-ended");
+    clearStatus();
+    // (b) A typed reason: not sent, said so, and offered again.
+    tapEnd();
+    click("Wartung nötig");
+    Display::maintenanceReasonScreen.setText("Kette lose");
+    maintenanceList(newer);
+    click("Weiter");
+    assert(server.count(stop) == beforeNewer + 2 && sentUsageId() == 9 && sentReason() == "Kette lose");
+    actionReply(stop, R"("error":"SESSION_ALREADY_ENDED")");
+    maintenanceList(newer);
+    assert(label(lv_screen_active(), "Meldung nicht gesendet"));
+    assert(label(lv_screen_active(), "Die Sitzung war schon beendet. Bitte erneut melden."));
+    clearStatus();
+    if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+    click("Problem melden");
+    assert(enteringReason() && Display::maintenanceReasonScreen.reason() == "Kette lose");
+    Display::returnFromTransient(); pump();
+    // (c) End forms between the answer and the stop: the resend names the same session.
+    tapEnd();
+    click("Maschine ist in Ordnung");
+    assert(server.count(stop) == beforeNewer + 3 && sentUsageId() == 9);
+    formRequest();
+    maintenanceList(newer);
+    click("Absenden");
+    server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"end","formId":8,"offset":0,"valid":true})");
+    pump();
+    assert(server.count(stop) == beforeNewer + 4 && sentUsageId() == 9);
+    actionReply(stop, R"("error":"SESSION_ALREADY_ENDED")");
+    maintenanceList(newer);
+    assert(label(lv_screen_active(), "Die Sitzung war schon beendet."));
+    clearStatus();
+    // (d) A split while the question is open: the stop names the session of the tap, the server ends its continuation
+    // and files the reason with it.
+    Scenario split = ownSession; split.usageId = 11; split.continued = true;
+    tapEnd();
+    click("Wartung nötig");
+    Display::maintenanceReasonScreen.setText("Kette lose");
+    maintenanceList(split);
+    click("Weiter");
+    assert(server.count(stop) == beforeNewer + 5 && sentUsageId() == 9 && sentReason() == "Kette lose");
+    actionReply(stop, R"("success":true,"durationSeconds":60,"endedOwnSession":true,"maintenanceRequestFiled":true)");
+    assert(lv_screen_active() == Display::sessionSummaryScreen.getScreen());
+    assert(label(lv_screen_active(), "Wartungsteam benachrichtigt"));
+    display.touch = {1, 1, true}; pump(); display.touch.pressed = false; pump();
+    login(false);
+    maintenanceList(Scenario{});
+    if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+    click("Problem melden");
+    assert(Display::maintenanceReasonScreen.reason().empty()); // filed, so no longer kept
+    click("Abbrechen");
 
     // Force-stopping somebody else's session never asks, whatever the flag says.
     Scenario foreign; foreign.otherUser = "robin"; foreign.manager = true;

@@ -261,6 +261,7 @@ void Application::setupActionCallbacks()
         const uint32_t resourceId = self->pendingUiResourceId;
         const std::string resourceName = self->resourceNameOf(resourceId);
         const bool returnToList = self->returnToListAfterAction;
+        const bool stopCarriedReason = !self->pendingActionMaintenanceReason.empty();
         self->finishReaderAction(result.success);
         if (result.success && result.maintenanceRequestFiled > 0)
           self->actionCompletionMessage = FirmwareI18n::Message::MaintainersNotified;
@@ -283,7 +284,7 @@ void Application::setupActionCallbacks()
         }
         else {
           self->handleFormsCancel();
-          self->reportActionFailure(result, resourceId, returnToList);
+          self->reportActionFailure(result, resourceId, returnToList, stopCarriedReason);
         }
       }
       delete payload;

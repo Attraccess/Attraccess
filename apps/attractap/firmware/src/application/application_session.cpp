@@ -339,11 +339,17 @@ void Application::handleResourceDetailsButtonClick(
                                         isTakeover, nullptr, nullptr, this->pendingActionEstimateMinutes);
     break;
   }
-  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION:
+  case ResourceDetailsScreen::BUTTON_CLICK_TYPE_STOP_SESSION: {
+    // An own stop names the session running at the tap, through the check, the end forms and their resend: an answer
+    // given later must never end a newer session (ATT-1450). A force-stop names the other person's session.
+    const uint32_t usageId = evt.usageId ? evt.usageId : this->ownUsageIdOfSelected();
+    // Without one the server would end the newest own session; the End button comes from the same list, so this
+    // only happens when the list changed under the tap.
+    if (!usageId) this->logger.warnf("Stop without a session id on resource %u", (unsigned)this->selectedResourceId);
     if (!this->maintenanceCheckAnswered) {
       this->pendingActionMaintenanceReason.clear();
-      if (this->asksMaintenanceCheck(evt.usageId)) {
-        this->openMaintenanceCheck(evt.usageId);
+      if (this->asksMaintenanceCheck(usageId)) {
+        this->openMaintenanceCheck(usageId);
         break;
       }
     }
@@ -354,12 +360,12 @@ void Application::handleResourceDetailsButtonClick(
     this->pendingActionResourceId = this->selectedResourceId;
     this->pendingActionProjectId = 0;
     this->pendingActionIsTakeover = false;
-    this->pendingActionUsageId = evt.usageId;
+    this->pendingActionUsageId = usageId;
     this->hasPendingFormRequest = false;
     this->formFlowSubmitted = false;
-    this->api.stopResourceUsageSession(this->selectedResourceId, evt.usageId,
-                                       this->pendingActionMaintenanceReason.c_str());
+    this->api.stopResourceUsageSession(this->selectedResourceId, usageId, this->pendingActionMaintenanceReason.c_str());
     break;
+  }
   case ResourceDetailsScreen::BUTTON_CLICK_TYPE_LOCK_DOOR:
     this->pendingUiAction = "LOCK_DOOR";
     this->showReaderActionProgress(FirmwareI18n::Message::LockingDoor);

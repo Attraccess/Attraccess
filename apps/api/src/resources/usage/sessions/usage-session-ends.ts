@@ -34,6 +34,8 @@ import { TentativeSessionCancelledError } from '../errors/tentative-session-canc
 import { ProjectSwitchPendingError } from '../errors/project-switch-pending.error';
 
 import { MachineBusyError } from '../errors/machine-busy.error';
+import { NamedSessionNotActiveError } from '../errors/named-session-not-active.error';
+import { OwnSessionAlreadyEndedError } from '../errors/own-session-already-ended.error';
 import { LifecycleInProgressError } from '../errors/lifecycle-in-progress.error';
 
 import {
@@ -45,7 +47,7 @@ import {
 
 import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
 
-import { acrossProjectSwitches } from './across-project-switches';
+import { acrossProjectSwitches, ProjectSwitchWait } from './across-project-switches';
 import { pickSessionToEnd } from './active-usage';
 
 import { SessionChangeTurns } from './session-change-turns';
@@ -101,6 +103,30 @@ export class UsageSessionEnds {
     dto: EndUsageSessionDto,
     options: EndSessionOptions = {},
   ): Promise<UsageSession> {
+    const { followOwnSessionWithinMs, ...rest } = options;
+    if (
+      dto.usageId !== undefined &&
+      followOwnSessionWithinMs !== undefined &&
+      (await this.isOwnSession(resourceId, dto.usageId, user))
+    ) {
+      return this.endOwnNamedSession(
+        resourceId,
+        user,
+        { ...dto, usageId: dto.usageId },
+        rest,
+        followOwnSessionWithinMs,
+      );
+    }
+    return this.endFollowingSwitches(resourceId, user, dto, rest);
+  }
+
+  private endFollowingSwitches(
+    resourceId: number,
+    user: UsageSessionUser,
+    dto: EndUsageSessionDto,
+    options: EndSessionOptions,
+    switchWait?: ProjectSwitchWait,
+  ): Promise<UsageSession> {
     const end = (named: EndUsageSessionDto) => {
       const attemptId = randomUUID();
       return this.runSessionChange(
@@ -111,9 +137,46 @@ export class UsageSessionEnds {
       );
     };
     if (!options.followProjectSwitch || dto.usageId === undefined) return end(dto);
-    return acrossProjectSwitches(this.lifecycle.sessions, resourceId, dto.usageId, (usageId) =>
-      end({ ...dto, usageId }),
+    return acrossProjectSwitches(
+      this.lifecycle.sessions,
+      resourceId,
+      dto.usageId,
+      (usageId) => end({ ...dto, usageId }),
+      switchWait,
     );
+  }
+
+  /** Whether the usage, running or not, is the user's own on this machine; continuations stay with their owner. */
+  private async isOwnSession(resourceId: number, usageId: number, user: UsageSessionUser): Promise<boolean> {
+    const session = await this.lifecycle.sessions.findSessionForEvent(usageId);
+    return session?.resourceId === resourceId && session.userId === user.id;
+  }
+
+  /**
+   * The session the reader named, or the part a project switch continued it as; never a newer session. A start, stop
+   * or takeover of the machine that holds this end off (for example the web ending this very session a moment
+   * earlier) is waited for within the same `waitMs`, so the answer says whether the named session still ran after it.
+   */
+  private async endOwnNamedSession(
+    resourceId: number,
+    user: UsageSessionUser,
+    dto: EndUsageSessionDto & { usageId: number },
+    options: EndSessionOptions,
+    waitMs: number,
+  ): Promise<UsageSession> {
+    try {
+      return await this.endFollowingSwitches(
+        resourceId,
+        user,
+        dto,
+        { ...options, followProjectSwitch: true },
+        // Refused before anything changed (the check runs first in the end's transaction), so trying again is safe.
+        { waitMs, alsoRetry: (error) => error instanceof LifecycleInProgressError },
+      );
+    } catch (error) {
+      if (error instanceof NamedSessionNotActiveError) throw new OwnSessionAlreadyEndedError();
+      throw error;
+    }
   }
 
   private async endSessionNow(

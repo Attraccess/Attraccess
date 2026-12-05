@@ -1,8 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { BadRequestException } from '@nestjs/common';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
+import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/own-session-already-ended.error';
+import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
+import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { AttractapEventType } from '../../websocket.types';
-import { AttractapSessionHandler } from './session.handler';
+import { AttractapSessionHandler, READER_SWITCH_WAIT_MS } from './session.handler';
 
 const user = { id: 1, username: 'u' };
 
@@ -79,6 +83,69 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
       expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
         resourceIds: new Set([10]),
       });
+    });
+  });
+
+  // ATT-1450: the reader names the card holder's own session of the tap.
+  describe('a stop that names a session', () => {
+    const stopEvent = (usageId?: number) =>
+      ({
+        type: AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
+        payload: { resourceId: 10, requestId: 4, ...(usageId === undefined ? {} : { usageId }) },
+      }) as any;
+
+    it('follows the own session for at most the reader wait', async () => {
+      const { handler, usage, socket } = setup();
+      usage.endSession.mockResolvedValueOnce({ id: 12, userId: 1 });
+      await handler.handleStopResourceUsageSession(socket, stopEvent(9));
+      expect(usage.endSession).toHaveBeenCalledWith(
+        10,
+        user,
+        expect.objectContaining({ usageId: 9 }),
+        expect.objectContaining({ followOwnSessionWithinMs: READER_SWITCH_WAIT_MS }),
+      );
+    });
+
+    it('answers SESSION_ALREADY_ENDED when the own session is gone, and refreshes the row', async () => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      usage.endSession.mockRejectedValueOnce(new OwnSessionAlreadyEndedError());
+      await handler.handleStopResourceUsageSession(socket, stopEvent(9));
+      expect(lastReply()).toMatchObject({ error: 'SESSION_ALREADY_ENDED', requestId: 4 });
+      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
+        resourceIds: new Set([10]),
+      });
+    });
+
+    it.each([
+      ['the own session is gone', () => new OwnSessionAlreadyEndedError()],
+      ['a project switch is pending', () => new ProjectSwitchPendingError()],
+    ])('files no maintenance request when %s', async (_case, createError) => {
+      const { handler, usage, socket } = setup();
+      usage.endSession.mockRejectedValueOnce(createError());
+      const stop = stopEvent(9);
+      stop.payload.maintenanceRequest = { reason: 'Kette lose' };
+      await handler.handleStopResourceUsageSession(socket, stop);
+      expect((handler as any).endMaintenanceRequests.fileAfterEnd).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a pending project switch', () => new ProjectSwitchPendingError()],
+      ['a start or stop that still holds the machine after the wait', () => new LifecycleInProgressError()],
+    ])('reports %s as retryable and refreshes the row', async (_case, createError) => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      const refusal = createError();
+      usage.endSession.mockRejectedValueOnce(refusal);
+      await handler.handleStopResourceUsageSession(socket, stopEvent(9));
+      expect(lastReply()).toMatchObject({ error: refusal.message, requestId: 4 });
+      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalled();
+    });
+
+    it("keeps the message of somebody else's session that is gone", async () => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      usage.endSession.mockRejectedValueOnce(new BadRequestException('No active session found'));
+      await handler.handleStopResourceUsageSession(socket, stopEvent(5));
+      expect(lastReply()).toMatchObject({ error: 'No active session found' });
+      expect(resourceListService.sendResourceListToSocket).not.toHaveBeenCalled();
     });
   });
 });

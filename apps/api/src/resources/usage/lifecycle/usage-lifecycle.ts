@@ -71,6 +71,13 @@ export interface EndSessionOptions {
    * waits and ends the continuation, or the old part when the switch is rolled back.
    */
   followProjectSwitch?: boolean;
+  /**
+   * Reader stops: a usageId of the caller's own session names the session that ran when End was tapped. Its project
+   * switch continuations are followed, waiting at most this long for a pending switch, and when neither it nor a
+   * continuation runs any more the stop fails with `OwnSessionAlreadyEndedError`. Somebody else's session is ended as
+   * named, without following anything.
+   */
+  followOwnSessionWithinMs?: number;
   /** A flow's end-session node ends the session. */
   endedByFlow?: boolean;
 }

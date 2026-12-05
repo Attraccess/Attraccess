@@ -135,8 +135,10 @@ private:
                            const FirmwareI18n::Text &preferred = FirmwareI18n::Text(), bool returnToList = false);
     // "Sign-in failed" with `message`; a card tapped meanwhile dismisses it (dismissSignedOutStatus).
     void showSignInFailed(const FirmwareI18n::Text &message);
-    // A refused action: top-up, "insufficient balance" or showActionFailure.
-    void reportActionFailure(const API::ActionResult &result, uint32_t resourceId, bool returnToList);
+    // A refused action: top-up, "insufficient balance" or showActionFailure. `stopCarriedReason`: the refused stop
+    // carried a maintenance reason.
+    void reportActionFailure(const API::ActionResult &result, uint32_t resourceId, bool returnToList,
+                             bool stopCarriedReason = false);
     // The server refused a usage form request (its fields or a page).
     void handleFormFlowError(const API::ActionResult &result);
     RoutingKey routingKey() const;
@@ -168,8 +170,16 @@ private:
     bool extendTargets(const API::ResourceBrief &resource) const;
     void handleExtend(uint32_t minutes, bool toMax);
     // Maintenance requests, application_maintenance.cpp
-    // The selected resource, if a stop with `usageId` (0: the card holder's own session) would end their own session.
+    // The selected resource's row in the list, nullptr when it is not listed.
+    const API::ResourceBrief *selectedResourceBrief() const;
+    // The selected resource, if the card holder has a session of their own on it.
+    const API::ResourceBrief *ownSessionOfSelected() const;
+    // The selected resource, if `usageId` names the card holder's own session on it.
     const API::ResourceBrief *ownSessionToStop(uint32_t usageId) const;
+    // The card holder's own session on the selected resource, 0 without one. An own stop names it (ATT-1450).
+    uint32_t ownUsageIdOfSelected() const;
+    // The stop found nothing to end: says so, and a typed reason (kept as the draft) is asked for again.
+    void showSessionAlreadyEnded(bool reasonTyped, bool returnToList = false);
     bool asksMaintenanceCheck(uint32_t usageId) const;
     void openMaintenanceCheck(uint32_t usageId);
     void openProblemReport();

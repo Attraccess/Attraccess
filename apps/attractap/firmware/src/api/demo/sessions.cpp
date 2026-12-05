@@ -110,7 +110,10 @@ void DemoWebsocket::handleStartSession(JsonObjectConst payload)
 
     // Takeover only exists at limit 1 and replaces the running session.
     if (limit <= 1)
+    {
+        for (const DemoSession &replaced : sessions) rememberEnded(replaced);
         sessions.clear();
+    }
     DemoSession session;
     session.id = _nextSessionId++;
     session.user = _currentUser;
@@ -171,6 +174,20 @@ void DemoWebsocket::handleExtendSession(JsonObjectConst payload)
     respondResourceList();
 }
 
+void DemoWebsocket::rememberEnded(const DemoSession &session)
+{
+    constexpr size_t kKept = 32;
+    _endedSessions.emplace_back(session.id, session.user);
+    for (uint32_t earlier : session.earlierIds) _endedSessions.emplace_back(earlier, session.user);
+    if (_endedSessions.size() > kKept) _endedSessions.erase(_endedSessions.begin(), _endedSessions.end() - kKept);
+}
+
+bool DemoWebsocket::isOwnEndedSession(uint32_t usageId) const
+{
+    return std::any_of(_endedSessions.begin(), _endedSessions.end(),
+                       [this, usageId](const auto &ended) { return ended.first == usageId && ended.second == _currentUser; });
+}
+
 void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, bool maintenanceRequested)
 {
     int idx = sessionIndexForResource(resourceId);
@@ -179,7 +196,11 @@ void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, boo
     if (sessions)
     {
         if (usageId != 0)
-            target = std::find_if(sessions->begin(), sessions->end(), [usageId](const DemoSession &s) { return s.id == usageId; });
+            // Like the server: an own session named by the reader is also found as the continuation of its splits.
+            target = std::find_if(sessions->begin(), sessions->end(), [this, usageId](const DemoSession &s) {
+                return s.id == usageId ||
+                       (isOwnSession(s) && std::find(s.earlierIds.begin(), s.earlierIds.end(), usageId) != s.earlierIds.end());
+            });
         else
         {
             // Without usageId the card holder's own session ends; only a single-session
@@ -197,7 +218,8 @@ void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, boo
     }
     if (!sessions || target == sessions->end())
     {
-        respondActionError("STOP_RESOURCE_USAGE_SESSION", "No active session found");
+        respondActionError("STOP_RESOURCE_USAGE_SESSION",
+                           usageId != 0 && isOwnEndedSession(usageId) ? "SESSION_ALREADY_ENDED" : "No active session found");
         respondResourceList();
         return;
     }
@@ -217,6 +239,7 @@ void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, boo
     if (maintenanceRequested) payload["maintenanceRequestFiled"] = true;
     const auto elapsed = time(nullptr) - target->startEpoch;
     payload["durationSeconds"] = elapsed > 0 ? elapsed : 0;
+    rememberEnded(*target);
     sessions->erase(target);
     std::string response;
     serializeJson(doc, response);

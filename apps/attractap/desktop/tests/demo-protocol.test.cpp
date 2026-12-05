@@ -267,6 +267,28 @@ int main(int argc, char **argv)
     assert(stopReply["data"]["payload"]["endedOwnSession"] == true);
     assert(printer()["activeSessionCount"] == 1);
     assert(printer()["activeUsageSession"]["user"]["username"] == "Ben");
+    // ATT-1450: a stop that names the card holder's own session ends it or the continuation of its split, never a
+    // newer session; one that is gone gets SESSION_ALREADY_ENDED.
+    startPrinter();
+    const auto cidFirst = printer()["ownUsageSession"]["id"].as<uint32_t>();
+    switchProject(cidFirst, "1");
+    const auto cidContinued = printer()["ownUsageSession"]["id"].as<uint32_t>();
+    assert(cidContinued != cidFirst);
+    stopPrinter(cidFirst);
+    assert(stopReply["data"]["payload"]["success"] == true && stopReply["data"]["payload"]["endedOwnSession"] == true);
+    assert(printer()["ownUsageSession"].isNull() && printer()["activeSessionCount"] == 1);
+    startPrinter();
+    const auto cidNewer = printer()["ownUsageSession"]["id"].as<uint32_t>();
+    for (uint32_t gone : {cidFirst, cidContinued}) {
+        stopPrinter(gone);
+        assert(stopError() == "SESSION_ALREADY_ENDED");
+        assert(printer()["ownUsageSession"]["id"].as<uint32_t>() == cidNewer && printer()["activeSessionCount"] == 2);
+    }
+    // Somebody else's ended session keeps the old answer.
+    stopPrinter(annId);
+    assert(stopError() == "No active session found");
+    stopPrinter(cidNewer);
+    assert(stopReply["data"]["payload"]["success"] == true);
     State::setDefaultLanguage("de");
     Display::setDeviceName("Operator Gerät");
     State::setDefaultLanguage("de"); Display::loop(); lv_timer_handler();

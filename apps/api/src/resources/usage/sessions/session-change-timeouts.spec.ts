@@ -21,6 +21,7 @@ import {
   CARD_SESSION_MAX_HOLD_MS,
   UNLOCKED_TIMEOUT_MS,
 } from '../../../attractap/websockets/handlers/ui/card-session.service';
+import { READER_SWITCH_WAIT_MS } from '../../../attractap/websockets/handlers/session/session.handler';
 import { ResourceListVisibilityService } from '../../visibility/resource-list-visibility.service';
 
 class FakeAuth implements CanActivate {
@@ -155,6 +156,12 @@ describe('client and transport timeouts versus the 30 s wait', () => {
   it('lets the reader wait for a start or stop longer than the server waits for the machine', () => {
     // The reader gives up on an unconfirmed action after this long ("Action not confirmed").
     expect(readerActionWatchdogMs()).toBeGreaterThan(SESSION_CHANGE_WAIT_MS);
+  });
+
+  it('lets the reader wait for an own stop that follows a project switch and then waits for the machine', () => {
+    // The reader's own stop waits up to READER_SWITCH_WAIT_MS for a switch or a busy machine; its last try may still
+    // queue for the machine (ATT-1450).
+    expect(readerActionWatchdogMs()).toBeGreaterThan(READER_SWITCH_WAIT_MS + SESSION_CHANGE_WAIT_MS);
   });
 
   it('keeps the reader socket alive while it waits: probes arrive well within the liveness timeout', () => {
