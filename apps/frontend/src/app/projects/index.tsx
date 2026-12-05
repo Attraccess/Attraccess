@@ -266,7 +266,7 @@ export function ProjectsListPage() {
         isLoading={isLoading}
         isPlaceholderData={isPlaceholderData}
         error={isError ? { title: t('table.loadError') } : null}
-        emptyMessage={t('table.empty')}
+        emptyMessage={includeArchived ? t('table.empty') : t('table.emptyActive')}
       />
     </div>
   );

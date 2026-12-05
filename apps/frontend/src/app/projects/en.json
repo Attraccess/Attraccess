@@ -29,6 +29,7 @@
     "label": "Projects",
     "searchPlaceholder": "Search projects by name…",
     "empty": "No projects yet.",
+    "emptyActive": "No active projects. Switch on \"Show archived projects\" to see archived ones.",
     "loadError": "The projects could not be loaded.",
     "columns": {
       "name": "Name",

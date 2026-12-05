@@ -110,7 +110,7 @@ export function UpsertProjectModal(props: Props) {
   useEffect(() => {
     if (existingProject) {
       setName(existingProject.name);
-      setDescription(existingProject.description);
+      setDescription(existingProject.description ?? '');
     }
   }, [existingProject]);
 

@@ -29,12 +29,13 @@
     "label": "Projekte",
     "searchPlaceholder": "Projekte nach Namen suchen…",
     "empty": "Noch keine Projekte.",
+    "emptyActive": "Keine aktiven Projekte. Schalte „Archivierte Projekte anzeigen“ ein, um archivierte zu sehen.",
     "loadError": "Die Projekte konnten nicht geladen werden.",
     "columns": {
       "name": "Name",
       "description": "Beschreibung",
       "owner": "Besitzer",
-      "createdAt": "Erstellt"
+      "createdAt": "Erstellt am"
     }
   }
 }

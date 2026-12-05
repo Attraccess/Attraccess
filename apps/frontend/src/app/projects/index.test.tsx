@@ -155,6 +155,7 @@ it('lists projects in a table with logo, archived chip, description, owner and c
   const robot = within(table).getByText('Robot').closest('tr') as HTMLElement;
   expect(within(robot).queryByText('filters.archivedBadge')).toBeNull();
   expect(within(robot).getByText('—')).toBeInTheDocument();
+  expect(within(robot).getByText('Bob Builder')).toBeInTheDocument();
   expect(state.list).toHaveBeenLastCalledWith(...listCall({}));
 });
 
@@ -187,6 +188,17 @@ it('sorts by the column in the URL and writes a changed sort back to it', async 
   expect(state.list).toHaveBeenLastCalledWith(...listCall({ sortDirection: 'desc' }));
 });
 
+it('sorts by creation date from its header, but not by description or owner', async () => {
+  state.projects = { data: [project(1)], total: 1 };
+  show();
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.description/ }));
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.owner/ }));
+  expect(location()).toBe('/projects');
+  await userEvent.click(screen.getByRole('columnheader', { name: /table\.columns\.createdAt/ }));
+  expect(location()).toBe('/projects?sort=createdAt%3Aasc');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ sortBy: 'createdAt' }));
+});
+
 it('shows archived projects on request and goes back to page 1', () => {
   state.projects = { data: [project(1)], total: 1 };
   show('/projects?page=2&q=lab');
@@ -213,11 +225,13 @@ it('opens a project from its row by mouse and by keyboard', async () => {
 it('tells an empty list, a search without matches and a failed load apart', () => {
   state.projects = { data: [], total: 0 };
   const { unmount } = show();
+  expect(screen.getByText('table.emptyActive')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('switch', { name: 'filters.includeArchived' }));
   expect(screen.getByText('table.empty')).toBeInTheDocument();
   unmount();
 
   show('/projects?q=nothing');
-  expect(screen.queryByText('table.empty')).toBeNull();
+  expect(screen.queryByText('table.emptyActive')).toBeNull();
   expect(document.querySelector('[data-cy="projects-table-no-match"]')).toBeInTheDocument();
   cleanup();
 
@@ -290,10 +304,40 @@ it('starts a reopened create drawer empty, not with text typed before it was clo
   fireEvent.change(await screen.findByRole('textbox', { name: 'inputs.name.label' }), {
     target: { value: 'Abandoned' },
   });
+  fireEvent.change(screen.getByRole('textbox', { name: 'inputs.description.label' }), {
+    target: { value: 'Abandoned too' },
+  });
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'inputs.name.label' }), { key: 'Escape' });
   await waitFor(() => expect(screen.queryByRole('textbox', { name: 'inputs.name.label' })).toBeNull());
   fireEvent.click(screen.getByText('New project'));
   expect(await screen.findByRole('textbox', { name: 'inputs.name.label' })).toHaveValue('');
+  expect(screen.getByRole('textbox', { name: 'inputs.description.label' })).toHaveValue('');
+});
+it('starts a reopened edit drawer from the saved project, logo included', async () => {
+  state.existing = { id: 4, name: 'Existing', description: 'Original', logo: 'logo.png' };
+  render(
+    <MemoryRouter>
+      <UpsertProjectModal projectId={4}>{(open) => <button onClick={open}>Edit project</button>}</UpsertProjectModal>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByText('Edit project'));
+  fireEvent.change(await screen.findByRole('textbox', { name: 'inputs.name.label' }), {
+    target: { value: 'Changed' },
+  });
+  fireEvent.click(
+    screen.getByAltText('Preview').closest('div.relative')?.parentElement?.querySelector('button') as HTMLButtonElement,
+  );
+  expect(screen.queryByAltText('Preview')).toBeNull();
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'inputs.name.label' }), { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('textbox', { name: 'inputs.name.label' })).toBeNull());
+  fireEvent.click(screen.getByText('Edit project'));
+  expect(await screen.findByRole('textbox', { name: 'inputs.name.label' })).toHaveValue('Existing');
+  expect(screen.getByAltText('Preview')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'actions.update.label' }));
+  expect(state.update).toHaveBeenCalledWith({
+    path: { id: 4 },
+    body: { name: 'Existing', description: 'Original', logo: undefined, deleteLogo: false },
+  });
 });
 it('loads existing project fields and explicitly deletes the previous logo', async () => {
   state.existing = { id: 4, name: 'Existing', description: 'Original', logo: 'logo.png' };

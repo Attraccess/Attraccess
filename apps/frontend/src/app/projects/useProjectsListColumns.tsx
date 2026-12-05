@@ -23,7 +23,7 @@ export function useProjectsListColumns(): DataTableColumn<Project>[] {
       sortable: true,
       cell: (project) => (
         <div className="flex min-w-48 items-center gap-3">
-          <Avatar className="size-8 shrink-0 rounded-medium">
+          <Avatar size="sm">
             <AvatarImage
               className="object-cover"
               src={filenameToUrl(project.logo) || '/project-no-thumbnail.svg'}
