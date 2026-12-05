@@ -56,6 +56,7 @@ describe('EdgeNodeSession', () => {
       connect: () => client as never,
       logger: { log: () => undefined, warn: () => undefined, error: () => undefined },
       coalesceMs: 0,
+      birthValuesDelayMs: 0,
       onStatus: () => undefined,
       onClosed: () => undefined,
       ...options,
@@ -300,6 +301,278 @@ describe('EdgeNodeSession', () => {
       await settle();
 
       expect(full).toHaveBeenCalledTimes(3);
+      await session.stop();
+    });
+  });
+
+  describe('values after births', () => {
+    const metric = (name: string, value: number | string | null, type: 'Int32' | 'String' = 'Int32') => ({
+      name,
+      type,
+      value,
+    });
+    const full = (devices: string[]): ScadaSnapshot => ({
+      node: new Map([
+        ['Info/Name', metric('Info/Name', 'Workshop', 'String')],
+        ['Info/Owner', metric('Info/Owner', null, 'String')],
+      ]),
+      devices: new Map(devices.map((id) => [id, new Map([['Value', metric('Value', value)]])])),
+      completePrefixes: [],
+    });
+    const summary = (received: ReturnType<typeof decode>[]) =>
+      received.map(({ type, device, seq }) => `${type}${device ? ` ${device}` : ''} ${seq}`);
+    const values = (received: ReturnType<typeof decode>) =>
+      Object.fromEntries([...received.metrics.values()].map((m) => [m.name, m.value]));
+
+    it('sends NDATA without bdSeq and one DDATA per device after the births, with the same values', async () => {
+      const { session, messages } = start({
+        publishValuesAfterBirth: true,
+        source: { full: async () => full(['resource-1', 'resource-2']), partial: async () => full([]) },
+      });
+      await settle();
+
+      const received = messages();
+      expect(summary(received)).toEqual([
+        'NBIRTH 0',
+        'DBIRTH resource-1 1',
+        'DBIRTH resource-2 2',
+        'NDATA 3',
+        'DDATA resource-1 4',
+        'DDATA resource-2 5',
+      ]);
+      const [nbirth, dbirth, , ndata, ddata] = received;
+      expect(nbirth.metrics.has('bdSeq')).toBe(true);
+      expect(ndata.metrics.has('bdSeq')).toBe(false);
+      const nodeValues = values(nbirth);
+      delete nodeValues.bdSeq;
+      expect(values(ndata)).toEqual(nodeValues);
+      expect(ndata.metrics.get('Info/Owner')?.value).toBeNull();
+      expect(values(ddata)).toEqual(values(dbirth));
+      expect(session.status.state).toBe('connected');
+      await session.stop();
+    });
+
+    it('sends the values again after a rebirth, with the sequence starting over', async () => {
+      const { client, session, messages } = start({ publishValuesAfterBirth: true });
+      await settle();
+      client.published.length = 0;
+
+      session.rebirth();
+      await settle();
+
+      expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1', 'DDATA resource-1 2']);
+      await session.stop();
+    });
+
+    it.each([
+      {
+        on: true,
+        sent: [
+          'DBIRTH resource-2 3',
+          'DDATA resource-2 4',
+          'DDEATH resource-2 5',
+          'DBIRTH resource-2 6',
+          'DDATA resource-2 7',
+        ],
+      },
+      { on: false, sent: ['DBIRTH resource-2 2', 'DDEATH resource-2 3', 'DBIRTH resource-2 4'] },
+    ])('follows a device birth outside the full birth with its values only when on (on: $on)', async ({ on, sent }) => {
+      const one = new Map([['Value', metric('Value', 1)]]);
+      let devices = new Map([['resource-1', one]]);
+      const read = async (): Promise<ScadaSnapshot> => ({
+        node: new Map(),
+        devices: new Map(devices),
+        completePrefixes: [],
+      });
+      const { client, session, messages } = start({
+        publishValuesAfterBirth: on,
+        source: { full: read, partial: read },
+      });
+      const marked = async () => {
+        session.markDirty({ ...emptyDirty(), resourceIds: new Set([1]) });
+        await settle();
+      };
+      await settle();
+      client.published.length = 0;
+
+      devices = new Map([
+        ['resource-1', one],
+        ['resource-2', new Map([['Value', metric('Value', 2)]])],
+      ]);
+      await marked();
+      devices = new Map([
+        ['resource-1', one],
+        [
+          'resource-2',
+          new Map([
+            ['Value', metric('Value', 2)],
+            ['Extra', metric('Extra', 3)],
+          ]),
+        ],
+      ]);
+      await marked();
+
+      const received = messages();
+      expect(summary(received)).toEqual(sent);
+      if (on) {
+        expect(values(received[1])).toEqual({ Value: 2 });
+        expect(values(received[4])).toEqual({ Value: 2, Extra: 3 });
+      }
+      await session.stop();
+    });
+
+    it('publishes a change marked during the birth after the values', async () => {
+      let release!: () => void;
+      const read = new Promise<void>((resolve) => (release = resolve));
+      const { session, messages } = start({
+        publishValuesAfterBirth: true,
+        source: {
+          full: async () => {
+            const stale = snapshot();
+            await read;
+            return stale;
+          },
+          partial: async () => snapshot(),
+        },
+      });
+      await settle();
+      await change(session);
+      release();
+      await settle();
+      await settle();
+
+      expect(summary(messages())).toEqual([
+        'NBIRTH 0',
+        'DBIRTH resource-1 1',
+        'DDATA resource-1 2',
+        'DDATA resource-1 3',
+      ]);
+      expect(messages()[3].metrics.get('Value')?.value).toBe(value);
+      await session.stop();
+    });
+
+    it('keeps the sequence valid when the values cross 255', async () => {
+      const ids = Array.from({ length: 200 }, (_, i) => `resource-${i}`);
+      const { session, messages } = start({
+        publishValuesAfterBirth: true,
+        source: { full: async () => full(ids), partial: async () => full(ids) },
+      });
+      await settle();
+      await settle();
+
+      const received = messages();
+      expect(received).toHaveLength(1 + 200 + 1 + 200);
+      expect(received.map((message) => message.seq)).toEqual(received.map((_, i) => i % 256));
+      expect(received[256]).toMatchObject({ type: 'DDATA', device: 'resource-54', seq: 0 });
+      await session.stop();
+    });
+
+    it('sends nothing more when stopped during the values, but the NDEATH', async () => {
+      const client = new FakeClient();
+      client.hold = (topic) => (topic.includes('/NDATA/') ? new Promise<void>(() => undefined) : undefined);
+      const { session, messages } = start({
+        client,
+        publishValuesAfterBirth: true,
+        source: { full: async () => full(['resource-1']), partial: async () => full([]) },
+      });
+      await settle();
+
+      await session.stop();
+
+      expect(messages().map((message) => message.type)).toEqual(['NBIRTH', 'DBIRTH', 'NDEATH']);
+      expect(session.status.lastBirthAt).toBeNull();
+    });
+
+    describe('with a wait before the values', () => {
+      // Fake timers: the wait ends only when a test advances the clock past it.
+      const wait = 60_000;
+      const tick = () => jest.advanceTimersByTimeAsync(5);
+      const pastWait = () => jest.advanceTimersByTimeAsync(wait + 5);
+
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it('sends the values only after the wait, and a change marked during it after them', async () => {
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await tick();
+        expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1']);
+        expect(session.status.state).not.toBe('connected');
+
+        value += 1;
+        session.markDirty({ ...emptyDirty(), resourceIds: new Set([1]) });
+        await tick();
+        expect(messages()).toHaveLength(2);
+        await jest.advanceTimersByTimeAsync(wait - 100);
+        expect(messages()).toHaveLength(2);
+        await pastWait();
+
+        expect(summary(messages())).toEqual([
+          'NBIRTH 0',
+          'DBIRTH resource-1 1',
+          'DDATA resource-1 2',
+          'DDATA resource-1 3',
+        ]);
+        expect(messages()[3].metrics.get('Value')?.value).toBe(value);
+        expect(session.status.state).toBe('connected');
+        await session.stop();
+      });
+
+      it('does not wait after a rebirth on the same connection', async () => {
+        const { client, session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await tick();
+        await pastWait();
+        client.published.length = 0;
+
+        session.rebirth();
+        await tick();
+
+        expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1', 'DDATA resource-1 2']);
+        await session.stop();
+      });
+
+      it('answers a rebirth requested during the wait with a full birth right after the values', async () => {
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await tick();
+        expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1']);
+
+        session.rebirth();
+        await tick();
+        expect(messages()).toHaveLength(2);
+        await pastWait();
+
+        expect(summary(messages())).toEqual([
+          'NBIRTH 0',
+          'DBIRTH resource-1 1',
+          'DDATA resource-1 2',
+          'NBIRTH 0',
+          'DBIRTH resource-1 1',
+          'DDATA resource-1 2',
+        ]);
+        await session.stop();
+      });
+
+      it('ends the wait when stopped and sends only the NDEATH after the births', async () => {
+        const { session, messages } = start({ publishValuesAfterBirth: true, birthValuesDelayMs: wait });
+        await tick();
+
+        await session.stop();
+        await tick();
+
+        expect(messages().map((message) => message.type)).toEqual(['NBIRTH', 'DBIRTH', 'NDEATH']);
+        expect(session.status.lastBirthAt).toBeNull();
+      });
+    });
+
+    it('sends only the births when switched off', async () => {
+      const { session, messages } = start({
+        publishValuesAfterBirth: false,
+        source: { full: async () => full(['resource-1']), partial: async () => full(['resource-1']) },
+      });
+      await settle();
+      session.rebirth();
+      await settle();
+
+      expect(summary(messages())).toEqual(['NBIRTH 0', 'DBIRTH resource-1 1', 'NBIRTH 0', 'DBIRTH resource-1 1']);
       await session.stop();
     });
   });

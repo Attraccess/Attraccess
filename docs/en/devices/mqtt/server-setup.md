@@ -1,4 +1,5 @@
 # MQTT Server Setup
+
 <!-- llms-description: How to add and test an MQTT broker connection in Attraccess, including common brokers, multiple servers and connection status. -->
 
 This guide explains how to connect Attraccess to an MQTT broker so you can use MQTT in your automation flows.
@@ -18,14 +19,14 @@ Before you begin, you need:
 3. Click **Add Server**
 4. Enter the connection details:
 
-| Field | Description | Example |
-|-------|-------------|---------|
-| **Name** | A descriptive name for this connection | `Production Broker` |
-| **Host** | Hostname or IP address of the MQTT broker | `mqtt.example.com` |
-| **Port** | MQTT port | `1883` (default) or `8883` (TLS) |
-| **Username** | Login username (if required) | `attraccess` |
-| **Password** | Login password (if required) | |
-| **Use TLS** | Enable encrypted connection | Recommended for production |
+| Field        | Description                               | Example                          |
+| ------------ | ----------------------------------------- | -------------------------------- |
+| **Name**     | A descriptive name for this connection    | `Production Broker`              |
+| **Host**     | Hostname or IP address of the MQTT broker | `mqtt.example.com`               |
+| **Port**     | MQTT port                                 | `1883` (default) or `8883` (TLS) |
+| **Username** | Login username (if required)              | `attraccess`                     |
+| **Password** | Login password (if required)              |                                  |
+| **Use TLS**  | Enable encrypted connection               | Recommended for production       |
 
 5. Click **Save**
 
@@ -46,11 +47,11 @@ After adding a server, you can test whether Attraccess can connect:
 
 Here are some popular MQTT brokers you can use with Attraccess:
 
-| Broker | Description | Default Port |
-|--------|-------------|-------------|
-| **Mosquitto** | Lightweight, open-source broker. Easy to set up with Docker | `1883` |
-| **RabbitMQ** | Full-featured message broker with MQTT plugin | `1883` |
-| **HiveMQ** | Enterprise MQTT broker with a free community edition | `1883` |
+| Broker        | Description                                                 | Default Port |
+| ------------- | ----------------------------------------------------------- | ------------ |
+| **Mosquitto** | Lightweight, open-source broker. Easy to set up with Docker | `1883`       |
+| **RabbitMQ**  | Full-featured message broker with MQTT plugin               | `1883`       |
+| **HiveMQ**    | Enterprise MQTT broker with a free community edition        | `1883`       |
 
 ### Mosquitto with Docker
 
@@ -61,7 +62,7 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     ports:
-      - "1883:1883"
+      - '1883:1883'
     volumes:
       - mosquitto-data:/mosquitto/data
       - mosquitto-config:/mosquitto/config
@@ -84,6 +85,12 @@ rabbitmq-plugins enable rabbitmq_mqtt
 
 RabbitMQ then accepts MQTT connections on port `1883` by default.
 
+For the [SCADA feed](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker), also switch on the plugin's Sparkplug mode in `rabbitmq.conf` and restart RabbitMQ; otherwise `spBv1.0/...` topics arrive as `spBv1/0/...`. On a broker already in use, read the [note on AMQP routing keys](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker) first:
+
+```ini
+mqtt.sparkplug = true
+```
+
 ## Multiple Servers
 
 You can connect Attraccess to multiple MQTT brokers. This is useful when:
@@ -96,12 +103,12 @@ You can connect Attraccess to multiple MQTT brokers. This is useful when:
 
 The Servers page shows the current connection status for each broker:
 
-| Status | Description |
-|--------|-------------|
-| **Connected** | Attraccess is connected to the broker |
+| Status           | Description                                                        |
+| ---------------- | ------------------------------------------------------------------ |
+| **Connected**    | Attraccess is connected to the broker                              |
 | **Disconnected** | No active connection -- check configuration or broker availability |
-| **Connecting** | Attraccess is attempting to connect |
-| **Error** | Connection failed -- see error details for more information |
+| **Connecting**   | Attraccess is attempting to connect                                |
+| **Error**        | Connection failed -- see error details for more information        |
 
 ## Managing RabbitMQ from Attraccess
 
@@ -109,12 +116,12 @@ With the **RabbitMQ plugin** installed, an MQTT server that Attraccess detects a
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| Connection refused | Verify the host and port are correct. Check that the broker is running |
-| Authentication failed | Double-check the username and password |
-| Timeout | Ensure the broker is reachable from the Attraccess server (check firewalls) |
-| TLS errors | Verify your TLS configuration and certificates |
+| Problem               | Solution                                                                    |
+| --------------------- | --------------------------------------------------------------------------- |
+| Connection refused    | Verify the host and port are correct. Check that the broker is running      |
+| Authentication failed | Double-check the username and password                                      |
+| Timeout               | Ensure the broker is reachable from the Attraccess server (check firewalls) |
+| TLS errors            | Verify your TLS configuration and certificates                              |
 
 ## See Also
 

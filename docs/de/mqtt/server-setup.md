@@ -1,4 +1,5 @@
 # MQTT-Server einrichten
+
 <!-- llms-description: So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server. -->
 
 Diese Anleitung erklaert, wie Sie Attraccess mit einem MQTT-Broker verbinden, um MQTT in Ihren Automatisierungs-Flows nutzen zu koennen.
@@ -18,14 +19,14 @@ Bevor Sie beginnen, benoetigen Sie:
 3. Klicken Sie auf **Server hinzufuegen**
 4. Geben Sie die Verbindungsdetails ein:
 
-| Feld | Beschreibung | Beispiel |
-|------|-------------|---------|
-| **Name** | Ein beschreibender Name fuer diese Verbindung | `Produktions-Broker` |
-| **Host** | Hostname oder IP-Adresse des MQTT-Brokers | `mqtt.example.com` |
-| **Port** | MQTT-Port | `1883` (Standard) oder `8883` (TLS) |
-| **Benutzername** | Anmelde-Benutzername (falls erforderlich) | `attraccess` |
-| **Passwort** | Anmelde-Passwort (falls erforderlich) | |
-| **TLS verwenden** | Verschluesselte Verbindung aktivieren | Fuer Produktionsumgebungen empfohlen |
+| Feld              | Beschreibung                                  | Beispiel                             |
+| ----------------- | --------------------------------------------- | ------------------------------------ |
+| **Name**          | Ein beschreibender Name fuer diese Verbindung | `Produktions-Broker`                 |
+| **Host**          | Hostname oder IP-Adresse des MQTT-Brokers     | `mqtt.example.com`                   |
+| **Port**          | MQTT-Port                                     | `1883` (Standard) oder `8883` (TLS)  |
+| **Benutzername**  | Anmelde-Benutzername (falls erforderlich)     | `attraccess`                         |
+| **Passwort**      | Anmelde-Passwort (falls erforderlich)         |                                      |
+| **TLS verwenden** | Verschluesselte Verbindung aktivieren         | Fuer Produktionsumgebungen empfohlen |
 
 5. Klicken Sie auf **Speichern**
 
@@ -46,11 +47,11 @@ Nach dem Hinzufuegen eines Servers koennen Sie testen, ob Attraccess eine Verbin
 
 Hier sind einige beliebte MQTT-Broker, die Sie mit Attraccess verwenden koennen:
 
-| Broker | Beschreibung | Standard-Port |
-|--------|-------------|--------------|
-| **Mosquitto** | Leichtgewichtiger, quelloffener Broker. Einfach mit Docker einzurichten | `1883` |
-| **RabbitMQ** | Voll ausgestatteter Message-Broker mit MQTT-Plugin | `1883` |
-| **HiveMQ** | Enterprise-MQTT-Broker mit kostenloser Community Edition | `1883` |
+| Broker        | Beschreibung                                                            | Standard-Port |
+| ------------- | ----------------------------------------------------------------------- | ------------- |
+| **Mosquitto** | Leichtgewichtiger, quelloffener Broker. Einfach mit Docker einzurichten | `1883`        |
+| **RabbitMQ**  | Voll ausgestatteter Message-Broker mit MQTT-Plugin                      | `1883`        |
+| **HiveMQ**    | Enterprise-MQTT-Broker mit kostenloser Community Edition                | `1883`        |
 
 ### Mosquitto mit Docker
 
@@ -61,7 +62,7 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     ports:
-      - "1883:1883"
+      - '1883:1883'
     volumes:
       - mosquitto-data:/mosquitto/data
       - mosquitto-config:/mosquitto/config
@@ -84,6 +85,12 @@ rabbitmq-plugins enable rabbitmq_mqtt
 
 RabbitMQ akzeptiert dann MQTT-Verbindungen standardmaessig auf Port `1883`.
 
+Für den [SCADA-Feed](mqtt/sparkplug-b.md#rabbitmq-als-broker) schalten Sie zusätzlich den Sparkplug-Modus des Plugins in `rabbitmq.conf` ein und starten RabbitMQ neu; sonst kommen `spBv1.0/...`-Topics als `spBv1/0/...` an. Auf einem Broker, der schon genutzt wird, lesen Sie vorher den [Hinweis zu AMQP-Routing-Keys](mqtt/sparkplug-b.md#rabbitmq-als-broker):
+
+```ini
+mqtt.sparkplug = true
+```
+
 ## Mehrere Server
 
 Sie koennen Attraccess mit mehreren MQTT-Brokern verbinden. Dies ist nuetzlich, wenn:
@@ -96,12 +103,12 @@ Sie koennen Attraccess mit mehreren MQTT-Brokern verbinden. Dies ist nuetzlich, 
 
 Die Server-Seite zeigt den aktuellen Verbindungsstatus fuer jeden Broker:
 
-| Status | Beschreibung |
-|--------|-------------|
-| **Verbunden** | Attraccess ist mit dem Broker verbunden |
-| **Getrennt** | Keine aktive Verbindung -- pruefen Sie die Konfiguration oder die Verfuegbarkeit des Brokers |
-| **Verbindungsaufbau** | Attraccess versucht, eine Verbindung herzustellen |
-| **Fehler** | Verbindung fehlgeschlagen -- siehe Fehlerdetails fuer weitere Informationen |
+| Status                | Beschreibung                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------- |
+| **Verbunden**         | Attraccess ist mit dem Broker verbunden                                                      |
+| **Getrennt**          | Keine aktive Verbindung -- pruefen Sie die Konfiguration oder die Verfuegbarkeit des Brokers |
+| **Verbindungsaufbau** | Attraccess versucht, eine Verbindung herzustellen                                            |
+| **Fehler**            | Verbindung fehlgeschlagen -- siehe Fehlerdetails fuer weitere Informationen                  |
 
 ## RabbitMQ aus Attraccess verwalten
 
@@ -109,12 +116,12 @@ Mit dem installierten **RabbitMQ-Plugin** zeigt ein MQTT-Server, den Attraccess 
 
 ## Fehlerbehebung
 
-| Problem | Loesung |
-|---------|---------|
-| Verbindung abgelehnt | Ueberpruefen Sie, ob Host und Port korrekt sind. Stellen Sie sicher, dass der Broker laeuft |
-| Authentifizierung fehlgeschlagen | Ueberpruefen Sie Benutzername und Passwort |
-| Zeitueberschreitung | Stellen Sie sicher, dass der Broker vom Attraccess-Server aus erreichbar ist (Firewalls pruefen) |
-| TLS-Fehler | Ueberpruefen Sie Ihre TLS-Konfiguration und Zertifikate |
+| Problem                          | Loesung                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Verbindung abgelehnt             | Ueberpruefen Sie, ob Host und Port korrekt sind. Stellen Sie sicher, dass der Broker laeuft      |
+| Authentifizierung fehlgeschlagen | Ueberpruefen Sie Benutzername und Passwort                                                       |
+| Zeitueberschreitung              | Stellen Sie sicher, dass der Broker vom Attraccess-Server aus erreichbar ist (Firewalls pruefen) |
+| TLS-Fehler                       | Ueberpruefen Sie Ihre TLS-Konfiguration und Zertifikate                                          |
 
 ## Siehe auch
 

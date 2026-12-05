@@ -37,4 +37,5 @@ export const defaultFeedSettings = (edgeNodeId: string): ScadaFeedSettings => ({
   categories: allCategories(),
   pluginCategories: {},
   personalData: ScadaPersonalData.OFF,
+  publishValuesAfterBirth: true,
 });

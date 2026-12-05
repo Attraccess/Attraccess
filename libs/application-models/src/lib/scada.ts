@@ -51,6 +51,8 @@ export interface ScadaFeedRecord {
   personalData: ScadaPersonalData;
   /** Raised by every change of `personalData` or `enabled`, so values plugins wrote before never count again. */
   personalDataRevision: number;
+  /** After each birth, the current values go out once more as NDATA/DDATA, for hosts that ignore birth values. */
+  publishValuesAfterBirth: boolean;
   pseudonymSecret: string;
   /** Birth/death sequence of the last connection; -1 before the first one. */
   bdSeq: number;
@@ -61,7 +63,14 @@ export interface ScadaFeedRecord {
 
 export type ScadaFeedSettings = Pick<
   ScadaFeedRecord,
-  'enabled' | 'groupId' | 'edgeNodeId' | 'primaryHostId' | 'categories' | 'pluginCategories' | 'personalData'
+  | 'enabled'
+  | 'groupId'
+  | 'edgeNodeId'
+  | 'primaryHostId'
+  | 'categories'
+  | 'pluginCategories'
+  | 'personalData'
+  | 'publishValuesAfterBirth'
 >;
 
 /** Sparkplug B data types Attraccess and its plugins publish. */

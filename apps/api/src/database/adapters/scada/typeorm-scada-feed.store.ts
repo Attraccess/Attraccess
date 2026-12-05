@@ -16,6 +16,7 @@ function toRecord(row: ScadaFeed): ScadaFeedRecord {
     pluginCategories: row.pluginCategories,
     personalData: row.personalData,
     personalDataRevision: row.personalDataRevision,
+    publishValuesAfterBirth: row.publishValuesAfterBirth,
     pseudonymSecret: row.pseudonymSecret,
     bdSeq: row.bdSeq,
     revision: row.revision,

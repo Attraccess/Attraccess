@@ -24,6 +24,7 @@ import { ScadaFeedPersonalDataRevision1796600000002 } from './1796600000002-scad
 import { BillingManagerReportsExport1796600000003 } from './1796600000003-billing-manager-reports-export';
 import { ResourceHealthNotificationGrace1796700000000 } from './1796700000000-resource-health-notification-grace';
 import { MaintenanceCompletedBackfill1796700000001 } from './1796700000001-maintenance-completed-backfill';
+import { ScadaFeedPublishValuesAfterBirth1796700000002 } from './1796700000002-scada-feed-publish-values-after-birth';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -53,4 +54,5 @@ export const postgresMigrations = [
   BillingManagerReportsExport1796600000003,
   ResourceHealthNotificationGrace1796700000000,
   MaintenanceCompletedBackfill1796700000001,
+  ScadaFeedPublishValuesAfterBirth1796700000002,
 ];

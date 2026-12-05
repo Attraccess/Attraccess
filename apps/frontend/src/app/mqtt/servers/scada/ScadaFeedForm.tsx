@@ -1,4 +1,4 @@
-import { Form, Spinner } from '@heroui/react';
+import { Checkbox, Description, Form, Spinner } from '@heroui/react';
 import {
   Button,
   ConfirmableButton,
@@ -163,6 +163,20 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
           </div>
         )}
       </div>
+
+      <Checkbox
+        isSelected={form.publishValuesAfterBirth ?? true}
+        onChange={(publishValuesAfterBirth) => change({ publishValuesAfterBirth })}
+        data-cy="scada-feed-publish-values-after-birth"
+      >
+        <Checkbox.Content>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          {t('publishValuesAfterBirth')}
+        </Checkbox.Content>
+        <Description>{t('publishValuesAfterBirthDescription')}</Description>
+      </Checkbox>
 
       <div className="flex justify-end">
         <Button

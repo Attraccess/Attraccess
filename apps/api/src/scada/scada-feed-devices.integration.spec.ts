@@ -55,7 +55,12 @@ describe('SCADA feed devices on a real broker', () => {
 
     const added = await t.source.getRepository(Resource).save({ name: 'Lathe', type: ResourceType.Machine });
     instance.manager.changed({ kind: 'resource', ids: [added.id] });
-    expect((await t.host.next('DBIRTH', `resource-${added.id}`)).metrics.get('Info/Name')?.value).toBe('Lathe');
+    const newBirth = await t.host.next('DBIRTH', `resource-${added.id}`);
+    expect(newBirth.metrics.get('Info/Name')?.value).toBe('Lathe');
+    // Directly after it, its values as data.
+    const newValues = await t.host.next('DDATA', `resource-${added.id}`);
+    expect(t.host.messages.indexOf(newValues)).toBe(t.host.messages.indexOf(newBirth) + 1);
+    expect(valuesOf(newValues)).toEqual(valuesOf(newBirth));
 
     const meter = await t.source.getRepository(ResourceMeter).save({ resourceId: t.resourceId, name: 'Energy kWh' });
     instance.manager.changed({ kind: 'resource', ids: [t.resourceId] });
@@ -63,6 +68,9 @@ describe('SCADA feed devices on a real broker', () => {
     const reborn = await t.host.next('DBIRTH', `resource-${t.resourceId}`);
     expect(reborn.metrics.get(`Meter/${meter.id}/Name`)?.value).toBe('Energy kWh');
     expectTypes(reborn, RESOURCE_METRICS);
+    const rebornValues = await t.host.next('DDATA', `resource-${t.resourceId}`);
+    expect(t.host.messages.indexOf(rebornValues)).toBe(t.host.messages.indexOf(reborn) + 1);
+    expect(valuesOf(rebornValues)).toEqual(valuesOf(reborn));
 
     await t.source.getRepository(Resource).softDelete(added.id);
     instance.manager.changed({ kind: 'resource', ids: [added.id] });
@@ -80,6 +88,11 @@ describe('SCADA feed devices on a real broker', () => {
     const birth = await t.host.next('DBIRTH', `reader-${reader.id}`);
     expect(birth.metrics.get('Online')?.value).toBe(false);
     expectTypes(birth, READER_METRICS);
+    // Its values follow, in the birth of the node or after a birth of its own.
+    await eventually(
+      () => t.host.messages.some((m) => m.type === 'DDATA' && m.device === `reader-${reader.id}`),
+      'the values of the reader',
+    );
     const other = t.start(await t.valkeyCluster('b'));
     await other.manager.refresh();
     t.host.skip();
@@ -144,7 +157,11 @@ describe('SCADA feed devices on a real broker', () => {
     /** Any message, of any device, whose bytes hold a part of the person's name. */
     const naming = (message: Received) =>
       ['Zebulon', 'Quixote', 'zed.secretuser'].some((part) => message.raw.includes(part));
-    await eventually(() => t.host.messages.some((m) => m.device === device && named(m)), 'the name');
+    // Data, not the birth: the values that follow a birth may carry the name too.
+    await eventually(
+      () => t.host.messages.some((m) => m.type === 'DDATA' && m.device === device && named(m)),
+      'the name',
+    );
     const [stale] = written.at(-1) as PluginScadaFeed[];
     t.host.skip();
 
@@ -152,8 +169,12 @@ describe('SCADA feed devices on a real broker', () => {
     // A write for the setting the feed no longer has is dropped.
     await scada.setPersonal(stale, target, { Holder: 'booked by Zebulon' });
     const code = pseudonym('secret', t.userId);
+    // Data again, not the birth: otherwise the values that follow it would land among the Off messages below.
     await eventually(
-      () => t.host.messages.some((m) => m.metrics.get('Holder')?.value === `booked by ${code}`),
+      () =>
+        t.host.messages.some(
+          (m) => m.type === 'DDATA' && m.device === device && m.metrics.get('Holder')?.value === `booked by ${code}`,
+        ),
       'the pseudonym',
     );
     expect(t.host.unread.filter(named)).toEqual([]);
@@ -221,6 +242,8 @@ describe('SCADA feed devices on a real broker', () => {
     });
     await t.host.next('DDEATH', press);
     expect(valuesOf(await t.host.next('DBIRTH', press))).toEqual({ Online: true, Force: 14, Strokes: null });
+    // Nulls go out as data too.
+    expect(valuesOf(await t.host.next('DDATA', press))).toEqual({ Online: true, Force: 14, Strokes: null });
 
     // The plugin removes the device: it dies.
     t.host.skip();
@@ -237,6 +260,7 @@ describe('SCADA feed devices on a real broker', () => {
       ['DDEATH', oven],
       ['DDEATH', resource],
       ['DBIRTH', resource],
+      ['DDATA', resource],
     ]);
     expect([...reborn.metrics.keys()].filter((name) => name.startsWith('Plugins/'))).toEqual([]);
     await sleep(400);

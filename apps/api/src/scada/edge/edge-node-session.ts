@@ -44,6 +44,18 @@ export interface EdgeNodeSessionOptions {
   logger: LoggerService;
   /** Changes of this long a window go out together. */
   coalesceMs: number;
+  /**
+   * After every NBIRTH and DBIRTH, the same values go out once more as NDATA and DDATA, for hosts (WAGO VC Hub) that
+   * take only the metric definitions from births. Off by default here; feeds turn it on.
+   */
+  publishValuesAfterBirth?: boolean;
+  /**
+   * On a new connection, the values wait this long after the births. WAGO VC Hub drops data that comes too soon after
+   * the births of a node that was offline (2 s was not enough in tests, 6 s was); a rebirth on an open connection needs
+   * no wait. Changes in the meantime go out after the values, and the session reports `connected` only once the values
+   * are out. Feeds use `ScadaTiming.birthValuesDelayMs`.
+   */
+  birthValuesDelayMs: number;
   /** Rebirth requests within this long after the last rebirth they caused wait for its end. Defaults to 2 s. */
   rebirthMinIntervalMs?: number;
   /** State, birth or error changed. */
@@ -110,6 +122,10 @@ export class EdgeNodeSession {
   private readonly devices = new Map<string, MetricSet>();
   private pending = emptyDirty();
   private flushTimer: NodeJS.Timeout | null = null;
+  /** A birth of this connection completed: later births send their values without waiting. */
+  private bornBefore = false;
+  /** Ends the wait before the values after births early, when the session stops. */
+  private endValuesWait: (() => void) | null = null;
   private birthQueued = false;
   private readonly host: PrimaryHostState | null;
   private readonly state: EdgeNodeSessionStatus;
@@ -352,12 +368,48 @@ export class EdgeNodeSession {
     for (const [deviceId, metrics] of snapshot.devices) {
       if (metrics) await this.publishDevice('DBIRTH', deviceId, [...metrics.values()], metrics);
     }
+    await this.publishBirthValues(snapshot);
     if (this.stopped) return;
     this.born = true;
+    this.bornBefore = true;
     this.state.lastBirthAt = new Date();
     this.state.lastError = null;
     this.setState('connected');
     this.scheduleFlush();
+  }
+
+  private waitBeforeValues(): Promise<void> {
+    const ms = this.options.birthValuesDelayMs;
+    if (ms <= 0 || this.stopped) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.endValuesWait?.(), ms);
+      timer.unref?.();
+      this.endValuesWait = () => {
+        clearTimeout(timer);
+        this.endValuesWait = null;
+        resolve();
+      };
+    });
+  }
+
+  /**
+   * While switched on, the values of the births just sent, as data: node metrics without bdSeq, then each device in
+   * birth order. The first birth of a connection waits before them.
+   */
+  private async publishBirthValues(snapshot: ScadaSnapshot): Promise<void> {
+    if (!this.options.publishValuesAfterBirth) return;
+    if (!this.bornBefore) await this.waitBeforeValues();
+    if (this.stopped) return;
+    if (snapshot.node.size) await this.publish(nodeTopic(this.options.address, 'NDATA'), [...snapshot.node.values()]);
+    for (const [deviceId, metrics] of snapshot.devices) {
+      if (metrics) await this.publishDeviceValues(deviceId, [...metrics.values()]);
+    }
+  }
+
+  /** A device's values right after its DBIRTH, while switched on. Sends nothing once the session stopped. */
+  private async publishDeviceValues(deviceId: string, metrics: SparkplugMetric[]): Promise<void> {
+    if (!this.options.publishValuesAfterBirth || !metrics.length) return;
+    await this.publish(deviceTopic(this.options.address, 'DDATA', deviceId), metrics);
   }
 
   private scheduleFlush(): void {
@@ -410,6 +462,7 @@ export class EdgeNodeSession {
       if (change.kind === 'death' || change.kind === 'rebirth') await this.publishDevice('DDEATH', deviceId, []);
       if (change.kind === 'birth' || change.kind === 'rebirth') {
         await this.publishDevice('DBIRTH', deviceId, change.metrics, next as MetricSet);
+        await this.publishDeviceValues(deviceId, change.metrics);
       } else if (change.kind === 'data') {
         await this.publishDevice('DDATA', deviceId, change.metrics, next as MetricSet);
       }
@@ -471,6 +524,7 @@ export class EdgeNodeSession {
   private clearTimers(): void {
     if (this.flushTimer) clearTimeout(this.flushTimer);
     if (this.rebirthTimer) clearTimeout(this.rebirthTimer);
+    this.endValuesWait?.();
     this.flushTimer = null;
     this.rebirthTimer = null;
   }

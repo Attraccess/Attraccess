@@ -9,6 +9,8 @@ export interface ScadaTiming {
   statusHeartbeatMs: number;
   reconnectMinMs: number;
   reconnectMaxMs: number;
+  /** On a new connection, the values after births wait this long after the births (see `EdgeNodeSessionOptions`). */
+  birthValuesDelayMs: number;
 }
 
 export const SCADA_TIMING_DEFAULTS: ScadaTiming = {
@@ -18,6 +20,7 @@ export const SCADA_TIMING_DEFAULTS: ScadaTiming = {
   statusHeartbeatMs: 10_000,
   reconnectMinMs: 1_000,
   reconnectMaxMs: 30_000,
+  birthValuesDelayMs: 10_000,
 };
 
 /** A status older than this has no publishing instance behind it any more. */

@@ -81,7 +81,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [MQTT Server Setup](https://docs.attraccess.org/en/devices/mqtt/server-setup.md): How to add and test an MQTT broker connection in Attraccess, including common brokers, multiple servers and connection status.
 - [MQTT Message Explorer](https://docs.attraccess.org/en/devices/mqtt/message-explorer.md): How to watch live MQTT messages and publish test messages for any configured MQTT server, who may use the explorer and where to find it.
 - [MQTT Examples](https://docs.attraccess.org/en/devices/mqtt/examples.md): Practical MQTT examples: relay power control, receiving sensor data and using MQTT in flows for resource usage events.
-- [SCADA feed (Sparkplug B)](https://docs.attraccess.org/en/devices/mqtt/sparkplug-b.md): How to publish the live state of all resources to SCADA systems such as WAGO VC Hub or Ignition as a Sparkplug B edge node, with the full metric reference and its stability policy.
+- [SCADA feed (Sparkplug B)](https://docs.attraccess.org/en/devices/mqtt/sparkplug-b.md): How to publish the live state of all resources as a Sparkplug B edge node and set up RabbitMQ and WAGO VC Hub for it, with the metric reference.
 
 ## English: Billing
 - [Overview](https://docs.attraccess.org/en/billing/overview.md): Introduces billing: how credits are deducted for resource usage, the credit system, payment integration and required permission.
@@ -245,7 +245,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Server einrichten](https://docs.attraccess.org/de/mqtt/server-setup.md): So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server.
 - [Nachrichten-Explorer](https://docs.attraccess.org/de/mqtt/message-explorer.md): Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden.
 - [Beispiele](https://docs.attraccess.org/de/mqtt/examples.md): Praktische MQTT-Beispiele: Maschinensteuerung über Relais, Sensordaten empfangen und MQTT in Flows für Nutzungsereignisse.
-- [SCADA-Feed (Sparkplug B)](https://docs.attraccess.org/de/mqtt/sparkplug-b.md): So veröffentlichen Sie den aktuellen Zustand aller Ressourcen als Sparkplug-B-Edge-Node für SCADA-Systeme wie WAGO VC Hub oder Ignition, mit vollständiger Metrik-Referenz und Stabilitätsregeln.
+- [SCADA-Feed (Sparkplug B)](https://docs.attraccess.org/de/mqtt/sparkplug-b.md): So veröffentlichen Sie den Zustand aller Ressourcen als Sparkplug-B-Edge-Node, richten RabbitMQ und WAGO VC Hub dafür ein und finden alle Metriken.
 
 ## Deutsch: Abrechnung
 - [Überblick](https://docs.attraccess.org/de/billing/overview.md): Stellt die Abrechnung vor: Credits werden bei Ressourcennutzung abgezogen; Credit-System, Zahlungsintegration und nötige Berechtigung.
