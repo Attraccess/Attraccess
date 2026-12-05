@@ -150,21 +150,21 @@ Jeder Endpoint hat pro Zustandsschlüssel wie `onOff.onOff` eine Zeile, die an O
 
 `GET /matter/endpoints/:id/state` liefert `{ endpointRef, states: [...], capabilities: [...] }`. `capabilities` enthält die zugeordneten [Standardprofile](plugins/matter/profiles.md) des Endpoints mit normalisierten Werten und Einheiten. `states` hat einen Eintrag pro Zustandsschlüssel mit diesen Feldern:
 
-| Feld                     | Bedeutung                                                                                                                                                                                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`               | `<cluster>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                     |
-| `reported`               | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                            |
-| `freshness`              | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                |
-| `staleAfterMs`           | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                           |
-| `requested`              | Der angeforderte Wert, wann, von wem, mit Request-ID und Korrelations-ID                                                                                                                                |
-| `command`                | `none`, `requested`, `accepted`, `reported` (bestätigt), `uncertain` oder `failed`, mit den Zeiten für angenommen und gemeldet                                                                          |
-| `confirmed`              | `true` nur, wenn **nach** der Anforderung eine Meldung mit dem angeforderten Wert eintraf, diese Meldung den angenommenen Befehl abgeschlossen hat und seitdem keine externe Zustandsänderung stattfand |
-| `externalChange`         | Eine Meldung, die vom letzten Wert abweicht, während kein Befehl unterwegs war (`requested` oder `accepted`), auch nachdem ein Befehl abgeschlossen ist                                                 |
-| `fault`                  | Störungscode, Meldung und Zeit; wird von der nächsten guten Meldung gelöscht                                                                                                                            |
-| `changedWhileUnobserved` | `{ at }`, wenn ein Abgleich den Wert nach einer unbeobachteten Zeit verändert vorfand (siehe [Wiederherstellung](#wiederherstellung-nach-unbeobachteter-zeit)), sonst `null`                            |
-| `uncertainActuation`     | `true`, solange der Befehl `uncertain` ist                                                                                                                                                              |
+| Feld                     | Bedeutung                                                                                                                                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stateKey`               | `<cluster>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                     |
+| `reported`               | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                                            |
+| `freshness`              | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                                |
+| `staleAfterMs`           | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                                           |
+| `requested`              | Der angeforderte Wert, wann, von wem, mit Request-ID und Korrelations-ID                                                                                                                                                |
+| `command`                | `none`, `requested`, `accepted`, `reported` (bestätigt), `uncertain` oder `failed`, mit den Zeiten für angenommen und gemeldet                                                                                          |
+| `confirmed`              | `true` nur, wenn **nach** der Anforderung eine Meldung mit dem angeforderten Wert eintraf, diese Meldung den angenommenen Befehl abgeschlossen hat und seitdem keine externe Zustandsänderung stattfand                 |
+| `externalChange`         | Eine Meldung, die vom letzten Wert abweicht, während kein Befehl unterwegs war (`requested` oder `accepted`), auch nachdem ein Befehl abgeschlossen ist; der angeforderte Wert nach einem ungewissen Befehl zählt nicht |
+| `fault`                  | Störungscode, Meldung und Zeit; wird von der nächsten guten Meldung gelöscht                                                                                                                                            |
+| `changedWhileUnobserved` | `{ at }`, wenn ein Abgleich den Wert nach einer unbeobachteten Zeit verändert vorfand (siehe [Wiederherstellung](#wiederherstellung-nach-unbeobachteter-zeit)), sonst `null`                                            |
+| `uncertainActuation`     | `true`, solange der Befehl `uncertain` ist                                                                                                                                                                              |
 
-**Angenommen heißt nie erledigt.** Ein angenommener Befehl bleibt „angenommen“, bis das Gerät den angeforderten Wert meldet. „Nach der Anforderung“ vergleicht die eigene Empfangszeit des Plugins mit der Zeit der Anforderung, eine nachgehende Uhr in Gerät oder Sidecar spielt also keine Rolle. Ein `uncertain`-Befehl bleibt unsicher bis zu einer neuen Anforderung: Eine spätere Meldung aktualisiert den Wert und wird als späte Meldung festgehalten, mehr nicht.
+**Angenommen heißt nie erledigt.** Ein angenommener Befehl bleibt „angenommen“, bis er ein Ergebnis hat: eine passende Meldung, das Bestätigungslesen oder ein Verbindungsverlust bzw. Neustart (siehe [Phasen und Ergebnisse](plugins/matter/data-model.md#phasen-und-ergebnisse)). „Nach der Anforderung“ vergleicht die eigene Empfangszeit des Plugins mit der Zeit der Anforderung, eine nachgehende Uhr in Gerät oder Sidecar spielt also keine Rolle. Ein `uncertain`-Befehl bleibt unsicher bis zu einer neuen Anforderung: Eine spätere Meldung aktualisiert den Wert und wird als späte Meldung festgehalten, mehr nicht.
 
 **Der Abgleich schließt nie einen Befehl ab.** Ein Wert aus einem Abgleich-Snapshot oder aus der ersten Meldung eines neuen Abonnements wurde nicht beim Ändern beobachtet. Er aktualisiert den aktuellen Wert (und kann `changedWhileUnobserved` setzen), bestätigt aber nie einen Befehl, lässt ihn nie fehlschlagen und ist keine späte Meldung.
 
@@ -198,26 +198,26 @@ etwas zu senden; dieselbe ID mit anderem Endpoint, Befehl oder anderen Argumente
 Die Prüfungen laufen in dieser Reihenfolge. Eine Abweisung antwortet `{ "result": "refused", "reason": "…" }`; nichts
 wird gesendet, gespeichert oder protokolliert.
 
-| `reason`                                                | Status | Wann                                                                                                                              |
-| ------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `unknown_endpoint`, `unknown_device`, `unknown_command` | 404    | Endpoint oder Gerät gibt es nicht, oder das Profil hat diesen Befehl nicht                                                        |
-| `invalid_arguments`                                     | 400    | Fehlendes, unbekanntes oder außerhalb der Grenzen liegendes Argument                                                              |
-| `not_claimed`                                           | 409    | Das Gerät ist nicht übernommen                                                                                                    |
-| `unsupported_feature`                                   | 422    | Features oder angenommene Befehle des Geräts schließen ihn aus                                                                    |
-| `device_unreachable`                                    | 409    | Zustand `unreachable`, `faulted`, `detached` oder `unknown`, oder die Bridge meldet `Reachable` false (unbekannt blockiert nicht) |
-| `device_stale`                                          | 409    | Zustand `stale`                                                                                                                   |
-| `sidecar_unavailable`                                   | 503    | Das Plugin ist nicht mit dem Sidecar verbunden                                                                                    |
-| `sidecar_incompatible`                                  | 503    | Der Sidecar bietet keine Befehle an                                                                                               |
-| `confirmation_required`                                 | 409    | Ein Einschaltbefehl ohne `confirm: true`                                                                                          |
-| `command_in_flight`                                     | 409    | Ein anderer Befehl für denselben Zustand dieses Endpoints hat noch kein Ergebnis                                                  |
-| `state_unknown`                                         | 409    | `toggle` ohne aktuellen Ein/Aus-Wert                                                                                              |
+| `reason`                                                | Status | Wann                                                                                                                                                        |
+| ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown_endpoint`, `unknown_device`, `unknown_command` | 404    | Endpoint oder Gerät gibt es nicht, oder das Profil hat diesen Befehl nicht                                                                                  |
+| `invalid_arguments`                                     | 400    | Fehlendes, unbekanntes oder außerhalb der Grenzen liegendes Argument                                                                                        |
+| `not_claimed`                                           | 409    | Das Gerät ist nicht übernommen                                                                                                                              |
+| `unsupported_feature`                                   | 422    | Features oder angenommene Befehle des Geräts schließen ihn aus                                                                                              |
+| `device_unreachable`                                    | 409    | Zustand `unreachable`, `faulted`, `detached` oder `unknown` (bei verbundenem Sidecar), oder die Bridge meldet `Reachable` false (unbekannt blockiert nicht) |
+| `device_stale`                                          | 409    | Zustand `stale`                                                                                                                                             |
+| `sidecar_unavailable`                                   | 503    | Das Plugin ist nicht mit dem Sidecar verbunden                                                                                                              |
+| `sidecar_incompatible`                                  | 503    | Der Sidecar bietet keine Befehle an                                                                                                                         |
+| `confirmation_required`                                 | 409    | Ein Einschaltbefehl ohne `confirm: true`                                                                                                                    |
+| `command_in_flight`                                     | 409    | Ein anderer Befehl für denselben Zustand dieses Endpoints hat noch kein Ergebnis                                                                            |
+| `state_unknown`                                         | 409    | `toggle` ohne aktuellen Ein/Aus-Wert                                                                                                                        |
 
 Eine fehlende Berechtigung antwortet wie bei jeder Route mit `403`.
 
 ### Phasen und Ergebnisse
 
 Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls: `commandId`, `correlationId`,
-`endpointRef`, `profileKey`, `command`, `args`, `requestedValue`, `requestedAt`, `requestedBy`, `phase` (`requested`,
+`endpointRef`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`, `requestedAt`, `requestedBy`, `phase` (`requested`,
 `accepted`, `settled`), `result` (null, solange offen), `reason`, `acceptedAt`, `rejectedStatus`, `rejectedAt`,
 `reportedAt`, `reportedValue`, `timedOutAt`, `lateReport` und `uncertainActuation`. Das POST antwortet, sobald der
 Sidecar geantwortet hat; es wartet nicht auf die Bestätigung.
@@ -227,11 +227,11 @@ Ohne eine liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Lesen ist ni
 
 | `result`                        | Bedeutung                                                                                                                   | Unsichere Ausführung |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| `confirmed`                     | Eine Meldung oder das Bestätigungslesen nach der Annahme zeigt den angeforderten Wert                                       | nein                 |
+| `confirmed`                     | Angenommen; eine Meldung seit der Anforderung oder das Bestätigungslesen zeigt den Wert                                     | nein                 |
 | `rejected`                      | Das Gerät hat ihn abgelehnt, mit seinem Status (`rejectedStatus`, etwa `BUSY`)                                              | nein                 |
 | `not_sent`                      | Nachweislich nie an das Gerät gesendet                                                                                      | nein                 |
 | `contradicted`                  | Angenommen, aber der Wert nach dem Fenster weicht vom angeforderten ab                                                      | nein                 |
-| `unconfirmed`                   | Angenommen, keine passende Meldung, und das Lesen schlug fehl                                                               | ja                   |
+| `unconfirmed`                   | Angenommen, keine passende Meldung; Lesen fehlgeschlagen oder Neustart                                                      | ja                   |
 | `uncertain`                     | Keine Antwort: `reason` ist `timeout`, `sidecar_lost_before_acceptance` oder `interrupted` (Attraccess wurde neu gestartet) | ja                   |
 | `sidecar_lost_after_acceptance` | Angenommen, dann brach die Sidecar-Verbindung vor einer Bestätigung ab                                                      | ja                   |
 
@@ -421,7 +421,7 @@ Sichern Sie vor dem Deinstallieren, was Sie brauchen, und planen Sie ein, die No
 
 ## REST-Endpunkte
 
-Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.read`, jede Änderung `matter.devices.manage` (siehe [Berechtigungen](plugins/matter/permissions.md)). Nur `POST /matter/endpoints/:id/commands` sendet einen Befehl an ein Gerät; er braucht `matter.devices.command-direct` (siehe [Direkte Befehle](#direkte-befehle)).
+Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.read`, jede Änderung an Attraccess-Datensätzen `matter.devices.manage` (siehe [Berechtigungen](plugins/matter/permissions.md)). Nur `POST /matter/endpoints/:id/commands` sendet einen Befehl an ein Gerät; er braucht `matter.devices.command-direct` (siehe [Direkte Befehle](#direkte-befehle)).
 
 | Endpunkt                                                                                 | Zweck                                                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -430,6 +430,9 @@ Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.rea
 | `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | `displayName`, `description`, `location` bearbeiten                                         |
 | `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | Die Aktionen oben                                                                           |
 | `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states, capabilities }`: Zustandseinträge und normalisierte Profilwerte     |
+| `POST /matter/endpoints/:id/commands`                                                    | Direkten Befehl senden (`matter.devices.command-direct`)                                    |
+| `GET /matter/commands/:commandId`                                                        | Ergebnis eines Befehls (`matter.devices.read`)                                              |
+| `POST /matter/endpoints/:id/read`                                                        | Jetzt auslesen (`matter.devices.read`)                                                      |
 | `GET /matter/profiles`                                                                   | Der [Profilkatalog](plugins/matter/profiles.md)                                             |
 | `GET /matter/nodes/:id/health`                                                           | Der Zustand des Nodes (auch Teil von `GET /matter/nodes` und `/nodes/:id`)                  |
 | `GET /matter/nodes/:id/history?cursor=&limit=`                                           | Der Verlauf des Nodes, neueste zuerst, aus dem Audit-Log (503, solange es nicht lesbar ist) |

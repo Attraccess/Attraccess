@@ -150,21 +150,21 @@ Each endpoint has one row per state key such as `onOff.onOff`, updated in place.
 
 `GET /matter/endpoints/:id/state` returns `{ endpointRef, states: [...], capabilities: [...] }`. `capabilities` holds the endpoint's matched [standard profiles](plugins/matter/profiles.md) with normalized values and units. `states` has one entry per state key with these fields:
 
-| Field                    | Meaning                                                                                                                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`               | `<cluster>.<attribute>`, for example `onOff.onOff`                                                                                                                           |
-| `reported`               | The last value, when it was observed and received, where it came from (`subscription_report`, `read`, `command_response`) and its quality                                    |
-| `freshness`              | `fresh`, `stale` or `unknown` (never reported), computed when you read it from `observedAt` and `staleAfterMs`                                                               |
-| `staleAfterMs`           | Milliseconds after `observedAt` at which the value counts as stale: 600000 (10 minutes) by default, or twice the subscription's maximum interval when known                  |
-| `requested`              | The value asked for, when, by whom, with the request ID and correlation ID                                                                                                   |
-| `command`                | `none`, `requested`, `accepted`, `reported` (confirmed), `uncertain` or `failed`, with the accepted and reported times                                                       |
-| `confirmed`              | `true` only when a report equal to the requested value arrived **after** the request, that report resolved the accepted command, and no external state change happened since |
-| `externalChange`         | A report that differs from the last one while no command was in flight (`requested` or `accepted`), also after a command settled                                             |
-| `fault`                  | A fault code, message and time, cleared by the next good report                                                                                                              |
-| `changedWhileUnobserved` | `{ at }` when a reconciliation found the value different after a period nobody observed the device (see [Recovery](#recovery-after-missed-observation)), else `null`         |
-| `uncertainActuation`     | `true` while the command is `uncertain`                                                                                                                                      |
+| Field                    | Meaning                                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stateKey`               | `<cluster>.<attribute>`, for example `onOff.onOff`                                                                                                                                                   |
+| `reported`               | The last value, when it was observed and received, where it came from (`subscription_report`, `read`, `command_response`) and its quality                                                            |
+| `freshness`              | `fresh`, `stale` or `unknown` (never reported), computed when you read it from `observedAt` and `staleAfterMs`                                                                                       |
+| `staleAfterMs`           | Milliseconds after `observedAt` at which the value counts as stale: 600000 (10 minutes) by default, or twice the subscription's maximum interval when known                                          |
+| `requested`              | The value asked for, when, by whom, with the request ID and correlation ID                                                                                                                           |
+| `command`                | `none`, `requested`, `accepted`, `reported` (confirmed), `uncertain` or `failed`, with the accepted and reported times                                                                               |
+| `confirmed`              | `true` only when a report equal to the requested value arrived **after** the request, that report resolved the accepted command, and no external state change happened since                         |
+| `externalChange`         | A report that differs from the last one while no command was in flight (`requested` or `accepted`), also after a command settled; the requested value arriving after an uncertain command is not one |
+| `fault`                  | A fault code, message and time, cleared by the next good report                                                                                                                                      |
+| `changedWhileUnobserved` | `{ at }` when a reconciliation found the value different after a period nobody observed the device (see [Recovery](#recovery-after-missed-observation)), else `null`                                 |
+| `uncertainActuation`     | `true` while the command is `uncertain`                                                                                                                                                              |
 
-**Accepted never means done.** An accepted command is shown as accepted until the device reports the requested value. "After the request" compares the plugin's own receive time with the request time, so a device or sidecar clock running behind does not matter. An `uncertain` command stays uncertain until a new request: a later report updates the value and is recorded as a late report, nothing more.
+**Accepted never means done.** An accepted command is shown as accepted until it has a result: a matching report, the confirmation read, or a lost connection or restart (see [Phases and results](plugins/matter/data-model.md#phases-and-results)). "After the request" compares the plugin's own receive time with the request time, so a device or sidecar clock running behind does not matter. An `uncertain` command stays uncertain until a new request: a later report updates the value and is recorded as a late report, nothing more.
 
 **Reconciliation never resolves a command.** A value from a reconciliation snapshot or from a new subscription's first report was not watched as it changed. It updates the current value (and may set `changedWhileUnobserved`) but never confirms or fails a command and is no late report.
 
@@ -196,26 +196,26 @@ with a different endpoint, command or arguments answers `409 command_id_conflict
 The checks run in this order. A refusal answers `{ "result": "refused", "reason": "…" }`; nothing is sent, stored or
 audited.
 
-| `reason`                                                | Status | When                                                                                                                       |
-| ------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `unknown_endpoint`, `unknown_device`, `unknown_command` | 404    | No such endpoint or device, or the endpoint's profile has no such command                                                  |
-| `invalid_arguments`                                     | 400    | Missing, unknown or out-of-range argument                                                                                  |
-| `not_claimed`                                           | 409    | The device is not claimed                                                                                                  |
-| `unsupported_feature`                                   | 422    | The device's features or accepted commands exclude it                                                                      |
-| `device_unreachable`                                    | 409    | Health `unreachable`, `faulted`, `detached` or `unknown`, or the bridge reports `Reachable` false (unknown does not block) |
-| `device_stale`                                          | 409    | Health `stale`                                                                                                             |
-| `sidecar_unavailable`                                   | 503    | The plugin is not connected to the sidecar                                                                                 |
-| `sidecar_incompatible`                                  | 503    | The sidecar does not offer commands                                                                                        |
-| `confirmation_required`                                 | 409    | A power-on command without `confirm: true`                                                                                 |
-| `command_in_flight`                                     | 409    | Another command for the same state of this endpoint has no result yet                                                      |
-| `state_unknown`                                         | 409    | `toggle` without a current On/Off value                                                                                    |
+| `reason`                                                | Status | When                                                                                                                                                        |
+| ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown_endpoint`, `unknown_device`, `unknown_command` | 404    | No such endpoint or device, or the endpoint's profile has no such command                                                                                   |
+| `invalid_arguments`                                     | 400    | Missing, unknown or out-of-range argument                                                                                                                   |
+| `not_claimed`                                           | 409    | The device is not claimed                                                                                                                                   |
+| `unsupported_feature`                                   | 422    | The device's features or accepted commands exclude it                                                                                                       |
+| `device_unreachable`                                    | 409    | Health `unreachable`, `faulted`, `detached` or `unknown` (while the sidecar is connected), or the bridge reports `Reachable` false (unknown does not block) |
+| `device_stale`                                          | 409    | Health `stale`                                                                                                                                              |
+| `sidecar_unavailable`                                   | 503    | The plugin is not connected to the sidecar                                                                                                                  |
+| `sidecar_incompatible`                                  | 503    | The sidecar does not offer commands                                                                                                                         |
+| `confirmation_required`                                 | 409    | A power-on command without `confirm: true`                                                                                                                  |
+| `command_in_flight`                                     | 409    | Another command for the same state of this endpoint has no result yet                                                                                       |
+| `state_unknown`                                         | 409    | `toggle` without a current On/Off value                                                                                                                     |
 
 A missing permission answers `403` as on every route.
 
 ### Phases and results
 
 The answer (and `GET /matter/commands/:commandId`) is the command's outcome: `commandId`, `correlationId`,
-`endpointRef`, `profileKey`, `command`, `args`, `requestedValue`, `requestedAt`, `requestedBy`, `phase`
+`endpointRef`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`, `requestedAt`, `requestedBy`, `phase`
 (`requested`, `accepted`, `settled`), `result` (null while pending), `reason`, `acceptedAt`, `rejectedStatus`,
 `rejectedAt`, `reportedAt`, `reportedValue`, `timedOutAt`, `lateReport` and `uncertainActuation`. The POST answers as
 soon as the sidecar did; it does not wait for the confirmation.
@@ -225,11 +225,11 @@ one it reads the value **once** from the device (5 seconds). A read is never a s
 
 | `result`                        | Meaning                                                                                                    | Uncertain Actuation |
 | ------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------- |
-| `confirmed`                     | A report or the confirmation read after acceptance shows the requested value                               | no                  |
+| `confirmed`                     | Accepted, and a report since the request, or the confirmation read, shows it                               | no                  |
 | `rejected`                      | The device refused it, with its status (`rejectedStatus`, such as `BUSY`)                                  | no                  |
 | `not_sent`                      | Provably never sent to the device                                                                          | no                  |
 | `contradicted`                  | Accepted, but the value after the window differs from the requested one                                    | no                  |
-| `unconfirmed`                   | Accepted, no matching report, and the read failed                                                          | yes                 |
+| `unconfirmed`                   | Accepted, no matching report, and the read failed or Attraccess restarted                                  | yes                 |
 | `uncertain`                     | No answer: `reason` is `timeout`, `sidecar_lost_before_acceptance` or `interrupted` (Attraccess restarted) | yes                 |
 | `sidecar_lost_after_acceptance` | Accepted, then the sidecar connection dropped before a confirmation                                        | yes                 |
 
@@ -404,7 +404,7 @@ Export what you need before you uninstall, and plan to claim your nodes again af
 
 ## REST endpoints
 
-All endpoints are under `/api/matter/…`. Reading needs `matter.devices.read`, every change needs `matter.devices.manage` (see [Permissions](plugins/matter/permissions.md)). Only `POST /matter/endpoints/:id/commands` sends a command to a device; it needs `matter.devices.command-direct` (see [Direct commands](#direct-commands)).
+All endpoints are under `/api/matter/…`. Reading needs `matter.devices.read`, every change to Attraccess records needs `matter.devices.manage` (see [Permissions](plugins/matter/permissions.md)). Only `POST /matter/endpoints/:id/commands` sends a command to a device; it needs `matter.devices.command-direct` (see [Direct commands](#direct-commands)).
 
 | Endpoint                                                                                 | Purpose                                                                                      |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -413,6 +413,9 @@ All endpoints are under `/api/matter/…`. Reading needs `matter.devices.read`, 
 | `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | Edit `displayName`, `description`, `location`                                                |
 | `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | The actions above                                                                            |
 | `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states, capabilities }`: the state entries and normalized profile values     |
+| `POST /matter/endpoints/:id/commands`                                                    | Send a direct command (`matter.devices.command-direct`)                                      |
+| `GET /matter/commands/:commandId`                                                        | A command's outcome (`matter.devices.read`)                                                  |
+| `POST /matter/endpoints/:id/read`                                                        | Read now (`matter.devices.read`)                                                             |
 | `GET /matter/profiles`                                                                   | The [profile catalogue](plugins/matter/profiles.md)                                          |
 | `GET /matter/nodes/:id/health`                                                           | The node's health (also part of `GET /matter/nodes` and `/nodes/:id`)                        |
 | `GET /matter/nodes/:id/history?cursor=&limit=`                                           | The node's Actuation History, newest first, from the audit log (503 while it cannot be read) |

@@ -32,7 +32,7 @@ ausgeführt.
 | `health`           | Zustand        | Jeder Endpoint                                                                | `state` (Zustand des Nodes), `valueQuality` (die schlechteste Qualität des Endpoints)   |
 
 `GET /matter/profiles` liefert den Katalog in dieser Reihenfolge: für jedes Profil Cluster, Gerätetypen, Features,
-Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse, Übersetzungsschlüssel und
+Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, ihrer Bestätigungspflicht (`confirmation`) und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse, Übersetzungsschlüssel und
 `testedByAttraccess` (die Produkte, mit denen Attraccess es getestet hat).
 
 ### Aktoren sind nie Sicherheitsfunktionen
@@ -107,17 +107,19 @@ und wird mit Beginn und Ende angezeigt.
 ### Befehle
 
 Jedes Profil nennt seine Befehle mit `available` und, wenn nicht verfügbar, `reason`: `feature_missing` (die Features
-des Geräts schließen ihn aus, etwa „An“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
+des Geräts schließen ihn aus, etwa „Ein“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
 Befehle des Endpoints), `not_claimed` oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
-meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; ist das Gerät hinter der Bridge
-weg, endet er als abgelehnt oder ungewiss.
+meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; das Ergebnis hängt dann davon ab,
+was die Bridge antwortet und meldet.
 
-| Profil     | Befehl                 | Argumente                                                           | Angeforderter Wert      | `confirm: true` |
-| ---------- | ---------------------- | ------------------------------------------------------------------- | ----------------------- | --------------- |
-| `onOff`    | `on`                   | keine                                                               | ein                     | ja              |
-| `onOff`    | `off`                  | keine                                                               | aus                     | nein            |
-| `onOff`    | `toggle`               | keine                                                               | das Gegenteil von jetzt | ja              |
-| `dimmable` | `moveToLevelWithOnOff` | `level` (0 bis 254), optional `transitionTime` (0 bis 65534, 0,1 s) | die Stufe (über 0: ein) | ab Stufe 1      |
+| Profil     | Befehl                 | Argumente                 | Angeforderter Wert      | `confirm: true` |
+| ---------- | ---------------------- | ------------------------- | ----------------------- | --------------- |
+| `onOff`    | `on`                   | keine                     | ein                     | ja              |
+| `onOff`    | `off`                  | keine                     | aus                     | nein            |
+| `onOff`    | `toggle`               | keine                     | das Gegenteil von jetzt | ja              |
+| `dimmable` | `moveToLevelWithOnOff` | `level`, `transitionTime` | die Stufe (über 0: ein) | ab Stufe 1      |
+
+`level` liegt zwischen 0 und 254. `transitionTime` ist optional, 0 bis 65534 in Zehntelsekunden.
 
 Ein Gerät, das die Stufe begrenzt (viele Leuchten gehen nie unter 1), endet als `contradicted`. Eine `transitionTime`,
 die länger als das Bestätigungsfenster (10 s) ist, endet ebenfalls als `contradicted`, weil die Stufe noch nicht

@@ -106,7 +106,7 @@ Geräte, die eine Entscheidung brauchen, stehen zuerst und werden erklärt:
 | Archiviert       | In der Liste ausgeblendet, nicht nutzbar.                                                        | **Wiederherstellen**, **Entfernen erzwingen**                                   |
 | Entfernt         | Aus Attraccess entfernt; der Verlauf bleibt erhalten.                                            | –                                                                               |
 
-Nicht übernommene und getrennte Geräte bieten nichts außer diesen Aktionen: keine Testbedienung und keine „Benutzen“-Schaltfläche.
+Nicht übernommene und getrennte Geräte lassen sich nur über diese Aktionen ändern: keine Testbedienung und keine „Benutzen“-Schaltfläche (**Jetzt auslesen** liest nur).
 **Neu verknüpfen** lässt Sie das nicht übernommene Gerät wählen, das das getrennte ersetzt hat. Unterscheiden sich
 Hersteller, Produkt oder Seriennummer, bestätigen Sie das in einem zweiten Schritt. **Entfernen erzwingen** verlangt eine
 Bestätigung, die sagt, dass das Gerät nur aus Attraccess entfernt wird: Es wird nicht auf Werkseinstellungen
@@ -163,7 +163,8 @@ wird nicht gespeichert.
 Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
 Bestätigung, bestätigt, abgelehnt (mit dem Status des Geräts), nicht gesendet, widersprochen, nicht bestätigt, ungewiss
 („kann geschaltet haben oder nicht; wird nicht wiederholt“), eine späte Meldung oder warum der Befehl abgewiesen wurde.
-Kommt keine Antwort, prüft ein erneuter Druck auf dieselbe Taste denselben Befehl; er wird nie zweimal gesendet. Die
+Kommt keine Antwort, wiederholt ein erneuter Druck auf dieselbe Taste die Anfrage mit derselben Befehls-ID: Der Befehl
+wird höchstens einmal gesendet. Hat Attraccess die erste Anfrage nie erhalten, wird er jetzt gesendet. Die
 Ergebnisse beschreibt [Direkte Befehle](plugins/matter/data-model.md#direkte-befehle).
 
 **Jetzt auslesen** (braucht nur `matter.devices.read`, kein Entsperren) liest die Werte des Teils vom Gerät.

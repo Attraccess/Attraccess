@@ -9,7 +9,7 @@ Das Plugin **Matter** ist die Grundlage für die Unterstützung von Matter-Smart
 sich mit einem separaten **Matter-Sidecar**-Prozess, der als Einziger den Matter-Stack ausführt. Ein Administrator
 erstellt und verwaltet in Attraccess die Matter-Fabric, ihre verschlüsselten Backups und die Wiederherstellung. In
 Betrieb genommene Geräte werden mit ihren [Standard-Fähigkeitsprofilen](plugins/matter/profiles.md) (Schalter,
-Sensoren, Batterie, Energie) und normalisierten Werten aufgelistet. Administratoren können **Testbefehle** (Ein, Aus, Umschalten,
+Sensoren, Batterie, Energie) und normalisierten Werten aufgelistet. Benutzer mit `matter.devices.command-direct` können **Testbefehle** (Ein, Aus, Umschalten,
 Dimmstufe) von der Geräteseite oder über die API an ein Gerät senden; siehe
 [Direkte Befehle](plugins/matter/data-model.md#direkte-befehle). Flows können noch keine Befehle senden. Ein/Aus ist
 keine Maschinensicherheitssteuerung.

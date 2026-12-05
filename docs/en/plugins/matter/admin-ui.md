@@ -99,7 +99,7 @@ Devices that need a decision come first and are explained:
 | Archived  | Hidden from the list, not usable.                                                      | **Restore**, **Force remove**                                    |
 | Removed   | Gone from Attraccess; history is kept.                                                 | –                                                                |
 
-Unclaimed and detached devices offer nothing but these actions: no test controls and no "use" button. **Relink** asks you to
+Unclaimed and detached devices change nothing but through these actions: no test controls and no "use" button (**Read now** only reads). **Relink** asks you to
 choose the unclaimed device that replaced the detached one. If vendor, product or serial number differ, you confirm that
 in a second step. **Force remove** asks for a confirmation that says it only removes the device from Attraccess: it does
 not factory-reset the device and does not remove it from the Matter fabric. See
@@ -147,13 +147,14 @@ machine-safety control**.
 
 The controls start **locked**. **Unlock test controls** opens a dialog that says they switch the real device at once,
 that On/Off is not a machine-safety control and that a command that timed out is never repeated. Unlock only after
-ticking **I understand**. From then on commands are sent without further questions. **Lock test controls**, leaving the
+ticking **I understand that these buttons switch the real device**. From then on commands are sent without further questions. **Lock test controls**, leaving the
 page or reloading locks them again; the unlock is not stored.
 
 Under each capability the page shows the outcome of its last command and updates it live: waiting for confirmation,
 confirmed, rejected (with the device's status), not sent, contradicted, unconfirmed, uncertain ("may or may not have
 switched; not repeated"), a late report, or why the command was refused. If no answer arrives, pressing the same button
-again checks the same command; it is never sent twice. The outcomes are described under
+again repeats the request with the same command ID: the command is sent at most once. If Attraccess never received the
+first request, it is sent now. The outcomes are described under
 [Direct commands](plugins/matter/data-model.md#direct-commands).
 
 **Read now** (needs only `matter.devices.read`, no unlock) reads the part's values from the device.
