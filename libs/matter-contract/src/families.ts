@@ -309,13 +309,22 @@ export const commandRequestSchema = z.strictObject({
   payload: z.record(z.string(), z.unknown()).default({}),
   deadlineMs: deadlineSchema.optional(),
 });
-/** Requested, accepted and reported outcomes stay distinct. */
+/** `failureCode` of a command that was provably never sent to the device. */
+export const COMMAND_NOT_SENT = 'not_sent';
+/**
+ * Requested, accepted and reported outcomes stay distinct. `accepted` is protocol acceptance (the device answered the
+ * invoke with SUCCESS), never physical completion. `uncertain` means the invoke may have reached the device and no
+ * answer is known: it is never retried.
+ */
 export const commandResultSchema = z.strictObject({
   requestId: uuidSchema,
   outcome: outcomeSchema,
   acceptedAt: timestampSchema.nullable(),
   reportedAt: timestampSchema.nullable(),
+  /** Set when `outcome` is `failed`: the device's status (`UNSUPPORTED_COMMAND`, `BUSY`, ...) or `not_sent`. */
+  failureCode: z.string().min(1).max(64).optional(),
 });
+export type CommandResult = z.infer<typeof commandResultSchema>;
 
 // --- subscriptions ----------------------------------------------------------------------------
 
@@ -491,6 +500,26 @@ export const eventReadResultSchema = z.strictObject({
   events: z.array(deviceEventPayloadSchema).max(MAX_EVENT_READ_EVENTS),
 });
 export type EventReadResult = z.infer<typeof eventReadResultSchema>;
+
+// --- attribute reads --------------------------------------------------------------------------
+
+export const MAX_READ_ATTRIBUTES = 16;
+export const attributeAddressSchema = z.strictObject({ clusterId: clusterIdSchema, attributeId: clusterIdSchema });
+/** A fresh read of attributes from the device itself, never from the subscription cache. Non-physical. */
+export const attributeReadRequestSchema = z.strictObject({
+  endpointId: endpointIdSchema,
+  attributes: z.array(attributeAddressSchema).min(1).max(MAX_READ_ATTRIBUTES),
+  deadlineMs: deadlineSchema.optional(),
+});
+export const attributeReadResultSchema = z.strictObject({
+  fabricId: matterId64Schema,
+  nodeId: matterId64Schema,
+  endpointId: endpointIdSchema,
+  observedAt: timestampSchema,
+  /** The values the device returned. A requested attribute that is missing here could not be read. */
+  values: z.array(attributeAddressSchema.extend({ value: attributeValueSchema })).max(MAX_READ_ATTRIBUTES),
+});
+export type AttributeReadResult = z.infer<typeof attributeReadResultSchema>;
 
 // --- thread -----------------------------------------------------------------------------------
 

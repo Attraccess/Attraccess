@@ -83,6 +83,8 @@ export async function startVirtualDevice(
   port: number,
   /** Fixed credentials, for a test that must know the code before the device is on the network. */
   fixed?: Credentials,
+  /** Another device type for endpoint 1, such as a dimmable light or one whose commands are scripted. */
+  deviceType: typeof OnOffLightDevice = OnOffLightDevice,
 ): Promise<VirtualDevice> {
   Logger.level = LogLevel.ERROR;
   const environment = NodeJsEnvironment();
@@ -112,7 +114,7 @@ export async function startVirtualDevice(
       softwareVersionString: '1',
     },
   });
-  const light = new Endpoint(OnOffLightDevice, { id: 'light' });
+  const light = new Endpoint(deviceType, { id: 'light' });
   await node.add(light);
   await node.start();
   lastStarted = credentials;
