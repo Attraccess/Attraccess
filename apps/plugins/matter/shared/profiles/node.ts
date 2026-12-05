@@ -1,0 +1,80 @@
+// Node-level profiles shown per endpoint: reachability (the Reachable attribute, combined with node health) and
+// health (the node's health from ATT-1004 plus the quality of the endpoint's values).
+import type { ProfileDefinition } from './types';
+
+/** The node health states (backend `HealthState`), as the enum of the health profile. */
+export const HEALTH_VALUES = [
+  'reachable',
+  'sleeping',
+  'stale',
+  'unreachable',
+  'faulted',
+  'detached',
+  'unknown',
+] as const;
+/** The worst quality among an endpoint's values, `unknown` when none was reported. */
+export const VALUE_QUALITY_VALUES = ['good', 'uncertain', 'fault', 'unavailable', 'unknown'] as const;
+
+/**
+ * Bridged Device Basic Information `Reachable` on a bridged endpoint, or Basic Information `Reachable` on the root
+ * endpoint 0. A node that is unreachable or detached is not reachable whatever the attribute last said.
+ */
+export const REACHABILITY_PROFILE: ProfileDefinition = {
+  key: 'reachability',
+  group: 'reachability',
+  labelKey: 'profiles.reachability.label',
+  descriptionKey: 'profiles.reachability.description',
+  clusters: { required: [], anyOf: ['bridgedDeviceBasicInformation', 'basicInformation'] },
+  understoodFeatures: {},
+  variants: [],
+  values: [
+    {
+      key: 'reachable',
+      type: 'boolean',
+      unit: null,
+      labelKey: 'profiles.reachability.values.reachable',
+      sources: [
+        { cluster: 'bridgedDeviceBasicInformation', attribute: 'reachable' },
+        { cluster: 'basicInformation', attribute: 'reachable' },
+      ],
+      presence: 'optional',
+    },
+  ],
+  primaryValue: 'reachable',
+  commands: [],
+  safetyClass: 'non_safety',
+};
+
+/** Every endpoint has it: the health of its node and the quality of its own values. No cluster is needed. */
+export const HEALTH_PROFILE: ProfileDefinition = {
+  key: 'health',
+  group: 'health',
+  labelKey: 'profiles.health.label',
+  descriptionKey: 'profiles.health.description',
+  clusters: { required: [], anyOf: [] },
+  understoodFeatures: {},
+  variants: [],
+  values: [
+    {
+      key: 'state',
+      type: 'enum',
+      unit: null,
+      labelKey: 'profiles.health.values.state',
+      sources: [],
+      presence: 'required',
+      constraints: { enum: HEALTH_VALUES },
+    },
+    {
+      key: 'valueQuality',
+      type: 'enum',
+      unit: null,
+      labelKey: 'profiles.health.values.valueQuality',
+      sources: [],
+      presence: 'required',
+      constraints: { enum: VALUE_QUALITY_VALUES },
+    },
+  ],
+  primaryValue: 'state',
+  commands: [],
+  safetyClass: 'non_safety',
+};

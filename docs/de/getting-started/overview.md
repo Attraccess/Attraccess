@@ -1,4 +1,5 @@
 # Überblick
+
 <!-- llms-description: Stellt Attraccess als Plattform mit öffentlich einsehbarem Quellcode für Maschinenzugang vor, mit Hauptfunktionen, Technologie und Lizenzierung. -->
 
 ## Was ist Attraccess?
@@ -70,7 +71,9 @@ Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sic
 
 ### Aktivierung
 
-Die Aktivierung lizenzierter Funktionen benötigt einen Lizenzschlüssel, auch bei kostenlosen Installationen. Tragen Sie ihn im Feld **Lizenzschlüssel** des [Einrichtungsassistenten](setup/first-time-setup.md) oder unter **Einstellungen → Anwendungseinstellungen** ein.
+Die Aktivierung lizenzierter Funktionen benötigt einen Lizenzschlüssel, auch bei kostenlosen Installationen. Tragen Sie ihn im Feld **Lizenzschlüssel** des [Einrichtungsassistenten](setup/first-time-setup.md) ein oder fügen Sie ihn unter **Einstellungen → Allgemein → Lizenzschlüssel** hinzu.
+
+Mehrere Lizenzschlüssel lassen sich kombinieren: Die Installation erhält alle Module jedes gültigen Schlüssels und die großzügigsten Nutzungsgrenzen (siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Eine gemeinnützige Organisation behält zum Beispiel den speziellen Schlüssel unten und fügt daneben einen kommerziellen Schlüssel für das Plugin Reservierungen hinzu.
 
 Für zulässige nicht-kommerzielle Nutzung kopieren Sie nach Prüfung der Lizenzbedingungen den folgenden speziellen Schlüssel exakt:
 

@@ -147,6 +147,15 @@ describe('buildScheduleEvaluationQuery (real PostgreSQL)', () => {
       maintenanceSchedule: { id: scheduleRecent },
       startTime: new Date('2026-06-01T10:00:00.000Z'),
       endTime: recentBaseline,
+      completedAt: recentBaseline,
+      reason: null,
+    });
+    // Unfinished: its expected end is no baseline, however late it is.
+    await dataSource.getRepository(ResourceMaintenance).save({
+      resourceId: RESOURCE,
+      maintenanceSchedule: { id: scheduleRecent },
+      startTime: new Date('2026-06-02T10:00:00.000Z'),
+      endTime: new Date('2026-06-03T10:00:00.000Z'),
       reason: null,
     });
 
@@ -202,5 +211,34 @@ describe('buildScheduleEvaluationQuery (real PostgreSQL)', () => {
       baseline: oldBaseline,
       hasActiveMaintenance: true,
     });
+  });
+
+  it('counts a started maintenance as active until finished, even past its expected end', async () => {
+    const maintenances = dataSource.getRepository(ResourceMaintenance);
+    const overdue = await maintenances.save({
+      resourceId: RESOURCE,
+      maintenanceSchedule: { id: scheduleNew },
+      startTime: new Date('2026-06-01T10:00:00.000Z'),
+      endTime: new Date('2026-06-01T11:00:00.000Z'),
+      reason: null,
+    });
+    const state = async () =>
+      (
+        await dataSource.query(
+          buildScheduleStateQuery('resource_maintenance', 1),
+          pairParams([[RESOURCE, scheduleNew, oldBaseline]]),
+        )
+      )[0];
+
+    const evaluation = async () => (await runAggregate([[RESOURCE, scheduleNew, oldBaseline]]))[0];
+
+    expect(await state()).toMatchObject({ baseline: oldBaseline, hasActiveMaintenance: true });
+    expect(await evaluation()).toMatchObject({ baseline: oldBaseline, hasActiveMaintenance: true });
+
+    const completedAt = new Date('2026-06-05T10:00:00.000Z');
+    await maintenances.update({ id: overdue.id }, { endTime: completedAt, completedAt });
+
+    expect(await state()).toMatchObject({ baseline: completedAt, hasActiveMaintenance: false });
+    expect(await evaluation()).toMatchObject({ baseline: completedAt, hasActiveMaintenance: false });
   });
 });

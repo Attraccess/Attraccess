@@ -1,6 +1,6 @@
 {
   "title": "Allgemein",
-  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenz sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
+  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenzschlüssel sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
   "loading": "Einstellungen werden geladen...",
   "inputs": {
     "url": {
@@ -17,10 +17,6 @@
       "errors": {
         "invalid": "Gib eine vollständige URL an, inklusive http:// oder https://."
       }
-    },
-    "licenseKey": {
-      "label": "Lizenzschlüssel",
-      "description": "Füge einen neuen Lizenzschlüssel zum Aktualisieren ein. Leer lassen, um den aktuellen zu behalten. Ändert ein gültiger neuer Schlüssel, welche Plugins geladen werden dürfen (z. B. WAGO), startet der Server automatisch neu."
     },
     "defaultLanguage": {
       "label": "Standardsprache des Systems"

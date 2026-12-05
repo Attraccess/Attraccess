@@ -99,13 +99,13 @@ Runs when a resource's health status really changes; a report with the same stat
 
 Type: `input.resource.maintenance.created` · All resources · Resource and global flows
 
-Runs when a maintenance window is created, either manually or from a maintenance schedule. No settings. Payload contains the resource context and `maintenance: { id, reason, startTime, endTime }`.
+Runs when a maintenance is created, either manually or from a maintenance schedule. No settings. Payload contains the resource context and `maintenance: { id, reason, startTime, endTime }`, where `endTime` is the expected end (or `null`).
 
 ### Maintenance Finished
 
 Type: `input.resource.maintenance.finished` · All resources · Resource and global flows
 
-Runs when a maintenance window ends. No settings. Uses the same payload shape as **Maintenance Created**, with `endTime` set.
+Runs when a maintenance is completed (marked as done). A maintenance never ends by time: passing its start or its expected end does not run any trigger. No settings. Uses the same payload shape as **Maintenance Created**, with `endTime` set to the completion time.
 
 ### Maintenance Request Created
 

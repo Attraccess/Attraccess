@@ -57,7 +57,9 @@
       "createdBy": "von {{name}}",
       "markDone": "Als erledigt markieren",
       "start": "Start",
-      "end": "Ende"
+      "end": "Ende",
+      "expectedEnd": "Erwartetes Ende",
+      "overdue": "Überfällig"
     },
     "upcoming": {
       "label": "Anstehend",

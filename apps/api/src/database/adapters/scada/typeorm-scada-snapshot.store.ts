@@ -218,10 +218,10 @@ export class TypeOrmScadaSnapshotStore implements ScadaSnapshotStore {
   }
 
   private async addMaintenance(rows: Map<number, ScadaResourceRow>, ids: number[]): Promise<void> {
-    // Active as the usage gate sees it: started and not finished.
+    // Active as the usage gate sees it: started and not finished (completedAt unset). endTime is only an estimate.
     const [active, requests] = await Promise.all([
       this.manager.find(ResourceMaintenance, {
-        where: { resourceId: In(ids), startTime: LessThanOrEqual(new Date()), endTime: IsNull() },
+        where: { resourceId: In(ids), startTime: LessThanOrEqual(new Date()), completedAt: IsNull() },
         relations: { maintenanceSchedule: true },
         order: { startTime: 'ASC', id: 'ASC' },
       }),

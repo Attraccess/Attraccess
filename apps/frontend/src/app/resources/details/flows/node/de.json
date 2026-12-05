@@ -54,14 +54,14 @@
         "maintenance": {
           "created": {
             "title": "Wartung erstellt",
-            "description": "Wird ausgelöst, wenn für eine Ressource eine Wartung erstellt wird. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime.",
+            "description": "Wird ausgelöst, wenn für eine Ressource eine Wartung erstellt wird. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (das erwartete Ende, falls bekannt).",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "finished": {
             "title": "Wartung beendet",
-            "description": "Wird ausgelöst, wenn eine Wartung einer Ressource beendet wird. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime.",
+            "description": "Wird ausgelöst, wenn eine Wartung einer Ressource als erledigt markiert (abgeschlossen) wird. Das Erreichen des erwarteten Endes löst ihn nicht aus. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (die Abschlusszeit).",
             "outputs": {
               "output": "Ausgabe"
             }

@@ -5,17 +5,27 @@ import { ResourceUsageSession } from './index';
 import { createMockResource } from '../../../../../test-utils/fixtures';
 import { SupervisionMode } from '@attraccess/react-query-client';
 
-const { canControl, hasPermission, activeSession, parallel, liveUpdate, invalidateQueries, loading } = vi.hoisted(
-  () => ({
-    canControl: { value: true },
-    hasPermission: { value: false },
-    activeSession: { value: null as { id: number; userId: number; startTime: string } | null },
-    parallel: { value: null as Record<string, unknown> | null },
-    liveUpdate: { onUpdate: undefined as undefined | ((data: Record<string, unknown>) => void) },
-    invalidateQueries: vi.fn(),
-    loading: { activeSession: false, canControl: false, introducers: false },
-  }),
-);
+const {
+  canControl,
+  hasPermission,
+  activeSession,
+  parallel,
+  liveUpdate,
+  invalidateQueries,
+  loading,
+  maintenances,
+  clock,
+} = vi.hoisted(() => ({
+  canControl: { value: true },
+  hasPermission: { value: false },
+  activeSession: { value: null as { id: number; userId: number; startTime: string } | null },
+  parallel: { value: null as Record<string, unknown> | null },
+  liveUpdate: { onUpdate: undefined as undefined | ((data: Record<string, unknown>) => void) },
+  invalidateQueries: vi.fn(),
+  loading: { activeSession: false, canControl: false, introducers: false, maintenances: false },
+  maintenances: { value: [] as Array<Record<string, unknown>>, query: undefined as unknown },
+  clock: { now: new Date('2030-06-01T12:00:00Z') },
+}));
 
 vi.mock('../../../../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 1, username: 'me' }, hasPermission: () => hasPermission.value }),
@@ -62,7 +72,8 @@ vi.mock('../OtherUserSessionDisplay', () => ({
   OtherUserSessionDisplay: () => <div data-testid="other-user-session" />,
 }));
 vi.mock('../RetrainingStatusBanner', () => ({ RetrainingStatusBanner: () => null }));
-vi.mock('./maintenance', () => ({ MaintenanceInProgressDisplay: () => null }));
+vi.mock('./maintenance', () => ({ MaintenanceInProgressDisplay: () => <div data-testid="maintenance-in-progress" /> }));
+vi.mock('../../../../../hooks/useMaintenanceNow', () => ({ useMaintenanceNow: () => clock.now }));
 vi.mock('../../../details/maintenance-management/request', () => ({ RequestMaintenanceButton: () => null }));
 vi.mock('../../../details/maintenance-management/instant', () => ({ InstantMaintenanceButton: () => null }));
 
@@ -95,7 +106,10 @@ vi.mock('@attraccess/react-query-client', async () => ({
     'activeSession',
     { resourceId },
   ],
-  useFindMaintenances: () => ({ data: { data: [] } }),
+  useFindMaintenances: (options: { query: unknown }) => {
+    maintenances.query = options.query;
+    return { data: { data: maintenances.value }, isLoading: loading.maintenances };
+  },
   UseResourceUsageGetHistoryKeyFn: (params: unknown) => ['history', params],
   useGetProjectUsageHistoryKey: 'projectHistory',
   useGetProjectUsageStatsKey: 'projectStats',
@@ -121,9 +135,43 @@ describe('ResourceUsageSession routing', () => {
     loading.activeSession = false;
     loading.canControl = false;
     loading.introducers = false;
+    loading.maintenances = false;
     activeSession.value = null;
     parallel.value = null;
     invalidateQueries.mockClear();
+    maintenances.value = [];
+    clock.now = new Date('2030-06-01T12:00:00Z');
+  });
+
+  it('keeps the start controls for an upcoming maintenance and swaps them for the notice once it starts', () => {
+    maintenances.value = [{ id: 1, startTime: '2030-06-01T12:00:30Z', endTime: null, completedAt: null }];
+    const { rerender } = renderSession(SupervisionMode.SUPERVISION_ALLOWED);
+    expect(screen.getByTestId('start-controls')).toBeInTheDocument();
+    expect(screen.queryByTestId('maintenance-in-progress')).not.toBeInTheDocument();
+    // Upcoming ones are read too, so the flip needs no refetch.
+    expect(maintenances.query).toEqual({ includeActive: true, includeUpcoming: true, includePast: false });
+
+    clock.now = new Date('2030-06-01T12:00:30Z');
+    rerender(<ResourceUsageSession resourceId={7} resource={createMockResource({ id: 7 })} />);
+
+    expect(screen.getByTestId('maintenance-in-progress')).toBeInTheDocument();
+    expect(screen.queryByTestId('start-controls')).not.toBeInTheDocument();
+  });
+
+  it('shows the maintenance notice while an unfinished maintenance is past its expected end', () => {
+    maintenances.value = [
+      { id: 1, startTime: '2030-05-01T00:00:00Z', endTime: '2030-05-02T00:00:00Z', completedAt: null },
+    ];
+    renderSession(SupervisionMode.SUPERVISION_ALLOWED);
+
+    expect(screen.getByTestId('maintenance-in-progress')).toBeInTheDocument();
+  });
+
+  it('shows no start controls while the maintenance read is pending', () => {
+    loading.maintenances = true;
+    renderSession(SupervisionMode.SUPERVISION_ALLOWED);
+
+    expect(screen.queryByTestId('start-controls')).not.toBeInTheDocument();
   });
 
   it('lets an introduced user start solo on supervision_allowed', () => {

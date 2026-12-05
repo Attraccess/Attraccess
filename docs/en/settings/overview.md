@@ -22,11 +22,28 @@ General settings for the Attraccess instance:
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Application URL**         | The URL where users access Attraccess. Email links are built from it.                                                                                                                                                                                                                                   |
 | **Public Internet URL**     | Public URL for external callbacks, such as payment providers. Only needed if it differs from the application URL.                                                                                                                                                                                       |
-| **License Key**             | Your Attraccess license key.                                                                                                                                                                                                                                                                            |
+| **License keys**            | Your Attraccess license keys. See [License keys](#license-keys).                                                                                                                                                                                                                                        |
 | **Default system language** | German or English as the fallback for translated content. A supported user preference or browser language takes precedence. Attractap uses the cardholder’s supported language during a session and the system fallback otherwise. Selected during first-time setup; administrators can change it here. |
 
 > [!TIP]
 > Most settings can also be configured via [environment variables](installation/environment-variables.md). Settings changed in the UI override environment variable defaults.
+
+## License Keys
+
+Under **General**, **License keys** lists every stored key with its kind (**Community / non-profit** or **Commercial**), the modules it grants, its usage limits and its state. Changing the list requires the **Manage System Settings** (`system.settings.manage`) permission, and every added or removed key is recorded in the [audit log](settings/audit-log.md).
+
+- **Add license key** verifies the key before it is saved. An invalid or expired key is rejected with the reason and nothing is stored. Up to 20 keys can be stored.
+- **Use community / non-profit license** adds the key for [non-commercial use](getting-started/overview.md#activation).
+- **Remove** is in the row's actions menu.
+
+A key is never shown again after saving; the list identifies it by a short fingerprint. Keep your own copy.
+
+The benefits of all valid keys are combined:
+
+- **Modules:** every module that any of the keys grants.
+- **Usage limits:** for users and resources, the most generous value counts. A key that sets no limit (or sets it to 0) makes that limit unlimited, even next to a key with a limit.
+
+A key that becomes invalid or expires grants nothing and is marked in the list; the other keys keep working. Attraccess only refuses to start when keys are stored and none of them is valid. If a change affects which plugins may load, Attraccess restarts automatically (see [License missing](plugins/installing-plugins.md#license-missing)).
 
 ## Machine List Visibility
 

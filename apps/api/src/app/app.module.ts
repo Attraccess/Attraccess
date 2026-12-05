@@ -33,7 +33,6 @@ import { EncryptionModule } from '../encryption/encryption.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { SettingsModule } from '../settings/settings.module';
 import { NetworkRestrictionModule } from '../network-restriction/network-restriction.module';
-import { SettingsService } from '../settings/settings.service';
 import { MetricsModule } from '../metrics/metrics.module';
 import { VersionModule } from '../version/version.module';
 import { MessagingModule } from '../messaging/messaging.module';
@@ -146,20 +145,11 @@ const logger = new Logger('AppModule');
   providers: [AppService],
 })
 export class AppModule implements OnModuleInit {
-  constructor(
-    private readonly licenseService: LicenseService,
-    private readonly settingsService: SettingsService,
-  ) {}
+  constructor(private readonly licenseService: LicenseService) {}
 
   async onModuleInit() {
     try {
-      const licenseKey = await this.settingsService.getLicenseKey();
-      if (!licenseKey) {
-        logger.warn('No license key configured yet. Skipping initial license validation.');
-        return;
-      }
-
-      await this.licenseService.verifyLicense();
+      await this.licenseService.verifyStoredKeysAtStartup();
     } catch (error) {
       logger.error(error);
       // Let main's bootstrap handler drain configured destinations before exit.

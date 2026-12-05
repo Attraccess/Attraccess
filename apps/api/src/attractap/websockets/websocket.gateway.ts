@@ -254,6 +254,11 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
     return this.resourceListService.sendResourceListToReadersWithResources(resourceIds);
   }
 
+  /** Resource lists for the readers connected to this instance only. */
+  public sendResourceListToLocalReadersWithResources(resourceIds: number[]): void {
+    this.resourceListService.sendResourceListToLocalReadersWithResources(resourceIds);
+  }
+
   public async disconnectReader(readerId: number) {
     const sockets = Array.from(this.websocketService.sockets.values()).filter((socket) => socket.readerId === readerId);
     for (const socket of sockets) this.dropConnection(socket, readerId);

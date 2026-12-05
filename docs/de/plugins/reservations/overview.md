@@ -18,10 +18,13 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 ## Voraussetzungen
 
 - Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **`reservations`** enthält. Das Plugin Reservierungen ist ein
-  kommerzielles Add-on: Der Schlüssel für gemeinnützige Nutzung schaltet es **nicht** frei, eine kostenlose Nutzung
-  gibt es nicht. Ohne das Modul wird das Plugin nicht geladen und erscheint in **Einstellungen → Plugins** als
-  **Lizenz fehlt**. Speichern Sie einen gültigen Lizenzschlüssel mit dem Modul, startet Attraccess neu und lädt das
-  Plugin. Siehe [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
+  kommerzielles Add-on: Der Community-Schlüssel für gemeinnützige Nutzung allein schaltet es **nicht** frei. Ein
+  Lizenzschlüssel für Reservierungen kann unter **Einstellungen → Allgemein → Lizenzschlüssel** neben dem
+  Community-Schlüssel hinzugefügt werden, und die Installation behält alles, was der Community-Schlüssel gewährt (siehe
+  [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Ohne das Modul wird das Plugin nicht geladen und erscheint
+  in **Einstellungen → Plugins** als **Lizenz fehlt**. Fügen Sie einen gültigen Lizenzschlüssel mit dem Modul hinzu,
+  startet Attraccess neu und lädt das Plugin. Siehe
+  [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
   [contact@attraccess.org](mailto:contact@attraccess.org).
 - Attraccess 2.0 oder neuer.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf

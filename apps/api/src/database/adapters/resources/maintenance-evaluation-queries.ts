@@ -1,6 +1,9 @@
 import { lastPartCondition } from '../usage/session-part-conditions';
 
 /**
+ * A maintenance is active while started and not finished (`completedAt` unset) and done once finished: its
+ * `endTime` is only an estimate until then, so neither rule reads it.
+ *
  * PostgreSQL returns `timestamptz` columns as `Date` and accepts `Date` parameters, so no format bridging is needed.
  * Identifiers are quoted: PostgreSQL folds unquoted camelCase names to lower case. Parameters are `$n`: the
  * `(resourceId, scheduleId, createdAt)` triples first, then (for the queries that check it) the evaluation time.
@@ -30,19 +33,19 @@ export const buildScheduleEvaluationQuery = (
                baselines AS (
                  SELECT p."resourceId",
                         p."scheduleId",
-                        COALESCE(MAX(done."endTime"), p."createdAt") AS baseline,
+                        COALESCE(MAX(done."completedAt"), p."createdAt") AS baseline,
                         EXISTS(
                           SELECT 1
                           FROM "${maintenanceTable}" active
                           WHERE active."resourceId" = p."resourceId"
                             AND active."startTime" <= ${now}
-                            AND active."endTime" IS NULL
+                            AND active."completedAt" IS NULL
                         ) AS "hasActiveMaintenance"
                  FROM pairs p
                  LEFT JOIN "${maintenanceTable}" done
                    ON done."resourceId" = p."resourceId"
                   AND done."maintenanceScheduleId" = p."scheduleId"
-                  AND done."endTime" IS NOT NULL
+                  AND done."completedAt" IS NOT NULL
                  GROUP BY p."resourceId", p."scheduleId", p."createdAt"
                )
           SELECT b."resourceId" AS "resourceId",
@@ -74,18 +77,18 @@ export const buildScheduleStateQuery = (maintenanceTable: string, pairCount: num
   return `WITH pairs("resourceId", "scheduleId", "createdAt") AS (VALUES ${pairs})
           SELECT p."resourceId" AS "resourceId",
                  p."scheduleId" AS "scheduleId",
-                 COALESCE(MAX(done."endTime"), p."createdAt") AS baseline,
+                 COALESCE(MAX(done."completedAt"), p."createdAt") AS baseline,
                  EXISTS(
                    SELECT 1
                    FROM "${maintenanceTable}" active
                    WHERE active."resourceId" = p."resourceId"
                      AND active."startTime" <= ${now}
-                     AND active."endTime" IS NULL
+                     AND active."completedAt" IS NULL
                  ) AS "hasActiveMaintenance"
           FROM pairs p
           LEFT JOIN "${maintenanceTable}" done
             ON done."resourceId" = p."resourceId"
            AND done."maintenanceScheduleId" = p."scheduleId"
-           AND done."endTime" IS NOT NULL
+           AND done."completedAt" IS NOT NULL
           GROUP BY p."resourceId", p."scheduleId", p."createdAt"`;
 };

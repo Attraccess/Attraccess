@@ -98,6 +98,11 @@ export class ResourceListService implements OnModuleInit {
     else this.scheduleSendsFor(resourceIds);
   }
 
+  /** Like {@link sendResourceListToReadersWithResources}, for this instance's readers only. */
+  public sendResourceListToLocalReadersWithResources(resourceIds: number[]): void {
+    if (resourceIds.length > 0) this.scheduleSendsFor(resourceIds);
+  }
+
   /** Debounced lists for this instance's readers. */
   private scheduleSendsFor(resourceIds: number[]): void {
     const readerIds = new Set<number>();

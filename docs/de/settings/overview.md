@@ -22,11 +22,28 @@ Allgemeine Einstellungen fuer die Attraccess-Instanz:
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Anwendungs-URL**              | Die URL, unter der Benutzer auf Attraccess zugreifen. E-Mail-Links werden daraus gebildet.                                                                                                                                                                                                                              |
 | **Oeffentliche Internet-URL**   | Oeffentliche URL fuer externe Callbacks, z.B. Zahlungsanbieter. Nur erforderlich, wenn sie sich von der Anwendungs-URL unterscheidet.                                                                                                                                                                                   |
-| **Lizenzschluessel**            | Ihr Attraccess-Lizenzschluessel.                                                                                                                                                                                                                                                                                        |
+| **Lizenzschlüssel**             | Ihre Attraccess-Lizenzschlüssel. Siehe [Lizenzschlüssel](#lizenzschlüssel).                                                                                                                                                                                                                                             |
 | **Standardsprache des Systems** | Deutsch oder Englisch als Ersatzsprache für übersetzte Inhalte. Eine unterstützte Benutzer- oder Browsersprache hat Vorrang. Attractap verwendet während einer Sitzung die unterstützte Sprache des Karteninhabers, sonst die Standardsprache. Auswahl bei der Ersteinrichtung; Administratoren können sie hier ändern. |
 
 > [!TIP]
 > Die meisten Einstellungen koennen auch ueber [Umgebungsvariablen](installation/environment-variables.md) konfiguriert werden. In der Oberflaeche geaenderte Einstellungen ueberschreiben die Standardwerte der Umgebungsvariablen.
+
+## Lizenzschlüssel
+
+Unter **Allgemein** zeigt **Lizenzschlüssel** jeden gespeicherten Schlüssel mit Art (**Community / Non-Profit** oder **Kommerziell**), den gewährten Modulen, den Nutzungsgrenzen und dem Zustand. Zum Ändern der Liste ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; jeder hinzugefügte oder entfernte Schlüssel wird im [Audit-Log](settings/audit-log.md) protokolliert.
+
+- **Lizenzschlüssel hinzufügen** prüft den Schlüssel, bevor er gespeichert wird. Ein ungültiger oder abgelaufener Schlüssel wird mit Begründung abgelehnt und nicht gespeichert. Bis zu 20 Schlüssel können gespeichert werden.
+- **Community-/Non-Profit-Lizenz verwenden** fügt den Schlüssel für [nicht-kommerzielle Nutzung](getting-started/overview.md#aktivierung) hinzu.
+- **Entfernen** steht im Aktionsmenü der Zeile.
+
+Ein Schlüssel wird nach dem Speichern nie wieder angezeigt; die Liste kennzeichnet ihn durch einen kurzen Fingerabdruck. Bewahren Sie eine eigene Kopie auf.
+
+Die Leistungen aller gültigen Schlüssel werden zusammengefasst:
+
+- **Module:** jedes Modul, das einer der Schlüssel gewährt.
+- **Nutzungsgrenzen:** Für Benutzer und Ressourcen zählt der großzügigste Wert. Ein Schlüssel ohne Grenze (oder mit der Grenze 0) macht diese Grenze unbegrenzt, auch neben einem Schlüssel mit Grenze.
+
+Ein Schlüssel, der ungültig wird oder abläuft, gewährt nichts mehr und ist in der Liste markiert; die anderen Schlüssel gelten weiter. Attraccess startet nur dann nicht, wenn Schlüssel gespeichert sind und keiner davon gültig ist. Wirkt sich eine Änderung darauf aus, welche Plugins geladen werden dürfen, startet Attraccess automatisch neu (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)).
 
 ## Sichtbarkeit der Maschinenliste
 
