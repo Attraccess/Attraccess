@@ -851,7 +851,8 @@
     },
     "diagnostics": {
       "title": "Diagnose",
-      "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs sowie Fähigkeiten, für den Support. Du brauchst sie nicht, um ein Gerät zu nutzen."
+      "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs, Cluster ohne Standardprofil und woher jeder Fähigkeitswert stammt, für den Support. Für die Nutzung eines Geräts brauchst du sie nicht.",
+      "provenance": "Endpunkt {{number}}: Fähigkeitswerte und ihre Quelle"
     },
     "removed": {
       "removed_from_fabric": {
@@ -929,7 +930,7 @@
         "unreachable": "Nicht erreichbar",
         "faulted": "Störung",
         "detached": "Getrennt",
-        "unknown": "Erreichbarkeit unbekannt"
+        "unknown": "Zustand unbekannt"
       },
       "explanation": {
         "reachable": "Das Gerät meldet sich im erwarteten Intervall.",
@@ -1066,6 +1067,36 @@
         "uncertain": "Ergebnis ungewiss"
       },
       "loading": "Verlauf wird geladen"
+    },
+    "capabilities": {
+      "support": {
+        "supported": "Unterstützt",
+        "partial": "Teilweise unterstützt",
+        "unsupported": "Nicht unterstützt"
+      },
+      "tested": {
+        "tested_by_attraccess": "Von Attraccess getestet",
+        "not_tested": "Nicht von Attraccess getestet"
+      },
+      "unknown": {
+        "not_reported": "Noch nicht gemeldet",
+        "null_from_device": "Unbekannt (das Gerät hat keinen Wert gesendet)",
+        "malformed": "Wert nicht lesbar",
+        "out_of_range": "Außerhalb des Bereichs",
+        "unsupported_feature": "Vom Gerät nicht angeboten"
+      },
+      "notSafety": "Komfortschalter: keine Freigabe für die Maschinensicherheit.",
+      "counterEvent": {
+        "reset": "Zähler zurückgesetzt (vorher {{previous}})",
+        "wrap": "Zähler übergelaufen (vorher {{previous}})"
+      },
+      "period": {
+        "label": "Zeitraum",
+        "from": "ab",
+        "until": "bis",
+        "length": "Länge des Zeitraums"
+      },
+      "level": "{{percent}} ({{level}} von 254)"
     }
   },
   "profile": {
@@ -1076,7 +1107,16 @@
     "lock": "Türschloss",
     "power_meter": "Leistungsmesser",
     "bridge_aggregator": "Bridge",
-    "generic": "Gerät"
+    "generic": "Gerät",
+    "onOff": "Schalter",
+    "dimmable": "Dimmer",
+    "contact": "Kontaktsensor",
+    "occupancy": "Belegungssensor",
+    "temperature": "Temperatursensor",
+    "humidity": "Feuchtesensor",
+    "battery": "Batterie",
+    "electricalPower": "Leistungsmesser",
+    "electricalEnergy": "Energiezähler"
   },
   "health": {
     "loadError": "Das konnte nicht geladen werden.",
@@ -1224,6 +1264,179 @@
       "notReadyTitle": "Geräte können noch nicht hinzugefügt werden",
       "notConnectedText": "Ob Matter eingerichtet ist, lässt sich erst prüfen, wenn der Sidecar verbunden ist.",
       "unreachableText": "Die Fabric lässt sich gerade nicht prüfen. Versuche es gleich noch einmal."
+    }
+  },
+  "profiles": {
+    "onOff": {
+      "label": "Schalter (Ein/Aus)",
+      "description": "Schaltet eine Last ein und aus: Relais, Steckdose oder Licht. Eine Komfortfunktion, nie eine Freigabe für die Maschinensicherheit.",
+      "variants": {
+        "plug": "Steckdose",
+        "light": "Licht",
+        "relay": "Relais"
+      },
+      "values": {
+        "on": "Schaltzustand"
+      },
+      "commands": {
+        "on": "Ein",
+        "off": "Aus",
+        "toggle": "Umschalten"
+      }
+    },
+    "dimmable": {
+      "label": "Dimmer",
+      "description": "Ein/Aus mit Helligkeitsstufe (Level Control).",
+      "variants": {
+        "light": "Licht",
+        "plug": "Steckdose",
+        "loadControl": "Laststeuerung"
+      },
+      "values": {
+        "level": "Stufe"
+      },
+      "commands": {
+        "moveToLevelWithOnOff": "Stufe setzen"
+      },
+      "args": {
+        "transitionTime": "Übergangszeit"
+      }
+    },
+    "contact": {
+      "label": "Kontakt",
+      "description": "Ein Kontaktsensor: geschlossen oder offen.",
+      "variants": {
+        "contactSensor": "Kontaktsensor"
+      },
+      "values": {
+        "closed": "Kontakt"
+      }
+    },
+    "occupancy": {
+      "label": "Belegung",
+      "description": "Ob jemand anwesend ist.",
+      "variants": {
+        "occupancySensor": "Belegungssensor"
+      },
+      "values": {
+        "occupied": "Belegung"
+      }
+    },
+    "temperature": {
+      "label": "Temperatur",
+      "description": "Gemessene Temperatur in °C.",
+      "variants": {
+        "temperatureSensor": "Temperatursensor"
+      },
+      "values": {
+        "temperature": "Temperatur"
+      }
+    },
+    "humidity": {
+      "label": "Luftfeuchte",
+      "description": "Gemessene relative Luftfeuchte in %.",
+      "variants": {
+        "humiditySensor": "Feuchtesensor"
+      },
+      "values": {
+        "humidity": "Relative Luftfeuchte"
+      }
+    },
+    "measurement": {
+      "minMeasuredValue": "Kleinster messbarer Wert",
+      "maxMeasuredValue": "Größter messbarer Wert"
+    },
+    "battery": {
+      "label": "Batterie",
+      "description": "Ladestand, Batteriestatus und ob die Batterie getauscht werden muss.",
+      "values": {
+        "percent": "Ladestand",
+        "chargeLevel": "Batteriestatus",
+        "replacementNeeded": "Batterietausch"
+      }
+    },
+    "electricalSensor": "Elektrischer Sensor",
+    "electricalPower": {
+      "label": "Leistung",
+      "description": "Wirkleistung, Spannung und Strom.",
+      "values": {
+        "activePower": "Wirkleistung",
+        "voltage": "Spannung",
+        "current": "Strom"
+      }
+    },
+    "electricalEnergy": {
+      "label": "Energie",
+      "description": "Energiezähler (kumuliert) und Energie je Zeitraum.",
+      "values": {
+        "importedCumulative": "Bezogene Energie",
+        "exportedCumulative": "Eingespeiste Energie",
+        "importedPeriodic": "Bezogene Energie im letzten Zeitraum",
+        "exportedPeriodic": "Eingespeiste Energie im letzten Zeitraum"
+      }
+    },
+    "reachability": {
+      "label": "Erreichbarkeit",
+      "description": "Ob das Gerät erreichbar ist: sein Reachable-Attribut zusammen mit dem Gerätezustand.",
+      "values": {
+        "reachable": "Erreichbar"
+      }
+    },
+    "health": {
+      "label": "Zustand",
+      "description": "Der Zustand des Geräts und die Qualität seiner Werte.",
+      "values": {
+        "state": "Gerätezustand",
+        "valueQuality": "Wertqualität"
+      }
+    },
+    "enum": {
+      "ok": "OK",
+      "warning": "Niedrig",
+      "critical": "Kritisch",
+      "reachable": "Erreichbar",
+      "sleeping": "Schläft",
+      "stale": "Veraltet",
+      "unreachable": "Nicht erreichbar",
+      "faulted": "Störung",
+      "detached": "Getrennt",
+      "unknown": "Unbekannt",
+      "good": "Gut",
+      "uncertain": "Unsicher",
+      "fault": "Störung",
+      "unavailable": "Nicht verfügbar"
+    },
+    "booleans": {
+      "onOff": {
+        "on": {
+          "true": "Ein",
+          "false": "Aus"
+        }
+      },
+      "contact": {
+        "closed": {
+          "true": "Geschlossen",
+          "false": "Offen"
+        }
+      },
+      "occupancy": {
+        "occupied": {
+          "true": "Belegt",
+          "false": "Nicht belegt"
+        }
+      },
+      "battery": {
+        "replacementNeeded": {
+          "true": "Nötig",
+          "false": "Nicht nötig"
+        }
+      },
+      "reachability": {
+        "reachable": {
+          "true": "Erreichbar",
+          "false": "Nicht erreichbar"
+        }
+      }
     }
   }
 }

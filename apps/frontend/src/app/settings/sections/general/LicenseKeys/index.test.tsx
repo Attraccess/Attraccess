@@ -1,0 +1,266 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { addLicenseKey, LicenseKeyDto, listLicenseKeys, removeLicenseKey } from '@attraccess/react-query-client';
+import { COMMUNITY_LICENSE_KEY } from '../../../../../components/CommunityLicenseButton';
+import { LicenseKeys } from '.';
+import en from './en.json';
+import de from './de.json';
+
+// The real hooks against faked requests, so refetching after a change is covered too.
+vi.mock('@attraccess/react-query-client', async () => {
+  const { useMutation, useQuery } = await import('@tanstack/react-query');
+  const listLicenseKeys = vi.fn();
+  const addLicenseKey = vi.fn();
+  const removeLicenseKey = vi.fn();
+  return {
+    listLicenseKeys,
+    addLicenseKey,
+    removeLicenseKey,
+    useListLicenseKeys: () => useQuery({ queryKey: ['license-keys'], queryFn: () => listLicenseKeys() }),
+    useAddLicenseKey: (_key: unknown, options: object) =>
+      useMutation({ mutationFn: (request: unknown) => addLicenseKey(request), ...options }),
+    useRemoveLicenseKey: (_key: unknown, options: object) =>
+      useMutation({ mutationFn: (request: unknown) => removeLicenseKey(request), ...options }),
+    UseListLicenseKeysKeyFn: () => ['license-keys'],
+    UseGetLicenseInformationKeyFn: () => ['license-information'],
+    UseGetSystemSettingsKeyFn: () => ['settings'],
+  };
+});
+const { toast } = vi.hoisted(() => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () => toast }));
+
+const community: LicenseKeyDto = {
+  id: 'aaaaaaaaaaaa',
+  kind: 'nonProfit',
+  valid: true,
+  modules: ['attractap', 'sso'],
+  usageLimits: { users: null, resources: null },
+};
+const reservations: LicenseKeyDto = {
+  id: 'bbbbbbbbbbbb',
+  kind: 'commercial',
+  valid: true,
+  modules: ['reservations'],
+  usageLimits: { users: 25 },
+  expiresAt: '2100-01-01T00:00:00.000Z',
+};
+const expired: LicenseKeyDto = {
+  id: 'cccccccccccc',
+  kind: 'commercial',
+  valid: false,
+  reason: 'Expired',
+  modules: [],
+  usageLimits: {},
+};
+
+const apiError = (body: object) => Object.assign(new Error('request failed'), { body });
+
+let stored: LicenseKeyDto[];
+let invalidate: ReturnType<typeof vi.spyOn>;
+
+function renderKeys() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+  return render(
+    <MemoryRouter>
+      <QueryClientProvider client={queryClient}>
+        <LicenseKeys />
+      </QueryClientProvider>
+    </MemoryRouter>,
+  );
+}
+
+const rowOf = (id: string) => screen.getByText(id).closest('tr') as HTMLElement;
+const communityButton = () => screen.getByRole('button', { name: /use community/i });
+
+describe('LicenseKeys', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    stored = [community, reservations, expired];
+    vi.mocked(listLicenseKeys).mockImplementation(async () => [...stored] as never);
+    vi.mocked(removeLicenseKey).mockImplementation(async (request) => {
+      stored = stored.filter((key) => key.id !== (request as { path: { id: string } }).path.id);
+      return undefined as never;
+    });
+  });
+  afterEach(() => {
+    cleanup();
+    useTranslationState.getState().setLanguage('en');
+  });
+
+  it('shows each key with its kind, modules, limits and state', async () => {
+    renderKeys();
+    await screen.findByText(community.id);
+
+    expect(rowOf(community.id)).toHaveTextContent('Community / non-profit');
+    expect(rowOf(community.id)).toHaveTextContent('attractap, sso');
+    expect(rowOf(community.id)).toHaveTextContent('Users: unlimited');
+    expect(rowOf(community.id)).toHaveTextContent('Valid');
+    expect(rowOf(reservations.id)).toHaveTextContent('Commercial');
+    expect(rowOf(reservations.id)).toHaveTextContent('Users: 25');
+    expect(rowOf(reservations.id)).toHaveTextContent('Resources: unlimited');
+    expect(rowOf(reservations.id)).toHaveTextContent(/Expires /);
+    expect(rowOf(expired.id)).toHaveTextContent('Invalid');
+    expect(rowOf(expired.id)).toHaveTextContent('Expired');
+    expect(rowOf(expired.id)).not.toHaveTextContent('unlimited');
+  });
+
+  it('writes the expiry date in the app language and says only once that a key expired', async () => {
+    useTranslationState.getState().setLanguage('de');
+    stored = [{ ...expired, expiresAt: '2020-03-04T12:00:00.000Z' }];
+    renderKeys();
+    await screen.findByText(expired.id);
+
+    expect(rowOf(expired.id)).toHaveTextContent('Abgelaufen am 04.03.2020');
+    expect(within(rowOf(expired.id)).queryByText('Abgelaufen')).toBeNull();
+  });
+
+  it('lists the keys in the order they were added and sorts them by a column', async () => {
+    renderKeys();
+    await screen.findByText(community.id);
+    const ids = () => screen.getAllByText(/^[a-c]{12}$/).map((element) => element.textContent);
+    expect(ids()).toEqual([community.id, reservations.id, expired.id]);
+
+    await userEvent.click(screen.getByRole('columnheader', { name: /status/i }));
+    expect(ids()).toEqual([expired.id, community.id, reservations.id]);
+  });
+
+  it('removes a key only after confirming and refreshes the license', async () => {
+    renderKeys();
+    await screen.findByText(reservations.id);
+
+    await userEvent.click(within(rowOf(reservations.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(removeLicenseKey).not.toHaveBeenCalled();
+    // Several keys share a kind, so the question names the one it is about.
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(`Key: Commercial (${reservations.id})`);
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() => expect(screen.queryByText(reservations.id)).toBeNull());
+    expect(removeLicenseKey).toHaveBeenCalledWith({ path: { id: reservations.id } });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['license-information'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['settings'] });
+  });
+
+  it('tells to keep a copy of a commercial key, but not of the community key', async () => {
+    renderKeys();
+    await screen.findByText(community.id);
+
+    await userEvent.click(within(rowOf(reservations.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(en.remove.keepCopy);
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+
+    await userEvent.click(within(rowOf(community.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(en.remove.addCommunityAgain);
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent(en.remove.keepCopy);
+  });
+
+  it('reports a failed removal and still refreshes the list, as the key may already be gone', async () => {
+    vi.mocked(removeLicenseKey).mockRejectedValue(apiError({ message: 'No license key with this id is stored' }));
+    renderKeys();
+    await screen.findByText(reservations.id);
+    vi.mocked(listLicenseKeys).mockClear();
+
+    await userEvent.click(within(rowOf(reservations.id)).getByRole('button', { name: /actions for/i }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Remove' }));
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: 'The license key could not be removed',
+        description: 'No license key with this id is stored',
+      }),
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+    await waitFor(() => expect(listLicenseKeys).toHaveBeenCalled());
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['license-information'] });
+  });
+
+  it('adds a pasted key through the dialog, which closes and forgets it', async () => {
+    stored = [community];
+    vi.mocked(addLicenseKey).mockImplementation(async () => {
+      stored = [community, reservations];
+      return reservations as never;
+    });
+    renderKeys();
+    await screen.findByText(community.id);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add license key' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: 'Add' })).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText('License key'), '  LCN.new  {Enter}');
+
+    await screen.findByText(reservations.id);
+    expect(addLicenseKey).toHaveBeenCalledWith({ body: { key: 'LCN.new' } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add license key' }));
+    expect(within(screen.getByRole('dialog')).getByLabelText('License key')).toHaveValue('');
+  });
+
+  it.each([
+    [{ code: 'LICENSE_KEY_INVALID', reason: 'Expired' }, 'This license key is not valid: Expired'],
+    [{ code: 'LICENSE_KEY_DUPLICATE' }, 'This license key is already stored.'],
+    [{ code: 'LICENSE_KEY_LIMIT_REACHED' }, 'No further license key can be stored. Remove one first.'],
+    [{ message: 'Something else' }, 'Something else'],
+  ])('keeps the dialog open and explains a rejected key (%o)', async (body, text) => {
+    vi.mocked(addLicenseKey).mockRejectedValue(apiError(body));
+    renderKeys();
+    await screen.findByText(community.id);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add license key' }));
+    const dialog = screen.getByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText('License key'), 'bad{Enter}');
+
+    expect(await within(dialog).findByText(text)).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('License key')).toHaveValue('bad');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(text);
+    expect(within(dialog).getByLabelText('License key')).toHaveFocus();
+  });
+
+  it('adds the community key after its confirmation, and offers it only while it is not stored', async () => {
+    stored = [reservations];
+    vi.mocked(addLicenseKey).mockImplementation(async () => {
+      stored = [reservations, community];
+      return community as never;
+    });
+    renderKeys();
+    await screen.findByText(reservations.id);
+
+    await userEvent.click(communityButton());
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, I qualify' }));
+
+    await screen.findByText(community.id);
+    expect(addLicenseKey).toHaveBeenCalledWith({ body: { key: COMMUNITY_LICENSE_KEY } });
+    expect(communityButton()).toBeDisabled();
+  });
+
+  it('says that no key is stored, or that the list could not be loaded', async () => {
+    stored = [];
+    renderKeys();
+    expect(await screen.findByText('No license key stored.')).toBeInTheDocument();
+    expect(communityButton()).toBeEnabled();
+    cleanup();
+
+    vi.mocked(listLicenseKeys).mockRejectedValue(new Error('down'));
+    renderKeys();
+    expect(await screen.findByText('The license keys could not be loaded.')).toBeInTheDocument();
+    expect(communityButton()).toBeDisabled();
+  });
+
+  it('has the same texts in English and German', () => {
+    const paths = (value: object, prefix = ''): string[] =>
+      Object.entries(value).flatMap(([key, child]) =>
+        typeof child === 'object' ? paths(child as object, `${prefix}${key}.`) : [`${prefix}${key}`],
+      );
+    expect(paths(de)).toEqual(paths(en));
+  });
+});

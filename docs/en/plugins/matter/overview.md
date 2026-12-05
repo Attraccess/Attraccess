@@ -7,8 +7,9 @@
 
 The **Matter** plugin is the foundation for Matter smart-home device support in Attraccess. It connects to a separate
 **Matter sidecar** process, which is the only part that runs the Matter stack. An administrator creates and manages
-the Matter fabric, its encrypted backups and recovery from Attraccess. In the current release the sidecar does not
-control or list devices yet, so there is no device UI.
+the Matter fabric, its encrypted backups and recovery from Attraccess. Commissioned devices are listed with their
+[standard capability profiles](plugins/matter/profiles.md) (switches, sensors, battery, energy) and normalized values.
+Attraccess does not control devices yet: the profiles describe commands but nothing sends them.
 
 ## Prerequisites
 

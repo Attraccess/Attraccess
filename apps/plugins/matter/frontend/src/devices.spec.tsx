@@ -56,7 +56,7 @@ beforeEach(() => {
   api.getSettings.mockResolvedValue(null);
   devices.listNodes.mockResolvedValue([]);
   devices.getReconciliation.mockResolvedValue(NEVER_RUN);
-  devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [] });
+  devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [], capabilities: [] });
   devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
 });
 
@@ -429,7 +429,7 @@ describe('reconciliation', () => {
 describe('the device detail', () => {
   const bridged = endpoint(3, {
     parentEndpointId: 2,
-    profile: 'on_off_actuator',
+    profile: 'onOff',
     bridged: {
       uniqueId: 'b-1',
       nodeLabel: 'Hall lamp',
@@ -505,6 +505,7 @@ describe('the device detail', () => {
   it('shows state entries with current and stale markers and the observation time', async () => {
     devices.getEndpointState.mockImplementation(async (id: string) => ({
       endpointRef: id,
+      capabilities: [],
       states:
         id === 'endpoint-1'
           ? [
@@ -647,6 +648,7 @@ describe('the device detail', () => {
     devices.getNode.mockResolvedValue(detail('node-1'));
     devices.getEndpointState.mockImplementation(async (id: string) => ({
       endpointRef: id,
+      capabilities: [],
       states: [
         stateEntry(),
         stateEntry({ stateKey: 'onOff.attr16384', reported: { value: 1, observedAt: null, receivedAt: null } }),
@@ -689,6 +691,7 @@ describe('live updates', () => {
     devices.getNode.mockResolvedValue(detail('node-1'));
     devices.getEndpointState.mockResolvedValue({
       endpointRef: 'endpoint-1',
+      capabilities: [],
       states: [stateEntry({ reported: { value: true, observedAt: null, receivedAt: null } })],
     });
     const { live } = renderMatter('/matter/devices/node-1');
@@ -736,7 +739,11 @@ describe('live updates', () => {
   it('marks the state of an endpoint as not live when its topic is unavailable, and polls it', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     devices.getNode.mockResolvedValue(detail('node-1'));
-    devices.getEndpointState.mockImplementation(async (id: string) => ({ endpointRef: id, states: [] }));
+    devices.getEndpointState.mockImplementation(async (id: string) => ({
+      endpointRef: id,
+      states: [],
+      capabilities: [],
+    }));
     const { live } = renderMatter('/matter/devices/node-1');
     await screen.findByTestId('matter-endpoint-tree');
     await waitFor(() => expect(screen.getAllByTestId('matter-state-entries').length).toBeGreaterThan(0));
@@ -760,6 +767,7 @@ describe('live updates', () => {
     const observedAt = new Date().toISOString();
     devices.getEndpointState.mockImplementation(async (id: string) => ({
       endpointRef: id,
+      capabilities: [],
       states: [stateEntry({ staleAfterMs: 30_000, reported: { value: true, observedAt, receivedAt: observedAt } })],
     }));
     renderMatter('/matter/devices/node-1');

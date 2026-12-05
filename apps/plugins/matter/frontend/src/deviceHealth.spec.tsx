@@ -65,7 +65,7 @@ beforeEach(() => {
   api.getStatus.mockResolvedValue(status());
   api.getSettings.mockResolvedValue(null);
   devices.listNodes.mockResolvedValue([]);
-  devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [] });
+  devices.getEndpointState.mockResolvedValue({ endpointRef: 'endpoint-1', states: [], capabilities: [] });
   devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
   devices.getReconciliation.mockResolvedValue({
     lastStartedAt: null,
@@ -125,6 +125,7 @@ describe('device health', () => {
     devices.getNode.mockResolvedValue(detail('node-1', { endpoints: [endpoint(1)] }));
     devices.getEndpointState.mockResolvedValue({
       endpointRef: 'endpoint-1',
+      capabilities: [],
       states: [stateEntry({ changedWhileUnobserved: { at: '2026-12-01T12:00:00.000Z' } })],
     });
     renderMatter('/matter/devices/node-1');

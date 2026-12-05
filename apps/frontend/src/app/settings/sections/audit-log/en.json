@@ -198,6 +198,8 @@
     "settings.updated": "System settings updated",
     "settings.api_key.generated": "Metrics API key generated",
     "settings.api_key.deleted": "Metrics API key deleted",
+    "settings.license_key.added": "License key added",
+    "settings.license_key.removed": "License key removed",
     "email_template.updated": "Email template updated",
     "email_template.reset": "Email template reset",
     "email_template.translations_set": "Email translations updated",
@@ -334,6 +336,8 @@
     "tutorUserId": "Instructor user ID",
     "value": "Value",
     "settingKey": "Setting key",
+    "licenseKeyId": "License key ID",
+    "licenseKeyKind": "License key kind",
     "templateType": "Template type",
     "serverName": "Server name",
     "sparkplugGroupId": "Sparkplug group ID",
@@ -483,6 +487,10 @@
     "failedChecks": "Failed checks"
   },
   "fieldValues": {
+    "licenseKeyKind": {
+      "nonProfit": "Community / non-profit",
+      "commercial": "Commercial"
+    },
     "allocation": {
       "shared": "Shared and split",
       "per-session": "Measured per session"
@@ -511,6 +519,7 @@
     "smtp.from": "Email sender",
     "app.licenseKeyConfigured": "License key configured",
     "app.licenseKeyChanged": "License key changed",
+    "app.licenseKeys": "License keys",
     "smtp.userConfigured": "Email username configured",
     "smtp.userChanged": "Email username changed",
     "smtp.passConfigured": "Email password configured",

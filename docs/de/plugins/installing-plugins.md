@@ -208,12 +208,14 @@ was es braucht, zum Beispiel "Benötigt das Lizenzmodul: wago". Das Plugin wird 
 Menüeinträge, Seiten, Flow-Knoten oder Hintergrundaktivität, und Attraccess zeigt dafür keine Fehlermeldung. Ein
 Plugin, das es als Abhängigkeit braucht, wird ebenfalls nicht geladen und zeigt den üblichen Abhängigkeitsfehler.
 
-Speichern Sie unter **Einstellungen → Allgemein** einen gültigen Lizenzschlüssel, der ändert, welche Plugins geladen
-werden dürfen, startet Attraccess automatisch neu und das Plugin wird geladen (oder nicht mehr geladen). Das Entfernen
-des Schlüssels wirkt genauso. Betrifft die Änderung kein Plugin, gibt es keinen Neustart. Ein ungültiger, abgelaufener
-oder nicht prüfbarer Schlüssel löst nie einen Neustart aus, weil Attraccess damit nicht starten würde: Korrigieren Sie
-zuerst den Schlüssel. Eine Lizenz, die während des Betriebs abläuft, wirkt ab dem nächsten Start. Zeigt ein Plugin
-trotz gültiger Lizenz **Lizenz fehlt**, konnte die Lizenz beim Start nicht geprüft werden: Starten Sie Attraccess neu.
+Fügen Sie unter **Einstellungen → Allgemein → Lizenzschlüssel** einen Schlüssel hinzu, der ändert, welche Plugins
+geladen werden dürfen, startet Attraccess automatisch neu und das Plugin wird geladen (oder nicht mehr geladen). Das
+Entfernen eines Schlüssels wirkt genauso. Betrifft die Änderung kein Plugin, gibt es keinen Neustart. Ein ungültiger,
+abgelaufener oder nicht prüfbarer Schlüssel wird nicht hinzugefügt. Auch solange Schlüssel gespeichert sind und keiner
+davon gültig ist, gibt es keinen Neustart, weil Attraccess damit nicht starten würde: Fügen Sie zuerst einen
+gültigen Schlüssel hinzu oder entfernen Sie die ungültigen. Eine Lizenz, die während des Betriebs abläuft, wirkt ab dem
+nächsten Start. Zeigt ein Plugin trotz gültiger Lizenz **Lizenz fehlt**, konnte die Lizenz beim Start nicht geprüft
+werden: Starten Sie Attraccess neu.
 
 ## Plugin entfernen
 

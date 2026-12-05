@@ -98,6 +98,8 @@ export const MATTER_OPERATIONS = {
   nodeList: [MATTER_READ],
   nodeGet: [MATTER_READ],
   endpointState: [MATTER_READ],
+  /** The standard profile catalogue (ATT-1009): metadata only. */
+  profileCatalogue: [MATTER_READ],
   reconciliationStatus: [MATTER_READ],
   /** A node's health and its Actuation History (ATT-1004). */
   nodeHealth: [MATTER_READ],

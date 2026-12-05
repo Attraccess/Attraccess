@@ -8,8 +8,9 @@ import { MetadataForm } from './MetadataForm';
 import { StateEntries } from './StateEntries';
 
 /**
- * One endpoint: its name (editable with `canEdit`), the profile as a human label, the bridge relation, the current
- * state and its flow usage. Raw device types and cluster IDs are in the Diagnostics section, not here.
+ * One endpoint: its name (editable with `canEdit`), the primary profile as a human label, the bridge relation, its
+ * capabilities and remaining state, and its flow usage. Raw device types and cluster IDs are in the Diagnostics
+ * section, not here.
  */
 export function EndpointCard({
   endpoint,
@@ -18,6 +19,7 @@ export function EndpointCard({
   canRead,
   showFlowUsage,
   onRename,
+  onStateLoaded,
 }: Readonly<{ endpoint: MatterEndpointDetail } & EndpointCardOptions>) {
   const { t } = useMatterTranslations();
   const title = endpoint.metadata.displayName ?? t('devices.endpoint.number', { number: endpoint.endpointId });
@@ -45,7 +47,7 @@ export function EndpointCard({
           onSave={(changes) => onRename(endpoint.id, changes)}
         />
       )}
-      <StateEntries endpointRef={endpoint.id} enabled={canRead} />
+      <StateEntries endpointRef={endpoint.id} enabled={canRead} onLoaded={onStateLoaded} />
       {showFlowUsage && <FlowUsage endpointRef={endpoint.id} />}
     </section>
   );

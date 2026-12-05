@@ -2,7 +2,7 @@ import { Select } from '../../../../components/select';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { FieldError, Form, Input, Spinner, TextField } from '@heroui/react';
-import { PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
   ResourceActivityVisibility,
@@ -12,13 +12,15 @@ import {
   useGetSystemSettings,
   UseGetSystemSettingsKeyFn,
   UseGetSystemLanguageKeyFn,
+  UseGetLicenseInformationKeyFn,
+  UseListLicenseKeysKeyFn,
   useUpdateResourceVisibilitySettings,
   useUpdateSystemSettings,
 } from '@attraccess/react-query-client';
 import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
-import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton/index';
+import { LicenseKeys } from './LicenseKeys';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
@@ -41,7 +43,6 @@ const LIST_VISIBILITY_MODES = [ResourceListVisibility.AUTHENTICATED, ResourceLis
 type Draft = Partial<{
   url: string;
   publicInternetUrl: string;
-  licenseKey: string;
   defaultLanguage: 'en' | 'de';
   activityVisibility: ResourceActivityVisibility;
   listVisibility: ResourceListVisibility;
@@ -92,14 +93,11 @@ export function GeneralSection() {
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
 
   // Same query/mutation contract as the old AppSettingsForm — only the presentation changed.
-  // A license key is never returned by the API, so its baseline is always empty and any non-empty
-  // draft is a change.
   const savedUrl = settings?.app.url ?? '';
   const savedPublicUrl = settings?.app.publicInternetUrl ?? '';
 
   const url = draft.url ?? savedUrl;
   const publicInternetUrl = draft.publicInternetUrl ?? savedPublicUrl;
-  const licenseKey = draft.licenseKey ?? '';
   const savedLanguage = settings?.app.defaultLanguage ?? 'de';
   const defaultLanguage = draft.defaultLanguage ?? savedLanguage;
   const savedActivityVisibility = visibilitySettings?.activityVisibility;
@@ -116,7 +114,10 @@ export function GeneralSection() {
       // "unsaved changes" bar whose Save reverts them.
       queryClient.setQueryData(UseGetSystemSettingsKeyFn(), data);
       queryClient.invalidateQueries({ queryKey: UseGetSystemLanguageKeyFn() });
-      setDraft(withoutKeys(['url', 'publicInternetUrl', 'licenseKey', 'defaultLanguage']));
+      // Commercial keys are verified against the application URL, so a new one changes which of them are valid.
+      queryClient.invalidateQueries({ queryKey: UseListLicenseKeysKeyFn() });
+      queryClient.invalidateQueries({ queryKey: UseGetLicenseInformationKeyFn() });
+      setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
     },
   });
   const { mutateAsync: saveVisibility, isPending: isSavingVisibility } = useUpdateResourceVisibilitySettings(
@@ -131,10 +132,7 @@ export function GeneralSection() {
   const isSaving = isSavingSettings || isSavingVisibility;
 
   const isSystemSettingsDirty =
-    url !== savedUrl ||
-    publicInternetUrl !== savedPublicUrl ||
-    licenseKey.trim() !== '' ||
-    defaultLanguage !== savedLanguage;
+    url !== savedUrl || publicInternetUrl !== savedPublicUrl || defaultLanguage !== savedLanguage;
   const isVisibilityDirty = activityVisibility !== savedActivityVisibility || listVisibility !== savedListVisibility;
   const isDirty = isSystemSettingsDirty || isVisibilityDirty;
 
@@ -171,10 +169,8 @@ export function GeneralSection() {
               url: trimmedUrl,
               // `null`, not `undefined`: the write is gated on the key being present and
               // `JSON.stringify` drops undefined, so emptying the field would be a no-op that still
-              // reports success. `licenseKey` is never returned by the API, so empty legitimately
-              // means "unchanged" there and stays undefined.
+              // reports success.
               publicInternetUrl: trimmedPublicUrl || null,
-              licenseKey: licenseKey.trim() || undefined,
               defaultLanguage,
             },
           },
@@ -216,134 +212,124 @@ export function GeneralSection() {
 
   return (
     <SettingsSection title={t('title')} description={t('description')}>
-      {/* A real <form> so the fields' native constraints exist to be validated; submitting it (the
-          Enter key) routes to the same guarded save the save bar uses. */}
-      {/* `validationBehavior="aria"` is load-bearing, not decoration. RAC's Form defaults to
-          "native" and sets `noValidate` only when it is not — so with the default, the browser's
-          own constraint check runs first on implicit submission (Enter) and swallows the `submit`
-          event whenever `isRequired`/`type="url"` fail. handleSave would never run, so
-          hasAttemptedSave would never flip, so the FieldError would never render, and react-aria
-          suppresses the native bubble on top: pressing Enter on an empty URL would do nothing at
-          all. In "aria" mode the constraints become advisory (aria-required) and submit always
-          reaches the guard below, which is the only validator now. */}
-      <Form
-        validationBehavior="aria"
-        className="flex flex-col"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSave();
-        }}
-      >
-        <SettingsRow stacked label={t('inputs.url.label')} hint={t('inputs.url.description')}>
-          <TextField
-            isDisabled={isSaving}
-            isRequired
-            className="w-full"
-            aria-label={t('inputs.url.label')}
-            value={url}
-            isInvalid={hasAttemptedSave && !!urlError}
-            onChange={(next) => setDraft((current) => ({ ...current, url: next }))}
-          >
-            <Input type="url" />
-            <FieldError>{urlError}</FieldError>
-          </TextField>
-        </SettingsRow>
-        <SettingsRow stacked label={t('inputs.defaultLanguage.label')}>
-          <Select
-            aria-label={t('inputs.defaultLanguage.label')}
-            value={defaultLanguage}
-            onChange={(next) => {
-              if (next === 'en' || next === 'de') setDraft((current) => ({ ...current, defaultLanguage: next }));
-            }}
-            items={[
-              { key: 'en', label: 'English' },
-              { key: 'de', label: 'Deutsch' },
-            ]}
-            isDisabled={isSaving}
-            fullWidth
-          />
-        </SettingsRow>
-
-        <SettingsRow
-          stacked
-          label={t('inputs.publicInternetUrl.label')}
-          hint={t('inputs.publicInternetUrl.description')}
+      {/* One group, so the key list is spaced like the rows above it and not like a section of its own. */}
+      <div className="flex flex-col">
+        {/* A real <form> so the fields' native constraints exist to be validated; submitting it (the
+            Enter key) routes to the same guarded save the save bar uses. */}
+        {/* `validationBehavior="aria"` is load-bearing, not decoration. RAC's Form defaults to
+            "native" and sets `noValidate` only when it is not — so with the default, the browser's
+            own constraint check runs first on implicit submission (Enter) and swallows the `submit`
+            event whenever `isRequired`/`type="url"` fail. handleSave would never run, so
+            hasAttemptedSave would never flip, so the FieldError would never render, and react-aria
+            suppresses the native bubble on top: pressing Enter on an empty URL would do nothing at
+            all. In "aria" mode the constraints become advisory (aria-required) and submit always
+            reaches the guard below, which is the only validator now. */}
+        <Form
+          validationBehavior="aria"
+          className="flex flex-col"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSave();
+          }}
         >
-          <TextField
-            isDisabled={isSaving}
-            className="w-full"
-            aria-label={t('inputs.publicInternetUrl.label')}
-            value={publicInternetUrl}
-            isInvalid={hasAttemptedSave && !!publicUrlError}
-            onChange={(next) => setDraft((current) => ({ ...current, publicInternetUrl: next }))}
-          >
-            <Input type="url" />
-            <FieldError>{publicUrlError}</FieldError>
-          </TextField>
-        </SettingsRow>
-
-        <SettingsRow stacked label={t('inputs.licenseKey.label')} hint={t('inputs.licenseKey.description')}>
-          <div className="flex w-full flex-col gap-2">
-            <PasswordInput
+          <SettingsRow stacked label={t('inputs.url.label')} hint={t('inputs.url.description')}>
+            <TextField
               isDisabled={isSaving}
-              aria-label={t('inputs.licenseKey.label')}
-              autoComplete="off"
-              value={licenseKey}
-              onChange={(next) => setDraft((current) => ({ ...current, licenseKey: next }))}
-            />
-            <CommunityLicenseButton
+              isRequired
+              className="w-full"
+              aria-label={t('inputs.url.label')}
+              value={url}
+              isInvalid={hasAttemptedSave && !!urlError}
+              onChange={(next) => setDraft((current) => ({ ...current, url: next }))}
+            >
+              <Input type="url" />
+              <FieldError>{urlError}</FieldError>
+            </TextField>
+          </SettingsRow>
+          <SettingsRow stacked label={t('inputs.defaultLanguage.label')}>
+            <Select
+              aria-label={t('inputs.defaultLanguage.label')}
+              value={defaultLanguage}
+              onChange={(next) => {
+                if (next === 'en' || next === 'de') setDraft((current) => ({ ...current, defaultLanguage: next }));
+              }}
+              items={[
+                { key: 'en', label: 'English' },
+                { key: 'de', label: 'Deutsch' },
+              ]}
               isDisabled={isSaving}
-              onAccept={(next) => setDraft((current) => ({ ...current, licenseKey: next }))}
+              fullWidth
             />
-          </div>
-        </SettingsRow>
+          </SettingsRow>
 
-        <SettingsRow
-          stacked
-          hintId="list-visibility-hint"
-          label={t('inputs.listVisibility.label')}
-          hint={t(listVisibilityHintKey(isVisibilityError, listVisibility))}
-        >
-          <Select
-            aria-label={t('inputs.listVisibility.label')}
-            aria-describedby="list-visibility-hint"
-            value={listVisibility}
-            onChange={(next) => {
-              const mode = LIST_VISIBILITY_MODES.find((candidate) => candidate === next);
-              if (mode) setDraft((current) => ({ ...current, listVisibility: mode }));
-            }}
-            items={LIST_VISIBILITY_MODES.map((mode) => ({
-              key: mode,
-              label: t(`inputs.listVisibility.${mode}`),
-            }))}
-            isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
-            fullWidth
-          />
-        </SettingsRow>
-        <SettingsRow
-          stacked
-          hintId="activity-visibility-hint"
-          label={t('inputs.activityVisibility.label')}
-          hint={t(activityVisibilityHintKey(isVisibilityError, activityVisibility))}
-        >
-          <Select
-            aria-label={t('inputs.activityVisibility.label')}
-            aria-describedby="activity-visibility-hint"
-            value={activityVisibility}
-            onChange={(next) => {
-              const mode = ACTIVITY_VISIBILITY_MODES.find((candidate) => candidate === next);
-              if (mode) setDraft((current) => ({ ...current, activityVisibility: mode }));
-            }}
-            items={ACTIVITY_VISIBILITY_MODES.map((mode) => ({
-              key: mode,
-              label: t(`inputs.activityVisibility.${mode}`),
-            }))}
-            isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
-            fullWidth
-          />
-        </SettingsRow>
-        <input type="submit" hidden />
-      </Form>
+          <SettingsRow
+            stacked
+            label={t('inputs.publicInternetUrl.label')}
+            hint={t('inputs.publicInternetUrl.description')}
+          >
+            <TextField
+              isDisabled={isSaving}
+              className="w-full"
+              aria-label={t('inputs.publicInternetUrl.label')}
+              value={publicInternetUrl}
+              isInvalid={hasAttemptedSave && !!publicUrlError}
+              onChange={(next) => setDraft((current) => ({ ...current, publicInternetUrl: next }))}
+            >
+              <Input type="url" />
+              <FieldError>{publicUrlError}</FieldError>
+            </TextField>
+          </SettingsRow>
+
+          <SettingsRow
+            stacked
+            hintId="list-visibility-hint"
+            label={t('inputs.listVisibility.label')}
+            hint={t(listVisibilityHintKey(isVisibilityError, listVisibility))}
+          >
+            <Select
+              aria-label={t('inputs.listVisibility.label')}
+              aria-describedby="list-visibility-hint"
+              value={listVisibility}
+              onChange={(next) => {
+                const mode = LIST_VISIBILITY_MODES.find((candidate) => candidate === next);
+                if (mode) setDraft((current) => ({ ...current, listVisibility: mode }));
+              }}
+              items={LIST_VISIBILITY_MODES.map((mode) => ({
+                key: mode,
+                label: t(`inputs.listVisibility.${mode}`),
+              }))}
+              isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
+              fullWidth
+            />
+          </SettingsRow>
+          <SettingsRow
+            stacked
+            hintId="activity-visibility-hint"
+            label={t('inputs.activityVisibility.label')}
+            hint={t(activityVisibilityHintKey(isVisibilityError, activityVisibility))}
+          >
+            <Select
+              aria-label={t('inputs.activityVisibility.label')}
+              aria-describedby="activity-visibility-hint"
+              value={activityVisibility}
+              onChange={(next) => {
+                const mode = ACTIVITY_VISIBILITY_MODES.find((candidate) => candidate === next);
+                if (mode) setDraft((current) => ({ ...current, activityVisibility: mode }));
+              }}
+              items={ACTIVITY_VISIBILITY_MODES.map((mode) => ({
+                key: mode,
+                label: t(`inputs.activityVisibility.${mode}`),
+              }))}
+              isDisabled={isSaving || isVisibilityLoading || isVisibilityError}
+              fullWidth
+            />
+          </SettingsRow>
+          <input type="submit" hidden />
+        </Form>
+
+        {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
+        <LicenseKeys />
+      </div>
 
       <SettingsSaveBar
         isDirty={isDirty}

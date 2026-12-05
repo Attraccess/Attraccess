@@ -282,6 +282,20 @@ describe('backup compatibility', () => {
     );
   });
 
+  it('restores a backup without energy counter events onto version 5, which only added a nullable column', () => {
+    const v5 = { pluginMigration: 'v5:energy-counter-events' };
+    for (const older of ['v4:subscription-health', 'v3:node-administrators', 'CreateMatterBackup1793900002000']) {
+      expect(reason(() => assertCompatible(header({ pluginMigration: older }), v5))).toBeNull();
+    }
+    expect(
+      reason(() =>
+        assertCompatible(header({ pluginMigration: 'v5:energy-counter-events' }), {
+          pluginMigration: 'v4:subscription-health',
+        }),
+      ),
+    ).toBe('incompatible_migration');
+  });
+
   it('refuses another storage schema, plugin migration, or an unlisted release', () => {
     expect(reason(() => assertCompatible(header({ storageSchemaVersion: 2 }), local))).toBe('incompatible_schema');
     expect(reason(() => assertCompatible(header(), { pluginMigration: 'Newer1999999999999' }))).toBe(

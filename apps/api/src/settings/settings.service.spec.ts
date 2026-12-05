@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { validate } from 'class-validator';
 import { UpdateAppSettingsDto } from './dto/update-app-settings.dto';
@@ -72,6 +73,90 @@ describe('SettingsService', () => {
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.url, null);
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.publicInternetUrl, null);
     expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKey, null);
+    expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKeys, null);
+  });
+
+  describe('license keys', () => {
+    let secrets: Map<string, string>;
+    beforeEach(() => {
+      secrets = new Map();
+      store.getSecretSetting.mockImplementation(async (_parent, key) => ({
+        configured: secrets.has(key),
+        value: secrets.get(key) ?? null,
+      }));
+      store.setSecretSetting.mockImplementation(async (_parent, key, value) => {
+        if (value === null) secrets.delete(key);
+        else secrets.set(key, value);
+      });
+    });
+
+    it('reads the single key of an earlier version as a list of one', async () => {
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      expect(await service.getLicenseKeys()).toEqual(['old-key']);
+      expect((await service.getAppSettings()).licenseKeyConfigured).toBe(true);
+    });
+
+    it('ignores a leftover old single key once the list exists', async () => {
+      secrets.set(APP_KEYS.licenseKeys, JSON.stringify(['new-key']));
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      expect(await service.getLicenseKeys()).toEqual(['new-key']);
+    });
+
+    it('keeps the written list when the old single key cannot be removed', async () => {
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      const write = store.setSecretSetting.getMockImplementation();
+      store.setSecretSetting.mockImplementation(async (parent, key, value) => {
+        if (key === APP_KEYS.licenseKey) throw new Error('connection lost');
+        return write?.(parent, key, value);
+      });
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      try {
+        await expect(service.updateLicenseKeys((keys) => [...keys, 'new-key'])).resolves.toBeUndefined();
+        expect(await service.getLicenseKeys()).toEqual(['old-key', 'new-key']);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('old single license key'));
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('moves the old single key into the list on the first change', async () => {
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      await service.updateLicenseKeys((keys) => [...keys, 'new-key']);
+      expect(await service.getLicenseKeys()).toEqual(['old-key', 'new-key']);
+      expect(secrets.has(APP_KEYS.licenseKey)).toBe(false);
+    });
+
+    it('replaces all keys with the one of a settings update', async () => {
+      secrets.set(APP_KEYS.licenseKeys, JSON.stringify(['a', 'b']));
+      await service.updateAppSettings({ licenseKey: '  c  ' });
+      expect(await service.getLicenseKeys()).toEqual(['c']);
+    });
+
+    it('reports no license once the last key is removed, even with a leftover old setting', async () => {
+      secrets.set(APP_KEYS.licenseKey, 'old-key');
+      await service.updateLicenseKeys(() => []);
+      expect(await service.getLicenseKeys()).toEqual([]);
+      expect((await service.getAppSettings()).licenseKeyConfigured).toBe(false);
+    });
+
+    it('keeps both changes of two concurrent writes, and later writes work after a refused one', async () => {
+      await Promise.all([
+        service.updateLicenseKeys((keys) => [...keys, 'a']),
+        service.updateLicenseKeys((keys) => [...keys, 'b']),
+      ]);
+      await expect(
+        service.updateLicenseKeys(() => {
+          throw new Error('refused');
+        }),
+      ).rejects.toThrow('refused');
+      await service.updateLicenseKeys((keys) => [...keys, 'c']);
+      expect(await service.getLicenseKeys()).toEqual(['a', 'b', 'c']);
+    });
+
+    it('treats a stored value that is not a list as one (broken) key rather than as no license', async () => {
+      secrets.set(APP_KEYS.licenseKeys, 'undecryptable');
+      expect(await service.getLicenseKeys()).toEqual(['undecryptable']);
+    });
   });
 
   it('defaults existing readers to German, persists the selected language, and falls back to English for corrupt values', async () => {
