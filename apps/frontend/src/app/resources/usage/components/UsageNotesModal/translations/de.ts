@@ -1,5 +1,5 @@
 export default {
-  unassignedProject: 'Nicht zugeordnet',
+  unassignedProject: 'Kein Projekt',
   loadError: 'Nutzungsdetails konnten nicht geladen werden.',
   retry: 'Erneut versuchen',
   billingLoadError: 'Die zugehörige Abrechnungsübersicht konnte nicht geladen werden.',

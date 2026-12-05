@@ -162,7 +162,7 @@ it('supports clearing assignment through the legacy change callback', async () =
 it('renders the placeholder before projects arrive and supports an optional change handler', async () => {
   mount(<ProjectsSelect value={undefined} placeholder="Choose project" includeUnassignedOption />);
   openPicker(/Choose project/);
-  fireEvent.click(await screen.findByRole('option', { name: 'Unassigned' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'No project' }));
   expect(screen.queryByRole('option')).toBeNull();
 });
 
@@ -293,7 +293,7 @@ describe('with more projects than one page holds', () => {
   it('says so when no project matches the search', async () => {
     mount(<ProjectsSelect value={undefined} placeholder="Choose project" includeUnassignedOption />);
     openPicker(/Choose project/);
-    expect(await screen.findByRole('option', { name: 'Unassigned' })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: 'No project' })).toBeTruthy();
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing like it' } });
     // Until the server has answered, the list does not claim that nothing matches.
@@ -302,7 +302,7 @@ describe('with more projects than one page holds', () => {
 
     expect(await screen.findByText('No projects found', undefined, { timeout: 3000 })).toBeTruthy();
     expect(state.findMany).toHaveBeenCalledWith(expect.objectContaining({ search: 'nothing like it' }));
-    expect(screen.queryByRole('option', { name: 'Unassigned' })).toBeNull();
+    expect(screen.queryByRole('option', { name: 'No project' })).toBeNull();
   });
 
   it('lists a project that a later page repeats only once', async () => {
