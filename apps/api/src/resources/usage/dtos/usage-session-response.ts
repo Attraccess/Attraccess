@@ -1,5 +1,6 @@
 import type {
   ProjectRecord,
+  ResourceRecord,
   UsageSession,
   UsageSessionFormSubmission,
   UserProfile,
@@ -59,7 +60,7 @@ export type UsageSessionViewer = Pick<AuthenticatedUser, 'id' | 'effectivePermis
 
 /**
  * Who may see the billing figures of a session: its own user, billing readers and managers, and resource managers.
- * The same group may read how the running part of a session is billed (`GET /billing/usages/:usageId/running-part`).
+ * `GET /billing/usages/:usageId/running-part` admits the same group except billing readers (`billing.read`).
  */
 export function canSeeSessionBilling(viewer: UsageSessionViewer, session: Pick<UsageSession, 'userId'>): boolean {
   if (session.userId != null && session.userId === viewer.id) return true;
@@ -96,6 +97,14 @@ function toProjectResponse(project: ProjectRecord): UsageSessionProjectResponse 
   return response;
 }
 
+/** The resource of a session without its own sessions and introductions, which would carry other users unmapped. */
+function toResourceResponse(resource: ResourceRecord): ResourceRecord {
+  const response = { ...resource };
+  delete response.usages;
+  delete response.introductions;
+  return response;
+}
+
 function toFormSubmissionResponse(submission: UsageSessionFormSubmission): UsageSessionFormSubmissionResponse {
   const { user, ...rest } = submission;
   return user === undefined ? rest : { ...rest, user: summaryRelation(user) };
@@ -109,12 +118,13 @@ export function toUsageSessionResponse(
   session: UsageSession,
   { showBillingFactor }: UsageSessionResponseOptions,
 ): UsageSessionResponse {
-  const { user, supervisorUser, formSubmissions, project, billingFactor, ...rest } = session;
+  const { user, supervisorUser, formSubmissions, project, billingFactor, resource, ...rest } = session;
   // The warning bookkeeping is internal, and the bill is read through the billing endpoints.
   delete rest.autoEndWarnedOffsetMinutes;
   delete rest.billingTransaction;
   return {
     ...rest,
+    ...(resource === undefined ? {} : { resource: toResourceResponse(resource) }),
     ...(showBillingFactor && 'billingFactor' in session ? { billingFactor } : {}),
     ...(user === undefined ? {} : { user: summaryRelation(user) }),
     ...(supervisorUser === undefined ? {} : { supervisorUser: summaryRelation(supervisorUser) }),

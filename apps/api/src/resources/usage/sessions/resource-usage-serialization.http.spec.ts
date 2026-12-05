@@ -194,6 +194,13 @@ describe('usage session responses', () => {
       expect((await call('get', '/resources/5/usage/history?page=1&limit=10')).data[0].billingFactor).toBe(80);
     });
 
+    it.each(ENDPOINTS)('%s %s answers the session user with their billing factor', async (method, path, body) => {
+      caller = { id: 2, permissions: [] };
+      for (const usage of sessionsOf(path, await call(method, path, body))) {
+        expect(usage).toHaveProperty('billingFactor', 80);
+      }
+    });
+
     it.each([
       ['an ordinary viewer with full access', []],
       ['a user reader', ['users.read']],

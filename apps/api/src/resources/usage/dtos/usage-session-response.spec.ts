@@ -66,6 +66,57 @@ describe('usage session response', () => {
     expect(usageSessionResponseFor(viewer(1, 'billing.manage'))(redacted)).toEqual(redacted);
   });
 
+  it('copies only the allowed session fields, so a new private field on the session does not reach callers', () => {
+    const response = toUsageSessionResponse(sessionWithPrivateUsers(), { showBillingFactor: true });
+
+    expect(Object.keys(response).sort()).toEqual(
+      [
+        'attributedOperatingDurationInMinutes',
+        'autoEndAt',
+        'billingFactor',
+        'creditsPerUsage',
+        'endNotes',
+        'endTime',
+        'estimatedDurationMinutes',
+        'formSubmissions',
+        'id',
+        'isFinalized',
+        'lifecyclePending',
+        'maxAutoEndAt',
+        'meterRates',
+        'operatingDurationCreditsPerMinute',
+        'previousUsageId',
+        'project',
+        'projectId',
+        'projectSwitchCharging',
+        'resourceId',
+        'sessionDurationCreditsPerMinute',
+        'sessionStartTime',
+        'startNotes',
+        'startTime',
+        'supervisorUser',
+        'supervisorUserId',
+        'usageAction',
+        'usageInMinutes',
+        'user',
+        'userId',
+      ].sort(),
+    );
+  });
+
+  it('drops the sessions and introductions of the embedded resource, which would carry other users unmapped', () => {
+    const resource = {
+      id: 1,
+      name: 'Laser',
+      usages: [sessionWithPrivateUsers({ id: 11, userId: 6, user: undefined })],
+      introductions: [],
+    } as unknown as NonNullable<UsageSession['resource']>;
+
+    const response = toUsageSessionResponse(sessionWithPrivateUsers({ resource }), { showBillingFactor: false });
+
+    expect(response.resource).toEqual({ id: 1, name: 'Laser' });
+  });
+
   it('keeps a deleted user null', () => {
     const response = toUsageSessionResponse(sessionWithPrivateUsers({ user: null, supervisorUser: null }), {
       showBillingFactor: false,
