@@ -50,7 +50,7 @@ export class ResourceFlowLog {
   createdAt!: Date;
 
   @ApiProperty({
-    description: 'The id of the resource that this log belongs to; null for logs of a global flow',
+    description: 'The resource of the flow that this log belongs to; null for logs of a global flow',
     example: 1,
     nullable: true,
     type: Number,
@@ -58,16 +58,15 @@ export class ResourceFlowLog {
   resourceId!: number | null;
 
   @ApiProperty({
-    description: 'The id of the global flow that this log belongs to; null for logs of a resource flow',
+    description: 'The id of the flow that this log belongs to',
     example: 1,
-    nullable: true,
     type: Number,
   })
-  flowId!: number | null;
+  flowId!: number;
 }
 
 export class FlowLogRecordingDto {
-  @ApiProperty({ description: 'Whether flow logs are currently being recorded for this resource' })
+  @ApiProperty({ description: 'Whether logs of this flow are currently being recorded' })
   isRecording!: boolean;
 
   @ApiProperty({

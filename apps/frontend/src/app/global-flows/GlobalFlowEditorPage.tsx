@@ -1,8 +1,7 @@
 import { Navigate, useParams } from 'react-router-dom';
-import { SettingsIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, AlertContent, AlertDescription, AlertTitle, Spinner, useOverlayState } from '@heroui/react';
-import { AlertStatusIcon, LabeledSwitch, PageHeader } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
   UseGetGlobalFlowKeyFn,
@@ -13,6 +12,7 @@ import {
 import { useAuth } from '../../hooks/useAuth';
 import { useToastMessage } from '../../components/toastProvider';
 import { FlowEditor } from '../resources/details/flows/FlowEditor';
+import { FlowEditorHeader } from '../../components/namedFlows/FlowEditorHeader';
 import { GlobalFlowDetailsModal } from './GlobalFlowDetailsModal';
 import { useGlobalFlowsTranslations } from './useGlobalFlowsTranslations';
 
@@ -63,34 +63,13 @@ export function GlobalFlowEditorPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4" data-cy="global-flow-editor">
-      <PageHeader
-        title={flow.name}
-        subtitle={flow.description ?? undefined}
+      <FlowEditorHeader
+        flow={flow}
         backTo="/devices/flows"
-        noMargin
-        actions={[
-          {
-            key: 'enabled',
-            label: t('editor.enabled'),
-            renderTrigger: () => (
-              <LabeledSwitch
-                isSelected={flow.enabled}
-                isDisabled={update.isPending}
-                onChange={(enabled) => update.mutate({ path: { flowId }, body: { enabled } })}
-                data-cy="global-flow-enabled-switch"
-              >
-                {t('editor.enabled')}
-              </LabeledSwitch>
-            ),
-          },
-          {
-            key: 'edit-details',
-            label: t('editor.editDetails'),
-            icon: <SettingsIcon size={16} />,
-            onPress: detailsModal.open,
-            dataCy: 'global-flow-edit-details',
-          },
-        ]}
+        isSaving={update.isPending}
+        onEnabledChange={(enabled) => update.mutate({ path: { flowId }, body: { enabled } })}
+        onEditDetails={detailsModal.open}
+        dataCy="global-flow"
       />
       <GlobalFlowDetailsModal isOpen={detailsModal.isOpen} onOpenChange={detailsModal.setOpen} flow={flow} />
       <Alert status="warning" data-cy="global-flow-notice">

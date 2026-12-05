@@ -59,9 +59,14 @@ describe('audit storage safe snapshot', () => {
     };
     expect(projectResourceAuditEvent(resourceFlow)).toEqual(resourceFlow);
     expect(projectResourceAuditEvent({ ...resourceFlow, subjectType: 'flow' })).toBeNull();
-    expect(
-      projectResourceAuditEvent({ ...resourceFlow, details: { ...canvas, flowName: 'Not for resource flows' } }),
-    ).toBeNull();
+    // The subject is the resource, so the details name the flow.
+    const named = { ...resourceFlow, details: { ...canvas, flowId: 3, flowName: 'Main flow' } };
+    expect(projectResourceAuditEvent(named)).toEqual(named);
+    for (const action of ['resource_flow.created', 'resource_flow.details_updated', 'resource_flow.deleted'] as const) {
+      const lifecycle = { ...base, action, subjectType: 'resource' as const, details: { flowId: 3 } };
+      expect(projectResourceAuditEvent(lifecycle)).toEqual(lifecycle);
+      expect(projectResourceAuditEvent({ ...lifecycle, subjectType: 'flow' })).toBeNull();
+    }
     expect(projectResourceAuditEvent({ ...resourceFlow, details: { ...canvas, secret: 'x' } })).toBeNull();
     expect(
       projectResourceAuditEvent({ ...resourceFlow, details: { ...canvas, addedNodes: ['a'] as never } }),

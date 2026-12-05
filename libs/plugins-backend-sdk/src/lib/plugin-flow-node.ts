@@ -40,7 +40,10 @@ export interface PluginFlowNodeSchemaContext {
   flowScope: PluginFlowScope;
   /** The resource of a resource flow; `null` in a global flow. */
   resourceId: number | null;
-  /** The global flow the node belongs to; `null` in a resource flow. */
+  /**
+   * The flow that contains the node, for resource flows and global flows alike; use `flowScope` to tell them apart.
+   * Hosts before ATT-1204 pass `null` for resource flows.
+   */
   flowId: number | null;
   purpose?: 'editor' | 'preview';
 }

@@ -86,7 +86,7 @@ describe('WAGO command form', () => {
       properties: {
         channelId: {
           oneOf: [{ const: 'door-lock', title: 'Workshop door lock' }, { const: 'lamp' }],
-          description: expect.stringContaining('resource 7 / node other-node'),
+          description: expect.stringContaining('resource 7 / flow "Main flow" / node other-node'),
         },
         action: { oneOf: [{ const: 'pulse', title: 'Trigger pulse' }], description: expect.stringContaining('500 ms') },
       },
@@ -165,7 +165,7 @@ describe('WAGO command form', () => {
 
     beforeEach(() => {
       findNodes.mockClear();
-      findNodes.mockResolvedValue([flowNode({ id: 'other-node', resourceId: 7 })]);
+      findNodes.mockResolvedValue([flowNode({ id: 'other-node', resourceId: 7, flowId: 3, flowName: 'Main flow' })]);
     });
 
     it('does not skip rows with a NULL resourceId when checking resource flows', async () => {
@@ -179,8 +179,17 @@ describe('WAGO command form', () => {
       expect(await description(2, false, null)).toContain('global flow "Power off all" / node global-node');
     });
 
+    it('leaves out only the flow being edited, so another flow of the same resource is reported', async () => {
+      findNodes.mockResolvedValue([flowNode({ id: 'second-node', resourceId: 2, flowId: 9, flowName: 'Night' })]);
+
+      expect(await description(2, false, 8)).toContain('resource 2 / flow "Night" / node second-node');
+
+      expect(findNodes).toHaveBeenCalledWith(expect.objectContaining({ excludeFlowId: 8 }));
+      expect(findNodes).not.toHaveBeenCalledWith(expect.objectContaining({ excludeResourceId: expect.anything() }));
+    });
+
     it('treats a global flow as its own owner and excludes only its own nodes', async () => {
-      expect(await description(null, false, 5)).toContain('resource 7 / node other-node');
+      expect(await description(null, false, 5)).toContain('resource 7 / flow "Main flow" / node other-node');
       expect(findNodes).toHaveBeenCalledWith(expect.objectContaining({ excludeFlowId: 5 }));
       expect(findNodes).not.toHaveBeenCalledWith(expect.objectContaining({ excludeResourceId: expect.anything() }));
     });

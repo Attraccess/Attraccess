@@ -78,17 +78,19 @@ export interface WagoDiagnostics {
     nodeId: string;
     /** The resource of a resource-flow node; null for a global-flow node. */
     resourceId: number | null;
-    /** The global flow of a global-flow node; null for a resource-flow node. */
+    /** The flow of the node. */
     flowId: number | null;
-    /** The name of that global flow; null for a resource-flow node or when it could not be loaded. */
+    /** The name of that flow; null when it could not be loaded. */
     flowName?: string | null;
     channelId: string;
     control: boolean;
     href: string;
     invalid: boolean;
     conflict: boolean;
-    /** Other resources whose flows command the same channel. */
+    /** Resources whose other flows command the same channel, the node's own resource included. */
     conflictResourceIds: number[];
+    /** Those flows. */
+    conflictResourceFlows: Array<{ resourceId: number; flowId: number | null }>;
     /** Global flows that command the same channel. */
     conflictFlowIds: number[];
   }>;
@@ -105,7 +107,8 @@ export interface WagoResourceDiagnostics {
     unavailable: boolean;
     references: Array<
       WagoDiagnostics['references'][number] & {
-        conflictResources: Array<{ id: number; name: string }>;
+        /** Resource flows that command the same channel: `id` and `name` are the resource's. */
+        conflictResources: Array<{ id: number; name: string; flowId: number | null; flowName: string | null }>;
         /** Global flows that command the same channel; name is null when it could not be loaded. */
         conflictFlows: Array<{ id: number; name: string | null }>;
       }

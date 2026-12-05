@@ -34,7 +34,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
   };
 });
 
-const resource: FlowOwner = { kind: 'resource', resourceId: 4 };
+const resource: FlowOwner = { kind: 'resource', resourceId: 4, flowId: 3 };
 const global: FlowOwner = { kind: 'global', flowId: 4 };
 const schema = (supportedByResource: boolean, scopes: Array<'resource' | 'global'>) =>
   ({ type: 'x', supportedByResource, supportedFlowScopes: scopes }) as unknown as ResourceFlowNodeSchemaDto;
@@ -70,10 +70,10 @@ describe('flow owner', () => {
 describe('useKeepFlowLogRecordingAliveRequest', () => {
   it.each([
     {
-      owner: { kind: 'resource', resourceId: 4 } as FlowOwner,
+      owner: { kind: 'resource', resourceId: 4, flowId: 3 } as FlowOwner,
       calls: keepAlive.resource,
-      path: { resourceId: 4 },
-      key: UseGetFlowLogRecordingStatusKeyFn({ path: { resourceId: 4 } }),
+      path: { resourceId: 4, flowId: 3 },
+      key: UseGetFlowLogRecordingStatusKeyFn({ path: { resourceId: 4, flowId: 3 } }),
     },
     {
       owner: { kind: 'global', flowId: 4 } as FlowOwner,

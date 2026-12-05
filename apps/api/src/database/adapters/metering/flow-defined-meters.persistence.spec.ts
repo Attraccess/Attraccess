@@ -1,3 +1,4 @@
+import { TEST_FLOW_ID } from '../../../test-utils/resource-flow.test-fixture';
 import {
   ResourceFlowEdge,
   ResourceFlowNode,
@@ -420,6 +421,7 @@ describe('Flow-defined metering', () => {
         await nodes.save({
           id: 'increment-report',
           resourceId: 1,
+          flowId: TEST_FLOW_ID,
           position: { x: 0, y: 0 },
           type: takeoverScope.parentScope.T.OUTPUT_METERING_REPORT,
           data: { meterId: 1, mode: 'increment', value: '1' },
@@ -752,6 +754,7 @@ describe('Flow-defined metering', () => {
           id: 'increment-report',
           type: reconciliationScope.parentScope.T.OUTPUT_METERING_REPORT,
           resourceId: 1,
+          flowId: TEST_FLOW_ID,
           position: { x: 0, y: 0 },
           data: { meterId: 1, mode: 'increment', value: '1' },
         });

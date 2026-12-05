@@ -42,6 +42,7 @@ export const toFlowRecord = (flow: Flow): FlowRecord => ({
   description: flow.description,
   enabled: flow.enabled,
   scope: flow.scope,
+  resourceId: flow.resourceId,
   createdAt: flow.createdAt,
   updatedAt: flow.updatedAt,
 });

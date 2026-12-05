@@ -18,7 +18,16 @@ const pluginIdentifier = z.string().min(1).max(128);
 export function liveSubscriptionSchema(definition: LiveTopicDefinition): z.ZodType<LiveSubscription> {
   switch (definition.scope) {
     case 'resource':
-      return z.strictObject({ topic: z.literal(definition.topic), resourceId: z.int().positive() });
+      return z.strictObject({
+        topic: z.literal(definition.topic),
+        resourceId: z.int().positive(),
+      }) as z.ZodType<LiveSubscription>;
+    case 'resource-flow':
+      return z.strictObject({
+        topic: z.literal(definition.topic),
+        resourceId: z.int().positive(),
+        flowId: z.int().positive(),
+      });
     case 'plugin':
       return z
         .strictObject({

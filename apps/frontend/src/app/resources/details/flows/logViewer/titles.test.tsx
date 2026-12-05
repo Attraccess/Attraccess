@@ -11,7 +11,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../context/index', () => ({
-  useFlowContext: () => ({ owner: { kind: 'resource', resourceId: 7 } }),
+  useFlowContext: () => ({ owner: { kind: 'resource', resourceId: 7, flowId: 3 } }),
   useFlowLogsContext: () => ({ liveLogs: state.logs, isPausedForInactivity: false }),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
@@ -19,7 +19,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetGlobalFlowNodeSchemas: () => ({ data: undefined }),
   useGetGlobalFlowLogRecordingStatus: () => ({ data: undefined }),
   useGetGlobalFlowLogs: () => ({ data: undefined }),
-  useGetResourceFlow: () => ({ data: { nodes: state.nodes } }),
+  useGetResourceFlowCanvas: () => ({ data: { nodes: state.nodes } }),
   useGetNodeSchemas: () => ({ data: state.schemas }),
   useGetFlowLogRecordingStatus: () => ({ data: { isRecording: false } }),
   useGetResourceFlowLogs: () => ({ data: { logs: [] } }),

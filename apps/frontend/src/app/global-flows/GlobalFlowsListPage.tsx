@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Alert, AlertContent, AlertDescription, Spinner, useOverlayState } from '@heroui/react';
 import { PlusIcon } from 'lucide-react';
@@ -15,11 +15,16 @@ import { useAuth } from '../../hooks/useAuth';
 import { useToastMessage } from '../../components/toastProvider';
 import { GlobalFlowDetailsModal } from './GlobalFlowDetailsModal';
 import { useGlobalFlowsTranslations } from './useGlobalFlowsTranslations';
-import { ListedFlow, useGlobalFlowColumns } from './useGlobalFlowColumns';
+import type { ListedFlow } from '../../components/namedFlows/types';
+import { useNamedFlowColumns } from '../../components/namedFlows/useNamedFlowColumns';
+import { useNamedFlowTranslations } from '../../components/namedFlows/useNamedFlowTranslations';
+import { useSavingFlowIds } from '../../components/namedFlows/useSavingFlowIds';
 
 export function GlobalFlowsListPage() {
   const { hasPermission } = useAuth();
   const { t, tExists } = useGlobalFlowsTranslations();
+  const { t: tFlow } = useNamedFlowTranslations();
+  const navigate = useNavigate();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
   const createModal = useOverlayState();
@@ -33,14 +38,7 @@ export function GlobalFlowsListPage() {
     toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
 
   // Only the row being saved is locked, the other switches stay usable.
-  const [savingFlowIds, setSavingFlowIds] = useState<ReadonlySet<number>>(new Set());
-  const markSaving = (flowId: number, saving: boolean) =>
-    setSavingFlowIds((current) => {
-      const next = new Set(current);
-      if (saving) next.add(flowId);
-      else next.delete(flowId);
-      return next;
-    });
+  const { savingFlowIds, markSaving } = useSavingFlowIds();
   const update = useUpdateGlobalFlow(undefined, {
     onSuccess: refresh,
     onError,
@@ -53,14 +51,16 @@ export function GlobalFlowsListPage() {
   const remove = useDeleteGlobalFlow(undefined, {
     onSuccess: () => {
       void refresh();
-      toast.success({ title: t('list.deleted') });
+      toast.success({ title: tFlow('deleted') });
     },
     onError,
   });
 
-  const columns = useGlobalFlowColumns({
+  const columns = useNamedFlowColumns({
+    dataCy: 'global-flow',
     savingFlowIds,
     onSetEnabled: setEnabled,
+    onOpen: (flowId) => navigate(`/devices/flows/${flowId}`),
     onEditDetails: (flow) => {
       setFlowToEdit(flow);
       editModal.open();

@@ -5,7 +5,8 @@ import { of, Subject } from 'rxjs';
 import supertest from 'supertest';
 import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import { GlobalFlowsController } from './global-flows.controller';
-import { GlobalFlowsService } from './global-flows.service';
+import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
+import { ResourceFlowsService } from './resource-flows.service';
 import { FlowLogRecorderService } from './logs/flow-log-recorder.service';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -56,7 +57,8 @@ describe('GlobalFlowsController permissions', () => {
     const moduleRef = await Test.createTestingModule({
       controllers: [GlobalFlowsController],
       providers: [
-        { provide: GlobalFlowsService, useValue: globalFlows },
+        { provide: NamedFlowsService, useValue: globalFlows },
+        { provide: ResourceFlowsService, useValue: globalFlows },
         { provide: FlowLogRecorderService, useValue: flowLogs },
         { provide: SseInstrumentation, useValue: sse },
       ],
@@ -105,10 +107,10 @@ describe('GlobalFlowsController permissions', () => {
     await send(routes[4]).expect(200);
     await send(routes[5]).expect(200);
     await send(routes[7]).expect(200);
-    expect(globalFlows.create).toHaveBeenCalledWith({ name: 'Notify' }, actor);
-    expect(globalFlows.update).toHaveBeenCalledWith(5, { enabled: false }, actor);
-    expect(globalFlows.delete).toHaveBeenCalledWith(5, actor);
-    expect(globalFlows.saveCanvas).toHaveBeenCalledWith(5, { nodes: [], edges: [] }, actor);
+    expect(globalFlows.create).toHaveBeenCalledWith(GLOBAL_FLOWS, { name: 'Notify' }, actor);
+    expect(globalFlows.update).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, { enabled: false }, actor);
+    expect(globalFlows.delete).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, actor);
+    expect(globalFlows.saveCanvas).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, { nodes: [], edges: [] }, actor);
   });
 
   it('keeps the recording of an unknown flow from starting with a 404', async () => {
@@ -118,9 +120,9 @@ describe('GlobalFlowsController permissions', () => {
     expect(flowLogs.keepAlive).not.toHaveBeenCalled();
   });
 
-  it('keeps the recording alive under the global flow key', async () => {
+  it('keeps the recording alive under the flow id', async () => {
     permissions.add('resources.update');
     await supertest(app.getHttpServer()).post('/flows/5/logs/recording/keep-alive').expect(201);
-    expect(flowLogs.keepAlive).toHaveBeenCalledWith('flow:5');
+    expect(flowLogs.keepAlive).toHaveBeenCalledWith(5);
   });
 });

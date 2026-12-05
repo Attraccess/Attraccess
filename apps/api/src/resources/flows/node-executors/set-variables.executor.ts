@@ -25,7 +25,8 @@ export class SetVariablesExecutor implements NodeExecutor {
         renderedKey,
         parsed,
         runResourceId(node, ctx),
-        ...(node.flowId == null ? [] : [node.flowId]),
+        // Only a global flow is a source of its own: for a resource flow, "self" is its resource.
+        ...(node.resourceId == null ? [node.flowId] : []),
       );
     }
     return { payload: input };

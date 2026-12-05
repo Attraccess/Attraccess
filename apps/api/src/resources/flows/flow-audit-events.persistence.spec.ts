@@ -1,3 +1,4 @@
+import { GLOBAL_FLOWS, flowsOfResource } from './named-flows.service';
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 import { projectAuditRow } from '../../audit/recorder/audit-row';
@@ -11,6 +12,12 @@ import {
 const T = ResourceFlowNodeType;
 
 /** The flow services against a real database; the audit recorder is a stand-in whose events are projected. */
+const saveCanvasOfResourceFlow = (
+  db: Awaited<ReturnType<typeof openFlowCanvasDatabase>>,
+  canvas: ReturnType<typeof startToHttpCanvas>,
+  actor: Parameters<typeof db.namedFlows.saveCanvas>[3],
+) => db.namedFlows.saveCanvas(flowsOfResource(db.resource.id), db.resourceFlow.id, canvas, actor);
+
 describe('flow audit events', () => {
   let db: Awaited<ReturnType<typeof openFlowCanvasDatabase>>;
   beforeEach(async () => {
@@ -38,7 +45,7 @@ describe('flow audit events', () => {
     const tokenActor = auditActorOf({ id: 3, authenticationMethod: 'api-token', apiTokenId: 12 });
 
     it('records an added canvas with actor, resource subject, counts and an empty before snapshot', async () => {
-      await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), tokenActor);
+      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), tokenActor);
 
       expect(events()).toHaveLength(1);
       expect(lastEvent()).toMatchObject({
@@ -47,6 +54,8 @@ describe('flow audit events', () => {
         actor: { id: 3, authenticationMethod: 'api-token', apiTokenId: 12 },
         subject: { type: 'resource', id: db.resource.id },
         details: {
+          flowId: db.resourceFlow.id,
+          flowName: 'Main flow',
           'before.nodeCount': 0,
           'after.nodeCount': 2,
           'before.edgeCount': 0,
@@ -66,10 +75,10 @@ describe('flow audit events', () => {
     it('records emptying a canvas with a snapshot that can rebuild it, without secrets', async () => {
       const canvas = startToHttpCanvas('r');
       canvas.nodes[1].data = { url: 'https://example.com', method: 'POST', headers: { Authorization: 'Bearer hush' } };
-      await db.resourceFlows.saveResourceFlow(db.resource.id, canvas, testActor);
+      await saveCanvasOfResourceFlow(db, canvas, testActor);
       db.audit.record.mockClear();
 
-      await db.resourceFlows.saveResourceFlow(db.resource.id, { nodes: [], edges: [] }, testActor);
+      await saveCanvasOfResourceFlow(db, { nodes: [], edges: [] }, testActor);
 
       const { details } = lastEvent();
       expect(details).toMatchObject({ 'before.nodeCount': 2, 'after.nodeCount': 0, removedEdges: '["r-edge"]' });
@@ -93,20 +102,20 @@ describe('flow audit events', () => {
     });
 
     it('records nothing for an unchanged canvas, also when only positions changed', async () => {
-      await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
+      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
       db.audit.record.mockClear();
 
       const moved = startToHttpCanvas('r');
       moved.nodes.forEach((node, index) => (node.position = { x: 100 * index, y: 50 }));
-      await db.resourceFlows.saveResourceFlow(db.resource.id, moved, testActor);
+      await saveCanvasOfResourceFlow(db, moved, testActor);
       expect(db.audit.record).not.toHaveBeenCalled();
     });
 
     it('records a changed node by id and type', async () => {
-      await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
+      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
       const edited = startToHttpCanvas('r');
       edited.nodes[1].data = { url: 'https://example.com/changed', method: 'POST' };
-      await db.resourceFlows.saveResourceFlow(db.resource.id, edited, testActor);
+      await saveCanvasOfResourceFlow(db, edited, testActor);
 
       expect(lastEvent().details).toMatchObject({
         changedNodes: JSON.stringify([{ id: 'r-http', type: T.OUTPUT_HTTP_SEND_REQUEST }]),
@@ -117,14 +126,51 @@ describe('flow audit events', () => {
 
     it('writes the audit row through the save transaction, so a failing audit rolls the save back', async () => {
       const inTransaction = recordsInTransaction();
-      await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
+      await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
       expect(inTransaction.active).toBe(true);
 
       db.audit.record.mockRejectedValueOnce(new Error('audit transaction aborted'));
-      await expect(
-        db.resourceFlows.saveResourceFlow(db.resource.id, { nodes: [], edges: [] }, testActor),
-      ).rejects.toThrow('audit transaction aborted');
+      await expect(saveCanvasOfResourceFlow(db, { nodes: [], edges: [] }, testActor)).rejects.toThrow(
+        'audit transaction aborted',
+      );
       expect(await db.nodes.count({ where: { resourceId: db.resource.id } })).toBe(2);
+    });
+  });
+
+  describe('resource flows', () => {
+    const owner = () => flowsOfResource(db.resource.id);
+    const subject = () => ({ type: 'resource', id: db.resource.id });
+
+    it('records create, a changed switch and delete with the resource as subject and the flow in the details', async () => {
+      const flow = await db.namedFlows.create(owner(), { name: 'Power' }, testActor);
+      expect(lastEvent()).toMatchObject({
+        action: 'resource_flow.created',
+        subject: subject(),
+        details: { flowId: flow.id, 'after.name': 'Power', 'after.enabled': 1 },
+      });
+      expect(projectAuditRow(lastEvent())).not.toBeNull();
+
+      await db.namedFlows.update(owner(), flow.id, { enabled: false }, testActor);
+      expect(lastEvent()).toMatchObject({
+        action: 'resource_flow.details_updated',
+        subject: subject(),
+        details: {
+          flowId: flow.id,
+          flowName: 'Power',
+          'before.enabled': 1,
+          'after.enabled': 0,
+          changedFields: '["enabled"]',
+        },
+      });
+      expect(projectAuditRow(lastEvent())).not.toBeNull();
+
+      await db.namedFlows.delete(owner(), flow.id, testActor);
+      expect(lastEvent()).toMatchObject({
+        action: 'resource_flow.deleted',
+        subject: subject(),
+        details: { flowId: flow.id, 'before.name': 'Power', 'before.nodeCount': 0 },
+      });
+      expect(projectAuditRow(lastEvent())).not.toBeNull();
     });
   });
 
@@ -132,7 +178,7 @@ describe('flow audit events', () => {
     const subject = (id: number) => ({ type: 'flow', id });
 
     it('records a created flow', async () => {
-      const flow = await db.globalFlows.create({ name: ' Door bell ', description: 'rings' }, testActor);
+      const flow = await db.namedFlows.create(GLOBAL_FLOWS, { name: ' Door bell ', description: 'rings' }, testActor);
       expect(lastEvent()).toMatchObject({
         domain: 'resource',
         action: 'flow.created',
@@ -144,10 +190,10 @@ describe('flow audit events', () => {
     });
 
     it('records only the changed fields of an update, and nothing when nothing changed', async () => {
-      await db.globalFlows.update(db.flow.id, { name: 'Notify', enabled: true }, testActor);
+      await db.namedFlows.update(GLOBAL_FLOWS, db.flow.id, { name: 'Notify', enabled: true }, testActor);
       expect(db.audit.record).not.toHaveBeenCalled();
 
-      await db.globalFlows.update(db.flow.id, { name: 'Alarm', enabled: false }, testActor);
+      await db.namedFlows.update(GLOBAL_FLOWS, db.flow.id, { name: 'Alarm', enabled: false }, testActor);
       expect(lastEvent()).toMatchObject({
         action: 'flow.updated',
         subject: subject(db.flow.id),
@@ -165,22 +211,27 @@ describe('flow audit events', () => {
     });
 
     it('names the flow when only its switch or description changed, so the log can label the subject', async () => {
-      await db.globalFlows.update(db.flow.id, { enabled: false }, testActor);
+      await db.namedFlows.update(GLOBAL_FLOWS, db.flow.id, { enabled: false }, testActor);
       expect(lastEvent().details).toMatchObject({ flowName: 'Notify', changedFields: '["enabled"]' });
 
-      await db.globalFlows.update(db.flow.id, { description: 'rings twice' }, testActor);
+      await db.namedFlows.update(GLOBAL_FLOWS, db.flow.id, { description: 'rings twice' }, testActor);
       expect(lastEvent().details).toMatchObject({ flowName: 'Notify', changedFields: '["description"]' });
       expect(projectAuditRow(lastEvent())).not.toBeNull();
     });
 
     it('bounds long names and descriptions of an update', async () => {
-      await db.globalFlows.update(db.flow.id, { name: '🙂'.repeat(3000), description: 'd'.repeat(9000) }, testActor);
+      await db.namedFlows.update(
+        GLOBAL_FLOWS,
+        db.flow.id,
+        { name: '🙂'.repeat(3000), description: 'd'.repeat(9000) },
+        testActor,
+      );
       expect(Buffer.byteLength(JSON.stringify(lastEvent().details), 'utf8')).toBeLessThanOrEqual(4096);
       expect(projectAuditRow(lastEvent())).not.toBeNull();
     });
 
     it('records a canvas save with the flow name, and nothing for a no-op save', async () => {
-      await db.globalFlows.saveCanvas(db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
       expect(lastEvent()).toMatchObject({
         action: 'flow.canvas_updated',
         subject: subject(db.flow.id),
@@ -189,15 +240,15 @@ describe('flow audit events', () => {
       expect(projectAuditRow(lastEvent())).not.toBeNull();
 
       db.audit.record.mockClear();
-      await db.globalFlows.saveCanvas(db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
       expect(db.audit.record).not.toHaveBeenCalled();
     });
 
     it('records a delete with the canvas as it was before the cascade', async () => {
-      await db.globalFlows.saveCanvas(db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
       db.audit.record.mockClear();
 
-      await db.globalFlows.delete(db.flow.id, testActor);
+      await db.namedFlows.delete(GLOBAL_FLOWS, db.flow.id, testActor);
 
       expect(await db.nodes.count({ where: { flowId: db.flow.id } })).toBe(0);
       expect(lastEvent()).toMatchObject({
@@ -212,7 +263,7 @@ describe('flow audit events', () => {
 
     it('records a canvas save inside its transaction', async () => {
       const inTransaction = recordsInTransaction();
-      await db.globalFlows.saveCanvas(db.flow.id, startToHttpCanvas('g'), testActor);
+      await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
       expect(inTransaction.active).toBe(true);
     });
   });

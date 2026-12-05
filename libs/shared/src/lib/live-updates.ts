@@ -1,6 +1,8 @@
 /** One logical subscription on the tab's bundled live-update stream. */
 export type LiveSubscription =
-  | { topic: 'resource' | 'flow-logs'; resourceId: number }
+  | { topic: 'resource'; resourceId: number }
+  /** The logs of one flow of a resource. */
+  | { topic: 'flow-logs'; resourceId: number; flowId: number }
   | {
       topic: 'billing' | 'messaging' | 'notifications' | 'supervision' | 'mass-introduction';
       resourceId?: never;
@@ -24,6 +26,9 @@ export function liveSubscriptionKey(subscription: LiveSubscription): string {
   }
   if (subscription.topic === 'mqtt-messages') {
     return JSON.stringify([subscription.topic, subscription.mqttServerId, subscription.filter]);
+  }
+  if (subscription.topic === 'flow-logs') {
+    return `${subscription.topic}:${subscription.resourceId}:${subscription.flowId}`;
   }
   return `${subscription.topic}:${subscription.resourceId ?? ''}`;
 }

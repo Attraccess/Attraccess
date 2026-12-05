@@ -68,7 +68,7 @@ afterEach(() => {
 
 function show() {
   return render(
-    <FlowProvider owner={{ kind: 'resource', resourceId: 7 }}>
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
       <Canvas />
       <Viewer />
     </FlowProvider>,
@@ -77,7 +77,7 @@ function show() {
 
 it('keeps the recording alive as soon as the editor opens, without the log drawer', () => {
   show();
-  expect(state.keepAlive).toHaveBeenCalledWith({ kind: 'resource', resourceId: 7 });
+  expect(state.keepAlive).toHaveBeenCalledWith({ kind: 'resource', resourceId: 7, flowId: 3 });
 });
 
 it('delivers every entry to live log receivers at once without re-rendering FlowContext consumers', () => {

@@ -19,7 +19,7 @@ const FORMERLY_DENIED = [
   'PluginController_updateInstalledPackageOverride',
   'PluginController_updateInstalledPackagePolicy',
   'PluginController_updateInstalledPackageSpec',
-  'ResourceFlowsController_streamEvents',
+  'ResourceNamedFlowsController_streamEvents',
   'SSEController_streamEvents',
   'acceptInvitation',
   'approveMcpOAuthRequest',

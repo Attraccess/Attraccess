@@ -86,7 +86,7 @@ describe('diagnostic references', () => {
         relay(),
       );
       expect(named).toMatchObject({ flowId: 3, flowName: 'Power off all' });
-      expect(resource).toMatchObject({ flowId: null, flowName: null });
+      expect(resource).toMatchObject({ resourceId: 4, flowName: null });
     });
     it('conflicts a global flow with resource flows and other global flows but not with itself', () => {
       const refs = diagnosticReferences(

@@ -14,3 +14,9 @@ export {
 } from './flow-log.dto';
 export { SharedMachineFlowWarningDto, SharedMachineFlowEffectNodeDto } from './shared-machine-flow-warning.dto';
 export { CreateGlobalFlowDto, UpdateGlobalFlowDto, GlobalFlowDto, GlobalFlowSummaryDto } from './global-flow.dto';
+export {
+  CreateResourceFlowDto,
+  UpdateResourceFlowDto,
+  ResourceFlowDto,
+  ResourceFlowSummaryDto,
+} from './resource-named-flow.dto';

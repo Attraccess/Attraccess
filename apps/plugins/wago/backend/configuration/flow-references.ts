@@ -47,7 +47,7 @@ export async function configurationFlowImpacts(
       .map((node) => ({
         resourceId: node.resourceId ?? null,
         flowId: node.flowId ?? null,
-        flowName: node.flowId != null ? node.flowName : null,
+        flowName: node.flowName ?? null,
         nodeId: node.id,
         nodeType: node.type,
       })),

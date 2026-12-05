@@ -202,6 +202,7 @@ describe('ResourceFlowsExecutorService MQTT', () => {
       id: 'mqtt-a',
       type: ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED,
       resourceId: 1,
+      flowId: 1001,
       position: { x: 0, y: 0 },
       data: { serverId: 5, topic: 'sensors/+/temp' },
       createdAt: new Date(),
@@ -238,6 +239,7 @@ describe('ResourceFlowsExecutorService MQTT', () => {
       id: 'in-1',
       type: ResourceFlowNodeType.INPUT_BUTTON,
       resourceId: 1,
+      flowId: 1001,
       position: { x: 0, y: 0 },
       data: {},
       createdAt: new Date(),
@@ -248,6 +250,7 @@ describe('ResourceFlowsExecutorService MQTT', () => {
       id: 'wait-1',
       type: ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE,
       resourceId: 1,
+      flowId: 1001,
       position: { x: 0, y: 0 },
       data: { serverId: 7, topic: 'devices/+/state', timeoutSeconds: 2 },
       createdAt: new Date(),
@@ -286,6 +289,7 @@ describe('ResourceFlowsExecutorService MQTT', () => {
       id: 'in-1',
       type: ResourceFlowNodeType.INPUT_BUTTON,
       resourceId: 1,
+      flowId: 1001,
       position: { x: 0, y: 0 },
       data: {},
       createdAt: new Date(),
@@ -296,6 +300,7 @@ describe('ResourceFlowsExecutorService MQTT', () => {
       id: 'wait-1',
       type: ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE,
       resourceId: 1,
+      flowId: 1001,
       position: { x: 0, y: 0 },
       data: { serverId: 8, topic: 'foo/#', timeoutSeconds: 1, failureBehavior: 'fail-flow' },
       createdAt: new Date(),
@@ -309,13 +314,13 @@ describe('ResourceFlowsExecutorService MQTT', () => {
     >;
     scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: waitNode.id }];
     scope.edgesBySourceAndHandle[`${waitNode.id}|`] = [];
-    scope.flowLogs.keepAlive(1);
+    scope.flowLogs.keepAlive(1001);
 
     await expect(scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {})).rejects.toThrow(
       /Timeout waiting for MQTT message/,
     );
 
-    const failedLog = scope.flowLogs.getLogs(1).logs.find((log) => log.type === 'node.processing.failed');
+    const failedLog = scope.flowLogs.getLogs(1001).logs.find((log) => log.type === 'node.processing.failed');
     expect(failedLog).toBeDefined();
     expect(JSON.parse(failedLog?.payload ?? '')).toEqual({
       error: "Timeout waiting for MQTT message on topic 'foo/#' (server 8)",
@@ -336,13 +341,13 @@ describe('ResourceFlowsExecutorService MQTT', () => {
     scope.nodesById = { [inputNode.id]: inputNode, [outputNode.id]: outputNode };
     scope.edgesBySourceAndHandle[`${inputNode.id}|`] = [{ source: inputNode.id, target: outputNode.id }];
     scope.mqttClientService.publish = jest.fn().mockRejectedValue({});
-    scope.flowLogs.keepAlive(1);
+    scope.flowLogs.keepAlive(1001);
 
     await expect(scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {})).rejects.toThrow(
       "Failed to publish MQTT message to topic 'devices/state' on server 1: no error details were provided",
     );
 
-    const failedLog = scope.flowLogs.getLogs(1).logs.find((log) => log.type === 'node.processing.failed');
+    const failedLog = scope.flowLogs.getLogs(1001).logs.find((log) => log.type === 'node.processing.failed');
     expect(failedLog).toBeDefined();
     expect(JSON.parse(failedLog?.payload ?? '')).toEqual({
       error: "Failed to publish MQTT message to topic 'devices/state' on server 1: no error details were provided",

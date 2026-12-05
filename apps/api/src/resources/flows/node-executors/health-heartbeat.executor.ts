@@ -34,7 +34,7 @@ export class HealthHeartbeatExecutor implements NodeExecutor {
 
     // Global-flow beats are kept per node, apart from the resource's own heartbeat nodes.
     const key =
-      node.flowId != null
+      node.resourceId == null
         ? globalHeartbeatKey(node.id, resourceId, normalizedIdentifier)
         : heartbeatKey(resourceId, normalizedIdentifier);
     this.heartbeatLastSeen.set(key, now);

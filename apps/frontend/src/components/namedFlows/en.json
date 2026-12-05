@@ -1,0 +1,23 @@
+{
+  "columns": {
+    "name": "Name",
+    "enabled": "Enabled",
+    "nodes": "Nodes"
+  },
+  "toggle": "{{name}} enabled",
+  "editTooltip": "Open in editor",
+  "editDetailsTooltip": "Edit details",
+  "deleteTooltip": "Delete",
+  "deleteTitle": "Delete flow",
+  "deleteConfirmation": "Delete the flow \"{{name}}\" and all its nodes? This cannot be undone.",
+  "deleteAction": "Delete",
+  "cancel": "Cancel",
+  "deleted": "Flow deleted",
+  "createName": "Name",
+  "createDescription": "Description",
+  "createSubmit": "Create flow",
+  "editModalTitle": "Edit flow details",
+  "editSubmit": "Save",
+  "enabled": "Enabled",
+  "editDetails": "Edit details"
+}

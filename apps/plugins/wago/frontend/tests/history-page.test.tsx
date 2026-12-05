@@ -86,7 +86,7 @@ const previewOf = (number: number, extra: Record<string, unknown> = {}) => ({
 const impact = {
   channelId: 'output2',
   message: 'Channel removed. Existing flow references may fail.',
-  references: [{ resourceId: 4, flowId: null, nodeId: 'node-1', nodeType: 'plugin.wago.command' }],
+  references: [{ resourceId: 4, flowId: 6, flowName: 'Main flow', nodeId: 'node-1', nodeType: 'plugin.wago.command' }],
 };
 
 let client: QueryClient;
@@ -279,7 +279,7 @@ describe('rollback from the history page', () => {
     renderHistory();
     fireEvent.click(await (await revisionSection(1)).findByRole('button', { name: 'Preview rollback to revision 1' }));
     expect(await screen.findByText(/Air assist: Channel removed/)).toBeTruthy();
-    expect(screen.getByText(/Resource 4, node node-1 \(plugin\.wago\.command\)/)).toBeTruthy();
+    expect(screen.getByText(/Resource 4, flow "Main flow", node node-1 \(plugin\.wago\.command\)/)).toBeTruthy();
     const publish = screen.getByRole('button', { name: 'Publish rollback as new revision' });
     expect(publish.hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: /I checked the affected channel references/ }));

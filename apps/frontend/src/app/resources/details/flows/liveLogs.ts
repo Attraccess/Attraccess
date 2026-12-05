@@ -107,6 +107,7 @@ export function useLiveLogs(props: Props) {
   const { abort, owner: client } = useLiveUpdates({
     topic: 'flow-logs',
     resourceId: owner.kind === 'resource' ? owner.resourceId : 0,
+    flowId: owner.kind === 'resource' ? owner.flowId : 0,
     enabled: owner.kind === 'resource',
     onUpdate: (data) => push(data, client),
   });

@@ -1,7 +1,7 @@
 import { FlowEdgeRecord, FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
 import type { PluginFlowNodeDefinition } from '@attraccess/plugins-backend-sdk';
 import { registerPluginFlowNodes } from '../../plugin-system/flows/node-registry';
-import { findFlowsWithoutSessionCountCheck } from './shared-machine-flow-warnings';
+import { findFlowsWithoutSessionCountCheck as findWarnings } from './shared-machine-flow-warnings';
 
 const pluginNode = (type: string, extra: Partial<PluginFlowNodeDefinition>) =>
   ({
@@ -31,6 +31,10 @@ const node = (id: string, type: string, data: object = {}) => ({ id, type, data 
 const edges = (...pairs: [string, string][]) =>
   pairs.map(([source, target]) => ({ id: `${source}-${target}`, source, target })) as unknown as FlowEdgeRecord[];
 
+const mainFlow = { id: 4, name: 'Main flow', scope: 'resource' as const };
+const findFlowsWithoutSessionCountCheck = (nodes: FlowNodeRecord[], flowEdges: FlowEdgeRecord[]) =>
+  findWarnings(nodes, flowEdges, mainFlow);
+
 const STOPPED = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED;
 const HTTP = ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST;
 const IF = ResourceFlowNodeType.PROCESSING_IF;
@@ -40,8 +44,9 @@ describe('findFlowsWithoutSessionCountCheck', () => {
   it('flags a trigger that reaches an external effect directly', () => {
     expect(findFlowsWithoutSessionCountCheck([node('t', STOPPED), node('h', HTTP)], edges(['t', 'h']))).toEqual([
       {
-        flowId: null,
-        flowName: null,
+        flowId: 4,
+        flowName: 'Main flow',
+        flowScope: 'resource',
         triggerNodeId: 't',
         triggerType: STOPPED,
         effectNodes: [{ nodeId: 'h', nodeType: HTTP }],
@@ -99,8 +104,9 @@ describe('findFlowsWithoutSessionCountCheck', () => {
   ])('flags the %s trigger', (trigger) => {
     expect(findFlowsWithoutSessionCountCheck([node('t', trigger), node('h', HTTP)], edges(['t', 'h']))).toEqual([
       {
-        flowId: null,
-        flowName: null,
+        flowId: 4,
+        flowName: 'Main flow',
+        flowScope: 'resource',
         triggerNodeId: 't',
         triggerType: trigger,
         effectNodes: [{ nodeId: 'h', nodeType: HTTP }],
@@ -138,8 +144,9 @@ describe('findFlowsWithoutSessionCountCheck', () => {
     const plugin = 'plugin.warnings-spec.switch';
     expect(findFlowsWithoutSessionCountCheck([node('t', STOPPED), node('p', plugin)], edges(['t', 'p']))).toEqual([
       {
-        flowId: null,
-        flowName: null,
+        flowId: 4,
+        flowName: 'Main flow',
+        flowScope: 'resource',
         triggerNodeId: 't',
         triggerType: STOPPED,
         effectNodes: [{ nodeId: 'p', nodeType: plugin }],

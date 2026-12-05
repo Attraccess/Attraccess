@@ -58,8 +58,7 @@
         "description": "How many people can use this machine at the same time, each with their own session (1–1000). With 1 (the default), only one person can use the machine at a time.",
         "belowActiveHint": "{{count}} sessions are active right now, more than this limit. They keep running; new sessions can only be started once fewer sessions than the limit are active.",
         "flowsWarningTitle": "Flows don't check the session count",
-        "flowsWarning": "Some flows that run for this machine (its own flow or global flows) react to every session start, stop or project change, even while other people are still working, without checking how many sessions are active. A power-off flow can cut the power too early.",
-        "flowsWarningOwnFlow": "This machine's flow",
+        "flowsWarning": "Some flows that run for this machine (its own flows or global flows) react to every session start, stop or project change, even while other people are still working, without checking how many sessions are active. A power-off flow can cut the power too early.",
         "flowsWarningOpen": "Check the flows"
       },
       "sessionDuration": {

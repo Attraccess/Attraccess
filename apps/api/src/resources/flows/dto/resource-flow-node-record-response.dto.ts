@@ -46,7 +46,7 @@ export class ResourceFlowNodeResponseDto {
   updatedAt!: Date;
 
   @ApiProperty({
-    description: 'The id of the resource that this node belongs to; null for global-flow nodes',
+    description: 'The resource of the flow this node belongs to; null for global-flow nodes',
     example: 1,
     nullable: true,
     type: Number,
@@ -54,10 +54,9 @@ export class ResourceFlowNodeResponseDto {
   resourceId!: number | null;
 
   @ApiProperty({
-    description: 'The id of the global flow that this node belongs to; null for resource-flow nodes',
+    description: 'The id of the flow this node belongs to',
     example: 1,
-    nullable: true,
     type: Number,
   })
-  flowId!: number | null;
+  flowId!: number;
 }

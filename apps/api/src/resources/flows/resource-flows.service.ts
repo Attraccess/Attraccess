@@ -9,23 +9,13 @@ import {
 
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
-import { EventEmitter2 } from '@nestjs/event-emitter';
-
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 
 import { MqttClientService } from '../../mqtt/mqtt-client.service';
 
-import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../audit/recorder/audit-event';
-
-import { canvasSaveDetails, diffCanvas } from './flow-audit';
-
 import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore } from './flow-graph.port';
 
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
-
-import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
-
-import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 
 import { getPluginFlowNode, getRegisteredPluginFlowNodes } from '../../plugin-system/flows/node-registry';
 
@@ -68,47 +58,26 @@ export class ResourceFlowsService {
     @Inject(FLOW_GRAPH_STORE) protected readonly graph: FlowGraphStore,
     @Inject(FLOW_RESOURCE_DIRECTORY) protected readonly resources: FlowResourceDirectory,
     protected readonly mqttClientService: MqttClientService,
-    protected readonly eventEmitter: EventEmitter2,
-    @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
   protected readonly logger = new Logger(ResourceFlowsService.name);
-
-  public async getResourceFlow(resourceId: number): Promise<ResourceFlowResponse> {
-    // Verify resource exists
-    if (!(await this.resources.find(resourceId))) {
-      throw new ResourceNotFoundException(resourceId);
-    }
-
-    // Get all nodes and edges for the resource
-    const { nodes, edges } = await this.graph.loadResourceCanvas(resourceId);
-
-    const validationContext = new Map<string, unknown>([['meterResourceId', resourceId]]);
-    const validationErrors: ValidationError[] = [];
-    // Plugin validators may query external state, so bound the fanout without serializing the whole flow.
-    const validationConcurrency = 4;
-    for (let index = 0; index < nodes.length; index += validationConcurrency) {
-      const batch = nodes.slice(index, index + validationConcurrency);
-      validationErrors.push(
-        ...(await Promise.all(batch.map((node) => this.validateNodeData(node, validationContext)))).flat(),
-      );
-    }
-    return { nodes, edges, ...(validationErrors.length ? { validationErrors } : {}) };
-  }
 
   /** Flows that switch something on every start or stop without looking at how many people are using the machine. */
   public async getSharedMachineFlowWarnings(resourceId: number): Promise<SharedMachineFlowWarning[]> {
     if (!(await this.resources.find(resourceId))) {
       throw new ResourceNotFoundException(resourceId);
     }
-    const { nodes, edges } = await this.graph.loadResourceCanvas(resourceId);
-    const warnings = findFlowsWithoutSessionCountCheck(nodes, edges);
+    // The resource's flows first, then the global ones: enabled global flows run for this machine's sessions too.
+    const flows = [
+      ...(await this.graph.loadEnabledResourceCanvases(resourceId)),
+      ...(await this.graph.loadEnabledGlobalCanvases()),
+    ];
+    return flows.flatMap(({ flow, canvas }) => findFlowsWithoutSessionCountCheck(canvas.nodes, canvas.edges, flow));
+  }
 
-    // Enabled global flows run for this machine's starts and stops too.
-    for (const { flow, canvas } of await this.graph.loadEnabledGlobalCanvases()) {
-      warnings.push(...findFlowsWithoutSessionCountCheck(canvas.nodes, canvas.edges, flow));
-    }
-    return warnings;
+  /** Whether the flow is one of the resource's own flows. */
+  public async isFlowOfResource(flowId: number, resourceId: number): Promise<boolean> {
+    return (await this.graph.findFlow(flowId, { scope: 'resource', resourceId })) !== null;
   }
 
   /** The 400 response for a canvas that uses ids another flow owns (node and edge ids are global). */
@@ -196,7 +165,10 @@ export class ResourceFlowsService {
     });
   }
 
-  /** With `scope`, the read joins that transaction (a lifecycle transaction must not read through the main connection). */
+  /**
+   * The nodes of this type in the resource's enabled flows. With `scope`, the read joins that transaction (a lifecycle
+   * transaction must not read through the main connection).
+   */
   public async getNodes(
     resourceId: number,
     type: ResourceFlowNodeType,
@@ -227,78 +199,6 @@ export class ResourceFlowsService {
       if (bucket) bucket.push(node);
     }
     return map;
-  }
-
-  async saveResourceFlow(
-    resourceId: number,
-    flowData: ResourceFlowSaveDto,
-    actor: AuditActor,
-  ): Promise<ResourceFlowResponseDto> {
-    // Verify resource exists
-    if (!(await this.resources.find(resourceId))) {
-      throw new ResourceNotFoundException(resourceId);
-    }
-
-    this.assertNodesSupportScope(flowData.nodes, 'resource');
-    this.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
-
-    // Collect validation errors from all nodes
-    const allValidationErrors: ValidationError[] = [];
-    const validationContext = new Map<string, unknown>([['meterResourceId', resourceId]]);
-    for (const nodeData of flowData.nodes) {
-      const nodeErrors = await this.validateNodeData(nodeData, validationContext);
-      allValidationErrors.push(...nodeErrors);
-    }
-
-    // The canvas is replaced atomically, together with its audit row.
-    let result: Awaited<ReturnType<FlowGraphStore['replaceResourceCanvas']>>;
-    try {
-      result = await this.graph.replaceResourceCanvas(resourceId, flowData, (previous) => {
-        const diff = diffCanvas(previous, flowData);
-        return diff
-          ? {
-              domain: 'resource',
-              action: 'resource_flow.updated',
-              actor,
-              subject: { type: 'resource', id: resourceId },
-              details: canvasSaveDetails(previous, flowData, diff),
-            }
-          : undefined;
-      });
-    } catch (error) {
-      if (error instanceof FlowCanvasIdConflictError) throw this.canvasIdConflict(error);
-      throw error;
-    }
-
-    // Topics of new or changed MQTT nodes are subscribed once the canvas is committed.
-    this.subscribeToChangedMqttNodes(result.previous.nodes, flowData.nodes);
-
-    // Include validation errors in the response if any exist
-    const response: ResourceFlowResponse = {
-      nodes: result.saved.nodes,
-      edges: result.saved.edges,
-    };
-
-    if (allValidationErrors.length > 0) {
-      response.validationErrors = allValidationErrors;
-    }
-
-    this.eventEmitter.emit(ResourceFlowChangedEvent.EVENT_NAME, resourceId);
-
-    return response;
-  }
-
-  async resolveNodeSchema(
-    resourceId: number,
-    nodeType: string,
-    config: Record<string, unknown>,
-    purpose: 'editor' | 'preview' = 'editor',
-  ): Promise<ResourceFlowNodeSchemaDto> {
-    if (!(await this.resources.find(resourceId))) {
-      throw new ResourceNotFoundException(resourceId);
-    }
-
-    return this.resolvePluginNodeSchema(nodeType, config, { flowScope: 'resource', resourceId, flowId: null }, purpose);
   }
 
   /** Builds a plugin node's schema for the given flow; shared by resource and global flows. */

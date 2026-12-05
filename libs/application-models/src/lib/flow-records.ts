@@ -7,13 +7,15 @@ export type FlowScope = 'resource' | 'global';
 
 export type ResourceFlowVariableValueType = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'null';
 
-/** A named flow that is not tied to one resource. */
+/** A named flow: one of a resource's flows, or a global flow. */
 export interface FlowRecord {
   id: number;
   name: string;
   description: string | null;
   enabled: boolean;
   scope: FlowScope;
+  /** The owning resource of a resource flow; null for a global flow. */
+  resourceId: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,7 +25,10 @@ interface FlowNodePosition {
   y: number;
 }
 
-/** A node of a resource flow (`resourceId` set) or of a global flow (`flowId` set). */
+/**
+ * A node of a flow. `resourceId` is a copy of the flow's owner: set for a resource flow, null for a global flow, so it
+ * (not `flowId`, which every node has) tells the two apart.
+ */
 export interface FlowNodeRecord {
   id: string;
   type: ResourceFlowNodeType;
@@ -32,7 +37,7 @@ export interface FlowNodeRecord {
   createdAt: Date;
   updatedAt: Date;
   resourceId: number | null;
-  flowId: number | null;
+  flowId: number;
 }
 
 export interface FlowEdgeRecord {
@@ -44,7 +49,7 @@ export interface FlowEdgeRecord {
   createdAt: Date;
   updatedAt: Date;
   resourceId: number | null;
-  flowId: number | null;
+  flowId: number;
 }
 
 /** The canvas an owner saves: what the editor sends, without timestamps. */

@@ -6,32 +6,11 @@
     "loadError": "The flows could not be loaded.",
     "empty": "There are no global flows yet.",
     "tableLabel": "Global flows",
-    "columns": {
-      "name": "Name",
-      "enabled": "Enabled",
-      "nodes": "Nodes"
-    },
-    "toggle": "{{name}} enabled",
-    "editTooltip": "Open in editor",
-    "deleteTooltip": "Delete",
-    "deleteTitle": "Delete flow",
-    "deleteConfirmation": "Delete the flow \"{{name}}\" and all its nodes? This cannot be undone.",
-    "deleteAction": "Delete",
-    "cancel": "Cancel",
-    "deleted": "Flow deleted",
-    "createdModalTitle": "New global flow",
-    "createName": "Name",
-    "createDescription": "Description",
-    "createSubmit": "Create flow",
-    "editDetailsTooltip": "Edit details",
-    "editModalTitle": "Edit flow details",
-    "editSubmit": "Save"
+    "createdModalTitle": "New global flow"
   },
   "editor": {
     "loadError": "This flow could not be loaded.",
     "noticeTitle": "Global flow",
-    "notice": "Runs for every resource; a failing or slow global flow affects starts, stops and project changes on all machines.",
-    "enabled": "Enabled",
-    "editDetails": "Edit details"
+    "notice": "Runs for every resource; a failing or slow global flow affects starts, stops and project changes on all machines."
   }
 }

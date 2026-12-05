@@ -14,12 +14,12 @@ export interface InactivityTarget {
 
 /**
  * What a flow run reads while it starts and walks the graph: trigger nodes, the edges leaving a node and the node
- * they lead to. A transaction context makes the reads part of the caller's transaction. "Global" nodes are those of
- * enabled global flows; nodes of disabled flows or of other scopes never match.
+ * they lead to. A transaction context makes the reads part of the caller's transaction. Trigger and button lookups only
+ * match nodes of enabled flows; "global" nodes are those of global flows, "resource" nodes those of resource flows.
  */
 export interface FlowTriggerStore {
   /**
-   * The edges leaving `node` on `outputHandle`, on the canvas it belongs to. For `'output'` this includes older edges
+   * The edges leaving `node` on `outputHandle`, in its own flow. For `'output'` this includes older edges
    * stored without a handle (`sourceHandle` null), which are the node's default output.
    */
   findOutgoingEdges(
@@ -28,17 +28,17 @@ export interface FlowTriggerStore {
     context?: TransactionContext,
   ): Promise<FlowEdgeRecord[]>;
 
-  /** A node of the same canvas as `node`: edges never lead into another owner's nodes. */
+  /** A node of the same flow as `node`: edges never lead into another flow's nodes. */
   findNodeOnCanvasOf(
     node: FlowNodeRecord,
     nodeId: string,
     context?: TransactionContext,
   ): Promise<FlowNodeRecord | null>;
 
-  /** Nodes of this type in every resource flow plus those of enabled global flows. */
+  /** Nodes of this type in every enabled flow. */
   findTriggerNodes(type: string, context?: TransactionContext): Promise<FlowNodeRecord[]>;
 
-  /** The nodes of the resource's own flow plus the matching nodes of enabled global flows. */
+  /** The nodes of the resource's enabled flows plus the matching nodes of enabled global flows. */
   findTriggerNodesForResource(
     resourceId: number,
     type: string,
@@ -46,18 +46,18 @@ export interface FlowTriggerStore {
   ): Promise<FlowNodeRecord[]>;
 
   /**
-   * Variable-changed trigger nodes: the nodes of resource flows (only the one resource's when `resourceId` is given)
-   * plus those of enabled global flows.
+   * Variable-changed trigger nodes of enabled flows: those of resource flows (only the one resource's when `resourceId`
+   * is given) plus those of global flows.
    */
   findVariableTriggerNodes(resourceId: number | null): Promise<FlowNodeRecord[]>;
 
-  /** A button node of the resource's own flow. */
+  /** A button node of one of the resource's enabled flows. */
   findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null>;
 
-  /** One page of plugin trigger nodes ordered by id, after `afterNodeId`. */
+  /** One page of plugin trigger nodes of enabled flows ordered by id, after `afterNodeId`. */
   findPluginTriggerPage(type: string, afterNodeId: string | undefined, limit: number): Promise<FlowNodeRecord[]>;
 
-  /** Every (no-activity node, machine with an active session) pair: resource-flow and global nodes. */
+  /** Every (no-activity node of an enabled flow, machine with an active session) pair. */
   findInactivityTargets(): Promise<InactivityTarget[]>;
 
   /** The resource a run acts on, or null when it no longer exists. */

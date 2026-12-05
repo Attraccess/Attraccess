@@ -9,19 +9,17 @@ export class SharedMachineFlowEffectNodeDto {
 }
 
 export class SharedMachineFlowWarningDto {
-  @ApiProperty({
-    description: "The id of the global flow the trigger belongs to; null for the resource's own flow",
-    nullable: true,
-    type: Number,
-  })
-  flowId: number | null;
+  @ApiProperty({ description: 'The id of the flow the trigger belongs to', type: Number })
+  flowId: number;
+
+  @ApiProperty({ description: 'The name of that flow', type: String })
+  flowName: string;
 
   @ApiProperty({
-    description: "The name of the global flow; null for the resource's own flow",
-    nullable: true,
-    type: String,
+    description: "Whether it is one of the resource's flows or a global flow",
+    enum: ['resource', 'global'],
   })
-  flowName: string | null;
+  flowScope: 'resource' | 'global';
 
   @ApiProperty({
     description: 'The id of the session start, stop or takeover trigger',

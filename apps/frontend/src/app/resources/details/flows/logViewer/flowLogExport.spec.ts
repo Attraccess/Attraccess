@@ -78,10 +78,10 @@ describe('toPlainText', () => {
   const exportedAt = new Date('2026-09-02T08:00:00Z');
 
   it('writes the header and the runs in chronological order', () => {
-    expect(toPlainText(logs, { owner: { kind: 'resource', resourceId: 7 }, exportedAt, nodeTitle })).toBe(
+    expect(toPlainText(logs, { owner: { kind: 'resource', resourceId: 7, flowId: 3 }, exportedAt, nodeTitle })).toBe(
       [
         'Flow logs',
-        'Flow: resource 7',
+        'Flow: resource 7, flow 3',
         'Exported: 2026-09-02T08:00:00.000Z',
         'Entries: 5',
         '',
@@ -119,8 +119,8 @@ describe('flowLogFileName', () => {
   const exportedAt = new Date(2026, 0, 2, 3, 4, 5);
 
   it('uses the owner and the zero-padded local export time', () => {
-    expect(flowLogFileName({ kind: 'resource', resourceId: 7 }, exportedAt, 'ndjson')).toBe(
-      'flow-logs-resource-7-20260102-030405.ndjson',
+    expect(flowLogFileName({ kind: 'resource', resourceId: 7, flowId: 3 }, exportedAt, 'ndjson')).toBe(
+      'flow-logs-resource-7-flow-3-20260102-030405.ndjson',
     );
     expect(flowLogFileName({ kind: 'global', flowId: 3 }, exportedAt, 'txt')).toBe(
       'flow-logs-flow-3-20260102-030405.txt',
@@ -129,8 +129,8 @@ describe('flowLogFileName', () => {
 
   it('uses local time, not UTC', () => {
     vi.stubEnv('TZ', 'Pacific/Kiritimati');
-    expect(flowLogFileName({ kind: 'resource', resourceId: 7 }, new Date('2026-01-01T20:04:05Z'), 'txt')).toBe(
-      'flow-logs-resource-7-20260102-100405.txt',
-    );
+    expect(
+      flowLogFileName({ kind: 'resource', resourceId: 7, flowId: 3 }, new Date('2026-01-01T20:04:05Z'), 'txt'),
+    ).toBe('flow-logs-resource-7-flow-3-20260102-100405.txt');
   });
 });

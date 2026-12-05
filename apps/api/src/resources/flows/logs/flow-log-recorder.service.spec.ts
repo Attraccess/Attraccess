@@ -4,10 +4,11 @@ import { ResourceFlowLogType } from '../dto/flow-log.dto';
 describe('FlowLogRecorderService', () => {
   let service: FlowLogRecorderService;
 
-  const entry = (resourceId = 1) => ({
+  const entry = (flowId = 1) => ({
     flowRunId: 'run-1',
     nodeId: 'node-1',
-    resourceId,
+    resourceId: 7,
+    flowId,
     type: ResourceFlowLogType.NODE_PROCESSING_STARTED,
     payload: () => ({ input: { hello: 'world' } }),
   });
@@ -45,7 +46,7 @@ describe('FlowLogRecorderService', () => {
     expect(JSON.parse(service.getLogs(1).logs[0].payload)).toEqual({ input: { hello: 'world' } });
   });
 
-  it('only records for the resource being recorded', () => {
+  it('only records for the flow being recorded', () => {
     service.keepAlive(1);
 
     service.record(entry(2));
@@ -141,7 +142,7 @@ describe('FlowLogRecorderService', () => {
     restarted.onModuleDestroy();
   });
 
-  it('publishes recorded logs to the resource stream', () => {
+  it('publishes recorded logs to the flow stream', () => {
     const received: unknown[] = [];
     service.subjectFor(1).subscribe((event) => received.push(event));
     service.keepAlive(1);

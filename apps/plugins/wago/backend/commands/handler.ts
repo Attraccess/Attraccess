@@ -199,8 +199,9 @@ export class WagoCommandHandler {
   }
 
   /**
-   * Lists command nodes of other owners that control the same channel. A resource flow is owned by its
-   * resource, a global flow by itself. NULL owner columns must be matched explicitly: `<>` skips them.
+   * Lists command nodes of other flows that control the same channel: only the flow being edited is left out, so
+   * another flow of the same resource is reported too. Without a flow id (nothing to leave out but the resource), the
+   * resource's nodes are skipped.
    */
   protected async references(
     controllerId: number,
@@ -213,12 +214,13 @@ export class WagoCommandHandler {
       dataEquals: { controllerId, channelId },
       ...(flowId !== null ? { excludeFlowId: flowId } : resourceId !== null ? { excludeResourceId: resourceId } : {}),
     });
-    // A global flow is named for the reader; the id is only the fallback.
-    return nodes.map((node) =>
-      node.flowId !== null && node.flowId !== undefined
-        ? `global flow ${node.flowName ? JSON.stringify(node.flowName) : node.flowId} / node ${node.id}`
-        : `resource ${node.resourceId} / node ${node.id}`,
-    );
+    // A flow is named for the reader; the id is only the fallback.
+    return nodes.map((node) => {
+      const flow = `flow ${node.flowName ? JSON.stringify(node.flowName) : node.flowId}`;
+      return node.resourceId === null
+        ? `global ${flow} / node ${node.id}`
+        : `resource ${node.resourceId} / ${flow} / node ${node.id}`;
+    });
   }
 
   destroy(): void {

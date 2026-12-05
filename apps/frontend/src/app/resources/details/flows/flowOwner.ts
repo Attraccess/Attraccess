@@ -8,7 +8,8 @@ import {
   UseGetGlobalFlowCanvasKeyFn,
   UseGetGlobalFlowLogRecordingStatusKeyFn,
   UseGetFlowLogRecordingStatusKeyFn,
-  UseGetResourceFlowKeyFn,
+  UseGetResourceFlowCanvasKeyFn,
+  useListResourceFlowsKey,
   useGetGlobalFlowCanvas,
   useGetGlobalFlowLogRecordingStatus,
   useGetGlobalFlowLogs,
@@ -18,10 +19,10 @@ import {
   useKeepGlobalFlowLogRecordingAlive,
   useGetFlowLogRecordingStatus,
   useGetNodeSchemas,
-  useGetResourceFlow,
+  useGetResourceFlowCanvas,
   useGetResourceFlowLogs,
   useResolveNodeSchema,
-  useSaveResourceFlow,
+  useSaveResourceFlowCanvas,
   useKeepFlowLogRecordingAlive,
   ResourceFlowNodeSchemaDto,
   resolveGlobalFlowNodePreview,
@@ -29,10 +30,10 @@ import {
 } from '@attraccess/react-query-client';
 
 /**
- * Who a flow belongs to. The editor, node catalogue, log viewer and node forms are the same for
+ * Which flow is edited and who it belongs to. The editor, node catalogue, log viewer and node forms are the same for
  * both kinds; only the API they talk to differs, and that choice is made in this file.
  */
-export type FlowOwner = { kind: 'resource'; resourceId: number } | { kind: 'global'; flowId: number };
+export type FlowOwner = { kind: 'resource'; resourceId: number; flowId: number } | { kind: 'global'; flowId: number };
 
 export type FlowScope = 'resource' | 'global';
 
@@ -42,7 +43,7 @@ export function flowScopeOf(owner: FlowOwner): FlowScope {
 
 /** Stable identity of an owner, for React keys and query keys. */
 export function flowOwnerKey(owner: FlowOwner): string {
-  return owner.kind === 'resource' ? `resource:${owner.resourceId}` : `global:${owner.flowId}`;
+  return owner.kind === 'resource' ? `resource:${owner.resourceId}:${owner.flowId}` : `global:${owner.flowId}`;
 }
 
 /** Whether a node schema may be used in a flow of this owner. */
@@ -70,13 +71,17 @@ export function findUnsupportedNodeTypes(
 // match the owner is disabled; an owner never changes during the lifetime of a mounted component.
 const ID_FALLBACK = 0;
 const resourceIdOf = (owner: FlowOwner) => (owner.kind === 'resource' ? owner.resourceId : ID_FALLBACK);
-const flowIdOf = (owner: FlowOwner) => (owner.kind === 'global' ? owner.flowId : ID_FALLBACK);
+const globalFlowIdOf = (owner: FlowOwner) => (owner.kind === 'global' ? owner.flowId : ID_FALLBACK);
+const resourceFlowPathOf = (owner: FlowOwner) => ({
+  resourceId: resourceIdOf(owner),
+  flowId: owner.kind === 'resource' ? owner.flowId : ID_FALLBACK,
+});
 
 export function useFlowCanvasQuery(owner: FlowOwner) {
-  const resource = useGetResourceFlow({ path: { resourceId: resourceIdOf(owner) } }, undefined, {
-    enabled: owner.kind === 'resource' && owner.resourceId > 0,
+  const resource = useGetResourceFlowCanvas({ path: resourceFlowPathOf(owner) }, undefined, {
+    enabled: owner.kind === 'resource' && owner.resourceId > 0 && owner.flowId > 0,
   });
-  const global = useGetGlobalFlowCanvas({ path: { flowId: flowIdOf(owner) } }, undefined, {
+  const global = useGetGlobalFlowCanvas({ path: { flowId: globalFlowIdOf(owner) } }, undefined, {
     enabled: owner.kind === 'global' && owner.flowId > 0,
   });
   return (owner.kind === 'resource' ? resource : global) as {
@@ -109,19 +114,21 @@ export function useSaveFlowCanvas(
     void queryClient.invalidateQueries({
       queryKey:
         owner.kind === 'resource'
-          ? UseGetResourceFlowKeyFn({ path: { resourceId: owner.resourceId } })
+          ? UseGetResourceFlowCanvasKeyFn({ path: resourceFlowPathOf(owner) })
           : UseGetGlobalFlowCanvasKeyFn({ path: { flowId: owner.flowId } }),
     });
+    // The list shows the number of nodes.
+    if (owner.kind === 'resource') void queryClient.invalidateQueries({ queryKey: [useListResourceFlowsKey] });
     options.onSuccess?.();
   };
   const onError = (error: unknown) => options.onError?.(error as ApiError);
-  const resource = useSaveResourceFlow(undefined, { onSuccess, onError });
+  const resource = useSaveResourceFlowCanvas(undefined, { onSuccess, onError });
   const global = useSaveGlobalFlowCanvas(undefined, { onSuccess, onError });
   const active = owner.kind === 'resource' ? resource : global;
 
   const save = useCallback(
     (requestBody: ResourceFlowSaveDto) => {
-      if (owner.kind === 'resource') resource.mutate({ path: { resourceId: owner.resourceId }, body: requestBody });
+      if (owner.kind === 'resource') resource.mutate({ path: resourceFlowPathOf(owner), body: requestBody });
       else global.mutate({ path: { flowId: owner.flowId }, body: requestBody });
     },
     [owner, resource, global],
@@ -138,7 +145,7 @@ export function useResolveFlowNodeSchema(owner: FlowOwner) {
   return useCallback(
     (nodeType: string, config: Record<string, unknown>) =>
       owner.kind === 'resource'
-        ? resourceMutate({ path: { resourceId: owner.resourceId, nodeType }, body: { config } })
+        ? resourceMutate({ path: { ...resourceFlowPathOf(owner), nodeType }, body: { config } })
         : globalMutate({ path: { flowId: owner.flowId, nodeType }, body: { config } }),
     [owner, resourceMutate, globalMutate],
   );
@@ -147,7 +154,7 @@ export function useResolveFlowNodeSchema(owner: FlowOwner) {
 export function resolveFlowNodePreview(owner: FlowOwner, nodeType: string, config: Record<string, unknown>) {
   return owner.kind === 'resource'
     ? resolveNodePreview({
-        path: { resourceId: owner.resourceId, nodeType },
+        path: { ...resourceFlowPathOf(owner), nodeType },
         body: { config },
         throwOnError: true,
       }).then(({ data }) => data)
@@ -161,11 +168,11 @@ export function resolveFlowNodePreview(owner: FlowOwner, nodeType: string, confi
 /** Recording status and buffered logs of the log viewer. Reading them never starts or extends a recording. */
 export function useFlowLogRecording(owner: FlowOwner, opts: { isOpen: boolean }) {
   const refetchInterval = opts.isOpen ? 10_000 : false;
-  const resourceStatus = useGetFlowLogRecordingStatus({ path: { resourceId: resourceIdOf(owner) } }, undefined, {
+  const resourceStatus = useGetFlowLogRecordingStatus({ path: resourceFlowPathOf(owner) }, undefined, {
     enabled: owner.kind === 'resource',
     refetchInterval,
   });
-  const globalStatus = useGetGlobalFlowLogRecordingStatus({ path: { flowId: flowIdOf(owner) } }, undefined, {
+  const globalStatus = useGetGlobalFlowLogRecordingStatus({ path: { flowId: globalFlowIdOf(owner) } }, undefined, {
     enabled: owner.kind === 'global',
     refetchInterval,
   });
@@ -176,13 +183,13 @@ export function useFlowLogRecording(owner: FlowOwner, opts: { isOpen: boolean })
 
   // The generated key defaults to [{ id }]; startedAt makes it per-recording.
   const resourceLogs = useGetResourceFlowLogs(
-    { path: { resourceId: resourceIdOf(owner) } },
-    [{ resourceId: resourceIdOf(owner) }, recording?.startedAt],
+    { path: resourceFlowPathOf(owner) },
+    [resourceFlowPathOf(owner), recording?.startedAt],
     { enabled: owner.kind === 'resource' && logsEnabled, refetchInterval: false, staleTime: Infinity },
   );
   const globalLogs = useGetGlobalFlowLogs(
-    { path: { flowId: flowIdOf(owner) } },
-    [{ flowId: flowIdOf(owner) }, recording?.startedAt],
+    { path: { flowId: globalFlowIdOf(owner) } },
+    [{ flowId: globalFlowIdOf(owner) }, recording?.startedAt],
     { enabled: owner.kind === 'global' && logsEnabled, refetchInterval: false, staleTime: Infinity },
   );
   const logs = (owner.kind === 'resource' ? resourceLogs.data : globalLogs.data)?.logs;
@@ -201,7 +208,7 @@ export function useKeepFlowLogRecordingAliveRequest(owner: FlowOwner): () => voi
     (status: FlowLogRecordingDto) => {
       const queryKey =
         owner.kind === 'resource'
-          ? UseGetFlowLogRecordingStatusKeyFn({ path: { resourceId: owner.resourceId } })
+          ? UseGetFlowLogRecordingStatusKeyFn({ path: resourceFlowPathOf(owner) })
           : UseGetGlobalFlowLogRecordingStatusKeyFn({ path: { flowId: owner.flowId } });
       // A status request still in flight (e.g. a refetch on window focus) was answered before this renewal
       // and would overwrite the newer state.
@@ -216,7 +223,7 @@ export function useKeepFlowLogRecordingAliveRequest(owner: FlowOwner): () => voi
   const globalMutate = global.mutate;
 
   return useCallback(() => {
-    if (owner.kind === 'resource') resourceMutate({ path: { resourceId: owner.resourceId } });
+    if (owner.kind === 'resource') resourceMutate({ path: resourceFlowPathOf(owner) });
     else globalMutate({ path: { flowId: owner.flowId } });
   }, [owner, resourceMutate, globalMutate]);
 }

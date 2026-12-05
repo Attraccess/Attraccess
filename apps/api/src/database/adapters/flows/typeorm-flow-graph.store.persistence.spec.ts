@@ -65,56 +65,84 @@ describe('flow adapters on real PostgreSQL', () => {
     return (await resources.save(resources.create({ name, type: ResourceType.Machine }))).id;
   };
 
+  const newFlow = async (
+    graph: TypeOrmFlowGraphStore,
+    resourceId: number,
+    name = 'Main flow',
+    enabled = true,
+  ): Promise<number> =>
+    (await graph.createFlow({ name, description: null, enabled }, { scope: 'resource', resourceId })).id;
+
+  const resourceFlow = async (made: Awaited<ReturnType<typeof instance>>, name: string) => {
+    const resourceId = await newResource(made.source, name);
+    return { resourceId, flowId: await newFlow(made.graph, resourceId) };
+  };
+
+  const newGlobalFlow = (graph: TypeOrmFlowGraphStore, name: string, enabled = true) =>
+    graph.createFlow({ name, description: null, enabled }, { scope: 'global' });
+
   describe('flow graph store', () => {
     it('keeps the fractional canvas positions the editor sends (dragging a node never yields whole numbers)', async () => {
-      const { source, graph } = await instance();
-      const resourceId = await newResource(source, 'Dragged');
+      const made = await instance();
+      const { graph } = made;
+      const { flowId } = await resourceFlow(made, 'Dragged');
       const dragged = canvas('frac', 1);
       dragged.nodes[0].position = { x: 76.04591836734696, y: 127.94642857142858 };
 
-      const { saved } = await graph.replaceResourceCanvas(resourceId, dragged, () => undefined);
+      const result = await graph.replaceCanvas(flowId, dragged, () => undefined);
 
-      expect(saved.nodes[0].position).toEqual({ x: 76.04591836734696, y: 127.94642857142858 });
-      const [stored] = await graph.loadResourceCanvas(resourceId).then((result) => result.nodes);
+      expect(result?.saved.nodes[0].position).toEqual({ x: 76.04591836734696, y: 127.94642857142858 });
+      const [stored] = await graph.loadCanvas(flowId).then((loaded) => loaded.nodes);
       expect(stored.position).toEqual({ x: 76.04591836734696, y: 127.94642857142858 });
     });
 
-    it('replaces a canvas and returns the previous and the saved records', async () => {
-      const { source, graph } = await instance();
-      const resourceId = await newResource(source, 'Laser');
+    it('replaces a canvas and returns the previous and the saved records, owned by the flow and its resource', async () => {
+      const made = await instance();
+      const { graph } = made;
+      const { resourceId, flowId } = await resourceFlow(made, 'Laser');
 
-      const first = await graph.replaceResourceCanvas(resourceId, canvas('a'), () => undefined);
-      expect(first.previous).toEqual({ nodes: [], edges: [] });
-      expect(first.saved.nodes.map((node) => node.id).sort()).toEqual(['a-n0', 'a-n1']);
-      expect(first.saved.nodes[0]).toEqual(
-        expect.objectContaining({ resourceId, flowId: null, position: expect.any(Object) }),
+      const first = await graph.replaceCanvas(flowId, canvas('a'), () => undefined);
+      expect(first?.previous).toEqual({ nodes: [], edges: [] });
+      expect(first?.saved.nodes.map((node) => node.id).sort()).toEqual(['a-n0', 'a-n1']);
+      expect(first?.saved.nodes[0]).toEqual(
+        expect.objectContaining({ resourceId, flowId, position: expect.any(Object) }),
       );
-      expect(Object.keys(first.saved.nodes[0]).sort()).toEqual(
+      expect(Object.keys(first?.saved.nodes[0] ?? {}).sort()).toEqual(
         ['createdAt', 'data', 'flowId', 'id', 'position', 'resourceId', 'type', 'updatedAt'].sort(),
       );
-      expect(first.saved.edges[0]).toEqual(
-        expect.objectContaining({ id: 'a-e0', source: 'a-n0', sourceHandle: 'out', targetHandle: null, resourceId }),
+      expect(first?.saved.edges[0]).toEqual(
+        expect.objectContaining({ id: 'a-e0', source: 'a-n0', sourceHandle: 'out', resourceId, flowId }),
       );
 
-      const second = await graph.replaceResourceCanvas(resourceId, canvas('b', 1), () => undefined);
-      expect(second.previous.nodes.map((node) => node.id).sort()).toEqual(['a-n0', 'a-n1']);
-      expect(await graph.loadResourceCanvas(resourceId)).toEqual({
+      const second = await graph.replaceCanvas(flowId, canvas('b', 1), () => undefined);
+      expect(second?.previous.nodes.map((node) => node.id).sort()).toEqual(['a-n0', 'a-n1']);
+      expect(await graph.loadCanvas(flowId)).toEqual({
         nodes: [expect.objectContaining({ id: 'b-n0', data: { index: 0 } })],
         edges: [],
       });
     });
 
-    it('records the audit event inside the transaction of the canvas write and builds it from the previous canvas', async () => {
+    it('saves nothing for a flow that does not exist', async () => {
       const { source, graph } = await instance();
-      const resourceId = await newResource(source, 'Laser');
-      await graph.replaceResourceCanvas(resourceId, canvas('a'), () => undefined);
+
+      expect(await graph.replaceCanvas(9999, canvas('gone'), () => event(1))).toBeNull();
+
+      expect(await source.getRepository(ResourceFlowNode).count()).toBe(0);
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('records the audit event inside the transaction of the canvas write and builds it from the previous canvas', async () => {
+      const made = await instance();
+      const { source, graph } = made;
+      const { resourceId, flowId } = await resourceFlow(made, 'Laser');
+      await graph.replaceCanvas(flowId, canvas('a'), () => undefined);
       const seen: boolean[] = [];
       audit.record.mockImplementationOnce(async (_event: AuditEvent, scope: TransactionScope) => {
         seen.push(unitOfWorkFor(source).handleOf(scope).queryRunner?.isTransactionActive === true);
         return { status: 'recorded' };
       });
 
-      await graph.replaceResourceCanvas(resourceId, canvas('b'), (previous) => {
+      await graph.replaceCanvas(flowId, canvas('b'), (previous) => {
         expect(previous.nodes).toHaveLength(2);
         return event(resourceId);
       });
@@ -123,59 +151,59 @@ describe('flow adapters on real PostgreSQL', () => {
     });
 
     it('rolls the canvas back with a failing audit write', async () => {
-      const { source, graph } = await instance();
-      const resourceId = await newResource(source, 'Laser');
-      await graph.replaceResourceCanvas(resourceId, canvas('a'), () => undefined);
+      const made = await instance();
+      const { graph } = made;
+      const { resourceId, flowId } = await resourceFlow(made, 'Laser');
+      await graph.replaceCanvas(flowId, canvas('a'), () => undefined);
       audit.record.mockRejectedValueOnce(new Error('audit down'));
 
-      await expect(graph.replaceResourceCanvas(resourceId, canvas('b'), () => event(resourceId))).rejects.toThrow(
-        'audit down',
-      );
+      await expect(graph.replaceCanvas(flowId, canvas('b'), () => event(resourceId))).rejects.toThrow('audit down');
 
-      const kept = await graph.loadResourceCanvas(resourceId);
+      const kept = await graph.loadCanvas(flowId);
       expect(kept.nodes.map((node) => node.id).sort()).toEqual(['a-n0', 'a-n1']);
       expect(kept.edges.map((edge) => edge.id)).toEqual(['a-e0']);
     });
 
-    it('rejects ids that another flow owns and keeps the previous canvas', async () => {
-      const { source, graph } = await instance();
-      const laser = await newResource(source, 'Laser');
-      const drill = await newResource(source, 'Drill');
-      await graph.replaceResourceCanvas(laser, canvas('laser'), () => undefined);
-      await graph.replaceResourceCanvas(drill, canvas('drill'), () => undefined);
+    it('rejects ids that another flow owns, of the same resource too, and keeps the previous canvas', async () => {
+      const made = await instance();
+      const { graph } = made;
+      const laser = await resourceFlow(made, 'Laser');
+      const second = await newFlow(graph, laser.resourceId, 'Second');
+      await graph.replaceCanvas(laser.flowId, canvas('main'), () => undefined);
+      await graph.replaceCanvas(second, canvas('second'), () => undefined);
 
-      const stolen = canvas('laser');
-      stolen.nodes[0].id = 'drill-n0';
-      stolen.edges[0].id = 'drill-e0';
-      const error = await graph.replaceResourceCanvas(laser, stolen, () => undefined).catch((caught) => caught);
+      const stolen = canvas('main');
+      stolen.nodes[0].id = 'second-n0';
+      stolen.edges[0].id = 'second-e0';
+      const error = await graph.replaceCanvas(laser.flowId, stolen, () => undefined).catch((caught) => caught);
 
       expect(error).toBeInstanceOf(FlowCanvasIdConflictError);
-      expect(error.nodeIds).toEqual(['drill-n0']);
-      expect(error.edgeIds).toEqual(['drill-e0']);
-      expect((await graph.loadResourceCanvas(laser)).nodes.map((node) => node.id).sort()).toEqual([
-        'laser-n0',
-        'laser-n1',
+      expect(error.nodeIds).toEqual(['second-n0']);
+      expect(error.edgeIds).toEqual(['second-e0']);
+      expect((await graph.loadCanvas(laser.flowId)).nodes.map((node) => node.id).sort()).toEqual([
+        'main-n0',
+        'main-n1',
       ]);
-      expect((await graph.loadResourceCanvas(drill)).nodes).toHaveLength(2);
+      expect((await graph.loadCanvas(second)).nodes).toHaveLength(2);
     });
 
     it('leaves exactly one of two canvases when two connections replace the same canvas concurrently', async () => {
       const a = await instance();
       const b = await instance();
-      const resourceId = await newResource(a.source, 'Laser');
+      const { flowId } = await resourceFlow(a, 'Laser');
 
       const results = await Promise.allSettled([
-        a.graph.replaceResourceCanvas(resourceId, canvas('a', 3), () => undefined),
-        b.graph.replaceResourceCanvas(resourceId, canvas('b', 3), () => undefined),
+        a.graph.replaceCanvas(flowId, canvas('a', 3), () => undefined),
+        b.graph.replaceCanvas(flowId, canvas('b', 3), () => undefined),
       ]);
 
       expect(results.every((result) => result.status === 'fulfilled')).toBe(true);
-      const ids = (await a.graph.loadResourceCanvas(resourceId)).nodes.map((node) => node.id).sort();
+      const ids = (await a.graph.loadCanvas(flowId)).nodes.map((node) => node.id).sort();
       expect([
         ['a-n0', 'a-n1', 'a-n2'],
         ['b-n0', 'b-n1', 'b-n2'],
       ]).toContainEqual(ids);
-      const edges = (await b.graph.loadResourceCanvas(resourceId)).edges.map((edge) => edge.id);
+      const edges = (await b.graph.loadCanvas(flowId)).edges.map((edge) => edge.id);
       expect(edges).toEqual([ids[0].startsWith('a') ? 'a-e0' : 'b-e0']);
     });
 
@@ -183,64 +211,106 @@ describe('flow adapters on real PostgreSQL', () => {
       const a = await instance();
       const b = await instance();
       const c = await instance();
-      const resourceId = await newResource(a.source, 'Laser');
+      const { flowId } = await resourceFlow(a, 'Laser');
       // The same ids in every save: without the lock the second delete cannot see the first save's rows and its
       // insert hits the primary key.
       for (let round = 0; round < 5; round++) {
         const results = await Promise.allSettled(
           [a, b, c].map(({ graph }, index) =>
-            graph.replaceResourceCanvas(resourceId, canvas('same', 2 + (index % 2)), () => undefined),
+            graph.replaceCanvas(flowId, canvas('same', 2 + (index % 2)), () => undefined),
           ),
         );
         expect(results.filter((result) => result.status === 'rejected')).toEqual([]);
-        const saved = await a.graph.loadResourceCanvas(resourceId);
+        const saved = await a.graph.loadCanvas(flowId);
         expect(saved.nodes.length === 2 || saved.nodes.length === 3).toBe(true);
         expect(saved.edges.map((edge) => edge.id)).toEqual(['same-e0']);
       }
-      expect(await a.source.getRepository(ResourceFlowNode).countBy({ resourceId })).toBeLessThanOrEqual(3);
+      expect(await a.source.getRepository(ResourceFlowNode).countBy({ flowId })).toBeLessThanOrEqual(3);
     });
 
-    it('manages global flows: create, update, list with node counts, delete with the canvas in the audit event', async () => {
+    it('manages flows: create, update, list with node counts, delete with the canvas in the audit event', async () => {
       const { graph } = await instance();
-      const flow = await graph.createGlobalFlow({ name: 'Notify', description: null, enabled: true });
-      const other = await graph.createGlobalFlow({ name: 'Another', description: 'text', enabled: false });
-      expect(flow).toEqual(
-        expect.objectContaining({ name: 'Notify', description: null, enabled: true, scope: 'global' }),
+      const flow = await newGlobalFlow(graph, 'Notify');
+      const other = await graph.createFlow(
+        { name: 'Another', description: 'text', enabled: false },
+        { scope: 'global' },
       );
+      expect(flow).toEqual(
+        expect.objectContaining({
+          name: 'Notify',
+          description: null,
+          enabled: true,
+          scope: 'global',
+          resourceId: null,
+        }),
+      );
+      const global = { scope: 'global' } as const;
 
-      const updated = await graph.updateGlobalFlow({ ...flow, name: 'Notify v2', enabled: false });
+      const updated = await graph.updateFlow({ ...flow, name: 'Notify v2', enabled: false });
       expect(updated).toEqual(expect.objectContaining({ id: flow.id, name: 'Notify v2', enabled: false }));
-      expect(await graph.findGlobalFlow(flow.id)).toEqual(expect.objectContaining({ name: 'Notify v2' }));
-      expect(await graph.findGlobalFlow(9999)).toBeNull();
+      expect(await graph.findFlow(flow.id, global)).toEqual(expect.objectContaining({ name: 'Notify v2' }));
+      expect(await graph.findFlow(9999, global)).toBeNull();
 
-      await graph.replaceGlobalCanvas(flow.id, canvas('g'), () => undefined);
-      expect((await graph.listGlobalFlows()).map((summary) => [summary.name, summary.nodeCount])).toEqual([
+      await graph.replaceCanvas(flow.id, canvas('g'), () => undefined);
+      expect((await graph.listFlows(global)).map((summary) => [summary.name, summary.nodeCount])).toEqual([
         ['Another', 0],
         ['Notify v2', 2],
       ]);
-      expect((await graph.loadGlobalCanvas(flow.id)).nodes.every((node) => node.flowId === flow.id)).toBe(true);
-      expect(await graph.findGlobalFlowNodes(flow.id)).toHaveLength(2);
+      const loaded = await graph.loadCanvas(flow.id);
+      expect(loaded.nodes.every((node) => node.flowId === flow.id && node.resourceId === null)).toBe(true);
+      expect(await graph.findFlowNodes(flow.id)).toHaveLength(2);
       expect(await graph.loadEnabledGlobalCanvases()).toEqual([]);
 
       let audited: unknown;
-      const deleted = await graph.deleteGlobalFlow(flow.id, (deletedCanvas) => {
+      const deleted = await graph.deleteFlow(flow.id, (deletedCanvas) => {
         audited = deletedCanvas;
         return event(flow.id);
       });
       expect(deleted).toBe(true);
       expect((audited as { nodes: unknown[] }).nodes).toHaveLength(2);
-      expect(await graph.deleteGlobalFlow(flow.id, () => event(flow.id))).toBe(false);
+      expect(await graph.deleteFlow(flow.id, () => event(flow.id))).toBe(false);
       expect(audit.record).toHaveBeenCalledTimes(1);
-      expect(await graph.findGlobalFlow(other.id)).not.toBeNull();
+      expect(await graph.findFlow(other.id, global)).not.toBeNull();
+    });
+
+    it("keeps a resource's flows apart from other resources' and global flows, listed by id", async () => {
+      const made = await instance();
+      const { source, graph } = made;
+      const laser = await resourceFlow(made, 'Laser');
+      const first = await newFlow(graph, laser.resourceId, 'Aaa listed second', false);
+      const drill = await resourceFlow(made, 'Drill');
+      const global = await newGlobalFlow(graph, 'Global');
+      await graph.replaceCanvas(first, canvas('first'), () => undefined);
+      const owner = { scope: 'resource', resourceId: laser.resourceId } as const;
+
+      expect((await graph.listFlows(owner)).map((flow) => [flow.id, flow.nodeCount])).toEqual([
+        [laser.flowId, 0],
+        [first, 2],
+      ]);
+      expect(await graph.findFlow(drill.flowId, owner)).toBeNull();
+      expect(await graph.findFlow(global.id, owner)).toBeNull();
+      expect(await graph.findFlow(laser.flowId, { scope: 'global' })).toBeNull();
+      expect((await graph.listFlows({ scope: 'global' })).map((flow) => flow.id)).toEqual([global.id]);
+      // Only enabled flows are checked for shared machines.
+      expect((await graph.loadEnabledResourceCanvases(laser.resourceId)).map(({ flow }) => flow.id)).toEqual([
+        laser.flowId,
+      ]);
+
+      // Deleting the resource takes its flows and their canvases with it.
+      await source.getRepository(Resource).delete(laser.resourceId);
+      expect(await graph.listFlows(owner)).toEqual([]);
+      expect(await source.getRepository(ResourceFlowNode).count()).toBe(0);
+      expect(await source.getRepository(ResourceFlowEdge).count()).toBe(0);
+      expect(await graph.findFlow(drill.flowId, { scope: 'resource', resourceId: drill.resourceId })).not.toBeNull();
     });
 
     it('loads enabled global flows with their own canvases, lowest id first', async () => {
       const { graph } = await instance();
-      const first = await graph.createGlobalFlow({ name: 'One', description: null, enabled: true });
-      const second = await graph.createGlobalFlow({ name: 'Two', description: null, enabled: true });
-      await graph.createGlobalFlow({ name: 'Off', description: null, enabled: false });
-      await graph.replaceGlobalCanvas(first.id, canvas('one'), () => undefined);
-      await graph.replaceGlobalCanvas(second.id, canvas('two', 1), () => undefined);
+      const first = await newGlobalFlow(graph, 'One');
+      const second = await newGlobalFlow(graph, 'Two');
+      await newGlobalFlow(graph, 'Off', false);
+      await graph.replaceCanvas(first.id, canvas('one'), () => undefined);
+      await graph.replaceCanvas(second.id, canvas('two', 1), () => undefined);
 
       const loaded = await graph.loadEnabledGlobalCanvases();
 
@@ -256,41 +326,47 @@ describe('flow adapters on real PostgreSQL', () => {
       ]);
     });
 
-    it('finds nodes by type for one resource or several', async () => {
-      const { source, graph } = await instance();
-      const laser = await newResource(source, 'Laser');
-      const drill = await newResource(source, 'Drill');
-      await graph.replaceResourceCanvas(laser, canvas('laser'), () => undefined);
-      await graph.replaceResourceCanvas(drill, canvas('drill', 1), () => undefined);
+    it('finds nodes by type in the enabled flows of one resource or several', async () => {
+      const made = await instance();
+      const { source, graph } = made;
+      const laser = await resourceFlow(made, 'Laser');
+      const drill = await resourceFlow(made, 'Drill');
+      const off = await newFlow(graph, laser.resourceId, 'Off', false);
+      await graph.replaceCanvas(laser.flowId, canvas('laser'), () => undefined);
+      await graph.replaceCanvas(drill.flowId, canvas('drill', 1), () => undefined);
+      await graph.replaceCanvas(off, canvas('off', 1), () => undefined);
       const type = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED;
 
-      expect((await graph.findResourceNodes(laser, type)).map((node) => node.id).sort()).toEqual([
+      expect((await graph.findResourceNodes(laser.resourceId, type)).map((node) => node.id).sort()).toEqual([
         'laser-n0',
         'laser-n1',
       ]);
-      expect((await graph.findNodesForResources([laser, drill], type)).map((node) => node.resourceId).sort()).toEqual(
-        [laser, laser, drill].sort(),
-      );
+      expect(
+        (await graph.findNodesForResources([laser.resourceId, drill.resourceId], type))
+          .map((node) => node.resourceId)
+          .sort(),
+      ).toEqual([laser.resourceId, laser.resourceId, drill.resourceId].sort());
       expect(await graph.findNodesForResources([], type)).toEqual([]);
       expect(await source.getRepository(ResourceFlowEdge).count()).toBe(1);
     });
 
     it("reads a resource's nodes inside the caller's transaction, uncommitted writes included", async () => {
-      const { source } = await instance();
-      const uow = unitOfWorkFor(source);
-      const graph = new TypeOrmFlowGraphStore(source, uow, audit as never);
-      const laser = await newResource(source, 'Laser');
+      const made = await instance();
+      const uow = unitOfWorkFor(made.source);
+      const graph = new TypeOrmFlowGraphStore(made.source, uow, audit as never);
+      const laser = await resourceFlow(made, 'Laser');
       const type = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED;
 
       const seen = await uow.run(async (scope) => {
         await uow.handleOf(scope).insert(ResourceFlowNode, {
           id: 'pending',
-          resourceId: laser,
+          resourceId: laser.resourceId,
+          flowId: laser.flowId,
           type,
           position: { x: 0, y: 0 },
           data: {},
         });
-        return graph.findResourceNodes(laser, type, scope);
+        return graph.findResourceNodes(laser.resourceId, type, scope);
       });
 
       expect(seen.map((node) => node.id)).toEqual(['pending']);

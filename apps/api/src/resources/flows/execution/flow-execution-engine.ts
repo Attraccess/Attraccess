@@ -73,7 +73,7 @@ export class FlowExecutionEngine {
   ): Promise<NodeProcessingResult[]> {
     this.logger.debug(`Looking for outgoing edges from node ID: ${node.id} (Type: ${node.type})`);
 
-    // Edges and targets must belong to the same canvas; another owner's nodes (e.g. a disabled flow) never run.
+    // Edges and targets must belong to the same flow; another flow's nodes (e.g. a disabled one) never run.
     // A result without a handle continues on the default output only, never on `failure` or another branch.
     const edgesFromThisNode = await this.flowStore.findOutgoingEdges(
       node,
@@ -285,8 +285,8 @@ export class FlowExecutionEngine {
   }
 
   /**
-   * Runs the given trigger nodes. Nodes of different flows (several resources, global flows) run side by side,
-   * each flow with its own run id and log, and are settled together like parallel branches of one flow.
+   * Runs the given trigger nodes. Nodes of different flows (several flows of one resource, several resources, global
+   * flows) run side by side, each flow with its own run id and log, and are settled together like parallel branches of one flow.
    */
   public async startFlow(
     node: FlowNodeRecord | FlowNodeRecord[],
@@ -296,10 +296,9 @@ export class FlowExecutionEngine {
     options: FlowExecutionOptions = {},
   ): Promise<NodeProcessingResult[]> {
     const nodes = Array.isArray(node) ? node : [node];
-    const flows = new Map<string, FlowNodeRecord[]>();
+    const flows = new Map<number, FlowNodeRecord[]>();
     for (const trigger of nodes) {
-      const owner = trigger.flowId != null ? `flow:${trigger.flowId}` : `resource:${trigger.resourceId}`;
-      flows.set(owner, [...(flows.get(owner) ?? []), trigger]);
+      flows.set(trigger.flowId, [...(flows.get(trigger.flowId) ?? []), trigger]);
     }
 
     return settleFlowBranches(

@@ -15,20 +15,15 @@ const MAX_ENTRIES_PER_RECORDING = 2000;
 const MAX_PAYLOAD_CHARS = 8000;
 const SWEEP_INTERVAL_MS = 10_000;
 
-/** Recordings are keyed by the resource id of a resource flow or by `globalFlowLogKey` of a global flow. */
-export type FlowLogKey = number | string;
-
-export function globalFlowLogKey(flowId: number): string {
-  return `flow:${flowId}`;
-}
+/** Recordings are keyed by flow id, for resource flows and global flows alike. */
+export type FlowLogKey = number;
 
 export interface FlowLogInput {
   flowRunId: string;
   nodeId: string | null;
   /** The resource of a resource flow; null for global-flow nodes. */
   resourceId: number | null;
-  /** The global flow of a global-flow node; null for resource-flow nodes. */
-  flowId?: number | null;
+  flowId: number;
   type: ResourceFlowLogType;
   /** Only invoked while a recording is active, so idle flows never pay for serialization. */
   payload?: () => unknown;
@@ -125,12 +120,9 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     return !!this.activeRecording(key);
   }
 
-  /** No-op unless a recording is active for the resource. Never throws. */
+  /** No-op unless a recording is active for the flow. Never throws. */
   public record(input: FlowLogInput): void {
-    const key = input.flowId != null ? globalFlowLogKey(input.flowId) : input.resourceId;
-    if (key === null) {
-      return;
-    }
+    const key = input.flowId;
     const recording = this.activeRecording(key);
     if (!recording) {
       return;
@@ -141,7 +133,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
       flowRunId: input.flowRunId,
       nodeId: input.nodeId,
       resourceId: input.resourceId,
-      flowId: input.flowId ?? null,
+      flowId: input.flowId,
       type: input.type,
       payload: this.serializePayload(input.payload),
       createdAt: new Date(),

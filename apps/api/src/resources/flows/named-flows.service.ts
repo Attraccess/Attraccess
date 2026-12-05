@@ -1,0 +1,318 @@
+import { FlowRecord, ResourceFlowNodeType } from '@attraccess/application-models';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
+import {
+  FLOW_GRAPH_STORE,
+  FlowCanvasIdConflictError,
+  FlowGraphStore,
+  FlowOwnerRef,
+  FlowSummary,
+} from './flow-graph.port';
+import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
+import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../audit/recorder/audit-event';
+import { fitAuditText, fitAuditTexts } from '../../audit/policies/projection';
+import { FLOW_NAME_BYTES, canvasDetails, canvasSaveDetails, diffCanvas } from './flow-audit';
+import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
+import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
+import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
+import { ResourceFlowResponse, ResourceFlowsService, ValidationError } from './resource-flows.service';
+
+const MQTT_TYPES = [
+  ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED,
+  ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE,
+];
+
+export const GLOBAL_FLOWS: FlowOwnerRef = { scope: 'global' };
+export const flowsOfResource = (resourceId: number): FlowOwnerRef => ({ scope: 'resource', resourceId });
+
+export interface NewFlow {
+  name: string;
+  description?: string | null;
+  enabled?: boolean;
+}
+
+export type FlowChanges = Partial<NewFlow>;
+
+type FlowAuditStep = 'created' | 'updated' | 'deleted' | 'canvas';
+
+/** Global flow events are about the flow itself, resource flow events about the resource that owns it. */
+const AUDIT_ACTIONS = {
+  global: {
+    created: 'flow.created',
+    updated: 'flow.updated',
+    deleted: 'flow.deleted',
+    canvas: 'flow.canvas_updated',
+  },
+  resource: {
+    created: 'resource_flow.created',
+    updated: 'resource_flow.details_updated',
+    deleted: 'resource_flow.deleted',
+    canvas: 'resource_flow.updated',
+  },
+} as const;
+
+/** Trims a flow name and rejects null or blank names. */
+function requireName(name: unknown): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (!trimmed) throw new BadRequestException('name must be a non-empty string');
+  return trimmed;
+}
+
+/**
+ * Named flows: the flows of a resource and the global flows. Both are managed the same way; the owner decides which
+ * flows are reachable, which nodes they may hold and how a change is audited. Canvas rules are in
+ * {@link ResourceFlowsService}.
+ */
+@Injectable()
+export class NamedFlowsService {
+  constructor(
+    @Inject(FLOW_GRAPH_STORE) private readonly graph: FlowGraphStore,
+    private readonly canvasRules: ResourceFlowsService,
+    @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    @Inject(FLOW_RESOURCE_DIRECTORY) private readonly resources: FlowResourceDirectory,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
+
+  private async requireOwner(owner: FlowOwnerRef): Promise<void> {
+    if (owner.scope === 'resource' && !(await this.resources.find(owner.resourceId))) {
+      throw new ResourceNotFoundException(owner.resourceId);
+    }
+  }
+
+  public async list(owner: FlowOwnerRef): Promise<FlowSummary[]> {
+    await this.requireOwner(owner);
+    return this.graph.listFlows(owner);
+  }
+
+  /** Only flows of that owner: a flow of another resource or scope does not exist here. */
+  public async get(owner: FlowOwnerRef, flowId: number): Promise<FlowRecord> {
+    await this.requireOwner(owner);
+    const flow = await this.graph.findFlow(flowId, owner);
+    if (!flow) throw new NotFoundException(`Flow with ID ${flowId} not found`);
+    return flow;
+  }
+
+  private auditEvent(
+    owner: FlowOwnerRef,
+    step: FlowAuditStep,
+    actor: AuditActor,
+    flowId: number,
+    details: Record<string, string | number>,
+  ) {
+    return {
+      domain: 'resource' as const,
+      action: AUDIT_ACTIONS[owner.scope][step],
+      actor,
+      subject:
+        owner.scope === 'global'
+          ? { type: 'flow' as const, id: flowId }
+          : { type: 'resource' as const, id: owner.resourceId },
+      details,
+    };
+  }
+
+  /** A resource event names the flow in its details, as its subject is the resource. */
+  private flowIdDetail(owner: FlowOwnerRef, flowId: number): Record<string, number> {
+    return owner.scope === 'resource' ? { flowId } : {};
+  }
+
+  /** Readers show the buttons of enabled flows, so they must hear of every change to a resource's flows. */
+  private resourceFlowsChanged(owner: FlowOwnerRef): void {
+    if (owner.scope === 'resource') {
+      this.eventEmitter.emit(ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(owner.resourceId));
+    }
+  }
+
+  public async create(owner: FlowOwnerRef, input: NewFlow, actor: AuditActor): Promise<FlowRecord> {
+    const draft = {
+      name: requireName(input.name),
+      description: input.description?.trim() || null,
+      enabled: input.enabled ?? true,
+    };
+    await this.requireOwner(owner);
+    const flow = await this.graph.createFlow(draft, owner);
+    const fixed = { 'after.enabled': flow.enabled ? 1 : 0, ...this.flowIdDetail(owner, flow.id) };
+    await this.audit.record(
+      this.auditEvent(owner, 'created', actor, flow.id, {
+        ...fitAuditTexts(
+          { 'after.name': flow.name, ...(flow.description ? { 'after.description': flow.description } : {}) },
+          fixed,
+        ),
+        ...fixed,
+      }),
+    );
+    this.resourceFlowsChanged(owner);
+    return flow;
+  }
+
+  public async update(owner: FlowOwnerRef, flowId: number, changes: FlowChanges, actor: AuditActor) {
+    if (changes.enabled !== undefined && typeof changes.enabled !== 'boolean') {
+      throw new BadRequestException('enabled must be a boolean');
+    }
+    const name = changes.name !== undefined ? requireName(changes.name) : undefined;
+    const flow = await this.get(owner, flowId);
+    const before = { name: flow.name, description: flow.description ?? '', enabled: flow.enabled };
+    const wasEnabled = flow.enabled;
+    if (name !== undefined) flow.name = name;
+    if (changes.description !== undefined) flow.description = changes.description?.trim() || null;
+    if (changes.enabled !== undefined) flow.enabled = changes.enabled;
+    const saved = await this.graph.updateFlow(flow);
+    await this.recordUpdate(owner, flowId, actor, before, saved);
+    if (!wasEnabled && saved.enabled) {
+      // Topics of a flow that was off may not be subscribed yet.
+      const nodes = await this.graph.findFlowNodes(flowId);
+      for (const node of nodes.filter((n) => MQTT_TYPES.includes(n.type))) {
+        this.canvasRules.subscribeToNodeTopic(node.data ?? {});
+      }
+    }
+    this.resourceFlowsChanged(owner);
+    return saved;
+  }
+
+  /** Records the changed metadata fields, before and after. Nothing changed, nothing recorded. */
+  private async recordUpdate(
+    owner: FlowOwnerRef,
+    flowId: number,
+    actor: AuditActor,
+    before: { name: string; description: string; enabled: boolean },
+    saved: FlowRecord,
+  ): Promise<void> {
+    const after = { name: saved.name, description: saved.description ?? '', enabled: saved.enabled };
+    const changedFields = (['name', 'description', 'enabled'] as const).filter(
+      (field) => before[field] !== after[field],
+    );
+    if (changedFields.length === 0) return;
+    const text = (prefix: 'before' | 'after', source: typeof before) =>
+      Object.fromEntries(
+        changedFields
+          .filter((field) => field !== 'enabled')
+          .map((field) => [`${prefix}.${field}`, source[field] as string]),
+      );
+    const enabled = changedFields.includes('enabled')
+      ? { 'before.enabled': before.enabled ? 1 : 0, 'after.enabled': after.enabled ? 1 : 0 }
+      : {};
+    const fixed = { changedFields: JSON.stringify(changedFields), ...enabled, ...this.flowIdDetail(owner, flowId) };
+    await this.audit.record(
+      this.auditEvent(owner, 'updated', actor, flowId, {
+        ...fitAuditTexts({ flowName: saved.name, ...text('before', before), ...text('after', after) }, fixed),
+        ...fixed,
+      }),
+    );
+  }
+
+  /**
+   * Nodes and edges go with the flow (cascade), so the canvas is read and recorded in the same transaction as the
+   * delete: the audit row holds exactly what was deleted and commits or rolls back with it.
+   */
+  public async delete(owner: FlowOwnerRef, flowId: number, actor: AuditActor): Promise<void> {
+    const flow = await this.get(owner, flowId);
+    await this.graph.deleteFlow(flowId, (canvas) =>
+      this.auditEvent(
+        owner,
+        'deleted',
+        actor,
+        flowId,
+        canvasDetails(
+          {
+            ...this.flowIdDetail(owner, flowId),
+            'before.name': fitAuditText(flow.name, FLOW_NAME_BYTES),
+            'before.enabled': flow.enabled ? 1 : 0,
+          },
+          canvas,
+        ) as Record<string, string | number>,
+      ),
+    );
+    this.resourceFlowsChanged(owner);
+  }
+
+  public async getCanvas(owner: FlowOwnerRef, flowId: number): Promise<ResourceFlowResponse> {
+    await this.get(owner, flowId);
+    const { nodes, edges } = await this.graph.loadCanvas(flowId);
+    const validationErrors: ValidationError[] = [];
+    const validationContext = this.validationContext(owner);
+    // Plugin validators may query external state, so bound the fanout without serializing the whole flow.
+    const concurrency = 4;
+    for (let index = 0; index < nodes.length; index += concurrency) {
+      const batch = nodes.slice(index, index + concurrency);
+      validationErrors.push(
+        ...(await Promise.all(batch.map((node) => this.canvasRules.validateNodeData(node, validationContext)))).flat(),
+      );
+    }
+    return { nodes, edges, ...(validationErrors.length ? { validationErrors } : {}) };
+  }
+
+  /** Meter nodes are checked against the meters of the flow's resource. */
+  private validationContext(owner: FlowOwnerRef): Map<string, unknown> {
+    return new Map<string, unknown>(owner.scope === 'resource' ? [['meterResourceId', owner.resourceId]] : []);
+  }
+
+  public async saveCanvas(
+    owner: FlowOwnerRef,
+    flowId: number,
+    flowData: ResourceFlowSaveDto,
+    actor: AuditActor,
+  ): Promise<ResourceFlowResponseDto> {
+    const flow = await this.get(owner, flowId);
+    this.canvasRules.assertNodesSupportScope(flowData.nodes, owner.scope);
+    this.canvasRules.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
+
+    const validationContext = this.validationContext(owner);
+    const validationErrors: ValidationError[] = [];
+    for (const nodeData of flowData.nodes) {
+      validationErrors.push(...(await this.canvasRules.validateNodeData(nodeData, validationContext)));
+    }
+
+    // The canvas is replaced atomically, together with its audit row.
+    let result: Awaited<ReturnType<FlowGraphStore['replaceCanvas']>>;
+    try {
+      result = await this.graph.replaceCanvas(flowId, flowData, (previous) => {
+        const diff = diffCanvas(previous, flowData);
+        return diff
+          ? this.auditEvent(owner, 'canvas', actor, flowId, {
+              ...(canvasSaveDetails(
+                previous,
+                flowData,
+                diff,
+                flow.name,
+                owner.scope === 'resource' ? flowId : undefined,
+              ) as Record<string, string | number>),
+            })
+          : undefined;
+      });
+    } catch (error) {
+      if (error instanceof FlowCanvasIdConflictError) throw this.canvasRules.canvasIdConflict(error);
+      throw error;
+    }
+    // Deleted while the editor was saving.
+    if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
+
+    // Topics of new or changed MQTT nodes are subscribed once the canvas is committed.
+    if (flow.enabled) {
+      this.canvasRules.subscribeToChangedMqttNodes(result.previous.nodes, flowData.nodes);
+    }
+    this.resourceFlowsChanged(owner);
+
+    return {
+      nodes: result.saved.nodes,
+      edges: result.saved.edges,
+      ...(validationErrors.length > 0 ? { validationErrors } : {}),
+    };
+  }
+
+  public async resolveNodeSchema(
+    owner: FlowOwnerRef,
+    flowId: number,
+    nodeType: string,
+    config: Record<string, unknown>,
+    purpose: 'editor' | 'preview' = 'editor',
+  ): Promise<ResourceFlowNodeSchemaDto> {
+    await this.get(owner, flowId);
+    return this.canvasRules.resolvePluginNodeSchema(
+      nodeType,
+      config,
+      { flowScope: owner.scope, resourceId: owner.scope === 'resource' ? owner.resourceId : null, flowId },
+      purpose,
+    );
+  }
+}

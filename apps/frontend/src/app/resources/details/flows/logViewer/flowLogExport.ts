@@ -56,7 +56,9 @@ export function toPlainText(
 
   const header = [
     'Flow logs',
-    owner.kind === 'resource' ? `Flow: resource ${owner.resourceId}` : `Flow: global flow ${owner.flowId}`,
+    owner.kind === 'resource'
+      ? `Flow: resource ${owner.resourceId}, flow ${owner.flowId}`
+      : `Flow: global flow ${owner.flowId}`,
     `Exported: ${exportedAt.toISOString()}`,
     `Entries: ${logs.length}`,
   ].join('\n');
@@ -87,7 +89,7 @@ export function flowLogFileName(owner: FlowOwner, exportedAt: Date, extension: '
   const pad = (value: number) => String(value).padStart(2, '0');
   const date = `${exportedAt.getFullYear()}${pad(exportedAt.getMonth() + 1)}${pad(exportedAt.getDate())}`;
   const time = `${pad(exportedAt.getHours())}${pad(exportedAt.getMinutes())}${pad(exportedAt.getSeconds())}`;
-  const flow = owner.kind === 'resource' ? `resource-${owner.resourceId}` : `flow-${owner.flowId}`;
+  const flow = owner.kind === 'resource' ? `resource-${owner.resourceId}-flow-${owner.flowId}` : `flow-${owner.flowId}`;
 
   return `flow-logs-${flow}-${date}-${time}.${extension}`;
 }

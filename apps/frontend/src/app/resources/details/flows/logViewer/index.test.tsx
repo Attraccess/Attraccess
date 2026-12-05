@@ -19,7 +19,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('../context/index', () => ({
-  useFlowContext: () => ({ owner: { kind: 'resource', resourceId: 7 } }),
+  useFlowContext: () => ({ owner: { kind: 'resource', resourceId: 7, flowId: 3 } }),
   useFlowLogsContext: vi.fn(() => ({ liveLogs: state.live, isPausedForInactivity: state.paused })),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
@@ -28,7 +28,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetGlobalFlowLogRecordingStatus: () => ({ data: undefined }),
   useGetGlobalFlowLogs: () => ({ data: undefined }),
   useGetNodeSchemas: () => ({ data: undefined }),
-  useGetResourceFlow: () => ({
+  useGetResourceFlowCanvas: () => ({
     data: {
       nodes: [
         { id: 'trigger', type: 'timer' },

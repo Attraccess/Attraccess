@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { GlobalFlowsController } from './global-flows.controller';
-import { GlobalFlowsService } from './global-flows.service';
+import { NamedFlowsService } from './named-flows.service';
+import { ResourceNamedFlowsController } from './resource-named-flows.controller';
 import { FlowEventTriggersService } from './execution/flow-event-triggers.service';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
@@ -27,11 +28,16 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     CompanionModule,
     ResourceOperatingIntervalModule,
   ],
-  controllers: [ResourceFlowsController, GlobalFlowsController, ResourceFlowVariablesController],
+  controllers: [
+    ResourceFlowsController,
+    ResourceNamedFlowsController,
+    GlobalFlowsController,
+    ResourceFlowVariablesController,
+  ],
   providers: [
     FlowLogRecorderService,
     ResourceFlowsService,
-    GlobalFlowsService,
+    NamedFlowsService,
     FlowEventTriggersService,
     ResourceFlowsExecutorService,
     ResourceFlowVariablesService,

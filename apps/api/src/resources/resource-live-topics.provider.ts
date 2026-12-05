@@ -8,6 +8,7 @@ import { LiveTopicProvider } from '../live-updates/live-topic-provider';
 import { LiveTopicsService } from '../live-updates/live-topics.service';
 import { ResourceEventsService } from './sse/resource-events.service';
 import { FlowLogRecorderService } from './flows/logs/flow-log-recorder.service';
+import { ResourceFlowsService } from './flows/resource-flows.service';
 import { ResourceActivityVisibilityService } from './usage/authorization/resource-activity-visibility.service';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
 
@@ -15,7 +16,7 @@ import { ResourceListVisibilityService } from './visibility/resource-list-visibi
 export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleInit {
   readonly topics = [
     { topic: 'resource', scope: 'resource' },
-    { topic: 'flow-logs', scope: 'resource' },
+    { topic: 'flow-logs', scope: 'resource-flow' },
   ] as const;
 
   constructor(
@@ -23,6 +24,7 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
     @Inject(RESOURCE_STORE) private readonly resources: ResourceStore,
     private readonly resourceEvents: ResourceEventsService,
     private readonly flowLogs: FlowLogRecorderService,
+    private readonly flows: ResourceFlowsService,
     private readonly activityVisibility: ResourceActivityVisibilityService,
     private readonly listVisibility: ResourceListVisibilityService,
   ) {}
@@ -36,7 +38,7 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
     user: AuthenticatedUser,
   ): Promise<ReadonlyMap<string, string>> {
     // Both resource topics share one lookup per set/renewal, even for overlapping IDs.
-    const ids = [...new Set(subscriptions.map((subscription) => subscription.resourceId))];
+    const ids = [...new Set(subscriptions.map((subscription) => subscription.resourceId as number))];
     // A machine the viewer may not see is answered like one that does not exist (ATT-843).
     const existingIds = new Set(await this.listVisibility.filterVisible(user, await this.resources.existingIds(ids)));
     const rejected = new Map<string, string>();
@@ -46,6 +48,12 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
         rejected.set(liveSubscriptionKey(subscription), 'Resource update permission required');
       } else if (!existingIds.has(subscription.resourceId)) {
         rejected.set(liveSubscriptionKey(subscription), 'Resource not found');
+      } else if (
+        subscription.topic === 'flow-logs' &&
+        // The permission and visibility checks are about the resource, so the flow must be one of its own.
+        !(await this.flows.isFlowOfResource(subscription.flowId, subscription.resourceId))
+      ) {
+        rejected.set(liveSubscriptionKey(subscription), 'Flow not found');
       } else if (
         subscription.topic === 'resource' &&
         !(await this.activityVisibility.canFollowLive(
@@ -70,8 +78,8 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
       return this.activityVisibility.viewLiveStream(visible, user, resourceId);
     }
     if (subscription.topic === 'flow-logs') {
-      return defer(() => this.flowLogs.subjectFor(subscription.resourceId).asObservable()).pipe(
-        finalize(() => this.flowLogs.releaseSubject(subscription.resourceId)),
+      return defer(() => this.flowLogs.subjectFor(subscription.flowId).asObservable()).pipe(
+        finalize(() => this.flowLogs.releaseSubject(subscription.flowId)),
       );
     }
     throw new Error('Unsupported resource topic');

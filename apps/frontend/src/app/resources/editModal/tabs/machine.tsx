@@ -123,20 +123,20 @@ export function MachineTab(props: EditorTabProps) {
             {!!flowWarnings?.length && (
               <ul className="list-disc pl-4 text-sm">
                 {flowWarnings.map((warning) => (
-                  <li key={`${warning.flowId ?? 'resource'}:${warning.triggerNodeId}`}>
-                    {/* Every entry names its flow; a global flow's name opens that flow's editor. */}
-                    {warning.flowId !== null ? (
-                      <Link
-                        href={`/devices/flows/${warning.flowId}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-cy="resource-edit-modal-max-parallel-sessions-global-flow-link"
-                      >
-                        {warning.flowName ?? `#${warning.flowId}`}
-                      </Link>
-                    ) : (
-                      t('inputs.machine.maxParallelSessions.flowsWarningOwnFlow')
-                    )}
+                  <li key={`${warning.flowId}:${warning.triggerNodeId}`}>
+                    {/* Every entry names its flow, and the name opens that flow's editor. */}
+                    <Link
+                      href={
+                        warning.flowScope === 'global'
+                          ? `/devices/flows/${warning.flowId}`
+                          : `/resources/${resource?.id}/flows/${warning.flowId}`
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-cy={`resource-edit-modal-max-parallel-sessions-${warning.flowScope}-flow-link`}
+                    >
+                      {warning.flowName}
+                    </Link>
                     {': '}
                     {nodeTitle(warning.triggerType)} →{' '}
                     {warning.effectNodes.map((effect) => nodeTitle(effect.nodeType)).join(', ')}
@@ -144,7 +144,7 @@ export function MachineTab(props: EditorTabProps) {
                 ))}
               </ul>
             )}
-            {(flowWarningsFailed || flowWarnings?.some((warning) => warning.flowId === null)) && (
+            {flowWarningsFailed && (
               <Link href={`/resources/${resource?.id}/flows`} target="_blank" rel="noopener noreferrer">
                 {t('inputs.machine.maxParallelSessions.flowsWarningOpen')}
               </Link>

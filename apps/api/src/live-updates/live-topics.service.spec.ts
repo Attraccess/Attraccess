@@ -13,7 +13,7 @@ describe('live topic provider registry', () => {
     service.register({
       topics: [
         { topic: 'resource', scope: 'resource' },
-        { topic: 'flow-logs', scope: 'resource' },
+        { topic: 'flow-logs', scope: 'resource-flow' },
         { topic: 'messaging', scope: 'user' },
         { topic: 'billing', scope: 'user' },
       ],
@@ -110,7 +110,7 @@ describe('live topic provider registry', () => {
 
   it('batches validation by provider and isolates a provider failure from other topics', async () => {
     const service = new LiveTopicsService();
-    const resourceAuthorization = jest.fn(async () => new Map([['flow-logs:1', 'Forbidden']]));
+    const resourceAuthorization = jest.fn(async () => new Map([['flow-logs:1:2', 'Forbidden']]));
     const billingAuthorization = jest.fn(async () => {
       throw new Error('Unavailable');
     });
@@ -118,7 +118,7 @@ describe('live topic provider registry', () => {
     service.register({
       topics: [
         { topic: 'resource', scope: 'resource' },
-        { topic: 'flow-logs', scope: 'resource' },
+        { topic: 'flow-logs', scope: 'resource-flow' },
       ],
       authorize: resourceAuthorization,
       source,
@@ -127,13 +127,13 @@ describe('live topic provider registry', () => {
     service.register({ topics: [{ topic: 'messaging', scope: 'user' }], source });
     const subscriptions: LiveSubscription[] = [
       { topic: 'resource', resourceId: 1 },
-      { topic: 'flow-logs', resourceId: 1 },
+      { topic: 'flow-logs', resourceId: 1, flowId: 2 },
       { topic: 'billing' },
       { topic: 'messaging' },
     ];
     await expect(service.authorize(subscriptions, user)).resolves.toEqual(
       new Map([
-        ['flow-logs:1', 'Forbidden'],
+        ['flow-logs:1:2', 'Forbidden'],
         ['billing:', 'Topic unavailable'],
       ]),
     );

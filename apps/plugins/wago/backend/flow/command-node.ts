@@ -19,7 +19,7 @@ export function createWagoCommandNode(service: () => WagoService): PluginFlowExe
         config,
         schemaContext.flowScope === 'global' ? null : schemaContext.resourceId,
         schemaContext.purpose === 'preview',
-        schemaContext.flowScope === 'global' ? schemaContext.flowId : null,
+        schemaContext.flowId,
       ),
     validateConfig: (config, validationContext) => service().validateCommandConfig(config, validationContext),
     getFailureBehavior: (config) => service().commandFailureBehavior(config),

@@ -35,7 +35,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 
-const OWNER = { kind: 'resource', resourceId: 1 } as const;
+const OWNER = { kind: 'resource', resourceId: 1, flowId: 3 } as const;
 let mockIsLoading = false;
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => {

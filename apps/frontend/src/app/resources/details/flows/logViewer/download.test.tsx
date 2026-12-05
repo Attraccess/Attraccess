@@ -6,7 +6,7 @@ import { LogViewer } from './index';
 import { FlowOwner } from '../flowOwner';
 
 const state = vi.hoisted(() => ({
-  owner: { kind: 'resource', resourceId: 7 } as FlowOwner,
+  owner: { kind: 'resource', resourceId: 7, flowId: 3 } as FlowOwner,
   isRecording: false,
   fetched: [] as object[],
   live: [] as object[],
@@ -24,7 +24,7 @@ vi.mock('@attraccess/react-query-client', () => {
   const logs = () => ({ data: { logs: state.fetched } });
   const none = () => ({ data: undefined });
   return {
-    useGetResourceFlow: canvas,
+    useGetResourceFlowCanvas: canvas,
     useGetGlobalFlowCanvas: canvas,
     useGetNodeSchemas: none,
     useGetGlobalFlowNodeSchemas: none,
@@ -40,7 +40,7 @@ let fileNames: string[];
 let fetchSpy: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
-  state.owner = { kind: 'resource', resourceId: 7 };
+  state.owner = { kind: 'resource', resourceId: 7, flowId: 3 };
   state.isRecording = false;
   state.fetched = [];
   state.live = [];
@@ -118,7 +118,7 @@ describe('flow log download', () => {
     await user.click(await downloadButton());
     await user.click(await screen.findByRole('menuitem', { name: 'NDJSON (.ndjson)' }));
 
-    expect(fileNames).toEqual([expect.stringMatching(/^flow-logs-resource-7-\d{8}-\d{6}\.ndjson$/)]);
+    expect(fileNames).toEqual([expect.stringMatching(/^flow-logs-resource-7-flow-3-\d{8}-\d{6}\.ndjson$/)]);
     expect(blobs[0].type).toBe('application/x-ndjson;charset=utf-8');
     const lines = (await readText(blobs[0])).trimEnd().split('\n');
     expect(lines.map((line) => JSON.parse(line).id)).toEqual([1, 2, 3]);

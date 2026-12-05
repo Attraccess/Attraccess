@@ -17,8 +17,15 @@ import {
   UpdateGlobalFlowDto,
 } from './dto/index';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
-import { GlobalFlowsService } from './global-flows.service';
-import { FlowLogRecorderService, globalFlowLogKey, ResourceFlowLogEvent } from './logs/flow-log-recorder.service';
+import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
+import { FlowLogRecorderService, ResourceFlowLogEvent } from './logs/flow-log-recorder.service';
+import { ResourceFlowsService } from './resource-flows.service';
+import type { FlowRecord } from '@attraccess/application-models';
+
+/** Global flow responses have no `resourceId`: it is always empty for them. */
+function toGlobalFlowDto<T extends FlowRecord>({ resourceId: _resourceId, ...flow }: T) {
+  return { ...flow, scope: 'global' as const };
+}
 
 @ApiTags('Global Flows')
 @Controller('flows')
@@ -28,7 +35,8 @@ export class GlobalFlowsController {
   private readonly logger = new Logger(GlobalFlowsController.name);
 
   constructor(
-    private readonly globalFlows: GlobalFlowsService,
+    private readonly flows: NamedFlowsService,
+    private readonly canvasRules: ResourceFlowsService,
     private readonly flowLogs: FlowLogRecorderService,
     private readonly sse: SseInstrumentation,
   ) {}
@@ -36,15 +44,16 @@ export class GlobalFlowsController {
   @Get()
   @ApiOperation({ summary: 'List global flows', operationId: 'listGlobalFlows' })
   @ApiResponse({ status: 200, type: GlobalFlowSummaryDto, isArray: true })
-  list(): Promise<GlobalFlowSummaryDto[]> {
-    return this.globalFlows.list();
+  async list(): Promise<GlobalFlowSummaryDto[]> {
+    const flows = await this.flows.list(GLOBAL_FLOWS);
+    return flows.map(toGlobalFlowDto);
   }
 
   @Post()
   @ApiOperation({ summary: 'Create a global flow', operationId: 'createGlobalFlow' })
   @ApiResponse({ status: 201, type: GlobalFlowDto })
-  create(@Body() body: CreateGlobalFlowDto, @Req() req: AuthenticatedRequest): Promise<GlobalFlowDto> {
-    return this.globalFlows.create(body, auditActorOf(req.user));
+  async create(@Body() body: CreateGlobalFlowDto, @Req() req: AuthenticatedRequest): Promise<GlobalFlowDto> {
+    return toGlobalFlowDto(await this.flows.create(GLOBAL_FLOWS, body, auditActorOf(req.user)));
   }
 
   @Get('node-schemas')
@@ -56,7 +65,7 @@ export class GlobalFlowsController {
   })
   @ApiResponse({ status: 200, type: ResourceFlowNodeSchemaDto, isArray: true })
   getNodeSchemas(): Promise<ResourceFlowNodeSchemaDto[]> {
-    return this.globalFlows.getNodeSchemas();
+    return this.canvasRules.getNodeSchemas();
   }
 
   @Get(':flowId')
@@ -64,8 +73,8 @@ export class GlobalFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: GlobalFlowDto })
   @ApiResponse({ status: 404, description: 'Flow not found' })
-  get(@Param('flowId', ParseIntPipe) flowId: number): Promise<GlobalFlowDto> {
-    return this.globalFlows.get(flowId);
+  async get(@Param('flowId', ParseIntPipe) flowId: number): Promise<GlobalFlowDto> {
+    return toGlobalFlowDto(await this.flows.get(GLOBAL_FLOWS, flowId));
   }
 
   @Patch(':flowId')
@@ -77,12 +86,12 @@ export class GlobalFlowsController {
   })
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: GlobalFlowDto })
-  update(
+  async update(
     @Param('flowId', ParseIntPipe) flowId: number,
     @Body() body: UpdateGlobalFlowDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<GlobalFlowDto> {
-    return this.globalFlows.update(flowId, body, auditActorOf(req.user));
+    return toGlobalFlowDto(await this.flows.update(GLOBAL_FLOWS, flowId, body, auditActorOf(req.user)));
   }
 
   @Delete(':flowId')
@@ -90,7 +99,7 @@ export class GlobalFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, description: 'Deleted' })
   async delete(@Param('flowId', ParseIntPipe) flowId: number, @Req() req: AuthenticatedRequest): Promise<void> {
-    await this.globalFlows.delete(flowId, auditActorOf(req.user));
+    await this.flows.delete(GLOBAL_FLOWS, flowId, auditActorOf(req.user));
   }
 
   @Get(':flowId/canvas')
@@ -98,7 +107,7 @@ export class GlobalFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: ResourceFlowResponseDto })
   getCanvas(@Param('flowId', ParseIntPipe) flowId: number): Promise<ResourceFlowResponseDto> {
-    return this.globalFlows.getCanvas(flowId);
+    return this.flows.getCanvas(GLOBAL_FLOWS, flowId);
   }
 
   @Put(':flowId/canvas')
@@ -116,7 +125,7 @@ export class GlobalFlowsController {
     @Body() body: ResourceFlowSaveDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<ResourceFlowResponseDto> {
-    return this.globalFlows.saveCanvas(flowId, body, auditActorOf(req.user));
+    return this.flows.saveCanvas(GLOBAL_FLOWS, flowId, body, auditActorOf(req.user));
   }
 
   @Post(':flowId/node-schemas/:nodeType')
@@ -131,7 +140,7 @@ export class GlobalFlowsController {
     @Param('nodeType') nodeType: string,
     @Body() body: ResolveResourceFlowNodeSchemaDto,
   ): Promise<ResourceFlowNodeSchemaDto> {
-    return this.globalFlows.resolveNodeSchema(flowId, nodeType, body.config);
+    return this.flows.resolveNodeSchema(GLOBAL_FLOWS, flowId, nodeType, body.config);
   }
 
   @Post(':flowId/node-previews/:nodeType')
@@ -146,7 +155,7 @@ export class GlobalFlowsController {
     @Param('nodeType') nodeType: string,
     @Body() body: ResolveResourceFlowNodeSchemaDto,
   ): Promise<ResourceFlowNodeSchemaDto> {
-    return this.globalFlows.resolveNodeSchema(flowId, nodeType, body.config, 'preview');
+    return this.flows.resolveNodeSchema(GLOBAL_FLOWS, flowId, nodeType, body.config, 'preview');
   }
 
   @Get(':flowId/logs')
@@ -159,8 +168,8 @@ export class GlobalFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: ResourceFlowLogsResponseDto })
   async getLogs(@Param('flowId', ParseIntPipe) flowId: number): Promise<ResourceFlowLogsResponseDto> {
-    await this.globalFlows.get(flowId);
-    return this.flowLogs.getLogs(globalFlowLogKey(flowId));
+    await this.flows.get(GLOBAL_FLOWS, flowId);
+    return this.flowLogs.getLogs(flowId);
   }
 
   @Get(':flowId/logs/recording')
@@ -173,8 +182,8 @@ export class GlobalFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: FlowLogRecordingDto })
   async getRecording(@Param('flowId', ParseIntPipe) flowId: number): Promise<FlowLogRecordingDto> {
-    await this.globalFlows.get(flowId);
-    return this.flowLogs.getStatus(globalFlowLogKey(flowId));
+    await this.flows.get(GLOBAL_FLOWS, flowId);
+    return this.flowLogs.getStatus(flowId);
   }
 
   @Post(':flowId/logs/recording/keep-alive')
@@ -187,20 +196,19 @@ export class GlobalFlowsController {
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 201, type: FlowLogRecordingDto })
   async keepRecordingAlive(@Param('flowId', ParseIntPipe) flowId: number): Promise<FlowLogRecordingDto> {
-    await this.globalFlows.get(flowId);
-    return this.flowLogs.keepAlive(globalFlowLogKey(flowId));
+    await this.flows.get(GLOBAL_FLOWS, flowId);
+    return this.flowLogs.keepAlive(flowId);
   }
 
   @Sse(':flowId/logs/live')
   async streamEvents(@Param('flowId', ParseIntPipe) flowId: number): Promise<Observable<ResourceFlowLogEvent>> {
-    await this.globalFlows.get(flowId);
+    await this.flows.get(GLOBAL_FLOWS, flowId);
     this.logger.log(`Client connected to SSE for global flow ${flowId}`);
-    const key = globalFlowLogKey(flowId);
-    const subject = this.flowLogs.subjectFor(key);
+    const subject = this.flowLogs.subjectFor(flowId);
     setTimeout(() => subject.next({ data: { keepalive: true } }), 100);
     return this.sse.wrap(
       'resource_flows',
-      subject.asObservable().pipe(finalize(() => this.flowLogs.releaseSubject(key))),
+      subject.asObservable().pipe(finalize(() => this.flowLogs.releaseSubject(flowId))),
     );
   }
 }
