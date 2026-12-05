@@ -57,8 +57,10 @@ export class ResourceUsageProjectSwitchedEvent {
 }
 
 /**
- * The owner moved their whole running session to another project: the same usage record, under another project.
- * Nothing started or ended.
+ * The owner moved a whole session to another project (or out of any): the same usage record, under another project.
+ * Raised for a running session and for an ended one; nothing starts or ends. `previousProjectId` is the project
+ * before the change, `projectId` the one after (null for unassigned); both can be equal when the owner saves the
+ * project unchanged.
  */
 export class ResourceUsageProjectReassignedEvent {
   public static readonly EVENT_NAME = 'resource.usage.project_reassigned';

@@ -182,6 +182,8 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
         projectId: 9,
         project: { id: 9 },
       });
+      // The project before a change, which the reassigned event reports.
+      expect(await a.store.findSessionForProjectChange(1, 2)).toMatchObject({ id: 2, projectId: 9 });
       expect(await a.store.assignProject(2, null)).toMatchObject({ id: 2, projectId: null, project: null });
       expect(await a.store.findSessionForProjectChange(2, 2)).toBeNull();
     });

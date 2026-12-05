@@ -193,7 +193,7 @@ export class ResourceEventsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  /** The running session moved as a whole to another project. */
+  /** A running or ended session moved as a whole to another project: viewers refetch the session and the history. */
   @OnEvent(ResourceUsageProjectReassignedEvent.EVENT_NAME)
   handleResourceUsageProjectReassigned(event: ResourceUsageProjectReassignedEvent) {
     this.emitWithSessionStatus(event.resourceId, {

@@ -77,7 +77,7 @@ export class WebSocketEventService {
     this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);
   }
 
-  /** The running session shows another project. */
+  /** A running or ended session shows another project. Readers only show a running one; the re-send is cheap. */
   @OnEvent(ResourceUsageProjectReassignedEvent.EVENT_NAME)
   public async onResourceUsageProjectReassigned(event: ResourceUsageProjectReassignedEvent) {
     this.attractapGateway.sendResourceListToReadersWithResources([event.resourceId]);

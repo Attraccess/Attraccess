@@ -26,7 +26,7 @@ import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.p
 
 import { getSessionCapacity } from './active-usage';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { ResourceDataChangedEvent } from '../../events/resource-data-changed.event';
+import { ResourceUsageProjectReassignedEvent } from '../events/resource-usage.events';
 
 /** Reads of active and past usage sessions, and the project assignment of an ended one. */
 @Injectable()
@@ -169,8 +169,21 @@ export class UsageSessionRecords {
 
     const project = dto.projectId === null ? null : await this.projectsService.findOneById(user.id, dto.projectId);
 
-    const updated = await this.sessionStore.assignProject(usage.id, project?.id ?? null);
-    this.events?.emit(ResourceDataChangedEvent.EVENT_NAME, new ResourceDataChangedEvent(resourceId));
+    const projectId = project?.id ?? null;
+    const updated = await this.sessionStore.assignProject(usage.id, projectId);
+    // The same event as a reassigned running session: open resource pages refetch, readers and SCADA refresh the
+    // resource.
+    this.events?.emit(
+      ResourceUsageProjectReassignedEvent.EVENT_NAME,
+      new ResourceUsageProjectReassignedEvent(
+        resourceId,
+        usage.userId,
+        usage.id,
+        usage.projectId ?? null,
+        projectId,
+        new Date(),
+      ),
+    );
     return updated;
   }
 }

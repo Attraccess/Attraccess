@@ -7,7 +7,10 @@ import { useAuth } from '../../../../hooks/useAuth';
 import { FlatSection } from '../../../../components/flatSection';
 import { History, CheckCircle2, CircleDashed } from 'lucide-react';
 import { Spinner } from '@heroui/react';
-import { useResourceUsageGetHistory } from '@attraccess/react-query-client';
+import { useResourceUsageGetHistory, UseResourceUsageGetHistoryKeyFn } from '@attraccess/react-query-client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLiveUpdates } from '../../../../utils/live-updates';
+import { SESSION_EVENTS } from '../../usage/sessionEvents';
 import { ContinuationLabel } from '../../usage/components/ContinuationLabel';
 import en from './recentSessionsCard.en.json';
 import de from './recentSessionsCard.de.json';
@@ -20,6 +23,17 @@ interface RecentSessionsCardProps {
 export function RecentSessionsCard({ resourceId, className }: RecentSessionsCardProps) {
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  // A session started, ended, taken over or moved to another project elsewhere changes the listed sessions.
+  useLiveUpdates({
+    topic: 'resource',
+    resourceId,
+    onUpdate: (event: { eventType?: string }) => {
+      if (!SESSION_EVENTS.has(event.eventType ?? '')) return;
+      void queryClient.invalidateQueries({ queryKey: UseResourceUsageGetHistoryKeyFn({ path: { resourceId } }) });
+    },
+  });
 
   const { data, isLoading } = useResourceUsageGetHistory(
     { path: { resourceId }, query: { page: 1, limit: 3, userId: user?.id } },
