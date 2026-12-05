@@ -71,7 +71,7 @@ export class EmailService {
         firstName: invitation.inviter?.firstName ?? null,
         lastName: invitation.inviter?.lastName ?? null,
         displayName: invitation.inviter ? formatUserDisplayName(invitation.inviter) : undefined,
-        email: invitation.inviter?.email,
+        // No e-mail address: the invited person learns who invited them, not how to reach them (ATT-1449).
       },
       invitation: {
         id: invitation.id,

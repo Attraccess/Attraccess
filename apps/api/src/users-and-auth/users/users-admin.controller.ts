@@ -1,4 +1,4 @@
-import type { UserSortField } from '@attraccess/application-models';
+import { toUserSummary, type UserSortField } from '@attraccess/application-models';
 import { Auth, AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 
 import {
@@ -166,6 +166,7 @@ export class UsersAdminController {
       page: query.page,
       limit: query.limit,
       search: query.search,
+      searchEmail: canReadUsers,
       ids: query.ids,
       roleId: query.roleId,
       roleIds: query.roleIds,
@@ -184,9 +185,7 @@ export class UsersAdminController {
     this.logger.debug(`Found ${result.total} users total, returning ${result.data.length} users`);
     return {
       ...result,
-      data: canReadUsers
-        ? result.data.map(toUserAccountDto)
-        : result.data.map(({ id, username, firstName, lastName }) => ({ id, username, firstName, lastName })),
+      data: canReadUsers ? result.data.map(toUserAccountDto) : result.data.map((user) => toUserSummary(user)),
       nextPage: computeNextPage(result.page, result.limit, result.total),
     };
   }

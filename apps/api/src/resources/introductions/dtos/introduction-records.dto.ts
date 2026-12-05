@@ -4,7 +4,7 @@ import {
   type IntroductionHistoryRecord,
   type IntroductionRecord,
 } from '@attraccess/application-models';
-import { ResourceActorUserDto } from '../../maintenances/dtos/resource-actor-user.dto';
+import { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 import { toActorUserDto } from '../../maintenances/dtos/maintenance-records.mapper';
 import { ResourceGroup, toResourceGroupDto } from '../../groups/dto/resource-group.dto';
 
@@ -40,8 +40,8 @@ export class ResourceIntroductionHistoryItem {
   @ApiProperty({ description: 'When the action was performed', example: '2021-01-01T00:00:00.000Z' })
   createdAt!: Date;
 
-  @ApiProperty({ description: 'The user who performed the action', type: () => ResourceActorUserDto })
-  performedByUser?: ResourceActorUserDto | null;
+  @ApiProperty({ description: 'The user who performed the action', type: () => UserSummaryDto })
+  performedByUser?: UserSummaryDto | null;
 }
 
 export class ResourceIntroduction {
@@ -85,11 +85,11 @@ export class ResourceIntroduction {
   @ApiProperty({ description: 'When the introduction record was created', example: '2021-01-01T00:00:00.000Z' })
   createdAt!: Date;
 
-  @ApiProperty({ description: 'The user who received the introduction', type: () => ResourceActorUserDto })
-  receiverUser?: ResourceActorUserDto | null;
+  @ApiProperty({ description: 'The user who received the introduction', type: () => UserSummaryDto })
+  receiverUser?: UserSummaryDto | null;
 
-  @ApiProperty({ description: 'The user who tutored the receiver', type: () => ResourceActorUserDto })
-  tutorUser?: ResourceActorUserDto | null;
+  @ApiProperty({ description: 'The user who tutored the receiver', type: () => UserSummaryDto })
+  tutorUser?: UserSummaryDto | null;
 
   @ApiProperty({
     description: 'History of revoke/unrevoke actions for this introduction',

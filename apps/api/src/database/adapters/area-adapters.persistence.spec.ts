@@ -24,6 +24,7 @@ import { TypeOrmNotificationPreferenceStore } from './notifications/typeorm-noti
 import { TypeOrmPushSubscriptionStore } from './push/typeorm-push-subscription-store';
 import { TypeOrmSettingsRows, TypeOrmSetupAccountStats } from './settings/typeorm-settings-rows';
 import { legacyEngineTransactionScope } from './common/legacy-engine-transaction';
+import { expectOnlyUserSummaries } from '../../users-and-auth/users/user-summary.test-fixture';
 
 /** The area adapters against a real PostgreSQL database with the application's schema. */
 describe('area persistence adapters (real PostgreSQL)', () => {
@@ -290,6 +291,41 @@ describe('area persistence adapters (real PostgreSQL)', () => {
       await store.markRead(id, bob.id, new Date(Date.now() + 60_000));
       const participations = await store.listParticipations(bob.id);
       expect(participations).toEqual([expect.objectContaining({ conversationId: id, lastReadAt: expect.any(Date) })]);
+    });
+
+    it('names senders and the other participant by their user summary only (ATT-1449)', async () => {
+      const secrets = { creditBalance: 4242, billingFactor: 37, externalIdentifier: 'ext-secret', locale: 'de' };
+      const alice = await addUser('msg-alice4', { firstName: 'Alice', ...secrets });
+      const bob = await addUser('msg-bob4', { lastName: 'Builder', ...secrets });
+      const store = conversations();
+      const { id } = await store.createOneToOneConversation(alice.id, bob.id);
+      const sent = await store.appendMessage({
+        conversationId: id,
+        senderId: alice.id,
+        content: 'hi',
+        referenceType: null,
+        referenceId: null,
+        referenceLabel: null,
+        referenceUrl: null,
+      });
+
+      // The conversation list, the message page and the live event read these.
+      const read = {
+        other: await store.findOtherParticipant(id, alice.id),
+        last: await store.findLastMessage(id),
+        live: await store.findMessageWithSender(sent.id),
+        page: (await store.pageMessages(id, 1, 10)).data,
+      };
+
+      expect(expectOnlyUserSummaries(read)).toEqual(['$.other', '$.last.sender', '$.live.sender', '$.page[0].sender']);
+      expect(read.other).toEqual({
+        id: bob.id,
+        username: 'msg-bob4',
+        firstName: null,
+        lastName: 'Builder',
+        isDeleted: false,
+      });
+      expect(JSON.stringify(read)).not.toMatch(/4242|ext-secret/);
     });
 
     it('records who was already emailed for an unread burst', async () => {

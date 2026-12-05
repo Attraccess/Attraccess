@@ -1,3 +1,4 @@
+import type { UserSummary } from './user-summary';
 import type { ProjectSwitchCharging } from './project-switch-charging';
 import { BillingTransactionStatus } from './billing-transaction';
 
@@ -79,23 +80,8 @@ export interface BillingTransactionRecord {
   switchedSession?: SwitchedSessionCharge;
 }
 
-/** The public fields of a user as shown beside a transaction (never mail address, tokens or lock state). */
-export interface BillingUserSummary {
-  id: number;
-  username: string;
-  firstName: string | null;
-  lastName: string | null;
-  locale: string;
-  dateTimeLocale: string | null;
-  isEmailVerified: boolean;
-  isDisabled: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  deletedAt?: Date | null;
-  externalIdentifier: string | null;
-  creditBalance: number;
-  billingFactor: number;
-}
+/** The user who initiated a transaction: the shared user summary (ATT-1449). */
+export type BillingUserSummary = UserSummary;
 
 /** The serialized fields of a resource usage or resource owned by the resources area, passed through as shown. */
 export interface BillingSerializedRecord {

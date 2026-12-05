@@ -558,7 +558,7 @@
                 },
                 "payloadPath": {
                   "label": "Nutzlast-Pfad",
-                  "helpText": "Punktpfad in der Nutzlast, an den der Wert geschrieben wird, z. B. user.email."
+                  "helpText": "Punktpfad in der Nutzlast, an den der Wert geschrieben wird, z. B. user.note."
                 }
               }
             }

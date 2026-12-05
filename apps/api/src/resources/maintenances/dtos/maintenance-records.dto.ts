@@ -5,7 +5,7 @@ import {
   ResourceMaintenanceScheduleTriggerType,
   UsageDurationUnit,
 } from '@attraccess/application-models';
-import { ResourceActorUserDto } from './resource-actor-user.dto';
+import { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 
 /*
  * Response shapes of the maintenance endpoints. The class names are the OpenAPI schema names the generated client
@@ -136,16 +136,16 @@ export class ResourceMaintenance {
   @ApiProperty({
     description: 'The user who created/started the maintenance record',
     required: false,
-    type: () => ResourceActorUserDto,
+    type: () => UserSummaryDto,
   })
-  createdByUser?: ResourceActorUserDto | null;
+  createdByUser?: UserSummaryDto | null;
 
   @ApiProperty({
     description: 'The user who marked the maintenance as done',
     required: false,
-    type: () => ResourceActorUserDto,
+    type: () => UserSummaryDto,
   })
-  completedByUser?: ResourceActorUserDto | null;
+  completedByUser?: UserSummaryDto | null;
 
   @ApiProperty({
     description:
@@ -195,16 +195,16 @@ export class ResourceMaintenanceRequest {
   @ApiProperty({
     description: 'The user who reported the resource as broken',
     required: false,
-    type: () => ResourceActorUserDto,
+    type: () => UserSummaryDto,
   })
-  createdByUser?: ResourceActorUserDto | null;
+  createdByUser?: UserSummaryDto | null;
 
   @ApiProperty({
     description: 'The maintainer who resolved or dismissed the request',
     required: false,
-    type: () => ResourceActorUserDto,
+    type: () => UserSummaryDto,
   })
-  resolvedByUser?: ResourceActorUserDto | null;
+  resolvedByUser?: UserSummaryDto | null;
 
   @ApiProperty({
     description: 'When the request was resolved or dismissed',

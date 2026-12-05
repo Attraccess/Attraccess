@@ -200,12 +200,23 @@ describe('UsersAdminController', () => {
       const result = await controller.findMany({ page: 1, limit: 10 }, makeRequest());
 
       expect(result).toStrictEqual({
-        data: [{ id: 1, username: 'member', firstName: 'Ada', lastName: 'Lovelace' }],
+        data: [{ id: 1, username: 'member', firstName: 'Ada', lastName: 'Lovelace', isDeleted: false }],
         total: 1,
         page: 1,
         limit: 10,
         nextPage: undefined,
       });
+    });
+
+    it.each([
+      ['without users.read', [], false],
+      ['with users.read', ['users.read'], true],
+    ])('searches e-mail addresses only %s (ATT-1449)', async (_name, permissions, searchEmail) => {
+      jest.spyOn(usersService, 'findMany').mockResolvedValue(paginated(1, 10, 0));
+
+      await controller.findMany({ page: 1, limit: 10, search: 'ada@' }, makeRequest(permissions));
+
+      expect(usersService.findMany).toHaveBeenCalledWith(expect.objectContaining({ search: 'ada@', searchEmail }));
     });
 
     it('should return the full user shape with users.read', async () => {

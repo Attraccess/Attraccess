@@ -11,7 +11,7 @@ import { ResourceFormsService } from '../../forms/forms.service';
 import type { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { UsageLifecycle } from '../lifecycle/usage-lifecycle';
-import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
+import { flowProject, usageFlowPayload } from '../lifecycle/usage-flow-payload';
 import { UsageSessionNotifications } from './usage-session-notifications';
 import {
   ProjectChangeOptions,
@@ -70,8 +70,8 @@ export class UsageSessionProjectReassign {
           usageId: session.id,
           previousProjectId: session.projectId,
           newProjectId: projectId,
-          previousProject: session.project ?? null,
-          newProject: project,
+          previousProject: flowProject(session.project ?? null),
+          newProject: flowProject(project),
           activeSessions,
         },
         'project reassign',

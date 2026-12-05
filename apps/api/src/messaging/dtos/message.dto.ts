@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { MessageReferenceType } from '@attraccess/application-models';
-import { UserSchemaRef } from '../../types/user-schema-ref';
+import { UserSummaryDto } from '../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 
 /** Response shape of a conversation. The class name is the schema name of the published API description. */
 export class Conversation {
@@ -63,6 +63,6 @@ export class Message {
   @ApiProperty({ description: 'The conversation this message belongs to', type: () => Conversation })
   conversation!: Conversation;
 
-  @UserSchemaRef({ description: 'The user who sent this message' })
-  sender!: unknown;
+  @ApiProperty({ description: 'The user who sent this message', type: () => UserSummaryDto })
+  sender!: UserSummaryDto;
 }

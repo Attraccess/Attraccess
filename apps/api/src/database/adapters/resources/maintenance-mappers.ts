@@ -5,6 +5,7 @@ import type {
   ResourceMaintenanceRequestRecord,
   ResourceNotificationRecipient,
 } from '@attraccess/application-models';
+import { toUserSummaryRelation } from '@attraccess/application-models';
 import type {
   ResourceMaintenance,
   ResourceMaintenanceRequest,
@@ -12,26 +13,9 @@ import type {
   User,
 } from '@attraccess/database-entities';
 
+/** The user shown next to a resource action: the user summary (ATT-1449). */
 export function toActorUser(user: User | null | undefined): ResourceActorUser | null | undefined {
-  if (user === undefined) return undefined;
-  if (user === null) return null;
-  return {
-    id: user.id,
-    username: user.username,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    locale: user.locale,
-    dateTimeLocale: user.dateTimeLocale,
-    isEmailVerified: user.isEmailVerified,
-    isDisabled: user.isDisabled,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    // A loaded, not deleted user has null here; an entity that never loaded the column has undefined.
-    deletedAt: user.deletedAt ?? null,
-    externalIdentifier: user.externalIdentifier,
-    creditBalance: user.creditBalance,
-    billingFactor: user.billingFactor,
-  };
+  return toUserSummaryRelation(user);
 }
 
 export function toNotificationRecipient(user: User): ResourceNotificationRecipient {

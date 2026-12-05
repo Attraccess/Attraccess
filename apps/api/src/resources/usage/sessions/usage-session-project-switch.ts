@@ -20,7 +20,7 @@ import type { FinalCollection } from '../../metering/resource-metering.service';
 import type { SwitchUsageSessionProjectDto } from '../dtos/switchUsageSessionProject.dto';
 import { SessionChangeInterruptedError } from '../errors/session-change-interrupted.error';
 import { ActiveSessionCounts, UsageLifecycle } from '../lifecycle/usage-lifecycle';
-import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
+import { flowProject, usageFlowPayload } from '../lifecycle/usage-flow-payload';
 import { assertNewSessionPayableAfterCharge } from './switch-balance-precheck';
 import { UsageSessionNotifications } from './usage-session-notifications';
 import {
@@ -98,8 +98,8 @@ export class UsageSessionProjectSwitch {
           newUsageId: continuation.id,
           previousProjectId: previous.projectId,
           newProjectId: projectId,
-          previousProject: previous.project ?? null,
-          newProject: continuation.project ?? null,
+          previousProject: flowProject(previous.project ?? null),
+          newProject: flowProject(continuation.project ?? null),
           activeSessions: prepared.activeSessions,
         },
         'project switch',

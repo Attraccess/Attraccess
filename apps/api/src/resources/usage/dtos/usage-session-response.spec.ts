@@ -25,7 +25,13 @@ describe('usage session response', () => {
   it('keeps the summary fields and the machine rates', () => {
     const response = toUsageSessionResponse(sessionWithPrivateUsers(), { showBillingFactor: false });
 
-    expect(response.user).toEqual({ id: 2, username: 'user-2', firstName: 'First 2', lastName: 'Last 2' });
+    expect(response.user).toEqual({
+      id: 2,
+      username: 'user-2',
+      firstName: 'First 2',
+      lastName: 'Last 2',
+      isDeleted: false,
+    });
     expect(response).toMatchObject({
       sessionDurationCreditsPerMinute: 5,
       creditsPerUsage: 10,

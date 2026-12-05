@@ -1,4 +1,4 @@
-import { ResourceIntroducer, ResourceIntroduction, User } from '@attraccess/react-query-client';
+import { ResourceIntroducer, ResourceIntroduction, UserSummaryDto } from '@attraccess/react-query-client';
 
 export type AddMode = 'introducer' | 'introduction' | 'maintainer';
 export type FilterMode = 'all' | 'introducers' | 'maintainers' | 'introduced';
@@ -6,7 +6,7 @@ export type FilterMode = 'all' | 'introducers' | 'maintainers' | 'introduced';
 export type PeopleTarget = { type: 'resource'; id: number } | { type: 'group'; id: number };
 
 export interface PersonRow {
-  user: User;
+  user: UserSummaryDto;
   isIntroducer: boolean;
   isMaintainer: boolean;
   introducers: ResourceIntroducer[];

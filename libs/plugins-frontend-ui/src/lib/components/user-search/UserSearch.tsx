@@ -32,6 +32,7 @@ import { type UserIdentity } from '../attraccess-user/AttraccessUser';
 import de from './de.json';
 import en from './en.json';
 import { groupUsersByLetter } from './UserSearch.utils';
+import { useCanSearchByEmail } from './useCanSearchByEmail';
 
 const PAGE_SIZE = 50;
 
@@ -255,6 +256,7 @@ export function UserSearch(props: Readonly<UserSearchProps>) {
     props;
 
   const { t } = useTranslations({ en, de });
+  const searchPlaceholder = t(useCanSearchByEmail() ? 'searchPlaceholderWithEmail' : 'searchPlaceholder');
 
   // Associate the standalone field label with the trigger button so screen
   // readers announce e.g. "User, Choose user, button" instead of the bare button text.
@@ -312,12 +314,12 @@ export function UserSearch(props: Readonly<UserSearchProps>) {
             </ModalHeader>
             <ModalBody className="px-0 pb-0">
               <div className="px-4">
-                <TextField value={search} onChange={setSearch} className="w-full" aria-label={t('searchPlaceholder')}>
+                <TextField value={search} onChange={setSearch} className="w-full" aria-label={searchPlaceholder}>
                   <InputGroup>
                     <InputGroup.Prefix>
                       <SearchIcon className="size-4 text-muted" />
                     </InputGroup.Prefix>
-                    <InputGroup.Input placeholder={placeholder ?? t('searchPlaceholder')} autoComplete="off" />
+                    <InputGroup.Input placeholder={placeholder ?? searchPlaceholder} autoComplete="off" />
                     {isLoading ? (
                       <InputGroup.Suffix>
                         <Spinner size="sm" />

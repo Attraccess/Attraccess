@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ResourceIntroducerType, type ResourceIntroducerRecord } from '@attraccess/application-models';
-import { ResourceActorUserDto } from '../../maintenances/dtos/resource-actor-user.dto';
+import { UserSummaryDto } from '../../../users-and-auth/users/dtos/paginatedUsersResponse.dto';
 import { toActorUserDto } from '../../maintenances/dtos/maintenance-records.mapper';
 
 /*
@@ -40,8 +40,8 @@ export class ResourceIntroducer {
   @ApiProperty({ description: 'When the permission was granted' })
   grantedAt!: Date;
 
-  @ApiProperty({ description: 'The user who can give introductions', type: () => ResourceActorUserDto })
-  user?: ResourceActorUserDto | null;
+  @ApiProperty({ description: 'The user who can give introductions', type: () => UserSummaryDto })
+  user?: UserSummaryDto | null;
 }
 
 export function toResourceIntroducerDto(record: ResourceIntroducerRecord): ResourceIntroducer {

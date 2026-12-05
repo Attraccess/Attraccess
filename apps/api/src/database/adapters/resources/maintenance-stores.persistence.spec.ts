@@ -68,25 +68,11 @@ describe('maintenance stores on real PostgreSQL', () => {
       });
 
       expect(created).toMatchObject({ resourceId, reason: 'Belt', endTime: null, completedAt: null });
-      expect(created.createdByUser).toMatchObject({ id: userId, username: 'alice', deletedAt: null });
+      expect(created.createdByUser).toMatchObject({ id: userId, username: 'alice', isDeleted: false });
       expect(JSON.stringify(created)).not.toContain('example.test');
+      // Only the user summary (ATT-1449).
       expect(Object.keys(created.createdByUser ?? {}).sort()).toEqual(
-        [
-          'billingFactor',
-          'createdAt',
-          'creditBalance',
-          'dateTimeLocale',
-          'deletedAt',
-          'externalIdentifier',
-          'firstName',
-          'id',
-          'isDisabled',
-          'isEmailVerified',
-          'lastName',
-          'locale',
-          'updatedAt',
-          'username',
-        ].sort(),
+        ['firstName', 'id', 'isDeleted', 'lastName', 'username'].sort(),
       );
     });
 
