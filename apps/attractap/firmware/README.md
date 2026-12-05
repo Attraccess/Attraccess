@@ -418,7 +418,9 @@ force-stop names the other person's session, as before.
 
 The server follows the own session through project switches: after a split it ends the record the session runs on now
 (and files the maintenance request with it). It waits up to 10 seconds for a switch that is still pending, then refuses
-with the retryable error; it resends the resource's row after `SESSION_ALREADY_ENDED` and the retryable errors. The
+with the retryable error. Within the same 10 seconds it also waits for another start, stop or takeover of the machine
+that holds the stop off (for example the web ending this session a moment earlier), so the answer says whether the
+named session still ran after it. It resends the resource's row after `SESSION_ALREADY_ENDED` and the retryable errors. The
 reader shows `SESSION_ALREADY_ENDED` as "The session had already ended." or, when the stop carried a reason, as "Report
 not sent: The session had already ended. Please report it again."; the reason stays the draft for the next report.
 When the list shows no own session any more when the question is answered, the reader says the same without sending
