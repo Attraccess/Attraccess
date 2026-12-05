@@ -61,9 +61,9 @@ private:
 
     char resourceName[API::MAX_RESOURCE_NAME_LEN];
     char username[API::MAX_DISPLAY_NAME_LEN]; // the name shown (display name, or the username)
-    bool hasActiveUsage;
-    bool isUnderMaintenance;
-    bool isHealthy = true;
+    bool hasActiveUsage = false;
+    // The server's one status rule (maintenance > out of order > in use > free), as on the resource list row.
+    API::ResourceStatus status = API::ResourceStatus::Free;
     // Parallel sessions: the counts and users the occupancy caption needs.
     bool multiSession = false;
     uint16_t occupancyActiveCount = 0;
@@ -79,7 +79,7 @@ private:
     bool coreStatusShown = true;
     bool pluginStatusHeld = false;
     void patchPluginStatus();
-    void storeUsage(bool hasActiveUsage, const char *username, bool isUnderMaintenance, bool isHealthy);
+    void storeUsage(bool hasActiveUsage, const char *username, API::ResourceStatus status);
 
     void updateUsageInfo();
     void initWallClock();

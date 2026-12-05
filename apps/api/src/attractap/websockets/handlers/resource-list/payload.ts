@@ -11,6 +11,7 @@ import { AttractapEvent, AttractapEventType, AuthenticatedWebSocket } from '../.
 import { getSessionCapacity } from '../../../../resources/usage/sessions/active-usage';
 import { extensionCap } from '../../../../resources/usage/session-duration/session-duration.rules';
 import { isMaintenanceLicensed } from '../../../../resources/maintenances/maintenance-license';
+import { deriveResourceStatus } from '../../../../resources/status/resource-status';
 import type { ResourceListService } from './resource-list.service';
 
 interface ResourceListServiceResourceListPayloadContext {
@@ -185,6 +186,7 @@ export async function sendResourceListToSockets(
       const activeUsageSession = activeSessions[activeSessions.length - 1] ?? null;
       const capacity = getSessionCapacity(resource, activeSessions.length);
       const flowNodes = flowButtonMap.get(resource.id) ?? [];
+      const isUnderMaintenance = activeMaintenanceIds.has(resource.id);
 
       return {
         id: resource.id,
@@ -205,9 +207,16 @@ export async function sendResourceListToSockets(
         introducerDisplayNames: (introducersByResourceId.get(resource.id) ?? []).flatMap((introducer) =>
           introducer.user ? [formatUserDisplayName(introducer.user)] : [],
         ),
-        isUnderMaintenance: activeMaintenanceIds.has(resource.id),
+        isUnderMaintenance,
         isHealthy: unhealthyEntries.length === 0,
         healthReason: context.buildHealthReason(unhealthyEntries),
+        // The one status rule of the web badges and the SCADA feed, from the same facts as the fields around it.
+        // Not personalised: the reader shows activity to everyone at it. Older firmware ignores the field.
+        status: deriveResourceStatus({
+          inMaintenance: isUnderMaintenance,
+          outOfOrder: unhealthyEntries.length > 0,
+          activeSessionCount: activeSessions.length,
+        }),
         maxParallelSessions: capacity.maxParallelSessions,
         activeSessionCount: capacity.activeSessionCount,
         // Personalised per card: free slot and no session of one's own.
@@ -240,7 +249,9 @@ export async function sendResourceListToSockets(
     const maintenanceLicensed = await (maintenanceLicense ??= isMaintenanceLicensed(context.licenseService));
     // Like the web: only who may see the machine may report a problem with it.
     const visibleIds = maintenanceLicensed
-      ? new Set(await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds))
+      ? new Set(
+          await context.listVisibility.filterVisible({ id: userId, effectivePermissions: permissions }, resourceIds),
+        )
       : new Set<number>();
     const personalized = await Promise.all(
       resources.map(async (resource, index) => {

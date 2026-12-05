@@ -4,6 +4,7 @@
 #include <vector>
 #include <cstdint>
 #include <cstddef>
+#include <cstring>
 
 struct ApiResources
 {
@@ -59,6 +60,24 @@ enum class ProjectChangeMode : uint8_t
     WHOLE_SESSION,
     SPLIT,
 };
+
+// A resource's status at a glance, ranked by the server's one rule (deriveResourceStatus, also used by the web badges
+// and the SCADA feed): maintenance > out of order > in use > free.
+enum class ResourceStatus : uint8_t
+{
+    Free,
+    InUse,
+    OutOfOrder,
+    Maintenance,
+};
+
+// The same precedence, for facts without a server status (an older server, or a list built on the reader).
+static ResourceStatus deriveResourceStatus(bool inMaintenance, bool outOfOrder, bool inUse)
+    {
+        if (inMaintenance) return ResourceStatus::Maintenance;
+        if (outOfOrder) return ResourceStatus::OutOfOrder;
+        return inUse ? ResourceStatus::InUse : ResourceStatus::Free;
+    }
 
 struct ResourceBrief
     {
@@ -125,9 +144,12 @@ struct ResourceBrief
             if (personalized) return hasOwnUsage;
             return hasActiveUsage && username == activeUser;
         }
-        bool isUnderMaintenance;
-        bool isHealthy;
+        bool isUnderMaintenance = false;
+        bool isHealthy = true;
         char healthReason[MAX_HEALTH_REASON_LEN];
+        // The server's `status`; absent (an older server) or unknown leaves it unset and statusOf() derives it.
+        bool hasServerStatus = false;
+        ResourceStatus serverStatus = ResourceStatus::Free;
         char activeUser[MAX_USERNAME_LEN];
         char activeUserDisplayName[MAX_DISPLAY_NAME_LEN]; // display only, never compared
         uint32_t activeStartEpoch;          // seconds since epoch (UTC)
@@ -138,6 +160,36 @@ struct ResourceBrief
         uint8_t flowButtonCount;
         FlowButton flowButtons[MAX_FLOW_BUTTONS];
     };
+
+// What screens show as the resource's status. Screens never rank the facts themselves.
+static ResourceStatus statusOf(const ResourceBrief &resource)
+    {
+        if (resource.hasServerStatus) return resource.serverStatus;
+        return deriveResourceStatus(resource.isUnderMaintenance, !resource.isHealthy,
+                                    resource.hasActiveUsage || resource.activeSessionCount > 0);
+    }
+
+// Reads the server's `status`. Absent (an older server) or unknown values leave it to statusOf() to derive.
+static void parseResourceStatus(const char *status, ResourceBrief &resource)
+    {
+        struct Known { const char *name; ResourceStatus status; };
+        static constexpr Known known[] = {
+            {"free", ResourceStatus::Free},
+            {"in_use", ResourceStatus::InUse},
+            {"out_of_order", ResourceStatus::OutOfOrder},
+            {"maintenance", ResourceStatus::Maintenance},
+        };
+        resource.hasServerStatus = false;
+        resource.serverStatus = ResourceStatus::Free;
+        if (!status) return;
+        for (const auto &entry : known)
+        {
+            if (std::strcmp(status, entry.name) != 0) continue;
+            resource.hasServerStatus = true;
+            resource.serverStatus = entry.status;
+            return;
+        }
+    }
 
 struct ResourceList
     {

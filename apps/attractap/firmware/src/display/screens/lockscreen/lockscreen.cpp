@@ -225,20 +225,19 @@ void Lockscreen::setResourceName(const char *resourceName)
     this->updateUsageInfo();
 }
 
-void Lockscreen::storeUsage(bool hasActiveUsage, const char *username, bool isUnderMaintenance, bool isHealthy)
+void Lockscreen::storeUsage(bool hasActiveUsage, const char *username, API::ResourceStatus status)
 {
     if (hasActiveUsage)
     {
         copyUtf8(this->username, username, sizeof(this->username));
     }
     this->hasActiveUsage = hasActiveUsage;
-    this->isUnderMaintenance = isUnderMaintenance;
-    this->isHealthy = isHealthy;
+    this->status = status;
 }
 
 void Lockscreen::setUsageInfo(bool hasActiveUsage, const char *username, bool isUnderMaintenance, bool isHealthy)
 {
-    this->storeUsage(hasActiveUsage, username, isUnderMaintenance, isHealthy);
+    this->storeUsage(hasActiveUsage, username, API::deriveResourceStatus(isUnderMaintenance, !isHealthy, hasActiveUsage));
     this->multiSession = false;
 
     this->updateUsageInfo();
@@ -253,7 +252,7 @@ void Lockscreen::setUsageInfo(const API::ResourceBrief &resource)
     this->resourceId = resource.id;
     this->storeUsage(resource.hasActiveUsage,
                     resource.activeUserDisplayName[0] != '\0' ? resource.activeUserDisplayName : resource.activeUser,
-                    resource.isUnderMaintenance, resource.isHealthy);
+                    API::statusOf(resource));
     this->multiSession = resource.isMultiSession();
     if (this->multiSession)
     {
@@ -277,15 +276,27 @@ void Lockscreen::updateUsageInfo()
     // registration before replacing it with server supplied text.
     FirmwareI18n::setDynamicLabel(this->resourceNameLabel, this->resourceName) /* i18n-data: Supplied cardholder or resource name (including the neutral empty-name display); preserve exact contents. */;
 
-    // Status priority mirrors the web resource list: in use > maintenance > available.
+    // The server's one status rule, as on the resource list row, the web badges and SCADA:
+    // maintenance > out of order > in use > available.
+    const bool blocked = this->status == API::ResourceStatus::Maintenance || this->status == API::ResourceStatus::OutOfOrder;
     auto occupancyText = FirmwareI18n::Text();
-    if (this->multiSession)
+    if (this->multiSession && !blocked)
     {
         // Names of the users when the server sent them, else the plain count. The reader is signed out here.
         occupancyText = SessionOccupancy::usersCaption(this->occupancySessions, this->occupancyActiveCount, this->occupancyLimit, 0,
                                                        this->usageInfoLabel);
     }
-    if (!occupancyText.empty())
+    if (this->status == API::ResourceStatus::Maintenance)
+    {
+        FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::UnderMaintenance);
+        lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (this->status == API::ResourceStatus::OutOfOrder)
+    {
+        FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::OutOfOrder);
+        lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
+    }
+    else if (!occupancyText.empty())
     {
         FirmwareI18n::setLabel(this->usageInfoLabel, occupancyText);
         lv_obj_set_style_text_color(this->usageInfoLabel,
@@ -298,25 +309,13 @@ void Lockscreen::updateUsageInfo()
         FirmwareI18n::setLabel(this->usageInfoLabel, usageText);
         lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::danger(), LV_PART_MAIN | LV_STATE_DEFAULT);
     }
-    else if (this->isUnderMaintenance)
-    {
-        FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::UnderMaintenance);
-        lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
-    }
-    else if (!this->isHealthy)
-    {
-        // As on the resource list row.
-        FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::Unavailable);
-        lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::warning(), LV_PART_MAIN | LV_STATE_DEFAULT);
-    }
     else
     {
         FirmwareI18n::setLabel(this->usageInfoLabel, FirmwareI18n::Message::Available);
         lv_obj_set_style_text_color(this->usageInfoLabel, DisplayTheme::success(), LV_PART_MAIN | LV_STATE_DEFAULT);
     }
     // Core status always wins: a plugin only replaces "Available". An unchanged plugin status stays as built.
-    this->coreStatusShown = !occupancyText.empty() || (!this->multiSession && this->hasActiveUsage) ||
-                            this->isUnderMaintenance || !this->isHealthy;
+    this->coreStatusShown = blocked || !occupancyText.empty() || (!this->multiSession && this->hasActiveUsage);
     this->patchPluginStatus();
 }
 

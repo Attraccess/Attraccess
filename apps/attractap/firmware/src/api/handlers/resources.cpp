@@ -328,6 +328,7 @@ void API::onResourceList(JsonObject data)
         dst.isHealthy = resource["isHealthy"].is<bool>() ? resource["isHealthy"].as<bool>() : true;
         const char *healthReason = resource["healthReason"].as<const char *>();
         strlcpy(dst.healthReason, healthReason ? healthReason : "", sizeof(dst.healthReason));
+        parseResourceStatus(resource["status"].as<const char *>(), dst);
 
         // The card holder's own session wins, so the session panel and ownership always describe it.
         JsonObject own = resource["ownUsageSession"].as<JsonObject>();

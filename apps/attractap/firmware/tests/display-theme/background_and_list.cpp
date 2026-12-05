@@ -65,13 +65,41 @@ void testBackgroundScreens(Renderer &renderer)
             requireObject(guard.root, &lv_label_class, "In use: ada");
         }
         lock.setUsageInfo(false, "", true);
-        requireObject(guard.root, &lv_label_class, "Under maintenance");
+        requireObject(guard.root, &lv_label_class, "In Maintenance");
         Fixtures::activeLanguage = "de";
         lock.loop();
         requireObject(guard.root, &lv_label_class, "Bitte mit RFID \n        Karte/Tag anmelden");
         requireObject(guard.root, &lv_label_class, "In Wartung");
         expectBackground(renderer, guard.root, "lockscreen-in-use");
         expectBackground(renderer, guard.root, "lockscreen-maintenance");
+        // The server's one status rule: maintenance > out of order > in use > available, also while somebody uses it.
+        lock.setUsageInfo(true, "Müller", true);
+        expect(findObject(guard.root, &lv_label_class, "In Wartung") && !findObject(guard.root, &lv_label_class, "In Verwendung: Müller"),
+               "Maintenance wins over a running session on the lock screen");
+        lock.setUsageInfo(true, "Müller", false, false);
+        auto *outOfOrder = requireObject(guard.root, &lv_label_class, "Außer Betrieb");
+        expect(!findObject(guard.root, &lv_label_class, "In Verwendung: Müller"), "Out of order wins over a running session");
+        expect(lv_color_eq(lv_obj_get_style_text_color(outOfOrder, LV_PART_MAIN), DisplayTheme::danger()),
+               "Out of order shows in the danger color, as the web chip");
+        lock.setUsageInfo(true, "Müller", true, false);
+        requireObject(guard.root, &lv_label_class, "In Wartung");
+        {
+            // The server's status wins over the facts it sent with it.
+            API::ResourceBrief served = {};
+            served.hasActiveUsage = true;
+            std::strcpy(served.activeUser, "ada");
+            API::parseResourceStatus("out_of_order", served);
+            lock.setUsageInfo(served);
+            requireObject(guard.root, &lv_label_class, "Außer Betrieb");
+            API::parseResourceStatus(nullptr, served);
+            lock.setUsageInfo(served);
+            requireObject(guard.root, &lv_label_class, "In Verwendung: ada");
+        }
+        Fixtures::activeLanguage = "en";
+        lock.setUsageInfo(false, "", false, false);
+        requireObject(guard.root, &lv_label_class, "Out of Order");
+        Fixtures::activeLanguage = "de";
+        lock.setUsageInfo(false, "", true);
     }
     {
         NoResourcesScreen empty;
@@ -205,6 +233,20 @@ void testAuthenticatedList(Renderer &renderer)
     resources.items[2].isHealthy = false;
     list.setResourceList(resources);
     renderer.capture("att-880-access-states");
+    // The row follows the server's one status rule: maintenance and out of order win over the user using it.
+    requireObject(guard.root, &lv_label_class, "In Wartung");
+    requireObject(guard.root, &lv_label_class, "Außer Betrieb");
+    expect(!findObject(guard.root, &lv_label_class, "In Verwendung: Robin"), "Maintenance hides who uses the machine on the row");
+    expect(!findObject(guard.root, &lv_label_class, "Belegt"), "A blocked machine in use says locked, not in use");
+    {
+        int locked = 0;
+        std::function<void(lv_obj_t *)> count = [&](lv_obj_t *node) {
+            if (lv_obj_check_type(node, &lv_label_class) && std::strcmp(lv_label_get_text(node), "Gesperrt") == 0) ++locked;
+            for (uint32_t i = 0; i < lv_obj_get_child_count(node); ++i) count(lv_obj_get_child(node, i));
+        };
+        count(guard.root);
+        expect(locked == 2, "Both blocked rows show the locked caption");
+    }
     click("Aufsicht"); expect(acted == 1 && action == ResourceListAction::Supervision, "Supervisor requirement routes explicitly");
     std::strcpy(resources.authenticatedUsername, "Someone else");
     list.setResourceList(resources);
@@ -234,6 +276,31 @@ void testAuthenticatedList(Renderer &renderer)
     expect(resourceListAction(resource, "Alex") == ResourceListAction::Takeover, "Foreign session requires explicit takeover");
     resource.allowTakeOver = false;
     expect(resourceListAction(resource, "Alex") == ResourceListAction::None, "Foreign usage is never a quick stop");
+
+    // The status the server sends wins; without one (an older server) the reader derives it with the same rule.
+    {
+        API::ResourceBrief facts{};
+        expect(API::statusOf(facts) == API::ResourceStatus::Free, "Defaults are healthy and free");
+        facts.activeSessionCount = 1;
+        expect(API::statusOf(facts) == API::ResourceStatus::InUse, "A running session means in use");
+        facts.isHealthy = false;
+        expect(API::statusOf(facts) == API::ResourceStatus::OutOfOrder, "Out of order wins over in use");
+        facts.isUnderMaintenance = true;
+        expect(API::statusOf(facts) == API::ResourceStatus::Maintenance, "Maintenance wins over everything");
+        API::parseResourceStatus("in_use", facts);
+        expect(API::statusOf(facts) == API::ResourceStatus::InUse, "The server's status is respected");
+        API::parseResourceStatus("free", facts);
+        expect(API::statusOf(facts) == API::ResourceStatus::Free, "The server's free is respected");
+        API::parseResourceStatus("out_of_order", facts);
+        expect(API::statusOf(facts) == API::ResourceStatus::OutOfOrder, "The server's out of order is respected");
+        API::parseResourceStatus("maintenance", facts);
+        expect(API::statusOf(facts) == API::ResourceStatus::Maintenance, "The server's maintenance is respected");
+        API::parseResourceStatus("broken", facts);
+        expect(!facts.hasServerStatus && API::statusOf(facts) == API::ResourceStatus::Maintenance,
+               "An unknown status falls back to the facts");
+        API::parseResourceStatus(nullptr, facts);
+        expect(!facts.hasServerStatus, "A missing status falls back to the facts");
+    }
 
     API::ResourceBrief door{};
     door.type = 1;

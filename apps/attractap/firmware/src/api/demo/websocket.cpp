@@ -294,6 +294,8 @@ void DemoWebsocket::respondResourceList(uint32_t requestId, const char *language
                 own = &session;
         obj["maxParallelSessions"] = limit;
         obj["activeSessionCount"] = sessions.size();
+        // The server's one status rule; the demo is never in maintenance and always healthy.
+        obj["status"] = sessions.empty() ? "free" : "in_use";
         obj["canStart"] = sessions.size() < limit && own == nullptr;
         // The card holder's own session wins; otherwise the newest one (limit 1: the only one).
         const DemoSession *shown = own ? own : (sessions.empty() ? nullptr : &sessions.back());
