@@ -79,7 +79,7 @@ export function composeResourceUsageService(
     flowExecutorService as never,
     metering as never,
   );
-  const records = new UsageSessionRecords(store, projectsService as never);
+  const records = new UsageSessionRecords(store, projectsService as never, eventEmitter as never);
   const notifications = new UsageSessionNotifications(
     store,
     eventEmitter as never,

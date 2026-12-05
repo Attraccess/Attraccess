@@ -81,7 +81,8 @@ export class ScadaChangeListener {
   @OnEvent(ResourceOperatingStateChangedEvent.EVENT_NAME)
   @OnEvent(ResourceMaintenanceChangedEvent.EVENT_NAME)
   @OnEvent(ResourceMaintenanceRequestCreatedEvent.EVENT_NAME)
-  // The running session continues under another project: no session ends or starts.
+  // A session continues under another project (switched while running, or reassigned running or ended): no session
+  // ends or starts.
   @OnEvent(ResourceUsageProjectSwitchedEvent.EVENT_NAME)
   @OnEvent(ResourceUsageProjectReassignedEvent.EVENT_NAME)
   onResourceEvent(event: { resourceId: number }): void {

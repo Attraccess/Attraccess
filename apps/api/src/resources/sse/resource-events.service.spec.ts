@@ -21,6 +21,9 @@ import {
 import { ResourceHealthChangedEvent } from '../health/events/resource-health-changed.event';
 import { isActiveUsage } from '../usage/sessions/active-usage';
 import { expectOnlyUserSummaries, sessionWithPrivateUsers } from '../usage/dtos/usage-session-response.test-fixture';
+import { UsageSessionRecords } from '../usage/sessions/usage-session-records';
+import { USAGE_SESSION_STORE } from '../usage/usage-session-store.port';
+import { ProjectsService } from '../../projects/projects.service';
 
 const flush = () => new Promise<void>((done) => setImmediate(done));
 
@@ -392,6 +395,64 @@ describe('project changes of a running session', () => {
             resourceId: 1,
             inUse: true,
             activeSessionCount: 1,
+            maxParallelSessions: 1,
+            ownerUserId: 42,
+          },
+        },
+      ],
+    ]);
+    sub.unsubscribe();
+    await app.close();
+  });
+});
+
+// ATT-1498: changing the project of an ended session reaches the open resource pages of other tabs and devices.
+describe('project changes of an ended session', () => {
+  it('sends resource.usage.project_reassigned to the followers of the resource, naming only the owner', async () => {
+    const ended = row({
+      id: 3,
+      userId: 42,
+      projectId: 1,
+      startTime: new Date('2026-08-28T10:00:00.000Z'),
+      endTime: new Date('2026-08-28T11:00:00.000Z'),
+    });
+    const sessions = {
+      findSessionForProjectChange: jest.fn(async () => ended),
+      assignProject: jest.fn(async (_usageId: number, projectId: number | null) => ({ ...ended, projectId })),
+    };
+    const resources = {
+      existingIds: jest.fn(async (ids: number[]) => ids.filter((id) => id === 1)),
+      findCapacity: jest.fn(async () => ({ id: 1, type: ResourceType.Machine, maxParallelSessions: 1 })),
+      countActiveSessions: jest.fn(async () => 0),
+    };
+    const moduleRef = await Test.createTestingModule({
+      imports: [EventEmitterModule.forRoot()],
+      providers: [
+        ResourceEventsService,
+        UsageSessionRecords,
+        { provide: RESOURCE_STORE, useValue: resources },
+        { provide: USAGE_SESSION_STORE, useValue: sessions },
+        { provide: ProjectsService, useValue: { findOneById: jest.fn(async () => ({ id: 2 })) } },
+      ],
+    }).compile();
+    const app = moduleRef.createNestApplication();
+    await app.init();
+    const callback = jest.fn();
+    const sub = (await app.get(ResourceEventsService).subscribeResource(1)).subscribe(callback);
+    await flush();
+    callback.mockClear();
+
+    await app.get(UsageSessionRecords).updateSessionProject(1, 3, { id: 42 }, { projectId: 2 });
+    await flush();
+
+    expect(callback.mock.calls).toEqual([
+      [
+        {
+          data: {
+            eventType: ResourceUsageProjectReassignedEvent.EVENT_NAME,
+            resourceId: 1,
+            inUse: false,
+            activeSessionCount: 0,
             maxParallelSessions: 1,
             ownerUserId: 42,
           },
