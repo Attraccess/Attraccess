@@ -1,4 +1,6 @@
 {
+  "field": "Projekt",
+  "unassigned": "Nicht zugeordnet",
   "search": "Projekte durchsuchen",
   "loading": "Projekte werden geladen…",
   "loadingMore": "Weitere Projekte werden geladen…",

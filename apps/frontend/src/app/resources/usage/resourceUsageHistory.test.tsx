@@ -74,13 +74,16 @@ vi.mock('../../../components/projectsSelect', () => ({
     value,
     onChange,
     isDisabled,
+    selectedProject,
   }: {
     value?: number;
     onChange: (value?: number) => void;
     isDisabled: boolean;
+    selectedProject?: { id: number; name: string } | null;
   }) => (
     <select
       aria-label="Session project"
+      data-selected-project={selectedProject?.name}
       value={value ?? ''}
       onChange={(event) => onChange(event.target.value ? Number(event.target.value) : undefined)}
       disabled={isDisabled}
@@ -154,6 +157,8 @@ it('optimistically updates projects, rolls back failures and refreshes matching 
   );
   const project = screen.getByRole('combobox', { name: 'Session project' });
   expect(project).toHaveValue('4');
+  // The row hands its session's project to the picker, which names it without a request per row.
+  expect(project).toHaveAttribute('data-selected-project', 'Old project');
   fireEvent.change(project, { target: { value: '4' } });
   expect(state.update).not.toHaveBeenCalled();
   fireEvent.change(project, { target: { value: '5' } });

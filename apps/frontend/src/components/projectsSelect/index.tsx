@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import { Autocomplete, Label, ListBox, ListBoxLoadMoreItem, SearchField, Spinner } from '@heroui/react';
+import { useCallback, useState } from 'react';
+import { Autocomplete, Label, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, useFilter } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { ProjectOption } from './ProjectOption';
 import { ProjectListNotice } from './ProjectListNotice';
+import { projectListItems } from './projectListItems';
 import { useProjectOptions } from './useProjectOptions';
 import { useSelectedProjectName } from './useSelectedProjectName';
 import en from './translations/en.json';
 import de from './translations/de.json';
 
-export type { ProjectOption } from './ProjectOption';
-
 const UNASSIGNED_KEY = '__unassigned__';
+/** The longest search `GET /projects` accepts. */
+const SEARCH_MAX_LENGTH = 100;
 
 /** `project` is the picked project with its name; it is `undefined` for "unassigned". */
 type ProjectChangeHandler = (value: number | undefined, project?: ProjectOption) => void;
@@ -45,6 +46,8 @@ export function ProjectsSelect(props: Props) {
     onValueChange,
     onChange,
     label,
+    ariaLabel,
+    placeholder,
     includeUnassignedOption,
     unassignedLabel,
     isDisabled,
@@ -54,6 +57,9 @@ export function ProjectsSelect(props: Props) {
   } = props;
   const handleChange: ProjectChangeHandler = onValueChange ?? onChange ?? (() => undefined);
   const { t } = useTranslations({ en, de });
+  const { contains } = useFilter({ sensitivity: 'base' });
+  // Stable, so the filtered list (and its load-more sentinel) is not rebuilt on every render.
+  const filterByName = useCallback((text: string, input: string) => contains(text, input.trim()), [contains]);
   const [isOpen, setIsOpen] = useState(false);
   const [search, setSearch] = useState('');
   // The last project picked here, whose name stays known after the search that found it is cleared.
@@ -65,32 +71,25 @@ export function ProjectsSelect(props: Props) {
   // `null` is a chosen "unassigned", `undefined` is nothing chosen yet.
   const isUnassignedSelected = value === null && includeUnassignedOption;
   const selectedKey = isUnassignedSelected ? UNASSIGNED_KEY : (selectedId?.toString() ?? null);
-  const unassignedText = unassignedLabel ?? 'Unassigned';
-  const displayText = (isUnassignedSelected ? unassignedText : selectedName) ?? props.placeholder;
+  const unassignedText = unassignedLabel ?? t('unassigned');
+  const displayText = (isUnassignedSelected ? unassignedText : selectedName) ?? placeholder;
+  const listName = ariaLabel ?? t('field');
 
-  const items: Array<{ key: string; label: string }> = options.projects.map((project) => ({
-    key: project.id.toString(),
-    label: project.name,
-  }));
-  // While closed the list is not shown; holding the selected project in it lets the field show it as chosen.
-  if (!isOpen && selectedId !== undefined && selectedName && !items.some((item) => item.key === selectedKey)) {
-    items.push({ key: selectedKey as string, label: selectedName });
-  }
-  // A search looks for projects; clearing it brings the unassigned option back.
-  if (includeUnassignedOption && !options.isSearching) {
-    items.unshift({ key: UNASSIGNED_KEY, label: unassignedText });
-  }
+  const items = projectListItems({
+    isOpen,
+    projects: options.projects,
+    selected: selectedId !== undefined && selectedName ? { key: String(selectedId), label: selectedName } : undefined,
+    // A search looks for projects; clearing it brings the unassigned option back.
+    unassigned:
+      includeUnassignedOption && !options.isSearching ? { key: UNASSIGNED_KEY, label: unassignedText } : undefined,
+  });
 
   const pick = (key: string | number | null) => {
-    if (key === null || key === UNASSIGNED_KEY || key === '') {
+    if (key === null || key === UNASSIGNED_KEY) {
       handleChange(undefined);
       return;
     }
     const id = Number(key);
-    if (Number.isNaN(id)) {
-      handleChange(undefined);
-      return;
-    }
     const project =
       options.projects.find((candidate) => candidate.id === id) ??
       (id === selectedId && selectedName ? { id, name: selectedName } : undefined);
@@ -101,20 +100,20 @@ export function ProjectsSelect(props: Props) {
   return (
     <Autocomplete
       value={selectedKey}
-      onChange={(key) => pick(key as string | null)}
+      onChange={pick}
       isOpen={isOpen}
       onOpenChange={(open) => {
         setIsOpen(open);
         if (!open) setSearch('');
       }}
-      placeholder={props.placeholder}
+      placeholder={placeholder}
       isDisabled={isDisabled}
       disabledKeys={disabledKeys?.map((key) => (key === null ? UNASSIGNED_KEY : key.toString()))}
       allowsEmptyCollection
       fullWidth
       data-cy="projects-select"
       // A visible label names the field; a second name would be read out in addition.
-      aria-label={props.ariaLabel ?? (label ? undefined : 'Projects Select')}
+      aria-label={label ? ariaLabel : listName}
     >
       {label && <Label>{label}</Label>}
       <Autocomplete.Trigger>
@@ -122,26 +121,32 @@ export function ProjectsSelect(props: Props) {
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
       <Autocomplete.Popover>
-        <Autocomplete.Filter inputValue={search} onInputChange={setSearch}>
+        {/* The server searches; filtering the shown rows as well keeps Enter from picking a row the typed text does
+            not match while the search request is still on its way. */}
+        <Autocomplete.Filter inputValue={search} onInputChange={setSearch} filter={filterByName}>
           <SearchField autoFocus aria-label={t('search')}>
             <SearchField.Group>
               <SearchField.SearchIcon />
-              <SearchField.Input placeholder={t('search')} data-cy="projects-select-search" />
+              <SearchField.Input
+                placeholder={t('search')}
+                maxLength={SEARCH_MAX_LENGTH}
+                data-cy="projects-select-search"
+              />
               <SearchField.ClearButton />
             </SearchField.Group>
           </SearchField>
           <ListBox
             // With a visible label the list is also named after it ("Suggestions, Project"); repeating the label here
             // would read it out twice.
-            aria-label={label ? t('suggestions') : (props.ariaLabel ?? 'Projects Select')}
-            className="max-h-72 overflow-y-auto"
-            renderEmptyState={() => (
-              <ProjectListNotice
-                isLoading={options.isLoading}
-                isError={options.isError}
-                onRetry={() => void options.refetch()}
-              />
-            )}
+            aria-label={label ? t('suggestions') : listName}
+            // A failed load says so below the list; an empty state here would still add a blank option.
+            renderEmptyState={
+              options.isError
+                ? undefined
+                : () => (
+                    <ProjectListNotice status={options.isLoading || options.isSearchPending ? 'loading' : 'empty'} />
+                  )
+            }
           >
             {items.map((item) => (
               <ListBox.Item key={item.key} id={item.key} textValue={item.label} data-cy={`select-item-${item.key}`}>
@@ -153,22 +158,23 @@ export function ProjectsSelect(props: Props) {
               <ListBoxLoadMoreItem
                 isLoading={options.isLoading || options.isFetchingNextPage}
                 onLoadMore={() => {
-                  // After a failed page the end of the list stays in view; only "Try again" asks for it again.
-                  if (options.hasNextPage && !options.isFetchingNextPage && !options.isError) {
+                  // After a failed page the end of the list stays in view; only "Try again" asks for it again. While a
+                  // typed search waits for its request, the shown pages belong to the previous search.
+                  const canLoadMore = options.hasNextPage && !options.isFetchingNextPage;
+                  if (canLoadMore && !options.isError && !options.isSearchPending) {
                     void options.fetchNextPage();
                   }
                 }}
               >
                 <div className="flex items-center justify-center gap-2 p-2 text-sm text-muted">
-                  <Spinner size="sm" />
+                  <Spinner size="sm" aria-hidden />
                   {t(options.isLoading ? 'loading' : 'loadingMore')}
                 </div>
               </ListBoxLoadMoreItem>
             )}
           </ListBox>
-          {/* The list's own empty state does not show when it still holds the unassigned option or earlier pages. */}
-          {options.isError && items.length > 0 && (
-            <ProjectListNotice isLoading={false} isError onRetry={() => void options.refetch()} />
+          {options.isError && (
+            <ProjectListNotice status="error" isRetrying={options.isFetching} onRetry={options.retry} />
           )}
         </Autocomplete.Filter>
       </Autocomplete.Popover>

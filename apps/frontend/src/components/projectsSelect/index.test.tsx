@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   projects: [] as Array<{ id: number; name: string }>,
   failList: false,
   failPage: 0,
+  /** A project that also shows up again on the second page, as offset paging can do. */
+  repeatOnPageTwo: undefined as { id: number; name: string } | undefined,
   findMany: vi.fn(),
   findOne: vi.fn(),
   loadMore: [] as Array<() => void>,
@@ -26,6 +28,7 @@ function serveProjects(query: { page: number; limit: number; search?: string; in
   );
   const start = (query.page - 1) * query.limit;
   const data = matching.slice(start, start + query.limit);
+  if (query.page === 2 && state.repeatOnPageTwo) data.unshift(state.repeatOnPageTwo);
   const hasMore = start + query.limit < matching.length;
   return {
     data,
@@ -111,6 +114,7 @@ beforeEach(() => {
   state.loadMore = [];
   state.failList = false;
   state.failPage = 0;
+  state.repeatOnPageTwo = undefined;
   state.projects = [
     { id: 8, name: 'Research' },
     { id: 7, name: 'Workshop' },
@@ -256,9 +260,10 @@ describe('with more projects than one page holds', () => {
 
     state.failPage = 0;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.queryByText('The projects could not be loaded.')).toBeNull());
-    act(() => state.loadMore.at(-1)?.());
+    // "Try again" asks for the failed page itself, without reloading the pages before it.
     expect(await screen.findByRole('option', { name: 'Project 57' })).toBeTruthy();
+    expect(screen.queryByText('The projects could not be loaded.')).toBeNull();
+    expect(state.findMany.mock.calls.filter(([query]) => query.page === 1)).toHaveLength(1);
   });
 
   it('searches on the server and picks a found project, whose name stays after the search is cleared', async () => {
@@ -269,7 +274,7 @@ describe('with more projects than one page holds', () => {
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '  project 57 ' } });
 
-    const found = await screen.findByRole('option', { name: 'Project 57' });
+    const found = await screen.findByRole('option', { name: 'Project 57' }, { timeout: 3000 });
     expect(screen.queryByRole('option', { name: 'Project 01' })).toBeNull();
     expect(state.findMany).toHaveBeenCalledWith({
       limit: 50,
@@ -291,9 +296,60 @@ describe('with more projects than one page holds', () => {
     expect(await screen.findByRole('option', { name: 'Unassigned' })).toBeTruthy();
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing like it' } });
+    // Until the server has answered, the list does not claim that nothing matches.
+    expect(screen.queryByText('No projects found')).toBeNull();
+    expect(screen.getByText('Loading projects…')).toBeTruthy();
 
-    expect(await screen.findByText('No projects found')).toBeTruthy();
+    expect(await screen.findByText('No projects found', undefined, { timeout: 3000 })).toBeTruthy();
+    expect(state.findMany).toHaveBeenCalledWith(expect.objectContaining({ search: 'nothing like it' }));
     expect(screen.queryByRole('option', { name: 'Unassigned' })).toBeNull();
+  });
+
+  it('lists a project that a later page repeats only once', async () => {
+    state.repeatOnPageTwo = { id: 50, name: 'Project 50' };
+    mount(<ProjectsSelect value={undefined} placeholder="Choose project" />);
+    openPicker(/Choose project/);
+    await screen.findByRole('option', { name: 'Project 50' });
+    act(() => state.loadMore.at(-1)?.());
+    await screen.findByRole('option', { name: 'Project 57' });
+    expect(screen.getAllByRole('option', { name: 'Project 50' })).toHaveLength(1);
+  });
+
+  it('keeps Enter on a matching project while the search request is still on its way', async () => {
+    const change = vi.fn();
+    mount(<ProjectsSelect value={undefined} placeholder="Choose project" onChange={change} includeUnassignedOption />);
+    openPicker(/Choose project/);
+    await screen.findByRole('option', { name: 'Project 01' });
+
+    const searchbox = screen.getByRole('searchbox');
+    fireEvent.change(searchbox, { target: { value: 'project 02' } });
+    fireEvent.keyDown(searchbox, { key: 'Enter' });
+
+    expect(change).toHaveBeenCalledWith(2, { id: 2, name: 'Project 02' });
+  });
+
+  it('offers "unassigned" first, hides it while searching and starts afresh when reopened', async () => {
+    mount(
+      <ProjectsSelect value={undefined} placeholder="Choose project" includeUnassignedOption unassignedLabel="None" />,
+    );
+    openPicker(/Choose project/);
+    await screen.findByRole('option', { name: 'Project 01' });
+    expect(screen.getAllByRole('option')[0].textContent).toBe('None');
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'project 57' } });
+    await screen.findByRole('option', { name: 'Project 57' }, { timeout: 3000 });
+    expect(screen.queryByRole('option', { name: 'None' })).toBeNull();
+
+    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull());
+    state.findMany.mockClear();
+
+    openPicker(/Choose project/);
+    expect((await screen.findByRole('searchbox')).getAttribute('value') ?? '').toBe('');
+    expect((await screen.findAllByRole('option'))[0].textContent).toBe('None');
+    expect(screen.getByRole('option', { name: 'Project 01' })).toBeTruthy();
+    expect(state.findMany.mock.calls.some(([query]) => query.search !== undefined)).toBe(false);
   });
 
   it('names a selected project beyond the first page from the name the caller knows', () => {
@@ -311,7 +367,7 @@ describe('with more projects than one page holds', () => {
 
   it('falls back to the placeholder, quietly, when the selected project cannot be read', async () => {
     mount(<ProjectsSelect value={99} placeholder="Choose project" />);
-    await waitFor(() => expect(state.findOne).toHaveBeenCalledWith(99));
+    await waitFor(() => expect(queryClient.getQueryState(['project', 99])?.status).toBe('error'));
     expect(trigger(/Choose project/)).toBeTruthy();
     expect(screen.queryByText('99')).toBeNull();
   });
@@ -322,6 +378,8 @@ it('offers to load the projects again when they could not be loaded', async () =
   mount(<ProjectsSelect value={undefined} placeholder="Choose project" />);
   openPicker(/Choose project/);
   expect(await screen.findByText('The projects could not be loaded.')).toBeTruthy();
+  // The notice sits outside the list, which holds no blank option for it.
+  expect(screen.queryAllByRole('option')).toHaveLength(0);
 
   state.failList = false;
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
