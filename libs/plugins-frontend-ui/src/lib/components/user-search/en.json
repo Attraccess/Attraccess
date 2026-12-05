@@ -2,7 +2,8 @@
   "label": "User",
   "chooseUser": "Choose user",
   "modalTitle": "Choose a user",
-  "searchPlaceholder": "Search by name, username or email",
+  "searchPlaceholder": "Search by name or username",
+  "searchPlaceholderWithEmail": "Search by name, username or email",
   "usersListLabel": "Users",
   "clear": "Clear selection",
   "resultCount": {

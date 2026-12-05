@@ -23,7 +23,7 @@ import { StandardModal } from '../StandardModal';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { AttraccessUser } from '../attraccess-user/AttraccessUser';
 
-import { PaginatedUsersResponseDto, useFindManyInfinite } from '@attraccess/react-query-client';
+import { PaginatedUsersResponseDto, useFindManyInfinite, useGetCurrent } from '@attraccess/react-query-client';
 import { InfiniteData } from '@tanstack/react-query';
 import type { HTMLAttributes } from 'react';
 import { useDebounce } from '../../hooks/useDebounce';
@@ -36,6 +36,15 @@ import { groupUsersByLetter } from './UserSearch.utils';
 const PAGE_SIZE = 50;
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+/**
+ * Whether the signed-in person finds users by e-mail: the API matches e-mail only for `users.read` holders. Reads the
+ * current user the app cached at sign-in and never fetches it.
+ */
+function useCanSearchByEmail(): boolean {
+  const { data: currentUser } = useGetCurrent({}, undefined, { enabled: false });
+  return currentUser?.effectivePermissions?.includes('users.read') ?? false;
+}
 
 function useUserSearch({
   isOpen,
@@ -255,6 +264,7 @@ export function UserSearch(props: Readonly<UserSearchProps>) {
     props;
 
   const { t } = useTranslations({ en, de });
+  const searchPlaceholder = t(useCanSearchByEmail() ? 'searchPlaceholderWithEmail' : 'searchPlaceholder');
 
   // Associate the standalone field label with the trigger button so screen
   // readers announce e.g. "User, Choose user, button" instead of the bare button text.
@@ -312,12 +322,12 @@ export function UserSearch(props: Readonly<UserSearchProps>) {
             </ModalHeader>
             <ModalBody className="px-0 pb-0">
               <div className="px-4">
-                <TextField value={search} onChange={setSearch} className="w-full" aria-label={t('searchPlaceholder')}>
+                <TextField value={search} onChange={setSearch} className="w-full" aria-label={searchPlaceholder}>
                   <InputGroup>
                     <InputGroup.Prefix>
                       <SearchIcon className="size-4 text-muted" />
                     </InputGroup.Prefix>
-                    <InputGroup.Input placeholder={placeholder ?? t('searchPlaceholder')} autoComplete="off" />
+                    <InputGroup.Input placeholder={placeholder ?? searchPlaceholder} autoComplete="off" />
                     {isLoading ? (
                       <InputGroup.Suffix>
                         <Spinner size="sm" />
