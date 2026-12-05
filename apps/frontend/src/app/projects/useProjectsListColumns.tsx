@@ -22,9 +22,13 @@ export function useProjectsListColumns(): DataTableColumn<Project>[] {
       isRowHeader: true,
       sortable: true,
       cell: (project) => (
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-48 items-center gap-3">
           <Avatar className="size-8 shrink-0 rounded-medium">
-            <AvatarImage src={filenameToUrl(project.logo) || '/project-no-thumbnail.svg'} alt="" />
+            <AvatarImage
+              className="object-cover"
+              src={filenameToUrl(project.logo) || '/project-no-thumbnail.svg'}
+              alt=""
+            />
             <AvatarFallback>
               <FolderIcon size={16} />
             </AvatarFallback>
@@ -41,17 +45,21 @@ export function useProjectsListColumns(): DataTableColumn<Project>[] {
     {
       id: 'description',
       header: t('table.columns.description'),
-      cell: (project) => <span className="line-clamp-2 text-muted">{project.description || '—'}</span>,
+      className: 'hidden lg:table-cell',
+      cell: (project) => <span className="line-clamp-2 max-w-md text-muted">{project.description || '—'}</span>,
     },
     {
       id: 'owner',
       header: t('table.columns.owner'),
+      className: 'hidden sm:table-cell',
+      cellClassName: 'whitespace-nowrap',
       cell: (project) => (project.owner ? formatUserDisplayName(project.owner) : '—'),
     },
     {
       id: 'createdAt',
       header: t('table.columns.createdAt'),
       sortable: true,
+      cellClassName: 'whitespace-nowrap',
       cell: (project) => formatDate(project.createdAt),
     },
   ];
