@@ -441,6 +441,7 @@
     "qos": "QoS",
     "retain": "Nachricht behalten (retain)",
     "flowName": "Flow-Name",
+    "flowId": "Flow-ID",
     "nodeCount": "Anzahl Knoten",
     "edgeCount": "Anzahl Verbindungen",
     "snapshot": "Flow (JSON)",

@@ -441,6 +441,7 @@
     "qos": "QoS",
     "retain": "Retain",
     "flowName": "Flow name",
+    "flowId": "Flow ID",
     "nodeCount": "Number of nodes",
     "edgeCount": "Number of connections",
     "snapshot": "Flow (JSON)",
