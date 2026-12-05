@@ -5,6 +5,7 @@
     "placeholder": "Search groups…"
   },
   "filter": {
+    "label": "Groups",
     "all": "All",
     "assigned": "Assigned",
     "available": "Available"

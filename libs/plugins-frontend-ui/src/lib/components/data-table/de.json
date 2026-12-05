@@ -5,7 +5,9 @@
   },
   "noMatch": {
     "message": "Keine Einträge entsprechen der Suche",
-    "clear": "Suche zurücksetzen"
+    "clear": "Suche zurücksetzen",
+    "messageWithFilters": "Keine Einträge entsprechen der Suche und den Filtern",
+    "clearWithFilters": "Suche und Filter zurücksetzen"
   },
   "loadError": {
     "title": "Die Einträge konnten nicht geladen werden",

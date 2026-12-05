@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
-import { DataTable, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { DataTable, type DataTableFilter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { PeopleRowActionsProps } from './PeopleRowActions';
-import { PersonRow } from './types';
+import { FilterMode, PersonRow } from './types';
 import { usePeopleColumns } from './usePeopleColumns';
 import en from './en.json';
 import de from './de.json';
@@ -9,17 +8,32 @@ import de from './de.json';
 interface PeopleTableProps extends Omit<PeopleRowActionsProps, 'row'> {
   rows: PersonRow[];
   isLoading: boolean;
-  /** The table's own filters, next to its search field. */
-  toolbar?: ReactNode;
-  /** A filter in the toolbar is active. */
-  isFiltered?: boolean;
-  onClearFilters?: () => void;
 }
 
+/** Whether a person has the role the filter asks for. */
+function hasRole(row: PersonRow, filter: string): boolean {
+  if (filter === 'introducers') return row.isIntroducer;
+  if (filter === 'maintainers') return row.isMaintainer;
+  if (filter === 'introduced') return row.hasValidIntroduction;
+  return true;
+}
+
+const ROLE_FILTERS: FilterMode[] = ['all', 'introducers', 'maintainers', 'introduced'];
+
 export function PeopleTable(props: Readonly<PeopleTableProps>) {
-  const { rows, isLoading, toolbar, isFiltered, onClearFilters, ...actionProps } = props;
+  const { rows, isLoading, ...actionProps } = props;
   const { t } = useTranslations({ en, de });
   const columns = usePeopleColumns(actionProps);
+  const filters: DataTableFilter<PersonRow>[] = [
+    {
+      id: 'role',
+      label: t('filters.label'),
+      defaultValue: 'all',
+      options: ROLE_FILTERS.map((value) => ({ value, label: t(`filters.${value}`) })),
+      matches: hasRole,
+      'data-cy': 'people-filter',
+    },
+  ];
 
   return (
     <DataTable
@@ -30,9 +44,7 @@ export function PeopleTable(props: Readonly<PeopleTableProps>) {
       isLoading={isLoading}
       getRowId={(row) => row.user.id}
       search
-      toolbar={toolbar}
-      isFiltered={isFiltered}
-      onClearFilters={onClearFilters}
+      filters={filters}
       urlPrefix="people"
       emptyMessage={t('emptyState')}
     />

@@ -5,7 +5,9 @@
   },
   "noMatch": {
     "message": "No entries match your search",
-    "clear": "Clear search"
+    "clear": "Clear search",
+    "messageWithFilters": "No entries match your search and filters",
+    "clearWithFilters": "Clear search and filters"
   },
   "loadError": {
     "title": "Could not load the entries",

@@ -1,13 +1,19 @@
-// A table's sort, search and page in component state, for tables whose view should not reach the URL
+// A table's sort, search, filters and page in component state, for tables whose view should not reach the URL
 // FEATURE: tables in dialogs sort and filter without touching the page URL
 import { useState } from 'react';
+import { valueFilters } from './tableUrlParams';
 import type { DataTableSort, DataTableState, DataTableStateOptions } from './types';
 import { useDebouncedQuery } from './useDebouncedQuery';
 
-export function useLocalTableState(options: Pick<DataTableStateOptions, 'defaultSort'> = {}): DataTableState {
+/** Custom filters' `clearUrlParams` do not apply here: this state never touches the URL. */
+export function useLocalTableState(
+  options: Pick<DataTableStateOptions, 'defaultSort' | 'filters'> = {},
+): DataTableState {
+  const defaults = Object.fromEntries(valueFilters(options.filters).map((filter) => [filter.id, filter.defaultValue]));
   const [sort, setSortState] = useState<DataTableSort | undefined>(options.defaultSort);
   const [query, setQueryState] = useState('');
   const [page, setPage] = useState(1);
+  const [chosen, setChosen] = useState<Readonly<Record<string, string>>>({});
   const debouncedQuery = useDebouncedQuery(query);
 
   return {
@@ -15,6 +21,7 @@ export function useLocalTableState(options: Pick<DataTableStateOptions, 'default
     query,
     debouncedQuery,
     page,
+    filters: { ...defaults, ...chosen },
     setPage,
     setSort: (next: DataTableSort) => {
       setSortState(next);
@@ -22,6 +29,16 @@ export function useLocalTableState(options: Pick<DataTableStateOptions, 'default
     },
     setQuery: (next: string) => {
       setQueryState(next);
+      setPage(1);
+    },
+    setFilter: (id: string, value: string) => {
+      if (!(id in defaults)) return;
+      setChosen((current) => ({ ...current, [id]: value }));
+      setPage(1);
+    },
+    clearSearchAndFilters: () => {
+      setQueryState('');
+      setChosen({});
       setPage(1);
     },
   };

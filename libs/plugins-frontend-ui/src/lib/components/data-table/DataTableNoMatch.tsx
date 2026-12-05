@@ -8,17 +8,19 @@ import de from './de.json';
 
 interface DataTableNoMatchProps {
   onClear: () => void;
+  /** Names the filters as well as the search. */
+  hasFilters?: boolean;
   dataCy?: string;
 }
 
-export function DataTableNoMatch({ onClear, dataCy }: Readonly<DataTableNoMatchProps>) {
+export function DataTableNoMatch({ onClear, hasFilters, dataCy }: Readonly<DataTableNoMatchProps>) {
   const { t } = useTranslations({ en, de });
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-6" data-cy={dataCy && `${dataCy}-no-match`}>
       <SearchXIcon size={36} className="text-default-300" />
-      <p className="text-sm text-default-500">{t('noMatch.message')}</p>
+      <p className="text-sm text-default-500">{t(hasFilters ? 'noMatch.messageWithFilters' : 'noMatch.message')}</p>
       <Button size="sm" variant="secondary" onPress={onClear} data-cy={dataCy && `${dataCy}-clear-search`}>
-        {t('noMatch.clear')}
+        {t(hasFilters ? 'noMatch.clearWithFilters' : 'noMatch.clear')}
       </Button>
     </div>
   );

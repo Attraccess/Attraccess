@@ -99,14 +99,21 @@ it('removes existing membership and restores the previous cache on a rejected ch
 it('filters and searches groups and assigns a newly created group', async () => {
   vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
   mount();
-  fireEvent.click(screen.getByRole('button', { name: 'Available · 1' }));
+  const choose = async (option: string) => {
+    await userEvent.click(screen.getByRole('button', { name: /Groups$/ }));
+    await userEvent.click(await screen.findByRole('option', { name: option }));
+  };
+  await choose('Available · 1');
   expect(screen.queryByText('Printers')).toBeNull();
   expect(screen.getByText('Workshop')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Assigned · 1' }));
+  await choose('Assigned · 1');
   expect(screen.queryByText('Workshop')).toBeNull();
   expect(screen.getByText('Printers')).toBeTruthy();
   fireEvent.change(screen.getByPlaceholderText('Search groups…'), { target: { value: 'unknown' } });
-  expect(await screen.findByText('No entries match your search')).toBeTruthy();
+  expect(await screen.findByText('No entries match your search and filters')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  expect(await screen.findByText('Workshop')).toBeTruthy();
+  expect(screen.getByText('Printers')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'New group' }));
   await waitFor(() => expect(state.add).toHaveBeenCalledWith({ path: { groupId: 3, resourceId: 7 } }));
   expect(client.getQueryData(['resource', 7])).toMatchObject({ groups: [{ id: 1 }, { id: 3 }] });
