@@ -237,7 +237,7 @@ export function AppLayout(props: PropsWithChildren) {
       <I18nProvider locale={language}>
         <ToastProvider>
           {(!isAuthenticated || needsTwoFactorSetup) && !isBarePluginPage && (
-            <div className="fixed top-4 right-4 z-30 flex gap-1">
+            <div className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-[calc(1rem+env(safe-area-inset-right))] z-30 flex gap-1">
               {!isKiosk && <InstallAppButton />}
               <ThemeToggle />
             </div>

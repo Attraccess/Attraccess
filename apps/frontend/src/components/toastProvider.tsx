@@ -30,6 +30,13 @@ const toastIcons = {
   info: <Info className="h-5 w-5 text-accent" />,
 };
 
+/** Sonner's own offset (`base`) plus the safe-area insets, and at the bottom the mobile tab bar. */
+const toastOffset = (base: string) => ({
+  bottom: `calc(${base} + var(--mobile-tab-bar-offset, 0px) + env(safe-area-inset-bottom, 0px))`,
+  left: `calc(${base} + env(safe-area-inset-left, 0px))`,
+  right: `calc(${base} + env(safe-area-inset-right, 0px))`,
+});
+
 interface ToastProviderProps {
   children: React.ReactNode;
 }
@@ -41,6 +48,9 @@ export function ToastProvider({ children }: ToastProviderProps) {
       {children}
       <Toaster
         position="bottom-right"
+        // Without a tab bar or insets these are sonner's own offsets (24px, 16px on phones).
+        offset={toastOffset('24px')}
+        mobileOffset={toastOffset('16px')}
         theme={resolvedTheme}
         closeButton
         toastOptions={{

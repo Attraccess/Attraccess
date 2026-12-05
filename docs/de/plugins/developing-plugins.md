@@ -1589,6 +1589,21 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Leere Listen, zentrierte Ladeanzeige, Seitenkopf mit Aktionen                     |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Datum und Uhrzeit nach den Einstellungen des Benutzers                            |
 
+Unter 768 px zeigt der Host Titel und Zurück-Aktion des ersten `PageHeader`
+der Seite in seiner oberen Leiste. Die Überschrift dieses Seitenkopfs bleibt dann
+nur für Screenreader erhalten und sein Zurück-Button wird nicht wiederholt;
+Untertitel, Symbol und Aktionen bleiben im Inhalt. Rendere deinen Seitentitel mit
+`PageHeader`, sonst zeigt die Leiste die Beschriftung deines
+Seitenleisteneintrags.
+
+Ein Titel, der als Element übergeben wird, erscheint in dieser Leiste ein zweites
+Mal, außerhalb deiner Seite und ihrer Provider; er darf also nicht vom Kontext
+deiner Seite abhängen. Übergib bei einem Titel wie „Name + Chip“ ein `<span>` und
+setze `data-title-text` auf sein Kind mit dem Namen
+(`<span><span data-title-text>{name}</span><Chip/></span>`): Die Leiste kürzt dann
+nur den Namen und lässt den Chip sichtbar. Halte außerdem Seitenleisten-Beschriftungen kurz: Auf dem Handy
+zeigt das Menü **Mehr** sie unter einer Kachel in höchstens zwei Zeilen.
+
 Verwende `StatusDialog` für kurze Hinweise und Bestätigungen. Nur `error` zeigt
 eine rote (Danger-)Aktionsschaltfläche, alle anderen Status eine primäre. Escape
 ruft `onClose` auf, ein Klick auf den Hintergrund bewirkt nichts. Nimm

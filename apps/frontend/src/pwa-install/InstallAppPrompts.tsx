@@ -24,7 +24,7 @@ function InstallBanner() {
   return (
     <section
       aria-labelledby={titleId}
-      className={`fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 sm:right-auto sm:max-w-sm md:[:root:has([data-sidebar=expanded])_&]:left-68 md:[:root:has([data-sidebar=collapsed])_&]:left-20${isUpdating ? ' max-sm:hidden' : ''}`}
+      className={`fixed left-[calc(1rem+env(safe-area-inset-left))] right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(1rem+env(safe-area-inset-bottom)+var(--mobile-tab-bar-offset))] z-30 sm:right-auto sm:max-w-sm md:[:root:has([data-sidebar=expanded])_&]:left-[calc(17rem+env(safe-area-inset-left))] md:[:root:has([data-sidebar=collapsed])_&]:left-[calc(5rem+env(safe-area-inset-left))] ${isUpdating ? 'max-sm:hidden' : ''}`}
       data-cy="install-app-banner"
       data-install-banner
     >

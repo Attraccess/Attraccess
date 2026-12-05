@@ -1,0 +1,35 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
+import { MobileTabBar } from './MobileTabBar';
+import { MoreSheet } from './MoreSheet';
+import { useCloseOnOtherDialog } from './useCloseOnOtherDialog';
+import { useOnScreenKeyboard } from './useOnScreenKeyboard';
+
+/** The mobile tab bar with its "More" sheet. The bar makes way for the on-screen keyboard. */
+export function MobileNavigation() {
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const moreSheetId = useId();
+  const isKeyboardOpen = useOnScreenKeyboard();
+  const { pathname, key } = useLocation();
+  const navigationType = useNavigationType();
+  const previousPathname = useRef(pathname);
+  const closeMore = useCallback(() => setIsMoreOpen(false), []);
+  useCloseOnOtherDialog(moreSheetId, isMoreOpen, closeMore);
+
+  // Any navigation closes the sheet, including back and forward within one path. Only a page replacing its own
+  // query does not count.
+  useEffect(() => {
+    const hasMoved = previousPathname.current !== pathname;
+    previousPathname.current = pathname;
+    if (hasMoved || navigationType !== 'REPLACE') setIsMoreOpen(false);
+  }, [pathname, key, navigationType]);
+
+  return (
+    <>
+      {!isKeyboardOpen && (
+        <MobileTabBar isMoreOpen={isMoreOpen} onMoreOpenChange={setIsMoreOpen} moreSheetId={moreSheetId} />
+      )}
+      <MoreSheet id={moreSheetId} isOpen={isMoreOpen} onOpenChange={setIsMoreOpen} />
+    </>
+  );
+}

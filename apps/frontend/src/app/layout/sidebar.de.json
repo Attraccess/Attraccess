@@ -16,6 +16,13 @@
   },
   "installApp": "App installieren",
   "userMenu": "Benutzermenü",
+  "more": "Mehr",
+  "closeMenu": "Menü schließen",
+  "mainNavigation": "Hauptnavigation",
+  "accountAndSecurity": "Konto & Sicherheit",
+  "moreOptions": "Weitere Optionen",
+  "back": "Zurück",
+  "unreadCount": "{{count}} ungelesen",
   "groups": {
     "##default##": {
       "items": {
@@ -39,6 +46,11 @@
         "mqttServers": "MQTT-Server",
         "companion": "Companion-App",
         "balena": "Balena"
+      },
+      "shortItems": {
+        "attractapReaders": "Lesegeräte",
+        "mqttServers": "MQTT",
+        "companion": "Companion"
       }
     }
   },

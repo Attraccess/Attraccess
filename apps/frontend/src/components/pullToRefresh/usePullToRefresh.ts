@@ -51,6 +51,8 @@ export function usePullToRefresh({ onRefresh, threshold }: Options) {
       if (gesture?.armed) reset();
       gesture = null;
       if (refreshing || event.touches.length !== 1 || isEditableTarget(event.target)) return;
+      // A swipe down on the mobile tab bar is not a pull on the page.
+      if (event.target instanceof Element && event.target.closest('[data-mobile-tab-bar]')) return;
       if (!isScrolledToTop(event.target) || content.getBoundingClientRect().top < 0) return;
       const touch = event.touches[0];
       gesture = { startX: touch.clientX, startY: touch.clientY, armed: false, travel: 0 };

@@ -26,7 +26,7 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
 
 ## Wo es erscheint
 
-**Shelly** in der Seitenleiste öffnet die Seite **Shelly-Geräte**, eine Tabelle mit Gerät, Adresse, Modell,
+**Shelly** in der Gruppe **Geräte** der Seitenleiste öffnet die Seite **Shelly-Geräte**, eine Tabelle mit Gerät, Adresse, Modell,
 Authentifizierungsstatus und Firmware. Bei einem Gerät mit Authentifizierung zeigt die Spalte, ob Attraccess sein
 Admin-Passwort hat: **Passwort hinterlegt**, **Passwort fehlt** oder **Passwort abgelehnt**.
 

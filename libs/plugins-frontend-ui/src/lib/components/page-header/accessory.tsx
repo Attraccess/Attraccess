@@ -9,6 +9,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { firstInDocument } from './firstInDocument';
 
 interface PageHeaderAccessoryContextValue {
   accessory: ComponentType;
@@ -17,13 +18,6 @@ interface PageHeaderAccessoryContextValue {
 }
 
 const PageHeaderAccessoryContext = createContext<PageHeaderAccessoryContextValue | null>(null);
-
-const firstInDocument = (headers: HTMLElement[]) =>
-  headers.reduce<HTMLElement | null>(
-    (first, header) =>
-      !first || first.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_PRECEDING ? header : first,
-    null,
-  );
 
 export interface PageHeaderAccessoryProviderProps {
   /** Rendered beside the actions of the page's main header. It decides itself whether to show anything. */

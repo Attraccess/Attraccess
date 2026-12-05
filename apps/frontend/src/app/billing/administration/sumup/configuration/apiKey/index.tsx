@@ -86,7 +86,7 @@ export function ApiKeyCard(props: Omit<ComponentPropsWithoutRef<'section'>, 'chi
         icon={<WebhookIcon size={20} />}
         title={
           <span className="flex items-center gap-2 flex-wrap">
-            {t('title')}
+            <span data-title-text>{t('title')}</span>
             <Chip
               color={isLoadingConfiguration ? 'default' : configuration?.enabled ? 'success' : 'warning'}
               variant="soft"

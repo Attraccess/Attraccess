@@ -1837,6 +1837,20 @@ plugins look and behave like core instead of carrying their own copies:
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Empty lists, centred loading indicator, page title with actions                   |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                      |
 
+Below 768 px the host shows the title and the back action of the first
+`PageHeader` on the page in its top bar. That header's heading then stays only
+for screen readers and its back button is not repeated; subtitle, icon and
+actions stay in the content. Render your page title with `PageHeader`, otherwise
+the bar shows the label of your sidebar entry.
+
+A title passed as a node is rendered a second time in that bar, outside your
+page and its providers, so it must not depend on your page's context. For a title
+such as "name + chip", pass one `<span>` and put `data-title-text` on its child
+that holds the name (`<span><span data-title-text>{name}</span><Chip/></span>`):
+the bar then shortens only the name and keeps the chip visible. Keep sidebar labels
+short, too: on phones the **More** menu shows them under a tile in at most two
+lines.
+
 Use `StatusDialog` for short notices and confirmations. Only `error` renders a
 red (danger) action button; every other status renders a primary one. Escape
 calls `onClose`, a click on the backdrop does nothing. Reach for

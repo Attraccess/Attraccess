@@ -16,6 +16,13 @@
   },
   "installApp": "Install app",
   "userMenu": "User menu",
+  "more": "More",
+  "closeMenu": "Close menu",
+  "mainNavigation": "Main navigation",
+  "accountAndSecurity": "Account & security",
+  "moreOptions": "More options",
+  "back": "Back",
+  "unreadCount": "{{count}} unread",
   "groups": {
     "##default##": {
       "items": {
@@ -39,6 +46,11 @@
         "mqttServers": "MQTT Servers",
         "companion": "Companion App",
         "balena": "Balena"
+      },
+      "shortItems": {
+        "attractapReaders": "Readers",
+        "mqttServers": "MQTT",
+        "companion": "Companion"
       }
     }
   },

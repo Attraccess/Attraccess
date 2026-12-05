@@ -23,3 +23,4 @@ export * from './string-list-field/StringListField';
 export * from './routed-tabs';
 export * from './table-row-actions';
 export * from './data-table';
+export * from './attraccess-user/getUserInitials';
