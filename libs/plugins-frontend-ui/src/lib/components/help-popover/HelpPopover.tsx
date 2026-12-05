@@ -29,7 +29,7 @@ export function HelpPopover({ label, title, children, 'data-cy': dataCy }: Reado
       >
         <CircleHelpIcon size={16} aria-hidden="true" />
       </Button>
-      <Popover.Content className="max-w-sm">
+      <Popover.Content className="max-w-[min(24rem,calc(100vw-24px))]">
         <Popover.Dialog aria-label={title ? undefined : label} data-cy={dataCy ? `${dataCy}-content` : undefined}>
           {title && <Popover.Heading className="font-semibold">{title}</Popover.Heading>}
           <div className="text-sm">{children}</div>
