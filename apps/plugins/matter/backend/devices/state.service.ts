@@ -1,12 +1,14 @@
 import type { CommandOutcomePayload, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { MatterCommandAuditService } from '../commands/audit.service';
+import { applySidecarOutcome, observeReport, settleCommand, type CommandNotice } from '../commands/ledger';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type MatterTables } from '../plugin-storage/access';
 import { MatterChangeBus, type MatterExternalChange } from './change-bus';
 import { pruneCommands } from './commands';
-import type { MatterEndpoint, MatterNodeHealth } from './entities';
+import type { MatterCommand, MatterEndpoint, MatterNodeHealth } from './entities';
 import { stateKeyFor } from './profile';
 import type { CapabilityState, CounterEvent } from '../../shared/profiles';
 import { capabilityStates } from '../profiles/capabilities';
@@ -14,16 +16,12 @@ import { capabilityContextOf, matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles } from '../profiles/matching';
 import { CUMULATIVE_ENERGY_STATE_KEYS, detectCounterEvent } from '../profiles/normalize';
 import {
-  TIMEOUT_OUTCOME,
-  applyOutcome,
   applyReport,
   applyRequest,
   canonicalJson,
   emptyState,
-  outcomeAdvances,
   toView,
   type NodeLiveness,
-  type OutcomeInput,
   type StateEntryView,
 } from './state-machine';
 import { silenceWindowMs } from './health';
@@ -55,6 +53,13 @@ export type RecordRequestInput = {
   /** The idempotency key. Recording the same request twice changes nothing. */
   requestId: string;
   correlationId?: string | null;
+  /** A second state key the command changes, such as On/Off when a dimmer gets a level. */
+  implied?: { stateKey: string; value: unknown };
+  profileKey?: string;
+  profileCommandId?: string;
+  args?: Record<string, unknown>;
+  origin?: 'direct' | 'flow';
+  confirmed?: boolean;
 };
 
 /**
@@ -77,10 +82,11 @@ type Counters = Omit<IngestStats, 'dropped'>;
  * The counters an event can raise, and the endpoints whose state it wrote. They are merged into `stats` and announced
  * only once the event's transaction committed.
  */
-type Delta = Counters & { touched: Set<string>; external: MatterExternalChange[] };
+type Delta = Counters & { touched: Set<string>; external: MatterExternalChange[]; notices: CommandNotice[] };
 const newDelta = (): Delta => ({
   touched: new Set(),
   external: [],
+  notices: [],
   applied: 0,
   outOfOrder: 0,
   unknownEndpoint: 0,
@@ -95,8 +101,8 @@ type FabricLookup = Map<string, Promise<string[]>>;
 
 /**
  * The current state of endpoints: reported, requested, accepted, external change and faults, one row per state key
- * updated in place. Telemetry only ever updates that row: it writes no history and no audit entries. The commands
- * table is a bounded log of requests. Every write runs in a host transaction.
+ * updated in place. Telemetry only ever updates that row: it writes no history and no audit entries; only the outcome
+ * of a command does. The commands table is a bounded log of requests. Every write runs in a host transaction.
  */
 @Injectable()
 export class MatterStateService {
@@ -115,6 +121,7 @@ export class MatterStateService {
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterChangeBus) private readonly changes: MatterChangeBus,
+    @Optional() @Inject(MatterCommandAuditService) private readonly commandAudit?: MatterCommandAuditService,
   ) {}
 
   private get storage() {
@@ -173,62 +180,83 @@ export class MatterStateService {
     return livenessFrom((await this.storage.tables.nodeHealth.get(endpoint.nodeRef)) as MatterNodeHealth | null);
   }
 
-  // --- internal API for the commands ticket ------------------------------------------------------------------
+  // --- commands (backend/commands) ---------------------------------------------------------------------------------
 
   /** Records that a command was requested for a state key. Sets `requested`; the command stays unconfirmed. */
   async recordRequest(input: RecordRequestInput, now: string = new Date().toISOString()): Promise<StateEntryView> {
-    const view = await this.storage.transaction(async (tables) => {
-      const current = await tables.endpointState.findOne({
-        where: { endpointRef: input.endpointRef, stateKey: input.stateKey },
-      });
-      if (await tables.commands.get(input.requestId)) {
-        // Recorded before: nothing changes, whatever happened to the state row since.
-        return toView(current ?? emptyState(input.endpointRef, input.stateKey, randomUUID(), now));
-      }
-      const next = applyRequest(current ?? emptyState(input.endpointRef, input.stateKey, randomUUID(), now), {
-        value: input.value,
-        requestedAt: now,
-        requestedBy: input.requestedBy,
-        requestId: input.requestId,
-        correlationId: input.correlationId ?? null,
-      });
-      await tables.endpointState.upsert(next, { conflictOn: ['id'] });
-      await tables.commands.insert({
-        requestId: input.requestId,
-        endpointRef: input.endpointRef,
-        clusterId: input.clusterId,
-        commandId: input.commandId,
-        stateKey: input.stateKey,
-        requestedAt: now,
-        requestedBy: input.requestedBy,
-        correlationId: input.correlationId ?? null,
-        outcome: 'requested',
-        acceptedAt: null,
-        reportedAt: null,
-        failureCode: null,
-      });
-      await pruneCommands(tables, new Date(now));
-      return toView(next);
+    await this.claimRequest(input, now);
+    const row = await this.storage.tables.endpointState.findOne({
+      where: { endpointRef: input.endpointRef, stateKey: input.stateKey },
     });
-    this.changes.stateChanged([input.endpointRef]);
-    return view;
+    return toView(row ?? emptyState(input.endpointRef, input.stateKey, randomUUID(), now));
+  }
+
+  /**
+   * Inserts the command row with its Requested State, and says whether this call inserted it: only then may the caller
+   * dispatch. `guard` runs in the same transaction before the insert; throwing from it records nothing.
+   */
+  async claimRequest(
+    input: RecordRequestInput,
+    now: string = new Date().toISOString(),
+    guard?: (tables: MatterTables) => Promise<void>,
+  ): Promise<boolean> {
+    const inserted = await this.storage.transaction(async (tables) => {
+      // Recorded before: nothing changes, whatever happened to the state row since.
+      if (await tables.commands.get(input.requestId)) return false;
+      await guard?.(tables);
+      await this.requestState(tables, input, input.stateKey, input.value, now);
+      if (input.implied) {
+        await this.requestState(tables, input, input.implied.stateKey, input.implied.value, now);
+      }
+      await tables.commands.insert(commandRow(input, now));
+      await pruneCommands(tables, new Date(now));
+      return true;
+    });
+    if (inserted) this.changes.stateChanged([input.endpointRef]);
+    return inserted;
+  }
+
+  private async requestState(
+    tables: MatterTables,
+    input: RecordRequestInput,
+    stateKey: string,
+    value: unknown,
+    now: string,
+  ): Promise<void> {
+    const current = await tables.endpointState.findOne({ where: { endpointRef: input.endpointRef, stateKey } });
+    const next = applyRequest(current ?? emptyState(input.endpointRef, stateKey, randomUUID(), now), {
+      value,
+      requestedAt: now,
+      requestedBy: input.requestedBy,
+      requestId: input.requestId,
+      correlationId: input.correlationId ?? null,
+    });
+    await tables.endpointState.upsert(next, { conflictOn: ['id'] });
+  }
+
+  /**
+   * Runs one step of a stored command's state machine (`backend/commands/ledger`) in a transaction, then announces the
+   * change and audits what it settled. Nothing happens for a command that is not stored.
+   */
+  async updateCommand(
+    requestId: string,
+    work: (tables: MatterTables, command: MatterCommand, notices: CommandNotice[]) => Promise<unknown>,
+  ): Promise<void> {
+    const delta = newDelta();
+    await this.storage.transaction(async (tables) => {
+      const command = await tables.commands.get(requestId);
+      if (!command) return;
+      await work(tables, command, delta.notices);
+      if (await commandChanged(tables, command)) delta.touched.add(command.endpointRef);
+    });
+    await this.merge(delta);
   }
 
   /** A physical command timed out: the effect is unknown. It becomes `uncertain` and is never retried here. */
-  async recordTimeout(requestId: string, now: string = new Date().toISOString()): Promise<void> {
-    const delta = newDelta();
-    await this.storage.transaction((tables) =>
-      this.applyOutcomeFor(
-        tables,
-        requestId,
-        null,
-        { outcome: TIMEOUT_OUTCOME, acceptedAt: null, reportedAt: null },
-        null,
-        now,
-        delta,
-      ),
+  recordTimeout(requestId: string, now: string = new Date().toISOString()): Promise<void> {
+    return this.updateCommand(requestId, (tables, command, notices) =>
+      settleCommand(tables, command, { result: 'uncertain', reason: 'timeout' }, now, notices),
     );
-    this.merge(delta);
   }
 
   // --- event ingestion -------------------------------------------------------------------------------------------
@@ -267,7 +295,7 @@ export class MatterStateService {
       } catch {
         this.context.logger.warn?.('A Matter event could not be applied to the device state.');
       }
-      if (applied) this.merge(delta);
+      if (applied) await this.merge(delta);
     }
   }
 
@@ -283,11 +311,12 @@ export class MatterStateService {
       : this.outcomeIn(tables, fabrics, event.payload, at, delta);
   }
 
-  private merge(delta: Delta): void {
-    const { touched, external, ...counters } = delta;
+  private async merge(delta: Delta): Promise<void> {
+    const { touched, external, notices, ...counters } = delta;
     for (const key of Object.keys(counters) as (keyof Counters)[]) this.stats[key] += counters[key];
     this.changes.stateChanged(touched);
     for (const change of external) this.changes.externalChange(change);
+    await this.commandAudit?.announce(notices);
   }
 
   /** One `device.state` event on its own. */
@@ -319,19 +348,16 @@ export class MatterStateService {
     const row =
       (await tables.endpointState.findOne({ where: { endpointRef: resolved.endpoint.id, stateKey } })) ??
       emptyState(resolved.endpoint.id, stateKey, randomUUID(), receivedAt);
-    const next = applyReport(
-      row,
-      {
-        value: payload.value,
-        observedAt: payload.observedAt,
-        source: payload.source,
-        fault: payload.fault,
-        maxIntervalSec: payload.maxIntervalSec,
-        // A priming report delivers values nobody watched change, like a reconciliation snapshot.
-        reconciled: reconciled || payload.priming === true,
-      },
-      receivedAt,
-    );
+    const report = {
+      value: payload.value,
+      observedAt: payload.observedAt,
+      source: payload.source,
+      fault: payload.fault,
+      maxIntervalSec: payload.maxIntervalSec,
+      // A priming report delivers values nobody watched change, like a reconciliation snapshot.
+      reconciled: reconciled || payload.priming === true,
+    };
+    const next = applyReport(row, report, receivedAt);
     if (!next) return void (delta.outOfOrder += 1);
     if (!payload.fault && CUMULATIVE_ENERGY_STATE_KEYS.has(stateKey)) {
       const event = detectCounterEvent(parseStored(row.reportedValue), payload.value, payload.observedAt);
@@ -349,13 +375,8 @@ export class MatterStateService {
         observedAt: next.externalChangeAt,
       });
     }
-    // A matching report resolves the command; keep the bounded command record in step with the state row.
-    if (next.commandState === 'reported' && row.commandState !== 'reported' && next.requestId) {
-      await tables.commands.update(
-        { requestId: next.requestId },
-        { outcome: 'reported', reportedAt: next.commandReportedAt },
-      );
-    }
+    // A matching report resolves the command, or is its late report.
+    await observeReport(tables, row, next, report, receivedAt, delta.notices);
     delta.applied += 1;
   }
 
@@ -368,55 +389,13 @@ export class MatterStateService {
   ): Promise<void> {
     const resolved = await this.resolve(tables, fabrics, payload);
     if ('ignored' in resolved) return void (delta[resolved.ignored] += 1);
-    await this.applyOutcomeFor(
-      tables,
-      payload.requestId,
-      resolved.endpoint.id,
-      { outcome: payload.outcome, acceptedAt: payload.acceptedAt, reportedAt: payload.reportedAt },
-      payload.failureCode ?? null,
-      now,
-      delta,
-    );
-  }
-
-  /** `endpointRef` is where the event says the command ran; null for the plugin's own timeout. */
-  private async applyOutcomeFor(
-    tables: MatterTables,
-    requestId: string,
-    endpointRef: string | null,
-    input: OutcomeInput,
-    failureCode: string | null,
-    now: string,
-    delta: Delta,
-  ): Promise<void> {
-    const command = await tables.commands.get(requestId);
+    const command = await tables.commands.get(payload.requestId);
     // A command this plugin did not record (or that was pruned) cannot be attributed to any state. Neither can one
     // that the event places on another endpoint.
-    if (!command || (endpointRef !== null && command.endpointRef !== endpointRef)) {
-      return void (delta.unknownCommand += 1);
-    }
-    if (outcomeAdvances(command.outcome, input.outcome)) {
-      // Compare-and-set on the outcome this decision was made from: a writer that got there first is not overwritten.
-      await tables.commands.update(
-        { requestId, outcome: command.outcome },
-        {
-          outcome: input.outcome,
-          acceptedAt: input.acceptedAt ?? command.acceptedAt,
-          reportedAt: input.reportedAt ?? command.reportedAt,
-          failureCode: failureCode ?? command.failureCode,
-        },
-      );
-    }
+    if (!command || command.endpointRef !== resolved.endpoint.id) return void (delta.unknownCommand += 1);
+    await applySidecarOutcome(tables, command, payload, now, delta.notices);
     delta.applied += 1;
-    if (!command.stateKey) return;
-    const row = await tables.endpointState.findOne({
-      where: { endpointRef: command.endpointRef, stateKey: command.stateKey },
-    });
-    if (!row) return;
-    const next = applyOutcome(row, requestId, input, now);
-    if (next === row) return;
-    await tables.endpointState.upsert(next, { conflictOn: ['id'] });
-    delta.touched.add(command.endpointRef);
+    if (await commandChanged(tables, command)) delta.touched.add(command.endpointRef);
   }
 
   /**
@@ -457,6 +436,43 @@ export class MatterStateService {
     });
     return endpoint ? { endpoint } : { ignored: 'unknownEndpoint' };
   }
+}
+
+/** Whether the stored command differs from `before`: its state rows only change with it. */
+async function commandChanged(tables: MatterTables, before: MatterCommand): Promise<boolean> {
+  return canonicalJson(await tables.commands.get(before.requestId)) !== canonicalJson(before);
+}
+
+/** A command row as it is before anything was sent. */
+function commandRow(input: RecordRequestInput, now: string): MatterCommand {
+  return {
+    requestId: input.requestId,
+    endpointRef: input.endpointRef,
+    clusterId: input.clusterId,
+    commandId: input.commandId,
+    stateKey: input.stateKey,
+    requestedAt: now,
+    requestedBy: input.requestedBy,
+    correlationId: input.correlationId ?? null,
+    outcome: 'requested',
+    acceptedAt: null,
+    reportedAt: null,
+    failureCode: null,
+    profileKey: input.profileKey ?? null,
+    profileCommandId: input.profileCommandId ?? null,
+    args: input.args ? canonicalJson(input.args) : null,
+    origin: input.origin ?? null,
+    confirmed: input.confirmed ?? null,
+    requestedValue: canonicalJson(input.value),
+    reportedValue: null,
+    rejectedAt: null,
+    timedOutAt: null,
+    uncertainActuation: null,
+    result: null,
+    reason: null,
+    lateReportAt: null,
+    lateReportValue: null,
+  };
 }
 
 function fitsValueBound(value: unknown): boolean {

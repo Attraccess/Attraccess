@@ -48,7 +48,7 @@ export interface MatchedProfileView {
   /** What is absent: `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>`. */
   missing: string[];
   safetyClass: SafetyClass;
-  /** Descriptors only: nothing executes them yet (ATT-1011). */
+  /** The typed commands the profile offers, with their availability now. */
   commands: CommandAvailability[];
 }
 

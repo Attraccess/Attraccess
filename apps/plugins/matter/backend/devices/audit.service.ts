@@ -19,7 +19,7 @@ export type DeviceAuditSubject = {
     | 'matter.commissioning_session';
   ref: string;
 };
-export type AuditOutcome = 'succeeded' | 'failed';
+export type AuditOutcome = 'attempted' | 'succeeded' | 'failed';
 
 /**
  * The host wants a positive safe-integer subject ID. The plugin's stable IDs are UUIDs, so the subject carries a 52-bit

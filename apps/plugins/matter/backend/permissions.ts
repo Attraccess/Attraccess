@@ -1,9 +1,9 @@
 // The Matter and Thread permissions (ATT-1003): the keys this plugin declares, and the minimum key(s) of every
 // operation. Every route, the frontend page and the tests read the map below, so a route never names a key itself.
 //
-// Each operation lists the keys it requires; a user needs ALL of them. Operations without a route yet (direct
-// commands, Thread, OTA, development overrides, live topics) are listed so the tickets that add them (ATT-1011,
-// ATT-1012, ATT-1015, ATT-997) apply these keys instead of choosing new ones. Commissioning, sharing and removal from
+// Each operation lists the keys it requires; a user needs ALL of them. Operations without a route yet (Thread, OTA,
+// development overrides) are listed so the tickets that add them (ATT-1012, ATT-1015) apply these keys instead of
+// choosing new ones. Commissioning, sharing and removal from
 // the fabric (ATT-1002) have their routes in ./commissioning/controller.
 //
 // Flow-executed device commands are not listed: they stay under the normal flow and resource authorization. Only
@@ -17,6 +17,7 @@ import {
   THREAD_NETWORK_MANAGE,
   THREAD_NETWORK_READ,
 } from './permission-keys';
+import type { CommandConfirmation } from '../shared/profiles';
 
 // D2: administrators and resource managers get every key on first registration; system-admin gets none.
 const DEFAULT_ROLES = ['administrator', 'resource-manager'] as const;
@@ -148,8 +149,11 @@ export const MATTER_OPERATIONS = {
   commissioningRemoveFromFabric: [MATTER_COMMISSION],
   attestationOverride: [MATTER_COMMISSION, MATTER_MANAGE],
 
-  // Future: direct commands (ATT-1011). See REQUIRES_CONFIRMATION.
+  // Direct commands (ATT-1011). See REQUIRES_CONFIRMATION.
   directCommand: [MATTER_COMMAND_DIRECT],
+  /** The outcome of a command, and a safe read of an endpoint's values (non-physical). */
+  commandStatus: [MATTER_READ],
+  endpointRead: [MATTER_READ],
 
   // Future: OTA (ATT-1015).
   otaStatus: [MATTER_READ],
@@ -181,9 +185,10 @@ export type MatterOperation = keyof typeof MATTER_OPERATIONS;
 export const SESSION_ONLY_OPERATIONS: readonly MatterOperation[] = ['threadDatasetExport'];
 
 /**
- * Direct commands that need an explicit confirmation in the UI and API before they are sent (enforced by ATT-1011):
- * unlocking or unbolting a door lock and switching power on.
+ * Direct commands that need an explicit confirmation before they are sent: unlocking or unbolting a door lock and
+ * switching power on. A catalogue command names which one it is (`CommandDefinition.confirmation`); the API refuses it
+ * without `confirm: true`.
  */
-export const REQUIRES_CONFIRMATION = ['unlock', 'unbolt', 'power-on'] as const;
+export const REQUIRES_CONFIRMATION = ['unlock', 'unbolt', 'power-on'] as const satisfies readonly CommandConfirmation[];
 
 export type ConfirmedDirectCommand = (typeof REQUIRES_CONFIRMATION)[number];

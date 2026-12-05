@@ -65,7 +65,10 @@ export interface CommandArgument {
   labelKey: string;
 }
 
-/** A command the profile offers. Metadata only: nothing in this plugin sends it yet (ATT-1011). */
+/** What a direct command does that needs an explicit confirmation. */
+export type CommandConfirmation = 'unlock' | 'unbolt' | 'power-on';
+
+/** A command the profile offers. Only these typed commands can be executed, never raw cluster or command IDs. */
 export interface CommandDefinition {
   id: string;
   /** The specification's command name. */
@@ -76,6 +79,8 @@ export interface CommandDefinition {
   args: readonly CommandArgument[];
   /** A feature of the cluster that makes the device refuse the command (On/Off `offOnly` refuses On and Toggle). */
   excludedByFeature?: string;
+  /** A direct command needs an explicit confirmation (see `requiresConfirmation`). Flows do not use this. */
+  confirmation?: CommandConfirmation;
 }
 
 /** A variant label picked by device type. The device type never decides whether a profile matches. */
