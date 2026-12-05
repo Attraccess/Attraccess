@@ -1,6 +1,6 @@
 // The running session continues under another project, as a record of its own.
 export const PROJECT_SWITCHED_EVENT = 'resource.usage.project_switched';
-// The running session moved as a whole to another project.
+// A running or ended session moved as a whole to another project.
 export const PROJECT_REASSIGNED_EVENT = 'resource.usage.project_reassigned';
 // Both change which project the records of a machine are booked to.
 export const PROJECT_CHANGE_EVENTS = new Set([PROJECT_SWITCHED_EVENT, PROJECT_REASSIGNED_EVENT]);

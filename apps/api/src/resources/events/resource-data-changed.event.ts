@@ -2,8 +2,8 @@ import type { EventEmitter2 } from '@nestjs/event-emitter';
 
 /**
  * Data shown about a resource changed where no more specific event exists (a meter reading or setup, a resolved
- * maintenance request, a reassigned project, a health reason). `resourceId` is null when readers changed, which
- * can touch any resource.
+ * maintenance request, a health reason). A session's project change, running or ended, has its own event
+ * (`ResourceUsageProjectReassignedEvent`). `resourceId` is null when readers changed, which can touch any resource.
  */
 export class ResourceDataChangedEvent {
   static readonly EVENT_NAME = 'resource.data.changed';

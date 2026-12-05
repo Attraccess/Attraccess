@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { ResourceType, ResourceUsageAction } from '@attraccess/application-models';
 import type { UsageSession, UsageSessionWithParties } from '@attraccess/application-models';
 import { UsageSessionStore } from '../usage-session-store.port';
+import { ResourceUsageProjectReassignedEvent } from '../events/resource-usage.events';
 import { UsageSessionRecords } from './usage-session-records';
 import { fakeTransactionScope } from '../../../database/fake-transaction-scope.test-fixture';
 
@@ -32,6 +33,7 @@ describe('UsageSessionRecords', () => {
     >
   >;
   let projects: { findOneById: jest.Mock };
+  let events: { emit: jest.Mock };
   let records: UsageSessionRecords;
 
   beforeEach(() => {
@@ -48,7 +50,8 @@ describe('UsageSessionRecords', () => {
       ),
     };
     projects = { findOneById: jest.fn() };
-    records = new UsageSessionRecords(store as unknown as UsageSessionStore, projects as never);
+    events = { emit: jest.fn() };
+    records = new UsageSessionRecords(store as unknown as UsageSessionStore, projects as never, events as never);
   });
 
   describe('active sessions', () => {
@@ -165,6 +168,33 @@ describe('UsageSessionRecords', () => {
     });
 
     it.each([
+      ['into a project', null, 3, 3],
+      ['to another project', 2, 3, 3],
+      ['out of its project', 3, null, null],
+      ['to the project it already has', 3, 3, 3],
+    ])(
+      'announces the move %s once, after the write, as a reassigned project',
+      async (_name, previousProjectId, requested, projectId) => {
+        store.findSessionForProjectChange.mockResolvedValue(ended({ projectId: previousProjectId }));
+        projects.findOneById.mockImplementation(async (_userId: number, id: number) => ({ id }));
+        store.assignProject.mockImplementation(async (usageId: number, assigned: number | null) => {
+          expect(events.emit).not.toHaveBeenCalled();
+          return session({ id: usageId, projectId: assigned }) as UsageSessionWithParties;
+        });
+        const before = Date.now();
+
+        await records.updateSessionProject(5, 1, owner, { projectId: requested });
+
+        expect(events.emit).toHaveBeenCalledTimes(1);
+        const [name, event] = events.emit.mock.calls[0];
+        expect(name).toBe(ResourceUsageProjectReassignedEvent.EVENT_NAME);
+        expect(event).toBeInstanceOf(ResourceUsageProjectReassignedEvent);
+        expect(event).toMatchObject({ resourceId: 5, userId: 7, usageId: 1, previousProjectId, projectId });
+        expect(event.changeTime.getTime()).toBeGreaterThanOrEqual(before);
+      },
+    );
+
+    it.each([
       ['a session that does not exist', null, NotFoundException],
       ['a session that still runs', session(), BadRequestException],
       ['a door action', ended({ usageAction: ResourceUsageAction.DoorLock }), BadRequestException],
@@ -174,12 +204,23 @@ describe('UsageSessionRecords', () => {
 
       await expect(records.updateSessionProject(5, 1, owner, { projectId: 3 })).rejects.toThrow(error);
       expect(store.assignProject).not.toHaveBeenCalled();
+      expect(events.emit).not.toHaveBeenCalled();
     });
 
     it('refuses a request without a project decision', async () => {
       store.findSessionForProjectChange.mockResolvedValue(ended());
 
       await expect(records.updateSessionProject(5, 1, owner, {})).rejects.toThrow(BadRequestException);
+      expect(events.emit).not.toHaveBeenCalled();
+    });
+
+    it('announces nothing for a project the owner may not use', async () => {
+      store.findSessionForProjectChange.mockResolvedValue(ended());
+      projects.findOneById.mockRejectedValue(new NotFoundException());
+
+      await expect(records.updateSessionProject(5, 1, owner, { projectId: 3 })).rejects.toThrow(NotFoundException);
+      expect(store.assignProject).not.toHaveBeenCalled();
+      expect(events.emit).not.toHaveBeenCalled();
     });
   });
 });

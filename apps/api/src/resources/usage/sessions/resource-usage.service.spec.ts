@@ -19,7 +19,11 @@ import { StartUsageSessionDto } from '../dtos/startUsageSession.dto';
 
 import { ResourceInUseError } from '../errors/resource-in-use.error';
 
-import { ResourceSessionStartedEvent, ResourceUsageSessionTakenOverEvent } from '../events/resource-usage.events';
+import {
+  ResourceSessionStartedEvent,
+  ResourceUsageProjectReassignedEvent,
+  ResourceUsageSessionTakenOverEvent,
+} from '../events/resource-usage.events';
 
 import { arrangeIntroducedUser, InMemoryUsageScope, runningSession } from './fixtures/arrangements.test-fixture';
 
@@ -49,6 +53,18 @@ describe('ResourceUsageService', () => {
       const cleared = await scope.service.updateSessionProject(1, 8, owner, { projectId: null });
       expect(cleared).toMatchObject({ id: 8, projectId: null, project: null });
       expect(scope.store.sessionById(8)).toMatchObject({ projectId: null, project: null });
+
+      // ATT-1498: each change tells open resource pages, with the project before and after it.
+      expect(scope.events.emit.mock.calls).toEqual([
+        [
+          ResourceUsageProjectReassignedEvent.EVENT_NAME,
+          new ResourceUsageProjectReassignedEvent(1, 7, 8, null, 9, expect.any(Date)),
+        ],
+        [
+          ResourceUsageProjectReassignedEvent.EVENT_NAME,
+          new ResourceUsageProjectReassignedEvent(1, 7, 8, 9, null, expect.any(Date)),
+        ],
+      ]);
     });
 
     it('rejects invalid or unauthorized project assignments without writing the session', async () => {
@@ -74,6 +90,10 @@ describe('ResourceUsageService', () => {
 
       expect(assign).not.toHaveBeenCalled();
       expect(scope.store.sessionById(8)).toMatchObject({ projectId: null });
+      expect(scope.events.emit).not.toHaveBeenCalledWith(
+        ResourceUsageProjectReassignedEvent.EVENT_NAME,
+        expect.anything(),
+      );
     });
   });
 
