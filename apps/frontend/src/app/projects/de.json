@@ -5,7 +5,11 @@
     "create": "Projekt erstellen"
   },
   "filters": {
-    "includeArchived": "Archivierte Projekte anzeigen",
+    "archived": {
+      "label": "Archivierte Projekte",
+      "hide": "Ausblenden",
+      "show": "Anzeigen"
+    },
     "archivedBadge": "Archiviert"
   },
   "invitations": {
@@ -29,7 +33,7 @@
     "label": "Projekte",
     "searchPlaceholder": "Projekte nach Namen suchen…",
     "empty": "Noch keine Projekte.",
-    "emptyActive": "Keine aktiven Projekte. Schalte „Archivierte Projekte anzeigen“ ein, um archivierte zu sehen.",
+    "emptyActive": "Keine aktiven Projekte. Stelle „Archivierte Projekte“ auf „Anzeigen“, um archivierte zu sehen.",
     "loadError": "Die Projekte konnten nicht geladen werden.",
     "columns": {
       "name": "Name",

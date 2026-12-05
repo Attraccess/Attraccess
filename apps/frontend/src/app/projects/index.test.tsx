@@ -199,12 +199,23 @@ it('sorts by creation date from its header, but not by description or owner', as
   expect(state.list).toHaveBeenLastCalledWith(...listCall({ sortBy: 'createdAt' }));
 });
 
-it('shows archived projects on request and goes back to page 1', () => {
+const showArchived = async () => {
+  await userEvent.click(screen.getByRole('button', { name: /filters\.archived\.label$/ }));
+  await userEvent.click(await screen.findByRole('option', { name: 'filters.archived.show' }));
+};
+
+it('shows archived projects on request, keeps that in the URL and goes back to page 1', async () => {
   state.projects = { data: [project(1)], total: 1 };
   show('/projects?page=2&q=lab');
-  fireEvent.click(screen.getByRole('switch', { name: 'filters.includeArchived' }));
-  expect(location()).toBe('/projects?q=lab');
+  await showArchived();
+  expect(location()).toBe('/projects?q=lab&archived=show');
   expect(state.list).toHaveBeenLastCalledWith(...listCall({ includeArchived: true, search: 'lab' }));
+});
+
+it('restores the archived filter from the URL', () => {
+  state.projects = { data: [project(1)], total: 1 };
+  show('/projects?archived=show');
+  expect(state.list).toHaveBeenLastCalledWith(...listCall({ includeArchived: true }));
 });
 
 it('opens a project from its row by mouse and by keyboard', async () => {
@@ -222,11 +233,12 @@ it('opens a project from its row by mouse and by keyboard', async () => {
   expect(location()).toBe('/projects/5');
 });
 
-it('tells an empty list, a search without matches and a failed load apart', () => {
+it('tells an empty list, a search without matches and a failed load apart', async () => {
   state.projects = { data: [], total: 0 };
   const { unmount } = show();
   expect(screen.getByText('table.emptyActive')).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('switch', { name: 'filters.includeArchived' }));
+  // Showing archived projects widens the list, so an empty result is still "no projects", not "no match".
+  await showArchived();
   expect(screen.getByText('table.empty')).toBeInTheDocument();
   unmount();
 

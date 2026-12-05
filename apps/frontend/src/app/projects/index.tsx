@@ -21,7 +21,7 @@ import {
 import {
   Button,
   DataTable,
-  LabeledSwitch,
+  type DataTableFilter,
   PageHeader,
   toApiSort,
   useDateTimeFormatter,
@@ -39,16 +39,35 @@ import { useInvitationHighlight } from './useInvitationHighlight';
 import { PROJECTS_TABLE_SORT_COLUMNS, useProjectsListColumns } from './useProjectsListColumns';
 
 const PAGE_SIZE = 25;
+const ARCHIVED_FILTER = 'archived';
 
 /** The projects the user owns or belongs to, searched, sorted and paged by the server, and their invitations. */
 export function ProjectsListPage() {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const navigate = useNavigate();
-  const [includeArchived, setIncludeArchived] = useState(false);
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
+  });
+  const filters: DataTableFilter<Project>[] = [
+    {
+      id: ARCHIVED_FILTER,
+      label: t('filters.archived.label'),
+      defaultValue: 'hide',
+      options: [
+        { value: 'hide', label: t('filters.archived.hide') },
+        { value: 'show', label: t('filters.archived.show') },
+      ],
+      expandingValues: ['show'],
+      'data-cy': 'projects-archived-filter',
+    },
+  ];
   const table = useTableUrlState({
     defaultSort: { column: 'name', direction: 'ascending' },
     sortableColumns: PROJECTS_TABLE_SORT_COLUMNS,
+    filters,
   });
+  const includeArchived = table.filters[ARCHIVED_FILTER] === 'show';
   const columns = useProjectsListColumns();
   const search = table.debouncedQuery.trim();
   const {
@@ -71,10 +90,6 @@ export function ProjectsListPage() {
     { placeholderData: keepPreviousData },
   );
   const { data: invitations, isLoading: isLoadingInvitations } = useListMyProjectInvitations();
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-  });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
   const [acceptingInvitationId, setAcceptingInvitationId] = useState<number | null>(null);
@@ -247,17 +262,7 @@ export function ProjectsListPage() {
         totalItems={projects?.total ?? 0}
         pageSize={PAGE_SIZE}
         search={{ placeholder: t('table.searchPlaceholder') }}
-        toolbar={
-          <LabeledSwitch
-            isSelected={includeArchived}
-            onChange={(value) => {
-              table.setPage(1);
-              setIncludeArchived(value);
-            }}
-          >
-            {t('filters.includeArchived')}
-          </LabeledSwitch>
-        }
+        filters={filters}
         rowProps={(project) => ({
           className: 'cursor-pointer',
           onAction: () => navigate(`/projects/${project.id}`),

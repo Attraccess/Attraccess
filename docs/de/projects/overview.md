@@ -19,11 +19,11 @@ Die Seite **Projekte** in der Seitenleiste zeigt alle Projekte, auf die Sie Zugr
 - Projekte nach Namen **suchen**. Die Suche unterscheidet nicht zwischen Groß- und Kleinschreibung und findet den Text an jeder Stelle des Namens.
 - Nach Namen oder Erstellungsdatum auf- oder absteigend **sortieren**, indem Sie auf die Spaltenüberschrift klicken. Standardmäßig ist die Tabelle nach Namen sortiert.
 - Durch die Liste **blättern**, 25 Projekte pro Seite.
-- Mit **Archivierte Projekte anzeigen** auch archivierte Projekte einblenden. Sie sind als **Archiviert** markiert.
+- **Archivierte Projekte** auf **Anzeigen** stellen, um auch archivierte Projekte einzublenden. Sie sind als **Archiviert** markiert.
 - Neue Projekte **erstellen**.
 - Ein Projekt mit Details und Teammitgliedern **öffnen**, indem Sie seine Zeile anklicken oder sie mit den Pfeiltasten ansteuern und Enter drücken.
 
-Suche, Sortierung und Seite bleiben in der Adresse der Seite erhalten. Nach dem Neuladen oder über einen geteilten Link sehen Sie dieselbe Ansicht.
+Suche, Sortierung, der Archiv-Filter und die Seite bleiben in der Adresse der Seite erhalten. Nach dem Neuladen oder über einen geteilten Link sehen Sie dieselbe Ansicht.
 
 <!-- TODO: Screenshot der Projektübersichtsseite -->
 

@@ -5,7 +5,11 @@
     "create": "Create Project"
   },
   "filters": {
-    "includeArchived": "Show archived projects",
+    "archived": {
+      "label": "Archived projects",
+      "hide": "Hide",
+      "show": "Show"
+    },
     "archivedBadge": "Archived"
   },
   "invitations": {
@@ -29,7 +33,7 @@
     "label": "Projects",
     "searchPlaceholder": "Search projects by name…",
     "empty": "No projects yet.",
-    "emptyActive": "No active projects. Switch on \"Show archived projects\" to see archived ones.",
+    "emptyActive": "No active projects. Set \"Archived projects\" to \"Show\" to see archived ones.",
     "loadError": "The projects could not be loaded.",
     "columns": {
       "name": "Name",
