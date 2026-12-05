@@ -55,9 +55,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const mount = () =>
+const mount = (path = '/forms') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <FormsListPage />
     </MemoryRouter>,
   );
@@ -94,6 +94,24 @@ it('filters by scope and opens the editor for new and existing forms', async () 
   expect(state.navigate).toHaveBeenCalledWith('/forms/new');
 });
 
+it('restores a scope from the address and lists every form for an unknown one', () => {
+  mount('/forms?scope=group');
+  expect(screen.getByRole('button', { name: /Scope$/ })).toHaveTextContent('Group');
+  expect(state.query).toHaveBeenLastCalledWith(
+    { query: { page: 1, limit: 25, scope: 'group', sortBy: 'name', sortDirection: 'asc' } },
+    undefined,
+    expect.anything(),
+  );
+  cleanup();
+
+  mount('/forms?scope=bogus');
+  expect(state.query).toHaveBeenLastCalledWith(
+    { query: { page: 1, limit: 25, sortBy: 'name', sortDirection: 'asc' } },
+    undefined,
+    expect.anything(),
+  );
+});
+
 it('sends people without resources.update away', () => {
   state.canUpdate = false;
   mount();
@@ -106,8 +124,8 @@ it('tells an empty list apart from a filter that matches nothing', async () => {
   expect(screen.getByText('No forms yet')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Scope$/ }));
   await userEvent.click(await screen.findByRole('option', { name: 'Global' }));
-  expect(screen.getByText('No entries match your search and filters')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  expect(screen.getByText('No entries match your filters')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
   expect(state.query).toHaveBeenLastCalledWith(
     { query: { page: 1, limit: 25, sortBy: 'name', sortDirection: 'asc' } },
     undefined,

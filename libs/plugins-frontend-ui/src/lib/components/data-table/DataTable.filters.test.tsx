@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -124,21 +124,53 @@ describe('DataTable filters', () => {
     expect(rowNames()).toHaveLength(2);
   });
 
-  it('shows the empty message, not "no match", for a value that shows more rows', () => {
-    renderTable('/?kind=everything', {
-      rows: [],
-      emptyMessage: 'No machines yet',
-      filters: [{ ...kindFilter, expandingValues: ['everything'] }],
-    });
-    expect(screen.getByText('No machines yet')).toBeInTheDocument();
-    // A value outside the options still shows as itself.
-    expect(screen.getByRole('button', { name: /Kind$/ })).toHaveTextContent('everything');
+  it('names only the search when no filter narrows the rows', async () => {
+    renderTable('/?q=drill');
+    expect(screen.getByText('No entries match your search')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Clear search'));
+    expect(url()).toBe('');
   });
 
-  it('keeps filters in local state when the table stays out of the URL', async () => {
-    renderTable('/', { persistInUrl: false });
-    await choose(/Kind$/, 'Printers');
+  it('reads a value outside the options as the default, so a crafted link filters nothing', () => {
+    renderTable('/?kind=bogus');
+    expect(screen.getByRole('button', { name: /Kind$/ })).toHaveTextContent('All kinds');
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('treats a value that shows more rows as no filter: empty message, and clearing keeps it', async () => {
+    const archived: DataTableFilter<Machine> = {
+      id: 'printers',
+      label: 'Printers',
+      defaultValue: 'hide',
+      options: [
+        { value: 'hide', label: 'Hide' },
+        { value: 'show', label: 'Show' },
+      ],
+      expandingValues: ['show'],
+      matches: (row, value) => value === 'show' || row.kind !== 'printer',
+    };
+    // Client mode: the default is the narrower view and filters too.
+    renderTable('/', { filters: [archived] });
+    expect(rowNames()).toEqual(['Laser A', 'Laser B']);
+    cleanup();
+
+    renderTable('/?printers=show', { rows: [], emptyMessage: 'No machines yet', filters: [archived] });
+    expect(screen.getByText('No machines yet')).toBeInTheDocument();
+    cleanup();
+
+    renderTable('/?printers=show&q=drill', { filters: [archived] });
+    expect(screen.getByText('No entries match your search')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Clear search'));
+    expect(url()).toBe('?printers=show');
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('keeps filters in local state when the table stays out of the URL, going back to page 1', async () => {
+    renderTable('/', { persistInUrl: false, pageSize: 1 });
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
     expect(rowNames()).toEqual(['Printer A']);
+    await choose(/Kind$/, 'Lasers');
+    expect(rowNames()).toEqual(['Laser A']);
     expect(url()).toBe('');
   });
 
@@ -182,13 +214,35 @@ describe('DataTable filters in server mode', () => {
     expect(url()).toBe('?kind=laser');
     expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, filters: { kind: 'laser' } }));
   });
+
+  it('clears the search and the filters from a later page back to page 1', () => {
+    const onState = vi.fn();
+    render(
+      <MemoryRouter initialEntries={['/?page=3&kind=printer&q=x']}>
+        <ServerTable onState={onState} />
+        <Location />
+      </MemoryRouter>,
+    );
+    act(() => onState.mock.lastCall?.[0].clearSearchAndFilters());
+    expect(url()).toBe('');
+    expect(onState).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, query: '', filters: { kind: 'all' } }));
+  });
 });
 
 /** A custom filter editor that keeps its value in its own URL param, like the user management filter builder. */
 function OwnerEditor() {
   const [params, setParams] = useSearchParams();
   return (
-    <button type="button" onClick={() => setParams({ owner: 'ada' })}>
+    <button
+      type="button"
+      onClick={() =>
+        setParams((current) => {
+          const next = new URLSearchParams(current);
+          next.set('owner', 'ada');
+          return next;
+        })
+      }
+    >
       Owner: {params.get('owner') ?? 'anyone'}
     </button>
   );
@@ -227,11 +281,12 @@ describe('DataTable custom filters', () => {
       </MemoryRouter>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Owner: anyone' }));
-    expect(url()).toBe('?owner=ada');
+    expect(url()).toBe('?q=laser&keep=1&owner=ada');
     expect(screen.getByText('No entries match your search and filters')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
-    expect(url()).toBe('');
+    // Search and filter params go in one change; the page's other params stay.
+    expect(url()).toBe('?keep=1');
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Owner: anyone' })).toBeInTheDocument();
   });

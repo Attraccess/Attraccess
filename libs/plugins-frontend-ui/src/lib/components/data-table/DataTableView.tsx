@@ -63,7 +63,8 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
       const value = state.filters[filter.id] ?? filter.defaultValue;
       return value !== filter.defaultValue && !filter.expandingValues?.includes(value);
     }) || customFilters.some((filter) => filter.isActive);
-  const isFiltered = (!!props.search && state.query.trim() !== '') || hasActiveFilter;
+  const isSearching = !!props.search && state.query.trim() !== '';
+  const isFiltered = isSearching || hasActiveFilter;
   const clearSearchAndFilters = () => {
     state.clearSearchAndFilters((params) => customFilters.forEach((filter) => filter.clearUrlParams?.(params)));
     customFilters.forEach((filter) => filter.onClear?.());
@@ -119,8 +120,8 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
                   loadingLabel={props.loadingLabel}
                   error={props.error}
                   isFiltered={isFiltered}
-                  hasSearch={!!props.search}
-                  hasFilters={filters.length > 0}
+                  hasSearch={isSearching}
+                  hasFilters={hasActiveFilter}
                   onClearFilter={clearSearchAndFilters}
                   emptyContent={props.emptyContent}
                   emptyMessage={props.emptyMessage}

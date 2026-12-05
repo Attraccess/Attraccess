@@ -3,9 +3,11 @@
 import { useSearchParams } from 'react-router-dom';
 import {
   filterUrlKey,
+  isExpandingValue,
   isSameSort,
   parsePage,
   parseSort,
+  readFilterValue,
   serializeSort,
   tableUrlKeys,
   valueFilters,
@@ -18,7 +20,7 @@ import { useUrlBackedValue } from './useUrlBackedValue';
  * Keys: `sort=<column>:<asc|desc>`, `q=<text>`, `page=<n>` and one per dropdown filter (`<filter id>=<value>`), each
  * as `<prefix>.<key>` with a prefix. Other params of the page are kept. A sort, search or filter change goes back to
  * page 1; typing replaces the history entry instead of adding one per keystroke. Invalid sorts and pages fall back to
- * the defaults; a filter's default value is never written.
+ * the defaults, and so does a filter value outside the filter's `options`; a filter's default value is never written.
  */
 export function useTableUrlState(options: DataTableStateOptions = {}): DataTableState {
   const [params, setParams] = useSearchParams();
@@ -27,7 +29,7 @@ export function useTableUrlState(options: DataTableStateOptions = {}): DataTable
   const page = parsePage(params.get(keys.page));
   const filterSpecs = valueFilters(options.filters);
   const filters = Object.fromEntries(
-    filterSpecs.map((filter) => [filter.id, params.get(filterUrlKey(filter, options.prefix)) ?? filter.defaultValue]),
+    filterSpecs.map((filter) => [filter.id, readFilterValue(filter, params.get(filterUrlKey(filter, options.prefix)))]),
   );
 
   const update = (change: (next: URLSearchParams) => void, replace: boolean) =>
@@ -40,7 +42,7 @@ export function useTableUrlState(options: DataTableStateOptions = {}): DataTable
       { replace },
     );
 
-  const [query, setQuery] = useUrlBackedValue(params.get(keys.query) ?? '', (next) =>
+  const [query, setQuery, showQuery] = useUrlBackedValue(params.get(keys.query) ?? '', (next) =>
     update((search) => {
       if (next) search.set(keys.query, next);
       else search.delete(keys.query);
@@ -77,12 +79,17 @@ export function useTableUrlState(options: DataTableStateOptions = {}): DataTable
         search.delete(keys.page);
       }, false);
     },
-    clearSearchAndFilters: (clearUrlParams?: (params: URLSearchParams) => void) =>
+    clearSearchAndFilters: (clearUrlParams?: (params: URLSearchParams) => void) => {
+      // Shows the cleared search at once, even while a typed one is still on its way to the URL.
+      showQuery('');
       update((search) => {
         search.delete(keys.query);
-        for (const filter of filterSpecs) search.delete(filterUrlKey(filter, options.prefix));
+        for (const filter of filterSpecs) {
+          if (!isExpandingValue(filter, filters[filter.id])) search.delete(filterUrlKey(filter, options.prefix));
+        }
         search.delete(keys.page);
         clearUrlParams?.(search);
-      }, false),
+      }, false);
+    },
   };
 }

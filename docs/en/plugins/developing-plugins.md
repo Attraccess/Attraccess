@@ -1950,15 +1950,19 @@ or a shared link restores the view; give each table a `urlPrefix` when a page
 shows more than one, and `persistInUrl={false}` to a table in a dialog.
 
 Declare filters with `filters`, so every table shows them the same way: after
-the search field, a change goes back to page 1, and an empty result offers
-**Clear search and filters** (or **Clear filters** on a table without a search
-field). A filter is a labelled dropdown: an `id` (its URL param, prefixed like
-the others, or a fixed `urlKey` when a link must keep working), a `label`, its `options` and the
-`defaultValue` that filters nothing, which is never written to the URL. A
-yes/no filter is a dropdown with two values, not a switch. In client mode
-`matches(row, value)` decides which rows pass; values listed in
-`expandingValues` show more rows than the default (such as "include archived"),
-so an empty result there is not a "no match". An editor too rich for a dropdown
+the search field, a change goes back to page 1, and an empty result offers to
+clear what narrows it: **Clear search**, **Clear filters** or **Clear search and
+filters**. A filter is a labelled dropdown: an `id` (its URL param, prefixed
+like the others, or a fixed `urlKey` when a link must keep working), a `label`,
+its `options` and its `defaultValue`, which is never written to the URL. A URL
+value outside the `options` reads as the default. A yes/no filter is a dropdown
+with two values, not a switch. In client mode `matches(row, value)` decides
+which rows pass; it is not called for the default value, which usually filters
+nothing. Values listed in `expandingValues` show more rows than the default
+(such as "Show archived"): they do not count as a filter, so an empty result
+there is not a "no match", clearing keeps them, and in client mode the default
+of such a filter is the narrower view, so `matches` runs for it too. An editor
+too rich for a dropdown
 is a `{ kind: 'custom', content, isActive, onClear }` filter on its own row;
 `clearUrlParams` clears its URL params in the same change as the search. The
 `toolbar` slot is for other controls, such as a create button.

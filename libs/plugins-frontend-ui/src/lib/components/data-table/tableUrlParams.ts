@@ -18,6 +18,24 @@ export function filterUrlKey(filter: DataTableFilterValueSpec, prefix?: string):
   return filter.urlKey ?? (prefix ? `${prefix}.${filter.id}` : filter.id);
 }
 
+/**
+ * A dropdown filter's value from its URL param: the default when the param is missing or empty, and also when the
+ * filter lists its `options` and the value is not one of them.
+ */
+export function readFilterValue(filter: DataTableFilterValueSpec, raw: string | null): string {
+  if (!raw) return filter.defaultValue;
+  const options = 'options' in filter ? (filter as { options?: readonly { value: string }[] }).options : undefined;
+  if (options && !options.some((option) => option.value === raw)) return filter.defaultValue;
+  return raw;
+}
+
+/** Whether the filter's value shows more rows than its default (`expandingValues`), so clearing keeps it. */
+export function isExpandingValue(filter: DataTableFilterValueSpec, value: string | undefined): boolean {
+  const expanding =
+    'expandingValues' in filter ? (filter as { expandingValues?: readonly string[] }).expandingValues : undefined;
+  return value !== undefined && !!expanding?.includes(value);
+}
+
 /** The dropdown filters among a table's filters; custom filters keep their own state. */
 export function valueFilters(filters: readonly DataTableFilterSpec[] | undefined): DataTableFilterValueSpec[] {
   return (filters ?? []).filter(

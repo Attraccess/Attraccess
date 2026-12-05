@@ -1709,16 +1709,20 @@ zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`.
 
 Filter deklarierst du mit `filters`, damit jede Tabelle sie gleich zeigt: nach
 dem Suchfeld, eine Änderung springt zurück auf Seite 1, und ein leeres Ergebnis
-bietet **Suche und Filter zurücksetzen** an (bei einer Tabelle ohne Suchfeld
-**Filter zurücksetzen**). Ein Filter ist ein beschriftetes Auswahlfeld: eine
-`id` (sein URL-Parameter, mit Präfix wie die anderen, oder ein fester `urlKey`,
-wenn ein Link weiter funktionieren muss), ein
-`label`, seine `options` und der `defaultValue`, der nichts filtert und nie in
-die URL geschrieben wird. Ein Ja/Nein-Filter ist ein Auswahlfeld mit zwei
-Werten, kein Schalter. Im Client-Modus entscheidet `matches(row, value)`,
-welche Zeilen passen; Werte in `expandingValues` zeigen mehr Zeilen als der
-Standard (etwa „archivierte einblenden“), ein leeres Ergebnis ist dort also
-kein „keine Treffer“. Ein Editor, der für ein Auswahlfeld zu umfangreich ist,
+bietet an, zurückzusetzen, was es einschränkt: **Suche zurücksetzen**, **Filter
+zurücksetzen** oder **Suche und Filter zurücksetzen**. Ein Filter ist ein
+beschriftetes Auswahlfeld: eine `id` (sein URL-Parameter, mit Präfix wie die
+anderen, oder ein fester `urlKey`, wenn ein Link weiter funktionieren muss), ein
+`label`, seine `options` und sein `defaultValue`, der nie in die URL geschrieben
+wird. Ein Wert in der URL, der nicht zu den `options` gehört, gilt als Standard.
+Ein Ja/Nein-Filter ist ein Auswahlfeld mit zwei Werten, kein Schalter. Im
+Client-Modus entscheidet `matches(row, value)`, welche Zeilen passen; für den
+Standardwert, der meist nichts filtert, wird es nicht aufgerufen. Werte in
+`expandingValues` zeigen mehr Zeilen als der Standard (etwa „Archivierte
+anzeigen“): Sie zählen nicht als Filter, ein leeres Ergebnis ist dort also kein
+„keine Treffer“, Zurücksetzen behält sie, und im Client-Modus ist der Standard
+eines solchen Filters die engere Ansicht, daher läuft `matches` auch für ihn.
+Ein Editor, der für ein Auswahlfeld zu umfangreich ist,
 ist ein Filter `{ kind: 'custom', content, isActive, onClear }` in einer
 eigenen Zeile; `clearUrlParams` entfernt seine URL-Parameter in derselben
 Änderung wie die Suche. Der Slot `toolbar` ist für andere Bedienelemente, etwa

@@ -54,7 +54,10 @@ export interface DataTableFilterOption {
 export interface DataTableFilterValueSpec {
   /** Unique per table; the URL param is `<prefix>.<id>` (or `id` without a prefix) unless `urlKey` names another. */
   id: string;
-  /** The value that filters nothing (e.g. "All"); the table shows it when the URL has none and never writes it. */
+  /**
+   * The value shown when the URL has none (or one outside `options`), never written to it. Usually the value that
+   * filters nothing (e.g. "All"); with `expandingValues`, the narrower view (e.g. "Hide archived").
+   */
   defaultValue: string;
   /** A fixed URL param instead of `<prefix>.<id>`, for a param other pages link to. */
   urlKey?: string;
@@ -73,7 +76,10 @@ export interface DataTableSelectFilter<T = unknown> extends DataTableFilterValue
    * active filter, so an empty result shows the empty message, not "no match".
    */
   expandingValues?: readonly string[];
-  /** Client mode: whether a row passes the filter's value; never called for `defaultValue`. */
+  /**
+   * Client mode: whether a row passes the filter's value. Not called for `defaultValue`, unless the filter has
+   * `expandingValues` (then the default is a narrower view that must filter too).
+   */
   matches?: (row: T, value: string) => boolean;
   'data-cy'?: string;
 }
@@ -120,8 +126,8 @@ export interface DataTableState {
   /** Sets one dropdown filter and goes back to page 1. */
   setFilter: (id: string, value: string) => void;
   /**
-   * Clears the search and every dropdown filter and goes back to page 1, in one change. `clearUrlParams` clears the
-   * URL params of custom filters in that same change.
+   * Clears the search and every dropdown filter that narrows the rows (expanding values stay) and goes back to page 1,
+   * in one change. `clearUrlParams` clears the URL params of custom filters in that same change.
    */
   clearSearchAndFilters: (clearUrlParams?: (params: URLSearchParams) => void) => void;
 }

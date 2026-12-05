@@ -1,7 +1,7 @@
 // A table's sort, search, filters and page in component state, for tables whose view should not reach the URL
 // FEATURE: tables in dialogs sort and filter without touching the page URL
 import { useState } from 'react';
-import { valueFilters } from './tableUrlParams';
+import { isExpandingValue, valueFilters } from './tableUrlParams';
 import type { DataTableSort, DataTableState, DataTableStateOptions } from './types';
 import { useDebouncedQuery } from './useDebouncedQuery';
 
@@ -9,7 +9,8 @@ import { useDebouncedQuery } from './useDebouncedQuery';
 export function useLocalTableState(
   options: Pick<DataTableStateOptions, 'defaultSort' | 'filters'> = {},
 ): DataTableState {
-  const defaults = Object.fromEntries(valueFilters(options.filters).map((filter) => [filter.id, filter.defaultValue]));
+  const specs = valueFilters(options.filters);
+  const defaults = Object.fromEntries(specs.map((filter) => [filter.id, filter.defaultValue]));
   const [sort, setSortState] = useState<DataTableSort | undefined>(options.defaultSort);
   const [query, setQueryState] = useState('');
   const [page, setPage] = useState(1);
@@ -38,7 +39,13 @@ export function useLocalTableState(
     },
     clearSearchAndFilters: () => {
       setQueryState('');
-      setChosen({});
+      setChosen((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([id, value]) =>
+            specs.some((filter) => filter.id === id && isExpandingValue(filter, value)),
+          ),
+        ),
+      );
       setPage(1);
     },
   };

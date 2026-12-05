@@ -8,9 +8,9 @@ import de from './de.json';
 
 interface DataTableNoMatchProps {
   onClear: () => void;
-  /** The table has a search field; without one the text names only the filters. */
+  /** A search is active; the text names it. */
   hasSearch?: boolean;
-  /** Names the filters as well as the search. */
+  /** A filter narrows the rows; the text names the filters. */
   hasFilters?: boolean;
   dataCy?: string;
 }

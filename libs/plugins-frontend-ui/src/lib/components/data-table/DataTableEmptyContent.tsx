@@ -13,9 +13,9 @@ interface DataTableEmptyContentProps {
   error?: DataTableErrorState | null;
   /** A search or filter is active, so "no rows" means nothing matched. */
   isFiltered: boolean;
-  /** The table has a search field, so "no match" names it. */
+  /** A search is active, so "no match" names it. */
   hasSearch?: boolean;
-  /** The table has filters besides the search, so "no match" names them too. */
+  /** A filter narrows the rows, so "no match" names the filters. */
   hasFilters?: boolean;
   onClearFilter: () => void;
   emptyContent?: ReactNode;

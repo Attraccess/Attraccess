@@ -30,7 +30,10 @@ export function filterRows<T>(
   });
 }
 
-/** Rows that pass every dropdown filter set to a value other than its default (client mode, by `matches`). */
+/**
+ * Rows that pass every dropdown filter (client mode, by `matches`). A filter's default value filters nothing, except
+ * on a filter with `expandingValues`, whose default is the narrower view (e.g. "Hide archived").
+ */
 export function filterRowsByFilters<T>(
   rows: readonly T[],
   filters: readonly DataTableFilter<T>[] | undefined,
@@ -39,7 +42,8 @@ export function filterRowsByFilters<T>(
   const active = (filters ?? []).flatMap((filter) => {
     if (filter.kind === 'custom' || !filter.matches) return [];
     const value = values[filter.id] ?? filter.defaultValue;
-    return value === filter.defaultValue ? [] : [{ matches: filter.matches, value }];
+    if (value === filter.defaultValue && !filter.expandingValues?.length) return [];
+    return [{ matches: filter.matches, value }];
   });
   if (active.length === 0) return [...rows];
   return rows.filter((row) => active.every((filter) => filter.matches(row, filter.value)));
