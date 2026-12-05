@@ -178,11 +178,11 @@ void testWallClock(Renderer &renderer)
             lv_obj_t *found = findObject(guard.root, &lv_label_class, text);
             return found && lv_obj_is_visible(found);
         };
-        // So does an unhealthy machine ("Nicht betriebsbereit", as on the list row).
+        // So does an unhealthy machine ("Außer Betrieb", as on the list row).
         brief.isHealthy = false;
         lock.setUsageInfo(brief);
-        expect(shows("Nicht betriebsbereit"), "Unavailable wins over the plugin status");
-        expect(!findObject(guard.root, &lv_label_class, "Reserved until 16:00"), "Unavailable removes the plugin status");
+        expect(shows("Außer Betrieb"), "Out of order wins over the plugin status");
+        expect(!findObject(guard.root, &lv_label_class, "Reserved until 16:00"), "Out of order removes the plugin status");
         brief.isHealthy = true;
         lock.setUsageInfo(brief);
         expect(shows("Reserved until 16:00"), "The status returns");
