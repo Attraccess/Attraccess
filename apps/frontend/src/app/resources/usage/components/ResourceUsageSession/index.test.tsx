@@ -292,7 +292,9 @@ describe('ResourceUsageSession routing', () => {
       renderSession(SupervisionMode.INTRODUCTION_REQUIRED);
 
       liveUpdate.onUpdate?.({ eventType: 'resource.usage.session_ended', inUse: true, activeSessionCount: 1 });
-      expect(invalidateQueries).toHaveBeenCalledTimes(4);
+      expect(invalidateQueries).toHaveBeenCalledTimes(5);
+      // "Your recent sessions" shows the ended session.
+      expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['history', { path: { resourceId: 7 } }] });
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['startBlocked', { resourceId: 7 }] });
       // Only this resource's queries: the dashboard shows many resources at once.
       expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['activeSession', { resourceId: 7 }] });

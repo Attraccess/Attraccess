@@ -17,7 +17,7 @@ import { attributedOperatingDurationForUsage, useOperatingDuration } from '../..
 import { ProjectsSelect } from '../../../../../components/projectsSelect/index';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '../../../../../utils/live-updates';
-import { PROJECT_CHANGE_EVENTS } from '../../sessionEvents';
+import { SESSION_EVENTS } from '../../sessionEvents';
 import { invalidateSwitchedRecords } from '../../invalidateSwitchedSession';
 
 export interface HistoryTableProps {
@@ -95,12 +95,13 @@ export const HistoryTable = ({
   });
   const queryClient = useQueryClient();
 
-  // The history tab shows no session panel that would refresh it after a switch made elsewhere.
+  // The history tab shows no session panel that would refresh it after a session started, ended, was taken over or
+  // changed project elsewhere.
   useLiveUpdates({
     topic: 'resource',
     resourceId,
     onUpdate: (data: { eventType?: string }) => {
-      if (PROJECT_CHANGE_EVENTS.has(data.eventType ?? '')) void invalidateSwitchedRecords(queryClient, resourceId);
+      if (SESSION_EVENTS.has(data.eventType ?? '')) void invalidateSwitchedRecords(queryClient, resourceId);
     },
   });
 

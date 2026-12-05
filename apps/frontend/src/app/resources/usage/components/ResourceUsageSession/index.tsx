@@ -13,6 +13,7 @@ import {
   useResourceIntroducersGetNames,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
+  UseResourceUsageGetHistoryKeyFn,
   UseResourceUsageCanControlKeyFn,
   UseResourceUsageStartBlockedKeyFn,
   Resource,
@@ -86,7 +87,12 @@ export function ResourceUsageSession({
         invalidateSessionDeadline();
       } else if (data.eventType && SESSION_EVENTS.has(data.eventType)) {
         invalidateSessionQueries();
-        if (PROJECT_CHANGE_EVENTS.has(data.eventType)) void invalidateSwitchedRecords(queryClient, resourceId);
+        if (PROJECT_CHANGE_EVENTS.has(data.eventType)) {
+          void invalidateSwitchedRecords(queryClient, resourceId);
+        } else {
+          // "Your recent sessions" lists the session that started, ended or was taken over.
+          queryClient.invalidateQueries({ queryKey: UseResourceUsageGetHistoryKeyFn({ path: { resourceId } }) });
+        }
       }
     },
   });

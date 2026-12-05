@@ -7,7 +7,9 @@ import {
   useResourceUsageGetSessionKey,
 } from '@attraccess/react-query-client';
 
-/** A project change affects the machine's history and what both projects were charged. */
+/**
+ * A session's start, end, takeover or project change affects the machine's history and what its projects were charged.
+ */
 export function invalidateSwitchedRecords(queryClient: QueryClient, resourceId: number) {
   const historyKey = UseResourceUsageGetHistoryKeyFn({ path: { resourceId } })[0];
   return Promise.all([

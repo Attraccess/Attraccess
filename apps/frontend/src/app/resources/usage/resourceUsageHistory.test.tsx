@@ -263,7 +263,13 @@ it('reports history loading errors', () => {
   );
   expect(screen.getByText('Error loading usage history. Please try again.')).toBeInTheDocument();
 });
-it.each(['resource.usage.project_switched', 'resource.usage.project_reassigned'])(
+it.each([
+  'resource.usage.project_switched',
+  'resource.usage.project_reassigned',
+  'resource.usage.session_started',
+  'resource.usage.session_ended',
+  'resource.usage.session_taken_over',
+])(
   'refreshes the history and an open session drawer after %s from elsewhere',
   (eventType) => {
     render(
