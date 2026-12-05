@@ -179,8 +179,12 @@ describe('share with another controller', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderMatter('/matter/devices/node-1');
     await user.click(await screen.findByTestId('matter-share-open'));
+    expect(screen.getByTestId('matter-term-sharing-short')).toHaveTextContent('Opens a pairing window');
     await user.click(await screen.findByTestId('matter-share-confirm'));
     expect(await screen.findByTestId('matter-share-manual')).toHaveTextContent('34970112332');
+    // The manual pairing code is visibly the sharing code, with its "?" next to it.
+    expect(screen.getByTestId('matter-share-window')).toHaveTextContent('Sharing code (manual pairing code)');
+    expect(screen.getByTestId('matter-term-sharingCode')).toBeInTheDocument();
     expect(screen.getByTestId('matter-share-payload')).toHaveTextContent('MT:Y.K9042C00KA0648G00');
     expect(screen.getByTestId('matter-share-qr')).toBeInTheDocument();
     expect(screen.getByTestId('matter-share-countdown')).toHaveTextContent('3:00');

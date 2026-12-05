@@ -30,6 +30,24 @@ Profile beschreiben Befehle, aber nichts sendet sie.
 Eine Admin-Seite unter **Geräte → Matter** in der Seitenleiste mit Tabs für Geräte, Infrastruktur (Verbindungseinstellungen zum
 Sidecar, Fabric, Backups und Wiederherstellung), Thread-Netzwerk, Inbetriebnahme, Systemzustand und Software-Updates.
 
+## Matter-Begriffe in einfachen Worten
+
+Die Verwaltungsseite erklärt diese Begriffe dort, wo sie zuerst vorkommen, in einem sichtbaren Satz. Ein **?**-Knopf
+daneben öffnet mehr Details; er funktioniert mit Maus, Touch und Tastatur (Enter oder Leertaste).
+
+| Begriff                         | In einfachen Worten                                                                                                                                                                                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fabric                          | Das sichere Matter-Netz Ihrer Attraccess-Installation: die Geräte, die ihr vertrauen, und ihre Schlüssel. Jede Matter-App hat ihre eigene Fabric, und ein Gerät kann zu mehreren gleichzeitig gehören.                                                              |
+| Sidecar                         | Ein kleiner eigener Dienst, der für Attraccess per Matter mit den Geräten spricht. Er muss im selben Netzwerk wie die Geräte sein und verwahrt die Schlüssel der Fabric.                                                                                            |
+| Inbetriebnahme                  | Ein Matter-Gerät zu Attraccess hinzufügen, damit Attraccess es steuern kann. Attraccess prüft das Gerät, gibt ihm die Schlüssel der Fabric und liest aus, welche Teile es hat.                                                                                      |
+| Einrichtungscode                | Der QR-Code oder die 11- oder 21-stellige Nummer, die einem neuen Gerät beiliegt. Er zeigt, dass Sie das Gerät in der Hand haben. Attraccess nutzt ihn einmal und speichert ihn nie.                                                                                |
+| Freigabecode                    | Ein befristeter Code aus einer anderen Matter-App (Apple Home, Google Home, SmartThings, Home Assistant) für ein Gerät, das diese App schon steuert. Er funktioniert ein paar Minuten lang wie ein Einrichtungscode. Matter nennt ihn auch manuellen Kopplungscode. |
+| Wiederherstellungsschlüssel     | Verschlüsselt die Fabric-Backups. Bewahren Sie ihn sicher außerhalb von Attraccess auf: Eine Wiederherstellung braucht den Schlüssel, mit dem das Backup erstellt wurde.                                                                                            |
+| Teil (Endpunkt)                 | Ein Gerät kann mehrere Teile haben, die für sich arbeiten, zum Beispiel die zwei Steckdosen einer Steckdosenleiste. Attraccess schaltet oder liest jedes Teil einzeln. In Matter heißt ein Teil Endpunkt.                                                           |
+| Attestierung                    | Die Prüfung des Gerätezertifikats, um sicherzugehen, dass es ein echtes, zertifiziertes Matter-Gerät ist. Ein Gerät, das sie nicht besteht, lässt sich nur mit einer Entwicklungs-Ausnahme hinzufügen.                                                              |
+| Abgleich                        | Vergleicht die Geräte, die Attraccess kennt, mit den Geräten im Sidecar und bringt die Liste auf den aktuellen Stand. Er löscht nie ein Gerät.                                                                                                                      |
+| Übernommen und nicht übernommen | Übernommene Geräte nutzt Ihre Installation, sie können in Flows verwendet werden. Nicht übernommene Geräte sind in der Fabric, werden aber noch nicht genutzt.                                                                                                      |
+
 ## In diesem Bereich
 
 - [Architektur](plugins/matter/architecture.md): Plugin plus Sidecar, Vertrag, Fehler und Ereignisse

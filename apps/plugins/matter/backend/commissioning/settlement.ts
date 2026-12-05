@@ -11,10 +11,18 @@ import type { DeviceAuditService } from '../devices/audit.service';
 import type { MatterChangeBus } from '../devices/change-bus';
 import type { MatterReconciliationService } from '../devices/reconciliation.service';
 import type { MatterFabricService } from '../fabric/fabric.service';
+import { endpointView } from '../devices/views';
 import { recordedFabricRow } from '../fabric/facts';
 import { matterStorage } from '../plugin-storage/access';
 import { registerCommissionedNode, RegistryConflictError, type RegisteredNode } from './registry-writer';
-import { isActive, type ExistingAction, type FailureCode, type Session, type SessionFailure } from './session';
+import {
+  isActive,
+  type ExistingAction,
+  type FailureCode,
+  type Session,
+  type SessionEndpoint,
+  type SessionFailure,
+} from './session';
 
 const SUBJECT = 'matter.commissioning_session' as const;
 /** Failures after which the device may have joined the fabric anyway: a reconciliation lists it as unclaimed. */
@@ -160,11 +168,18 @@ export class CommissioningSettlement {
     if ('code' in outcome) return this.fail(session, { code: outcome.code });
     const { registered, fabricId } = outcome;
     session.nodeRecordId = registered.node.id;
-    session.endpoints = registered.endpoints.map((endpoint) => ({
-      endpointId: endpoint.endpointId,
-      id: endpoint.id,
-      displayName: endpoint.displayName,
-    }));
+    session.endpoints = registered.endpoints.map((endpoint): SessionEndpoint => {
+      // The same reading of a stored endpoint as the device pages, so the naming step and the device page agree.
+      const view = endpointView(endpoint);
+      return {
+        endpointId: view.endpointId,
+        id: view.id,
+        displayName: view.metadata.displayName,
+        deviceTypes: view.deviceTypes,
+        profile: view.profile,
+        parentEndpointId: view.parentEndpointId ?? null,
+      };
+    });
     session.state = 'succeeded';
     session.step = 'completed';
     this.finishSession(session);

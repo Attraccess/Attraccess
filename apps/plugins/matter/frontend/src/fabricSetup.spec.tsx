@@ -137,6 +137,9 @@ describe('a fresh installation, for an administrator', () => {
     renderMatter('/matter/devices');
     const banner = await screen.findByTestId('matter-fabric-setup-banner');
     expect(screen.getByText('Set up Matter first')).toBeInTheDocument();
+    expect(within(banner).getByTestId('matter-term-fabric-short')).toHaveTextContent(
+      'The fabric is the secure Matter network',
+    );
     expect(within(banner).getByRole('button', { name: 'Set up Matter' })).toBeInTheDocument();
     cleanup();
     // Commissioning: the gate says the same in place of the flow, once.
@@ -163,7 +166,10 @@ describe('a fresh installation, for an administrator', () => {
 
     await user.click(within(gate).getByRole('button', { name: 'Set up Matter' }));
     const dialog = await screen.findByTestId('matter-fabric-setup-dialog');
-    expect(dialog).toHaveTextContent(/secure Matter network identity/);
+    expect(dialog).toHaveTextContent(/secure Matter network of your Attraccess installation/);
+    expect(dialog).toHaveTextContent(/Every device you add joins the fabric/);
+    // The glossary line already defines the fabric; the dialog text must not define it a second time.
+    expect(dialog.textContent?.match(/The fabric is/g)).toHaveLength(1);
     expect(await within(dialog).findByRole('button', { name: 'Restore from backup' })).toBeEnabled();
     await user.click(within(dialog).getByRole('button', { name: 'Set up new' }));
     expect(fabric.createFabric).not.toHaveBeenCalled();
@@ -178,6 +184,9 @@ describe('a fresh installation, for an administrator', () => {
 
     // The key must be saved before anything closes; the page behind already knows the fabric exists.
     const keyModal = await screen.findByTestId('matter-key-modal');
+    expect(within(keyModal).getByTestId('matter-term-recoveryKey-short')).toHaveTextContent(
+      'The recovery key encrypts the fabric backups.',
+    );
     expect(within(keyModal).getByText('ABCD-EFGH-IJKL-MNOP')).toBeInTheDocument();
     expect(within(keyModal).getByRole('button', { name: 'Done' })).toBeDisabled();
     await user.click(within(keyModal).getByRole('checkbox'));

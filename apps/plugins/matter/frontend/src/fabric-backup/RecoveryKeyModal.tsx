@@ -1,6 +1,7 @@
 import { Button, StandardModal, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Checkbox, ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { useState } from 'react';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { saveBlob, type RecoveryKeyReveal } from './api';
 import { useMatterErrorText } from '../useMatterErrorText';
@@ -66,6 +67,7 @@ export function RecoveryKeyModal({ reveal, onAcknowledge, onDone }: Props) {
         <ModalHeading>{t('fabric.key.title')}</ModalHeading>
       </ModalHeader>
       <ModalBody className="mt:flex mt:flex-col mt:gap-4">
+        <TermExplanation term="recoveryKey" />
         <StatusAlert status="warning" title={t('fabric.key.warningTitle')}>
           {t('fabric.key.warning')}
         </StatusAlert>

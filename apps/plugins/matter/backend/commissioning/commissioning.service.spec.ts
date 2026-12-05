@@ -79,6 +79,18 @@ describe('commissioning sessions', () => {
     expect(row).toMatchObject({ nodeId: '5', lifecycleState: 'claimed', claimedBy: 7, attestationStatus: 'verified' });
     expect(done.nodeRecordId).toBe(row?.id);
     expect(done.endpoints.map((e) => e.endpointId)).toEqual([0, 1]);
+    // The naming step says what each part is: its device types, its profile and where it hangs in the tree.
+    expect(done.endpoints[1]).toMatchObject({
+      deviceTypes: [{ deviceTypeId: 0x010a, revision: 3 }],
+      profile: 'onOff',
+      parentEndpointId: 0,
+    });
+    expect(done.endpoints[0]).toMatchObject({
+      // The shared fixture gives every endpoint the plug-in unit type; endpoint 0 has no On/Off cluster, so no profile.
+      deviceTypes: [{ deviceTypeId: 0x010a, revision: 3 }],
+      profile: 'generic',
+      parentEndpointId: null,
+    });
     expect(await h.tables.endpoints.count()).toBe(2);
     expect(changes).toContainEqual({ kind: 'inventory' });
     expect(h.actions()).toEqual(['matter.commissioning_started', 'matter.node_commissioned']);

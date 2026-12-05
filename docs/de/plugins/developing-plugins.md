@@ -1585,6 +1585,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                              |
 | `Button`                                                | Buttons mit Ladeanzeige                                                           |
 | `AlertStatusIcon`, `StatusAlert`                        | Hinweise mit Statussymbol                                                         |
+| `HelpPopover`                                           | „?“-Button mit optionalen Details; die wesentliche Hilfe steht sichtbar daneben   |
 | `LabeledSwitch`, `PasswordInput`                        | Schalter mit Beschriftung, Passwortfeld mit Anzeigen/Verbergen                    |
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Leere Listen, zentrierte Ladeanzeige, Seitenkopf mit Aktionen                     |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Datum und Uhrzeit nach den Einstellungen des Benutzers                            |

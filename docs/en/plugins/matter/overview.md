@@ -27,6 +27,24 @@ Attraccess does not control devices yet: the profiles describe commands but noth
 An admin page under **Devices → Matter** in the sidebar, with tabs for devices, infrastructure (the sidecar connection
 settings, the fabric, its backups and recovery), Thread network, commissioning, health and software updates.
 
+## Matter terms in plain words
+
+The admin page explains these terms where they first appear, in one visible sentence. A **?** button next to it opens
+more detail; it works with a mouse, touch and the keyboard (Enter or Space).
+
+| Term                  | In plain words                                                                                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fabric                | The secure Matter network of your Attraccess installation: the devices that trust it and its keys. Each Matter app has its own fabric, and one device can belong to several at once.                                              |
+| Sidecar               | A small separate service that talks Matter to the devices on behalf of Attraccess. It must be on the same network as the devices and keeps the fabric's keys.                                                                     |
+| Commissioning         | Adding a Matter device to Attraccess, so Attraccess can control it. Attraccess checks the device, gives it the fabric's keys and reads which parts it has.                                                                        |
+| Setup code            | The QR code or 11 or 21 digit number that comes with a new device. It proves you have the device in hand. Attraccess uses it once and never saves it.                                                                             |
+| Sharing code          | A temporary code from another Matter app (Apple Home, Google Home, SmartThings, Home Assistant) for a device that app already controls. It works like a setup code for a few minutes. Matter also calls it a manual pairing code. |
+| Recovery key          | Encrypts the fabric backups. Keep it somewhere safe outside Attraccess: restoring a backup needs the key it was made with.                                                                                                        |
+| Part (endpoint)       | One device can have several parts that work on their own, for example the two sockets of a power strip. Attraccess switches or reads each part separately. In Matter a part is called an endpoint.                                |
+| Attestation           | The check of the device's certificate, to make sure it is a genuine, certified Matter device. A device that fails it can only be added with a development override.                                                               |
+| Reconciliation        | Compares the devices Attraccess knows with the devices the sidecar has and brings the list up to date. It never deletes a device.                                                                                                 |
+| Claimed and unclaimed | Claimed devices are used by your installation and can be used in flows. Unclaimed devices are in the fabric but not in use yet.                                                                                                   |
+
 ## In this section
 
 - [Architecture](plugins/matter/architecture.md): plugin plus sidecar, contract, errors and events

@@ -3,6 +3,7 @@ import { Card, Chip } from '@heroui/react';
 import type { ConnectionStatus, SupportedCombination } from './api';
 import { connectionSeverity, hintKey } from './connectionStatus';
 import { Fact } from './Fact';
+import { TermExplanation } from './glossary/TermExplanation';
 import { useMatterTranslations } from './i18n';
 
 /** The lowest Attraccess version of the first supported combination, e.g. `2.0.0` for `^2.0.0`. */
@@ -41,6 +42,7 @@ export function StatusCard({ status, canManage }: Readonly<{ status: ConnectionS
         <Card.Title>{t('status.title')}</Card.Title>
       </Card.Header>
       <Card.Content className="mt:flex mt:flex-col mt:gap-4">
+        <TermExplanation term="sidecar" className="mt:text-muted" />
         <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
           <Chip color={severity} variant="soft" data-cy="matter-state-chip">
             {t(`status.state.${status.state}`)}

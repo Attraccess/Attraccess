@@ -3,6 +3,7 @@ import { Button, Spinner } from '@heroui/react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Fact } from '../Fact';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { matterTabPath } from '../matterPaths';
 import { useMatterPermissions } from '../permissions';
@@ -92,6 +93,8 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
         <LifecycleChip state={node.lifecycleState} />
         {!removed && <NodeHealthChip node={node} />}
       </div>
+      {/* An unclaimed device says what that chip means before anyone opens the claim dialog. */}
+      {node.lifecycleState === 'unclaimed' && <TermExplanation term="claiming" className="mt:text-muted" />}
       {detail.error && (
         <StatusAlert status="warning" title={t('devices.refreshError')} data-cy="matter-device-refresh-error">
           {detail.error}
@@ -169,6 +172,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
       {!(removed && node.endpoints.length === 0) && (
         <section className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-endpoints">
           <h3 className="mt:text-lg mt:font-semibold">{t('devices.endpoint.title')}</h3>
+          <TermExplanation term="endpoint" className="mt:text-muted" />
           <EndpointTree
             endpoints={node.endpoints}
             bridgeName={name}

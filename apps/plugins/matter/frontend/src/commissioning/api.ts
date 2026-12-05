@@ -1,6 +1,6 @@
 // The commissioning REST API (`/api/matter/commissioning`). Setup codes travel only in POST bodies, and are never part
 // of a URL, a query or a cache key. Types mirror the backend views. Removal and sharing live in devices/api.ts.
-import type { LifecycleState, MatterNodeSummary } from '../devices/api';
+import type { LifecycleState, MatterNodeSummary, PrimaryProfile } from '../devices/api';
 import { matterRequest } from '../matterApi';
 
 export const SESSION_STEPS = [
@@ -24,6 +24,16 @@ export interface SessionFailure {
   existing?: { nodeRecordId: string | null; lifecycleState: LifecycleState | null; action: ExistingAction };
 }
 
+/** A part (endpoint) of the new device. The type fields are absent from an older backend. */
+export interface SessionEndpoint {
+  endpointId: number;
+  id: string;
+  displayName: string | null;
+  deviceTypes?: { deviceTypeId: number; revision: number }[];
+  profile?: PrimaryProfile;
+  parentEndpointId?: number | null;
+}
+
 export interface CommissioningSessionView {
   id: string;
   state: SessionState;
@@ -32,7 +42,7 @@ export interface CommissioningSessionView {
   attestation: { status: 'verified' | 'failed' | 'overridden'; findings: string[] } | null;
   overrideAvailable: boolean;
   nodeRecordId: string | null;
-  endpoints: { endpointId: number; id: string; displayName: string | null }[];
+  endpoints: SessionEndpoint[];
   finished: boolean;
   startedAt: string;
   updatedAt: string;

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSettings, ConnectionStatus } from './api';
 import { MatterPage } from './MatterPage';
 import { setMatterAuthData } from './permissions';
+import { actionButtons } from './test-utils/actionButtons';
 import { STATUS_POLL_MS } from './useMatterPage';
 
 const api = vi.hoisted(() => ({
@@ -124,6 +125,9 @@ describe('MatterPage', () => {
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     expect(screen.getByText('0.5.1-alpha.0')).toBeInTheDocument();
     expect(screen.getByText('0.18.0')).toBeInTheDocument();
+    // Explained once in the status card; the settings form below only has its "?" button.
+    expect(document.querySelectorAll('[data-cy="matter-term-sidecar-short"]')).toHaveLength(1);
+    expect(byCy('matter-term-sidecar-short')).toHaveTextContent('The sidecar is a small separate service');
   });
 
   it('never shows the token again: only "configured" and a replace action', async () => {
@@ -465,6 +469,15 @@ describe('MatterPage recovery', () => {
     expect(screen.queryByText('The status could not be loaded.')).not.toBeInTheDocument();
   });
 
+  it('explains the sidecar in the settings form when the status card is missing', async () => {
+    api.getStatus.mockRejectedValue(new Error('Failed to fetch'));
+    api.getSettings.mockResolvedValue(configured);
+    renderAt('/matter/infrastructure');
+    expect(await screen.findByText('The status could not be loaded.')).toBeInTheDocument();
+    await screen.findByLabelText(/Sidecar URL/);
+    expect(byCy('matter-settings')).toContainElement(byCy('matter-term-sidecar-short'));
+  });
+
   it('shows the settings form once the API is back after a failed first load', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     api.getStatus.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue(baseStatus);
@@ -490,7 +503,7 @@ describe('MatterPage permissions', () => {
     expect(api.getSettings).not.toHaveBeenCalled();
     expect(screen.queryByLabelText(/Sidecar URL/)).not.toBeInTheDocument();
     // No control at all on the tab: whatever a later change adds there must check manage too.
-    expect(within(byCy('matter-infrastructure-tab') as HTMLElement).queryAllByRole('button')).toHaveLength(0);
+    expect(actionButtons(byCy('matter-infrastructure-tab') as HTMLElement)).toHaveLength(0);
     expect(screen.queryByRole('button', { name: 'Retry now' })).not.toBeInTheDocument();
   });
 

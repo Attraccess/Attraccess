@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../en.json';
 import de from '../de.json';
 import { MatterApiError } from '../matterApi';
+import { actionButtons } from '../test-utils/actionButtons';
 import type { BackupView, FabricBackupStatus, RestoreValidation } from './api';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { FabricBackupSection } from './FabricBackupSection';
@@ -122,6 +123,12 @@ describe('FabricBackupSection status', () => {
     renderSection(healthy);
     expect(await screen.findByText('Initialized')).toBeInTheDocument();
     expect(screen.getByText('FAB-1')).toBeInTheDocument();
+    expect(document.querySelector('[data-cy=matter-term-fabric-short]')).toHaveTextContent(
+      'The fabric is the secure Matter network',
+    );
+    expect(document.querySelector('[data-cy=matter-term-recoveryKey-short]')).toHaveTextContent(
+      'The recovery key encrypts the fabric backups.',
+    );
     expect(screen.getByText('Last successful backup')).toBeInTheDocument();
     expect(screen.getByText('Next scheduled run')).toBeInTheDocument();
     expect(screen.getByText(/Daily · generation 3/)).toBeInTheDocument();
@@ -134,13 +141,13 @@ describe('FabricBackupSection status', () => {
     api.getFabricStatus.mockResolvedValue(recovery('fabric_changed'));
     const { unmount } = render(<FabricBackupSection canManage={false} />);
     expect((await screen.findAllByText('FAB-1')).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(actionButtons()).toHaveLength(0);
     unmount();
     for (const status of [healthy, uninitialized]) {
       api.getFabricStatus.mockResolvedValue(status);
       const view = render(<FabricBackupSection canManage={false} />);
       expect(await screen.findByText('Fabric')).toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(actionButtons()).toHaveLength(0);
       expect(view.container.querySelector(`[data-cy="matter-backup-download-${backup.id}"]`)).toBeNull();
       if (status === healthy) expect(screen.getByText(/Daily · generation 3/)).toBeInTheDocument();
       if (status === uninitialized) {

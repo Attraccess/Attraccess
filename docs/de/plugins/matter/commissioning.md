@@ -13,8 +13,8 @@ Diese Seite behandelt Geräte, die bereits in Ihrem Netzwerk sind (Ethernet oder
 
 1. **Gerät vorbereiten.** Einschalten, mit dem Netzwerk verbinden und, falls es schon einmal eingerichtet war, in den Kopplungsmodus versetzen oder bei seinem anderen Controller einen Freigabecode holen.
 2. **Code eingeben oder scannen.** Nutzen Sie eine der folgenden Eingabeformen und dann **Inbetriebnahme starten**.
-3. **Fortschritt.** Jeder Protokollschritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Sichere Kopplung mit dem Einrichtungscode** (PASE), **Gerät auslesen**, **Gerätezertifikat prüfen** (Attestierung), **Gerät zur Attraccess-Fabric hinzufügen**, **Sicher verbinden** (CASE) und **Endpunkte des Geräts auslesen**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.
-4. **Benennen und abschließen.** Vergeben Sie Name und Ort und optional Namen für die Endpunkte, dann **Speichern und abschließen**. Auch **Benennen überspringen** ist möglich; das Gerät ist bereits registriert.
+3. **Fortschritt.** Jeder Protokollschritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Sichere Kopplung mit dem Einrichtungscode** (PASE), **Gerät auslesen**, **Gerätezertifikat prüfen** (Attestierung), **Gerät zur Attraccess-Fabric hinzufügen**, **Sicher verbinden** (CASE) und **Teile des Geräts auslesen**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.
+4. **Benennen und abschließen.** Vergeben Sie Name und Ort und optional Namen für die Teile, dann **Speichern und abschließen**. Auch **Benennen überspringen** ist möglich; das Gerät ist bereits registriert.
 
 Das Gerät wird direkt als **übernommen** durch den Benutzer angelegt, der es in Betrieb genommen hat. Einen eigenen Übernahme-Schritt gibt es nicht. Ein Benutzer mit nur `matter.devices.commission` kann das Gerät in Schritt 4 trotzdem benennen.
 
@@ -69,6 +69,28 @@ Ein Versuch wird nie fortgesetzt. Startet der Sidecar oder das Plugin neu, brich
 Ein Node entsteht erst, wenn der Sidecar Erfolg meldet **und** das Plugin den Node beim Sidecar gelesen und ihn samt Endpunkten in einer Transaktion geschrieben hat. Gelingt das nicht, endet der Versuch als fehlgeschlagen, und das Gerät erscheint nach dem nächsten Abgleich als nicht übernommenes Gerät, nie als Duplikat.
 
 Jede Inbetriebnahme und jede Entfernung erhöht die Fabric-Generation, daher entsteht kurz darauf automatisch ein [Backup](plugins/matter/backup-restore.md).
+
+### Das Gerät benennen
+
+Der letzte Schritt, **Gerät benennen**, ist freiwillig; **Benennen überspringen** lässt das Gerät, wie es ist.
+
+- **Gerätename**: wie die Leute in Ihrem Space das Gerät nennen, zum Beispiel „Steckdose Lasercutter“. Er erscheint in
+  der Geräteliste, auf der Geräteseite und bei der Auswahl des Geräts in Flows.
+- **Ort**: wo das Gerät ist, damit man es findet, zum Beispiel „Werkstatt, linke Wand“. Wird auf der Geräteseite und in
+  der Geräteliste angezeigt.
+- **Teile benennen (optional)**: Ein Gerät kann mehrere Teile haben, die für sich arbeiten, zum Beispiel die zwei
+  Steckdosen einer Steckdosenleiste. Jedes Teil trägt seinen Alltagstyp und seine Nummer, etwa „Steckdose (Teil 1)“ und
+  „Steckdose (Teil 2)“. Ein Teil ohne Namen behält diese Bezeichnung.
+
+Die Bezeichnung kommt vom Matter-Gerätetyp des Teils (Licht, Steckdose, Türschloss, Kontaktsensor und so weiter). Ein
+Teil, das nur dem Gerät dient, wird danach benannt (etwa „Das Gerät selbst“ oder „Stromversorgung oder Akku“). Bei
+einem unbekannten Typ nimmt die Bezeichnung, was das Teil kann (sein Profil, etwa „Schalter“), dann „Über die Bridge
+angebundenes Gerät“ für ein Gerät hinter einer Bridge, sonst „Unbekannte Art von Teil“. Ein Teil wird nie nur über
+seine Nummer gezeigt.
+
+Teile, die nur dem Gerät dienen, werden nicht zum Benennen angeboten: das Gerät selbst (Root Node), der Aggregator einer
+Bridge, Software-Updates (OTA) und ein Teil, das nur die Stromversorgung meldet. Sie werden trotzdem registriert, und
+die Geräteseite erklärt sie. Bleibt nur ein Teil zum Benennen übrig, entfällt der Abschnitt: Der Gerätename deckt es ab.
 
 ## Attestierung
 

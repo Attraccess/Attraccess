@@ -4,6 +4,7 @@ import type { CommissioningSession } from '@attraccess/matter-contract';
 import type { PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import type { PLUGIN_FAILURE_CODES } from '../connection/audit';
 import type { LifecycleState } from '../devices/entities';
+import type { PrimaryProfile } from '../../shared/profiles';
 
 export type SessionState = 'pending' | 'running' | 'succeeded' | 'failed' | 'interrupted';
 export type SidecarStep = NonNullable<CommissioningSession['step']>;
@@ -18,7 +19,15 @@ export type SessionFailure = {
   existing?: { nodeRecordId: string | null; lifecycleState: LifecycleState | null; action: ExistingAction };
 };
 
-export type SessionEndpoint = { endpointId: number; id: string; displayName: string | null };
+export type SessionEndpoint = {
+  endpointId: number;
+  id: string;
+  displayName: string | null;
+  /** The Matter device types of the endpoint, so the naming step can say what the part is. */
+  deviceTypes: { deviceTypeId: number; revision: number }[];
+  profile: PrimaryProfile;
+  parentEndpointId: number | null;
+};
 
 export type Session = {
   id: string;

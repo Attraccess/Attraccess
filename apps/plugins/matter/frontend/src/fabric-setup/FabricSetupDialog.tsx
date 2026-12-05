@@ -11,6 +11,7 @@ import {
 import { fabricErrorKey } from '../fabric-backup/errors';
 import { RecoveryKeyModal } from '../fabric-backup/RecoveryKeyModal';
 import { RestoreWizard } from '../fabric-backup/RestoreWizard';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { FabricSetupChoice } from './FabricSetupChoice';
@@ -129,6 +130,7 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
       </ModalHeader>
       <ModalBody className="mt:flex mt:flex-col mt:gap-4">
         <div className="mt:flex mt:flex-col mt:gap-2 mt:text-sm" data-cy="matter-fabric-setup-explain">
+          <TermExplanation term="fabric" />
           <p>{t('fabricSetup.dialog.explain')}</p>
           <p>{t('fabricSetup.dialog.explainBackup')}</p>
         </div>

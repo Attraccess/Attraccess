@@ -13,4 +13,6 @@ export interface EndpointCardOptions {
   onRename: (endpointRef: string, changes: Partial<Metadata>) => Promise<unknown>;
   /** Each card reports the state it loaded, so Diagnostics shows its provenance without loading it again. */
   onStateLoaded: (endpointRef: string, state: EndpointStateResponse) => void;
+  /** The node has this one endpoint only: even a utility part then gets its rename form. */
+  soleEndpoint?: boolean;
 }

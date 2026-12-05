@@ -21,7 +21,7 @@ reload keep your place.
  │ ┌─────────────────────────────────────────────────────────────────────────────────┐   │
  │ │ Plug (7)   [Unclaimed] [Reachable]                                              │   │
  │ │ ⚠ Unclaimed device – cannot be used in flows until claimed.                     │   │
- │ │ Acme / Plug · Software 1.0.3 · 2 endpoints · last seen 12:01                    │   │
+ │ │ Acme / Plug · Software 1.0.3 · 2 parts · last seen 12:01                        │   │
  │ │ [Claim] [Archive] [Force remove] [Details]                                      │   │
  │ └─────────────────────────────────────────────────────────────────────────────────┘   │
  └───────────────────────────────────────────────────────────────────────────────────────┘
@@ -86,7 +86,7 @@ recovery**, or **Open Infrastructure** for users who may only read); it never of
 
 The list shows each device with its name (or product name and node ID), lifecycle state, its health (reachable,
 sleeping, stale, unreachable, faulted; a sleeping device is not shown as offline), vendor
-and product, software and hardware version, the number of endpoints and when it was last seen. **Show** filters by state;
+and product, software and hardware version, the number of parts and when it was last seen. **Show** filters by state;
 archived and removed devices are hidden unless you include them.
 
 Devices that need a decision come first and are explained:
@@ -114,13 +114,18 @@ starts one.
 
 - the identity the device reports: vendor, product, serial number, hardware and software version, attestation,
 - name, description and location, editable for a claimed device (at most 100, 500 and 100 characters),
-- the endpoints as a tree, each with its primary profile in plain words (such as "Door lock" or "Switch"), an editable
-  name, the bridge it sits behind and whether the bridge sees it, and its capabilities: every matched [standard
-  profile](plugins/matter/profiles.md) with its values and units, **Supported** or **Partially supported**, **Tested by
-  Attraccess** or **Not tested by Attraccess** (information only), **Stale** markers, why a value is unknown, counter
-  resets and wraps with the value before them, the period of periodic energy values, dimmer levels as a percentage, and
-  on switches the note that they are not a machine-safety authorization. There are no command buttons yet. Other current
-  state (such as a lock's) follows with **Current** or **Stale** markers and the time of the observation,
+- **Parts of this device**: the endpoints as a tree, with the same one-sentence explanation as the naming step. Each
+  part is titled by its name, or by its everyday type and number (such as "Socket (part 1)" or "Unknown kind of part
+  (part 3)"); a named part shows that type label beside the name. A chip adds the primary profile in plain words (such
+  as "Switch") when the type label does not already say it. Parts that only serve the device (the device itself, a
+  bridge's aggregator, software updates, power supply) carry a one-line explanation and no name field. If the device
+  has no other part, or the part already has a name, it has a name field in place of the explanation. Every other part
+  has an editable name. Each part shows the bridge it sits behind and whether the bridge sees it, and its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and units,
+  **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
+  only), **Stale** markers, why a value is unknown, counter resets and wraps with the value before them, the period of
+  periodic energy values, dimmer levels as a percentage, and on switches the note that they are not a machine-safety
+  authorization. There are no command buttons yet. Other current state (such as a lock's) follows with **Current** or
+  **Stale** markers and the time of the observation,
 - **Health**: the state and since when, the last sign of life, the report interval, how long the device may stay
   silent, its power-saving mode, an active fault, and a notice while events may have been missed,
 - a value found different after a period nobody observed the device carries **Changed while not observed**,
@@ -131,6 +136,15 @@ starts one.
 - a collapsed **Diagnostics** section with raw device types, cluster, attribute and command IDs, the capabilities and
   matched profiles (with what is missing) as JSON, the clusters no profile reads yet, and for each endpoint where every
   capability value came from. You never need it to use a device; it is meant for support.
+
+### Help texts
+
+Name, location and description fields say what they are for, with an example and where the value appears. The naming
+step, the device page and the claim dialog use the same texts. Matter terms (fabric, sidecar, commissioning, setup and
+sharing code, recovery key, part, attestation, reconciliation, claimed and unclaimed) carry a visible one-sentence
+explanation where they first appear, and a **?** button that opens more detail. The button opens on a click, a tap, or
+Enter or Space, and is named by its question (for example "What is a fabric?"). See
+[Matter terms in plain words](plugins/matter/overview.md#matter-terms-in-plain-words).
 
 ## Infrastructure
 

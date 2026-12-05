@@ -1,22 +1,14 @@
-import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { MatterEndpointView } from './api';
 import { ReachabilityChip } from './ReachabilityChip';
 
 /**
  * The bridge relation of an endpoint, from the data the sidecar reports: a bridged device says which bridge it sits
- * behind, what it reports itself as, and whether the bridge reaches it; an aggregator is the bridge itself. Full
- * compound semantics come with ATT-1007.
+ * behind, what it reports itself as, and whether the bridge reaches it. The aggregator (the bridge itself) needs nothing
+ * here: its card title and explanation already say it is the bridge. Full compound semantics come with ATT-1007.
  */
 export function BridgeInfo({ endpoint, bridgeName }: Readonly<{ endpoint: MatterEndpointView; bridgeName: string }>) {
   const { t } = useMatterTranslations();
-  if (endpoint.profile === 'bridge_aggregator') {
-    return (
-      <Chip variant="soft" color="accent" data-cy="matter-bridge-aggregator">
-        {t('devices.bridge.aggregator')}
-      </Chip>
-    );
-  }
   if (!endpoint.bridged) return null;
   const { nodeLabel, productName, vendorName } = endpoint.bridged;
   const reportedAs = nodeLabel ?? ([vendorName, productName].filter(Boolean).join(' ') || null);

@@ -13,8 +13,8 @@ Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.com
 
 1. **Prepare device.** Power it on, connect it to the network and, if it was set up before, put it into pairing mode or get a sharing code from its other controller.
 2. **Enter or scan code.** Use one of the input forms below, then **Start commissioning**.
-3. **Progress.** Each protocol step is listed with its live state: **Finding the device**, **Secure pairing with the setup code** (PASE), **Reading the device**, **Checking the device certificate** (attestation), **Adding the device to the Attraccess fabric**, **Connecting securely** (CASE) and **Reading the device's endpoints**. **Cancel** stops the attempt after a confirmation.
-4. **Name and finish.** Give the device a name and location and, if you like, names for its endpoints, then **Save and finish**. **Skip naming** is fine too; the device is already registered.
+3. **Progress.** Each protocol step is listed with its live state: **Finding the device**, **Secure pairing with the setup code** (PASE), **Reading the device**, **Checking the device certificate** (attestation), **Adding the device to the Attraccess fabric**, **Connecting securely** (CASE) and **Reading the device's parts**. **Cancel** stops the attempt after a confirmation.
+4. **Name and finish.** Give the device a name and location and, if you like, names for its parts, then **Save and finish**. **Skip naming** is fine too; the device is already registered.
 
 The device is created as **claimed** by the user who commissioned it. There is no separate claim step. A user with only `matter.devices.commission` can still name the device in step 4.
 
@@ -69,6 +69,27 @@ A commissioning attempt is never resumed. If the sidecar restarts, the plugin re
 A node is created only after the sidecar reports success **and** the plugin has read the node from the sidecar and written the node and its endpoints in one transaction. If the plugin cannot do that, the attempt ends as failed and the device shows up as an unclaimed device after the next reconciliation, never as a duplicate.
 
 Every commissioning and every removal raises the fabric generation, so a [backup](plugins/matter/backup-restore.md) is taken automatically a short time later.
+
+### Naming the device
+
+The last step, **Name the device**, is optional; **Skip naming** keeps the device as it is.
+
+- **Device name**: what people at your space call the device, for example "Laser cutter plug". It appears in the device
+  list, on the device page and when you pick the device in flows.
+- **Location**: where the device is, so people can find it, for example "Workshop, left wall". Shown on the device page
+  and in the device list.
+- **Name the parts (optional)**: one device can have several parts that work on their own, for example the two sockets
+  of a power strip. Each part is labelled with its everyday type and its number, such as "Socket (part 1)" and "Socket
+  (part 2)". A part without a name keeps that label.
+
+The label comes from the part's Matter device type (light, socket, door lock, contact sensor and so on). A part that
+only serves the device is named for that (such as "The device itself" or "Power supply or battery"). For an unknown
+type the label falls back to what the part can do (its profile, such as "Switch"), then to "Device connected through
+the bridge" for a bridged device, and else to "Unknown kind of part". A part is never shown by its number alone.
+
+Parts that only serve the device are not offered for naming: the device itself (root node), a bridge's aggregator,
+software updates (OTA) and a part that only reports the power supply. They are still registered, and the device page
+explains them. If only one part is left to name, the parts section is not shown: the device name covers it.
 
 ## Attestation
 
