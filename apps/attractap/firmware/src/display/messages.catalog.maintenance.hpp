@@ -20,6 +20,7 @@ inline constexpr Entry maintenanceCatalog[] = {
     {Message::ReportNotSent, "Meldung nicht gesendet", "Report not sent"},
     {Message::ReportNotSentAfterStop, "Meldung nicht gesendet. Bitte erneut melden.", "Report not sent. Please report it again."},
     {Message::SessionAlreadyEndedReportAgain, "Die Sitzung war schon beendet. Bitte erneut melden.", "The session had already ended. Please report it again."},
+    {Message::NothingEnded, "Nichts beendet", "Nothing ended"},
     {Message::SessionAlreadyEnded, "Die Sitzung war schon beendet.", "The session had already ended."},
     {Message::ReportNoLongerAllowed, "Hier können Sie kein Problem mehr melden.", "You can no longer report a problem here."},
 };

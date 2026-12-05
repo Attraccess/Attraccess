@@ -170,6 +170,8 @@ private:
     bool extendTargets(const API::ResourceBrief &resource) const;
     void handleExtend(uint32_t minutes, bool toMax);
     // Maintenance requests, application_maintenance.cpp
+    // The selected resource's row in the list, nullptr when it is not listed.
+    const API::ResourceBrief *selectedResourceBrief() const;
     // The selected resource, if the card holder has a session of their own on it.
     const API::ResourceBrief *ownSessionOfSelected() const;
     // The selected resource, if `usageId` names the card holder's own session on it.

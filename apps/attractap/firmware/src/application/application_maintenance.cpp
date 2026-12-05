@@ -6,14 +6,17 @@
 #include "../platform.hpp"
 
 #ifdef HAS_LVGL_DISPLAY
+const API::ResourceBrief *Application::selectedResourceBrief() const {
+  for (uint16_t i = 0; i < this->resourceList.count; ++i)
+    if (this->resourceList.items[i].id == this->selectedResourceId) return &this->resourceList.items[i];
+  return nullptr;
+}
+
 const API::ResourceBrief *Application::ownSessionOfSelected() const {
   // Only a list personalised for the card holder knows which session is theirs.
   if (this->cardAuthenticationData.username != this->resourceList.authenticatedUsername) return nullptr;
-  for (uint16_t i = 0; i < this->resourceList.count; ++i) {
-    const auto &resource = this->resourceList.items[i];
-    if (resource.id == this->selectedResourceId) return resource.hasOwnUsage ? &resource : nullptr;
-  }
-  return nullptr;
+  const auto *resource = this->selectedResourceBrief();
+  return resource && resource->hasOwnUsage ? resource : nullptr;
 }
 
 const API::ResourceBrief *Application::ownSessionToStop(uint32_t usageId) const {
@@ -23,21 +26,22 @@ const API::ResourceBrief *Application::ownSessionToStop(uint32_t usageId) const 
 }
 
 uint32_t Application::ownUsageIdOfSelected() const {
-  const bool personalized = this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
-  for (uint16_t i = 0; i < this->resourceList.count; ++i) {
-    const auto &resource = this->resourceList.items[i];
-    if (resource.id != this->selectedResourceId) continue;
-    if (!resource.isOwnedBy(this->cardAuthenticationData.username, personalized)) return 0;
-    return personalized ? resource.ownUsageId : resource.activeUsageId;
-  }
-  return 0;
+  const auto *resource = this->selectedResourceBrief();
+  if (!resource) return 0;
+  // The same rule as the details screen: a list without access data (an older server) names only the active session.
+  const bool personalized =
+      resource->accessKnown && this->cardAuthenticationData.username == this->resourceList.authenticatedUsername;
+  if (!resource->isOwnedBy(this->cardAuthenticationData.username, personalized)) return 0;
+  return personalized ? resource->ownUsageId : resource->activeUsageId;
 }
 
 void Application::showSessionAlreadyEnded(bool reasonTyped, bool returnToList) {
   // A typed reason must not vanish without a word; it stays the draft and is offered again.
+  this->beeper.errorBeep();
   this->showStatus(reasonTyped ? StatusScreen::warning(FirmwareI18n::Message::ReportNotSent,
                                                        FirmwareI18n::Message::SessionAlreadyEndedReportAgain)
-                               : StatusScreen::warning(FirmwareI18n::Message::SessionAlreadyEnded, FirmwareI18n::Text()),
+                               : StatusScreen::warning(FirmwareI18n::Message::NothingEnded,
+                                                       FirmwareI18n::Message::SessionAlreadyEnded),
                    returnToList);
 }
 
