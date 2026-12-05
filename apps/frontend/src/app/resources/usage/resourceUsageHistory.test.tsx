@@ -255,7 +255,34 @@ it('shows only door actions for doors and gates the all-users filter', () => {
   );
   expect(screen.getByText('Locked')).toBeInTheDocument();
   expect(screen.queryByRole('combobox')).toBeNull();
-  expect(screen.queryByRole('switch')).toBeNull();
+});
+it('offers "Sessions of" only with resources.update and ignores a shared all-users link without it', () => {
+  state.permitted = false;
+  render(
+    <MemoryRouter initialEntries={['/?history.users=all']}>
+      <ResourceUsageHistory resourceId={7} />
+    </MemoryRouter>,
+  );
+  expect(screen.queryByRole('button', { name: /Sessions of$/ })).toBeNull();
+  expect(state.query).toHaveBeenLastCalledWith(
+    { path: { resourceId: 7 }, query: { page: 1, limit: 5, userId: 3, sortBy: 'startTime', sortDirection: 'desc' } },
+    undefined,
+    { enabled: true },
+  );
+  cleanup();
+
+  state.permitted = true;
+  render(
+    <MemoryRouter initialEntries={['/?history.users=all']}>
+      <ResourceUsageHistory resourceId={7} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole('button', { name: /Sessions of$/ })).toHaveTextContent('All users');
+  expect(state.query).toHaveBeenLastCalledWith(
+    expect.objectContaining({ query: expect.objectContaining({ userId: undefined }) }),
+    undefined,
+    { enabled: true },
+  );
 });
 it('reports history loading errors', () => {
   state.error = new Error('Offline');

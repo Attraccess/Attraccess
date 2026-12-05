@@ -121,7 +121,7 @@ it.each(['card', 'flat'] as const)(
     );
     if (variant === 'flat') {
       // The compact list is not a table and keeps its switch; it sets the same filter.
-      fireEvent.click(screen.getByRole('switch', { name: 'Include past' }));
+      fireEvent.click(screen.getByRole('switch', { name: 'Show past maintenance' }));
     } else {
       expect(screen.queryByRole('switch')).toBeNull();
       await userEvent.click(screen.getByRole('button', { name: /Past maintenance$/ }));

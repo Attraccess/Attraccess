@@ -1,7 +1,7 @@
 {
   "title": "Maintenance",
   "filters": {
-    "includePast": "Include past",
+    "includePast": "Show past maintenance",
     "past": {
       "label": "Past maintenance",
       "hide": "Hide",

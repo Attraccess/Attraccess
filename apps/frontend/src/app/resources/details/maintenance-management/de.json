@@ -1,7 +1,7 @@
 {
   "title": "Wartungsarbeiten",
   "filters": {
-    "includePast": "Vergangene anzeigen",
+    "includePast": "Vergangene Wartungen anzeigen",
     "past": {
       "label": "Vergangene Wartungen",
       "hide": "Ausblenden",

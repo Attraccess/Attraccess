@@ -100,7 +100,7 @@ it('filters and searches groups and assigns a newly created group', async () => 
   vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
   mount();
   const choose = async (option: string) => {
-    await userEvent.click(screen.getByRole('button', { name: /Groups$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Assignment$/ }));
     await userEvent.click(await screen.findByRole('option', { name: option }));
   };
   await choose('Available · 1');

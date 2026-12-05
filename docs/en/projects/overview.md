@@ -14,7 +14,7 @@ A project in Attraccess is a way to:
 
 ## Project Overview
 
-The **Projects** page in the sidebar shows all projects you have access to in a table with their logo, name, description, owner and creation date. On small screens the description and owner columns are hidden. From here you can:
+The **Projects** page in the sidebar shows all projects you have access to in a table with their logo, name, description, owner and creation date. On narrower screens the description column is hidden, and on phones the owner column too. From here you can:
 
 - **Search** projects by name. The search ignores upper and lower case and finds the text anywhere in the name.
 - **Sort** by name or by creation date, ascending or descending, by clicking the column header. By default the table is sorted by name.

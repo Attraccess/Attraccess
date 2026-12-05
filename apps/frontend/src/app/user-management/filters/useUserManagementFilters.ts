@@ -6,7 +6,7 @@ export const FILTER_KEYS: FilterKey[] = ['role', 'emailVerified', 'ssoProvider']
 
 /**
  * Filter state of the user management page, shared by the page (query), the filter bar (editing filters) and the
- * user table (empty state, role assignment link). Search, sort and page are the table's URL state; a filter change
+ * user table (whether a filter is active, role assignment link). Search, sort and page are the table's URL state; a filter change
  * goes back to its first page.
  */
 export function useUserManagementFilters(): UserManagementFilters {
