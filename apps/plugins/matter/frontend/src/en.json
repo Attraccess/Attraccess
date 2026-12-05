@@ -1067,7 +1067,9 @@
         "contradicted": "contradicted by the device",
         "unconfirmed": "accepted, not confirmed",
         "uncertain": "outcome uncertain",
-        "sidecar_lost_after_acceptance": "sidecar lost after acceptance"
+        "sidecar_lost_after_acceptance": "sidecar lost after acceptance",
+        "lateMatches": "a later report showed the requested value",
+        "lateDiffers": "a later report showed another value"
       },
       "loading": "Loading history"
     },

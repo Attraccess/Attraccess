@@ -38,7 +38,11 @@ export function historyText(t: TFunction, exists: TExists, entry: HistoryEntry):
     'operationError',
     typeof details.operationError === 'number' ? details.operationError : 0,
   );
-  if (typeof details.outcome === 'string') values.outcome = labelled(t, exists, 'commandOutcome', details.outcome);
+  if (typeof details.outcome === 'string') {
+    // A late report repeats the command's result in its entry: it says what arrived afterwards instead.
+    const late = details.matchesRequested ? 'lateMatches' : 'lateDiffers';
+    values.outcome = labelled(t, exists, 'commandOutcome', details.lateReport ? late : details.outcome);
+  }
   if (typeof details.transition === 'string') values.transition = t(`devices.history.transition.${details.transition}`);
   if (typeof details.change === 'string') values.change = t(`devices.history.change.${details.change}`);
   if (typeof details.trigger === 'string') values.trigger = t(`devices.history.trigger.${details.trigger}`);

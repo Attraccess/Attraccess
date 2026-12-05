@@ -1067,7 +1067,9 @@
         "contradicted": "vom Gerät widersprochen",
         "unconfirmed": "angenommen, nicht bestätigt",
         "uncertain": "Ergebnis ungewiss",
-        "sidecar_lost_after_acceptance": "Sidecar nach Annahme verloren"
+        "sidecar_lost_after_acceptance": "Sidecar nach Annahme verloren",
+        "lateMatches": "spätere Meldung zeigte den angeforderten Wert",
+        "lateDiffers": "spätere Meldung zeigte einen anderen Wert"
       },
       "loading": "Verlauf wird geladen"
     },
