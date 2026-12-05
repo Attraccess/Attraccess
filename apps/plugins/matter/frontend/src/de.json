@@ -1064,7 +1064,7 @@
         "rejected": "vom Gerät abgelehnt",
         "failed": "fehlgeschlagen",
         "not_sent": "nicht gesendet",
-        "contradicted": "vom Gerät widersprochen",
+        "contradicted": "Gerät meldet einen anderen Wert",
         "unconfirmed": "angenommen, nicht bestätigt",
         "uncertain": "Ergebnis ungewiss",
         "sidecar_lost_after_acceptance": "Sidecar nach Annahme verloren",
