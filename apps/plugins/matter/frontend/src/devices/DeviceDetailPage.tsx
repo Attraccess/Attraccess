@@ -179,9 +179,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
         <section className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-endpoints">
           <h3 className="mt:text-lg mt:font-semibold">{t('devices.endpoint.title')}</h3>
           <TermExplanation term="endpoint" className="mt:text-muted" />
-          {testControls && hasCommands && (
-            <TestControlsLock unlocked={unlocked} onChange={setUnlocked} />
-          )}
+          {testControls && hasCommands && <TestControlsLock unlocked={unlocked} onChange={setUnlocked} />}
           <EndpointTree
             endpoints={node.endpoints}
             bridgeName={name}

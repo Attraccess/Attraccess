@@ -206,6 +206,8 @@ describe('Matter test controls', () => {
       confirm: true,
     });
     expect(await screen.findByTestId('matter-command-outcome')).toHaveTextContent('Confirmed');
+    // Announced by screen readers.
+    expect(screen.getByTestId('matter-command-outcome').closest('[role="status"]')).not.toBeNull();
     // A command the device cannot take stays disabled, with the reason in plain words.
     expect(screen.getByTestId('matter-command-toggle')).toBeDisabled();
     expect(screen.getByTestId('matter-command-unavailable')).toHaveTextContent('not reachable');

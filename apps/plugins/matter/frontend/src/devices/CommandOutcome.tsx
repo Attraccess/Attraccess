@@ -30,13 +30,6 @@ export function CommandOutcome({
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const { view, failure, unanswered, sending } = runner;
-  if (sending !== null) {
-    return (
-      <p className="mt:text-sm mt:text-muted" role="status" data-cy="matter-command-sending">
-        {t('devices.commands.pending.requested')}
-      </p>
-    );
-  }
   // The permission guard answers 403 without a refusal code.
   const refusalText = () =>
     statusOf(failure) === 403 && codeOf(failure) === null
@@ -44,7 +37,7 @@ export function CommandOutcome({
       : errorText(failure, (code) => `devices.commands.refusal.${code}`);
   const sent = commands.find((command) => command.id === view?.command);
   const name = sent ? t(sent.labelKey) : (view?.command ?? '');
-  return (
+  const outcome = (
     <>
       {failure !== null && (
         <div data-cy="matter-command-failure">
@@ -74,5 +67,17 @@ export function CommandOutcome({
         </div>
       )}
     </>
+  );
+  // Always rendered: a screen reader announces what changes inside a live region, not a region that appears with it.
+  return (
+    <div role="status" className="mt:flex mt:flex-col mt:gap-2 mt:empty:-mt-2">
+      {sending !== null ? (
+        <p className="mt:text-sm mt:text-muted" data-cy="matter-command-sending">
+          {t('devices.commands.pending.requested')}
+        </p>
+      ) : (
+        (view || failure !== null) && outcome
+      )}
+    </div>
   );
 }
