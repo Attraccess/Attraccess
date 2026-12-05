@@ -657,13 +657,19 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
     assert(lockscreenShows("Reserviert - einfach") && !lockscreenShows("Verfügbar"));
     closeLockscreen();
     pushRow(1, R"({"t":"badge","text":"Frei bis 14:00","tone":"success"})");
-    // Unavailable (unhealthy) wins like on the list row.
+    // Out of order (unhealthy) wins like on the list row.
     healthy = false; list(false);
     openLockscreen();
-    assert(lockscreenShows("Nicht betriebsbereit") && !label(lv_screen_active(), "Frei bis 14:00"));
+    assert(lockscreenShows("Außer Betrieb") && !label(lv_screen_active(), "Frei bis 14:00"));
     closeLockscreen();
-    assert(label(lv_screen_active(), "Nicht betriebsbereit") && !label(lv_screen_active(), "Frei bis 14:00"));
+    assert(label(lv_screen_active(), "Außer Betrieb") && !label(lv_screen_active(), "Frei bis 14:00"));
     healthy = true; list(false);
+    // The status the server sends wins over the facts sent with it: one rule for the web, SCADA and the reader.
+    serverStatus = "out_of_order"; list(false);
+    assert(label(lv_screen_active(), "Außer Betrieb") && !label(lv_screen_active(), "Frei bis 14:00"));
+    serverStatus = "maintenance"; active = true; list(false);
+    assert(label(lv_screen_active(), "In Wartung") && !label(lv_screen_active(), "Frei bis 14:00"));
+    serverStatus.clear(); active = false; list(false);
     // Several parallel sessions: the occupancy caption wins (here the count caption: this list sends no session
     // names), a free machine shows the plugin status.
     parallelLimit = 2; parallelActive = 2; active = true; list(false);

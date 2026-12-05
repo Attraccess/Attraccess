@@ -21,7 +21,7 @@ Klicken Sie auf eine Ressource, um die Detailseite zu öffnen. Hier sehen Sie:
 
 - **Beschreibung** – Was die Ressource ist und wie sie genutzt wird
 - **Dokumentation** – Bedienungsanleitung oder Links zu externer Dokumentation
-- **Status** – Ob die Ressource verfügbar, in Benutzung (bei gemeinsam genutzten Maschinen **In Benutzung k/N**), voll oder in Wartung ist
+- **Status** – Ob die Ressource verfügbar, in Benutzung (bei gemeinsam genutzten Maschinen **In Benutzung k/N**), voll, in Wartung oder außer Betrieb ist (ein angeschlossenes Gerät oder eine Prüfung meldet ein Problem)
 - **Einweisungsstatus** – Ob Sie für diese Ressource eingewiesen wurden
 
 <!-- TODO: Screenshot der Ressourcen-Detailseite -->

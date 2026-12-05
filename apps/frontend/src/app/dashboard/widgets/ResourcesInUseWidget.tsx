@@ -25,7 +25,7 @@ const REFRESH_INTERVAL_MS = 30_000;
 /** One busy resource: its name, the user when the API shares who it is, and how long it has been running. */
 function InUseRow({ resource }: Readonly<{ resource: Resource }>) {
   const queryClient = useQueryClient();
-  // The in-use list carries no session details; the active session read does, shared with the status chips.
+  // The in-use list carries no session details; the active session read does.
   const { data: activeSession } = useResourceUsageGetActiveSession({ path: { resourceId: resource.id } });
   // Ends of sessions elsewhere (another tab, the reader) refresh the list at once.
   useLiveUpdates({

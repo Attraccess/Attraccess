@@ -4,6 +4,7 @@
     "inUseCount": "In use {{count}}/{{max}}",
     "full": "Full",
     "available": "Available",
-    "maintenance": "In Maintenance"
+    "maintenance": "In Maintenance",
+    "outOfOrder": "Out of Order"
   }
 }

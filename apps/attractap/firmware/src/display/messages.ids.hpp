@@ -76,7 +76,7 @@ enum class Message {
     PleaseContinueAtThePaymentTerminal,
     TapNfcCardOrOpenAResource,
     IntroductionRequired,
-    Unavailable,
+    OutOfOrder,
     Available,
     UnderMaintenance,
     RegisterNewCard,

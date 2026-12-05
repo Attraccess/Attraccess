@@ -21,7 +21,7 @@ Click on a resource to open its detail page. Here you can see:
 
 - **Description** – What the resource is and how to use it
 - **Documentation** – Operating instructions or links to external documentation
-- **Status** – Whether the resource is available, in use (on shared machines **In use k/N**), full, or under maintenance
+- **Status** – Whether the resource is available, in use (on shared machines **In use k/N**), full, under maintenance, or out of order (a connected device or check reports a problem)
 - **Introduction status** – Whether you have been introduced to this resource
 
 <!-- TODO: Screenshot of resource detail page -->

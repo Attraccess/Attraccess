@@ -4,6 +4,7 @@ import {
   type ScadaCategory,
   type ScadaMetricType,
 } from '@attraccess/application-models';
+import type { ResourceStatus } from '../../resources/status/resource-status';
 
 /**
  * The metric catalogue of the SCADA feed. Names and types are a public contract that SCADA projects are built on:
@@ -120,5 +121,9 @@ export const SCADA_CATALOGUE: Record<'node' | 'resource' | 'reader', Record<stri
   reader: READER_METRICS,
 };
 
-export const RESOURCE_STATUS_CODES = { free: 0, in_use: 1, out_of_order: 2, maintenance: 3 } as const;
-export type ScadaResourceStatus = keyof typeof RESOURCE_STATUS_CODES;
+/** Published feed contract: the values and codes never change. */
+export const RESOURCE_STATUS_CODES = { free: 0, in_use: 1, out_of_order: 2, maintenance: 3 } as const satisfies Record<
+  ResourceStatus,
+  number
+>;
+export type ScadaResourceStatus = ResourceStatus;

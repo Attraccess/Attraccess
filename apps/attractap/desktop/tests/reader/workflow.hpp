@@ -43,6 +43,8 @@ struct ReaderWorkflow
     bool active = false, supervised = false;
     // The Lasercutter's health and parallel sessions (limit 1: one session at a time).
     bool healthy = true;
+    // The `status` the server sends for the first resource; empty sends none (an older server).
+    std::string serverStatus;
     unsigned parallelLimit = 1, parallelActive = 0;
     uint32_t activeUsageId = 99;
     // Who holds the Lasercutter's active session (empty: the signed-in user), whether others may
@@ -134,6 +136,7 @@ struct ReaderWorkflow
             if (id == 1) r["description"] = longDescription;
             r["type"] = id == 3 ? "door" : "machine";
             r["isHealthy"] = id != 1 || healthy;
+            if (id == 1 && !serverStatus.empty()) r["status"] = serverStatus;
             if (id == 1 && parallelLimit > 1) { r["maxParallelSessions"] = parallelLimit; r["activeSessionCount"] = parallelActive; }
             if (signedIn) { r["hasIntroduction"] = id != 2; r["requiresSupervisor"] = id == 1 && supervised; }
             if (id == 1) r["allowTakeOver"] = allowTakeOver;
