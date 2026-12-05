@@ -18,7 +18,9 @@ describe('WAGO command form', () => {
     }),
   } as WagoConfigurationRevision;
   const appliedRevision = jest.fn();
-  const findNodes = jest.fn().mockResolvedValue([flowNode({ id: 'other-node', resourceId: 7 })]);
+  const findNodes = jest
+    .fn()
+    .mockResolvedValue([flowNode({ id: 'other-node', resourceId: 7, flowId: 3, flowName: 'Main flow' })]);
   const storage = createWagoTestStorage();
   const spy = spyOnWagoStorage(storage);
   const draftLookup = spy.spied.configurationDrafts.findOne;

@@ -43,7 +43,7 @@ A resource can have any number of flows, for example one for the power supply an
 - On a start, stop, takeover or door action, all turned-on flows of the resource (and all turned-on global flows) run at the same time and in the same run. A node with failure behavior **Fail flow** in any of them aborts the start or stop.
 - A flow that is **turned off never runs**. Its buttons are not shown to users or on readers, its heartbeat and no-activity nodes are skipped, and incoming MQTT messages do not start it. A run that is in progress when you turn it off finishes.
 - Nodes are connected within one flow only. Flows exchange values through [variables](flows/payloads-variables-templates.md#persistent-flow-variables).
-- [Meters](resources/metering/overview.md) are read from all flows of the resource, so turning a flow off does not archive or change them. But its metering nodes do not run: if the only start or collection branch of a meter is in a turned-off flow, a requested reading is never reported.
+- [Meters](flows/energy-metering.md) are read from all flows of the resource, so turning a flow off does not archive or change them. But its metering nodes do not run: if the only start or collection branch of a meter is in a turned-off flow, a requested reading is never reported.
 
 Flows that existed before resources could have several of them are in one flow named **Main flow**, turned on.
 

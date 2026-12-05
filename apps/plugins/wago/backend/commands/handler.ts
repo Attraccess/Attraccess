@@ -216,10 +216,11 @@ export class WagoCommandHandler {
     });
     // A flow is named for the reader; the id is only the fallback.
     return nodes.map((node) => {
-      const flow = `flow ${node.flowName ? JSON.stringify(node.flowName) : node.flowId}`;
-      return node.resourceId === null
-        ? `global ${flow} / node ${node.id}`
-        : `resource ${node.resourceId} / ${flow} / node ${node.id}`;
+      const flow = node.flowName ? JSON.stringify(node.flowName) : node.flowId;
+      if (node.resourceId === null) return `global flow ${flow} / node ${node.id}`;
+      // A host without several flows per resource names no flow for a resource's nodes.
+      const owner = flow === null ? `resource ${node.resourceId}` : `resource ${node.resourceId} / flow ${flow}`;
+      return `${owner} / node ${node.id}`;
     });
   }
 
