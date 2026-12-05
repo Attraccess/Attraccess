@@ -1,5 +1,6 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useMatterTranslations } from '../i18n';
+import { codeOf, statusOf } from '../matterApi';
 import { useMatterErrorText } from '../useMatterErrorText';
 import type { CommandAvailability, CommandOutcomeView, CommandResultCode } from '../../../shared/profiles';
 import type { CommandRunner } from './useCommandRunner';
@@ -36,6 +37,11 @@ export function CommandOutcome({
       </p>
     );
   }
+  // The permission guard answers 403 without a refusal code.
+  const refusalText = () =>
+    statusOf(failure) === 403 && codeOf(failure) === null
+      ? t('devices.commands.refusal.permission_denied')
+      : errorText(failure, (code) => `devices.commands.refusal.${code}`);
   const sent = commands.find((command) => command.id === view?.command);
   const name = sent ? t(sent.labelKey) : (view?.command ?? '');
   return (
@@ -44,11 +50,7 @@ export function CommandOutcome({
         <div data-cy="matter-command-failure">
           <StatusAlert
             status={unanswered ? 'warning' : 'danger'}
-            title={
-              unanswered
-                ? t('devices.commands.unanswered')
-                : errorText(failure, (code) => `devices.commands.refusal.${code}`)
-            }
+            title={unanswered ? t('devices.commands.unanswered') : refusalText()}
           />
         </div>
       )}

@@ -330,6 +330,17 @@ describe('Matter test controls', () => {
     expect(screen.getByTestId('matter-command-failure')).toBeInTheDocument();
   }, 20_000);
 
+  it('say that the permission is missing when the server answers 403 without a code', async () => {
+    const user = userEvent.setup();
+    commands.executeCommand.mockRejectedValue(new MatterApiError('Insufficient permissions', 403, null));
+    await open();
+    await unlock(user);
+    await user.click(screen.getByTestId('matter-command-off'));
+    expect(await screen.findByTestId('matter-command-failure')).toHaveTextContent(
+      'not allowed to send direct commands',
+    );
+  });
+
   it('show a refusal in plain words', async () => {
     const user = userEvent.setup();
     commands.executeCommand.mockRejectedValue(new MatterApiError('x', 409, 'device_stale'));
