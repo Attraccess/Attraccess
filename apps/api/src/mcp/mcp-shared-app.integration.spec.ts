@@ -5,8 +5,8 @@ import { describeMcpOAuthConsentChoice } from './mcp-oauth-consent-choice.suite.
 
 /**
  * Booting the application costs a test file far more than these suites' tests do, so they share one. Each suite makes
- * its own users and tokens and puts back any setting it changes. A suite that needs another deployment (see
- * `mcp-lan.integration.spec.ts`) keeps its own spec file.
+ * its own users and tokens and switches off any restriction it turns on; the other values of a changed setting stay. A
+ * suite that needs another deployment (see `mcp-lan.integration.spec.ts`) keeps its own spec file.
  */
 describe('MCP on one shared application', () => {
   let t: McpTestApp;
