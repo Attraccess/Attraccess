@@ -13,8 +13,8 @@ Diese Seite behandelt Geräte, die bereits in Ihrem Netzwerk sind (Ethernet oder
 
 1. **Gerät vorbereiten.** Einschalten, mit dem Netzwerk verbinden und, falls es schon einmal eingerichtet war, in den Kopplungsmodus versetzen oder bei seinem anderen Controller einen Freigabecode holen.
 2. **Code eingeben oder scannen.** Nutzen Sie eine der folgenden Eingabeformen und dann **Inbetriebnahme starten**.
-3. **Fortschritt.** Jeder Protokollschritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Sichere Kopplung mit dem Einrichtungscode** (PASE), **Gerät auslesen**, **Gerätezertifikat prüfen** (Attestierung), **Gerät zur Attraccess-Fabric hinzufügen**, **Sicher verbinden** (CASE) und **Endpunkte des Geräts auslesen**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.
-4. **Benennen und abschließen.** Vergeben Sie Name und Ort und optional Namen für die Endpunkte, dann **Speichern und abschließen**. Auch **Benennen überspringen** ist möglich; das Gerät ist bereits registriert.
+3. **Fortschritt.** Jeder Protokollschritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Sichere Kopplung mit dem Einrichtungscode** (PASE), **Gerät auslesen**, **Gerätezertifikat prüfen** (Attestierung), **Gerät zur Attraccess-Fabric hinzufügen**, **Sicher verbinden** (CASE) und **Teile des Geräts auslesen**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.
+4. **Benennen und abschließen.** Vergeben Sie Name und Ort und optional Namen für die Teile, dann **Speichern und abschließen**. Auch **Benennen überspringen** ist möglich; das Gerät ist bereits registriert.
 
 Das Gerät wird direkt als **übernommen** durch den Benutzer angelegt, der es in Betrieb genommen hat. Einen eigenen Übernahme-Schritt gibt es nicht. Ein Benutzer mit nur `matter.devices.commission` kann das Gerät in Schritt 4 trotzdem benennen.
 
@@ -83,8 +83,9 @@ Der letzte Schritt, **Gerät benennen**, ist freiwillig; **Benennen überspringe
   „Steckdose (Teil 2)“. Ein Teil ohne Namen behält diese Bezeichnung.
 
 Die Bezeichnung kommt vom Matter-Gerätetyp des Teils (Licht, Steckdose, Türschloss, Kontaktsensor und so weiter). Bei
-einem unbekannten Typ nimmt sie, was das Teil kann (sein Profil, etwa „Schalter“), sonst „Unbekannte Art von Teil“.
-Ein Teil wird nie nur über seine Nummer gezeigt.
+einem unbekannten Typ nimmt sie, was das Teil kann (sein Profil, etwa „Schalter“ oder „Batterie“), dann einen Typ, der
+nur sagt, dass das Teil dem Gerät dient oder hinter einer Bridge sitzt (etwa „Stromversorgung oder Akku“), sonst
+„Unbekannte Art von Teil“. Ein Teil wird nie nur über seine Nummer gezeigt.
 
 Teile, die nur dem Gerät dienen, werden nicht zum Benennen angeboten: das Gerät selbst (Root Node), der Aggregator einer
 Bridge, Software-Updates (OTA) und ein Teil, das nur die Stromversorgung meldet. Sie werden trotzdem registriert, und

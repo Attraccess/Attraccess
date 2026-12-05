@@ -21,7 +21,7 @@ Zurück- und Vor-Schaltflächen des Browsers und ein Neuladen behalten Ihre Posi
  │ ┌────────────────────────────────────────────────────────────────────────────────────────┐   │
  │ │ Plug (7)   [Nicht übernommen] [Erreichbar]                                             │   │
  │ │ ⚠ Nicht übernommenes Gerät – in Flows erst nach Übernahme nutzbar.                     │   │
- │ │ Acme / Plug · Software 1.0.3 · 2 Endpunkte · zuletzt gesehen 12:01                     │   │
+ │ │ Acme / Plug · Software 1.0.3 · 2 Teile · zuletzt gesehen 12:01                         │   │
  │ │ [Übernehmen] [Archivieren] [Entfernen erzwingen] [Details]                             │   │
  │ └────────────────────────────────────────────────────────────────────────────────────────┘   │
  └──────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -93,7 +93,7 @@ Wiederherstellung auf der Infrastruktur (**Wiederherstellung öffnen**, für Ben
 
 Die Liste zeigt jedes Gerät mit Name (oder Produktname und Node-ID), Lebenszyklus-Zustand, Zustand (erreichbar, schläft,
 veraltet, nicht erreichbar, Störung; ein schlafendes Gerät erscheint nicht als offline), Hersteller und
-Produkt, Software- und Hardwareversion, Anzahl der Endpunkte und dem Zeitpunkt, zu dem es zuletzt gesehen wurde.
+Produkt, Software- und Hardwareversion, Anzahl der Teile und dem Zeitpunkt, zu dem es zuletzt gesehen wurde.
 **Anzeigen** filtert nach Zustand; archivierte und entfernte Geräte sind ausgeblendet, solange Sie sie nicht einbeziehen.
 
 Geräte, die eine Entscheidung brauchen, stehen zuerst und werden erklärt:

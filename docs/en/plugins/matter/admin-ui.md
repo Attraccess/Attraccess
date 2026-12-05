@@ -21,7 +21,7 @@ reload keep your place.
  │ ┌─────────────────────────────────────────────────────────────────────────────────┐   │
  │ │ Plug (7)   [Unclaimed] [Reachable]                                              │   │
  │ │ ⚠ Unclaimed device – cannot be used in flows until claimed.                     │   │
- │ │ Acme / Plug · Software 1.0.3 · 2 endpoints · last seen 12:01                    │   │
+ │ │ Acme / Plug · Software 1.0.3 · 2 parts · last seen 12:01                        │   │
  │ │ [Claim] [Archive] [Force remove] [Details]                                      │   │
  │ └─────────────────────────────────────────────────────────────────────────────────┘   │
  └───────────────────────────────────────────────────────────────────────────────────────┘
@@ -86,7 +86,7 @@ recovery**, or **Open Infrastructure** for users who may only read); it never of
 
 The list shows each device with its name (or product name and node ID), lifecycle state, its health (reachable,
 sleeping, stale, unreachable, faulted; a sleeping device is not shown as offline), vendor
-and product, software and hardware version, the number of endpoints and when it was last seen. **Show** filters by state;
+and product, software and hardware version, the number of parts and when it was last seen. **Show** filters by state;
 archived and removed devices are hidden unless you include them.
 
 Devices that need a decision come first and are explained:

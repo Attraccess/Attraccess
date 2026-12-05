@@ -13,8 +13,8 @@ Open **Devices → Matter → Commissioning**. The tab needs `matter.devices.com
 
 1. **Prepare device.** Power it on, connect it to the network and, if it was set up before, put it into pairing mode or get a sharing code from its other controller.
 2. **Enter or scan code.** Use one of the input forms below, then **Start commissioning**.
-3. **Progress.** Each protocol step is listed with its live state: **Finding the device**, **Secure pairing with the setup code** (PASE), **Reading the device**, **Checking the device certificate** (attestation), **Adding the device to the Attraccess fabric**, **Connecting securely** (CASE) and **Reading the device's endpoints**. **Cancel** stops the attempt after a confirmation.
-4. **Name and finish.** Give the device a name and location and, if you like, names for its endpoints, then **Save and finish**. **Skip naming** is fine too; the device is already registered.
+3. **Progress.** Each protocol step is listed with its live state: **Finding the device**, **Secure pairing with the setup code** (PASE), **Reading the device**, **Checking the device certificate** (attestation), **Adding the device to the Attraccess fabric**, **Connecting securely** (CASE) and **Reading the device's parts**. **Cancel** stops the attempt after a confirmation.
+4. **Name and finish.** Give the device a name and location and, if you like, names for its parts, then **Save and finish**. **Skip naming** is fine too; the device is already registered.
 
 The device is created as **claimed** by the user who commissioned it. There is no separate claim step. A user with only `matter.devices.commission` can still name the device in step 4.
 
@@ -83,8 +83,9 @@ The last step, **Name the device**, is optional; **Skip naming** keeps the devic
   (part 2)". A part without a name keeps that label.
 
 The label comes from the part's Matter device type (light, socket, door lock, contact sensor and so on). For an unknown
-type it falls back to what the part can do (its profile, such as "Switch"), and else to "Unknown kind of part". A part
-is never shown by its number alone.
+type it falls back to what the part can do (its profile, such as "Switch" or "Battery"), then to a type that only says
+the part serves the device or sits behind a bridge (such as "Power supply or battery"), and else to "Unknown kind of
+part". A part is never shown by its number alone.
 
 Parts that only serve the device are not offered for naming: the device itself (root node), a bridge's aggregator,
 software updates (OTA) and a part that only reports the power supply. They are still registered, and the device page
