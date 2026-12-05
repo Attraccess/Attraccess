@@ -3,16 +3,30 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { UsageNotesDrawer } from './drawer';
 vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+const findOneProject = vi.hoisted(() => vi.fn());
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useFindManyProjects: () => ({
-    data: {
-      data: [
-        { id: 7, name: 'Workshop' },
-        { id: 8, name: 'Research' },
-      ],
-    },
+  // Like the real hooks, nothing is loaded while the picker is closed.
+  useFindManyProjectsInfinite: (_client: unknown, _key: unknown, options?: { enabled?: boolean }) => ({
+    data: options?.enabled
+      ? {
+          pages: [
+            {
+              data: [
+                { id: 8, name: 'Research' },
+                { id: 7, name: 'Workshop' },
+              ],
+              nextPage: null,
+            },
+          ],
+        }
+      : undefined,
+    hasNextPage: false,
   }),
+  useFindOneProject: (client: unknown, _key: unknown, options?: { enabled?: boolean }) => {
+    if (options?.enabled) findOneProject(client);
+    return { data: undefined };
+  },
 }));
 afterEach(cleanup);
 const session = {
@@ -41,6 +55,8 @@ it('lets owners reassign completed sessions and forwards close', async () => {
     />,
   );
   expect(screen.getByText('Machine running time during this session')).toBeTruthy();
+  // The closed picker names the session's project without asking the server for it.
+  expect(findOneProject).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: /Workshop/ }));
   fireEvent.click(await screen.findByRole('option', { name: 'Research' }));
   expect(change).toHaveBeenCalledWith(session, 8);

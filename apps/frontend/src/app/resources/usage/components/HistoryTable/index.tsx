@@ -60,6 +60,7 @@ export const ProjectAssignmentCell = ({
       <ProjectsSelect
         value={projectId ?? undefined}
         onChange={onChange}
+        selectedProject={session.project}
         placeholder={placeholder}
         includeUnassignedOption
         unassignedLabel={unassignedLabel}

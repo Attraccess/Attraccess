@@ -1,0 +1,11 @@
+{
+  "field": "Project",
+  "unassigned": "Unassigned",
+  "search": "Search projects",
+  "loading": "Loading projects…",
+  "loadingMore": "Loading more projects…",
+  "empty": "No projects found",
+  "loadError": "The projects could not be loaded.",
+  "retry": "Try again",
+  "suggestions": "Suggestions"
+}
