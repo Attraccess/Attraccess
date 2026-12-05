@@ -171,7 +171,8 @@ export class UsageSessionRecords {
 
     const projectId = project?.id ?? null;
     const updated = await this.sessionStore.assignProject(usage.id, projectId);
-    // The event of a reassigned running session: open resource pages refetch, readers and SCADA refresh the resource.
+    // The same event as a reassigned running session: open resource pages refetch, readers and SCADA refresh the
+    // resource.
     this.events?.emit(
       ResourceUsageProjectReassignedEvent.EVENT_NAME,
       new ResourceUsageProjectReassignedEvent(
