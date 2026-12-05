@@ -255,10 +255,12 @@ Plugin-Lizenzunterstützung sind, ignorieren den Block. Setzen Sie bei npm-Plugi
 die ihn durchsetzt; der Host prüft diesen Bereich bei der Installation. Das `attraccessVersion` eines ZIP-Plugins wird
 nicht mit der Host-Version verglichen, ein alter Host lädt ein ZIP-Plugin daher ohne die Sperre.
 
-Speichert eine Administratorin oder ein Administrator einen anderen, gültigen Lizenzschlüssel oder entfernt den
-Schlüssel, prüft der Host die Plugins erneut. Er startet genau dann automatisch neu, wenn sich dadurch ändert, ob mindestens ein geschütztes Plugin
-geladen wird. Ein ungültiger, abgelaufener oder nicht prüfbarer Schlüssel startet nie neu, weil der Host damit nicht
-starten würde. Es gibt keine periodische Prüfung: Eine abgelaufene Lizenz fällt beim nächsten Start auf.
+Die Lizenz ergibt sich aus allen gespeicherten Lizenzschlüsseln zusammen. Fügt eine Administratorin oder ein
+Administrator einen Schlüssel hinzu oder entfernt einen, prüft der Host die Plugins erneut. Er startet genau dann
+automatisch neu, wenn sich dadurch ändert, ob mindestens ein geschütztes Plugin geladen wird. Ein ungültiger,
+abgelaufener oder nicht prüfbarer Schlüssel wird nicht hinzugefügt, und solange Schlüssel gespeichert sind und keiner
+davon gültig ist, gibt es keinen Neustart, weil der Host dann nicht starten würde. Es gibt keine periodische Prüfung:
+Eine abgelaufene Lizenz fällt beim nächsten Start auf.
 
 ### Zur Laufzeit entscheiden
 

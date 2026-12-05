@@ -16,7 +16,7 @@ export class AppSettingsDto {
   publicInternetUrl!: string | null;
 
   @ApiProperty({
-    description: 'Whether a license key has been configured.',
+    description: 'Whether at least one license key is stored.',
     example: true,
   })
   licenseKeyConfigured!: boolean;

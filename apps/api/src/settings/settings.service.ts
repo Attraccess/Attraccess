@@ -42,6 +42,7 @@ import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
+import { readStoredLicenseKeys, writeStoredLicenseKeys } from './license-key-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
 import { SettingsStoreService } from './settings-store.service';
 
@@ -99,6 +100,8 @@ export function parsePositiveFloat(raw: string | null, fallback: number): number
 
 @Injectable()
 export class SettingsService {
+  private licenseKeyWrites: Promise<unknown> = Promise.resolve();
+
   constructor(
     @Inject(SETUP_ACCOUNT_STATS)
     protected readonly accounts: SetupAccountStats,
@@ -141,9 +144,20 @@ export class SettingsService {
     return this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.publicInternetUrl);
   }
 
-  async getLicenseKey(): Promise<string | null> {
-    const licenseKey = await this.settingsStore.getSecretSetting(APP_PARENT, APP_KEYS.licenseKey);
-    return licenseKey.value;
+  async getLicenseKeys(): Promise<string[]> {
+    return readStoredLicenseKeys(this.settingsStore);
+  }
+
+  /**
+   * Replaces the stored license keys with what `change` makes of them. Writes run one after another, so two requests
+   * cannot overwrite each other's change; `change` may throw to leave the keys untouched.
+   */
+  updateLicenseKeys(change: (keys: string[]) => string[]): Promise<void> {
+    const write = this.licenseKeyWrites.then(async () =>
+      writeStoredLicenseKeys(this.settingsStore, change(await this.getLicenseKeys())),
+    );
+    this.licenseKeyWrites = write.catch(() => undefined);
+    return write;
   }
 
   async getSmtpConfiguration(): Promise<SmtpSettingsInternal | null> {
@@ -209,17 +223,17 @@ export class SettingsService {
   }
 
   async getAppSettings(): Promise<AppSettingsDto> {
-    const [url, publicInternetUrl, licenseKey, defaultLanguage] = await Promise.all([
+    const [url, publicInternetUrl, licenseKeys, defaultLanguage] = await Promise.all([
       this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.url),
       this.settingsStore.getPlainSetting(APP_PARENT, APP_KEYS.publicInternetUrl),
-      this.settingsStore.getSecretSetting(APP_PARENT, APP_KEYS.licenseKey),
+      this.getLicenseKeys(),
       this.getDefaultLanguage(),
     ]);
 
     return {
       url,
       publicInternetUrl,
-      licenseKeyConfigured: licenseKey.configured,
+      licenseKeyConfigured: licenseKeys.length > 0,
       // Missing values preserve the legacy German behavior; malformed stored values use English.
       defaultLanguage,
     };
@@ -237,7 +251,9 @@ export class SettingsService {
       );
     }
     if (Object.prototype.hasOwnProperty.call(update, 'licenseKey')) {
-      await this.settingsStore.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, update.licenseKey ?? null);
+      // The single-key update (wizard, scripts) replaces every stored key.
+      const licenseKey = update.licenseKey?.trim();
+      await this.updateLicenseKeys(() => (licenseKey ? [licenseKey] : []));
     }
     if (update.defaultLanguage !== undefined) {
       await this.settingsStore.setPlainSetting(APP_PARENT, APP_KEYS.defaultLanguage, update.defaultLanguage);

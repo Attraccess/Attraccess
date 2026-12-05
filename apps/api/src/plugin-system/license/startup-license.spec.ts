@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppConfigType } from '../../config/app.config';
 import { EncryptionService } from '../../encryption/encryption.service';
-import { NON_PROFIT_LICENSE_KEY } from '../../license/license.service';
+import { LicenseModuleType, NON_PROFIT_LICENSE_KEY } from '../../license/license.service';
 import { APP_KEYS, APP_PARENT } from '../../settings/constants';
 import type { StandaloneSettingsRows } from '../../settings/settings-rows.port';
 import { SettingsStoreService } from '../../settings/settings-store.service';
@@ -54,10 +54,9 @@ describe('evaluateStartupLicense', () => {
     jest.clearAllMocks();
   });
 
-  const seed = async (licenseKey: string) => {
-    const store = new SettingsStoreService(settings, new EncryptionService(new ConfigService({ app: appConfig })));
-    await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, licenseKey);
-  };
+  const store = () => new SettingsStoreService(settings, new EncryptionService(new ConfigService({ app: appConfig })));
+  /** The single-key setting of earlier versions (and of the environment seed). */
+  const seed = (licenseKey: string) => store().setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, licenseKey);
 
   it('skips the database and Licenso when no plugin is license-gated', async () => {
     pluginsSpy.mockReturnValue([plainPlugin] as never);
@@ -144,7 +143,26 @@ describe('evaluateStartupLicense', () => {
   it('never throws on a Licenso error', async () => {
     await seed('licenso-key');
     (verifyLicense as jest.Mock).mockRejectedValue(new Error('network down'));
-    await expect(evaluate()).resolves.toBeNull();
+    await expect(evaluate()).resolves.toEqual({ valid: false, modules: [] });
+  });
+
+  it('merges the stored key list, ignoring a key that fails', async () => {
+    await store().setSecretSetting(
+      APP_PARENT,
+      APP_KEYS.licenseKeys,
+      JSON.stringify([NON_PROFIT_LICENSE_KEY, 'broken', 'expired', 'reservations-key', 'also-reservations']),
+    );
+    // A leftover single key of an earlier version no longer counts once the list exists.
+    await seed('wago-key');
+    (verifyLicense as jest.Mock).mockImplementation(async (key: string) => {
+      if (key === 'broken') throw new Error('malformed');
+      if (key === 'expired') return { valid: false, reason: 'Expired', payload: { cfg: { modules: { wago: true } } } };
+      if (key === 'wago-key') return { valid: true, payload: { cfg: { modules: { wago: true } } } };
+      return { valid: true, payload: { cfg: { modules: { reservations: true } } } };
+    });
+    const snapshot = await evaluate();
+    expect(snapshot?.valid).toBe(true);
+    expect([...(snapshot?.modules ?? [])].sort()).toEqual([...Object.values(LicenseModuleType), 'reservations'].sort());
   });
 
   it('never throws when the settings cannot be read (for example a missing settings table)', async () => {

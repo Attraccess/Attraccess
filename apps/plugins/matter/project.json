@@ -20,6 +20,7 @@
       "inputs": [
         "{projectRoot}/backend/**/*",
         "{projectRoot}/frontend/src/**/*",
+        "{projectRoot}/shared/**/*",
         "{projectRoot}/acceptance/**/*",
         "{workspaceRoot}/eslint.config.cjs",
         "{workspaceRoot}/tools/eslint-rules/**/*",
@@ -30,7 +31,7 @@
       ],
       "outputs": [],
       "options": {
-        "command": "eslint apps/plugins/matter/backend apps/plugins/matter/frontend/src apps/plugins/matter/acceptance --max-warnings=0 && prettier --check apps/plugins/matter/backend apps/plugins/matter/frontend/src apps/plugins/matter/acceptance apps/plugins/matter/package.json apps/plugins/matter/plugin.json apps/plugins/matter/project.json"
+        "command": "eslint apps/plugins/matter/backend apps/plugins/matter/frontend/src apps/plugins/matter/shared apps/plugins/matter/acceptance --max-warnings=0 && prettier --check apps/plugins/matter/backend apps/plugins/matter/frontend/src apps/plugins/matter/shared apps/plugins/matter/acceptance apps/plugins/matter/package.json apps/plugins/matter/plugin.json apps/plugins/matter/project.json"
       }
     },
     "typecheck": {
@@ -54,6 +55,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
       ],
@@ -109,6 +111,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/backend/**/!(*.spec).ts",
+        "{projectRoot}/shared/**/*.ts",
         "{workspaceRoot}/apps/plugins/scripts/esbuild-backend.mjs",
         "{workspaceRoot}/libs/matter-contract/src/**/!(*.spec).ts",
         "{workspaceRoot}/tsconfig.base.json"
@@ -124,6 +127,7 @@
       "cache": true,
       "inputs": [
         "{projectRoot}/frontend/**/*",
+        "{projectRoot}/shared/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/apps/plugins/scripts/vite-federation.config.mjs",
         "{workspaceRoot}/apps/plugins/scripts/host-shared-placeholder.mjs"

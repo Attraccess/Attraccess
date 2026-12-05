@@ -24,6 +24,7 @@ import { HistorySection } from './HistorySection';
 import { NodeHealthChip } from './NodeHealthChip';
 import { ResolutionCallout } from './ResolutionCallout';
 import { ShareSection } from './ShareSection';
+import { useEndpointStates } from './useEndpointStates';
 import { useNodeDetail } from './useNodeDetail';
 
 /**
@@ -37,6 +38,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
   const navigate = useNavigate();
   const { canRead, canManage, canCommission } = useMatterPermissions();
   const detail = useNodeDetail(nodeId, canRead);
+  const endpointStates = useEndpointStates();
   const node = detail.data;
 
   const back = (
@@ -174,11 +176,12 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
             canRead={canRead}
             showFlowUsage={usable}
             onRename={(endpointRef, changes) => refreshed(updateEndpoint(endpointRef, changes))}
+            onStateLoaded={endpointStates.report}
           />
         </section>
       )}
       <HistorySection nodeRef={node.id} enabled={canRead} />
-      <DiagnosticsSection node={node} />
+      <DiagnosticsSection node={node} endpointStates={endpointStates.states} />
     </div>
   );
 }

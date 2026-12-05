@@ -145,10 +145,11 @@ npm plugins, set `attraccess.host` to the first version that enforces it; the ho
 plugin's `attraccessVersion` is not compared with the host version, so an old host loads a ZIP plugin without the
 gate.
 
-When an administrator saves a different, valid license key or removes the key, the host checks the plugins again. It
-restarts automatically exactly when that changes whether at least one gated plugin loads. An invalid, expired or
-unverifiable key never restarts, because the host refuses to start with it. There is no periodic re-check: an expired
-license is noticed at the next startup.
+The license is the combination of all stored license keys. When an administrator adds or removes a key, the host checks
+the plugins again. It restarts automatically exactly when that changes whether at least one gated plugin loads. An
+invalid, expired or unverifiable key is not added, and there is no restart while keys are stored and none of them is
+valid, because the host refuses to start then. There is no periodic re-check: an expired license is noticed at the next
+startup.
 
 ### Deciding at runtime
 
