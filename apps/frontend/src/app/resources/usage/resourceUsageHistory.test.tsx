@@ -263,14 +263,8 @@ it('reports history loading errors', () => {
   );
   expect(screen.getByText('Error loading usage history. Please try again.')).toBeInTheDocument();
 });
-it.each([
-  'resource.usage.project_switched',
-  'resource.usage.project_reassigned',
-  'resource.usage.session_started',
-  'resource.usage.session_ended',
-  'resource.usage.session_taken_over',
-])(
-  'refreshes the history and an open session drawer after %s from elsewhere',
+it.each(['resource.usage.project_switched', 'resource.usage.project_reassigned'])(
+  'refreshes the history, an open session drawer and project usage after %s from elsewhere',
   (eventType) => {
     render(
       <MemoryRouter>
@@ -288,5 +282,20 @@ it.each([
     expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['single-session'] });
     expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-history'] });
     expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
+  },
+);
+it.each(['resource.usage.session_started', 'resource.usage.session_ended', 'resource.usage.session_taken_over'])(
+  "refreshes only this machine's history and open session drawer after %s from elsewhere",
+  (eventType) => {
+    render(
+      <MemoryRouter>
+        <ResourceUsageHistory resourceId={7} />
+      </MemoryRouter>,
+    );
+
+    state.live?.onUpdate({ eventType });
+    expect(state.invalidate).toHaveBeenCalledTimes(2);
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['history', { path: { resourceId: 7 } }] });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['single-session', { path: { resourceId: 7 } }] });
   },
 );

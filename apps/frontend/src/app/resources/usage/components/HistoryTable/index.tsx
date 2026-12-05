@@ -9,6 +9,8 @@ import {
   ResourceUsageAction,
   UsageHistorySortField,
   SortDirection,
+  UseResourceUsageGetHistoryKeyFn,
+  useResourceUsageGetSessionKey,
 } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../../hooks/useAuth';
 import en from './utils/translations/en.json';
@@ -17,7 +19,7 @@ import { attributedOperatingDurationForUsage, useOperatingDuration } from '../..
 import { ProjectsSelect } from '../../../../../components/projectsSelect/index';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLiveUpdates } from '../../../../../utils/live-updates';
-import { SESSION_EVENTS } from '../../sessionEvents';
+import { PROJECT_CHANGE_EVENTS, SESSION_EVENTS } from '../../sessionEvents';
 import { invalidateSwitchedRecords } from '../../invalidateSwitchedSession';
 
 export interface HistoryTableProps {
@@ -101,7 +103,15 @@ export const HistoryTable = ({
     topic: 'resource',
     resourceId,
     onUpdate: (data: { eventType?: string }) => {
-      if (SESSION_EVENTS.has(data.eventType ?? '')) void invalidateSwitchedRecords(queryClient, resourceId);
+      const eventType = data.eventType ?? '';
+      if (PROJECT_CHANGE_EVENTS.has(eventType)) {
+        void invalidateSwitchedRecords(queryClient, resourceId);
+      } else if (SESSION_EVENTS.has(eventType)) {
+        // A start, end or takeover changes this machine's rows and an open drawer of one of them. Project pages are
+        // not on this tab and refetch when opened.
+        void queryClient.invalidateQueries({ queryKey: UseResourceUsageGetHistoryKeyFn({ path: { resourceId } }) });
+        void queryClient.invalidateQueries({ queryKey: [useResourceUsageGetSessionKey, { path: { resourceId } }] });
+      }
     },
   });
 
