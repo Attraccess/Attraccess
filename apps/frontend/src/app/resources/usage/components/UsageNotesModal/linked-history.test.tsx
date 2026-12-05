@@ -31,6 +31,7 @@ const state = vi.hoisted(() => ({
   retryOperatingDuration: vi.fn(),
   fetchOperatingDuration: vi.fn(),
   canViewOperatingDuration: false,
+  licensedModules: ['billing'] as string[] | undefined,
 }));
 vi.mock('../../hooks/useUsageSessionProject', () => ({ useUsageSessionProject: () => ({ updatingSessionIds: {} }) }));
 vi.mock('../../../operatingDuration', () => ({
@@ -48,6 +49,9 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     state.fetchSession(...args);
     return { data: state.session, error: state.error, refetch: state.retry };
   },
+  useGetLicenseInformation: () => ({
+    data: state.licensedModules ? { modules: state.licensedModules } : undefined,
+  }),
   useGetUsageBillingTransaction: (...args: unknown[]) => {
     state.fetchBilling(...args);
     return { data: { transactionId: state.transactionId }, error: state.billingError, refetch: state.retryBilling };
@@ -74,6 +78,7 @@ beforeEach(() => {
   state.billingError = undefined;
   state.operatingDurationError = undefined;
   state.canViewOperatingDuration = false;
+  state.licensedModules = ['billing'];
 });
 afterEach(cleanup);
 
@@ -145,6 +150,33 @@ it('keeps usage details visible while independently retrying a failed billing lo
   state.transactionId = 7;
   view.rerender(<UsageNotesModal isOpen resourceId={2} usageId={8} onClose={vi.fn()} />);
   expect(screen.queryByText('Unable to load the related billing overview.')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Open billing overview' })).toBeTruthy();
+});
+
+it('hides billing and skips the billing lookup when billing is not licensed', () => {
+  state.licensedModules = ['resources'];
+  state.billingError = new Error("This endpoint requires the 'billing' license module");
+  render(<UsageNotesModal isOpen resourceId={2} usageId={8} onClose={vi.fn()} />);
+  expect(screen.getByText('Loaded oak boards')).toBeTruthy();
+  expect(screen.getByText('Cleaned the machine')).toBeTruthy();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByText('Unable to load the related billing overview.')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Retry billing lookup' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Open billing overview' })).toBeNull();
+  expect(state.fetchBilling).toHaveBeenLastCalledWith({ path: { usageId: 8 } }, undefined, { enabled: false });
+});
+
+it('waits for the licence before looking up billing', () => {
+  state.licensedModules = undefined;
+  state.billingError = new Error('Unavailable');
+  const view = render(<UsageNotesModal isOpen resourceId={2} usageId={8} onClose={vi.fn()} />);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Open billing overview' })).toBeNull();
+  expect(state.fetchBilling).toHaveBeenLastCalledWith({ path: { usageId: 8 } }, undefined, { enabled: false });
+  state.licensedModules = ['billing'];
+  state.billingError = undefined;
+  view.rerender(<UsageNotesModal isOpen resourceId={2} usageId={8} onClose={vi.fn()} />);
+  expect(state.fetchBilling).toHaveBeenLastCalledWith({ path: { usageId: 8 } }, undefined, { enabled: true });
   expect(screen.getByRole('button', { name: 'Open billing overview' })).toBeTruthy();
 });
 
