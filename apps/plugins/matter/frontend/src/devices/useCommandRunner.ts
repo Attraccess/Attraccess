@@ -14,7 +14,8 @@ export interface CommandRunner {
   failure: unknown;
   /** No answer arrived: whether the command was taken is unknown until it is asked for again. */
   unanswered: boolean;
-  sending: boolean;
+  /** The command that is being sent, null when none is. */
+  sending: string | null;
   send: (command: string, args?: CommandArgs) => Promise<void>;
 }
 
@@ -33,7 +34,7 @@ export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, st
   const [view, setView] = useState<CommandOutcomeView | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [unanswered, setUnanswered] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<string | null>(null);
   const busy = useRef(false);
   const pending = useRef<{ action: string; commandId: string } | null>(null);
   const latest = useRef<string | null>(null);
@@ -43,7 +44,7 @@ export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, st
       // A double click arrives before the buttons are disabled.
       if (busy.current) return;
       busy.current = true;
-      setSending(true);
+      setSending(command);
       const action = JSON.stringify([command, args ?? {}]);
       const commandId = pending.current?.action === action ? pending.current.commandId : newCommandId();
       pending.current = { action, commandId };
@@ -73,7 +74,7 @@ export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, st
         }
       } finally {
         busy.current = false;
-        setSending(false);
+        setSending(null);
       }
     },
     [endpointRef, profileKey],

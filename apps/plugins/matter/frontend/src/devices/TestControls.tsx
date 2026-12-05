@@ -1,4 +1,5 @@
-import { Button, Input, Label, TextField } from '@heroui/react';
+import { Button } from '@attraccess/plugins-frontend-ui';
+import { Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
@@ -32,7 +33,9 @@ export function TestControls({
       </p>
       <div className="mt:flex mt:flex-wrap mt:items-end mt:gap-2">
         {capability.commands.map((command) => {
-          const isDisabled = !unlocked || !command.available || runner.sending;
+          // The pressed button is pending, not disabled: a disabled button would drop the keyboard focus.
+          const isPending = runner.sending === command.id;
+          const isDisabled = !unlocked || !command.available || (runner.sending !== null && !isPending);
           if (command.id !== LEVEL_COMMAND) {
             return (
               <Button
@@ -40,6 +43,7 @@ export function TestControls({
                 size="sm"
                 variant="secondary"
                 isDisabled={isDisabled}
+                isPending={isPending}
                 onPress={() => void runner.send(command.id)}
                 data-cy={`matter-command-${command.id}`}
               >
@@ -64,6 +68,7 @@ export function TestControls({
                 size="sm"
                 variant="secondary"
                 isDisabled={isDisabled || !levelValid}
+                isPending={isPending}
                 onPress={() => void runner.send(command.id, { level: levelValue })}
                 data-cy={`matter-command-${command.id}`}
               >

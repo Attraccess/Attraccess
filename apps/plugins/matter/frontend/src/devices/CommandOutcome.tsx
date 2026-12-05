@@ -29,7 +29,7 @@ export function CommandOutcome({
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const { view, failure, unanswered, sending } = runner;
-  if (sending) {
+  if (sending !== null) {
     return (
       <p className="mt:text-sm mt:text-muted" role="status" data-cy="matter-command-sending">
         {t('devices.commands.pending.requested')}

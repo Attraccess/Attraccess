@@ -1,4 +1,5 @@
-import { Button, Chip } from '@heroui/react';
+import { Button } from '@attraccess/plugins-frontend-ui';
+import { Chip } from '@heroui/react';
 import { LockIcon, LockOpenIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useMatterTranslations } from '../i18n';

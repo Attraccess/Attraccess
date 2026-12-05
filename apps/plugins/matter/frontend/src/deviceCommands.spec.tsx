@@ -241,6 +241,26 @@ describe('Matter test controls', () => {
     expect(screen.getByTestId('matter-unlock-controls')).toBeInTheDocument();
   });
 
+  it('keep the keyboard focus on the pressed button while it sends', async () => {
+    const user = userEvent.setup();
+    let answer: (value: CommandOutcomeView) => void = () => undefined;
+    commands.executeCommand.mockReturnValue(new Promise<CommandOutcomeView>((resolve) => (answer = resolve)));
+    await open();
+    await unlock(user);
+    const on = screen.getByTestId('matter-command-on');
+    on.focus();
+    await user.keyboard('{Enter}');
+    expect(on).toHaveAttribute('data-pending', 'true');
+    expect(on).toHaveFocus();
+    expect(screen.getByTestId('matter-command-off')).toBeDisabled();
+    await user.keyboard('{Enter}');
+    expect(commands.executeCommand).toHaveBeenCalledTimes(1);
+
+    await act(async () => answer(view()));
+    expect(on).toHaveFocus();
+    expect(screen.getByTestId('matter-command-off')).toBeEnabled();
+  });
+
   it('send a level for a dimmer', async () => {
     const user = userEvent.setup();
     await open();
