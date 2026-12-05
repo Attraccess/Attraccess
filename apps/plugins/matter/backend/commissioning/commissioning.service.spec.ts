@@ -85,7 +85,12 @@ describe('commissioning sessions', () => {
       profile: 'onOff',
       parentEndpointId: 0,
     });
-    expect(done.endpoints[0]).toMatchObject({ parentEndpointId: null });
+    expect(done.endpoints[0]).toMatchObject({
+      // The shared fixture gives every endpoint the plug-in unit type; endpoint 0 has no On/Off cluster, so no profile.
+      deviceTypes: [{ deviceTypeId: 0x010a, revision: 3 }],
+      profile: 'generic',
+      parentEndpointId: null,
+    });
     expect(await h.tables.endpoints.count()).toBe(2);
     expect(changes).toContainEqual({ kind: 'inventory' });
     expect(h.actions()).toEqual(['matter.commissioning_started', 'matter.node_commissioned']);
