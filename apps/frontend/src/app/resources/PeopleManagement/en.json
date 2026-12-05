@@ -11,6 +11,7 @@
     "introduction": "Grant introduction"
   },
   "filters": {
+    "label": "People",
     "all": "All",
     "introducers": "Only introducers",
     "maintainers": "Only maintainers",

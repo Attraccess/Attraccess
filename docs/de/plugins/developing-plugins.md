@@ -1705,15 +1705,48 @@ im Speicher. Texte sortieren nach Sprache und numerisch („Laser 2“ vor
 Sortierung, Suchtext und Seite stehen in der URL (`sort=<spalte>:<asc|desc>`,
 `q`, `page`), sodass ein Neuladen oder ein geteilter Link die Ansicht
 wiederherstellt. Gib jeder Tabelle ein `urlPrefix`, wenn eine Seite mehrere
-zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`. Eigene Filter
-gehören in den Slot `toolbar` neben dem Suchfeld.
+zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`.
+
+Filter deklarierst du mit `filters`, damit jede Tabelle sie gleich zeigt: nach
+dem Suchfeld, eine Änderung springt zurück auf Seite 1, und ein leeres Ergebnis
+bietet **Suche und Filter zurücksetzen** an. Ein Filter ist ein beschriftetes
+Auswahlfeld: eine `id` (sein URL-Parameter, mit Präfix wie die anderen), ein
+`label`, seine `options` und der `defaultValue`, der nichts filtert und nie in
+die URL geschrieben wird. Ein Ja/Nein-Filter ist ein Auswahlfeld mit zwei
+Werten, kein Schalter. Im Client-Modus entscheidet `matches(row, value)`,
+welche Zeilen passen; Werte in `expandingValues` zeigen mehr Zeilen als der
+Standard (etwa „archivierte einblenden“), ein leeres Ergebnis ist dort also
+kein „keine Treffer“. Ein Editor, der für ein Auswahlfeld zu umfangreich ist,
+ist ein Filter `{ kind: 'custom', content, isActive, onClear }` in einer
+eigenen Zeile; `clearUrlParams` entfernt seine URL-Parameter in derselben
+Änderung wie die Suche. Der Slot `toolbar` ist für andere Bedienelemente, etwa
+eine Schaltfläche zum Anlegen.
+
+```tsx
+const filters: DataTableFilter<Server>[] = [
+  {
+    id: 'status',
+    label: t('status'),
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: t('allStatuses') },
+      { value: 'online', label: t('online') },
+    ],
+    matches: (server, value) => server.status === value,
+  },
+];
+
+<DataTable aria-label={t('servers')} columns={columns} rows={servers} search filters={filters} />;
+```
 
 Für eine Liste, die die API seitenweise liefert, rufe `useTableUrlState()` selbst
 auf, gib Sortierung, Suchtext (`debouncedQuery`, etwa 300 ms verzögert) und Seite
 an deine Abfrage weiter und rendere die Tabelle mit `mode="server"`, `state` und
 `totalItems`; `toApiSort(state.sort)` macht aus der Sortierung die
-Query-Parameter `sortBy` und `sortDirection`. Eine geänderte Sortierung oder Suche
-springt zurück auf Seite 1.
+Query-Parameter `sortBy` und `sortDirection`. Gib dieselben `filters` an
+`useTableUrlState({ filters })` und an die Tabelle und schicke
+`state.filters[id]` an deine Abfrage. Eine geänderte Sortierung, Suche oder ein
+geänderter Filter springt zurück auf Seite 1.
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen

@@ -1,17 +1,25 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type {
+  AccessibleProjectsPageQuery,
   AccessibleProjectsQuery,
   ProjectDetailsUpdate,
   ProjectMemberRecord,
   ProjectRecord,
+  ProjectSortField,
 } from '@attraccess/application-models';
 import { Project, ProjectMember, ResourceUsage } from '@attraccess/database-entities';
 import { DataSource, In, IsNull, Not, Repository, SelectQueryBuilder } from 'typeorm';
 import type { ProjectStore } from '../../../projects/project.port';
 import { UNIT_OF_WORK, type TransactionScope, type UnitOfWork } from '../../unit-of-work';
+import { applyListSort, type ListSortColumns } from '../list-sort';
 import { managerFor } from '../transaction-scope';
 import { toProjectMemberRecord, toProjectRecord } from './project-mapping';
+
+const PROJECT_SORT_COLUMNS: ListSortColumns<ProjectSortField> = {
+  name: 'project.name',
+  createdAt: 'project.createdAt',
+};
 
 @Injectable()
 export class TypeOrmProjectStore implements ProjectStore {
@@ -46,18 +54,17 @@ export class TypeOrmProjectStore implements ProjectStore {
     return memberships.map(toProjectMemberRecord);
   }
 
-  async listAccessible(
-    userId: number,
-    query: AccessibleProjectsQuery & { page: number; limit: number },
-  ): Promise<ProjectRecord[]> {
+  async listAccessible(userId: number, query: AccessibleProjectsPageQuery): Promise<ProjectRecord[]> {
     const qb = this.projects.createQueryBuilder('project').leftJoinAndSelect('project.owner', 'owner');
     this.applyAccessibleProjectFilters(qb, userId, query);
+    if (!applyListSort(qb, query, PROJECT_SORT_COLUMNS, 'project.id')) {
+      qb.orderBy('project.name', 'ASC')
+        .addOrderBy('project.createdAt', 'DESC')
+        // The unique id makes the order total, so tied rows keep one order within and across pages
+        // instead of relying on the "id ASC" key TypeORM appends to its skip/take id query.
+        .addOrderBy('project.id', 'DESC');
+    }
     const projects = await qb
-      .orderBy('project.name', 'ASC')
-      .addOrderBy('project.createdAt', 'DESC')
-      // The unique id makes the order total, so tied rows keep one order within and across pages
-      // instead of relying on the "id ASC" key TypeORM appends to its skip/take id query.
-      .addOrderBy('project.id', 'DESC')
       .skip((query.page - 1) * query.limit)
       .take(query.limit)
       .getMany();

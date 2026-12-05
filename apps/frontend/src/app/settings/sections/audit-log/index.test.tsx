@@ -483,7 +483,7 @@ describe('audit admin workflows', () => {
     mount();
     expect(await screen.findByText('Activity could not be loaded.')).toBeInTheDocument();
     expect(screen.queryByText('No activity found')).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
   });
 
@@ -523,9 +523,9 @@ describe('audit admin workflows', () => {
     await user.click(screen.getByRole('button', { name: 'Apply filters' }));
     expect(await screen.findByText('Enter a valid event prefix.')).toBeInTheDocument();
     expect(screen.queryByText('Activity could not be loaded.')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await user.click(screen.getByRole('button', { name: /^Clear filters/ }));
     expect(await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
     expect(list.mock.lastCall?.[0]).not.toHaveProperty('eventPrefix');
   });
@@ -587,7 +587,7 @@ describe('audit admin workflows', () => {
     );
     mount();
     expect(await screen.findByText('Activity could not be loaded.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.queryByText('Enter a valid event prefix.')).not.toBeInTheDocument();
   });
 });

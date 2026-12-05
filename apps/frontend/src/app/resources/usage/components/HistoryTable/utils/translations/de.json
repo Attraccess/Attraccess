@@ -17,7 +17,6 @@
       "action": "Aktion"
     }
   },
-
   "rows": {
     "door": {
       "action": {
@@ -39,7 +38,13 @@
       }
     }
   },
-
   "noUsageHistory": "Keine Nutzungshistorie für diese Ressource gefunden.",
-  "errorLoadingHistory": "Fehler beim Laden der Nutzungshistorie. Bitte versuchen Sie es erneut."
+  "errorLoadingHistory": "Fehler beim Laden der Nutzungshistorie. Bitte versuchen Sie es erneut.",
+  "filters": {
+    "users": {
+      "label": "Sitzungen von",
+      "me": "Nur mir",
+      "all": "Allen Benutzern"
+    }
+  }
 }

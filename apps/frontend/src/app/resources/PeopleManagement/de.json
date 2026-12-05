@@ -11,6 +11,7 @@
     "introduction": "Einweisung gewähren"
   },
   "filters": {
+    "label": "Personen",
     "all": "Alle",
     "introducers": "Nur Einweiser",
     "maintainers": "Nur Wartende",

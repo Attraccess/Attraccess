@@ -1,7 +1,12 @@
 {
   "title": "Maintenance",
   "filters": {
-    "includePast": "Include past"
+    "includePast": "Include past",
+    "past": {
+      "label": "Past maintenance",
+      "hide": "Hide",
+      "show": "Show"
+    }
   },
   "table": {
     "ariaLabel": "Maintenance",

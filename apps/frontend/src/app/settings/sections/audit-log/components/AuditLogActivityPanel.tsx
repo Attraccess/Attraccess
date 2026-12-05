@@ -1,12 +1,11 @@
-import { Button, Spinner, Tabs } from '@heroui/react';
-import { ChevronLeftIcon, ChevronRightIcon, HistoryIcon } from 'lucide-react';
+import { Button, Tabs } from '@heroui/react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { AuditEntryDto } from '@attraccess/react-query-client';
 import { AuditLogFilterState } from '../useAuditLogFilterState';
 import { useAuditLogActivity } from '../useAuditLogActivity';
 import { AuditEntriesTable } from './AuditEntriesTable';
 import { AuditLogFilters } from './AuditLogFilters';
-import { MobileEntries } from './MobileEntries';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -25,45 +24,24 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
   const isOldestFirst = table.sort?.direction === 'ascending';
   return (
     <Tabs.Panel id="activity" className="space-y-5 pt-5">
-      <AuditLogFilters filterState={filterState} isRefreshing={activity.isFetching} />
       {exportError && <StatusAlert status="danger" title={t('exportError')} />}
-      {appliedFilterError ? (
-        // Retrying cannot fix an invalid filter, so offer to clear it instead.
-        <div className="space-y-3">
-          <StatusAlert status="danger" title={t(appliedFilterError)} />
-          <Button variant="secondary" onPress={clearFilters}>
-            {t('clear')}
-          </Button>
-        </div>
-      ) : activity.isPending ? (
-        <div className="flex items-center justify-center gap-3 py-16">
-          <Spinner size="sm" />
-          <span className="text-sm text-muted">{t('loading')}</span>
-        </div>
-      ) : activity.isError ? (
-        <div className="space-y-3">
-          <StatusAlert status="danger" title={t('loadError')} />
-          <Button variant="secondary" onPress={() => void activity.refetch()}>
-            {t('retry')}
-          </Button>
-        </div>
-      ) : !items.length ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-separator px-6 py-12 text-center">
-          <HistoryIcon size={28} className="text-muted" />
-          <h3 className="font-semibold">{t('empty')}</h3>
-          <p className="max-w-md text-sm text-muted">{t('emptyHint')}</p>
-          {activeFilterCount > 0 && (
-            <Button variant="secondary" onPress={clearFilters}>
-              {t('clear')}
-            </Button>
-          )}
-        </div>
-      ) : (
-        <>
-          <AuditEntriesTable items={items} state={table} onInspect={onInspect} />
-          <MobileEntries items={items} onInspect={onInspect} />
-        </>
-      )}
+      <AuditEntriesTable
+        items={items}
+        state={table}
+        onInspect={onInspect}
+        filterForm={<AuditLogFilters filterState={filterState} isRefreshing={activity.isFetching} />}
+        hasActiveFilters={activeFilterCount > 0}
+        onClearFilters={clearFilters}
+        isLoading={activity.isPending && !appliedFilterError}
+        error={
+          appliedFilterError
+            ? // Retrying cannot fix an invalid filter; the form's Clear button removes it.
+              { title: t(appliedFilterError) }
+            : activity.isError
+              ? { title: t('loadError'), onRetry: () => void activity.refetch(), isRetrying: activity.isFetching }
+              : null
+        }
+      />
       {!activity.isError && !appliedFilterError && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-4">
           <p className="text-xs text-muted">

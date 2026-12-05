@@ -106,5 +106,11 @@ it('tells an empty list apart from a filter that matches nothing', async () => {
   expect(screen.getByText('No forms yet')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Scope$/ }));
   await userEvent.click(await screen.findByRole('option', { name: 'Global' }));
-  expect(screen.getByText('No forms match this filter.')).toBeInTheDocument();
+  expect(screen.getByText('No entries match your search and filters')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Clear search and filters' }));
+  expect(state.query).toHaveBeenLastCalledWith(
+    { query: { page: 1, limit: 25, sortBy: 'name', sortDirection: 'asc' } },
+    undefined,
+    expect.anything(),
+  );
 });

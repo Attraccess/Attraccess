@@ -17,7 +17,6 @@
       "action": "Action"
     }
   },
-
   "rows": {
     "door": {
       "action": {
@@ -39,7 +38,13 @@
       }
     }
   },
-
   "noUsageHistory": "No usage history found for this resource.",
-  "errorLoadingHistory": "Error loading usage history. Please try again."
+  "errorLoadingHistory": "Error loading usage history. Please try again.",
+  "filters": {
+    "users": {
+      "label": "Sessions of",
+      "me": "Only me",
+      "all": "All users"
+    }
+  }
 }

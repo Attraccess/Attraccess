@@ -1,7 +1,7 @@
-// Client-side text search over a table's searchable columns and extra search fields
+// Client-side text search over a table's searchable columns and extra search fields, and its dropdown filters
 // FEATURE: client tables filter as you type
 import { isEmptySortValue } from './compareSortValues';
-import type { DataTableColumn, DataTableSortValue } from './types';
+import type { DataTableColumn, DataTableFilter, DataTableSortValue } from './types';
 
 function texts(value: DataTableSortValue | DataTableSortValue[]): string[] {
   const values = Array.isArray(value) ? value : [value];
@@ -28,4 +28,19 @@ export function filterRows<T>(
     ];
     return words.every((word) => haystack.some((text) => text.includes(word)));
   });
+}
+
+/** Rows that pass every dropdown filter set to a value other than its default (client mode, by `matches`). */
+export function filterRowsByFilters<T>(
+  rows: readonly T[],
+  filters: readonly DataTableFilter<T>[] | undefined,
+  values: Readonly<Record<string, string>>,
+): T[] {
+  const active = (filters ?? []).flatMap((filter) => {
+    if (filter.kind === 'custom' || !filter.matches) return [];
+    const value = values[filter.id] ?? filter.defaultValue;
+    return value === filter.defaultValue ? [] : [{ matches: filter.matches, value }];
+  });
+  if (active.length === 0) return [...rows];
+  return rows.filter((row) => active.every((filter) => filter.matches(row, filter.value)));
 }

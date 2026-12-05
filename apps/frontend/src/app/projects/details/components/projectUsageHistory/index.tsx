@@ -108,12 +108,7 @@ export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
     <>
       <Card>
         <Card.Header>
-          <HistoryHeader
-            title={t('history.title')}
-            showAllUsers={false}
-            setShowAllUsers={() => undefined}
-            canUpdateResources={false}
-          />
+          <HistoryHeader title={t('history.title')} />
         </Card.Header>
         <Card.Content>
           <DataTable<ResourceUsage>

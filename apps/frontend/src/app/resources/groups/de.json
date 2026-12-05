@@ -5,6 +5,7 @@
     "placeholder": "Gruppen suchen…"
   },
   "filter": {
+    "label": "Gruppen",
     "all": "Alle",
     "assigned": "Zugewiesen",
     "available": "Verfügbar"
