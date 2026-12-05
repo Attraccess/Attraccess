@@ -223,6 +223,24 @@ describe('Matter test controls', () => {
     expect(screen.getByTestId('matter-command-on')).toBeDisabled();
   });
 
+  it('are locked again after the browser history moved to another device and back', async () => {
+    const user = userEvent.setup();
+    devices.getNode.mockImplementation(async (id: string) =>
+      detail(id, { endpoints: [endpoint(1, { profile: 'dimmable', profiles: [onOff, dimmable] })] }),
+    );
+    const page = renderMatter('/matter/devices/node-1', { before: '/matter/devices/node-2' });
+    await screen.findAllByTestId('matter-capability');
+    await unlock(user);
+
+    page.back();
+    await waitFor(() => expect(devices.getNode).toHaveBeenLastCalledWith('node-2'));
+    expect(await screen.findByTestId('matter-command-on')).toBeDisabled();
+    page.forward();
+    await waitFor(() => expect(devices.getNode).toHaveBeenLastCalledWith('node-1'));
+    expect(await screen.findByTestId('matter-command-on')).toBeDisabled();
+    expect(screen.getByTestId('matter-unlock-controls')).toBeInTheDocument();
+  });
+
   it('send a level for a dimmer', async () => {
     const user = userEvent.setup();
     await open();

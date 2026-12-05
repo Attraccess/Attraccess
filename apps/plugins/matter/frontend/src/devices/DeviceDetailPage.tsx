@@ -40,8 +40,8 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
   const { t } = useMatterTranslations();
   const navigate = useNavigate();
   const { canRead, canManage, canCommission, canCommandDirect } = useMatterPermissions();
-  // The device whose test controls are unlocked. Not stored: leaving the page locks them again.
-  const [unlockedNode, setUnlockedNode] = useState<string | null>(null);
+  // Not stored: leaving the page locks the test controls again (the tab mounts one page per device).
+  const [unlocked, setUnlocked] = useState(false);
   const detail = useNodeDetail(nodeId, canRead);
   const endpointStates = useEndpointStates();
   const node = detail.data;
@@ -85,7 +85,6 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
   const usable = !needsResolution(node.lifecycleState);
   // A removed device is history: no other administrators to show and no endpoints to list.
   const removed = node.lifecycleState === 'removed';
-  const unlocked = unlockedNode === nodeId;
   const testControls = canCommandDirect && node.lifecycleState === 'claimed' ? { unlocked } : null;
   const hasCommands = node.endpoints.some((part) => part.profiles?.some((profile) => profile.commands.length > 0));
   const refreshed = <T,>(action: Promise<T>) => action.then(async (result) => (await detail.refetch(), result));
@@ -181,7 +180,7 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
           <h3 className="mt:text-lg mt:font-semibold">{t('devices.endpoint.title')}</h3>
           <TermExplanation term="endpoint" className="mt:text-muted" />
           {testControls && hasCommands && (
-            <TestControlsLock unlocked={unlocked} onChange={(next) => setUnlockedNode(next ? nodeId : null)} />
+            <TestControlsLock unlocked={unlocked} onChange={setUnlocked} />
           )}
           <EndpointTree
             endpoints={node.endpoints}
