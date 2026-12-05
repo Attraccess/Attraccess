@@ -308,6 +308,28 @@ describe('Matter test controls', () => {
     await act(async () => answer(view()));
   });
 
+  it('keep following a pending command when the next one is refused', async () => {
+    const user = userEvent.setup();
+    commands.executeCommand
+      .mockResolvedValueOnce(view({ phase: 'accepted', result: null }))
+      .mockRejectedValueOnce(new MatterApiError('x', 409, 'command_in_flight'));
+    commands.getCommand.mockResolvedValue(view({ phase: 'accepted', result: null }));
+    await open();
+    await unlock(user);
+    await user.click(screen.getByTestId('matter-command-on'));
+    await screen.findByTestId('matter-command-outcome');
+    await user.click(screen.getByTestId('matter-command-off'));
+    expect(await screen.findByTestId('matter-command-failure')).toHaveTextContent('has not finished');
+    expect(screen.getByTestId('matter-command-outcome')).toHaveTextContent('waiting for confirmation');
+
+    commands.getCommand.mockResolvedValue(view({ result: 'contradicted' }));
+    await waitFor(
+      () => expect(screen.getByTestId('matter-command-outcome')).toHaveTextContent('reports a different value'),
+      { timeout: COMMAND_POLL_MS * 3 },
+    );
+    expect(screen.getByTestId('matter-command-failure')).toBeInTheDocument();
+  }, 20_000);
+
   it('show a refusal in plain words', async () => {
     const user = userEvent.setup();
     commands.executeCommand.mockRejectedValue(new MatterApiError('x', 409, 'device_stale'));

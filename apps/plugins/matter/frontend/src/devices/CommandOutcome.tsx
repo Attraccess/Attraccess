@@ -21,7 +21,7 @@ function outcomeKey(view: CommandOutcomeView): string {
   return `devices.commands.result.${view.result}`;
 }
 
-/** The outcome of the last command of a capability, in plain words; also a refusal or a missing answer. */
+/** The outcome of the last command of a capability, in plain words; above it a refusal or a missing answer. */
 export function CommandOutcome({
   runner,
   commands,
@@ -36,35 +36,41 @@ export function CommandOutcome({
       </p>
     );
   }
-  if (failure !== null) {
-    const title = unanswered
-      ? t('devices.commands.unanswered')
-      : errorText(failure, (code) => `devices.commands.refusal.${code}`);
-    return (
-      <div data-cy="matter-command-failure">
-        <StatusAlert status={unanswered ? 'warning' : 'danger'} title={title} />
-      </div>
-    );
-  }
-  if (!view) return null;
-  const sent = commands.find((command) => command.id === view.command);
-  const name = sent ? t(sent.labelKey) : (view.command ?? '');
-  const label = t('devices.commands.last', {
-    command: view.args.level === undefined ? name : `${name} ${view.args.level}`,
-  });
+  const sent = commands.find((command) => command.id === view?.command);
+  const name = sent ? t(sent.labelKey) : (view?.command ?? '');
   return (
-    <div data-cy="matter-command-outcome" data-result={view.result ?? view.phase}>
-      <StatusAlert
-        status={view.result ? STATUS[view.result] : 'default'}
-        title={t(outcomeKey(view), { status: view.rejectedStatus ?? '' })}
-      >
-        <span className="mt:block">{label}</span>
-        {view.lateReport && (
-          <span className="mt:block" data-cy="matter-command-late">
-            {t(`devices.commands.lateReport.${view.lateReport.matchesRequested ? 'matches' : 'differs'}`)}
-          </span>
-        )}
-      </StatusAlert>
-    </div>
+    <>
+      {failure !== null && (
+        <div data-cy="matter-command-failure">
+          <StatusAlert
+            status={unanswered ? 'warning' : 'danger'}
+            title={
+              unanswered
+                ? t('devices.commands.unanswered')
+                : errorText(failure, (code) => `devices.commands.refusal.${code}`)
+            }
+          />
+        </div>
+      )}
+      {view && (
+        <div data-cy="matter-command-outcome" data-result={view.result ?? view.phase}>
+          <StatusAlert
+            status={view.result ? STATUS[view.result] : 'default'}
+            title={t(outcomeKey(view), { status: view.rejectedStatus ?? '' })}
+          >
+            <span className="mt:block">
+              {t('devices.commands.last', {
+                command: view.args.level === undefined ? name : `${name} ${view.args.level}`,
+              })}
+            </span>
+            {view.lateReport && (
+              <span className="mt:block" data-cy="matter-command-late">
+                {t(`devices.commands.lateReport.${view.lateReport.matchesRequested ? 'matches' : 'differs'}`)}
+              </span>
+            )}
+          </StatusAlert>
+        </div>
+      )}
+    </>
   );
 }

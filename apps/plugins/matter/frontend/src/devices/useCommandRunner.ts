@@ -8,7 +8,7 @@ import { newCommandId } from './commandId';
 export const COMMAND_POLL_MS = 1_500;
 
 export interface CommandRunner {
-  /** The last command of this capability, once the server knows it. */
+  /** The last command of this capability the server knows. A pending one stays while a next one is not taken. */
   view: CommandOutcomeView | null;
   /** Why the last attempt was refused, or that it got no answer. */
   failure: unknown;
@@ -48,12 +48,13 @@ export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, st
       const action = JSON.stringify([command, args ?? {}]);
       const commandId = pending.current?.action === action ? pending.current.commandId : newCommandId();
       pending.current = { action, commandId };
-      latest.current = commandId;
-      setView(null);
+      // A command without a result stays followed until the server takes this one: a refusal must not hide how it ends.
+      setView((shown) => (shown?.result === null ? shown : null));
       setFailure(null);
       setUnanswered(false);
       const answered = (next: CommandOutcomeView) => {
         pending.current = null;
+        latest.current = next.commandId;
         setView(next);
       };
       try {
