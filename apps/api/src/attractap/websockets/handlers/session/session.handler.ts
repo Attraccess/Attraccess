@@ -56,6 +56,7 @@ import { SessionChangeInterruptedError } from '../../../../resources/usage/error
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/own-session-already-ended.error';
 import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
+import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
 
 /** How long a reader stop of an own session waits for a pending project switch; the reader gives up after 60 s. */
@@ -576,6 +577,7 @@ export class AttractapSessionHandler {
         error instanceof MachineBusyError ||
         error instanceof SessionChangeInterruptedError ||
         error instanceof ProjectSwitchPendingError ||
+        error instanceof LifecycleInProgressError ||
         error instanceof OwnSessionAlreadyEndedError
       ) {
         // Retryable, or the named own session is gone: the refreshed row shows what runs now.

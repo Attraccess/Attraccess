@@ -2,6 +2,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/own-session-already-ended.error';
+import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
 import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { AttractapEventType } from '../../websocket.types';
@@ -127,12 +128,15 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
       expect((handler as any).endMaintenanceRequests.fileAfterEnd).not.toHaveBeenCalled();
     });
 
-    it('reports a pending project switch as retryable and refreshes the row', async () => {
+    it.each([
+      ['a pending project switch', () => new ProjectSwitchPendingError()],
+      ['a start or stop that still holds the machine after the wait', () => new LifecycleInProgressError()],
+    ])('reports %s as retryable and refreshes the row', async (_case, createError) => {
       const { handler, usage, resourceListService, socket, lastReply } = setup();
-      const pending = new ProjectSwitchPendingError();
-      usage.endSession.mockRejectedValueOnce(pending);
+      const refusal = createError();
+      usage.endSession.mockRejectedValueOnce(refusal);
       await handler.handleStopResourceUsageSession(socket, stopEvent(9));
-      expect(lastReply()).toMatchObject({ error: pending.message, requestId: 4 });
+      expect(lastReply()).toMatchObject({ error: refusal.message, requestId: 4 });
       expect(resourceListService.sendResourceListToSocket).toHaveBeenCalled();
     });
 
