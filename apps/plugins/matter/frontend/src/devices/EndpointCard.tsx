@@ -33,6 +33,8 @@ export function EndpointCard({
   const utility = explanation(endpoint);
   // The node's only part, or a utility part that already has a name (so it can be changed or cleared), keeps the form.
   const renamable = !utility || soleEndpoint || name !== null;
+  // Whoever sees no rename form (a read-only user included) gets the explanation.
+  const showsForm = canEdit && renamable;
   // The profile says what the part can do; shown only when it adds to the type label ("Socket" + "Switch").
   const showProfile = showsProfileChip(endpoint);
   return (
@@ -57,13 +59,13 @@ export function EndpointCard({
           </Chip>
         )}
       </div>
-      {utility && !renamable && (
+      {utility && !showsForm && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-endpoint-explanation">
           {utility}
         </p>
       )}
       <BridgeInfo endpoint={endpoint} bridgeName={bridgeName} />
-      {canEdit && renamable && (
+      {showsForm && (
         <MetadataForm
           value={endpoint.metadata}
           fields={['displayName']}

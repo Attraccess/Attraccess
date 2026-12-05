@@ -672,6 +672,18 @@ describe('the device detail', () => {
     expect(within(root).getByTestId('matter-endpoint-profile')).toHaveTextContent('Battery');
   });
 
+  it('explains a named or sole utility part to a read-only user, who gets no rename form', async () => {
+    signIn('matter.devices.read');
+    devices.getNode.mockResolvedValue(
+      detail('node-1', {
+        endpoints: [endpoint(0, { profile: 'generic', deviceTypes: [{ deviceTypeId: 0x0016, revision: 3 }] })],
+      }),
+    );
+    renderMatter('/matter/devices/node-1');
+    expect(await screen.findByTestId('matter-endpoint-explanation')).toHaveTextContent('Nothing to name here.');
+    expect(screen.queryByTestId('matter-endpoint-0-metadata-form')).not.toBeInTheDocument();
+  });
+
   it('offers a read-only user no edit form and no lifecycle action', async () => {
     signIn('matter.devices.read');
     renderMatter('/matter/devices/node-1');
