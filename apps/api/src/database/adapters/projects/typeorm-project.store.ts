@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type {
+  AccessibleProjectsPageQuery,
   AccessibleProjectsQuery,
-  ListSort,
   ProjectDetailsUpdate,
   ProjectMemberRecord,
   ProjectRecord,
@@ -54,10 +54,7 @@ export class TypeOrmProjectStore implements ProjectStore {
     return memberships.map(toProjectMemberRecord);
   }
 
-  async listAccessible(
-    userId: number,
-    query: AccessibleProjectsQuery & ListSort<ProjectSortField> & { page: number; limit: number },
-  ): Promise<ProjectRecord[]> {
+  async listAccessible(userId: number, query: AccessibleProjectsPageQuery): Promise<ProjectRecord[]> {
     const qb = this.projects.createQueryBuilder('project').leftJoinAndSelect('project.owner', 'owner');
     this.applyAccessibleProjectFilters(qb, userId, query);
     if (!applyListSort(qb, query, PROJECT_SORT_COLUMNS, 'project.id')) {

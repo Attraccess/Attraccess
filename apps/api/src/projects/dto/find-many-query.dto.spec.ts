@@ -2,23 +2,15 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { FindManyProjectsQueryDto } from './find-many-query.dto';
 
+// The shared sort cases (no sort, both directions, unknown field or direction) run in types/history-sort-dtos.spec.ts.
 async function invalidProperties(query: Record<string, unknown>) {
   return (await validate(plainToInstance(FindManyProjectsQueryDto, query))).map((error) => error.property).sort();
 }
 
 describe('FindManyProjectsQueryDto', () => {
-  it('accepts no sort and name or createdAt in both directions', async () => {
-    expect(await invalidProperties({})).toEqual([]);
-    for (const sortBy of ['name', 'createdAt']) {
-      expect(await invalidProperties({ sortBy, sortDirection: 'asc' })).toEqual([]);
-      expect(await invalidProperties({ sortBy, sortDirection: 'desc' })).toEqual([]);
-    }
-  });
-
-  it('rejects an unknown field or direction', async () => {
-    expect(await invalidProperties({ sortBy: 'foo' })).toEqual(['sortBy']);
+  it('sorts by creation date too, but not by owner', async () => {
+    expect(await invalidProperties({ sortBy: 'createdAt', sortDirection: 'desc' })).toEqual([]);
     expect(await invalidProperties({ sortBy: 'owner' })).toEqual(['sortBy']);
-    expect(await invalidProperties({ sortBy: 'name', sortDirection: 'DESC' })).toEqual(['sortDirection']);
   });
 
   it('keeps the paging defaults', async () => {

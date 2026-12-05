@@ -183,31 +183,32 @@ describe('project persistence adapters on real PostgreSQL', () => {
         'viewer',
       ]);
       await projects.archive(archived.id, new Date());
-      await at('2026-01-03T00:00:00Z', twinA.id);
-      await at('2026-01-03T00:00:00Z', twinB.id);
-      await at('2026-01-01T00:00:00Z', alpha.id);
-      await at('2026-01-02T00:00:00Z', shared.id);
-      await at('2026-01-04T00:00:00Z', hidden.id);
-      await at('2026-01-05T00:00:00Z', archived.id);
+      // Creation dates deliberately disagree with the name order, so a createdAt sort can't pass as a name sort.
+      await at('2026-01-02T00:00:00Z', twinA.id);
+      await at('2026-01-02T00:00:00Z', twinB.id);
+      await at('2026-01-04T00:00:00Z', alpha.id);
+      await at('2026-01-01T00:00:00Z', shared.id);
+      await at('2026-01-05T00:00:00Z', hidden.id);
+      await at('2026-01-03T00:00:00Z', archived.id);
 
       const ids = async (extra: object) =>
         (await projects.listAccessible(1, { page: 1, limit: 10, ...extra })).map((project) => project.id);
 
       expect(await ids({ sortBy: 'name', sortDirection: 'asc' })).toEqual([alpha.id, shared.id, twinA.id, twinB.id]);
       expect(await ids({ sortBy: 'name', sortDirection: 'desc' })).toEqual([twinB.id, twinA.id, shared.id, alpha.id]);
-      expect(await ids({ sortBy: 'createdAt' })).toEqual([alpha.id, shared.id, twinA.id, twinB.id]);
+      expect(await ids({ sortBy: 'createdAt' })).toEqual([shared.id, twinA.id, twinB.id, alpha.id]);
       expect(await ids({ sortBy: 'createdAt', sortDirection: 'desc' })).toEqual([
+        alpha.id,
         twinB.id,
         twinA.id,
         shared.id,
-        alpha.id,
       ]);
       expect(await ids({ sortBy: 'createdAt', sortDirection: 'desc', includeArchived: true })).toEqual([
+        alpha.id,
         archived.id,
         twinB.id,
         twinA.id,
         shared.id,
-        alpha.id,
       ]);
       expect(await ids({ sortBy: 'name', sortDirection: 'desc', search: 'twin' })).toEqual([
         twinB.id,
@@ -219,15 +220,18 @@ describe('project persistence adapters on real PostgreSQL', () => {
     });
 
     it('lists by name, then newest first when no sort is given', async () => {
-      const older = await projects.create({ ownerId: 1, name: 'Same', description: null });
-      const newer = await projects.create({ ownerId: 1, name: 'Same', description: null });
+      // The dates follow neither id order, so only "newest first" gives the expected order.
+      const feb = await projects.create({ ownerId: 1, name: 'Same', description: null });
+      const mar = await projects.create({ ownerId: 1, name: 'Same', description: null });
+      const jan = await projects.create({ ownerId: 1, name: 'Same', description: null });
       const first = await projects.create({ ownerId: 1, name: 'First', description: null });
-      await query('UPDATE project SET "createdAt" = $1 WHERE id = $2', ['2026-01-01T00:00:00Z', older.id]);
-      await query('UPDATE project SET "createdAt" = $1 WHERE id = $2', ['2026-02-01T00:00:00Z', newer.id]);
+      await query('UPDATE project SET "createdAt" = $1 WHERE id = $2', ['2026-02-01T00:00:00Z', feb.id]);
+      await query('UPDATE project SET "createdAt" = $1 WHERE id = $2', ['2026-03-01T00:00:00Z', mar.id]);
+      await query('UPDATE project SET "createdAt" = $1 WHERE id = $2', ['2026-01-01T00:00:00Z', jan.id]);
 
       const ids = (await projects.listAccessible(1, { page: 1, limit: 10 })).map((project) => project.id);
 
-      expect(ids).toEqual([first.id, newer.id, older.id]);
+      expect(ids).toEqual([first.id, mar.id, feb.id, jan.id]);
     });
 
     it('archives and unarchives once and reports when nothing changed', async () => {

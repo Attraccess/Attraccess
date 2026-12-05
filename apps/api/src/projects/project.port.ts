@@ -1,4 +1,5 @@
 import type {
+  AccessibleProjectsPageQuery,
   AccessibleProjectsQuery,
   ListSort,
   ProjectDetailsUpdate,
@@ -7,7 +8,6 @@ import type {
   ProjectMemberRecord,
   ProjectMemberRole,
   ProjectRecord,
-  ProjectSortField,
   ProjectUsageAggregates,
   ProjectUsageDateRange,
   ProjectUsageHistorySortField,
@@ -28,10 +28,7 @@ export interface ProjectStore {
    * Projects the user owns or is a member of, in `sortBy` order with the id breaking ties, or by name then newest
    * first without a sort. `page` is 1-based.
    */
-  listAccessible(
-    userId: number,
-    query: AccessibleProjectsQuery & ListSort<ProjectSortField> & { page: number; limit: number },
-  ): Promise<ProjectRecord[]>;
+  listAccessible(userId: number, query: AccessibleProjectsPageQuery): Promise<ProjectRecord[]>;
   countAccessible(userId: number, query: AccessibleProjectsQuery): Promise<number>;
   create(project: { ownerId: number; name: string; description: string | null }): Promise<ProjectRecord>;
   updateDetails(projectId: number, details: ProjectDetailsUpdate): Promise<ProjectRecord>;
