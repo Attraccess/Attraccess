@@ -115,6 +115,15 @@ describe('DataTable filters', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 
+  it('names only the filters when the table has no search field', async () => {
+    renderTable('/?kind=printer', { rows: machines.filter((machine) => machine.kind === 'laser'), search: undefined });
+    expect(screen.getByText('No entries match your filters')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(url()).toBe('');
+    expect(rowNames()).toHaveLength(2);
+  });
+
   it('shows the empty message, not "no match", for a value that shows more rows', () => {
     renderTable('/?kind=everything', {
       rows: [],

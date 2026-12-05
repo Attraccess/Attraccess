@@ -119,6 +119,7 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
                   loadingLabel={props.loadingLabel}
                   error={props.error}
                   isFiltered={isFiltered}
+                  hasSearch={!!props.search}
                   hasFilters={filters.length > 0}
                   onClearFilter={clearSearchAndFilters}
                   emptyContent={props.emptyContent}
