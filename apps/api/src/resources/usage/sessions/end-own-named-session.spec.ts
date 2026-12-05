@@ -1,7 +1,8 @@
 import type { UsageSessionUser } from '@attraccess/application-models';
 
 import { LifecycleInProgressError } from '../errors/lifecycle-in-progress.error';
-import { NamedSessionNotActiveError, OwnSessionAlreadyEndedError } from '../errors/named-session-not-active.error';
+import { NamedSessionNotActiveError } from '../errors/named-session-not-active.error';
+import { OwnSessionAlreadyEndedError } from '../errors/own-session-already-ended.error';
 import { ProjectSwitchPendingError } from '../errors/project-switch-pending.error';
 
 import { arrangeIntroducedUser, InMemoryUsageScope, runningSession } from './fixtures/arrangements.test-fixture';
@@ -39,14 +40,17 @@ describe('UsageSessionEnds: a stop that names the own session (followOwnSessionW
   it('keeps the old answer text for an ended own session', async () => {
     endedSession(1);
 
-    await expect(scope.service.endSession(1, owner, { usageId: 1 }, reader)).rejects.toThrow('No active session found');
+    const refused = scope.service.endSession(1, owner, { usageId: 1 }, reader);
+    await expect(refused).rejects.toThrow('No active session found');
+    await expect(refused).rejects.toMatchObject({ response: { code: 'SESSION_ALREADY_ENDED' } });
   });
 
   it('ends the continuation of a session whose project was switched since', async () => {
     endedSession(1);
     endedSession(2, { previousUsageId: 1 });
-    runningSession(scope, { id: 3, userId: owner.id });
     scope.store.addSession({ id: 4, resourceId: 1, userId: owner.id, previousUsageId: 2, startTime: new Date() });
+    // Newer than the continuation: ending the newest own session would take this one.
+    scope.store.addSession({ id: 3, resourceId: 1, userId: owner.id, startTime: new Date(Date.now() + 60_000) });
 
     await expect(scope.service.endSession(1, owner, { usageId: 1 }, reader)).resolves.toMatchObject({ id: 4 });
     expect(scope.store.sessionById(3)?.endTime).toBeNull();
@@ -91,7 +95,7 @@ describe('UsageSessionEnds: a stop that names the own session (followOwnSessionW
       }, 50);
 
       await expect(
-        scope.service.endSession(1, owner, { usageId: 1 }, { followOwnSessionWithinMs: 5_000 }),
+        scope.service.endSession(1, owner, { usageId: 1 }, { followOwnSessionWithinMs: 1_000 }),
       ).rejects.toBeInstanceOf(OwnSessionAlreadyEndedError);
       expect(scope.store.sessionById(2)?.endTime).toBeNull();
     });
@@ -102,7 +106,7 @@ describe('UsageSessionEnds: a stop that names the own session (followOwnSessionW
       setTimeout(() => void release(), 50);
 
       await expect(
-        scope.service.endSession(1, owner, { usageId: 1 }, { followOwnSessionWithinMs: 5_000 }),
+        scope.service.endSession(1, owner, { usageId: 1 }, { followOwnSessionWithinMs: 1_000 }),
       ).resolves.toMatchObject({ id: 1 });
     });
 
@@ -123,8 +127,9 @@ describe('UsageSessionEnds: a stop that names the own session (followOwnSessionW
 
     await expect(scope.service.endSession(1, owner, { usageId: 5 }, reader)).resolves.toMatchObject({ id: 5 });
 
+    // Session 7 continues 6 after a split: a force-stop naming 6 must not follow it.
     scope.store.addSession({ id: 6, resourceId: 1, userId: 9, endTime: new Date() });
-    runningSession(scope, { id: 7, userId: 9 });
+    scope.store.addSession({ id: 7, resourceId: 1, userId: 9, previousUsageId: 6, startTime: new Date() });
     const refused = scope.service.endSession(1, owner, { usageId: 6 }, reader);
     await expect(refused).rejects.toBeInstanceOf(NamedSessionNotActiveError);
     await expect(refused).rejects.not.toBeInstanceOf(OwnSessionAlreadyEndedError);
@@ -133,8 +138,10 @@ describe('UsageSessionEnds: a stop that names the own session (followOwnSessionW
 
   it('without a usageId still ends the newest own session', async () => {
     runningSession(scope, { id: 1, userId: owner.id });
+    runningSession(scope, { id: 2, userId: owner.id });
 
-    await expect(scope.service.endSession(1, owner, {}, reader)).resolves.toMatchObject({ id: 1 });
+    await expect(scope.service.endSession(1, owner, {}, reader)).resolves.toMatchObject({ id: 2 });
+    expect(scope.store.sessionById(1)?.endTime).toBeNull();
   });
 
   it('without the option an ended own session stays the plain refusal', async () => {

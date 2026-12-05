@@ -34,7 +34,8 @@ import { TentativeSessionCancelledError } from '../errors/tentative-session-canc
 import { ProjectSwitchPendingError } from '../errors/project-switch-pending.error';
 
 import { MachineBusyError } from '../errors/machine-busy.error';
-import { NamedSessionNotActiveError, OwnSessionAlreadyEndedError } from '../errors/named-session-not-active.error';
+import { NamedSessionNotActiveError } from '../errors/named-session-not-active.error';
+import { OwnSessionAlreadyEndedError } from '../errors/own-session-already-ended.error';
 import { LifecycleInProgressError } from '../errors/lifecycle-in-progress.error';
 
 import {
@@ -46,7 +47,7 @@ import {
 
 import { usageFlowPayload } from '../lifecycle/usage-flow-payload';
 
-import { acrossProjectSwitches, ProjectSwitchWait, RETRY_FIRST_MS, RETRY_MAX_MS } from './across-project-switches';
+import { acrossProjectSwitches, ProjectSwitchWait } from './across-project-switches';
 import { pickSessionToEnd } from './active-usage';
 
 import { SessionChangeTurns } from './session-change-turns';
@@ -163,25 +164,18 @@ export class UsageSessionEnds {
     options: EndSessionOptions,
     waitMs: number,
   ): Promise<UsageSession> {
-    const giveUpAt = Date.now() + waitMs;
-    let pauseMs = RETRY_FIRST_MS;
-    for (;;) {
-      try {
-        return await this.endFollowingSwitches(
-          resourceId,
-          user,
-          dto,
-          { ...options, followProjectSwitch: true },
-          { waitMs: Math.max(0, giveUpAt - Date.now()) },
-        );
-      } catch (error) {
-        if (error instanceof NamedSessionNotActiveError) throw new OwnSessionAlreadyEndedError();
+    try {
+      return await this.endFollowingSwitches(
+        resourceId,
+        user,
+        dto,
+        { ...options, followProjectSwitch: true },
         // Refused before anything changed (the check runs first in the end's transaction), so trying again is safe.
-        const left = giveUpAt - Date.now();
-        if (!(error instanceof LifecycleInProgressError) || left <= 0) throw error;
-        await new Promise((resolve) => setTimeout(resolve, Math.min(pauseMs, left)));
-        pauseMs = Math.min(pauseMs * 2, RETRY_MAX_MS);
-      }
+        { waitMs, alsoRetry: (error) => error instanceof LifecycleInProgressError },
+      );
+    } catch (error) {
+      if (error instanceof NamedSessionNotActiveError) throw new OwnSessionAlreadyEndedError();
+      throw error;
     }
   }
 

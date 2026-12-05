@@ -54,7 +54,7 @@ import { ResourceInUseError } from '../../../../resources/usage/errors/resource-
 import { ResourceFullError } from '../../../../resources/usage/errors/resource-full.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
-import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/named-session-not-active.error';
+import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/own-session-already-ended.error';
 import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
 
@@ -580,8 +580,8 @@ export class AttractapSessionHandler {
       ) {
         // Retryable, or the named own session is gone: the refreshed row shows what runs now.
         this.logger.warn(`Stopping a session on resource ${resourceId} was refused: ${error.message}`);
-        const code = error instanceof OwnSessionAlreadyEndedError ? 'SESSION_ALREADY_ENDED' : error.message;
-        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: code });
+        const code = (error.getResponse() as { code?: string }).code;
+        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: code ?? error.message });
         await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
         return;
       }

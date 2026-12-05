@@ -16,6 +16,8 @@ export const RETRY_MAX_MS = 3_000;
 export interface ProjectSwitchWait {
   /** How long the whole change may take while a switch holds it up; then its last error is thrown. */
   waitMs?: number;
+  /** Other refusals that leave nothing changed and are tried again within the same wait. */
+  alsoRetry?: (error: unknown) => boolean;
 }
 
 /** The id of the part a session runs on as: the given one, unless its project was switched since. */
@@ -37,7 +39,7 @@ export async function findLatestPartId(
  * a switch is pending: it then reaches the continuation, or the old part when the switch was rolled back. It reports a
  * pending switch of its session with `ProjectSwitchPendingError`, or gives up on a busy machine with
  * `MachineBusyError`, once `wait.waitMs` (default `PROJECT_SWITCH_WAIT_MS`) is over; the switch holding a shared
- * machine may be another session's. The pauses between tries grow from `RETRY_FIRST_MS` to `RETRY_MAX_MS`.
+ * machine may be another session's. Refusals `wait.alsoRetry` accepts are tried again the same way. The pauses between tries grow from `RETRY_FIRST_MS` to `RETRY_MAX_MS`.
  */
 export async function acrossProjectSwitches<T>(
   sessions: Pick<UsageSessionStore, 'findContinuationId' | 'isProjectSwitchPending'>,
@@ -57,7 +59,8 @@ export async function acrossProjectSwitches<T>(
     } catch (error) {
       if ((await sessions.findContinuationId(partId)) !== null) continue;
       const left = giveUpAt - Date.now();
-      if (left <= 0 || !(await heldUpBySwitch(sessions, resourceId, error, wasSwitching))) throw error;
+      if (left <= 0) throw error;
+      if (!wait.alsoRetry?.(error) && !(await heldUpBySwitch(sessions, resourceId, error, wasSwitching))) throw error;
       await pause(Math.min(pauseMs, left));
       pauseMs = Math.min(pauseMs * 2, RETRY_MAX_MS);
     }

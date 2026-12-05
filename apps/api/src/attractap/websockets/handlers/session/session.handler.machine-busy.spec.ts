@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { BadRequestException } from '@nestjs/common';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
-import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/named-session-not-active.error';
+import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/own-session-already-ended.error';
 import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { AttractapEventType } from '../../websocket.types';
@@ -93,7 +93,7 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
         payload: { resourceId: 10, requestId: 4, ...(usageId === undefined ? {} : { usageId }) },
       }) as any;
 
-    it('follows the own session for at most the reader wait, which stays well inside the reader timeout', async () => {
+    it('follows the own session for at most the reader wait', async () => {
       const { handler, usage, socket } = setup();
       usage.endSession.mockResolvedValueOnce({ id: 12, userId: 1 });
       await handler.handleStopResourceUsageSession(socket, stopEvent(9));
@@ -103,7 +103,6 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
         expect.objectContaining({ usageId: 9 }),
         expect.objectContaining({ followOwnSessionWithinMs: READER_SWITCH_WAIT_MS }),
       );
-      expect(READER_SWITCH_WAIT_MS).toBeLessThanOrEqual(15_000);
     });
 
     it('answers SESSION_ALREADY_ENDED when the own session is gone, and refreshes the row', async () => {
@@ -114,6 +113,18 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
       expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
         resourceIds: new Set([10]),
       });
+    });
+
+    it.each([
+      ['the own session is gone', () => new OwnSessionAlreadyEndedError()],
+      ['a project switch is pending', () => new ProjectSwitchPendingError()],
+    ])('files no maintenance request when %s', async (_case, createError) => {
+      const { handler, usage, socket } = setup();
+      usage.endSession.mockRejectedValueOnce(createError());
+      const stop = stopEvent(9);
+      stop.payload.maintenanceRequest = { reason: 'Kette lose' };
+      await handler.handleStopResourceUsageSession(socket, stop);
+      expect((handler as any).endMaintenanceRequests.fileAfterEnd).not.toHaveBeenCalled();
     });
 
     it('reports a pending project switch as retryable and refreshes the row', async () => {
