@@ -487,6 +487,36 @@ describe('audit admin workflows', () => {
     expect(await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
   });
 
+  it('tells an empty log apart from a filter that matches nothing and clears the filter from there', async () => {
+    const user = userEvent.setup();
+    list.mockResolvedValue({ items: [], nextCursor: null });
+    const { container } = mount();
+    expect(await screen.findByText(en.emptyMessage)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Event prefix'), { target: { value: 'resource.' } });
+    await user.click(screen.getByRole('button', { name: 'Apply filters' }));
+    expect(await screen.findByText('No entries match your filters')).toBeInTheDocument();
+    await user.click(container.querySelector('[data-cy="audit-log-table-clear-search"]') as HTMLElement);
+    await waitFor(() => expect(list.mock.lastCall?.[0]).not.toHaveProperty('eventPrefix'));
+    expect(await screen.findByText(en.emptyMessage)).toBeInTheDocument();
+  });
+
+  it('keeps the last page, its cards and the pager when a refresh fails, and offers to retry', async () => {
+    const { container } = mount();
+    await screen.findByRole('button', { name: /^Actions for .+ \(#52\)$/ });
+    expect(container.querySelector('[data-cy="audit-log-mobile-entries"]')).toHaveTextContent('Laser cutter');
+    list.mockRejectedValueOnce(new Error('offline'));
+    await act(() => client.refetchQueries());
+    const alert = await waitFor(() => {
+      const found = container.querySelector('[data-cy="audit-log-refresh-error"]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(screen.getByRole('button', { name: /^Actions for .+ \(#52\)$/ })).toBeInTheDocument();
+    expect(screen.getByText(/events on this page/)).toBeInTheDocument();
+    await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(container.querySelector('[data-cy="audit-log-refresh-error"]')).toBeNull());
+  });
+
   it.each(['foo', 'nonsense.created'])('rejects the unknown event prefix %s before requesting it', async (prefix) => {
     const user = userEvent.setup();
     mount();

@@ -25,11 +25,25 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
   return (
     <Tabs.Panel id="activity" className="space-y-5 pt-5">
       {exportError && <StatusAlert status="danger" title={t('exportError')} />}
+      {/* A failed refresh keeps the last page on screen (the table shows its error only without rows). */}
+      {activity.isError && items.length > 0 && (
+        <StatusAlert status="danger" title={t('loadError')} data-cy="audit-log-refresh-error">
+          <Button size="sm" variant="secondary" isPending={activity.isFetching} onPress={() => void activity.refetch()}>
+            {t('retry')}
+          </Button>
+        </StatusAlert>
+      )}
       <AuditEntriesTable
         items={items}
         state={table}
         onInspect={onInspect}
-        filterForm={<AuditLogFilters filterState={filterState} isRefreshing={activity.isFetching} />}
+        filterForm={
+          <AuditLogFilters
+            filterState={filterState}
+            isRefreshing={activity.isFetching}
+            forceOpen={!!appliedFilterError}
+          />
+        }
         hasActiveFilters={activeFilterCount > 0}
         onClearFilters={clearFilters}
         isLoading={activity.isPending && !appliedFilterError}
@@ -42,7 +56,7 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
               : null
         }
       />
-      {!activity.isError && !appliedFilterError && (
+      {!appliedFilterError && (!activity.isError || items.length > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-4">
           <p className="text-xs text-muted">
             {t('page')} {cursors.length} · {items.length} {t('eventsOnPage')}
