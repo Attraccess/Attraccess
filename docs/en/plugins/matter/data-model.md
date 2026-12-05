@@ -174,7 +174,8 @@ A fault report sets quality `fault` and the fault fields but keeps the last good
 
 Retired endpoints (removed from the sidecar, replaced bridged hardware, a force-removed node) keep their state rows, so `GET /matter/endpoints/:id/state` still answers for them.
 
-The record of requested commands is bounded: the newest 1,000 rows, and nothing older than 30 days.
+The record of requested commands is bounded: the newest 1,000 rows, and nothing older than 30 days. A command ID is
+recognised as a repeat only while its row is kept.
 
 ## Direct commands
 

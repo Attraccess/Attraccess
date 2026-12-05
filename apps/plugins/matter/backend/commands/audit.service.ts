@@ -63,7 +63,8 @@ export class MatterCommandAuditService {
     if (!entry) return;
     await this.audit.record(
       'matter.command_outcome',
-      actor,
+      // One operation per command: the request, its result and a late report group together in the audit log.
+      this.audit.actorFor(actor, command.requestId),
       { type: 'matter.node', ref: entry.nodeRef },
       entry.details,
       auditOutcome,

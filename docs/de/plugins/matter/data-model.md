@@ -174,7 +174,8 @@ Eine Störungsmeldung setzt die Qualität `fault` und die Störungsfelder, behä
 
 Stillgelegte Endpoints (vom Sidecar entfernt, ersetzte überbrückte Hardware, ein zwangsentfernter Node) behalten ihre Zustandszeilen, sodass `GET /matter/endpoints/:id/state` für sie weiterhin antwortet.
 
-Das Protokoll angeforderter Befehle ist begrenzt: die neuesten 1.000 Zeilen und nichts, was älter als 30 Tage ist.
+Das Protokoll angeforderter Befehle ist begrenzt: die neuesten 1.000 Zeilen und nichts, was älter als 30 Tage ist. Eine
+Befehls-ID wird nur so lange als Wiederholung erkannt, wie ihre Zeile aufbewahrt wird.
 
 ## Direkte Befehle
 

@@ -167,11 +167,13 @@ describe('Matter command service', () => {
       expect(audited()).toMatchObject([
         {
           outcome: 'attempted',
+          operationId: input.commandId,
           principal: ADMIN,
           details: { outcome: 'requested', command: 'on', commandOrigin: 'direct', confirmed: true, clusterId: ON_OFF },
         },
         {
           outcome: 'succeeded',
+          operationId: input.commandId,
           principal: { kind: 'system' },
           details: { outcome: 'confirmed', requestedBy: ADMIN.userId },
         },
@@ -341,6 +343,7 @@ describe('Matter command service', () => {
     it.each([
       ['another command', { profileCommandId: 'on' }],
       ['other arguments', { args: { level: 1 } }],
+      ['deeply nested arguments', { args: { level: JSON.parse(`${'['.repeat(20_000)}${']'.repeat(20_000)}`) } }],
       ['another endpoint', { endpointRef: '00000000-0000-4000-8000-000000000000' }],
     ])('refuses the same command ID with %s', async (_case, change) => {
       const input = command('off');

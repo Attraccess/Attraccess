@@ -147,11 +147,15 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   }
 
   private replay(command: MatterCommand, input: ExecuteCommand): CommandOutcomeView {
+    const args = input.args ?? {};
     const same =
       command.endpointRef === input.endpointRef &&
       command.profileKey === input.profileKey &&
       command.profileCommandId === input.profileCommandId &&
-      (command.args ?? '{}') === canonicalJson(input.args ?? {});
+      // Stored arguments are numbers and booleans. A nested value never matches and is never walked: it is not
+      // validated here, and a deeply nested one would overflow the stack.
+      Object.values(args).every((value) => typeof value !== 'object') &&
+      (command.args ?? '{}') === canonicalJson(args);
     if (!same) {
       throw new CommandRefusedError('command_id_conflict', 'This command ID was used for another command.');
     }
