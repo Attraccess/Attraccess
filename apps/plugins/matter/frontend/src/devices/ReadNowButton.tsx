@@ -27,11 +27,13 @@ export function ReadNowButton({
     }
   };
   return (
-    <div className="mt:flex mt:flex-col mt:items-start mt:gap-2">
-      <Button size="sm" variant="tertiary" isPending={reading} onPress={() => void read()} data-cy="matter-read-now">
-        <RefreshCwIcon className="mt:h-4 mt:w-4" />
-        {t('devices.commands.read')}
-      </Button>
+    <div className="mt:flex mt:flex-col mt:gap-2">
+      <div>
+        <Button size="sm" variant="tertiary" isPending={reading} onPress={() => void read()} data-cy="matter-read-now">
+          <RefreshCwIcon className="mt:h-4 mt:w-4" />
+          {t('devices.commands.read')}
+        </Button>
+      </div>
       {failure !== null && (
         <div data-cy="matter-read-error">
           <StatusAlert status="danger" title={errorText(failure, (code) => `devices.commands.readFailure.${code}`)} />
