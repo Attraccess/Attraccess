@@ -148,9 +148,10 @@ export class ResourceEventsService implements OnModuleInit, OnModuleDestroy {
   @OnEvent(ResourceSessionStartedEvent.EVENT_NAME)
   handleResourceUsage(event: ResourceSessionStartedEvent) {
     const resourceId = event.usage.resource.id;
-    // The live feed carries the session as responses do: users as their public profile only.
+    // The live feed carries the session as responses do, users as summaries only. It reaches every viewer alike, so
+    // it never carries the session's billing factor; viewers who may see it refetch the session.
     this.emitWithSessionStatus(resourceId, {
-      usage: toUsageSessionResponse(event.usage),
+      usage: toUsageSessionResponse(event.usage, { showBillingFactor: false }),
       eventType: ResourceSessionStartedEvent.EVENT_NAME,
     });
     this.logger.debug(`Queued ${ResourceSessionStartedEvent.EVENT_NAME} event for resource ${resourceId}`);

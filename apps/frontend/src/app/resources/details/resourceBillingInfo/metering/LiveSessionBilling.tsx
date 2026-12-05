@@ -7,7 +7,7 @@ import { useAuth } from '../../../../../hooks/useAuth';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatDurationMs } from '@attraccess/shared';
 import { AllocationBreakdown, useAllocationShareLine } from '../../../../../components/allocationBreakdown';
-import { estimateLiveBill } from './estimateLiveBill';
+import { estimateLiveBill, hasBillableRates, hasBillingFactor } from './estimateLiveBill';
 import { useRunningPartBilling } from './useRunningPartBilling';
 import de from './de.json';
 import en from './en.json';
@@ -100,12 +100,8 @@ export function LiveSessionBilling({ resourceId, currency, minorUnit, dlClass, v
     if (!pricing) return t(part.isError ? 'live.estimatePartUnavailable' : 'live.estimateLoading');
     return estimate == null ? t('live.estimateUnavailable') : money(estimate);
   };
-  const hasBillableRates =
-    (usage.creditsPerUsage ?? 0) > 0 ||
-    (usage.sessionDurationCreditsPerMinute ?? 0) > 0 ||
-    paidRates.length > 0 ||
-    meters.some((meter) => (meter.creditsPerUnit ?? 0) > 0);
-  const showsEstimate = hasBillableRates && part.canEstimate;
+  // Without the session's billing factor (someone else's session) the viewer gets no estimate of it.
+  const showsEstimate = hasBillableRates(usage, paidRates, meters) && part.canEstimate && hasBillingFactor(usage);
 
   return (
     <div className="flex flex-col gap-2" data-cy="live-session-billing">

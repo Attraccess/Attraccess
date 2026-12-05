@@ -43,7 +43,7 @@ import { EndUsageSessionDto } from '../dtos/endUsageSession.dto';
 import { ExtendUsageSessionDto } from '../dtos/extendUsageSession.dto';
 
 import { GetActiveUsageSessionDto } from '../dtos/getActiveUsageSession.dto';
-import { toUsageSessionResponse, type UsageSessionResponse } from '../dtos/usage-session-response';
+import { usageSessionResponseFor, type UsageSessionResponse } from '../dtos/usage-session-response';
 
 import { StartUsageSessionDto } from '../dtos/startUsageSession.dto';
 
@@ -104,7 +104,7 @@ export class ResourceUsageController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
     await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.DoorLock, resourceId);
-    return toUsageSessionResponse(await this.resourceUsageService.lockDoor(resourceId, req.user));
+    return usageSessionResponseFor(req.user)(await this.resourceUsageService.lockDoor(resourceId, req.user));
   }
 
   @Post('unlock')
@@ -136,7 +136,7 @@ export class ResourceUsageController {
       ? NetworkRestrictedAction.DoorOpen
       : NetworkRestrictedAction.DoorUnlock;
     await this.assertReleaseAllowed(req, action, resourceId);
-    return toUsageSessionResponse(
+    return usageSessionResponseFor(req.user)(
       await this.resourceUsageService.unlockDoor(resourceId, req.user, releaseOriginOf(req.user)),
     );
   }
@@ -166,7 +166,7 @@ export class ResourceUsageController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
     await this.assertReleaseAllowed(req, NetworkRestrictedAction.DoorUnlatch, resourceId);
-    return toUsageSessionResponse(
+    return usageSessionResponseFor(req.user)(
       await this.resourceUsageService.unlatchDoor(resourceId, req.user, releaseOriginOf(req.user)),
     );
   }
@@ -196,7 +196,7 @@ export class ResourceUsageController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
     await this.assertReleaseAllowed(req, NetworkRestrictedAction.DoorOpen, resourceId);
-    return toUsageSessionResponse(
+    return usageSessionResponseFor(req.user)(
       await this.resourceUsageService.openDoor(resourceId, req.user, releaseOriginOf(req.user)),
     );
   }
@@ -248,7 +248,7 @@ export class ResourceUsageController {
     const data = sessions
       .map((session) => this.activityVisibility.viewUsage(session, access, req.user.id))
       .filter((session): session is UsageSession => session !== null)
-      .map(toUsageSessionResponse);
+      .map(usageSessionResponseFor(req.user));
 
     return {
       data,
@@ -338,7 +338,7 @@ export class ResourceUsageController {
       confirmedStepKeys,
       canAskDuration: true,
     });
-    return toUsageSessionResponse(started);
+    return usageSessionResponseFor(req.user)(started);
   }
 
   @Put('end')
@@ -383,7 +383,7 @@ export class ResourceUsageController {
       ended && (await this.endMaintenanceRequests.fileAfterEnd(resourceId, req.user.id, dto.maintenanceRequest));
     return (
       ended && {
-        ...toUsageSessionResponse(ended),
+        ...usageSessionResponseFor(req.user)(ended),
         ...(maintenanceRequestFiled === undefined ? {} : { maintenanceRequestFiled }),
       }
     );
@@ -411,7 +411,7 @@ export class ResourceUsageController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
     const extended = await this.resourceUsageService.extendSession(resourceId, req.user, dto, auditActorOf(req.user));
-    return toUsageSessionResponse(extended);
+    return usageSessionResponseFor(req.user)(extended);
   }
 
   @Put('sessions/:usageId/project')
@@ -447,7 +447,7 @@ export class ResourceUsageController {
     @Body() dto: UpdateUsageSessionProjectDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<UsageSessionResponse> {
-    return toUsageSessionResponse(
+    return usageSessionResponseFor(req.user)(
       await this.resourceUsageService.updateSessionProject(resourceId, usageId, req.user, dto),
     );
   }
@@ -491,7 +491,7 @@ export class ResourceUsageController {
   ): Promise<UsageSessionResponse> {
     // Booking further usage is starting a session as far as the network restriction is concerned.
     await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.UsageStart, resourceId);
-    return toUsageSessionResponse(
+    return usageSessionResponseFor(req.user)(
       await this.resourceUsageService.switchSessionProject(resourceId, req.user, dto, {
         auditOrigin: auditActorOf(req.user),
       }),
@@ -538,10 +538,11 @@ export class ResourceUsageController {
     }
     const usage = overview.usage ? view(overview.usage) : null;
     const shown = usage ?? usages[usages.length - 1] ?? null;
+    const respond = usageSessionResponseFor(req.user);
     return {
       ...overview,
-      usage: shown && toUsageSessionResponse(shown),
-      usages: usages.map(toUsageSessionResponse),
+      usage: shown && respond(shown),
+      usages: usages.map(respond),
     };
   }
 
@@ -564,6 +565,6 @@ export class ResourceUsageController {
       access === 'full',
       access === 'anonymous' ? (usage) => this.activityVisibility.redactUsage(usage) : undefined,
     );
-    return toUsageSessionResponse(session);
+    return usageSessionResponseFor(req.user)(session);
   }
 }

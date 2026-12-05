@@ -403,7 +403,7 @@ describe('project persistence adapters on real PostgreSQL', () => {
       expect(result.topResources[0]).toMatchObject({ resourceId: 1, spend: 130 });
     });
 
-    it('lists finished sessions of the project, newest first, as the serialized usage with its relations', async () => {
+    it('lists finished sessions of the project, newest first, as sessions with their user, resource and project', async () => {
       await addUsage(1, 1, '2024-01-01T10:00:00Z', '2024-01-01T11:00:00Z');
       await addUsage(1, 1, '2024-01-02T10:00:00Z', '2024-01-02T11:00:00Z');
       await addUsage(1, 2, '2024-01-03T10:00:00Z', '2024-01-03T11:00:00Z');
@@ -412,8 +412,9 @@ describe('project persistence adapters on real PostgreSQL', () => {
 
       expect(page.total).toBe(2);
       expect(page.data).toHaveLength(1);
-      expect(page.data[0]).toMatchObject({ projectId: 1, resource: { id: 1, name: 'Lathe' } });
-      expect(new Date(page.data[0].startTime as string).toISOString()).toBe('2024-01-02T10:00:00.000Z');
+      expect(page.data[0]).toMatchObject({ projectId: 1, resource: { id: 1, name: 'Lathe' }, project: { id: 1 } });
+      expect(page.data[0]).toHaveProperty('user');
+      expect(page.data[0].startTime.toISOString()).toBe('2024-01-02T10:00:00.000Z');
       expect(
         (await usage.listUsageHistory(1, { endDate: new Date('2024-01-01T23:00:00Z') }, { page: 1, limit: 10 })).total,
       ).toBe(1);
@@ -425,7 +426,7 @@ describe('project persistence adapters on real PostgreSQL', () => {
       await addUsage(2, 1, '2024-01-03T10:00:00Z', null);
       const starts = async (sort: Parameters<typeof usage.listUsageHistory>[3]) =>
         (await usage.listUsageHistory(1, {}, { page: 1, limit: 10 }, sort)).data.map((row) =>
-          new Date(row.startTime as string).toISOString().slice(0, 10),
+          row.startTime.toISOString().slice(0, 10),
         );
 
       expect(await starts({})).toEqual(['2024-01-03', '2024-01-02', '2024-01-01']);
@@ -452,7 +453,7 @@ describe('project persistence adapters on real PostgreSQL', () => {
         '2024-01-03',
       ]);
       const secondPage = await usage.listUsageHistory(1, {}, { page: 2, limit: 2 }, { sortBy: 'resource' });
-      expect(secondPage.data.map((row) => (row.resource as { name: string }).name)).toEqual(['Lathe']);
+      expect(secondPage.data.map((row) => row.resource?.name)).toEqual(['Lathe']);
     });
 
     it('reads the billing currency setting', async () => {

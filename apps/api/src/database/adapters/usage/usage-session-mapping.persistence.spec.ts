@@ -11,18 +11,30 @@ import type { UsageSession } from '@attraccess/application-models';
 import { instanceToPlain } from 'class-transformer';
 import type { DataSource } from 'typeorm';
 import { toUsageSessionResponse } from '../../../resources/usage/dtos/usage-session-response';
+import {
+  expectOnlyUserSummaries,
+  USER_SUMMARY_KEYS,
+} from '../../../resources/usage/dtos/usage-session-response.test-fixture';
 import { createMigratedUsageDatabase, insertProject, insertRow, userRow } from './migrated-usage-database.test-fixture';
 import { ACTIVE_RELATIONS, DETAIL_RELATIONS, type TypeOrmUsageSessionStore } from './typeorm-usage-session.store';
 
 jest.setTimeout(30_000);
 
-/** What the client received before sessions were mapped: the entity through the global ClassSerializerInterceptor. */
-// The warning bookkeeping column is internal: responses never carry it.
+/**
+ * What the client received before sessions were mapped (the entity through the global ClassSerializerInterceptor),
+ * less what responses never carry: the warning bookkeeping, the bill, and every user field but the summary (ATT-1449).
+ */
 const entityJson = (row: unknown) =>
-  JSON.parse(JSON.stringify(instanceToPlain(row)), (key, value) =>
-    key === 'autoEndWarnedOffsetMinutes' ? undefined : value,
-  );
-const responseJson = (session: UsageSession) => JSON.parse(JSON.stringify(toUsageSessionResponse(session)));
+  JSON.parse(JSON.stringify(instanceToPlain(row)), function (key, value) {
+    if (key === 'autoEndWarnedOffsetMinutes' || key === 'billingTransaction') return undefined;
+    if (value && typeof value === 'object' && !Array.isArray(value) && 'username' in value) {
+      return Object.fromEntries(USER_SUMMARY_KEYS.map((name) => [name, value[name]]));
+    }
+    return value;
+  });
+/** A response for a caller who may see the session's billing factor. */
+const responseJson = (session: UsageSession) =>
+  JSON.parse(JSON.stringify(toUsageSessionResponse(session, { showBillingFactor: true })));
 
 /** Values of the private user columns the seed sets; none of them may appear in a response. */
 const PRIVATE_VALUES = ['@example.test', 'reset-token', 'verify-token', 'delete-token', 'nfc-seed-token'];
@@ -37,6 +49,7 @@ const PRIVATE_KEYS = [
 ];
 
 function expectNoPrivateUserData(json: unknown): void {
+  expectOnlyUserSummaries(json);
   const text = JSON.stringify(json);
   for (const value of PRIVATE_VALUES) expect(text).not.toContain(value);
   for (const key of PRIVATE_KEYS) expect(text).not.toContain(`"${key}"`);
@@ -124,12 +137,13 @@ describe('usage session mapping against the migrated schema', () => {
       .getRepository(ResourceUsage)
       .find({ where: ids.map((id) => ({ id })), relations: findRelations(relations), order: { id: 'ASC' } });
 
-  it('answers running sessions with the JSON of their entities, without the users mail address or tokens', async () => {
+  it('answers running sessions with the JSON of their entities, users as summaries and without the bill', async () => {
     const sessions = await store.findActiveSessions(1);
     const responses = sessions.map(responseJson);
 
     expect(responses).toEqual((await entityRows([2], ACTIVE_RELATIONS)).map(entityJson));
-    expect(responses[0].billingTransaction).toMatchObject({ resourceUsageId: 2 });
+    expect(sessions[0].billingTransaction).toMatchObject({ resourceUsageId: 2 });
+    expect(responses[0]).not.toHaveProperty('billingTransaction');
     expectNoPrivateUserData(responses);
     // The mapped session itself keeps the address for flows and notifications.
     expect(sessions[0].user?.email).toBe('user-2@example.test');

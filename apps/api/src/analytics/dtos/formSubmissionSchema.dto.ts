@@ -4,8 +4,8 @@ import { ApiProperty, ApiSchema, getSchemaPath } from '@nestjs/swagger';
 const ref = (schema: string) => ({ allOf: [{ $ref: getSchemaPath(schema) }] });
 
 /**
- * The `FormSubmission` schema of the published API description. Usage sessions refer to it by name (their
- * `formSubmissions`); the usage export registers it, as the stored entity used to.
+ * The `FormSubmission` schema of the published API description, with the full user. The usage export registers and
+ * uses it; usage sessions carry `ResourceUsageFormSubmission` instead, whose user is a summary.
  */
 @ApiSchema({ name: 'FormSubmission' })
 export class FormSubmissionSchemaDto {

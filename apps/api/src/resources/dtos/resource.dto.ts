@@ -9,7 +9,11 @@ import {
 import { FormResponseDto, ResourceFormDto } from '../forms/dto/form-response.dto';
 import { ResourceGroup, toResourceGroupDto } from '../groups/dto/resource-group.dto';
 import { toIntroductionDto, type ResourceIntroduction } from '../introductions/dtos/introduction-records.dto';
-import { toUsageSessionResponse, type UsageSessionResponse } from '../usage/dtos/usage-session-response';
+import {
+  usageSessionResponseFor,
+  type UsageSessionResponse,
+  type UsageSessionViewer,
+} from '../usage/dtos/usage-session-response';
 
 /*
  * Response shape of the resource endpoints. The class name is the OpenAPI schema name the generated client and the
@@ -237,8 +241,8 @@ export class Resource {
   introductions?: ResourceIntroduction[];
 }
 
-/** Copies the response fields of a resource; the relations a read did not load stay out. */
-export function toResourceDto(record: ResourceRecord): Resource {
+/** Copies the response fields of a resource; the relations a read did not load stay out. Usages are shown to `viewer`. */
+export function toResourceDto(record: ResourceRecord, viewer: UsageSessionViewer): Resource {
   const dto: Resource = {
     allowTakeOver: record.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: record.askMaintenanceCheckOnSessionEnd,
@@ -270,7 +274,7 @@ export function toResourceDto(record: ResourceRecord): Resource {
     deletedAt: record.deletedAt,
   };
   if (record.groups !== undefined) dto.groups = record.groups.map(toResourceGroupDto);
-  if (record.usages !== undefined) dto.usages = record.usages.map(toUsageSessionResponse);
+  if (record.usages !== undefined) dto.usages = record.usages.map(usageSessionResponseFor(viewer));
   if (record.introductions !== undefined) dto.introductions = record.introductions.map(toIntroductionDto);
   return dto;
 }

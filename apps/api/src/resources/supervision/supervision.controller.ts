@@ -9,7 +9,7 @@ import { ReleaseDecisionService } from '../release-decisions/release-decision.se
 import { NetworkRestrictionService } from '../../network-restriction/network-restriction.service';
 import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import { ResourceUsageResponseDto } from '../usage/dtos/resource-usage-response.dto';
-import { toUsageSessionResponse, type UsageSessionResponse } from '../usage/dtos/usage-session-response';
+import { usageSessionResponseFor, type UsageSessionResponse } from '../usage/dtos/usage-session-response';
 import { SupervisionService } from './supervision.service';
 import { SupervisionLiveService } from './supervision-live.service';
 import { RequestSupervisedSessionDto } from './dtos/requestSupervisedSession.dto';
@@ -68,7 +68,7 @@ export class SupervisionController {
     };
     res.on('close', onClose);
     try {
-      return toUsageSessionResponse(
+      return usageSessionResponseFor(req.user)(
         await this.supervisionService.requestSupervisedSession(resourceId, req.user, dto, controller.signal),
       );
     } finally {
@@ -122,7 +122,7 @@ export class SupervisionController {
       NetworkRestrictedAction.SupervisionApprove,
       await this.supervisionService.pendingResourceId(requestId),
     );
-    return toUsageSessionResponse(
+    return usageSessionResponseFor(req.user)(
       await this.supervisionService.approve(
         requestId,
         req.user,

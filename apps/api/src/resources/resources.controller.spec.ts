@@ -15,11 +15,12 @@ import { ResourceIntroducersService } from './introducers/resourceIntroducers.se
 import { AuthenticatedRequest, DualAuthGuard } from '@attraccess/plugins-backend-sdk';
 import supertest from 'supertest';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
+import { expectOnlyUserSummaries, sessionWithPrivateUsers } from './usage/dtos/usage-session-response.test-fixture';
 
 // Only the documented columns and the relations a read loaded leave the controller, never a whole entity.
 type Resource = ReturnType<typeof createMockResource>;
 const dto = (resource: Resource, imageFilename = resource.imageFilename) =>
-  toResourceDto({ ...resource, imageFilename } as never);
+  toResourceDto({ ...resource, imageFilename } as never, { id: 9 });
 
 describe('ResourcesController', () => {
   let controller: ResourcesController;
@@ -161,6 +162,24 @@ describe('ResourcesController', () => {
       jest.spyOn(service, 'getResourceById').mockRejectedValue(new NotFoundException());
 
       await expect(controller.getOneById(999, request)).rejects.toThrow(NotFoundException);
+    });
+
+    // ATT-1449: an ordinary viewer with full activity access sees who runs the machine, not their account.
+    it('embeds the running session with user summaries and without the billing factor of another user', async () => {
+      const resource = createMockResource({ id: 1 });
+      jest
+        .spyOn(service, 'getResourceById')
+        .mockResolvedValue({ ...resource, usages: [sessionWithPrivateUsers()] } as never);
+
+      const [usage] = (await controller.getOneById(1, request)).usages ?? [];
+
+      expect(expectOnlyUserSummaries(usage)).toEqual([
+        '$.user',
+        '$.supervisorUser',
+        '$.project.owner',
+        '$.formSubmissions[0].user',
+      ]);
+      expect(usage).not.toHaveProperty('billingFactor');
     });
   });
 
