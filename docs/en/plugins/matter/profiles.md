@@ -107,14 +107,15 @@ features exclude it, such as On on an off-only switch), `not_accepted` (not in t
 this endpoint unreachable). A bridge that never reports `Reachable` leaves it unknown: that does not block a command;
 the outcome then depends on what the bridge answers and reports.
 
-| Profile    | Command                | Arguments                 | Requested value         | `confirm: true` |
-| ---------- | ---------------------- | ------------------------- | ----------------------- | --------------- |
-| `onOff`    | `on`                   | none                      | on                      | yes             |
-| `onOff`    | `off`                  | none                      | off                     | no              |
-| `onOff`    | `toggle`               | none                      | the opposite of now     | yes             |
-| `dimmable` | `moveToLevelWithOnOff` | `level`, `transitionTime` | the level (above 0: on) | above level 0   |
+| Profile    | Command                | Requested value         | `confirm: true` |
+| ---------- | ---------------------- | ----------------------- | --------------- |
+| `onOff`    | `on`                   | on                      | yes             |
+| `onOff`    | `off`                  | off                     | no              |
+| `onOff`    | `toggle`               | the opposite of now     | yes             |
+| `dimmable` | `moveToLevelWithOnOff` | the level (above 0: on) | above level 0   |
 
-`level` is 0 to 254. `transitionTime` is optional, 0 to 65534 in tenths of a second.
+Only `moveToLevelWithOnOff` takes arguments: `level` (0 to 254) and optionally `transitionTime` (0 to 65534, in tenths of
+a second).
 
 A device that clamps the level (many lights never go below 1) ends as `contradicted`. A `transitionTime` longer than
 the confirmation window (10 s) also ends as `contradicted`, because the level has not arrived yet. Without a
