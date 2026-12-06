@@ -14,8 +14,26 @@ const ADMINISTRATORS_TIMEOUT_MS = 3_000;
 const LIVE_READ_WAIT_MS = 4_000;
 /** Live reads of administrators running at once, across all requests. */
 const MAX_LIVE_READS = 8;
+/**
+ * How long a node's administrators count as current after a read. Device lists, detail pages, commands and lock events
+ * all describe nodes; without this window each of them would ask every device again. A change of the device's fabric
+ * count (shared with or removed from another ecosystem) makes the answer stale at once.
+ */
+export const ADMINISTRATORS_FRESH_MS = 30_000;
 
-type Observed = { administrators: Administrator[]; observedAt: string };
+type Observed = {
+  administrators: Administrator[];
+  observedAt: string;
+  /** When the read finished, for the freshness window. */
+  readAt: number;
+  /** The device's fabric count (subscribed, so always current) when it was read. */
+  commissionedFabrics: number | undefined;
+};
+
+/** The number of fabrics the device has, from the subscription cache. Not fabric-scoped, so the cache holds it. */
+const commissionedFabricsOf = (peer: ClientNode): number | undefined =>
+  (peer.state as { operationalCredentials?: { commissionedFabrics?: number } }).operationalCredentials
+    ?.commissionedFabrics;
 
 /** A counting semaphore that hands a released slot straight to the next waiter, so the limit is never exceeded. */
 function limiter(max: number) {
@@ -60,14 +78,31 @@ export function inventoryHandlers(manager: FabricManager, monitor?: Subscription
   };
   manager.onFabricChange((status) => prune(status.fabricId, presentNodes()));
 
-  /** Starts a live read of the node's administrators, unless one is already running. Never rejects. */
+  /** True while the last answer is younger than the freshness window and the device's fabric count is unchanged. */
+  function fresh(peer: ClientNode, nodeId: string): boolean {
+    const observed = lastObserved.get(nodeId);
+    if (!observed || Date.now() - observed.readAt >= ADMINISTRATORS_FRESH_MS) return false;
+    return observed.commissionedFabrics === commissionedFabricsOf(peer);
+  }
+
+  /**
+   * Starts a live read of the node's administrators, unless one is already running or the last answer is still fresh.
+   * Never rejects.
+   */
   function observe(peer: ClientNode, nodeId: string): Promise<void> {
     const running = inFlight.get(nodeId);
     if (running) return running;
+    if (fresh(peer, nodeId)) return Promise.resolve();
     const reading = limit(async () => {
       try {
+        const commissionedFabrics = commissionedFabricsOf(peer);
         const administrators = await readAdministrators(peer, ADMINISTRATORS_TIMEOUT_MS);
-        lastObserved.set(nodeId, { administrators, observedAt: new Date().toISOString() });
+        lastObserved.set(nodeId, {
+          administrators,
+          observedAt: new Date().toISOString(),
+          readAt: Date.now(),
+          commissionedFabrics,
+        });
       } catch {
         // Keep the previous answer: a slow device must not fail the whole list.
       }
