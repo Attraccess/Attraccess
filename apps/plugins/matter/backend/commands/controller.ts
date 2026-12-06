@@ -77,6 +77,19 @@ function parse<S extends z.ZodType>(schema: S, value: unknown, where: string): z
   return parsed.data;
 }
 
+/** Like `parse`, but a malformed command answers as a refusal: a malformed ID names no device or endpoint. */
+function parseRefusing<S extends z.ZodType>(
+  schema: S,
+  value: unknown,
+  where: string,
+  reason: 'unknown_device' | 'unknown_endpoint' | 'invalid_arguments',
+): z.infer<S> {
+  const parsed = schema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  const message = validationMessages(parsed.error, where).join(' ');
+  throw new HttpException({ result: 'refused', reason, code: reason, message }, REFUSAL_STATUS[reason]);
+}
+
 /** Direct commands and safe reads. The command service itself knows nothing of HTTP. */
 @Controller('matter')
 export class MatterCommandsController {
@@ -96,9 +109,9 @@ export class MatterCommandsController {
     @Req() request: AuthenticatedRequest,
     @Headers('x-correlation-id') correlationId?: string,
   ): Promise<CommandOutcomeView> {
-    const nodeId = parse(nodeIdParamSchema, node, 'nodeId');
-    const endpointId = parse(endpointIdParamSchema, endpoint, 'endpointId');
-    const input = parse(commandBodySchema, body, 'body');
+    const nodeId = parseRefusing(nodeIdParamSchema, node, 'nodeId', 'unknown_device');
+    const endpointId = parseRefusing(endpointIdParamSchema, endpoint, 'endpointId', 'unknown_endpoint');
+    const input = parseRefusing(commandBodySchema, body, 'body', 'invalid_arguments');
     try {
       return await this.commands.execute({
         commandId: input.commandId,
@@ -129,8 +142,8 @@ export class MatterCommandsController {
   @Post('nodes/:nodeId/endpoints/:endpointId/read')
   @HttpCode(200)
   async read(@Param('nodeId') node: string, @Param('endpointId') endpoint: string): Promise<EndpointStateView> {
-    const nodeId = parse(nodeIdParamSchema, node, 'nodeId');
-    const endpointId = parse(endpointIdParamSchema, endpoint, 'endpointId');
+    const nodeId = parseRefusing(nodeIdParamSchema, node, 'nodeId', 'unknown_device');
+    const endpointId = parseRefusing(endpointIdParamSchema, endpoint, 'endpointId', 'unknown_endpoint');
     try {
       return await this.reads.read(nodeId, endpointId);
     } catch (error) {

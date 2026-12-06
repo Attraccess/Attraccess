@@ -34,7 +34,7 @@ export function useCommandRunner(
   nodeId: string,
   endpointId: number,
   profileKey: ProfileKey,
-  stateVersion: unknown,
+  stateVersion: string,
 ): CommandRunner {
   const [view, setView] = useState<CommandOutcomeView | null>(null);
   const [failure, setFailure] = useState<unknown>(null);

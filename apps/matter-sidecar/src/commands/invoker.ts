@@ -54,12 +54,15 @@ export class CommandInvoker {
     correlationId: string,
     signal: AbortSignal,
   ): Promise<CommandResult> {
+    const target = targetOf(nodeId, input);
     const known = this.#cache.get(input.requestId);
+    // The ID of an earlier, different command: that one's outcome is not this one's, and this one is not sent.
+    if (known && known.target !== target) return this.#result(input.requestId, 'failed', COMMAND_NOT_SENT);
     // Still in flight: nothing is known about its effect yet, and it is not sent a second time.
     if (known) return known.result ?? this.#result(input.requestId, 'uncertain');
-    this.#cache.set(input.requestId, null);
+    this.#cache.set(input.requestId, target, null);
     const finish = (result: CommandResult) => {
-      this.#cache.set(input.requestId, result);
+      this.#cache.set(input.requestId, target, result);
       const fabricId = this.options.fabricId();
       this.options.publish(
         { ...result, nodeId, endpointId: input.endpointId, ...(fabricId === null ? {} : { fabricId }) },
@@ -112,3 +115,7 @@ export class CommandInvoker {
     };
   }
 }
+
+/** What an invoke does, for telling a reused request ID apart. The deadline is not part of it. */
+const targetOf = (nodeId: string, input: CommandInput) =>
+  JSON.stringify([nodeId, input.endpointId, input.clusterId, input.commandId, input.payload]);

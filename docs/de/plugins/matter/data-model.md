@@ -112,10 +112,13 @@ Eine fehlende Berechtigung antwortet wie auf jeder Route mit `403`.
 ### Phasen und Ergebnisse
 
 Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls: `commandId`, `correlationId`,
+Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls: `commandId`, `correlationId`,
 `nodeId`, `endpointId`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`,
 `requestedAt`, `requestedBy`, `phase` (`requested`, `accepted`, `settled`), `result` (null, solange offen), `reason`,
 `acceptedAt`, `rejectedStatus`, `rejectedAt`, `reportedAt`, `reportedValue`, `timedOutAt`, `lateReport` und
-`uncertainActuation`. Das POST antwortet, sobald der Sidecar geantwortet hat; auf die Bestätigung wartet es nicht.
+`uncertainActuation`. Das POST antwortet, sobald der Sidecar geantwortet hat; es wartet nicht auf die Bestätigung. Eine
+Ablehnung, die erst nach einem `uncertain`-Ergebnis eintrifft, füllt `rejectedAt` und `rejectedStatus`; das Ergebnis
+bleibt `uncertain`.
 
 Nachdem das Gerät den Befehl angenommen hat, wartet Attraccess bis zu 10 Sekunden auf eine Meldung mit dem verlangten
 Wert. Kommt keine, liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Lesen ist nie ein zweiter Befehl.
@@ -130,11 +133,12 @@ Wert. Kommt keine, liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Les
 | `uncertain`                     | Keine Antwort: `reason` ist `timeout`, `sidecar_lost_before_acceptance` oder `interrupted` (Attraccess gestoppt) | ja                   |
 | `sidecar_lost_after_acceptance` | Angenommen, dann brach die Sidecar-Verbindung vor einer Bestätigung ab                                           | ja                   |
 
-**Ein Ergebnis ändert sich nie.** Ein Befehl wird **nie automatisch erneut gesendet**: nicht nach Zeitüberschreitung,
-Verbindungsabbruch, Wiederverbinden oder Neustart. Ein Plugin, das stoppt, schließt offene Befehle als `uncertain`
-(`interrupted`) oder, falls das Gerät sie angenommen hatte, als `unconfirmed` ab und hält das im Audit-Log fest.
-Stürzt Attraccess ab, steht nur der Eintrag `requested` im Audit-Log. Eine Meldung nach einem unsicheren Ergebnis wird
-als `lateReport` (`at`, `value`, `matchesRequested`) festgehalten; das Ergebnis bleibt.
+**Ein Ergebnis ändert sich nie.** Ein Befehl wird **nie automatisch erneut gesendet**: nicht nach einer
+Zeitüberschreitung, einem Verbindungsabbruch, einer Wiederverbindung oder einem Neustart. Ein Plugin, das stoppt,
+schließt offene Befehle als `uncertain` (`interrupted`) oder, falls das Gerät sie angenommen hatte, als `unconfirmed` ab
+und hält das im Audit-Log fest. Stürzt Attraccess ab, steht nur der Eintrag `requested` im Audit-Log. Eine Live-Meldung
+nach einem ungewissen Ergebnis wird als `lateReport` (`at`, `value`, `matchesRequested`) festgehalten; das Ergebnis
+bleibt.
 
 Ein schlafendes (zeitweise verbundenes) Gerät kann länger brauchen als die Aufruffrist von 10 Sekunden. Ein solcher
 Befehl endet absichtlich als `uncertain`.

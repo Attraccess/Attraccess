@@ -1,4 +1,5 @@
 import { SidecarRequestError, SidecarTimeoutError, SidecarUnavailableError } from '../client/errors';
+import { MATTER_AUDIT_DOMAIN } from '../connection/audit';
 import type { CommandRefusalReason } from '../../shared/profiles';
 import {
   ADMIN,
@@ -32,6 +33,19 @@ const answer = (requestId: string, outcome: string, failureCode?: string) => ({
   reportedAt: null,
   ...(failureCode ? { failureCode } : {}),
 });
+
+/** Every detail of every entry is declared for `matter.command_outcome`, with a value its rule allows. */
+function expectDeclared(entries: { action: string; details: Record<string, unknown> }[]) {
+  const policy = MATTER_AUDIT_DOMAIN.actions.find((action) => action.action === 'matter.command_outcome');
+  for (const { details } of entries.filter((entry) => entry.action === 'matter.command_outcome')) {
+    for (const [field, value] of Object.entries(details)) {
+      const rule = policy?.details?.[field];
+      expect([field, typeof value]).toEqual([field, rule?.type]);
+      if (rule?.oneOf) expect([field, rule.oneOf.includes(value as never)]).toEqual([field, true]);
+      if (rule?.pattern) expect(String(value)).toMatch(new RegExp(`^(?:${rule.pattern})$`));
+    }
+  }
+}
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
@@ -96,7 +110,11 @@ describe('Matter command service', () => {
     h.fake.handlers['attributes.read'] = () => read();
     h.commands.timings = { invokeDeadlineMs: 1_000, confirmationWindowMs: 20, readDeadlineMs: 1_000 };
   });
-  afterEach(() => h.close());
+  afterEach(async () => {
+    // The host refuses an entry that breaks the declared policy, and the plugin only logs that: check every one here.
+    expectDeclared(h.entries());
+    await h.close();
+  });
 
   const settled = async (commandId = uuid(1)) => {
     for (let i = 0; i < 200 && h.commands.get(commandId)?.result === null; i += 1) {
@@ -250,6 +268,39 @@ describe('Matter command service', () => {
     expect(await refusal({})).toBe('sidecar_unavailable');
     expect(sent()).toBe(0);
     expect(h.actions()).toEqual([]);
+  });
+
+  it('refuses On on an off-only device, whose features exclude it', async () => {
+    const part = dimmer();
+    // Feature bit 2 of On/Off: OffOnly.
+    part.clusters[0] = { ...part.clusters[0], featureMap: 4 };
+    h.fake.nodes = [node('5', { endpoints: [endpoint(0, [0x0028]), part] })];
+    expect(await refusal({})).toBe('unsupported_feature');
+    expect(await h.commands.execute(command({ profileCommandId: 'off' }))).toMatchObject({ phase: 'accepted' });
+  });
+
+  it('checks the sidecar first (devices are read from it), then the arguments, then the health', async () => {
+    h.fake.health.set('5', health('5', { state: 'stale' }));
+    expect(
+      await refusal({ profileKey: 'dimmable', profileCommandId: 'moveToLevelWithOnOff', args: { level: 999 } }),
+    ).toBe('invalid_arguments');
+    expect(await refusal({})).toBe('device_stale');
+    h.fake.setState('degraded');
+    expect(await refusal({})).toBe('sidecar_unavailable');
+  });
+
+  it('still sends a command when the audit log cannot take its request', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    jest.spyOn(h.context.audit as never, 'record' as never).mockRejectedValueOnce(new Error('database busy') as never);
+    expect(await h.commands.execute(command())).toMatchObject({ phase: 'accepted' });
+    expect(sent()).toBe(1);
+  });
+
+  it('shows the status of a rejection that arrives after the command ended uncertain', async () => {
+    invoke = ({ body }) => answer(body.requestId, 'uncertain');
+    await h.commands.execute(command());
+    await h.commands.sidecarOutcome({ ...answer(uuid(1), 'failed', 'BUSY'), nodeId: '5', endpointId: 1 } as never);
+    expect(h.commands.get(uuid(1))).toMatchObject({ result: 'uncertain', rejectedStatus: 'BUSY' });
   });
 
   it('reads now from the device and applies the values', async () => {

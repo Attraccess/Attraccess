@@ -79,7 +79,6 @@ export function StateEntries({
               nodeId={nodeId}
               endpointId={endpointId}
               testControls={testControls}
-              stateVersion={state.data}
             />
           ))}
         </ul>

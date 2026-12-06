@@ -3,8 +3,11 @@ import type { CommandResult } from '@attraccess/matter-contract';
 export const OUTCOME_CACHE_TTL_MS = 10 * 60_000;
 export const OUTCOME_CACHE_ENTRIES = 1_000;
 
-/** `result` is null while the first invoke of the request is still in flight. */
-type Entry = { result: CommandResult | null; storedAt: number };
+/**
+ * `result` is null while the first invoke of the request is still in flight. `target` names what was invoked, so a
+ * request ID reused for another command is told apart.
+ */
+type Entry = { result: CommandResult | null; target: string; storedAt: number };
 
 /**
  * The outcomes of recent invokes by request ID, so a repeated request never invokes again. In memory and bounded: ten
@@ -28,11 +31,11 @@ export class OutcomeCache {
     return this.#entries.get(requestId);
   }
 
-  set(requestId: string, result: CommandResult | null): void {
+  set(requestId: string, target: string, result: CommandResult | null): void {
     this.#prune();
     if (!this.#entries.has(requestId) && this.#entries.size >= this.maxEntries) this.#evictOne();
     const storedAt = this.#entries.get(requestId)?.storedAt ?? this.now();
-    this.#entries.set(requestId, { result, storedAt });
+    this.#entries.set(requestId, { result, target, storedAt });
   }
 
   /** Entries are in insertion order, so the expired ones are at the front. */
@@ -46,8 +49,14 @@ export class OutcomeCache {
 
   /** The oldest settled entry goes first: one in flight is only dropped when every entry is. */
   #evictOne(): void {
-    const settled = [...this.#entries].find(([, entry]) => entry.result !== null);
-    const oldest = settled?.[0] ?? this.#entries.keys().next().value;
+    let oldest: string | undefined;
+    for (const [requestId, entry] of this.#entries) {
+      if (entry.result !== null) {
+        oldest = requestId;
+        break;
+      }
+    }
+    oldest ??= this.#entries.keys().next().value;
     if (oldest !== undefined) this.#entries.delete(oldest);
   }
 }

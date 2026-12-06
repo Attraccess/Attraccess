@@ -111,15 +111,19 @@ Maschinensicherheitssteuerung** ist.
 
 Die Testbedienung startet **gesperrt**. **Testbedienung entsperren** öffnet einen Dialog, der erklärt, dass sie das echte
 Gerät sofort schaltet, dass Ein/Aus keine Maschinensicherheitssteuerung ist und dass ein Befehl mit Zeitüberschreitung
-nie wiederholt wird. Entsperrt wird erst nach dem Ankreuzen des Kontrollkästchens. Danach werden Befehle ohne weitere
+nie wiederholt wird. Entsperrt wird erst nach dem Ankreuzen von **Mir ist klar, dass diese Schaltflächen das echte Gerät
+schalten**. Danach werden Befehle ohne weitere
 Rückfragen gesendet. **Testbedienung sperren**, das Verlassen oder Neuladen der Seite sperren sie wieder; das Entsperren
 wird nicht gespeichert.
 
 Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
-Bestätigung, bestätigt, abgelehnt (mit dem Status des Geräts), nicht gesendet, widersprochen, nicht bestätigt, ungewiss
-(„kann geschaltet haben oder nicht; wird nicht wiederholt“), eine späte Meldung oder warum der Befehl abgewiesen wurde.
-Kommt keine Antwort, wiederholt ein erneuter Druck auf dieselbe Taste die Anfrage mit derselben Befehls-ID: Der Befehl
-wird höchstens einmal gesendet. Die Ergebnisse beschreibt [Direkte Befehle](plugins/matter/data-model.md#direkte-befehle).
+Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
+Bestätigung, bestätigt, abgelehnt (mit dem Status des Geräts), nicht gesendet, Gerät meldet einen anderen Wert, nicht
+bestätigt, ungewiss („hat vielleicht geschaltet, vielleicht auch nicht; wird nicht wiederholt“), eine späte Meldung oder
+warum der Befehl abgewiesen wurde. Kommt keine Antwort, wiederholt ein erneuter Druck auf dieselbe Schaltfläche die
+Anfrage mit derselben Befehls-ID: Der Befehl wird höchstens einmal gesendet. Hat Attraccess die erste Anfrage nie
+erhalten, wird er jetzt gesendet. Die Ergebnisse beschreibt
+[Direkte Befehle](plugins/matter/data-model.md#direkte-befehle).
 
 **Jetzt auslesen** (braucht nur `matter.devices.read`, keine Entsperrung) liest die Werte des Teils vom Gerät.
 

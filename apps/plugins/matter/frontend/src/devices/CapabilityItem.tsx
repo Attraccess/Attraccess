@@ -17,13 +17,11 @@ export function CapabilityItem({
   nodeId,
   endpointId,
   testControls,
-  stateVersion,
 }: Readonly<{
   capability: CapabilityState;
   nodeId: string;
   endpointId: number;
   testControls: TestControlsAccess | null;
-  stateVersion: unknown;
 }>) {
   const { t } = useMatterTranslations();
   return (
@@ -56,7 +54,6 @@ export function CapabilityItem({
           endpointId={endpointId}
           capability={capability}
           unlocked={testControls.unlocked}
-          stateVersion={stateVersion}
         />
       )}
     </li>

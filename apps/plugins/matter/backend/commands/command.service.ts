@@ -262,6 +262,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         const reason = failure.result === 'uncertain' ? failure.reason : undefined;
         settleCommand(command, { result: failure.result, reason }, now(), notices);
       });
+      return;
     }
   }
 
