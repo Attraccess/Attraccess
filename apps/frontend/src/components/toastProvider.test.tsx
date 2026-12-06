@@ -50,7 +50,10 @@ describe('useToastMessage().apiError', () => {
   it('keeps the screen translation for a 403 without a license code', () => {
     const { result } = renderHook(() => useToastMessage());
     result.current.apiError({ ...translate, error: apiError(403, { message: 'Forbidden resource' }) });
-    expect(sonner.error).toHaveBeenCalledWith('invite.errors.Forbidden resource.title', expect.objectContaining({}));
+    expect(sonner.error).toHaveBeenCalledWith(
+      'invite.errors.Forbidden resource.title',
+      expect.objectContaining({ description: expect.any(String) }),
+    );
   });
 
   it('reports whether licenseRefusal showed a message', () => {

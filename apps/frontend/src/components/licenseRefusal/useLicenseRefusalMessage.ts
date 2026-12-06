@@ -17,12 +17,14 @@ export interface LicenseRefusalMessage {
 
 /** The translated message of a license refusal, for toasts and inline errors. Never suggests trying again. */
 export function useLicenseRefusalMessage(refusal: LicenseRefusal): LicenseRefusalMessage {
-  const { t, tExists } = useTranslations({ en, de });
+  const { t, tExists, language } = useTranslations({ en, de });
   const canManageSettings = useCanManageSettings();
 
   const limitName = (name: string) => (tExists(`limits.${name}`) ? t(`limits.${name}`) : name);
-  const modules = refusal.modules.length > 0 ? refusal.modules.join(', ') : t('unknownModule');
-  const limits = refusal.usageLimits.length > 0 ? refusal.usageLimits.map(limitName).join(', ') : t('unknownLimit');
+  const list = (items: string[], fallback: string) =>
+    items.length > 0 ? new Intl.ListFormat(language, { type: 'conjunction' }).format(items) : t(fallback);
+  const modules = list(refusal.modules, 'unknownModule');
+  const limits = list(refusal.usageLimits.map(limitName), 'unknownLimit');
 
   return {
     title: t('title'),

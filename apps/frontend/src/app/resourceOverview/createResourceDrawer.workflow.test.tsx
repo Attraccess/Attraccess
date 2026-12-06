@@ -116,7 +116,7 @@ function failCreate(error: Error) {
   act(() => state.createOptions.onError(error));
 }
 
-it('shows the license message, not "Forbidden" or "try again", when the license refuses the resource', () => {
+it('hands a license refusal to the shared license message instead of the generic error toast', () => {
   const error = apiError(403, {
     statusCode: 403,
     error: 'Forbidden',

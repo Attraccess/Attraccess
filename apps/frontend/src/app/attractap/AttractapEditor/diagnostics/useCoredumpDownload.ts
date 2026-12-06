@@ -24,7 +24,11 @@ export function useCoredumpDownload(readerId: number | undefined) {
           },
         );
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+          // Keep the status and JSON body, so a license refusal shows the shared license message.
+          const body: unknown = await Promise.resolve()
+            .then(() => response.json())
+            .catch(() => undefined);
+          throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status, body });
         }
         const blob = await response.blob();
         const url = URL.createObjectURL(blob);
