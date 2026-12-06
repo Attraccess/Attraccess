@@ -2,6 +2,8 @@ import { ResourceFlowNodeType, ResourceType, ResourceUsageAction } from '@attrac
 import type { UsageSessionUser } from '@attraccess/application-models';
 
 import { BadRequestException } from '@nestjs/common';
+import { NoActiveSessionError } from '../errors/no-active-session.error';
+import { NotAllowedToEndSessionError } from '../errors/not-allowed-to-end-session.error';
 
 import { ExternalEffectFailureError } from '../../flows/errors/external-effect-failure.error';
 
@@ -297,9 +299,13 @@ describe('ResourceUsageService', () => {
       });
 
       it('refuses a user who is neither owner, supervisor, resource manager nor maintainer', async () => {
-        await expect(scope.service.endSession(12, manager, { notes: 'Stop' })).rejects.toThrow(
-          'You are not authorized to end this session',
-        );
+        const refused = scope.service.endSession(12, manager, { notes: 'Stop' });
+        // The typed class tells the reader NOT_ALLOWED_TO_END_SESSION; HTTP still answers 403 with the same text.
+        await expect(refused).rejects.toBeInstanceOf(NotAllowedToEndSessionError);
+        await expect(refused).rejects.toMatchObject({
+          message: 'You are not authorized to end this session',
+          status: 403,
+        });
 
         expect(scope.store.sessionById(5)).toMatchObject({ endTime: null });
         expect(scope.store.attempts.size).toBe(0);
@@ -371,9 +377,11 @@ describe('ResourceUsageService', () => {
     });
 
     it('should throw error when no active session exists', async () => {
-      await expect(scope.service.endSession(1, owner, { notes: 'Session completed' })).rejects.toThrow(
-        new BadRequestException('No active session found'),
-      );
+      const refused = scope.service.endSession(1, owner, { notes: 'Session completed' });
+      // The typed class tells the reader SESSION_NOT_ACTIVE; HTTP still answers 400 with the same text.
+      await expect(refused).rejects.toBeInstanceOf(NoActiveSessionError);
+      await expect(refused).rejects.toBeInstanceOf(BadRequestException);
+      await expect(refused).rejects.toMatchObject({ message: 'No active session found', status: 400 });
       expect(scope.store.attempts.size).toBe(0);
     });
 

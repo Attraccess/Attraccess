@@ -52,6 +52,7 @@ add_executable(display-theme-host
     session_duration.cpp
     demo_form_options.cpp
     forms_screen.cpp
+    stop_refusals.cpp
     host_shims.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/logos.S"
     "${FIRMWARE_DIR}/src/display/theme.cpp"

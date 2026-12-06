@@ -50,7 +50,10 @@ public:
     static Config billing(const FirmwareI18n::Text &amount, const FirmwareI18n::Text &resourceName);
     static Config warning(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message, bool button = true);
     static Config info(const FirmwareI18n::Text &title, const FirmwareI18n::Text &message);
+    // `code` is shown as "Code: …" only when it is a token (isShowableErrorCode); a server sentence goes to the log only.
     static Config generic(const FirmwareI18n::Text &message, const std::string &code);
+    // A server error code the screen may show: no whitespace, no control characters, at most 48 bytes.
+    static bool isShowableErrorCode(const std::string &code);
 
     void init() override;
     void onScreenLeave() override;
