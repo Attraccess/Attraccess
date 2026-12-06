@@ -23,12 +23,13 @@ export class ResourceFlows1796800000000 implements MigrationInterface {
       await queryRunner.query(`ALTER TABLE "${table}" DROP CONSTRAINT "CHK_${table}_owner"`);
     }
 
+    // A resource deleted earlier (soft delete) gets its flow switched off, as a delete does from now on.
     await queryRunner.query(
       `INSERT INTO "flow" ("name", "enabled", "scope", "resourceId") ` +
-        `SELECT 'Main flow', true, 'resource', "resourceId" FROM (` +
+        `SELECT 'Main flow', "resource"."deletedAt" IS NULL, 'resource', "owners"."resourceId" FROM (` +
         `SELECT "resourceId" FROM "resource_flow_node" WHERE "flowId" IS NULL ` +
         `UNION SELECT "resourceId" FROM "resource_flow_edge" WHERE "flowId" IS NULL` +
-        `) AS "owners" ORDER BY "resourceId"`,
+        `) AS "owners" JOIN "resource" ON "resource"."id" = "owners"."resourceId" ORDER BY "owners"."resourceId"`,
     );
     for (const table of CANVAS_TABLES) {
       await queryRunner.query(

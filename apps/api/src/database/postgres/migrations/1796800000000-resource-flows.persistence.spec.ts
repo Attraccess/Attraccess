@@ -74,23 +74,24 @@ describe('ResourceFlows1796800000000 (persistence)', () => {
     return { laser, edgesOnly, retired, global };
   };
 
-  it('moves each canvas into one enabled "Main flow" of its resource and leaves global flows alone', async () => {
+  it('moves each canvas into one "Main flow" of its resource, enabled unless the resource is deleted, and leaves global flows alone', async () => {
     const { laser, edgesOnly, retired } = await seedSingleCanvases();
 
     await run('up');
 
-    const main = (resourceId: number) => ({
+    const main = (resourceId: number, enabled = true) => ({
       name: 'Main flow',
       description: null,
-      enabled: true,
+      enabled,
       scope: 'resource',
       resourceId,
     });
-    // The resource without nodes or edges gets no flow; a soft-deleted one keeps its canvas in a flow too.
+    // The resource without nodes or edges gets no flow; a soft-deleted one keeps its canvas in a flow too, switched
+    // off as deleting a resource does from now on.
     expect(await flows()).toEqual([
       main(laser),
       main(edgesOnly),
-      main(retired),
+      main(retired, false),
       { name: 'Notify', description: null, enabled: false, scope: 'global', resourceId: null },
     ]);
     const owned = (id: string, resourceId: number) => ({ id, resourceId, flow: 'Main flow', flowOwner: resourceId });
