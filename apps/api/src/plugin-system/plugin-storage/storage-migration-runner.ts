@@ -136,6 +136,15 @@ export class StorageMigrationRunner implements PluginMigrationEngine {
           throw new PluginStorageMigrationFailed(storage.pluginName, migration.version, (error as Error).message);
         }
       }
+      // The host's record of the plugin's data, in the same transaction: written on every migration run, so a plugin
+      // installed before the record existed is backfilled at its next boot. Only committed versions own tables.
+      const latest = storage.migrations.at(-1)?.version ?? 0;
+      if (latest > 0) {
+        await session.recordData({
+          tables: tablesCreatedUpTo(storage, latest),
+          protection: storage.protection ?? null,
+        });
+      }
       return plan;
     });
   }

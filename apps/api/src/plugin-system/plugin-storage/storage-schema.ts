@@ -15,6 +15,7 @@ import {
   type CompiledSchema,
   type CompiledTable,
   PluginStorageDeclarationError,
+  type PluginStorageProtectionRecord,
   type ResolvedStep,
 } from './storage-model';
 import { applyStep } from './storage-steps';
@@ -141,6 +142,7 @@ export function compilePluginStorage(
   assertHeadMatches(naming, tables, replayed);
 
   const legacy = readLegacy(naming, definition.adoption);
+  const protection = readProtection(naming, definition.protection);
   return {
     pluginName,
     namespace: naming.namespace,
@@ -149,6 +151,7 @@ export function compilePluginStorage(
     legacyMigrations: legacy,
     ...(naming.legacyNamespace === undefined ? {} : { legacyNamespace: naming.legacyNamespace }),
     ownedTables: ownedTablesOf(migrations, tables),
+    ...(protection ? { protection } : {}),
     definition,
   };
 }
@@ -225,6 +228,26 @@ function legacyNamespaceOf(pluginName: string, definition: unknown): string | un
     );
   }
   return declared;
+}
+
+const MAX_PROTECTION_REASON = 500;
+
+/** `protection: { reason: { en, de } }`: both texts present, plain and at most 500 characters. */
+function readProtection(naming: StorageNaming, protection: unknown): PluginStorageProtectionRecord | undefined {
+  if (protection === undefined) return undefined;
+  const reason = isRecord(protection) && isRecord(protection.reason) ? protection.reason : undefined;
+  const usable = (text: unknown): text is string =>
+    typeof text === 'string' &&
+    text.trim() !== '' &&
+    text.length <= MAX_PROTECTION_REASON &&
+    Array.from(text).every((character) => character.charCodeAt(0) >= 32);
+  if (!reason || !usable(reason.en) || !usable(reason.de)) {
+    return fail(
+      naming,
+      `protection.reason must give an English (en) and a German (de) text of at most ${MAX_PROTECTION_REASON} characters`,
+    );
+  }
+  return { reason: { en: reason.en.trim(), de: reason.de.trim() } };
 }
 
 function readLegacy(naming: StorageNaming, adoption: unknown): string[] {

@@ -94,8 +94,18 @@ export interface CompiledPluginStorage {
   readonly legacyNamespace?: string;
   /** Every physical table the migrations ever create, parents before children: the table names the plugin claims. */
   readonly ownedTables: readonly string[];
+  /** The plugin declares its data protected: deleting it needs a typed confirmation (see PluginStorageProtection). */
+  readonly protection?: PluginStorageProtectionRecord;
   /** The declaration object itself, to recognise it when the plugin opens its tables. */
   readonly definition: unknown;
+}
+
+/** The host's table that records each plugin's data (core migration PluginDataRecords1796750000000). */
+export const PLUGIN_DATA_RECORD_TABLE = 'plugin_data_record';
+
+/** A validated protection declaration, as the host records it. */
+export interface PluginStorageProtectionRecord {
+  readonly reason: { readonly en: string; readonly de: string };
 }
 
 /** A plugin's storage declaration is malformed or leaves its namespace. The plugin must not load. */

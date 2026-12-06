@@ -3,6 +3,7 @@ import type {
   PluginMigrationEngine,
   PluginMigrationEngineConfig,
 } from '../../plugin-system/persistence/plugin-migration-engine.port';
+import type { PluginDataStore } from '../../plugin-system/persistence/plugin-data-store.port';
 import type { PluginPersistenceHost } from '../../plugin-system/persistence/plugin-persistence-host.port';
 import type { StandaloneSettingsRows } from '../../settings/settings-rows.port';
 import type { PersistenceErrorClassifier } from '../persistence-errors';
@@ -29,6 +30,8 @@ export interface MigrationTrack {
 export interface DatabaseBackendPluginHooks {
   /** The engine that creates, migrates and drops a plugin's own tables. `config` redirects its connection (tests only). */
   createMigrationEngine(config: PluginMigrationEngineConfig | null): PluginMigrationEngine;
+  /** The plugin data records and id-keyed host rows (see PluginDataStore). `config` redirects its connection (tests only). */
+  createDataStore(config: PluginMigrationEngineConfig | null): PluginDataStore;
   /**
    * The plugin persistence host (transactions and record port). `getConnection` resolves the host connection lazily;
    * `unitOfWork` resolves the host's unit of work on it, so a plugin transaction started inside it can be refused.
