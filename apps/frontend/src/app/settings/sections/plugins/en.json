@@ -319,6 +319,7 @@
     },
     "unknownPlugin": "Unknown plugin ({{pluginId}})",
     "loadError": "The data of removed plugins could not be loaded",
+    "storageUnknown": "Cannot be deleted here: Attraccess has no record of this plugin's tables. Install a compatible version again to take the data over.",
     "notProtected": "Not protected",
     "delete": "Delete data",
     "confirmTitle": "Delete the data of {{pluginName}}?",

@@ -148,6 +148,25 @@ describe('PluginsSection plugin data', () => {
       });
     });
 
+    it('keeps the data when a refetch disables the switch after it was turned on', async () => {
+      hoisted.plugins = [makePlugin()];
+      hoisted.pluginData = { 'plugin-1': makeData({ protected: true, protectionReason: MATTER_REASON }) };
+      const { user, dialog } = await openRemoval();
+      await user.click(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" }));
+
+      // The data is refetched while the dialog is open: the host now has no record of the plugin's tables.
+      hoisted.pluginData = { 'plugin-1': makeData({ storageUnknown: true }) };
+      const field = document.querySelector('[data-cy="plugin-data-confirmation-Cool Plugin"]') as HTMLInputElement;
+      await user.type(field, 'C');
+      await waitFor(() =>
+        expect(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" })).toBeDisabled(),
+      );
+      expect(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" })).not.toBeChecked();
+      await user.click(removeButton());
+
+      expect(hoisted.deleteMutateMock).toHaveBeenCalledWith({ path: { pluginId: 'plugin-1' } });
+    });
+
     it('offers no data choice for a plugin without data', async () => {
       hoisted.plugins = [makePlugin()];
       const { dialog } = await openRemoval();
@@ -365,6 +384,18 @@ describe('PluginsSection plugin data', () => {
       expect(section.getByText('matter')).toBeInTheDocument();
       expect(section.getByText('Protected data')).toBeInTheDocument();
       expect(section.getByText('Unknown plugin (npm-old)')).toBeInTheDocument();
+    });
+
+    it('offers no delete for data whose tables the host has no record of, and says why', async () => {
+      hoisted.removedData = [
+        makeData({ pluginName: 'legacy', pluginId: 'legacy-id', installed: false, storageUnknown: true }),
+      ];
+      renderWithQuery(<PluginsSection />);
+
+      expect(await findByDataCy('removed-plugin-data-storage-unknown-legacy-id')).toHaveTextContent(
+        "Cannot be deleted here: Attraccess has no record of this plugin's tables.",
+      );
+      expect(document.querySelector('[data-cy="removed-plugin-data-actions-legacy-id"]')).not.toBeInTheDocument();
     });
 
     it('deletes unprotected data after the confirmation and reloads the list', async () => {

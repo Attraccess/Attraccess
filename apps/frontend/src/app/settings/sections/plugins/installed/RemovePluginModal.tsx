@@ -48,7 +48,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
   const { installedByDirectory } = useInstalledNpmPlugins();
   const [approvedRemovalPlan, setApprovedRemovalPlan] = useState<string | null>(null);
   const [removeFailure, setRemoveFailure] = useState<string | null>(null);
-  const [deleteData, setDeleteData] = useState(false);
+  const [deleteDataChosen, setDeleteData] = useState(false);
   const [confirmations, setConfirmations] = useState<Record<string, string>>({});
 
   const dismiss = () => {
@@ -113,6 +113,8 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
   // Without a record of a plugin's tables its data cannot be deleted, so the one switch is off for every plugin.
   const unknownStorage = removedData.filter((data) => data.storageUnknown);
   const showDataChoice = withData.length > 0 || unknownStorage.length > 0;
+  // The choice counts only while the switch is offered and enabled: a refetch may hide or disable it after it was set.
+  const deleteData = deleteDataChosen && withData.length > 0 && unknownStorage.length === 0;
   const together = removedData.length > 1;
   const protectedData = deleteData ? withData.filter((data) => data.protected) : [];
   const confirmed = isProtectedDataConfirmed(protectedData, confirmations);

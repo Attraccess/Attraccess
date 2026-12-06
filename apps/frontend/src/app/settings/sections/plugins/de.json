@@ -319,6 +319,7 @@
     },
     "unknownPlugin": "Unbekanntes Plugin ({{pluginId}})",
     "loadError": "Die Daten entfernter Plugins konnten nicht geladen werden",
+    "storageUnknown": "Kann hier nicht gelöscht werden: Attraccess kennt die Tabellen dieses Plugins nicht. Installieren Sie erneut eine kompatible Version, um die Daten zu übernehmen.",
     "notProtected": "Nicht geschützt",
     "delete": "Daten löschen",
     "confirmTitle": "Die Daten von {{pluginName}} löschen?",

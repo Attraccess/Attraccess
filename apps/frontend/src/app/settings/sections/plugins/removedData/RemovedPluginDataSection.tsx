@@ -36,7 +36,20 @@ export function RemovedPluginDataSection() {
       sortValue: nameOf,
       cell: (data) => <span className="break-all">{nameOf(data)}</span>,
     },
-    { id: 'data', header: t('removedData.columns.data'), cell: describeData },
+    {
+      id: 'data',
+      header: t('removedData.columns.data'),
+      cell: (data) => (
+        <div className="flex flex-col gap-1">
+          <span>{describeData(data)}</span>
+          {data.storageUnknown ? (
+            <span className="text-sm text-muted" data-cy={`removed-plugin-data-storage-unknown-${data.pluginId}`}>
+              {t('removedData.storageUnknown')}
+            </span>
+          ) : null}
+        </div>
+      ),
+    },
     {
       id: 'protection',
       header: t('removedData.columns.protection'),
@@ -56,22 +69,24 @@ export function RemovedPluginDataSection() {
       id: 'actions',
       header: null,
       isActions: true,
-      cell: (data) => (
-        <TableRowActions
-          itemName={nameOf(data)}
-          data-cy={`removed-plugin-data-actions-${data.pluginId}`}
-          actions={[
-            {
-              key: 'delete',
-              label: t('removedData.delete'),
-              icon: Trash2,
-              tone: 'danger',
-              onPress: () => setDeleting(data),
-              'data-cy': `removed-plugin-data-delete-${data.pluginId}`,
-            },
-          ]}
-        />
-      ),
+      // Data the host cannot fully delete (tables it has no record of) offers no delete: the server would refuse it.
+      cell: (data) =>
+        data.storageUnknown ? null : (
+          <TableRowActions
+            itemName={nameOf(data)}
+            data-cy={`removed-plugin-data-actions-${data.pluginId}`}
+            actions={[
+              {
+                key: 'delete',
+                label: t('removedData.delete'),
+                icon: Trash2,
+                tone: 'danger',
+                onPress: () => setDeleting(data),
+                'data-cy': `removed-plugin-data-delete-${data.pluginId}`,
+              },
+            ]}
+          />
+        ),
     },
   ];
 
