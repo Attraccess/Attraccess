@@ -4,6 +4,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { MatterConnectionService } from '../connection/connection.service';
 import { fakeContext, waitFor } from '../testing/matter-harness.test-utils';
 import { MatterStorageService } from './service';
+import { MatterSidecarStore } from './store';
 
 /** The sidecar's end of the storage channel, as far as the plugin is concerned. */
 class FakeStorageSidecar {
@@ -95,6 +96,7 @@ describe('keeping the storage attached', () => {
     await service.onModuleDestroy();
     setConnected(false);
     await sidecar.stop();
+    jest.restoreAllMocks();
   });
 
   const state = (expected: string) => waitFor(() => service.status().state === expected, 8_000);
@@ -118,17 +120,58 @@ describe('keeping the storage attached', () => {
     await state('detached');
   });
 
-  it('answers a request it cannot serve with a failure', async () => {
+  const commit = (id: number, value: string) => ({
+    type: 'request',
+    id,
+    request: { op: 'commit', changes: [{ type: 'set', context: ['c'], values: { k: value } }] },
+  });
+  const deferred = () => {
+    let settle!: (outcome: Error | null) => void;
+    const promise = new Promise<Record<string, unknown>>((resolve, reject) => {
+      settle = (outcome) => (outcome ? reject(outcome) : resolve({}));
+    });
+    return { promise, settle };
+  };
+
+  it('answers a failed request with a failure, refuses the requests queued behind it and closes', async () => {
+    const first = deferred();
+    const handle = jest.spyOn(MatterSidecarStore.prototype, 'handle').mockReturnValueOnce(first.promise);
     setConnected(true);
     await state('attached');
-    const tooLong = 'x'.repeat(200);
-    sidecar.send({
-      type: 'request',
-      id: 1,
-      request: { op: 'commit', changes: [{ type: 'set', context: ['c'], values: { [tooLong.slice(0, 128)]: 'v' } }] },
-    });
-    await waitFor(() => sidecar.messages.length === 2);
-    expect(sidecar.messages[1]).toMatchObject({ id: 1 });
+    sidecar.send(commit(1, 'a'));
+    await waitFor(() => handle.mock.calls.length === 1);
+    sidecar.send(commit(2, 'b'));
+    // Request 2 waits behind request 1 in the plugin's queue.
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    first.settle(new Error('database down'));
+
+    await waitFor(() => sidecar.messages.filter((message) => message.type === 'failure').length === 2);
+    expect(sidecar.messages.slice(1, 3)).toEqual([
+      { type: 'failure', id: 1, message: expect.any(String) },
+      { type: 'failure', id: 2, message: expect.any(String) },
+    ]);
+    // Commit 2 never reached the table: it would land without commit 1.
+    expect(handle).toHaveBeenCalledTimes(1);
+    await waitFor(() => sidecar.sockets[0].readyState === sidecar.sockets[0].CLOSED);
+  });
+
+  it('attaches again only after the previous channel finished its last commit', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const slow = deferred();
+    const handle = jest.spyOn(MatterSidecarStore.prototype, 'handle').mockReturnValueOnce(slow.promise);
+    setConnected(true);
+    await state('attached');
+    sidecar.send(commit(1, 'a'));
+    await waitFor(() => handle.mock.calls.length === 1);
+    // The sidecar gave up on the commit and dropped the channel; the database still runs it.
+    sidecar.sockets[0].terminate();
+    await state('detached');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(sidecar.upgrades).toBe(1);
+
+    slow.settle(null);
+    await state('attached');
+    expect(sidecar.upgrades).toBe(2);
   });
 
   it('reports another owner and tries again until the storage is free', async () => {

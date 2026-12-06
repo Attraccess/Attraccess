@@ -9,6 +9,9 @@ import type { MatterStorageBackend } from './backend';
 const WRITE_COALESCING = Seconds(10);
 
 const decode = (raw: string) => fromJson(raw) as SupportedStorageTypes;
+/** Whether `path` is `prefix` or lies below it. */
+const startsWith = (path: readonly string[], prefix: readonly string[]) =>
+  prefix.length <= path.length && prefix.every((segment, index) => path[index] === segment);
 
 function encodeValues(
   keyOrValues: string | Record<string, SupportedStorageTypes>,
@@ -143,6 +146,35 @@ class PluginStorageTransaction extends StorageDriver.Transaction {
       }
     }
     return values;
+  }
+
+  /**
+   * The contexts below `contexts` as they are once the transaction commits: a set creates its context, a clear of this
+   * context or one above removes them all. A clear or delete deeper down removes a context only if nothing is left in it,
+   * which is read through this same view.
+   */
+  override async contexts(contexts: string[]): Promise<string[]> {
+    const names = new Set(await this.#driver.contexts(contexts));
+    const path = this.#driver.path(contexts);
+    const emptied = new Set<string>();
+    for (const change of this.#changes) {
+      if (change.type === 'clear' && startsWith(path, change.context)) {
+        names.clear();
+        continue;
+      }
+      if (change.context.length <= path.length || !startsWith(change.context, path)) continue;
+      const name = change.context[path.length];
+      if (change.type !== 'set') emptied.add(name);
+      else if (Object.keys(change.values).length > 0) names.add(name);
+    }
+    for (const name of emptied) {
+      if (names.has(name) && !(await this.#holdsAnything([...contexts, name]))) names.delete(name);
+    }
+    return [...names];
+  }
+
+  async #holdsAnything(contexts: string[]): Promise<boolean> {
+    return (await this.keys(contexts)).length > 0 || (await this.contexts(contexts)).length > 0;
   }
 
   override set(contexts: string[], values: Record<string, SupportedStorageTypes>): void;

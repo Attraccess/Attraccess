@@ -36,6 +36,8 @@ export class StorageChannel {
   private queue: Promise<unknown> = Promise.resolve();
   private error: string | null = null;
   private ended = false;
+  /** A request failed: every later one is refused without being served. */
+  private failed = false;
   private onDetached: (() => void) | undefined;
 
   constructor(private readonly handlers: ChannelHandlers) {}
@@ -134,14 +136,29 @@ export class StorageChannel {
     }
   }
 
+  /**
+   * Settles once every request received so far was served or refused; a request still running in the database (a slow
+   * commit) keeps it waiting after the channel ended.
+   */
+  drained(): Promise<void> {
+    return this.queue.then(() => undefined);
+  }
+
   private async answer({ id, request }: Extract<StorageServerMessage, { type: 'request' }>): Promise<void> {
     if (this.ended) return;
+    // After a failure the sidecar's state no longer matches the storage: a later commit must not land without the
+    // failed one before it.
+    if (this.failed) return this.send({ type: 'failure', id, message: 'An earlier storage request failed.' });
     try {
       this.send({ type: 'response', id, result: await this.handlers.serve(request) });
     } catch (error) {
       // The class name only: a database error could quote a value.
       this.handlers.warn(`a Matter storage ${request.op} failed (${error instanceof Error ? error.name : 'unknown'})`);
       this.send({ type: 'failure', id, message: 'The storage request failed.' });
+      this.failed = true;
+      this.error ??= 'storage_unavailable';
+      // Behind the requests already queued, so each of them is refused before the channel closes.
+      this.queue = this.queue.then(() => this.close());
     }
   }
 }

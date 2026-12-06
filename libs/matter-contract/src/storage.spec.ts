@@ -2,6 +2,7 @@ import {
   MAX_MESSAGE_BYTES,
   MAX_STORAGE_CHANGES,
   MAX_STORAGE_CONTEXT_DEPTH,
+  MAX_STORAGE_CONTEXT_LENGTH,
   MAX_STORAGE_MESSAGE_BYTES,
   WIRE_VERSION,
   buildError,
@@ -32,6 +33,13 @@ describe('storage channel messages', () => {
     expect(request({ op: 'get', context: [''], key: 'k' })).toBe(false);
     expect(request({ op: 'get', context: ['a'], key: 'k.l' })).toBe(false);
     expect(request({ op: 'keys', context: Array(MAX_STORAGE_CONTEXT_DEPTH + 1).fill('a') })).toBe(false);
+    // Each segment is valid, but joined with dots the context no longer fits the plugin's column.
+    const segment = 'x'.repeat(127);
+    const fits = Array(4).fill(segment); // 4 * 127 + 3 = 511
+    expect(fits.join('.').length).toBeLessThanOrEqual(MAX_STORAGE_CONTEXT_LENGTH);
+    expect(request({ op: 'keys', context: fits })).toBe(true);
+    expect(request({ op: 'keys', context: [...fits, 'yy'] })).toBe(false);
+    expect(storageChangeSchema.safeParse({ type: 'clear', context: Array(5).fill(segment) }).success).toBe(false);
     expect(request({ op: 'commit', changes: [] })).toBe(false);
     expect(request({ op: 'commit', changes: Array(MAX_STORAGE_CHANGES + 1).fill(set) })).toBe(false);
     expect(storageChangeSchema.safeParse({ ...set, values: { 'a.b': '1' } }).success).toBe(false);

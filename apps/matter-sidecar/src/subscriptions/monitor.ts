@@ -134,6 +134,7 @@ export class SubscriptionMonitor {
   /** Observes one controller node; called before it starts. Returns the release for when it stops. */
   observe(node: ServerNode): Disposer {
     const disposers: Disposer[] = [];
+    let disposed = false;
     const changes = node.env.get(ChangeNotificationService);
     const onChange = (change: ChangeNotificationService.Change) => {
       try {
@@ -146,10 +147,11 @@ export class SubscriptionMonitor {
     disposers.push(() => changes.change.off(onChange));
     const watchPeers = () => {
       for (const peer of node.peers) this.#watch(peer);
-      // A peer is announced while it is still being constructed; its state is readable only afterwards.
+      // A peer is announced while it is still being constructed; its state is readable only afterwards. Once this node
+      // stopped, a late construction must not leave a tracker behind.
       const added = (peer: ClientNode) => {
         Promise.resolve(peer.construction).then(
-          () => this.#watch(peer),
+          () => disposed || this.#watch(peer),
           () => undefined,
         );
       };
@@ -165,6 +167,7 @@ export class SubscriptionMonitor {
     sweep.unref();
     disposers.push(() => clearInterval(sweep));
     return () => {
+      disposed = true;
       for (const dispose of disposers.splice(0)) dispose();
       for (const [peer, entry] of [...this.#trackers]) {
         entry.dispose();

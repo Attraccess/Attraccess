@@ -41,6 +41,8 @@ export class FabricManager {
   /** Attaches and detaches run one after another. */
   #transition: Promise<unknown> = Promise.resolve();
   #closed = false;
+  /** A detach is under way: the storage is still attached, but no new fabric operation may start. */
+  #releasing = false;
   readonly #changeListeners = new Set<(status: FabricStatus) => void>();
   readonly #controllerObservers = new Set<(node: ServerNode) => () => void>();
   readonly #detachListeners = new Set<() => Promise<void> | void>();
@@ -147,27 +149,33 @@ export class FabricManager {
 
   async #release(): Promise<void> {
     if (!this.#attached) return;
-    for (const listener of this.#detachListeners) {
-      try {
-        await listener();
-      } catch {
-        // A listener that cannot wind down never keeps the controller running.
+    // From here on no new fabric operation starts: it would run on a controller that is about to stop.
+    this.#releasing = true;
+    try {
+      for (const listener of this.#detachListeners) {
+        try {
+          await listener();
+        } catch {
+          // A listener that cannot wind down never keeps the controller running.
+        }
       }
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        this.#running?.catch(() => undefined),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, DETACH_WAIT_MS);
+          timer.unref();
+        }),
+      ]);
+      clearTimeout(timer);
+      // The controller writes what it still buffers while it closes; with the storage gone those writes just fail.
+      await this.#stopController().catch((error: unknown) =>
+        this.options.logger('warn', 'the Matter controller did not stop cleanly', { error: errorName(error) }),
+      );
+      this.#attached = undefined;
+    } finally {
+      this.#releasing = false;
     }
-    let timer: NodeJS.Timeout | undefined;
-    await Promise.race([
-      this.#running?.catch(() => undefined),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, DETACH_WAIT_MS);
-        timer.unref();
-      }),
-    ]);
-    clearTimeout(timer);
-    // The controller writes what it still buffers while it closes; with the storage gone those writes just fail.
-    await this.#stopController().catch((error: unknown) =>
-      this.options.logger('warn', 'the Matter controller did not stop cleanly', { error: errorName(error) }),
-    );
-    this.#attached = undefined;
     this.options.logger('info', 'matter storage detached; Matter is paused');
   }
 
@@ -176,14 +184,18 @@ export class FabricManager {
     return this.#attached;
   }
 
+  /** Throws unless a new fabric operation may start now. */
+  #requireIdle(): void {
+    if (this.#closed) throw new ApiError('sidecar_unavailable', 'The Matter sidecar is shutting down.');
+    this.#require();
+    if (this.#releasing) throw storageUnavailable();
+    if (this.#running) throw new ApiError('busy', 'Another fabric operation is in progress. Try again in a moment.');
+  }
+
   // --- single-flight gate ---------------------------------------------------------------------
 
   async #exclusive<T>(work: () => Promise<T>): Promise<T> {
-    if (this.#closed) throw new ApiError('sidecar_unavailable', 'The Matter sidecar is shutting down.');
-    this.#require();
-    if (this.#running) {
-      throw new ApiError('busy', 'Another fabric operation is in progress. Try again in a moment.');
-    }
+    this.#requireIdle();
     const running = work();
     this.#running = running;
     try {
@@ -204,9 +216,7 @@ export class FabricManager {
    * rejects unhandled: callers must handle the result themselves.
    */
   beginExclusive<T>(work: () => Promise<T>): Promise<T> {
-    if (this.#closed) throw new ApiError('sidecar_unavailable', 'The Matter sidecar is shutting down.');
-    this.#require();
-    if (this.#running) throw new ApiError('busy', 'Another fabric operation is in progress. Try again in a moment.');
+    this.#requireIdle();
     return this.#exclusive(work);
   }
 

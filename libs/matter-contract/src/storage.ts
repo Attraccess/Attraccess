@@ -15,7 +15,14 @@ const segmentSchema = z
   .max(128)
   .regex(/^[^.]+$/);
 export const MAX_STORAGE_CONTEXT_DEPTH = 16;
-export const storageContextSchema = z.array(segmentSchema).max(MAX_STORAGE_CONTEXT_DEPTH);
+/** The longest context the plugin stores: its segments joined with dots, as its `context` column holds it. */
+export const MAX_STORAGE_CONTEXT_LENGTH = 512;
+export const storageContextSchema = z
+  .array(segmentSchema)
+  .max(MAX_STORAGE_CONTEXT_DEPTH)
+  .refine((context) => context.join('.').length <= MAX_STORAGE_CONTEXT_LENGTH, {
+    message: `The context joined with dots is longer than ${MAX_STORAGE_CONTEXT_LENGTH} characters.`,
+  });
 export const storageKeySchema = segmentSchema;
 /** A value as matter.js's tagged JSON. Opaque to the plugin, which encrypts it. */
 export const storageValueSchema = z.string().max(MAX_STORAGE_MESSAGE_BYTES);

@@ -1,5 +1,7 @@
+import { STORAGE_REQUEST_TIMEOUT_MS } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import type { StorageState } from '../../shared/fabric';
 import { backoffDelay } from '../client/backoff';
 import { isInsecureTransport } from '../client/url';
 import { MatterConnectionService, STOP_GRACE_MS } from '../connection/connection.service';
@@ -7,11 +9,7 @@ import { PLUGIN_CONTEXT } from '../plugin-context';
 import { StorageChannel } from './channel';
 import { MatterSidecarStore } from './store';
 
-/**
- * `owned_elsewhere`: another Attraccess instance holds the sidecar's storage. `insecure_transport`: plain HTTP to
- * another machine, over which the fabric secrets are never sent. `failed`: Matter could not start from the storage.
- */
-export type StorageState = 'detached' | 'attaching' | 'attached' | 'owned_elsewhere' | 'insecure_transport' | 'failed';
+export type { StorageState };
 
 export type StorageStatus = { state: StorageState; since: string };
 
@@ -27,6 +25,10 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
   private attempt = 0;
   private stopped = false;
   private detaching: Promise<void> | undefined;
+  /** The channel that ended last, with whether its queue has drained. */
+  private previous: { drained: Promise<void>; done: boolean } | undefined;
+  /** An attach is waiting for the previous channel's queue. */
+  private waiting = false;
   private current: StorageStatus = { state: 'detached', since: new Date().toISOString() };
   private readonly listeners = new Set<(status: StorageStatus) => void>();
   private readonly cleanups: (() => void)[] = [];
@@ -93,12 +95,44 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
     const channel = this.channel;
     this.channel = null;
     this.attempt = 0;
+    if (channel) this.remember(channel);
     channel?.close();
     this.set('detached');
   }
 
+  /** Keeps what the ended channel still runs in the database, so the next attach waits for it. */
+  private remember(channel: StorageChannel): void {
+    const previous = { drained: channel.drained(), done: false };
+    void previous.drained.then(() => (previous.done = true));
+    this.previous = previous;
+  }
+
+  /**
+   * The previous channel's last request (a commit the sidecar already gave up on) may still be running. Attaching
+   * before it lands would let the new controller load a state that the late commit then changes, so the attach waits.
+   * After `STORAGE_REQUEST_TIMEOUT_MS` the state reads `failed`; it attaches only once the request settled.
+   */
+  private waitForPrevious(): boolean {
+    const previous = this.previous;
+    if (!previous || previous.done) return false;
+    if (this.waiting) return true;
+    this.waiting = true;
+    const slow = setTimeout(() => {
+      this.context.logger.warn?.('A Matter storage request of the previous attachment is still running.');
+      this.set('failed');
+    }, STORAGE_REQUEST_TIMEOUT_MS);
+    slow.unref();
+    void previous.drained.then(() => {
+      clearTimeout(slow);
+      this.waiting = false;
+      if (!this.stopped) this.follow();
+    });
+    return true;
+  }
+
   private attachNow(): void {
     clearTimeout(this.retry);
+    if (this.waitForPrevious()) return;
     const target = this.connectionService.connection.channelTarget();
     if (!target) return;
     // The sidecar refuses it too; the secrets must not even be offered over such a link.
@@ -125,6 +159,7 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
   private onClosed(channel: StorageChannel, code: string | null): void {
     if (this.channel !== channel) return;
     this.channel = null;
+    this.remember(channel);
     this.set(stateFor(code));
     if (this.stopped) return;
     const delay = backoffDelay(this.attempt, Math.random);

@@ -3,6 +3,7 @@
 import {
   buildError,
   CLOSE_CODES,
+  MAX_STORAGE_CONTEXT_LENGTH,
   MAX_STORAGE_MESSAGE_BYTES,
   storageClientMessageSchema,
   storageResultSchemas,
@@ -82,6 +83,16 @@ export class ChannelStorageBackend implements MatterStorageBackend {
     const parsed = message.type === 'response' ? storageResultSchemas[pending.op].safeParse(message.result) : null;
     if (parsed?.success) return pending.resolve(parsed.data);
     pending.reject(storageUnavailable());
+    this.#fail();
+  }
+
+  /**
+   * A request failed or timed out: what matter.js holds may no longer match the storage. Every waiting and later request
+   * fails at once, before the channel closes, so no write sent after the failure can land without the failed one.
+   */
+  #fail(): void {
+    if (this.#lost) return;
+    this.lose();
     this.drop();
   }
 
@@ -99,12 +110,16 @@ export class ChannelStorageBackend implements MatterStorageBackend {
     request: Extract<StorageOperation, { op: Op }>,
   ): Promise<StorageResult<Op>> {
     if (this.#lost) return Promise.reject(storageUnavailable());
+    // The plugin would refuse it and end the channel; refusing it here fails only this request and changes nothing.
+    if (contextsOf(request).some((context) => context.join('.').length > MAX_STORAGE_CONTEXT_LENGTH)) {
+      return Promise.reject(new ApiError('internal_error', 'A Matter storage context is too long to be stored.'));
+    }
     const id = this.#nextId++;
     return new Promise<StorageResult<Op>>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.#pending.delete(id);
         reject(storageUnavailable());
-        this.drop();
+        this.#fail();
       }, this.timeoutMs);
       timer.unref();
       this.#pending.set(id, { op: request.op, resolve: resolve as (result: unknown) => void, reject, timer });
@@ -264,6 +279,9 @@ export class StorageChannel {
     this.owner?.socket.terminate();
   }
 }
+
+const contextsOf = (request: StorageOperation): string[][] =>
+  request.op === 'commit' ? request.changes.map((change) => change.context) : [request.context];
 
 function parse(data: unknown): StorageClientMessage | null {
   try {

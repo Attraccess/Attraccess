@@ -57,6 +57,40 @@ describe('ChannelStorageBackend', () => {
     expect(drops()).toBe(1);
   });
 
+  it('fails every waiting and later request as soon as one fails, before the channel has closed', async () => {
+    const { backend, sent, drops } = setup();
+    const first = backend.commit([{ type: 'clear', context: ['a'] }]);
+    const second = backend.commit([{ type: 'clear', context: ['b'] }]);
+    backend.settle({ type: 'failure', id: 1, message: 'disk full' });
+    await expect(first).rejects.toMatchObject(unavailable);
+    await expect(second).rejects.toMatchObject(unavailable);
+    // The socket is still closing: nothing more is sent over it.
+    await expect(backend.commit([{ type: 'clear', context: ['c'] }])).rejects.toMatchObject(unavailable);
+    expect(sent).toHaveLength(2);
+    // A late answer to a request that was already failed does not drop the channel twice.
+    backend.settle({ type: 'response', id: 2, result: {} });
+    backend.settle({ type: 'failure', id: 2, message: 'late' });
+    expect(drops()).toBe(1);
+  });
+
+  it('drops the channel once when several requests time out', async () => {
+    const { backend, drops } = setup(20);
+    const results = [backend.get([], 'a'), backend.get([], 'b')];
+    for (const result of results) await expect(result).rejects.toMatchObject(unavailable);
+    expect(drops()).toBe(1);
+  });
+
+  it('refuses a context too long for the plugin without sending it or dropping the channel', async () => {
+    const { backend, sent, drops } = setup();
+    const long = Array(5).fill('x'.repeat(127));
+    await expect(backend.keys(long)).rejects.toMatchObject({ code: 'internal_error' });
+    await expect(backend.commit([{ type: 'set', context: long, values: { k: 'v' } }])).rejects.toMatchObject({
+      code: 'internal_error',
+    });
+    expect(sent).toHaveLength(0);
+    expect(drops()).toBe(0);
+  });
+
   it('drops the channel on an answer of the wrong shape', async () => {
     const { backend, answer, drops } = setup();
     const value = backend.get([], 'k');

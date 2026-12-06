@@ -71,6 +71,36 @@ describe('the matter.js storage driver', () => {
     expect(await driver.values(['b', 'c'])).toEqual({});
   });
 
+  it('lists the contexts a transaction creates or removes before it commits', async () => {
+    const { driver } = setup();
+    await driver.set(['nodes', 'peer1'], { a: 1 });
+    await driver.set(['nodes', 'peer2', 'endpoint'], { b: 2 });
+    await driver.set(['nodes', 'peer2'], { c: 3 });
+    await driver.set(['fabrics'], { f: 1 });
+
+    const transaction = driver.begin();
+    transaction.set(['sessions', 'one'], 's', 1);
+    transaction.set(['empty'], {});
+    transaction.clearAll(['nodes', 'peer1']);
+    transaction.delete(['nodes', 'peer2'], 'c');
+    expect((await transaction.contexts([])).sort()).toEqual(['fabrics', 'nodes', 'sessions']);
+    // peer2 still holds its endpoint context after its last key was deleted.
+    expect(await transaction.contexts(['nodes'])).toEqual(['peer2']);
+
+    transaction.clearAll(['nodes', 'peer2', 'endpoint']);
+    expect(await transaction.contexts(['nodes'])).toEqual([]);
+    expect((await transaction.contexts([])).sort()).toEqual(['fabrics', 'sessions']);
+
+    transaction.clearAll([]);
+    transaction.set(['nodes', 'peer3'], 'n', 1);
+    expect(await transaction.contexts([])).toEqual(['nodes']);
+    expect(await transaction.contexts(['nodes'])).toEqual(['peer3']);
+
+    await transaction.commit();
+    expect(await driver.contexts([])).toEqual(['nodes']);
+    expect(await driver.contexts(['nodes'])).toEqual(['peer3']);
+  });
+
   it('writes nothing of a transaction that is rolled back or refused', async () => {
     const { backend, driver } = setup();
     await driver.set(['a'], { value: 1 });
