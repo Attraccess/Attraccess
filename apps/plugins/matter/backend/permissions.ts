@@ -6,7 +6,7 @@
 // choosing new ones. Commissioning, sharing and removal from
 // the fabric (ATT-1002) have their routes in ./commissioning/controller.
 //
-// Flow-executed device commands are not listed: they stay under the normal flow and resource authorization. Only
+// Commands that flows execute are not listed: they stay under the normal flow authorization. Only
 // direct commands from the admin UI or API need `matter.devices.command-direct`.
 import { definePluginPermissions, type PermissionKey } from '@attraccess/plugins-backend-sdk';
 import {
@@ -29,8 +29,8 @@ export const MATTER_PERMISSIONS = definePluginPermissions({
       key: MATTER_DEVICES_READ,
       label: { en: 'View Matter devices', de: 'Matter-Geräte anzeigen' },
       description: {
-        en: 'View the Matter connection status, fabric and backup status, devices, endpoints and their state',
-        de: 'Verbindungsstatus, Fabric- und Backup-Status, Geräte, Endpunkte und deren Zustand von Matter anzeigen',
+        en: 'View the Matter connection status, the fabric, devices, endpoints, their state and history',
+        de: 'Verbindungsstatus, Fabric, Geräte, Endpunkte, deren Zustand und Verlauf von Matter anzeigen',
       },
       defaultRoles: DEFAULT_ROLES,
     },
@@ -38,8 +38,8 @@ export const MATTER_PERMISSIONS = definePluginPermissions({
       key: MATTER_DEVICES_MANAGE,
       label: { en: 'Manage Matter devices', de: 'Matter-Geräte verwalten' },
       description: {
-        en: 'Change the sidecar connection, create the fabric, manage the recovery key, create, download and restore backups, and claim, repair or remove devices. Full control of the fabric; grant it together with "View Matter devices"',
-        de: 'Sidecar-Verbindung ändern, Fabric anlegen, Wiederherstellungsschlüssel verwalten, Backups erstellen, herunterladen und wiederherstellen sowie Geräte übernehmen, reparieren oder entfernen. Volle Kontrolle über die Fabric; zusammen mit „Matter-Geräte anzeigen“ vergeben',
+        en: 'Change the sidecar connection, create the fabric and rename devices. Full control of the fabric; grant it together with "View Matter devices"',
+        de: 'Sidecar-Verbindung ändern, Fabric anlegen und Geräte umbenennen. Volle Kontrolle über die Fabric; zusammen mit „Matter-Geräte anzeigen“ vergeben',
       },
       defaultRoles: DEFAULT_ROLES,
     },
@@ -95,18 +95,16 @@ export const MATTER_OPERATIONS = {
   // Existing routes: status views (D4).
   connectionStatus: [MATTER_READ],
   fabricStatus: [MATTER_READ],
-  backupList: [MATTER_READ],
   nodeList: [MATTER_READ],
   nodeGet: [MATTER_READ],
   endpointState: [MATTER_READ],
   /** The standard profile catalogue (ATT-1009): metadata only. */
   profileCatalogue: [MATTER_READ],
-  reconciliationStatus: [MATTER_READ],
-  /** A node's health and its Actuation History (ATT-1004). */
+  /** A node's health and its history (ATT-1004). */
   nodeHealth: [MATTER_READ],
   nodeHistory: [MATTER_READ],
 
-  // Existing routes: settings, fabric, recovery key, backup and restore (D4).
+  // Settings, fabric creation and names (D4).
   /** The settings form (URL and CA). The credential is never returned. */
   connectionSettings: [MATTER_MANAGE],
   connectionSave: [MATTER_MANAGE],
@@ -114,28 +112,8 @@ export const MATTER_OPERATIONS = {
   /** "Retry now": reconnect to the sidecar at once with the saved settings (ATT-997). */
   connectionReconnect: [MATTER_MANAGE],
   fabricCreate: [MATTER_MANAGE],
-  recoveryKeyGenerate: [MATTER_MANAGE],
-  recoveryKeyAcknowledge: [MATTER_MANAGE],
-  recoveryKeyRotate: [MATTER_MANAGE],
-  recoveryAcceptSidecar: [MATTER_MANAGE],
-  recoveryStartNew: [MATTER_MANAGE],
-  backupCreate: [MATTER_MANAGE],
-  /** Returns the encrypted backup. Scoped API tokens may use it (D9). */
-  backupDownload: [MATTER_MANAGE],
-  restoreValidate: [MATTER_MANAGE],
-  restoreConfirm: [MATTER_MANAGE],
-  restoreCancel: [MATTER_MANAGE],
-
-  // Existing routes: device lifecycle.
-  nodeUpdate: [MATTER_MANAGE],
-  nodeClaim: [MATTER_MANAGE],
-  nodeRelink: [MATTER_MANAGE],
-  nodeRepair: [MATTER_MANAGE],
-  nodeArchive: [MATTER_MANAGE],
-  nodeRestore: [MATTER_MANAGE],
-  nodeForceRemove: [MATTER_MANAGE],
-  endpointUpdate: [MATTER_MANAGE],
-  reconciliationRun: [MATTER_MANAGE],
+  /** Writes the NodeLabel of a device or bridged part. */
+  nodeLabel: [MATTER_MANAGE],
 
   // Commissioning (ATT-1002): start, cancel and name a session; read it; share and remove a node.
   /** Start, cancel and finish (name) a commissioning session. */

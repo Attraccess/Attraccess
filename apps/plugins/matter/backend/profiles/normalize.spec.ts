@@ -88,7 +88,6 @@ describe('value normalization', () => {
   it('combines the Reachable attribute with node health', () => {
     const health = (state: string) => context({ state: state as never });
     expect(reachableValue(true, none, health('unreachable'))).toMatchObject({ value: false });
-    expect(reachableValue(true, none, health('detached'))).toMatchObject({ value: false });
     expect(reachableValue(false, none, health('reachable'))).toMatchObject({ value: false });
     expect(reachableValue(undefined, none, health('sleeping'))).toMatchObject({ value: true });
     expect(reachableValue(undefined, none, context())).toMatchObject({ value: null, unknownReason: 'not_reported' });

@@ -16,16 +16,12 @@ import {
 import { z } from 'zod';
 import { principalOf } from '../connection/controller';
 import { validationMessages } from '../connection/validation';
-import { idParamSchema } from '../devices/schemas';
+import { endpointIdParamSchema, nodeIdParamSchema } from '../devices/schemas';
 import { MATTER_OPERATIONS } from '../permissions';
+import type { EndpointStateView } from '../../shared/devices';
 import type { CommandOutcomeView, CommandRefusalReason } from '../../shared/profiles';
 import { MatterCommandService } from './command.service';
-import {
-  EndpointReadError,
-  MatterEndpointReadService,
-  type EndpointReadView,
-  type ReadFailureReason,
-} from './read.service';
+import { EndpointReadError, MatterEndpointReadService, type ReadFailureReason } from './read.service';
 import { CommandRefusedError } from './refusal';
 
 /** Typed profile commands only: `strictObject` refuses raw cluster or command IDs. */
@@ -44,7 +40,6 @@ const REFUSAL_STATUS: Record<CommandRefusalReason, number> = {
   unknown_endpoint: 404,
   unknown_command: 404,
   invalid_arguments: 400,
-  not_claimed: 409,
   unsupported_feature: 422,
   device_unreachable: 409,
   device_stale: 409,
@@ -92,20 +87,23 @@ export class MatterCommandsController {
 
   /** Answers once the sidecar did; the confirmation is read with `GET /matter/commands/:commandId`. */
   @Auth(...MATTER_OPERATIONS.directCommand)
-  @Post('endpoints/:id/commands')
+  @Post('nodes/:nodeId/endpoints/:endpointId/commands')
   @HttpCode(200)
   async execute(
-    @Param('id') id: string,
+    @Param('nodeId') node: string,
+    @Param('endpointId') endpoint: string,
     @Body() body: unknown,
     @Req() request: AuthenticatedRequest,
     @Headers('x-correlation-id') correlationId?: string,
   ): Promise<CommandOutcomeView> {
-    const endpointRef = parse(idParamSchema, id, 'id');
+    const nodeId = parse(nodeIdParamSchema, node, 'nodeId');
+    const endpointId = parse(endpointIdParamSchema, endpoint, 'endpointId');
     const input = parse(commandBodySchema, body, 'body');
     try {
       return await this.commands.execute({
         commandId: input.commandId,
-        endpointRef,
+        nodeId,
+        endpointId,
         profileKey: input.profileKey,
         profileCommandId: input.command,
         args: input.args,
@@ -121,18 +119,20 @@ export class MatterCommandsController {
 
   @Auth(...MATTER_OPERATIONS.commandStatus)
   @Get('commands/:commandId')
-  async get(@Param('commandId') commandId: string): Promise<CommandOutcomeView> {
-    const command = await this.commands.get(parse(idParamSchema, commandId, 'commandId'));
+  get(@Param('commandId') commandId: string): CommandOutcomeView {
+    const command = this.commands.get(parse(z.uuid(), commandId, 'commandId'));
     if (!command) throw new NotFoundException('Unknown Matter command.');
     return command;
   }
 
   @Auth(...MATTER_OPERATIONS.endpointRead)
-  @Post('endpoints/:id/read')
+  @Post('nodes/:nodeId/endpoints/:endpointId/read')
   @HttpCode(200)
-  async read(@Param('id') id: string): Promise<EndpointReadView> {
+  async read(@Param('nodeId') node: string, @Param('endpointId') endpoint: string): Promise<EndpointStateView> {
+    const nodeId = parse(nodeIdParamSchema, node, 'nodeId');
+    const endpointId = parse(endpointIdParamSchema, endpoint, 'endpointId');
     try {
-      return await this.reads.read(parse(idParamSchema, id, 'id'));
+      return await this.reads.read(nodeId, endpointId);
     } catch (error) {
       return refused(error);
     }

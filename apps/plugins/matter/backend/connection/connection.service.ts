@@ -7,9 +7,8 @@ import {
   type OnModuleInit,
 } from '@nestjs/common';
 import { SidecarConnection } from '../client/connection';
-import { STREAM_POSITION_ROW_ID } from '../devices/entities';
 import { PLUGIN_CONTEXT } from '../plugin-context';
-import { matterStorage } from '../plugin-storage/access';
+import { matterStorage, STREAM_POSITION_ROW_ID } from '../plugin-storage/access';
 import { CredentialUnreadableError, MatterSettingsService } from './settings.service';
 
 /** The longest the plugin's stop waits for work that still needs the sidecar (cancelling a commissioning session). */

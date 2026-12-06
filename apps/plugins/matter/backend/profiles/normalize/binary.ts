@@ -15,7 +15,7 @@ export const occupancyValue: ValueNormalizer = reported((raw) => {
 export const levelValue: ValueNormalizer = reported((raw) => scaledInteger(raw, 1, { min: 0n, max: 254n }));
 
 /** Health states in which the node cannot be reached, whatever its Reachable attribute last said. */
-const LOST: ReadonlySet<string> = new Set(['unreachable', 'detached']);
+const LOST: ReadonlySet<string> = new Set(['unreachable']);
 const ALIVE: ReadonlySet<string> = new Set(['reachable', 'sleeping']);
 
 /**

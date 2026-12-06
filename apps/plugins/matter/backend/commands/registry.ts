@@ -1,0 +1,128 @@
+// The commands in flight and recently settled. In memory only: a restart forgets them, and every outcome is in the
+// audit log. Nothing here is ever sent again.
+import type { DeviceFacts } from '@attraccess/matter-contract';
+import { Injectable } from '@nestjs/common';
+import type {
+  CommandOrigin,
+  CommandOutcomeView,
+  CommandArgs,
+  CommandResultCode,
+  ProfileKey,
+} from '../../shared/profiles';
+import type { CommandState } from '../../shared/devices';
+import type { CommandReason } from '../../shared/profiles';
+import { parseJson } from './canonical';
+
+export type CommandRecord = {
+  requestId: string;
+  fabricId: string;
+  nodeId: string;
+  endpointId: number;
+  /** Who the command was for, as the device described itself when it was asked. */
+  device: DeviceFacts | null;
+  clusterId: number;
+  commandId: number;
+  /** The state keys the command changes; the first is the one whose report confirms it. */
+  stateKeys: string[];
+  profileKey: string;
+  profileCommandId: string;
+  /** Canonical JSON of the declared arguments. */
+  args: string;
+  origin: CommandOrigin;
+  confirmed: boolean;
+  requestedValue: string;
+  requestedAt: string;
+  requestedBy: number | null;
+  correlationId: string;
+  outcome: Exclude<CommandState, 'none'>;
+  acceptedAt: string | null;
+  reportedAt: string | null;
+  reportedValue: string | null;
+  failureCode: string | null;
+  rejectedAt: string | null;
+  timedOutAt: string | null;
+  result: CommandResultCode | null;
+  reason: CommandReason | null;
+  uncertainActuation: boolean;
+  /** A report of the requested value that arrived before the device's acceptance. */
+  earlyReport: { at: string } | null;
+  lateReport: { at: string; value: string } | null;
+};
+
+/** How many commands are remembered; settled ones are forgotten first. */
+export const REMEMBERED_COMMANDS = 1_000;
+
+@Injectable()
+export class MatterCommandRegistry {
+  private readonly commands = new Map<string, CommandRecord>();
+
+  get(requestId: string): CommandRecord | undefined {
+    return this.commands.get(requestId);
+  }
+
+  add(record: CommandRecord): void {
+    this.commands.set(record.requestId, record);
+    for (const [id, command] of this.commands) {
+      if (this.commands.size <= REMEMBERED_COMMANDS) return;
+      if (command.result !== null) this.commands.delete(id);
+    }
+  }
+
+  all(): CommandRecord[] {
+    return [...this.commands.values()];
+  }
+
+  /** Commands without a result, optionally of one endpoint of a node. */
+  pending(nodeId?: string, endpointId?: number): CommandRecord[] {
+    return this.all().filter(
+      (command) =>
+        command.result === null &&
+        (nodeId === undefined || command.nodeId === nodeId) &&
+        (endpointId === undefined || command.endpointId === endpointId),
+    );
+  }
+
+  ofEndpoint(nodeId: string, endpointId: number): CommandRecord[] {
+    return this.all().filter((command) => command.nodeId === nodeId && command.endpointId === endpointId);
+  }
+
+  /** Whether a command to the node was requested since `since`: it explains a change the device reports. */
+  requestedSince(nodeId: string, since: number): boolean {
+    return this.all().some((command) => command.nodeId === nodeId && Date.parse(command.requestedAt) >= since);
+  }
+}
+
+export function commandView(command: CommandRecord): CommandOutcomeView {
+  return {
+    commandId: command.requestId,
+    correlationId: command.correlationId,
+    nodeId: command.nodeId,
+    endpointId: command.endpointId,
+    profileKey: command.profileKey as ProfileKey,
+    command: command.profileCommandId,
+    args: (parseJson(command.args) ?? {}) as CommandArgs,
+    origin: command.origin,
+    confirmationGiven: command.confirmed,
+    requestedValue: parseJson(command.requestedValue),
+    requestedAt: command.requestedAt,
+    requestedBy: command.requestedBy,
+    phase: command.result !== null ? 'settled' : command.acceptedAt === null ? 'requested' : 'accepted',
+    result: command.result,
+    reason: command.reason,
+    acceptedAt: command.acceptedAt,
+    rejectedAt: command.rejectedAt,
+    rejectedStatus: command.result === 'rejected' ? command.failureCode : null,
+    reportedAt: command.reportedAt,
+    reportedValue: parseJson(command.reportedValue),
+    timedOutAt: command.timedOutAt,
+    lateReport:
+      command.lateReport === null
+        ? null
+        : {
+            at: command.lateReport.at,
+            value: parseJson(command.lateReport.value),
+            matchesRequested: command.lateReport.value === command.requestedValue,
+          },
+    uncertainActuation: command.uncertainActuation,
+  };
+}

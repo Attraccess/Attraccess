@@ -11,20 +11,30 @@ import { auditTime, filter, map, type Observable } from 'rxjs';
 import { MATTER_OPERATIONS } from '../permissions';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { MatterChangeBus, type MatterChange } from './change-bus';
-import { MatterLifecycleService } from './lifecycle.service';
-import { idParamSchema } from './schemas';
+import { endpointIdParamSchema, nodeIdParamSchema } from './schemas';
 
-/** Bursts of changes (a reconciliation, a telemetry batch) reach a subscriber as one signal per window. */
+/** Bursts of changes (a telemetry batch) reach a subscriber as one signal per window. */
 export const LIVE_COALESCE_MS = 1000;
 
 /**
- * `devices`: the inventory (or a node's health, which the list shows) changed. `device-state`: this endpoint's state
- * changed. `device-health`: this node's health or Actuation History changed. None carries any data.
+ * `devices`: the device list (or a node's health, which the list shows) changed. `device-state`: the state of an
+ * endpoint (`<nodeId>-<endpointId>`) changed. `device-health`: this node's health or history changed. None carries
+ * any data.
  */
 export type MatterLiveSignal =
   | { changed: 'inventory' }
-  | { changed: 'state'; endpointRef: string }
-  | { changed: 'health' | 'history'; nodeRef: string };
+  | { changed: 'state'; nodeId: string; endpointId: number }
+  | { changed: 'health' | 'history'; nodeId: string };
+
+/** The `<nodeId>-<endpointId>` identifier of the `device-state` topic, or null when malformed. */
+function endpointOf(identifier: string | undefined): { nodeId: string; endpointId: number } | null {
+  const [node, endpoint, ...rest] = (identifier ?? '').split('-');
+  const nodeId = nodeIdParamSchema.safeParse(node);
+  const endpointId = endpointIdParamSchema.safeParse(endpoint);
+  return nodeId.success && endpointId.success && rest.length === 0
+    ? { nodeId: nodeId.data, endpointId: endpointId.data }
+    : null;
+}
 
 const allowed = (user: AuthenticatedUser, keys: readonly string[]) =>
   keys.every((key) => user.effectivePermissions?.has(key));
@@ -41,7 +51,6 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
-    @Inject(MatterLifecycleService) private readonly lifecycle: MatterLifecycleService,
   ) {}
 
   onModuleInit(): void {
@@ -64,26 +73,28 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
       live.register<MatterLiveSignal>({
         topic: 'device-state',
         identifier: 'required',
-        authorize: async ({ identifier }, user) => {
+        authorize: ({ identifier }, user) => {
           if (!allowed(user, MATTER_OPERATIONS.liveDeviceState)) throw new ForbiddenException();
-          if (!idParamSchema.safeParse(identifier).success) throw new NotFoundException();
-          // Throws 404 for an endpoint that does not exist.
-          await this.lifecycle.getEndpoint(identifier as string);
+          if (!endpointOf(identifier)) throw new NotFoundException();
         },
-        source: ({ identifier }) =>
-          this.signals((change) => change.kind === 'state' && change.endpointRef === identifier),
+        source: ({ identifier }) => {
+          const target = endpointOf(identifier);
+          return this.signals(
+            (change) =>
+              change.kind === 'state' && change.nodeId === target?.nodeId && change.endpointId === target?.endpointId,
+          );
+        },
       }),
       live.register<MatterLiveSignal>({
         topic: 'device-health',
         identifier: 'required',
-        authorize: async ({ identifier }, user) => {
+        authorize: ({ identifier }, user) => {
           if (!allowed(user, MATTER_OPERATIONS.liveDeviceHealth)) throw new ForbiddenException();
-          if (!idParamSchema.safeParse(identifier).success) throw new NotFoundException();
-          await this.lifecycle.getNode(identifier as string);
+          if (!nodeIdParamSchema.safeParse(identifier).success) throw new NotFoundException();
         },
         source: ({ identifier }) =>
           this.signals(
-            (change) => (change.kind === 'health' || change.kind === 'history') && change.nodeRef === identifier,
+            (change) => (change.kind === 'health' || change.kind === 'history') && change.nodeId === identifier,
           ),
       }),
     );
@@ -108,8 +119,8 @@ function signalOf(change: MatterChange): MatterLiveSignal {
     case 'inventory':
       return { changed: 'inventory' };
     case 'state':
-      return { changed: 'state', endpointRef: change.endpointRef };
+      return { changed: 'state', nodeId: change.nodeId, endpointId: change.endpointId };
     default:
-      return { changed: change.kind, nodeRef: change.nodeRef };
+      return { changed: change.kind, nodeId: change.nodeId };
   }
 }

@@ -2,32 +2,24 @@
 // the sidecar in the request that starts the session and is never kept (ATT-1002 decisions 7 and 17).
 import type { CommissioningSession } from '@attraccess/matter-contract';
 import type { PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
-import type { PLUGIN_FAILURE_CODES } from '../connection/audit';
-import type { LifecycleState } from '../devices/entities';
-import type { PrimaryProfile } from '../../shared/profiles';
+import type { EndpointView } from '../../shared/devices';
 
 export type SessionState = 'pending' | 'running' | 'succeeded' | 'failed' | 'interrupted';
 export type SidecarStep = NonNullable<CommissioningSession['step']>;
-/** The sidecar's failure codes, plus the two the plugin adds when it cannot agree with a successful sidecar. */
-export type FailureCode = NonNullable<CommissioningSession['failure']>['code'] | (typeof PLUGIN_FAILURE_CODES)[number];
-/** What an administrator can do about a device that already is in the fabric. */
-export type ExistingAction = 'open' | 'repair' | 'restore' | 'reconcile';
+export type FailureCode = NonNullable<CommissioningSession['failure']>['code'];
 
 export type SessionFailure = {
   code: FailureCode;
   attestationFindings?: string[];
-  existing?: { nodeRecordId: string | null; lifecycleState: LifecycleState | null; action: ExistingAction };
+  /** The node the device already is in the fabric. */
+  existingNodeId?: string;
 };
 
-export type SessionEndpoint = {
-  endpointId: number;
-  id: string;
-  displayName: string | null;
-  /** The Matter device types of the endpoint, so the naming step can say what the part is. */
-  deviceTypes: { deviceTypeId: number; revision: number }[];
-  profile: PrimaryProfile;
-  parentEndpointId: number | null;
-};
+/** What the naming step shows of each part: its current name and whether it can be written. */
+export type SessionEndpoint = Pick<
+  EndpointView,
+  'endpointId' | 'parentEndpointId' | 'deviceTypes' | 'profile' | 'label' | 'labelWritable'
+>;
 
 export type Session = {
   id: string;
@@ -39,7 +31,10 @@ export type Session = {
   attestation: CommissioningSession['attestation'];
   overrideRequested: boolean;
   overrideAvailable: boolean;
-  nodeRecordId: string | null;
+  nodeId: string | null;
+  /** The device's own name and whether it can be written. */
+  nodeLabel: string | null;
+  labelWritable: boolean;
   endpoints: SessionEndpoint[];
   finished: boolean;
   /** Set while the naming step writes, so a second request cannot write and audit it again. */
@@ -60,6 +55,7 @@ export const isActive = (session: Session): boolean => session.state === 'pendin
 
 /** The REST view of a session (`CommissioningSessionView` of the API spec). */
 export function sessionView(session: Session) {
+  const succeeded = session.state === 'succeeded';
   return {
     id: session.id,
     state: session.state,
@@ -67,8 +63,10 @@ export function sessionView(session: Session) {
     failure: session.failure,
     attestation: session.attestation,
     overrideAvailable: session.overrideAvailable,
-    nodeRecordId: session.nodeRecordId,
-    endpoints: session.state === 'succeeded' ? session.endpoints : [],
+    nodeId: session.nodeId,
+    nodeLabel: session.nodeLabel,
+    labelWritable: session.labelWritable,
+    endpoints: succeeded ? session.endpoints : [],
     finished: session.finished,
     startedAt: session.startedAt,
     updatedAt: session.updatedAt,

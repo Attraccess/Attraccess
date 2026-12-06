@@ -9,11 +9,10 @@ import {
 import type { ServerClusters } from './matching';
 
 /**
- * What decides availability besides the endpoint's clusters: the node's lifecycle and health, and for a bridged
+ * What decides availability besides the endpoint's clusters: the node's health, and for a bridged
  * endpoint its own Reachable attribute (`false` when the bridge reports the device behind it unreachable).
  */
 export type NodeCommandContext = {
-  lifecycleState: string;
   healthState: string | null;
   endpointReachable?: boolean | null;
 };
@@ -30,7 +29,6 @@ function unavailableReason(
   const features = featureNames(command.cluster, cluster?.featureMap ?? null);
   if (command.excludedByFeature && features.includes(command.excludedByFeature)) return 'feature_missing';
   if (!cluster?.acceptedCommandIds.includes(command.commandId)) return 'not_accepted';
-  if (node.lifecycleState !== 'claimed') return 'not_claimed';
   if (node.healthState === null || !ALIVE.has(node.healthState)) return 'unreachable';
   if (node.endpointReachable === false) return 'unreachable';
   return null;
@@ -38,7 +36,8 @@ function unavailableReason(
 
 /**
  * A command is available when the cluster lists it in AcceptedCommandList, no feature makes the device refuse it,
- * the node is claimed and it is reachable or sleeping, and a bridged endpoint is not reported unreachable. Otherwise the first failing rule is the reason.
+ * the node is reachable or sleeping, and a bridged endpoint is not reported unreachable. Otherwise the first failing
+ * rule is the reason.
  */
 export function commandAvailability(
   command: CommandDefinition,

@@ -7,9 +7,6 @@ import { ForbiddenException, Logger, type ExecutionContext, type INestApplicatio
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { MatterBackupService } from './backup/backup.service';
-import { MatterBackupController } from './backup/controller';
-import { MatterRestoreService } from './backup/restore.service';
 import { MatterConnectionService } from './connection/connection.service';
 import { MatterConnectionController } from './connection/controller';
 import { MatterSettingsService } from './connection/settings.service';
@@ -21,13 +18,13 @@ import { MatterCommissioningService } from './commissioning/commissioning.servic
 import { MatterNodeRemovalService } from './commissioning/removal.service';
 import { MatterNodeSharingService } from './commissioning/sharing.service';
 import { MatterDevicesController } from './devices/controller';
-import { MatterLifecycleService } from './devices/lifecycle.service';
-import { MatterReconciliationService } from './devices/reconciliation.service';
-import { MatterStateService } from './devices/state.service';
+import { MatterHistoryService } from './devices/history.service';
+import { MatterLabelService } from './devices/label.service';
+import { MatterDeviceReadService } from './devices/live.service';
+import { MatterEndpointStateService } from './devices/state.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
-import { MatterFabricGuard } from './fabric/guard';
-import { RecoveryKeyService } from './fabric/recovery-key.service';
+import { MatterOperationGate } from './commissioning/operation-gate';
 import { MATTER_PAGE_PERMISSIONS } from './permission-keys';
 import {
   MATTER_OPERATIONS,
@@ -42,6 +39,7 @@ const ALL_KEYS = MATTER_PERMISSIONS.permissions.map((permission) => permission.k
 // The generic plugin-management key that guarded Matter before ATT-1003; it must open nothing here.
 const PLUGINS_MANAGE = ['system', 'plugins', 'manage'].join('.');
 const ID = '3f2c8a0e-6b7d-4c19-9d3f-0a1b2c3d4e5f';
+const NODE = '5';
 
 // The controllers the plugin actually mounts, so an unlisted controller cannot slip past the coverage test.
 const REGISTERED = (plugin.register({} as never).controllers ?? []) as Type[];
@@ -63,36 +61,16 @@ const ROUTES: Route[] = [
   [MatterConnectionController, 'status', 'connectionStatus', 'get', '/matter/connection/status'],
   [MatterFabricController, 'status', 'fabricStatus', 'get', '/matter/fabric'],
   [MatterFabricController, 'create', 'fabricCreate', 'post', '/matter/fabric/create'],
-  [MatterFabricController, 'generateKey', 'recoveryKeyGenerate', 'post', '/matter/fabric/recovery-key'],
-  [MatterFabricController, 'acknowledge', 'recoveryKeyAcknowledge', 'post', '/matter/fabric/recovery-key/acknowledge'],
-  [MatterFabricController, 'rotate', 'recoveryKeyRotate', 'post', '/matter/fabric/recovery-key/rotate'],
-  [MatterFabricController, 'acceptSidecar', 'recoveryAcceptSidecar', 'post', '/matter/recovery/accept-sidecar'],
-  [MatterFabricController, 'startNew', 'recoveryStartNew', 'post', '/matter/recovery/start-new'],
-  [MatterBackupController, 'list', 'backupList', 'get', '/matter/backups'],
-  [MatterBackupController, 'create', 'backupCreate', 'post', '/matter/backups'],
-  [MatterBackupController, 'download', 'backupDownload', 'get', `/matter/backups/${ID}/download`],
-  [MatterBackupController, 'validate', 'restoreValidate', 'post', '/matter/restore/validate'],
-  [MatterBackupController, 'confirm', 'restoreConfirm', 'post', '/matter/restore/confirm'],
-  [MatterBackupController, 'cancel', 'restoreCancel', 'post', `/matter/restore/${ID}/cancel`],
   [MatterDevicesController, 'listNodes', 'nodeList', 'get', '/matter/nodes'],
-  [MatterDevicesController, 'getNode', 'nodeGet', 'get', `/matter/nodes/${ID}`],
-  [MatterDevicesController, 'nodeHealth', 'nodeHealth', 'get', `/matter/nodes/${ID}/health`],
-  [MatterDevicesController, 'nodeHistory', 'nodeHistory', 'get', `/matter/nodes/${ID}/history`],
-  [MatterDevicesController, 'updateNode', 'nodeUpdate', 'patch', `/matter/nodes/${ID}`],
-  [MatterDevicesController, 'claim', 'nodeClaim', 'post', `/matter/nodes/${ID}/claim`],
-  [MatterDevicesController, 'relink', 'nodeRelink', 'post', `/matter/nodes/${ID}/relink`],
-  [MatterDevicesController, 'repair', 'nodeRepair', 'post', `/matter/nodes/${ID}/repair`],
-  [MatterDevicesController, 'archive', 'nodeArchive', 'post', `/matter/nodes/${ID}/archive`],
-  [MatterDevicesController, 'restore', 'nodeRestore', 'post', `/matter/nodes/${ID}/restore`],
-  [MatterDevicesController, 'forceRemove', 'nodeForceRemove', 'post', `/matter/nodes/${ID}/force-remove`],
-  [MatterDevicesController, 'updateEndpoint', 'endpointUpdate', 'patch', `/matter/endpoints/${ID}`],
-  [MatterDevicesController, 'endpointState', 'endpointState', 'get', `/matter/endpoints/${ID}/state`],
+  [MatterDevicesController, 'getNode', 'nodeGet', 'get', `/matter/nodes/${NODE}`],
+  [MatterDevicesController, 'nodeHealth', 'nodeHealth', 'get', `/matter/nodes/${NODE}/health`],
+  [MatterDevicesController, 'nodeHistory', 'nodeHistory', 'get', `/matter/nodes/${NODE}/history`],
+  [MatterDevicesController, 'writeLabel', 'nodeLabel', 'put', `/matter/nodes/${NODE}/label`],
+  [MatterDevicesController, 'endpointState', 'endpointState', 'get', `/matter/nodes/${NODE}/endpoints/1/state`],
   [MatterDevicesController, 'profileCatalogue', 'profileCatalogue', 'get', '/matter/profiles'],
-  [MatterDevicesController, 'reconciliationStatus', 'reconciliationStatus', 'get', '/matter/reconciliation'],
-  [MatterDevicesController, 'trigger', 'reconciliationRun', 'post', '/matter/reconciliation'],
-  [MatterCommandsController, 'execute', 'directCommand', 'post', `/matter/endpoints/${ID}/commands`],
+  [MatterCommandsController, 'execute', 'directCommand', 'post', `/matter/nodes/${NODE}/endpoints/1/commands`],
   [MatterCommandsController, 'get', 'commandStatus', 'get', `/matter/commands/${ID}`],
-  [MatterCommandsController, 'read', 'endpointRead', 'post', `/matter/endpoints/${ID}/read`],
+  [MatterCommandsController, 'read', 'endpointRead', 'post', `/matter/nodes/${NODE}/endpoints/1/read`],
   [MatterCommissioningController, 'start', 'commissioningStart', 'post', '/matter/commissioning/sessions'],
   [MatterCommissioningController, 'readiness', 'commissioningReadiness', 'get', '/matter/commissioning/readiness'],
   [MatterCommissioningController, 'current', 'commissioningStatus', 'get', '/matter/commissioning/sessions/current'],
@@ -105,9 +83,9 @@ const ROUTES: Route[] = [
     'post',
     `/matter/commissioning/sessions/${ID}/finish`,
   ],
-  [MatterCommissioningController, 'remove', 'commissioningRemoveFromFabric', 'post', `/matter/nodes/${ID}/remove`],
-  [MatterCommissioningController, 'share', 'commissioningShare', 'post', `/matter/nodes/${ID}/share`],
-  [MatterCommissioningController, 'revokeShare', 'commissioningShare', 'delete', `/matter/nodes/${ID}/share`],
+  [MatterCommissioningController, 'remove', 'commissioningRemoveFromFabric', 'post', `/matter/nodes/${NODE}/remove`],
+  [MatterCommissioningController, 'share', 'commissioningShare', 'post', `/matter/nodes/${NODE}/share`],
+  [MatterCommissioningController, 'revokeShare', 'commissioningShare', 'delete', `/matter/nodes/${NODE}/share`],
 ];
 
 function guardAllows(controller: Type, handler: string, granted: string[]): boolean {
@@ -168,7 +146,7 @@ describe('Matter route permissions', () => {
   it('lists every registered controller and route handler', () => {
     const covered = new Set(ROUTES.map(([controller, handler]) => `${controller.name}.${handler}`));
     const listed = new Set(ROUTES.map(([controller]) => controller));
-    expect(REGISTERED.length).toBe(6);
+    expect(REGISTERED.length).toBe(5);
     for (const controller of REGISTERED) {
       expect(listed).toContain(controller);
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter(
@@ -196,7 +174,6 @@ describe('Matter route permissions', () => {
     const read = ROUTES.filter(([, , operation]) => MATTER_OPERATIONS[operation][0] === 'matter.devices.read');
     expect(read.map(([, , operation]) => operation).sort()).toEqual(
       [
-        'backupList',
         'commandStatus',
         'connectionStatus',
         'endpointRead',
@@ -207,7 +184,6 @@ describe('Matter route permissions', () => {
         'nodeHistory',
         'nodeList',
         'profileCatalogue',
-        'reconciliationStatus',
       ].sort(),
     );
     for (const [controller, , operation] of ROUTES) {
@@ -234,7 +210,7 @@ describe('Matter route permissions', () => {
 });
 
 // A value every stubbed service returns. A denied response must never carry it.
-const LEAK = 'LEAK-SENTINEL-inventory-state-credential-recovery-key-backup-setup-payload';
+const LEAK = 'LEAK-SENTINEL-inventory-state-credential-setup-payload';
 const LIFECYCLE = new Set(['then', 'constructor', 'onModuleInit', 'onModuleDestroy', 'onApplicationBootstrap']);
 
 /** A service stand-in: every property is callable and records the call before returning the sentinel. */
@@ -250,7 +226,7 @@ function stub(name: string, calls: string[]): unknown {
       },
       apply: () => {
         calls.push(name);
-        return { secret: LEAK, filename: 'backup.bin', file: Buffer.from(LEAK) };
+        return { secret: LEAK };
       },
     },
   );
@@ -297,12 +273,10 @@ describe('Matter routes over HTTP', () => {
       MatterSettingsService,
       MatterConnectionService,
       MatterFabricService,
-      RecoveryKeyService,
-      MatterBackupService,
-      MatterRestoreService,
-      MatterLifecycleService,
-      MatterReconciliationService,
-      MatterStateService,
+      MatterDeviceReadService,
+      MatterEndpointStateService,
+      MatterHistoryService,
+      MatterLabelService,
       MatterCommissioningService,
       MatterNodeRemovalService,
       MatterNodeSharingService,
@@ -313,8 +287,8 @@ describe('Matter routes over HTTP', () => {
       controllers: REGISTERED,
       providers: [
         ...services.map((service) => ({ provide: service, useValue: stub(service.name, calls) })),
-        // In-memory flags only (no sidecar, no database): the real guard, idle.
-        { provide: MatterFabricGuard, useValue: new MatterFabricGuard() },
+        // In memory only (no sidecar, no database): the real gate, idle.
+        { provide: MatterOperationGate, useValue: new MatterOperationGate() },
       ],
     })
       .overrideGuard(DualAuthGuard)

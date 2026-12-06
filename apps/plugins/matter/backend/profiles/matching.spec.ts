@@ -75,39 +75,36 @@ describe('profile matching', () => {
 
 describe('command availability', () => {
   const [on, off] = ON_OFF_PROFILE.commands;
-  const claimed = { lifecycleState: 'claimed', healthState: 'reachable' };
+  const reachable = { healthState: 'reachable' };
   const servers = (featureMap: number, accepted: number[]) =>
     serverClusters([cluster(0x0006, [0], featureMap, accepted)]);
 
-  it('is available when accepted, claimed and alive', () => {
-    expect(commandAvailability(on, servers(0, [0, 1, 2]), claimed)).toMatchObject({
+  it('is available when accepted, reachable and alive', () => {
+    expect(commandAvailability(on, servers(0, [0, 1, 2]), reachable)).toMatchObject({
       id: 'on',
       clusterId: 0x0006,
       commandId: 1,
       available: true,
       reason: null,
     });
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, healthState: 'sleeping' }).available).toBe(true);
+    expect(commandAvailability(on, servers(0, [1]), { ...reachable, healthState: 'sleeping' }).available).toBe(true);
   });
 
   it('names the first failing rule', () => {
-    expect(commandAvailability(on, servers(0b100, [0, 1, 2]), claimed).reason).toBe('feature_missing');
-    expect(commandAvailability(off, servers(0b100, [0]), claimed).reason).toBeNull();
-    expect(commandAvailability(on, servers(0, [0]), claimed).reason).toBe('not_accepted');
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, lifecycleState: 'unclaimed' }).reason).toBe(
-      'not_claimed',
-    );
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, healthState: 'unreachable' }).reason).toBe(
+    expect(commandAvailability(on, servers(0b100, [0, 1, 2]), reachable).reason).toBe('feature_missing');
+    expect(commandAvailability(off, servers(0b100, [0]), reachable).reason).toBeNull();
+    expect(commandAvailability(on, servers(0, [0]), reachable).reason).toBe('not_accepted');
+    expect(commandAvailability(on, servers(0, [1]), { ...reachable, healthState: 'unreachable' }).reason).toBe(
       'unreachable',
     );
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, healthState: null }).reason).toBe('unreachable');
+    expect(commandAvailability(on, servers(0, [1]), { ...reachable, healthState: null }).reason).toBe('unreachable');
   });
 
   it('is unreachable on a bridged endpoint whose bridge reports the device unreachable', () => {
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, endpointReachable: false }).reason).toBe(
+    expect(commandAvailability(on, servers(0, [1]), { ...reachable, endpointReachable: false }).reason).toBe(
       'unreachable',
     );
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, endpointReachable: true }).available).toBe(true);
-    expect(commandAvailability(on, servers(0, [1]), { ...claimed, endpointReachable: null }).available).toBe(true);
+    expect(commandAvailability(on, servers(0, [1]), { ...reachable, endpointReachable: true }).available).toBe(true);
+    expect(commandAvailability(on, servers(0, [1]), { ...reachable, endpointReachable: null }).available).toBe(true);
   });
 });

@@ -9,27 +9,25 @@ import {
   type MatchedProfileView,
   type ValueQuality,
 } from '../../shared/profiles';
-import type { HealthState } from '../devices/entities';
+import type { HealthState } from '../../shared/devices';
 import { commandAvailability } from './commands';
 import type { MatchedValue, ProfileMatch } from './matching';
 import { NORMALIZERS, type NormalizeContext, type Normalized } from './normalize';
 import { unknown } from './normalize/values';
 
-/** A state entry as `MatterStateService` reads it, with the counter event of a cumulative energy counter. */
+/** A state entry of the live read, with the counter event of a cumulative energy counter. */
 export type StateEntryInput = {
   stateKey: string;
   reported: { value: unknown; observedAt: string | null; source: string | null; quality: ValueQuality | null };
   freshness: Freshness;
   fault: { code: string; message: string; at: string } | null;
   uncertainActuation: boolean;
-  changedWhileUnobserved: { at: string } | null;
   counterEvent?: CounterEvent | null;
 };
 
 export type CapabilityContext = {
   vendorId: number | null;
   productId: number | null;
-  lifecycleState: string;
   health: { state: HealthState; since: string | null } | null;
   /** A bridged endpoint's Bridged Device Basic Information `Reachable`, when reported; gates its commands. */
   endpointReachable?: boolean | null;
@@ -41,13 +39,12 @@ export const BRIDGED_REACHABLE_STATE_KEY = 'bridgedDeviceBasicInformation.reacha
 /** A reported Reachable value: `true`/`false`, or null when nothing (or something unreadable) was reported. */
 export const reachableFrom = (value: unknown): boolean | null => (typeof value === 'boolean' ? value : null);
 
-/** The state key the plugin stores an attribute under: `<cluster>.<attribute>`, like `stateKeyFor`. */
+/** The state key of an attribute: `<cluster>.<attribute>`, like `stateKeyFor`. */
 export const stateKeyOf = (source: AttributeSource): string => `${source.cluster}.${source.attribute}`;
 
 export function matchedProfileView(match: ProfileMatch, context: CapabilityContext): MatchedProfileView {
   const { definition } = match;
   const node = {
-    lifecycleState: context.lifecycleState,
     healthState: context.health?.state ?? null,
     endpointReachable: context.endpointReachable ?? null,
   };
@@ -129,7 +126,6 @@ function valueState(
     constraints: normalized.constraints ?? definition.constraints ?? null,
     fault: entry?.fault ?? null,
     uncertainActuation: entry?.uncertainActuation ?? false,
-    changedWhileUnobserved: Boolean(entry?.changedWhileUnobserved),
     raw: provenance(value, entry),
     ...(value.source ? {} : derivedTiming(context)),
   };

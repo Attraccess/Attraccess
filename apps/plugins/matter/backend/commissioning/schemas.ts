@@ -1,14 +1,5 @@
-import { SHARE_WINDOW_MAX_SEC, SHARE_WINDOW_MIN_SEC } from '@attraccess/matter-contract';
+import { MAX_NODE_LABEL_LENGTH, SHARE_WINDOW_MAX_SEC, SHARE_WINDOW_MIN_SEC } from '@attraccess/matter-contract';
 import { z } from 'zod';
-
-/** Empty text clears a field. */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max)
-    .transform((value) => (value === '' ? null : value))
-    .nullable();
 
 /**
  * The same shapes the sidecar accepts: 11 or 21 digits, or a `MT:` QR payload. The browser strips spaces and hyphens
@@ -20,11 +11,13 @@ export const startSchema = z.strictObject({
 });
 export type StartInput = z.infer<typeof startSchema>;
 
+const label = z.string().trim().min(1).max(MAX_NODE_LABEL_LENGTH);
+
+/** The naming step writes these as the devices' own NodeLabels; endpoint 0 is the device itself. */
 export const finishSchema = z.strictObject({
-  displayName: optionalText(100).optional(),
-  location: optionalText(100).optional(),
+  label: label.optional(),
   endpoints: z
-    .array(z.strictObject({ id: z.uuid(), displayName: z.string().trim().min(1).max(100) }))
+    .array(z.strictObject({ endpointId: z.int().min(1).max(65_534), label }))
     .max(256)
     .optional(),
 });

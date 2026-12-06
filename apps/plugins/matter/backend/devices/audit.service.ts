@@ -8,36 +8,18 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PLUGIN_CONTEXT } from '../plugin-context';
+import { auditSubjectId, snapshotOf, subjectRef, type AuditSubject, type Detail } from './subject';
 
-export type DeviceAuditSubject = {
-  type:
-    | 'matter.node'
-    | 'matter.endpoint'
-    | 'matter.fabric'
-    | 'matter.backup'
-    | 'matter.recovery_key'
-    | 'matter.commissioning_session';
-  ref: string;
-};
 export type AuditOutcome = 'attempted' | 'succeeded' | 'failed';
 
 /**
- * The host wants a positive safe-integer subject ID. The plugin's stable IDs are UUIDs, so the subject carries a 52-bit
- * number derived from the UUID and the full UUID travels in the details (`nodeRef`, `endpointRef`, `fabricRef`).
- */
-export function auditSubjectId(ref: string): number {
-  const value = Number.parseInt(ref.replace(/-/g, '').slice(0, 13), 16);
-  return Number.isSafeInteger(value) && value > 0 ? value : 1;
-}
-
-/**
- * Who an entry is attributed to, whether the action was a system decision (such as reconciliation), and the operation
- * ID its entries share: the entries of one reconciliation run, or of one restore from its check to its outcome.
+ * Who an entry is attributed to, whether it is the plugin's own entry, and the operation ID its entries share (a
+ * command's request and result).
  */
 export type AuditActor = { principal: PluginAuditActor; system: boolean; operationId: string };
 
 /**
- * A user principal, a prepared actor, or null for an action the plugin started itself. Pass the prepared actor on to
+ * A user principal, a prepared actor, or null for an entry the plugin records on its own. Pass the prepared actor on to
  * the steps of one operation, so their entries share its operation ID.
  */
 export type AuditBy = PluginAuditPrincipal | AuditActor | null;
@@ -49,21 +31,15 @@ export function auditUserId(by: AuditBy): number | null {
   return by.system ? null : (by.principal as PluginAuditPrincipal).userId;
 }
 
-/** Whether `by` is the plugin itself rather than a user. */
-export const isSystemAudit = (by: AuditBy): boolean => auditUserId(by) === null;
-
 /**
- * Records the device model's audit entries. A missing or failing audit sink never fails the operation. Telemetry and
- * state changes the plugin only observed are never audited: only lifecycle decisions and metadata edits.
+ * Records the plugin's audit entries as self-contained snapshots. A missing or failing audit sink never fails the
+ * operation. Telemetry and state changes the plugin only observed are never audited, except physical actuations and
+ * security facts of the devices.
  */
 @Injectable()
 export class DeviceAuditService {
   constructor(@Inject(PLUGIN_CONTEXT) private readonly context: PluginContext) {}
 
-  /**
-   * The actor for an operation. `principal: null` is a system-initiated action such as reconciliation: it is recorded
-   * with the system principal, never with a user's. Pass `operationId` to tie the entries to an existing operation.
-   */
   actorFor(principal: PluginAuditPrincipal | null, operationId: string = randomUUID()): AuditActor {
     return principal
       ? { principal, system: false, operationId }
@@ -78,8 +54,8 @@ export class DeviceAuditService {
   async record(
     action: string,
     by: AuditBy,
-    subject: DeviceAuditSubject,
-    details: Record<string, string | number | boolean> = {},
+    subject: AuditSubject,
+    details: Record<string, Detail> = {},
     outcome: AuditOutcome = 'succeeded',
   ): Promise<void> {
     const audit = this.context.audit;
@@ -93,8 +69,8 @@ export class DeviceAuditService {
         operationId: actor.operationId,
         principal: actor.principal,
         outcome,
-        subject: { type: subject.type, id: auditSubjectId(subject.ref) },
-        details,
+        subject: { type: subject.type, id: auditSubjectId(subjectRef(subject)) },
+        details: { ...snapshotOf(subject), ...details },
       });
       if (receipt?.status !== 'recorded') {
         this.context.logger.debug?.(`The Matter audit entry ${action} was not recorded.`);

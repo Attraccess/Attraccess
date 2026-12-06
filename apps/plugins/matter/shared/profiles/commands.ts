@@ -39,7 +39,6 @@ export const COMMAND_REFUSALS = [
   'unknown_endpoint',
   'unknown_command',
   'invalid_arguments',
-  'not_claimed',
   'unsupported_feature',
   'device_unreachable',
   'device_stale',
@@ -64,7 +63,8 @@ export interface LateReport {
 export interface CommandOutcomeView {
   commandId: string;
   correlationId: string | null;
-  endpointRef: string;
+  nodeId: string;
+  endpointId: number;
   profileKey: ProfileKey | null;
   command: string | null;
   args: CommandArgs;

@@ -1,20 +1,16 @@
 // Matter plugin — backend half.
 //
-// ATT-996 adds the device model: nodes, endpoints, state and their lifecycle (backend/devices).
-// ATT-1001: an authenticated, version-checked connection to the Matter sidecar, configured by an administrator
-// in the web UI. The sidecar being absent, restarting or incompatible never stops this plugin from loading; it
-// shows an explicit degraded state instead. ATT-998 adds fabric persistence and encrypted backup/restore.
-// ATT-1003 declares the plugin's own permission keys (./permissions).
+// Who owns what (ATT-1505, docs/en/plugins/matter/architecture.md): the sidecar runs Matter and keeps nothing; this
+// plugin holds the one store of every Matter fact (the sidecar's matter.js storage, encrypted, in the plugin's table),
+// serves the devices live from the sidecar and writes self-contained history to the audit log. Matter knows nothing of
+// resources. The sidecar being absent, restarting or incompatible never stops this plugin from loading.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { DynamicModule } from '@nestjs/common';
-import { MatterBackupController } from './backup/controller';
-import { MatterBackupService } from './backup/backup.service';
-import { MatterRestoreService } from './backup/restore.service';
-import { MatterBackupSchedulerService } from './backup/scheduler.service';
 import { MatterCommandAuditService } from './commands/audit.service';
 import { MatterCommandService } from './commands/command.service';
 import { MatterCommandsController } from './commands/controller';
 import { MatterEndpointReadService } from './commands/read.service';
+import { MatterCommandRegistry } from './commands/registry';
 import { MatterCommissioningController } from './commissioning/controller';
 import { MatterCommissioningService } from './commissioning/commissioning.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
@@ -30,20 +26,18 @@ import { MatterDevicesController } from './devices/controller';
 import { MatterDeviceEventService } from './devices/device-events.service';
 import { MatterHistoryService } from './devices/history.service';
 import { MatterIngestionService } from './devices/ingestion.service';
-import { MatterLifecycleService } from './devices/lifecycle.service';
+import { MatterLabelService } from './devices/label.service';
+import { MatterDeviceReadService } from './devices/live.service';
 import { MatterLiveUpdatesService } from './devices/live-updates.service';
-import { MatterReconciliationService } from './devices/reconciliation.service';
+import { MatterObservedValues } from './devices/observed.service';
 import { MatterRecoveryService } from './devices/recovery.service';
-import { MatterStateService } from './devices/state.service';
+import { MatterEndpointStateService } from './devices/state.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
-import { MatterFabricGuard } from './fabric/guard';
-import { storageSchemaReader } from './fabric/migration-reader';
-import { RecoveryKeyService } from './fabric/recovery-key.service';
-import { PLUGIN_MIGRATION_READER } from './fabric/tokens';
 import { MATTER_PERMISSIONS } from './permissions';
 import { PLUGIN_CONTEXT } from './plugin-context';
 import { MATTER_STORAGE } from './plugin-storage/tables';
+import { MatterStorageService } from './storage/service';
 
 class MatterPluginModule {}
 
@@ -62,35 +56,31 @@ const plugin: PluginBackendModule = {
         MatterCommandsController,
         MatterCommissioningController,
         MatterFabricController,
-        MatterBackupController,
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
         MatterSettingsService,
         MatterConnectionService,
+        // The sidecar's matter.js storage, served over the storage channel.
+        MatterStorageService,
         DeviceAuditService,
         MatterChangeBus,
-        MatterStateService,
+        MatterDeviceReadService,
+        MatterObservedValues,
+        MatterEndpointStateService,
+        MatterLabelService,
         // ATT-1011: typed profile commands and safe reads. The flow node (ATT-1006) calls MatterCommandService.
+        MatterCommandRegistry,
         MatterCommandAuditService,
         MatterCommandService,
         MatterEndpointReadService,
-        // ATT-1004: device events, health, recovery and the Actuation History.
+        // ATT-1004: device events, health edges and the history.
         MatterDeviceEventService,
         MatterRecoveryService,
         MatterHistoryService,
-        MatterReconciliationService,
-        MatterLifecycleService,
         MatterIngestionService,
         MatterLiveUpdatesService,
-        // ATT-998: fabric persistence, encrypted backups and restore.
-        { provide: PLUGIN_MIGRATION_READER, useValue: storageSchemaReader() },
-        MatterFabricGuard,
-        RecoveryKeyService,
-        MatterBackupService,
         MatterFabricService,
-        MatterRestoreService,
-        MatterBackupSchedulerService,
         // ATT-1002: commissioning, removal from the fabric and sharing.
         MatterOperationGate,
         MatterCommissioningService,

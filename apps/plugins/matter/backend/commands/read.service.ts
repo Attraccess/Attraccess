@@ -1,16 +1,15 @@
 import { MAX_READ_ATTRIBUTES } from '@attraccess/matter-contract';
-import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
+import type { EndpointStateView } from '../../shared/devices';
 import { SidecarClientError } from '../client/errors';
 import { MatterConnectionService } from '../connection/connection.service';
-import { MatterStateService } from '../devices/state.service';
-import type { StateEntryView } from '../devices/state-machine';
-import { PLUGIN_CONTEXT } from '../plugin-context';
-import { matterStorage } from '../plugin-storage/access';
+import { MatterDeviceReadService } from '../devices/live.service';
+import { MatterEndpointStateService } from '../devices/state.service';
 import { matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles } from '../profiles/matching';
-import type { CapabilityState } from '../../shared/profiles';
 import { readEvents, readFromDevice } from './attribute-read';
+import { MatterCommandService } from './command.service';
+import { readNode } from './node-reader';
 import { findTarget } from './validation';
 
 export const READ_DEADLINE_MS = 5_000;
@@ -27,8 +26,6 @@ export class EndpointReadError extends Error {
     this.name = 'EndpointReadError';
   }
 }
-
-export type EndpointReadView = { endpointRef: string; states: StateEntryView[]; capabilities: CapabilityState[] };
 
 function failureOf(error: unknown): EndpointReadError {
   const code = error instanceof SidecarClientError ? error.code : null;
@@ -48,23 +45,29 @@ export class MatterEndpointReadService {
   private readonly reading = new Set<string>();
 
   constructor(
-    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterConnectionService) private readonly connectionService: MatterConnectionService,
-    @Inject(MatterStateService) private readonly state: MatterStateService,
+    @Inject(MatterDeviceReadService) private readonly reads: Pick<MatterDeviceReadService, 'node'>,
+    @Inject(MatterEndpointStateService) private readonly state: Pick<MatterEndpointStateService, 'read'>,
+    @Inject(MatterCommandService) private readonly commands: Pick<MatterCommandService, 'report'>,
   ) {}
 
   /** Throws `CommandRefusedError` for an unknown endpoint and `EndpointReadError` when nothing could be read. */
-  async read(endpointRef: string): Promise<EndpointReadView> {
-    const { tables } = matterStorage(this.context);
-    const { endpoint, node } = await findTarget(tables, endpointRef);
-    if (this.reading.has(node.id)) {
+  async read(nodeId: string, endpointId: number): Promise<EndpointStateView> {
+    if (this.reading.has(nodeId)) {
       throw new EndpointReadError('read_in_flight', 'A read of this device is already running.');
     }
-    this.reading.add(node.id);
+    this.reading.add(nodeId);
     try {
-      const clusters = await tables.endpointClusters.find({ where: { endpointRef: endpoint.id, removedAt: null } });
+      const { endpoint } = await findTarget(
+        {
+          connection: () => this.connectionService.connection.status(),
+          node: (id) => readNode(this.reads, id),
+        },
+        nodeId,
+        endpointId,
+      );
       const attributes = new Map<string, { clusterId: number; attributeId: number }>();
-      for (const match of matchProfiles(matchInputOf(endpoint, clusters))) {
+      for (const match of matchProfiles(matchInputOf(endpoint))) {
         for (const { clusterId, attributeId, listed } of match.values) {
           if (clusterId === null || attributeId === null || !listed) continue;
           attributes.set(`${clusterId}.${attributeId}`, { clusterId, attributeId });
@@ -72,22 +75,18 @@ export class MatterEndpointReadService {
       }
       const all = [...attributes.values()];
       for (let from = 0; from < all.length; from += MAX_READ_ATTRIBUTES) {
-        const target = {
-          nodeId: node.nodeId,
-          endpointId: endpoint.endpointId,
-          attributes: all.slice(from, from + MAX_READ_ATTRIBUTES),
-        };
+        const target = { nodeId, endpointId, attributes: all.slice(from, from + MAX_READ_ATTRIBUTES) };
         let read;
         try {
           read = await readFromDevice(this.connectionService.connection, target, READ_DEADLINE_MS);
         } catch (error) {
           throw failureOf(error);
         }
-        await this.state.ingest(readEvents(read));
+        for (const payload of readEvents(read)) await this.commands.report(payload);
       }
-      return { endpointRef: endpoint.id, ...(await this.state.readCapabilities(endpoint)) };
+      return await this.state.read(nodeId, endpointId);
     } finally {
-      this.reading.delete(node.id);
+      this.reading.delete(nodeId);
     }
   }
 }

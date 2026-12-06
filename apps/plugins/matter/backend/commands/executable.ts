@@ -49,13 +49,6 @@ const COMMANDS: Readonly<Record<string, ExecutableCommand>> = {
 export const executableCommand = (profileKey: string, commandId: string): ExecutableCommand | undefined =>
   Object.hasOwn(COMMANDS, `${profileKey}.${commandId}`) ? COMMANDS[`${profileKey}.${commandId}`] : undefined;
 
-/** Every state key a stored command changes. */
-export function stateKeysOf(stateKey: string | null, profileKey: string | null, commandId: string | null): string[] {
-  if (stateKey === null) return [];
-  const implied = executableCommand(profileKey ?? '', commandId ?? '')?.implies?.stateKey;
-  return implied ? [stateKey, implied] : [stateKey];
-}
-
 /** The typed arguments of a catalogue command, or null when they do not match its declaration. */
 export function parseArgs(command: Pick<CommandDefinition, 'args'>, input: unknown): CommandArgs | null {
   if (input !== undefined && (typeof input !== 'object' || input === null || Array.isArray(input))) return null;

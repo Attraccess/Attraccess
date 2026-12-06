@@ -1,39 +1,17 @@
-import { CLUSTER } from '../../shared/profiles';
-import { deriveCapabilities, deriveProfile, stateKeyFor, type ClusterInput } from './profile';
+import { primaryProfile } from '../profiles/matching';
+import { stateKeyFor } from './profile';
 
-const server = (clusterId: number, featureMap: number | null = null): ClusterInput => ({
+const server = (clusterId: number, featureMap: number | null = null) => ({
   clusterId,
-  role: 'server',
+  role: 'server' as const,
   featureMap,
+  attributeIds: [],
+  acceptedCommandIds: [],
 });
+const deriveProfile = (clusters: ReturnType<typeof server>[], deviceTypeIds: number[] = []) =>
+  primaryProfile({ clusters, deviceTypeIds });
 
 describe('capability profile mapping', () => {
-  it('maps every minimum capability from its server cluster', () => {
-    for (const [capability, clusterId] of Object.entries(CLUSTER)) {
-      expect(deriveCapabilities([server(clusterId)])).toEqual([
-        { capability, sourceClusterId: clusterId, details: { featureMap: null, features: [] } },
-      ]);
-    }
-  });
-
-  it('ignores client clusters and unknown clusters but keeps the known ones in stable order', () => {
-    const result = deriveCapabilities([
-      { clusterId: 0x0006, role: 'client', featureMap: null },
-      server(0xfff1_0001),
-      server(0x0008),
-      server(0x0006),
-    ]);
-    expect(result.map((entry) => entry.capability)).toEqual(['levelControl', 'onOff']);
-    expect(deriveCapabilities([server(0x0008), server(0x0006)])).toEqual(result);
-  });
-
-  it('reports feature flags', () => {
-    expect(deriveCapabilities([server(0x0008, 0b011)])[0].details).toEqual({
-      featureMap: 3,
-      features: ['onOff', 'lighting'],
-    });
-  });
-
   it('picks exactly one primary profile in catalogue precedence', () => {
     const profile = (...ids: number[]) => deriveProfile(ids.map((id) => server(id)));
     expect(profile(0x0006)).toBe('onOff');

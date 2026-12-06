@@ -12,12 +12,10 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { principalOf } from '../connection/controller';
 import { validationMessages } from '../connection/validation';
-import { MatterLifecycleService } from '../devices/lifecycle.service';
-import { idParamSchema } from '../devices/schemas';
-import { nodeDetailView, nodeView } from '../devices/views';
+import { nodeIdParamSchema } from '../devices/schemas';
 import { forbidden } from '../fabric/errors';
 import { MatterFabricService, type FabricReadiness } from '../fabric/fabric.service';
 import { MATTER_OPERATIONS } from '../permissions';
@@ -33,7 +31,8 @@ function parse<S extends z.ZodType>(schema: S, value: unknown, where = 'body'): 
   return parsed.data;
 }
 
-const parseId = (id: string) => parse(idParamSchema, id, 'id');
+const parseId = (id: string) => parse(z.uuid(), id, 'id');
+const parseNodeId = (id: string) => parse(nodeIdParamSchema, id, 'nodeId');
 
 /** Whether the caller holds every key of the attestation override (commission and manage). */
 const mayOverride = (request: AuthenticatedRequest): boolean =>
@@ -49,13 +48,12 @@ export class MatterCommissioningController {
     @Inject(MatterCommissioningService) private readonly commissioning: MatterCommissioningService,
     @Inject(MatterNodeRemovalService) private readonly removal: MatterNodeRemovalService,
     @Inject(MatterNodeSharingService) private readonly sharing: MatterNodeSharingService,
-    @Inject(MatterLifecycleService) private readonly lifecycle: MatterLifecycleService,
     @Inject(MatterFabricService) private readonly fabric: Pick<MatterFabricService, 'readiness'>,
   ) {}
 
   /**
    * Whether a fabric exists to commission into, for users who may commission but not read the fabric status
-   * (ATT-1464). A state only: no fabric identifiers, fingerprints, key or backup information.
+   * (ATT-1464). A state only: no fabric identifiers or fingerprints.
    */
   @Auth(...MATTER_OPERATIONS.commissioningReadiness)
   @Get('commissioning/readiness')
@@ -99,31 +97,30 @@ export class MatterCommissioningController {
   @Auth(...MATTER_OPERATIONS.commissioningStart)
   @Post('commissioning/sessions/:id/finish')
   @HttpCode(200)
-  async finish(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
-    const node = await this.commissioning.finish(parseId(id), request.user.id, parse(finishSchema, body ?? {}));
-    return { node: nodeDetailView(await this.lifecycle.getNode(node.id)) };
+  finish(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
+    return this.commissioning.finish(parseId(id), request.user.id, parse(finishSchema, body ?? {}));
   }
 
   @Auth(...MATTER_OPERATIONS.commissioningRemoveFromFabric)
-  @Post('nodes/:id/remove')
+  @Post('nodes/:nodeId/remove')
   @HttpCode(200)
-  async remove(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
-    return nodeView(await this.removal.remove(parseId(id), parse(removeSchema, body), principalOf(request)));
+  remove(@Param('nodeId') nodeId: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
+    return this.removal.remove(parseNodeId(nodeId), parse(removeSchema, body), principalOf(request));
   }
 
   @Auth(...MATTER_OPERATIONS.commissioningShare)
-  @Post('nodes/:id/share')
+  @Post('nodes/:nodeId/share')
   @HttpCode(200)
   // The answer carries the sharing codes: no cache, proxy or browser may keep it.
   @Header('Cache-Control', 'no-store')
   @NotAnMcpTool('Secret management: returns device sharing codes')
-  async share(@Param('id') id: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
-    return this.sharing.open(parseId(id), parse(shareSchema, body ?? {}), principalOf(request));
+  async share(@Param('nodeId') nodeId: string, @Body() body: unknown, @Req() request: AuthenticatedRequest) {
+    return this.sharing.open(parseNodeId(nodeId), parse(shareSchema, body ?? {}), principalOf(request));
   }
 
   @Auth(...MATTER_OPERATIONS.commissioningShare)
-  @Delete('nodes/:id/share')
-  async revokeShare(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
-    return this.sharing.revoke(parseId(id), principalOf(request));
+  @Delete('nodes/:nodeId/share')
+  async revokeShare(@Param('nodeId') nodeId: string, @Req() request: AuthenticatedRequest) {
+    return this.sharing.revoke(parseNodeId(nodeId), principalOf(request));
   }
 }

@@ -1,153 +1,98 @@
-import type { DeviceEventPayload, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
+import type { DeviceEventPayload, DeviceFacts, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import type { ReconciliationTrigger } from '../connection/audit';
+import { Inject, Injectable } from '@nestjs/common';
+import type { HealthState } from '../../shared/devices';
+import { MatterCommandRegistry } from '../commands/registry';
 import { MatterConnectionService } from '../connection/connection.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type MatterTables } from '../plugin-storage/access';
 import { actuationOf } from './actuation';
 import { DeviceAuditService } from './audit.service';
-import { deviceEventId, MatterChangeBus, type EventObservation, type MatterDeviceEvent } from './change-bus';
-import type { HealthState, MatterNode, MatterNodeHealth } from './entities';
-import { deriveHealth, healthTransition, type HealthFacts } from './health';
+import { deviceEventId, MatterChangeBus, type EventObservation } from './change-bus';
 import {
   bigOrNull,
-  emptyHealthRow,
-  fabricsChangedAudit,
-  healthAudit,
-  historyAudit,
-  isCommissionedFabrics,
-  lockStateChangedAudit,
-  latest,
-  max,
-  parseIcd,
-  type PendingAudit,
-} from './history-entries';
-import { stateKeyFor } from './profile';
-import { parseAdministrators } from './views';
-import {
-  completeRecoveryRow,
-  markMissedRows,
-  markUnobservedRows,
-  pruneLedgerRows,
-  resolveTarget,
-  type Target,
-} from './recovery-ledger';
+  completeRecovery,
+  historyRow,
+  markAllUnobserved,
+  markMissed,
+  markUnobserved,
+  pruneKeys,
+  saveRow,
+  takeKey,
+} from './history-ledger';
+import { enumLabels, ORIGIN_LABELS } from './labels';
+import { MatterDeviceReadService } from './live.service';
+import { healthTransition } from './transitions';
+import { compact, nodeKey, type AuditSubject, type Detail } from './subject';
 
-/** The state key of DoorLock's LockState attribute (`doorLock.lockState`), the security-relevant external change. */
-const LOCK_STATE_KEY = stateKeyFor(0x0101, 0x0000);
-/** How often health is re-derived without new reports: silence turns a node stale, then unreachable. */
-export const HEALTH_SWEEP_MS = 30_000;
 /** At most one audit entry per node and health transition in this window: a flapping link is not a flood. */
 export const HEALTH_AUDIT_WINDOW_MS = 15 * 60_000;
 /** A remote operation on Attraccess's own fabric this soon after a plugin command is attributed to that command. */
 export const OWN_COMMAND_WINDOW_MS = 2 * 60_000;
 const LEDGER_PRUNE_EVERY_MS = 60 * 60_000;
 const DOOR_LOCK = 0x0101;
-/** The columns a health derivation writes; a sweep writes only these, so it never undoes a concurrent report. */
-const DERIVED_FIELDS = [
-  'healthState',
-  'knownHealthState',
-  'healthSince',
-  'lastRecoveredAt',
-  'lastHealthAuditAt',
-  'updatedAt',
-] as const satisfies readonly (keyof MatterNodeHealth)[];
-type HealthField = keyof MatterNodeHealth;
-
-/** One unit of work's side effects, released only after its transaction committed. */
-type Effects = {
-  audits: PendingAudit[];
-  events: MatterDeviceEvent[];
-  health: { nodeRef: string; state: HealthState; previous: HealthState | null }[];
-  reconcile: { trigger: ReconciliationTrigger; nodeRef: string }[];
-};
-const newEffects = (): Effects => ({ audits: [], events: [], health: [], reconcile: [] });
-
-export type DeviceEventStats = { duplicates: number; unknownNode: number; audited: number };
+/** OperationalCredentials (0x003E) CommissionedFabrics (0x0003): how many fabrics (administrators) the device has. */
+export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
+  payload.clusterId === 0x003e && payload.attributeId === 0x0003;
 
 /** Something the stream delivered for this service, already validated against the contract. */
 export type DeviceStreamEvent =
   | { type: 'device.event'; payload: DeviceEventPayload; receivedAt: string }
   | { type: 'subscription.report'; payload: NodeHealth; receivedAt: string }
-  /** Only OperationalCredentials CommissionedFabrics: how many administrators (fabrics) the device has. */
+  /** Only OperationalCredentials CommissionedFabrics. */
   | { type: 'device.state'; payload: DeviceStatePayload; receivedAt: string };
 
+type NodeSubject = Extract<AuditSubject, { type: 'matter.node' }>;
+type PendingAudit = { action: string; subject: NodeSubject; details: Record<string, Detail>; failed?: boolean };
+
+const subjectOf = (payload: {
+  fabricId?: string;
+  nodeId: string;
+  endpointId?: number;
+  device?: DeviceFacts;
+}): NodeSubject => ({
+  type: 'matter.node',
+  fabricId: payload.fabricId ?? null,
+  nodeId: payload.nodeId,
+  endpointId: payload.endpointId,
+  device: payload.device,
+});
+
 /**
- * Device events, node health and the Actuation History (ATT-1004). Every event passes the dedup ledger first, so a
- * replayed stream, a priming report and a recovery read of the same event change nothing twice. Health is derived from
- * the sidecar's subscription reports and time; only the unreachable, faulted and recovered edges are audited, rate
- * limited. Observed actuations are recorded as the system with their origin, never as an Attraccess user.
+ * Device events, node health and the history. Every event passes the ledger first, so a replayed stream, a priming
+ * report and a recovery read of the same event change nothing twice. The sidecar derives health; only the unreachable,
+ * faulted and recovered edges are audited, rate limited. Observed actuations are recorded as the system with their
+ * origin, never as an Attraccess user.
  */
 @Injectable()
-export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
-  readonly stats: DeviceEventStats = { duplicates: 0, unknownNode: 0, audited: 0 };
-  private readonly reconcileHandlers = new Set<(trigger: ReconciliationTrigger, nodeRefs: string[]) => void>();
-  private readonly unsubscribe: (() => void)[] = [];
-  private sweepTimer: NodeJS.Timeout | undefined;
-  private sweeping: Promise<void> | undefined;
-  private lastPrune = 0;
-  /** Node → the `since` of the sidecar connection its last health report arrived on. */
-  private readonly reportedIn = new Map<string, string>();
+export class MatterDeviceEventService {
+  private readonly recoveryHandlers = new Set<(nodeKeys: string[]) => void>();
+  /** Node → whether its subscription was up at the last report, to notice a loss. */
+  private readonly subscribed = new Map<string, boolean>();
   /** Node → the `changedAt` of the last `node_restarted` report acted on. */
   private readonly restartsSeen = new Map<string, string>();
-  /** Node ID → the tail of its health-row writes (see {@link queued}). */
+  /** Node → the tail of its ledger writes (see {@link queued}). */
   private readonly nodeQueues = new Map<string, Promise<unknown>>();
+  private lastPrune = 0;
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterConnectionService) private readonly connectionService: Pick<MatterConnectionService, 'connection'>,
     @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
     @Inject(DeviceAuditService) private readonly audit: DeviceAuditService,
+    @Inject(MatterCommandRegistry) private readonly commands: MatterCommandRegistry,
+    @Inject(MatterDeviceReadService) private readonly reads: MatterDeviceReadService,
   ) {}
 
   private get storage() {
     return matterStorage(this.context);
   }
 
-  onModuleInit(): void {
-    const subscription = this.bus.externalChanges.subscribe((change) => {
-      if (change.stateKey !== LOCK_STATE_KEY) return;
-      void this.recordExternalLockChange(change).catch(() =>
-        this.context.logger.warn?.('An external lock state change could not be recorded.'),
-      );
-    });
-    this.unsubscribe.push(
-      () => subscription.unsubscribe(),
-      // Without the sidecar nothing about a node is known: health becomes unknown (never audited) and comes back from
-      // the next reports.
-      this.connectionService.connection.onStateChange(() => void this.sweep()),
-    );
-    this.sweepTimer = setInterval(() => void this.sweep(), HEALTH_SWEEP_MS);
-    this.sweepTimer.unref?.();
+  /** A node's missed events can be read again (its subscription came back, or it restarted). */
+  onRecoveryNeeded(handler: (nodeKeys: string[]) => void): () => void {
+    this.recoveryHandlers.add(handler);
+    return () => this.recoveryHandlers.delete(handler);
   }
-
-  onModuleDestroy(): void {
-    clearInterval(this.sweepTimer);
-    for (const stop of this.unsubscribe.splice(0)) stop();
-  }
-
-  /** A reconciliation should run: a subscription came back, a node restarted. The ingestion service starts it. */
-  onReconcileNeeded(handler: (trigger: ReconciliationTrigger, nodeRefs: string[]) => void): () => void {
-    this.reconcileHandlers.add(handler);
-    return () => this.reconcileHandlers.delete(handler);
-  }
-
-  // --- reads -----------------------------------------------------------------------------------------------------
-
-  async health(nodeRef: string): Promise<MatterNodeHealth | null> {
-    return (await this.storage.tables.nodeHealth.get(nodeRef)) as MatterNodeHealth | null;
-  }
-
-  async healthOf(nodeRefs: readonly string[]): Promise<Map<string, MatterNodeHealth>> {
-    if (nodeRefs.length === 0) return new Map();
-    const rows = (await this.storage.tables.nodeHealth.find({
-      where: { nodeRef: { in: [...nodeRefs] } },
-    })) as MatterNodeHealth[];
-    return new Map(rows.map((row) => [row.nodeRef, row]));
-  }
-
-  // --- ingestion -------------------------------------------------------------------------------------------------
 
   /**
    * Applies stream events in order. Each runs in a transaction of its own; one failing never blocks the others.
@@ -165,6 +110,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
         this.context.logger.warn?.(`A Matter ${item.type} event could not be applied.`);
       }
     }
+    await this.prune();
     return failed;
   }
 
@@ -172,391 +118,274 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
    * One device event. `recoverFrom` (for recovery reads) bounds what is audited as recovered: events below it happened
    * before the plugin's baseline and were never part of any observed range.
    */
-  ingestEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null = null): Promise<void> {
-    return this.queued(payload.nodeId, () => this.applyEvent(payload, receivedAt, recoverFrom));
-  }
-
-  private async applyEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null): Promise<void> {
-    const effects = newEffects();
-    await this.storage.transaction(async (tables) => {
-      const target = await resolveTarget(tables, payload.fabricId, payload.nodeId, payload.endpointId);
-      if (!target) return void (this.stats.unknownNode += 1);
-      const id = deviceEventId(payload);
-      if (await tables.dedupKeys.get(id)) return void (this.stats.duplicates += 1);
-      await tables.dedupKeys.insert({ key: id, kind: 'event', nodeRef: target.node.id, createdAt: receivedAt });
-      const row = await this.healthRow(tables, target.node.id, receivedAt);
-      const number = BigInt(payload.eventNumber);
-      const last = bigOrNull(row.lastEventNumber);
-      const observation: EventObservation =
-        payload.source === 'read' ? 'recovered' : payload.priming ? 'priming' : 'live';
-      // Live events were watched as they happened. A priming or recovered one is history only when it lies in a range
-      // the plugin was observing before: above its baseline, and for a recovery inside the range it lost.
-      const auditable =
-        observation === 'live' ||
-        (last !== null && number > last && (recoverFrom === null || number >= recoverFrom)) ||
-        (observation === 'recovered' && recoverFrom !== null && number >= recoverFrom);
-      row.lastEventNumber = max(last, number).toString();
-      row.lastContactAt = latest(row.lastContactAt, receivedAt);
-      const entry = actuationOf(payload, await this.originFacts(tables, target, payload.clusterId, receivedAt));
-      if (entry?.fault) {
-        if ('set' in entry.fault) {
-          row.faultCode = entry.fault.set;
-          row.faultAt = payload.deviceTimestamp ?? receivedAt;
-        } else if (row.faultCode) {
-          row.faultCode = null;
-          row.faultAt = null;
-        }
-      }
-      // The event's entry before the health edge it caused (a jam, then faulted).
-      // Leaving the fabric during Attraccess's own removal is the removal, which the audit log already records.
-      const ownRemoval = entry?.details.change === 'node_left' && this.bus.isDeparting(target.node.id);
-      if (entry && auditable && !ownRemoval) {
-        effects.audits.push(historyAudit(entry, target, payload, observation, receivedAt));
-      }
-      await this.writeHealth(tables, target.node, row, receivedAt, effects, [
-        'lastEventNumber',
-        'lastContactAt',
-        'faultCode',
-        'faultAt',
-      ]);
-      effects.events.push({
-        id,
-        nodeRef: target.node.id,
-        endpointRef: target.endpoint?.id ?? null,
-        observation,
-        event: payload,
-      });
-    });
-    await this.release(effects);
-  }
-
-  /** The sidecar's report of a node's subscription health. */
-  async ingestHealth(report: NodeHealth, receivedAt: string): Promise<void> {
-    const effects = newEffects();
-    await this.queued(report.nodeId, () =>
+  async ingestEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null = null): Promise<void> {
+    const key = nodeKey(payload.fabricId, payload.nodeId);
+    const entry = actuationOf(payload, await this.originFacts(payload, receivedAt));
+    const observation: EventObservation =
+      payload.source === 'read' ? 'recovered' : payload.priming ? 'priming' : 'live';
+    const auditable = await this.queued(key, () =>
       this.storage.transaction(async (tables) => {
-        const target = await resolveTarget(tables, report.fabricId, report.nodeId, null);
-        if (!target) return void (this.stats.unknownNode += 1);
-        const nodeRef = target.node.id;
-        const row = await this.healthRow(tables, nodeRef, receivedAt);
-        const wasActive = row.subscriptionActive === true;
-        const baseline = bigOrNull(row.lastEventNumber) ?? bigOrNull(report.maxEventNumber);
-        const observationBroke = wasActive && !report.subscriptionActive;
-        // The sidecar keeps the reason until the next one, so later reports and every snapshot repeat it: a restart is
-        // the same restart while its `changedAt` is the same.
-        const restarted = report.reason === 'node_restarted' && this.restartsSeen.get(nodeRef) !== report.changedAt;
-        if (restarted) this.restartsSeen.set(nodeRef, report.changedAt);
-        const marks: HealthField[] = [];
-        if ((observationBroke || restarted) && baseline !== null && row.recoverFrom === null) {
-          // Events from here on may be missed until a recovery read fetched them. Written only when set here, so a
-          // report never puts back a mark a recovery has just cleared.
-          row.recoverFrom = (baseline + 1n).toString();
-          row.unobservedSince ??= receivedAt;
-          marks.push('recoverFrom', 'unobservedSince');
-        }
-        row.connectionState = report.connectionState;
-        row.subscriptionActive = report.subscriptionActive;
-        // Without a subscription the sidecar knows no interval: the last negotiated one still says how long this
-        // device may be silent, so the window does not grow to the default while it is lost.
-        row.maxIntervalSec = report.maxIntervalSec ?? row.maxIntervalSec;
-        row.intermittent = report.intermittent;
-        row.icd = report.icd === null ? (row.icd ?? null) : JSON.stringify(report.icd);
-        row.healthReason = report.reason;
-        row.lastContactAt = latest(row.lastContactAt, report.lastAliveAt, report.lastReportAt);
-        this.markReported(nodeRef);
-        await this.writeHealth(tables, target.node, row, receivedAt, effects, [
-          ...marks,
-          'connectionState',
-          'subscriptionActive',
-          'maxIntervalSec',
-          'intermittent',
-          'icd',
-          'healthReason',
-          'lastContactAt',
-        ]);
-        if (restarted) effects.reconcile.push({ trigger: 'node_restarted', nodeRef });
-        else if (!wasActive && report.subscriptionActive && row.recoverFrom !== null) {
-          effects.reconcile.push({ trigger: 'subscription_reestablished', nodeRef });
-        }
+        if (!(await takeKey(tables, deviceEventId(payload), receivedAt))) return null;
+        const row = await historyRow(tables, key, receivedAt);
+        const number = BigInt(payload.eventNumber);
+        const last = bigOrNull(row.lastEventNumber);
+        // Live events were watched as they happened. A priming or recovered one is history only when it lies in a
+        // range the plugin was observing before: above its baseline, and for a recovery inside the range it lost.
+        const counts =
+          observation === 'live' ||
+          (last !== null && number > last && (recoverFrom === null || number >= recoverFrom)) ||
+          (observation === 'recovered' && recoverFrom !== null && number >= recoverFrom);
+        row.lastEventNumber = (last === null || number > last ? number : last).toString();
+        await saveRow(tables, row, receivedAt);
+        return counts;
       }),
     );
-    await this.release(effects);
+    // Already applied.
+    if (auditable === null) return;
+    this.bus.deviceEvent({ id: deviceEventId(payload), observation, event: payload });
+    // Leaving the fabric during Attraccess's own removal is the removal, which the audit log already records.
+    const ownRemoval = entry?.details.change === 'node_left' && this.bus.isDeparting(payload.nodeId);
+    if (!entry || !auditable || ownRemoval) return;
+    await this.record({
+      action: entry.action,
+      subject: subjectOf(payload),
+      failed: entry.action === 'matter.lock_operation_failed',
+      details: compact({
+        category: entry.category,
+        origin: entry.origin,
+        originLabel: ORIGIN_LABELS[entry.origin],
+        // A priming event the plugin had not seen was found, not watched: it counts as recovered.
+        observation: observation === 'live' ? 'live' : 'recovered',
+        eventNumber: payload.eventNumber,
+        deviceTimestamp: payload.deviceTimestamp,
+        systemTimestampMs: payload.systemTimestampMs,
+        receivedAt,
+        ...entry.details,
+      }),
+    });
+  }
+
+  /** The sidecar's report of a node's health: marks broken observation and records the health edges. */
+  async ingestHealth(report: NodeHealth, receivedAt: string): Promise<void> {
+    const key = nodeKey(report.fabricId, report.nodeId);
+    const wasActive = this.subscribed.get(key) === true;
+    this.subscribed.set(key, report.subscriptionActive);
+    // The sidecar keeps the reason until the next one: a restart is the same restart while `changedAt` is the same.
+    const restarted = report.reason === 'node_restarted' && this.restartsSeen.get(key) !== report.changedAt;
+    if (restarted) this.restartsSeen.set(key, report.changedAt);
+    const outcome = await this.queued(key, () =>
+      this.storage.transaction(async (tables) => {
+        const row = await historyRow(tables, key, receivedAt);
+        const baseline = bigOrNull(row.lastEventNumber) ?? bigOrNull(report.maxEventNumber);
+        if ((wasActive && !report.subscriptionActive) || restarted) markUnobserved(row, receivedAt, baseline);
+        const known = row.knownHealthState as HealthState | null;
+        const transition = healthTransition(known, report.state);
+        if (report.state !== 'unknown') row.knownHealthState = report.state;
+        await saveRow(tables, row, receivedAt);
+        // A node Attraccess removes going offline is the removal, not a device problem.
+        const due =
+          transition !== null &&
+          !this.bus.isDeparting(report.nodeId) &&
+          (await this.healthAuditDue(tables, key, transition, receivedAt));
+        return {
+          transition: due ? transition : null,
+          previous: known,
+          changed: report.state !== known,
+          recover: restarted || (!wasActive && report.subscriptionActive && row.recoverFrom !== null),
+        };
+      }),
+    );
+    if (outcome.changed) this.bus.healthChanged({ nodeId: report.nodeId, state: report.state });
+    if (outcome.transition) {
+      await this.record({
+        action: 'matter.node_health_changed',
+        subject: subjectOf(report),
+        details: compact({
+          category: 'operational',
+          origin: 'device',
+          originLabel: ORIGIN_LABELS.device,
+          observation: 'live',
+          transition: outcome.transition,
+          healthState: report.state,
+          previousHealthState: outcome.previous,
+          reason: report.reason,
+          fault: report.fault,
+          receivedAt,
+        }),
+      });
+    }
+    if (outcome.recover) this.recover([key]);
   }
 
   /**
-   * The device's number of fabrics changed: another ecosystem was given access (a share) or lost it. Only Attraccess's
-   * own fabric is visible to it, so this count is the one sign of other administrators in the subscription data. The
-   * first value seen is the baseline; a value found by a priming report or snapshot is a change nobody watched and is
-   * recorded as recovered.
+   * The device's number of fabrics changed: another ecosystem was given access (a share) or lost it. The first value
+   * seen is the baseline; a value found by a priming report or a snapshot is a change nobody watched.
    */
   async ingestCommissionedFabrics(payload: DeviceStatePayload, receivedAt: string): Promise<void> {
     if (!isCommissionedFabrics(payload) || typeof payload.value !== 'number' || payload.fabricId === undefined) return;
     const count = payload.value;
-    const effects = newEffects();
-    await this.queued(payload.nodeId, () =>
+    const key = nodeKey(payload.fabricId, payload.nodeId);
+    const previous = await this.queued(key, () =>
       this.storage.transaction(async (tables) => {
-        const target = await resolveTarget(tables, payload.fabricId as string, payload.nodeId, payload.endpointId);
-        if (!target) return void (this.stats.unknownNode += 1);
-        const row = await this.healthRow(tables, target.node.id, receivedAt);
-        const previous = row.commissionedFabrics;
-        if (previous === count) return;
+        const row = await historyRow(tables, key, receivedAt);
+        const before = row.commissionedFabrics;
+        if (before === count) return null;
         row.commissionedFabrics = count;
-        row.updatedAt = receivedAt;
-        await tables.nodeHealth.upsert(row, { conflictOn: ['nodeRef'], update: ['commissionedFabrics', 'updatedAt'] });
-        if (previous === null) return;
-        const live = payload.source === 'subscription_report' && payload.priming !== true;
-        effects.audits.push(fabricsChangedAudit(target, payload, previous, live ? 'live' : 'recovered', receivedAt));
-        // The device's list of other administrators is read by reconciliation; a recovered change was found by one.
-        if (live) effects.reconcile.push({ trigger: 'administrators_changed', nodeRef: target.node.id });
+        await saveRow(tables, row, receivedAt);
+        return before;
       }),
     );
-    await this.release(effects);
+    if (previous === null) return;
+    const live = payload.source === 'subscription_report' && payload.priming !== true;
+    await this.record({
+      action: 'matter.administrators_changed',
+      subject: subjectOf(payload),
+      details: compact({
+        category: 'security',
+        origin: 'external_fabric',
+        originLabel: ORIGIN_LABELS.external_fabric,
+        observation: live ? 'live' : 'recovered',
+        change: count > previous ? 'fabric_added' : 'fabric_removed',
+        commissionedFabrics: count,
+        previousCommissionedFabrics: previous,
+        receivedAt,
+      }),
+    });
+    this.bus.inventoryChanged();
   }
 
-  // --- recovery support ------------------------------------------------------------------------------------------
+  /** The lock moved with nothing of Attraccess's in flight: another fabric, the keypad or the knob moved it. */
+  async recordExternalLockChange(payload: DeviceStatePayload, previous: unknown): Promise<void> {
+    if (payload.clusterId !== DOOR_LOCK || payload.attributeId !== 0) return;
+    if (this.commands.requestedSince(payload.nodeId, Date.parse(payload.observedAt) - OWN_COMMAND_WINDOW_MS)) return;
+    const details = compact({
+      category: 'security',
+      origin: 'unknown',
+      originLabel: ORIGIN_LABELS.unknown,
+      observation: 'live',
+      lockState: typeof payload.value === 'number' ? payload.value : undefined,
+      previousLockState: typeof previous === 'number' ? previous : undefined,
+      receivedAt: payload.observedAt,
+    });
+    await this.record({
+      action: 'matter.lock_state_changed',
+      subject: subjectOf(payload),
+      details: { ...details, ...enumLabels(details) },
+    });
+  }
+
+  // --- recovery support --------------------------------------------------------------------------
+
+  /** Observation broke for every node: each with a baseline must recover its events from there. */
+  async markUnobserved(now = new Date().toISOString()): Promise<void> {
+    await this.storage.transaction((tables) => markAllUnobserved(tables, now));
+  }
+
+  /** These events reached the plugin but could not be applied: each node recovers from the lowest of them. */
+  async markMissed(events: readonly DeviceEventPayload[], now = new Date().toISOString()): Promise<void> {
+    await this.storage.transaction((tables) => markMissed(tables, events, now));
+  }
+
+  /** Nodes whose events must be recovered (`nodeKey` and the first event number to read). */
+  async pendingRecovery(nodeKeys?: readonly string[]): Promise<{ node: string; recoverFrom: string }[]> {
+    const rows = await this.storage.tables.nodeHistory.find({
+      where: { recoverFrom: { ne: null }, ...(nodeKeys ? { node: { in: [...nodeKeys] } } : {}) },
+    });
+    return rows.map((row) => ({ node: row.node, recoverFrom: row.recoverFrom as string }));
+  }
+
+  /** The node left the fabric: nothing about it needs reading any more. */
+  async forget(fabricId: string, nodeId: string): Promise<void> {
+    const key = nodeKey(fabricId, nodeId);
+    this.subscribed.delete(key);
+    await this.storage.tables.nodeHistory.delete({ node: key });
+  }
 
   /**
-   * Observation broke for every node (the sidecar restarted, the stream lost events): each node with a baseline must
-   * recover its events from there.
+   * Ends a recovery: `lostTo` is the last event number the device no longer held, or null when nothing was lost.
+   * Exactly one gap entry per lost range. `continueFrom` keeps the node pending from there.
    */
-  async markUnobserved(now: string = new Date().toISOString()): Promise<void> {
-    await this.storage.transaction((tables) => markUnobservedRows(tables, now));
-  }
-
-  /**
-   * These events reached the plugin but could not be applied (a full queue, a failed write): each node recovers from
-   * the lowest of them, so the recovery read fetches them again.
-   */
-  async markMissed(events: readonly DeviceEventPayload[], now: string = new Date().toISOString()): Promise<void> {
-    const byNode = new Map<string, DeviceEventPayload[]>();
-    for (const event of events) byNode.set(event.nodeId, [...(byNode.get(event.nodeId) ?? []), event]);
-    for (const [nodeId, missed] of byNode) {
-      await this.queued(nodeId, () => this.storage.transaction((tables) => markMissedRows(tables, missed, now)));
-    }
-  }
-
-  /** Nodes whose events must be recovered, with the first event number to read. */
-  async pendingRecovery(nodeRefs?: readonly string[]): Promise<MatterNodeHealth[]> {
-    return (await this.storage.tables.nodeHealth.find({
-      where: { recoverFrom: { ne: null }, ...(nodeRefs ? { nodeRef: { in: [...nodeRefs] } } : {}) },
-    })) as MatterNodeHealth[];
-  }
-
-  /**
-   * Ends a recovery: `lostTo` is the last event number the device no longer held (a gap from `recoverFrom` to it),
-   * or null when nothing was lost. Exactly one gap entry per lost range, also when the recovery runs again.
-   * `continueFrom` keeps the node pending from there (the read stopped after its last page).
-   */
-  async completeRecovery(
-    nodeRef: string,
-    lostTo: bigint | null,
-    now: string = new Date().toISOString(),
-    continueFrom: bigint | null = null,
-  ): Promise<boolean> {
-    const node = await this.storage.tables.nodes.get(nodeRef);
-    const gap = await this.queued(node?.nodeId ?? nodeRef, () =>
-      this.storage.transaction((tables) => completeRecoveryRow(tables, nodeRef, { lostTo, continueFrom }, now)),
+  async completeRecovery(node: string, lostTo: bigint | null, continueFrom: bigint | null = null): Promise<boolean> {
+    const now = new Date().toISOString();
+    const gap = await this.queued(node, () =>
+      this.storage.transaction((tables) => completeRecovery(tables, node, { lostTo, continueFrom }, now)),
     );
-    await this.release({ ...newEffects(), audits: gap ? [gap] : [] });
-    return gap !== null;
-  }
-
-  /** Drops ledger keys past retention: event keys after two days, the rest after thirty. */
-  pruneLedger(now: Date = new Date()): Promise<number> {
-    return pruneLedgerRows(this.storage.tables, now);
-  }
-
-  // --- health ----------------------------------------------------------------------------------------------------
-
-  /** Re-derives every node's health: time alone turns silence into stale and unreachable. Single-flight. */
-  sweep(now: number = Date.now()): Promise<void> {
-    this.sweeping ??= this.sweepOnce(now)
-      .catch(() => this.context.logger.debug?.('The Matter health sweep failed.'))
-      .finally(() => {
-        this.sweeping = undefined;
-      });
-    return this.sweeping;
-  }
-
-  private async sweepOnce(now: number): Promise<void> {
-    if (now - this.lastPrune >= LEDGER_PRUNE_EVERY_MS) {
-      this.lastPrune = now;
-      await this.pruneLedger(new Date(now));
-    }
-    const at = new Date(now).toISOString();
-    const { tables } = this.storage;
-    const rows = (await tables.nodeHealth.find()) as MatterNodeHealth[];
-    if (rows.length === 0) return;
-    const nodes = await tables.nodes.find({ where: { id: { in: rows.map((row) => row.nodeRef) } } });
-    const byId = new Map(nodes.map((node) => [node.id, node as MatterNode]));
-    for (const row of rows) {
-      const node = byId.get(row.nodeRef);
-      // Only a node whose health time alone changed is written, each in a transaction of its own that reads the row
-      // again: a report that landed since the read above is never undone, and an unchanged fleet writes nothing.
-      if (!node || deriveHealth(this.factsOf(node, row), now) === row.healthState) continue;
-      const effects = newEffects();
-      await this.queued(node.nodeId, () =>
-        this.storage.transaction(async (scoped) => {
-          const fresh = (await scoped.nodeHealth.get(row.nodeRef)) as MatterNodeHealth | null;
-          if (fresh) await this.writeHealth(scoped, node, fresh, at, effects, []);
-        }),
-      );
-      await this.release(effects);
-    }
-  }
-
-  private async healthRow(tables: MatterTables, nodeRef: string, now: string): Promise<MatterNodeHealth> {
-    const existing = (await tables.nodeHealth.get(nodeRef)) as MatterNodeHealth | null;
-    return existing ?? emptyHealthRow(nodeRef, now);
-  }
-
-  /**
-   * Stores the row with its health derived again, and queues the transition's signal and audit entry. Only `fields`
-   * (what the caller changed) and the derived columns are written, so concurrent writers of other columns (a report,
-   * a recovery) are never overwritten with what this one read.
-   */
-  private async writeHealth(
-    tables: MatterTables,
-    node: MatterNode,
-    row: MatterNodeHealth,
-    now: string,
-    effects: Effects,
-    fields: readonly HealthField[],
-  ): Promise<void> {
-    const previous = row.healthState;
-    const next = deriveHealth(this.factsOf(node, row), Date.parse(now));
-    const changed = next !== previous;
-    if (changed) {
-      row.healthState = next;
-      row.healthSince = now;
-      // Judged against the last known state: an outage of the sidecar (unknown) neither hides nor repeats an edge.
-      const known = row.knownHealthState ?? (previous === 'unknown' ? null : previous);
-      const transition = healthTransition(known, next);
-      if (next !== 'unknown') row.knownHealthState = next;
-      if (transition === 'recovered') row.lastRecoveredAt = now;
-      // A node Attraccess removes (or removed) going offline is the removal, not a device problem.
-      const removing = node.lifecycleState === 'removed' || this.bus.isDeparting(node.id);
-      if (transition && !removing && (await this.healthAuditDue(tables, node.id, transition, now))) {
-        row.lastHealthAuditAt = now;
-        const fabric = await tables.fabrics.get(node.fabricRef);
-        effects.audits.push(healthAudit(node, fabric?.fabricId, row, { transition, next, previous: known }, now));
-      }
-      effects.health.push({ nodeRef: node.id, state: next, previous });
-    }
-    row.updatedAt = now;
-    // The derived columns only when they changed: an unchanged health never overwrites what a writer before it stored.
-    await tables.nodeHealth.upsert(row, {
-      conflictOn: ['nodeRef'],
-      update: changed ? [...fields, ...DERIVED_FIELDS] : [...fields, 'updatedAt'],
+    if (!gap) return false;
+    const [fabricId, nodeId] = node.split(':');
+    await this.record({
+      action: 'matter.history_gap',
+      subject: { ...(await this.reads.subject(nodeId)), fabricId },
+      details: compact({
+        category: 'security',
+        origin: 'unknown',
+        originLabel: ORIGIN_LABELS.unknown,
+        observation: 'recovered',
+        fromEventNumber: gap.from.toString(),
+        toEventNumber: gap.to.toString(),
+        unobservedSince: gap.unobservedSince,
+        receivedAt: now,
+      }),
     });
-  }
-
-  /**
-   * Runs `work` after every earlier one of the same node: every writer of a node's health row (events, reports, the
-   * sweep, recovery marks) goes through here, so none of them writes back what another changed since it read the row.
-   * Keyed by node ID, which the stream names before the node is resolved.
-   */
-  private queued<T>(nodeId: string, work: () => Promise<T>): Promise<T> {
-    const key = `node:${nodeId}`;
-    const run = (this.nodeQueues.get(key) ?? Promise.resolve()).then(work, work);
-    const tail = run.catch(() => undefined);
-    this.nodeQueues.set(key, tail);
-    void tail.then(() => {
-      if (this.nodeQueues.get(key) === tail) this.nodeQueues.delete(key);
-    });
-    return run;
-  }
-
-  /** One entry per node and transition in each window, also across restarts: the window's key is in the ledger. */
-  private async healthAuditDue(tables: MatterTables, nodeRef: string, transition: string, now: string) {
-    const bucket = Math.floor(Date.parse(now) / HEALTH_AUDIT_WINDOW_MS);
-    const key = `health:${nodeRef}:${transition}:${bucket}`;
-    if (await tables.dedupKeys.get(key)) return false;
-    await tables.dedupKeys.insert({ key, kind: 'health', nodeRef, createdAt: now });
     return true;
   }
 
-  /** Remembers that the sidecar reported on the node during the current connection. */
-  private markReported(nodeRef: string): void {
-    const status = this.connectionService.connection.status();
-    if (status.state === 'connected') this.reportedIn.set(nodeRef, status.since);
+  // --- helpers -----------------------------------------------------------------------------------
+
+  private recover(nodeKeys: string[]): void {
+    for (const handler of this.recoveryHandlers) handler(nodeKeys);
   }
 
-  private factsOf(node: MatterNode, row: MatterNodeHealth): HealthFacts {
-    const status = this.connectionService.connection.status();
-    // Facts stored before this connection (a plugin restart, a sidecar outage) say nothing about now: the plugin's
-    // own downtime is not the device's silence. Until the sidecar reports again (its snapshot follows every connect),
-    // the node's health is unknown.
-    const current = this.reportedIn.get(node.id) === status.since;
-    return {
-      lifecycleState: node.lifecycleState,
-      sidecarConnected: status.state === 'connected',
-      report:
-        !current || row.connectionState === null || row.subscriptionActive === null
-          ? null
-          : {
-              connectionState: row.connectionState as NodeHealth['connectionState'],
-              subscriptionActive: row.subscriptionActive,
-              maxIntervalSec: row.maxIntervalSec,
-              intermittent: row.intermittent === true,
-              icd: parseIcd(row.icd),
-            },
-      lastContactAt: row.lastContactAt,
-      faultCode: row.faultCode,
-      reason: row.healthReason as HealthFacts['reason'],
-    };
-  }
-
-  // --- helpers ---------------------------------------------------------------------------------------------------
-
-  private async recordExternalLockChange(change: {
-    nodeRef: string;
-    endpointRef: string;
-    value: unknown;
-    previousValue: unknown;
-    observedAt: string;
-  }): Promise<void> {
-    const { tables } = this.storage;
-    const node = await tables.nodes.get(change.nodeRef);
-    const endpoint = await tables.endpoints.get(change.endpointRef);
-    if (!node || !endpoint) return;
-    const fabric = await tables.fabrics.get(node.fabricRef);
-    const audit = lockStateChangedAudit(node, endpoint, fabric?.fabricId, change);
-    await this.release({ ...newEffects(), audits: [audit] });
-  }
-
-  /** Only a lock operation asks whether a plugin command explains it; other events skip those two queries. */
-  private async originFacts(tables: MatterTables, target: Target, clusterId: number, now: string) {
-    const own = parseAdministrators(target.node.administrators).find((admin) => admin.isOwn);
-    if (clusterId !== DOOR_LOCK) return { ownFabricIndex: own?.fabricIndex ?? null, ownCommandRecent: false };
-    const since = new Date(Date.parse(now) - OWN_COMMAND_WINDOW_MS).toISOString();
-    const endpoints = await tables.endpoints.find({ where: { nodeRef: target.node.id } });
-    const recent =
-      endpoints.length > 0 &&
-      (await tables.commands.count({
-        endpointRef: { in: endpoints.map((endpoint) => endpoint.id) },
-        requestedAt: { gte: since },
-      })) > 0;
-    return { ownFabricIndex: own?.fabricIndex ?? null, ownCommandRecent: recent };
-  }
-
-  /** After the commit: audit entries (a separate store), then the bus. */
-  private async release(effects: Effects): Promise<void> {
-    const touched = new Set<string>();
-    for (const entry of effects.audits) {
-      await this.audit.record(entry.action, null, entry.subject, entry.details, entry.outcome);
-      this.stats.audited += 1;
-      touched.add(entry.subject.ref);
+  private async prune(now = Date.now()): Promise<void> {
+    if (now - this.lastPrune < LEDGER_PRUNE_EVERY_MS) return;
+    this.lastPrune = now;
+    try {
+      await this.storage.transaction((tables) => pruneKeys(tables, new Date(now)));
+    } catch {
+      this.context.logger.debug?.('The Matter history ledger could not be pruned.');
     }
-    if (touched.size > 0) this.bus.historyChanged(touched);
-    for (const change of effects.health) this.bus.healthChanged(change);
-    for (const event of effects.events) this.bus.deviceEvent(event);
-    const byTrigger = new Map<ReconciliationTrigger, string[]>();
-    for (const { trigger, nodeRef } of effects.reconcile) {
-      byTrigger.set(trigger, [...(byTrigger.get(trigger) ?? []), nodeRef]);
+  }
+
+  private async record(entry: PendingAudit): Promise<void> {
+    await this.audit.record(entry.action, null, entry.subject, entry.details, entry.failed ? 'failed' : 'succeeded');
+    this.bus.historyChanged([nodeKey(entry.subject.fabricId, entry.subject.nodeId)]);
+  }
+
+  /** One entry per node and transition in each window, also across restarts: the window's key is in the ledger. */
+  private healthAuditDue(tables: MatterTables, node: string, transition: string, now: string) {
+    const bucket = Math.floor(Date.parse(now) / HEALTH_AUDIT_WINDOW_MS);
+    return takeKey(tables, `health:${node}:${transition}:${bucket}`, now);
+  }
+
+  /** Only a remote lock operation needs to know Attraccess's own fabric index on the device and recent commands. */
+  private async originFacts(payload: DeviceEventPayload, receivedAt: string) {
+    const none = { ownFabricIndex: null, ownCommandRecent: false };
+    if (payload.clusterId !== DOOR_LOCK) return none;
+    const ownCommandRecent = this.commands.requestedSince(
+      payload.nodeId,
+      Date.parse(receivedAt) - OWN_COMMAND_WINDOW_MS,
+    );
+    try {
+      const node = await this.connectionService.connection.request('inventory.get', {
+        params: { nodeId: payload.nodeId },
+      });
+      const own = node.administrators.find((administrator) => administrator.isOwn);
+      return { ownFabricIndex: own?.fabricIndex ?? null, ownCommandRecent };
+    } catch {
+      return { ...none, ownCommandRecent };
     }
-    for (const [trigger, nodeRefs] of byTrigger) {
-      for (const handler of this.reconcileHandlers) handler(trigger, nodeRefs);
-    }
+  }
+
+  /**
+   * Runs `work` after every earlier one of the same node: every writer of a node's ledger row goes through here, so
+   * none writes back what another changed since it read the row.
+   */
+  private queued<T>(node: string, work: () => Promise<T>): Promise<T> {
+    const run = (this.nodeQueues.get(node) ?? Promise.resolve()).then(work, work);
+    const tail = run.catch(() => undefined);
+    this.nodeQueues.set(node, tail);
+    void tail.then(() => {
+      if (this.nodeQueues.get(node) === tail) this.nodeQueues.delete(node);
+    });
+    return run;
   }
 }

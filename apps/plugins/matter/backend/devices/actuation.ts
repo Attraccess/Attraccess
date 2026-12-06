@@ -1,5 +1,7 @@
 import type { DeviceEventPayload } from '@attraccess/matter-contract';
 import type { ActuationOrigin } from '../connection/audit';
+import { enumLabels } from './labels';
+import type { Detail } from './subject';
 
 const DOOR_LOCK = 0x0101;
 const BASIC_INFORMATION = 0x0028;
@@ -18,12 +20,8 @@ const SOURCE = {
   schedule: 6,
   remote: 7,
 } as const;
-/** AlarmCodeEnum.LockJammed and DoorStateEnum.DoorJammed: the lock cannot move until someone clears it. */
-const ALARM_LOCK_JAMMED = 0;
-const DOOR_JAMMED = 2;
 
 export type HistoryCategory = 'security' | 'operational' | 'ota';
-type Detail = string | number | boolean;
 
 /** What one device event means for the Actuation History, or null when it is telemetry (never audited). */
 export type ActuationEntry = {
@@ -31,8 +29,6 @@ export type ActuationEntry = {
   category: HistoryCategory;
   origin: ActuationOrigin;
   details: Record<string, Detail>;
-  /** A fault the event raises (`set`) or clears (`clear`) on the node's health. */
-  fault?: { set: string } | { clear: true };
 };
 
 /** What the plugin knows about who could have caused an event. */
@@ -88,8 +84,13 @@ export function originOf(data: Record<string, unknown> | null, facts: OriginFact
   }
 }
 
-/** Maps one device event to its Actuation History entry. Everything not listed here is telemetry. */
+/** Maps one device event to its history entry, with readable names next to its numbers. Everything else is telemetry. */
 export function actuationOf(event: DeviceEventPayload, facts: OriginFacts): ActuationEntry | null {
+  const entry = classify(event, facts);
+  return entry && { ...entry, details: { ...entry.details, ...enumLabels(entry.details) } };
+}
+
+function classify(event: DeviceEventPayload, facts: OriginFacts): ActuationEntry | null {
   const { data } = event;
   if (event.clusterId === DOOR_LOCK) {
     const lock = {
@@ -100,13 +101,11 @@ export function actuationOf(event: DeviceEventPayload, facts: OriginFacts): Actu
     };
     switch (event.eventId) {
       case LOCK_EVENTS.lockOperation:
-        // A completed operation means the bolt moves again: a jam has cleared.
         return {
           action: 'matter.lock_operated',
           category: 'security',
           origin: originOf(data, facts),
           details: compact(lock),
-          fault: { clear: true },
         };
       case LOCK_EVENTS.lockOperationError:
         return {
@@ -115,26 +114,20 @@ export function actuationOf(event: DeviceEventPayload, facts: OriginFacts): Actu
           origin: originOf(data, facts),
           details: compact({ ...lock, operationError: int(data, 'operationError') }),
         };
-      case LOCK_EVENTS.alarm: {
-        const alarmCode = int(data, 'alarmCode');
+      case LOCK_EVENTS.alarm:
         return {
           action: 'matter.lock_alarm',
           category: 'security',
           origin: 'device',
-          details: compact({ alarm: alarmCode }),
-          ...(alarmCode === ALARM_LOCK_JAMMED ? { fault: { set: 'lock_jammed' } } : {}),
+          details: compact({ alarm: int(data, 'alarmCode') }),
         };
-      }
-      case LOCK_EVENTS.doorStateChange: {
-        const doorState = int(data, 'doorState');
+      case LOCK_EVENTS.doorStateChange:
         return {
           action: 'matter.door_state_changed',
           category: 'security',
           origin: 'device',
-          details: compact({ doorState }),
-          ...(doorState === DOOR_JAMMED ? { fault: { set: 'door_jammed' } } : {}),
+          details: compact({ doorState: int(data, 'doorState') }),
         };
-      }
       case LOCK_EVENTS.lockUserChange:
         return {
           action: 'matter.lock_user_changed',
