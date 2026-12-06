@@ -114,14 +114,14 @@ The documentation pages are plain Markdown files. English pages live under https
 - [WAGO Safety Boundary](https://docs.attraccess.org/en/plugins/wago/safety-boundary.md): States that the WAGO integration is for operational control, not a safety function, with a wording checklist for reviewers.
 
 ## English: Matter
-- [Overview](https://docs.attraccess.org/en/plugins/matter/overview.md): The Matter plugin connects Attraccess to a separate Matter sidecar that holds the Matter fabric; overview, prerequisites and links to the guides.
+- [Overview](https://docs.attraccess.org/en/plugins/matter/overview.md): The Matter plugin connects Attraccess to a separate Matter sidecar that talks to Matter devices; overview, prerequisites and links to the guides.
 - [Matter: Architecture](https://docs.attraccess.org/en/plugins/matter/architecture.md): Architecture of the Matter integration: a plugin plus a sidecar, versioned REST and WebSocket contract, errors and events.
-- [Matter: Administration Page](https://docs.attraccess.org/en/plugins/matter/admin-ui.md): The Matter administration page under Devices: its tabs, who sees what, degraded states, the device lifecycle UI, live updates and what is still coming.
+- [Matter: Administration Page](https://docs.attraccess.org/en/plugins/matter/admin-ui.md): The Matter administration page under Devices: its tabs, who sees what, degraded states, the live device list, device page, fabric, health and live updates.
 - [Matter: Operator Guide](https://docs.attraccess.org/en/plugins/matter/operator.md): Operator guide for the Matter sidecar: build and start, configuration, connecting Attraccess, topologies, credential rotation and device troubleshooting.
-- [Matter: Data Model and Lifecycle](https://docs.attraccess.org/en/plugins/matter/data-model.md): Matter device data model: terminology, nodes, endpoints, lifecycle, state semantics, reconciliation, device health, Actuation History, admin actions and data retention.
+- [Matter: Data Model and History](https://docs.attraccess.org/en/plugins/matter/data-model.md): Matter device data model: terminology, live devices and names, state and health, direct commands, Actuation History, uninstall, REST endpoints and audit entries.
 - [Matter: Standard Capability Profiles](https://docs.attraccess.org/en/plugins/matter/profiles.md): Matter standard capability profiles (switches, sensors, battery, energy, reachability, health): matching, normalized values and units, support and tested status.
 - [Matter: Commissioning, Sharing and Removal](https://docs.attraccess.org/en/plugins/matter/commissioning.md): Add an IP-reachable Matter device to the Attraccess fabric, share it with another ecosystem and remove it: codes, steps, attestation, multi-admin.
-- [Matter: Backup and Recovery](https://docs.attraccess.org/en/plugins/matter/backup-restore.md): Matter fabric backup and recovery: what a backup contains, automatic and manual backups, the recovery key, restore and disaster recovery, degraded states and safety guarantees.
+- [Matter: Backup and Restore](https://docs.attraccess.org/en/plugins/matter/backup-restore.md): Backing up and restoring Matter: the normal Attraccess database backup contains the whole fabric; the host secret key is required; what happens after restoring an older backup.
 - [Matter: Permissions](https://docs.attraccess.org/en/plugins/matter/permissions.md): Matter and Thread permission keys, their default roles, which key each Matter operation needs, the direct-command confirmation rule, audit behaviour and upgrade notes.
 
 ## English: RabbitMQ
@@ -278,14 +278,14 @@ The documentation pages are plain Markdown files. English pages live under https
 - [WAGO-Sicherheitsgrenze](https://docs.attraccess.org/de/plugins/wago/safety-boundary.md): Legt fest, dass die WAGO-Integration der betrieblichen Steuerung und keiner Sicherheitsfunktion dient, mit einer Formulierungs-Checkliste für Prüfer.
 
 ## Deutsch: Matter
-- [Überblick](https://docs.attraccess.org/de/plugins/matter/overview.md): Das Plugin Matter verbindet Attraccess mit einem separaten Matter-Sidecar, der die Matter-Fabric hält; Überblick, Voraussetzungen und Links zu den Anleitungen.
+- [Überblick](https://docs.attraccess.org/de/plugins/matter/overview.md): Das Plugin Matter verbindet Attraccess mit einem separaten Matter-Sidecar, der mit Matter-Geräten spricht; Überblick, Voraussetzungen und Links zu den Anleitungen.
 - [Matter: Architektur](https://docs.attraccess.org/de/plugins/matter/architecture.md): Architektur der Matter-Integration: Plugin plus Sidecar, versionierter REST- und WebSocket-Vertrag, Fehler und Events.
-- [Matter: Verwaltungsseite](https://docs.attraccess.org/de/plugins/matter/admin-ui.md): Die Matter-Verwaltungsseite unter Geräte: ihre Tabs, wer was sieht, degradierte Zustände, die Oberfläche für den Gerätelebenszyklus, Live-Updates und was noch kommt.
+- [Matter: Verwaltungsseite](https://docs.attraccess.org/de/plugins/matter/admin-ui.md): Die Matter-Verwaltungsseite unter Geräte: ihre Tabs, wer was sieht, degradierte Zustände, die Live-Geräteliste, Geräteseite, Fabric, Systemzustand und Live-Updates.
 - [Matter: Betriebsanleitung](https://docs.attraccess.org/de/plugins/matter/operator.md): Betriebsanleitung für den Matter-Sidecar: Bauen und starten, Konfiguration, Anbindung an Attraccess, Topologien, Token-Rotation und Fehlersuche bei Geräten.
-- [Matter: Datenmodell und Lebenszyklus](https://docs.attraccess.org/de/plugins/matter/data-model.md): Matter-Gerätedatenmodell: Begriffe, Nodes, Endpoints, Lebenszyklus, Zustandssemantik, Abgleich, Gerätezustand, Verlauf, Admin-Aktionen und Datenaufbewahrung.
+- [Matter: Datenmodell und Verlauf](https://docs.attraccess.org/de/plugins/matter/data-model.md): Matter-Gerätedatenmodell: Begriffe, Live-Geräte und Namen, Zustand und Erreichbarkeit, direkte Befehle, Verlauf, Deinstallation, REST-Endpunkte und Audit-Einträge.
 - [Matter: Standard-Fähigkeitsprofile](https://docs.attraccess.org/de/plugins/matter/profiles.md): Matter-Standard-Fähigkeitsprofile (Schalter, Sensoren, Batterie, Energie, Erreichbarkeit, Zustand): Zuordnung, normalisierte Werte und Einheiten, Unterstützung und Teststatus.
 - [Matter: Inbetriebnahme, Teilen und Entfernen](https://docs.attraccess.org/de/plugins/matter/commissioning.md): Ein per IP erreichbares Matter-Gerät in die Attraccess-Fabric aufnehmen, teilen und entfernen: Codes, Schritte, Attestierung, Multi-Admin.
-- [Matter: Backup und Wiederherstellung](https://docs.attraccess.org/de/plugins/matter/backup-restore.md): Backup und Wiederherstellung der Matter-Fabric: Inhalt, automatische und manuelle Backups, Wiederherstellungsschlüssel, Restore, Disaster Recovery, degradierte Zustände und Garantien.
+- [Matter: Backup und Wiederherstellung](https://docs.attraccess.org/de/plugins/matter/backup-restore.md): Matter sichern und wiederherstellen: Die Attraccess-Datenbanksicherung enthält die ganze Fabric; der Host-Geheimschlüssel ist nötig; Folgen einer älteren Sicherung.
 - [Matter: Berechtigungen](https://docs.attraccess.org/de/plugins/matter/permissions.md): Matter- und Thread-Berechtigungsschlüssel mit Standardrollen, welcher Schlüssel für welche Aktion nötig ist, Bestätigungsregel für direkte Befehle, Audit und Upgrade-Hinweise.
 
 ## Deutsch: RabbitMQ

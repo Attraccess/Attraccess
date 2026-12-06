@@ -53,11 +53,6 @@ lock keeps the primary profile `lock` and a bridge's aggregator endpoint `bridge
 profile is `generic`. Device types pick the variant (plug, light, relay), the primary profile and exclude a few
 meanings of a shared cluster; they never decide whether a profile matches.
 
-Endpoints stored before the catalogue keep working: the plugin update rewrites their old primary profile keys (such as
-`on_off_actuator` or `contact_sensor`) to the new keys, and a key restored from an older backup is read as its new key
-until the next reconciliation stores it. The update also removes state entries stored under unnamed attribute keys
-(such as `electricalPowerMeasurement.attr4`) that now have a name; new reports go to the named key.
-
 ## Support and tested
 
 | Field     | Values                                                           | Meaning                                                                                                                                                                            |
@@ -88,8 +83,8 @@ endpoint keeps working.
 ### Reachability
 
 Reachability belongs to the endpoint that carries a Reachable attribute: the root endpoint 0 (Basic Information) and
-each bridged endpoint (Bridged Device Basic Information). A node that is unreachable or detached is not reachable,
-whatever the attribute last said. When the root endpoint does not have the optional attribute, its node's health
+each bridged endpoint (Bridged Device Basic Information). A node that is unreachable is not reachable, whatever
+the attribute last said. When the root endpoint does not have the optional attribute, its node's health
 decides. Other endpoints of the node show only the `health` profile.
 
 ### Energy counters
@@ -97,13 +92,14 @@ decides. Other endpoints of the node show only the `health` profile.
 Cumulative energy only grows. When a device reports a smaller cumulative value, Attraccess records a **counter event**
 with the value before it and the time: `wrap` when the counter was in the upper half of its range (Matter allows 0 to
 2^62 mWh), otherwise `reset` (also when the device reports a new start time). The new value is shown as it is;
-Attraccess never computes a negative amount. Periodic energy is the energy of one period, shown with its start and end.
+Attraccess never computes a negative amount. Counter events are held in memory, so they are gone after a restart of
+Attraccess. Periodic energy is the energy of one period, shown with its start and end.
 
 ### Commands
 
 Each profile lists its commands with `available` and, when not available, `reason`: `feature_missing` (the device's
-features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list),
-`not_claimed` or `unreachable` (the node is not reachable or sleeping, or a bridge reports the bridged device behind
+features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list)
+or `unreachable` (the node is not reachable or sleeping, or a bridge reports the bridged device behind
 this endpoint unreachable). A bridge that never reports `Reachable` leaves it unknown: that does not block a command;
 the outcome then depends on what the bridge answers and reports.
 
@@ -123,10 +119,10 @@ the confirmation window (10 s) also ends as `contradicted`, because the level ha
 
 ## API
 
-| Endpoint                          | Profiles in the response                                                                                   |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET /matter/nodes/:id`           | Each endpoint's `profile` (primary) and `profiles`: every match with support, tested, missing and commands |
-| `GET /matter/endpoints/:id/state` | `states` unchanged, plus `capabilities`: every match with its normalized values                            |
-| `GET /matter/profiles`            | The catalogue                                                                                              |
+| Endpoint                                                | Profiles in the response                                                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes/:nodeId`                             | Each endpoint's `profile` (primary) and `profiles`: every match with support, tested, missing and commands |
+| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state` | `states`, plus `capabilities`: every match with its normalized values                                      |
+| `GET /matter/profiles`                                  | The catalogue                                                                                              |
 
 All of them need `matter.devices.read` (see [Permissions](plugins/matter/permissions.md)).
