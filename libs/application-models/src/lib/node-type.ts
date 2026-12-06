@@ -29,6 +29,8 @@ export enum ResourceFlowNodeType {
   PROCESSING_ERROR = 'processing.error',
   PROCESSING_SET_VARIABLES = 'processing.variables.set',
   PROCESSING_GET_VARIABLES = 'processing.variables.get',
+  LINK_IN = 'link.in',
+  LINK_OUT = 'link.out',
   OUTPUT_RESOURCE_HEALTH_HEARTBEAT = 'output.resource.health.heartbeat',
   OUTPUT_RESOURCE_HEALTH_SET = 'output.resource.health.set',
   OUTPUT_COMPANION_LOCK_PC = 'output.companion.lock-pc',

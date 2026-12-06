@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MqttClientService } from '../../mqtt/mqtt-client.service';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
+import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
 
 const testActor = { id: 7, authenticationMethod: 'session' as const };
@@ -34,13 +35,24 @@ describe('resource flow meter validation', () => {
     graph.nodes = nodes;
     const meters = meterBelongsToResource ? [meterId] : [];
     directory.meters.set(resourceId, meters);
-    const service = new ResourceFlowsService(
+    const rules = new ResourceFlowsService(graph, directory, {
+      subscribe: jest.fn().mockResolvedValue(undefined),
+    } as unknown as MqttClientService);
+    const flows = new NamedFlowsService(
       graph,
-      directory,
-      { subscribe: jest.fn().mockResolvedValue(undefined) } as unknown as MqttClientService,
-      new EventEmitter2(),
+      rules,
       { record: jest.fn().mockResolvedValue({}) } as never,
+      directory,
+      new EventEmitter2(),
     );
+    const flowId = graph.resourceFlow(resourceId).id;
+    const owner = flowsOfResource(resourceId);
+    /** The editor's load and save of the resource's flow. */
+    const service = {
+      load: () => flows.getCanvas(owner, flowId),
+      save: (canvas: Parameters<NamedFlowsService['saveCanvas']>[2]) =>
+        flows.saveCanvas(owner, flowId, canvas, testActor),
+    };
     return { service, nodes, directory, meters };
   }
 
@@ -50,10 +62,7 @@ describe('resource flow meter validation', () => {
 
   it.each(['load', 'save'])('reports meters outside the resource during %s', async (operation) => {
     const { service, nodes, directory } = fixture(false);
-    const result =
-      operation === 'load'
-        ? await service.getResourceFlow(resourceId)
-        : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
     expect(result.validationErrors).toEqual(
       nodes.map((node) => ({
@@ -71,10 +80,7 @@ describe('resource flow meter validation', () => {
 
   it.each(['load', 'save'])('accepts meters belonging to the resource during %s', async (operation) => {
     const { service, nodes, directory } = fixture(true);
-    const result =
-      operation === 'load'
-        ? await service.getResourceFlow(resourceId)
-        : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
     expect(result.validationErrors).toBeUndefined();
     expectOneMeterQuery(directory);
@@ -85,10 +91,7 @@ describe('resource flow meter validation', () => {
     meters.push(meterId + 1);
     nodes[1].data = { meterId: meterId + 1 };
     nodes[2].data = { meterId: meterId + 2 };
-    const result =
-      operation === 'load'
-        ? await service.getResourceFlow(resourceId)
-        : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
     expect(result.validationErrors).toEqual([
       {
@@ -104,10 +107,7 @@ describe('resource flow meter validation', () => {
 
   it.each(['load', 'save'])('refreshes meter ownership on each %s request', async (operation) => {
     const { service, nodes, directory, meters } = fixture(true);
-    const run = () =>
-      operation === 'load'
-        ? service.getResourceFlow(resourceId)
-        : service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const run = () => (operation === 'load' ? service.load() : service.save({ nodes, edges: [] }));
     expect((await run()).validationErrors).toBeUndefined();
     meters.length = 0;
 
@@ -118,10 +118,7 @@ describe('resource flow meter validation', () => {
   it.each(['load', 'save'])('skips meter queries for an empty flow during %s', async (operation) => {
     const { service, nodes, directory } = fixture(true);
     nodes.length = 0;
-    const result =
-      operation === 'load'
-        ? await service.getResourceFlow(resourceId)
-        : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
     expect(result.validationErrors).toBeUndefined();
     expect(directory.meterLookups).toBe(0);
@@ -133,10 +130,7 @@ describe('resource flow meter validation', () => {
       node.type = ResourceFlowNodeType.INPUT_BUTTON;
       node.data = { label: 'Start' };
     });
-    const result =
-      operation === 'load'
-        ? await service.getResourceFlow(resourceId)
-        : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
     expect(result.validationErrors).toBeUndefined();
     expect(directory.meterLookups).toBe(0);
@@ -145,10 +139,7 @@ describe('resource flow meter validation', () => {
   it.each(['load', 'save'])('skips meter queries for malformed metering data during %s', async (operation) => {
     const { service, nodes, directory } = fixture(true);
     nodes.forEach((node) => (node.data = { meterId: 0, value: '42' }));
-    const result =
-      operation === 'load'
-        ? await service.getResourceFlow(resourceId)
-        : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+    const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
     expect(result.validationErrors).toHaveLength(types.length);
     expect(directory.meterLookups).toBe(0);
@@ -160,10 +151,7 @@ describe('resource flow meter validation', () => {
       const { service, nodes, directory } = fixture(true);
       directory.meterError = new Error('Meter lookup failed');
       const logError = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
-      const result =
-        operation === 'load'
-          ? await service.getResourceFlow(resourceId)
-          : await service.saveResourceFlow(resourceId, { nodes, edges: [] }, testActor);
+      const result = operation === 'load' ? await service.load() : await service.save({ nodes, edges: [] });
 
       expect(result.validationErrors).toEqual(
         nodes.map((node) => ({

@@ -1,11 +1,19 @@
-import { FlowEdgeRecord, FlowNodeRecord, IfNodeDataSchema, ResourceFlowNodeType } from '@attraccess/application-models';
+import {
+  FlowEdgeRecord,
+  FlowNodeRecord,
+  FlowScope,
+  IfNodeDataSchema,
+  ResourceFlowNodeType,
+} from '@attraccess/application-models';
 import { getPluginFlowNode } from '../../plugin-system/flows/node-registry';
 import { coreNodeHasExternalEffect } from './schemas/core-node-schemas';
 
 export interface SharedMachineFlowWarning {
-  /** The global flow the trigger belongs to; null for the resource's own flow. */
-  flowId: number | null;
-  flowName: string | null;
+  /** The flow the trigger belongs to. */
+  flowId: number;
+  flowName: string;
+  /** Whether it is one of the resource's flows or a global flow. */
+  flowScope: FlowScope;
   triggerNodeId: string;
   triggerType: string;
   /**
@@ -51,7 +59,7 @@ function checksSessionCount(node: FlowNodeRecord): boolean {
 export function findFlowsWithoutSessionCountCheck(
   nodes: FlowNodeRecord[],
   edges: FlowEdgeRecord[],
-  flow: { id: number; name: string } | null = null,
+  flow: { id: number; name: string; scope: FlowScope },
 ): SharedMachineFlowWarning[] {
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
   const outgoing = new Map<string, string[]>();
@@ -78,8 +86,9 @@ export function findFlowsWithoutSessionCountCheck(
     }
     if (unguardedEffects.size > 0) {
       warnings.push({
-        flowId: flow?.id ?? null,
-        flowName: flow?.name ?? null,
+        flowId: flow.id,
+        flowName: flow.name,
+        flowScope: flow.scope,
         triggerNodeId: trigger.id,
         triggerType: trigger.type,
         effectNodes: [...unguardedEffects].map(([nodeId, nodeType]) => ({ nodeId, nodeType })),

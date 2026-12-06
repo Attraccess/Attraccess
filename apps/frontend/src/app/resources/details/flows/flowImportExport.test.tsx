@@ -151,7 +151,7 @@ describe('useFlowImportExport - import', () => {
     it('rejects a node the resource does not support, like the catalogue does', async () => {
       const json = JSON.stringify({ version: 1, nodes: [NODE('a', 'output.plugin.door')], edges: [] });
 
-      const { results } = await runImport(json, finderFor({ kind: 'resource', resourceId: 1 }));
+      const { results } = await runImport(json, finderFor({ kind: 'resource', resourceId: 1, flowId: 3 }));
 
       await waitFor(() => expect(toastError).toHaveBeenCalled());
       expect(toastError.mock.calls[0][0].description).toContain('Door');

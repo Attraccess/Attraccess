@@ -5,6 +5,7 @@ export class ResourceFlowVariableChangedEvent {
 
   constructor(
     public readonly scope: ResourceFlowVariableScope,
+    /** The owning resource of a resource-scoped variable; null otherwise. */
     public readonly resourceId: number | null,
     public readonly key: string,
     public readonly previousValue: unknown,
@@ -13,5 +14,9 @@ export class ResourceFlowVariableChangedEvent {
     public readonly sourceResourceId: number | null,
     /** The global flow whose node made the change, if any. */
     public readonly sourceFlowId: number | null = null,
+    /** The owning flow of a flow-scoped variable; null otherwise. */
+    public readonly flowId: number | null = null,
+    /** The flow whose node made the change (of any kind), null when a user or the API did. */
+    public readonly changedByFlowId: number | null = null,
   ) {}
 }

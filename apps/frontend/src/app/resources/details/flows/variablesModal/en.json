@@ -2,15 +2,20 @@
   "title": "Flow variables",
   "subtitle": "Inspect and edit variables read and written by your flow nodes.",
   "tabs": {
+    "flow": "Flow",
     "resource": "Resource",
     "global": "Global"
   },
+  "filter": {
+    "all": "All scopes"
+  },
   "table": {
+    "loadError": "The variables could not be loaded.",
     "key": "Key",
-    "type": "Type",
     "value": "Value",
-    "updated": "Updated",
-    "empty": "No variables yet."
+    "updated": "Changed {{updated}}",
+    "empty": "No variables yet.",
+    "scope": "Scope"
   },
   "actions": {
     "add": "Add variable",
@@ -45,11 +50,14 @@
     "valuePlaceholderJson": "{\n  \"key\": \"value\"\n}",
     "errors": {
       "keyRequired": "Key is required.",
+      "keyTaken": "This scope already has a variable with this key. Edit that one instead.",
       "numberInvalid": "Value must be a number.",
       "jsonInvalid": "Value must be valid JSON.",
       "typeMismatchObject": "Value must be a JSON object.",
       "typeMismatchArray": "Value must be a JSON array."
-    }
+    },
+    "scopeFlow": "Flow",
+    "scopeHint": "Variables of this flow only; other flows have their own."
   },
   "toast": {
     "saved": {

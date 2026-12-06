@@ -45,17 +45,17 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
   scope.resourceHealthService = {
     reportHealth: jest.fn(async () => undefined),
     isResourceUnhealthy: jest.fn(async () => false),
-    listForResource: jest.fn(async () => []),
+    list: jest.fn(async () => []),
     getSummary: jest.fn(async () => ({ resourceId: 1, isHealthy: true, entries: [], unhealthyEntries: [] })),
   } as unknown as ResourceHealthService;
 
   scope.variablesService = {
     get: jest.fn(async () => undefined),
     getMany: jest.fn(async () => ({})),
-    getAll: jest.fn(async () => ({ resource: {}, global: {} })),
+    getAll: jest.fn(async () => ({ flow: {}, resource: {}, global: {} })),
     set: jest.fn(async () => undefined),
     delete: jest.fn(async () => undefined),
-    listForResource: jest.fn(async () => []),
+    list: jest.fn(async () => []),
   } as unknown as ResourceFlowVariablesService;
 
   scope.billingItems = { addToPendingBill: jest.fn().mockResolvedValue(true) };

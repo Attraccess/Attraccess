@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { rawValue } from '../../forms/dto/raw-value.transform';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 /** Skips validation only when the field is left out; an explicit null is still validated (and rejected). */
@@ -21,6 +22,7 @@ export class CreateGlobalFlowDto {
   description?: string | null;
 
   @ApiPropertyOptional({ description: 'Disabled flows never run. Defaults to true.', example: true })
+  @rawValue()
   @IsOptional()
   @IsBoolean()
   enabled?: boolean;
@@ -42,6 +44,7 @@ export class UpdateGlobalFlowDto {
   description?: string | null;
 
   @ApiPropertyOptional({ description: 'Disabled flows never run', example: true })
+  @rawValue()
   @unlessOmitted
   @IsBoolean()
   enabled?: boolean;

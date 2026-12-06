@@ -229,11 +229,15 @@ export function DiagnosticsContent({ controllerId, onConfigure }: { controllerId
               <p>{t('diagnostics.referenceWarning')}</p>
               {d.references.length === 0 && <p>{t('diagnostics.noReferences')}</p>}
               {d.references.map((ref) => (
-                <p key={`${ref.flowId != null ? `flow-${ref.flowId}` : ref.resourceId}-${ref.nodeId}`}>
+                <p key={`${ref.resourceId ?? 'global'}-${ref.flowId}-${ref.nodeId}`}>
                   <a href={ref.href}>
-                    {ref.flowId != null
+                    {ref.resourceId == null
                       ? t('diagnostics.globalReference', { flow: ref.flowName ?? `#${ref.flowId}`, node: ref.nodeId })
-                      : t('diagnostics.reference', { resource: ref.resourceId, node: ref.nodeId })}
+                      : t('diagnostics.reference', {
+                          resource: ref.resourceId,
+                          flow: ref.flowName ?? `#${ref.flowId}`,
+                          node: ref.nodeId,
+                        })}
                   </a>
                   : {ref.channelId} ({t(ref.control ? 'diagnostics.control' : 'diagnostics.readEvent')})
                   {ref.invalid ? t('diagnostics.invalidReference') : ''}

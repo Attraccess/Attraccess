@@ -1,0 +1,23 @@
+{
+  "columns": {
+    "name": "Name",
+    "enabled": "Aktiv",
+    "nodes": "Knoten"
+  },
+  "toggle": "{{name}} aktiv",
+  "editTooltip": "Im Editor öffnen",
+  "editDetailsTooltip": "Details bearbeiten",
+  "deleteTooltip": "Löschen",
+  "deleteTitle": "Flow löschen",
+  "deleteConfirmation": "Den Flow „{{name}}“ mit allen Knoten und seinen Flow-Variablen löschen? Das kann nicht rückgängig gemacht werden.",
+  "deleteAction": "Löschen",
+  "cancel": "Abbrechen",
+  "deleted": "Flow gelöscht",
+  "createName": "Name",
+  "createDescription": "Beschreibung",
+  "createSubmit": "Flow erstellen",
+  "editModalTitle": "Flow-Details bearbeiten",
+  "editSubmit": "Speichern",
+  "enabled": "Aktiv",
+  "editDetails": "Details bearbeiten"
+}

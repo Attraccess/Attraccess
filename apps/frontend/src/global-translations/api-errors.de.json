@@ -37,7 +37,7 @@
   },
   "METER_NOT_CONFIGURED": {
     "title": "Zähler nicht eingerichtet",
-    "description": "Für diese Ressource ist die Zählerabrechnung aktiv, aber ihr Flow definiert keinen vollständigen Zähler. Bitten Sie eine Administratorin oder einen Administrator, die Knoten für Messstart und Messwertabfrage hinzuzufügen."
+    "description": "Für diese Ressource ist die Zählerabrechnung aktiv, aber keiner ihrer Flows definiert einen vollständigen Zähler. Bitten Sie eine Administratorin oder einen Administrator, die Knoten für Messstart und Messwertabfrage hinzuzufügen."
   },
   "METER_SWITCH_FAILED": {
     "title": "Zähler nicht lesbar",
@@ -298,5 +298,9 @@
   "CARD_NOT_SUPPORTED": {
     "title": "Karte nicht unterstützt",
     "description": "Dieser Kartentyp kann hier nicht verwendet werden."
+  },
+  "UNKNOWN_BUTTON_ID": {
+    "title": "Schaltfläche nicht verfügbar",
+    "description": "Diese Schaltfläche gibt es nicht mehr, oder ihr Flow ist ausgeschaltet."
   }
 }

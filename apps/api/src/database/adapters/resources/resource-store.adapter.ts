@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { Brackets, DataSource, In } from 'typeorm';
 import {
   DashboardPin,
+  Flow,
   Resource,
   ResourceFlowEdge,
   ResourceFlowNode,
@@ -245,6 +246,9 @@ export class TypeOrmResourceStore implements ResourceStore {
     if (affected === 0) return 0;
     // A soft delete keeps the row, so the database cannot cascade to the dashboard pins of the resource.
     await this.dataSource.manager.delete(DashboardPin, { itemType: 'resource', itemId: String(resourceId) });
+    // Nor does the database cascade to its flows. A deleted machine must not keep reacting to MQTT messages or timers,
+    // so its flows are switched off; they stay as a record, as the resource row does.
+    await this.dataSource.manager.update(Flow, { scope: 'resource', resourceId }, { enabled: false });
     return affected;
   }
 

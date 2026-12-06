@@ -7,7 +7,8 @@ import { buildHostOpenApiDocument } from './host-openapi-document.test-fixture';
  */
 const FORMERLY_DENIED = [
   'BillingController_streamEvents',
-  'GlobalFlowsController_streamEvents',
+  'GlobalFlowLogsController_streamAll',
+  'GlobalFlowLogsController_streamEvents',
   'PluginController_addRegistry',
   'PluginController_installPackage',
   'PluginController_installPackageSpec',
@@ -19,7 +20,7 @@ const FORMERLY_DENIED = [
   'PluginController_updateInstalledPackageOverride',
   'PluginController_updateInstalledPackagePolicy',
   'PluginController_updateInstalledPackageSpec',
-  'ResourceFlowsController_streamEvents',
+  'ResourceFlowLogsController_streamEvents',
   'SSEController_streamEvents',
   'acceptInvitation',
   'approveMcpOAuthRequest',

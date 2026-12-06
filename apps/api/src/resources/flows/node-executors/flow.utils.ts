@@ -1,4 +1,4 @@
-import { ResourceType } from '@attraccess/application-models';
+import { ResourceFlowVariableScope, ResourceType } from '@attraccess/application-models';
 import { FlowExecutionError } from '../errors/flow-execution.error';
 
 /**
@@ -88,4 +88,19 @@ export async function requireRunMachineId(
     }
   }
   return resourceId;
+}
+
+/**
+ * The owner of a variable a node reads or writes: its own flow for flow scope, the run's resource for resource scope
+ * (a node error when there is none), nobody for global scope.
+ */
+export function variableOwner(
+  node: { resourceId: number | null; flowId: number },
+  scope: ResourceFlowVariableScope,
+  ctx: RunResourceContext,
+): { resourceId: number | null; flowId: number | null } {
+  return {
+    resourceId: scope === ResourceFlowVariableScope.RESOURCE ? requireRunResourceId(node, ctx) : null,
+    flowId: scope === ResourceFlowVariableScope.FLOW ? node.flowId : null,
+  };
 }

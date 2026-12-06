@@ -1,41 +1,63 @@
 import { DualAuthGuard } from '@attraccess/plugins-backend-sdk';
-import { ExecutionContext, INestApplication } from '@nestjs/common';
+import { ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
-import { Subject } from 'rxjs';
 import supertest from 'supertest';
-import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
+import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { ResourceListVisibilityService } from '../visibility/resource-list-visibility.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
-import { FlowLogRecorderService } from './logs/flow-log-recorder.service';
+import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
+import { FLOW_GRAPH_STORE } from './flow-graph.port';
+import { FLOW_RESOURCE_DIRECTORY } from './flow-resource-directory.port';
+import { NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { ResourceFlowsService } from './resource-flows.service';
+import { ResourceNamedFlowsController } from './resource-named-flows.controller';
 
-// The flow log routes of a resource flow; the editor keeps a recording alive, nothing starts or stops one.
-const logRoutes = [
-  { method: 'get', path: '/resources/7/flow/logs', status: 200 },
-  { method: 'get', path: '/resources/7/flow/logs/recording', status: 200 },
-  { method: 'post', path: '/resources/7/flow/logs/recording/keep-alive', status: 201 },
-] as const;
+type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
-describe('ResourceFlowsController flow log routes', () => {
+// Resource 7 has the flows 1 and 2, resource 8 has flow 3; flow 4 is global.
+const routes: { method: Method; path: string; body?: object; status: number }[] = [
+  { method: 'get', path: '', status: 200 },
+  { method: 'post', path: '', body: { name: 'Power' }, status: 201 },
+  { method: 'get', path: '/1', status: 200 },
+  { method: 'patch', path: '/1', body: { enabled: false }, status: 200 },
+  { method: 'get', path: '/1/canvas', status: 200 },
+  { method: 'put', path: '/1/canvas', body: { nodes: [], edges: [] }, status: 200 },
+  { method: 'get', path: '/1/link-receivers', status: 200 },
+  { method: 'post', path: '/1/node-schemas/plugin.missing.node', body: { config: {} }, status: 404 },
+  { method: 'post', path: '/1/node-previews/plugin.missing.node', body: { config: {} }, status: 404 },
+  { method: 'delete', path: '/1', status: 200 },
+];
+
+describe('resource flow routes', () => {
   const permissions = new Set<string>();
-  const flowLogs = {
-    getLogs: jest.fn().mockReturnValue({ logs: [] }),
-    getStatus: jest.fn().mockReturnValue({ isRecording: false }),
-    keepAlive: jest.fn().mockReturnValue({ isRecording: true }),
-    subjectFor: jest.fn(() => new Subject()),
-    releaseSubject: jest.fn(),
-  };
+  let graph: FakeFlowGraphStore;
+  const resources = new FakeFlowResourceDirectory();
+  resources.addResource(7);
+  resources.addResource(8);
   let app: INestApplication;
 
   beforeAll(async () => {
+    const proxy = new Proxy({} as FakeFlowGraphStore, {
+      get: (_target, key: keyof FakeFlowGraphStore) => {
+        const value = graph?.[key];
+        return typeof value === 'function' ? value.bind(graph) : value;
+      },
+    });
     const moduleRef = await Test.createTestingModule({
-      controllers: [ResourceFlowsController],
+      controllers: [ResourceFlowsController, ResourceNamedFlowsController],
       providers: [
-        { provide: ResourceFlowsService, useValue: {} },
+        NamedFlowsService,
+        {
+          provide: ResourceFlowsService,
+          useFactory: () => new ResourceFlowsService(proxy, resources, {} as never),
+        },
+        { provide: FLOW_GRAPH_STORE, useValue: proxy },
+        { provide: FLOW_RESOURCE_DIRECTORY, useValue: resources },
+        { provide: AUDIT_RECORDER, useValue: { record: jest.fn().mockResolvedValue({}) } },
+        { provide: EventEmitter2, useValue: new EventEmitter2() },
         { provide: ResourceFlowsExecutorService, useValue: {} },
-        { provide: FlowLogRecorderService, useValue: flowLogs },
-        { provide: SseInstrumentation, useValue: { wrap: jest.fn() } },
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
       ],
     })
@@ -48,6 +70,7 @@ describe('ResourceFlowsController flow log routes', () => {
       })
       .compile();
     app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ transform: true }));
     await app.init();
   });
 
@@ -56,38 +79,112 @@ describe('ResourceFlowsController flow log routes', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     permissions.clear();
+    graph = new FakeFlowGraphStore();
+    graph.addFlow({ name: 'Main flow', scope: 'resource', resourceId: 7 });
+    graph.addFlow({ name: 'Second', scope: 'resource', resourceId: 7, enabled: false });
+    graph.addFlow({ name: 'Other machine', scope: 'resource', resourceId: 8 });
+    graph.addFlow({ name: 'Global' });
+    graph.addNode({ id: 'n', type: 'input.button' as never, flowId: 1, resourceId: 7 });
   });
 
-  const send = (method: 'get' | 'post' | 'delete', path: string) => supertest(app.getHttpServer())[method](path);
+  const send = (method: Method, path: string, body?: object) => {
+    const request = supertest(app.getHttpServer())[method](path);
+    return body ? request.send(body) : request;
+  };
+  const base = '/resources/7/flows';
 
-  it.each(logRoutes)('$method $path is forbidden without resources.update', async ({ method, path }) => {
+  it.each(routes)('$method flows$path is forbidden without resources.update', async ({ method, path, body }) => {
     permissions.add('resources.read');
-    await send(method, path).expect(403);
-    for (const mock of Object.values(flowLogs)) {
-      expect(mock).not.toHaveBeenCalled();
+    await send(method, base + path, body).expect(403);
+    expect(graph.calls).toEqual([]);
+  });
+
+  it.each(routes)(
+    '$method flows$path answers $status with resources.update',
+    async ({ method, path, body, status }) => {
+      permissions.add('resources.update');
+      await send(method, base + path, body).expect(status);
+    },
+  );
+
+  it.each(routes.filter(({ path }) => path.startsWith('/1')))(
+    '$method flows$path is a 404 for a flow of another resource and for a global flow',
+    async ({ method, path, body }) => {
+      permissions.add('resources.update');
+      for (const flowId of [3, 4, 99]) {
+        await send(method, base + path.replace('/1', `/${flowId}`), body).expect(404);
+      }
+      expect(graph.flows).toHaveLength(4);
+    },
+  );
+
+  it('lists only the flows of the resource with their node counts and without internals', async () => {
+    permissions.add('resources.update');
+    const { body } = await send('get', base).expect(200);
+    expect(body.map((flow: object) => Object.keys(flow).sort())[0]).toEqual(
+      ['createdAt', 'description', 'enabled', 'id', 'name', 'nodeCount', 'updatedAt'].sort(),
+    );
+    expect(body.map((flow: { name: string; nodeCount: number }) => [flow.name, flow.nodeCount])).toEqual([
+      ['Main flow', 1],
+      ['Second', 0],
+    ]);
+  });
+
+  it('answers 404 for an unknown resource', async () => {
+    permissions.add('resources.update');
+    await send('get', '/resources/99/flows').expect(404);
+    await send('post', '/resources/99/flows', { name: 'Power' }).expect(404);
+  });
+
+  it('validates name, description and enabled', async () => {
+    permissions.add('resources.update');
+    for (const body of [{}, { name: '   ' }, { name: 'x'.repeat(201) }, { name: 'a', description: 'd'.repeat(2001) }]) {
+      await send('post', base, body).expect(400);
     }
+    for (const body of [{ name: null }, { name: ' ' }, { enabled: null }]) {
+      await send('patch', `${base}/1`, body).expect(400);
+    }
+    const { body } = await send('post', base, { name: '  Power  ' }).expect(201);
+    expect(body).toMatchObject({ name: 'Power', description: null, enabled: true });
   });
 
-  it.each(logRoutes)('$method $path is allowed with resources.update', async ({ method, path, status }) => {
+  it('lists the receivers of the resource and of the global flows, and none of another resource', async () => {
     permissions.add('resources.update');
-    await send(method, path).expect(status);
+    graph.addNode({ id: 'r-main', type: 'link.in' as never, flowId: 1, resourceId: 7, data: { name: 'Power off' } });
+    graph.addNode({ id: 'r-second', type: 'link.in' as never, flowId: 2, resourceId: 7, data: { name: 'Alarm' } });
+    graph.addNode({ id: 'r-other', type: 'link.in' as never, flowId: 3, resourceId: 8, data: { name: 'Hidden' } });
+    graph.addNode({ id: 'r-global', type: 'link.in' as never, flowId: 4, data: { name: 'Notify' } });
+
+    const { body } = await send('get', `${base}/1/link-receivers`).expect(200);
+
+    expect(body.map((receiver: { nodeId: string }) => receiver.nodeId).sort()).toEqual([
+      'r-global',
+      'r-main',
+      'r-second',
+    ]);
+    expect(body.find((receiver: { nodeId: string }) => receiver.nodeId === 'r-second')).toEqual({
+      nodeId: 'r-second',
+      name: 'Alarm',
+      flowId: 2,
+      flowName: 'Second',
+      flowEnabled: false,
+      flowScope: 'resource',
+      resourceId: 7,
+      resourceName: 'Resource 7',
+    });
   });
 
-  it('keeps the recording alive under the resource id', async () => {
+  it.each([
+    ['get', '/resources/7/flow'],
+    ['put', '/resources/7/flow'],
+    ['get', '/resources/7/flow/logs'],
+    ['get', '/resources/7/flow/logs/recording'],
+    ['post', '/resources/7/flow/logs/recording/keep-alive'],
+    ['get', '/resources/7/flow/logs/live'],
+    ['get', '/resources/7/flows/1/logs'],
+    ['get', '/resources/7/flows/1/logs/live'],
+  ] as const)('no longer has %s %s', async (method, path) => {
     permissions.add('resources.update');
-    await send('post', '/resources/7/flow/logs/recording/keep-alive').expect(201);
-    expect(flowLogs.keepAlive).toHaveBeenCalledWith(7);
-  });
-
-  it('never starts or extends a recording when reading the status or the logs', async () => {
-    permissions.add('resources.update');
-    await send('get', '/resources/7/flow/logs/recording').expect(200);
-    await send('get', '/resources/7/flow/logs').expect(200);
-    expect(flowLogs.keepAlive).not.toHaveBeenCalled();
-  });
-
-  it.each(['post', 'delete'] as const)('no longer has the %s recording route', async (method) => {
-    permissions.add('resources.update');
-    await send(method, '/resources/7/flow/logs/recording').expect(404);
+    await send(method, path).expect(404);
   });
 });

@@ -5,7 +5,7 @@ import {
   ResourceFlowVariableScope,
   ResourceFlowVariableValueType,
 } from '@attraccess/application-models';
-import { FLOW_VARIABLE_STORE, FlowVariableStore } from '../flow-variable-store.port';
+import { FLOW_VARIABLE_STORE, FlowVariableOwner, FlowVariableStore } from '../flow-variable-store.port';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../../audit/recorder/audit-event';
 import { fitAuditTexts } from '../../../audit/policies/projection';
 import { REDACTED, isSecretKey, redactFlowData } from '../flow-audit';
@@ -23,6 +23,27 @@ function deepEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+/** Who changed a variable. A change a user makes in the editor has none. */
+export interface VariableChangeSource {
+  /** The resource the run acted on. */
+  resourceId: number | null;
+  /** The global flow whose node made the change; null for a resource flow (its "self" is its resource). */
+  globalFlowId: number | null;
+  /** The flow whose node made the change, of any kind. */
+  flowId: number | null;
+}
+
+/** A user's change of a variable: who made it, and which flow's editor it was made in. */
+export interface VariableAuditContext {
+  actor: AuditActor;
+  /** The resource whose editor was used; null in a global flow's editor. */
+  resourceId: number | null;
+  /** The flow whose editor was used; null for the resource-level routes. */
+  flow: { id: number; name: string } | null;
+}
+
+const NO_OWNER: FlowVariableOwner = { resourceId: null, flowId: null };
+
 @Injectable()
 export class ResourceFlowVariablesService {
   private readonly logger = new Logger(ResourceFlowVariablesService.name);
@@ -33,50 +54,61 @@ export class ResourceFlowVariablesService {
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
-  private resolveResourceId(scope: ResourceFlowVariableScope, resourceId: number | null): number | null {
-    return scope === ResourceFlowVariableScope.GLOBAL ? null : resourceId;
+  /** Keeps only the id the scope uses, so a global variable never carries an owner. */
+  private ownerOf(scope: ResourceFlowVariableScope, owner: FlowVariableOwner): FlowVariableOwner {
+    switch (scope) {
+      case ResourceFlowVariableScope.GLOBAL:
+        return NO_OWNER;
+      case ResourceFlowVariableScope.RESOURCE:
+        return { resourceId: owner.resourceId, flowId: null };
+      case ResourceFlowVariableScope.FLOW:
+        return { resourceId: null, flowId: owner.flowId };
+    }
   }
 
-  async get(scope: ResourceFlowVariableScope, resourceId: number | null, key: string): Promise<unknown> {
-    const ownerId = this.resolveResourceId(scope, resourceId);
-    const row = await this.store.find({ scope, resourceId: ownerId, key });
+  async get(scope: ResourceFlowVariableScope, owner: FlowVariableOwner, key: string): Promise<unknown> {
+    const row = await this.store.find({ scope, ...this.ownerOf(scope, owner), key });
     return row ? this.deserialize(row) : undefined;
   }
 
   async getMany(
     scope: ResourceFlowVariableScope,
-    resourceId: number | null,
+    owner: FlowVariableOwner,
     keys: string[],
   ): Promise<Record<string, unknown>> {
     if (keys.length === 0) return {};
-    const ownerId = this.resolveResourceId(scope, resourceId);
-    const rows = await this.store.findMany(scope, ownerId, keys);
+    const rows = await this.store.findMany(scope, this.ownerOf(scope, owner), keys);
     return Object.fromEntries(rows.map((r) => [r.key, this.deserialize(r)]));
   }
 
-  async getAll(
-    resourceId: number | null,
-  ): Promise<{ resource: Record<string, unknown>; global: Record<string, unknown> }> {
-    const rows = await this.store.findVisibleTo(resourceId);
-    const out = { resource: {} as Record<string, unknown>, global: {} as Record<string, unknown> };
+  /** The three scopes a node sees: its flow's, its run's resource's and the global ones. They never mix. */
+  async getAll(owner: FlowVariableOwner): Promise<{
+    flow: Record<string, unknown>;
+    resource: Record<string, unknown>;
+    global: Record<string, unknown>;
+  }> {
+    const rows = await this.store.findVisibleTo(owner);
+    const out = {
+      flow: {} as Record<string, unknown>,
+      resource: {} as Record<string, unknown>,
+      global: {} as Record<string, unknown>,
+    };
     for (const r of rows) {
-      const target = r.scope === ResourceFlowVariableScope.GLOBAL ? out.global : out.resource;
-      target[r.key] = this.deserialize(r);
+      out[r.scope][r.key] = this.deserialize(r);
     }
     return out;
   }
 
   async set(
     scope: ResourceFlowVariableScope,
-    resourceId: number | null,
+    owner: FlowVariableOwner,
     key: string,
     value: unknown,
-    sourceResourceId: number | null,
-    sourceFlowId: number | null = null,
-    actor?: AuditActor,
+    source: VariableChangeSource,
+    audit?: VariableAuditContext,
   ): Promise<void> {
-    const ownerId = this.resolveResourceId(scope, resourceId);
-    const existing = await this.store.find({ scope, resourceId: ownerId, key });
+    const ownerIds = this.ownerOf(scope, owner);
+    const existing = await this.store.find({ scope, ...ownerIds, key });
     const previousValue = existing ? this.deserialize(existing) : undefined;
 
     if (existing && deepEqual(previousValue, value)) {
@@ -84,40 +116,36 @@ export class ResourceFlowVariablesService {
     }
 
     const serialized = JSON.stringify(value);
-    const row = await this.store.save(
-      { scope, resourceId: ownerId, key },
-      serialized,
-      classifyValueType(value),
-      existing,
-    );
+    const row = await this.store.save({ scope, ...ownerIds, key }, serialized, classifyValueType(value), existing);
 
     this.eventEmitter.emit(
       ResourceFlowVariableChangedEvent.EVENT_NAME,
       new ResourceFlowVariableChangedEvent(
         scope,
-        ownerId,
+        ownerIds.resourceId,
         key,
         previousValue,
         value,
         row.updatedAt ?? new Date(),
-        sourceResourceId,
-        sourceFlowId,
+        source.resourceId,
+        source.globalFlowId,
+        ownerIds.flowId,
+        source.flowId,
       ),
     );
 
-    if (actor && resourceId !== null) {
-      await this.recordVariable('flow_variable.set', actor, resourceId, scope, key, row.valueType, {
+    if (audit) {
+      await this.recordVariable('flow_variable.set', audit, scope, key, row.valueType, {
         'before.value': existing ? previousValue : undefined,
         'after.value': value,
       });
     }
   }
 
-  /** Records a user's change of a variable. `resourceId` is the resource whose flow page was used. */
+  /** Records a user's change of a variable, about the resource or (in a global flow's editor) the flow. */
   private async recordVariable(
     action: 'flow_variable.set' | 'flow_variable.deleted',
-    actor: AuditActor,
-    resourceId: number,
+    { actor, resourceId, flow }: VariableAuditContext,
     scope: ResourceFlowVariableScope,
     key: string,
     valueType: ResourceFlowVariableValueType,
@@ -133,30 +161,40 @@ export class ResourceFlowVariablesService {
       domain: 'resource',
       action,
       actor,
-      subject: { type: 'resource', id: resourceId },
-      details: { scope, valueType, ...fitAuditTexts({ key, ...serialized }, { scope, valueType }) },
+      subject:
+        resourceId !== null || !flow ? { type: 'resource', id: resourceId as number } : { type: 'flow', id: flow.id },
+      details: {
+        scope,
+        valueType,
+        ...(flow ? { flowId: flow.id } : {}),
+        ...fitAuditTexts(
+          { key, ...(flow ? { flowName: flow.name } : {}), ...serialized },
+          { scope, valueType, ...(flow ? { flowId: flow.id } : {}) },
+        ),
+      },
     });
   }
 
   async delete(
     scope: ResourceFlowVariableScope,
-    resourceId: number | null,
+    owner: FlowVariableOwner,
     key: string,
-    actor?: AuditActor,
+    audit?: VariableAuditContext,
   ): Promise<void> {
-    const ownerId = this.resolveResourceId(scope, resourceId);
-    const existing = actor ? await this.store.find({ scope, resourceId: ownerId, key }) : null;
-    const deleted = await this.store.delete({ scope, resourceId: ownerId, key });
-    if (actor && existing && resourceId !== null && deleted) {
-      await this.recordVariable('flow_variable.deleted', actor, resourceId, scope, key, existing.valueType, {
+    const ownerIds = this.ownerOf(scope, owner);
+    const existing = audit ? await this.store.find({ scope, ...ownerIds, key }) : null;
+    const deleted = await this.store.delete({ scope, ...ownerIds, key });
+    if (audit && existing && deleted) {
+      await this.recordVariable('flow_variable.deleted', audit, scope, key, existing.valueType, {
         'before.value': this.deserialize(existing),
         'after.value': undefined,
       });
     }
   }
 
-  async listForResource(resourceId: number): Promise<FlowVariableRecord[]> {
-    return this.store.listForResource(resourceId);
+  /** Global variables, the resource's and the flow's (each when its owner is given). */
+  async list(owner: FlowVariableOwner): Promise<FlowVariableRecord[]> {
+    return this.store.list(owner);
   }
 
   parseValue(row: FlowVariableRecord): unknown {
@@ -167,7 +205,7 @@ export class ResourceFlowVariablesService {
     try {
       return JSON.parse(row.value);
     } catch {
-      this.logger.warn(`Variable ${row.scope}:${row.resourceId}:${row.key} stored as raw string`);
+      this.logger.warn(`Variable ${row.scope}:${row.resourceId ?? row.flowId ?? ''}:${row.key} stored as raw string`);
       return row.value;
     }
   }

@@ -36,6 +36,7 @@ import { ResourceMaintenance } from './resource.maintenance';
 import { ResourceFlowEdge } from './resourceFlowEdge';
 
 import { ResourceFlowNode } from './resourceFlowNode';
+import { Flow } from './flow.entity';
 
 import { ResourceFlowVariable } from './resourceFlowVariable';
 
@@ -326,6 +327,9 @@ export class Resource {
 
   @OneToMany(() => ResourceOperatingInterval, (interval) => interval.resource)
   operatingIntervals!: ResourceOperatingInterval[];
+
+  @OneToMany(() => Flow, (flow) => flow.resource)
+  flows!: Flow[];
 
   @OneToMany(() => ResourceFlowNode, (node) => node.resource)
   flowNodes!: ResourceFlowNode[];

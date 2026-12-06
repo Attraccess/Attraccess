@@ -189,7 +189,7 @@ describe('HttpMetricsInterceptor', () => {
   });
 
   it('skips SSE requests to avoid recording connection lifetime as HTTP latency', (done) => {
-    const { context } = createHttpContext('GET', '/api/resources/1/flow/logs/live', 200, {
+    const { context } = createHttpContext('GET', '/api/resources/1/flows/2/logs/live', 200, {
       accept: 'text/event-stream',
     });
     const handle = jest.fn(() => of('sse-event'));

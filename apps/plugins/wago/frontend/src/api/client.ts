@@ -108,7 +108,7 @@ export interface ConfigurationImpact {
   references: Array<{
     resourceId: number | null;
     flowId: number | null;
-    /** Name of the global flow; null for resource flows or when it could not be loaded. */
+    /** Name of the flow; null when it could not be loaded. */
     flowName?: string | null;
     nodeId: string;
     nodeType: string;

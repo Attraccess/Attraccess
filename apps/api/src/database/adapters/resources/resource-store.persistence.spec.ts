@@ -2,6 +2,7 @@ import { closeTestDataSource, createTestDataSource } from '../../../test-utils/t
 import type { DataSource } from 'typeorm';
 import {
   DashboardPin,
+  Flow,
   Resource,
   ResourceGroup,
   ResourceIntroducer,
@@ -149,6 +150,31 @@ describe('TypeOrmResourceStore on real PostgreSQL', () => {
     expect((await pins.find({ order: { position: 'ASC' } })).map(({ itemId }) => itemId)).toEqual([
       String(mill.id),
       '/projects',
+    ]);
+  });
+
+  it('switches off the flows of a resource it soft-deletes, and only those', async () => {
+    const laser = await store.create(base('Laser'));
+    const mill = await store.create(base('Mill'));
+    const flows = source.getRepository(Flow);
+    await flows.insert([
+      { name: 'Main flow', scope: 'resource', resourceId: laser.id, enabled: true },
+      { name: 'Main flow', scope: 'resource', resourceId: mill.id, enabled: true },
+      { name: 'Global', scope: 'global', enabled: true },
+    ]);
+
+    await store.softDelete(laser.id);
+
+    expect(
+      (await flows.find({ order: { id: 'ASC' } })).map(({ resourceId, scope, enabled }) => [
+        resourceId,
+        scope,
+        enabled,
+      ]),
+    ).toEqual([
+      [laser.id, 'resource', false],
+      [mill.id, 'resource', true],
+      [null, 'global', true],
     ]);
   });
 

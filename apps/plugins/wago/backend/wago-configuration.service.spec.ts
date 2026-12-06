@@ -111,7 +111,14 @@ describe('configuration editor service boundaries', () => {
     await service.publishDraft(1);
     const original = { ...(await revisions.at(0)) };
     flowQuery.getMany.mockResolvedValue([
-      { id: 'command-1', resourceId: 2, type: 'plugin.wago.command', data: { controllerId: 1, channelId: 'output' } },
+      {
+        id: 'command-1',
+        resourceId: 2,
+        flowId: 5,
+        flow: { name: 'Main flow' },
+        type: 'plugin.wago.command',
+        data: { controllerId: 1, channelId: 'output' },
+      },
     ]);
     const changed = { ...snapshot, logicalChannels: [] };
     await service.saveDraft(1, changed);
@@ -119,7 +126,7 @@ describe('configuration editor service boundaries', () => {
       expect.objectContaining({
         channelId: 'output',
         references: [
-          { nodeId: 'command-1', resourceId: 2, flowId: null, flowName: null, nodeType: 'plugin.wago.command' },
+          { nodeId: 'command-1', resourceId: 2, flowId: 5, flowName: null, nodeType: 'plugin.wago.command' },
         ],
       }),
     ]);

@@ -207,7 +207,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         await siblingCompletion;
       });
       const rejected = jest.fn();
-      scope.flowLogs.keepAlive(1);
+      scope.flowLogs.keepAlive({ resourceId: 1 });
       const completion = scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {}).catch((error) => {
         rejected(error);
         return error;
@@ -217,7 +217,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
 
       try {
         expect(rejected).not.toHaveBeenCalled();
-        expect(scope.flowLogs.getLogs(1).logs.some((log) => log.type === 'flow.completed')).toBe(false);
+        expect(scope.flowLogs.getLogs({ resourceId: 1 }).logs.some((log) => log.type === 'flow.completed')).toBe(false);
       } finally {
         releaseSibling();
       }
@@ -225,7 +225,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
       expect(await completion).toMatchObject({ message: 'First branch failed' });
       expect(rejected).toHaveBeenCalledTimes(1);
       expect(scope.mqttClientService.publish).toHaveBeenCalledTimes(2);
-      expect(scope.flowLogs.getLogs(1).logs.some((log) => log.type === 'flow.completed')).toBe(true);
+      expect(scope.flowLogs.getLogs({ resourceId: 1 }).logs.some((log) => log.type === 'flow.completed')).toBe(true);
     },
   );
 

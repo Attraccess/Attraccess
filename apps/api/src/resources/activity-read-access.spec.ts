@@ -42,6 +42,7 @@ import { RESOURCE_STORE } from './resource-store.port';
 import { ResourceLiveTopicsProvider } from './resource-live-topics.provider';
 import { LiveTopicsService } from '../live-updates/live-topics.service';
 import { FlowLogRecorderService } from './flows/logs/flow-log-recorder.service';
+import { ResourceFlowsService } from './flows/resource-flows.service';
 import { SettingsService } from '../settings/settings.service';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
 
@@ -228,6 +229,7 @@ describe('reads of equipment activity and access lists (ATT-1149)', () => {
         },
         { provide: LiveTopicsService, useValue: { register: jest.fn() } },
         { provide: FlowLogRecorderService, useValue: {} },
+        { provide: ResourceFlowsService, useValue: {} },
         { provide: PreStartService, useValue: { gateHttp: jest.fn() } },
         { provide: SessionEndNotifier, useValue: { applyDefault: jest.fn() } },
         { provide: SessionEndMaintenanceRequests, useValue: { fileAfterEnd: jest.fn() } },

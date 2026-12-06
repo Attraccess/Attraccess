@@ -21,10 +21,24 @@ interface Props {
   mode: EditorMode;
   initial?: VariableFormValues;
   isSaving: boolean;
+  /** The scopes the flow can use; a global flow has no resource scope. */
+  scopes?: ResourceFlowVariableScope[];
+  /** `scope:key` of the variables that exist: a new variable must not silently replace one of them. */
+  takenKeys?: ReadonlySet<string>;
   onCancel: () => void;
   onSubmit: (values: VariableFormValues) => void;
 }
 
+const DEFAULT_SCOPES = [
+  ResourceFlowVariableScope.FLOW,
+  ResourceFlowVariableScope.RESOURCE,
+  ResourceFlowVariableScope.GLOBAL,
+];
+const SCOPE_LABEL_KEYS = {
+  flow: 'editor.scopeFlow',
+  resource: 'editor.scopeResource',
+  global: 'editor.scopeGlobal',
+} as const;
 const ALL_TYPES: ValueType[] = ['string', 'number', 'boolean', 'object', 'array', 'null'];
 
 function defaultForType(type: ValueType): unknown {
@@ -46,11 +60,12 @@ function stringifyJson(value: unknown): string {
 
 export function VariableEditor(props: Props) {
   const { mode, initial, isSaving, onCancel, onSubmit } = props;
+  const scopes = props.scopes ?? DEFAULT_SCOPES;
   const { t } = useTranslations({ en, de });
   const isEdit = mode.mode === 'edit';
 
   const [scope, setScope] = useState<ResourceFlowVariableScope>(
-    initial?.scope ?? (isEdit ? mode.scope : ResourceFlowVariableScope.RESOURCE),
+    initial?.scope ?? (isEdit ? mode.scope : ResourceFlowVariableScope.FLOW),
   );
   const [key, setKey] = useState(initial?.key ?? '');
   const [valueType, setValueType] = useState<ValueType>(initial?.valueType ?? 'string');
@@ -82,6 +97,10 @@ export function VariableEditor(props: Props) {
     const trimmedKey = key.trim();
     if (!trimmedKey) {
       setError(t('editor.errors.keyRequired'));
+      return;
+    }
+    if (!isEdit && props.takenKeys?.has(`${scope}:${trimmedKey}`)) {
+      setError(t('editor.errors.keyTaken'));
       return;
     }
 
@@ -118,7 +137,7 @@ export function VariableEditor(props: Props) {
 
     setError(null);
     onSubmit({ scope, key: trimmedKey, valueType, value: parsed });
-  }, [key, valueType, stringValue, numberValue, boolValue, jsonValue, scope, onSubmit, t]);
+  }, [key, valueType, stringValue, numberValue, boolValue, jsonValue, scope, isEdit, props.takenKeys, onSubmit, t]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -129,11 +148,10 @@ export function VariableEditor(props: Props) {
         value={scope}
         onChange={(v) => setScope(v as ResourceFlowVariableScope)}
         isDisabled={isEdit}
-        items={[
-          { key: ResourceFlowVariableScope.RESOURCE, label: t('editor.scopeResource') },
-          { key: ResourceFlowVariableScope.GLOBAL, label: t('editor.scopeGlobal') },
-        ]}
+        items={scopes.map((option) => ({ key: option, label: t(SCOPE_LABEL_KEYS[option]) }))}
       />
+
+      {scope === ResourceFlowVariableScope.FLOW && <p className="text-sm text-default-500">{t('editor.scopeHint')}</p>}
 
       <TextField value={key} onChange={setKey} isDisabled={isEdit}>
         <Label>{t('editor.key')}</Label>

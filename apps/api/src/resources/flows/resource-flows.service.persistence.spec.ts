@@ -1,3 +1,4 @@
+import { GLOBAL_FLOWS, flowsOfResource } from './named-flows.service';
 import { BadRequestException } from '@nestjs/common';
 import {
   openFlowCanvasDatabase,
@@ -5,7 +6,13 @@ import {
   testActor,
 } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
 
-// Several real SQLite schema syncs; coverage runs on loaded CI machines exceed Jest's 5 s default.
+// Several real database setups; coverage runs on loaded CI machines exceed Jest's 5 s default.
+const saveCanvasOfResourceFlow = (
+  db: Awaited<ReturnType<typeof openFlowCanvasDatabase>>,
+  canvas: ReturnType<typeof startToHttpCanvas>,
+  actor: Parameters<typeof db.namedFlows.saveCanvas>[3],
+) => db.namedFlows.saveCanvas(flowsOfResource(db.resource.id), db.resourceFlow.id, canvas, actor);
+
 describe('saving a resource flow with ids owned by another flow', () => {
   jest.setTimeout(30_000);
   let db: Awaited<ReturnType<typeof openFlowCanvasDatabase>>;
@@ -15,12 +22,12 @@ describe('saving a resource flow with ids owned by another flow', () => {
   afterEach(() => db.source.destroy());
 
   it('rejects ids of a global flow with 400 naming them and leaves both flows untouched', async () => {
-    await db.globalFlows.saveCanvas(db.flow.id, startToHttpCanvas('g'), testActor);
-    await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
+    await db.namedFlows.saveCanvas(GLOBAL_FLOWS, db.flow.id, startToHttpCanvas('g'), testActor);
+    await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
     db.audit.record.mockClear();
 
-    const saving = db.resourceFlows.saveResourceFlow(
-      db.resource.id,
+    const saving = saveCanvasOfResourceFlow(
+      db,
       {
         nodes: [...startToHttpCanvas('g').nodes, ...startToHttpCanvas('r2').nodes],
         edges: startToHttpCanvas('g').edges,
@@ -43,40 +50,62 @@ describe('saving a resource flow with ids owned by another flow', () => {
       { id: 'g-http', resourceId: null, flowId: db.flow.id },
       { id: 'g-start', resourceId: null, flowId: db.flow.id },
       // The failed save rolled back: the resource's own flow is still there.
-      { id: 'r-http', resourceId: db.resource.id, flowId: null },
-      { id: 'r-start', resourceId: db.resource.id, flowId: null },
+      { id: 'r-http', resourceId: db.resource.id, flowId: db.resourceFlow.id },
+      { id: 'r-start', resourceId: db.resource.id, flowId: db.resourceFlow.id },
     ]);
     expect(await db.edges.findOneByOrFail({ id: 'g-edge' })).toMatchObject({ flowId: db.flow.id, resourceId: null });
   });
 
   it('saves its own ids again', async () => {
-    await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
-    await expect(
-      db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor),
-    ).resolves.toMatchObject({
+    await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
+    await expect(saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor)).resolves.toMatchObject({
       nodes: [{ id: 'r-start' }, { id: 'r-http' }],
     });
     expect(await db.nodes.count({ where: { resourceId: db.resource.id } })).toBe(2);
   });
 
   it('returns saved nodes and edges as plain records without the resource relation', async () => {
-    const saved = await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
-    expect(saved.nodes[0]).toMatchObject({ id: 'r-start', resourceId: db.resource.id, flowId: null });
+    const saved = await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
+    expect(saved.nodes[0]).toMatchObject({ id: 'r-start', resourceId: db.resource.id, flowId: db.resourceFlow.id });
     expect(saved.nodes[0]).not.toHaveProperty('resource');
-    expect(saved.edges[0]).toMatchObject({ id: 'r-edge', resourceId: db.resource.id, flowId: null });
+    expect(saved.edges[0]).toMatchObject({ id: 'r-edge', resourceId: db.resource.id, flowId: db.resourceFlow.id });
     expect(saved.edges[0]).not.toHaveProperty('resource');
   });
 
   it('keeps the previous canvas when persisting the new one fails after the old rows were deleted', async () => {
-    await db.resourceFlows.saveResourceFlow(db.resource.id, startToHttpCanvas('r'), testActor);
+    await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
     // The audit row is written after the canvas rows, inside the same unit of work.
     db.audit.record.mockRejectedValueOnce(new Error('database rejected write'));
 
-    await expect(
-      db.resourceFlows.saveResourceFlow(db.resource.id, { nodes: [], edges: [] }, testActor),
-    ).rejects.toThrow('database rejected write');
+    await expect(saveCanvasOfResourceFlow(db, { nodes: [], edges: [] }, testActor)).rejects.toThrow(
+      'database rejected write',
+    );
 
     expect(await db.nodes.count({ where: { resourceId: db.resource.id } })).toBe(2);
     expect(await db.edges.count({ where: { resourceId: db.resource.id } })).toBe(1);
+  });
+
+  it('rejects ids of another flow of the same resource', async () => {
+    const owner = flowsOfResource(db.resource.id);
+    const second = await db.namedFlows.create(owner, { name: 'Second' }, testActor);
+    await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
+
+    await expect(db.namedFlows.saveCanvas(owner, second.id, startToHttpCanvas('r'), testActor)).rejects.toMatchObject({
+      response: { statusCode: 400, edgeIds: ['r-edge'] },
+    });
+    expect(await db.nodes.count({ where: { flowId: second.id } })).toBe(0);
+    expect(await db.nodes.count({ where: { flowId: db.resourceFlow.id } })).toBe(2);
+  });
+
+  it('deletes a flow with its canvas and keeps the other flows', async () => {
+    const owner = flowsOfResource(db.resource.id);
+    const second = await db.namedFlows.create(owner, { name: 'Second' }, testActor);
+    await saveCanvasOfResourceFlow(db, startToHttpCanvas('r'), testActor);
+    await db.namedFlows.saveCanvas(owner, second.id, startToHttpCanvas('s'), testActor);
+
+    await db.namedFlows.delete(owner, second.id, testActor);
+
+    expect((await db.nodes.find()).map((node) => node.flowId)).toEqual([db.resourceFlow.id, db.resourceFlow.id]);
+    expect(await db.edges.count()).toBe(1);
   });
 });

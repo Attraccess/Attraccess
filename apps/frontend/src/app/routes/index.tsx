@@ -35,7 +35,7 @@ import { ProjectsListPage } from '../projects/index';
 import { ResourceGroupEditPage } from '../resource-groups/index';
 import { ResourceOverview } from '../resourceOverview/index';
 import { ResourceDiagnosticsTab } from '../resources/details/diagnostics/ResourceDiagnosticsTab';
-import FlowsPage from '../resources/details/flows/index';
+import { resourceFlowsRoutes } from '../resources/details/flows/pages/resourceFlowsRoutes';
 import { GlobalFlowEditorPage } from '../global-flows/GlobalFlowEditorPage';
 import { GlobalFlowsListPage } from '../global-flows/GlobalFlowsListPage';
 import { LegacyFormEditorRedirect, ResourceFormsTab } from '../resources/details/forms/index';
@@ -208,15 +208,7 @@ const coreRoutes: RouteConfig[] = [
     ),
     authRequired: 'resources.update',
   },
-  {
-    path: '/resources/:id/flows',
-    element: (
-      <ResourceSettingsSection topic="flows">
-        <FlowsPage />
-      </ResourceSettingsSection>
-    ),
-    authRequired: 'resources.update',
-  },
+  ...resourceFlowsRoutes,
   {
     path: '/resources/:id/forms',
     element: (

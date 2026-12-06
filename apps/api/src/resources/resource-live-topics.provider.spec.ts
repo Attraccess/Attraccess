@@ -5,6 +5,7 @@ import { ResourceLiveTopicsProvider } from './resource-live-topics.provider';
 import { LiveTopicsService } from '../live-updates/live-topics.service';
 import { ResourceEventsService } from './sse/resource-events.service';
 import { FlowLogRecorderService } from './flows/logs/flow-log-recorder.service';
+import { ResourceFlowsService } from './flows/resource-flows.service';
 import { ResourceActivityVisibilityService } from './usage/authorization/resource-activity-visibility.service';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
 
@@ -25,11 +26,13 @@ function setup(hiddenIds: number[] = []) {
     ),
     followVisible: jest.fn((stream: unknown) => stream),
   };
+  const flows = { flowNames: jest.fn(async () => new Map([[8, 'Main flow']])) };
   const provider = new ResourceLiveTopicsProvider(
     registry,
     resources as never,
     events as unknown as ResourceEventsService,
     logs as unknown as FlowLogRecorderService,
+    flows as unknown as ResourceFlowsService,
     visibility as unknown as ResourceActivityVisibilityService,
     listVisibility as unknown as ResourceListVisibilityService,
   );
@@ -86,9 +89,9 @@ describe('resource live topic provider', () => {
     const source = await registry.source({ topic: 'flow-logs', resourceId: 1 }, user);
     expect(logs.subjectFor).not.toHaveBeenCalled();
     const observer = source.subscribe();
-    expect(logs.subjectFor).toHaveBeenCalledWith(1);
+    expect(logs.subjectFor).toHaveBeenCalledWith({ resourceId: 1 });
     observer.unsubscribe();
-    expect(logs.releaseSubject).toHaveBeenCalledWith(1);
+    expect(logs.releaseSubject).toHaveBeenCalledWith({ resourceId: 1 });
   });
 
   it('refuses a subscription to a machine the viewer may not see, like a machine that does not exist', async () => {

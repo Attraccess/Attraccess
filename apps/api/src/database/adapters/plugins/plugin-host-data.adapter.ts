@@ -276,16 +276,14 @@ class FlowDirectory implements PluginFlowDirectory {
     }
     if (query.resourceId !== undefined)
       builder.andWhere('node.resourceId = :resourceId', { resourceId: query.resourceId });
-    // NULL owner columns must be matched explicitly: `<>` skips them.
+    // Global-flow nodes have no resource, and `<>` skips NULL, so they are matched explicitly.
     if (query.excludeResourceId !== undefined) {
       builder.andWhere('(node.resourceId IS NULL OR node.resourceId <> :excludeResourceId)', {
         excludeResourceId: query.excludeResourceId,
       });
     }
     if (query.excludeFlowId !== undefined) {
-      builder.andWhere('(node.flowId IS NULL OR node.flowId <> :excludeFlowId)', {
-        excludeFlowId: query.excludeFlowId,
-      });
+      builder.andWhere('node.flowId <> :excludeFlowId', { excludeFlowId: query.excludeFlowId });
     }
     applyDataConditions(builder, query);
     if (query.orderById) builder.orderBy('node.id', 'ASC');

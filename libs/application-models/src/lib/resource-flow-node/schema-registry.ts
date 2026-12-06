@@ -27,6 +27,7 @@ import {
   GetVariablesNodeDataSchema,
   VariableChangedNodeDataSchema,
 } from './variable-schemas';
+import { LinkInNodeDataSchema, LinkOutNodeDataSchema } from './link-schemas';
 import { ResourceHealthHeartbeatNodeDataSchema, ResourceHealthSetNodeDataSchema } from './health-schemas';
 import {
   CompanionLockNodeDataSchema,
@@ -70,6 +71,8 @@ const nodeDataSchemas = {
   [ResourceFlowNodeType.PROCESSING_SET_VARIABLES]: SetVariablesNodeDataSchema,
   [ResourceFlowNodeType.PROCESSING_GET_VARIABLES]: GetVariablesNodeDataSchema,
   [ResourceFlowNodeType.INPUT_VARIABLE_CHANGED]: VariableChangedNodeDataSchema,
+  [ResourceFlowNodeType.LINK_IN]: LinkInNodeDataSchema,
+  [ResourceFlowNodeType.LINK_OUT]: LinkOutNodeDataSchema,
   [ResourceFlowNodeType.INPUT_RESOURCE_HEALTH_CHANGED]: NodeWithoutDataSchema,
   [ResourceFlowNodeType.INPUT_RESOURCE_MAINTENANCE_CREATED]: NodeWithoutDataSchema,
   [ResourceFlowNodeType.INPUT_RESOURCE_MAINTENANCE_FINISHED]: NodeWithoutDataSchema,

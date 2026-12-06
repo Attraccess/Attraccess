@@ -2,12 +2,14 @@ import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { LiveSubscription, liveSubscriptionKey } from '@attraccess/shared';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { defer } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { concatMap, finalize } from 'rxjs/operators';
 import { RESOURCE_STORE, type ResourceStore } from './resource-store.port';
 import { LiveTopicProvider } from '../live-updates/live-topic-provider';
 import { LiveTopicsService } from '../live-updates/live-topics.service';
 import { ResourceEventsService } from './sse/resource-events.service';
 import { FlowLogRecorderService } from './flows/logs/flow-log-recorder.service';
+import { liveFlowNames, withFlowName } from './flows/logs/flow-log-query';
+import { ResourceFlowsService } from './flows/resource-flows.service';
 import { ResourceActivityVisibilityService } from './usage/authorization/resource-activity-visibility.service';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
 
@@ -23,6 +25,7 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
     @Inject(RESOURCE_STORE) private readonly resources: ResourceStore,
     private readonly resourceEvents: ResourceEventsService,
     private readonly flowLogs: FlowLogRecorderService,
+    private readonly flows: ResourceFlowsService,
     private readonly activityVisibility: ResourceActivityVisibilityService,
     private readonly listVisibility: ResourceListVisibilityService,
   ) {}
@@ -36,7 +39,7 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
     user: AuthenticatedUser,
   ): Promise<ReadonlyMap<string, string>> {
     // Both resource topics share one lookup per set/renewal, even for overlapping IDs.
-    const ids = [...new Set(subscriptions.map((subscription) => subscription.resourceId))];
+    const ids = [...new Set(subscriptions.map((subscription) => subscription.resourceId as number))];
     // A machine the viewer may not see is answered like one that does not exist (ATT-843).
     const existingIds = new Set(await this.listVisibility.filterVisible(user, await this.resources.existingIds(ids)));
     const rejected = new Map<string, string>();
@@ -70,8 +73,14 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
       return this.activityVisibility.viewLiveStream(visible, user, resourceId);
     }
     if (subscription.topic === 'flow-logs') {
-      return defer(() => this.flowLogs.subjectFor(subscription.resourceId).asObservable()).pipe(
-        finalize(() => this.flowLogs.releaseSubject(subscription.resourceId)),
+      const owner = { resourceId: subscription.resourceId };
+      const namesFor = liveFlowNames(() => this.flows.flowNames(subscription.resourceId));
+      return defer(() => this.flowLogs.subjectFor(owner).asObservable()).pipe(
+        concatMap(async (event) => {
+          if ('keepalive' in event.data) return event;
+          return { data: withFlowName(event.data, await namesFor(event.data.flowId)) };
+        }),
+        finalize(() => this.flowLogs.releaseSubject(owner)),
       );
     }
     throw new Error('Unsupported resource topic');

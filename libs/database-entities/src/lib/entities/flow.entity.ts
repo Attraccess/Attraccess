@@ -1,17 +1,34 @@
-import { Entity, Column, CreateDateColumn, OneToMany, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
+import {
+  Check,
+  Entity,
+  Column,
+  CreateDateColumn,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
 import { ApiProperty } from '@nestjs/swagger';
 import { ResourceFlowNode } from './resourceFlowNode';
 import { ResourceFlowEdge } from './resourceFlowEdge';
+import { Resource } from './resource.entity';
 
 import type { FlowScope } from '@attraccess/application-models';
 
 export type { FlowScope };
 
 /**
- * A named flow that is not tied to one resource. Its nodes and edges point here through `flowId`
- * (with `resourceId` NULL); resource flows keep using `resourceId` alone.
+ * A named flow: one of a resource's flows (`scope` resource, `resourceId` set) or a global flow (`scope` global,
+ * `resourceId` NULL). Its nodes and edges point here through `flowId` and carry a copy of `resourceId`.
  */
 @Entity()
+@Index('IDX_flow_resource', ['resourceId'])
+@Check(
+  'CHK_flow_owner',
+  `("scope" = 'resource' AND "resourceId" IS NOT NULL) OR ("scope" = 'global' AND "resourceId" IS NULL)`,
+)
 export class Flow {
   @PrimaryGeneratedColumn()
   @ApiProperty({ description: 'The unique identifier of the flow', example: 1 })
@@ -32,6 +49,18 @@ export class Flow {
   @Column({ type: 'varchar', default: 'global' })
   @ApiProperty({ description: 'The kind of flow', enum: ['resource', 'global'], example: 'global' })
   scope!: FlowScope;
+
+  @Column({ type: 'integer', nullable: true })
+  @ApiProperty({
+    description: 'The resource a resource flow belongs to; null for global flows',
+    nullable: true,
+    type: Number,
+  })
+  resourceId!: number | null;
+
+  @ManyToOne(() => Resource, (resource) => resource.flows, { onDelete: 'CASCADE', nullable: true })
+  @JoinColumn({ name: 'resourceId', foreignKeyConstraintName: 'FK_flow_resource' })
+  resource!: Resource | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({ type: String, format: 'date-time' })

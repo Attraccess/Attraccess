@@ -105,6 +105,8 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.INPUT_RESOURCE_MAINTENANCE_REQUEST_CREATED]: { outputs: ['output'] },
   [ResourceFlowNodeType.PROCESSING_SET_VARIABLES]: { inputs: ['input'], outputs: ['output'] },
   [ResourceFlowNodeType.PROCESSING_GET_VARIABLES]: { inputs: ['input'], outputs: ['output'] },
+  [ResourceFlowNodeType.LINK_IN]: { outputs: ['output'] },
+  [ResourceFlowNodeType.LINK_OUT]: { inputs: ['input'] },
   [ResourceFlowNodeType.OUTPUT_COMPANION_LOCK_PC]: {
     inputs: ['input'],
     outputs: ['output'],

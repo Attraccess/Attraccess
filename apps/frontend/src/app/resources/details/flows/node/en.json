@@ -331,6 +331,7 @@
                 "scope": {
                   "label": "Scope",
                   "enum": {
+                    "flow": "Flow",
                     "resource": "Resource",
                     "global": "Global"
                   }
@@ -340,10 +341,77 @@
             "source": {
               "label": "Trigger source",
               "enum": {
-                "any": "Any change (including this resource)",
-                "exclude-self": "Only changes from other resources"
+                "any": "Any change (including this flow and resource)",
+                "exclude-self": "Skip changes made by this flow or resource"
               }
             }
+          }
+        }
+      }
+    },
+    "link": {
+      "in": {
+        "title": "Receive from flow",
+        "description": "Entry point for runs sent here by a \"Send to flow\" node. It never starts a run by itself. Names need not be unique: every receiver with the name runs.",
+        "outputs": {
+          "output": "Output"
+        },
+        "preview": {
+          "name": "Name"
+        },
+        "config": {
+          "name": {
+            "label": "Name",
+            "helpText": "Senders pick this receiver, or find it by this name."
+          }
+        }
+      },
+      "out": {
+        "title": "Send to flow",
+        "description": "Continues the run at one or more receivers in other flows, with a copy of the payload. The run fails if a target flow is switched off.",
+        "inputs": {
+          "input": "Input"
+        },
+        "preview": {
+          "targets": "Sends to",
+          "byName": "Receivers named",
+          "none": "No target chosen"
+        },
+        "editor": {
+          "noTargets": "No receiver chosen yet.",
+          "add": "Add receiver…",
+          "remove": "Remove receiver",
+          "unknownReceiver": "Receiver not found",
+          "loadingReceiver": "Loading receiver…",
+          "receiverNotLoaded": "Receiver not loaded",
+          "loadFailed": "The receivers could not be loaded, so this node cannot check its targets.",
+          "retry": "Try again",
+          "noReceivers": "There is no receiver to send to yet. Add a \"Receive from flow\" node to the target flow and save that flow first.",
+          "goToFlow": "Open flow \"{{flow}}\" in a new tab",
+          "groups": {
+            "thisResource": "This resource",
+            "global": "Global flows",
+            "resources": "Resources"
+          },
+          "warnings": {
+            "dangling": "This receiver no longer exists. A run that reaches this node fails.",
+            "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this node fails."
+          }
+        },
+        "config": {
+          "mode": {
+            "label": "Targets",
+            "enum": {
+              "fixed": "Chosen receivers",
+              "byName": "By name"
+            }
+          },
+          "targets": {
+            "label": "Receivers"
+          },
+          "name": {
+            "label": "Receiver name",
+            "helpText": "Sends to every receiver with this name in the flows of the resource this run is for. If there is none, the run only logs a warning."
           }
         }
       }
@@ -510,14 +578,15 @@
                 },
                 "value": {
                   "label": "Value template",
-                  "helpText": "Handlebars template. Reference payload as \\{{path.to.field}} and existing variables as \\{{variables.KEY}}. Use \\{{json payload}} to serialize an object or array as JSON. Plain text without \\{{ }} is stored as-is.",
+                  "helpText": "Handlebars template. Reference payload as \\{{path.to.field}} and existing variables as \\{{variables.flow.KEY}}, \\{{variables.resource.KEY}} or \\{{variables.global.KEY}}. Use \\{{json payload}} to serialize an object or array as JSON. Plain text without \\{{ }} is stored as-is.",
                   "docsUrl": "https://handlebarsjs.com/guide/expressions.html",
                   "docsLabel": "Handlebars syntax reference"
                 },
                 "scope": {
                   "label": "Scope",
-                  "helpText": "Resource: only this resource sees the value. Global: shared across all resources.",
+                  "helpText": "Flow: only this flow sees the value (read it with \\{{variables.flow.KEY}}). Resource: only this resource sees the value. Global: shared across all resources.",
                   "enum": {
+                    "flow": "Flow",
                     "resource": "Resource",
                     "global": "Global"
                   }
@@ -550,8 +619,9 @@
                 },
                 "scope": {
                   "label": "Scope",
-                  "helpText": "Resource: only variables stored on this resource. Global: shared across all resources.",
+                  "helpText": "Flow: only variables of this flow. Resource: only variables stored on this resource. Global: shared across all resources.",
                   "enum": {
+                    "flow": "Flow",
                     "resource": "Resource",
                     "global": "Global"
                   }

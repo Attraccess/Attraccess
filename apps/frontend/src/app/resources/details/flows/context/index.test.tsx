@@ -44,7 +44,7 @@ function Canvas() {
 
 function show() {
   return render(
-    <FlowProvider owner={{ kind: 'resource', resourceId: 7 }}>
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
       <Canvas />
     </FlowProvider>,
   );
@@ -69,7 +69,7 @@ it('keeps every node type component identical across validation errors, node cha
   act(() => context.setNodes([{ id: 'one', type: 'trigger', position: { x: 0, y: 0 }, data: {} }]));
   act(() => context.setEdges([{ id: 'edge', source: 'one', target: 'one' }]));
   view.rerender(
-    <FlowProvider owner={{ kind: 'resource', resourceId: 7 }}>
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
       <Canvas />
     </FlowProvider>,
   );
@@ -84,7 +84,7 @@ it('keeps every node type component identical across validation errors, node cha
     { type: 'trigger', label: 'Trigger (new)' },
   ];
   view.rerender(
-    <FlowProvider owner={{ kind: 'resource', resourceId: 7 }}>
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
       <Canvas />
     </FlowProvider>,
   );
@@ -101,7 +101,7 @@ it('gives React Flow no reason to warn about new node types (#002) or unknown on
   vi.stubEnv('NODE_ENV', 'development');
   const onError = vi.fn();
   const flow = () => (
-    <FlowProvider owner={{ kind: 'resource', resourceId: 7 }}>
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
       <RealCanvas onError={onError} />
     </FlowProvider>
   );

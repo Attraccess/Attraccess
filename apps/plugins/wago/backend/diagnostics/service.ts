@@ -74,12 +74,12 @@ export function own<T>(values: Record<string, T>, key: string): T | undefined {
   return Object.prototype.hasOwnProperty.call(values, key) ? values[key] : undefined;
 }
 
-/** A resource flow is owned by its resource, a global flow by itself. */
+/** Commands conflict between flows, also between two flows of one resource. */
 function referenceOwner(node: { resourceId: number | null; flowId?: number | null }): string {
   return node.flowId != null ? `flow ${node.flowId}` : `resource ${node.resourceId}`;
 }
 
-/** A host flow node in the shape the reference diagnostics read: the global flow's name rides along as `flow`. */
+/** A host flow node in the shape the reference diagnostics read: the flow's name rides along as `flow`. */
 type DiagnosticNode = PluginFlowNodeReference & { flow: { name: string } | null };
 
 const withFlow = (node: PluginFlowNodeReference): DiagnosticNode => ({
@@ -92,7 +92,7 @@ export function diagnosticReferences(
     id: string;
     resourceId: number | null;
     flowId?: number | null;
-    /** The joined global flow, for its name. */
+    /** The joined flow, for its name. */
     flow?: { name: string } | null;
     type: string;
     data: Record<string, unknown>;
@@ -116,8 +116,24 @@ export function diagnosticReferences(
     const conflictResourceIds = [
       ...new Set(conflicting.map((other) => other.resourceId).filter((id): id is number => id != null)),
     ];
+    // A global-flow node has no resource; every other conflict is a flow of a resource.
     const conflictFlowIds = [
-      ...new Set(conflicting.map((other) => other.flowId).filter((id): id is number => id != null)),
+      ...new Set(
+        conflicting
+          .filter((other) => other.resourceId == null)
+          .map((other) => other.flowId)
+          .filter((id): id is number => id != null),
+      ),
+    ];
+    const conflictResourceFlows = [
+      ...new Map(
+        conflicting
+          .filter((other) => other.resourceId != null)
+          .map((other) => [
+            `${other.resourceId}:${other.flowId}`,
+            { resourceId: other.resourceId as number, flowId: other.flowId ?? null },
+          ]),
+      ).values(),
     ];
     return {
       nodeId: node.id,
@@ -126,16 +142,18 @@ export function diagnosticReferences(
       flowName: flowId !== null ? (node.flow?.name ?? null) : null,
       channelId,
       control,
-      href:
-        flowId !== null
-          ? `/devices/flows/${flowId}?node=${encodeURIComponent(node.id)}`
-          : `/resources/${node.resourceId}/flows?node=${encodeURIComponent(node.id)}`,
+      href: `${
+        node.resourceId == null
+          ? `/devices/flows/${flowId}`
+          : `/resources/${node.resourceId}/flows${flowId === null ? '' : `/${flowId}`}`
+      }?node=${encodeURIComponent(node.id)}`,
       // A command node is invalid exactly when its execution would be refused (same rule as the command handler).
       invalid: control
         ? commandActionError(channelsById.get(channelId), node.data.action) !== null
         : !channelsById.has(channelId),
       conflict: conflicting.length > 0,
       conflictResourceIds,
+      conflictResourceFlows,
       conflictFlowIds,
     };
   });
@@ -397,12 +415,14 @@ export class WagoDiagnosticsService {
           [...controllerNodes, ...(conflictNodesByControllerId.get(controllerId) ?? [])],
           appliedSnapshot?.logicalChannels ?? [],
         )
-          .filter((reference) => reference.flowId === null && reference.resourceId === resourceId)
+          .filter((reference) => reference.resourceId === resourceId)
           .map((reference) => ({
             ...reference,
-            conflictResources: reference.conflictResourceIds.map((id) => ({
+            conflictResources: reference.conflictResourceFlows.map(({ resourceId: id, flowId }) => ({
               id,
               name: resourceNames.get(id) ?? `Resource ${id}`,
+              flowId,
+              flowName: flowId === null ? null : (flowNames.get(flowId) ?? null),
             })),
             // The frontend names a flow without a loaded name by its id, in the user's language.
             conflictFlows: reference.conflictFlowIds.map((id) => ({ id, name: flowNames.get(id) ?? null })),

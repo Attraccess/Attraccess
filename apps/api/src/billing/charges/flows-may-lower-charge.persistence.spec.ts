@@ -1,3 +1,4 @@
+import { GLOBAL_FLOWS } from '../../resources/flows/named-flows.service';
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { openFlowCanvasDatabase, testActor } from '../../database/adapters/flows/flow-canvas-database.test-fixture';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
@@ -19,7 +20,8 @@ describe('Billing items below zero that a project switch can add', () => {
 
   /** A trigger wired to a billing item; saved on the global flow. */
   const saveGlobalItem = (trigger: ResourceFlowNodeType, unitPrice: number) =>
-    db.globalFlows.saveCanvas(
+    db.namedFlows.saveCanvas(
+      GLOBAL_FLOWS,
       db.flow.id,
       {
         nodes: [
@@ -74,5 +76,28 @@ describe('Billing items below zero that a project switch can add', () => {
     });
 
     expect(seen).toBe(true);
+  });
+
+  it("counts the billing items of the resource's enabled flows only", async () => {
+    await db.namedFlows.saveCanvas(
+      { scope: 'resource', resourceId: db.resource.id },
+      db.resourceFlow.id,
+      {
+        nodes: [
+          {
+            id: 'own-item',
+            type: ResourceFlowNodeType.OUTPUT_RESOURCE_BILLING_SET_ADDITIONAL_ITEMS,
+            position: { x: 0, y: 0 },
+            data: { name: 'Rebate', unitPrice: -1, quantity: 1 },
+          },
+        ],
+        edges: [],
+      },
+      testActor,
+    );
+
+    await expect(billing().flowsMayLowerCharge(db.resource.id)).resolves.toBe(true);
+    await db.flows.update(db.resourceFlow.id, { enabled: false });
+    await expect(billing().flowsMayLowerCharge(db.resource.id)).resolves.toBe(false);
   });
 });
