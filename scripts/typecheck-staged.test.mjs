@@ -49,7 +49,7 @@ test('run passes when every check passes', () => {
   const { status, calls, logs } = harness();
   assert.equal(status, 0);
   assert.deepEqual(calls, checks['libs/ui']);
-  assert.match(logs.join('\n'), /Typecheck passed \(libs\/ui\/tsconfig\.lib\.json\)/);
+  assert.match(logs.join('\n'), /Typecheck passed \(libs\/ui\/tsconfig\.lib\.json, libs\/ui\/tsconfig\.spec\.json\)/);
 });
 
 test('run fails and names the failed tsconfig', () => {
