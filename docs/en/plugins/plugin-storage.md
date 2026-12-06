@@ -210,7 +210,8 @@ Uninstalling keeps a plugin's data unless the administrator chooses to delete it
 (on uninstall or under **Data of removed plugins**), the core UI shows your reason and the administrator must type the
 plugin name before the delete is enabled; the API refuses the delete without that confirmation. The host records the
 declaration with your tables, so it still applies after your plugin is uninstalled. Protection never blocks
-uninstalling with the data kept. Each reason is plain text of at most 500 characters; a malformed declaration is
+uninstalling with the data kept. Each reason needs an English (`en`) and a German (`de`) text, each non-empty, on a single line and of at most 500
+characters; a malformed declaration is
 refused like any other storage declaration error.
 
 ### Register it

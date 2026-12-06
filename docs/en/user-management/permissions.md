@@ -70,7 +70,7 @@ Which keys a plugin declares and what they allow is documented with the plugin, 
 When a plugin is uninstalled, quarantined or fails to load, or a newer version drops a key, its keys are
 **unavailable**: they are hidden from the role editor and the API-token picker and grant nothing. Roles and API
 tokens keep their grants, and editing a role or a token does not remove the hidden ones. When the plugin is loaded
-again, its keys and all grants come back. Deleting a plugin's data (an option when it is removed) does not delete its
+again, its keys and all grants come back. Deleting a plugin's data (when it is removed, or later under **Data of removed plugins**) does not delete its
 permissions and grants either.
 
 ### Two-factor authentication

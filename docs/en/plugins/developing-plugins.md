@@ -103,7 +103,7 @@ The marketplace resolves the entire required dependency graph before installatio
 
 Optional dependencies (`required: false`) are not installed automatically and do not gate activation. If present, their versions must satisfy the declared range. Required dependencies load and migrate before their dependants. A missing, incompatible, quarantined, or failed required dependency keeps its dependants inactive; the Plugins settings page shows the failure. Repair the dependency and restart to reactivate its dependants.
 
-Updates and downgrades must satisfy both the target version's dependencies and installed dependants' requirements. Removing a required dependency requires explicit confirmation of every direct and transitive dependant to remove in the same operation. Automatically installed dependencies remain ordinary plugins and are not automatically removed when their last dependant is removed. Package changes commit together; migrations and runtime activation run on restart, using the existing plugin lifecycle. Removing npm plugins retains their data and secrets.
+Updates and downgrades must satisfy both the target version's dependencies and installed dependants' requirements. Removing a required dependency requires explicit confirmation of every direct and transitive dependant to remove in the same operation. Automatically installed dependencies remain ordinary plugins and are not automatically removed when their last dependant is removed. Package changes commit together; migrations and runtime activation run on restart, using the existing plugin lifecycle. Removing a plugin, however it was installed, keeps its data and secrets unless the administrator chooses to delete its data.
 
 ## License requirements
 
@@ -558,7 +558,7 @@ Plugin keys reach SSO users through roles, like core keys: SSO maps provider gro
 
 #### When a plugin is unavailable
 
-When a plugin is uninstalled (uploaded ZIP or npm package), quarantined or fails to load, or a newer version no
+When a plugin is uninstalled (however it was installed), quarantined or fails to load, or a newer version no
 longer declares a key, its keys become **unavailable**:
 
 - They disappear from the permission catalog, the role editor and the API-token picker.
@@ -567,7 +567,7 @@ longer declares a key, its keys become **unavailable**:
 - When the plugin loads again, the keys and all their grants come back.
 
 Uninstalling a plugin keeps its own data, however it was installed, unless the administrator chooses to delete it (the
-host then drops its declared tables). Either way its permission rows and grants stay. A plugin cannot write to the core RBAC tables (`permission`, `role_permission`,
+host then drops its recorded tables and deletes its readers and BLE endpoints). Either way its permission rows and grants stay. A plugin cannot write to the core RBAC tables (`permission`, `role_permission`,
 `api_token_permission`): it has no access to core tables, the host manages them.
 
 #### Using the keys

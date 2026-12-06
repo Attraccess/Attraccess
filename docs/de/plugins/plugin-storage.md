@@ -223,8 +223,8 @@ Das Deinstallieren behält die Daten eines Plugins, außer die Administration en
 geschützte Daten gelöscht werden (beim Deinstallieren oder unter **Daten entfernter Plugins**), zeigt die Oberfläche
 Ihre Begründung, und der Plugin-Name muss eingegeben werden, bevor das Löschen möglich ist; die API verweigert das
 Löschen ohne diese Bestätigung. Der Host speichert die Deklaration mit Ihren Tabellen, sie gilt also auch nach dem
-Deinstallieren Ihres Plugins. Der Schutz verhindert nie das Deinstallieren mit behaltenen Daten. Jede Begründung ist
-reiner Text mit höchstens 500 Zeichen; eine fehlerhafte Deklaration wird wie jeder andere Fehler der
+Deinstallieren Ihres Plugins. Der Schutz verhindert nie das Deinstallieren mit behaltenen Daten. Jede Begründung braucht
+einen englischen (`en`) und einen deutschen (`de`) Text, jeweils nicht leer, einzeilig und mit höchstens 500 Zeichen; eine fehlerhafte Deklaration wird wie jeder andere Fehler der
 Speicherdeklaration abgelehnt.
 
 ### Registrieren

@@ -211,7 +211,7 @@ Der Marktplatz löst alle erforderlichen direkten und indirekten Abhängigkeiten
 
 Optionale Abhängigkeiten (`required: false`) werden nicht automatisch installiert und blockieren die Aktivierung nicht. Wenn sie installiert sind, muss ihre Version kompatibel sein. Erforderliche Plugins werden vor ihren abhängigen Plugins geladen und migriert. Fehlende, inkompatible, deaktivierte oder fehlgeschlagene Abhängigkeiten halten abhängige Plugins inaktiv. Die Plugin-Einstellungen zeigen die Ursache. Repariere die Abhängigkeit und starte neu.
 
-Updates und Downgrades müssen auch die Anforderungen installierter abhängiger Plugins erfüllen. Beim Entfernen einer erforderlichen Abhängigkeit müssen alle direkt und indirekt abhängigen Plugins ausdrücklich zur gemeinsamen Entfernung bestätigt werden. Automatisch installierte Abhängigkeiten bleiben normale Plugins; sie werden nicht automatisch entfernt, wenn ihr letztes abhängiges Plugin entfernt wird. Paketänderungen werden gemeinsam übernommen; Migrationen und Aktivierung erfolgen beim Neustart gemäß dem bestehenden Lebenszyklus. Beim Entfernen von npm-Plugins bleiben Daten und Geheimnisse erhalten.
+Updates und Downgrades müssen auch die Anforderungen installierter abhängiger Plugins erfüllen. Beim Entfernen einer erforderlichen Abhängigkeit müssen alle direkt und indirekt abhängigen Plugins ausdrücklich zur gemeinsamen Entfernung bestätigt werden. Automatisch installierte Abhängigkeiten bleiben normale Plugins; sie werden nicht automatisch entfernt, wenn ihr letztes abhängiges Plugin entfernt wird. Paketänderungen werden gemeinsam übernommen; Migrationen und Aktivierung erfolgen beim Neustart gemäß dem bestehenden Lebenszyklus. Beim Entfernen eines Plugins bleiben Daten und Geheimnisse erhalten, egal wie es installiert wurde, außer die Administration entscheidet sich, seine Daten zu löschen.
 
 ## Lizenzanforderungen
 
@@ -665,7 +665,7 @@ nicht Berechtigungsschlüsseln.
 
 #### Wenn ein Plugin nicht verfügbar ist
 
-Wird ein Plugin deinstalliert (hochgeladenes ZIP oder npm-Paket), unter Quarantäne gestellt oder schlägt sein Laden
+Wird ein Plugin deinstalliert (egal wie es installiert wurde), unter Quarantäne gestellt oder schlägt sein Laden
 fehl, oder deklariert eine neuere Version einen Schlüssel nicht mehr, werden seine Schlüssel **nicht verfügbar**:
 
 - Sie verschwinden aus dem Berechtigungskatalog, dem Rollen-Editor und der Auswahl für API-Tokens.
@@ -675,7 +675,7 @@ fehl, oder deklariert eine neuere Version einen Schlüssel nicht mehr, werden se
 - Lädt das Plugin wieder, kommen die Schlüssel mit allen Zuweisungen zurück.
 
 Das Deinstallieren eines Plugins behält dessen eigene Daten, egal wie es installiert wurde, außer die Administration
-entscheidet sich, sie zu löschen (der Host entfernt dann seine deklarierten Tabellen). In jedem Fall bleiben seine
+entscheidet sich, sie zu löschen (der Host entfernt dann seine erfassten Tabellen und löscht seine Leser und BLE-Endpunkte). In jedem Fall bleiben seine
 Berechtigungszeilen und Zuweisungen. Ein Plugin kann nicht in die RBAC-Tabellen des Kerns
 (`permission`, `role_permission`, `api_token_permission`) schreiben: Es hat keinen Zugriff auf Kerntabellen, der Host verwaltet sie.
 
