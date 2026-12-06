@@ -23,17 +23,21 @@ PATCH  /resources/:resourceId/flows/:flowId                          # name, des
 DELETE /resources/:resourceId/flows/:flowId                          # with its nodes and edges
 GET    /resources/:resourceId/flows/:flowId/canvas                   # nodes, edges, validationErrors
 PUT    /resources/:resourceId/flows/:flowId/canvas                   # replaces all nodes and edges of this flow
-GET    /resources/:resourceId/flows/:flowId/logs
-GET    /resources/:resourceId/flows/:flowId/logs/recording
-POST   /resources/:resourceId/flows/:flowId/logs/recording/keep-alive
-SSE    /resources/:resourceId/flows/:flowId/logs/live
+GET    /resources/:resourceId/flows/:flowId/link-receivers           # the "Receive from flow" nodes this flow can send to
+GET    /resources/:resourceId/flows/:flowId/variables                # global, resource and this flow's variables
+PUT    /resources/:resourceId/flows/:flowId/variables/:scope/:key    # scope flow | resource | global
+DELETE /resources/:resourceId/flows/:flowId/variables/:scope/:key
+GET    /resources/:resourceId/flows/logs[?flowId=..&flowId=..]       # all flows of the resource, or the ones asked for
+GET    /resources/:resourceId/flows/logs/recording
+POST   /resources/:resourceId/flows/logs/recording/keep-alive
+SSE    /resources/:resourceId/flows/logs/live
 POST   /resources/:resourceId/flows/:flowId/node-schemas/:nodeType
 POST   /resources/:resourceId/flows/:flowId/node-previews/:nodeType
 ```
 
 Node and edge ids are unique across all flows: saving a canvas with an id another flow uses (also another flow of the same resource) is a 400.
 
-The editor receives live log entries over the shared live-update stream, topic `{ topic: 'flow-logs', resourceId, flowId }`.
+Logs are recorded per owner: one recording for all flows of a resource and one for all global flows, so a run that continues from one flow into another (see links below) stays in one log. Entries carry `flowId`, `flowName` and the run id. The editor receives live log entries over the shared live-update stream, topic `{ topic: 'flow-logs', resourceId }`, and filters by flow itself.
 
 These replaced `GET|PUT /resources/:resourceId/flow` (the one canvas of a resource) and `/resources/:resourceId/flow/logs*`.
 
@@ -142,7 +146,8 @@ All `/flows` endpoints require `resources.update`.
 - `GET /flows`, `POST /flows`, `GET|PATCH|DELETE /flows/:flowId` - CRUD of global flows (name, optional description, `enabled`, default `true`)
 - `GET|PUT /flows/:flowId/canvas` - read and save the nodes and edges of a flow
 - `GET /flows/node-schemas` - node schemas including plugin nodes; each carries `supportedFlowScopes: ('resource' | 'global')[]` (`supportedByResource` stays and applies to resource flows only)
-- resolve/preview of dynamic node schemas, logs, recording and live SSE, mirroring the resource flow endpoints (log recordings are keyed by flow id)
+- resolve/preview of dynamic node schemas, `GET /flows/:flowId/link-receivers` and `GET|PUT|DELETE /flows/:flowId/variables[/:scope/:key]` (scope `flow` or `global`; `resource` is a 400)
+- logs, recording and live SSE under `/flows/logs[...]`, mirroring the resource endpoints; `/flows/:flowId/logs[...]` stay as the same routes narrowed to one flow, for clients written before flows shared a log
 
 ### Data Model
 
@@ -185,3 +190,9 @@ Resource flows and global flows share the tables:
 - `resource_flow_edge` - Stores connections between nodes
 
 Nodes and edges are deleted with their flow (CASCADE).
+
+## Flow Variables and Links
+
+**Variable scopes.** `flow` (owned by the flow of the node that reads or writes it), `resource` and `global` are separate namespaces: a key may exist in all three, a lookup never falls back to another scope, and templates name the scope (`{{variables.flow.x}}`). `resource_flow_variable` has a nullable `flowId` (ON DELETE CASCADE), a check constraint per scope on `resourceId`/`flowId` and one partial unique index per scope. A Variable Changed watch on a `flow` key only wakes the nodes of that flow; its `exclude-self` means "changed by this flow". The resource-level routes `resources/:id/flow-variables` stay for `resource` and `global` (scope `flow` is a 400).
+
+**Links.** `link.in` ("Receive from flow", `name`) is an entry point, `link.out` ("Send to flow", `mode` fixed | byName, `targets`, `name`) continues the run at receivers in the same run and transaction, each with a copy of the payload, hop counter at most 16. A resource flow reaches receivers in its own resource's flows and in global flows; a global flow reaches other global flows and resource flows, fixed or by name (resource of the run). Receivers in a switched-off flow fail the run at the send node, none of the targets runs. A global receiver acts on the run's current resource. Saving checks the reach rules (400) and that the user can see the target resource (403); dangling targets are allowed and fail at run time.
