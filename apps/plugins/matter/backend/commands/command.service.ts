@@ -224,14 +224,22 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       });
       return;
     }
-    // Outside the try: failing to store the answer is no failure to send. The sidecar's `command.outcome` event carries
-    // the same answer and is applied when it arrives.
+    // Outside the try: failing to store the answer is no failure to send. Applying it is idempotent, so it is stored
+    // once more (the command must leave `requested`, or nothing follows it and its endpoint stays blocked); only when
+    // that fails too does the error pass, and a restart closes the command.
     const sidecarAnswer = answer;
-    await this.update(requestId, (tables, command, notices) => {
-      const outcome =
-        sidecarAnswer.outcome === 'requested' ? { ...sidecarAnswer, outcome: 'uncertain' as const } : sidecarAnswer;
-      return applySidecarOutcome(tables, command, outcome, now(), notices);
-    });
+    const store = () =>
+      this.update(requestId, (tables, command, notices) => {
+        const outcome =
+          sidecarAnswer.outcome === 'requested' ? { ...sidecarAnswer, outcome: 'uncertain' as const } : sidecarAnswer;
+        return applySidecarOutcome(tables, command, outcome, now(), notices);
+      });
+    try {
+      await store();
+    } catch {
+      this.context.logger.warn?.('The answer to a Matter command could not be stored; trying once more.');
+      await store();
+    }
   }
 
   /** An accepted command without a result waits for its report; after the window it is read once. */

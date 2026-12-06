@@ -219,7 +219,8 @@ The answer (and `GET /matter/commands/:commandId`) is the command's outcome: `co
 `endpointRef`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`, `requestedAt`, `requestedBy`, `phase`
 (`requested`, `accepted`, `settled`), `result` (null while pending), `reason`, `acceptedAt`, `rejectedStatus`,
 `rejectedAt`, `reportedAt`, `reportedValue`, `timedOutAt`, `lateReport` and `uncertainActuation`. The POST answers as
-soon as the sidecar did; it does not wait for the confirmation.
+soon as the sidecar did; it does not wait for the confirmation. A rejection that arrives after the command already ended
+`uncertain` fills in `rejectedAt` and `rejectedStatus`; the result stays `uncertain`.
 
 After the device accepted the command, Attraccess waits up to 10 seconds for a report of the requested value. Without
 one it reads the value **once** from the device (5 seconds). A read is never a second command.

@@ -510,14 +510,39 @@ describe('Matter command service', () => {
       expect(sent()).toBe(1);
     });
 
-    it('keeps the device answer when storing it fails, and takes it from the outcome event', async () => {
+    it('stores the device answer once more when storing it fails, and never takes it for a failed send', async () => {
       jest.spyOn(h.state, 'updateCommand').mockImplementationOnce(async () => {
         throw new Error('database busy');
       });
       invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
+      expect(await h.commands.execute(command('off'))).toMatchObject({ result: 'rejected', rejectedStatus: 'BUSY' });
+      expect(sent()).toBe(1);
+    });
+
+    it('follows an accepted command whose answer could not be stored at first', async () => {
+      jest.spyOn(h.state, 'updateCommand').mockImplementationOnce(async () => {
+        throw new Error('database busy');
+      });
+      invoke = async ({ body }) => {
+        // The sidecar publishes the outcome event before it answers.
+        await h.state.ingestOutcome({ ...answer(body.requestId, 'accepted'), nodeId: '5', endpointId: 1 } as never);
+        return answer(body.requestId, 'accepted');
+      };
+      // Off on a device that is already off: no report comes, only the confirmation read settles it.
+      const view = await h.commands.execute(command('off'));
+      expect(await waitForResult(view.commandId)).toMatchObject({ result: 'confirmed' });
+      expect(reads()).toBe(1);
+      expect(sent()).toBe(1);
+    });
+
+    it('passes the error when the answer cannot be stored twice, without calling it a failed send', async () => {
+      jest
+        .spyOn(h.state, 'updateCommand')
+        .mockRejectedValueOnce(new Error('database busy'))
+        .mockRejectedValueOnce(new Error('database busy'));
+      invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
       const input = command('off');
       await expect(h.commands.execute(input)).rejects.toThrow('database busy');
-      // Not mistaken for a failed send.
       expect((await h.commands.get(input.commandId))?.result).toBeNull();
       await h.state.ingestOutcome({
         ...answer(input.commandId, 'failed', 'BUSY'),

@@ -221,7 +221,8 @@ Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls
 `endpointRef`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`, `requestedAt`, `requestedBy`, `phase` (`requested`,
 `accepted`, `settled`), `result` (null, solange offen), `reason`, `acceptedAt`, `rejectedStatus`, `rejectedAt`,
 `reportedAt`, `reportedValue`, `timedOutAt`, `lateReport` und `uncertainActuation`. Das POST antwortet, sobald der
-Sidecar geantwortet hat; es wartet nicht auf die Bestätigung.
+Sidecar geantwortet hat; es wartet nicht auf die Bestätigung. Eine Ablehnung, die erst nach einem `uncertain`-Ergebnis
+eintrifft, füllt `rejectedAt` und `rejectedStatus`; das Ergebnis bleibt `uncertain`.
 
 Hat das Gerät den Befehl angenommen, wartet Attraccess bis zu 10 Sekunden auf eine Meldung mit dem angeforderten Wert.
 Ohne eine liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Lesen ist nie ein zweiter Befehl.
