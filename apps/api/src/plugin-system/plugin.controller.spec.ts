@@ -11,6 +11,7 @@ import { PluginService } from './plugin.service';
 import { markPluginRestartRequired } from './runtime/restart-required';
 import { snapshotRunningFrontend } from './runtime/frontend-snapshots';
 import { markPluginRemoved } from './runtime/removed-plugins';
+import { pluginIdOf } from './runtime/plugin-identity';
 import { PluginUninstallService } from './plugin-uninstall.service';
 import { PluginModule } from './plugin.module';
 import { LoadedPluginManifest } from './plugin.manifest';
@@ -74,6 +75,7 @@ describe('PluginController', () => {
         service as unknown as PluginService,
         service as unknown as PluginUninstallService,
         npmService as never,
+        {} as never,
         audit as never,
       ),
     );
@@ -494,9 +496,12 @@ describe('PluginController', () => {
   });
 
   it('uses the data-preserving npm removal flow when npm manifest discovery fails', async () => {
-    npmService.findInstalledByPluginId.mockReturnValue({ name: '@attraccess/plugin' });
+    // Without a discovered manifest the package is found by its name: the plugin id follows it.
+    npmService.findInstalledByPluginId.mockImplementation((id: string) =>
+      id === pluginIdOf('@attraccess/plugin') ? { name: '@attraccess/plugin' } : undefined,
+    );
 
-    await controller.deletePlugin('npm-plugin-id', req);
+    await controller.deletePlugin(pluginIdOf('@attraccess/plugin'), req);
 
     expect(npmService.removeInstalled).toHaveBeenCalledWith('@attraccess/plugin');
     expect(service.requestRestart).not.toHaveBeenCalled();

@@ -14,6 +14,7 @@ import {
   createPostgresPluginPersistenceHost,
   postgresHostTransactionScope,
 } from './plugin-storage/postgres-plugin-storage';
+import { PostgresPluginDataStore } from './plugin-storage/postgres-plugin-data-store';
 
 const entityList: unknown[] = Object.values(entities);
 
@@ -38,7 +39,7 @@ export const postgresMigrationTrack: MigrationTrack = {
 function coreTableNames(): ReadonlySet<string> {
   const targets = new Set<unknown>(entityList);
   const naming = new DefaultNamingStrategy();
-  const names = new Set<string>([postgresMigrationTrack.tableName, 'resource_usage_recovery']);
+  const names = new Set<string>([postgresMigrationTrack.tableName, 'resource_usage_recovery', 'plugin_data_record']);
   for (const table of getMetadataArgsStorage().tables) {
     if (typeof table.target !== 'function' || !targets.has(table.target)) continue;
     names.add((table.name ?? naming.tableName(table.target.name, undefined)).toLowerCase());
@@ -87,6 +88,8 @@ export const postgresBackend: TypeOrmDatabaseBackend = {
   errors: postgresErrorClassifier,
   plugins: {
     createMigrationEngine: (config) => createPostgresPluginMigrationEngine(config, createDataSourceOptions),
+    createDataStore: (config) =>
+      new PostgresPluginDataStore(() => (config as DataSourceOptions | null) ?? createDataSourceOptions()),
     createPersistenceHost: createPostgresPluginPersistenceHost,
     hostTransactionScope: postgresHostTransactionScope,
     coreTableNames,

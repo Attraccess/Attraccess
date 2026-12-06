@@ -147,6 +147,7 @@ ungültig.
 
 - Beim Deaktivieren eines Plugins bleiben seine Reader und ihre Zuweisungen erhalten; nach dem Aktivieren funktionieren
   sie wieder.
-- Beim Deinstallieren eines Plugins werden seine Reader gelöscht.
+- Beim Deinstallieren eines Plugins bleiben seine Reader und ihre Zuweisungen erhalten, außer die Administration löscht
+  auch die Daten des Plugins; dann werden sie gelöscht. Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort.
 - Wird die Option „Nur Zutritt“ einer zugewiesenen Tür ausgeschaltet, bleibt der Reader zugewiesen: Seine Taps werden
   mit `ACTION_NOT_ALLOWED` abgelehnt, bis die Option wieder eingeschaltet ist.

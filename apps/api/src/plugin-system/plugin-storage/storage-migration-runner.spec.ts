@@ -36,6 +36,7 @@ function fakeSession(applied: number[]) {
     execute: async (statements) => void calls.push(...statements),
     checkStep: async (step) => void calls.push(`check ${step.op}`),
     recordPort: () => ({}),
+    recordData: async ({ tables }) => void calls.push(`data ${tables.join(',') || '-'}`),
     dropAll: async (tables, { keepLegacyHistory }) =>
       void calls.push(`drop ${tables.join(',') || '-'} keepLegacy=${keepLegacyHistory}`),
   };
@@ -57,6 +58,8 @@ describe('StorageMigrationRunner', () => {
       'check createTable',
       'ddl createTable',
       'record 2',
+      // The host's data record names the tables, so the data can be deleted without the bundle.
+      'data plugin_demo_items,plugin_demo_notes,plugin_demo_extra',
     ]);
   });
 

@@ -45,6 +45,8 @@ export interface AuditEntryFilter extends ListSort<AuditSortField> {
   notBefore: Date;
   /** Only entries a plugin recorded: the plugin audit read API is scoped by it. */
   pluginId?: string;
+  /** Only entries recorded under one of these plugin ids (a plugin's current id and its older ids). */
+  pluginIds?: readonly string[];
   domain?: string;
   action?: string;
   outcome?: AuditOutcome;

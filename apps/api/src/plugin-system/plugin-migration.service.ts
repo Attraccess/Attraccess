@@ -12,6 +12,8 @@ import { Logger } from '@nestjs/common';
 
 import { resolveDatabaseBackend } from '../database/backend';
 
+import type { PluginDataStore } from './persistence/plugin-data-store.port';
+
 import type {
   PluginMigrationEngine,
   PluginMigrationEngineConfig,
@@ -49,6 +51,14 @@ export class PluginMigrationService {
   }
 
   protected static engineInstance: PluginMigrationEngine | null = null;
+
+  /** The active backend's plugin data records (same connection settings as the engine). */
+  public static dataStore(): PluginDataStore {
+    const owner = getImplementationClass();
+    return (owner.dataStoreInstance ??= resolveDatabaseBackend().plugins.createDataStore(owner.baseConfigOverride));
+  }
+
+  protected static dataStoreInstance: PluginDataStore | null = null;
 
   /** Whether the plugin may have storage: it requests PLUGIN_STORAGE and has a backend bundle to declare it in. */
   public static hasStorage(manifest: LoadedPluginManifest): boolean {
@@ -95,6 +105,14 @@ export class PluginMigrationService {
       if (await getImplementationClass().isEstablished(manifest.name)) established.push(manifest.name);
     }
     recordEstablishedStorage(established);
+  }
+
+  /**
+   * Whether committed storage (versions, or a 1.x migrations table) exists for the plugin name, read without its
+   * bundle. A database that cannot be read counts as storage: the host never deletes data it cannot see.
+   */
+  public static hasCommittedStorage(pluginName: string): Promise<boolean> {
+    return getImplementationClass().isEstablished(pluginName);
   }
 
   /**
@@ -214,6 +232,7 @@ export class PluginMigrationService {
   public static configureForTesting(config: PluginMigrationEngineConfig | null): void {
     getImplementationClass().baseConfigOverride = config;
     getImplementationClass().engineInstance = null;
+    getImplementationClass().dataStoreInstance = null;
   }
 
   /**

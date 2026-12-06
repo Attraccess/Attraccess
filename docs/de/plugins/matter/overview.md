@@ -15,10 +15,11 @@ Dimmstufe) von der Geräteseite oder über die API an ein Gerät senden; siehe
 Ein/Aus ist keine Maschinensicherheitssteuerung.
 
 > [!WARNING]
-> **Das Deinstallieren des Plugins kann die Matter-Fabric endgültig löschen.** Wurde das Plugin als ZIP hochgeladen
-> oder in den Plugin-Ordner gelegt, löscht das Entfernen die Fabric, und danach müssen alle Geräte auf
-> Werkseinstellungen zurückgesetzt werden. Wurde es aus einer Registry installiert (Marktplatz, npm), bleiben seine
-> Daten erhalten, und eine erneute Installation setzt mit ihnen fort. Erstellen Sie vor dem Entfernen eine
+> **Das Löschen der Plugin-Daten löscht die Matter-Fabric endgültig.** Das Deinstallieren behält die Daten des Plugins
+> und damit die Fabric, egal wie es installiert wurde; eine erneute Installation setzt mit ihnen fort. Nur wenn Sie die
+> Daten zusätzlich löschen (im Bestätigungsdialog oder später unter **Daten entfernter Plugins**), wird die Fabric
+> gelöscht, und danach müssen alle Geräte auf Werkseinstellungen zurückgesetzt werden. Die Matter-Daten sind geschützt:
+> Zum Löschen muss der Plugin-Name zur Bestätigung eingegeben werden. Erstellen Sie vorher eine
 > [Datenbanksicherung](plugins/matter/backup-restore.md). Deaktivieren oder Aktualisieren des Plugins erhält die Fabric.
 > Siehe [Deaktivieren, Aktualisieren und Deinstallieren](plugins/matter/data-model.md#deaktivieren-aktualisieren-und-deinstallieren).
 

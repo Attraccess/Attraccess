@@ -140,7 +140,8 @@ das Ihr erstes Release angelegt hat.
 
 Alle ausstehenden Versionen laufen zusammen mit ihren Verlaufseinträgen in **einer** Alles-oder-nichts-Transaktion:
 Scheitert Version 3, wird auch Version 2 desselben Laufs zurückgerollt, und der nächste Start versucht beide erneut. Es
-gibt keine `down`-Schritte: Der Host entfernt Ihre Tabellen beim Deinstallieren selbst.
+gibt keine `down`-Schritte: Löscht die Administration die Daten Ihres Plugins (beim Deinstallieren oder später),
+entfernt der Host Ihre Tabellen selbst.
 
 ### Übernahme von 1.x-Installationen
 
@@ -198,6 +199,33 @@ Attraccess-Maintainer, bevor Sie ein solches Plugin veröffentlichen. Lässt sic
 wollen ihr Layout aber hinter sich lassen: Übernehmen Sie sie in Version 1, legen Sie in Version 2 eine neue Tabelle
 (mit abgeleitetem Namen) an, kopieren Sie die Zeilen im Datenschritt und löschen Sie die übernommene Tabelle mit
 `step.dropTable`.
+
+### Geschützte Daten
+
+Schadet der Verlust Ihrer Daten über Ihr Plugin hinaus (Matter hält hier seine Fabric: ohne sie muss jedes Gerät auf
+Werkseinstellungen zurückgesetzt werden), erklären Sie sie als geschützt. Die Begründung wird der Administration auf
+Englisch und Deutsch angezeigt:
+
+```ts
+export const storage = definePluginStorage({
+  tables,
+  migrations,
+  protection: {
+    reason: {
+      en: 'These tables hold the fabric. Deleting them means every device must be factory reset.',
+      de: 'Diese Tabellen enthalten die Fabric. Werden sie gelöscht, muss jedes Gerät zurückgesetzt werden.',
+    },
+  },
+});
+```
+
+Das Deinstallieren behält die Daten eines Plugins, außer die Administration entscheidet sich, sie zu löschen. Sollen
+geschützte Daten gelöscht werden (beim Deinstallieren oder unter **Daten entfernter Plugins**), zeigt die Oberfläche
+Ihre Begründung, und der Plugin-Name muss eingegeben werden, bevor das Löschen möglich ist; die API verweigert das
+Löschen ohne diese Bestätigung. Der Host speichert die Deklaration mit Ihren Tabellen, sie gilt also auch nach dem
+Deinstallieren Ihres Plugins. Der Schutz verhindert nie das Deinstallieren mit behaltenen Daten. Jede Begründung braucht
+einen englischen (`en`) und einen deutschen (`de`) Text, jeweils nicht leer, einzeilig und mit höchstens 500 Zeichen; eine fehlerhafte Deklaration wird wie jeder andere Fehler der
+Speicherdeklaration abgelehnt.
 
 ### Registrieren
 
@@ -343,13 +371,14 @@ einen Host-Scope übergibt, wird ein Schreibaufruf oder eine `transaction` ohne 
 
 ## 4. Lebenszyklus
 
-| Ereignis                           | Was der Host tut                                                                                                                                                             |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Installation, Upgrade, Start       | Prüft die Deklaration und wendet dann alle ausstehenden Migrationen in einer Transaktion an, bevor Plugin-Code startet. Angewendete Versionen werden übersprungen.           |
-| Bestehende 1.x-Installation        | Übernimmt die Baseline, wenn jeder Eintrag aus `adoption.legacyMigrations` angewendet ist; verweigert einen partiellen Verlauf, ohne etwas zu ändern.                        |
-| Austausch (Upgrade oder Downgrade) | Blockiert, wenn der gespeicherte Schemastand neuer ist als die Migrationen des Bundles, da der Rückschritt Daten verwerfen würde. Es ändert sich nichts.                     |
-| Deinstallation                     | Entfernt die Tabellen der Versionen, die das Plugin committet hat, und seinen Schemastand. Die Dateien werden auch bei einem Fehler entfernt; der Fehler wird protokolliert. |
-| Backup und Restore                 | Plugin-Tabellen reisen mit dem Datenbank-Backup, zusammen mit dem Schemastand des Plugins. Ein Restore bringt beides als eine konsistente Einheit zurück.                    |
+| Ereignis                                         | Was der Host tut                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Installation, Upgrade, Start                     | Prüft die Deklaration und wendet dann alle ausstehenden Migrationen in einer Transaktion an, bevor Plugin-Code startet. Angewendete Versionen werden übersprungen.                                                                                                                                           |
+| Bestehende 1.x-Installation                      | Übernimmt die Baseline, wenn jeder Eintrag aus `adoption.legacyMigrations` angewendet ist; verweigert einen partiellen Verlauf, ohne etwas zu ändern.                                                                                                                                                        |
+| Austausch (Upgrade oder Downgrade)               | Blockiert, wenn der gespeicherte Schemastand neuer ist als die Migrationen des Bundles, da der Rückschritt Daten verwerfen würde. Es ändert sich nichts.                                                                                                                                                     |
+| Deinstallation                                   | Behält die Tabellen, egal wie das Plugin installiert wurde: Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort. Nur die Dateien des Plugins werden entfernt.                                                                                                                                     |
+| Daten gelöscht (beim Deinstallieren oder später) | Entfernt genau die Tabellen, die seine committeten Versionen angelegt haben (aus dem eigenen Nachweis des Hosts, also ohne Bundle), seinen Schemastand und die alte Migrationstabelle. Nie Tabellen eines anderen Plugins. Ein Fehler wird protokolliert und gemeldet; die Dateien werden trotzdem entfernt. |
+| Backup und Restore                               | Plugin-Tabellen reisen mit dem Datenbank-Backup, zusammen mit dem Schemastand des Plugins. Ein Restore bringt beides als eine konsistente Einheit zurück.                                                                                                                                                    |
 
 Schlägt eine Migration fehl, wird der ganze Lauf zurückgerollt (keine Tabelle und kein Verlaufseintrag dieses Laufs
 bleibt), das Plugin wird als fehlgeschlagen markiert und eine korrigierte Version setzt beim zuletzt committeten Stand

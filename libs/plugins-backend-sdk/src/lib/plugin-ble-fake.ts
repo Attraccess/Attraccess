@@ -136,7 +136,7 @@ export interface FakeBleHost {
   advance(ms: number): Promise<void>;
   /** Simulates the plugin module being destroyed: closes its sessions and watches with `shutdown`. */
   shutdownPlugin(pluginId: string): Promise<void>;
-  /** Simulates plugin uninstall: closes its sessions and watches and deletes its endpoints. */
+  /** Simulates uninstalling the plugin with its data deleted: closes its sessions and watches and deletes its endpoints. */
   uninstallPlugin(pluginId: string): Promise<void>;
   readonly transcript: FakeBleTranscriptEntry[];
   openSessions(): FakeBleOpenSession[];

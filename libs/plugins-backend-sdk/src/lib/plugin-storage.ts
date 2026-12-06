@@ -257,11 +257,25 @@ export interface PluginStorageLegacyAdoption {
   readonly namespace?: string;
 }
 
+/**
+ * Marks the plugin's data as protected: losing it does harm beyond the plugin itself (for example paired devices that
+ * need a factory reset). The host then never deletes the data without an extra confirmation: when an administrator
+ * deletes it (on uninstall or later, from the data of removed plugins), the core UI shows `reason` and the
+ * administrator must type the plugin name. The host keeps the declaration after the plugin is uninstalled, so it
+ * still applies then. Protection never blocks uninstalling with the data kept.
+ */
+export interface PluginStorageProtection {
+  /** Why the data must not be lost, in English and German: one or two plain sentences, at most 500 characters each. */
+  readonly reason: { readonly en: string; readonly de: string };
+}
+
 export interface PluginStorageDefinition<Tables extends PluginStorageTables = PluginStorageTables> {
   /** Head shape of the plugin's tables: what the migrations produce after the last version. Types are derived from it. */
   readonly tables: Tables;
   readonly migrations: readonly PluginStorageMigration[];
   readonly adoption?: PluginStorageLegacyAdoption;
+  /** Optional: deleting the plugin's data needs an extra confirmation (see {@link PluginStorageProtection}). */
+  readonly protection?: PluginStorageProtection;
 }
 
 export function definePluginStorage<Tables extends PluginStorageTables>(

@@ -399,4 +399,34 @@ describe('compilePluginStorage', () => {
     );
     expect(compiled.migrations[1]).toMatchObject({ version: 2, steps: [], data });
   });
+
+  describe('protection', () => {
+    const declare = (protection: unknown) =>
+      compilePluginStorage(
+        'demo',
+        {
+          tables: { items },
+          migrations: [{ version: 1, name: 'baseline', steps: [step.createTable('items', items)] }],
+          protection,
+        },
+        options,
+      );
+
+    it('carries the declared reason in both languages into the compiled storage', () => {
+      const reason = { en: 'Devices leave the fabric.', de: 'Geräte verlassen die Fabric.' };
+      expect(declare({ reason }).protection).toEqual({ reason });
+      expect(declare(undefined).protection).toBeUndefined();
+    });
+
+    it.each([
+      ['no reason', {}],
+      ['a missing German text', { reason: { en: 'Gone.' } }],
+      ['an empty text', { reason: { en: ' ', de: 'Weg.' } }],
+      ['a control character', { reason: { en: 'Gone.\u001b[2J', de: 'Weg.' } }],
+      ['a text over 500 characters', { reason: { en: 'x'.repeat(501), de: 'Weg.' } }],
+    ])('refuses a protection with %s', (_case, protection) => {
+      expect(() => declare(protection)).toThrow(PluginStorageDeclarationError);
+      expect(() => declare(protection)).toThrow(/protection\.reason/);
+    });
+  });
 });

@@ -1,5 +1,6 @@
 import { DataSource, type DataSourceOptions, type EntityManager } from 'typeorm';
 import type {
+  PluginDataRecordEntry,
   PluginStorageMigrationDriver,
   PluginStorageMigrationReader,
   PluginStorageMigrationSession,
@@ -10,6 +11,7 @@ import {
   type PluginStorageOwner,
   type ResolvedStep,
   legacyMigrationsTableOf,
+  PLUGIN_DATA_RECORD_TABLE,
   versionsTableName,
 } from '../../../plugin-system/plugin-storage/storage-model';
 import { createRecordPort } from '../../../plugin-system/plugin-storage/storage-records';
@@ -19,6 +21,19 @@ import { checkPostgresStep } from './postgres-storage-step-guard';
 
 const { quote } = postgresStorageDialect;
 
+/** The advisory lock that serialises the storage migrations of one plugin namespace and the delete of its data. */
+export const pluginStorageLockKey = (namespace: string): string =>
+  `attraccess:plugin-storage:${versionsTableName(namespace)}`;
+
+/**
+ * Takes the storage lock of the namespace until the transaction ends. Taken before any row lock on the plugin data
+ * records (a migration records its tables under it), so a migration and a data delete never wait on each other in
+ * opposite order.
+ */
+export async function lockPluginStorage(manager: EntityManager, namespace: string): Promise<void> {
+  await manager.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [pluginStorageLockKey(namespace)]);
+}
+
 class PostgresMigrationSession implements PluginStorageMigrationSession {
   private readonly executor: PostgresManagerExecutor;
   private readonly versions: string;
@@ -26,7 +41,7 @@ class PostgresMigrationSession implements PluginStorageMigrationSession {
 
   constructor(
     private readonly manager: EntityManager,
-    owner: PluginStorageOwner,
+    private readonly owner: PluginStorageOwner,
   ) {
     this.executor = new PostgresManagerExecutor(manager);
     this.versions = versionsTableName(owner.namespace);
@@ -81,13 +96,42 @@ class PostgresMigrationSession implements PluginStorageMigrationSession {
     for (const table of [...tables].reverse()) await this.manager.query(`DROP TABLE IF EXISTS ${quote(table)}`);
     await this.manager.query(`DROP TABLE IF EXISTS ${quote(this.versions)}`);
     if (!options.keepLegacyHistory) await this.manager.query(`DROP TABLE IF EXISTS ${quote(this.legacy)}`);
+    if (await this.tableExists(PLUGIN_DATA_RECORD_TABLE)) {
+      await this.manager.query(
+        `UPDATE ${quote(PLUGIN_DATA_RECORD_TABLE)} SET "tables" = '[]'::jsonb, "storageRecorded" = false, ` +
+          `"updatedAt" = now() WHERE "pluginName" = $1`,
+        [this.owner.pluginName],
+      );
+    }
+  }
+
+  async recordData(entry: PluginDataRecordEntry): Promise<void> {
+    if (!(await this.tableExists(PLUGIN_DATA_RECORD_TABLE))) return;
+    const rows: Array<{ tables: unknown }> = await this.manager.query(
+      `SELECT "tables" FROM ${quote(PLUGIN_DATA_RECORD_TABLE)} WHERE "pluginName" = $1 FOR UPDATE`,
+      [this.owner.pluginName],
+    );
+    const recorded = Array.isArray(rows[0]?.tables) ? (rows[0].tables as unknown[]) : [];
+    const tables = [...new Set([...recorded.filter((name) => typeof name === 'string'), ...entry.tables])];
+    await this.manager.query(
+      `INSERT INTO ${quote(PLUGIN_DATA_RECORD_TABLE)} ` +
+        `("pluginName", "namespace", "legacyNamespace", "tables", "storageRecorded", "protection", "updatedAt") ` +
+        `VALUES ($1, $2, $3, $4::jsonb, true, $5::jsonb, now()) ON CONFLICT ("pluginName") DO UPDATE SET ` +
+        `"namespace" = EXCLUDED."namespace", "legacyNamespace" = EXCLUDED."legacyNamespace", ` +
+        `"tables" = EXCLUDED."tables", "storageRecorded" = true, "protection" = EXCLUDED."protection", "updatedAt" = now()`,
+      [
+        this.owner.pluginName,
+        this.owner.namespace,
+        this.owner.legacyNamespace ?? null,
+        JSON.stringify(tables),
+        entry.protection === null ? null : JSON.stringify(entry.protection),
+      ],
+    );
   }
 
   /** Serialises migrations of one plugin across processes (replicas starting together); released at commit. */
   async lock(): Promise<void> {
-    await this.manager.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-      `attraccess:plugin-storage:${this.versions}`,
-    ]);
+    await lockPluginStorage(this.manager, this.owner.namespace);
   }
 }
 

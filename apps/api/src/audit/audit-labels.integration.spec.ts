@@ -279,6 +279,25 @@ describe('persisted audit names', () => {
     }
   });
 
+  it('labels the deleted data of a plugin whose name is unknown with its plugin id', async () => {
+    await service.record({
+      domain: 'administration',
+      action: 'plugin.data_deleted',
+      actor: { id: 7, authenticationMethod: 'session' },
+      subject: { type: 'plugin-package', id: 4243 },
+      details: {
+        pluginId: 'orphanPluginId0000001',
+        tables: 0,
+        readers: 1,
+        bleEndpoints: 0,
+        protected: 0,
+        source: 'removed-plugin',
+      },
+    });
+    const { items } = await controller.list({ domain: 'administration' });
+    expect(items[0]).toMatchObject({ subjectLabel: 'orphanPluginId0000001', subjectLabelSource: 'recorded' });
+  });
+
   it('keeps recorded SSO provider names after deletion and labels provisioning targets as users', async () => {
     await source.getRepository(AuditLog).insert([
       {

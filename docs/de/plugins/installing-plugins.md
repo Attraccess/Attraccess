@@ -13,7 +13,7 @@ Plugins werden durch Hochladen ueber die Attraccess-Weboberflaeche installiert. 
 
 Öffnen Sie **Einstellungen → Plugins → Plugin installieren → Marktplatz durchsuchen** und wählen Sie ein Plugin. Details und Installationsbestätigung zeigen erforderliche Plugins einschließlich indirekter Abhängigkeiten, aufgelöste Versionen, Berechtigungen und ob sie installiert oder weiterverwendet werden. Eine Bestätigung installiert den gesamten Baum. Konflikte oder Zyklen verhindern die Installation und erklären die Ursache.
 
-Updates und Downgrades dürfen keine Abhängigkeiten verletzen. Beim Entfernen eines benötigten Plugins zeigt die Bestätigung alle abhängigen Plugins: Behalten Sie das Plugin oder bestätigen Sie ihre gemeinsame Entfernung ausdrücklich. Automatisch installierte Abhängigkeiten bleiben normale Plugins und werden beim Entfernen ihres Anbieters nicht automatisch entfernt. Beim Entfernen von npm-Plugins bleiben Daten und Geheimnisse erhalten.
+Updates und Downgrades dürfen keine Abhängigkeiten verletzen. Beim Entfernen eines benötigten Plugins zeigt die Bestätigung alle abhängigen Plugins: Behalten Sie das Plugin oder bestätigen Sie ihre gemeinsame Entfernung ausdrücklich. Automatisch installierte Abhängigkeiten bleiben normale Plugins und werden beim Entfernen ihres Anbieters nicht automatisch entfernt. Beim Entfernen bleiben Daten und Geheimnisse erhalten, außer Sie löschen die Daten ausdrücklich (siehe [Plugin entfernen](#plugin-entfernen)).
 
 Wenn eine Abhängigkeit nicht geladen werden kann, bleiben ihre abhängigen Plugins inaktiv. Öffnen Sie die Fehlerdetails unter **Einstellungen → Plugins**, reparieren Sie die Abhängigkeit oder versuchen Sie, sie erneut zu laden, und starten Sie neu.
 
@@ -224,19 +224,49 @@ werden: Starten Sie Attraccess neu.
 3. Öffnen Sie das Aktionsmenü des Plugins (**⋯**) und wählen Sie **Plugin entfernen**
 4. Bestätigen Sie die Entfernung
 
-Was mit den Daten des Plugins geschieht, hängt davon ab, wie es installiert wurde. Der Bestätigungsdialog nennt den
-zutreffenden Fall.
+Das Entfernen funktioniert gleich, egal wie das Plugin installiert wurde (Marktplatz, npm, ZIP-Upload oder
+Plugin-Ordner): Seine Dateien und Registrierungen werden entfernt, und sein Code läuft bis zum Neustart weiter. Seine
+**Daten bleiben** standardmäßig **erhalten**: seine Tabellen (und die Geheimnisse darin), seine Reader und seine
+BLE-Endpunkte. Eine erneute Installation, auf jedem Weg, setzt mit den Daten fort.
 
-| Installiert                                   | Dateien und Registrierungen        | Tabellen und Daten                                                                                                   |
-| --------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Aus einer Registry (Marktplatz, npm)          | Entfernt                           | **Bleiben erhalten**, zusammen mit den Geheimnissen des Plugins. Eine erneute Installation setzt mit den Daten fort. |
-| Als ZIP hochgeladen oder in den Ordner gelegt | Entfernt                           | **Werden dauerhaft gelöscht.**                                                                                       |
-| Abgelehnt (etwa ein 1.x-Plugin unter 2.0)     | Entfernt, Code wird nie ausgeführt | **Bleiben erhalten.** Ein 2.0-Build des Plugins übernimmt sie später, oder Sie löschen die Tabellen von Hand.        |
+Um die Daten ebenfalls zu löschen, schalten Sie im Bestätigungsdialog **Die Daten des Plugins auch dauerhaft löschen**
+ein. Der Schalter ist standardmäßig aus und wirkt für jede Installationsart gleich. Nimmt das Entfernen abhängige Plugins
+mit, gilt der Schalter für jedes davon, und der Dialog nennt, welche davon Daten haben und welche Daten geschützt sind,
+ob der Schalter ein- oder ausgeschaltet ist. Kennt Attraccess die Tabellen eines davon nicht, ist der Schalter für alle
+gesperrt; die Daten der anderen lassen sich danach unter [Daten entfernter Plugins](#daten-entfernter-plugins) löschen.
+Ein Plugin ohne Daten zeigt keinen Schalter. Manche Plugins erklären ihre Daten als **geschützt** (Matter tut das, weil
+seine Fabric in seinen Tabellen liegt): Der Dialog zeigt dann die Begründung des Plugins, und **Entfernen** bleibt
+gesperrt, bis Sie den Plugin-Namen eingeben. Berechtigungszuweisungen, Audit-Einträge und Benachrichtigungsvorlagen sind
+keine Plugin-Daten und bleiben in jedem Fall.
+
+| Was entfernt wird                     | Dateien und Registrierungen        | Tabellen, Reader, BLE-Endpunkte                                                                                                          |
+| ------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Jedes Plugin, Schalter aus (Standard) | Entfernt                           | **Bleiben erhalten.** Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort.                                                    |
+| Jedes Plugin, Schalter ein            | Entfernt                           | **Werden dauerhaft gelöscht.** Geschützte Daten brauchen vorher den eingegebenen Plugin-Namen.                                           |
+| Ein abgelehntes Plugin (etwa 1.x)     | Entfernt, Code wird nie ausgeführt | **Bleiben** standardmäßig **erhalten**, wie bei jedem Plugin. Der Schalter ist nur gesperrt, wenn Attraccess seine Tabellen nicht kennt. |
+
+Schlägt das Löschen der Daten teilweise fehl, wird das Plugin trotzdem entfernt, ein Hinweis meldet es, und was übrig
+ist, steht unter [Daten entfernter Plugins](#daten-entfernter-plugins).
 
 > [!WARNING]
-> Das Entfernen eines hochgeladenen Plugins löscht seine Daten dauerhaft. Erstellen Sie vorher ein
-> [Backup](installation/backup-restore.md), wenn Sie sie noch brauchen könnten, und laden Sie die Plugin-Datei erneut
-> hoch, um das Plugin wieder zu verwenden.
+> Das Löschen der Daten eines Plugins lässt sich nicht rückgängig machen. Erstellen Sie vorher ein
+> [Backup](installation/backup-restore.md), wenn Sie sie noch brauchen könnten.
+
+### Daten entfernter Plugins
+
+**Einstellungen → Plugins** zeigt unter den installierten Plugins die Daten von Plugins, die nicht mehr installiert
+sind: Tabellen, Reader und BLE-Endpunkte jedes Plugins und ob die Daten geschützt sind. Attraccess führt einen eigenen
+Nachweis der Tabellen jedes Plugins, daher braucht die Liste keine Plugin-Dateien. Wählen Sie im Aktionsmenü (**⋯**)
+einer Zeile **Daten löschen**, um diese Daten dauerhaft zu löschen; geschützte Daten brauchen den eingegebenen
+Plugin-Namen. Jedes Löschen wird im Audit-Log festgehalten. Eine erneute Installation übernimmt die Daten wieder und
+nimmt sie aus der Liste. Die Liste ist ausgeblendet, solange sie leer ist. Sie braucht die Berechtigung
+`system.plugins.manage`.
+
+### Installationsart eines Plugins wechseln
+
+Die Identität eines Plugins folgt seinem Namen, nicht der Installationsart. Wenn Sie ein über npm installiertes Plugin
+entfernen und dasselbe Plugin als ZIP hochladen (oder umgekehrt), bleiben seine Daten, seine Geheimnisse, seine Reader
+und seine BLE-Endpunkte nutzbar. Werte, die ein Plugin vor diesem Verhalten verschlüsselt hat, bleiben lesbar.
 
 ## Upgrade auf Attraccess 2.0
 

@@ -82,10 +82,12 @@ import { PluginAdministrationService } from './plugin-administration.service';
 import { PluginUpdateScheduler } from './plugin-update-scheduler.service';
 
 import { PluginUninstallService } from './plugin-uninstall.service';
+import { PluginDataService } from './plugin-data.service';
 
 import { LoadedPluginManifest } from './plugin.manifest';
 
 import { PluginService } from './plugin.service';
+import { runningPluginLegacyIds } from './plugin-identity-migration';
 
 import { PluginPersistenceModule } from '../database/adapters/plugins/plugin-persistence.module';
 import { createPluginPersistenceHost } from '../database/adapters/plugins/plugin-persistence-host';
@@ -171,6 +173,7 @@ export class PluginModule {
           PluginStartupFailureAuditService,
           PluginAdministrationService,
           PluginUninstallService,
+          PluginDataService,
           PluginClassificationService,
           PluginLiveUpdatesService,
           PluginSystemEventsBridge,
@@ -263,6 +266,7 @@ export class PluginModule {
         PluginStartupFailureAuditService,
         PluginAdministrationService,
         PluginUninstallService,
+        PluginDataService,
         PluginClassificationService,
         PluginLiveUpdatesService,
         PluginSystemEventsBridge,
@@ -432,10 +436,14 @@ export class PluginModule {
         register: (definition) =>
           getImplementationClass().pluginLiveUpdates().register(manifest.id, manifest.name, definition),
       },
-      audit: createPluginAuditContext(manifest.id, () =>
-        getImplementationClass()
-          .requireRef(getImplementationClass().moduleRef, 'ModuleRef')
-          .get<PluginAuditHostProvider>(PLUGIN_AUDIT_HOST_PROVIDER, { strict: false }),
+      audit: createPluginAuditContext(
+        manifest.id,
+        () =>
+          getImplementationClass()
+            .requireRef(getImplementationClass().moduleRef, 'ModuleRef')
+            .get<PluginAuditHostProvider>(PLUGIN_AUDIT_HOST_PROVIDER, { strict: false }),
+        // Entries recorded before the id followed the plugin name carry an older id; the plugin still reads them.
+        () => runningPluginLegacyIds(manifest),
       ),
       manifest: PluginService.toManifestInfo(manifest),
       readerUi: { invalidate: (scope) => invalidateReaderUi(manifest.name, scope) },
@@ -509,7 +517,10 @@ export class PluginModule {
           });
         return {
           encrypt: (plaintext) => encryption.encryptForPlugin(manifest.id, plaintext),
-          decrypt: (ciphertext) => encryption.decryptForPlugin(manifest.id, ciphertext),
+          // Values encrypted before the id followed the plugin name use the key of an older, folder-derived id. The
+          // legacy ids are only worked out when the current key fails, and once per plugin.
+          decrypt: (ciphertext) =>
+            encryption.decryptForPlugin(manifest.id, ciphertext, () => runningPluginLegacyIds(manifest)),
         };
       },
       license: createPluginLicenseContext(() => getImplementationClass().hostRefs().get(LicenseService)),

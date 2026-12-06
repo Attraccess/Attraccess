@@ -13,7 +13,7 @@ Plugins are installed by uploading them through the Attraccess web interface. Th
 
 Open **Settings → Plugins → Install plugin → Browse marketplace** and select a plugin. Its details and install confirmation show required plugins, including transitive dependencies, resolved versions, permissions, and whether each plugin will be installed or reused. Confirm once to install the complete tree. Dependency conflicts or cycles prevent installation and explain which packages need attention.
 
-Updates and downgrades cannot break the dependency graph. If a required plugin is removed, the confirmation lists its dependants: cancel to keep it, or explicitly approve removing those plugins together. Automatically installed dependencies remain normal plugins. Removing a provider does not automatically remove its dependencies; npm removal retains plugin data and secrets.
+Updates and downgrades cannot break the dependency graph. If a required plugin is removed, the confirmation lists its dependants: cancel to keep it, or explicitly approve removing those plugins together. Automatically installed dependencies remain normal plugins. Removing a provider does not automatically remove its dependencies. Removal keeps plugin data and secrets unless you choose to delete the data (see [Removing a Plugin](#removing-a-plugin)).
 
 If a dependency fails to load, its dependants stay inactive. Open the failure details in **Settings → Plugins**, repair or retry the failed dependency, then restart.
 
@@ -219,17 +219,47 @@ restart Attraccess.
 3. Open the plugin's actions menu (**⋯**) and choose **Remove plugin**
 4. Confirm the removal
 
-What happens to the plugin's data depends on how it was installed. The confirmation dialog says which case applies.
+Removing a plugin works the same whichever way it was installed (marketplace, npm, ZIP upload or the plugins folder):
+its files and registrations are removed, and its code keeps running until the restart. Its **data is kept** by
+default: its tables (and the secrets in them), its readers and its BLE endpoints. Installing the plugin again, by any
+method, continues with the data.
 
-| Installed                                 | Files and registrations | Tables and data                                                                                        |
-| ----------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| From a registry (marketplace, npm)        | Removed                 | **Kept**, together with the plugin's secrets. Installing it again continues with the data.             |
-| Uploaded as ZIP or placed in the folder   | Removed                 | **Deleted permanently.**                                                                               |
-| Refused (for example a 1.x plugin on 2.0) | Removed, code never run | **Kept.** A 2.0 build of the plugin adopts them later, or you drop the tables in the database by hand. |
+To delete the data too, turn on **Also delete the plugin's data permanently** in the confirmation dialog. It is off by
+default and has the same effect for every install type. When a removal takes dependent plugins with it, the switch
+applies to each of them, and the dialog lists which of them have data and which data is protected, whether the switch is
+on or off. If Attraccess has no record of the tables of one of them, the switch is disabled for all of them; the data of
+the others can be deleted afterwards under [Data of removed plugins](#data-of-removed-plugins). A plugin without data
+shows no switch. Some plugins declare their data **protected** (Matter does, because its fabric is in its tables): the
+dialog then shows the plugin's reason, and **Remove** stays disabled until you type the plugin name. Permission grants,
+audit entries and notification templates are not plugin data and stay in every case.
+
+| What is removed                      | Files and registrations | Tables, readers, BLE endpoints                                                                               |
+| ------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Any plugin, switch off (the default) | Removed                 | **Kept.** Installing the plugin again, by any method, continues with them.                                   |
+| Any plugin, switch on                | Removed                 | **Deleted permanently.** Protected data needs the plugin name typed first.                                   |
+| A refused plugin (for example 1.x)   | Removed, code never run | **Kept** by default, like any plugin. The switch is disabled only if Attraccess has no record of its tables. |
+
+If deleting the data fails partly, the plugin is still removed, a notice says so, and what is left is listed under
+[Data of removed plugins](#data-of-removed-plugins).
 
 > [!WARNING]
-> Removing an uploaded plugin deletes its data permanently. Create a [backup](installation/backup-restore.md) first if
-> you might need it again, and re-upload the plugin file to use the plugin again.
+> Deleting a plugin's data cannot be undone. Create a [backup](installation/backup-restore.md) first if you might need
+> it again.
+
+### Data of removed plugins
+
+**Settings → Plugins** lists the data of plugins that are no longer installed below the installed plugins: each
+plugin's tables, readers and BLE endpoints, and whether the data is protected. Attraccess keeps its own record of each
+plugin's tables, so the list needs no plugin files. Choose **Delete data** in a row's actions menu (**⋯**) to delete
+that data permanently; protected data needs the plugin name typed. Every delete is recorded in the audit log. Installing
+a plugin again takes its data back and drops it from the list. The list is hidden while there is nothing in it. It
+needs the `system.plugins.manage` permission.
+
+### Switching how a plugin is installed
+
+A plugin's identity follows its name, not how it was installed. Removing a plugin installed from npm and uploading the
+same plugin as a ZIP (or the reverse) keeps its data, its secrets, its readers and its BLE endpoints usable. Values a
+plugin encrypted before this behaviour existed stay readable.
 
 ## Upgrading to Attraccess 2.0
 

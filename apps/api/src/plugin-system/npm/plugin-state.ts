@@ -1,6 +1,6 @@
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 
-import { randomUUID, createHash } from 'crypto';
+import { randomUUID } from 'crypto';
 
 import { existsSync, readFileSync } from 'fs';
 
@@ -15,6 +15,8 @@ import { PluginClassificationService } from '../plugin-classification.service';
 import { PluginService } from '../plugin.service';
 
 import { snapshotRunningFrontend } from '../runtime/frontend-snapshots';
+
+import { pluginIdOf } from '../runtime/plugin-identity';
 
 import { PendingNpmPluginAudit } from './audit-state';
 
@@ -254,10 +256,16 @@ export class NpmPluginState {
     });
   }
 
+  /**
+   * The package of the plugin with this id. The id follows the plugin name (see runtime/plugin-identity): the
+   * discovered plugin's folder names its package (so an uploaded copy of the same name is never taken for it). A
+   * package whose manifest discovery cannot read is found by its name, which is its plugin's name.
+   */
   findInstalledByPluginId(pluginId: string): InstalledNpmPlugin | undefined {
-    return this.listInstalled().find(
-      ({ installPath }) => createHash('sha256').update(installPath).digest('base64url').slice(0, 21) === pluginId,
-    );
+    const manifest = PluginService.getDiscoveredPlugins().find((candidate) => candidate.id === pluginId);
+    const installed = this.listInstalled();
+    if (manifest) return installed.find(({ installPath }) => installPath === manifest.pluginDirectory);
+    return installed.find(({ name }) => pluginIdOf(name) === pluginId);
   }
 
   async writeStateWithout(name: string): Promise<void> {

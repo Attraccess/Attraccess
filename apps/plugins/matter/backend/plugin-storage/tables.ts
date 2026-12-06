@@ -91,4 +91,15 @@ export const MATTER_STORAGE = definePluginStorage({
     },
   ],
   adoption: { legacyMigrations: LEGACY_MIGRATIONS, namespace: 'matter' },
+  // The fabric (its keys and every commissioned node) lives in these tables: deleting them must never be casual.
+  protection: {
+    reason: {
+      en:
+        'These tables hold the Matter fabric. Deleting them destroys it: every Matter device must be factory reset ' +
+        'and added again.',
+      de:
+        'Diese Tabellen enthalten die Matter-Fabric. Wenn Sie sie löschen, geht sie verloren: Jedes Matter-Gerät muss ' +
+        'auf Werkseinstellungen zurückgesetzt und neu hinzugefügt werden.',
+    },
+  },
 });

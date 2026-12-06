@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PluginDependencyInfo } from '../plugin.manifest';
+import { PluginDataSummaryDto } from './plugin-data.dto';
 
 export class ResolvedPluginDependencyDto {
   @ApiProperty()
@@ -36,4 +37,10 @@ export class PluginRemovalItemDto {
   name: string;
   @ApiProperty()
   version: string;
+  @ApiProperty({
+    type: PluginDataSummaryDto,
+    nullable: true,
+    description: "The data the plugin keeps (null when the package's plugin is not discovered)",
+  })
+  data: PluginDataSummaryDto | null;
 }
