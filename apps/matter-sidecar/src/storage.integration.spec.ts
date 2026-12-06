@@ -182,7 +182,10 @@ describe('the storage channel (real matter.js controller and virtual light)', ()
 
     it('does not attach a storage that fails while attaching', async () => {
       const running = await sidecar();
-      await expect(StorageOwner.attach(running.port, { failing: () => true })).rejects.toThrow('attach failed');
+      // The owner is told why (not just disconnected), so the plugin can report a failed storage.
+      await expect(StorageOwner.attach(running.port, { failing: () => true })).rejects.toThrow(
+        'attach failed: storage_unavailable',
+      );
       expect((await get(running, '/health/ready')).status).toBe(503);
       await StorageOwner.attach(running.port);
       expect((await get(running, '/health/ready')).status).toBe(200);

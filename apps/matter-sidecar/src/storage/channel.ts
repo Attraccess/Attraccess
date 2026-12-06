@@ -30,6 +30,8 @@ import type { MatterStorageBackend } from './backend';
 const HEARTBEAT_MS = 5_000;
 /** How long a connection may stay open without sending `attach`. */
 const ATTACH_TIMEOUT_MS = 10_000;
+/** How long a channel that failed a request may take to close before it is cut. */
+const CLOSE_GRACE_MS = 2_000;
 
 type Pending = {
   op: StorageOperation['op'];
@@ -171,7 +173,17 @@ export class StorageChannel {
     const send = (message: StorageServerMessage) => {
       if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
     };
-    const backend = new ChannelStorageBackend(send, () => socket.terminate());
+    const backend = new ChannelStorageBackend(send, () => {
+      // Says why before the channel ends: a storage that cannot be read would otherwise look like a dropped link, and
+      // the plugin could only show "detached" instead of "failed".
+      send({
+        type: 'error',
+        ...buildError('storage_unavailable', 'The storage failed a request, so Matter paused.', correlationId),
+      });
+      socket.close(CLOSE_CODES.policyViolation, 'storage_failed');
+      // A peer that does not answer the close must not hold the storage.
+      setTimeout(() => socket.terminate(), CLOSE_GRACE_MS).unref();
+    });
     const owner: Owner = { socket, backend };
     // A second upgrade in the same tick was already refused: the owner is taken here, synchronously.
     this.owner = owner;
