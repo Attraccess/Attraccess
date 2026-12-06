@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it } from 'vitest';
 import { LicenseRefusalCode } from '@attraccess/application-models';
@@ -19,6 +19,7 @@ function show(refusal: LicenseRefusal, permissions: string[] | null) {
       <LicenseRefusalToastDescription refusal={refusal} />
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const refusal = (code: LicenseRefusalCode, details: Partial<LicenseRefusal> = {}): LicenseRefusal => ({
@@ -86,5 +87,13 @@ describe('license refusal message', () => {
   it('shows unknown limit names as given', () => {
     show(refusal(LicenseRefusalCode.UsageLimitReached, { usageLimits: ['wago-devices'] }), ADMIN);
     expect(message()).toHaveTextContent('limit of wago-devices is reached');
+  });
+
+  it('drops the settings link from an open toast when the user signs out', () => {
+    const client = show(refusal(LicenseRefusalCode.KeyNotConfigured), ADMIN);
+    expect(screen.getByRole('link', { name: 'Open license settings' })).toBeInTheDocument();
+    act(() => client.setQueryData(UseGetCurrentKeyFn(), null));
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(message()).toHaveTextContent('Ask an administrator to add a license key.');
   });
 });
