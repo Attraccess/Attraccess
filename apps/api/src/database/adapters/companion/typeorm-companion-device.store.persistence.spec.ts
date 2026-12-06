@@ -2,6 +2,7 @@ import { CompanionDevice, Resource, ResourceFlowNode } from '@attraccess/databas
 import { ResourceType } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
+import { seedResourceFlow } from '../../../test-utils/resource-flow.test-fixture';
 import { TypeOrmCompanionDeviceStore } from './typeorm-companion-device.store';
 
 describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
@@ -46,11 +47,16 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
     const resources = source.getRepository(Resource);
     const { id: resourceA } = await resources.save({ name: 'Printer', type: ResourceType.Machine });
     const { id: resourceB } = await resources.save({ name: 'Laser', type: ResourceType.Machine });
+    const flows = new Map([
+      [resourceA, await seedResourceFlow(source, resourceA, 1001)],
+      [resourceB, await seedResourceFlow(source, resourceB, 1002)],
+    ]);
     let counter = 0;
     const node = (resourceId: number, type: string, deviceId: number) =>
       source.getRepository(ResourceFlowNode).save({
         id: `node-${counter++}`,
         resourceId,
+        flowId: flows.get(resourceId),
         type: type as ResourceFlowNode['type'],
         position: { x: 0, y: 0 },
         data: { deviceId },

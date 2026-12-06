@@ -36,6 +36,10 @@ describe('plugin host data adapter on a real database', () => {
     visibleGroup: number;
     hiddenGroup: number;
     globalFlow: number;
+    printerFlow: number;
+    doorFlow: number;
+    printerFlow: number;
+    doorFlow: number;
   };
 
   const hostData = () => createPluginHostData(() => source);
@@ -119,7 +123,13 @@ describe('plugin host data adapter on a real database', () => {
       { userId: deleted.id, roleId: role.id },
     ]);
 
-    const flow = await source.getRepository(Flow).save({ name: 'Global flow', enabled: true, description: null });
+    const flows = source.getRepository(Flow);
+    const flow = await flows.save({ name: 'Global flow', enabled: true, description: null });
+    const resourceFlow = (name: string, resourceId: number, enabled = true) =>
+      flows.save({ name, enabled, description: null, scope: 'resource' as const, resourceId });
+    const printerFlow = await resourceFlow('Main flow', printer.id);
+    const secondPrinterFlow = await resourceFlow('Second', printer.id, false);
+    const doorFlow = await resourceFlow('Door flow', door.id);
     const position = { x: 0, y: 0 };
     const nodes = source.getRepository(ResourceFlowNode);
     await nodes.save([
@@ -128,7 +138,7 @@ describe('plugin host data adapter on a real database', () => {
         type: 'plugin.wago.command' as never,
         position,
         resourceId: printer.id,
-        flowId: null,
+        flowId: printerFlow.id,
         data: { controllerId: 1, channelId: 'out1' },
       },
       {
@@ -136,7 +146,7 @@ describe('plugin host data adapter on a real database', () => {
         type: 'plugin.wago.status' as never,
         position,
         resourceId: door.id,
-        flowId: null,
+        flowId: doorFlow.id,
         data: { controllerId: 1 },
       },
       {
@@ -152,7 +162,7 @@ describe('plugin host data adapter on a real database', () => {
         type: 'plugin.other.command' as never,
         position,
         resourceId: printer.id,
-        flowId: null,
+        flowId: secondPrinterFlow.id,
         data: { controllerId: 1, channelId: 'out1' },
       },
     ]);
@@ -167,6 +177,8 @@ describe('plugin host data adapter on a real database', () => {
       visibleGroup: visibleGroup.id,
       hiddenGroup: hiddenGroup.id,
       globalFlow: flow.id,
+      printerFlow: printerFlow.id,
+      doorFlow: doorFlow.id,
     };
   });
 
@@ -324,7 +336,7 @@ describe('plugin host data adapter on a real database', () => {
         .flows.findNodes(query)
         .then((nodes) => nodes.map((node) => node.id).sort());
 
-    it('selects by type prefix and data, with the names of resource and global flow', async () => {
+    it('selects by type prefix and data, with the names of resource and flow', async () => {
       expect(await find({ typePrefix: 'plugin.wago.', dataEquals: { controllerId: 1 } })).toEqual(['n1', 'n2']);
       expect(await find({ type: 'plugin.wago.command' })).toEqual(['n1', 'n3']);
       const [global] = await hostData().flows.findNodes({
@@ -344,8 +356,8 @@ describe('plugin host data adapter on a real database', () => {
         id: 'n2',
         resourceId: ids.door,
         resourceName: 'Door',
-        flowId: null,
-        flowName: null,
+        flowId: ids.doorFlow,
+        flowName: 'Door flow',
       });
     });
 
@@ -356,6 +368,8 @@ describe('plugin host data adapter on a real database', () => {
       // NULL owners must be matched explicitly: `<>` would skip them.
       expect(await find({ type: 'plugin.wago.command', excludeResourceId: ids.printer })).toEqual(['n3']);
       expect(await find({ type: 'plugin.wago.command', excludeFlowId: ids.globalFlow })).toEqual(['n1']);
+      // One flow of a resource is left out; its other flows (also switched-off ones) stay.
+      expect(await find({ typePrefix: 'plugin.', excludeFlowId: ids.printerFlow })).toEqual(['n2', 'n3', 'n4']);
     });
 
     it('orders by id, limits rows and escapes the type prefix', async () => {

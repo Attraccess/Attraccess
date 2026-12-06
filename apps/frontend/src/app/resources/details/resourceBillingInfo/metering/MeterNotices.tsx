@@ -34,19 +34,22 @@ export function MeterSetupNotice({ resourceId }: { resourceId: number }) {
     status?.meters.filter(
       (meter) =>
         (meter.creditsPerUnit > 0 && !meter.configured) ||
+        meter.problems.includes('in-disabled-flow') ||
         (meter.allocation === 'shared' && meter.problems.includes('shared-needs-collect')),
     ) ?? [];
   if (!hasPermission('billing.manage') || !incomplete.length) return null;
-  // Sessions can still start when the only problem is a meter that cannot be split between them.
-  const sharingOnly = incomplete.every((meter) =>
-    problemsOf(meter).every((problem) => problem === 'shared-needs-collect'),
-  );
+  // Sessions can still start when no meter lacks its setup: some cannot be split, or have nodes in a switched-off flow.
+  const kind = incomplete.some((meter) => meter.creditsPerUnit > 0 && !meter.configured)
+    ? 'setup'
+    : incomplete.some((meter) => meter.problems.includes('in-disabled-flow'))
+      ? 'disabled'
+      : 'sharing';
 
   return (
     <Alert status="warning" data-cy="meter-setup-notice">
       <AlertContent>
-        <AlertTitle>{t(sharingOnly ? 'setup.sharingTitle' : 'setup.title')}</AlertTitle>
-        <AlertDescription>{t(sharingOnly ? 'setup.sharingDescription' : 'setup.description')}</AlertDescription>
+        <AlertTitle>{t(kind === 'setup' ? 'setup.title' : `setup.${kind}Title`)}</AlertTitle>
+        <AlertDescription>{t(kind === 'setup' ? 'setup.description' : `setup.${kind}Description`)}</AlertDescription>
         <ul className="list-disc pl-4 text-sm">
           {incomplete.flatMap((meter) =>
             problemsOf(meter).map((problem) => (

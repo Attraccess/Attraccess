@@ -105,7 +105,7 @@ describe('live topic React lifecycle', () => {
       const committedLogs: number[][] = [];
       const hook = renderHook(
         ({ resourceId }) => {
-          const result = useLiveLogs({ owner: { kind: 'resource', resourceId }, onUpdate });
+          const result = useLiveLogs({ owner: { kind: 'resource', resourceId, flowId: 3 }, onUpdate });
           useLayoutEffect(() => {
             committedLogs.push(result.liveLogs.map((log) => log.id));
           });
@@ -167,6 +167,7 @@ describe('live topic React lifecycle', () => {
       const initialProps = {
         topic: 'resource' as 'resource' | 'flow-logs',
         resourceId: 1,
+        flowId: undefined as number | undefined,
         enabled: true,
         onUpdate: firstUpdate,
         onReconnect: firstReconnect,
@@ -174,7 +175,7 @@ describe('live topic React lifecycle', () => {
       };
       const hook = renderHook(
         (props) => {
-          const result = useLiveUpdates(props);
+          const result = useLiveUpdates(props as unknown as Parameters<typeof useLiveUpdates>[0]);
           // Layout effects run after render, before the old subscription's passive cleanup.
           useLayoutEffect(() => {
             obsolete?.onUpdate({ inUse: true });
@@ -197,6 +198,7 @@ describe('live topic React lifecycle', () => {
       hook.rerender({
         ...initialProps,
         topic: replacement === 'topic' ? 'flow-logs' : 'resource',
+        flowId: replacement === 'topic' ? 3 : undefined,
         resourceId: replacement === 'resource' ? 2 : 1,
         enabled: replacement !== 'disable',
         onUpdate: nextUpdate,

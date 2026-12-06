@@ -1,6 +1,8 @@
 /** One logical subscription on the tab's bundled live-update stream. */
 export type LiveSubscription =
-  | { topic: 'resource' | 'flow-logs'; resourceId: number }
+  | { topic: 'resource'; resourceId: number }
+  /** The logs of all flows of a resource. */
+  | { topic: 'flow-logs'; resourceId: number }
   | {
       topic: 'billing' | 'messaging' | 'notifications' | 'supervision' | 'mass-introduction';
       resourceId?: never;

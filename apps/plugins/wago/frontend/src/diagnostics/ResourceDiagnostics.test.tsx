@@ -30,14 +30,15 @@ const fixture: WagoResourceDiagnostics = {
         {
           nodeId: 'node-1',
           resourceId: 4,
-          flowId: null,
+          flowId: 6,
           channelId: 'output',
           control: true,
-          href: '/resources/4/flows',
+          href: '/resources/4/flows/6',
           invalid: true,
           conflict: true,
           conflictResourceIds: [9],
-          conflictResources: [{ id: 9, name: 'Workbench outlet' }],
+          conflictResources: [{ id: 9, name: 'Workbench outlet', flowId: 12, flowName: 'Main flow' }],
+          conflictResourceFlows: [{ resourceId: 9, flowId: 12 }],
           conflictFlowIds: [],
           conflictFlows: [],
         },
@@ -72,9 +73,11 @@ it('groups problems per node, dedupes repeated references, and unmounts on permi
   mount();
   expect(await screen.findByText('WAGO setup needs attention')).toBeTruthy();
   expect(screen.getAllByRole('link', { name: 'node-1' })).toHaveLength(1);
-  expect(screen.getByRole('link', { name: 'node-1' }).getAttribute('href')).toBe('/resources/4/flows');
+  expect(screen.getByRole('link', { name: 'node-1' }).getAttribute('href')).toBe('/resources/4/flows/6');
   expect(screen.getByText(/channel is missing or no longer supports/)).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Workbench outlet' }).getAttribute('href')).toBe('/resources/9');
+  expect(screen.getByRole('link', { name: 'Workbench outlet (flow "Main flow")' }).getAttribute('href')).toBe(
+    '/resources/9/flows/12',
+  );
   expect(screen.getByRole('link', { name: 'Workshop' }).getAttribute('href')).toBe('/wago/controllers/7/configuration');
   expect(screen.getByText(/2 flow node\(s\) have no valid controller/)).toBeTruthy();
   act(() => {

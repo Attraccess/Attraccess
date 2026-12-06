@@ -46,12 +46,24 @@ export async function migrationFlowUsageSeeds(
 
   const lifecycleAttemptRepo = dataSource.getRepository(ResourceUsageLifecycleAttempt);
 
+  // `ensureEntity` takes any existing row; the two flows have to be told apart by their scope.
+  const flowRepo = dataSource.getRepository(Flow);
+  const ensureFlow = async (scope: 'resource' | 'global', resourceId: number | null) =>
+    (await flowRepo.findOneBy({ scope })) ??
+    flowRepo.save(
+      flowRepo.create({ name: `seed-${scope}-flow-${seedTag}`, description: null, enabled: true, scope, resourceId }),
+    );
+
+  // The resource's own flow; its nodes and edges also carry the resource id.
+  const resourceFlow = await ensureFlow('resource', resource.id);
+
   const flowNode = await ensureEntity(flowNodeRepo, () => ({
     id: `seed-node-${seedTag}`,
     type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED,
     position: { x: 10, y: 10 },
     data: {},
     resourceId: resource.id,
+    flowId: resourceFlow.id,
   }));
 
   await ensureEntity(flowEdgeRepo, () => ({
@@ -61,15 +73,11 @@ export async function migrationFlowUsageSeeds(
     sourceHandle: null,
     targetHandle: null,
     resourceId: flowNode.resourceId,
+    flowId: flowNode.flowId,
   }));
 
   // A global flow with its own node and edge (flowId set, resourceId NULL).
-  const globalFlow = await ensureEntity(dataSource.getRepository(Flow), () => ({
-    name: `seed-flow-${seedTag}`,
-    description: null,
-    enabled: true,
-    scope: 'global' as const,
-  }));
+  const globalFlow = await ensureFlow('global', null);
   const globalNodeId = `seed-global-node-${seedTag}`;
   if (!(await flowNodeRepo.findOne({ where: { id: globalNodeId } }))) {
     await flowNodeRepo.save(

@@ -14,22 +14,18 @@ import {
   DEFAULT_OUTPUT_HANDLE,
   type FlowTriggerStore,
   type InactivityTarget,
+  type LinkReceiver,
 } from '../../../resources/flows/flow-trigger-store.port';
 import { managerFor } from '../resources/persistence-context';
 import { activeUsageSql } from '../usage/active-usage-queries';
 import {
   enabledGlobalNodesWhere,
+  enabledResourceNodesWhere,
+  NODE_ORDER,
   resourceAndGlobalNodesWhere,
   resourceOwnAndGlobalNodesWhere,
 } from './flow-node-queries';
 import { toEdgeRecord, toFlowResourceRecord, toNodeRecord } from './flow-mappers';
-
-/** Edges and nodes of the canvas a node belongs to: its global flow, or its resource's own flow. */
-function sameOwnerWhere(
-  node: FlowNodeRecord,
-): { flowId: number } | { resourceId: number; flowId: ReturnType<typeof IsNull> } {
-  return node.flowId != null ? { flowId: node.flowId } : { resourceId: node.resourceId as number, flowId: IsNull() };
-}
 
 @Injectable()
 export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
@@ -56,11 +52,10 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     const onHandle = (sourceHandle: string | ReturnType<typeof IsNull>): FindOptionsWhere<ResourceFlowEdge> => ({
       source: node.id,
       sourceHandle,
-      ...sameOwnerWhere(node),
+      flowId: node.flowId,
     });
     // Edges saved without a handle are the default output.
-    const where =
-      handle === DEFAULT_OUTPUT_HANDLE ? [onHandle(handle), onHandle(IsNull())] : onHandle(handle);
+    const where = handle === DEFAULT_OUTPUT_HANDLE ? [onHandle(handle), onHandle(IsNull())] : onHandle(handle);
     const edges = await this.manager(context).getRepository(ResourceFlowEdge).find({ where });
     return edges.map(toEdgeRecord);
   }
@@ -72,7 +67,7 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
   ): Promise<FlowNodeRecord | null> {
     const target = await this.manager(context)
       .getRepository(ResourceFlowNode)
-      .findOne({ where: { id: nodeId, ...sameOwnerWhere(node) } });
+      .findOne({ where: { id: nodeId, flowId: node.flowId } });
     return target ? toNodeRecord(target) : null;
   }
 
@@ -94,37 +89,65 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     return nodes.map(toNodeRecord);
   }
 
-  async findVariableTriggerNodes(resourceId: number | null): Promise<FlowNodeRecord[]> {
+  async findVariableTriggerNodes(resourceId: number | null, flowId?: number | null): Promise<FlowNodeRecord[]> {
     const type = ResourceFlowNodeType.INPUT_VARIABLE_CHANGED;
-    const own: FindOptionsWhere<ResourceFlowNode> = {
-      type,
-      flowId: IsNull(),
-      ...(resourceId !== null ? { resourceId } : {}),
-    };
-    const nodes = await this.nodes.find({ where: [own, enabledGlobalNodesWhere(type)] });
+    if (flowId != null) {
+      const nodes = await this.nodes.find({ where: { type, flowId, flow: { enabled: true } } });
+      return nodes.map(toNodeRecord);
+    }
+    const nodes = await this.nodes.find({
+      where: [enabledResourceNodesWhere(type, resourceId ?? undefined), enabledGlobalNodesWhere(type)],
+    });
     return nodes.map(toNodeRecord);
+  }
+
+  private toLinkReceiver(node: ResourceFlowNode): LinkReceiver {
+    const { id, name, enabled } = node.flow;
+    return { node: toNodeRecord(node), flow: { id, name, enabled } };
+  }
+
+  async findLinkReceiver(flowId: number, nodeId: string, context?: TransactionContext): Promise<LinkReceiver | null> {
+    const node = await this.manager(context)
+      .getRepository(ResourceFlowNode)
+      .findOne({ where: { id: nodeId, flowId, type: ResourceFlowNodeType.LINK_IN }, relations: { flow: true } });
+    return node ? this.toLinkReceiver(node) : null;
+  }
+
+  async findLinkReceiversByName(
+    resourceId: number,
+    name: string,
+    context?: TransactionContext,
+  ): Promise<LinkReceiver[]> {
+    // The name lives in the node's JSON data, so the names are compared after the read.
+    const nodes = await this.manager(context)
+      .getRepository(ResourceFlowNode)
+      .find({
+        where: { resourceId, type: ResourceFlowNodeType.LINK_IN, flow: { scope: 'resource' } },
+        relations: { flow: true },
+        order: NODE_ORDER,
+      });
+    return nodes
+      .filter((node) => (node.data as { name?: string } | null)?.name?.trim() === name)
+      .map((n) => this.toLinkReceiver(n));
   }
 
   async findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null> {
     const button = await this.nodes.findOne({
-      where: { resourceId, type: ResourceFlowNodeType.INPUT_BUTTON, id: buttonId },
+      where: { id: buttonId, ...enabledResourceNodesWhere(ResourceFlowNodeType.INPUT_BUTTON, resourceId) },
     });
     return button ? toNodeRecord(button) : null;
   }
 
   /**
-   * One page of plugin trigger nodes: resource flows and enabled global flows. A single query with a plain
-   * LIMIT, since a relation filter plus `take` makes TypeORM paginate in two queries.
+   * One page of plugin trigger nodes of enabled flows. A single query with a plain LIMIT, since a relation filter plus
+   * `take` makes TypeORM paginate in two queries.
    */
   async findPluginTriggerPage(type: string, afterNodeId: string | undefined, limit: number): Promise<FlowNodeRecord[]> {
     const query = this.nodes
       .createQueryBuilder('node')
-      .leftJoin('node.flow', 'flow')
+      .innerJoin('node.flow', 'flow')
       .where('node.type = :type', { type })
-      .andWhere('(node.flowId IS NULL OR (flow.enabled = :enabled AND flow.scope = :scope))', {
-        enabled: true,
-        scope: 'global',
-      });
+      .andWhere('flow.enabled = :enabled', { enabled: true });
     if (afterNodeId) {
       query.andWhere('node.id > :lastId', { lastId: afterNodeId });
     }
@@ -136,6 +159,7 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     const type = ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY;
     const resourceNodes = await this.nodes
       .createQueryBuilder('node')
+      .innerJoin('node.flow', 'flow', "flow.enabled = :enabled AND flow.scope = 'resource'", { enabled: true })
       .innerJoin(ResourceUsage, 'usage', `usage.resourceId = node.resourceId AND ${activeUsageSql('usage')}`)
       .where('node.type = :type', { type })
       .distinct(true)

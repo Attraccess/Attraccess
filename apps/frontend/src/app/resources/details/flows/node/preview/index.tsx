@@ -149,6 +149,24 @@ const previewBuilders: Partial<Record<ResourceFlowNodeType, PreviewBuilder>> = {
     ];
   },
 
+  [ResourceFlowNodeType.LINK_IN]: (t, nodeData) => [
+    { label: t('nodes.link.in.preview.name'), value: String(nodeData?.data.name ?? '') },
+  ],
+
+  [ResourceFlowNodeType.LINK_OUT]: (t, nodeData) => {
+    const data = nodeData?.data ?? {};
+    if (data.mode === 'byName') {
+      return [{ label: t('nodes.link.out.preview.byName'), value: String(data.name ?? '') }];
+    }
+    const count = Array.isArray(data.targets) ? data.targets.length : 0;
+    return [
+      {
+        label: t('nodes.link.out.preview.targets'),
+        value: count > 0 ? String(count) : t('nodes.link.out.preview.none'),
+      },
+    ];
+  },
+
   [ResourceFlowNodeType.PROCESSING_ERROR]: (t, nodeData) => {
     return [
       {

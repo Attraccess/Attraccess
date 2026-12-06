@@ -1,9 +1,10 @@
 # Global Flows
+
 <!-- llms-description: Global flows run independently of one resource and react to any resource, MQTT, Companion or variables; covers nodes and triggers. -->
 
 A global flow is a named flow that is not tied to one resource. It reacts to events from **any** resource and to other sources such as MQTT, Companion, variables and plugins. Use it for rules that should apply everywhere instead of rebuilding the same flow on every resource -- for example, send a webhook or MQTT notification whenever any machine starts, any door unlocks, any resource becomes unhealthy, or a maintenance request comes in.
 
-Global flows use the same [Flow Editor](flows/flow-editor.md), the same [payloads](flows/payloads-variables-templates.md) and the same execution engine as resource flows.
+Global flows use the same [Flow Editor](flows/flow-editor.md), the same [payloads](flows/payloads-variables-templates.md) and the same execution engine as [resource flows](flows/overview.md#flows-of-a-resource). The **Flows** list under **Devices** shows global flows only; the flows of a resource are in its settings.
 
 ## Where to Find Global Flows
 
@@ -19,12 +20,12 @@ Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows 
 | --------------- | ---------------------------------------------------------- |
 | **Name**        | Required name shown in the list and the editor             |
 | **Description** | Optional free text                                         |
-| **Enabled**     | On by default. A disabled flow never runs                  |
+| **Enabled**     | On by default. A switched-off flow never runs              |
 | Canvas          | Its own nodes and connections, edited like a resource flow |
 
 You can create as many global flows as you need.
 
-A disabled flow never runs: none of its triggers match and its no-activity nodes are skipped. Its MQTT topics are not subscribed when the server starts. Subscriptions that already exist stay until the next restart when you disable or delete the flow, but incoming messages do not start it. Turning a flow off while a run is in progress lets that run finish.
+A switched-off flow never runs: none of its triggers match and its no-activity nodes are skipped. Its MQTT topics are not subscribed when the server starts. Subscriptions that already exist stay until the next restart when you switch off or delete the flow, but incoming messages do not start it. Switching a flow off while a run is in progress lets that run finish.
 
 ## Available Nodes
 
@@ -42,23 +43,29 @@ See [Node Types](flows/node-types.md) for the full list.
 
 A trigger in a global flow fires **once per matching event**, for any resource of the right type:
 
-| Trigger                                                    | Fires for                                                                                                         |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Usage started, stopped, takeover; both project changes     | Every machine                                                                                                     |
-| Door locked, unlocked, unlatched                           | Every door                                                                                                        |
-| No activity                                                | Every machine with an active session, checked once per minute against the node's **Minimum inactivity (minutes)** |
-| Health changed                                             | Every resource, on a real status change                                                                           |
-| Maintenance created, finished, maintenance request created | Every resource                                                                                                    |
-| MQTT message received                                      | Matching topic and server, as in resource flows                                                                   |
-| Companion inputs                                           | The selected Companion device                                                                                     |
-| Variable changed                                           | See below                                                                                                         |
-| Plugin trigger nodes (for example [WAGO](plugins/wago/overview.md) event received)     | Whatever the plugin reports                                                                                       |
+| Trigger                                                                            | Fires for                                                                                                         |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Usage started, stopped, takeover; both project changes                             | Every machine                                                                                                     |
+| Door locked, unlocked, unlatched                                                   | Every door                                                                                                        |
+| No activity                                                                        | Every machine with an active session, checked once per minute against the node's **Minimum inactivity (minutes)** |
+| Health changed                                                                     | Every resource, on a real status change                                                                           |
+| Maintenance created, finished, maintenance request created                         | Every resource                                                                                                    |
+| MQTT message received                                                              | Matching topic and server, as in resource flows                                                                   |
+| Companion inputs                                                                   | The selected Companion device                                                                                     |
+| Variable changed                                                                   | See below                                                                                                         |
+| Plugin trigger nodes (for example [WAGO](plugins/wago/overview.md) event received) | Whatever the plugin reports                                                                                       |
 
 Details worth knowing:
 
-- **No activity:** every no-activity node keeps its own schedule per machine. A 5-minute node fires after 5, 10, 15 … minutes of inactivity, a 10-minute node after 10, 20 … minutes. Global nodes and nodes in the resource's own flow do not affect each other. See [No Activity](flows/node-types.md#no-activity).
+- **No activity:** every no-activity node keeps its own schedule per machine. A 5-minute node fires after 5, 10, 15 … minutes of inactivity, a 10-minute node after 10, 20 … minutes. Global nodes and nodes in the resource's own flows do not affect each other. See [No Activity](flows/node-types.md#no-activity).
 - **Maintenance request created:** any signed-in user can create a maintenance request for a resource, and so fire this trigger. Only connect it to actions you would let any user cause.
-- **Variable changed:** with the `global` scope the flow fires when that global variable changes. With the `resource` scope it fires when that key changes on **any** resource, and that resource becomes the triggering resource.
+- **Variable changed:** with the `flow` scope the flow fires when a variable of this flow changes. With the `global` scope the flow fires when that global variable changes. With the `resource` scope it fires when that key changes on **any** resource, and that resource becomes the triggering resource.
+
+## Variables and Links in Global Flows
+
+Global flows have the **Flow** variable scope too: a flow variable belongs to the global flow, and `{{variables.flow.*}}` works in templates. The **Variables** dialog of a global flow offers **Flow** and **Global**. Resource variables are only available to nodes through the triggering resource.
+
+A global flow can send runs into resource flows and other global flows with [Send to flow](flows/node-types.md#send-to-flow). Under **Targets**, **Chosen receivers** sends to the receivers you pick; **By name** sends to every receiver with that name in the flows of the resource this run is for, and ends with a warning when there is none. A resource flow that sends into a global flow makes the sending resource the triggering resource of the global run. Flow logs of global flows are recorded together, under **Flow logs** in any global flow.
 
 ## The Triggering Resource
 
@@ -83,12 +90,12 @@ Nodes that act on a resource -- End active session, Add billing item, Record act
 > [!WARNING]
 > Global flows run **inside** starts, stops, takeovers and project changes. A failing or slow global flow affects every machine.
 
-For usage started, stopped and takeover, for **Project switched (split)** and **Project changed (whole session)**, and for door events, the matching trigger nodes of all enabled global flows run in the **same run** as the resource's own flow:
+For usage started, stopped and takeover, for **Project switched (split)** and **Project changed (whole session)**, and for door events, the matching trigger nodes of all switched-on global flows run in the **same run** as the resource's own switched-on flows:
 
 - same transaction and the same per-machine session-change turn
-- concurrently with the resource's own flow, and awaited together
+- concurrently with the resource's own flows, and awaited together
 
-This has the same consequences as a node in the machine's own flow:
+This has the same consequences as a node in one of the machine's own flows:
 
 - A global node with failure behavior **Fail flow**, or an error without a failure output, aborts and rolls back the start, stop, takeover or project change.
 - A slow global flow (Wait, Send HTTP request without a timeout, Wait for MQTT message) delays the start, stop or project change on every machine.
@@ -104,7 +111,7 @@ All other triggers (health, maintenance, MQTT, Companion, variables, plugins, no
 
 ### Shared-Machine Warnings
 
-The warning on the resource settings page for machines that allow several simultaneous sessions also lists enabled global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Global flows appear with their name and link to `/devices/flows/:flowId`.
+The warning on the resource settings page for machines that allow several simultaneous sessions covers all switched-on flows of the resource and all switched-on global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Every entry names its flow and links to its editor: `/resources/:id/flows/:flowId` for a flow of the resource, `/devices/flows/:flowId` for a global flow.
 
 ## Example: Webhook on Every Session Start
 

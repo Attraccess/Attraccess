@@ -57,7 +57,7 @@ function mount(currentSchema = schema) {
         schema: currentSchema,
         tNodeTranslations: (key) => key,
         resourceId: 6,
-        owner: { kind: 'resource', resourceId: 6 },
+        owner: { kind: 'resource', resourceId: 6, flowId: 3 },
       }),
     {
       wrapper: ({ children }: { children: ReactNode }) => (
@@ -74,7 +74,10 @@ it('resolves saved configuration and never displays a late response for a previo
   const { result, rerender } = mount();
   await waitFor(() => expect(pending).toHaveLength(1));
   expect(sdk.resolveNodePreview).toHaveBeenCalledWith(
-    expect.objectContaining({ path: { resourceId: 6, nodeType: schema.type }, body: { config: { value: true } } }),
+    expect.objectContaining({
+      path: { resourceId: 6, flowId: 3, nodeType: schema.type },
+      body: { config: { value: true } },
+    }),
   );
   node.data = { value: false };
   rerender();

@@ -27,7 +27,7 @@ Die Anfangsdaten hängen vom Trigger ab. Bei Objekt-Payloads ergänzt Attraccess
 | **Nutzung übernommen**                           | Felder der bisherigen Sitzung (`id` ist die bisherige Sitzung) sowie `newUser`, `oldUser`, `takeOverTime`, `activeSessions`                                                                                  |
 | **Tür entriegelt / verriegelt / Falle geöffnet** | `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username`, `user.firstName`, `user.lastName`, `user.displayName`, `user.externalIdentifier`                                                  |
 | **MQTT-Nachricht empfangen**                     | `serverId`, `topic`, `payload`                                                                                                                                                                               |
-| **Variable geändert**                            | `change.scope`, `change.key`, `change.previousValue`, `change.newValue`, `change.changedAt`, `change.sourceResourceId`; überwachte Werte unter `variables.resource` / `variables.global`                     |
+| **Variable geändert**                            | `change.scope`, `change.key`, `change.previousValue`, `change.newValue`, `change.changedAt`, `change.sourceResourceId`; überwachte Werte unter `variables.flow` / `variables.resource` / `variables.global`  |
 | **Companion-Ereignisse**                         | Ereignisfelder an der Wurzel, etwa `idleSeconds`, `appName`, `vendorId`; siehe [Knotentypen](flows/node-types.md)                                                                                            |
 | **Messung starten / Messwert abfragen**          | `metering.sessionId`, `metering.operationId`, `metering.resourceId`, `metering.usageId`, `metering.userId`, `metering.kind`, `metering.requestedAt`                                                          |
 
@@ -230,12 +230,17 @@ Wenn ein Ausgang mehrere Knoten verbindet, laufen seine Zweige gleichzeitig. Wer
 
 Öffnen Sie **Variablen** im Flow-Editor, um gespeicherte Werte anzusehen, anzulegen, zu bearbeiten oder zu löschen. Der Dialog bietet Text, Zahl, Boolean, Objekt, Array und Null als Typen.
 
-| Geltungsbereich | Sichtbarkeit              | Vorlage                                    |
-| --------------- | ------------------------- | ------------------------------------------ |
-| **Ressource**   | Flows derselben Ressource | `{{variables.resource.targetTemperature}}` |
-| **Global**      | Flows aller Ressourcen    | `{{variables.global.workshopOpen}}`        |
+| Geltungsbereich | Sichtbarkeit                                         | Vorlage                                    |
+| --------------- | ---------------------------------------------------- | ------------------------------------------ |
+| **Flow**        | Nur die Knoten des Flows, zu dem die Variable gehört | `{{variables.flow.step}}`                  |
+| **Ressource**   | Alle Flows derselben Ressource                       | `{{variables.resource.targetTemperature}}` |
+| **Global**      | Flows aller Ressourcen                               | `{{variables.global.workshopOpen}}`        |
 
-Ressourcen- und globale Schlüssel sind unabhängig. Beide können einen Schlüssel `mode` besitzen. Schlüssel sind wörtliche Namen: `machine.mode` erzeugt kein verschachteltes Objekt.
+Die drei Geltungsbereiche sind unabhängig. Ein Schlüssel `mode` kann zugleich als Flow-, Ressourcen- und globale Variable existieren; jede wird nur mit ihrem eigenen Geltungsbereich gelesen, ein Zugriff weicht nie auf einen anderen Bereich aus. Schlüssel sind wörtliche Namen: `machine.mode` erzeugt kein verschachteltes Objekt.
+
+Eine **Flow**-Variable gehört zu dem Flow des Knotens, der sie liest oder schreibt. Zwei Flows einer Ressource, die den Schlüssel `step` mit dem Bereich **Flow** schreiben, behalten jeweils ihren eigenen Wert; eine Flow-Variable wird mit ihrem Flow gelöscht. Mit dem Bereich **Ressource** teilen sich die Flows einer Ressource einen Wert, etwa wenn die Flows Seiten einer größeren Automatisierung sind. Nach einer [Verknüpfung](flows/node-types.md#an-flow-senden) in einen anderen Flow sehen die Knoten dieses Flows die Variablen ihres eigenen Flows.
+
+Öffnen Sie **Variablen** in einem Ressourcen-Flow, sehen Sie die globalen Variablen, die der Ressource und die dieses Flows. In einem [globalen Flow](flows/global-flows.md) bietet der Dialog **Flow** und **Global**; ein globaler Flow hat keine eigenen **Ressourcen**-Variablen, seine Knoten können den Ressourcenbereich der auslösenden Ressource aber weiterhin lesen und schreiben.
 
 Bei Objekt-Payloads können Vorlagen gespeicherte Variablen ohne **Variablen lesen** verwenden. Die Werte werden um jede Knotenausführung herum geladen. Sie sind zusätzlicher Vorlagenkontext und normalerweise keine Felder in der protokollierten Payload. **Wenn** liest nur die Payload; kopieren Sie daher eine Variable vor dem Vergleich mit **Variablen lesen** in die Payload.
 
@@ -260,7 +265,7 @@ Mit `{{json someTextField}}` erhalten Sie beliebigen Text als JSON-Zeichenkette.
 
 **Variablen lesen** kopiert den gespeicherten Wert mit erhaltenem Typ an einen konfigurierten Payload-Pfad. Ein fehlender Schlüssel ergibt einen undefinierten Wert und eine Warnung im Serverprotokoll; der Knoten schlägt deshalb nicht fehl. Prüfen oder initialisieren Sie benötigte Werte vor ihrer Verwendung.
 
-**Variable geändert** startet einen neuen Durchlauf, wenn ein überwachter Wert angelegt oder geändert wird. Derselbe Wert löst keinen erneuten Durchlauf aus; Löschen löst ebenfalls keinen aus. **Jede Änderung** umfasst Schreibvorgänge derselben Ressource. **Nur Änderungen von anderen Ressourcen** (`exclude-self`) überspringt Änderungen aus der Ressource des Triggers, nicht nur aus demselben Knoten. Vermeiden Sie Zyklen, die den überwachten Wert immer wieder ändern.
+**Variable geändert** startet einen neuen Durchlauf, wenn ein überwachter Wert angelegt oder geändert wird. Derselbe Wert löst keinen erneuten Durchlauf aus; Löschen löst ebenfalls keinen aus. **Auslöse-Quelle** legt fest, welche Schreibvorgänge zählen. **Jede Änderung (auch dieses Flows und dieser Ressource)** zählt auch Schreibvorgänge dieses Flows und seiner Ressource. **Änderungen dieses Flows oder dieser Ressource überspringen** (`exclude-self`) überspringt Änderungen aus der Ressource des Triggers, nicht nur aus demselben Knoten. Eine Überwachung einer **Flow**-Variable löst nur für Knoten dieses Flows aus; `exclude-self` überspringt dann Schreibvorgänge desselben Flows. Vermeiden Sie Zyklen, die den überwachten Wert immer wieder ändern.
 
 ## Beispiel: Messwert mit gespeichertem Grenzwert vergleichen
 

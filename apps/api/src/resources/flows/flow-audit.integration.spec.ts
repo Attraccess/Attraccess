@@ -24,7 +24,7 @@ import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 import { TypeOrmFlowGraphStore } from '../../database/adapters/flows/typeorm-flow-graph.store';
 import { TypeOrmFlowResourceDirectory } from '../../database/adapters/flows/typeorm-flow-resource-directory';
 import { TypeOrmFlowVariableStore } from '../../database/adapters/flows/typeorm-flow-variable.store';
-import { GlobalFlowsService } from './global-flows.service';
+import { flowsOfResource, GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowVariablesService } from './variables/resource-flow-variables.service';
 import { TypeOrmSettingsRows } from '../../database/adapters/settings/typeorm-settings-rows';
@@ -53,7 +53,7 @@ function largeCanvas(nodeCount: number): ResourceFlowSaveDto {
 }
 
 /**
- * The flow services against a migrated SQLite database and the real audit storage: rows are written by AuditService
+ * The flow services against a migrated database and the real audit storage: rows are written by AuditService
  * through the caller's transaction (canvas saves, flow deletion) or its own connection, and read back as stored.
  */
 describe('flow audit rows in migrated storage', () => {
@@ -62,7 +62,8 @@ describe('flow audit rows in migrated storage', () => {
   let source: DataSource;
   let audit: AuditService;
   let resourceFlows: ResourceFlowsService;
-  let globalFlows: GlobalFlowsService;
+  let namedFlows: NamedFlowsService;
+  let resourceFlow: Flow;
   let variables: ResourceFlowVariablesService;
   let resource: Resource;
   let flow: Flow;
@@ -75,14 +76,11 @@ describe('flow audit rows in migrated storage', () => {
     audit = createPostgresAuditService(source, store, createTestAuditMetrics());
     await audit.onModuleInit();
     const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit);
-    resourceFlows = new ResourceFlowsService(
-      graph,
-      new TypeOrmFlowResourceDirectory(source),
-      { subscribe: jest.fn().mockResolvedValue(undefined) } as never,
-      new EventEmitter2(),
-      audit,
-    );
-    globalFlows = new GlobalFlowsService(graph, resourceFlows, audit);
+    const resourceDirectory = new TypeOrmFlowResourceDirectory(source);
+    resourceFlows = new ResourceFlowsService(graph, resourceDirectory, {
+      subscribe: jest.fn().mockResolvedValue(undefined),
+    } as never);
+    namedFlows = new NamedFlowsService(graph, resourceFlows, audit, resourceDirectory, new EventEmitter2());
     variables = new ResourceFlowVariablesService(new TypeOrmFlowVariableStore(source), new EventEmitter2(), audit);
   });
 
@@ -98,10 +96,15 @@ describe('flow audit rows in migrated storage', () => {
     resource = await resources.save(resources.create({ name: 'Laser', type: ResourceType.Machine }));
     const flows = source.getRepository(Flow);
     flow = await flows.save(flows.create({ name: 'Notify', enabled: true, scope: 'global' }));
+    resourceFlow = await flows.save(
+      flows.create({ name: 'Main flow', enabled: true, scope: 'resource', resourceId: resource.id }),
+    );
   });
 
   afterEach(() => jest.restoreAllMocks());
 
+  const saveResourceCanvas = (canvas: ResourceFlowSaveDto, actor: Parameters<NamedFlowsService['saveCanvas']>[3]) =>
+    namedFlows.saveCanvas(flowsOfResource(resource.id), resourceFlow.id, canvas, actor);
   const rows = () => source.getRepository(AuditLog).find({ order: { id: 'ASC' } });
   const storedSizes = async () =>
     (await source.query('SELECT octet_length("details"::text) AS size FROM "audit_log" ORDER BY "id"')).map(
@@ -114,8 +117,8 @@ describe('flow audit rows in migrated storage', () => {
 
   describe('resource flow canvas', () => {
     it('stores a 200-node canvas and then its removal, with the actor and bounded details', async () => {
-      await resourceFlows.saveResourceFlow(resource.id, largeCanvas(200), tokenActor);
-      await resourceFlows.saveResourceFlow(resource.id, { nodes: [], edges: [] }, testActor);
+      await saveResourceCanvas(largeCanvas(200), tokenActor);
+      await saveResourceCanvas({ nodes: [], edges: [] }, testActor);
 
       const [added, emptied] = await rows();
       expect(added).toMatchObject({
@@ -151,8 +154,8 @@ describe('flow audit rows in migrated storage', () => {
     });
 
     it('stores a rebuildable snapshot when a small canvas is emptied', async () => {
-      await resourceFlows.saveResourceFlow(resource.id, startToHttpCanvas('r'), testActor);
-      await resourceFlows.saveResourceFlow(resource.id, { nodes: [], edges: [] }, testActor);
+      await saveResourceCanvas(startToHttpCanvas('r'), testActor);
+      await saveResourceCanvas({ nodes: [], edges: [] }, testActor);
 
       const emptied = (await rows())[1];
       expect(emptied.details.snapshotDetail).toBe('full');
@@ -164,26 +167,26 @@ describe('flow audit rows in migrated storage', () => {
     });
 
     it('stores nothing for a save that does not change the canvas', async () => {
-      await resourceFlows.saveResourceFlow(resource.id, startToHttpCanvas('r'), testActor);
-      await resourceFlows.saveResourceFlow(resource.id, startToHttpCanvas('r'), testActor);
+      await saveResourceCanvas(startToHttpCanvas('r'), testActor);
+      await saveResourceCanvas(startToHttpCanvas('r'), testActor);
       expect(await rows()).toHaveLength(1);
     });
 
     it('stores no row and keeps the canvas when the ids belong to another flow', async () => {
-      await globalFlows.saveCanvas(flow.id, startToHttpCanvas(`g${flow.id}`), testActor);
-      await resourceFlows.saveResourceFlow(resource.id, startToHttpCanvas(`r${resource.id}`), testActor);
+      await namedFlows.saveCanvas(GLOBAL_FLOWS, flow.id, startToHttpCanvas(`g${flow.id}`), testActor);
+      await saveResourceCanvas(startToHttpCanvas(`r${resource.id}`), testActor);
       const before = await rows();
 
-      await expect(
-        resourceFlows.saveResourceFlow(resource.id, startToHttpCanvas(`g${flow.id}`), testActor),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(saveResourceCanvas(startToHttpCanvas(`g${flow.id}`), testActor)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
 
       expect(await rows()).toEqual(before);
       expect(await resourceNodeIds()).toEqual([`r${resource.id}-http`, `r${resource.id}-start`]);
     });
 
     it('rolls the recorded row back with the canvas when a later step of the save fails', async () => {
-      await resourceFlows.saveResourceFlow(resource.id, startToHttpCanvas(`r${resource.id}`), testActor);
+      await saveResourceCanvas(startToHttpCanvas(`r${resource.id}`), testActor);
       const before = await rows();
       const recordInTransaction = audit.record.bind(audit);
       const record = jest.spyOn(audit, 'record');
@@ -193,9 +196,7 @@ describe('flow audit rows in migrated storage', () => {
         throw new Error('later step failed');
       });
 
-      await expect(resourceFlows.saveResourceFlow(resource.id, { nodes: [], edges: [] }, testActor)).rejects.toThrow(
-        'later step failed',
-      );
+      await expect(saveResourceCanvas({ nodes: [], edges: [] }, testActor)).rejects.toThrow('later step failed');
 
       // The row was written inside the transaction, then rolled back with it.
       expect(record).toHaveBeenCalledTimes(1);
@@ -216,10 +217,10 @@ describe('flow audit rows in migrated storage', () => {
     });
 
     it('stores create, update, canvas save and delete with the flow subject and name', async () => {
-      const created = await globalFlows.create({ name: 'Door bell', description: 'rings' }, testActor);
-      await globalFlows.update(created.id, { name: 'Door chime' }, testActor);
-      await globalFlows.saveCanvas(created.id, startToHttpCanvas(`d${created.id}`), testActor);
-      await globalFlows.delete(created.id, testActor);
+      const created = await namedFlows.create(GLOBAL_FLOWS, { name: 'Door bell', description: 'rings' }, testActor);
+      await namedFlows.update(GLOBAL_FLOWS, created.id, { name: 'Door chime' }, testActor);
+      await namedFlows.saveCanvas(GLOBAL_FLOWS, created.id, startToHttpCanvas(`d${created.id}`), testActor);
+      await namedFlows.delete(GLOBAL_FLOWS, created.id, testActor);
 
       const stored = await rows();
       expect(stored).toEqual([
@@ -258,7 +259,7 @@ describe('flow audit rows in migrated storage', () => {
   });
 
   describe('flow variables', () => {
-    const { RESOURCE, GLOBAL } = ResourceFlowVariableScope;
+    const { RESOURCE, GLOBAL, FLOW } = ResourceFlowVariableScope;
     const variableRow = (action: string, details: object) =>
       expect.objectContaining({
         domain: 'resource',
@@ -270,29 +271,38 @@ describe('flow audit rows in migrated storage', () => {
       });
     const storedVariables = (scope: ResourceFlowVariableScope) =>
       source.getRepository(ResourceFlowVariable).find({ where: { scope } });
+    const resourceOwner = () => ({ resourceId: resource.id, flowId: null });
+    const from = () => ({ resourceId: resource.id, globalFlowId: null, flowId: null });
+    const editor = () => ({ actor: testActor, resourceId: resource.id, flow: { id: flow.id, name: flow.name } });
 
     it('stores a resource variable set and delete, and nothing for an unchanged set or a missing key', async () => {
-      await variables.set(RESOURCE, resource.id, 'mode', 'on', resource.id, null, testActor);
-      await variables.set(RESOURCE, resource.id, 'mode', 'on', resource.id, null, testActor);
-      await variables.delete(RESOURCE, resource.id, 'mode', testActor);
-      await variables.delete(RESOURCE, resource.id, 'mode', testActor);
+      await variables.set(RESOURCE, resourceOwner(), 'mode', 'on', from(), editor());
+      await variables.set(RESOURCE, resourceOwner(), 'mode', 'on', from(), editor());
+      await variables.delete(RESOURCE, resourceOwner(), 'mode', editor());
+      await variables.delete(RESOURCE, resourceOwner(), 'mode', editor());
 
       expect(await rows()).toEqual([
-        variableRow('flow_variable.set', { scope: 'resource', key: 'mode', 'after.value': '"on"' }),
+        variableRow('flow_variable.set', {
+          scope: 'resource',
+          key: 'mode',
+          flowId: flow.id,
+          flowName: flow.name,
+          'after.value': '"on"',
+        }),
         variableRow('flow_variable.deleted', { scope: 'resource', key: 'mode', 'before.value': '"on"' }),
       ]);
     });
 
     it('deletes a global variable and stores one row, and nothing for a missing key', async () => {
       const key = `threshold-${resource.id}`;
-      await variables.set(GLOBAL, resource.id, key, 5, resource.id, null, testActor);
-      await variables.set(GLOBAL, resource.id, key, 5, resource.id, null, testActor);
+      await variables.set(GLOBAL, resourceOwner(), key, 5, from(), editor());
+      await variables.set(GLOBAL, resourceOwner(), key, 5, from(), editor());
       expect((await storedVariables(GLOBAL)).filter((row) => row.key === key)).toEqual([
-        expect.objectContaining({ resourceId: null }),
+        expect.objectContaining({ resourceId: null, flowId: null }),
       ]);
 
-      await variables.delete(GLOBAL, resource.id, key, testActor);
-      await variables.delete(GLOBAL, resource.id, key, testActor);
+      await variables.delete(GLOBAL, resourceOwner(), key, editor());
+      await variables.delete(GLOBAL, resourceOwner(), key, editor());
 
       expect((await storedVariables(GLOBAL)).filter((row) => row.key === key)).toEqual([]);
       expect(await rows()).toEqual([
@@ -301,9 +311,26 @@ describe('flow audit rows in migrated storage', () => {
       ]);
     });
 
+    it('records a flow variable with the flow it belongs to', async () => {
+      const owner = { resourceId: null, flowId: flow.id };
+      await variables.set(FLOW, owner, 'step', 2, from(), editor());
+      await variables.delete(FLOW, owner, 'step', editor());
+
+      expect(await rows()).toEqual([
+        variableRow('flow_variable.set', {
+          scope: 'flow',
+          key: 'step',
+          flowId: flow.id,
+          flowName: flow.name,
+          'after.value': '2',
+        }),
+        variableRow('flow_variable.deleted', { scope: 'flow', key: 'step', flowId: flow.id, 'before.value': '2' }),
+      ]);
+    });
+
     it('stores nothing for a write by a flow (no actor)', async () => {
-      await variables.set(RESOURCE, resource.id, 'counter', 1, resource.id, flow.id);
-      await variables.delete(RESOURCE, resource.id, 'counter');
+      await variables.set(RESOURCE, resourceOwner(), 'counter', 1, { ...from(), flowId: flow.id });
+      await variables.delete(RESOURCE, resourceOwner(), 'counter');
       expect(await rows()).toEqual([]);
     });
   });

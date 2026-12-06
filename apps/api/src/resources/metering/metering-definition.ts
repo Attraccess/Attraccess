@@ -67,6 +67,10 @@ export function meterDefinitionFromFlow(meterId: number, { allNodes, edges }: Me
     !startNode &&
     !collectNode;
   return {
+    /** Some of the meter's nodes are in a switched-off flow, where they do not run. */
+    hasNodesInDisabledFlow: nodes.some(
+      (node) => String(node.type).includes('.metering.') && node.flowEnabled === false,
+    ),
     configured: incrementOnly || problems.length === 0,
     problems: incrementOnly ? [] : problems,
     incrementOnly,

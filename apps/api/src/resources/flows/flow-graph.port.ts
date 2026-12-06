@@ -10,20 +10,39 @@ import type { TransactionScope } from '../../database/unit-of-work';
 
 export const FLOW_GRAPH_STORE = Symbol.for('attraccess.flows.graph-store');
 
-/** The nodes and edges of one flow: a resource's own flow or a global flow. */
+/** The nodes and edges of one flow: one of a resource's flows or a global flow. */
 export interface FlowCanvas {
   nodes: FlowNodeRecord[];
   edges: FlowEdgeRecord[];
 }
 
-export interface GlobalFlowSummary extends FlowRecord {
+export interface FlowSummary extends FlowRecord {
   nodeCount: number;
 }
 
-export interface GlobalFlowDraft {
+export interface FlowDraft {
   name: string;
   description: string | null;
   enabled: boolean;
+}
+
+export interface FlowWithCanvas {
+  flow: FlowRecord;
+  canvas: FlowCanvas;
+}
+
+/** Whose flows: those of one resource, or the global ones. */
+export type FlowOwnerRef = { scope: 'resource'; resourceId: number } | { scope: 'global' };
+
+/** A node somewhere, with the flow it is in: what link targets are checked and picked against. */
+export interface FlowNodeLocation {
+  nodeId: string;
+  nodeType: string;
+  /** The "Receive from flow" name; null for other nodes. */
+  receiverName: string | null;
+  flow: FlowRecord;
+  /** The owning resource's name for a resource flow. */
+  resourceName: string | null;
 }
 
 /** Node and edge ids are global; a saved canvas must not take ids that another flow owns. */
@@ -41,57 +60,65 @@ export class FlowCanvasIdConflictError extends Error {
 export type CanvasAuditFactory = (previous: FlowCanvas) => AuditEvent | undefined;
 
 /**
- * Flow definitions: the canvases of resources and the named global flows. Replacing or deleting a canvas is atomic:
- * the previous canvas is read, the rows are replaced, and the audit row (when the factory returns one) commits or
- * rolls back with them.
+ * Flow definitions: the named flows of resources and the global flows. Replacing or deleting a canvas is atomic: the
+ * previous canvas is read, the rows are replaced, and the audit row (when the factory returns one) commits or rolls
+ * back with them. Nodes and edges are always written with the `resourceId` of their flow.
  */
 export interface FlowGraphStore {
-  loadResourceCanvas(resourceId: number): Promise<FlowCanvas>;
-  loadGlobalCanvas(flowId: number): Promise<FlowCanvas>;
+  loadCanvas(flowId: number): Promise<FlowCanvas>;
 
-  /** The nodes of a resource's flow with the given type; with `scope`, read inside that transaction. */
+  /** The nodes of the given type in a resource's enabled flows; with `scope`, read inside that transaction. */
   findResourceNodes(
     resourceId: number,
     type: ResourceFlowNodeType,
     scope?: TransactionScope,
   ): Promise<FlowNodeRecord[]>;
+  /** Like {@link findResourceNodes}, for several resources at once. */
   findNodesForResources(resourceIds: number[], type: ResourceFlowNodeType): Promise<FlowNodeRecord[]>;
-  /** The nodes of one global flow. */
-  findGlobalFlowNodes(flowId: number): Promise<FlowNodeRecord[]>;
+  /** The nodes of one flow. */
+  findFlowNodes(flowId: number): Promise<FlowNodeRecord[]>;
+
+  /** Where the given nodes are; nodes that do not exist are left out. */
+  locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]>;
+  /**
+   * Every "Receive from flow" node of the resource's flows (`resourceId`) and/or of the global flows, switched on or
+   * off, oldest flow first.
+   */
+  listLinkReceivers(filter: {
+    resourceId?: number;
+    global?: boolean;
+    allResources?: boolean;
+  }): Promise<FlowNodeLocation[]>;
 
   /**
    * Every enabled global flow with its canvas, lowest id first; with `scope`, read inside that transaction. With
    * `edges: false` the canvases come without their edges, for a caller that only looks at nodes.
    */
-  loadEnabledGlobalCanvases(
-    scope?: TransactionScope,
-    options?: { edges?: boolean },
-  ): Promise<Array<{ flow: FlowRecord; canvas: FlowCanvas }>>;
+  loadEnabledGlobalCanvases(scope?: TransactionScope, options?: { edges?: boolean }): Promise<FlowWithCanvas[]>;
+  /** Every enabled flow of a resource with its canvas, lowest id first. */
+  loadEnabledResourceCanvases(resourceId: number): Promise<FlowWithCanvas[]>;
 
   /**
-   * Replaces the canvas of a resource. Throws {@link FlowCanvasIdConflictError} (and changes nothing) when a node or
-   * edge id belongs to another flow. Returns the canvas that was replaced and the one that was saved.
+   * Replaces the canvas of a flow. Throws {@link FlowCanvasIdConflictError} (and changes nothing) when a node or edge
+   * id belongs to another flow. Returns the canvas that was replaced and the one that was saved, or null when the
+   * flow no longer exists.
    */
-  replaceResourceCanvas(
-    resourceId: number,
-    canvas: FlowCanvasInput,
-    audit: CanvasAuditFactory,
-  ): Promise<{ previous: FlowCanvas; saved: FlowCanvas }>;
-  replaceGlobalCanvas(
+  replaceCanvas(
     flowId: number,
     canvas: FlowCanvasInput,
     audit: CanvasAuditFactory,
-  ): Promise<{ previous: FlowCanvas; saved: FlowCanvas }>;
+  ): Promise<{ previous: FlowCanvas; saved: FlowCanvas } | null>;
 
-  listGlobalFlows(): Promise<GlobalFlowSummary[]>;
-  /** Only flows of the global scope. */
-  findGlobalFlow(flowId: number): Promise<FlowRecord | null>;
-  createGlobalFlow(draft: GlobalFlowDraft): Promise<FlowRecord>;
-  /** Saves the metadata of a global flow (name, description, enabled). */
-  updateGlobalFlow(flow: FlowRecord): Promise<FlowRecord>;
+  /** Global flows are ordered by name, a resource's flows by id. */
+  listFlows(owner: FlowOwnerRef): Promise<FlowSummary[]>;
+  /** Only flows of that owner: a flow of another resource or scope is null. */
+  findFlow(flowId: number, owner: FlowOwnerRef): Promise<FlowRecord | null>;
+  createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord>;
+  /** Saves the metadata of a flow (name, description, enabled). */
+  updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord>;
   /**
    * Deletes a flow with its canvas. The canvas is read in the same transaction, so the audit row holds exactly what
    * was deleted. Returns false (recording nothing) when a concurrent delete got there first.
    */
-  deleteGlobalFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean>;
+  deleteFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean>;
 }

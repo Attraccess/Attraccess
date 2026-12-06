@@ -44,6 +44,31 @@ describe('Metering services on a fake metering store', () => {
       await expect(catalog.setRate(1, 9, 5)).rejects.toThrow(new BadRequestException('METER_NOT_FOUND'));
     });
 
+    it('flags a meter with nodes in a switched-off flow, although it counts as set up', async () => {
+      const catalog = new MeteringCatalog(
+        store({
+          listMeters: jest.fn().mockResolvedValue([meter()]),
+          findDefinitionFlow: jest.fn().mockResolvedValue({
+            allNodes: [
+              {
+                id: 'r',
+                type: ResourceFlowNodeType.OUTPUT_METERING_REPORT,
+                data: { meterId: 1, mode: 'increment' },
+                flowEnabled: false,
+              },
+            ],
+            edges: [],
+          }),
+          findSessionLimit: jest.fn().mockResolvedValue(1),
+          findUnsettledSessions: jest.fn().mockResolvedValue([]),
+        }),
+      );
+
+      const status = await catalog.getStatus(1);
+
+      expect(status.meters[0]).toMatchObject({ configured: true, problems: ['in-disabled-flow'] });
+    });
+
     it('flags a shared meter that cannot be read on demand when the machine runs parallel sessions', async () => {
       const catalog = new MeteringCatalog(
         store({

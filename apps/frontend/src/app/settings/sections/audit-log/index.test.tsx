@@ -706,7 +706,10 @@ it('labels every flow audit event, target and detail field in both languages', (
     return (strings as unknown as Record<string, Record<string, string>>)[section][JSON.parse(value)];
   };
   const events = {
+    'resource_flow.created': ['Resource flow created', 'Ressourcen-Flow erstellt'],
+    'resource_flow.details_updated': ['Resource flow details updated', 'Details eines Ressourcen-Flows geändert'],
     'resource_flow.updated': ['Resource flow updated', 'Ressourcen-Flow geändert'],
+    'resource_flow.deleted': ['Resource flow deleted', 'Ressourcen-Flow gelöscht'],
     'flow.created': ['Global flow created', 'Globaler Flow erstellt'],
     'flow.updated': ['Global flow updated', 'Globaler Flow geändert'],
     'flow.deleted': ['Global flow deleted', 'Globaler Flow gelöscht'],
@@ -723,6 +726,7 @@ it('labels every flow audit event, target and detail field in both languages', (
   // Detail fields added for flow events; each needs its own label rather than the humanized key.
   const fields = [
     'flowName',
+    'flowId',
     'nodeCount',
     'edgeCount',
     'snapshot',

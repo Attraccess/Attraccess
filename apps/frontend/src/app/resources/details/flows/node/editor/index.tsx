@@ -2,7 +2,9 @@ import { MeterSelector } from '../../../meters/MeterSelector';
 import { Button, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Form, useOverlayState } from '@heroui/react';
 import { Property, PropertyInput } from './property-input/index';
 import { isValueValid, initializeValue } from './property-input/schema-values';
-import { ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
+import { ResourceFlowNodeSchemaDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
+import { LinkOutEditor } from './link-out/LinkOutEditor';
+import { linkOutIncomplete, type LinkOutData } from './link-out/linkReceivers';
 import { useResolveFlowNodeSchema } from '../../flowOwner';
 import { useNodeId, useNodesData } from '@xyflow/react';
 import { useFlowContext } from '../../context/flowContext';
@@ -142,6 +144,12 @@ export function NodeEditor(props: Props) {
     [schema.configSchema.dynamic, scheduleSchemaResolution],
   );
 
+  const isLinkOut = resolvedSchema.type === ResourceFlowNodeType.LINK_OUT;
+  const onLinkOutChange = useCallback((next: LinkOutData) => {
+    dataRef.current = { ...dataRef.current, ...next };
+    setData(dataRef.current);
+  }, []);
+
   const titleKey = 'nodes.' + resolvedSchema.type + '.title';
   const descriptionKey = 'nodes.' + resolvedSchema.type + '.description';
   const nodeTitle = tNodeExists?.(titleKey) ? t(titleKey) : (resolvedSchema.label ?? resolvedSchema.type);
@@ -182,7 +190,12 @@ export function NodeEditor(props: Props) {
                 }}
               />
             )}
-            {Object.entries((resolvedSchema.configSchema.properties ?? {}) as Record<string, Property<unknown>>)
+            {isLinkOut && (
+              <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />
+            )}
+            {Object.entries(
+              (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<string, Property<unknown>>,
+            )
               .filter(([name]) => !resolvedSchema.type.includes('.resource.metering.') || name !== 'meterId')
               .map(([propertyName, property]) => (
                 <PropertyInput
@@ -208,7 +221,12 @@ export function NodeEditor(props: Props) {
           <Button
             variant="primary"
             onPress={onSave}
-            isDisabled={isResolvingSchema || !!schemaError || !isValueValid(configProperty(resolvedSchema), data, true)}
+            isDisabled={
+              isResolvingSchema ||
+              !!schemaError ||
+              !isValueValid(configProperty(resolvedSchema), data, true) ||
+              (isLinkOut && linkOutIncomplete(data as LinkOutData))
+            }
           >
             {t('editor.buttons.save')}
           </Button>

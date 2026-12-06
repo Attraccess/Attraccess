@@ -15,6 +15,7 @@ import {
   UseResourceUsageGetActiveSessionKeyFn,
   UseResourceUsageCanControlKeyFn,
   UseResourceUsageStartBlockedKeyFn,
+  UseGetButtonsKeyFn,
   Resource,
   useResourceUsageCanControl,
   useFindMaintenances,
@@ -38,6 +39,8 @@ import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
 // A plugin's start-blocked answer may have changed (e.g. a booking began or ended). Only that one query depends on
 // it, so it must not refetch the session state of every viewer.
 const START_BLOCKED_CHANGED_EVENT = 'resource.start_blocked_changed';
+// A flow was saved, switched or deleted: only the buttons of the resource's flows depend on it.
+const FLOWS_CHANGED_EVENT = 'resource.flow.changed';
 
 type ResourceUsageSessionProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'resource'> & {
   resourceId: number;
@@ -82,6 +85,8 @@ export function ResourceUsageSession({
     onUpdate: (data: { eventType?: string; inUse?: boolean }) => {
       if (data.eventType === START_BLOCKED_CHANGED_EVENT) {
         invalidateStartBlocked();
+      } else if (data.eventType === FLOWS_CHANGED_EVENT) {
+        void queryClient.invalidateQueries({ queryKey: UseGetButtonsKeyFn({ path: { resourceId } }) });
       } else if (data.eventType === SESSION_EXTENDED_EVENT) {
         invalidateSessionDeadline();
       } else if (data.eventType && SESSION_EVENTS.has(data.eventType)) {

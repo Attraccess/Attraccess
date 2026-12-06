@@ -11,16 +11,17 @@ import {
   FlowCanvasIdConflictError,
   type CanvasAuditFactory,
   type FlowCanvas,
+  type FlowDraft,
+  type FlowNodeLocation,
   type FlowGraphStore,
-  type GlobalFlowDraft,
-  type GlobalFlowSummary,
+  type FlowOwnerRef,
+  type FlowSummary,
+  type FlowWithCanvas,
 } from '../flow-graph.port';
 import type { FlowResourceDirectory } from '../flow-resource-directory.port';
 
-type Owner = { resourceId: number } | { flowId: number };
-
-const ownsRow = (owner: Owner, row: { resourceId: number | null; flowId: number | null }) =>
-  'resourceId' in owner ? row.resourceId === owner.resourceId : row.flowId === owner.flowId;
+const ownedBy = (flow: FlowRecord, owner: FlowOwnerRef) =>
+  flow.scope === owner.scope && (owner.scope === 'global' || flow.resourceId === owner.resourceId);
 
 /**
  * An in-memory FlowGraphStore. Replacing a canvas mimics the adapter's atomicity: the audit event is built and
@@ -41,15 +42,32 @@ export class FakeFlowGraphStore implements FlowGraphStore {
   /** Every call, by method name, for specs that count queries. */
   calls: string[] = [];
 
+  /** The first flow of a resource, created when it has none. */
+  resourceFlow(resourceId: number): FlowRecord {
+    return (
+      this.flows.find((flow) => flow.resourceId === resourceId) ??
+      this.addFlow({ name: 'Main flow', scope: 'resource', resourceId })
+    );
+  }
+
+  /** Rows given a `resourceId` only go into that resource's flow; rows of a global flow name its `flowId`. */
+  private ownerOf(partial: { flowId?: number; resourceId?: number | null }) {
+    if (partial.flowId !== undefined) {
+      const flow = this.flows.find(({ id }) => id === partial.flowId);
+      return { flowId: partial.flowId, resourceId: partial.resourceId ?? flow?.resourceId ?? null };
+    }
+    const resourceId = partial.resourceId as number;
+    return { flowId: this.resourceFlow(resourceId).id, resourceId };
+  }
+
   addNode(partial: Partial<FlowNodeRecord> & Pick<FlowNodeRecord, 'id' | 'type'>): FlowNodeRecord {
     const node: FlowNodeRecord = {
       position: { x: 0, y: 0 },
       data: {},
       createdAt: new Date(0),
       updatedAt: new Date(0),
-      resourceId: null,
-      flowId: null,
       ...partial,
+      ...this.ownerOf(partial),
     };
     this.nodes.push(node);
     return node;
@@ -61,9 +79,8 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       targetHandle: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
-      resourceId: null,
-      flowId: null,
       ...partial,
+      ...this.ownerOf(partial),
     };
     this.edges.push(edge);
     return edge;
@@ -75,6 +92,7 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       description: null,
       enabled: true,
       scope: 'global',
+      resourceId: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
       ...partial,
@@ -83,44 +101,97 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     return flow;
   }
 
-  private canvasOf(owner: Owner): FlowCanvas {
+  private canvasOf(flowId: number): FlowCanvas {
     return {
-      nodes: this.nodes.filter((node) => ownsRow(owner, node)),
-      edges: this.edges.filter((edge) => ownsRow(owner, edge)),
+      nodes: this.nodes.filter((node) => node.flowId === flowId),
+      edges: this.edges.filter((edge) => edge.flowId === flowId),
     };
   }
 
-  async loadResourceCanvas(resourceId: number): Promise<FlowCanvas> {
-    this.calls.push('loadResourceCanvas');
-    return this.canvasOf({ resourceId });
+  async loadCanvas(flowId: number): Promise<FlowCanvas> {
+    this.calls.push('loadCanvas');
+    return this.canvasOf(flowId);
   }
 
-  async loadGlobalCanvas(flowId: number): Promise<FlowCanvas> {
-    this.calls.push('loadGlobalCanvas');
-    return this.canvasOf({ flowId });
+  private enabledFlowIds(): Set<number> {
+    return new Set(this.flows.filter((flow) => flow.enabled).map((flow) => flow.id));
   }
 
   async findResourceNodes(resourceId: number, type: ResourceFlowNodeType): Promise<FlowNodeRecord[]> {
     this.calls.push('findResourceNodes');
-    return this.nodes.filter((node) => node.resourceId === resourceId && node.type === type);
+    const enabled = this.enabledFlowIds();
+    return this.nodes.filter(
+      (node) => node.resourceId === resourceId && node.type === type && enabled.has(node.flowId),
+    );
   }
 
   async findNodesForResources(resourceIds: number[], type: ResourceFlowNodeType): Promise<FlowNodeRecord[]> {
     this.calls.push('findNodesForResources');
-    return this.nodes.filter((node) => resourceIds.includes(node.resourceId as number) && node.type === type);
+    const enabled = this.enabledFlowIds();
+    return this.nodes.filter(
+      (node) => resourceIds.includes(node.resourceId as number) && node.type === type && enabled.has(node.flowId),
+    );
   }
 
-  async findGlobalFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
-    this.calls.push('findGlobalFlowNodes');
-    return this.nodes.filter((node) => node.flowId === flowId);
+  async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
+    this.calls.push('findFlowNodes');
+    return this.canvasOf(flowId).nodes;
   }
 
-  async loadEnabledGlobalCanvases(): Promise<Array<{ flow: FlowRecord; canvas: FlowCanvas }>> {
-    this.calls.push('loadEnabledGlobalCanvases');
+  private locationOf(node: FlowNodeRecord): FlowNodeLocation | null {
+    const flow = this.flows.find(({ id }) => id === node.flowId);
+    if (!flow) return null;
+    const name = (node.data as { name?: unknown }).name;
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      receiverName: node.type === ResourceFlowNodeType.LINK_IN && typeof name === 'string' ? name : null,
+      flow,
+      resourceName: flow.resourceId === null ? null : `Resource ${flow.resourceId}`,
+    };
+  }
+
+  async locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]> {
+    this.calls.push('locateNodes');
+    return targets.flatMap(({ flowId, nodeId }) => {
+      const node = this.nodes.find((candidate) => candidate.id === nodeId && candidate.flowId === flowId);
+      return node ? [this.locationOf(node) as FlowNodeLocation] : [];
+    });
+  }
+
+  async listLinkReceivers(filter: {
+    resourceId?: number;
+    global?: boolean;
+    allResources?: boolean;
+  }): Promise<FlowNodeLocation[]> {
+    this.calls.push('listLinkReceivers');
+    return this.nodes
+      .filter((node) => node.type === ResourceFlowNodeType.LINK_IN)
+      .flatMap((node) => {
+        const flow = this.flows.find(({ id }) => id === node.flowId);
+        const wanted =
+          (filter.global && flow?.scope === 'global') ||
+          (flow?.scope === 'resource' && (filter.allResources || flow.resourceId === filter.resourceId));
+        const location = wanted ? this.locationOf(node) : null;
+        return location ? [location] : [];
+      });
+  }
+
+  private enabledCanvases(owner: FlowOwnerRef): FlowWithCanvas[] {
     return this.flows
-      .filter((flow) => flow.enabled && flow.scope === 'global')
+      .filter((flow) => flow.enabled && ownedBy(flow, owner))
       .sort((a, b) => a.id - b.id)
-      .map((flow) => ({ flow, canvas: this.canvasOf({ flowId: flow.id }) }));
+      .map((flow) => ({ flow, canvas: this.canvasOf(flow.id) }));
+  }
+
+  async loadEnabledGlobalCanvases(): Promise<FlowWithCanvas[]> {
+    this.calls.push('loadEnabledGlobalCanvases');
+    return this.enabledCanvases({ scope: 'global' });
+  }
+
+  async loadEnabledResourceCanvases(resourceId: number): Promise<FlowWithCanvas[]> {
+    this.calls.push('loadEnabledResourceCanvases');
+    return this.enabledCanvases({ scope: 'resource', resourceId });
   }
 
   private record(event: AuditEvent): void {
@@ -128,21 +199,21 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     this.auditEvents.push(event);
   }
 
-  private replaceCanvas(owner: Owner, input: FlowCanvasInput, audit: CanvasAuditFactory) {
-    const previous = this.canvasOf(owner);
+  async replaceCanvas(flowId: number, input: FlowCanvasInput, audit: CanvasAuditFactory) {
+    this.calls.push('replaceCanvas');
+    const flow = this.flows.find(({ id }) => id === flowId);
+    if (!flow) return null;
+    const previous = this.canvasOf(flowId);
     if (this.failWrite) throw this.failWrite;
     const rest = {
-      nodes: this.nodes.filter((node) => !ownsRow(owner, node)),
-      edges: this.edges.filter((edge) => !ownsRow(owner, edge)),
+      nodes: this.nodes.filter((node) => node.flowId !== flowId),
+      edges: this.edges.filter((edge) => edge.flowId !== flowId),
     };
     const nodeIds = input.nodes.map((node) => node.id).filter((id) => rest.nodes.some((node) => node.id === id));
     const edgeIds = input.edges.map((edge) => edge.id).filter((id) => rest.edges.some((edge) => edge.id === id));
     if (nodeIds.length > 0 || edgeIds.length > 0) throw new FlowCanvasIdConflictError(nodeIds, edgeIds);
 
-    const columns = {
-      resourceId: 'resourceId' in owner ? owner.resourceId : null,
-      flowId: 'flowId' in owner ? owner.flowId : null,
-    };
+    const columns = { resourceId: flow.resourceId, flowId };
     const stamp = new Date();
     const savedNodes: FlowNodeRecord[] = input.nodes.map((node) => ({
       id: node.id,
@@ -164,43 +235,38 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     // Commit only now: nothing above may leave a trace when it throws.
     this.nodes = [...rest.nodes, ...savedNodes];
     this.edges = [...rest.edges, ...savedEdges];
-    return Promise.resolve({ previous, saved: { nodes: savedNodes, edges: savedEdges } });
+    return { previous, saved: { nodes: savedNodes, edges: savedEdges } };
   }
 
-  async replaceResourceCanvas(resourceId: number, canvas: FlowCanvasInput, audit: CanvasAuditFactory) {
-    this.calls.push('replaceResourceCanvas');
-    return this.replaceCanvas({ resourceId }, canvas, audit);
-  }
-
-  async replaceGlobalCanvas(flowId: number, canvas: FlowCanvasInput, audit: CanvasAuditFactory) {
-    this.calls.push('replaceGlobalCanvas');
-    return this.replaceCanvas({ flowId }, canvas, audit);
-  }
-
-  async listGlobalFlows(): Promise<GlobalFlowSummary[]> {
+  async listFlows(owner: FlowOwnerRef): Promise<FlowSummary[]> {
     return this.flows
-      .filter((flow) => flow.scope === 'global')
-      .map((flow) => ({ ...flow, nodeCount: this.nodes.filter((node) => node.flowId === flow.id).length }));
+      .filter((flow) => ownedBy(flow, owner))
+      .map((flow) => ({ ...flow, nodeCount: this.canvasOf(flow.id).nodes.length }));
   }
 
-  async findGlobalFlow(flowId: number): Promise<FlowRecord | null> {
-    return this.flows.find((flow) => flow.id === flowId && flow.scope === 'global') ?? null;
+  async findFlow(flowId: number, owner: FlowOwnerRef): Promise<FlowRecord | null> {
+    const flow = this.flows.find((candidate) => candidate.id === flowId && ownedBy(candidate, owner));
+    return flow ? { ...flow } : null;
   }
 
-  async createGlobalFlow(draft: GlobalFlowDraft): Promise<FlowRecord> {
-    return this.addFlow(draft);
+  async createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord> {
+    return this.addFlow({
+      ...draft,
+      scope: owner.scope,
+      resourceId: owner.scope === 'resource' ? owner.resourceId : null,
+    });
   }
 
-  async updateGlobalFlow(flow: FlowRecord): Promise<FlowRecord> {
+  async updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord> {
     const index = this.flows.findIndex(({ id }) => id === flow.id);
     this.flows[index] = { ...this.flows[index], ...flow };
     return this.flows[index];
   }
 
-  async deleteGlobalFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean> {
+  async deleteFlow(flowId: number, audit: (canvas: FlowCanvas) => AuditEvent): Promise<boolean> {
     const index = this.flows.findIndex(({ id }) => id === flowId);
     if (index < 0) return false;
-    this.record(audit(this.canvasOf({ flowId })));
+    this.record(audit(this.canvasOf(flowId)));
     this.flows.splice(index, 1);
     this.nodes = this.nodes.filter((node) => node.flowId !== flowId);
     this.edges = this.edges.filter((edge) => edge.flowId !== flowId);

@@ -3,28 +3,11 @@ import { ResourceFlowNodeResponseDto } from './dto/resource-flow-node-record-res
 
 import type { FlowNodeRecord } from '@attraccess/application-models';
 
-import { Body, Controller, Get, Logger, Param, ParseIntPipe, Post, Sse, Req, Put } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe, Post, Req } from '@nestjs/common';
 
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 
-import { Observable } from 'rxjs';
-
-import { finalize } from 'rxjs/operators';
-
-import { auditActorOf } from '../../audit/recorder/audit-event';
-
-import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
-
-import {
-  FlowLogRecordingDto,
-  ResourceFlowLogsResponseDto,
-  ResolveResourceFlowNodeSchemaDto,
-  ResourceFlowResponseDto,
-  ResourceFlowSaveDto,
-  SharedMachineFlowWarningDto,
-} from './dto/index';
-
-import { FlowLogRecorderService, ResourceFlowLogEvent } from './logs/flow-log-recorder.service';
+import { SharedMachineFlowWarningDto } from './dto/index';
 
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
 
@@ -32,6 +15,10 @@ import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { ResourceListVisible } from '../visibility/resource-list-visible.interceptor';
 
+/**
+ * What concerns all flows of a resource at once: the buttons and warnings of its enabled flows and the node catalogue.
+ * The flows themselves are managed by `ResourceNamedFlowsController`.
+ */
 @ApiTags('Resource Flows')
 @ResourceListVisible()
 @Controller('resources/:resourceId/flow')
@@ -40,81 +27,7 @@ export class ResourceFlowsController {
   constructor(
     protected readonly resourceFlowsService: ResourceFlowsService,
     protected readonly resourceFlowsExecutorService: ResourceFlowsExecutorService,
-    protected readonly flowLogs: FlowLogRecorderService,
-    protected readonly sse: SseInstrumentation,
   ) {}
-
-  protected readonly logger = new Logger(ResourceFlowsController.name);
-
-  @Get('logs')
-  @ApiOperation({
-    summary: 'Get resource flow logs',
-    description:
-      'Retrieve the flow logs collected by the currently running recording, oldest first. Flow logs are never persisted: the flow editor keeps a recording alive through the keep-alive endpoint while someone works in it, and the recording expires, discarding its logs, 15 minutes after the last renewal. This endpoint neither starts nor extends a recording.',
-    operationId: 'getResourceFlowLogs',
-  })
-  @ApiParam({
-    name: 'resourceId',
-    description: 'The ID of the resource to get the flow logs for',
-    type: 'integer',
-    example: 1,
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Resource flow logs retrieved successfully',
-    type: ResourceFlowLogsResponseDto,
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Insufficient permissions to manage resources',
-  })
-  getResourceFlowLogs(@Param('resourceId', ParseIntPipe) resourceId: number): ResourceFlowLogsResponseDto {
-    return this.flowLogs.getLogs(resourceId);
-  }
-
-  @Get('logs/recording')
-  @ApiOperation({
-    summary: 'Get flow log recording status',
-    description:
-      'Retrieve only whether a recording is currently active and when it started and expires. Recordings are kept alive by the flow editor through the keep-alive endpoint and expire 15 minutes after the last renewal. Cheap enough to poll: unlike the logs endpoint it never returns the collected entries, and it neither starts nor extends a recording.',
-    operationId: 'getFlowLogRecordingStatus',
-  })
-  @ApiParam({ name: 'resourceId', type: 'integer', example: 1 })
-  @ApiResponse({ status: 200, description: 'Recording status retrieved successfully', type: FlowLogRecordingDto })
-  @ApiResponse({ status: 403, description: 'Insufficient permissions to manage resources' })
-  getFlowLogRecordingStatus(@Param('resourceId', ParseIntPipe) resourceId: number): FlowLogRecordingDto {
-    return this.flowLogs.getStatus(resourceId);
-  }
-
-  @Post('logs/recording/keep-alive')
-  @ApiOperation({
-    summary: 'Keep flow log recording alive',
-    description:
-      'Start recording flow logs for this resource, or extend the running recording, to 15 minutes from now. The flow editor calls this about once a minute while someone is working in it. A renewal never shortens a recording and keeps its start time and collected logs. When no renewal arrives for 15 minutes the recording expires and all collected logs are discarded.',
-    operationId: 'keepFlowLogRecordingAlive',
-  })
-  @ApiParam({ name: 'resourceId', type: 'integer', example: 1 })
-  @ApiResponse({ status: 201, description: 'Recording started or extended', type: FlowLogRecordingDto })
-  @ApiResponse({ status: 403, description: 'Insufficient permissions to manage resources' })
-  keepFlowLogRecordingAlive(@Param('resourceId', ParseIntPipe) resourceId: number): FlowLogRecordingDto {
-    return this.flowLogs.keepAlive(resourceId);
-  }
-
-  @Sse('logs/live')
-  async streamEvents(@Param('resourceId', ParseIntPipe) resourceId: number): Promise<Observable<ResourceFlowLogEvent>> {
-    this.logger.log(`Client connected to SSE for resource ${resourceId}`);
-
-    const subject = this.flowLogs.subjectFor(resourceId);
-
-    setTimeout(() => {
-      subject.next({ data: { keepalive: true } });
-    }, 100);
-
-    return this.sse.wrap(
-      'resource_flows',
-      subject.asObservable().pipe(finalize(() => this.flowLogs.releaseSubject(resourceId))),
-    );
-  }
 
   @Post('/buttons/:buttonId/press')
   @Auth()
@@ -160,7 +73,7 @@ export class ResourceFlowsController {
   @Auth()
   @ApiOperation({
     summary: 'Get buttons',
-    description: 'Get buttons for a resource',
+    description: "Get the buttons of the resource's enabled flows",
     operationId: 'getButtons',
   })
   @ApiParam({
@@ -191,7 +104,7 @@ export class ResourceFlowsController {
   @ApiOperation({
     summary: 'Get flows that ignore the number of active sessions',
     description:
-      'Lists the session start, stop, takeover and project change triggers that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node checking activeSessions. Relevant when several people may use the machine at the same time.',
+      'Lists the session start, stop, takeover and project change triggers of the enabled resource and global flows that lead to an external effect (HTTP, MQTT, PC lock/unlock, plugin outputs) without an IF node checking activeSessions. Relevant when several people may use the machine at the same time.',
     operationId: 'getSharedMachineFlowWarnings',
   })
   @ApiResponse({
@@ -222,125 +135,5 @@ export class ResourceFlowsController {
     @Param('resourceId', ParseIntPipe) resourceId: number,
   ): Promise<ResourceFlowNodeSchemaDto[]> {
     return await this.resourceFlowsService.getNodeSchemas(resourceId);
-  }
-
-  @Post('node-schemas/:nodeType')
-  @ApiOperation({
-    summary: 'Resolve a plugin flow-node schema',
-    description: 'Build a plugin flow-node configuration schema from the current configuration.',
-    operationId: 'resolveNodeSchema',
-  })
-  @ApiResponse({ status: 201, description: 'Node schema resolved successfully', type: ResourceFlowNodeSchemaDto })
-  public async resolveNodeSchema(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Param('nodeType') nodeType: string,
-    @Body() body: ResolveResourceFlowNodeSchemaDto,
-  ): Promise<ResourceFlowNodeSchemaDto> {
-    return await this.resourceFlowsService.resolveNodeSchema(resourceId, nodeType, body.config);
-  }
-
-  @Post('node-previews/:nodeType')
-  @ApiOperation({
-    summary: 'Resolve a plugin flow-node preview',
-    description: 'Resolve a canvas summary without editor-only schema lookups.',
-    operationId: 'resolveNodePreview',
-  })
-  @ApiResponse({ status: 201, description: 'Node preview resolved successfully', type: ResourceFlowNodeSchemaDto })
-  public async resolveNodePreview(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Param('nodeType') nodeType: string,
-    @Body() body: ResolveResourceFlowNodeSchemaDto,
-  ): Promise<ResourceFlowNodeSchemaDto> {
-    return await this.resourceFlowsService.resolveNodeSchema(resourceId, nodeType, body.config, 'preview');
-  }
-
-  @Get()
-  @ApiOperation({
-    summary: 'Get resource flow',
-    description:
-      'Retrieve the complete flow configuration for a resource, including all nodes and edges. This endpoint returns the workflow definition that determines what actions are triggered when resource usage events occur.',
-    operationId: 'getResourceFlow',
-  })
-  @ApiParam({
-    name: 'resourceId',
-    description: 'The ID of the resource to get the flow for',
-    type: 'integer',
-    example: 1,
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Resource flow retrieved successfully',
-    type: ResourceFlowResponseDto,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Resource not found',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Resource not found' },
-        statusCode: { type: 'number', example: 404 },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Insufficient permissions to manage resources',
-  })
-  async getResourceFlow(@Param('resourceId', ParseIntPipe) resourceId: number): Promise<ResourceFlowResponseDto> {
-    return await this.resourceFlowsService.getResourceFlow(resourceId);
-  }
-
-  @Put()
-  @ApiOperation({
-    summary: 'Save resource flow',
-    description:
-      'Save the complete flow configuration for a resource. This will replace all existing nodes and edges. The flow defines what actions (HTTP requests, MQTT messages, etc.) are triggered when resource usage events occur.',
-    operationId: 'saveResourceFlow',
-  })
-  @ApiParam({
-    name: 'resourceId',
-    description: 'The ID of the resource to save the flow for',
-    type: 'integer',
-    example: 1,
-  })
-  @ApiResponse({
-    status: 200,
-    description:
-      'Resource flow saved successfully. May include validation errors for individual nodes that have invalid configuration.',
-    type: ResourceFlowResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Invalid request data',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'array', items: { type: 'string' }, example: ['nodes must be an array'] },
-        statusCode: { type: 'number', example: 400 },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Resource not found',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Resource not found' },
-        statusCode: { type: 'number', example: 404 },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Insufficient permissions to manage resources',
-  })
-  async saveResourceFlow(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Body() flowData: ResourceFlowSaveDto,
-    @Req() req: AuthenticatedRequest,
-  ): Promise<ResourceFlowResponseDto> {
-    return await this.resourceFlowsService.saveResourceFlow(resourceId, flowData, auditActorOf(req.user));
   }
 }

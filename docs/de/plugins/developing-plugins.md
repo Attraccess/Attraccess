@@ -1452,12 +1452,14 @@ const myNode: PluginFlowNodeDefinition = {
 {
   flowScope: 'resource' | 'global';
   resourceId: number | null; // nur in Ressourcen-Flows gesetzt
-  flowId: number | null; // nur in globalen Flows gesetzt
+  flowId: number | null; // der Flow, der den Knoten enthält, bei beiden Arten
   purpose?: 'editor' | 'preview';
 }
 ```
 
-Plugins, die sich nicht für globale Flows freigeben, sehen in `resourceId` nie `null`. Knoten, die sich freigeben, müssen beide Fälle behandeln und können `flowId` nutzen, um einen globalen Flow zu identifizieren, etwa als Eigentümer eines Kanals.
+Plugins, die sich nicht für globale Flows freigeben, sehen in `resourceId` nie `null`. Knoten, die sich freigeben, müssen beide Fälle behandeln. Eine Ressource kann mehrere Flows haben: Identifizieren Sie den Eigentümer, etwa eines Kanals, über `flowId`, und unterscheiden Sie die beiden Arten über `flowScope` (oder `resourceId`), nie danach, ob `flowId` gesetzt ist.
+
+Dasselbe gilt für die Knoten, die `context.hostData.flows.findNodes` liefert: `flowId` und `flowName` sind bei jedem Knoten gesetzt, `resourceId` ist nur bei globalen Flows `null`, und `excludeFlowId` lässt einen Flow beliebiger Art aus. Versionen vor mehreren Flows pro Ressource übergaben für Ressourcen-Flows `flowId: null`.
 
 ## Kombinierte Plugins
 

@@ -1,9 +1,9 @@
 import { useState, type Dispatch, type SetStateAction, type ReactNode } from 'react';
 import { cleanup, render, act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
 import type { Node, Edge } from '@xyflow/react';
 import { afterEach, beforeEach, vi, expect, it } from 'vitest';
-import FlowsPage from './index';
+import { FlowEditor } from './FlowEditor';
 const state = vi.hoisted(() => ({
   original: undefined as
     | undefined
@@ -76,13 +76,19 @@ vi.mock('../../../../stores/ptr.store', () => ({ usePtrStore: () => ({ setPullTo
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => ({ apiError: state.error }) }));
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetResourceFlow: () => ({
+  useGetResourceFlow: () => ({ data: { id: 3, name: 'Main flow' } }),
+  useGetResourceFlowCanvas: () => ({
     data: state.original,
     isFetching: state.fetching,
     isError: state.failed,
   }),
-  UseGetResourceFlowKeyFn: ({ path }: { path: { resourceId: number } }) => ['flow', path.resourceId],
-  useSaveResourceFlow: (_mutationKey: unknown, options: typeof state.options) => {
+  UseGetResourceFlowCanvasKeyFn: ({ path }: { path: { resourceId: number; flowId: number } }) => [
+    'flow',
+    path.resourceId,
+    path.flowId,
+  ],
+  useListResourceFlowsKey: 'flows',
+  useSaveResourceFlowCanvas: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
     return { mutate: state.save };
   },
@@ -142,7 +148,7 @@ vi.mock('./context/index', async () => {
         removeLiveLogReceiver: state.remove,
         setValidationErrors: state.validation,
         flowNodeTypes: {},
-        owner: { kind: 'resource', resourceId: 7 },
+        owner: { kind: 'resource', resourceId: 7, flowId: 3 },
       };
       return <FlowStateContext.Provider value={value}>{children}</FlowStateContext.Provider>;
     },
@@ -183,13 +189,18 @@ vi.mock('./logViewer', () => ({
 vi.mock('./variablesModal', () => ({
   VariablesModal: ({ children }: { children: (open: () => void) => ReactNode }) => children(vi.fn()),
 }));
+// A page, so that a navigation re-renders the editor (the mocks read `state` on render).
+function EditorPage() {
+  useLocation();
+  return <FlowEditor owner={{ kind: 'resource', resourceId: 7, flowId: 3 }} />;
+}
 function show() {
   const router = createMemoryRouter(
     [
-      { path: '/resources/:id/flows', element: <FlowsPage /> },
+      { path: '/resources/:id/flows/:flowId', element: <EditorPage /> },
       { path: '/elsewhere', element: <p>Elsewhere</p> },
     ],
-    { initialEntries: ['/resources/7/flows'] },
+    { initialEntries: ['/resources/7/flows/3'] },
   );
   return Object.assign(render(<RouterProvider router={router} />), { router });
 }
@@ -262,11 +273,11 @@ it.each(['type', 'position', 'data', 'identity', 'count'] as const)(
     // Without node "one" its edge leads nowhere, so the save leaves it out.
     const edges = change === 'count' || change === 'identity' ? [] : state.edges;
     expect(state.save).toHaveBeenCalledWith({
-      path: { resourceId: 7 },
+      path: { resourceId: 7, flowId: 3 },
       body: { nodes: state.nodes, edges },
     });
     act(() => state.options.onSuccess());
-    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['flow', 7] });
+    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['flow', 7, 3] });
   },
 );
 
@@ -367,7 +378,7 @@ it('auto-aligns using measured handles and preserves positions, data and connect
   });
   const aligned = structuredClone({ nodes: state.nodes, edges: state.edges });
   fireEvent.click(saveButton());
-  expect(state.save).toHaveBeenCalledWith({ path: { resourceId: 7 }, body: aligned });
+  expect(state.save).toHaveBeenCalledWith({ path: { resourceId: 7, flowId: 3 }, body: aligned });
   view.unmount();
   show();
   expect(state.nodes).toEqual(aligned.nodes);
@@ -447,7 +458,7 @@ it('mounts the canvas only once the node schemas are in, whichever loads first',
 
   state.schemas = [{ type: 'trigger' }, { type: 'action' }];
   // Re-render the page (the schema mock reads `state` on render); a same-path navigation does that under the data router.
-  await act(() => view.router.navigate('/resources/7/flows', { replace: true }));
+  await act(() => view.router.navigate('/resources/7/flows/3', { replace: true }));
   expect(screen.getByTestId('canvas')).toBeTruthy();
   expect(state.flowProps.nodes).toEqual(state.original?.nodes);
   expect(screen.queryByRole('status')).toBeNull();
@@ -472,7 +483,7 @@ it('still shows the canvas when the node schemas fail to load', async () => {
   // stays mounted, so its viewport, open panels and node state survive.
   state.schemasFailed = false;
   // Re-render the page (the schema mock reads `state` on render); a same-path navigation does that under the data router.
-  await act(() => view.router.navigate('/resources/7/flows', { replace: true }));
+  await act(() => view.router.navigate('/resources/7/flows/3', { replace: true }));
   expect(screen.getByTestId('canvas')).toBeTruthy();
   expect(screen.queryByRole('status')).toBeNull();
 });
@@ -580,11 +591,11 @@ it('asks before leaving a changed flow for another page, and not once the refetc
   act(() => state.setNodes((previous) => previous.slice(1)));
   await act(() => view.router.navigate('/elsewhere'));
   expect(await screen.findByText('unsavedChanges.title')).toBeTruthy();
-  expect(view.router.state.location.pathname).toBe('/resources/7/flows');
+  expect(view.router.state.location.pathname).toBe('/resources/7/flows/3');
 
   fireEvent.click(screen.getByText('unsavedChanges.stay'));
   await waitFor(() => expect(screen.queryByText('unsavedChanges.title')).toBeNull());
-  expect(view.router.state.location.pathname).toBe('/resources/7/flows');
+  expect(view.router.state.location.pathname).toBe('/resources/7/flows/3');
   expect(state.nodes).toHaveLength(1);
 
   // As after a save: the refetched flow matches the editor again, so leaving no longer asks.

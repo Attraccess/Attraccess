@@ -96,6 +96,25 @@ describe('meter notices', () => {
     expect(screen.getByRole('link', { name: en.setup.action })).toHaveAttribute('href', '/resources/7/flows');
   });
 
+  it('says that nodes of a meter are in a switched-off flow, even when the meter counts as set up', () => {
+    mockStatus({
+      meters: [
+        {
+          meterId: 1,
+          name: 'Heartbeats',
+          creditsPerUnit: 30,
+          allocation: 'per-session',
+          configured: true,
+          problems: ['in-disabled-flow'],
+        },
+      ],
+      unsettled: [],
+    });
+    render(<MeterSetupNotice resourceId={7} />);
+    expect(screen.getByText(en.setup.disabledTitle)).toBeInTheDocument();
+    expect(screen.getByText('Heartbeats: ' + en.setup.problems['in-disabled-flow'])).toBeInTheDocument();
+  });
+
   it('warns that a shared meter without an on-demand reading cannot be split between sessions', () => {
     mockStatus({
       meters: [

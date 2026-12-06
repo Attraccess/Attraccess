@@ -1,3 +1,4 @@
+import { seedResourceFlow } from '../../../test-utils/resource-flow.test-fixture';
 import { Logger } from '@nestjs/common';
 import {
   BillingTransaction,
@@ -125,6 +126,7 @@ describe('TypeOrmMeteringStore with two independent connections', () => {
       type: ResourceType.Machine,
       supervisionMode: SupervisionMode.INTRODUCTION_REQUIRED,
     });
+    await seedResourceFlow(a.source);
     await a.source.getRepository(User).save([{ id: 1, username: 'first', email: 'first@example.test' }]);
     // The initiator of the corrections (id 7) is a real user: the bill references it.
     await insertRow(a.source, 'user', { id: 7, username: 'initiator', email: 'initiator@example.test' });

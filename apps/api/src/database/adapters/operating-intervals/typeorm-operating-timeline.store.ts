@@ -277,7 +277,12 @@ export class TypeOrmOperatingTimelineStore implements OperatingTimelineStore {
   async countTrackingNodes(resourceId: number, nodeTypes: readonly string[]): Promise<number> {
     const manager = this.managers.resolve();
     const types = In([...nodeTypes]) as FindOptionsWhere<ResourceFlowNode>['type'];
-    const own: FindOptionsWhere<ResourceFlowNode> = { resourceId, type: types };
+    // Only flows that are turned on track anything.
+    const own: FindOptionsWhere<ResourceFlowNode> = {
+      resourceId,
+      type: types,
+      flow: { enabled: true, scope: 'resource' },
+    };
     const resource = await manager.findOne(Resource, {
       where: { id: resourceId },
       select: { id: true, type: true },

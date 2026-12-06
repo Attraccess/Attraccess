@@ -73,10 +73,10 @@ export function LiveUpdatesProvider({ userId, children }: { userId?: number; chi
 
 type CoreLiveTopic = keyof LivePayloads;
 type TopicSubscription<T extends CoreLiveTopic> = T extends 'resource' | 'flow-logs'
-  ? { topic: T; resourceId: number; mqttServerId?: never; filter?: never }
+  ? { topic: T; resourceId: number; flowId?: never; mqttServerId?: never; filter?: never }
   : T extends 'mqtt-messages'
-    ? { topic: T; mqttServerId: number; filter: string; resourceId?: never }
-    : { topic: T; resourceId?: never; mqttServerId?: never; filter?: never };
+    ? { topic: T; mqttServerId: number; filter: string; resourceId?: never; flowId?: never }
+    : { topic: T; resourceId?: never; flowId?: never; mqttServerId?: never; filter?: never };
 
 export function useLiveUpdates<T extends CoreLiveTopic>(
   props: { topic: T } & TopicSubscription<T> & {
@@ -88,7 +88,7 @@ export function useLiveUpdates<T extends CoreLiveTopic>(
 ) {
   const client = useContext(Context);
   const queryClient = useQueryClient();
-  const { topic, resourceId, mqttServerId, filter, enabled = true } = props;
+  const { topic, resourceId, flowId, mqttServerId, filter, enabled = true } = props;
   const latest = useRef({ props, client });
   latest.current = { props, client };
   const unsubscribeRef = useRef<(() => void) | null>(null);
@@ -101,11 +101,13 @@ export function useLiveUpdates<T extends CoreLiveTopic>(
       latest.current.props.enabled !== false &&
       latest.current.props.topic === topic &&
       latest.current.props.resourceId === resourceId &&
+      latest.current.props.flowId === flowId &&
       latest.current.props.mqttServerId === mqttServerId &&
       latest.current.props.filter === filter;
     const subscription = {
       topic,
       ...(resourceId !== undefined ? { resourceId } : {}),
+      ...(flowId !== undefined ? { flowId } : {}),
       ...(mqttServerId !== undefined ? { mqttServerId, filter } : {}),
     } as LiveSubscription;
     const unsubscribe = client.subscribe(
@@ -130,7 +132,7 @@ export function useLiveUpdates<T extends CoreLiveTopic>(
       cleanup();
       if (unsubscribeRef.current === cleanup) unsubscribeRef.current = null;
     };
-  }, [client, topic, resourceId, mqttServerId, filter, enabled, queryClient]);
+  }, [client, topic, resourceId, flowId, mqttServerId, filter, enabled, queryClient]);
   // Feature state can use this identity to reset on authentication-context changes.
   return { abort: useCallback(() => unsubscribeRef.current?.(), []), owner: client };
 }

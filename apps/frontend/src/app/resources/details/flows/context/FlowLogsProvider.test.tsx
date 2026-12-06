@@ -30,7 +30,8 @@ vi.mock('../useFlowLogKeepAlive', () => ({
   },
 }));
 
-const log = (id: number) => ({ id, flowRunId: 'run', nodeId: 'node', type: 'flow.start' }) as ResourceFlowLog;
+const log = (id: number, flowId = 3) =>
+  ({ id, flowRunId: 'run', nodeId: 'node', type: 'flow.start', flowId }) as ResourceFlowLog;
 
 const renders = { canvas: 0, viewer: 0 };
 const received: number[] = [];
@@ -68,7 +69,7 @@ afterEach(() => {
 
 function show() {
   return render(
-    <FlowProvider owner={{ kind: 'resource', resourceId: 7 }}>
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
       <Canvas />
       <Viewer />
     </FlowProvider>,
@@ -77,7 +78,7 @@ function show() {
 
 it('keeps the recording alive as soon as the editor opens, without the log drawer', () => {
   show();
-  expect(state.keepAlive).toHaveBeenCalledWith({ kind: 'resource', resourceId: 7 });
+  expect(state.keepAlive).toHaveBeenCalledWith({ kind: 'resource', resourceId: 7, flowId: 3 });
 });
 
 it('delivers every entry to live log receivers at once without re-rendering FlowContext consumers', () => {
@@ -96,4 +97,17 @@ it('delivers every entry to live log receivers at once without re-rendering Flow
   // One batch: the log viewer renders once, the canvas not at all.
   expect(renders.viewer - viewerRenders).toBe(1);
   expect(renders.canvas).toBe(canvasRenders);
+});
+
+it("keeps the entries of the owner's other flows for the log viewer, but tells the canvas only about the open flow", () => {
+  show();
+
+  act(() => {
+    state.push?.(log(1, 3));
+    state.push?.(log(2, 4));
+  });
+  act(() => vi.advanceTimersByTime(LIVE_LOG_FLUSH_MS));
+
+  expect(received).toEqual([1]);
+  expect(viewerLogs.map((entry) => entry.id)).toEqual([1, 2]);
 });

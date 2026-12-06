@@ -331,6 +331,7 @@
                 "scope": {
                   "label": "Geltungsbereich",
                   "enum": {
+                    "flow": "Flow",
                     "resource": "Ressource",
                     "global": "Global"
                   }
@@ -340,10 +341,77 @@
             "source": {
               "label": "Auslöse-Quelle",
               "enum": {
-                "any": "Jede Änderung (auch diese Ressource)",
-                "exclude-self": "Nur Änderungen aus anderen Ressourcen"
+                "any": "Jede Änderung (auch dieses Flows und dieser Ressource)",
+                "exclude-self": "Änderungen dieses Flows oder dieser Ressource überspringen"
               }
             }
+          }
+        }
+      }
+    },
+    "link": {
+      "in": {
+        "title": "Von Flow empfangen",
+        "description": "Einstiegspunkt für Durchläufe, die ein \"An Flow senden\"-Knoten hierher schickt. Startet nie von selbst einen Durchlauf. Namen müssen nicht eindeutig sein: Jeder Empfänger mit dem Namen läuft.",
+        "outputs": {
+          "output": "Ausgabe"
+        },
+        "preview": {
+          "name": "Name"
+        },
+        "config": {
+          "name": {
+            "label": "Name",
+            "helpText": "Sender wählen diesen Empfänger aus oder finden ihn über diesen Namen."
+          }
+        }
+      },
+      "out": {
+        "title": "An Flow senden",
+        "description": "Setzt den Durchlauf bei einem oder mehreren Empfängern in anderen Flows fort, mit einer Kopie der Nutzlast. Der Durchlauf schlägt fehl, wenn ein Ziel-Flow ausgeschaltet ist.",
+        "inputs": {
+          "input": "Eingabe"
+        },
+        "preview": {
+          "targets": "Sendet an",
+          "byName": "Empfänger namens",
+          "none": "Kein Ziel gewählt"
+        },
+        "editor": {
+          "noTargets": "Noch kein Empfänger gewählt.",
+          "add": "Empfänger hinzufügen…",
+          "remove": "Empfänger entfernen",
+          "unknownReceiver": "Empfänger nicht gefunden",
+          "loadingReceiver": "Empfänger wird geladen…",
+          "receiverNotLoaded": "Empfänger nicht geladen",
+          "loadFailed": "Die Empfänger konnten nicht geladen werden, daher kann dieser Knoten seine Ziele nicht prüfen.",
+          "retry": "Erneut versuchen",
+          "noReceivers": "Es gibt noch keinen Empfänger. Füge dem Ziel-Flow zuerst einen „Von Flow empfangen“-Knoten hinzu und speichere diesen Flow.",
+          "goToFlow": "Flow „{{flow}}“ in neuem Tab öffnen",
+          "groups": {
+            "thisResource": "Diese Ressource",
+            "global": "Globale Flows",
+            "resources": "Ressourcen"
+          },
+          "warnings": {
+            "dangling": "Dieser Empfänger existiert nicht mehr. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl.",
+            "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl."
+          }
+        },
+        "config": {
+          "mode": {
+            "label": "Ziele",
+            "enum": {
+              "fixed": "Gewählte Empfänger",
+              "byName": "Nach Name"
+            }
+          },
+          "targets": {
+            "label": "Empfänger"
+          },
+          "name": {
+            "label": "Name des Empfängers",
+            "helpText": "Sendet an jeden Empfänger mit diesem Namen in den Flows der Ressource, für die dieser Durchlauf läuft. Gibt es keinen, schreibt der Durchlauf nur eine Warnung ins Log."
           }
         }
       }
@@ -510,14 +578,15 @@
                 },
                 "value": {
                   "label": "Wert-Vorlage",
-                  "helpText": "Handlebars-Vorlage. Nutzlast referenzieren mit \\{{path.to.field}}, vorhandene Variablen mit \\{{variables.KEY}}. Mit \\{{json payload}} werden Objekte oder Arrays als JSON serialisiert. Reiner Text ohne \\{{ }} wird unverändert übernommen.",
+                  "helpText": "Handlebars-Vorlage. Nutzlast referenzieren mit \\{{path.to.field}}, vorhandene Variablen mit \\{{variables.flow.KEY}}, \\{{variables.resource.KEY}} oder \\{{variables.global.KEY}}. Mit \\{{json payload}} werden Objekte oder Arrays als JSON serialisiert. Reiner Text ohne \\{{ }} wird unverändert übernommen.",
                   "docsUrl": "https://handlebarsjs.com/guide/expressions.html",
                   "docsLabel": "Handlebars-Syntax-Referenz"
                 },
                 "scope": {
                   "label": "Geltungsbereich",
-                  "helpText": "Ressource: nur diese Ressource sieht den Wert. Global: über alle Ressourcen geteilt.",
+                  "helpText": "Flow: nur dieser Flow sieht den Wert (lesbar mit \\{{variables.flow.KEY}}). Ressource: nur diese Ressource sieht den Wert. Global: über alle Ressourcen geteilt.",
                   "enum": {
+                    "flow": "Flow",
                     "resource": "Ressource",
                     "global": "Global"
                   }
@@ -550,8 +619,9 @@
                 },
                 "scope": {
                   "label": "Geltungsbereich",
-                  "helpText": "Ressource: nur Variablen dieser Ressource. Global: über alle Ressourcen geteilt.",
+                  "helpText": "Flow: nur Variablen dieses Flows. Ressource: nur Variablen dieser Ressource. Global: über alle Ressourcen geteilt.",
                   "enum": {
+                    "flow": "Flow",
                     "resource": "Ressource",
                     "global": "Global"
                   }

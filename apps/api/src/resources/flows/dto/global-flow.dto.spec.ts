@@ -21,6 +21,14 @@ describe('global flow DTOs', () => {
     await expect(validate(UpdateGlobalFlowDto, body)).rejects.toBeInstanceOf(BadRequestException);
   });
 
+  // The implicit conversion would read any non-empty string as true and switch a flow on.
+  it.each(['false', 'yes', 0])('rejects enabled=%j instead of converting it', async (enabled) => {
+    await expect(validate(UpdateGlobalFlowDto, { enabled })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(validate(CreateGlobalFlowDto, { name: 'Notify', enabled })).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
   it('accepts an empty update, a null description and a trimmed name', async () => {
     await expect(validate(UpdateGlobalFlowDto, {})).resolves.toEqual({});
     await expect(validate(UpdateGlobalFlowDto, { description: null })).resolves.toEqual({ description: null });

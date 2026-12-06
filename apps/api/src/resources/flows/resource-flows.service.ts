@@ -2,30 +2,23 @@ import {
   FlowEdgeRecord,
   FlowNodeRecord,
   FlowScope,
+  canLinkTo,
+  LinkTargetSchema,
+  MAX_LINK_TARGETS,
   ResourceFlowNodeType,
   ResourceType,
   getNodeDataSchema,
 } from '@attraccess/application-models';
 
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 
 import { MqttClientService } from '../../mqtt/mqtt-client.service';
 
-import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../../audit/recorder/audit-event';
-
-import { canvasSaveDetails, diffCanvas } from './flow-audit';
-
-import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore } from './flow-graph.port';
+import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore, FlowOwnerRef } from './flow-graph.port';
 
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
-
-import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
-
-import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 
 import { getPluginFlowNode, getRegisteredPluginFlowNodes } from '../../plugin-system/flows/node-registry';
 
@@ -39,7 +32,7 @@ import { getNodeFlowScopes } from './schemas/node-flow-scopes';
 
 import type { TransactionScope } from '../../database/unit-of-work';
 
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 
 import {
   INVALID_NODE_CONFIGURATION_MESSAGE,
@@ -62,53 +55,41 @@ export interface ResourceFlowResponse {
   validationErrors?: ValidationError[];
 }
 
+/** The mode and targets of a "Send to flow" node, whatever else its settings hold. */
+const LooseLinkOutSchema = z
+  .object({
+    mode: z.enum(['fixed', 'byName']).catch('fixed'),
+    targets: z.array(z.unknown()).catch([]),
+  })
+  .catch({ mode: 'fixed', targets: [] });
+
 @Injectable()
 export class ResourceFlowsService {
   constructor(
     @Inject(FLOW_GRAPH_STORE) protected readonly graph: FlowGraphStore,
     @Inject(FLOW_RESOURCE_DIRECTORY) protected readonly resources: FlowResourceDirectory,
     protected readonly mqttClientService: MqttClientService,
-    protected readonly eventEmitter: EventEmitter2,
-    @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
   protected readonly logger = new Logger(ResourceFlowsService.name);
-
-  public async getResourceFlow(resourceId: number): Promise<ResourceFlowResponse> {
-    // Verify resource exists
-    if (!(await this.resources.find(resourceId))) {
-      throw new ResourceNotFoundException(resourceId);
-    }
-
-    // Get all nodes and edges for the resource
-    const { nodes, edges } = await this.graph.loadResourceCanvas(resourceId);
-
-    const validationContext = new Map<string, unknown>([['meterResourceId', resourceId]]);
-    const validationErrors: ValidationError[] = [];
-    // Plugin validators may query external state, so bound the fanout without serializing the whole flow.
-    const validationConcurrency = 4;
-    for (let index = 0; index < nodes.length; index += validationConcurrency) {
-      const batch = nodes.slice(index, index + validationConcurrency);
-      validationErrors.push(
-        ...(await Promise.all(batch.map((node) => this.validateNodeData(node, validationContext)))).flat(),
-      );
-    }
-    return { nodes, edges, ...(validationErrors.length ? { validationErrors } : {}) };
-  }
 
   /** Flows that switch something on every start or stop without looking at how many people are using the machine. */
   public async getSharedMachineFlowWarnings(resourceId: number): Promise<SharedMachineFlowWarning[]> {
     if (!(await this.resources.find(resourceId))) {
       throw new ResourceNotFoundException(resourceId);
     }
-    const { nodes, edges } = await this.graph.loadResourceCanvas(resourceId);
-    const warnings = findFlowsWithoutSessionCountCheck(nodes, edges);
+    // The resource's flows first, then the global ones: enabled global flows run for this machine's sessions too.
+    const flows = [
+      ...(await this.graph.loadEnabledResourceCanvases(resourceId)),
+      ...(await this.graph.loadEnabledGlobalCanvases()),
+    ];
+    return flows.flatMap(({ flow, canvas }) => findFlowsWithoutSessionCountCheck(canvas.nodes, canvas.edges, flow));
+  }
 
-    // Enabled global flows run for this machine's starts and stops too.
-    for (const { flow, canvas } of await this.graph.loadEnabledGlobalCanvases()) {
-      warnings.push(...findFlowsWithoutSessionCountCheck(canvas.nodes, canvas.edges, flow));
-    }
-    return warnings;
+  /** The current names of the resource's flows by id, for log entries. */
+  public async flowNames(resourceId: number): Promise<Map<number, string>> {
+    const flows = await this.graph.listFlows({ scope: 'resource', resourceId });
+    return new Map(flows.map((flow) => [flow.id, flow.name]));
   }
 
   /** The 400 response for a canvas that uses ids another flow owns (node and edge ids are global). */
@@ -145,6 +126,26 @@ export class ResourceFlowsService {
     }
   }
 
+  /** Rejects a canvas that uses a node id or an edge id twice; the database cannot hold both. */
+  public assertUniqueIds(nodes: { id: string }[], edges: { id: string }[]): void {
+    const repeated = (items: { id: string }[]) => [
+      ...new Set(items.map((item) => item.id).filter((id, index, ids) => ids.indexOf(id) !== index)),
+    ];
+    const nodeIds = repeated(nodes);
+    const edgeIds = repeated(edges);
+    if (nodeIds.length === 0 && edgeIds.length === 0) return;
+    throw new BadRequestException({
+      message: [
+        ...nodeIds.map((id) => `Node id ${id} is used more than once`),
+        ...edgeIds.map((id) => `Edge id ${id} is used more than once`),
+      ],
+      error: 'Bad Request',
+      statusCode: 400,
+      nodeIds,
+      edgeIds,
+    });
+  }
+
   /** Rejects a canvas with an edge whose source or target is not one of its nodes; the error names every such edge. */
   public assertEdgesReferenceNodes(
     nodes: { id: string }[],
@@ -161,6 +162,84 @@ export class ResourceFlowsService {
         statusCode: 400,
         edges: dangling.map((edge) => ({ edgeId: edge.id, source: edge.source, target: edge.target })),
       });
+    }
+  }
+
+  /**
+   * The reach rules of "Send to flow": a resource flow sends to its own resource's flows and to global flows, a global
+   * flow to other global flows and to the flows of resources. Fixed targets must be receive nodes. A target that does
+   * not exist (any more) is allowed: the run fails when it reaches it, and the editor warns.
+   *
+   * - 400 for a send-by-name node in a resource flow, a target that is no receiver, or one in another resource.
+   * - 403 for a target in a resource the user cannot see (global flows only), so names stay private.
+   */
+  public async assertLinkTargets(
+    owner: FlowOwnerRef,
+    flowId: number,
+    nodes: { id: string; type: string; data?: Record<string, unknown> | null }[],
+    canSeeResource: (resourceId: number) => Promise<boolean>,
+  ): Promise<void> {
+    // Read loosely: a node whose other settings are invalid (only a validation error, the canvas still saves) must
+    // not slip past the reach and visibility rules.
+    const sends = nodes
+      .filter((node) => node.type === ResourceFlowNodeType.LINK_OUT)
+      .map((node) => ({ node, data: LooseLinkOutSchema.parse(node.data ?? {}) }));
+    const problems: string[] = [];
+
+    for (const { node, data } of sends) {
+      if (data.mode === 'byName' && owner.scope === 'resource') {
+        problems.push(`Node ${node.id}: sending to receivers by name only works in global flows`);
+      }
+    }
+    const oversized = sends.filter(({ data }) => data.targets.length > MAX_LINK_TARGETS);
+    if (oversized.length > 0) {
+      // Checked before any lookup, so a huge list never reaches the database.
+      throw new BadRequestException({
+        message: oversized.map(
+          ({ node }) => `Node ${node.id}: a "Send to flow" node may have at most ${MAX_LINK_TARGETS} targets`,
+        ),
+        error: 'Bad Request',
+        statusCode: 400,
+      });
+    }
+
+    const targets = sends.flatMap(({ node, data }) =>
+      data.mode === 'fixed'
+        ? data.targets.flatMap((raw) => {
+            const target = LinkTargetSchema.safeParse(raw);
+            return target.success ? [{ ...target.data, sender: node.id }] : [];
+          })
+        : [],
+    );
+    const ownNodes = new Map(nodes.map((node) => [node.id, node]));
+    const outside = targets.filter((target) => target.flowId !== flowId);
+    const locations = outside.length > 0 ? await this.graph.locateNodes(outside) : [];
+    const located = new Map(locations.map((location) => [`${location.flow.id}:${location.nodeId}`, location]));
+
+    let hidden = false;
+    for (const target of targets) {
+      if (target.flowId === flowId) {
+        const own = ownNodes.get(target.nodeId);
+        if (own && own.type !== ResourceFlowNodeType.LINK_IN) {
+          problems.push(`Node ${target.sender}: ${target.nodeId} is not a "Receive from flow" node`);
+        }
+        continue;
+      }
+      const location = located.get(`${target.flowId}:${target.nodeId}`);
+      if (!location) continue;
+      if (!canLinkTo(owner.scope === 'resource' ? owner.resourceId : null, location.flow.resourceId)) {
+        problems.push(`Node ${target.sender}: a flow of another resource cannot be a target`);
+      } else if (location.flow.resourceId !== null && owner.scope === 'global') {
+        if (!(await canSeeResource(location.flow.resourceId))) hidden = true;
+      }
+      if (location.nodeType !== ResourceFlowNodeType.LINK_IN) {
+        problems.push(`Node ${target.sender}: ${target.nodeId} is not a "Receive from flow" node`);
+      }
+    }
+
+    if (hidden) throw new ForbiddenException('A target of a "Send to flow" node is not yours to manage');
+    if (problems.length > 0) {
+      throw new BadRequestException({ message: problems, error: 'Bad Request', statusCode: 400 });
     }
   }
 
@@ -196,7 +275,10 @@ export class ResourceFlowsService {
     });
   }
 
-  /** With `scope`, the read joins that transaction (a lifecycle transaction must not read through the main connection). */
+  /**
+   * The nodes of this type in the resource's enabled flows. With `scope`, the read joins that transaction (a lifecycle
+   * transaction must not read through the main connection).
+   */
   public async getNodes(
     resourceId: number,
     type: ResourceFlowNodeType,
@@ -227,78 +309,6 @@ export class ResourceFlowsService {
       if (bucket) bucket.push(node);
     }
     return map;
-  }
-
-  async saveResourceFlow(
-    resourceId: number,
-    flowData: ResourceFlowSaveDto,
-    actor: AuditActor,
-  ): Promise<ResourceFlowResponseDto> {
-    // Verify resource exists
-    if (!(await this.resources.find(resourceId))) {
-      throw new ResourceNotFoundException(resourceId);
-    }
-
-    this.assertNodesSupportScope(flowData.nodes, 'resource');
-    this.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
-
-    // Collect validation errors from all nodes
-    const allValidationErrors: ValidationError[] = [];
-    const validationContext = new Map<string, unknown>([['meterResourceId', resourceId]]);
-    for (const nodeData of flowData.nodes) {
-      const nodeErrors = await this.validateNodeData(nodeData, validationContext);
-      allValidationErrors.push(...nodeErrors);
-    }
-
-    // The canvas is replaced atomically, together with its audit row.
-    let result: Awaited<ReturnType<FlowGraphStore['replaceResourceCanvas']>>;
-    try {
-      result = await this.graph.replaceResourceCanvas(resourceId, flowData, (previous) => {
-        const diff = diffCanvas(previous, flowData);
-        return diff
-          ? {
-              domain: 'resource',
-              action: 'resource_flow.updated',
-              actor,
-              subject: { type: 'resource', id: resourceId },
-              details: canvasSaveDetails(previous, flowData, diff),
-            }
-          : undefined;
-      });
-    } catch (error) {
-      if (error instanceof FlowCanvasIdConflictError) throw this.canvasIdConflict(error);
-      throw error;
-    }
-
-    // Topics of new or changed MQTT nodes are subscribed once the canvas is committed.
-    this.subscribeToChangedMqttNodes(result.previous.nodes, flowData.nodes);
-
-    // Include validation errors in the response if any exist
-    const response: ResourceFlowResponse = {
-      nodes: result.saved.nodes,
-      edges: result.saved.edges,
-    };
-
-    if (allValidationErrors.length > 0) {
-      response.validationErrors = allValidationErrors;
-    }
-
-    this.eventEmitter.emit(ResourceFlowChangedEvent.EVENT_NAME, resourceId);
-
-    return response;
-  }
-
-  async resolveNodeSchema(
-    resourceId: number,
-    nodeType: string,
-    config: Record<string, unknown>,
-    purpose: 'editor' | 'preview' = 'editor',
-  ): Promise<ResourceFlowNodeSchemaDto> {
-    if (!(await this.resources.find(resourceId))) {
-      throw new ResourceNotFoundException(resourceId);
-    }
-
-    return this.resolvePluginNodeSchema(nodeType, config, { flowScope: 'resource', resourceId, flowId: null }, purpose);
   }
 
   /** Builds a plugin node's schema for the given flow; shared by resource and global flows. */

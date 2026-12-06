@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { GlobalFlowsController } from './global-flows.controller';
-import { GlobalFlowsService } from './global-flows.service';
+import { GlobalFlowLogsController } from './global-flow-logs.controller';
+import { ResourceFlowLogsController } from './resource-flow-logs.controller';
+import { GlobalFlowVariablesController } from './variables/global-flow-variables.controller';
+import { ResourceFlowScopedVariablesController } from './variables/resource-flow-scoped-variables.controller';
+import { NamedFlowsService } from './named-flows.service';
+import { ResourceNamedFlowsController } from './resource-named-flows.controller';
 import { FlowEventTriggersService } from './execution/flow-event-triggers.service';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
@@ -27,11 +32,21 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     CompanionModule,
     ResourceOperatingIntervalModule,
   ],
-  controllers: [ResourceFlowsController, GlobalFlowsController, ResourceFlowVariablesController],
+  // The log controllers come first: their `logs` routes must be matched before the `:flowId` routes.
+  controllers: [
+    ResourceFlowLogsController,
+    GlobalFlowLogsController,
+    ResourceFlowsController,
+    ResourceNamedFlowsController,
+    GlobalFlowsController,
+    ResourceFlowVariablesController,
+    ResourceFlowScopedVariablesController,
+    GlobalFlowVariablesController,
+  ],
   providers: [
     FlowLogRecorderService,
     ResourceFlowsService,
-    GlobalFlowsService,
+    NamedFlowsService,
     FlowEventTriggersService,
     ResourceFlowsExecutorService,
     ResourceFlowVariablesService,

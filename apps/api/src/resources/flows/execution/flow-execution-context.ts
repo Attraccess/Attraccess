@@ -51,11 +51,13 @@ export class FlowExecutionContext {
   }
 
   /**
-   * Adds the run's resource (when it has one) to the payload and loads the template variables. Runs without a
-   * resource keep their payload as it is: there is no `resource` object.
+   * Adds the run's resource (when it has one) to the payload and loads the template variables: the global ones, the
+   * resource's and those of `flowId`, the flow of the node. Runs without a resource keep their payload as it is:
+   * there is no `resource` object.
    */
   async withResourceContext(
     resourceId: number | null,
+    flowId: number,
     payload: unknown,
     transactionManager?: TransactionContext,
     cache?: Map<number, FlowResourceContext>,
@@ -67,12 +69,12 @@ export class FlowExecutionContext {
     const payloadRecord = payload as Record<string, unknown>;
     if (resourceId === null) {
       const result = { ...payloadRecord };
-      this.templateVariables.set(result, await this.variablesService.getAll(null));
+      this.templateVariables.set(result, await this.variablesService.getAll({ resourceId: null, flowId }));
       return result;
     }
 
     const context = await this.getResourceContext(resourceId, transactionManager, cache);
-    const variables = await this.variablesService.getAll(resourceId);
+    const variables = await this.variablesService.getAll({ resourceId, flowId });
     const existingResource = payloadRecord.resource;
 
     let result: Record<string, unknown>;

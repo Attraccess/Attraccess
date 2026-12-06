@@ -63,6 +63,7 @@ export * from './lib/resource-flow-node/mqtt-schemas';
 export * from './lib/resource-flow-node/processing-schemas';
 export * from './lib/resource-flow-node/resource-schemas';
 export * from './lib/resource-flow-node/variable-schemas';
+export * from './lib/resource-flow-node/link-schemas';
 export * from './lib/resource-flow-node/health-schemas';
 export * from './lib/resource-flow-node/companion-schemas';
 export * from './lib/resource-flow-node/metering-schemas';
