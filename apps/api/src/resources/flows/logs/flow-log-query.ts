@@ -48,7 +48,12 @@ export function liveFlowNames(
   const missing = new Set<number>();
   return async (flowId) => {
     if (names.has(flowId) || missing.has(flowId)) return names;
-    names = await load().catch(() => names);
+    try {
+      names = await load();
+    } catch {
+      // Keep the names it has; the next entry of this flow tries again.
+      return names;
+    }
     if (!names.has(flowId)) missing.add(flowId);
     return names;
   };

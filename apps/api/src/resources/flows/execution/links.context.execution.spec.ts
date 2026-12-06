@@ -92,6 +92,45 @@ describe('the context of a run after a link hop', () => {
     );
   });
 
+  it('gives the session context back when the run returns to the resource it started for', async () => {
+    const start = globalNode({ id: 'g-start', type: STARTED });
+    const out = globalNode({ id: 'g-out', type: LINK_OUT, data: { targets: [{ flowId: 41, nodeId: 'other' }] } });
+    // Resource 4's flow sends to a second global flow, which sends back into resource 3's flow.
+    const other = node({ id: 'other', type: LINK_IN, resourceId: 4, flowId: 41, data: { name: 'B' } });
+    const otherOut = node({
+      id: 'other-out',
+      type: LINK_OUT,
+      resourceId: 4,
+      flowId: 41,
+      data: { targets: [{ flowId: 60, nodeId: 'g2-in' }] },
+    });
+    const g2In = node({ id: 'g2-in', type: LINK_IN, resourceId: null, flowId: 60, data: { name: 'G2' } });
+    const g2Out = node({
+      id: 'g2-out',
+      type: LINK_OUT,
+      resourceId: null,
+      flowId: 60,
+      data: { targets: [{ flowId: 32, nodeId: 'back' }] },
+    });
+    const back = node({ id: 'back', type: LINK_IN, resourceId: 3, flowId: 32, data: { name: 'A' } });
+    wire(start, out, other, otherOut, g2In, g2Out, back);
+    edge('g-start', 'g-out');
+    edge('other', 'other-out');
+    edge('g2-in', 'g2-out');
+    const received = receivedBy();
+
+    await scope.service.runFlow(3, STARTED, {}, undefined, { lifecycleAttemptId: 'attempt-of-3' });
+
+    const byId = received();
+    expect(byId.get('other')?.ctx.lifecycleAttemptId).toBeUndefined();
+    // The second global flow acts on resource 4, where the run is at that point.
+    expect(byId.get('g2-in')?.ctx).toEqual(expect.objectContaining({ resourceId: 4, lifecycleAttemptId: undefined }));
+    expect(byId.get('back')?.ctx).toEqual(
+      expect.objectContaining({ resourceId: 3, lifecycleAttemptId: 'attempt-of-3' }),
+    );
+    expect(byId.get('back')?.input.resource).toEqual(expect.objectContaining({ id: 3, metadata: { ip: '10.0.0.3' } }));
+  });
+
   it('shares one receiver budget between the send nodes of a run, not one per send node', async () => {
     const start = node({ id: 'start', type: STARTED, resourceId: 3, flowId: 31 });
     const receivers = Array.from({ length: 64 }, (_, index) =>

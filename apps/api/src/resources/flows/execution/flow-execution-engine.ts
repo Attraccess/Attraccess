@@ -388,28 +388,34 @@ export class FlowExecutionEngine {
     budget.started += receivers.length;
 
     // The receiver acts on the resource of its flow, or on the one this run acts on in a global flow.
+    const origin = options.linkOrigin ?? {
+      resourceId: runResourceId,
+      lifecycleAttemptId: options.lifecycleAttemptId,
+      lifecycleCandidateCancellation: options.lifecycleCandidateCancellation,
+      metering: options.metering,
+    };
     const hopOptions: FlowExecutionOptions = {
       ...options,
       triggeringResourceId: runResourceId,
       linkHops: hops + 1,
       linkBudget: budget,
+      linkOrigin: origin,
     };
     await settleFlowBranches(
       receivers.map(({ node }) => {
         const receiverResourceId = this.context.resolveRunResourceId(node, hopOptions);
         const payload = structuredClone(input) as Record<string, unknown>;
-        let receiverOptions = hopOptions;
-        if (receiverResourceId !== runResourceId) {
-          // A global flow sending into another resource's flow: the receiver acts on that resource only. The sender's
-          // resource details, and its session start/stop or meter request, do not belong to it.
-          delete payload.resource;
-          receiverOptions = {
-            ...hopOptions,
-            lifecycleAttemptId: undefined,
-            lifecycleCandidateCancellation: undefined,
-            metering: undefined,
-          };
-        }
+        // A global flow sending into another resource's flow: the receiver acts on that resource, not with the
+        // sender's resource details.
+        if (receiverResourceId !== runResourceId) delete payload.resource;
+        // The session start/stop or meter request of the run belongs to the resource it started for only.
+        const sameResourceAsOrigin = receiverResourceId === origin.resourceId;
+        const receiverOptions: FlowExecutionOptions = {
+          ...hopOptions,
+          lifecycleAttemptId: sameResourceAsOrigin ? origin.lifecycleAttemptId : undefined,
+          lifecycleCandidateCancellation: sameResourceAsOrigin ? origin.lifecycleCandidateCancellation : undefined,
+          metering: sameResourceAsOrigin ? origin.metering : undefined,
+        };
         return this.processNode(
           flowRunId,
           node,

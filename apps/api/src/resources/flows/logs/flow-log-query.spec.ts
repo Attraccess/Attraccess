@@ -37,5 +37,13 @@ describe('liveFlowNames', () => {
     const namesFor = liveFlowNames(load, new Map([[1, 'Main flow']]));
 
     await expect(namesFor(2)).resolves.toEqual(new Map([[1, 'Main flow']]));
+    // A failed read is not taken as "flow gone": the next entry tries again.
+    load.mockResolvedValue(
+      new Map([
+        [1, 'Main flow'],
+        [2, 'Alarm'],
+      ]),
+    );
+    expect((await namesFor(2)).get(2)).toBe('Alarm');
   });
 });

@@ -16,6 +16,13 @@ export interface FlowExecutionOptions {
   linkHops?: number;
   /** How many receivers this run has started in all; shared by all its branches, the run fails after `MAX_LINK_RECEIVER_RUNS`. */
   linkBudget?: { started: number };
+  /**
+   * Set at the first link hop: the resource the run started for and its session start/stop and meter context. Only
+   * receivers acting on that resource get the context, also when the run comes back to it through other resources.
+   */
+  linkOrigin?: Pick<FlowExecutionOptions, 'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'metering'> & {
+    resourceId: number | null;
+  };
 }
 
 export interface UsageEventData {
