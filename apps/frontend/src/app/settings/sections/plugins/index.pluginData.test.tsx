@@ -47,6 +47,15 @@ describe('PluginsSection plugin data', () => {
       expect(hoisted.deleteMutateMock).toHaveBeenCalledWith({ path: { pluginId: 'plugin-1' } });
     });
 
+    it('says it is loading the data, not dependencies, and keeps Remove disabled meanwhile', async () => {
+      hoisted.plugins = [makePlugin()];
+      hoisted.pluginDataLoading = true;
+      await openRemoval();
+
+      expect(screen.getByRole('status')).toHaveTextContent("Loading the plugin's data…");
+      expect(removeButton()).toBeDisabled();
+    });
+
     it('deletes its data when the admin chooses so, listing what goes', async () => {
       hoisted.plugins = [makePlugin()];
       hoisted.pluginData = { 'plugin-1': makeData() };

@@ -160,9 +160,8 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
                 <> {t(together ? 'deleteConfirmation.dataKeptTogether' : 'deleteConfirmation.dataKept')}</>
               ) : null}
             </p>
-            {(deletingNpm && isResolvingRemoval) || (!deletingNpm && isResolvingData) ? (
-              <p role="status">{t('dependencies.loading')}</p>
-            ) : null}
+            {deletingNpm && isResolvingRemoval ? <p role="status">{t('dependencies.loading')}</p> : null}
+            {!deletingNpm && isResolvingData ? <p role="status">{t('deleteConfirmation.loadingData')}</p> : null}
             {dependantsToRemove.length ? (
               <Alert status="warning">
                 <AlertStatusIcon status="warning" />

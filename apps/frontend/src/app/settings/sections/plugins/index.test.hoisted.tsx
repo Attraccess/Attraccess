@@ -48,6 +48,7 @@ const hoisted = vi.hoisted(() => ({
   warningToast: vi.fn(),
   /** What GET /plugins/:id/data answers, by plugin id (none: the plugin has no data). */
   pluginData: {} as Record<string, unknown>,
+  pluginDataLoading: false,
   /** What GET /plugins/removed-data answers. */
   removedData: [] as unknown[],
   deleteRemovedDataMock: vi.fn(),
@@ -169,8 +170,8 @@ vi.mock('@attraccess/react-query-client', async () => {
     },
     useUploadPlugin: () => ({ mutate: vi.fn(), isPending: false }),
     useGetPluginData: ({ path: { pluginId } }: { path: { pluginId: string } }) => ({
-      data: hoisted.pluginData[pluginId] ?? noData(pluginId),
-      isFetching: false,
+      data: hoisted.pluginDataLoading ? undefined : (hoisted.pluginData[pluginId] ?? noData(pluginId)),
+      isFetching: hoisted.pluginDataLoading,
     }),
     useGetRemovedPluginData: () => ({ data: hoisted.removedData }),
     UseGetRemovedPluginDataKeyFn: () => ['removed-data'],
@@ -256,6 +257,7 @@ export function resetTestFixture() {
   hoisted.reloadPage.mockReset();
   hoisted.warningToast.mockReset();
   hoisted.pluginData = {};
+  hoisted.pluginDataLoading = false;
   hoisted.removedData = [];
   hoisted.deleteRemovedDataMock.mockReset();
   hoisted.deleteRemovedDataMock.mockResolvedValue({ ok: true, dataDeletionIncomplete: [] });
