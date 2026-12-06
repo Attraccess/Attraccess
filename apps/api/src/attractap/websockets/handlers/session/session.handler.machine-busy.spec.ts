@@ -5,6 +5,10 @@ import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/
 import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
 import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
+import { NamedSessionNotActiveError } from '../../../../resources/usage/errors/named-session-not-active.error';
+import { NoActiveSessionError } from '../../../../resources/usage/errors/no-active-session.error';
+import { NoOwnActiveSessionError } from '../../../../resources/usage/errors/no-own-active-session.error';
+import { NotAllowedToEndSessionError } from '../../../../resources/usage/errors/not-allowed-to-end-session.error';
 import { AttractapEventType } from '../../websocket.types';
 import { AttractapSessionHandler, READER_SWITCH_WAIT_MS } from './session.handler';
 
@@ -131,20 +135,37 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
     it.each([
       ['a pending project switch', () => new ProjectSwitchPendingError()],
       ['a start or stop that still holds the machine after the wait', () => new LifecycleInProgressError()],
-    ])('reports %s as retryable and refreshes the row', async (_case, createError) => {
+    ])('reports %s as SESSION_CHANGE_IN_PROGRESS and refreshes the row', async (_case, createError) => {
       const { handler, usage, resourceListService, socket, lastReply } = setup();
-      const refusal = createError();
-      usage.endSession.mockRejectedValueOnce(refusal);
+      usage.endSession.mockRejectedValueOnce(createError());
       await handler.handleStopResourceUsageSession(socket, stopEvent(9));
-      expect(lastReply()).toMatchObject({ error: refusal.message, requestId: 4 });
+      expect(lastReply()).toEqual({ error: 'SESSION_CHANGE_IN_PROGRESS', requestId: 4 });
       expect(resourceListService.sendResourceListToSocket).toHaveBeenCalled();
     });
 
-    it("keeps the message of somebody else's session that is gone", async () => {
+    it.each([
+      ["somebody else's named session", () => new NamedSessionNotActiveError()],
+      ['no session at all', () => new NoActiveSessionError()],
+    ])('answers SESSION_NOT_ACTIVE when %s is gone, and refreshes the row', async (_case, createError) => {
       const { handler, usage, resourceListService, socket, lastReply } = setup();
-      usage.endSession.mockRejectedValueOnce(new BadRequestException('No active session found'));
+      usage.endSession.mockRejectedValueOnce(createError());
       await handler.handleStopResourceUsageSession(socket, stopEvent(5));
-      expect(lastReply()).toMatchObject({ error: 'No active session found' });
+      expect(lastReply()).toEqual({ error: 'SESSION_NOT_ACTIVE', requestId: 4 });
+      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
+        resourceIds: new Set([10]),
+      });
+    });
+
+    it.each([
+      ['NOT_ALLOWED_TO_END_SESSION', 'the card holder may not end it', () => new NotAllowedToEndSessionError()],
+      ['NoOwnActiveSessionError', 'the card holder has no own session', () => new NoOwnActiveSessionError()],
+      ['STOP_FAILED', 'an unknown error', () => new Error('db down: relation "x" does not exist')],
+      ['STOP_FAILED', 'an unknown HTTP refusal', () => new BadRequestException('Some English sentence')],
+    ])('answers %s when %s, without the server message', async (code, _case, createError) => {
+      const { handler, usage, resourceListService, socket, lastReply } = setup();
+      usage.endSession.mockRejectedValueOnce(createError());
+      await handler.handleStopResourceUsageSession(socket, stopEvent(5));
+      expect(lastReply()).toEqual({ error: code, requestId: 4 });
       expect(resourceListService.sendResourceListToSocket).not.toHaveBeenCalled();
     });
   });

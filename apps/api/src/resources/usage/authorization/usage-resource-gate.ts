@@ -6,6 +6,8 @@ import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } fro
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
+import { NotAllowedToEndSessionError } from '../errors/not-allowed-to-end-session.error';
+
 import { USAGE_SESSION_STORE, UsageSessionStore } from '../usage-session-store.port';
 
 import { ResourceUsageImpossibleMaintenanceInProgressException } from '../../../exceptions/resource.maintenance.inUse.exception';
@@ -194,7 +196,7 @@ export class UsageResourceGate {
         this.logger.warn(
           `User ${user.id} not authorized to end session ${activeSession.id} owned by user ${activeSession.user.id}`,
         );
-        throw new ForbiddenException('You are not authorized to end this session');
+        throw new NotAllowedToEndSessionError();
       }
     }
     return isSessionOwner;

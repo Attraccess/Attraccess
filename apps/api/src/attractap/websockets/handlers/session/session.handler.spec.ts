@@ -584,20 +584,18 @@ describe('AttractapSessionHandler – session + flow button', () => {
       );
     });
 
-    it('sends the error message and logs when ending the session fails', async () => {
+    it('answers STOP_FAILED and logs the message when ending the session fails', async () => {
       fixture.mockResourceUsageService.endSession.mockRejectedValueOnce(new Error('stop failed'));
 
       await (fixture.handler as any).handleStopResourceUsageSession(fixture.mockSocket, fixture.eventData);
 
-      expect((fixture.handler as any).logger.error).toHaveBeenCalledWith(
-        expect.stringContaining('Failed to stop resource usage session'),
-      );
+      expect((fixture.handler as any).logger.error).toHaveBeenCalledWith(expect.stringContaining('stop failed'));
       expect(fixture.mockFormsHandler.clearFormDraft).not.toHaveBeenCalled();
       expect(fixture.mockSocket.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             type: AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
-            payload: { error: 'stop failed' },
+            payload: { error: 'STOP_FAILED' },
           }),
         }),
       );

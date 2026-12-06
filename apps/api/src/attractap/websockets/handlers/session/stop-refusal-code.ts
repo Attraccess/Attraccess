@@ -1,0 +1,54 @@
+import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
+import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
+import { NamedSessionNotActiveError } from '../../../../resources/usage/errors/named-session-not-active.error';
+import { NoActiveSessionError } from '../../../../resources/usage/errors/no-active-session.error';
+import { NoOwnActiveSessionError } from '../../../../resources/usage/errors/no-own-active-session.error';
+import { NotAllowedToEndSessionError } from '../../../../resources/usage/errors/not-allowed-to-end-session.error';
+import {
+  OwnSessionAlreadyEndedError,
+  SESSION_ALREADY_ENDED,
+} from '../../../../resources/usage/errors/own-session-already-ended.error';
+import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
+import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
+
+/** Codes a reader stop is refused with. The reader translates them; it never shows a server sentence. */
+export const StopRefusalCode = {
+  SESSION_CHANGE_IN_PROGRESS: 'SESSION_CHANGE_IN_PROGRESS',
+  MACHINE_BUSY: 'MachineBusyError',
+  SESSION_CHANGE_INTERRUPTED: 'SessionChangeInterruptedError',
+  SESSION_ALREADY_ENDED,
+  NO_OWN_ACTIVE_SESSION: 'NoOwnActiveSessionError',
+  SESSION_NOT_ACTIVE: 'SESSION_NOT_ACTIVE',
+  NOT_ALLOWED_TO_END_SESSION: 'NOT_ALLOWED_TO_END_SESSION',
+  STOP_FAILED: 'STOP_FAILED',
+} as const;
+
+export type StopRefusalCode = (typeof StopRefusalCode)[keyof typeof StopRefusalCode];
+
+export interface StopRefusal {
+  code: StopRefusalCode;
+  /** A refusal that is expected now and then (logged as a warning, the row is resent so it shows what runs now). */
+  expected: boolean;
+}
+
+/** The code a refused reader stop answers with; anything unknown is `STOP_FAILED`. */
+export function stopRefusal(error: unknown): StopRefusal {
+  if (error instanceof ProjectSwitchPendingError || error instanceof LifecycleInProgressError) {
+    return { code: StopRefusalCode.SESSION_CHANGE_IN_PROGRESS, expected: true };
+  }
+  if (error instanceof MachineBusyError) return { code: StopRefusalCode.MACHINE_BUSY, expected: true };
+  if (error instanceof SessionChangeInterruptedError) {
+    return { code: StopRefusalCode.SESSION_CHANGE_INTERRUPTED, expected: true };
+  }
+  // Before NamedSessionNotActiveError, which it extends.
+  if (error instanceof OwnSessionAlreadyEndedError)
+    return { code: StopRefusalCode.SESSION_ALREADY_ENDED, expected: true };
+  if (error instanceof NamedSessionNotActiveError || error instanceof NoActiveSessionError) {
+    return { code: StopRefusalCode.SESSION_NOT_ACTIVE, expected: true };
+  }
+  if (error instanceof NoOwnActiveSessionError) return { code: StopRefusalCode.NO_OWN_ACTIVE_SESSION, expected: false };
+  if (error instanceof NotAllowedToEndSessionError) {
+    return { code: StopRefusalCode.NOT_ALLOWED_TO_END_SESSION, expected: false };
+  }
+  return { code: StopRefusalCode.STOP_FAILED, expected: false };
+}

@@ -1,7 +1,7 @@
 import type { UsageSession, UsageSessionResource, UsageSessionUser } from '@attraccess/application-models';
 import { ResourceType } from '@attraccess/application-models';
-import { BadRequestException } from '@nestjs/common';
 import { NamedSessionNotActiveError } from '../errors/named-session-not-active.error';
+import { NoActiveSessionError } from '../errors/no-active-session.error';
 import { NoOwnActiveSessionError } from '../errors/no-own-active-session.error';
 import { publishedState } from './published-state';
 
@@ -38,7 +38,7 @@ export function pickSessionToEnd<T extends Pick<UsageSession, 'id' | 'userId'>>(
     if (!target) throw new NamedSessionNotActiveError();
     return target;
   }
-  if (sessions.length === 0) throw new BadRequestException('No active session found');
+  if (sessions.length === 0) throw new NoActiveSessionError();
   // Newest first, so legacy duplicates of one person keep ending the newest one.
   const own = [...sessions].reverse().find((session) => session.userId === user.id);
   if (own) return own;
