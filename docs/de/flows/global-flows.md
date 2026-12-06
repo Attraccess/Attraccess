@@ -20,12 +20,12 @@ Jeder Flow öffnet sich in einem eigenen Editor unter `/devices/flows/:flowId`. 
 | ---------------- | ------------------------------------------------------------------ |
 | **Name**         | Erforderlicher Name in Liste und Editor                            |
 | **Beschreibung** | Optionaler Freitext                                                |
-| **Aktiv**        | Standardmäßig an. Ein deaktivierter Flow läuft nie                 |
+| **Aktiv**        | Standardmäßig an. Ein ausgeschalteter Flow läuft nie               |
 | Arbeitsfläche    | Eigene Knoten und Verbindungen, bearbeitet wie ein Ressourcen-Flow |
 
 Sie können beliebig viele globale Flows anlegen.
 
-Ein deaktivierter Flow läuft nie: Keiner seiner Trigger passt und seine Keine-Aktivität-Knoten werden übersprungen. Seine MQTT-Topics werden beim Serverstart nicht abonniert. Abonnements, die bereits bestehen, bleiben beim Deaktivieren oder Löschen bis zum nächsten Neustart erhalten; eintreffende Nachrichten starten den Flow aber nicht. Schalten Sie einen Flow aus, während ein Durchlauf läuft, darf dieser Durchlauf noch zu Ende laufen.
+Ein ausgeschalteter Flow läuft nie: Keiner seiner Trigger passt und seine Keine-Aktivität-Knoten werden übersprungen. Seine MQTT-Topics werden beim Serverstart nicht abonniert. Abonnements, die bereits bestehen, bleiben beim Ausschalten oder Löschen bis zum nächsten Neustart erhalten; eintreffende Nachrichten starten den Flow aber nicht. Schalten Sie einen Flow aus, während ein Durchlauf läuft, darf dieser Durchlauf noch zu Ende laufen.
 
 ## Verfügbare Knoten
 
@@ -65,7 +65,7 @@ Wissenswert:
 
 Auch globale Flows haben den Variablenbereich **Flow**: Eine Flow-Variable gehört zum globalen Flow, und `{{variables.flow.*}}` funktioniert in Vorlagen. Der Dialog **Variablen** eines globalen Flows bietet **Flow** und **Global**. Ressourcen-Variablen stehen Knoten nur über die auslösende Ressource zur Verfügung.
 
-Ein globaler Flow kann mit [An Flow senden](flows/node-types.md#an-flow-senden) Durchläufe in Ressourcen-Flows und andere globale Flows schicken. Der Modus **Fest** nennt bestimmte Empfänger; **Nach Name** sendet an jeden Empfänger mit diesem Namen in den Flows der Ressource, für die dieser Durchlauf läuft, und endet mit einer Warnung, wenn es keinen gibt. Sendet ein Ressourcen-Flow in einen globalen Flow, wird die sendende Ressource zur auslösenden Ressource des globalen Durchlaufs. Die Flow-Logs aller globalen Flows werden gemeinsam aufgezeichnet und unter **Flow-Logs** in jedem globalen Flow angezeigt.
+Ein globaler Flow kann mit [An Flow senden](flows/node-types.md#an-flow-senden) Durchläufe in Ressourcen-Flows und andere globale Flows schicken. Unter **Ziele** sendet **Gewählte Empfänger** an die ausgewählten Empfänger; **Nach Name** sendet an jeden Empfänger mit diesem Namen in den Flows der Ressource, für die dieser Durchlauf läuft, und endet mit einer Warnung, wenn es keinen gibt. Sendet ein Ressourcen-Flow in einen globalen Flow, wird die sendende Ressource zur auslösenden Ressource des globalen Durchlaufs. Die Flow-Logs aller globalen Flows werden gemeinsam aufgezeichnet und unter **Flow-Logs** in jedem globalen Flow angezeigt.
 
 ## Die auslösende Ressource
 
@@ -90,7 +90,7 @@ Knoten, die auf eine Ressource wirken -- Aktive Sitzung beenden, Abrechnungs Pos
 > [!WARNING]
 > Globale Flows laufen **innerhalb** von Starts, Stopps, Übernahmen und Projektwechseln. Ein fehlerhafter oder langsamer globaler Flow beeinträchtigt jede Maschine.
 
-Bei Nutzung gestartet, beendet und übernommen, bei **Projekt gewechselt (Aufteilung)** und **Projekt geändert (ganze Sitzung)** sowie bei Tür-Ereignissen laufen die passenden Trigger-Knoten aller aktivierten globalen Flows im **selben Durchlauf** wie die eigenen eingeschalteten Flows der Ressource:
+Bei Nutzung gestartet, beendet und übernommen, bei **Projekt gewechselt (Aufteilung)** und **Projekt geändert (ganze Sitzung)** sowie bei Tür-Ereignissen laufen die passenden Trigger-Knoten aller eingeschalteten globalen Flows im **selben Durchlauf** wie die eigenen eingeschalteten Flows der Ressource:
 
 - gleiche Transaktion und derselbe Sitzungswechsel, auf den weitere Sitzungswechsel an dieser Maschine warten
 - gleichzeitig mit den eigenen Flows der Ressource, und es wird gemeinsam darauf gewartet
@@ -111,7 +111,7 @@ Alle anderen Trigger (Gesundheit, Wartung, MQTT, Companion, Variablen, Plugins, 
 
 ### Warnungen für gemeinsam genutzte Maschinen
 
-Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen prüft alle aktivierten Flows der Ressource und alle aktivierten globalen Flows. Sie meldet Flows, deren Start-, Ende-, Übernahme- oder Projektwechsel-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Jeder Eintrag nennt seinen Flow und verlinkt auf dessen Editor: `/resources/:id/flows/:flowId` für einen Flow der Ressource, `/devices/flows/:flowId` für einen globalen Flow.
+Die Warnung auf der Ressourceneinstellungs-Seite für Maschinen mit mehreren gleichzeitigen Sitzungen prüft alle eingeschalteten Flows der Ressource und alle eingeschalteten globalen Flows. Sie meldet Flows, deren Start-, Ende-, Übernahme- oder Projektwechsel-Trigger einen Wirkungsknoten ohne `activeSessions`-Prüfung erreichen. Jeder Eintrag nennt seinen Flow und verlinkt auf dessen Editor: `/resources/:id/flows/:flowId` für einen Flow der Ressource, `/devices/flows/:flowId` für einen globalen Flow.
 
 ## Beispiel: Webhook bei jedem Sitzungsstart
 

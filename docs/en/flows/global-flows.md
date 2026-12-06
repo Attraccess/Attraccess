@@ -20,12 +20,12 @@ Each flow opens in its own editor at `/devices/flows/:flowId`. The editor shows 
 | --------------- | ---------------------------------------------------------- |
 | **Name**        | Required name shown in the list and the editor             |
 | **Description** | Optional free text                                         |
-| **Enabled**     | On by default. A disabled flow never runs                  |
+| **Enabled**     | On by default. A switched-off flow never runs              |
 | Canvas          | Its own nodes and connections, edited like a resource flow |
 
 You can create as many global flows as you need.
 
-A disabled flow never runs: none of its triggers match and its no-activity nodes are skipped. Its MQTT topics are not subscribed when the server starts. Subscriptions that already exist stay until the next restart when you disable or delete the flow, but incoming messages do not start it. Turning a flow off while a run is in progress lets that run finish.
+A switched-off flow never runs: none of its triggers match and its no-activity nodes are skipped. Its MQTT topics are not subscribed when the server starts. Subscriptions that already exist stay until the next restart when you switch off or delete the flow, but incoming messages do not start it. Switching a flow off while a run is in progress lets that run finish.
 
 ## Available Nodes
 
@@ -65,7 +65,7 @@ Details worth knowing:
 
 Global flows have the **Flow** variable scope too: a flow variable belongs to the global flow, and `{{variables.flow.*}}` works in templates. The **Variables** dialog of a global flow offers **Flow** and **Global**. Resource variables are only available to nodes through the triggering resource.
 
-A global flow can send runs into resource flows and other global flows with [Send to flow](flows/node-types.md#send-to-flow). **Fixed** mode names specific receivers; **By name** sends to every receiver with that name in the flows of the resource this run is for, and ends with a warning when there is none. A resource flow that sends into a global flow makes the sending resource the triggering resource of the global run. Flow logs of global flows are recorded together, under **Flow logs** in any global flow.
+A global flow can send runs into resource flows and other global flows with [Send to flow](flows/node-types.md#send-to-flow). Under **Targets**, **Chosen receivers** sends to the receivers you pick; **By name** sends to every receiver with that name in the flows of the resource this run is for, and ends with a warning when there is none. A resource flow that sends into a global flow makes the sending resource the triggering resource of the global run. Flow logs of global flows are recorded together, under **Flow logs** in any global flow.
 
 ## The Triggering Resource
 
@@ -90,7 +90,7 @@ Nodes that act on a resource -- End active session, Add billing item, Record act
 > [!WARNING]
 > Global flows run **inside** starts, stops, takeovers and project changes. A failing or slow global flow affects every machine.
 
-For usage started, stopped and takeover, for **Project switched (split)** and **Project changed (whole session)**, and for door events, the matching trigger nodes of all enabled global flows run in the **same run** as the resource's own enabled flows:
+For usage started, stopped and takeover, for **Project switched (split)** and **Project changed (whole session)**, and for door events, the matching trigger nodes of all switched-on global flows run in the **same run** as the resource's own switched-on flows:
 
 - same transaction and the same per-machine session-change turn
 - concurrently with the resource's own flows, and awaited together
@@ -111,7 +111,7 @@ All other triggers (health, maintenance, MQTT, Companion, variables, plugins, no
 
 ### Shared-Machine Warnings
 
-The warning on the resource settings page for machines that allow several simultaneous sessions covers all enabled flows of the resource and all enabled global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Every entry names its flow and links to its editor: `/resources/:id/flows/:flowId` for a flow of the resource, `/devices/flows/:flowId` for a global flow.
+The warning on the resource settings page for machines that allow several simultaneous sessions covers all switched-on flows of the resource and all switched-on global flows. It reports flows whose start, stop, takeover or project change triggers reach an effect node without an `activeSessions` check. Every entry names its flow and links to its editor: `/resources/:id/flows/:flowId` for a flow of the resource, `/devices/flows/:flowId` for a global flow.
 
 ## Example: Webhook on Every Session Start
 

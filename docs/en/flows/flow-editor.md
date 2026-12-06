@@ -73,7 +73,7 @@ The export file of a resource flow is named after the resource and the flow. An 
 
 ## Linking Flows
 
-Lines on the canvas stay inside one flow. To continue a run in another flow, add **Send to flow** and pick the **Receive from flow** nodes to send to; see [Send to flow](flows/node-types.md#send-to-flow). The picker lists the receivers grouped by **This resource** and **Global flows** (in a global flow: **Global flows** and **Resources**), and you only see flows you are allowed to edit. The editor warns when a target no longer exists or is in a flow that is switched off, and **Open flow "…"** next to a target opens that flow. The **Receive from flow** node shows its name on the canvas.
+Lines on the canvas stay inside one flow. To continue a run in another flow, add **Send to flow** and pick the **Receive from flow** nodes to send to; see [Send to flow](flows/node-types.md#send-to-flow). The picker lists the receivers grouped by **This resource** and **Global flows** (in a global flow: **Global flows** and **Resources**), and you only see flows you are allowed to edit. The editor warns when a target no longer exists or is in a flow that is switched off, and the **Open flow "…" in a new tab** icon next to a target opens that flow in a new tab. Without any receiver yet, add a **Receive from flow** node to the target flow and save it first; receive nodes of the open flow can be picked before it is saved. The **Receive from flow** node shows its name on the canvas.
 
 ## Execution Logs
 

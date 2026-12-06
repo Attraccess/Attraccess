@@ -265,7 +265,7 @@ Use `{{json someTextField}}` to preserve arbitrary text as a JSON string. Values
 
 **Get Variables** copies a stored value, preserving its type, into a configured payload path. A missing key produces an undefined value and a warning in the server log; it does not fail the node. Check or initialize required values before using them.
 
-**Variable Changed** starts a new run when a watched value is created or changes. Writing the same value again does not trigger it; deleting a variable does not trigger it. **Any change** includes writes from the same resource. **Only changes from other resources** (`exclude-self`) skips writes originating from the trigger's resource, not just from the same node. A watch on a **Flow** variable only fires for nodes of that flow, and `exclude-self` then skips writes made by that same flow. Avoid a cycle that repeatedly changes the watched value.
+**Variable Changed** starts a new run when a watched value is created or changes. Writing the same value again does not trigger it; deleting a variable does not trigger it. **Trigger source** decides which writes count. **Any change (including this flow and resource)** also counts writes made by this flow and its resource. **Skip changes made by this flow or resource** (`exclude-self`) skips writes originating from the trigger's resource, not just from the same node. A watch on a **Flow** variable only fires for nodes of that flow, and `exclude-self` then skips writes made by that same flow. Avoid a cycle that repeatedly changes the watched value.
 
 ## Example: Compare a Reading with a Stored Limit
 

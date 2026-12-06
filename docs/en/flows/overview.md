@@ -39,14 +39,14 @@ Here are some common examples:
 
 A resource can have any number of flows, for example one for the power supply and one for notifications. The **Flows** tab in the resource settings lists them with their name, an on/off switch and the number of nodes. The menu at the end of a row opens the flow in the editor, changes its name and description, or deletes it with all its nodes and its flow variables (after a confirmation).
 
-- Every event a resource flow reacts to reaches **all of that resource's flows that are turned on**: usage and door events, health, maintenance, MQTT, Companion, variables, metering, plugin triggers, no activity, heartbeats and buttons.
-- On a start, stop, takeover or door action, all turned-on flows of the resource (and all turned-on global flows) run at the same time and in the same run. A node with failure behavior **Fail flow** in any of them aborts the start or stop.
-- A flow that is **turned off never runs**. Its buttons are not shown to users or on readers, its heartbeat and no-activity nodes are skipped, and incoming MQTT messages do not start it. A run that is in progress when you turn it off finishes.
+- Every event a resource flow reacts to reaches **all of that resource's flows that are switched on**: usage and door events, health, maintenance, MQTT, Companion, variables, metering, plugin triggers, no activity, heartbeats and buttons.
+- On a start, stop, takeover or door action, all switched-on flows of the resource (and all switched-on global flows) run at the same time and in the same run. A node with failure behavior **Fail flow** in any of them aborts the start or stop.
+- A flow that is **switched off never runs**. Its buttons are not shown to users or on readers, its heartbeat and no-activity nodes are skipped, and incoming MQTT messages do not start it. A run that is in progress when you switch it off finishes.
 - Think of the flows of a resource as **pages of one big canvas**: splitting into flows organises the logic, it does not isolate it. Lines stay inside one flow; **Send to flow** and **Receive from flow** [link](flows/node-types.md#send-to-flow) a run from one flow into another. Values are shared through [variables](flows/payloads-variables-templates.md#persistent-flow-variables): **Flow** variables belong to one flow, **Resource** variables are shared by all flows of the resource, **Global** variables by all resources.
 - The [flow logs](flows/flow-editor.md#execution-logs) of a resource show the open flow by default, and can show all of its flows together.
 - [Meters](flows/energy-metering.md) are read from all flows of the resource, so turning a flow off does not archive or change them. But its metering nodes do not run: if the only start or collection branch of a meter is in a turned-off flow, a requested reading is never reported. The meter then shows a notice that some of its nodes are in a turned-off flow.
 
-Flows that existed before resources could have several of them are in one flow named **Main flow**, turned on.
+Flows that existed before resources could have several of them are in one flow named **Main flow**, switched on.
 
 ## Resource Flows and Global Flows
 
