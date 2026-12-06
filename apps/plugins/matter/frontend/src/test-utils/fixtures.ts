@@ -1,12 +1,15 @@
 // Fixtures for the Matter page specs: a connection status, nodes, endpoints and state entries as the REST API returns them.
 import type { ConnectionSettings, ConnectionStatus } from '../api';
 import type {
-  MatterEndpointDetail,
-  MatterNodeDetail,
-  MatterNodeSummary,
-  ReconciliationStatus,
-  StateEntry,
+  EndpointStateView,
+  EndpointView,
+  NodeDetailView,
+  NodeHealthView,
+  NodeListView,
+  NodeSummaryView,
+  StateEntryView,
 } from '../devices/api';
+import type { FabricStatus } from '../fabric/api';
 
 export const SUPPORTED = {
   wireVersion: 1,
@@ -29,7 +32,6 @@ export const status = (overrides: Partial<ConnectionStatus> = {}): ConnectionSta
     capabilities: [
       { family: 'inventory', available: true },
       { family: 'fabric', available: true },
-      { family: 'backup', available: true },
     ],
   },
   insecureTransport: false,
@@ -45,49 +47,67 @@ export const configuredSettings: ConnectionSettings = {
   updatedAt: '2026-11-05T09:00:00.000Z',
 };
 
-export const node = (id: string, overrides: Partial<MatterNodeSummary> = {}): MatterNodeSummary => ({
-  id,
-  fabricRef: 'fabric-1',
-  nodeId: id.replace('node-', ''),
-  lifecycleState: 'claimed',
-  detachedReason: null,
+export const fabricStatus = (overrides: Partial<FabricStatus> = {}): FabricStatus => ({
+  connected: true,
+  storage: 'attached',
+  fabric: { state: 'initialized', fabricId: '42', rootCertFingerprint: 'ab:cd:ef:01:23:45:67:89:ab:cd:ef' },
+  canCreateFabric: false,
+  ...overrides,
+});
+
+export const emptyFabric = (): FabricStatus =>
+  fabricStatus({
+    fabric: { state: 'uninitialized', fabricId: null, rootCertFingerprint: null },
+    canCreateFabric: true,
+  });
+
+export const health = (overrides: Partial<NodeHealthView> = {}): NodeHealthView => ({
+  state: 'reachable',
+  since: '2026-11-06T09:00:00.000Z',
+  reason: 'subscription_established',
+  lastContactAt: '2026-11-06T10:00:00.000Z',
+  connectionState: 'connected',
+  subscriptionActive: true,
+  maxIntervalSec: 60,
+  intermittent: false,
+  icd: null,
+  fault: null,
+  ...overrides,
+});
+
+export const node = (nodeId: string, overrides: Partial<NodeSummaryView> = {}): NodeSummaryView => ({
+  nodeId,
+  nodeLabel: null,
+  labelWritable: true,
   reachable: true,
   identity: {
     vendorId: 4874,
     productId: 1,
     vendorName: 'Acme',
     productName: 'Plug',
-    serialNumber: `SN-${id}`,
-    uniqueId: `U-${id}`,
+    serialNumber: `SN-${nodeId}`,
+    uniqueId: `U-${nodeId}`,
     hardwareVersion: 2,
     softwareVersion: 3,
     softwareVersionString: '1.0.3',
     attestation: { status: 'verified', checkedAt: '2026-10-29T10:00:00.000Z' },
   },
-  metadata: { displayName: null, description: null, location: null },
-  firstSeenAt: '2026-10-29T10:00:00.000Z',
-  lastSeenAt: '2026-11-06T10:00:00.000Z',
-  claimedAt: null,
-  detachedAt: null,
-  archivedAt: null,
-  removedAt: null,
-  removalReason: null,
-  updatedAt: '2026-11-06T10:00:00.000Z',
   endpointCount: 2,
+  health: health(),
   ...overrides,
 });
 
-export const endpoint = (endpointId: number, overrides: Partial<MatterEndpointDetail> = {}): MatterEndpointDetail => ({
-  id: `endpoint-${endpointId}`,
-  nodeRef: 'node-1',
+export const nodeList = (...nodes: NodeSummaryView[]): NodeListView => ({ fabricId: '42', nodes });
+
+export const endpoint = (endpointId: number, overrides: Partial<EndpointView> = {}): EndpointView => ({
   endpointId,
   parentEndpointId: endpointId === 0 ? null : 0,
   deviceTypes: [{ deviceTypeId: 0x010a, revision: 3 }],
   profile: 'onOff',
-  metadata: { displayName: null, description: null, location: null },
+  label: null,
+  labelWritable: false,
+  labels: [],
   bridged: null,
-  lastSeenAt: '2026-11-06T10:00:00.000Z',
-  removedAt: null,
   clusters: [
     {
       clusterId: 0x0006,
@@ -98,37 +118,35 @@ export const endpoint = (endpointId: number, overrides: Partial<MatterEndpointDe
       acceptedCommandIds: [0, 1, 2],
     },
   ],
-  capabilities: [{ capability: 'onOff', sourceClusterId: 0x0006, details: { lighting: true } }],
   profiles: [],
   ...overrides,
 });
 
-export const detail = (id: string, overrides: Partial<MatterNodeDetail> = {}): MatterNodeDetail => ({
-  ...node(id),
-  fabric: { id: 'fabric-1', fabricId: '1', status: 'active', label: null },
-  endpoints: [endpoint(0, { profile: 'generic' }), endpoint(1, { parentEndpointId: 0 })],
+export const detail = (nodeId: string, overrides: Partial<NodeDetailView> = {}): NodeDetailView => ({
+  ...node(nodeId),
+  fabricId: '42',
+  administrators: [],
+  attestationOverridden: false,
+  observedAt: '2026-11-06T10:00:00.000Z',
+  endpoints: [endpoint(0, { profile: 'generic', deviceTypes: [{ deviceTypeId: 0x0016, revision: 1 }] }), endpoint(1)],
   ...overrides,
 });
 
-export const stateEntry = (overrides: Partial<StateEntry> = {}): StateEntry => ({
+export const stateEntry = (overrides: Partial<StateEntryView> = {}): StateEntryView => ({
   stateKey: 'onOff.onOff',
-  reported: { value: true, observedAt: '2026-11-06T10:00:00.000Z', receivedAt: '2026-11-06T10:00:01.000Z' },
+  reported: { value: true, observedAt: '2026-11-06T10:00:00.000Z', quality: 'good', source: 'subscription_report' },
   freshness: 'fresh',
-  requested: { value: null, requestedAt: null },
+  requested: { value: null, requestedAt: null, requestId: null },
   command: { state: 'none' },
   confirmed: false,
-  fault: null,
   uncertainActuation: false,
   ...overrides,
 });
 
-/** A reconciliation status; by default no run yet. */
-export const reconciliation = (overrides: Partial<ReconciliationStatus> = {}): ReconciliationStatus => ({
-  lastStartedAt: null,
-  lastFinishedAt: null,
-  lastResult: null,
-  lastSummary: null,
-  sidecarFabricId: null,
-  events: {},
+export const endpointState = (overrides: Partial<EndpointStateView> = {}): EndpointStateView => ({
+  nodeId: '1',
+  endpointId: 1,
+  states: [],
+  capabilities: [],
   ...overrides,
 });

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import type { FabricBackupStatus } from '../fabric-backup/api';
+import type { FabricStatus } from '../fabric/api';
 import { useMatterConnection } from '../MatterConnectionContext';
 import type { MatterPermissions } from '../permissions';
 import { FabricSetupContextProvider } from './FabricSetupContext';
@@ -31,7 +31,7 @@ export function FabricSetupProvider({
     }),
     [readiness],
   );
-  const settle = (next: FabricBackupStatus) => {
+  const settle = (next: FabricStatus) => {
     settled.current = true;
     readiness.adopt(next);
   };

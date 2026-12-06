@@ -7,7 +7,7 @@ import type { CommandOutcomeView } from '../../shared/profiles';
 import type { CapabilityState } from './devices/api';
 import { COMMAND_POLL_MS } from './devices/useCommandRunner';
 import { MatterApiError } from './matterApi';
-import { detail, endpoint, status } from './test-utils/fixtures';
+import { detail, endpoint, nodeList, status } from './test-utils/fixtures';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
 
 const api = vi.hoisted(() => ({
@@ -22,14 +22,12 @@ const devices = vi.hoisted(() => ({
   getNode: vi.fn(),
   getEndpointState: vi.fn(),
   getNodeHistory: vi.fn(),
-  getReconciliation: vi.fn(),
 }));
 const commands = vi.hoisted(() => ({ executeCommand: vi.fn(), getCommand: vi.fn(), readEndpoint: vi.fn() }));
 vi.mock('./api', () => api);
 vi.mock('./devices/api', async (original) => ({ ...(await original<typeof import('./devices/api')>()), ...devices }));
 vi.mock('./devices/commandApi', () => commands);
-vi.mock('./fabric-backup/api', () => ({ getFabricStatus: vi.fn().mockResolvedValue(null) }));
-vi.mock('./fabric-backup/FabricBackupSection', () => ({ FabricBackupSection: () => null }));
+vi.mock('./fabric/api', () => ({ getFabricStatus: vi.fn().mockResolvedValue(null) }));
 
 configure({ testIdAttribute: 'data-cy' });
 
@@ -72,7 +70,6 @@ const capability = (
       constraints: null,
       fault: null,
       uncertainActuation: false,
-      changedWhileUnobserved: false,
       raw: { clusterId: 6, attributeId: 0, stateKey: 'onOff.onOff', value: null, source: null },
     },
   ],
@@ -96,7 +93,8 @@ const dimmable = capability(
 const view = (overrides: Partial<CommandOutcomeView> = {}): CommandOutcomeView => ({
   commandId: '00000000-0000-4000-8000-000000000001',
   correlationId: null,
-  endpointRef: 'endpoint-1',
+  nodeId: '1',
+  endpointId: 1,
   profileKey: 'onOff',
   command: 'on',
   args: {},
@@ -119,15 +117,15 @@ const view = (overrides: Partial<CommandOutcomeView> = {}): CommandOutcomeView =
   ...overrides,
 });
 
-function mockDevice(lifecycleState: 'claimed' | 'unclaimed' = 'claimed') {
+function mockDevice() {
   devices.getNode.mockResolvedValue(
-    detail('node-1', {
-      lifecycleState,
+    detail('1', {
       endpoints: [endpoint(1, { profile: 'dimmable', profiles: [onOff, dimmable] })],
     }),
   );
   devices.getEndpointState.mockResolvedValue({
-    endpointRef: 'endpoint-1',
+    nodeId: '1',
+    endpointId: 1,
     states: [],
     capabilities: [onOff, dimmable],
   });
@@ -137,7 +135,7 @@ beforeEach(() => {
   signIn(...ALL_KEYS);
   api.getStatus.mockResolvedValue(status());
   api.getSettings.mockResolvedValue(null);
-  devices.listNodes.mockResolvedValue([]);
+  devices.listNodes.mockResolvedValue(nodeList());
   devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
   mockDevice();
   commands.executeCommand.mockResolvedValue(view());
@@ -152,7 +150,7 @@ afterEach(() => {
 });
 
 const open = async () => {
-  const rendered = renderMatter('/matter/devices/node-1');
+  const rendered = renderMatter('/matter/devices/1');
   await screen.findAllByTestId('matter-capability');
   return rendered;
 };
@@ -173,11 +171,19 @@ describe('Matter test controls', () => {
     expect(screen.getByTestId('matter-read-now')).toBeInTheDocument();
   });
 
-  it('are not offered for a device that is not claimed', async () => {
-    mockDevice('unclaimed');
-    await open();
-    expect(screen.queryByTestId('matter-test-controls')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('matter-unlock-controls')).not.toBeInTheDocument();
+  it('lock again when the device cannot be read for a while (the sidecar was away)', async () => {
+    const user = userEvent.setup();
+    const { live } = await open();
+    await unlock(user);
+    expect(screen.getByTestId('matter-command-on')).toBeEnabled();
+    devices.getNode.mockRejectedValue(new MatterApiError('Raw.', 503, 'sidecar_unavailable'));
+    act(() => live.push('devices'));
+    expect(await screen.findByTestId('matter-device-error')).toBeInTheDocument();
+    mockDevice();
+    act(() => live.push('devices'));
+    await screen.findAllByTestId('matter-capability');
+    expect(screen.getByTestId('matter-command-on')).toBeDisabled();
+    expect(screen.getByTestId('matter-unlock-controls')).toBeInTheDocument();
   });
 
   it('start locked and unlock only through the dialog with its checkbox; no dialog per command', async () => {
@@ -198,7 +204,7 @@ describe('Matter test controls', () => {
 
     await user.click(await screen.findByTestId('matter-command-on'));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(commands.executeCommand).toHaveBeenCalledWith('endpoint-1', {
+    expect(commands.executeCommand).toHaveBeenCalledWith('1', 1, {
       commandId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/),
       profileKey: 'onOff',
       command: 'on',
@@ -230,15 +236,15 @@ describe('Matter test controls', () => {
     devices.getNode.mockImplementation(async (id: string) =>
       detail(id, { endpoints: [endpoint(1, { profile: 'dimmable', profiles: [onOff, dimmable] })] }),
     );
-    const page = renderMatter('/matter/devices/node-1', { before: '/matter/devices/node-2' });
+    const page = renderMatter('/matter/devices/1', { before: '/matter/devices/2' });
     await screen.findAllByTestId('matter-capability');
     await unlock(user);
 
     page.back();
-    await waitFor(() => expect(devices.getNode).toHaveBeenLastCalledWith('node-2'));
+    await waitFor(() => expect(devices.getNode).toHaveBeenLastCalledWith('2'));
     expect(await screen.findByTestId('matter-command-on')).toBeDisabled();
     page.forward();
-    await waitFor(() => expect(devices.getNode).toHaveBeenLastCalledWith('node-1'));
+    await waitFor(() => expect(devices.getNode).toHaveBeenLastCalledWith('1'));
     expect(await screen.findByTestId('matter-command-on')).toBeDisabled();
     expect(screen.getByTestId('matter-unlock-controls')).toBeInTheDocument();
   });
@@ -276,7 +282,8 @@ describe('Matter test controls', () => {
     await user.type(input, '40');
     await user.click(send);
     expect(commands.executeCommand).toHaveBeenCalledWith(
-      'endpoint-1',
+      '1',
+      1,
       expect.objectContaining({ profileKey: 'dimmable', command: 'moveToLevelWithOnOff', args: { level: 40 } }),
     );
   });
@@ -294,7 +301,7 @@ describe('Matter test controls', () => {
     await screen.findByTestId('matter-command-outcome');
     await user.click(screen.getByTestId('matter-command-on'));
     await waitFor(() => expect(commands.executeCommand).toHaveBeenCalledTimes(3));
-    const ids = commands.executeCommand.mock.calls.map(([, body]) => body.commandId);
+    const ids = commands.executeCommand.mock.calls.map(([, , body]) => body.commandId);
     expect(ids[1]).toBe(ids[0]);
     expect(ids[2]).not.toBe(ids[1]);
   });
@@ -383,7 +390,7 @@ describe('Matter test controls', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     // The server answers with the ID it was given.
-    commands.executeCommand.mockImplementation(async (_endpoint, body) =>
+    commands.executeCommand.mockImplementation(async (_node, _endpoint, body) =>
       view({ commandId: body.commandId, phase: 'accepted', result: null }),
     );
     commands.getCommand.mockImplementation(async (commandId) => view({ commandId }));
@@ -402,7 +409,7 @@ describe('Matter test controls', () => {
     const user = userEvent.setup();
     await open();
     await user.click(screen.getByTestId('matter-read-now'));
-    expect(commands.readEndpoint).toHaveBeenCalledWith('endpoint-1');
+    expect(commands.readEndpoint).toHaveBeenCalledWith('1', 1);
     await waitFor(() => expect(devices.getEndpointState).toHaveBeenCalledTimes(2));
     commands.readEndpoint.mockRejectedValueOnce(new MatterApiError('x', 409, 'device_unreachable'));
     await user.click(screen.getByTestId('matter-read-now'));

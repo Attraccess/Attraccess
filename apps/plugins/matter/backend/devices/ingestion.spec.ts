@@ -1,228 +1,99 @@
-import { randomUUID } from 'node:crypto';
-import { MatterConnectionService } from '../connection/connection.service';
-import { MatterSettingsService } from '../connection/settings.service';
-import { FakeSidecar, TOKEN } from '../testing/fake-sidecar.test-utils';
-import { createHarness, endpoint, node, type Harness } from '../testing/devices-harness.test-utils';
-import { MatterFabricGuard } from '../fabric/guard';
-import { DeviceAuditService } from './audit.service';
-import { MAX_PENDING_EVENTS, MatterIngestionService } from './ingestion.service';
-import { MatterReconciliationService } from './reconciliation.service';
-import { MatterStateService } from './state.service';
+// What the event stream carries: only payloads of the contract are applied, and missed events are marked for recovery.
+import { createMatterHarness, FABRIC_ID, health, type MatterHarness } from '../testing/matter-harness.test-utils';
+import { nodeKey } from './subject';
 
-async function until(predicate: () => boolean | Promise<boolean>, timeoutMs = 5_000) {
-  const deadline = Date.now() + timeoutMs;
-  while (!(await predicate())) {
-    if (Date.now() > deadline) throw new Error('timed out');
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-}
+const event = (eventNumber: string, nodeId = '5') => ({
+  fabricId: FABRIC_ID,
+  nodeId,
+  endpointId: 1,
+  clusterId: 0x0101,
+  eventId: 2,
+  eventNumber,
+  priority: 'info' as const,
+  deviceTimestamp: null,
+  systemTimestampMs: 1,
+  receivedAt: new Date().toISOString(),
+  data: {},
+  source: 'subscription' as const,
+});
 
-describe('Matter device ingestion over a real sidecar connection', () => {
-  let h: Harness;
-  let fake: FakeSidecar;
-  let connection: MatterConnectionService;
-  let ingestion: MatterIngestionService;
-  let reconciliation: MatterReconciliationService;
-  let state: MatterStateService;
-
-  const start = async (inventory: FakeSidecar['inventory']) => {
-    h = await createHarness();
-    fake = await FakeSidecar.start();
-    fake.inventory = inventory;
-    const settings = new MatterSettingsService(h.context);
-    await settings.save({ url: fake.url, credential: TOKEN }, 1);
-    connection = new MatterConnectionService(h.context, settings);
-    state = new MatterStateService(h.context, h.bus);
-    reconciliation = new MatterReconciliationService(
-      h.context,
-      connection,
-      new DeviceAuditService(h.context),
-      new MatterFabricGuard(),
-      h.bus,
-    );
-    ingestion = new MatterIngestionService(h.context, connection, reconciliation, state);
-    ingestion.onModuleInit();
-    await connection.onModuleInit();
-  };
-  afterEach(async () => {
-    ingestion?.onModuleDestroy();
-    connection?.onModuleDestroy();
-    await fake?.stop();
-    await h?.close();
+describe('Matter event ingestion', () => {
+  let h: MatterHarness;
+  beforeEach(() => {
+    h = createMatterHarness();
   });
+  afterEach(() => h.close());
 
-  it('reports skipped_unavailable against a sidecar without inventory, and changes nothing', async () => {
-    await start(null);
-    await until(async () => (await reconciliation.status()).lastResult !== null);
-    expect(await reconciliation.status()).toMatchObject({
-      lastResult: 'skipped_unavailable',
-      lastSummary: { changeCount: 0 },
+  it.each(['device.state', 'command.outcome', 'device.event', 'subscription.report', 'something.else'])(
+    'ignores a %s event that does not match the contract',
+    async (type) => {
+      const ingest = jest.spyOn(h.events, 'ingest');
+      const outcome = jest.spyOn(h.commands, 'sidecarOutcome');
+      const report = jest.spyOn(h.commands, 'report');
+      h.fake.emit(type, { nonsense: true });
+      await h.ingestion.idle();
+      expect([ingest.mock.calls, outcome.mock.calls, report.mock.calls]).toEqual([[], [], []]);
+    },
+  );
+
+  it('hands each event of the contract to its consumer', async () => {
+    const ingest = jest.spyOn(h.events, 'ingest').mockResolvedValue([]);
+    const outcome = jest.spyOn(h.commands, 'sidecarOutcome');
+    const report = jest.spyOn(h.commands, 'report');
+    h.fake.emit('command.outcome', {
+      requestId: '00000000-0000-4000-8000-000000000001',
+      fabricId: FABRIC_ID,
+      nodeId: '5',
+      endpointId: 1,
+      outcome: 'accepted',
+      acceptedAt: new Date().toISOString(),
+      reportedAt: null,
     });
-    expect(fake.requests.map((r) => r.path)).not.toContain('/v1/nodes');
-    expect(await h.rows('plugin_matter_nodes')).toEqual([]);
-  });
-
-  it('reconciles when connected and applies device.state and command.outcome events', async () => {
-    await start({ authoritative: true, fabricId: '1', nodes: [node('5', { endpoints: [endpoint(1, [0x0006])] })] });
-    await until(async () => (await reconciliation.status()).lastResult === 'applied');
-    const endpointRow = await h.one('endpoints', { endpointId: 1 });
-    await until(() => fake.sockets.size > 0);
-
-    const requestId = randomUUID();
-    await state.recordRequest({
-      endpointRef: endpointRow.id,
-      stateKey: 'onOff.onOff',
-      clusterId: 6,
-      commandId: 1,
-      value: true,
-      requestedBy: 7,
-      requestId,
-    });
-    fake.broadcast(
-      fake.commandOutcome({
-        requestId,
-        outcome: 'accepted',
-        acceptedAt: new Date().toISOString(),
-        reportedAt: null,
-        nodeId: '5',
-        endpointId: 1,
-      }),
-    );
-    fake.broadcast(
-      fake.deviceState({
-        nodeId: '5',
-        endpointId: 1,
-        clusterId: 6,
-        attributeId: 0,
-        value: true,
-        observedAt: new Date(Date.now() + 1_000).toISOString(),
-        source: 'subscription_report',
-      }),
-    );
-    // A payload that does not match its type is dropped by the contract check, not applied.
-    fake.broadcast(fake.deviceState({ nodeId: '5' }));
-    // The state row exists from the request on; wait for the events to resolve the command.
-    await until(async () => (await state.read(endpointRow.id))[0]?.command.state === 'reported');
-    await ingestion.idle();
-    const [entry] = await state.read(endpointRow.id, Date.now() + 2_000);
-    expect(entry).toMatchObject({ command: { state: 'reported' }, confirmed: true, reported: { value: true } });
-    expect(h.audit).toHaveBeenCalledTimes(1);
-    expect(h.actions()).toEqual(['matter.node_quarantined']);
-  });
-
-  it('stores the stream position after applying events and resumes from it after a plugin restart', async () => {
-    await start({ authoritative: true, fabricId: '1', nodes: [node('5', { endpoints: [endpoint(1, [0x0006])] })] });
-    await until(async () => (await reconciliation.status()).lastResult === 'applied');
-    await until(() => fake.sockets.size > 0);
-    fake.broadcast(
-      fake.nextEvent({
-        type: 'device.state',
-        payload: {
-          fabricId: '1',
-          nodeId: '5',
-          endpointId: 1,
-          clusterId: 6,
-          attributeId: 0,
-          value: true,
-          observedAt: new Date().toISOString(),
-          source: 'subscription_report',
-        },
-      }),
-    );
-    await until(async () => (await h.tables.streamPosition.get(1))?.cursor != null);
-    await ingestion.idle();
-    const stored = (await h.tables.streamPosition.get(1))?.cursor as string;
-
-    // The plugin restarts: a new connection over the same storage resumes from the stored cursor.
-    ingestion.onModuleDestroy();
-    connection.onModuleDestroy();
-    const resumesBefore = fake.resumes.length;
-    const settings = new MatterSettingsService(h.context);
-    connection = new MatterConnectionService(h.context, settings);
-    ingestion = new MatterIngestionService(h.context, connection, reconciliation, state);
-    ingestion.onModuleInit();
-    await connection.onModuleInit();
-    await until(() => fake.resumes.length > resumesBefore);
-    expect(fake.resumes[resumesBefore]).toEqual({ cursor: stored });
-  });
-
-  it('stores the head of a freshly started stream before any event, so a restart resumes in that stream', async () => {
-    await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
-    await until(async () => (await h.tables.streamPosition.get(1))?.cursor != null);
-    expect((await h.tables.streamPosition.get(1))?.cursor).toMatch(new RegExp(`^${fake.streamInstanceId}\\.`));
-  });
-
-  it('reconciles after a successful commissioning, and not for other progress', async () => {
-    await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
-    await until(async () => (await reconciliation.status()).lastResult === 'applied');
-    await until(() => fake.sockets.size > 0);
-    const lists = () => fake.requests.filter((r) => r.path === '/v1/nodes').length;
-    const before = lists();
-    fake.inventory = { authoritative: true, fabricId: '1', nodes: [node('5'), node('6')] };
-    fake.broadcast(fake.nextEvent({ type: 'commissioning.progress', payload: { state: 'running' } }));
-    fake.broadcast(fake.nextEvent({ type: 'commissioning.progress', payload: { state: 'succeeded' } }));
-    await until(async () => (await h.tables.nodes.count()) === 2);
-    expect(lists()).toBe(before + 1);
-  });
-
-  it('reconciles when the sidecar sends reconciliation-required', async () => {
-    await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
-    await until(async () => (await reconciliation.status()).lastResult === 'applied');
-    await until(() => fake.sockets.size > 0);
-    fake.inventory = { authoritative: true, fabricId: '1', nodes: [node('5'), node('6')] };
-    fake.onResume = (socket) => {
-      fake.onResume = null;
-      socket.send(
-        JSON.stringify({
-          type: 'reconciliation-required',
-          reason: 'evicted',
-          snapshot: 'unavailable',
-          streamInstanceId: fake.streamInstanceId,
-        }),
-      );
-    };
-    fake.killSockets();
-    await until(async () => (await h.tables.nodes.count()) === 2, 10_000);
-  });
-
-  it('drops events beyond the queue bound, counts them and reconciles for what it missed', async () => {
-    await start(null);
-    const requested = jest.spyOn(reconciliation, 'request').mockResolvedValue(undefined as never);
-    // The bound is about memory, not the database: hold the writes and count what was handed over.
-    let applied = 0;
-    let release!: () => void;
-    const held = new Promise<void>((resolve) => (release = resolve));
-    jest.spyOn(state, 'ingest').mockImplementation(async (events) => {
-      await held;
-      applied += events.length;
-    });
-    const enqueue = (ingestion as unknown as { enqueue: (event: unknown) => void }).enqueue.bind(ingestion);
-    const event = fake.deviceState({
+    h.fake.emit('device.state', {
+      fabricId: FABRIC_ID,
       nodeId: '5',
       endpointId: 1,
       clusterId: 6,
       attributeId: 0,
       value: true,
       observedAt: new Date().toISOString(),
-      source: 'read',
+      source: 'subscription_report',
     });
-    for (let i = 0; i < MAX_PENDING_EVENTS + 5; i += 1) enqueue({ event });
-    // The first batch is already on its way to the database, so it no longer waits in the queue.
-    expect(state.stats.dropped).toBe(4);
-    release();
-    await ingestion.idle();
-    expect(applied + state.stats.dropped).toBe(MAX_PENDING_EVENTS + 5);
-    // The stored cursor moved past the dropped events, so a restart would not replay them: values and events are
-    // fetched again instead.
-    await until(() => requested.mock.calls.some(([, options]) => options?.trigger === 'missed_sequence'));
+    h.fake.emit('device.event', event('7'));
+    h.fake.emit('subscription.report', health('5'));
+    await h.ingestion.idle();
+    expect(ingest.mock.calls.map(([events]) => events[0].type)).toEqual(['device.event', 'subscription.report']);
+    expect(outcome).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledTimes(1);
   });
 
-  it('reconciles again after the stream reconnects', async () => {
-    await start({ authoritative: true, fabricId: '1', nodes: [node('5')] });
-    await until(async () => (await reconciliation.status()).lastResult === 'applied');
-    fake.inventory = { authoritative: true, fabricId: '1', nodes: [node('5'), node('6')] };
-    // A dropped stream reconnects, and every reconnect reconciles.
-    fake.killSockets();
-    await until(async () => (await h.tables.nodes.count()) === 2, 10_000);
+  it.each([
+    ['a bridged device', 0x0039, 0x0011, 1],
+    ['the node', 0x0028, 0x0011, 1],
+    ['an ordinary value', 0x0006, 0x0000, 0],
+  ])('refreshes the device views when the reachability of %s changes', async (_what, clusterId, attributeId, times) => {
+    const inventory = jest.spyOn(h.bus, 'inventoryChanged');
+    h.fake.emit('device.state', {
+      fabricId: FABRIC_ID,
+      nodeId: '5',
+      endpointId: 1,
+      clusterId,
+      attributeId,
+      value: false,
+      observedAt: new Date().toISOString(),
+      source: 'subscription_report',
+    });
+    await h.ingestion.idle();
+    expect(inventory).toHaveBeenCalledTimes(times);
+  });
+
+  it('marks each node to recover from the lowest missed event', async () => {
+    await h.events.markMissed([event('9'), event('7'), event('4', '6')]);
+    await h.events.markMissed([event('12')]);
+    const row = await h.tables.nodeHistory.get(nodeKey(FABRIC_ID, '5'));
+    expect(row).toMatchObject({ recoverFrom: '7', unobservedSince: expect.any(String) });
+    await h.events.markMissed([event('3')]);
+    expect((await h.tables.nodeHistory.get(nodeKey(FABRIC_ID, '5')))?.recoverFrom).toBe('3');
+    expect((await h.tables.nodeHistory.get(nodeKey(FABRIC_ID, '6')))?.recoverFrom).toBe('4');
   });
 });

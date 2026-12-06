@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { STORAGE_SCHEMA_VERSION, WIRE_VERSION } from './constants';
+import { WIRE_VERSION } from './constants';
 import {
   clusterIdSchema,
   deadlineSchema,
@@ -11,23 +11,8 @@ import {
   uuidSchema,
 } from './primitives';
 
-export const fabricStateSchema = z.enum(['uninitialized', 'initialized', 'recovery_required']);
-/** Why the sidecar refuses to use its storage. A code only: it never carries paths or key material. */
-export const recoveryReasonSchema = z.enum([
-  'storage_unreadable',
-  'storage_corrupt',
-  'storage_incomplete',
-  'schema_mismatch',
-  'metadata_missing',
-  'metadata_orphaned',
-  /**
-   * A restore stopped after the live storage was moved into the rollback copy and before the restored storage was in
-   * place. The rollback copy holds the previous fabric; the sidecar leaves both alone.
-   */
-  'restore_interrupted',
-]);
+export const fabricStateSchema = z.enum(['uninitialized', 'initialized']);
 const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/);
-const generationSchema = z.int().min(0);
 
 // --- health / version -------------------------------------------------------------------------
 
@@ -38,16 +23,15 @@ export const readyResponseSchema = z.strictObject({
     configuration: z.boolean(),
     matterPlatform: z.boolean(),
     transport: z.boolean(),
+    /** A plugin has attached its storage. Without it the sidecar runs no Matter networking and is not ready. */
+    storage: z.boolean(),
     shuttingDown: z.boolean(),
   }),
-  /** Fabric state is reported separately; readiness never depends on it. */
-  fabric: z.strictObject({ state: fabricStateSchema }),
 });
 export const versionResponseSchema = z.strictObject({
   build: z.strictObject({ version: z.string(), commit: z.string() }),
   sidecar: z.string(),
   matterJs: z.string(),
-  storageSchemaVersion: z.literal(STORAGE_SCHEMA_VERSION),
   wireVersion: z.literal(WIRE_VERSION),
 });
 
@@ -56,60 +40,18 @@ export const versionResponseSchema = z.strictObject({
 /** Public fabric facts only. Keys, the IPK and certificate private material never appear in any response. */
 export const fabricStatusSchema = z.strictObject({
   state: fabricStateSchema,
-  /** Set only while `state` is `recovery_required`. */
-  reason: recoveryReasonSchema.nullable(),
   fabricId: matterId64Schema.nullable(),
-  /** Bumped by every operation that changes the fabric identity (create, restore, later commission and remove). */
-  fabricGeneration: generationSchema,
   /** SHA-256 of the root CA certificate, which is public. */
   rootCertFingerprint: sha256HexSchema.nullable(),
-  storageInstanceId: uuidSchema.nullable(),
-  storageSchemaVersion: z.literal(STORAGE_SCHEMA_VERSION),
+});
+/** Payload of the `fabric.changed` event: a fabric was created, or a node joined or left it. */
+export const fabricChangedPayloadSchema = z.strictObject({
+  state: fabricStateSchema,
+  fabricId: matterId64Schema.nullable(),
 });
 export const fabricCreateRequestSchema = z.strictObject({
   label: z.string().min(1).max(32),
   deadlineMs: deadlineSchema.optional(),
-});
-
-// --- backup -----------------------------------------------------------------------------------
-
-/** Non-secret description of a snapshot. The payload itself is opaque and holds the fabric secrets. */
-export const backupHeaderSchema = z.strictObject({
-  storageSchemaVersion: z.int().min(1),
-  sidecarVersion: z.string().max(64),
-  matterJsVersion: z.string().max(64),
-  fabricId: matterId64Schema,
-  rootCertFingerprint: sha256HexSchema,
-  fabricGeneration: generationSchema,
-  storageInstanceId: uuidSchema,
-  /** SHA-256 of the decoded payload bytes. */
-  payloadSha256: sha256HexSchema,
-  payloadBytes: z.int().min(1),
-  createdAt: timestampSchema,
-});
-export type BackupHeader = z.infer<typeof backupHeaderSchema>;
-/** The payload travels as standard base64. It is a secret: only ever over an encrypted link, never logged. */
-const payloadBase64Schema = z
-  .string()
-  .min(4)
-  .regex(/^[A-Za-z0-9+/]+={0,2}$/);
-export const backupSnapshotRequestSchema = z.strictObject({ deadlineMs: deadlineSchema.optional() });
-export const backupSnapshotSchema = z.strictObject({ header: backupHeaderSchema, payload: payloadBase64Schema });
-export const backupStageRequestSchema = z.strictObject({ header: backupHeaderSchema, payload: payloadBase64Schema });
-/** What a restore would put in place. Staging touches no live storage. */
-export const backupStageSchema = z.strictObject({
-  stageId: uuidSchema,
-  fabricId: matterId64Schema,
-  rootCertFingerprint: sha256HexSchema,
-  fabricGeneration: generationSchema,
-  storageInstanceId: uuidSchema,
-  expiresAt: timestampSchema,
-});
-export const backupStageIdSchema = z.strictObject({ stageId: uuidSchema, deadlineMs: deadlineSchema.optional() });
-export const backupRestoreResultSchema = z.strictObject({
-  /** `committed`: the staged storage is live and verified; the previous storage is kept as a rollback copy. */
-  state: z.enum(['committed', 'rolled_back', 'finalized', 'aborted']),
-  fabric: fabricStatusSchema,
 });
 
 // --- commissioning ----------------------------------------------------------------------------
@@ -206,7 +148,6 @@ export const nodeRemoveResultSchema = z.strictObject({
   nodeId: matterId64Schema,
   /** `removed_from_fabric`: the device confirmed. `forgotten`: forced, the device was not contacted. */
   result: z.enum(['removed_from_fabric', 'forgotten']),
-  fabricGeneration: z.int().min(0),
 });
 
 export const SHARE_WINDOW_MIN_SEC = 180;
@@ -244,6 +185,26 @@ export const endpointClusterSchema = z.strictObject({
   attributeIds: z.array(clusterIdSchema).max(512),
   acceptedCommandIds: z.array(clusterIdSchema).max(256),
 });
+/**
+ * Matter limits NodeLabel (Basic Information and Bridged Device Basic Information) to 32 bytes of UTF-8, not 32
+ * characters: an umlaut takes two bytes. Devices refuse a longer name with CONSTRAINT_ERROR.
+ */
+export const MAX_NODE_LABEL_BYTES = 32;
+const utf8 = new TextEncoder();
+/** The length of `text` in UTF-8 bytes, as Matter counts a char_string. Works in the browser and in Node. */
+export function utf8Length(text: string): number {
+  return utf8.encode(text).length;
+}
+/** A NodeLabel to write: at most {@link MAX_NODE_LABEL_BYTES} bytes of UTF-8. */
+export const nodeLabelSchema = z
+  .string()
+  .max(MAX_NODE_LABEL_BYTES)
+  .refine((label) => utf8Length(label) <= MAX_NODE_LABEL_BYTES, {
+    message: `A name has at most ${MAX_NODE_LABEL_BYTES} bytes; umlauts and other non-ASCII letters count as two or more.`,
+  });
+/** One entry of the Fixed Label or User Label cluster of an endpoint. */
+export const endpointLabelSchema = z.strictObject({ label: z.string().max(16), value: z.string().max(16) });
+
 /** Basic information a bridge reports about the device behind one of its endpoints. */
 export const bridgedInfoSchema = z.strictObject({
   uniqueId: z.string().max(32).nullable(),
@@ -260,6 +221,15 @@ export const endpointSchema = z.strictObject({
   clusters: z.array(endpointClusterSchema).max(128),
   /** Present only for endpoints a bridge exposes. */
   bridged: bridgedInfoSchema.nullable(),
+  /**
+   * The endpoint's own name: the NodeLabel (root endpoint or bridged device), otherwise its first User or Fixed Label
+   * value. Null when the device names nothing.
+   */
+  label: z.string().max(32).nullable().default(null),
+  /** Whether the endpoint has a NodeLabel attribute that can be written. */
+  labelWritable: z.boolean().default(false),
+  /** The Fixed Label and User Label entries of the endpoint. */
+  labels: z.array(endpointLabelSchema).max(32).default([]),
 });
 export const attestationStatusSchema = z.enum(['verified', 'unverified', 'failed', 'unknown']);
 /** Another administrator of the device: a fabric the device is joined to. */
@@ -279,6 +249,9 @@ export const nodeSchema = z.strictObject({
   productName: z.string().max(32).nullable(),
   serialNumber: z.string().max(32).nullable(),
   uniqueId: z.string().max(32).nullable(),
+  /** Basic Information NodeLabel: the device's name. Null while empty. */
+  nodeLabel: z.string().max(32).nullable().default(null),
+  labelWritable: z.boolean().default(false),
   hardwareVersion: z.int().min(0).max(0xffff).nullable(),
   softwareVersion: z.int().min(0).max(0xffff_ffff).nullable(),
   softwareVersionString: z.string().max(64).nullable(),
@@ -290,13 +263,40 @@ export const nodeSchema = z.strictObject({
   observedAt: timestampSchema.nullable(),
 });
 export const nodeListSchema = z.strictObject({
-  /** False when the sidecar's view may be partial: consumers must not detach anything because of it. */
-  authoritative: z.boolean(),
   /** The fabric the nodes belong to; null while the sidecar has no fabric. */
   fabricId: matterId64Schema.nullable(),
   nodes: z.array(nodeSchema).max(1_000),
 });
 export const nodeParamsSchema = z.strictObject({ nodeId: matterId64Schema });
+
+// --- node labels ------------------------------------------------------------------------------
+
+export const nodeLabelRequestSchema = z.strictObject({
+  /** 0 writes Basic Information; a bridged endpoint writes its Bridged Device Basic Information. */
+  endpointId: endpointIdSchema.default(0),
+  label: nodeLabelSchema,
+  deadlineMs: deadlineSchema.optional(),
+});
+export const nodeLabelResultSchema = z.strictObject({
+  nodeId: matterId64Schema,
+  endpointId: endpointIdSchema,
+  label: nodeLabelSchema,
+});
+
+// --- device facts -----------------------------------------------------------------------------
+
+/**
+ * Who an observation is about, as the device described itself when the sidecar observed it. For a bridged endpoint
+ * these are the bridged device's facts.
+ */
+export const deviceFactsSchema = z.strictObject({
+  uniqueId: z.string().max(32).nullable(),
+  nodeLabel: z.string().max(32).nullable(),
+  vendorName: z.string().max(32).nullable(),
+  productName: z.string().max(32).nullable(),
+  serialNumber: z.string().max(32).nullable(),
+});
+export type DeviceFacts = z.infer<typeof deviceFactsSchema>;
 
 // --- commands ---------------------------------------------------------------------------------
 
@@ -386,7 +386,19 @@ export const icdFactsSchema = z.strictObject({
   sessionActiveIntervalMs: z.int().min(0).max(0xffff_ffff).nullable(),
 });
 export type IcdFacts = z.infer<typeof icdFactsSchema>;
-/** Health of the managed subscription to one node. Also the payload of the `subscription.report` event. */
+/**
+ * The health the sidecar derives from subscriptions, ICD facts and check-ins. `sleeping` is an intermittently connected
+ * device inside its expected silence, not an offline one; `stale` a connected device that should have reported by now.
+ */
+export const deviceHealthStateSchema = z.enum(['reachable', 'sleeping', 'stale', 'unreachable', 'faulted', 'unknown']);
+export type DeviceHealthState = z.infer<typeof deviceHealthStateSchema>;
+/** A fault the device raised (lock alarm, jammed door) that keeps the node faulted until it clears. */
+export const deviceFaultSchema = z.enum(['lock_jammed', 'door_jammed']);
+
+/**
+ * Health of one node and of the managed subscription to it. Also the payload of the `subscription.report` event, which
+ * the sidecar publishes on every change of the subscription and of the derived state.
+ */
 export const nodeHealthSchema = z.strictObject({
   fabricId: matterId64Schema,
   nodeId: matterId64Schema,
@@ -405,6 +417,10 @@ export const nodeHealthSchema = z.strictObject({
   maxEventNumber: matterId64Schema.nullable(),
   reason: healthReasonSchema,
   changedAt: timestampSchema,
+  state: deviceHealthStateSchema,
+  stateSince: timestampSchema,
+  fault: deviceFaultSchema.nullable(),
+  device: deviceFactsSchema.optional(),
 });
 export type NodeHealth = z.infer<typeof nodeHealthSchema>;
 export const subscriptionStatusListSchema = z.strictObject({
@@ -471,6 +487,7 @@ export const deviceEventPayloadSchema = z.strictObject({
   source: z.enum(['subscription', 'read']),
   /** Delivered by the initial report of a new subscription, not observed as it happened. */
   priming: z.literal(true).optional(),
+  device: deviceFactsSchema.optional(),
 });
 export type DeviceEventPayload = z.infer<typeof deviceEventPayloadSchema>;
 

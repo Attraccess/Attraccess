@@ -1,6 +1,5 @@
-import type { AttributeReadResult } from '@attraccess/matter-contract';
+import type { AttributeReadResult, DeviceStatePayload } from '@attraccess/matter-contract';
 import type { SidecarConnection } from '../client/connection';
-import type { StateEvent } from '../devices/state.service';
 
 type Address = { clusterId: number; attributeId: number };
 
@@ -20,11 +19,17 @@ export function readFromDevice(
   });
 }
 
-/** The read values as the state service ingests them, like the `device.state` events the sidecar publishes. */
-export function readEvents(read: AttributeReadResult): StateEvent[] {
+/** The read values like the `device.state` events the sidecar publishes. */
+export function readEvents(read: AttributeReadResult): DeviceStatePayload[] {
   const { fabricId, nodeId, endpointId, observedAt } = read;
   return read.values.map(({ clusterId, attributeId, value }) => ({
-    type: 'device.state',
-    payload: { fabricId, nodeId, endpointId, clusterId, attributeId, value, observedAt, source: 'read' },
+    fabricId,
+    nodeId,
+    endpointId,
+    clusterId,
+    attributeId,
+    value,
+    observedAt,
+    source: 'read',
   }));
 }

@@ -30,7 +30,12 @@ const isUnanswered = (error: unknown) =>
  * most once. A command without a result is polled; after an uncertain result a change of `stateVersion` asks again, for
  * a late report.
  */
-export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, stateVersion: string): CommandRunner {
+export function useCommandRunner(
+  nodeId: string,
+  endpointId: number,
+  profileKey: ProfileKey,
+  stateVersion: string,
+): CommandRunner {
   const [view, setView] = useState<CommandOutcomeView | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [unanswered, setUnanswered] = useState(false);
@@ -59,7 +64,7 @@ export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, st
       };
       try {
         // `confirm`: unlocking the test controls was the user's explicit confirmation.
-        answered(await executeCommand(endpointRef, { commandId, profileKey, command, args, confirm: true }));
+        answered(await executeCommand(nodeId, endpointId, { commandId, profileKey, command, args, confirm: true }));
       } catch (error) {
         if (!isUnanswered(error)) {
           pending.current = null;
@@ -78,7 +83,7 @@ export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, st
         setSending(null);
       }
     },
-    [endpointRef, profileKey],
+    [nodeId, endpointId, profileKey],
   );
 
   const refresh = useCallback(async (commandId: string) => {

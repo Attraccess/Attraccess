@@ -5,18 +5,77 @@
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, commissions devices, keeps the [device data model](plugins/matter/data-model.md) current from managed subscriptions, manages the fabric with encrypted [backup and recovery](plugins/matter/backup-restore.md) and sends [direct commands](plugins/matter/data-model.md#direct-commands). Flow nodes, Thread and firmware updates follow in later tickets (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
+> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, keeps the Matter fabric in the Attraccess database, commissions devices, shows them [live](plugins/matter/data-model.md), writes their history to the audit log and sends [direct commands](plugins/matter/data-model.md#direct-commands). Flow nodes, Thread and firmware updates follow later (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
 
 ## Plugin plus sidecar
 
 Matter ships as two cooperating parts, not as built-in Attraccess code:
 
-- **The Matter plugin** (`apps/plugins/matter`) is an installable Attraccess plugin. In this release it connects to the sidecar and offers an admin page (**Devices → Matter**) for devices, commissioning, health, the connection settings, and the fabric with its encrypted backups and recovery. It keeps the [device data model](plugins/matter/data-model.md) (nodes, endpoints, state, lifecycle) reconciles it with the sidecar and sends direct commands. It needs the `PLUGIN_STORAGE` and `MANAGE_SECRETS` permissions.
-- **The Matter sidecar** (`apps/matter-sidecar`) is a separate Node.js process. It is the only code that loads [matter.js](https://github.com/project-chip/matter.js) (`@matter/main`, pinned to one exact release). It can start and run without the Attraccess API, a database, a Matter fabric or any commissioned device. Once an administrator creates the fabric, the sidecar persists it in its own storage directory (`MATTER_SIDECAR_STORAGE_DIR`) and opens Matter networking (mDNS and UDP). It never creates, restores or overwrites a fabric on its own.
+- **The Matter plugin** (`apps/plugins/matter`) is an installable Attraccess plugin. It connects to the sidecar and offers an admin page (**Devices → Matter**). It needs the `PLUGIN_STORAGE` and `MANAGE_SECRETS` permissions.
+- **The Matter sidecar** (`apps/matter-sidecar`) is a separate Node.js process. It is the only code that loads [matter.js](https://github.com/project-chip/matter.js) (`@matter/main`, pinned to one exact release). It keeps nothing on disk.
 
 A shared library, `libs/matter-contract`, defines every request, response and event once, with runtime validation (Zod). The sidecar and the plugin both use it. It never imports matter.js, core code, database entities or plugins.
 
-Because the sidecar is a separate process, a sidecar crash, restart or version problem cannot terminate Attraccess. If Attraccess rejects the plugin (for example on a host version mismatch), core and other plugins keep running.
+Because the sidecar is a separate process, a sidecar crash, restart or version problem cannot terminate Attraccess. If Attraccess rejects the plugin (for example on a host version mismatch), core and other plugins keep running. Attraccess core contains nothing Matter-specific.
+
+## Who owns what
+
+**The sidecar owns behaviour, not data.**
+
+- It runs matter.js: commissioning, attestation, secure sessions (CASE), subscriptions, commands, events, attribute reads and writes (today the only write is the device name, its NodeLabel).
+- It derives the health of each device: `reachable`, `sleeping`, `stale`, `unreachable` or `faulted`, with a reason.
+- It serves the live device list from matter.js data.
+- Its matter.js storage is a driver that forwards every read and write to the plugin. It writes nothing to disk.
+- Without attached storage it runs no Matter networking, answers `503 storage_unavailable` (retryable) and reports not ready. Losing the storage pauses Matter. Attaching it again resumes Matter without a restart.
+- On every attach it advances the message counters and the node ID allocator by a safety margin, with a minimum that grows with time. So a restored, older database never reuses a value. That is why node numbers are large.
+- Only one plugin can be attached at a time. A second Attraccess API instance is refused the storage with `storage_owned` until the first one disconnects. Only the storage is exclusive: that instance is still connected to the sidecar and can still read and operate devices through it.
+- It never creates a fabric on its own.
+
+**The plugin owns the one store and the Attraccess side.** Its tables hold only:
+
+| Content             | What it is                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Connection settings | Sidecar URL, service token (encrypted) and CA certificate                                                                                        |
+| matter.js storage   | The fabric and everything else matter.js and the sidecar keep, including matter.js's copy of what the devices reported. Values are encrypted.    |
+| History bookkeeping | The position in the event stream, per device the last event number and where to read again from, and keys that prevent duplicate history entries |
+
+- A write is committed in PostgreSQL before the sidecar gets an answer.
+- The admin page and the REST API read devices live from the sidecar. There is no cache. When the sidecar cannot answer, you see that it is unavailable, never old data.
+- Devices are addressed by node ID and endpoint number. The API returns the device's Matter `uniqueId` too; the device page shows it only under **Diagnostics**.
+- Commands are held in memory only. Every outcome goes to the audit log. A command is never retried automatically.
+- Audit entries are snapshots that can be read on their own. The [history](plugins/matter/data-model.md#actuation-history) is read from the audit log only, also for devices that have left.
+
+**Flows.** Matter devices are not linked to resources. Matter flow nodes, which will let a flow use a device, come in a later release; there are none yet. A flow node will refer to a device by its Matter Unique ID (for a bridged device, the bridged device's Unique ID) plus the endpoint number, with the node ID as fallback.
+
+**Stored nowhere, on purpose:**
+
+- a second copy of facts about the fabric
+- a fabric generation or storage instance ID
+- a device registry or cache of Attraccess's own
+- the last reported values, outside matter.js's own storage
+- lifecycle states
+- names, descriptions or locations in Attraccess (the name is the device's NodeLabel)
+- any link between a Matter device and a resource
+- a separate Matter backup file or recovery key (see [Backup and Restore](plugins/matter/backup-restore.md))
+
+## How they talk
+
+The plugin opens all connections. The sidecar never connects to Attraccess.
+
+1. **REST** requests under `/v1/`.
+2. The **event stream**, a WebSocket at `/v1/events`.
+3. The **storage channel**, a WebSocket at `/v1/storage`.
+
+All three use the same service token, release headers and [wire version](#one-wire-version-strict-release-combinations).
+
+### The storage channel
+
+The plugin connects and sends `attach`. The sidecar then sends storage requests (`get`, `keys`, `values`, `contexts`, `commit`), each with an ID, and the plugin answers each one. A `commit` is a transaction: all changes or none, and it is answered only after the database committed it. When Matter runs, the sidecar sends `attached` with the state of the fabric. A stopping plugin sends `detach`, so the sidecar can write out what it still holds.
+
+- **One owner.** A second attach is refused with `storage_owned`. The sidecar detects a dead connection by ping, closes it and frees the storage.
+- **Timeouts.** If a request fails or gets no answer within 10 seconds, the sidecar closes the channel and pauses Matter. The plugin attaches again after a delay that grows with each attempt.
+- **Secrets.** Storage traffic carries the fabric secrets. It is allowed only over TLS or loopback. Otherwise it is refused with `insecure_transport`, even with `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE`.
+- **Size.** One message is at most 16 MiB.
 
 ## One wire version, strict release combinations
 
@@ -28,8 +87,8 @@ A matching wire version is not enough. Attraccess, the Matter plugin and the sid
 | -------------- | ----------------------------------------------------------- |
 | Wire version   | `1`                                                         |
 | Attraccess     | `^2.0.0-0` (prereleases of a matching version are accepted) |
-| Matter plugin  | `0.5.1`, with or without a prerelease or build suffix       |
-| Matter sidecar | `0.5.1`, with or without a prerelease or build suffix       |
+| Matter plugin  | `0.5.2`, with or without a prerelease or build suffix       |
+| Matter sidecar | `0.5.2`, with or without a prerelease or build suffix       |
 | matter.js      | exactly `0.18.0` (plugin and sidecar share one release)     |
 
 The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table, and a test checks that they match. Plugin and sidecar versions match on `major.minor.patch`, because publishing changes the suffix (see the [operator guide](plugins/matter/operator.md#an-incompatible-combination)). Every new `major.minor.patch` of the plugin or sidecar needs a table update; otherwise the sidecar rejects it. An incompatible change therefore needs at least a new patch number, never only a new suffix. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.
@@ -38,7 +97,7 @@ Release headers are compatibility information, **not authentication**; authentic
 
 ## Versioned REST and WebSocket contract
 
-The contract covers nine feature families: `health`, `fabric`, `backup`, `commissioning`, `inventory`, `commands`, `subscriptions`, `thread` and `ota`. Operations for families that are not implemented yet are still defined and validate their input, so later tickets only fill in behavior.
+The contract covers eight feature families: `health`, `fabric`, `commissioning`, `inventory`, `commands`, `subscriptions`, `thread` and `ota`. Operations for families that are not implemented yet are still defined and validate their input, so later tickets only fill in behavior.
 
 Unversioned endpoints (`/health/live`, `/health/ready`, `/version`) need no compatibility headers, so operators can troubleshoot (all but the two health probes still need the token). Everything under `/v1/` needs the token and these headers:
 
@@ -62,23 +121,27 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 | `validation_failed`                | 400       | Invalid path parameters or body (for WebSocket messages, see [Events](#events-ordering-replay-and-duplicates)) |
 | `unauthorized`                     | 401       | Missing, malformed or wrong service token (checked before any version check)                                   |
 | `forbidden_origin`                 | 403       | Browser `Origin`, or a `Host` that is neither loopback nor in `MATTER_SIDECAR_ALLOWED_HOSTS`                   |
-| `insecure_transport`               | 403       | The sidecar serves plain HTTP on a non-loopback address and was asked for a backup or restore                  |
-| `not_found` / `method_not_allowed` | 404 / 405 | Unknown path or method                                                                                         |
+| `insecure_transport`               | 403       | Secrets would travel over plain HTTP on a non-loopback address (the storage channel, for example)              |
+| `attestation_override_disabled`    | 403       | The development override for attestation is not enabled                                                        |
+| `not_found` / `method_not_allowed` | 404 / 405 | Unknown path, method or device                                                                                 |
 | `incompatible_release`             | 409       | Unsupported release combination                                                                                |
 | `fabric_exists`                    | 409       | A fabric already exists, so `fabric.create` is refused                                                         |
-| `recovery_required`                | 409       | The fabric storage needs an administrator's recovery decision (see [Fabric states](#fabric-states))            |
-| `busy`                             | 409       | A snapshot or restore is already running                                                                       |
-| `restore_failed`                   | 409       | The restore commit failed verification; the sidecar swapped its previous storage back                          |
-| `reconciliation_required`          | 409       | Reserved; in this release an impossible replay arrives as a WebSocket message (see below)                      |
+| `fabric_absent`                    | 409       | There is no fabric yet                                                                                         |
+| `label_not_writable`               | 409       | This device or part has no name that can be written                                                            |
+| `label_rejected`                   | 409       | The device refused the name, for example because it is too long for it                                         |
+| `storage_owned`                    | 409       | Another plugin instance holds the storage channel                                                              |
+| `busy`                             | 409       | Another fabric operation is running                                                                            |
+| `already_commissioned`             | 409       | The device is already in the fabric                                                                            |
+| `device_unreachable`               | 409       | The device did not answer                                                                                      |
 | `payload_too_large`                | 413       | Body over the limit                                                                                            |
-| `invalid_backup`                   | 422       | A staged backup payload is corrupt or incompatible                                                             |
 | `unsupported_wire_version`         | 426       | Wire version missing, malformed or not `1`                                                                     |
 | `internal_error`                   | 500       | Unexpected failure; no internal text is returned                                                               |
 | `unsupported_capability`           | 501       | The family is defined but not available                                                                        |
 | `sidecar_unavailable`              | 503       | The sidecar is shutting down, or (WebSocket only) 64 event stream clients are already connected                |
+| `storage_unavailable`              | 503       | No storage is attached: Matter is paused. Retryable                                                            |
 | `timeout`                          | 504       | The request deadline passed                                                                                    |
 
-`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric`, `backup`, `commissioning`, `inventory`, `commands` and `subscriptions` are available; `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
+`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric`, `commissioning`, `inventory`, `commands` and `subscriptions` are available; `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
 
 **Timeouts and physical commands.** Requested, accepted and reported outcomes are distinct values. When a request for a physical operation times out, the result is reported as `uncertain` with `retryable: false`. An ambiguous physical command is never retried automatically.
 
@@ -88,32 +151,14 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 
 ## Fabric states
 
-The sidecar reports its fabric with `fabricStatus`: `state`, `reason`, `fabricId`, `fabricGeneration`, `rootCertFingerprint`, `storageInstanceId` and `storageSchemaVersion`.
+`GET /v1/fabric` reports `state`, `fabricId` and `rootCertFingerprint` (the SHA-256 of the public root certificate).
 
-| State               | Meaning                                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `uninitialized`     | No fabric exists. `fabric.create` creates the single controller fabric (409 `fabric_exists` if there already is one).         |
-| `initialized`       | A fabric exists and its storage is healthy.                                                                                   |
-| `recovery_required` | The storage is unusable or inconsistent; `reason` says why. The sidecar refuses `fabric.create` with 409 `recovery_required`. |
+| State           | Meaning                                                                 |
+| --------------- | ----------------------------------------------------------------------- |
+| `uninitialized` | No fabric exists. `fabric.create` creates the single controller fabric. |
+| `initialized`   | A fabric exists. Creating another one answers 409 `fabric_exists`.      |
 
-`fabricGeneration` increases with every fabric change (creation `0 → 1`, restore). The sidecar emits `fabric.changed` (`fabricGeneration`, `fabricId`, `state`) whenever it changes. The `storageInstanceId` identifies one storage directory, so a swapped or wiped volume is detectable.
-
-The plugin keeps its own record of the fabric (ID, root certificate fingerprint, generation, storage instance) and compares it with what the sidecar reports. A difference puts the plugin into a **recovery** state, which blocks every plugin action that changes the fabric until an administrator decides. The recorded mismatch is one of `sidecar_uninitialized`, `fabric_changed`, `generation_behind`, `generation_ahead`, `storage_instance_changed` or `sidecar_recovery_required`. The administrator can restore a backup, accept the sidecar's fabric, or start a new fabric (see [Backup and Recovery](plugins/matter/backup-restore.md#degraded-states-and-recovery)).
-
-## Backup and two-phase restore
-
-The `backup` family has six operations (all under `/v1/backup/`): `snapshot`, `restore.stage`, `restore.commit`, `restore.rollback`, `restore.finalize` and `restore.abort`. They require a sidecar that serves HTTPS or listens on loopback (`insecure_transport` otherwise). `snapshot` and `restore.stage` accept a request body up to 64 MiB; the others use the general limit.
-
-- **`snapshot`** returns the sidecar's storage as a header plus a base64 payload. The header carries the storage schema version, the sidecar and matter.js versions, the fabric facts, a payload SHA-256 and its size, and the creation time. It needs an initialized fabric.
-- **Restore is two-phase** so that the sidecar and the plugin database never end up half-restored:
-  1. `restore.stage` validates the payload and returns a `stageId` plus the fabric facts. Nothing live changes (422 `invalid_backup` for a corrupt or incompatible payload).
-  2. `restore.commit` swaps the storage in, keeps the previous one as a rollback copy and verifies the result. If verification fails, the sidecar swaps back by itself and answers 409 `restore_failed`. On success it sets `fabricGeneration` to `max(staged, live) + 1`, advances counters and the node ID allocator by a safe margin and emits `fabric.changed`.
-  3. The plugin then replaces its tables in **one database transaction**.
-  4. `restore.finalize` deletes the rollback copy, or `restore.rollback` swaps the previous storage back if the plugin step failed. `restore.abort` discards staged data before a commit.
-- **Consistency check.** The plugin compares `fabricGeneration` (plus fabric ID and storage instance) with its record on every connect. A sidecar whose generation is behind or ahead of the plugin's record, for example because only one side was restored, is a mismatch and triggers the recovery state above.
-- A restore onto a sidecar in `recovery_required` or `uninitialized` is allowed. The sidecar never creates a fabric during a restore.
-
-The plugin wraps these operations in an encrypted backup file with a recovery key; see [Backup and Recovery](plugins/matter/backup-restore.md) for the file, the key and the administrator workflow.
+Without attached storage the request answers `503 storage_unavailable`. The sidecar emits `fabric.changed` (`state`, `fabricId`) when the fabric is created and when a device joins or leaves it.
 
 ## Events, ordering, replay and duplicates
 
@@ -122,7 +167,7 @@ Every event carries an event ID, schema version, timestamp, correlation context,
 - **Ordering** is guaranteed only within one sidecar run (one stream instance ID). Ordering across restarts is not promised.
 - **Delivery is at least once.** Consumers must drop duplicates by event ID.
 - **Resume.** A client connects to `/v1/events` (WebSocket), receives `hello` with the stream instance ID and head cursor, then sends `{"type":"resume","wireVersion":1}` with an optional `cursor`. The server replays everything after the cursor and continues live with no gap and no duplicate.
-- **Reconciliation.** If the cursor is malformed, expired, evicted, in the future or from an earlier sidecar run, the server sends `reconciliation-required` with `"snapshot": "unavailable"` and closes the connection with code 1000. No snapshot travels with it and none is fabricated: the plugin reconciles through the REST snapshot (`GET /v1/state`) and reads missed device events from the devices (see [Health and Actuation History](plugins/matter/data-model.md#health-and-actuation-history)).
+- **Reconciliation.** If the cursor is malformed, expired, evicted, in the future or from an earlier sidecar run, the server sends `reconciliation-required` with `"snapshot": "unavailable"` and closes the connection with code 1000. No snapshot travels with it and none is fabricated: the plugin reads the current state (`GET /v1/state`) and reads missed device events from the devices (see [Health and Actuation History](plugins/matter/data-model.md#health-and-actuation-history)).
 - **Bounds.** Replay is bounded in memory by count (default 1,000 events) and age (default 5 minutes); idle events expire too.
 - **Client limit.** At most 64 WebSocket clients may be connected at once. A further upgrade is refused with 503 `sidecar_unavailable`. The version check comes first, so a client with a wrong version always gets 409 or 426, even when the limit is reached.
 - **First-message timeout.** A client that does not send `resume` within 30 seconds of connecting is closed with code 1008. A `ping` (`{"type":"ping","wireVersion":1}`, answered with `pong`) does not count: only `resume` stops the timer.
@@ -139,8 +184,8 @@ The sidecar controls physical equipment, so it never trusts a caller by network 
 - **Check order.** The sidecar checks, in this order: (1) `Origin` and `Host` (403), (2) **authentication (401)**, (3) draining (503, for `/v1` and the event stream), (4) wire version and release combination (426 / 409), (5) the WebSocket client cap (503). An unauthenticated caller therefore learns nothing about versions or the compatibility table, not even whether a path exists.
 - **Browsers.** A request with a browser `Origin` header is always refused with 403, and the sidecar offers no CORS. Browsers talk to Attraccess, never to the sidecar.
 - **Bind address and Host allow-list.** By default the sidecar binds to `127.0.0.1` and accepts only loopback `Host` names. `MATTER_SIDECAR_BIND_HOST` opts into another address; then `MATTER_SIDECAR_ALLOWED_HOSTS` (a comma-separated list of the host names clients use) is required, and any other `Host` is refused with 403.
-- **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` (both or neither) make the sidecar serve HTTPS and WSS. A non-loopback bind **without** TLS is refused at startup unless `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` is set explicitly, which is meant only for a trusted container network or a TLS-terminating reverse proxy; the sidecar logs a warning when it is used. Certificates are read at start-up; renewing them needs a restart. Mutual TLS is not supported.
-- Commissioning secrets (setup codes), Thread dataset material and fabric secrets appear only in requests, never in responses, events, health output or logs. The one exception is a backup snapshot, which carries fabric storage by design; it is refused over plain HTTP from a remote address, and the plugin encrypts it before storing it.
+- **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` (both or neither) make the sidecar serve HTTPS and WSS. A non-loopback bind **without** TLS is refused at startup unless `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` is set explicitly; the sidecar then logs a warning, and Matter does not run: the [storage channel](#the-storage-channel) is refused, also behind a TLS-terminating reverse proxy. Certificates are read at start-up; renewing them needs a restart. Mutual TLS is not supported.
+- Commissioning secrets (setup codes) and Thread dataset material appear only in requests, never in responses, events, health output or logs. Fabric secrets travel only over the [storage channel](#the-storage-channel), which needs TLS or loopback, and the plugin encrypts them before it stores them.
 - A generic Matter "On" cannot authorize operating a machine. Direct commands need their own permission, and power-on (later also unlock and unbolt) an explicit confirmation as well (see [Permissions](plugins/matter/permissions.md#confirmation-for-direct-commands)).
 
 ## The plugin connects to the sidecar
@@ -161,7 +206,7 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 
 **Reconnecting.** After a failure the plugin retries with exponential backoff and full jitter (base 1 s, cap 60 s). The backoff starts over after a connection stayed up for 30 seconds. `unauthorized`, `incompatible` and `misconfigured` retry at the 60 s cap. Saving or removing settings reconnects immediately, with no Attraccess restart. Requests are **never retried automatically**; only the connection probe (`/version`, `/v1/capabilities`) repeats.
 
-**Event stream.** The plugin sends `resume` with its last cursor after each reconnect, drops events whose ID it has already delivered (a bounded set of 2,000 IDs) and detects a sequence gap within one stream instance. On a fresh start it has no cursor yet, so it resumes from the head cursor named in `hello` (sequence 0 while the stream is empty): nothing published between `hello` and `resume` is lost, and a link that drops before the first event still resumes. Events from before that `hello` are not replayed and do not count as a gap. Because the plugin holds a cursor from then on, a sidecar restart raises "reconciliation required" even if no event had arrived. On `reconciliation-required` (an expired, evicted, future or earlier-run cursor) or a gap, it clears its cursor and seen IDs, signals "reconciliation required" to the Matter features inside the plugin and reconnects fresh; nothing is skipped silently. It pings every 30 seconds and reconnects when nothing at all arrives for two intervals, which catches half-open connections. After a 1013 close (slow client) it reconnects with its last cursor.
+**Event stream.** The plugin stores its cursor in the database and sends `resume` with it after each reconnect or restart. It drops events whose ID it has already delivered (a bounded set of 2,000 IDs) and detects a sequence gap within one stream instance. On its very first start it has no cursor, so it resumes from the head cursor named in `hello`: nothing published between `hello` and `resume` is lost. On `reconciliation-required` (an expired, evicted, future or earlier-run cursor) or a gap, it clears its cursor, reads the current state and the missed device events again and reconnects; nothing is skipped silently. It pings every 30 seconds and reconnects when nothing at all arrives for two intervals, which catches half-open connections. After a 1013 close (slow client) it reconnects with its last cursor.
 
 **Requests** carry the wire version, `X-Attraccess-Version`, `X-Matter-Plugin-Version`, `X-Matter-Sidecar-Version` (the sidecar release the table pairs with the plugin), `X-Correlation-Id` and `X-Request-Deadline-Ms`. Responses are validated against the contract. A timeout of a physical operation is reported as `uncertain`.
 
@@ -174,6 +219,6 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 ## What comes later
 
 - [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): production packaging and deployment.
-- Later Matter feature tickets: the command flow node, the Door Lock profile, the bridge model, Thread and OTA. The sidecar still answers `unsupported_capability` for Thread and OTA.
+- Later Matter feature tickets: the Matter flow nodes, the Door Lock profile, the bridge model, Thread and OTA. The sidecar still answers `unsupported_capability` for Thread and OTA.
 
 See also the [operator guide](plugins/matter/operator.md).

@@ -16,6 +16,10 @@ export type EndpointLike = {
 const DESCRIPTOR = 'descriptor';
 const BASIC_INFORMATION = 'basicInformation';
 const BRIDGED_DEVICE_BASIC_INFORMATION = 'bridgedDeviceBasicInformation';
+const FIXED_LABEL = 'fixedLabel';
+const USER_LABEL = 'userLabel';
+/** The NodeLabel attribute of Basic Information and of Bridged Device Basic Information. */
+export const NODE_LABEL_ATTRIBUTE = 0x0005;
 
 const text = (value: unknown, max: number): string | null =>
   typeof value === 'string' && value !== '' ? value.slice(0, max) : null;
@@ -76,6 +80,29 @@ function parentOf(endpointId: number, endpoints: EndpointLike[]): number | null 
   return parents.find((id) => id !== 0) ?? parents[0] ?? null;
 }
 
+/** The entries of the User Label and Fixed Label clusters; the user's own come first. */
+function labelsOf(endpoint: EndpointLike): InventoryEndpoint['labels'] {
+  return [USER_LABEL, FIXED_LABEL]
+    .flatMap((cluster) => {
+      const entries = endpoint.state[cluster]?.labelList;
+      return Array.isArray(entries) ? (entries as { label?: unknown; value?: unknown }[]) : [];
+    })
+    .flatMap((entry) => {
+      const label = typeof entry?.label === 'string' ? entry.label.slice(0, 16) : null;
+      const value = text(entry?.value, 16);
+      return label === null || value === null ? [] : [{ label, value }];
+    })
+    .slice(0, 32);
+}
+
+/** Where the NodeLabel of an endpoint lives: Basic Information on the root, the bridged information elsewhere. */
+function nameStateOf(endpoint: EndpointLike): ClusterState | undefined {
+  return endpoint.state[endpoint.number === 0 ? BASIC_INFORMATION : BRIDGED_DEVICE_BASIC_INFORMATION];
+}
+
+const hasWritableLabel = (state: ClusterState | undefined) =>
+  list(state?.attributeList, 512).includes(NODE_LABEL_ATTRIBUTE);
+
 export function describeEndpoint(endpoint: EndpointLike, all: EndpointLike[]): InventoryEndpoint {
   const descriptor = endpoint.state[DESCRIPTOR] ?? {};
   const serverIds = list(descriptor.serverList, 128);
@@ -104,6 +131,9 @@ export function describeEndpoint(endpoint: EndpointLike, all: EndpointLike[]): I
     deviceTypes,
     clusters,
     bridged: bridgedInfo(endpoint, serverIds),
+    label: text(nameStateOf(endpoint)?.nodeLabel, 32) ?? labelsOf(endpoint)[0]?.value ?? null,
+    labelWritable: hasWritableLabel(nameStateOf(endpoint)),
+    labels: labelsOf(endpoint),
   };
 }
 
@@ -129,6 +159,8 @@ export function describeNode(facts: NodeFacts): InventoryNode {
     productName: text(basic.productName, 32),
     serialNumber: text(basic.serialNumber, 32),
     uniqueId: text(basic.uniqueId, 32),
+    nodeLabel: text(basic.nodeLabel, 32),
+    labelWritable: hasWritableLabel(basic),
     hardwareVersion: integer(basic.hardwareVersion, 0xffff),
     softwareVersion: integer(basic.softwareVersion, 0xffff_ffff),
     softwareVersionString: text(basic.softwareVersionString, 64),

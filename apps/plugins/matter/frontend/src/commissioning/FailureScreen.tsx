@@ -21,8 +21,6 @@ const KNOWN = new Set([
   'cancelled',
   'interrupted',
   'internal',
-  'needs_reconciliation',
-  'registry_failed',
 ]);
 
 /**
@@ -52,13 +50,10 @@ export function FailureScreen({
   const [dialog, setDialog] = useState(false);
   const code = session.state === 'interrupted' ? 'interrupted' : (session.failure?.code ?? 'internal');
   const key = KNOWN.has(code) ? code : 'unknown';
-  const existing = session.failure?.existing;
+  const existingNodeId = session.failure?.existingNodeId;
   const findings = session.failure?.attestationFindings ?? session.attestation?.findings ?? [];
   const status = code === 'cancelled' ? 'accent' : 'danger';
   const showOverride = code === 'attestation_failed' && session.overrideAvailable && canOverride && canRetryOverride;
-  // The backend offers `open` for a claimed and an unclaimed record alike; an unclaimed one still has to be claimed.
-  const existingAction =
-    existing?.action === 'open' && existing.lifecycleState === 'unclaimed' ? 'claim' : existing?.action;
 
   return (
     <div className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-failure-screen" data-code={code}>
@@ -71,11 +66,6 @@ export function FailureScreen({
           </span>
         )}
         {code === 'attestation_failed' && <TermExplanation term="attestation" className="mt:mt-1" />}
-        {existing && (
-          <span className="mt:mt-1 mt:block" data-cy="matter-failure-existing">
-            {t(`commissioning.failure.already_commissioned.${existingAction}`)}
-          </span>
-        )}
       </StatusAlert>
       {overrideError && (
         <StatusAlert status="danger" title={t('commissioning.override.failed')} data-cy="matter-override-error">
@@ -83,19 +73,16 @@ export function FailureScreen({
         </StatusAlert>
       )}
       <div className="mt:flex mt:flex-wrap mt:gap-2">
-        {existing?.nodeRecordId && (
+        {existingNodeId && (
           <Button
             variant="primary"
-            onPress={() => navigate(matterDevicePath(existing.nodeRecordId as string))}
+            onPress={() => navigate(matterDevicePath(existingNodeId))}
             data-cy="matter-failure-open-device"
           >
-            {t(`commissioning.failure.openAction.${existingAction}`)}
+            {t('commissioning.failure.openDevice')}
           </Button>
         )}
-        {(code === 'interrupted' ||
-          code === 'needs_reconciliation' ||
-          code === 'registry_failed' ||
-          (existing && !existing.nodeRecordId)) && (
+        {(code === 'interrupted' || (code === 'already_commissioned' && !existingNodeId)) && (
           <Button
             variant="secondary"
             onPress={() => navigate(matterTabPath('devices'))}
@@ -109,11 +96,7 @@ export function FailureScreen({
             {t('commissioning.override.start')}
           </Button>
         )}
-        <Button
-          variant={existing?.nodeRecordId ? 'tertiary' : 'primary'}
-          onPress={onStartAgain}
-          data-cy="matter-failure-again"
-        >
+        <Button variant={existingNodeId ? 'tertiary' : 'primary'} onPress={onStartAgain} data-cy="matter-failure-again">
           {t('commissioning.failure.again')}
         </Button>
       </div>

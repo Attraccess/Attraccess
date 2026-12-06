@@ -8,27 +8,24 @@ import { removeFromFabric } from './api';
 /** Failures after which the device may simply be unreachable, so a forced removal is offered. */
 const UNREACHABLE = new Set(['device_unreachable', 'timeout']);
 
-/** Removal-specific wording of a code, before the shared `error.<code>`. */
-const removalKey = (code: string) => `devices.remove.error.${code}`;
-
 /**
  * "Remove from fabric": asks the device to leave the Attraccess fabric (other controllers keep it). If the device cannot
- * be reached nothing is changed and a forced removal is offered, which only forgets the device here and says plainly
- * that it may still hold Attraccess credentials. Neither is a factory reset. Render it only with the remove permission,
- * and not for a detached device (the sidecar does not know it; it is repaired or relinked first).
+ * be reached nothing is changed and a forced removal is offered, which only forgets the device without contacting it
+ * and says plainly that it may still hold Attraccess credentials. Either way the device leaves the list. Neither is a
+ * factory reset. Render it only with the remove permission.
  */
 export function RemoveFromFabric({
-  nodeRecordId,
+  nodeId,
   name,
   onChanged,
-}: Readonly<{ nodeRecordId: string; name: string; onChanged: () => void }>) {
+}: Readonly<{ nodeId: string; name: string; onChanged: () => void }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const [failure, setFailure] = useState<{ error: unknown; unreachable: boolean; timeout: boolean } | null>(null);
 
   const remove = async (mode: 'normal' | 'force') => {
     try {
-      await removeFromFabric(nodeRecordId, mode);
+      await removeFromFabric(nodeId, mode);
       setFailure(null);
       onChanged();
     } catch (error) {
@@ -103,7 +100,7 @@ export function RemoveFromFabric({
               ? t('devices.remove.timeoutText')
               : failure.unreachable
                 ? t('devices.remove.unreachableText')
-                : errorText(failure.error, removalKey)}
+                : errorText(failure.error)}
           </span>
         </StatusAlert>
       )}

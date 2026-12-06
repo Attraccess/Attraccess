@@ -11,20 +11,20 @@ import { FinishStep } from './FinishStep';
 import { PrepareStep } from './PrepareStep';
 import { ProgressStep } from './ProgressStep';
 import { StepIndicator, type FlowStep } from './StepIndicator';
-import { useCommissioningState } from './useCommissioningState';
+import type { CommissioningState } from './useCommissioningState';
 import { useFocusOnChange } from './useFocusOnChange';
 
 /**
  * The guided flow as a full page: prepare, enter or scan the code, progress, name and finish. The setup code is kept in
  * this component's memory only while a retry with the attestation override is possible (the sidecar allows it and the
  * person may commission and manage), and is dropped as soon as it is not, when the session ends otherwise and when the
- * page is left.
+ * page is left. The session lives in the tab (`useCommissioningState`), so the flow can leave the page for a moment
+ * (the sidecar restarting) without losing how a session ended.
  */
-export function CommissioningFlow() {
+export function CommissioningFlow({ state }: Readonly<{ state: CommissioningState }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const { canManage, canCommission } = useMatterPermissions();
-  const state = useCommissioningState();
   const { session, failure } = state;
   const [prepared, setPrepared] = useState(false);
   const [retained, setRetained] = useState<string | null>(null);

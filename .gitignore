@@ -20,6 +20,7 @@ vitest.config.*.timestamp*
 storage/
 # Plugin storage definitions live in source folders named storage.
 !apps/plugins/*/backend/storage/
+!apps/matter-sidecar/src/storage/
 storage-docker/
 .env
 .env.*

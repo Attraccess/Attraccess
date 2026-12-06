@@ -11,6 +11,7 @@ import { loadMatterPlatform, type MatterPlatform } from './matter-platform';
 import { expectOk } from './testing/expect-ok';
 import { http, REAL_CONTROLLER_DEADLINE_MS, startSidecar, validHeaders, type JsonBody } from './testing/harness';
 import { freeUdpPort } from './testing/ports';
+import { StorageOwner } from './testing/storage-owner';
 import { commissionVirtualDevice, onlinePeer, startVirtualDevice, useLoopbackMdns } from './testing/virtual-device';
 
 const ON_OFF = 0x0006;
@@ -62,10 +63,11 @@ describe('commands and attribute reads (real matter.js controller and virtual li
   async function setup(deviceType: typeof OnOffLightDevice) {
     let platform: MatterPlatform | undefined;
     const sidecar = await startSidecar(
-      { storageDir: tmp(), requestDeadlineMs: REAL_CONTROLLER_DEADLINE_MS },
+      { requestDeadlineMs: REAL_CONTROLLER_DEADLINE_MS },
       { loadPlatform: async (context) => (platform = await loadMatterPlatform(context)) },
     );
     stoppers.push(() => sidecar.stop());
+    await StorageOwner.attach(sidecar.port);
     const events: EventEnvelope[] = [];
     sidecar.sidecar.stream.subscribe((event) => events.push(event));
     const call = (method: string, path: string, body?: unknown) =>
@@ -126,7 +128,12 @@ describe('commands and attribute reads (real matter.js controller and virtual li
     expect(device.isOn()).toBe(true);
     const published = outcomes(requestId);
     expect(published).toHaveLength(1);
-    expect(published[0].payload).toMatchObject({ nodeId, endpointId: 1, outcome: 'accepted' });
+    expect(published[0].payload).toMatchObject({
+      nodeId,
+      endpointId: 1,
+      outcome: 'accepted',
+      device: { uniqueId: 'virtual-1', productName: 'Virtual light' },
+    });
     expect(eventEnvelopeSchema.safeParse(published[0]).success).toBe(true);
 
     const before = events.length;

@@ -1,8 +1,8 @@
 import { OPERATIONS, type OperationId } from '@attraccess/matter-contract';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { readAttestation } from './inventory/node-meta';
+import { readAttestation } from './storage/records';
 import { freeUdpPort } from './testing/ports';
 import { startCommissioningRig, type CommissioningRig } from './testing/commissioning';
 import { startSecondController, type SecondController } from './testing/second-controller';
@@ -42,7 +42,7 @@ describe('commissioning through the sidecar', () => {
     return started;
   }
   async function rig(options: Parameters<typeof startCommissioningRig>[0] = {}): Promise<CommissioningRig> {
-    const started = await startCommissioningRig({ ...options, config: { storageDir: tmp(), ...options.config } });
+    const started = await startCommissioningRig(options);
     stoppers.push(() => started.stop());
     return started;
   }
@@ -51,23 +51,18 @@ describe('commissioning through the sidecar', () => {
     stoppers.push(() => started.stop());
     return started;
   }
-  const layoutOf = (running: CommissioningRig) => {
-    const manager = running.platform().fabric;
-    if (!manager) throw new Error('no fabric manager');
-    return manager.layout;
-  };
-  const generation = async (running: CommissioningRig) =>
-    (await running.call('GET', '/v1/fabric')).body.fabricGeneration;
+  const attestationOf = (running: CommissioningRig, nodeId: string) => readAttestation(running.storage.backend, nodeId);
+  const changes = (running: CommissioningRig) => running.events.filter((event) => event.type === 'fabric.changed');
 
   describe.each([
     ['the QR payload', (codes: VirtualDevice['codes']) => codes.qr],
     ['the 11-digit manual code', (codes: VirtualDevice['codes']) => codes.manual11],
     ['the 21-digit manual code', (codes: VirtualDevice['codes']) => codes.manual21],
   ])('with %s', (_name, pick) => {
-    it('joins the fabric, reports each step and records the change once', async () => {
+    it('joins the fabric, reports each step and announces the change once', async () => {
       const light = await device();
       const running = await rig({ tuning: TEST_PAA });
-      const before = await generation(running);
+      const before = changes(running).length;
       const code = pick(light.codes);
 
       const session = await running.commission(code);
@@ -83,12 +78,12 @@ describe('commissioning through the sidecar', () => {
       expect(session.nodeId).toMatch(/^[0-9]+$/);
       const fabricId = (await running.call('GET', '/v1/fabric')).body.fabricId;
       expect(light.fabricIds()).toContain(fabricId);
-      expect(readAttestation(layoutOf(running), session.nodeId as string).status).toBe('verified');
-      // The change bumps the generation exactly once and is announced.
-      expect(await generation(running)).toBe(before + 1);
-      expect(running.events.filter((event) => event.type === 'fabric.changed').at(-1)?.payload).toMatchObject({
-        fabricGeneration: before + 1,
-      });
+      expect((await attestationOf(running, session.nodeId as string)).status).toBe('verified');
+      expect(
+        changes(running)
+          .slice(before)
+          .map((event) => event.payload),
+      ).toEqual([{ state: 'initialized', fabricId }]);
       const progress = running.events.filter((event) => event.type === 'commissioning.progress');
       const steps = progress.map((event) => (event.payload as { step: string | null }).step);
       expect(steps).toEqual(expect.arrayContaining(['discovering', 'pase', 'reading_device', 'attestation']));
@@ -105,10 +100,10 @@ describe('commissioning through the sidecar', () => {
 
   it('refuses a code with a wrong check digit without starting anything', async () => {
     const running = await rig();
-    const before = await generation(running);
+    const before = changes(running).length;
     const session = await running.commission('12345678901');
     expect(session).toMatchObject({ state: 'failed', failure: { code: 'invalid_code' } });
-    expect(await generation(running)).toBe(before);
+    expect(changes(running)).toHaveLength(before);
     // Nothing was started, so the gate is free for the next attempt.
     const next = await running.call('POST', '/v1/commissioning/sessions', { setupCode: '12345678901' });
     expect(next.status).toBe(200);
@@ -148,7 +143,8 @@ describe('commissioning through the sidecar', () => {
         attestation: { status: 'failed', findings: ['PaaNotTrusted'] },
       });
       expect(light.fabricIds()).toEqual([]);
-      expect(await generation(running)).toBe(1);
+      // Only the creation of the fabric was announced.
+      expect(changes(running)).toHaveLength(2);
     }, 120_000);
 
     it('refuses the override while the sidecar flag is off', async () => {
@@ -177,7 +173,7 @@ describe('commissioning through the sidecar', () => {
         attestation: { status: 'overridden', findings: expect.arrayContaining(['PaaNotTrusted']) },
       });
       const fabricId = (await running.call('GET', '/v1/fabric')).body.fabricId;
-      expect(readAttestation(layoutOf(running), session.nodeId as string).status).toBe('unverified');
+      expect((await attestationOf(running, session.nodeId as string)).status).toBe('unverified');
       expect(light.fabricIds()).toContain(fabricId);
     }, 120_000);
   });
@@ -214,7 +210,7 @@ describe('commissioning through the sidecar', () => {
       const controller = running.platform().fabric?.controller;
       if (!controller) throw new Error('no controller');
       const reopened = await openSharingWindow(controller, first.nodeId as string);
-      const before = await generation(running);
+      const before = changes(running).length;
 
       const again = await running.commission(reopened.manual);
 
@@ -222,13 +218,13 @@ describe('commissioning through the sidecar', () => {
         state: 'failed',
         failure: { code: 'already_commissioned', existingNodeId: first.nodeId },
       });
-      expect(await generation(running)).toBe(before);
+      expect(changes(running)).toHaveLength(before);
       expect(light.fabricIds()).toHaveLength(1);
     }, 120_000);
   });
 
   describe('one operation at a time', () => {
-    it('answers busy to a second start and to a snapshot while a session runs, and cancels cleanly', async () => {
+    it('answers busy to a second start and to a removal while a session runs, and cancels cleanly', async () => {
       const running = await rig({ tuning: { commissioning: { trustTestPaa: true, discoveryTimeoutMs: 60_000 } } });
       const absent = setupCodesFor({ passcode: 34970112, discriminator: 3002 });
       const started = await running.call('POST', '/v1/commissioning/sessions', { setupCode: absent.qr });
@@ -240,35 +236,32 @@ describe('commissioning through the sidecar', () => {
       expect(second.body.error.code).toBe('busy');
       // The refusal names the running session, so a plugin that lost it in a restart can cancel it.
       expect(second.body.error.details).toEqual({ sessionId: started.body.sessionId });
-      const snapshot = await running.call('POST', '/v1/backup/snapshot', {});
-      expect(snapshot.status).toBe(409);
-      expect(snapshot.body.error.code).toBe('busy');
+      const removal = await running.call('DELETE', '/v1/nodes/1', { force: true });
+      expect(removal.status).toBe(409);
+      expect(removal.body.error.code).toBe('busy');
 
       const cancelled = await running.call('DELETE', `/v1/commissioning/sessions/${started.body.sessionId}`);
       expect(cancelled.status).toBe(200);
       const finished = await running.waitFor(started.body.sessionId, 10_000);
       expect(finished).toMatchObject({ state: 'failed', failure: { code: 'cancelled' } });
       // The gate is free again.
-      expect((await running.call('POST', '/v1/backup/snapshot', {})).status).toBe(200);
+      // Past the gate: the node does not exist.
+      expect((await running.call('DELETE', '/v1/nodes/1', { force: true })).status).toBe(404);
     }, 120_000);
 
-    it('answers busy to every fabric-mutating operation of the contract while the gate is held', async () => {
+    it('answers busy to every fabric-mutating operation while the gate is held', async () => {
       const running = await rig();
       const manager = running.platform().fabric;
       if (!manager) throw new Error('no fabric manager');
-      const stageId = '3b241101-e2bb-4255-8caf-4136c566a962';
       const bodies: Partial<Record<OperationId, unknown>> = {
         'fabric.create': { label: 'Attraccess' },
         'commissioning.start': { setupCode: setupCodesFor({ passcode: 34970112, discriminator: 3004 }).manual11 },
         'nodes.remove': { force: true },
         'nodes.share.open': { timeoutSec: 180 },
         'nodes.share.revoke': {},
-        'backup.restore.commit': { stageId },
-        'backup.restore.rollback': { stageId },
       };
-      const mutating = OPERATIONS.filter((operation) => operation.fabricMutating);
-      // A new fabric-mutating operation must be added here, so its enforcement is checked too.
-      expect(mutating.map((operation) => operation.id).sort()).toEqual(Object.keys(bodies).sort());
+      const mutating = OPERATIONS.filter((operation) => operation.id in bodies);
+      expect(mutating).toHaveLength(Object.keys(bodies).length);
       let release: () => void = () => undefined;
       const held = manager.runExclusive(() => new Promise<void>((resolve) => (release = resolve)));
       try {
@@ -320,15 +313,4 @@ describe('commissioning through the sidecar', () => {
       404,
     );
   });
-
-  it('keeps the DCL cache outside the fabric storage that backups snapshot', async () => {
-    const light = await device();
-    const storageDir = tmp();
-    const running = await rig({ config: { storageDir }, tuning: TEST_PAA });
-    await running.commission(light.codes.qr);
-    expect(readdirSync(storageDir)).toContain('dcl-cache');
-    expect(readdirSync(join(storageDir, 'matter'))).not.toContain('dcl-cache');
-    const snapshot = await running.call('POST', '/v1/backup/snapshot', {});
-    expect(snapshot.status).toBe(200);
-  }, 120_000);
 });

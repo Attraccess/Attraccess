@@ -8,7 +8,7 @@ export type Support = 'supported' | 'partial' | 'unsupported';
 export type TestedStatus = 'tested_by_attraccess' | 'not_tested';
 /** Why a value is unknown. */
 export type UnknownReason = 'not_reported' | 'null_from_device' | 'malformed' | 'out_of_range' | 'unsupported_feature';
-export type CommandUnavailableReason = 'not_accepted' | 'unreachable' | 'not_claimed' | 'feature_missing';
+export type CommandUnavailableReason = 'not_accepted' | 'unreachable' | 'feature_missing';
 
 /**
  * The rules that make a command available, in the order they are checked; the first one that fails gives the reason.
@@ -17,7 +17,6 @@ export type CommandUnavailableReason = 'not_accepted' | 'unreachable' | 'not_cla
 export const COMMAND_AVAILABILITY_RULES = [
   { rule: 'feature_allows', reason: 'feature_missing' },
   { rule: 'in_accepted_command_list', reason: 'not_accepted' },
-  { rule: 'node_claimed', reason: 'not_claimed' },
   { rule: 'node_reachable_or_sleeping', reason: 'unreachable' },
   { rule: 'bridged_device_reachable', reason: 'unreachable' },
 ] as const satisfies readonly { rule: string; reason: CommandUnavailableReason }[];
@@ -84,8 +83,6 @@ export interface CapabilityValueState {
   fault: { code: string; message: string; at: string } | null;
   /** The outcome of a command on this value is unknown. */
   uncertainActuation: boolean;
-  /** Found different after a period nobody observed the device. */
-  changedWhileUnobserved: boolean;
   /** Energy only. */
   kind?: 'cumulative' | 'periodic';
   /** Energy only: the measurement's period (epoch seconds and system time in ms, as the device sent them). */

@@ -56,6 +56,12 @@ export type ConnectionStatus = {
   supported: typeof COMPATIBILITY_TABLE;
 };
 
+export type ChannelTarget = {
+  url: string;
+  headers(correlationId: string): Record<string, string>;
+  tls: SidecarHttpClient['tlsOptions'];
+};
+
 export type ConnectionLogger = { debug(message: string): void; warn(message: string): void };
 
 export type ConnectionOptions = {
@@ -145,6 +151,13 @@ export class SidecarConnection {
   onStateChange(handler: (status: ConnectionStatus) => void): () => void {
     this.stateHandlers.add(handler);
     return () => this.stateHandlers.delete(handler);
+  }
+
+  /** How to open another WebSocket to the connected sidecar; null while not connected. Carries the token. */
+  channelTarget(): ChannelTarget | null {
+    const { client, config } = this;
+    if (!client || !config || this.state !== 'connected') return null;
+    return { url: config.url, headers: (correlationId) => client.headers(correlationId), tls: client.tlsOptions };
   }
 
   /** Performs one contract operation. Never retried here: a failed physical operation must not be repeated blindly. */

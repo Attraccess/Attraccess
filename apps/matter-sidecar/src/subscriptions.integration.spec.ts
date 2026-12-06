@@ -7,6 +7,7 @@ import { loadMatterPlatform, type MatterPlatform } from './matter-platform';
 import { expectOk } from './testing/expect-ok';
 import { http, REAL_CONTROLLER_DEADLINE_MS, startSidecar, validHeaders, type JsonBody } from './testing/harness';
 import { freeUdpPort } from './testing/ports';
+import { StorageOwner } from './testing/storage-owner';
 import { commissionVirtualDevice, startVirtualLock, useLoopbackMdns } from './testing/virtual-device';
 
 const DOOR_LOCK = 0x0101;
@@ -47,10 +48,11 @@ describe('managed subscriptions (real matter.js controller and virtual door lock
   async function setup() {
     let platform: MatterPlatform | undefined;
     const sidecar = await startSidecar(
-      { storageDir: tmp(), requestDeadlineMs: REAL_CONTROLLER_DEADLINE_MS },
+      { requestDeadlineMs: REAL_CONTROLLER_DEADLINE_MS },
       { loadPlatform: async (context) => (platform = await loadMatterPlatform(context)) },
     );
     stoppers.push(() => sidecar.stop());
+    const storage = await StorageOwner.attach(sidecar.port);
     const events: EventEnvelope[] = [];
     sidecar.sidecar.stream.subscribe((event) => events.push(event));
     const call = (method: string, path: string, body?: unknown) =>
@@ -70,7 +72,7 @@ describe('managed subscriptions (real matter.js controller and virtual door lock
       () => ofNode('subscription.report').find((event) => (event.payload as JsonBody).subscriptionActive === true),
       'the subscription to become active',
     );
-    return { sidecar, call, lock, nodeId, fabricId: fabric.fabricId as string, events, ofNode };
+    return { sidecar, storage, call, lock, nodeId, fabricId: fabric.fabricId as string, events, ofNode };
   }
 
   it('reports health, priming values, live state, live events and serves snapshots and recovery reads', async () => {
@@ -88,7 +90,11 @@ describe('managed subscriptions (real matter.js controller and virtual door lock
     const primed = ofNode('device.state').find(
       (event) => (event.payload as JsonBody).clusterId === DOOR_LOCK && (event.payload as JsonBody).attributeId === 0,
     );
-    expect(primed?.payload).toMatchObject({ value: DoorLock.LockState.Locked, priming: true });
+    expect(primed?.payload).toMatchObject({
+      value: DoorLock.LockState.Locked,
+      priming: true,
+      device: { uniqueId: 'virtual-lock-1', nodeLabel: 'Virtual lock', productName: 'Virtual lock' },
+    });
 
     // A live change is reported once the subscription is active: not priming, with the negotiated interval.
     const before = events.length;
@@ -182,6 +188,42 @@ describe('managed subscriptions (real matter.js controller and virtual door lock
     });
     // The family is available, so the message names the operation rather than calling the capability unavailable.
     expect(create.body.error.message).toContain('"subscriptions.create" operation');
+  }, 180_000);
+
+  it('reports a jammed lock as faulted, keeps the fault in the storage across a pause and clears it', async () => {
+    const { sidecar, storage, call, lock, nodeId, ofNode } = await setup();
+    const reports = () => ofNode('subscription.report').map((event) => event.payload as JsonBody);
+    const storedFault = () => storage.backend.get(['attraccess', 'fault'], nodeId);
+    expect(reports().at(-1)).toMatchObject({ state: 'reachable', fault: null });
+
+    await lock.emitAlarm(DoorLock.AlarmCode.LockJammed);
+    const faulted = await waitFor(() => reports().find((report) => report.state === 'faulted'), 'the faulted report');
+
+    expect(faulted).toMatchObject({ fault: 'lock_jammed', device: { uniqueId: 'virtual-lock-1' } });
+    await storage.until(() => storage.backend.entries.has('attraccess.fault'));
+    expect(await storedFault()).toBe(JSON.stringify('lock_jammed'));
+    await storage.detach();
+
+    const again = await StorageOwner.attach(sidecar.port, { backend: storage.backend });
+    const health = async () => expectOk(sidecar, await call('GET', `/v1/nodes/${nodeId}/state`)).health;
+    expect(await health()).toMatchObject({ state: 'faulted', fault: 'lock_jammed' });
+
+    const deadline = Date.now() + 60_000;
+    while ((await health()).subscriptionActive !== true) {
+      if (Date.now() > deadline) throw new Error('timed out waiting for the subscription to resume');
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    const before = reports().length;
+    await lock.emitLockOperation(DoorLock.LockOperationType.Unlock, DoorLock.OperationSource.Manual);
+    const cleared = await waitFor(
+      () =>
+        reports()
+          .slice(before)
+          .find((report) => report.fault === null),
+      'the cleared fault',
+    );
+    expect(cleared.state).toBe('reachable');
+    await again.until(() => !again.backend.entries.has('attraccess.fault'));
   }, 180_000);
 
   it('re-establishes the subscription after the device restarts with the same storage and reports its start-up', async () => {

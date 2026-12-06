@@ -2,7 +2,8 @@ import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip, Spinner } from '@heroui/react';
 import { useEffect } from 'react';
 import { useMatterTranslations } from '../i18n';
-import type { CapabilityState, EndpointStateResponse, StateEntry as StateEntryData } from './api';
+import { useMatterErrorText } from '../useMatterErrorText';
+import type { CapabilityState, EndpointStateView, StateEntryView } from './api';
 import { CapabilityItem } from './CapabilityItem';
 import type { TestControlsAccess } from './EndpointTreeProps';
 import { ReadNowButton } from './ReadNowButton';
@@ -20,7 +21,7 @@ function coveredClusters(capabilities: readonly CapabilityState[]): Set<string> 
 }
 
 /** State entries no capability shows (a lock's state, say), without raw attribute IDs. */
-function remainingStates(states: readonly StateEntryData[], capabilities: readonly CapabilityState[]) {
+function remainingStates(states: readonly StateEntryView[], capabilities: readonly CapabilityState[]) {
   const covered = coveredClusters(capabilities);
   return states.filter((entry) => !isRawStateKey(entry.stateKey) && !covered.has(entry.stateKey.split('.')[0]));
 }
@@ -32,26 +33,29 @@ function remainingStates(states: readonly StateEntryData[], capabilities: readon
  * to `onLoaded` (Diagnostics shows its provenance from it).
  */
 export function StateEntries({
-  endpointRef,
+  nodeId,
+  endpointId,
   enabled,
   testControls,
   onLoaded,
 }: Readonly<{
-  endpointRef: string;
+  nodeId: string;
+  endpointId: number;
   enabled: boolean;
   testControls: TestControlsAccess | null;
-  onLoaded: (endpointRef: string, state: EndpointStateResponse) => void;
+  onLoaded: (endpointId: number, state: EndpointStateView) => void;
 }>) {
   const { t } = useMatterTranslations();
-  const state = useEndpointState(endpointRef, enabled);
+  const errorText = useMatterErrorText();
+  const state = useEndpointState(nodeId, endpointId, enabled);
   useEffect(() => {
-    if (state.data) onLoaded(endpointRef, state.data);
-  }, [endpointRef, state.data, onLoaded]);
+    if (state.data) onLoaded(endpointId, state.data);
+  }, [endpointId, state.data, onLoaded]);
   if (state.loading) return <Spinner size="sm" />;
-  if (state.error && !state.data) {
+  if (state.error) {
     return (
       <StatusAlert status="danger" title={t('devices.state.loadError')} data-cy="matter-state-error">
-        {state.error}
+        {errorText(state.failure, (code) => `devices.liveError.${code}`)}
       </StatusAlert>
     );
   }
@@ -72,7 +76,8 @@ export function StateEntries({
             <CapabilityItem
               key={capability.key}
               capability={capability}
-              endpointRef={endpointRef}
+              nodeId={nodeId}
+              endpointId={endpointId}
               testControls={testControls}
             />
           ))}
@@ -86,7 +91,7 @@ export function StateEntries({
         </ul>
       )}
       {capabilities.some((capability) => capability.values.some((value) => value.raw !== null)) && (
-        <ReadNowButton endpointRef={endpointRef} onRead={state.refetch} />
+        <ReadNowButton nodeId={nodeId} endpointId={endpointId} onRead={state.refetch} />
       )}
       {capabilities.length === 0 && states.length === 0 && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-state-none">

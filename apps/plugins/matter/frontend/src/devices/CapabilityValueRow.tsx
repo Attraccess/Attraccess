@@ -43,11 +43,6 @@ export function CapabilityValueRow({
           {t('devices.state.uncertain')}
         </Chip>
       )}
-      {value.changedWhileUnobserved && (
-        <Chip size="sm" variant="soft" color="warning" data-cy="matter-state-unobserved">
-          {t('devices.state.changedWhileUnobserved')}
-        </Chip>
-      )}
       {value.observedAt && (
         <span className="mt:text-muted" data-cy="matter-capability-observed">
           {t('devices.state.observed')}: <DateTimeDisplay date={value.observedAt} />

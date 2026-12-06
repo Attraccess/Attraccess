@@ -1,5 +1,6 @@
 import type { CommandOutcomePayload } from '@attraccess/matter-contract';
 import type { FabricManager } from '../fabric/manager';
+import { deviceFactsOf } from '../inventory/facts';
 import type { Logger } from '../logger';
 import { findPeer, requireController } from '../nodes/peers';
 import type { FeatureHandlers } from '../request-pipeline';
@@ -17,8 +18,16 @@ export function commandHandlers(
 ): FeatureHandlers {
   const invoker = new CommandInvoker({
     prepare: (nodeId, input) => prepareInvoke(findPeer(requireController(manager), nodeId), input),
-    fabricId: () => manager.status().fabricId,
-    publish,
+    fabricId: () => manager.fabricId,
+    publish: (payload, correlationId) => {
+      let device;
+      try {
+        device = deviceFactsOf(findPeer(requireController(manager), payload.nodeId), payload.endpointId);
+      } catch {
+        // The node left, or Matter was paused meanwhile: the outcome is published without its facts.
+      }
+      publish({ ...payload, ...(device ? { device } : {}) }, correlationId);
+    },
     logger,
   });
   return {

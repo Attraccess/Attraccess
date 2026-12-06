@@ -4,9 +4,15 @@ import { capabilityReportSchema } from './capabilities';
 import { COMPATIBILITY_TABLE, supportedCombinationSchema } from './compatibility';
 import { errorEnvelopeSchema } from './errors';
 import { commandOutcomePayloadSchema, deviceStatePayloadSchema, eventEnvelopeSchema } from './events';
-import { commissioningProgressPayloadSchema, deviceEventPayloadSchema, nodeHealthSchema } from './families';
+import {
+  commissioningProgressPayloadSchema,
+  deviceEventPayloadSchema,
+  fabricChangedPayloadSchema,
+  nodeHealthSchema,
+} from './families';
 import { clientMessageSchema, serverMessageSchema } from './messages';
 import { EVENTS_PATH, OPERATIONS, OperationDefinition } from './operations';
+import { STORAGE_PATH, storageClientMessageSchema, storageServerMessageSchema } from './storage';
 
 type JsonObject = Record<string, unknown>;
 
@@ -22,6 +28,9 @@ const NAMED_SCHEMAS: Record<string, z.ZodType> = {
   CommissioningProgressPayload: commissioningProgressPayloadSchema,
   ClientMessage: clientMessageSchema,
   ServerMessage: serverMessageSchema,
+  FabricChangedPayload: fabricChangedPayloadSchema,
+  StorageClientMessage: storageClientMessageSchema,
+  StorageServerMessage: storageServerMessageSchema,
 };
 
 function operationSchemaName(operation: { id: string }, part: 'Params' | 'Request' | 'Response'): string {
@@ -79,8 +88,6 @@ function errorStatuses(operation: ResponseShape): number[] {
   if (operation.versioned) codes.push(409, 426, 503);
   if (operation.params || operation.body) codes.push(400);
   if (operation.body) codes.push(413);
-  // A snapshot that fails validation is refused with 422; any backup operation can be refused over plain HTTP.
-  if (operation.family === 'backup') codes.push(422);
   // Only feature operations can be unimplemented or run into their deadline.
   const isFeature = operation.family !== 'health' && operation.id !== 'events.stream';
   if (isFeature) codes.push(501, 504);
@@ -162,6 +169,20 @@ export function buildOpenApiDocument(): JsonObject {
       responses: {
         '101': { description: 'Switching protocols' },
         ...errorResponses({ id: 'events.stream', family: 'subscriptions', versioned: true }),
+      },
+    },
+  };
+  paths[STORAGE_PATH] = {
+    get: {
+      operationId: 'storage.channel',
+      summary:
+        'WebSocket upgrade for the storage channel the plugin attaches. Messages: StorageClientMessage / ' +
+        'StorageServerMessage. Refused over plain HTTP to a non-loopback address (insecure_transport).',
+      tags: ['health'],
+      parameters: COMPAT_PARAMETERS,
+      responses: {
+        '101': { description: 'Switching protocols' },
+        ...errorResponses({ id: 'storage.channel', family: 'health', versioned: true }),
       },
     },
   };

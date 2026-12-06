@@ -21,7 +21,6 @@ function entriesOf(fixture: EndpointFixture, freshness: StateEntryInput['freshne
     freshness,
     fault: null,
     uncertainActuation: false,
-    changedWhileUnobserved: null,
   }));
 }
 
@@ -30,7 +29,6 @@ function evaluate(fixture: EndpointFixture, context: Partial<CapabilityContext> 
   return capabilityStates(matches, entriesOf(fixture), {
     vendorId: fixture.vendorId,
     productId: fixture.productId,
-    lifecycleState: 'claimed',
     health: { state: 'reachable', since: OBSERVED },
     ...context,
   });
@@ -68,7 +66,6 @@ describe('standard profile conformance', () => {
     const states = capabilityStates(matches, entries, {
       vendorId: null,
       productId: null,
-      lifecycleState: 'claimed',
       health: { state: 'reachable', since: OBSERVED },
     });
     expect(valueOf(byKey(states, 'temperature'), 'temperature')).toMatchObject({ fault, quality: 'fault' });
@@ -89,7 +86,6 @@ describe('standard profile conformance', () => {
         capabilityStates(matches, entries, {
           vendorId: null,
           productId: null,
-          lifecycleState: 'claimed',
           health: { state: 'reachable', since: OBSERVED },
         }),
         'onOff',

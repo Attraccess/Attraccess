@@ -16,16 +16,12 @@ import {
 import { z } from 'zod';
 import { principalOf } from '../connection/controller';
 import { validationMessages } from '../connection/validation';
-import { idParamSchema } from '../devices/schemas';
+import { endpointIdParamSchema, nodeIdParamSchema } from '../devices/schemas';
 import { MATTER_OPERATIONS } from '../permissions';
+import type { EndpointStateView } from '../../shared/devices';
 import type { CommandOutcomeView, CommandRefusalReason } from '../../shared/profiles';
 import { MatterCommandService } from './command.service';
-import {
-  EndpointReadError,
-  MatterEndpointReadService,
-  type EndpointReadView,
-  type ReadFailureReason,
-} from './read.service';
+import { EndpointReadError, MatterEndpointReadService, type ReadFailureReason } from './read.service';
 import { CommandRefusedError } from './refusal';
 
 /** Typed profile commands only: `strictObject` refuses raw cluster or command IDs. */
@@ -44,7 +40,6 @@ const REFUSAL_STATUS: Record<CommandRefusalReason, number> = {
   unknown_endpoint: 404,
   unknown_command: 404,
   invalid_arguments: 400,
-  not_claimed: 409,
   unsupported_feature: 422,
   device_unreachable: 409,
   device_stale: 409,
@@ -82,12 +77,12 @@ function parse<S extends z.ZodType>(schema: S, value: unknown, where: string): z
   return parsed.data;
 }
 
-/** Like `parse`, but a malformed command answers as a refusal: an ID that is no UUID names no endpoint. */
+/** Like `parse`, but a malformed command answers as a refusal: a malformed ID names no device or endpoint. */
 function parseRefusing<S extends z.ZodType>(
   schema: S,
   value: unknown,
   where: string,
-  reason: 'unknown_endpoint' | 'invalid_arguments',
+  reason: 'unknown_device' | 'unknown_endpoint' | 'invalid_arguments',
 ): z.infer<S> {
   const parsed = schema.safeParse(value);
   if (parsed.success) return parsed.data;
@@ -105,20 +100,23 @@ export class MatterCommandsController {
 
   /** Answers once the sidecar did; the confirmation is read with `GET /matter/commands/:commandId`. */
   @Auth(...MATTER_OPERATIONS.directCommand)
-  @Post('endpoints/:id/commands')
+  @Post('nodes/:nodeId/endpoints/:endpointId/commands')
   @HttpCode(200)
   async execute(
-    @Param('id') id: string,
+    @Param('nodeId') node: string,
+    @Param('endpointId') endpoint: string,
     @Body() body: unknown,
     @Req() request: AuthenticatedRequest,
     @Headers('x-correlation-id') correlationId?: string,
   ): Promise<CommandOutcomeView> {
-    const endpointRef = parseRefusing(idParamSchema, id, 'id', 'unknown_endpoint');
+    const nodeId = parseRefusing(nodeIdParamSchema, node, 'nodeId', 'unknown_device');
+    const endpointId = parseRefusing(endpointIdParamSchema, endpoint, 'endpointId', 'unknown_endpoint');
     const input = parseRefusing(commandBodySchema, body, 'body', 'invalid_arguments');
     try {
       return await this.commands.execute({
         commandId: input.commandId,
-        endpointRef,
+        nodeId,
+        endpointId,
         profileKey: input.profileKey,
         profileCommandId: input.command,
         args: input.args,
@@ -134,18 +132,20 @@ export class MatterCommandsController {
 
   @Auth(...MATTER_OPERATIONS.commandStatus)
   @Get('commands/:commandId')
-  async get(@Param('commandId') commandId: string): Promise<CommandOutcomeView> {
-    const command = await this.commands.get(parse(idParamSchema, commandId, 'commandId'));
+  get(@Param('commandId') commandId: string): CommandOutcomeView {
+    const command = this.commands.get(parse(z.uuid(), commandId, 'commandId'));
     if (!command) throw new NotFoundException('Unknown Matter command.');
     return command;
   }
 
   @Auth(...MATTER_OPERATIONS.endpointRead)
-  @Post('endpoints/:id/read')
+  @Post('nodes/:nodeId/endpoints/:endpointId/read')
   @HttpCode(200)
-  async read(@Param('id') id: string): Promise<EndpointReadView> {
+  async read(@Param('nodeId') node: string, @Param('endpointId') endpoint: string): Promise<EndpointStateView> {
+    const nodeId = parseRefusing(nodeIdParamSchema, node, 'nodeId', 'unknown_device');
+    const endpointId = parseRefusing(endpointIdParamSchema, endpoint, 'endpointId', 'unknown_endpoint');
     try {
-      return await this.reads.read(parseRefusing(idParamSchema, id, 'id', 'unknown_endpoint'));
+      return await this.reads.read(nodeId, endpointId);
     } catch (error) {
       return refused(error);
     }

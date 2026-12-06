@@ -1,9 +1,8 @@
 // Typed access to the Matter plugin's own tables through the record port (`context.storage`).
 //
 // `matterStorage(context)` gives the narrowed table APIs and a `transaction` that binds the transaction scope to every
-// call, so a service writes `tables.nodes.update(...)` inside `transaction((tables) => ...)` without passing the scope
-// around. The row types narrow the declared string columns (`LifecycleState`, ...); the declaration in `tables.ts`
-// stays the single source of the layout.
+// call, so a service writes `tables.nodeHistory.update(...)` inside `transaction((tables) => ...)` without passing the scope
+// around. The declaration in `tables.ts` stays the single source of the layout.
 import type {
   PluginContext,
   PluginStorageCallOptions,
@@ -12,22 +11,9 @@ import type {
   PluginStorageWhere,
   PluginTransactionScope,
 } from '@attraccess/plugins-backend-sdk';
-import type { MatterBackup, MatterRecoveryKey } from '../backup/entities';
+import type { PluginStorageRow } from '@attraccess/plugins-backend-sdk';
 import type { MatterConnection } from '../connection/entity';
-import type {
-  MatterCommand,
-  MatterEndpoint,
-  MatterEndpointCapability,
-  MatterEndpointCluster,
-  MatterEndpointState,
-  MatterFabric,
-  MatterNode,
-  MatterDedupKey,
-  MatterNodeHealth,
-  MatterReconciliationStatus,
-  MatterStreamPosition,
-} from '../devices/entities';
-import { MATTER_STORAGE } from './tables';
+import { MATTER_STORAGE, type MATTER_TABLES } from './tables';
 
 type FieldName<Row> = keyof Row & string;
 
@@ -53,21 +39,20 @@ export interface MatterTable<Row> {
   ): Promise<Row>;
 }
 
+type Tables = typeof MATTER_TABLES;
+export type StreamPositionRow = PluginStorageRow<Tables['streamPosition']>;
+export type MatterStorageRow = PluginStorageRow<Tables['matterStorage']>;
+export type NodeHistoryRow = PluginStorageRow<Tables['nodeHistory']>;
+export type HistoryKeyRow = PluginStorageRow<Tables['historyKeys']>;
+/** The singleton row of the stream position. */
+export const STREAM_POSITION_ROW_ID = 1;
+
 export interface MatterTables {
   connection: MatterTable<MatterConnection>;
-  fabrics: MatterTable<MatterFabric>;
-  nodes: MatterTable<MatterNode>;
-  endpoints: MatterTable<MatterEndpoint>;
-  endpointClusters: MatterTable<MatterEndpointCluster>;
-  endpointCapabilities: MatterTable<MatterEndpointCapability>;
-  endpointState: MatterTable<MatterEndpointState>;
-  commands: MatterTable<MatterCommand>;
-  reconciliationStatus: MatterTable<MatterReconciliationStatus>;
-  recoveryKeys: MatterTable<MatterRecoveryKey>;
-  backups: MatterTable<MatterBackup>;
-  streamPosition: MatterTable<MatterStreamPosition>;
-  nodeHealth: MatterTable<MatterNodeHealth>;
-  dedupKeys: MatterTable<MatterDedupKey>;
+  streamPosition: MatterTable<StreamPositionRow>;
+  matterStorage: MatterTable<MatterStorageRow>;
+  nodeHistory: MatterTable<NodeHistoryRow>;
+  historyKeys: MatterTable<HistoryKeyRow>;
 }
 
 type Table = MatterTable<Record<string, unknown>>;

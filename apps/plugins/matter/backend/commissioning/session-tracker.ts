@@ -2,7 +2,6 @@
 // sidecar sessions the plugin lost track of (orphans). Terminal outcomes are handed to the settlement.
 import type { CommissioningSession } from '@attraccess/matter-contract';
 import { NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import type { SidecarConnection } from '../client/connection';
 import { SidecarClientError } from '../client/errors';
 import type { StreamEvent } from '../client/event-stream';
@@ -152,7 +151,14 @@ export class CommissioningSessionTracker {
   private async noteOrphan(sidecarSessionId: string): Promise<void> {
     if (this.orphans.has(sidecarSessionId)) return;
     this.orphans.add(sidecarSessionId);
-    await this.settlement.record('matter.commissioning_interrupted', null, { reason: 'plugin_restart' }, randomUUID());
+    // A plugin that stopped in order recorded the end itself; the events of its cancel are replayed to this run.
+    if (await this.settlement.endRecorded(sidecarSessionId)) return;
+    await this.settlement.record(
+      'matter.commissioning_interrupted',
+      null,
+      { reason: 'plugin_restart' },
+      sidecarSessionId,
+    );
   }
 
   // --- following ----------------------------------------------------------------------------------------------------
@@ -170,14 +176,13 @@ export class CommissioningSessionTracker {
     const session = [...this.sessions.values()].find((entry) => entry.sidecarSessionId === payload.sessionId);
     if (session) {
       if (isActive(session) && !session.settling) this.background(this.refresh(session));
-      // The plugin ended the session (interrupted), yet it completed on the sidecar: the node surfaces as unclaimed.
-      else if (session.state === 'interrupted' && payload.state === 'succeeded')
-        this.settlement.requestReconciliation();
+      // The plugin ended the session (interrupted), yet it completed on the sidecar: the node is in the list.
+      else if (session.state === 'interrupted' && payload.state === 'succeeded') this.settlement.inventoryChanged();
     } else if (payload.sessionId && this.startsInFlight === 0) {
-      // A session this plugin does not know (it restarted meanwhile): nothing resumes, and a node it completed
-      // surfaces as unclaimed.
+      // A session this plugin does not know (it restarted meanwhile): nothing resumes, and a node it completed is in
+      // the list.
       this.background(this.noteOrphan(payload.sessionId));
-      if (payload.state === 'succeeded') this.settlement.requestReconciliation();
+      if (payload.state === 'succeeded') this.settlement.inventoryChanged();
     }
   }
 

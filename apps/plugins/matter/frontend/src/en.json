@@ -6,10 +6,14 @@
     "insecureText": "The sidecar is reached over plain http on a non-loopback address. The token travels unencrypted. Use https, or keep the sidecar on the same host.",
     "insecureTextReadOnly": "The sidecar is reached over plain http on a non-loopback address. The token travels unencrypted. Ask an administrator to check the connection settings.",
     "noDeviceAccess": "Matter devices are hidden",
-    "noDeviceAccessText": "Your permissions do not include viewing Matter devices. Ask an administrator for \"View Matter devices\" to see the connection, fabric and backup status."
+    "noDeviceAccessText": "Your permissions do not include viewing Matter devices. Ask an administrator for \"View Matter devices\" to see the connection and fabric status."
   },
   "status": {
     "title": "Connection status",
+    "outdated": {
+      "title": "The status may be out of date",
+      "text": "Attraccess could not read the connection status just now. What you see is the last answer."
+    },
     "state": {
       "not_configured": "Not configured",
       "connecting": "Connecting",
@@ -90,248 +94,26 @@
       "caTooLong": "The certificate text is larger than 64 KiB."
     }
   },
-  "fabric": {
-    "title": "Fabric & backup",
-    "statusTitle": "Fabric",
-    "loadError": "The fabric status could not be loaded.",
-    "none": "-",
-    "cancel": "Cancel",
-    "close": "Close",
-    "reason": "Reason",
-    "loading": "Loading the fabric status",
-    "error": {
-      "key_required": "This backup was encrypted with a different recovery key. Enter that recovery key.",
-      "wrong_key": "The recovery key is wrong. Check it and try again.",
-      "corrupt": "The backup is corrupt or has been modified and cannot be used.",
-      "truncated": "The backup is incomplete, probably because the file was cut off. Download it again.",
-      "incompatible_format": "This file is not a backup in a supported format.",
-      "incompatible_schema": "The backup uses a storage schema version that this installation cannot restore.",
-      "incompatible_migration": "The backup was made with a different plugin database version. Install the plugin version that created it.",
-      "incompatible_version": "The backup was made with a Matter plugin, sidecar or matter.js release that this installation does not support. Install a plugin with the same major.minor.patch as the one that created the backup first.",
-      "stage_failed": "The sidecar could not prepare the backup. Your installation was left unchanged.",
-      "fabric_exists": "The sidecar already has a fabric.",
-      "recovery_not_required": "The fabric does not need recovery any more.",
-      "sidecar_not_empty": "A new fabric can only be started while the sidecar has no fabric.",
-      "sidecar_not_initialized": "The sidecar has no healthy fabric to accept.",
-      "insecure_transport": "The connection to the sidecar is plain HTTP to another machine. Backups and restores carry fabric secrets, so they need https or a sidecar on this machine.",
-      "recovery_key_exists": "A recovery key already exists.",
-      "recovery_key_mismatch": "That is no longer the current recovery key. Reload the page.",
-      "no_recovery_key": "There is no recovery key yet. Generate one first.",
-      "not_found": "This backup no longer exists.",
-      "file_unreadable": "The file could not be read. Choose it again.",
-      "validation_expired": "This check has expired. Validate the backup again.",
-      "preflight_changed": "The sidecar changed since the backup was checked. Validate the backup again.",
-      "confirmation_required": "Type the fabric ID to confirm.",
-      "pre_restore_backup_failed": "The backup of the current fabric failed, so nothing was restored. Your installation was left unchanged.",
-      "restore_failed": "The Matter sidecar could not apply or verify the backup. Your installation was left unchanged.",
-      "rolled_back": "The restore failed and was rolled back. Your installation was left unchanged.",
-      "rollback_failed": "The restore failed and the Matter sidecar could not be rolled back automatically, so its state is unknown. Check the sidecar, then restore the backup again."
-    },
-    "blocked": {
-      "unreachable": "The sidecar is not reachable.",
-      "recovery": "Not available while the fabric needs recovery.",
-      "noFabric": "There is no fabric to back up yet.",
-      "noKey": "Generate a recovery key first.",
-      "insecure": "Needs https or a sidecar on this machine: the connection is plain HTTP to another machine."
-    },
-    "state": {
-      "initialized": "Initialized",
-      "uninitialized": "No fabric yet",
-      "recovery_required": "Recovery required",
-      "unknown": "Unknown"
-    },
-    "unreachable": "Sidecar not reachable",
-    "unreachableText": "The fabric state is unknown until the plugin is connected to the sidecar.",
-    "recoveryRequired": "The fabric does not match this installation",
-    "recorded": "What Attraccess recorded",
-    "storageReason": {
-      "storage_unreadable": "The sidecar cannot read its storage.",
-      "storage_corrupt": "The sidecar's storage is damaged.",
-      "storage_incomplete": "The sidecar's storage is incomplete.",
-      "schema_mismatch": "The sidecar's storage has a different schema version.",
-      "metadata_missing": "The sidecar's storage metadata is missing.",
-      "metadata_orphaned": "The sidecar's storage metadata has no fabric data.",
-      "restore_interrupted": "A restore was interrupted. The previous storage was kept; restore a backup."
-    },
-    "mismatch": {
-      "unknown": "The sidecar's fabric differs from what Attraccess recorded.",
-      "sidecar_uninitialized": "Attraccess knows a fabric, but the sidecar has none. Its storage was probably lost or replaced.",
-      "fabric_changed": "The sidecar runs a different fabric than the one Attraccess recorded.",
-      "generation_behind": "The sidecar's fabric is older than what Attraccess recorded. Its storage was probably restored from an old copy.",
-      "generation_ahead": "The sidecar's fabric is newer than what Attraccess recorded. The sidecar changed without Attraccess.",
-      "storage_instance_changed": "The sidecar's storage is a different instance than the one Attraccess recorded.",
-      "sidecar_recovery_required": "The sidecar reports that it needs recovery."
-    },
-    "uninitializedText": "The sidecar has no fabric yet. Set up Matter to start commissioning devices.",
-    "uninitializedTextReadOnly": "The sidecar has no fabric yet. An administrator needs to set up Matter before devices can be commissioned.",
-    "createHint": "Opens the setup: create a new fabric with its recovery key and first backup, or restore one from a backup.",
-    "createError": "The fabric could not be created",
-    "fabricId": "Fabric ID",
-    "generationLabel": "Fabric generation",
-    "generation": "generation {{generation}}",
-    "fingerprint": "Root certificate fingerprint",
-    "fingerprintShowFull": "Show full fingerprint",
-    "fingerprintShowShort": "Shorten fingerprint",
-    "storageInstance": "Storage instance",
-    "trigger": {
-      "manual": "Manual",
-      "fabric_created": "Fabric created",
-      "restore": "After restore",
-      "daily": "Daily",
-      "fabric_changed": "Fabric changed",
-      "pre_restore": "Before restore"
-    },
-    "key": {
-      "cardTitle": "Recovery key",
-      "title": "Your recovery key",
-      "warningTitle": "Shown only once",
-      "warning": "This key decrypts your backups. Without it, a backup cannot be restored. Attraccess cannot show it again. Store it somewhere safe, apart from the backups.",
-      "keyId": "Key ID",
-      "created": "Created",
-      "copy": "Copy",
-      "copied": "Copied",
-      "copyFailed": "Copying failed. Select the key and copy it manually.",
-      "download": "Download as .txt",
-      "fileHeader": "Attraccess Matter recovery key. Keep it secret and safe.",
-      "acknowledge": "I have stored the recovery key in a safe place.",
-      "done": "Done",
-      "missing": "No recovery key",
-      "missingText": "Backups are encrypted with a recovery key. Generate one to enable backups.",
-      "missingTextReadOnly": "Backups are encrypted with a recovery key. Until an administrator generates one, no backups are made.",
-      "generate": "Generate recovery key",
-      "generateError": "The recovery key could not be generated",
-      "unacknowledged": "Recovery key not confirmed",
-      "unacknowledgedText": "A recovery key was generated, but you did not confirm that you stored it. It cannot be shown again. Rotate it to get a new one.",
-      "unacknowledgedTextReadOnly": "A recovery key was generated, but nobody confirmed that it was stored. An administrator needs to rotate it.",
-      "rotate": "Rotate recovery key",
-      "rotateTitle": "Rotate the recovery key?",
-      "rotateText": "A new key encrypts future backups. Existing backups still need the old key, so keep it until they are replaced. The new key is shown once.",
-      "rotateConfirm": "Rotate",
-      "rotateError": "The recovery key could not be rotated"
-    },
-    "backups": {
-      "title": "Backups",
-      "lastSuccessful": "Last successful backup",
-      "never": "Never",
-      "lastAttempt": "Last attempt",
-      "nextRun": "Next scheduled run",
-      "outcome": {
-        "succeeded": "succeeded",
-        "failed": "failed"
-      },
-      "failed": "The last backup failed",
-      "reason": {
-        "inconsistent": "The sidecar and the plugin disagree about the fabric, so no consistent backup can be made.",
-        "sidecar_unavailable": "The Matter sidecar could not be reached.",
-        "sidecar_busy": "The Matter sidecar is busy with another operation (a backup, restore, commissioning, removal or share). Try again shortly.",
-        "insecure_transport": "Backups are refused over a plain HTTP connection to a remote sidecar. Use https or a local connection.",
-        "no_recovery_key": "There is no recovery key yet.",
-        "recovery_key_unreadable": "The stored recovery key cannot be read by this installation.",
-        "recovery_required": "The fabric needs recovery first. No backup is made in this state.",
-        "no_fabric": "There is no fabric to back up.",
-        "sidecar_error": "The Matter sidecar could not produce a snapshot.",
-        "internal": "The backup failed because of an internal error."
-      },
-      "noReason": "No reason was reported.",
-      "now": "Back up now",
-      "error": "The backup failed",
-      "empty": "No backups stored yet.",
-      "stored": "Stored backups",
-      "download": "Download",
-      "downloadError": "The backup could not be downloaded",
-      "retention": "The latest {{count}} backups are kept. Backup files are encrypted and need the recovery key to restore.",
-      "inconsistentMark": "taken during recovery"
-    },
-    "restore": {
-      "open": "Restore from backup",
-      "title": "Restore from backup",
-      "intro": "Validate a backup first. Nothing changes until you confirm.",
-      "source": "Backup source",
-      "fromStored": "Stored backup",
-      "fromUpload": "Upload a file",
-      "file": "Backup file (.attraccess-matter-backup)",
-      "recoveryKey": "Recovery key",
-      "recoveryKeyHint": "The key this backup was encrypted with.",
-      "validate": "Validate",
-      "validationFailed": "The backup cannot be restored",
-      "error": {
-        "empty": "The file is empty. Choose the backup file you downloaded.",
-        "tooLarge": "The file is too large to upload here (at most 7 MB). Restore from a stored backup instead."
-      },
-      "kind": {
-        "plain": "Restore",
-        "rollback": "Roll back to an earlier state",
-        "replacement": "Replaces the current fabric"
-      },
-      "backupCreated": "Backup created",
-      "pluginVersion": "Plugin version",
-      "sidecarVersion": "Sidecar version",
-      "backupFabric": "Backup fabric ID",
-      "currentFabric": "Current fabric ID",
-      "previewHint": "The backup is valid. Restoring replaces the fabric and the plugin's Matter data with the backup.",
-      "previewHintBackup": "A backup of the current state is taken first.",
-      "overwriteTitle": "This overwrites a working fabric",
-      "overwriteText": "The sidecar currently runs a healthy fabric. Restoring replaces it. Devices commissioned after the backup was made will be lost and must be commissioned again.",
-      "typeFabricId": "Type the current fabric ID {{fabricId}} to confirm",
-      "confirm": "Restore now",
-      "running": "Restoring. Do not close this page.",
-      "successTitle": "Restore completed",
-      "successText": "The fabric and the plugin data were restored and verified.",
-      "failedTitle": "The restore failed",
-      "fromStoredHint": "One of the backups this installation keeps.",
-      "fromUploadHint": "A backup file you downloaded, for example after reinstalling.",
-      "retryTitle": "Validate the backup again",
-      "rollbackFailedTitle": "The restore failed and could not be rolled back",
-      "inconsistentTitle": "This backup was taken during recovery",
-      "inconsistentText": "When it was taken, the plugin's data and the sidecar's fabric did not match. Restoring it brings that mismatch back, and you will have to settle the recovery again afterwards."
-    },
-    "recovery": {
-      "title": "Recovery",
-      "blocked": "Fabric changes are blocked",
-      "blockedText": "Until you choose how to recover, creating a fabric and other fabric changes are blocked. Nothing is changed automatically.",
-      "restoreTitle": "Restore from a backup",
-      "restoreText": "Bring back the fabric and data from a stored or uploaded backup.",
-      "restoreAction": "Restore from backup",
-      "acceptTitle": "Use the sidecar's current fabric",
-      "acceptText": "Treat the fabric the sidecar runs now as the correct one.",
-      "acceptUnavailable": "Only available while the sidecar runs a healthy fabric.",
-      "acceptAction": "Accept sidecar's fabric",
-      "acceptConfirmTitle": "Accept the sidecar's fabric?",
-      "acceptConfirmText": "Attraccess will treat the sidecar's current fabric as authoritative and forget what it recorded before. Devices tied to the old fabric are no longer controllable.",
-      "acceptConfirm": "Accept",
-      "newTitle": "Start a new fabric",
-      "newText": "Create a new, empty fabric.",
-      "newUnavailable": "Only available while the sidecar has no fabric.",
-      "newAction": "Start new fabric",
-      "newConfirmTitle": "Start a new fabric?",
-      "newConfirmText": "Every device commissioned before must be factory-reset and commissioned again, because it belongs to the old fabric. This cannot be undone.",
-      "newConfirm": "Start new fabric",
-      "error": "The recovery action failed"
-    }
-  },
   "error": {
-    "busy": "The Matter sidecar is busy with another operation (a backup, restore, commissioning, removal or share). Try again shortly.",
+    "busy": "The Matter sidecar is busy with another operation (fabric setup, commissioning, removal or sharing). Try again shortly.",
     "sidecar_unavailable": "The sidecar cannot be reached. Try again when it is connected.",
     "sidecar_error": "The Matter sidecar refused the request.",
-    "recovery_required": "The fabric needs recovery first. Restore a backup, accept the sidecar's fabric or start a new fabric.",
     "http": "The request failed (HTTP {{status}}).",
     "network": "The server could not be reached. Check the connection and try again.",
     "not_found": "This no longer exists. Reload the page.",
     "invalid_code": "The setup code is not valid. Check it and enter it again.",
     "fabric_absent": "The Matter sidecar has no fabric yet. Set up Matter first.",
-    "fabric_mismatch": "The device does not belong to the sidecar's current fabric. Nothing was changed.",
-    "node_not_on_sidecar": "The Matter sidecar does not know this device. Nothing was changed. Run a reconciliation on the Devices tab.",
-    "not_shareable": "Only a claimed device in the fabric can be shared.",
-    "not_removable": "This device cannot be removed from the fabric in its current state. Reload the page.",
     "not_succeeded": "Only a device that was added can be named.",
     "already_finished": "This device was already named. Open it to change its names.",
-    "node_removed": "The device was removed in the meantime.",
     "insecure_transport": "The connection to the Matter sidecar is plain HTTP to another machine. Setup and sharing codes are secrets, so this needs https or a sidecar on this machine.",
     "device_unreachable": "The device could not be reached. Nothing was changed.",
     "timeout": "The device did not answer in time.",
-    "registry_failed": "The device left the fabric, but its Attraccess record could not be updated. A reconciliation runs now; check the device again in a moment.",
     "attestation_override_disabled": "The Matter sidecar does not allow the attestation override. An operator enables it on a development install only.",
-    "unsupported_capability": "This Matter sidecar release cannot do this yet. Update the sidecar."
+    "unsupported_capability": "This Matter sidecar release cannot do this yet. Update the sidecar.",
+    "fabric_exists": "The sidecar already has a fabric.",
+    "storage_unavailable": "Matter is paused: the sidecar has no storage attached.",
+    "label_not_writable": "This part of the device has no name that can be written.",
+    "label_rejected": "The device refused this name. It may be too long or contain characters the device does not accept."
   },
   "tabs": {
     "label": "Matter sections",
@@ -408,7 +190,7 @@
         "text": "Attraccess shows each commissioning step and tells you what to do if one fails."
       },
       "finish": {
-        "text": "Give the new device a name and a location. It is already claimed by you and can be used in flows."
+        "text": "Give the new device a name, saved on the device itself."
       }
     },
     "flow": {
@@ -492,13 +274,6 @@
     "failure": {
       "again": "Start again",
       "openDevices": "Open Devices",
-      "openAction": {
-        "open": "Open the device",
-        "repair": "Open the device to repair it",
-        "restore": "Open the device to restore it",
-        "reconcile": "Open Devices",
-        "claim": "Open the device to claim it"
-      },
       "unknown": {
         "title": "Commissioning failed",
         "text": "The device was not added. Start again with the code."
@@ -520,15 +295,6 @@
         "text": "The device certificate is not trusted, so it was not added. Nothing was changed on the device.",
         "findings": "Findings: {{findings}}"
       },
-      "already_commissioned": {
-        "title": "This device is already in the Attraccess fabric",
-        "text": "No new record was created.",
-        "open": "It is already known here. Open it.",
-        "repair": "It is known but detached. Open it and repair it.",
-        "restore": "It is known but archived. Open it and restore it.",
-        "reconcile": "Run a reconciliation on the Devices tab to find it, or factory-reset the device and add it again.",
-        "claim": "It is known here but not claimed yet. Open it and claim it."
-      },
       "fabric_full": {
         "title": "The device has no room for another administrator",
         "text": "The device cannot join another fabric. Remove it from one of its other controllers, or factory-reset it, and start again."
@@ -539,7 +305,7 @@
       },
       "timeout": {
         "title": "Commissioning took too long",
-        "text": "The device did not finish in time. Nothing was left half-registered. Start again."
+        "text": "The device did not finish in time. Check Devices, and start again if it is not listed there."
       },
       "cancelled": {
         "title": "Commissioning was cancelled",
@@ -547,19 +313,16 @@
       },
       "interrupted": {
         "title": "Commissioning was interrupted",
-        "text": "The Matter sidecar or the plugin restarted, or the connection dropped. A session is never resumed. If the device had already joined, check Devices: it appears there as an unclaimed device. Otherwise start again with the code."
+        "text": "The Matter sidecar or the plugin restarted, or the connection dropped. A session is never resumed. If the device had already joined, it appears in Devices. Otherwise start again with the code."
       },
       "internal": {
         "title": "Commissioning failed",
         "text": "An unexpected error stopped commissioning. Start again."
       },
-      "needs_reconciliation": {
-        "title": "The device joined but is not registered yet",
-        "text": "The device is in the fabric, but Attraccess could not record it. Open Devices: after the next reconciliation it appears as an unclaimed device."
-      },
-      "registry_failed": {
-        "title": "The device joined but could not be recorded",
-        "text": "The device is in the fabric, but Attraccess could not store it. Open Devices: after the next reconciliation it appears as an unclaimed device."
+      "openDevice": "Open the device",
+      "already_commissioned": {
+        "title": "This device is already in the Attraccess fabric",
+        "text": "It was not added a second time. Open it in Devices."
       }
     },
     "override": {
@@ -573,20 +336,21 @@
     },
     "finish": {
       "addedTitle": "The device was added",
-      "addedText": "It is in the Attraccess fabric and already claimed by you.",
+      "addedText": "It is in the Attraccess fabric.",
       "overridden": "Attestation was overridden: the device is shown as not verified.",
       "title": "Name the device",
       "name": "Device name",
-      "location": "Location",
       "endpoints": "Name the parts (optional)",
-      "endpointsHint": "A part without a name keeps its type label.",
+      "endpointsHint": "Names are saved on the device. A part without a name keeps its type label.",
       "save": "Save and finish",
       "skip": "Skip naming",
       "openDevice": "Open the device",
       "failed": "The names could not be saved",
       "doneTitle": "All set",
       "doneText": "The device appears in Devices.",
-      "another": "Add another device"
+      "another": "Add another device",
+      "done": "Finish",
+      "notNameable": "This device does not let its name be changed."
     }
   },
   "updates": {
@@ -601,149 +365,29 @@
     "software": "Software",
     "hardware": "Hardware {{version}}",
     "endpoints": "Parts",
-    "lastSeen": "Last seen",
     "details": "Details",
     "detailsFor": "Details: {{name}}",
     "actionFor": "{{action}}: {{name}}",
     "back": "All devices",
-    "empty": "No devices match this filter.",
-    "noDevices": "No Matter devices yet. Devices appear here once they are commissioned and the sidecar reports them.",
+    "noDevices": "No Matter devices in the fabric. Devices appear here once they are commissioned.",
     "loadError": "The devices could not be loaded.",
     "detailError": "The device could not be loaded.",
     "retry": "Try again",
-    "refreshError": "The device could not be refreshed.",
-    "actionFailed": "The action failed",
-    "lifecycle": {
-      "unclaimed": "Unclaimed",
-      "claimed": "Claimed",
-      "detached": "Detached",
-      "archived": "Archived",
-      "removed": "Removed"
-    },
     "reachability": {
       "reachable": "Reachable",
       "unreachable": "Unreachable",
       "unknown": "Reachability unknown"
     },
-    "callout": {
-      "unclaimed": {
-        "title": "Unclaimed device",
-        "text": "This device is in the fabric but nobody has taken responsibility for it. It cannot be used in flows until an administrator claims it. Claim it, or archive or remove it if it does not belong here."
-      },
-      "detached": {
-        "title": "Detached device",
-        "text": "This device is no longer connected to its record. It cannot be used until you repair or relink it.",
-        "reason": {
-          "absent_from_sidecar": "The sidecar no longer lists it.",
-          "fabric_mismatch": "The fabric of the sidecar changed.",
-          "fabric_absent": "Its fabric is not known to the sidecar."
-        }
-      }
-    },
-    "flowUsage": {
-      "none": "Not used in any flow."
-    },
     "bridge": {
       "behind": "Behind bridge {{bridge}}",
       "reportedAs": "Bridged device: {{name}}"
     },
-    "claim": {
-      "title": "Claim device",
-      "name": "Name (optional)",
-      "nameHint": "At most 100 characters. You can change it later."
-    },
     "validation": {
-      "nameLength": "At most 100 characters.",
-      "length": "At most {{max}} characters."
-    },
-    "relink": {
-      "title": "Relink device",
-      "text": "Choose the unclaimed device that replaced this one. The detached record takes over its identity and state and keeps its name and its use in flows.",
-      "none": "There is no unclaimed device to relink to.",
-      "source": "Unclaimed device",
-      "next": "Continue",
-      "back": "Back",
-      "confirm": "Relink anyway",
-      "mismatchTitle": "The devices do not match",
-      "mismatchText": "These details differ between the two devices: {{fields}}. Relinking anyway transfers this record to a different device. Only continue if you are sure.",
-      "field": {
-        "vendorId": "vendor",
-        "productId": "product",
-        "serialNumber": "serial number"
-      }
-    },
-    "actions": {
-      "claim": "Claim",
-      "repair": "Repair",
-      "relink": "Relink",
-      "archive": "Archive",
-      "restore": "Restore",
-      "forceRemove": "Force remove"
-    },
-    "confirm": {
-      "repair": {
-        "title": "Repair {{name}}?",
-        "text": "The device is read from the sidecar again. If the sidecar still lists it, the record is reconnected."
-      },
-      "archive": {
-        "title": "Archive {{name}}?",
-        "text": "An archived device is hidden from the list and cannot be used. You can restore it later."
-      },
-      "restore": {
-        "title": "Restore {{name}}?",
-        "text": "The device returns as detached. The next reconciliation reconnects it if the sidecar still lists it."
-      },
-      "forceRemove": {
-        "title": "Force remove {{name}}?",
-        "text": "This removes the device from Attraccess only. It does not factory-reset the device and does not remove it from the Matter fabric. If the sidecar still lists it, it comes back as a new unclaimed device."
-      }
-    },
-    "filter": {
-      "label": "Show",
-      "active": "All active",
-      "all": "All",
-      "unclaimed": "Unclaimed",
-      "claimed": "Claimed",
-      "detached": "Detached",
-      "archived": "Archived",
-      "removed": "Removed",
-      "includeInactive": "Include archived and removed"
-    },
-    "reconciliation": {
-      "title": "Reconciliation",
-      "loadError": "The reconciliation status could not be loaded.",
-      "runError": "Reconciliation failed",
-      "lastRun": "Last run",
-      "never": "No reconciliation yet",
-      "run": "Run reconciliation now",
-      "nodesListed": {
-        "one": "{{count}} device listed",
-        "many": "{{count}} devices listed"
-      },
-      "changes": {
-        "one": "{{count}} change",
-        "many": "{{count}} changes"
-      },
-      "result": {
-        "applied": "Applied",
-        "skipped_unavailable": "Skipped: sidecar unavailable",
-        "skipped_non_authoritative": "Skipped: inventory incomplete",
-        "failed": "Failed"
-      }
+      "length": "Too long: {{count}} of {{max}} bytes. Umlauts and other non-ASCII letters count as two bytes or more."
     },
     "stale": {
       "title": "Live updates are unavailable",
       "text": "What you see may be out of date. The page refreshes itself regularly until live updates work again."
-    },
-    "metadata": {
-      "title": "Name and location",
-      "displayName": "Name",
-      "description": "Description",
-      "location": "Location",
-      "maxLength": "At most {{max}} characters.",
-      "save": "Save",
-      "claimFirst": "Claim the device to name it.",
-      "resolveFirst": "Repair or relink the device to edit it."
     },
     "endpoint": {
       "title": "Parts of this device"
@@ -755,8 +399,7 @@
       "serial": "Serial number",
       "software": "Software version",
       "hardware": "Hardware version",
-      "attestation": "Attestation",
-      "firstSeen": "First seen"
+      "attestation": "Attestation"
     },
     "attestation": {
       "verified": "Verified",
@@ -843,56 +486,25 @@
             "false": "Unreachable"
           }
         }
-      },
-      "changedWhileUnobserved": "Changed while not observed"
+      }
     },
     "diagnostics": {
       "title": "Diagnostics",
       "text": "Raw device types, cluster, attribute and command IDs, clusters without a standard profile and where each capability value came from, for support. You do not need them to use a device.",
       "provenance": "Endpoint {{number}}: capability values and their source"
     },
-    "removed": {
-      "removed_from_fabric": {
-        "title": "Removed from the Attraccess fabric",
-        "text": "The device left the Attraccess fabric. Its history is kept. Other controllers are not affected. The device was not factory-reset."
-      },
-      "forced_from_fabric": {
-        "title": "Forgotten by Attraccess",
-        "text": "Attraccess forgot this device without contacting it. The device may still hold Attraccess credentials: factory-reset it or remove it from its other controller. Its history is kept."
-      },
-      "force_removed": {
-        "title": "Removed from Attraccess only",
-        "text": "This record was removed from Attraccess without contacting the device. The device is still in the Matter fabric: if the sidecar still lists it, it comes back as a new unclaimed device. Its history is kept."
-      },
-      "merged": {
-        "title": "Merged into another device",
-        "text": "This record was relinked into a detached device, which now carries its identity and parts. Its history is kept."
-      },
-      "replaced": {
-        "title": "Replaced",
-        "text": "This record was replaced by a newer record of the same device. Its history is kept."
-      },
-      "generic": {
-        "title": "Removed",
-        "text": "This device is no longer used in Attraccess. Its history is kept."
-      }
-    },
     "remove": {
       "action": "Remove from fabric",
       "confirmTitle": "Remove {{name}} from the Attraccess fabric?",
-      "confirmText": "Attraccess asks the device to leave the Attraccess fabric and then forgets it. Other controllers keep the device. This is not a factory reset. History is kept.",
+      "confirmText": "Attraccess asks the device to leave the Attraccess fabric. It then disappears from the device list. Other controllers keep the device. This is not a factory reset. Its history stays in the audit log.",
       "force": "Force remove from fabric",
       "forceTitle": "Force remove {{name}} from the fabric?",
-      "forceText": "Attraccess forgets the device without contacting it. The device may still hold Attraccess credentials. Factory-reset it, or remove it from its other controller, so it does not stay a member of the Attraccess fabric. History is kept.",
+      "forceText": "Attraccess forgets the device without contacting it. The device may still hold Attraccess credentials. Factory-reset it, or remove it from its other controller, so it does not stay a member of the Attraccess fabric. Its history stays in the audit log.",
       "failed": "The device could not be removed",
       "unreachableTitle": "The device could not be reached",
       "unreachableText": "Nothing was changed. If the device is gone or broken, you can force remove it.",
       "timeoutTitle": "The device did not confirm the removal in time",
-      "timeoutText": "The outcome is uncertain: the device may still leave the fabric. A reconciliation runs now. Check this page again before you force remove the device.",
-      "detachedHint": "The Matter sidecar does not know this detached device. Repair or relink it first; then it can be removed from the fabric.",
-      "error": {
-        "node_not_on_sidecar": "The Matter sidecar does not know this device, so it cannot be removed from the fabric. Nothing was changed. Run a reconciliation, or use “Force remove” among the device actions to remove only its record from Attraccess."
-      }
+      "timeoutText": "The outcome is uncertain: the device may still leave the fabric. Check the device list again before you force remove the device."
     },
     "share": {
       "title": "Share with another controller",
@@ -925,7 +537,6 @@
         "stale": "Stale",
         "unreachable": "Unreachable",
         "faulted": "Faulted",
-        "detached": "Detached",
         "unknown": "Health unknown"
       },
       "explanation": {
@@ -934,13 +545,11 @@
         "stale": "The device is connected but has not reported within its expected interval.",
         "unreachable": "The sidecar lost the device. Commands cannot reach it.",
         "faulted": "The device reports a fault that needs attention.",
-        "detached": "The sidecar no longer lists this device.",
         "unknown": "Nothing is known yet: the sidecar is not connected or has not reported the device."
       },
       "since": "Since",
       "lastContact": "Last sign of life",
       "reportInterval": "Report interval",
-      "silenceWindow": "Silence allowed",
       "seconds": "{{count}} s",
       "icd": "Power saving",
       "icdMode": {
@@ -949,14 +558,11 @@
         "unknown": "Intermittent"
       },
       "idle": "idle {{count}} s",
-      "lastRecovered": "Last recovered",
       "faultTitle": "Device fault",
       "fault": {
         "lock_jammed": "The lock is jammed.",
         "door_jammed": "The door is jammed."
       },
-      "recoveringTitle": "Events may have been missed",
-      "recoveringText": "Nothing observed the device for a while. Attraccess reads its event log when it is reachable again; missed events then appear in the history.",
       "reason": "Reason",
       "reasons": {
         "subscription_established": "Subscription established",
@@ -1012,18 +618,6 @@
         "access_control_changed": "Access control changed",
         "node_left": "The device left a fabric"
       },
-      "trigger": {
-        "connect": "a connection",
-        "sidecar_restart": "a sidecar restart",
-        "missed_sequence": "missed events",
-        "subscription_reestablished": "a restored subscription",
-        "node_restarted": "a device restart",
-        "administrators_changed": "an administrator change",
-        "fabric_mismatch": "a fabric mismatch",
-        "commissioned": "commissioning",
-        "manual": "a manual run",
-        "recovery": "recovery"
-      },
       "action": {
         "lock_operated": "{{operation}}",
         "lock_operation_failed": "Lock operation failed: {{operation}} ({{error}})",
@@ -1037,8 +631,13 @@
         "node_health_changed": "The device {{transition}}",
         "ota_update": "Firmware update",
         "node_commissioned": "Added to Attraccess",
-        "node_removed_from_fabric": "Removed from Attraccess",
-        "node_force_removed_from_fabric": "Removed from Attraccess (forced)"
+        "node_removed_from_fabric": "Removed from the fabric",
+        "node_force_removed_from_fabric": "Removed from the fabric (forced)",
+        "node_removal_failed": "{{mode}} failed: {{reason}}",
+        "node_label_changed": "Renamed from {{from}} to {{to}}",
+        "node_shared": "Sharing window opened",
+        "node_share_revoked": "Sharing window closed",
+        "node_share_expired": "Sharing window expired"
       },
       "alarm": {
         "0": "Lock jammed",
@@ -1071,7 +670,24 @@
         "lateMatches": "a later report showed the requested value",
         "lateDiffers": "a later report showed another value"
       },
-      "loading": "Loading history"
+      "loading": "Loading history",
+      "nodeLabel": {
+        "named": "Named {{name}}",
+        "cleared": "Name cleared",
+        "part": "{{text}} (part {{endpointId}})"
+      },
+      "removalMode": {
+        "normal": "Removal",
+        "force": "Forced removal"
+      },
+      "removalReason": {
+        "device_unreachable": "device not reachable",
+        "timeout": "no answer in time",
+        "busy": "sidecar busy",
+        "not_found": "device not in the fabric",
+        "sidecar_unavailable": "sidecar not reachable",
+        "internal": "internal error"
+      }
     },
     "capabilities": {
       "support": {
@@ -1147,7 +763,6 @@
       "unavailable": {
         "feature_missing": "This device does not support the command.",
         "not_accepted": "The device does not accept this command.",
-        "not_claimed": "Claim the device first.",
         "unreachable": "Not available while the device is not reachable."
       },
       "refusal": {
@@ -1157,7 +772,6 @@
         "unknown_endpoint": "This part no longer exists.",
         "unknown_command": "This part has no such command.",
         "invalid_arguments": "The value is not valid for this command.",
-        "not_claimed": "The device is not claimed.",
         "unsupported_feature": "This device does not support the command.",
         "device_unreachable": "Not sent: the device is not reachable.",
         "device_stale": "Not sent: the device has not reported for longer than expected.",
@@ -1175,6 +789,30 @@
         "timeout": "The device did not answer in time.",
         "unknown_endpoint": "This part no longer exists.",
         "unknown_device": "This device no longer exists."
+      }
+    },
+    "nodeId": "Node ID",
+    "liveError": {
+      "sidecar_unavailable": "The Matter sidecar cannot be reached, so no devices can be shown.",
+      "storage_unavailable": "Matter is paused because the sidecar has no storage attached, so no devices can be shown.",
+      "fabric_absent": "There is no Matter fabric yet. Set up Matter first.",
+      "timeout": "The Matter sidecar did not answer in time.",
+      "not_found": "This is no longer in the fabric."
+    },
+    "notInFabric": {
+      "title": "This device is not in the fabric",
+      "text": "It was removed, or it never joined this fabric. Its history from the audit log is shown below."
+    },
+    "label": {
+      "device": "Device name",
+      "part": "Part name",
+      "save": "Save name",
+      "byteCount": "{{count}} of {{max}} bytes used. Umlauts and other non-ASCII letters count as two bytes or more.",
+      "error": {
+        "label_not_writable": "This part of the device has no name that can be written.",
+        "label_rejected": "The device refused this name. It may be too long or contain characters the device does not accept.",
+        "device_unreachable": "The device could not be reached, so the name was not changed.",
+        "timeout": "The device did not answer in time. Check its name before trying again."
       }
     }
   },
@@ -1239,62 +877,20 @@
         "commands": "Commands",
         "subscriptions": "Subscriptions",
         "thread": "Thread",
-        "ota": "Updates (OTA)",
-        "backup": "Backup"
+        "ota": "Updates (OTA)"
       }
     },
     "fabric": {
       "title": "Fabric",
       "ok": "Fabric ready",
-      "recovery": "Recovery needed",
       "unreachable": "Sidecar unreachable",
       "uninitialized": "No fabric yet",
       "unknown": "Unknown",
       "text": {
-        "ok": "The sidecar has the fabric the plugin recorded.",
-        "recovery": "The plugin and the sidecar disagree about the fabric. Choose how to recover in Infrastructure.",
+        "ok": "The sidecar has a fabric.",
         "unreachable": "The fabric cannot be checked while the sidecar is unreachable.",
         "uninitialized": "The sidecar has no fabric yet. Set up Matter first.",
         "unknown": "The fabric status is not known."
-      }
-    },
-    "backup": {
-      "title": "Backup",
-      "ok": "Backed up",
-      "never": "No backup yet",
-      "failed": "Last backup failed",
-      "overdue": "Backup overdue",
-      "noFabric": "No fabric",
-      "unknown": "Unknown",
-      "last": "Last backup",
-      "noneYet": "none yet",
-      "age": {
-        "one": "{{count}} day ago",
-        "many": "{{count}} days ago"
-      },
-      "today": "today",
-      "next": "Next scheduled"
-    },
-    "reconciliation": {
-      "title": "Reconciliation and events",
-      "noEvents": "No device events applied or ignored since the plugin started.",
-      "events": {
-        "applied": "applied",
-        "outOfOrder": "out of order",
-        "unknownEndpoint": "unknown part",
-        "inactiveNode": "inactive device",
-        "unmappedCluster": "unmapped",
-        "unknownCommand": "unknown command",
-        "futureTimestamp": "future timestamp",
-        "oversizedValue": "oversized",
-        "dropped": "dropped"
-      },
-      "trigger": "Started after {{trigger}}",
-      "recovery": {
-        "snapshotValues": "values from the snapshot",
-        "eventsRecovered": "events recovered",
-        "gaps": "gaps",
-        "pending": "devices to read again"
       }
     },
     "thread": {
@@ -1303,46 +899,32 @@
     },
     "devices": {
       "title": "Device health",
-      "none": "No active devices.",
-      "subscriptions": "Subscriptions: {{active}} active · {{inactive}} not active"
+      "subscriptions": "Subscriptions: {{active}} active · {{inactive}} not active",
+      "none": "No devices in the fabric."
+    },
+    "storage": {
+      "title": "Storage"
     }
   },
   "fabricSetup": {
     "open": "Set up Matter",
     "askAdmin": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must set up Matter before devices can be added.",
-    "askAdminRecovery": "An administrator with the permission “Manage Matter devices” (matter.devices.manage) must recover the fabric on the Infrastructure tab.",
-    "openRecovery": "Open recovery",
     "banner": {
       "title": "Set up Matter first",
       "text": "Matter has no fabric yet, so no devices can be added."
     },
-    "recovery": {
-      "title": "Matter needs recovery",
-      "text": "The Matter fabric does not match this installation. Devices cannot be added until it is recovered."
-    },
-    "dialog": {
-      "title": "Set up Matter",
-      "explain": "Every device you add joins the fabric. It is created once, protected by a recovery key and backed up automatically.",
-      "explainBackup": "Reinstalled Attraccess and have a backup? Restore it instead: with a new fabric, every device would need a factory reset.",
-      "loading": "Loading the fabric status…",
-      "new": "Set up new",
-      "newText": "Create a new fabric, its recovery key and the first backup.",
-      "newBlocked": "Not available: the sidecar is not ready for a new fabric.",
-      "restore": "Restore from backup",
-      "restoreText": "Bring back the fabric of an earlier installation, with all its devices.",
-      "confirmTitle": "Create a new fabric?",
-      "confirmText": "Attraccess creates the fabric on the sidecar, a recovery key and the first backup. Right after this step you will see the recovery key once: save it somewhere safe.",
-      "create": "Create",
-      "back": "Back",
-      "cancel": "Cancel"
-    },
     "gate": {
       "loading": "Checking the fabric…",
       "noFabricText": "Devices you add join Attraccess's Matter fabric. There is no fabric yet, so devices cannot be added until Matter is set up.",
-      "recoveryText": "The fabric does not match this installation, so devices cannot be added until it is recovered.",
       "notReadyTitle": "Devices cannot be added yet",
       "notConnectedText": "Whether Matter is set up cannot be checked until the sidecar is connected.",
       "unreachableText": "The fabric cannot be checked right now. Try again in a moment."
+    },
+    "dialog": {
+      "title": "Set up Matter",
+      "explain": "Every device you add joins the fabric. It is created once.",
+      "create": "Create fabric",
+      "cancel": "Cancel"
     }
   },
   "profiles": {
@@ -1478,7 +1060,6 @@
       "stale": "Stale",
       "unreachable": "Unreachable",
       "faulted": "Faulted",
-      "detached": "Detached",
       "unknown": "Unknown",
       "good": "Good",
       "uncertain": "Uncertain",
@@ -1520,10 +1101,8 @@
   },
   "help": {
     "field": {
-      "name": "What people at your space call this device, for example \"Laser cutter plug\". It appears in the device list, on the device page and when you pick the device in flows.",
-      "location": "Where the device is, so people can find it, for example \"Workshop, left wall\". Shown on the device page and in the device list.",
-      "description": "Anything else people should know about the device, for example what it powers or who to ask about it. Shown on the device page.",
-      "partName": "Name for this part, for example \"Left socket\". Shown on the device page and in flows."
+      "name": "The name the device itself carries, for example \"Laser cutter plug\". Every controller of the device sees it, and so does the device list here.",
+      "partName": "The name this part carries on the device, for example \"Left socket\". Shown on the device page."
     }
   },
   "deviceType": {
@@ -1589,19 +1168,13 @@
       "name": "Fabric",
       "question": "What is a fabric?",
       "short": "The fabric is the secure Matter network of your Attraccess installation: the devices that trust it and its keys.",
-      "more": "Each Matter app has its own fabric. One device can belong to several fabrics at once, for example yours and Apple Home's. The fabric's keys live in the sidecar. Without a backup of them, a lost sidecar means adding every device again."
+      "more": "Each Matter app has its own fabric. One device can belong to several fabrics at once, for example yours and Apple Home's. The fabric's keys are kept in the Attraccess database. Without them, every device has to be added again."
     },
     "sidecar": {
       "name": "Sidecar",
       "question": "What is the sidecar?",
       "short": "The sidecar is a small separate service that talks Matter to the devices on behalf of Attraccess.",
-      "more": "Attraccess does not speak Matter itself. It connects to the Matter sidecar over a URL and a token. The sidecar must be on the same network as the devices, and it keeps the fabric's keys."
-    },
-    "recoveryKey": {
-      "name": "Recovery key",
-      "question": "What is a recovery key?",
-      "short": "The recovery key encrypts the fabric backups. You need it to restore one.",
-      "more": "A backup holds the fabric's keys, so it is encrypted. To restore a backup, for example on a new server, you need the recovery key it was made with. Attraccess shows the key only once. Without it, the backups cannot be used."
+      "more": "Attraccess does not speak Matter itself. It connects to the Matter sidecar over a URL and a token. The sidecar must be on the same network as the devices. It keeps nothing itself: it runs on the storage Attraccess gives it."
     },
     "endpoint": {
       "name": "Parts (endpoints)",
@@ -1609,23 +1182,60 @@
       "short": "One device can have several parts that work on their own. Attraccess can switch or read each part separately, for example the two sockets of a power strip.",
       "more": "In Matter a part is called an endpoint, and each has a number. Some parts only serve the device itself, for example its settings, power supply or software updates. These parts need no name."
     },
-    "reconciliation": {
-      "name": "Reconciliation",
-      "question": "What is reconciliation?",
-      "short": "Reconciliation compares the devices Attraccess knows with the devices the sidecar has, and brings the list up to date.",
-      "more": "It runs on its own from time to time. It adds devices the sidecar has but Attraccess does not know yet (as unclaimed), and marks devices that are gone as detached. It never deletes a device."
-    },
-    "claiming": {
-      "name": "Claimed and unclaimed",
-      "question": "What do claimed and unclaimed mean?",
-      "short": "Claimed devices are used by your installation and can be used in flows. Unclaimed devices are in the fabric but not in use yet.",
-      "more": "A device you add here is claimed right away. A device that turns up in the fabric some other way, for example after a restore or a reconciliation, starts unclaimed. Claim it to name it and use it."
-    },
     "sharing": {
       "name": "Sharing",
       "question": "What does sharing do?",
       "short": "Opens a pairing window so Apple Home, Google Home, Home Assistant or another controller can add this device as well. Attraccess keeps its own access.",
       "more": "Sharing makes a sharing code (the manual pairing code shown while the window is open) that is valid for a few minutes. Enter it in the other app. The device then belongs to both fabrics, and each app controls it on its own."
+    }
+  },
+  "fabric": {
+    "title": "Fabric",
+    "statusTitle": "Fabric and storage",
+    "loading": "Loading the fabric status",
+    "loadError": "The fabric status could not be loaded.",
+    "createError": "The fabric could not be created",
+    "state": {
+      "initialized": "Initialized",
+      "uninitialized": "No fabric yet",
+      "unknown": "Fabric unknown"
+    },
+    "unreachableText": "The fabric is unknown until the plugin is connected to the sidecar.",
+    "fabricId": "Fabric ID",
+    "fingerprint": "Root certificate fingerprint",
+    "fingerprintShowFull": "Show full fingerprint",
+    "fingerprintShowShort": "Shorten fingerprint",
+    "backupHint": "The fabric is stored in the Attraccess database. Back up the Attraccess database to keep it.",
+    "uninstall": {
+      "title": "Uninstalling the Matter plugin can delete the fabric",
+      "text": "Removing a plugin that was uploaded as a ZIP or placed in the plugins folder deletes the fabric: every device then needs a factory reset before it can be added again, and this cannot be undone. A plugin installed from the marketplace or npm keeps its data.",
+      "keeps": "Disabling or upgrading the plugin keeps the fabric."
+    },
+    "storage": {
+      "attached": {
+        "label": "Storage attached",
+        "text": "The sidecar runs Matter on the storage of this Attraccess installation."
+      },
+      "attaching": {
+        "label": "Attaching storage",
+        "text": "Matter is paused while Attraccess attaches its storage to the sidecar."
+      },
+      "detached": {
+        "label": "Storage detached",
+        "text": "Matter is paused: the sidecar has no storage attached. Attraccess attaches it again once the sidecar is connected."
+      },
+      "owned_elsewhere": {
+        "label": "Held by another instance",
+        "text": "Another Attraccess instance holds the storage of this sidecar. Use one sidecar per Attraccess installation."
+      },
+      "insecure_transport": {
+        "label": "Insecure connection",
+        "text": "Matter needs TLS or a sidecar on this machine (loopback): the fabric secrets are never sent over plain HTTP to another machine."
+      },
+      "failed": {
+        "label": "Storage failed",
+        "text": "Matter could not start from the storage. Check the logs of the sidecar and of Attraccess."
+      }
     }
   }
 }

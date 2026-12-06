@@ -7,6 +7,7 @@ import type { ClientNode, Endpoint } from '@matter/main';
 import { NodeConnectionState } from '@matter/main/node';
 import { Read } from '@matter/main/protocol';
 import { ApiError } from '../api-error';
+import { deviceFactsOf } from '../inventory/facts';
 import { isStepTimeout, withTimeout } from '../nodes/peers';
 import { toJsonValue } from './normalize';
 import { isProfileAttribute } from './profile';
@@ -89,6 +90,7 @@ export async function readAttributes(
     }
   }
   const observedAt = new Date().toISOString();
-  for (const entry of values) publish({ fabricId, nodeId, endpointId, ...entry, observedAt, source: 'read' });
+  const device = deviceFactsOf(peer, endpointId);
+  for (const entry of values) publish({ fabricId, nodeId, endpointId, ...entry, observedAt, source: 'read', device });
   return { fabricId, nodeId, endpointId, observedAt, values };
 }

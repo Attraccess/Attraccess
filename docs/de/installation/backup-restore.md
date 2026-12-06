@@ -159,9 +159,9 @@ Das Coolify-Backup umfasst nur die Datenbank. Sichern Sie das Storage-Volume (`/
 
 Alternativ betreiben Sie denselben restic-Sidecar als zusätzlichen Dienst in Ihrem Coolify-Stack. Ein fertiges Image davon wird nicht veröffentlicht: Bauen Sie es aus dem Repository (`docker build -t attraccess-backup docker/backup` oder ein `build:`-Eintrag, der wie beim Dienst `backup` in `docker-compose.balena.yml` auf `docker/backup` zeigt), setzen Sie die oben genannten `BACKUP_*`-Variablen und `DATABASE_URL` und binden Sie die Volumes, die enthalten sein sollen, unterhalb von `/external-storage` ein. Andernfalls bleiben Sie bei den eigenen PostgreSQL-Backups von Coolify plus einer Sicherung des Storage-Volumes.
 
-## Speicher des Matter-Sidecars
+## Matter
 
-Ist das Matter-Plugin installiert, liegt die Matter-Fabric im **eigenen Speicher-Volume des Sidecars** (`MATTER_SIDECAR_STORAGE_DIR`), das **nicht** zum Attraccess-Volume gehört. Sichern Sie sie über die verschlüsselten Backups des Matter-Plugins und bewahren Sie den Wiederherstellungsschlüssel außerhalb des Servers auf. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+Ist das Matter-Plugin installiert, liegt die Matter-Fabric in der PostgreSQL-Datenbank. Die Datenbanksicherung deckt Matter also ab. Der Matter-Sidecar speichert nichts auf der Festplatte. Die Werte sind mit `AUTH_SESSION_SECRET` verschlüsselt: Ohne denselben Schlüssel lässt sich die Fabric nicht wiederherstellen. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
 
 ## Tipps
 

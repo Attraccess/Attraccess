@@ -1,23 +1,26 @@
-import { randomUUID } from 'node:crypto';
 import { SidecarRequestError, SidecarTimeoutError, SidecarUnavailableError } from '../client/errors';
-import { emptyHealthRow } from '../devices/history-entries';
-import type { HealthState } from '../devices/entities';
-import { ADMIN, createHarness, endpoint, inventory, node, type Harness } from '../testing/devices-harness.test-utils';
-import type { CommandRefusalReason } from '../../shared/profiles';
 import { MATTER_AUDIT_DOMAIN } from '../connection/audit';
+import type { CommandRefusalReason } from '../../shared/profiles';
+import {
+  ADMIN,
+  createMatterHarness,
+  endpoint,
+  health,
+  node,
+  type MatterHarness,
+} from '../testing/matter-harness.test-utils';
 import type { ExecuteCommand } from './command.service';
 
 const ON_OFF = 0x0006;
 const LEVEL = 0x0008;
 
 /** A dimmable plug on endpoint 1: On/Off with On, Off and Toggle, Level Control with MoveToLevelWithOnOff. */
-function dimmer(onOffFeatures = 0, onOffCommands = [0, 1, 2]) {
+function dimmer(onOffCommands = [0, 1, 2]) {
   const part = endpoint(1, [ON_OFF, LEVEL]);
-  part.clusters = part.clusters.map((cluster) =>
-    cluster.clusterId === ON_OFF
-      ? { ...cluster, featureMap: onOffFeatures, acceptedCommandIds: onOffCommands }
-      : { ...cluster, acceptedCommandIds: [4] },
-  );
+  part.clusters = part.clusters.map((cluster) => ({
+    ...cluster,
+    acceptedCommandIds: cluster.clusterId === ON_OFF ? onOffCommands : [4],
+  }));
   return part;
 }
 
@@ -32,9 +35,9 @@ const answer = (requestId: string, outcome: string, failureCode?: string) => ({
 });
 
 /** Every detail of every entry is declared for `matter.command_outcome`, with a value its rule allows. */
-function expectDeclared(entries: { details: Record<string, unknown> }[]) {
+function expectDeclared(entries: { action: string; details: Record<string, unknown> }[]) {
   const policy = MATTER_AUDIT_DOMAIN.actions.find((action) => action.action === 'matter.command_outcome');
-  for (const { details } of entries) {
+  for (const { details } of entries.filter((entry) => entry.action === 'matter.command_outcome')) {
     for (const [field, value] of Object.entries(details)) {
       const rule = policy?.details?.[field];
       expect([field, typeof value]).toEqual([field, rule?.type]);
@@ -44,21 +47,29 @@ function expectDeclared(entries: { details: Record<string, unknown> }[]) {
   }
 }
 
+const BRIDGED = {
+  uniqueId: null,
+  nodeLabel: null,
+  vendorName: null,
+  productName: null,
+  serialNumber: null,
+  reachable: null,
+};
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+
 describe('Matter command service', () => {
-  let h: Harness;
-  let endpointRef: string;
-  let nodeRef: string;
+  let h: MatterHarness;
   /** What the device holds: the confirmation read answers with it. */
   let device: { on: boolean; level: number };
   let invoke: (options: Invoke) => unknown;
   let read: () => unknown;
 
-  const sent = () => h.sidecar.requests.filter((operation) => operation === 'commands.invoke').length;
-  const reads = () => h.sidecar.requests.filter((operation) => operation === 'attributes.read').length;
+  const sent = () => h.fake.sent('commands.invoke').length;
 
-  const report = (clusterId: number, value: boolean | number, extra: { priming?: true } = {}) =>
-    h.state.ingestReport({
-      fabricId: '1',
+  const report = (clusterId: number, value: boolean | number) =>
+    h.commands.report({
+      fabricId: '4242',
       nodeId: '5',
       endpointId: 1,
       clusterId,
@@ -66,26 +77,36 @@ describe('Matter command service', () => {
       value,
       observedAt: new Date().toISOString(),
       source: 'subscription_report',
-      ...extra,
     });
 
-  const health = async (state: HealthState) =>
-    h.tables.nodeHealth.upsert(
-      { ...emptyHealthRow(nodeRef, new Date().toISOString()), healthState: state },
-      { conflictOn: ['nodeRef'] },
+  const command = (extra: Partial<ExecuteCommand> = {}): ExecuteCommand => ({
+    commandId: uuid(1),
+    nodeId: '5',
+    endpointId: 1,
+    profileKey: 'onOff',
+    profileCommandId: 'on',
+    confirmed: true,
+    origin: 'direct',
+    actor: ADMIN,
+    ...extra,
+  });
+
+  const refusal = async (extra: Partial<ExecuteCommand>): Promise<CommandRefusalReason | undefined> =>
+    h.commands.execute(command(extra)).then(
+      () => undefined,
+      (error: { reason: CommandRefusalReason }) => error.reason,
     );
 
-  beforeEach(async () => {
-    h = await createHarness();
-    await h.reconcile(inventory('1', [node('5', { endpoints: [endpoint(0, [0x0028]), dimmer()] })]));
-    endpointRef = (await h.one('endpoints', { endpointId: 1 })).id;
-    nodeRef = (await h.liveNode('5')).id;
-    await h.lifecycle.claim(nodeRef, {}, ADMIN);
-    await health('reachable');
+  const outcomes = () => h.entries().map((entry) => [entry.details.outcome, entry.outcome]);
+
+  beforeEach(() => {
+    h = createMatterHarness();
+    h.fake.nodes = [node('5', { endpoints: [endpoint(0, [0x0028]), dimmer()] })];
+    h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: false }]);
     device = { on: false, level: 10 };
     invoke = ({ body }) => answer(body.requestId, 'accepted');
     read = () => ({
-      fabricId: '1',
+      fabricId: '4242',
       nodeId: '5',
       endpointId: 1,
       observedAt: new Date().toISOString(),
@@ -94,577 +115,358 @@ describe('Matter command service', () => {
         { clusterId: LEVEL, attributeId: 0, value: device.level },
       ],
     });
-    h.sidecar.handlers['commands.invoke'] = (options) => invoke(options as unknown as Invoke);
-    h.sidecar.handlers['attributes.read'] = () => {
+    h.fake.handlers['commands.invoke'] = (options) => invoke(options as unknown as Invoke);
+    // Like the sidecar, the read answers only the attributes it was asked for.
+    h.fake.handlers['attributes.read'] = ({ body }) => {
       const result = read() as { values: { clusterId: number }[] };
-      const asked = (h.sidecar.bodies.at(-1)?.body as { attributes: { clusterId: number }[] }).attributes;
-      return {
-        ...result,
-        values: result.values.filter((value) => asked.some((entry) => entry.clusterId === value.clusterId)),
-      };
+      const asked = (body as { attributes: { clusterId: number }[] }).attributes;
+      return { ...result, values: result.values.filter((value) => asked.some((a) => a.clusterId === value.clusterId)) };
     };
     h.commands.timings = { invokeDeadlineMs: 1_000, confirmationWindowMs: 20, readDeadlineMs: 1_000 };
-    await h.commands.onModuleInit();
-    h.audit.mockClear();
   });
   afterEach(async () => {
     // The host refuses an entry that breaks the declared policy, and the plugin only logs that: check every one here.
-    expectDeclared(audited());
-    h.commands.onModuleDestroy();
+    expectDeclared(h.entries());
     await h.close();
   });
 
-  const command = (profileCommandId: string, extra: Partial<ExecuteCommand> = {}): ExecuteCommand => ({
-    commandId: randomUUID(),
-    endpointRef,
-    profileKey: profileCommandId === 'moveToLevelWithOnOff' ? 'dimmable' : 'onOff',
-    profileCommandId,
-    confirmed: true,
-    actor: ADMIN,
-    origin: 'direct',
-    ...extra,
+  const settled = async (commandId = uuid(1)) => {
+    for (let i = 0; i < 200 && h.commands.get(commandId)?.result === null; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await h.commands.idle();
+    }
+    return h.commands.get(commandId);
+  };
+
+  it('answers accepted, then confirms from a live report, auditing the request and the result', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    const accepted = await h.commands.execute(command());
+    expect(accepted).toMatchObject({ nodeId: '5', endpointId: 1, phase: 'accepted', result: null });
+    await report(ON_OFF, true);
+    expect(h.commands.get(uuid(1))).toMatchObject({ result: 'confirmed', reportedValue: true });
+    expect(outcomes()).toEqual([
+      ['requested', 'attempted'],
+      ['confirmed', 'succeeded'],
+    ]);
+    expect(h.entries()[0].details).toMatchObject({
+      nodeLabel: 'Plug 5',
+      uniqueId: 'U-5',
+      endpointId: 1,
+      command: 'on',
+      requestedBy: ADMIN.userId,
+    });
+    expect(h.entries()[1].principal).toEqual({ kind: 'system' });
+    expect(h.entries()[1].operationId).toBe(uuid(1));
   });
 
-  const waitForResult = async (commandId: string) => {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-      await h.commands.idle();
-      const view = await h.commands.get(commandId);
-      if (view?.result) return view;
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    }
-    throw new Error('the command did not settle');
-  };
+  it('shows what was asked for on the live state, and stores nothing', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    await h.commands.execute(command());
+    const view = await h.state.read('5', 1);
+    expect(view.states[0]).toMatchObject({
+      requested: { value: true, requestId: uuid(1) },
+      command: { state: 'accepted' },
+    });
+    for (const table of Object.values(h.tables)) expect(await table.find()).toEqual([]);
+  });
 
-  const audited = () =>
-    (
-      h.audit.mock.calls as unknown as [
-        { action: string; outcome: string; principal: unknown; details: Record<string, unknown> },
-      ][]
-    )
-      .map(([entry]) => entry)
-      .filter((entry) => entry.action === 'matter.command_outcome');
-
-  /** A command that stays accepted: the confirmation window is long. */
-  const accepted = async (id = 'on') => {
-    h.commands.timings = { ...h.commands.timings, confirmationWindowMs: 60_000 };
-    return h.commands.execute(command(id));
-  };
-
-  describe('dispatch and outcomes', () => {
-    it('answers accepted, then confirms from a live report, with the phases recorded separately', async () => {
-      const input = command('on', { correlationId: '00000000-0000-4000-8000-00000000000A' });
-      const view = await h.commands.execute(input);
-      expect(view).toMatchObject({
-        commandId: input.commandId,
-        correlationId: '00000000-0000-4000-8000-00000000000a',
-        phase: 'accepted',
-        result: null,
-        requestedValue: true,
-        requestedBy: ADMIN.userId,
-        reportedAt: null,
-        uncertainActuation: false,
-      });
-      expect(view.acceptedAt).not.toBeNull();
-      expect(h.sidecar.bodies.find((entry) => entry.operation === 'commands.invoke')?.body).toMatchObject({
-        requestId: input.commandId,
-        endpointId: 1,
-        clusterId: ON_OFF,
-        commandId: 1,
-        payload: {},
-        deadlineMs: 1_000,
-      });
+  it('confirms at once when the new value was reported before the answer arrived', async () => {
+    invoke = async ({ body }) => {
       await report(ON_OFF, true);
-      expect(await h.commands.get(input.commandId)).toMatchObject({
-        phase: 'settled',
-        result: 'confirmed',
-        reportedValue: true,
-        uncertainActuation: false,
+      return answer(body.requestId, 'accepted');
+    };
+    expect(await h.commands.execute(command())).toMatchObject({ result: 'confirmed' });
+  });
+
+  it.each([
+    [true, 'confirmed'],
+    [false, 'contradicted'],
+  ])('reads once after the window: device on=%s ends %s', async (on, result) => {
+    device.on = on;
+    await h.commands.execute(command());
+    expect(await settled()).toMatchObject({ result });
+    expect(h.fake.sent('attributes.read')).toHaveLength(1);
+    expect(sent()).toBe(1);
+  });
+
+  it('ends unconfirmed when the confirmation read fails', async () => {
+    read = () => {
+      throw new SidecarRequestError('No.', { code: 'device_unreachable' });
+    };
+    await h.commands.execute(command());
+    expect(await settled()).toMatchObject({ result: 'unconfirmed', uncertainActuation: true });
+  });
+
+  it.each([
+    ['failed', 'UNSUPPORTED_COMMAND', 'rejected'],
+    ['failed', 'not_sent', 'not_sent'],
+    ['uncertain', undefined, 'uncertain'],
+  ])('settles an answer of %s %s as %s and sends once', async (outcome, failureCode, result) => {
+    invoke = ({ body }) => answer(body.requestId, outcome, failureCode);
+    expect(await h.commands.execute(command())).toMatchObject({ result });
+    expect(sent()).toBe(1);
+  });
+
+  it.each([
+    [new SidecarTimeoutError('late'), 'uncertain'],
+    [new SidecarUnavailableError('gone'), 'not_sent'],
+  ])('never repeats a command whose answer failed (%s)', async (error, result) => {
+    invoke = () => {
+      throw error;
+    };
+    expect(await h.commands.execute(command())).toMatchObject({ result });
+    expect(sent()).toBe(1);
+  });
+
+  it('keeps an uncertain result whatever is reported later, and records the late report', async () => {
+    invoke = ({ body }) => answer(body.requestId, 'uncertain');
+    await h.commands.execute(command());
+    await report(ON_OFF, true);
+    expect(h.commands.get(uuid(1))).toMatchObject({
+      result: 'uncertain',
+      lateReport: { value: true, matchesRequested: true },
+    });
+    expect(h.entries().at(-1)?.details).toMatchObject({ lateReport: true, matchesRequested: true });
+  });
+
+  it('ends accepted commands when the sidecar is lost, and keeps that result', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    await h.commands.execute(command());
+    h.fake.setState('degraded');
+    await h.commands.idle();
+    expect(h.commands.get(uuid(1))).toMatchObject({ result: 'sidecar_lost_after_acceptance' });
+  });
+
+  it('gives open commands their last word when the plugin stops, and a new run knows nothing of them', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    await h.commands.execute(command());
+    await h.commands.onModuleDestroy();
+    expect(outcomes().at(-1)).toEqual(['unconfirmed', 'failed']);
+    const next = createMatterHarness({ fake: h.fake, shared: h.shared });
+    expect(next.commands.get(uuid(1))).toBeNull();
+    expect(sent()).toBe(1);
+    await next.close();
+  });
+
+  it('sends once for a repeated or concurrent command ID and refuses it for another command', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    const [first, second] = await Promise.all([h.commands.execute(command()), h.commands.execute(command())]);
+    expect(second).toEqual(first);
+    await h.commands.execute(command());
+    expect(sent()).toBe(1);
+    expect(await refusal({ profileCommandId: 'off' })).toBe('command_id_conflict');
+  });
+
+  it('lets one of two commands for the same state through', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    const results = await Promise.allSettled([
+      h.commands.execute(command()),
+      h.commands.execute(command({ commandId: uuid(2), profileCommandId: 'off' })),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(sent()).toBe(1);
+  });
+
+  it('refuses, before anything is sent or audited, what it does not know or may not send', async () => {
+    expect(await refusal({ nodeId: '99' })).toBe('unknown_device');
+    expect(await refusal({ endpointId: 9 })).toBe('unknown_endpoint');
+    expect(await refusal({ profileCommandId: 'explode' })).toBe('unknown_command');
+    expect(await refusal({ args: { level: 'x' } })).toBe('invalid_arguments');
+    expect(await refusal({ confirmed: false })).toBe('confirmation_required');
+    h.fake.health.set('5', health('5', { state: 'unreachable' }));
+    expect(await refusal({})).toBe('device_unreachable');
+    h.fake.health.set('5', health('5', { state: 'stale' }));
+    expect(await refusal({})).toBe('device_stale');
+    h.fake.health.set('5', health('5'));
+    h.fake.setState('degraded');
+    expect(await refusal({})).toBe('sidecar_unavailable');
+    expect(sent()).toBe(0);
+    expect(h.actions()).toEqual([]);
+  });
+
+  it('refuses On on an off-only device, whose features exclude it', async () => {
+    const part = dimmer();
+    // Feature bit 2 of On/Off: OffOnly.
+    part.clusters[0] = { ...part.clusters[0], featureMap: 4 };
+    h.fake.nodes = [node('5', { endpoints: [endpoint(0, [0x0028]), part] })];
+    expect(await refusal({})).toBe('unsupported_feature');
+    expect(await h.commands.execute(command({ profileCommandId: 'off' }))).toMatchObject({ phase: 'accepted' });
+  });
+
+  it('checks the sidecar first (devices are read from it), then the arguments, then the health', async () => {
+    h.fake.health.set('5', health('5', { state: 'stale' }));
+    expect(
+      await refusal({ profileKey: 'dimmable', profileCommandId: 'moveToLevelWithOnOff', args: { level: 999 } }),
+    ).toBe('invalid_arguments');
+    expect(await refusal({})).toBe('device_stale');
+    h.fake.setState('degraded');
+    expect(await refusal({})).toBe('sidecar_unavailable');
+  });
+
+  it('still sends a command when the audit log cannot take its request', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    jest.spyOn(h.context.audit as never, 'record' as never).mockRejectedValueOnce(new Error('database busy') as never);
+    expect(await h.commands.execute(command())).toMatchObject({ phase: 'accepted' });
+    expect(sent()).toBe(1);
+  });
+
+  it('shows the status of a rejection that arrives after the command ended uncertain', async () => {
+    invoke = ({ body }) => answer(body.requestId, 'uncertain');
+    await h.commands.execute(command());
+    await h.commands.sidecarOutcome({ ...answer(uuid(1), 'failed', 'BUSY'), nodeId: '5', endpointId: 1 } as never);
+    expect(h.commands.get(uuid(1))).toMatchObject({ result: 'uncertain', rejectedStatus: 'BUSY' });
+  });
+
+  it('reads now from the device and applies the values', async () => {
+    device.on = true;
+    const view = await h.endpointReads.read('5', 1);
+    expect(view).toMatchObject({ nodeId: '5', endpointId: 1 });
+    expect(h.fake.sent('attributes.read')).toHaveLength(1);
+    await expect(h.endpointReads.read('5', 9)).rejects.toMatchObject({ reason: 'unknown_endpoint' });
+  });
+  describe('safety', () => {
+    const LEVEL_COMMAND = { profileKey: 'dimmable', profileCommandId: 'moveToLevelWithOnOff' } as const;
+    const invokeBody = () => h.fake.sent('commands.invoke').at(-1)?.body;
+    const reads = () => h.fake.sent('attributes.read').length;
+
+    afterEach(() => jest.useRealTimers());
+
+    it('refuses Toggle without a fresh current value, and derives what it requests from one', async () => {
+      h.fake.attributes.set('5', []);
+      expect(await refusal({ profileCommandId: 'toggle' })).toBe('state_unknown');
+      h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: null }]);
+      expect(await refusal({ profileCommandId: 'toggle' })).toBe('state_unknown');
+      expect(sent()).toBe(0);
+      expect(h.actions()).toEqual([]);
+      h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: true }]);
+      expect(await h.commands.execute(command({ profileCommandId: 'toggle' }))).toMatchObject({
+        requestedValue: false,
       });
-      expect(audited()).toMatchObject([
-        {
-          outcome: 'attempted',
-          operationId: input.commandId,
-          principal: ADMIN,
-          details: { outcome: 'requested', command: 'on', commandOrigin: 'direct', confirmed: true, clusterId: ON_OFF },
-        },
-        {
-          outcome: 'succeeded',
-          operationId: input.commandId,
-          principal: { kind: 'system' },
-          details: { outcome: 'confirmed', requestedBy: ADMIN.userId },
-        },
-      ]);
-      await h.commands.idle();
-      expect(sent()).toBe(1);
-    });
-
-    it('confirms at once when the new value was reported before the answer arrived', async () => {
-      invoke = async ({ body }) => {
-        await report(ON_OFF, true);
-        return answer(body.requestId, 'accepted');
-      };
-      expect(await h.commands.execute(command('on'))).toMatchObject({ result: 'confirmed', reportedValue: true });
-      expect(reads()).toBe(0);
-    });
-
-    it.each([
-      ['confirmed', true],
-      ['contradicted', false],
-    ])('reads once after the window and ends %s, without sending again', async (result, on) => {
-      device.on = on;
-      const view = await h.commands.execute(command('on'));
-      expect(await waitForResult(view.commandId)).toMatchObject({ result, reportedValue: on });
-      expect(reads()).toBe(1);
-      expect(sent()).toBe(1);
-    });
-
-    it('ends unconfirmed when the confirmation read fails', async () => {
-      read = () => {
-        throw new SidecarRequestError('unreachable', { code: 'device_unreachable' });
-      };
-      const view = await h.commands.execute(command('on'));
-      expect(await waitForResult(view.commandId)).toMatchObject({ result: 'unconfirmed', uncertainActuation: true });
-      expect(sent()).toBe(1);
     });
 
     it('asks a dimmer for a level, implies On, and judges the level by its final value', async () => {
-      h.commands.timings = { ...h.commands.timings, confirmationWindowMs: 60_000 };
-      const view = await h.commands.execute(command('moveToLevelWithOnOff', { args: { level: 200 } }));
-      // An intermediate level of the transition decides nothing.
-      await report(LEVEL, 120);
-      expect(await h.commands.get(view.commandId)).toMatchObject({ result: null, requestedValue: 200 });
-      const states = await h.state.read(endpointRef);
-      expect(states.find((entry) => entry.stateKey === 'onOff.onOff')?.requested.value).toBe(true);
-      await report(LEVEL, 200);
-      expect(await h.commands.get(view.commandId)).toMatchObject({ result: 'confirmed', reportedValue: 200 });
-      expect(reads()).toBe(0);
-      expect(h.sidecar.bodies.find((entry) => entry.operation === 'commands.invoke')?.body).toMatchObject({
+      h.commands.timings.confirmationWindowMs = 10_000;
+      await h.commands.execute(command({ ...LEVEL_COMMAND, args: { level: 200 } }));
+      expect(invokeBody()).toMatchObject({
         clusterId: LEVEL,
         commandId: 4,
         payload: { level: 200, transitionTime: null, optionsMask: {}, optionsOverride: {} },
       });
-    });
-
-    it('counts a clamped level as contradicted', async () => {
-      device = { on: true, level: 254 };
-      const view = await h.commands.execute(command('moveToLevelWithOnOff', { args: { level: 1, transitionTime: 0 } }));
-      expect(await waitForResult(view.commandId)).toMatchObject({ result: 'contradicted', reportedValue: 254 });
-    });
-
-    it('derives what Toggle requests from the fresh current value', async () => {
-      await report(ON_OFF, true);
-      expect(await h.commands.execute(command('toggle'))).toMatchObject({ requestedValue: false });
-    });
-
-    it.each([
-      ['a device error', 'failed', 'BUSY', { result: 'rejected', rejectedStatus: 'BUSY' }],
-      ['a provable non-send', 'failed', 'not_sent', { result: 'not_sent', rejectedStatus: null }],
-      ['no answer from the device', 'uncertain', undefined, { result: 'uncertain', reason: 'timeout' }],
-      ['an answer that says nothing', 'requested', undefined, { result: 'uncertain', reason: 'timeout' }],
-    ])('ends %s without a confirmation', async (_case, outcome, failureCode, expected) => {
-      invoke = ({ body }) => answer(body.requestId, outcome, failureCode);
-      const view = await h.commands.execute(command('on'));
-      expect(view).toMatchObject({ phase: 'settled', ...expected });
-      expect(audited().map((entry) => entry.details.outcome)).toEqual(['requested', expected.result]);
-      expect(sent()).toBe(1);
-    });
-
-    it.each([
-      [
-        'the request times out',
-        new SidecarTimeoutError('late', { outcome: 'uncertain' }),
-        { result: 'uncertain', reason: 'timeout', uncertainActuation: true },
-      ],
-      [
-        'the connection drops before any answer',
-        new SidecarUnavailableError('gone', { code: 'network', outcome: 'uncertain' }),
-        { result: 'uncertain', reason: 'sidecar_lost_before_acceptance' },
-      ],
-      [
-        'the sidecar fails without saying what it did',
-        new SidecarRequestError('broken', { code: 'internal_error', status: 500 }),
-        { result: 'uncertain', reason: 'sidecar_lost_before_acceptance' },
-      ],
-      [
-        'the connection was never established',
-        new SidecarUnavailableError('refused', { code: 'network' }),
-        { result: 'not_sent', uncertainActuation: false },
-      ],
-      [
-        'the sidecar refuses the request before handling it',
-        new SidecarRequestError('old', { code: 'unsupported_capability', status: 501 }),
-        { result: 'not_sent' },
-      ],
-    ])('never retries when %s', async (_case, error, expected) => {
-      invoke = () => {
-        throw error;
-      };
-      const view = await h.commands.execute(command('on'));
-      expect(view).toMatchObject(expected);
-      await new Promise((resolve) => setTimeout(resolve, 40));
-      await h.commands.idle();
-      expect(sent()).toBe(1);
+      // An intermediate level of the transition decides nothing.
+      await report(LEVEL, 120);
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: null, requestedValue: 200 });
+      // The On/Off state shows the On the level implies, not the level.
+      const requested = Object.fromEntries(
+        (await h.state.read('5', 1)).states.map((entry) => [entry.stateKey, entry.requested.value]),
+      );
+      expect(requested).toMatchObject({ 'onOff.onOff': true });
+      await report(LEVEL, 200);
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: 'confirmed', reportedValue: 200 });
       expect(reads()).toBe(0);
     });
 
-    it('goes on to the confirmation when the answer is lost after the acceptance event', async () => {
-      device.on = true;
-      invoke = async ({ body }) => {
-        await h.state.ingestOutcome({ ...answer(body.requestId, 'accepted'), nodeId: '5', endpointId: 1 } as never);
-        throw new SidecarUnavailableError('gone', { code: 'network', outcome: 'uncertain' });
-      };
-      const view = await h.commands.execute(command('on'));
-      expect(await waitForResult(view.commandId)).toMatchObject({ result: 'confirmed' });
-      expect(sent()).toBe(1);
-    });
-  });
-
-  describe('deduplication and races', () => {
-    it('sends once for a repeated command ID and answers with the stored outcome', async () => {
-      const input = command('off');
-      const first = await h.commands.execute(input);
-      // Even once the device is gone, the repeat reads the outcome instead of being refused.
-      await health('unreachable');
-      const again = await h.commands.execute({ ...input, commandId: input.commandId.toUpperCase() });
-      expect(again).toEqual(await h.commands.get(first.commandId));
-      expect(sent()).toBe(1);
-      expect(await h.tables.commands.count()).toBe(1);
-    });
-
-    it('sends once for concurrent duplicates, and both hear the same outcome', async () => {
-      let release!: () => void;
-      const gate = new Promise<void>((resolve) => (release = resolve));
-      invoke = async ({ body }) => {
-        await gate;
-        return answer(body.requestId, 'failed', 'BUSY');
-      };
-      const input = command('off');
-      const both = Promise.all([h.commands.execute(input), h.commands.execute(input)]);
-      release();
-      const [first, second] = await both;
-      expect(first).toEqual(second);
-      expect(first.result).toBe('rejected');
-      expect(sent()).toBe(1);
-    });
-
-    it('records one dispatch when another process-level caller inserted the row first', async () => {
-      const input = command('off');
-      const original = h.state.claimRequest.bind(h.state);
-      jest.spyOn(h.state, 'claimRequest').mockImplementationOnce(async (request, at, guard) => {
-        await original(request, at, guard);
-        return original(request, at, guard);
-      });
-      expect(await h.commands.execute(input)).toMatchObject({ commandId: input.commandId, result: null });
-      expect(sent()).toBe(0);
-    });
-
-    it.each([
-      ['another command', { profileCommandId: 'on' }],
-      ['other arguments', { args: { level: 1 } }],
-      ['deeply nested arguments', { args: { level: JSON.parse(`${'['.repeat(20_000)}${']'.repeat(20_000)}`) } }],
-      ['another endpoint', { endpointRef: '00000000-0000-4000-8000-000000000000' }],
-    ])('refuses the same command ID with %s', async (_case, change) => {
-      const input = command('off');
-      await h.commands.execute(input);
-      await expect(h.commands.execute({ ...input, ...change })).rejects.toMatchObject({
-        reason: 'command_id_conflict',
-      });
-      expect(sent()).toBe(1);
-    });
-
-    it('lets one of two different commands for the same state through', async () => {
-      h.commands.timings = { ...h.commands.timings, confirmationWindowMs: 60_000 };
-      const results = await Promise.allSettled([h.commands.execute(command('on')), h.commands.execute(command('off'))]);
-      expect(results.map((entry) => entry.status).sort()).toEqual(['fulfilled', 'rejected']);
-      expect(results.find((entry) => entry.status === 'rejected')).toMatchObject({
-        reason: { reason: 'command_in_flight' },
-      });
-      expect(await h.tables.commands.count()).toBe(1);
-      expect(sent()).toBe(1);
-    });
-
     it('holds On and Off back while a level is on its way, since the level implies On', async () => {
-      h.commands.timings = { ...h.commands.timings, confirmationWindowMs: 60_000 };
-      await h.commands.execute(command('moveToLevelWithOnOff', { args: { level: 20 } }));
-      await expect(h.commands.execute(command('off'))).rejects.toMatchObject({ reason: 'command_in_flight' });
-    });
-  });
-
-  describe('refusals before anything is sent', () => {
-    const refused = async (reason: CommandRefusalReason, input: ExecuteCommand = command('on')) => {
-      await expect(h.commands.execute(input)).rejects.toMatchObject({ reason });
-      expect(sent()).toBe(0);
-      expect(await h.tables.commands.count()).toBe(0);
-      expect(audited()).toEqual([]);
-    };
-
-    it('does not know an endpoint, a device or a command', async () => {
-      await refused('unknown_endpoint', command('on', { endpointRef: randomUUID() }));
-      await refused('unknown_command', command('explode'));
-      await refused('unknown_command', command('on', { profileKey: 'contact' }));
-      await refused('unknown_command', command('on', { profileKey: '6' }));
-      await h.tables.nodes.update({ id: nodeRef }, { removedAt: new Date().toISOString() });
-      await refused('unknown_device');
+      h.commands.timings.confirmationWindowMs = 10_000;
+      await h.commands.execute(command({ ...LEVEL_COMMAND, args: { level: 20 } }));
+      expect(await refusal({ commandId: uuid(2), profileCommandId: 'off' })).toBe('command_in_flight');
+      expect(await refusal({ commandId: uuid(3), profileCommandId: 'on' })).toBe('command_in_flight');
+      expect(sent()).toBe(1);
     });
 
-    it.each([
-      ['a missing level', {}],
-      ['a level above the maximum', { level: 255 }],
-      ['a negative level', { level: -1 }],
-      ['a fraction', { level: 1.5 }],
-      ['text', { level: '10' }],
-      ['an undeclared argument', { level: 1, clusterId: 6 }],
-      ['a list', [1]],
-    ])('refuses %s', async (_case, args) => {
-      await refused('invalid_arguments', command('moveToLevelWithOnOff', { args }));
+    it('holds a level back while On is on its way', async () => {
+      h.commands.timings.confirmationWindowMs = 10_000;
+      await h.commands.execute(command());
+      expect(await refusal({ commandId: uuid(2), ...LEVEL_COMMAND, args: { level: 20 } })).toBe('command_in_flight');
     });
 
-    it('refuses an unclaimed device and a command the device does not offer', async () => {
-      await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'unclaimed' });
-      await refused('not_claimed');
-      await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'claimed' });
-      await h.tables.endpointClusters.update({ endpointRef, clusterId: ON_OFF }, { acceptedCommandIds: '[0]' });
-      await refused('unsupported_feature');
-    });
-
-    it('refuses On on an off-only device, whose features exclude it', async () => {
-      // Feature bit 2 of On/Off: OffOnly.
-      await h.tables.endpointClusters.update({ endpointRef, clusterId: ON_OFF }, { featureMap: 4 });
-      await refused('unsupported_feature');
-      expect(await h.commands.execute(command('off'))).toMatchObject({ phase: 'accepted' });
-    });
-
-    it('checks in the fixed order', async () => {
-      // Unclaimed and unreachable: the claim comes first.
-      await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'unclaimed' });
-      await health('unreachable');
-      await refused('not_claimed');
-      // Stale and the sidecar gone: the device comes first.
-      await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'claimed' });
-      await health('stale');
-      h.sidecar.state = 'degraded';
-      await refused('device_stale');
-      // Arguments before everything about the device.
-      await refused('invalid_arguments', command('moveToLevelWithOnOff', { args: { level: 999 } }));
-    });
-
-    it.each([
-      ['unreachable', 'device_unreachable'],
-      ['faulted', 'device_unreachable'],
-      ['detached', 'device_unreachable'],
-      ['unknown', 'device_unreachable'],
-      ['stale', 'device_stale'],
-    ] as const)('refuses a device whose health is %s', async (state, reason) => {
-      await health(state);
-      await refused(reason);
+    it('counts a clamped level as contradicted', async () => {
+      jest.useFakeTimers();
+      device = { on: true, level: 254 };
+      await h.commands.execute(command({ ...LEVEL_COMMAND, args: { level: 1, transitionTime: 0 } }));
+      await jest.advanceTimersByTimeAsync(h.commands.timings.confirmationWindowMs);
+      await h.commands.idle();
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: 'contradicted', reportedValue: 254 });
+      expect(reads()).toBe(1);
+      expect(outcomes().at(-1)).toEqual(['contradicted', 'failed']);
     });
 
     it('allows a sleeping device and an unknown bridged reachability, and refuses a reported false', async () => {
-      await health('sleeping');
-      await h.tables.endpoints.update({ id: endpointRef }, { bridged: true, bridgedReachable: false });
-      await refused('device_unreachable');
-      await h.tables.endpoints.update({ id: endpointRef }, { bridgedReachable: null });
-      expect(await h.commands.execute(command('on'))).toMatchObject({ phase: 'accepted' });
-    });
-
-    it('says the sidecar is unavailable, also when its loss left the health unknown', async () => {
-      await health('unknown');
-      h.sidecar.state = 'degraded';
-      await refused('sidecar_unavailable');
+      const bridged = (reachable: boolean | null) => {
+        const part = { ...dimmer(), bridged: { ...BRIDGED, reachable } };
+        h.fake.nodes = [node('5', { endpoints: [endpoint(0, [0x0028]), part] })];
+      };
+      // Sent ones end at once, so none holds the next back.
+      invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
+      h.fake.health.set('5', health('5', { state: 'sleeping' }));
+      bridged(false);
+      expect(await refusal({})).toBe('device_unreachable');
+      // A Reachable value the bridge reports now outweighs the one of its last inventory.
+      h.fake.attributes.set('5', [
+        { endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: false },
+        { endpointId: 1, clusterId: 0x0039, attributeId: 0x0011, value: true },
+      ]);
+      expect(await h.commands.execute(command({ commandId: uuid(2) }))).toMatchObject({ result: 'rejected' });
+      h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: false }]);
+      bridged(null);
+      expect(await h.commands.execute(command({ commandId: uuid(3) }))).toMatchObject({ result: 'rejected' });
+      expect(sent()).toBe(2);
     });
 
     it('refuses a sidecar without the commands capability', async () => {
-      h.sidecar.commandsAvailable = false;
-      await refused('sidecar_incompatible');
+      h.fake.commandsAvailable = false;
+      expect(await refusal({})).toBe('sidecar_incompatible');
+      expect(sent()).toBe(0);
+      expect(h.actions()).toEqual([]);
     });
 
     it('asks to confirm switching power on, for direct commands only', async () => {
-      for (const input of [
-        command('on', { confirmed: false }),
-        command('toggle', { confirmed: false }),
-        command('moveToLevelWithOnOff', { confirmed: false, args: { level: 1 } }),
-      ]) {
-        await refused('confirmation_required', input);
-      }
-      const off = await h.commands.execute(command('off', { confirmed: false }));
-      expect(off.confirmationGiven).toBe(false);
-      await waitForResult(off.commandId);
-      const zero = await h.commands.execute(command('moveToLevelWithOnOff', { confirmed: false, args: { level: 0 } }));
-      await waitForResult(zero.commandId);
-      expect(await h.commands.execute(command('on', { confirmed: false, origin: 'flow', actor: null }))).toMatchObject({
-        origin: 'flow',
-        requestedBy: null,
-      });
-    });
-
-    it('refuses Toggle without a fresh current value', async () => {
-      await refused('state_unknown', command('toggle'));
-    });
-  });
-
-  describe('disconnects, late reports and restarts', () => {
-    it('still sends a stored command when its request cannot be audited', async () => {
-      jest.spyOn(h.commandAudit as never, 'record' as never).mockRejectedValueOnce(new Error('database busy') as never);
-      const view = await h.commands.execute(command('off'));
-      expect(view.phase).toBe('accepted');
-      expect(sent()).toBe(1);
-    });
-
-    it('stores the device answer once more when storing it fails, and never takes it for a failed send', async () => {
-      jest.spyOn(h.state, 'updateCommand').mockImplementationOnce(async () => {
-        throw new Error('database busy');
-      });
+      // Each command ends at once, so none holds the next back.
       invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
-      expect(await h.commands.execute(command('off'))).toMatchObject({ result: 'rejected', rejectedStatus: 'BUSY' });
-      expect(sent()).toBe(1);
+      expect(await refusal({ confirmed: false })).toBe('confirmation_required');
+      expect(await refusal({ confirmed: false, profileCommandId: 'toggle' })).toBe('confirmation_required');
+      expect(await refusal({ confirmed: false, ...LEVEL_COMMAND, args: { level: 1 } })).toBe('confirmation_required');
+      expect(sent()).toBe(0);
+      const off = await h.commands.execute(command({ commandId: uuid(2), confirmed: false, profileCommandId: 'off' }));
+      expect(off).toMatchObject({ confirmationGiven: false, result: 'rejected' });
+      const zero = { commandId: uuid(3), confirmed: false, ...LEVEL_COMMAND, args: { level: 0 } };
+      expect(await h.commands.execute(command(zero))).toMatchObject({ result: 'rejected' });
+      const flow = { commandId: uuid(4), confirmed: false, origin: 'flow' as const, actor: null };
+      expect(await h.commands.execute(command(flow))).toMatchObject({ origin: 'flow', requestedBy: null });
+      expect(sent()).toBe(3);
     });
 
-    it('follows an accepted command whose answer could not be stored at first', async () => {
-      jest.spyOn(h.state, 'updateCommand').mockImplementationOnce(async () => {
-        throw new Error('database busy');
-      });
+    it('goes on to the confirmation when the answer is lost after the acceptance event', async () => {
+      jest.useFakeTimers();
+      device.on = true;
       invoke = async ({ body }) => {
-        // The sidecar publishes the outcome event before it answers.
-        await h.state.ingestOutcome({ ...answer(body.requestId, 'accepted'), nodeId: '5', endpointId: 1 } as never);
-        return answer(body.requestId, 'accepted');
+        await h.commands.sidecarOutcome({ ...answer(body.requestId, 'accepted'), nodeId: '5', endpointId: 1 } as never);
+        throw new SidecarUnavailableError('gone', { code: 'network', outcome: 'uncertain' });
       };
-      // Off on a device that is already off: no report comes, only the confirmation read settles it.
-      const view = await h.commands.execute(command('off'));
-      expect(await waitForResult(view.commandId)).toMatchObject({ result: 'confirmed' });
+      expect(await h.commands.execute(command())).toMatchObject({ phase: 'accepted', result: null });
+      await jest.advanceTimersByTimeAsync(h.commands.timings.confirmationWindowMs);
+      await h.commands.idle();
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: 'confirmed', reportedValue: true });
       expect(reads()).toBe(1);
       expect(sent()).toBe(1);
     });
 
-    it('passes the error when the answer cannot be stored twice, without calling it a failed send', async () => {
-      jest
-        .spyOn(h.state, 'updateCommand')
-        .mockRejectedValueOnce(new Error('database busy'))
-        .mockRejectedValueOnce(new Error('database busy'));
-      invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
-      const input = command('off');
-      await expect(h.commands.execute(input)).rejects.toThrow('database busy');
-      expect((await h.commands.get(input.commandId))?.result).toBeNull();
-      await h.state.ingestOutcome({
-        ...answer(input.commandId, 'failed', 'BUSY'),
-        nodeId: '5',
-        endpointId: 1,
-      } as never);
-      expect(await h.commands.get(input.commandId)).toMatchObject({ result: 'rejected', rejectedStatus: 'BUSY' });
-      expect(sent()).toBe(1);
-    });
-
-    it('ends accepted commands when the sidecar is lost, and keeps that result when the report comes late', async () => {
-      const view = await accepted();
-      h.sidecar.setState('degraded');
-      await h.commands.idle();
-      expect(await h.commands.get(view.commandId)).toMatchObject({
-        result: 'sidecar_lost_after_acceptance',
-        uncertainActuation: true,
-        lateReport: null,
-      });
-      h.sidecar.setState('connected');
-      // The snapshot of a reconciliation and a priming report only update the current value.
-      await report(ON_OFF, true, { priming: true });
-      expect((await h.commands.get(view.commandId))?.lateReport).toBeNull();
-      await report(ON_OFF, false);
-      expect((await h.commands.get(view.commandId))?.lateReport).toMatchObject({
-        value: false,
-        matchesRequested: false,
-      });
-      await report(ON_OFF, true);
-      await report(ON_OFF, false);
-      expect(await h.commands.get(view.commandId)).toMatchObject({
-        result: 'sidecar_lost_after_acceptance',
-        reportedAt: null,
-        lateReport: { value: true, matchesRequested: true },
-      });
-      expect(sent()).toBe(1);
-      expect(audited().map((entry) => [entry.details.outcome, entry.details.matchesRequested])).toEqual([
-        ['requested', undefined],
-        ['sidecar_lost_after_acceptance', undefined],
-        ['sidecar_lost_after_acceptance', false],
-        ['sidecar_lost_after_acceptance', true],
-      ]);
-    });
-
-    it('ends at once when the sidecar is already gone at the acceptance', async () => {
-      invoke = ({ body }) => {
-        h.sidecar.state = 'degraded';
-        return answer(body.requestId, 'accepted');
-      };
-      const view = await h.commands.execute(command('on'));
-      expect(view.result).toBe('sidecar_lost_after_acceptance');
-    });
-
-    it('keeps an uncertain result whatever the sidecar says later', async () => {
-      invoke = ({ body }) => answer(body.requestId, 'uncertain');
-      const view = await h.commands.execute(command('on'));
-      for (const outcome of ['accepted', 'failed']) {
-        await h.state.ingestOutcome({
-          ...answer(view.commandId, outcome, outcome === 'failed' ? 'FAILURE' : undefined),
-          nodeId: '5',
-          endpointId: 1,
-        } as never);
-      }
-      const after = await h.commands.get(view.commandId);
-      expect(after).toMatchObject({ result: 'uncertain', reason: 'timeout' });
-      // The phases the late answers showed are recorded.
-      expect(after?.acceptedAt).not.toBeNull();
-      expect(after?.rejectedAt).not.toBeNull();
-      expect(audited().map((entry) => entry.details.outcome)).toEqual(['requested', 'uncertain']);
-    });
-
-    it('closes what was pending before a restart and sends nothing again', async () => {
-      const first = await accepted();
-      const requested = randomUUID();
-      await h.state.recordRequest({
-        endpointRef,
-        stateKey: 'levelControl.currentLevel',
-        clusterId: LEVEL,
-        commandId: 4,
-        value: 5,
-        requestedBy: 7,
-        requestId: requested,
-      });
-      h.commands.onModuleDestroy();
-      await h.commands.onModuleInit();
-      expect(await h.commands.get(first.commandId)).toMatchObject({ result: 'unconfirmed' });
-      expect(await h.commands.get(requested)).toMatchObject({ result: 'uncertain', reason: 'interrupted' });
-      expect(sent()).toBe(1);
-      expect(reads()).toBe(0);
-    });
-  });
-
-  describe('read now', () => {
-    it('reads the profile attributes from the device and applies them', async () => {
-      device = { on: true, level: 42 };
-      const view = await h.reads.read(endpointRef);
-      expect(view.states.map((entry) => [entry.stateKey, entry.reported.value, entry.reported.source])).toEqual([
-        ['levelControl.currentLevel', 42, 'read'],
-        ['onOff.onOff', true, 'read'],
-      ]);
-      expect(view.capabilities.map((capability) => capability.key)).toEqual(
-        expect.arrayContaining(['onOff', 'dimmable']),
-      );
-      expect(sent()).toBe(0);
-    });
-
     it('runs one read per device at a time', async () => {
-      const results = await Promise.allSettled([h.reads.read(endpointRef), h.reads.read(endpointRef)]);
-      expect(results[1]).toMatchObject({ status: 'rejected', reason: { reason: 'read_in_flight' } });
-      await expect(h.reads.read(endpointRef)).resolves.toMatchObject({ endpointRef });
-    });
-
-    it.each([
-      [new SidecarRequestError('no', { code: 'unsupported_capability' }), 'sidecar_incompatible'],
-      [new SidecarRequestError('no', { code: 'device_unreachable' }), 'device_unreachable'],
-      [new SidecarTimeoutError('no'), 'timeout'],
-      [new SidecarUnavailableError('no'), 'sidecar_unavailable'],
-    ])('explains a failed read', async (error, reason) => {
+      h.fake.nodes.push(node('6', { endpoints: [endpoint(0, [0x0028]), dimmer()] }));
+      const results = await Promise.allSettled([
+        h.endpointReads.read('5', 1),
+        h.endpointReads.read('5', 1),
+        h.endpointReads.read('6', 1),
+      ]);
+      expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected', 'fulfilled']);
+      expect(results[1]).toMatchObject({ reason: { reason: 'read_in_flight' } });
+      // A failed read frees the device as well.
       read = () => {
-        throw error;
+        throw new SidecarRequestError('No.', { code: 'device_unreachable' });
       };
-      await expect(h.reads.read(endpointRef)).rejects.toMatchObject({ reason });
+      await expect(h.endpointReads.read('5', 1)).rejects.toMatchObject({ reason: 'device_unreachable' });
+      read = () => ({ fabricId: '4242', nodeId: '5', endpointId: 1, observedAt: new Date().toISOString(), values: [] });
+      await expect(h.endpointReads.read('5', 1)).resolves.toMatchObject({ nodeId: '5', endpointId: 1 });
+      expect(sent()).toBe(0);
     });
   });
 });

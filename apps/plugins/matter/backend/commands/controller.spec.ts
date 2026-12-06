@@ -4,24 +4,24 @@ import { EndpointReadError } from './read.service';
 import { CommandRefusedError } from './refusal';
 import type { CommandRefusalReason } from '../../shared/profiles';
 
-const ENDPOINT = '3f2c8a0e-6b7d-4c19-9d3f-0a1b2c3d4e5f';
 const COMMAND = '00000000-0000-4000-8000-000000000001';
 const request = { user: { id: 7, authenticationMethod: 'session' } } as unknown as AuthenticatedRequest;
 const body = { commandId: COMMAND, profileKey: 'onOff', command: 'on' };
 
 function setup(execute: () => Promise<unknown> = async () => ({ commandId: COMMAND })) {
-  const commands = { execute: jest.fn(execute), get: jest.fn(async () => null) };
-  const reads = { read: jest.fn(async () => ({ endpointRef: ENDPOINT })) };
+  const commands = { execute: jest.fn(execute), get: jest.fn(() => null) };
+  const reads = { read: jest.fn(async () => ({ nodeId: '5', endpointId: 1 })) };
   return { commands, reads, controller: new MatterCommandsController(commands as never, reads as never) };
 }
 
 describe('MatterCommandsController', () => {
   it('passes the typed command to the service with the principal and correlation ID', async () => {
     const { controller, commands } = setup();
-    await controller.execute(ENDPOINT, { ...body, confirm: true }, request, 'corr');
+    await controller.execute('5', '1', { ...body, confirm: true }, request, 'corr');
     expect(commands.execute).toHaveBeenCalledWith({
       commandId: COMMAND,
-      endpointRef: ENDPOINT,
+      nodeId: '5',
+      endpointId: 1,
       profileKey: 'onOff',
       profileCommandId: 'on',
       args: undefined,
@@ -40,20 +40,23 @@ describe('MatterCommandsController', () => {
     ['a command ID that is no UUID', { ...body, commandId: '1' }],
   ])('never accepts %s', async (_case, given) => {
     const { controller, commands } = setup();
-    const failure = await controller.execute(ENDPOINT, given, request).catch((error) => error);
+    const failure = await controller.execute('5', '1', given, request).catch((error) => error);
     expect(failure.getStatus()).toBe(400);
     expect(failure.getResponse()).toMatchObject({ result: 'refused', reason: 'invalid_arguments' });
     expect(commands.execute).not.toHaveBeenCalled();
   });
 
-  it('answers an endpoint ID that is no UUID as an unknown endpoint', async () => {
+  it.each([
+    ['nope', '1', 'unknown_device'],
+    ['5', 'nope', 'unknown_endpoint'],
+  ])('answers node %s, endpoint %s as %s', async (node, endpoint, reason) => {
     const { controller, commands, reads } = setup();
     for (const failure of [
-      await controller.execute('nope', body, request).catch((error) => error),
-      await controller.read('nope').catch((error) => error),
+      await controller.execute(node, endpoint, body, request).catch((error) => error),
+      await controller.read(node, endpoint).catch((error) => error),
     ]) {
       expect(failure.getStatus()).toBe(404);
-      expect(failure.getResponse()).toMatchObject({ result: 'refused', reason: 'unknown_endpoint' });
+      expect(failure.getResponse()).toMatchObject({ result: 'refused', reason });
     }
     expect(commands.execute).not.toHaveBeenCalled();
     expect(reads.read).not.toHaveBeenCalled();
@@ -70,7 +73,7 @@ describe('MatterCommandsController', () => {
     const { controller } = setup(async () => {
       throw new CommandRefusedError(reason, 'why');
     });
-    const failure = await controller.execute(ENDPOINT, body, request).catch((error) => error);
+    const failure = await controller.execute('5', '1', body, request).catch((error) => error);
     expect(failure.getStatus()).toBe(status);
     expect(failure.getResponse()).toEqual({ result: 'refused', reason, code: reason, message: 'why' });
   });
@@ -79,14 +82,14 @@ describe('MatterCommandsController', () => {
     const { controller } = setup(async () => {
       throw new Error('database');
     });
-    await expect(controller.execute(ENDPOINT, body, request)).rejects.toThrow('database');
+    await expect(controller.execute('5', '1', body, request)).rejects.toThrow('database');
   });
 
   it('answers 404 for an unknown command and maps read failures', async () => {
     const { controller, reads } = setup();
-    await expect(controller.get(COMMAND)).rejects.toMatchObject({ status: 404 });
-    await expect(controller.read(ENDPOINT)).resolves.toEqual({ endpointRef: ENDPOINT });
+    expect(() => controller.get(COMMAND)).toThrow(expect.objectContaining({ status: 404 }));
+    await expect(controller.read('5', '1')).resolves.toEqual({ nodeId: '5', endpointId: 1 });
     reads.read.mockRejectedValueOnce(new EndpointReadError('timeout', 'late'));
-    await expect(controller.read(ENDPOINT)).rejects.toMatchObject({ status: 504 });
+    await expect(controller.read('5', '1')).rejects.toMatchObject({ status: 504 });
   });
 });

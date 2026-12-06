@@ -17,7 +17,7 @@ const REFUSED_BEFORE_SENDING: ReadonlySet<string> = new Set([
   'not_found',
   'method_not_allowed',
   'fabric_absent',
-  'recovery_required',
+  'storage_unavailable',
 ]);
 
 function neverSent(error: SidecarClientError): boolean {

@@ -1,4 +1,4 @@
-import type { MatterEndpointDetail } from './api';
+import type { EndpointView } from './api';
 import { EndpointCard } from './EndpointCard';
 import type { EndpointCardOptions } from './EndpointTreeProps';
 
@@ -7,7 +7,7 @@ export function EndpointBranch({
   parent,
   tree,
   ...options
-}: Readonly<{ parent: number | null; tree: Map<number | null, MatterEndpointDetail[]> } & EndpointCardOptions>) {
+}: Readonly<{ parent: number | null; tree: Map<number | null, EndpointView[]> } & EndpointCardOptions>) {
   const list = tree.get(parent) ?? [];
   if (list.length === 0) return null;
   return (
@@ -20,7 +20,7 @@ export function EndpointBranch({
       data-cy="matter-endpoint-branch"
     >
       {list.map((endpoint) => (
-        <li key={endpoint.id} className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-endpoint-node">
+        <li key={endpoint.endpointId} className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-endpoint-node">
           <EndpointCard endpoint={endpoint} {...options} />
           <EndpointBranch parent={endpoint.endpointId} tree={tree} {...options} />
         </li>

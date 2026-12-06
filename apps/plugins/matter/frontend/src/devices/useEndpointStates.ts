@@ -1,19 +1,17 @@
 import { useCallback, useState } from 'react';
-import type { EndpointStateResponse } from './api';
+import type { EndpointStateView } from './api';
 
 export interface EndpointStates {
-  /** The last state each endpoint card loaded, by endpoint record ID. */
-  states: ReadonlyMap<string, EndpointStateResponse>;
-  report: (endpointRef: string, state: EndpointStateResponse) => void;
+  /** The last state each endpoint card loaded, by endpoint number. */
+  states: ReadonlyMap<number, EndpointStateView>;
+  report: (endpointId: number, state: EndpointStateView) => void;
 }
 
 /** Endpoint state as each card's StateEntries loaded it, shared with DiagnosticsSection (EndpointProvenance). */
 export function useEndpointStates(): EndpointStates {
-  const [states, setStates] = useState<ReadonlyMap<string, EndpointStateResponse>>(() => new Map());
-  const report = useCallback((endpointRef: string, state: EndpointStateResponse) => {
-    setStates((previous) =>
-      previous.get(endpointRef) === state ? previous : new Map(previous).set(endpointRef, state),
-    );
+  const [states, setStates] = useState<ReadonlyMap<number, EndpointStateView>>(() => new Map());
+  const report = useCallback((endpointId: number, state: EndpointStateView) => {
+    setStates((previous) => (previous.get(endpointId) === state ? previous : new Map(previous).set(endpointId, state)));
   }, []);
   return { states, report };
 }

@@ -2,6 +2,7 @@ import {
   MAX_EVENT_READ_EVENTS,
   MAX_SNAPSHOT_ATTRIBUTES,
   type DeviceEventPayload,
+  type DeviceFacts,
   type DeviceStatePayload,
   type EventReadResult,
   type IcdFacts,
@@ -19,7 +20,9 @@ import { Read } from '@matter/main/protocol';
 import { EventNumber } from '@matter/main/types';
 import type { Logger } from '../logger';
 import { isStepTimeout, nodeIdOf, withTimeout } from '../nodes/peers';
-import { NodeHealthTracker, type HealthFacts } from './health';
+import { deviceFactsOf } from '../inventory/facts';
+import { faultOf } from './faults';
+import { NodeHealthTracker, type DeviceFault, type HealthFacts } from './health';
 import { toEventData, toJsonValue } from './normalize';
 import { isProfileAttribute } from './profile';
 
@@ -35,7 +38,14 @@ export type MonitorOptions = {
   publish: MonitorPublish;
   logger: Logger;
   now?: () => Date;
+  /** Keeps a node's active fault in the storage, so it outlives a restart. */
+  persistFault?: (nodeId: string, fault: string | null) => Promise<unknown>;
+  /** How often health is derived again without new reports. */
+  sweepMs?: number;
 };
+
+/** How often silence is judged again. */
+const SWEEP_MS = 5_000;
 
 type ClusterLike = {
   id: number;
@@ -90,15 +100,41 @@ const READ_COLLECT_LIMIT = MAX_EVENT_READ_EVENTS * 4;
  */
 export class SubscriptionMonitor {
   readonly #trackers = new Map<ClientNode, { tracker: NodeHealthTracker; dispose: Disposer }>();
+  /** Faults read from the storage, applied to a node's tracker when it is created. */
+  #faults = new Map<string, DeviceFault>();
   readonly #now: () => Date;
 
   constructor(private readonly options: MonitorOptions) {
     this.#now = options.now ?? (() => new Date());
   }
 
+  /** The faults the storage holds, after it was attached. */
+  restoreFaults(faults: ReadonlyMap<string, string>): void {
+    this.#faults = new Map([...faults] as [string, DeviceFault][]);
+    // A node watched while the controller resumed may hold what an earlier storage said.
+    for (const { tracker } of this.#trackers.values()) {
+      this.#report(tracker.setFault(this.#faults.get(tracker.nodeId) ?? null));
+    }
+  }
+
+  #report(report: NodeHealth | null): void {
+    if (report) this.options.publish.health(report);
+  }
+
+  #sweep(): void {
+    for (const [peer, { tracker }] of this.#trackers) {
+      try {
+        this.#report(tracker.update(this.#facts(peer), 'unknown'));
+      } catch {
+        // A peer being torn down is dropped by its delete notification.
+      }
+    }
+  }
+
   /** Observes one controller node; called before it starts. Returns the release for when it stops. */
   observe(node: ServerNode): Disposer {
     const disposers: Disposer[] = [];
+    let disposed = false;
     const changes = node.env.get(ChangeNotificationService);
     const onChange = (change: ChangeNotificationService.Change) => {
       try {
@@ -111,10 +147,11 @@ export class SubscriptionMonitor {
     disposers.push(() => changes.change.off(onChange));
     const watchPeers = () => {
       for (const peer of node.peers) this.#watch(peer);
-      // A peer is announced while it is still being constructed; its state is readable only afterwards.
+      // A peer is announced while it is still being constructed; its state is readable only afterwards. Once this node
+      // stopped, a late construction must not leave a tracker behind.
       const added = (peer: ClientNode) => {
         Promise.resolve(peer.construction).then(
-          () => this.#watch(peer),
+          () => disposed || this.#watch(peer),
           () => undefined,
         );
       };
@@ -126,7 +163,11 @@ export class SubscriptionMonitor {
       node.lifecycle.ready.once(watchPeers);
       disposers.push(() => node.lifecycle.ready.off(watchPeers));
     }
+    const sweep = setInterval(() => this.#sweep(), this.options.sweepMs ?? SWEEP_MS);
+    sweep.unref();
+    disposers.push(() => clearInterval(sweep));
     return () => {
+      disposed = true;
       for (const dispose of disposers.splice(0)) dispose();
       for (const [peer, entry] of [...this.#trackers]) {
         entry.dispose();
@@ -248,6 +289,7 @@ export class SubscriptionMonitor {
               systemMs: occurrence.systemTimestamp,
               payload: occurrence.value,
               source: 'read',
+              device: deviceFactsOf(peer, occurrence.path.endpointId),
             }),
           );
         }
@@ -290,11 +332,12 @@ export class SubscriptionMonitor {
       return undefined;
     }
     if (nodeId === undefined) return undefined;
-    const tracker = new NodeHealthTracker(this.options.fabricId, nodeId, this.#now);
+    const tracker = new NodeHealthTracker(this.options.fabricId, nodeId, this.#now, () => deviceFactsOf(peer, 0));
+    const fault = this.#faults.get(nodeId);
+    if (fault) tracker.setFault(fault);
     const disposers: Disposer[] = [];
     const refresh = (reason: NodeHealth['reason']) => {
-      const report = tracker.update(this.#facts(peer), reason);
-      if (report) this.options.publish.health(report);
+      this.#report(tracker.update(this.#facts(peer), reason));
     };
     const onConnection = (state: NodeConnectionState) =>
       refresh(REASON_FOR_STATE[CONNECTION_STATES[state] ?? 'disconnected']);
@@ -323,7 +366,8 @@ export class SubscriptionMonitor {
       const { IcdClient } = require('@matter/main/node') as { IcdClient?: { id: string } };
       if (IcdClient && peer.behaviors.has(IcdClient as never)) {
         const icdEvents = icd.call(peer, IcdClient);
-        const onMissed = () => refresh('check_in_missed');
+        // Marked, not updated: a missed check-in changes no tracked fact, yet it is why the node counts as gone.
+        const onMissed = () => this.#report(tracker.mark('check_in_missed'));
         const onCheckIn = () => {
           const report = tracker.alive('checked_in');
           if (report) this.options.publish.health(report);
@@ -461,12 +505,24 @@ export class SubscriptionMonitor {
       payload: change.payload,
       source: 'subscription',
       priming,
+      device: deviceFactsOf(peer, change.endpoint.number),
     });
     this.options.publish.event(payload);
+    // A priming event may be long past: only what is watched live raises or clears a fault.
+    if (!priming) this.#applyFault(entry.tracker, payload);
     if (cluster.id === BASIC_INFORMATION && (change.event.id === LEAVE_EVENT || change.event.id === START_UP_EVENT)) {
       const report = entry.tracker.mark(change.event.id === LEAVE_EVENT ? 'peer_left' : 'node_restarted');
       if (report) this.options.publish.health(report);
     }
+  }
+
+  #applyFault(tracker: NodeHealthTracker, event: DeviceEventPayload): void {
+    const fault = faultOf(event);
+    if (fault === undefined || fault === tracker.fault) return;
+    if (fault === null) this.#faults.delete(tracker.nodeId);
+    else this.#faults.set(tracker.nodeId, fault);
+    this.options.persistFault?.(tracker.nodeId, fault)?.catch(() => undefined);
+    this.#report(tracker.setFault(fault));
   }
 
   #forwardUpdate(
@@ -497,6 +553,7 @@ export class SubscriptionMonitor {
         value: normalized.value as DeviceStatePayload['value'],
         observedAt,
         source: 'subscription_report',
+        device: deviceFactsOf(peer, target.endpoint.number),
         ...(maxInterval !== null && maxInterval <= STATE_MAX_INTERVAL_CAP ? { maxIntervalSec: maxInterval } : {}),
         ...(priming ? { priming: true as const } : {}),
       });
@@ -517,6 +574,7 @@ export class SubscriptionMonitor {
       payload: unknown;
       source: DeviceEventPayload['source'];
       priming?: boolean;
+      device?: DeviceFacts;
     },
   ): DeviceEventPayload {
     const epoch = occurrence.epochMs === undefined ? null : Number(occurrence.epochMs);
@@ -535,6 +593,7 @@ export class SubscriptionMonitor {
       data: toEventData(occurrence.payload),
       source: occurrence.source,
       ...(occurrence.priming ? { priming: true as const } : {}),
+      ...(occurrence.device ? { device: occurrence.device } : {}),
     };
   }
 }

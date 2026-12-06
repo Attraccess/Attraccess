@@ -1,44 +1,23 @@
-import {
-  COMPATIBILITY_TABLE,
-  HEADER_ATTRACCESS_VERSION,
-  HEADER_AUTHORIZATION,
-  HEADER_PLUGIN_VERSION,
-  HEADER_SIDECAR_VERSION,
-  HEADER_WIRE_VERSION,
-  type ServerMessage,
-} from '@attraccess/matter-contract';
+import { COMPATIBILITY_TABLE, type ServerMessage } from '@attraccess/matter-contract';
 import { request as httpRequest } from 'node:http';
 import { WebSocket } from 'ws';
 import type { SidecarConfig } from '../config';
-import { TEST_TOKEN, configWith } from './config';
+import { configWith } from './config';
+import { validHeaders } from './headers';
 import { createLogger } from '../logger';
 import { createSidecar, type Sidecar, type SidecarOptions } from '../sidecar';
 
+export { validHeaders };
+
 export const SIMULATED_MATTER_VERSION = COMPATIBILITY_TABLE[0].matterJs;
-const entry = COMPATIBILITY_TABLE[0];
 
 /** A matter.js stand-in. Integration tests simulate Matter features; no real controller, fabric or device is used. */
 export const simulatedPlatform = async () => ({ version: SIMULATED_MATTER_VERSION, close: async () => undefined });
 
-export function validHeaders(overrides: Record<string, string | undefined> = {}): Record<string, string> {
-  const headers: Record<string, string | undefined> = {
-    [HEADER_WIRE_VERSION]: '1',
-    [HEADER_ATTRACCESS_VERSION]: '2.0.0',
-    [HEADER_PLUGIN_VERSION]: entry.plugin,
-    [HEADER_SIDECAR_VERSION]: entry.sidecar,
-    [HEADER_AUTHORIZATION]: `Bearer ${TEST_TOKEN}`,
-    ...overrides,
-  };
-  return Object.fromEntries(Object.entries(headers).filter(([, value]) => value !== undefined)) as Record<
-    string,
-    string
-  >;
-}
-
 /**
  * Request deadline for sidecars that run the real matter.js controller. It matters for a fabric create: under load one
  * can outlast the 10 s default, then answers 504 while its work keeps the single-flight gate, and the next call sees a
- * misleading 409 `busy`. Backup and node calls already get the 60 s contract maximum. Tests that use it need a jest
+ * misleading 409 `busy`. Node calls already get the 60 s contract maximum. Tests that use it need a jest
  * timeout well above it, so a hung create still fails in `expectOk`.
  */
 export const REAL_CONTROLLER_DEADLINE_MS = 25_000;

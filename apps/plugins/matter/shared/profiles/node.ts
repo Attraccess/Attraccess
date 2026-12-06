@@ -1,23 +1,15 @@
 // Node-level profiles shown per endpoint: reachability (the Reachable attribute, combined with node health) and
-// health (the node's health from ATT-1004 plus the quality of the endpoint's values).
+// health (the node's health plus the quality of the endpoint's values).
 import type { ProfileDefinition } from './types';
 
-/** The node health states (backend `HealthState`), as the enum of the health profile. */
-export const HEALTH_VALUES = [
-  'reachable',
-  'sleeping',
-  'stale',
-  'unreachable',
-  'faulted',
-  'detached',
-  'unknown',
-] as const;
+/** The node health states, as the enum of the health profile (`HEALTH_STATES` of shared/devices is this list). */
+export const HEALTH_VALUES = ['reachable', 'sleeping', 'stale', 'unreachable', 'faulted', 'unknown'] as const;
 /** The worst quality among an endpoint's values, `unknown` when none was reported. */
 export const VALUE_QUALITY_VALUES = ['good', 'uncertain', 'fault', 'unavailable', 'unknown'] as const;
 
 /**
  * Bridged Device Basic Information `Reachable` on a bridged endpoint, or Basic Information `Reachable` on the root
- * endpoint 0. A node that is unreachable or detached is not reachable whatever the attribute last said.
+ * endpoint 0. A node that is unreachable is not reachable whatever the attribute last said.
  */
 export const REACHABILITY_PROFILE: ProfileDefinition = {
   key: 'reachability',

@@ -7,7 +7,7 @@ import type { CommissioningSessionView } from './commissioning/api';
 import { ImageTooLargeError } from './commissioning/imageLimits';
 import { SESSION_POLL_MS } from './commissioning/useCommissioningState';
 import { MatterApiError } from './matterApi';
-import { node, status } from './test-utils/fixtures';
+import { status } from './test-utils/fixtures';
 import { MANUAL_11, MANUAL_21, QR_PAYLOAD, qrPixels } from './test-utils/qrPixels';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
 
@@ -23,17 +23,14 @@ const image = vi.hoisted(() => ({ loadImagePixels: vi.fn() }));
 vi.mock('./api', () => api);
 vi.mock('./devices/api', async (original) => ({
   ...(await original<typeof import('./devices/api')>()),
-  listNodes: vi.fn().mockResolvedValue([]),
-  getReconciliation: vi.fn().mockResolvedValue({}),
+  listNodes: vi.fn().mockResolvedValue({ fabricId: '42', nodes: [] }),
 }));
 vi.mock('./commissioning/api', async (original) => ({
   ...(await original<typeof import('./commissioning/api')>()),
   ...commissioning,
 }));
 vi.mock('./commissioning/loadImagePixels', () => image);
-vi.mock('./fabric-backup/api', () => ({ getFabricStatus: vi.fn() }));
 vi.mock('./fabric-setup/api', () => ({ getCommissioningReadiness: async () => ({ state: 'ready' }) }));
-vi.mock('./fabric-backup/FabricBackupSection', () => ({ FabricBackupSection: () => null }));
 
 configure({ testIdAttribute: 'data-cy' });
 
@@ -44,7 +41,9 @@ const session = (overrides: Partial<CommissioningSessionView> = {}): Commissioni
   failure: null,
   attestation: null,
   overrideAvailable: false,
-  nodeRecordId: null,
+  nodeId: null,
+  nodeLabel: null,
+  labelWritable: false,
   endpoints: [],
   finished: false,
   startedAt: '2026-11-20T10:00:00.000Z',
@@ -250,7 +249,7 @@ describe('the code step: every input form leads to the same request', () => {
   });
 
   it.each([
-    ['recovery_required', /needs recovery first/],
+    ['storage_unavailable', /no storage attached/],
     ['sidecar_unavailable', /cannot be reached/],
     ['fabric_absent', /has no fabric yet/],
     ['insecure_transport', /Setup and sharing codes are secrets/],
@@ -286,8 +285,7 @@ describe('progress', () => {
       session({
         state: 'succeeded',
         step: 'completed',
-        nodeRecordId: 'node-9',
-        endpoints: [{ endpointId: 1, id: 'ep-1', displayName: null }],
+        nodeId: '9',
       }),
     );
     await act(async () => void (await vi.advanceTimersByTimeAsync(SESSION_POLL_MS)));
@@ -318,11 +316,9 @@ describe('failure screens', () => {
     ['pase_failed', /did not accept the passcode/],
     ['fabric_full', /no room for another administrator/],
     ['case_failed', /connection could not be completed/],
-    ['timeout', /Nothing was left half-registered/],
+    ['timeout', /did not finish in time/],
     ['cancelled', /was not added/],
     ['internal', /unexpected error/],
-    ['needs_reconciliation', /could not record it/],
-    ['registry_failed', /could not store it/],
     ['mystery', /Start again with the code/],
   ];
   it.each(cases)('%s explains what happened and offers to start again with a re-entered code', async (code, text) => {
@@ -343,46 +339,26 @@ describe('failure screens', () => {
     const el = await screen.findByTestId('matter-failure-screen');
     expect(el).toHaveAttribute('data-code', 'interrupted');
     expect(el).toHaveTextContent(/never resumed|is never resumed/);
-    expect(el).toHaveTextContent(/unclaimed device/);
+    expect(el).toHaveTextContent(/it appears in Devices/);
     expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
     expect(commissioning.getSession).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['open', 'Open the device', 'node-5'],
-    ['repair', 'Open the device to repair it', 'node-5'],
-    ['restore', 'Open the device to restore it', 'node-5'],
-  ] as const)('already_commissioned offers "%s" and opens the existing record', async (action, label, id) => {
-    commissioning.getCurrentSession.mockResolvedValue(
-      failed('already_commissioned', { existing: { nodeRecordId: id, lifecycleState: 'claimed', action } }),
-    );
+  it('already_commissioned offers to open the device that is in the fabric', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(failed('already_commissioned', { existingNodeId: '5' }));
     const user = userEvent.setup();
     renderMatter('/matter/commissioning');
     const open = await screen.findByTestId('matter-failure-open-device');
-    expect(open).toHaveTextContent(label);
+    expect(open).toHaveTextContent('Open the device');
     await user.click(open);
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(`/matter/devices/${id}`));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/5'));
   });
 
-  it('already_commissioned of an unclaimed record says it still has to be claimed', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(
-      failed('already_commissioned', {
-        existing: { nodeRecordId: 'node-5', lifecycleState: 'unclaimed', action: 'open' },
-      }),
-    );
+  it('already_commissioned without a node ID points to Devices', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(failed('already_commissioned'));
     renderMatter('/matter/commissioning');
-    expect(await screen.findByTestId('matter-failure-existing')).toHaveTextContent('not claimed yet');
-    expect(screen.getByTestId('matter-failure-open-device')).toHaveTextContent('Open the device to claim it');
-  });
-
-  it('already_commissioned without a record points to a reconciliation or a factory reset', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(
-      failed('already_commissioned', { existing: { nodeRecordId: null, lifecycleState: null, action: 'reconcile' } }),
-    );
-    renderMatter('/matter/commissioning');
-    expect(await screen.findByTestId('matter-failure-existing')).toHaveTextContent(/reconciliation/);
+    expect(await screen.findByTestId('matter-failure-open-devices')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-failure-open-device')).not.toBeInTheDocument();
-    expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
   });
 });
 
@@ -441,175 +417,6 @@ describe('the attestation override', () => {
     renderMatter('/matter/commissioning');
     await screen.findByTestId('matter-failure-attestation_failed');
     expect(screen.queryByTestId('matter-failure-override')).not.toBeInTheDocument();
-  });
-});
-
-describe('naming and finishing', () => {
-  type Part = CommissioningSessionView['endpoints'][number];
-  const part = (endpointId: number, deviceTypeIds: number[] | undefined, extra: Partial<Part> = {}): Part => ({
-    endpointId,
-    id: `ep-${endpointId}`,
-    displayName: null,
-    ...(deviceTypeIds ? { deviceTypes: deviceTypeIds.map((deviceTypeId) => ({ deviceTypeId, revision: 1 })) } : {}),
-    profile: 'onOff',
-    parentEndpointId: endpointId === 0 ? null : 0,
-    ...extra,
-  });
-  const ROOT = 0x0016;
-  const SOCKET = 0x010a;
-  const finished = (endpoints: Part[]) =>
-    session({ state: 'succeeded', step: 'completed', nodeRecordId: 'node-9', endpoints });
-  const done = session({
-    state: 'succeeded',
-    step: 'completed',
-    nodeRecordId: 'node-9',
-    endpoints: [part(0, [ROOT], { profile: 'generic' }), part(1, [SOCKET]), part(2, [SOCKET])],
-    attestation: { status: 'overridden', findings: ['PaaNotTrusted'] },
-  });
-
-  it('explains every field, the parts and attestation in plain words', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-finish-step');
-    // Each help text belongs to its own field.
-    expect(screen.getByTestId('matter-finish-name')).toHaveAccessibleDescription(
-      expect.stringContaining('What people at your space call this device, for example "Laser cutter plug".'),
-    );
-    expect(screen.getByTestId('matter-finish-location')).toHaveAccessibleDescription(
-      expect.stringContaining('Where the device is, so people can find it, for example "Workshop, left wall".'),
-    );
-    expect(screen.getByRole('group', { name: 'Name the parts (optional)' })).toBeInTheDocument();
-    expect(screen.getByTestId('matter-finish-endpoints-intro')).toHaveTextContent(
-      'for example the two sockets of a power strip. A part without a name keeps its type label.',
-    );
-    expect(screen.getByTestId('matter-finish-overridden')).toHaveTextContent('Attestation checks the device');
-  });
-
-  it('labels two parts of the same type by type and distinct numbers, and leaves out the root part', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-finish-endpoints');
-    expect(screen.getByLabelText('Socket (part 1)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Socket (part 2)')).toBeInTheDocument();
-    expect(screen.queryByTestId('matter-finish-endpoint-0')).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Endpoint \d/)).not.toBeInTheDocument();
-    const partFields = screen
-      .getAllByRole('textbox')
-      .filter((box) => box.dataset.cy?.startsWith('matter-finish-endpoint-'));
-    expect(partFields).toHaveLength(2);
-    for (const input of partFields) expect(input).toHaveAccessibleName(/^.+ \(part \d+\)$/);
-  });
-
-  it.each([
-    ['a door lock', [part(1, [0x000a]), part(2, [SOCKET])], 'Door lock (part 1)'],
-    [
-      'an unknown type with profile generic',
-      [part(1, [0xfff1], { profile: 'generic' }), part(2, [SOCKET])],
-      'Unknown kind of part (part 1)',
-    ],
-    [
-      'an unknown type with a known profile',
-      // The profile's own wording ("Contact sensor"), not the device type's ("Door/window contact").
-      [part(1, [0xfff1], { profile: 'contact' }), part(2, [SOCKET])],
-      'Contact sensor (part 1)',
-    ],
-    [
-      'no device types from an older backend',
-      [{ endpointId: 1, id: 'ep-1', displayName: null }, part(2, [SOCKET])],
-      'Unknown kind of part (part 1)',
-    ],
-  ])('labels %s', async (_, endpoints, label) => {
-    commissioning.getCurrentSession.mockResolvedValue(finished(endpoints));
-    renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-finish-endpoints');
-    expect(screen.getByLabelText(label)).toBeInTheDocument();
-  });
-
-  it.each([
-    ['a single part next to the root', [part(0, [ROOT], { profile: 'generic' }), part(1, [SOCKET])]],
-    [
-      'root, aggregator, software updates and power source only',
-      [
-        part(0, [ROOT, 0x0012], { profile: 'generic' }),
-        part(1, [0x000e], { profile: 'bridge_aggregator' }),
-        part(2, [0x0011], { profile: 'generic' }),
-      ],
-    ],
-    ['no parts at all', []],
-  ])('shows no parts section for %s', async (_, endpoints) => {
-    commissioning.getCurrentSession.mockResolvedValue(finished(endpoints));
-    renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-finish-step');
-    expect(screen.queryByTestId('matter-finish-endpoints')).not.toBeInTheDocument();
-  });
-
-  it('keeps a root endpoint with a real function nameable', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(finished([part(0, [ROOT, SOCKET]), part(1, [SOCKET])]));
-    renderMatter('/matter/commissioning');
-    await screen.findByTestId('matter-finish-endpoints');
-    expect(screen.getByLabelText('Socket (part 0)')).toBeInTheDocument();
-  });
-
-  it('opens the part help from the keyboard', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    const help = await screen.findByRole('button', { name: 'What is a part?' });
-    help.focus();
-    await user.keyboard('{Enter}');
-    expect(await screen.findByText(/In Matter a part is called an endpoint/)).toBeInTheDocument();
-  });
-
-  it('saves the names and links to the device', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    commissioning.finishSession.mockResolvedValue({ node: node('node-9') });
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    expect(await screen.findByTestId('matter-finish-overridden')).toBeInTheDocument();
-    await user.type(screen.getByTestId('matter-finish-name'), ' Lamp ');
-    await user.type(screen.getByTestId('matter-finish-location'), 'Workshop');
-    await user.type(screen.getByTestId('matter-finish-endpoint-2'), 'Right');
-    await user.click(screen.getByTestId('matter-finish-save'));
-    await waitFor(() =>
-      expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {
-        displayName: 'Lamp',
-        location: 'Workshop',
-        endpoints: [{ id: 'ep-2', displayName: 'Right' }],
-      }),
-    );
-    await user.click(await screen.findByTestId('matter-finish-open-device'));
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/node-9'));
-  });
-
-  it('marks a name that is too long on its own field and does not save', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    await user.type(await screen.findByTestId('matter-finish-endpoint-1'), 'x'.repeat(101));
-    expect(await screen.findByTestId('matter-finish-endpoint-1-error')).toHaveTextContent('At most 100 characters.');
-    expect(screen.queryByTestId('matter-finish-name-error')).not.toBeInTheDocument();
-    expect(screen.getByTestId('matter-finish-save')).toBeDisabled();
-    expect(screen.getByText('Socket (part 1)')).toBeInTheDocument();
-  });
-
-  it('shows a refused naming translated', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    commissioning.finishSession.mockRejectedValue(new MatterApiError('Raw.', 409, 'already_finished'));
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    await user.click(await screen.findByTestId('matter-finish-save'));
-    expect(await screen.findByTestId('matter-finish-error')).toHaveTextContent('was already named');
-  });
-
-  it('can be skipped and then starts over for another device', async () => {
-    commissioning.getCurrentSession.mockResolvedValue(done);
-    commissioning.finishSession.mockResolvedValue({ node: node('node-9') });
-    const user = userEvent.setup();
-    renderMatter('/matter/commissioning');
-    await user.click(await screen.findByTestId('matter-finish-skip'));
-    await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
-    await user.click(await screen.findByTestId('matter-finish-another'));
-    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
   });
 });
 

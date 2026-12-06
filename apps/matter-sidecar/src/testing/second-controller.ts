@@ -2,11 +2,8 @@
 // it joins devices through a sharing code and shows up as another administrator. Like the rest of `src/testing`, it is
 // excluded from the shipped build and reachable through no HTTP route.
 import { Seconds } from '@matter/main';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { MatterController } from '../fabric/controller';
-import { layoutFor } from '../fabric/storage';
+import { MemoryStorageBackend } from '../storage/backend';
 import { freeUdpPort } from './ports';
 
 export type SecondController = {
@@ -19,8 +16,11 @@ export type SecondController = {
 
 /** Starts the controller and creates its fabric. Call `useLoopbackMdns()` first, as for every test controller. */
 export async function startSecondController(label = 'Other ecosystem'): Promise<SecondController> {
-  const root = mkdtempSync(join(tmpdir(), 'matter-second-'));
-  const controller = new MatterController({ layout: layoutFor(root), port: await freeUdpPort() });
+  const controller = new MatterController({
+    backend: new MemoryStorageBackend(),
+    nodeIdFloor: 1,
+    port: await freeUdpPort(),
+  });
   await controller.start();
   const facts = await controller.createFabric(label);
   return {
@@ -32,7 +32,6 @@ export async function startSecondController(label = 'Other ecosystem'): Promise<
     },
     async stop() {
       await controller.stop();
-      rmSync(root, { recursive: true, force: true });
     },
   };
 }

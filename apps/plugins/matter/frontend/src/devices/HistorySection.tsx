@@ -1,13 +1,22 @@
 import { EmptyState, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Button, Spinner } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
+import { useMatterErrorText } from '../useMatterErrorText';
 import { HistoryItem } from './HistoryItem';
 import { useNodeHistory } from './useNodeHistory';
 
-/** The node's Actuation History, newest first, paged from the audit log. */
-export function HistorySection({ nodeRef, enabled }: Readonly<{ nodeRef: string; enabled: boolean }>) {
+/**
+ * The node's Actuation History, newest first, paged from the audit log. `showSubject` names the device on each entry,
+ * for a page that cannot show the device itself.
+ */
+export function HistorySection({
+  nodeId,
+  enabled,
+  showSubject = false,
+}: Readonly<{ nodeId: string; enabled: boolean; showSubject?: boolean }>) {
   const { t } = useMatterTranslations();
-  const history = useNodeHistory(nodeRef, enabled);
+  const errorText = useMatterErrorText();
+  const history = useNodeHistory(nodeId, enabled);
   return (
     <section
       className="mt:flex mt:flex-col mt:gap-3 mt:rounded-xl mt:border mt:border-separator mt:p-4"
@@ -20,7 +29,7 @@ export function HistorySection({ nodeRef, enabled }: Readonly<{ nodeRef: string;
       )}
       {history.error && (
         <StatusAlert status="warning" title={t('devices.history.unavailable')} data-cy="matter-history-error">
-          {history.error}
+          {errorText(history.failure)}
         </StatusAlert>
       )}
       {!history.loading && !history.error && history.items.length === 0 && (
@@ -31,7 +40,7 @@ export function HistorySection({ nodeRef, enabled }: Readonly<{ nodeRef: string;
       {history.items.length > 0 && (
         <ul className="mt:flex mt:flex-col mt:gap-2">
           {history.items.map((entry) => (
-            <HistoryItem key={entry.id} entry={entry} />
+            <HistoryItem key={entry.id} entry={entry} showSubject={showSubject} />
           ))}
         </ul>
       )}

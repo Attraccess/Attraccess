@@ -159,9 +159,9 @@ Coolify's backup covers the database only. Back up the storage volume (`/app/sto
 
 Instead you can run the same restic sidecar as an additional service in your Coolify stack. No image of it is published: build it from the repository (`docker build -t attraccess-backup docker/backup`, or a `build:` entry pointing at `docker/backup` like the `backup` service in `docker-compose.balena.yml`), set the `BACKUP_*` variables above and `DATABASE_URL`, and mount the volumes you want to include below `/external-storage`. Otherwise stay with Coolify's own PostgreSQL backups plus a backup of the storage volume.
 
-## Matter Sidecar Storage
+## Matter
 
-With the Matter plugin installed, the Matter fabric lives in the **sidecar's own storage volume** (`MATTER_SIDECAR_STORAGE_DIR`), which is **not** part of the Attraccess volume. Back it up through the Matter plugin's encrypted backups, and keep the recovery key off the server. See [Matter: Backup and Recovery](plugins/matter/backup-restore.md).
+With the Matter plugin installed, the Matter fabric is stored in the PostgreSQL database, so the database backup covers Matter. The Matter sidecar keeps nothing on disk. The values are encrypted with `AUTH_SESSION_SECRET`: without the same key, the fabric cannot be restored. See [Matter: Backup and Restore](plugins/matter/backup-restore.md).
 
 ## Tips
 
@@ -171,6 +171,6 @@ With the Matter plugin installed, the Matter fabric lives in the **sidecar's own
 
 ## See Also
 
-- [Matter: Backup and Recovery](plugins/matter/backup-restore.md)
+- [Matter: Backup and Restore](plugins/matter/backup-restore.md)
 - [Updating](installation/updating.md)
 - [Docker Compose Installation](installation/docker-compose.md)

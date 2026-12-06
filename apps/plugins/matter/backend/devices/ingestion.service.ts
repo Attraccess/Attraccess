@@ -3,83 +3,88 @@ import {
   deviceEventPayloadSchema,
   deviceStatePayloadSchema,
   nodeHealthSchema,
+  type CommandOutcomePayload,
   type DeviceEventPayload,
+  type DeviceStatePayload,
 } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable, Optional, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import type { ReconciliationReason, StreamEvent } from '../client/event-stream';
-import type { ReconciliationTrigger } from '../connection/audit';
+import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import type { StreamEvent } from '../client/event-stream';
+import { MatterCommandService } from '../commands/command.service';
 import { MatterConnectionService } from '../connection/connection.service';
-import { MatterFabricService } from '../fabric/fabric.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
-import { matterStorage } from '../plugin-storage/access';
-import { MatterDeviceEventService, type DeviceStreamEvent } from './device-events.service';
-import { isCommissionedFabrics } from './history-entries';
-import { STREAM_POSITION_ROW_ID } from './entities';
-import { MatterReconciliationService } from './reconciliation.service';
-import { MatterStateService, type StateEvent } from './state.service';
+import { matterStorage, STREAM_POSITION_ROW_ID } from '../plugin-storage/access';
+import { MatterStorageService } from '../storage/service';
+import { MatterChangeBus } from './change-bus';
+import { isCommissionedFabrics, MatterDeviceEventService, type DeviceStreamEvent } from './device-events.service';
+import { MatterObservedValues } from './observed.service';
+import { MatterRecoveryService } from './recovery.service';
 
-/** Events waiting to be applied. Beyond this, new events are dropped and counted, so memory stays bounded. */
+/** `reachable` of Basic Information and Bridged Device Basic Information: the device views show it. */
+const REACHABLE_ATTRIBUTE = { clusters: [0x0028, 0x0039], attribute: 0x0011 };
+
+/** Events waiting to be applied. Beyond this, new events are dropped, so memory stays bounded. */
 export const MAX_PENDING_EVENTS = 10_000;
-/** Events applied per serialized transaction: one commit per burst instead of one per report. */
-export const INGEST_BATCH_SIZE = 200;
+
+type Item =
+  | { kind: 'history'; event: DeviceStreamEvent }
+  | { kind: 'state'; payload: DeviceStatePayload; receivedAt: string }
+  | { kind: 'outcome'; payload: CommandOutcomePayload }
+  | { kind: 'inventory' }
+  | { kind: 'skip' };
+type Pending = { item: Item; cursor: string };
 
 /**
- * Connects the sidecar connection to the device model: reconciliation triggers (connected, reconciliation required,
- * successful commissioning) and event-stream ingestion. Nothing runs on a timer. Events are applied in order, in
- * batches, and never wait for or write audit entries.
+ * Connects the sidecar's event stream to the history, the commands and the live-update signals. Events are applied in
+ * order; the stream position is stored after them, so a restarted plugin resumes there. A stream that cannot resume
+ * only means: refresh what is shown and read the missed events for the history.
  */
 @Injectable()
 export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
   private readonly unsubscribe: (() => void)[] = [];
   private readonly pending: Pending[] = [];
   private draining: Promise<void> | undefined;
-  /** The position of the newest event that needs no storing (or was stored); persisted with the next batch. */
-  private lastCursor: string | null = null;
-  private warnedFull = false;
-  /** Events received but not applied (dropped from a full queue, failed to store): they are recovered by a read. */
   private missed: DeviceEventPayload[] = [];
-  private missedAny = false;
+  private warnedFull = false;
+  private dropped = false;
 
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterConnectionService) private readonly connectionService: MatterConnectionService,
-    @Inject(MatterReconciliationService) private readonly reconciliation: MatterReconciliationService,
-    @Inject(MatterStateService) private readonly state: MatterStateService,
-    // Settles whether the fabric needs recovery first: while it does, the device records are not reconciled with a
-    // sidecar the plugin has not accepted.
-    @Optional() @Inject(MatterFabricService) private readonly fabric?: MatterFabricService,
-    @Optional() @Inject(MatterDeviceEventService) private readonly deviceEvents?: MatterDeviceEventService,
+    @Inject(MatterStorageService) private readonly storage: MatterStorageService,
+    @Inject(MatterDeviceEventService) private readonly events: MatterDeviceEventService,
+    @Inject(MatterRecoveryService) private readonly recovery: MatterRecoveryService,
+    @Inject(MatterCommandService) private readonly commands: MatterCommandService,
+    @Inject(MatterObservedValues) private readonly observed: MatterObservedValues,
+    @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
   ) {}
 
   onModuleInit(): void {
     const connection = this.connectionService.connection;
     this.unsubscribe.push(
       connection.onStateChange((status) => {
+        // The page then shows the state (and no stale data) at once.
+        this.bus.inventoryChanged();
         if (status.state !== 'connected') return;
-        this.reconcile('connect');
-        // After a fresh start (another sidecar process, an expired cursor) the stream begins at the sidecar's head.
-        // Storing it now lets a plugin restart resume there instead of reading that stream as foreign until the next
-        // event. Only with nothing pending: every event up to the stream's cursor has then been applied.
         const cursor = connection.streamCursor();
         if (cursor !== null && this.pending.length === 0 && !this.draining) void this.storeCursor(cursor);
       }),
-      connection.onReconciliationRequired((reason) => {
-        // Recorded before anything else: the reconnect stores the new stream's head as the cursor, and a run that is
-        // skipped or interrupted must not forget that every node's events since its last one may have been missed.
-        void (this.deviceEvents?.markUnobserved() ?? Promise.resolve())
-          .catch(() => this.context.logger.warn?.('Matter nodes could not be marked for event recovery.'))
-          .finally(() => this.reconcile(triggerFor(reason)));
+      // Matter runs again: read what was missed while it paused.
+      this.storage.onStatusChange((status) => {
+        this.bus.inventoryChanged();
+        if (status.state === 'attached') void this.recovery.recover();
       }),
+      connection.onReconciliationRequired(() => {
+        this.bus.inventoryChanged();
+        // Recorded before the new stream's head is stored: every node's events since its last one may be missing.
+        void this.events
+          .markUnobserved()
+          .catch(() => this.context.logger.warn?.('Matter nodes could not be marked for event recovery.'))
+          .then(() => this.recovery.recover());
+      }),
+      this.events.onRecoveryNeeded((nodes) => void this.recovery.recover(nodes)),
       connection.onEvent((event) => this.enqueue(event)),
     );
-    if (this.deviceEvents) {
-      this.unsubscribe.push(
-        this.deviceEvents.onReconcileNeeded((trigger, nodeRefs) => this.reconcile(trigger, nodeRefs)),
-      );
-    }
-    // Already connected before this service started.
-    if (connection.status().state === 'connected') this.reconcile('connect');
   }
 
   onModuleDestroy(): void {
@@ -91,99 +96,29 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     while (this.draining) await this.draining;
   }
 
-  private reconcile(trigger: ReconciliationTrigger, nodeRefs?: readonly string[]): void {
-    const settled = this.fabric ? this.fabric.detect('connect').catch(() => null) : Promise.resolve(null);
-    void settled
-      .then((mismatch) => (mismatch === null ? this.reconciliation.request(null, { trigger, nodeRefs }) : undefined))
-      .catch(() => this.context.logger.warn?.('Matter reconciliation could not be started.'));
-  }
-
-  private enqueue(streamEvent: StreamEvent): void {
-    const { event, cursor } = streamEvent;
-    if (event.type === 'commissioning.progress') {
-      // A node that was just commissioned shows up in the inventory.
-      if ((event.payload as { state?: unknown }).state === 'succeeded') this.reconcile('commissioned');
-      this.lastCursor = cursor;
-      return;
-    }
-    const receivedAt = new Date().toISOString();
-    const parsed = parseEvent(event.type, event.payload, receivedAt);
-    if (!parsed) {
-      this.lastCursor = cursor;
-      return;
-    }
+  private enqueue({ event, cursor }: StreamEvent): void {
+    const item = parseEvent(event.type, event.payload, new Date().toISOString());
     if (this.pending.length >= MAX_PENDING_EVENTS) {
-      this.state.stats.dropped += 1;
-      this.noteMissed(parsed.device ? [parsed.device] : []);
+      this.dropped = true;
+      if (item.kind === 'history' && item.event.type === 'device.event') this.missed.push(item.event.payload);
       if (!this.warnedFull) {
         this.warnedFull = true;
         this.context.logger.warn?.('Matter events arrive faster than they can be stored; some were dropped.');
       }
       return;
     }
-    // Stamped now: the batch may wait behind other writes, and "received after the request" must hold for the event.
-    this.pending.push({ ...parsed, cursor });
+    this.pending.push({ item, cursor });
     this.draining ??= this.drain();
-  }
-
-  /**
-   * Stores the stream position after the batch that reached it was applied, so a restarted plugin resumes there (B1).
-   * Applying is idempotent, so a crash between the batch and this write only replays that batch.
-   */
-  private async storeCursor(cursor: string | null): Promise<void> {
-    const position = cursor ?? this.lastCursor;
-    if (position === null) return;
-    try {
-      await matterStorage(this.context).tables.streamPosition.upsert(
-        { id: STREAM_POSITION_ROW_ID, cursor: position, updatedAt: new Date().toISOString() },
-        { conflictOn: ['id'] },
-      );
-    } catch {
-      this.context.logger.debug?.('The Matter event stream position could not be stored.');
-    }
-  }
-
-  /**
-   * The cursor moved past events that were not applied, so a restart would not replay them: the nodes' events are
-   * read again from the lowest one missed, and the values come back with the snapshot of a reconciliation.
-   */
-  private noteMissed(items: readonly DeviceStreamEvent[]): void {
-    this.missedAny = true;
-    for (const item of items) if (item.type === 'device.event') this.missed.push(item.payload);
-  }
-
-  private async recoverMissed(): Promise<void> {
-    if (!this.missedAny) return;
-    this.missedAny = false;
-    const events = this.missed.splice(0);
-    try {
-      if (events.length > 0 && this.deviceEvents) await this.deviceEvents.markMissed(events);
-    } catch {
-      this.context.logger.warn?.('Matter nodes could not be marked for event recovery.');
-    }
-    this.reconcile('missed_sequence');
   }
 
   private async drain(): Promise<void> {
     try {
       while (this.pending.length > 0) {
-        const batch = this.pending.splice(0, INGEST_BATCH_SIZE);
-        const state = batch.flatMap((item) => (item.state ? [item.state] : []));
-        try {
-          await this.state.ingest(state);
-        } catch {
-          this.context.logger.warn?.('A batch of Matter events could not be applied to the device state.');
-          this.noteMissed([]);
-        }
-        // After the state: an outcome's history entry follows the state it resolved.
-        const device = batch.flatMap((item) => (item.device ? [item.device] : []));
-        if (device.length > 0 && this.deviceEvents) {
-          const failed = await this.deviceEvents.ingest(device);
-          if (failed.length > 0) this.noteMissed(failed);
-        }
-        // Marked before the cursor moves past them: a crash in between must not forget them.
+        const { item, cursor } = this.pending.shift() as Pending;
+        await this.apply(item).catch(() => this.context.logger.warn?.('A Matter event could not be applied.'));
         await this.recoverMissed();
-        await this.storeCursor(batch[batch.length - 1]?.cursor ?? null);
+        // Only the events the history needs move the stored position: a replay of the others changes nothing.
+        if (item.kind === 'history' || this.pending.length === 0) await this.storeCursor(cursor);
       }
     } finally {
       // In the same tick as the empty-queue check, so an event enqueued right after it starts a new drain.
@@ -191,36 +126,81 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
       this.warnedFull = false;
     }
   }
+
+  private async apply(item: Item): Promise<void> {
+    if (item.kind === 'inventory') return this.bus.inventoryChanged();
+    if (item.kind === 'outcome') return this.commands.sidecarOutcome(item.payload);
+    if (item.kind === 'history') {
+      const failed = await this.events.ingest([item.event]);
+      for (const entry of failed) {
+        this.dropped = true;
+        if (entry.type === 'device.event') this.missed.push(entry.payload);
+      }
+      return;
+    }
+    if (item.kind !== 'state') return;
+    const { payload, receivedAt } = item;
+    this.bus.stateChanged(payload.nodeId, payload.endpointId);
+    // A bridged device that comes or goes changes the device itself, not only its values.
+    if (
+      REACHABLE_ATTRIBUTE.clusters.includes(payload.clusterId) &&
+      payload.attributeId === REACHABLE_ATTRIBUTE.attribute
+    ) {
+      this.bus.inventoryChanged();
+    }
+    // A subscription's first report is not a change anyone watched: it neither confirms nor records anything.
+    if (!payload.priming && !payload.fault) await this.commands.report(payload, receivedAt);
+    const change = this.observed.observe(payload);
+    if (change) await this.events.recordExternalLockChange(payload, change.previous);
+  }
+
+  /** The cursor moved past events that were not applied: their nodes' events are read again. */
+  private async recoverMissed(): Promise<void> {
+    if (!this.dropped) return;
+    this.dropped = false;
+    const events = this.missed.splice(0);
+    try {
+      if (events.length > 0) await this.events.markMissed(events);
+    } catch {
+      this.context.logger.warn?.('Matter nodes could not be marked for event recovery.');
+    }
+    void this.recovery.recover();
+  }
+
+  private async storeCursor(cursor: string): Promise<void> {
+    try {
+      await matterStorage(this.context).tables.streamPosition.upsert(
+        { id: STREAM_POSITION_ROW_ID, cursor, updatedAt: new Date().toISOString() },
+        { conflictOn: ['id'] },
+      );
+    } catch {
+      this.context.logger.debug?.('The Matter event stream position could not be stored.');
+    }
+  }
 }
 
-/** One stream event, split by the services that apply it. `cursor` is its stream position. */
-type Pending = { state?: StateEvent; device?: DeviceStreamEvent; cursor: string };
-
-function parseEvent(type: string, payload: unknown, receivedAt: string): Omit<Pending, 'cursor'> | null {
+function parseEvent(type: string, payload: unknown, receivedAt: string): Item {
+  const history = (event: DeviceStreamEvent): Item => ({ kind: 'history', event });
+  if (type === 'fabric.changed' || type === 'commissioning.progress') return { kind: 'inventory' };
   if (type === 'device.state') {
     const parsed = deviceStatePayloadSchema.safeParse(payload);
-    if (!parsed.success) return null;
-    const state = { type, payload: parsed.data, receivedAt } as const;
-    // The fabric count also tells the Actuation History about other administrators.
-    return isCommissionedFabrics(parsed.data) ? { state, device: state } : { state };
+    if (!parsed.success) return { kind: 'skip' };
+    // The fabric count is also history: other administrators.
+    return isCommissionedFabrics(parsed.data)
+      ? history({ type, payload: parsed.data, receivedAt })
+      : { kind: 'state', payload: parsed.data, receivedAt };
   }
   if (type === 'command.outcome') {
     const parsed = commandOutcomePayloadSchema.safeParse(payload);
-    return parsed.success ? { state: { type, payload: parsed.data, receivedAt } } : null;
+    return parsed.success ? { kind: 'outcome', payload: parsed.data } : { kind: 'skip' };
   }
   if (type === 'device.event') {
     const parsed = deviceEventPayloadSchema.safeParse(payload);
-    return parsed.success ? { device: { type, payload: parsed.data, receivedAt } } : null;
+    return parsed.success ? history({ type, payload: parsed.data, receivedAt }) : { kind: 'skip' };
   }
   if (type === 'subscription.report') {
     const parsed = nodeHealthSchema.safeParse(payload);
-    return parsed.success ? { device: { type, payload: parsed.data, receivedAt } } : null;
+    return parsed.success ? history({ type, payload: parsed.data, receivedAt }) : { kind: 'skip' };
   }
-  return null;
-}
-
-/** Why the stream asks for a reconciliation, as the trigger recorded for the run. */
-export function triggerFor(reason: ReconciliationReason): ReconciliationTrigger {
-  // Another stream instance answered: the sidecar restarted (or was replaced) since the stored position.
-  return reason === 'foreign-stream' ? 'sidecar_restart' : 'missed_sequence';
+  return { kind: 'skip' };
 }

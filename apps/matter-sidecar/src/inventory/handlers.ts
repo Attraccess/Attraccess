@@ -2,10 +2,11 @@ import type { OperationResponse } from '@attraccess/matter-contract';
 import type { ClientNode } from '@matter/main';
 import { ApiError } from '../api-error';
 import type { FabricManager } from '../fabric/manager';
+import { readAttestation, readAttestations, type AttestationRecord } from '../storage/records';
+import type { SubscriptionMonitor } from '../subscriptions/monitor';
 import type { FeatureHandlers } from '../request-pipeline';
 import { commissionedPeers, findPeer, nodeIdOf, readAdministrators, requireController } from '../nodes/peers';
 import { administratorsOf, describeNode, type Administrator, type EndpointLike, type InventoryNode } from './describe';
-import { readAttestation, readAttestations, type AttestationRecord } from './node-meta';
 
 /** How long one device may take to report its fabrics. */
 const ADMINISTRATORS_TIMEOUT_MS = 3_000;
@@ -13,8 +14,26 @@ const ADMINISTRATORS_TIMEOUT_MS = 3_000;
 const LIVE_READ_WAIT_MS = 4_000;
 /** Live reads of administrators running at once, across all requests. */
 const MAX_LIVE_READS = 8;
+/**
+ * How long a node's administrators count as current after a read. Device lists, detail pages, commands and lock events
+ * all describe nodes; without this window each of them would ask every device again. A change of the device's fabric
+ * count (shared with or removed from another ecosystem) makes the answer stale at once.
+ */
+export const ADMINISTRATORS_FRESH_MS = 30_000;
 
-type Observed = { administrators: Administrator[]; observedAt: string };
+type Observed = {
+  administrators: Administrator[];
+  observedAt: string;
+  /** When the read finished, for the freshness window. */
+  readAt: number;
+  /** The device's fabric count (subscribed, so always current) when it was read. */
+  commissionedFabrics: number | undefined;
+};
+
+/** The number of fabrics the device has, from the subscription cache. Not fabric-scoped, so the cache holds it. */
+const commissionedFabricsOf = (peer: ClientNode): number | undefined =>
+  (peer.state as { operationalCredentials?: { commissionedFabrics?: number } }).operationalCredentials
+    ?.commissionedFabrics;
 
 /** A counting semaphore that hands a released slot straight to the next waiter, so the limit is never exceeded. */
 function limiter(max: number) {
@@ -38,12 +57,14 @@ function limiter(max: number) {
  * the list of other administrators is read from the device (it is fabric-scoped, so the cache cannot hold it). Those
  * reads are limited to {@link MAX_LIVE_READS} at a time, one per node, and a request waits for them only briefly.
  */
-export function inventoryHandlers(manager: FabricManager): FeatureHandlers {
+export function inventoryHandlers(manager: FabricManager, monitor?: SubscriptionMonitor): FeatureHandlers {
   /** Last administrators and time a node answered, for nodes that are offline now. In memory only. */
   const lastObserved = new Map<string, Observed>();
   const inFlight = new Map<string, Promise<void>>();
   const limit = limiter(MAX_LIVE_READS);
   let knownFabricId: string | null = null;
+
+  manager.onDetach(() => lastObserved.clear());
 
   /** Drops what was observed of nodes that are no longer in the fabric; all of it when the fabric itself changed. */
   function prune(fabricId: string | null, present: ReadonlySet<string>) {
@@ -57,14 +78,31 @@ export function inventoryHandlers(manager: FabricManager): FeatureHandlers {
   };
   manager.onFabricChange((status) => prune(status.fabricId, presentNodes()));
 
-  /** Starts a live read of the node's administrators, unless one is already running. Never rejects. */
+  /** True while the last answer is younger than the freshness window and the device's fabric count is unchanged. */
+  function fresh(peer: ClientNode, nodeId: string): boolean {
+    const observed = lastObserved.get(nodeId);
+    if (!observed || Date.now() - observed.readAt >= ADMINISTRATORS_FRESH_MS) return false;
+    return observed.commissionedFabrics === commissionedFabricsOf(peer);
+  }
+
+  /**
+   * Starts a live read of the node's administrators, unless one is already running or the last answer is still fresh.
+   * Never rejects.
+   */
   function observe(peer: ClientNode, nodeId: string): Promise<void> {
     const running = inFlight.get(nodeId);
     if (running) return running;
+    if (fresh(peer, nodeId)) return Promise.resolve();
     const reading = limit(async () => {
       try {
+        const commissionedFabrics = commissionedFabricsOf(peer);
         const administrators = await readAdministrators(peer, ADMINISTRATORS_TIMEOUT_MS);
-        lastObserved.set(nodeId, { administrators, observedAt: new Date().toISOString() });
+        lastObserved.set(nodeId, {
+          administrators,
+          observedAt: new Date().toISOString(),
+          readAt: Date.now(),
+          commissionedFabrics,
+        });
       } catch {
         // Keep the previous answer: a slow device must not fail the whole list.
       }
@@ -80,12 +118,14 @@ export function inventoryHandlers(manager: FabricManager): FeatureHandlers {
     waitUntil: Promise<void>,
   ): Promise<InventoryNode> {
     const reachable = peer.lifecycle.isOnline;
+    // The derived health says more than the connection: a sleeping device is reachable in the node's sense too.
+    const health = monitor?.health(peer)?.state;
     if (reachable) await Promise.race([observe(peer, nodeId), waitUntil]);
     const observed = lastObserved.get(nodeId);
     const cached = (peer.state as { operationalCredentials?: { fabrics?: unknown } }).operationalCredentials;
     return describeNode({
       nodeId,
-      reachable,
+      reachable: reachable || health === 'sleeping',
       endpoints: [...peer.endpoints] as unknown as EndpointLike[],
       attestation,
       administrators:
@@ -106,24 +146,17 @@ export function inventoryHandlers(manager: FabricManager): FeatureHandlers {
 
   async function list(): Promise<OperationResponse<'inventory.list'>> {
     const status = manager.status();
-    if (status.state !== 'initialized') {
-      // Without a controller the sidecar knows nothing: only "no fabric" is a complete answer.
-      return { authoritative: status.state === 'uninitialized', fabricId: null, nodes: [] };
-    }
-    const controller = manager.controller;
-    if (!controller?.running) return { authoritative: false, fabricId: status.fabricId, nodes: [] };
-    const peers = commissionedPeers(controller);
+    if (status.state !== 'initialized') return { fabricId: null, nodes: [] };
+    const peers = commissionedPeers(requireController(manager));
     const ids = peers.map((peer) => nodeIdOf(peer) as string);
     prune(status.fabricId, new Set(ids));
-    const attestationOf = readAttestations(manager.layout);
+    const attestationOf = await readAttestations(manager.backend);
     const budget = waitBudget();
     try {
       const nodes = await Promise.all(
         peers.map((peer, i) => describe(peer, ids[i], attestationOf(ids[i]), budget.until)),
       );
-      // A peer without cached basic information has not been interrogated yet, so its entry is incomplete.
-      const complete = nodes.every((node) => node.vendorId !== null || node.productId !== null);
-      return { authoritative: complete, fabricId: status.fabricId, nodes };
+      return { fabricId: status.fabricId, nodes };
     } finally {
       budget.done();
     }
@@ -142,7 +175,7 @@ export function inventoryHandlers(manager: FabricManager): FeatureHandlers {
       }
       const budget = waitBudget();
       try {
-        return await describe(peer, nodeId, readAttestation(manager.layout, nodeId), budget.until);
+        return await describe(peer, nodeId, await readAttestation(manager.backend, nodeId), budget.until);
       } finally {
         budget.done();
       }

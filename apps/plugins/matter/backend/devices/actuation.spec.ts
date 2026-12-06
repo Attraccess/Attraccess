@@ -39,8 +39,13 @@ describe('Actuation History mapping', () => {
       action: 'matter.lock_operated',
       category: 'security',
       origin: 'keypad',
-      details: { lockOperationType: 1, operationSource: 3, userIndex: 4 },
-      fault: { clear: true },
+      details: {
+        lockOperationType: 1,
+        lockOperationTypeLabel: 'unlock',
+        operationSource: 3,
+        operationSourceLabel: 'keypad',
+        userIndex: 4,
+      },
     });
     expect(
       actuationOf(event(0x0101, 3, { lockOperationType: 1, operationSource: 1, operationError: 2 }), facts),
@@ -48,7 +53,6 @@ describe('Actuation History mapping', () => {
     expect(actuationOf(event(0x0101, 0, { alarmCode: 0 }), facts)).toMatchObject({
       action: 'matter.lock_alarm',
       details: { alarm: 0 },
-      fault: { set: 'lock_jammed' },
     });
     expect(actuationOf(event(0x0101, 1, { doorState: 0 }), facts)).toMatchObject({
       action: 'matter.door_state_changed',

@@ -69,6 +69,11 @@ describe.each(BUNDLED_PLUGINS)('adoption of existing tables by the bundled plugi
     );
   }
 
+  /** The seeded tables that still exist at the head: a later version may drop one (Matter drops all but two). */
+  function surviving(rows: ReadonlyMap<string, Row>): [string, Row][] {
+    return [...rows].filter(([logical]) => compiled.tables.has(logical));
+  }
+
   /** Leaves the tables as a pre-existing installation has them: no version bookkeeping, the legacy history instead. */
   async function becomeLegacy(db: StorageDatabase, applied: readonly string[]): Promise<void> {
     const legacy = `"${legacyMigrationsTableName(plugin.name)}"`;
@@ -134,7 +139,7 @@ describe.each(BUNDLED_PLUGINS)('adoption of existing tables by the bundled plugi
     expect(await db.engine.migrate(compiled)).toEqual({ pending: later, adopt: false });
 
     const tables = await tablesOf(db, compiled);
-    for (const [logical, row] of expected)
+    for (const [logical, row] of surviving(expected))
       expect([logical, await tables[logical].find()]).toEqual([logical, [expect.objectContaining(kept(logical, row))]]);
     // Writes of this release land in the adopted columns: clear the rows (children first), then write them again.
     // A table a later version created starts empty.
@@ -162,7 +167,7 @@ describe.each(BUNDLED_PLUGINS)('adoption of existing tables by the bundled plugi
 
     const side = await db.connect();
     const tables = side.contexts(npmName, asNpm).storage.open(plugin.storage as never) as never as Tables;
-    for (const [logical, row] of expected)
+    for (const [logical, row] of surviving(expected))
       expect([logical, await tables[logical].find()]).toEqual([logical, [expect.objectContaining(kept(logical, row))]]);
   });
 

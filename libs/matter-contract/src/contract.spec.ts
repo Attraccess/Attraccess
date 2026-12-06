@@ -2,7 +2,6 @@ import {
   COMPATIBILITY_TABLE,
   ERROR_STATUS,
   FEATURE_FAMILIES,
-  MAX_BACKUP_BODY_BYTES,
   MAX_STATE_SNAPSHOT_BYTES,
   MAX_MESSAGE_BYTES,
   OPERATIONS,
@@ -82,6 +81,10 @@ describe('errors', () => {
       already_commissioned: 409,
       device_unreachable: 409,
       attestation_override_disabled: 403,
+      label_not_writable: 409,
+      label_rejected: 409,
+      storage_owned: 409,
+      storage_unavailable: 503,
     });
   });
 
@@ -89,13 +92,16 @@ describe('errors', () => {
     const envelope = buildError('timeout', 'too slow', id, { outcome: 'uncertain', retryable: true });
     expect(errorEnvelopeSchema.parse(envelope).error).toMatchObject({ retryable: false, outcome: 'uncertain' });
     expect(buildError('sidecar_unavailable', 'x', id).error.retryable).toBe(true);
+    expect(buildError('storage_unavailable', 'x', id).error.retryable).toBe(true);
+    expect(buildError('storage_owned', 'x', id).error.retryable).toBe(false);
+    expect(buildError('label_rejected', 'x', id).error.retryable).toBe(false);
     expect(buildError('validation_failed', 'x', id, { details: { path: 'a' } }).error.details).toEqual({ path: 'a' });
   });
 });
 
 describe('capabilities and operations', () => {
-  it('covers all nine families', () => {
-    expect(FEATURE_FAMILIES).toHaveLength(9);
+  it('covers all eight families', () => {
+    expect(FEATURE_FAMILIES).toHaveLength(8);
     for (const family of FEATURE_FAMILIES) {
       expect(OPERATIONS.some((operation) => operation.family === family)).toBe(true);
     }
@@ -178,9 +184,9 @@ describe('families', () => {
         },
       ],
     };
-    expect(families.nodeListSchema.safeParse({ authoritative: true, fabricId: '1', nodes: [node] }).success).toBe(true);
-    expect(families.nodeListSchema.safeParse({ authoritative: true, fabricId: null, nodes: [] }).success).toBe(true);
-    expect(families.nodeListSchema.safeParse({ authoritative: true, nodes: [] }).success).toBe(false);
+    expect(families.nodeListSchema.safeParse({ fabricId: '1', nodes: [node] }).success).toBe(true);
+    expect(families.nodeListSchema.safeParse({ fabricId: null, nodes: [] }).success).toBe(true);
+    expect(families.nodeListSchema.safeParse({ nodes: [] }).success).toBe(false);
     expect(families.nodeSchema.safeParse({ ...node, attestation: { status: 'bogus', checkedAt: null } }).success).toBe(
       false,
     );
@@ -195,22 +201,22 @@ describe('families', () => {
     expect(subscriptionRequestSchema.safeParse({ ...base, minIntervalSec: 6 }).success).toBe(false);
   });
 
-  it('adds the backup family with its own body limit and secrets-on-wire marking', () => {
-    const backupOperations = OPERATIONS.filter((operation) => operation.family === 'backup');
-    expect(backupOperations.map((operation) => operation.id)).toEqual([
-      'backup.snapshot',
-      'backup.restore.stage',
-      'backup.restore.commit',
-      'backup.restore.rollback',
-      'backup.restore.finalize',
-      'backup.restore.abort',
-    ]);
-    for (const operation of backupOperations) expect(operation.secretsOnWire).toBe(true);
-    expect(MAX_BACKUP_BODY_BYTES).toBeGreaterThan(MAX_MESSAGE_BYTES);
-    expect(OPERATIONS.find((operation) => operation.id === 'backup.snapshot')?.bodyLimitBytes).toBe(
-      MAX_BACKUP_BODY_BYTES,
-    );
-    expect(MAX_MESSAGE_BYTES).toBe(1024 * 1024);
+  it('defaults the names an older answer does not carry and bounds the ones it does', () => {
+    const endpoint = { endpointId: 1, parentEndpointId: 0, deviceTypes: [], clusters: [], bridged: null };
+    expect(families.endpointSchema.parse(endpoint)).toMatchObject({ label: null, labelWritable: false, labels: [] });
+    expect(families.nodeLabelRequestSchema.parse({ label: '' })).toEqual({ endpointId: 0, label: '' });
+    expect(families.nodeLabelRequestSchema.safeParse({ label: 'x'.repeat(32) }).success).toBe(true);
+    expect(families.nodeLabelRequestSchema.safeParse({ label: 'x'.repeat(33) }).success).toBe(false);
+    // Matter counts bytes: 30 characters with two umlauts and an eszett are 33 bytes, too long for a device.
+    expect(families.utf8Length('Küchentür Werkstatt Erdgeschoß')).toBe(33);
+    expect(families.nodeLabelRequestSchema.safeParse({ label: 'Küchentür Werkstatt Erdgeschoß' }).success).toBe(false);
+    expect(families.nodeLabelRequestSchema.safeParse({ label: 'ü'.repeat(16) }).success).toBe(true);
+    expect(
+      families.nodeLabelResultSchema.safeParse({ nodeId: '1', endpointId: 0, label: 'ü'.repeat(17) }).success,
+    ).toBe(false);
+    expect(findOperation('PUT', '/v1/nodes/5/label')).toMatchObject({
+      match: { operation: { id: 'nodes.label.write', physical: true } },
+    });
   });
 
   it('gives the state snapshots a response limit above the general message limit', () => {
@@ -232,20 +238,8 @@ describe('families', () => {
   });
 
   it.each([
-    [
-      'fabric',
-      families.fabricStatusSchema,
-      {
-        state: 'uninitialized',
-        reason: null,
-        fabricId: null,
-        fabricGeneration: 0,
-        rootCertFingerprint: null,
-        storageInstanceId: null,
-        storageSchemaVersion: 1,
-      },
-    ],
-    ['inventory', families.nodeListSchema, { authoritative: false, fabricId: null, nodes: [] }],
+    ['fabric', families.fabricStatusSchema, { state: 'uninitialized', fabricId: null, rootCertFingerprint: null }],
+    ['inventory', families.nodeListSchema, { fabricId: null, nodes: [] }],
     ['subscription', families.subscriptionSchema, { subscriptionId: id, nodeId: '1', state: 'active' }],
     ['ota', families.otaUpdateSchema, { updateId: id, nodeId: '1', state: 'queued', outcome: 'requested' }],
     [
@@ -255,7 +249,6 @@ describe('families', () => {
         build: { version: '1', commit: 'a' },
         sidecar: '1.0.0',
         matterJs: '0.18.0',
-        storageSchemaVersion: 1,
         wireVersion: 1,
       },
     ],
@@ -328,9 +321,14 @@ describe('events and messages', () => {
         .success,
     ).toBe(false);
     // Types without an implementation keep the opaque slot.
-    expect(eventEnvelopeSchema.safeParse({ ...event, type: 'fabric.changed', payload: { anything: 1 } }).success).toBe(
+    expect(eventEnvelopeSchema.safeParse({ ...event, type: 'thread.changed', payload: { anything: 1 } }).success).toBe(
       true,
     );
+    const changed = (payload: unknown) =>
+      eventEnvelopeSchema.safeParse({ ...event, type: 'fabric.changed', payload }).success;
+    expect(changed({ state: 'initialized', fabricId: '1' })).toBe(true);
+    expect(changed({ state: 'recovery_required', fabricId: null })).toBe(false);
+    expect(changed({ anything: 1 })).toBe(false);
   });
 
   it('validates device.event payloads with a stable identity and bounded data', () => {
@@ -383,9 +381,16 @@ describe('events and messages', () => {
       maxEventNumber: '42',
       reason: 'subscription_established',
       changedAt: '2026-10-29T10:00:00.000Z',
+      state: 'sleeping',
+      stateSince: '2026-10-29T10:00:00.000Z',
+      fault: null,
     };
     const parse = (payload: unknown) =>
       eventEnvelopeSchema.safeParse({ ...event, type: 'subscription.report', payload });
+    const facts = { uniqueId: 'U', nodeLabel: null, vendorName: null, productName: null, serialNumber: null };
+    expect(parse({ ...health, state: 'faulted', fault: 'lock_jammed', device: facts }).success).toBe(true);
+    expect(parse({ ...health, state: 'detached' }).success).toBe(false);
+    expect(parse({ ...health, fault: 'smoke' }).success).toBe(false);
     expect(parse(health).success).toBe(true);
     expect(parse({ ...health, icd: null, maxIntervalSec: null, lastReportAt: null }).success).toBe(true);
     expect(parse({ ...health, connectionState: 'online' }).success).toBe(false);
@@ -614,10 +619,10 @@ describe('commissioning, removal and sharing', () => {
     ).toBe(false);
   });
 
-  it('marks the mutating operations and the ones that carry codes', () => {
+  it('marks the physical operations and the ones that carry codes', () => {
     const byId = (operationId: string) => OPERATIONS.find((operation) => operation.id === operationId);
     for (const operationId of ['commissioning.start', 'nodes.remove', 'nodes.share.open', 'nodes.share.revoke']) {
-      expect(byId(operationId)?.fabricMutating).toBe(true);
+      expect(byId(operationId)?.physical).toBe(true);
     }
     expect(byId('commissioning.start')?.secretsOnWire).toBe(true);
     expect(byId('nodes.share.open')?.secretsOnWire).toBe(true);

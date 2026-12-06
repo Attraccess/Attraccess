@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { ApiError } from '../api-error';
 import type { FabricManager } from '../fabric/manager';
 import type { Logger } from '../logger';
-import { recordAttestation } from '../inventory/node-meta';
+import { recordAttestation, recordNodeId } from '../storage/records';
 import { judgeAttestation } from './attestation-policy';
 import { decodeSetupCode, type DecodedSetupCode } from './code';
 import { classifyFailure, errorNames } from './failure';
@@ -83,8 +83,13 @@ export class CommissioningService {
    * Shutdown: refuses new sessions and aborts the running ones, which end `interrupted`. Waits a bounded time for them
    * to release the gate; the fabric manager's own close waits for whatever is left.
    */
-  async close(): Promise<void> {
+  close(): Promise<void> {
     this.#closed = true;
+    return this.interrupt();
+  }
+
+  /** Aborts the running sessions, which end `interrupted`: the sidecar is shutting down or Matter is being paused. */
+  async interrupt(): Promise<void> {
     const runs: Promise<void>[] = [];
     for (const session of this.#sessions.values()) {
       if (session.view.state !== 'pending' && session.view.state !== 'running') continue;
@@ -126,11 +131,6 @@ export class CommissioningService {
       );
     }
     const status = this.options.manager.status();
-    if (status.state === 'recovery_required') {
-      throw new ApiError('recovery_required', 'The Matter storage needs recovery; devices cannot be commissioned.', {
-        reason: status.reason,
-      });
-    }
     if (status.state === 'uninitialized') throw new ApiError('fabric_absent', 'There is no fabric to commission into.');
     const session = this.#create(override);
     const decoded = decodeSetupCode(request.setupCode);
@@ -139,7 +139,7 @@ export class CommissioningService {
       return session.view;
     }
     try {
-      // Throws `busy` at once when a snapshot, restore, removal, share or commissioning holds the gate.
+      // Throws `busy` at once when a creation, removal, share or commissioning holds the gate.
       session.run = this.options.manager
         .beginExclusive(() => this.#run(session, decoded))
         .catch(() => this.#fail(session, { code: 'internal' }));
@@ -278,7 +278,7 @@ export class CommissioningService {
       const nodeId = String(peer.state.commissioning.peerAddress?.nodeId);
       this.#update(session, { step: 'interrogating', nodeId });
       await this.#waitUntilKnown(peer, session.abort.signal);
-      this.#finish(session, nodeId);
+      await this.#finish(session, nodeId);
     } catch (error) {
       // Class names only: an error message could carry whatever matter.js put in it.
       this.options.logger('info', 'commissioning error', {
@@ -337,14 +337,15 @@ export class CommissioningService {
     return false;
   }
 
-  #finish(session: Running, nodeId: string) {
+  async #finish(session: Running, nodeId: string) {
     const { manager } = this.options;
-    // Kept with the fabric storage, so a backup carries it. `inventory.*` reads it back as the node's attestation.
-    recordAttestation(manager.layout, nodeId, {
+    await recordNodeId(manager.backend, nodeId);
+    // `inventory.*` reads it back as the node's attestation.
+    await recordAttestation(manager.backend, nodeId, {
       status: session.view.attestation?.status === 'overridden' ? 'unverified' : 'verified',
       checkedAt: new Date().toISOString(),
     });
-    manager.commitFabricChange();
+    manager.announce();
     this.#update(session, {
       state: 'succeeded',
       step: 'completed',

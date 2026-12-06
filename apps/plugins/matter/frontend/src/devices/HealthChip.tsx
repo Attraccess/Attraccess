@@ -9,7 +9,6 @@ export const HEALTH_COLOR = {
   stale: 'warning',
   unreachable: 'danger',
   faulted: 'danger',
-  detached: 'default',
   unknown: 'default',
 } as const satisfies Record<HealthState, string>;
 

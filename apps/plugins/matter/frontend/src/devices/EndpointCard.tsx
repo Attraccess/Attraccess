@@ -1,45 +1,42 @@
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
-import type { MatterEndpointDetail } from './api';
+import type { EndpointView } from './api';
 import { BridgeInfo } from './BridgeInfo';
 import type { EndpointCardOptions } from './EndpointTreeProps';
-import { FlowUsage } from './FlowUsage';
-import { MetadataForm } from './MetadataForm';
+import { LabelForm } from './LabelForm';
 import { StateEntries } from './StateEntries';
 import { profileKey, showsProfileChip } from './endpointType';
 import { useEndpointLabel } from './useEndpointLabel';
 
 /**
- * One part (endpoint): its name, else its everyday type with its number ("Socket (part 1)"); a named part shows that
- * type label too. The profile chip only when it says something the type label does not. A utility part (root, bridge,
- * power source, software updates) says what it is for and is not renamed, unless it is the node's only part or already
- * has a name: then it gets the rename form in place of its "Nothing to name here" explanation. Raw device types and
- * cluster IDs are in the Diagnostics section, not here.
+ * One part (endpoint): its own name from the device, else its everyday type with its number ("Socket (part 1)"); a
+ * named part shows that type too. A part the device lets be renamed gets the name editor (endpoint 0 is the device
+ * itself and is renamed at the top of the page), others show their name read-only. A utility part (root, bridge, power
+ * source, software updates) says what it is for. Raw device types and cluster IDs are in the Diagnostics section.
  */
 export function EndpointCard({
   endpoint,
+  nodeId,
   bridgeName,
   canEdit,
   canRead,
   testControls,
-  showFlowUsage,
-  onRename,
+  onRenamed,
   onStateLoaded,
-  soleEndpoint = false,
-}: Readonly<{ endpoint: MatterEndpointDetail } & EndpointCardOptions>) {
+}: Readonly<{ endpoint: EndpointView } & EndpointCardOptions>) {
   const { t } = useMatterTranslations();
-  const { label, explanation } = useEndpointLabel();
-  const typed = label(endpoint);
-  const name = endpoint.metadata.displayName;
+  const { numbered, explanation } = useEndpointLabel();
+  const typed = numbered(endpoint);
+  const name = endpoint.label;
+  // The editor writes the part's NodeLabel (Bridged Device Basic Information). `label` falls back to a Fixed or User
+  // Label, which is the part's name but not what the editor writes: it shows only as the placeholder.
+  const nodeLabel = endpoint.bridged?.nodeLabel ?? null;
   const utility = explanation(endpoint);
-  // The node's only part, or a utility part that already has a name (so it can be changed or cleared), keeps the form.
-  const renamable = !utility || soleEndpoint || name !== null;
-  // Whoever sees no rename form (a read-only user included) gets the explanation.
-  const showsForm = canEdit && renamable;
+  const editable = canEdit && endpoint.labelWritable && endpoint.endpointId !== 0;
   // The profile says what the part can do; shown only when it adds to the type label ("Socket" + "Switch").
   const showProfile = showsProfileChip(endpoint);
   return (
-    // Not a Card: the rename field would share the Card's fill and be invisible (ATT-294 / ATT-834).
+    // Not a Card: the name field would share the Card's fill and be invisible (ATT-294 / ATT-834).
     <section
       className="mt:flex mt:flex-col mt:gap-3 mt:rounded-xl mt:border mt:border-separator mt:p-4"
       data-cy="matter-endpoint"
@@ -47,7 +44,7 @@ export function EndpointCard({
     >
       <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
         <h4 className="mt:min-w-0 mt:break-words mt:font-semibold" data-cy="matter-endpoint-name">
-          {name ?? typed}
+          {name || typed}
         </h4>
         {name && (
           <span className="mt:text-sm mt:text-muted" data-cy="matter-endpoint-type">
@@ -60,23 +57,31 @@ export function EndpointCard({
           </Chip>
         )}
       </div>
-      {utility && !showsForm && (
+      {utility && !editable && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-endpoint-explanation">
           {utility}
         </p>
       )}
       <BridgeInfo endpoint={endpoint} bridgeName={bridgeName} />
-      {showsForm && (
-        <MetadataForm
-          value={endpoint.metadata}
-          fields={['displayName']}
+      {editable && (
+        <LabelForm
+          nodeId={nodeId}
+          endpointId={endpoint.endpointId}
+          current={nodeLabel}
+          placeholder={nodeLabel ? undefined : (name ?? undefined)}
+          title={t('devices.label.part')}
+          help={t('help.field.partName')}
           idPrefix={`matter-endpoint-${endpoint.endpointId}`}
-          part
-          onSave={(changes) => onRename(endpoint.id, changes)}
+          onSaved={onRenamed}
         />
       )}
-      <StateEntries endpointRef={endpoint.id} enabled={canRead} testControls={testControls} onLoaded={onStateLoaded} />
-      {showFlowUsage && <FlowUsage endpointRef={endpoint.id} />}
+      <StateEntries
+        nodeId={nodeId}
+        endpointId={endpoint.endpointId}
+        enabled={canRead}
+        testControls={testControls}
+        onLoaded={onStateLoaded}
+      />
     </section>
   );
 }

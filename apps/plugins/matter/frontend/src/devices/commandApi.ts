@@ -2,7 +2,7 @@
 // reason) for the UI to translate.
 import { matterRequest } from '../matterApi';
 import type { CommandArgs, CommandOutcomeView, ProfileKey } from '../../../shared/profiles';
-import type { EndpointStateResponse } from './api';
+import { endpointPath, type EndpointStateView } from './api';
 
 export interface CommandRequestBody {
   commandId: string;
@@ -12,11 +12,11 @@ export interface CommandRequestBody {
   confirm?: boolean;
 }
 
-export const executeCommand = (endpointRef: string, body: CommandRequestBody) =>
-  matterRequest<CommandOutcomeView>('POST', `/endpoints/${encodeURIComponent(endpointRef)}/commands`, body);
+export const executeCommand = (nodeId: string, endpointId: number, body: CommandRequestBody) =>
+  matterRequest<CommandOutcomeView>('POST', `${endpointPath(nodeId, endpointId)}/commands`, body);
 
 export const getCommand = (commandId: string) =>
   matterRequest<CommandOutcomeView>('GET', `/commands/${encodeURIComponent(commandId)}`);
 
-export const readEndpoint = (endpointRef: string) =>
-  matterRequest<EndpointStateResponse>('POST', `/endpoints/${encodeURIComponent(endpointRef)}/read`, {});
+export const readEndpoint = (nodeId: string, endpointId: number) =>
+  matterRequest<EndpointStateView>('POST', `${endpointPath(nodeId, endpointId)}/read`, {});

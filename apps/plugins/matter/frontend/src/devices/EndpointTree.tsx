@@ -1,11 +1,11 @@
-import type { MatterEndpointDetail } from './api';
+import type { EndpointView } from './api';
 import { EndpointBranch } from './EndpointBranch';
 import type { EndpointCardOptions } from './EndpointTreeProps';
 
 /** Endpoints grouped under their parent (`parentEndpointId`); an endpoint whose parent is not listed is a root. */
-export function buildEndpointTree(endpoints: readonly MatterEndpointDetail[]) {
+export function buildEndpointTree(endpoints: readonly EndpointView[]) {
   const byId = new Map(endpoints.map((endpoint) => [endpoint.endpointId, endpoint]));
-  const children = new Map<number | null, MatterEndpointDetail[]>();
+  const children = new Map<number | null, EndpointView[]>();
   for (const endpoint of endpoints) {
     const parent =
       endpoint.parentEndpointId !== null && byId.has(endpoint.parentEndpointId) ? endpoint.parentEndpointId : null;
@@ -19,15 +19,10 @@ export function buildEndpointTree(endpoints: readonly MatterEndpointDetail[]) {
 export function EndpointTree({
   endpoints,
   ...options
-}: Readonly<{ endpoints: readonly MatterEndpointDetail[] } & EndpointCardOptions>) {
+}: Readonly<{ endpoints: readonly EndpointView[] } & EndpointCardOptions>) {
   return (
     <div data-cy="matter-endpoint-tree">
-      <EndpointBranch
-        parent={null}
-        tree={buildEndpointTree(endpoints)}
-        {...options}
-        soleEndpoint={endpoints.length === 1}
-      />
+      <EndpointBranch parent={null} tree={buildEndpointTree(endpoints)} {...options} />
     </div>
   );
 }

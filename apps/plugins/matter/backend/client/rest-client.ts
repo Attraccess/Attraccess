@@ -144,7 +144,7 @@ export class SidecarHttpClient {
         throw new SidecarRequestError('The request does not match the contract.', { code: 'validation_failed' });
       payload = JSON.stringify(checked.data);
     }
-    // The general message limit applies unless the operation has its own (backups carry whole snapshots).
+    // The general message limit applies unless the operation has its own (the state snapshots carry many attributes).
     const limit = operation.bodyLimitBytes ?? MAX_MESSAGE_BYTES;
     if (payload !== undefined && Buffer.byteLength(payload) > limit) {
       throw new SidecarRequestError('The request is larger than the sidecar accepts.', { code: 'payload_too_large' });

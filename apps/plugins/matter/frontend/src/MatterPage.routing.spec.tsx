@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { configuredSettings, node, reconciliation, status } from './test-utils/fixtures';
+import { configuredSettings, detail, node, nodeList, status } from './test-utils/fixtures';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
 
 const api = vi.hoisted(() => ({
@@ -17,24 +17,12 @@ const devices = vi.hoisted(() => ({
   listNodes: vi.fn(),
   getNode: vi.fn(),
   getEndpointState: vi.fn(),
-  getReconciliation: vi.fn(),
-  runReconciliation: vi.fn(),
-  updateNode: vi.fn(),
-  updateEndpoint: vi.fn(),
-  claimNode: vi.fn(),
-  repairNode: vi.fn(),
-  relinkNode: vi.fn(),
-  archiveNode: vi.fn(),
-  restoreNode: vi.fn(),
-  forceRemoveNode: vi.fn(),
+  getNodeHistory: vi.fn(),
 }));
 const fabric = vi.hoisted(() => ({ getFabricStatus: vi.fn() }));
 vi.mock('./api', () => api);
 vi.mock('./devices/api', async (original) => ({ ...(await original<typeof import('./devices/api')>()), ...devices }));
-vi.mock('./fabric-backup/api', () => fabric);
-vi.mock('./fabric-backup/FabricBackupSection', () => ({
-  FabricBackupSection: () => <div data-cy="fabric-section-stub" />,
-}));
+vi.mock('./fabric/api', () => fabric);
 
 // The page marks its parts with `data-cy`, like the rest of Attraccess.
 configure({ testIdAttribute: 'data-cy' });
@@ -46,8 +34,9 @@ const tabNames = () => screen.getAllByRole('tab').map((tab) => tab.textContent);
 beforeEach(() => {
   api.getStatus.mockResolvedValue(status());
   api.getSettings.mockResolvedValue(configuredSettings);
-  devices.listNodes.mockResolvedValue([]);
-  devices.getReconciliation.mockResolvedValue(reconciliation());
+  devices.listNodes.mockResolvedValue(nodeList());
+  devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
+  devices.getEndpointState.mockResolvedValue({ nodeId: '1', endpointId: 1, states: [], capabilities: [] });
   fabric.getFabricStatus.mockRejectedValue(new Error('not needed'));
   signIn(...ALL_KEYS);
 });
@@ -123,7 +112,7 @@ describe('tabs and permissions', () => {
     expect(api.getStatus).not.toHaveBeenCalled();
     expect(api.getSettings).not.toHaveBeenCalled();
     expect(devices.listNodes).not.toHaveBeenCalled();
-    expect(devices.getReconciliation).not.toHaveBeenCalled();
+    expect(devices.getNodeHistory).not.toHaveBeenCalled();
     expect(fabric.getFabricStatus).not.toHaveBeenCalled();
     // The Matter cards are not rendered for a Thread-only user.
     expect(screen.queryByTestId('matter-health-connection')).not.toBeInTheDocument();
@@ -141,7 +130,7 @@ describe('tabs and permissions', () => {
 
 describe('no request a role would get a 403 for, on any route', () => {
   // What each request needs, as MATTER_OPERATIONS (backend/permissions.ts) says: status, nodes, endpoint state,
-  // reconciliation, fabric and both live topics need matter.devices.read; the settings need matter.devices.manage.
+  // history, fabric and both live topics need matter.devices.read; the settings need matter.devices.manage.
   const READ = 'matter.devices.read';
   const MANAGE = 'matter.devices.manage';
   const needsRead = () => ({
@@ -149,7 +138,7 @@ describe('no request a role would get a 403 for, on any route', () => {
     listNodes: devices.listNodes,
     getNode: devices.getNode,
     getEndpointState: devices.getEndpointState,
-    getReconciliation: devices.getReconciliation,
+    getNodeHistory: devices.getNodeHistory,
     getFabricStatus: fabric.getFabricStatus,
   });
   const ROLES: Record<string, string[]> = {
@@ -163,7 +152,7 @@ describe('no request a role would get a 403 for, on any route', () => {
   const ROUTES = [
     '/matter',
     '/matter/devices',
-    '/matter/devices/node-1',
+    '/matter/devices/1',
     '/matter/infrastructure',
     '/matter/thread',
     '/matter/commissioning',
@@ -175,7 +164,7 @@ describe('no request a role would get a 403 for, on any route', () => {
     '%s on %s',
     async (role, route) => {
       const keys = ROLES[role];
-      devices.getNode.mockResolvedValue({ ...node('node-1'), fabric: null, endpoints: [] });
+      devices.getNode.mockResolvedValue(detail('1', { endpoints: [] }));
       signIn(...keys);
       const { live } = renderMatter(route);
       await waitFor(() => expect(screen.queryByTestId('matter-page-loading')).not.toBeInTheDocument());
@@ -219,11 +208,11 @@ describe('routes, deep links and history', () => {
   });
 
   it('keeps the Devices tab selected on a device detail deep link', async () => {
-    devices.getNode.mockResolvedValue({ ...node('node-1'), fabric: null, endpoints: [] });
-    renderMatter('/matter/devices/node-1');
+    devices.getNode.mockResolvedValue(detail('1', { endpoints: [] }));
+    renderMatter('/matter/devices/1');
     expect(await screen.findByTestId('matter-device-detail')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Devices' })).toHaveAttribute('aria-selected', 'true');
-    expect(devices.getNode).toHaveBeenCalledWith('node-1');
+    expect(devices.getNode).toHaveBeenCalledWith('1');
   });
 
   it('falls back to the first allowed tab, replacing the entry, for a tab the user may not see', async () => {
@@ -338,9 +327,7 @@ describe('the degraded banner', () => {
 
   it('keeps the rest of the page usable while the sidecar is down', async () => {
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unavailable' }));
-    devices.listNodes.mockResolvedValue([
-      node('node-1', { metadata: { displayName: 'Lamp', description: null, location: null } }),
-    ]);
+    devices.listNodes.mockResolvedValue(nodeList(node('1', { nodeLabel: 'Lamp' })));
     renderMatter('/matter/devices');
     expect(await screen.findByText('Lamp')).toBeInTheDocument();
     expect(await screen.findByText('Matter sidecar unreachable')).toBeInTheDocument();
@@ -400,7 +387,7 @@ describe('Health with Matter and Thread read', () => {
     renderMatter('/matter/health');
     expect(await screen.findByTestId('matter-health-connection')).toBeInTheDocument();
     expect(screen.getByTestId('matter-health-fabric')).toBeInTheDocument();
-    expect(screen.getByTestId('matter-health-reconciliation')).toBeInTheDocument();
+    expect(screen.getByTestId('matter-health-storage')).toBeInTheDocument();
     expect(screen.getByTestId('matter-health-thread')).toBeInTheDocument();
   });
 });

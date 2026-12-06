@@ -4,11 +4,8 @@ import { useMatterTranslations } from '../i18n';
 import type { NodeHealthView } from './api';
 import { HealthChip } from './HealthChip';
 
-const seconds = (ms: number) => Math.round(ms / 1000);
-
 /**
- * The node's health: its state and why, its last sign of life, and the window after which silence counts. A sleeping
- * device is explained as asleep, not offline. A recovery in progress says that events since then may still arrive.
+ * The node's health: its state and why, its last sign of life. A sleeping device is explained as asleep, not offline.
  */
 export function HealthSection({ health }: Readonly<{ health: NodeHealthView }>) {
   const { t, tExists } = useMatterTranslations();
@@ -30,11 +27,6 @@ export function HealthSection({ health }: Readonly<{ health: NodeHealthView }>) 
           {faultKey && tExists(faultKey) ? t(faultKey) : health.fault.code}
         </StatusAlert>
       )}
-      {health.recovering && (
-        <StatusAlert status="warning" title={t('devices.health.recoveringTitle')} data-cy="matter-health-recovering">
-          {t('devices.health.recoveringText')}
-        </StatusAlert>
-      )}
       <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:text-sm mt:sm:grid-cols-2 mt:md:grid-cols-4">
         {health.reason && (
           <Fact label={t('devices.health.reason')} dataCy="matter-health-reason">
@@ -50,21 +42,11 @@ export function HealthSection({ health }: Readonly<{ health: NodeHealthView }>) 
         <Fact label={t('devices.health.reportInterval')}>
           {health.maxIntervalSec === null ? '–' : t('devices.health.seconds', { count: health.maxIntervalSec })}
         </Fact>
-        <Fact label={t('devices.health.silenceWindow')}>
-          {health.silenceWindowMs === null
-            ? '–'
-            : t('devices.health.seconds', { count: seconds(health.silenceWindowMs) })}
-        </Fact>
         {health.icd && (
           <Fact label={t('devices.health.icd')} dataCy="matter-health-icd">
             {t(`devices.health.icdMode.${health.icd.operatingMode ?? 'unknown'}`)}
             {health.icd.idleModeDurationSec !== null &&
               ` · ${t('devices.health.idle', { count: health.icd.idleModeDurationSec })}`}
-          </Fact>
-        )}
-        {health.lastRecoveredAt && (
-          <Fact label={t('devices.health.lastRecovered')}>
-            <DateTimeDisplay date={health.lastRecoveredAt} />
           </Fact>
         )}
       </dl>

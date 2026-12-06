@@ -1,7 +1,7 @@
 import type { OperationResponse } from '@attraccess/matter-contract';
 import { ApiError } from '../api-error';
 import type { FabricManager } from '../fabric/manager';
-import { forgetNodeMeta } from '../inventory/node-meta';
+import { forgetNodeRecords } from '../storage/records';
 import {
   LATE_SETTLE_MS,
   findPeer,
@@ -34,7 +34,7 @@ const uncertain = () =>
  * administrators' fabrics are never touched), then forget the node here. If the device does not answer the probe,
  * nothing changes. RemoveFabric cannot be cancelled once sent: when it outlasts its step timeout or the request, the
  * caller hears `timeout` (outcome uncertain) at once, while the gate stays held until RemoveFabric settles (bounded). A
- * late confirmation is still committed: the node is forgotten and the fabric generation bumped (`fabric.changed`).
+ * late confirmation still counts: the node is forgotten and `fabric.changed` published.
  *
  * Forced: forget the node here only. The device is not contacted and may keep its credentials for our fabric.
  */
@@ -69,8 +69,8 @@ export function removeNode(
         if (late.state !== 'fulfilled') throw uncertain();
       }
     }
-    forgetNodeMeta(manager.layout, nodeId);
-    const fabricGeneration = manager.commitFabricChange();
-    return { nodeId, result: force ? 'forgotten' : 'removed_from_fabric', fabricGeneration } satisfies Removal;
+    await forgetNodeRecords(manager.backend, nodeId);
+    manager.announce();
+    return { nodeId, result: force ? 'forgotten' : 'removed_from_fabric' } satisfies Removal;
   });
 }

@@ -58,7 +58,7 @@ export function failureReason(error: unknown): RemovalFailureReason {
 /**
  * A failed `nodes.remove`. The device was not changed, except after a `timeout`: then the outcome is uncertain.
  */
-export function removalFailure(error: unknown, mode: 'normal' | 'force'): HttpException {
+export function removalFailure(error: unknown): HttpException {
   switch (failureReason(error)) {
     case 'device_unreachable':
       return conflict(
@@ -70,16 +70,10 @@ export function removalFailure(error: unknown, mode: 'normal' | 'force'): HttpEx
       return conflict(
         'timeout',
         'The device did not answer in time. Whether it left the fabric is uncertain: it may still complete the ' +
-          'removal. A reconciliation was requested; check the device again shortly. Force removal forgets the device ' +
-          'here without contacting it.',
+          'removal. Check the device list again shortly. Force removal forgets the device here without contacting it.',
       );
     case 'not_found':
-      return conflict(
-        'node_not_on_sidecar',
-        mode === 'force'
-          ? 'The sidecar does not know this node. Use "force remove" of the record instead.'
-          : 'The sidecar does not know this node. Run a reconciliation, or force remove the record.',
-      );
+      return conflict('not_found', 'The device is no longer in the fabric. Nothing was changed.');
     default:
       return sidecarFailure(error);
   }

@@ -55,12 +55,6 @@ verständlichen Worten. Ein Türschloss behält das primäre Profil `lock`, der 
 und das primäre Profil und schließen einzelne Bedeutungen eines gemeinsamen Clusters aus; ob ein Profil passt,
 entscheiden sie nie.
 
-Vor dem Katalog gespeicherte Endpoints funktionieren weiter: Das Plugin-Update schreibt ihre alten Schlüssel für das
-primäre Profil (etwa `on_off_actuator` oder `contact_sensor`) auf die neuen Schlüssel um, und ein Schlüssel aus einer
-älteren Sicherung wird bis zum nächsten Abgleich als sein neuer Schlüssel gelesen. Das Update entfernt außerdem
-Zustandseinträge unter unbenannten Attributschlüsseln (etwa `electricalPowerMeasurement.attr4`), die jetzt einen Namen
-haben; neue Meldungen landen unter dem benannten Schlüssel.
-
 ## Unterstützung und Teststatus
 
 | Feld      | Werte                                                            | Bedeutung                                                                                                                                                                                |
@@ -92,8 +86,8 @@ alles andere am Endpoint funktioniert weiter.
 ### Erreichbarkeit
 
 Erreichbarkeit gehört zu dem Endpoint, der ein Reachable-Attribut hat: dem Root-Endpoint 0 (Basic Information) und
-jedem überbrückten Endpoint (Bridged Device Basic Information). Ein Node, der nicht erreichbar oder getrennt ist, ist
-nicht erreichbar, egal was das Attribut zuletzt meldete. Fehlt dem Root-Endpoint das optionale Attribut, entscheidet
+jedem überbrückten Endpoint (Bridged Device Basic Information). Ein Node, der nicht erreichbar ist, gilt als nicht
+erreichbar, egal was das Attribut zuletzt meldete. Fehlt dem Root-Endpoint das optionale Attribut, entscheidet
 der Zustand seines Nodes. Die anderen Endpoints des Nodes zeigen nur das Profil `health`.
 
 ### Energiezähler
@@ -101,14 +95,15 @@ der Zustand seines Nodes. Die anderen Endpoints des Nodes zeigen nur das Profil 
 Kumulierte Energie wächst nur. Meldet ein Gerät einen kleineren kumulierten Wert, hält Attraccess ein **Zählerereignis**
 mit dem Wert davor und dem Zeitpunkt fest: `wrap`, wenn der Zähler in der oberen Hälfte seines Bereichs war (Matter
 erlaubt 0 bis 2^62 mWh), sonst `reset` (auch, wenn das Gerät einen neuen Startzeitpunkt meldet). Der neue Wert wird so
-angezeigt, wie er ist; Attraccess berechnet nie eine negative Menge. Periodische Energie ist die Energie eines Zeitraums
+angezeigt, wie er ist; Attraccess berechnet nie eine negative Menge. Zählerereignisse
+liegen im Arbeitsspeicher und sind daher nach einem Neustart von Attraccess weg. Periodische Energie ist die Energie eines Zeitraums
 und wird mit Beginn und Ende angezeigt.
 
 ### Befehle
 
 Jedes Profil nennt seine Befehle mit `available` und, wenn nicht verfügbar, `reason`: `feature_missing` (die Features
 des Geräts schließen ihn aus, etwa „Ein“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
-Befehle des Endpoints), `not_claimed` oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
+Befehle des Endpoints) oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
 meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; das Ergebnis hängt dann davon ab,
 was die Bridge antwortet und meldet.
 
@@ -128,10 +123,10 @@ erreicht ist. Ohne `transitionTime` nutzt das Gerät seine eigene Ein/Aus-Überg
 
 ## API
 
-| Endpunkt                          | Profile in der Antwort                                                                                                    |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `GET /matter/nodes/:id`           | Für jeden Endpoint `profile` (primär) und `profiles`: jeder Treffer mit Unterstützung, Teststatus, Fehlendem und Befehlen |
-| `GET /matter/endpoints/:id/state` | `states` unverändert, dazu `capabilities`: jeder Treffer mit seinen normalisierten Werten                                 |
-| `GET /matter/profiles`            | Der Katalog                                                                                                               |
+| Endpunkt                                                | Profile in der Antwort                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes/:nodeId`                             | Für jeden Endpoint `profile` (primär) und `profiles`: jeder Treffer mit Unterstützung, Teststatus, Fehlendem und Befehlen |
+| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state` | `states`, dazu `capabilities`: jeder Treffer mit seinen normalisierten Werten                                             |
+| `GET /matter/profiles`                                  | Der Katalog                                                                                                               |
 
 Alle brauchen `matter.devices.read` (siehe [Berechtigungen](plugins/matter/permissions.md)).

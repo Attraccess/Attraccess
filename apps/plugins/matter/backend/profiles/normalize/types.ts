@@ -6,4 +6,4 @@ export type {
   UnknownReason,
   ValueQuality,
 } from '../../../shared/profiles';
-export type { HealthState } from '../../devices/entities';
+export type { HealthState } from '../../../shared/devices';

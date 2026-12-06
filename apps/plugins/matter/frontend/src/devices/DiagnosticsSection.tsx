@@ -9,25 +9,23 @@ import {
 import { useState } from 'react';
 import { CLUSTER } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
-import type { EndpointStateResponse, MatterNodeDetail } from './api';
+import type { EndpointStateView, NodeDetailView } from './api';
 import { EndpointProvenance } from './EndpointProvenance';
 import { hexId as hex } from './hexId';
 
 const KNOWN_CLUSTERS = new Set<number>(Object.values(CLUSTER));
 
-function raw(node: MatterNodeDetail): string {
+function raw(node: NodeDetailView): string {
   return JSON.stringify(
     {
-      id: node.id,
       nodeId: node.nodeId,
-      fabric: node.fabric,
+      fabricId: node.fabricId,
       identity: {
         vendorId: node.identity.vendorId,
         productId: node.identity.productId,
         uniqueId: node.identity.uniqueId,
       },
       endpoints: node.endpoints.map((endpoint) => ({
-        id: endpoint.id,
         endpointId: endpoint.endpointId,
         parentEndpointId: endpoint.parentEndpointId,
         deviceTypes: endpoint.deviceTypes.map((type) => ({
@@ -42,7 +40,6 @@ function raw(node: MatterNodeDetail): string {
           attributeIds: cluster.attributeIds.map(hex),
           acceptedCommandIds: cluster.acceptedCommandIds.map(hex),
         })),
-        capabilities: endpoint.capabilities,
         // Server clusters no standard profile reads: what a device offers that Attraccess does not show yet.
         unsupportedClusters: endpoint.clusters
           .filter((cluster) => cluster.role === 'server' && !KNOWN_CLUSTERS.has(cluster.clusterId))
@@ -62,7 +59,7 @@ function raw(node: MatterNodeDetail): string {
 }
 
 /**
- * Raw device types, cluster, attribute and command IDs, the capabilities and matched profiles JSON with the clusters no
+ * Raw device types, cluster, attribute and command IDs, the matched profiles JSON with the clusters no
  * profile reads, and where each capability value came from: for support and development, never part of a normal
  * workflow. Collapsed by default, and the content is not even rendered until it is opened. The provenance comes from
  * `endpointStates`, the state the endpoint cards loaded: Diagnostics opens no request or subscription of its own.
@@ -70,7 +67,7 @@ function raw(node: MatterNodeDetail): string {
 export function DiagnosticsSection({
   node,
   endpointStates,
-}: Readonly<{ node: MatterNodeDetail; endpointStates: ReadonlyMap<string, EndpointStateResponse> }>) {
+}: Readonly<{ node: NodeDetailView; endpointStates: ReadonlyMap<number, EndpointStateView> }>) {
   const { t } = useMatterTranslations();
   const [open, setOpen] = useState(false);
   return (
@@ -96,8 +93,8 @@ export function DiagnosticsSection({
                   </pre>
                   {node.endpoints.map((endpoint) => (
                     <EndpointProvenance
-                      key={endpoint.id}
-                      state={endpointStates.get(endpoint.id)}
+                      key={endpoint.endpointId}
+                      state={endpointStates.get(endpoint.endpointId)}
                       endpointId={endpoint.endpointId}
                     />
                   ))}

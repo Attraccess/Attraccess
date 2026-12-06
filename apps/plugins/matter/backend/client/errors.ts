@@ -146,9 +146,7 @@ const ID_FIELDS = new Set([
   'fabricId',
   'correlationId',
   'stageId',
-  'backupId',
   'streamInstanceId',
-  'storageInstanceId',
 ]);
 /**
  * A QR payload (`MT:...`) or a manual pairing code (11 or 21 digits) standing on its own, as the sidecar's logger

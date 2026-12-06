@@ -37,7 +37,7 @@ describe('the commissioning operations over HTTP', () => {
         if (req.method === 'DELETE' && req.url.endsWith('/commissioning-window')) {
           return answer(res, 200, { nodeId: '5', closed: true });
         }
-        if (req.method === 'DELETE') return answer(res, 200, { nodeId: '5', result: 'forgotten', fabricGeneration: 3 });
+        if (req.method === 'DELETE') return answer(res, 200, { nodeId: '5', result: 'forgotten' });
         answer(res, 200, {
           nodeId: '5',
           manualCode: '36217551633',

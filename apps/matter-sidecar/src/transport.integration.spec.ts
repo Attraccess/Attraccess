@@ -15,7 +15,7 @@ describe('transport', () => {
       { maxMessageBytes: 2_048, requestDeadlineMs: 2_000 },
       {
         features: {
-          'inventory.list': async () => ({ authoritative: false, fabricId: null, nodes: [] }),
+          'inventory.list': async () => ({ fabricId: null, nodes: [] }),
           'commands.invoke': () => new Promise(() => undefined),
           'fabric.get': async () => ({ unexpected: true }),
           'thread.get': async () => {
@@ -34,13 +34,14 @@ describe('transport', () => {
     headers: Record<string, string> = { ...validHeaders(), 'content-type': 'application/json' },
   ) => http(running.port, 'POST', path, { headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
 
-  it('answers liveness and readiness without a fabric or any headers', async () => {
+  it('answers liveness and readiness without any headers', async () => {
     expect((await http(running.port, 'GET', '/health/live')).body).toEqual({ status: 'live' });
     const ready = await http(running.port, 'GET', '/health/ready');
     expect(ready.status).toBe(200);
     expect(readyResponseSchema.parse(ready.body)).toMatchObject({
       status: 'ready',
-      fabric: { state: 'uninitialized' },
+      // A stand-in platform without a fabric needs no storage.
+      checks: { storage: true },
     });
   });
 
@@ -51,7 +52,6 @@ describe('transport', () => {
     expect(version.body).toMatchObject({
       sidecar: COMPATIBILITY_TABLE[0].sidecar,
       matterJs: COMPATIBILITY_TABLE[0].matterJs,
-      storageSchemaVersion: 1,
       wireVersion: 1,
     });
     expect(version.headers['x-correlation-id']).toBeDefined();
@@ -126,7 +126,7 @@ describe('transport', () => {
   });
 
   it('serves simulated features and checks their responses', async () => {
-    expect((await get('/v1/nodes')).body).toEqual({ authoritative: false, fabricId: null, nodes: [] });
+    expect((await get('/v1/nodes')).body).toEqual({ fabricId: null, nodes: [] });
     const bad = await get('/v1/fabric');
     expect(bad.status).toBe(500);
     expect(bad.body.error.code).toBe('internal_error');

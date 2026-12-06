@@ -8,16 +8,14 @@ import {
   LEGACY_ONLY_CONSTRAINTS,
   LOOKUP_INDEXES,
   MATTER_BASELINE_TABLES,
-  MATTER_STORAGE,
-  MATTER_TABLES,
   NODE_V3_FIELDS,
   ENDPOINT_STATE_V4_FIELDS,
   ENDPOINT_STATE_V5_FIELDS,
   COMMAND_V6_FIELDS,
   RECONCILIATION_V4_FIELDS,
   V4_TABLES,
-} from './tables';
-import { profileCatalogueData } from './v5-data';
+} from './history';
+import { MATTER_STORAGE } from './tables';
 
 type Column = { type: string; notNull: boolean; default: string | null };
 type Index = { columns: string[]; unique: boolean; partial: boolean };
@@ -183,7 +181,7 @@ describe('Matter storage baseline', () => {
     // The partial unique index each one stands in for, on the same columns in the same order.
     const legacy = legacySchema();
     for (const [name, indexes] of Object.entries(LOOKUP_INDEXES)) {
-      const table = MATTER_TABLES[name as keyof typeof LOOKUP_INDEXES];
+      const table = MATTER_BASELINE_TABLES[name as keyof typeof LOOKUP_INDEXES];
       const columnOf = (field: string) => table.fields[field as keyof typeof table.fields].column ?? field;
       const partial = [...(legacy.get(table.physicalName as string)?.indexes.values() ?? [])].filter((i) => i.partial);
       for (const index of indexes) {
@@ -202,9 +200,8 @@ describe('Matter storage baseline', () => {
       ['nodes', 'administrators'],
       ['nodes', 'attestationOverridden'],
     ]);
-    for (const [field, definition] of Object.entries(NODE_V3_FIELDS)) {
+    for (const definition of Object.values(NODE_V3_FIELDS)) {
       expect(definition.nullable).toBe(true);
-      expect(MATTER_TABLES.nodes.fields[field as keyof typeof NODE_V3_FIELDS]).toBe(definition);
     }
   });
 
@@ -225,11 +222,11 @@ describe('Matter storage baseline', () => {
     }
   });
 
-  it('adds the nullable energy counter event column in version 5, and cleans up for the profile catalogue', () => {
+  it('adds the nullable energy counter event column in version 5, without a data step', () => {
     const v5 = MATTER_STORAGE.migrations[4];
     expect(v5).toMatchObject({ version: 5, name: 'energy-counter-events' });
-    // Superseded unnamed state rows and legacy profile keys (see v5-data.ts and its test in devices/capabilities.spec).
-    expect(v5.data).toBe(profileCatalogueData);
+    // Its former clean-up of state rows is gone: version 7 drops that table.
+    expect(v5.data).toBeUndefined();
     expect((v5.steps ?? []).map((step) => (step.op === 'addColumn' ? [step.table, step.field] : step.op))).toEqual([
       ['endpointState', 'counterEvent'],
     ]);
@@ -244,25 +241,6 @@ describe('Matter storage baseline', () => {
       Object.keys(COMMAND_V6_FIELDS).map((field) => ['commands', field]),
     );
     for (const definition of Object.values(COMMAND_V6_FIELDS)) expect(definition.nullable).toBe(true);
-  });
-
-  it('declares the head as the baseline plus the version 2 indexes and the version 3 to 6 columns', () => {
-    const added: Record<string, Record<string, unknown>> = {
-      nodes: NODE_V3_FIELDS,
-      endpointState: { ...ENDPOINT_STATE_V4_FIELDS, ...ENDPOINT_STATE_V5_FIELDS },
-      reconciliationStatus: RECONCILIATION_V4_FIELDS,
-      commands: COMMAND_V6_FIELDS,
-    };
-    for (const [name, table] of Object.entries(MATTER_TABLES)) {
-      if (name in V4_TABLES) {
-        expect(table).toBe(V4_TABLES[name as keyof typeof V4_TABLES]);
-        continue;
-      }
-      const baseline = MATTER_BASELINE_TABLES[name as keyof typeof MATTER_BASELINE_TABLES];
-      const extra = LOOKUP_INDEXES[name as keyof typeof LOOKUP_INDEXES] ?? [];
-      const fields = { ...baseline.fields, ...(added[name] ?? {}) };
-      expect(table).toEqual({ ...baseline, fields, indexes: [...baseline.indexes, ...extra] });
-    }
   });
 
   it('adopts a database that ran all three legacy migrations, by the names the 1.x plugin recorded', () => {

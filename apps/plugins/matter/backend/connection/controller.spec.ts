@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FakeSidecar, HOST_VERSION, TOKEN, entry } from '../testing/fake-sidecar.test-utils';
 import { selfSignedCertificate } from '../testing/certs';
-import { MatterFabricGuard } from '../fabric/guard';
+import { MatterOperationGate } from '../commissioning/operation-gate';
 import { MatterConnectionController } from './controller';
 import { MatterConnectionService } from './connection.service';
 import { matterStorage } from '../plugin-storage/access';
@@ -57,9 +57,9 @@ async function setup(options: Parameters<typeof fakeContext>[0] = {}) {
   const harness = fakeContext(options);
   const settings = new MatterSettingsService(harness.context);
   const service = new MatterConnectionService(harness.context, settings);
-  const guard = new MatterFabricGuard();
-  const controller = new MatterConnectionController(settings, service, guard);
-  return { ...harness, settings, service, controller, guard };
+  const gate = new MatterOperationGate();
+  const controller = new MatterConnectionController(settings, service, gate);
+  return { ...harness, settings, service, controller, gate };
 }
 
 async function until(predicate: () => boolean, timeoutMs = 4_000) {
@@ -240,13 +240,11 @@ describe('Matter connection settings API', () => {
     const harness = await setup();
     service = harness.service;
     const reload = jest.spyOn(harness.service, 'reload');
-    harness.guard.busy = true;
-    await expect(harness.controller.reconnect(request())).rejects.toBeInstanceOf(ConflictException);
-    harness.guard.busy = false;
-    harness.guard.restoring = true;
+    const release = harness.gate.enter('commissioning');
     await expect(harness.controller.reconnect(request())).rejects.toBeInstanceOf(ConflictException);
     expect(reload).not.toHaveBeenCalled();
     expect(harness.audit).not.toHaveBeenCalled();
+    release();
   });
 
   it('retries now without a configuration: stays not_configured', async () => {

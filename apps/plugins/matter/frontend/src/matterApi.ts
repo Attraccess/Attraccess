@@ -1,4 +1,4 @@
-// Access to `/api/matter/*` for the requests whose failures the page explains: fabric & backup, commissioning, removal
+// Access to `/api/matter/*` for the requests whose failures the page explains: devices, fabric, commissioning, removal
 // and sharing. A failure keeps the machine-readable `code` the backend sends next to its English message; the page
 // shows the translation of the code (useMatterErrorText), the message is only a fallback.
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
@@ -41,7 +41,11 @@ export async function toMatterApiError(response: Response): Promise<MatterApiErr
  * JSON in, JSON out; an empty response resolves to null. Throws `MatterApiError` for an error response, and with the
  * code `network` when no response arrived (the server is down or the connection dropped).
  */
-export async function matterRequest<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function matterRequest<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
   let response: Response;
   try {
     response = await matterApiClient.fetch(path, {

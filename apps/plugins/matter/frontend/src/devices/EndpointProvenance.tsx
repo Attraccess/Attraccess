@@ -1,5 +1,5 @@
 import { useMatterTranslations } from '../i18n';
-import type { EndpointStateResponse } from './api';
+import type { EndpointStateView } from './api';
 import { hexId } from './hexId';
 
 /**
@@ -9,7 +9,7 @@ import { hexId } from './hexId';
 export function EndpointProvenance({
   state,
   endpointId,
-}: Readonly<{ state: EndpointStateResponse | undefined; endpointId: number }>) {
+}: Readonly<{ state: EndpointStateView | undefined; endpointId: number }>) {
   const { t } = useMatterTranslations();
   if (!state || state.capabilities.length === 0) return null;
   const provenance = state.capabilities.map((capability) => ({

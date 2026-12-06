@@ -1,14 +1,14 @@
 import type { DeviceEventPayload } from '@attraccess/matter-contract';
 import { Injectable } from '@nestjs/common';
 import { Subject, type Observable } from 'rxjs';
-import type { HealthState } from './entities';
+import type { HealthState } from '../../shared/devices';
 
 /** Something the device views would now answer differently. Carries no data: readers refetch through REST. */
 export type MatterChange =
   | { kind: 'inventory' }
-  | { kind: 'state'; endpointRef: string }
-  | { kind: 'health'; nodeRef: string }
-  | { kind: 'history'; nodeRef: string };
+  | { kind: 'state'; nodeId: string; endpointId: number }
+  | { kind: 'health'; nodeId: string }
+  | { kind: 'history'; nodeId: string };
 
 /**
  * How the plugin learned of a device event. `live`: delivered by the subscription as it happened. `priming`: delivered
@@ -17,99 +17,82 @@ export type MatterChange =
 export type EventObservation = 'live' | 'priming' | 'recovered';
 
 /**
- * A Matter event of a node the plugin manages, after deduplication: each one is published once, whatever path it came
- * by. `id` is stable (fabric ID, node ID, event number) and is the idempotency key for consumers such as flows.
+ * A Matter event of a device, after deduplication: each one is published once, whatever path it came by. `id` is stable
+ * (fabric ID, node ID, event number) and is the idempotency key for consumers such as flows.
  */
 export type MatterDeviceEvent = {
   id: string;
-  nodeRef: string;
-  endpointRef: string | null;
   observation: EventObservation;
   event: DeviceEventPayload;
 };
 
-/** A reported value that changed live without a command of the plugin in flight. */
-export type MatterExternalChange = {
-  nodeRef: string;
-  endpointRef: string;
-  stateKey: string;
-  value: unknown;
-  previousValue: unknown;
-  observedAt: string;
-};
-
-/** A node's derived health changed. */
-export type MatterHealthChange = { nodeRef: string; state: HealthState; previous: HealthState | null };
+/** A node's health changed. */
+export type MatterHealthChange = { nodeId: string; state: HealthState };
 
 /** The stable ID of a Matter event: unique per fabric and node, monotonic per node across device restarts. */
 export const deviceEventId = (event: Pick<DeviceEventPayload, 'fabricId' | 'nodeId' | 'eventNumber'>): string =>
   `event:${event.fabricId}:${event.nodeId}:${event.eventNumber}`;
 
 /**
- * In-process notifications from the services that change nodes, endpoints or state to the live-update topics, and the
- * typed device-event bus later features (flows, notifications) subscribe to. A service calls it after its transaction
- * committed; `changes` carries no data, so a live-update notification can never carry more than "this changed".
+ * In-process notifications to the live-update topics, and the typed device-event bus later features (flows,
+ * notifications) subscribe to. `changes` carries no data, so a live-update notification can never carry more than
+ * "this changed".
  */
 @Injectable()
 export class MatterChangeBus {
   private readonly subject = new Subject<MatterChange>();
   private readonly eventSubject = new Subject<MatterDeviceEvent>();
-  private readonly externalSubject = new Subject<MatterExternalChange>();
   private readonly healthSubject = new Subject<MatterHealthChange>();
   private readonly departing = new Map<string, number>();
 
   readonly changes: Observable<MatterChange> = this.subject.asObservable();
   /** Deduplicated device events, live and recovered alike; `observation` tells them apart. */
   readonly deviceEvents: Observable<MatterDeviceEvent> = this.eventSubject.asObservable();
-  readonly externalChanges: Observable<MatterExternalChange> = this.externalSubject.asObservable();
   readonly healthChanges: Observable<MatterHealthChange> = this.healthSubject.asObservable();
 
-  /** A node or endpoint was created, updated, changed lifecycle state or reachability. */
+  /** The devices in the fabric changed: commissioned, removed, renamed, or the sidecar came or went. */
   inventoryChanged(): void {
     this.subject.next({ kind: 'inventory' });
   }
 
-  /** State entries of these endpoints (by endpoint UUID) changed. */
-  stateChanged(endpointRefs: Iterable<string>): void {
-    for (const endpointRef of new Set(endpointRefs)) this.subject.next({ kind: 'state', endpointRef });
+  stateChanged(nodeId: string, endpointId: number): void {
+    this.subject.next({ kind: 'state', nodeId, endpointId });
   }
 
   healthChanged(change: MatterHealthChange): void {
     this.healthSubject.next(change);
-    this.subject.next({ kind: 'health', nodeRef: change.nodeRef });
+    this.subject.next({ kind: 'health', nodeId: change.nodeId });
   }
 
   /**
    * Attraccess is removing this node from its fabric: the device leaving and dropping offline are the removal itself,
    * not news for its history. Returns the release, called once the removal was recorded (or failed).
    */
-  expectDeparture(nodeRef: string): () => void {
-    this.departing.set(nodeRef, (this.departing.get(nodeRef) ?? 0) + 1);
+  expectDeparture(nodeId: string): () => void {
+    this.departing.set(nodeId, (this.departing.get(nodeId) ?? 0) + 1);
     let released = false;
     return () => {
       if (released) return;
       released = true;
-      const left = (this.departing.get(nodeRef) ?? 1) - 1;
-      if (left > 0) this.departing.set(nodeRef, left);
-      else this.departing.delete(nodeRef);
+      const left = (this.departing.get(nodeId) ?? 1) - 1;
+      if (left > 0) this.departing.set(nodeId, left);
+      else this.departing.delete(nodeId);
     };
   }
 
   /** Whether Attraccess is removing this node right now. */
-  isDeparting(nodeRef: string): boolean {
-    return this.departing.has(nodeRef);
+  isDeparting(nodeId: string): boolean {
+    return this.departing.has(nodeId);
   }
 
-  /** New Actuation History entries of these nodes were recorded. */
-  historyChanged(nodeRefs: Iterable<string>): void {
-    for (const nodeRef of new Set(nodeRefs)) this.subject.next({ kind: 'history', nodeRef });
+  /** New history entries of these nodes (`nodeKey`) were recorded. */
+  historyChanged(nodeKeys: Iterable<string>): void {
+    for (const key of new Set(nodeKeys)) {
+      this.subject.next({ kind: 'history', nodeId: key.slice(key.lastIndexOf(':') + 1) });
+    }
   }
 
   deviceEvent(event: MatterDeviceEvent): void {
     this.eventSubject.next(event);
-  }
-
-  externalChange(change: MatterExternalChange): void {
-    this.externalSubject.next(change);
   }
 }

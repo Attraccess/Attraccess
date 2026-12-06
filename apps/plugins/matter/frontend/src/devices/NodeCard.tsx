@@ -1,48 +1,30 @@
-import { DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
 import { Button, Card } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
 import { Fact } from '../Fact';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath } from '../matterPaths';
-import type { MatterNodeSummary } from './api';
-import { LifecycleActions } from './LifecycleActions';
-import { LifecycleChip } from './LifecycleChip';
-import { needsResolution } from './lifecycle';
-import { nodeLabel, softwareLabel } from './nodeLabel';
-import { NodeHealthChip } from './NodeHealthChip';
-import { ResolutionCallout } from './ResolutionCallout';
+import type { NodeSummaryView } from './api';
+import { HealthChip } from './HealthChip';
+import { nodeName, softwareLabel } from './nodeLabel';
 
-/**
- * One device in the list. An unclaimed or detached device carries its explanation and only the actions that resolve
- * it; a claimed one just opens its details. Nothing here sends a command.
- */
-export function NodeCard({
-  node,
-  canManage,
-  onChanged,
-}: Readonly<{
-  node: MatterNodeSummary;
-  canManage: boolean;
-  onChanged: () => void;
-}>) {
+/** One device in the list; its details open its page. Nothing here sends a command. */
+export function NodeCard({ node }: Readonly<{ node: NodeSummaryView }>) {
   const { t } = useMatterTranslations();
   const navigate = useNavigate();
-  const name = nodeLabel(node, (nodeId) => t('devices.nodeFallback', { nodeId }));
+  const name = nodeName(node, (nodeId) => t('devices.nodeFallback', { nodeId }));
   const { identity } = node;
   const software = softwareLabel(identity);
   const vendorProduct = [identity.vendorName, identity.productName].filter(Boolean).join(' / ');
   return (
-    <Card data-cy={`matter-node-${node.lifecycleState}`} data-node-id={node.id}>
+    <Card data-cy="matter-node" data-node-id={node.nodeId}>
       <Card.Content className="mt:flex mt:flex-col mt:gap-3">
         <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
           <h3 className="mt:min-w-0 mt:break-words mt:text-base mt:font-semibold" data-cy="matter-node-name">
             {name}
           </h3>
-          <LifecycleChip state={node.lifecycleState} />
-          {node.lifecycleState !== 'removed' && <NodeHealthChip node={node} />}
+          <HealthChip state={node.health.state} />
         </div>
-        <ResolutionCallout node={node} />
-        <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:text-sm mt:sm:grid-cols-2 mt:md:grid-cols-4">
+        <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:text-sm mt:sm:grid-cols-3">
           <Fact label={t('devices.vendorProduct')}>{vendorProduct || t('devices.unknown')}</Fact>
           <Fact label={t('devices.software')}>
             <span data-cy="matter-node-software">
@@ -54,19 +36,13 @@ export function NodeCard({
               )}
             </span>
           </Fact>
-          <Fact label={t('devices.endpoints')}>{node.endpointCount ?? '–'}</Fact>
-          <Fact label={t('devices.lastSeen')}>
-            <DateTimeDisplay date={node.lastSeenAt} />
-          </Fact>
+          <Fact label={t('devices.endpoints')}>{node.endpointCount}</Fact>
         </dl>
-        <div className="mt:flex mt:flex-wrap mt:items-center mt:gap-2">
-          {canManage && needsResolution(node.lifecycleState) && (
-            <LifecycleActions node={node} onChanged={onChanged} name={name} />
-          )}
+        <div>
           <Button
             size="sm"
             variant="tertiary"
-            onPress={() => navigate(matterDevicePath(node.id))}
+            onPress={() => navigate(matterDevicePath(node.nodeId))}
             aria-label={t('devices.detailsFor', { name })}
             data-cy="matter-node-open"
           >

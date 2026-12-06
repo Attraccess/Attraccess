@@ -6,14 +6,16 @@ import {
   type CommandOutcomePayload,
   type DeviceStatePayload,
   type FeatureFamily,
+  STORAGE_PATH,
 } from '@attraccess/matter-contract';
 import { createServer, type RequestListener, type Server } from 'node:http';
 import { createServer as createSecureServer } from 'node:https';
-import type { AddressInfo } from 'node:net';
+import type { AddressInfo, Socket } from 'node:net';
 import { TokenAuthenticator } from './auth';
 import type { SidecarConfig } from './config';
 import { EventStream } from './event-stream';
-import { correlationIdFrom, sendError } from './http-utils';
+import { correlationIdFrom, requestPath, sendError } from './http-utils';
+import type { StorageChannel } from './storage/channel';
 import { createLogger, type Logger } from './logger';
 import { commissioningHandlers } from './commissioning/handlers';
 import { fabricHandlers } from './fabric/handlers';
@@ -66,6 +68,7 @@ export function createSidecar(options: SidecarOptions): Sidecar {
   let platform: MatterPlatform | null = null;
   let server: Server | null = null;
   let hub: WebSocketHub | null = null;
+  let storage: StorageChannel | null = null;
   let pruneTimer: NodeJS.Timeout | undefined;
   let stopping: Promise<void> | null = null;
   /** The startup in progress, if any. A stop() that overlaps it waits for it, so the platform is closed before stop resolves. */
@@ -74,18 +77,20 @@ export function createSidecar(options: SidecarOptions): Sidecar {
   const auth = new TokenAuthenticator(config.authTokens, logger);
 
   const readiness = () => {
-    const status = state.draining ? 'draining' : state.ready ? 'ready' : 'starting';
+    // Without attached storage there is no Matter: not ready. Stand-ins without a fabric need none.
+    const attached = platform?.fabric ? platform.fabric.attached : platform !== null;
+    const ready = state.ready && !state.draining && attached;
     return {
-      status: state.ready && !state.draining ? 200 : 503,
+      status: ready ? 200 : 503,
       body: {
-        status,
+        status: state.draining ? 'draining' : ready ? 'ready' : 'starting',
         checks: {
           configuration: state.configuration,
           matterPlatform: state.matterPlatform,
           transport: state.transport,
+          storage: attached,
           shuttingDown: state.draining,
         },
-        fabric: { state: platform?.fabric?.status().state ?? ('uninitialized' as const) },
       },
     };
   };
@@ -146,7 +151,7 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     platform = loaded;
     // Explicit handlers win, so tests can still simulate features. Families without a handler stay unavailable.
     if (loaded.fabric) {
-      for (const [id, handler] of Object.entries(fabricHandlers(loaded.fabric))) {
+      for (const [id, handler] of Object.entries(fabricHandlers(loaded.fabric, loaded.subscriptions))) {
         (features as Record<string, unknown>)[id] ??= handler;
       }
     }
@@ -181,6 +186,16 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     running.matterJs = loaded.version;
     state.matterPlatform = true;
     hub = new WebSocketHub(config, stream, running, () => state.draining, logger, auth);
+    // Required here: the channel reaches matter.js through the fabric manager's errors.
+    const { StorageChannel: Channel } = require('./storage/channel') as typeof import('./storage/channel');
+    storage = new Channel({
+      config,
+      running,
+      logger,
+      auth,
+      isDraining: () => state.draining,
+      platform: () => platform,
+    });
     const onRequest: RequestListener = (req, res) => {
       req.on('error', () => undefined);
       res.on('error', () => undefined);
@@ -196,7 +211,12 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     // Bounds the whole request including a slow body, so the configured deadline also covers reading it.
     server.requestTimeout = config.requestDeadlineMs;
     server.headersTimeout = Math.min(config.requestDeadlineMs, 30_000);
-    server.on('upgrade', (req, socket, head) => hub?.handleUpgrade(req, socket, head));
+    server.on('upgrade', (req, socket, head) => {
+      if (requestPath(req.url) === STORAGE_PATH) {
+        return storage?.handleUpgrade(req, socket, head, (socket as Socket).remoteAddress);
+      }
+      hub?.handleUpgrade(req, socket, head);
+    });
     server.on('clientError', (_error, socket) => socket.destroy());
     const instance = server;
     const port = await listen(instance);
@@ -236,6 +256,11 @@ export function createSidecar(options: SidecarOptions): Sidecar {
       return;
     }
     stream.publish('sidecar.lifecycle', { phase: 'draining' });
+    // Matter stops while the plugin still takes its last writes, within the grace period.
+    await Promise.race([
+      storage?.shutdown().catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, config.shutdownGraceMs).unref()),
+    ]);
     const closed = new Promise<void>((resolve) => active.close(() => resolve()));
     hub?.closeAll(CLOSE_CODES.goingAway, 'sidecar shutting down');
     active.closeIdleConnections();
@@ -244,6 +269,7 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     );
     if ((await Promise.race([closed.then(() => 'closed' as const), grace])) === 'timeout') {
       hub?.terminateAll();
+      storage?.terminate();
       active.closeAllConnections();
       await closed;
     }

@@ -6,6 +6,8 @@ import {
   commandResultSchema,
   commissioningProgressPayloadSchema,
   deviceEventPayloadSchema,
+  deviceFactsSchema,
+  fabricChangedPayloadSchema,
   nodeHealthSchema,
 } from './families';
 import {
@@ -66,6 +68,7 @@ export const deviceStatePayloadSchema = z.strictObject({
    * sidecar watched happen. A consumer must not treat it as a live transition.
    */
   priming: z.literal(true).optional(),
+  device: deviceFactsSchema.optional(),
 });
 export type DeviceStatePayload = z.infer<typeof deviceStatePayloadSchema>;
 export { nodeHealthSchema as subscriptionReportPayloadSchema };
@@ -76,11 +79,13 @@ export const commandOutcomePayloadSchema = commandResultSchema.extend({
   fabricId: matterId64Schema.optional(),
   nodeId: matterId64Schema,
   endpointId: endpointIdSchema,
+  device: deviceFactsSchema.optional(),
 });
 export type CommandOutcomePayload = z.infer<typeof commandOutcomePayloadSchema>;
 
 /** Payload schemas by event type, for the types that are implemented. The others keep the opaque slot. */
 const TYPED_PAYLOADS: Partial<Record<(typeof EVENT_TYPES)[number], z.ZodType>> = {
+  'fabric.changed': fabricChangedPayloadSchema,
   'commissioning.progress': commissioningProgressPayloadSchema,
   'device.state': deviceStatePayloadSchema,
   'device.event': deviceEventPayloadSchema,
@@ -100,6 +105,7 @@ export const eventEnvelopeSchema = z
     payload: z.union([
       lifecyclePayloadSchema,
       capabilityReportSchema,
+      fabricChangedPayloadSchema,
       commissioningProgressPayloadSchema,
       deviceStatePayloadSchema,
       deviceEventPayloadSchema,

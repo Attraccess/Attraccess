@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { COMPATIBILITY_TABLE, STORAGE_SCHEMA_VERSION, WIRE_VERSION } from '@attraccess/matter-contract';
+import { COMPATIBILITY_TABLE, WIRE_VERSION } from '@attraccess/matter-contract';
 import { SIDECAR_VERSION, buildCommit, loadedMatterJsVersion, versionInfo } from './version';
 
 const root = join(__dirname, '../../..');
@@ -28,7 +28,6 @@ describe('version metadata', () => {
       build: { version: `${SIDECAR_VERSION}+abcdef012345`, commit: 'abcdef0123456789abcdef' },
       sidecar: SIDECAR_VERSION,
       matterJs: '0.18.0',
-      storageSchemaVersion: STORAGE_SCHEMA_VERSION,
       wireVersion: WIRE_VERSION,
     });
     expect(buildCommit()).toBe('unknown');
