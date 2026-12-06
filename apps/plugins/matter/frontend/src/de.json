@@ -1207,8 +1207,8 @@
     "fingerprintShowShort": "Fingerabdruck kürzen",
     "backupHint": "Die Fabric liegt in der Attraccess-Datenbank. Sichere die Attraccess-Datenbank, um sie zu behalten.",
     "uninstall": {
-      "title": "Das Deinstallieren des Matter-Plugins kann die Fabric löschen",
-      "text": "Wurde das Plugin als ZIP hochgeladen oder in den Plugin-Ordner gelegt, löscht das Entfernen die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen. Ein Plugin aus dem Marketplace oder von npm behält seine Daten.",
+      "title": "Das Löschen der Daten des Matter-Plugins zerstört die Fabric",
+      "text": "Das Deinstallieren behält die Daten des Plugins und damit die Fabric, außer Sie entscheiden sich, die Daten ebenfalls zu löschen. Das Löschen zerstört die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen.",
       "keeps": "Deaktivieren oder Aktualisieren des Plugins behält die Fabric."
     },
     "storage": {
