@@ -29,9 +29,10 @@ inline constexpr Entry projectSwitchCatalog[] = {
     {Message::TimeSoFarStaysOn, "Bisherige Zeit bleibt bei {0}", "Time so far stays on {0}"},
     {Message::TimeSoFarStaysWithoutProject, "Bisherige Zeit bleibt ohne Projekt", "Time so far stays without a project"},
     // Refusals of a stop (and of other actions with the same code), ATT-1459. A project switch, start or stop holds
-    // the session or the machine.
-    {Message::ErrorSessionChangeInProgress, "Diese Sitzung wird gerade geändert. Bitte gleich erneut versuchen.", "This session is being changed. Please try again shortly."},
-    {Message::ErrorSessionChangeInterrupted, "Der Server wurde neu gestartet; nichts wurde erfasst. Bitte Maschine prüfen und erneut versuchen.", "The server restarted; nothing was recorded. Check the machine and try again."},
+    // the session or the machine. Tapping the in-place error retries, so it is all the person reads: these fit two lines
+    // on the half-width End session button (stop_refusals.cpp checks it).
+    {Message::ErrorSessionChangeInProgress, "Sitzung wird geändert. Gleich erneut versuchen.", "Session is being changed. Try again shortly."},
+    {Message::ErrorSessionChangeInterrupted, "Server-Neustart, nichts erfasst. Erneut versuchen.", "Server restart, nothing recorded. Try again."},
     {Message::ErrorSessionNotActive, "Diese Sitzung läuft nicht mehr.", "This session is no longer running."},
     {Message::ErrorNotAllowedToEndSession, "Sie dürfen diese Sitzung nicht beenden.", "You may not end this session."},
     // A project switch whose session was changed elsewhere before its forms were sent.

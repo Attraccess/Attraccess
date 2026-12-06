@@ -37,12 +37,12 @@ void testStopRefusalTexts()
         const char *de;
     };
     const Case cases[] = {
-        {"SESSION_CHANGE_IN_PROGRESS", "This session is being changed. Please try again shortly.",
-         "Diese Sitzung wird gerade geändert. Bitte gleich erneut versuchen."},
-        {"MachineBusyError", "This session is being changed. Please try again shortly.",
-         "Diese Sitzung wird gerade geändert. Bitte gleich erneut versuchen."},
-        {"SessionChangeInterruptedError", "The server restarted; nothing was recorded. Check the machine and try again.",
-         "Der Server wurde neu gestartet; nichts wurde erfasst. Bitte Maschine prüfen und erneut versuchen."},
+        {"SESSION_CHANGE_IN_PROGRESS", "Session is being changed. Try again shortly.",
+         "Sitzung wird geändert. Gleich erneut versuchen."},
+        {"MachineBusyError", "Session is being changed. Try again shortly.",
+         "Sitzung wird geändert. Gleich erneut versuchen."},
+        {"SessionChangeInterruptedError", "Server restart, nothing recorded. Try again.",
+         "Server-Neustart, nichts erfasst. Erneut versuchen."},
         {"SESSION_NOT_ACTIVE", "This session is no longer running.", "Diese Sitzung läuft nicht mehr."},
         {"NOT_ALLOWED_TO_END_SESSION", "You may not end this session.", "Sie dürfen diese Sitzung nicht beenden."},
         {"PROJECT_SWITCH_SESSION_CHANGED", "Your session was changed meanwhile.", "Ihre Sitzung wurde inzwischen geändert."},
@@ -82,11 +82,11 @@ void testGenericErrorDetail(Renderer &renderer)
     status.init();
     ScreenGuard guard(status.getScreen(), &status);
     FirmwareI18n::refreshTree(guard.root, "de");
-    requireObject(guard.root, &lv_label_class, "Diese Sitzung wird gerade geändert. Bitte gleich erneut versuchen.");
+    requireObject(guard.root, &lv_label_class, "Sitzung wird geändert. Gleich erneut versuchen.");
     requireObject(guard.root, &lv_label_class, "Code: SESSION_CHANGE_IN_PROGRESS");
     renderer.capture("stop-refused-session-change-german");
     FirmwareI18n::refreshTree(guard.root, "en");
-    requireObject(guard.root, &lv_label_class, "This session is being changed. Please try again shortly.");
+    requireObject(guard.root, &lv_label_class, "Session is being changed. Try again shortly.");
     renderer.capture("stop-refused-session-change-english");
 
     status.configure(StatusScreen::generic(FirmwareI18n::Message::PleaseTryAgain, "No active session found"));
@@ -126,4 +126,83 @@ void testProjectChangeFormTitle(Renderer &renderer)
         renderer.capture(split ? "project-form-title-split-english" : "project-form-title-whole-english");
         forms.resetForm();
     }
+}
+
+namespace {
+// The in-place error skin on `button`: its label starts with the warning sign.
+lv_obj_t *errorLabelOn(lv_obj_t *root)
+{
+    if (lv_obj_check_type(root, &lv_label_class) &&
+        std::string(lv_label_get_text(root)).rfind(LV_SYMBOL_WARNING, 0) == 0)
+        return root;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(root); ++i)
+        if (auto *found = errorLabelOn(lv_obj_get_child(root, i))) return found;
+    return nullptr;
+}
+
+// ButtonError cuts what does not fit with dots: the whole caption must fit the label's lines.
+void expectErrorWhole(lv_obj_t *root, const std::string &what)
+{
+    auto *label = errorLabelOn(root);
+    expect(label != nullptr, what + " shows an in-place error");
+    if (!label) return;
+    lv_obj_update_layout(label);
+    const std::string text = lv_label_get_text(label);
+    expect(text.find("...") == std::string::npos, what + " is not cut: " + text);
+    lv_point_t size{};
+    lv_text_get_size(&size, text.c_str(), lv_obj_get_style_text_font(label, LV_PART_MAIN), 0, 0,
+                     lv_obj_get_content_width(label), LV_TEXT_FLAG_NONE);
+    expect(size.y <= lv_obj_get_content_height(label),
+           what + " fits its lines (" + std::to_string(size.y) + " of " +
+               std::to_string(lv_obj_get_content_height(label)) + " px): " + text);
+}
+} // namespace
+
+// ATT-1459 QA: a refused stop answers in place on End session, which shares its row with Report a problem. Tapping the
+// error retries the stop, so the in-place text is all the person reads: it must not be cut.
+void testStopRefusalInPlace(Renderer &renderer)
+{
+    const char *codes[] = {"SESSION_CHANGE_IN_PROGRESS", "SessionChangeInterruptedError", "SESSION_NOT_ACTIVE", "NOT_ALLOWED_TO_END_SESSION"};
+    API::ResourceBrief own{};
+    own.id = 1;
+    std::strcpy(own.name, "Lasercutter");
+    own.isHealthy = true;
+    own.accessKnown = true;
+    own.hasIntroduction = true;
+    own.maxParallelSessions = 1;
+    own.activeSessionCount = 1;
+    own.canRequestMaintenance = true;
+    API::ActiveSession session{};
+    session.id = 6;
+    std::strcpy(session.username, "Alex");
+    own.activeSessions.push_back(session);
+    own.hasOwnUsage = true;
+    own.ownUsageId = 6;
+    own.hasActiveUsage = true;
+    own.activeUsageId = 6;
+    std::strcpy(own.activeUser, "Alex");
+    ResourceDetailsScreen details;
+    details.setButtonClickCallback([](ResourceDetailsScreen::ButtonClickEventData) {});
+    details.setResourceAndUsageDetails(own);
+    details.setUserDetails({"Alex", false, true, false, false, false, true});
+    details.init();
+    ScreenGuard guard(details.getScreen(), &details);
+    settle();
+    for (const char *language : {"de", "en"}) {
+        Fixtures::activeLanguage = language;
+        FirmwareI18n::refreshTree(guard.root, language);
+        auto *stop = lv_obj_get_parent(
+            requireObject(guard.root, &lv_label_class, std::string(language) == "de" ? "Sitzung beenden" : "End session"));
+        requireObject(guard.root, &lv_label_class, std::string(language) == "de" ? "Problem melden" : "Report a problem");
+        for (const char *code : codes) {
+            lv_obj_send_event(stop, LV_EVENT_CLICKED, nullptr);
+            details.hideActionProgress();
+            expect(details.showActionError(FirmwareI18n::knownReaderError(code)), std::string(code) + " shows on End session");
+            settle();
+            expectErrorWhole(guard.root, std::string(code) + " in place (" + language + ")");
+            if (std::string(code) == "SESSION_CHANGE_IN_PROGRESS")
+                renderer.capture(std::string("stop-refused-in-place-") + (std::string(language) == "de" ? "german" : "english"));
+        }
+    }
+    Fixtures::activeLanguage = "de";
 }

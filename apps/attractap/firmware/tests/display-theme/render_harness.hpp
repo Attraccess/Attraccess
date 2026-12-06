@@ -284,4 +284,5 @@ void testFormImageField(Renderer &renderer);
 void testStopRefusalTexts();
 void testGenericErrorDetail(Renderer &renderer);
 void testProjectChangeFormTitle(Renderer &renderer);
+void testStopRefusalInPlace(Renderer &renderer);
 void testFirmwareUpdateLocales(Renderer &renderer);

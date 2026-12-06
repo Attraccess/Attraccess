@@ -434,13 +434,14 @@ When the list shows no own session any more when the question is answered, the r
 anything.
 
 Since 2.18.2 (ATT-1459) the server answers a refused stop with a code only, never with a sentence, and the reader
-has German and English texts for them: `SESSION_CHANGE_IN_PROGRESS` and `MachineBusyError` "This session is being
-changed. Please try again shortly.", `SessionChangeInterruptedError` "The server restarted; nothing was recorded. Check
-the machine and try again.", `SESSION_NOT_ACTIVE` "This session is no longer running.", `NOT_ALLOWED_TO_END_SESSION`
+has German and English texts for them: `SESSION_CHANGE_IN_PROGRESS` and `MachineBusyError` "Session is being
+changed. Try again shortly.", `SessionChangeInterruptedError` "Server restart, nothing recorded. Try again.",
+`SESSION_NOT_ACTIVE` "This session is no longer running.", `NOT_ALLOWED_TO_END_SESSION`
 "You may not end this session." Being codes, they also apply where another action is refused with them (for example
 a start with `MachineBusyError`). `STOP_FAILED` and other unknown codes get the general "Failed – tap to retry" and
 "Something went wrong". The full-screen error shows its "Code: …" line only for a token (no whitespace, at most 48
-bytes); a server sentence of an older server goes to the log only.
+bytes); a server sentence of an older server goes to the log only. Tapping the in-place error retries the stop, so
+these texts are short enough for two lines on the half-width End session button.
 
 Compatibility: a new reader against an older server sends its own id. That server ends exactly that session and
 answers `No active session found` when it was split meanwhile: nothing wrong ends, and the reader shows a generic
