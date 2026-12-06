@@ -77,8 +77,8 @@ Ein Gerät, das die Fabric verlassen hat, steht nicht in der Liste; sein Verlauf
 **Details** öffnet das Gerät auf einer eigenen Seite (`/matter/devices/<nodeId>`) mit einem Link zurück zur Liste. Sie
 zeigt
 
-- die Identität, die das Gerät meldet: Hersteller, Produkt, Seriennummer, Hardware- und Softwareversion, Unique ID und
-  Attestierung,
+- die Identität, die das Gerät meldet: Hersteller, Produkt, Seriennummer, Hardware- und Softwareversion und
+  Attestierung, dazu seine Knoten-ID,
 - den **Namen** (das NodeLabel des Geräts, höchstens 32 Zeichen). Wo das Gerät es erlaubt, können Benutzer mit
   `matter.devices.manage` es umbenennen. Der neue Name wird auf das Gerät geschrieben,
 - die **Teile** des Geräts. Jedes Teil zeigt seine eigene Bezeichnung oder, ohne eine, Typ und Nummer (etwa „Steckdose
@@ -93,8 +93,8 @@ zeigt
   nicht lesbar, sagt die Seite das, statt einen leeren Verlauf zu zeigen,
 - die weiteren Administratoren des Geräts, **Mit anderem Controller teilen** und das Entfernen (siehe
   [Inbetriebnahme, Teilen und Entfernen](plugins/matter/commissioning.md)),
-- einen eingeklappten Bereich **Diagnose** mit rohen Gerätetypen, Clustern, Attribut- und Befehls-IDs und den
-  zugeordneten Profilen. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
+- einen eingeklappten Bereich **Diagnose** mit der Unique ID, rohen Gerätetypen, Clustern, Attribut- und Befehls-IDs und
+  den zugeordneten Profilen. Sie brauchen ihn nie, um ein Gerät zu nutzen; er ist für den Support gedacht.
 
 ### Ein Gerät entfernen
 
@@ -117,7 +117,6 @@ Rückfragen gesendet. **Testbedienung sperren**, das Verlassen oder Neuladen der
 wird nicht gespeichert.
 
 Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
-Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
 Bestätigung, bestätigt, abgelehnt (mit dem Status des Geräts), nicht gesendet, Gerät meldet einen anderen Wert, nicht
 bestätigt, ungewiss („hat vielleicht geschaltet, vielleicht auch nicht; wird nicht wiederholt“), eine späte Meldung oder
 warum der Befehl abgewiesen wurde. Kommt keine Antwort, wiederholt ein erneuter Druck auf dieselbe Schaltfläche die
@@ -137,10 +136,10 @@ per Klick, Tippen oder Enter bzw. Leertaste und ist nach seiner Frage benannt (e
 ## Infrastruktur
 
 Der Verbindungsstatus (Zustand, Versionen von Sidecar, matter.js und Wire-Protokoll, Kompatibilität, Fähigkeiten), die
-**Verbindungseinstellungen** und die **Fabric**. Die Fabric-Karte legt die Fabric an und zeigt Fabric-ID, Fingerabdruck des Root-Zertifikats und Speicherzustand. Sie warnt auch, dass das Deinstallieren des Plugins die Fabric löscht. Solange der Sidecar nicht verbunden ist, sind die Versionen als **zuletzt bekannt**
+**Verbindungseinstellungen** und die **Fabric**. Die Fabric-Karte legt die Fabric an und zeigt Fabric-ID, Fingerabdruck des Root-Zertifikats und Speicherzustand. Sie warnt auch, dass das Deinstallieren des Plugins die Fabric löscht; ob die Daten wirklich gelöscht werden, hängt davon ab, wie das Plugin installiert wurde (siehe [Deaktivieren, Aktualisieren und Deinstallieren](plugins/matter/data-model.md#deaktivieren-aktualisieren-und-deinstallieren)). Solange der Sidecar nicht verbunden ist, sind die Versionen als **zuletzt bekannt**
 markiert. Das Einstellungsformular prüft URL (`http` oder `https`), Token (32 bis 512 druckbare Zeichen) und
 CA-Zertifikat (PEM) schon beim Tippen. Speichert ein anderer Administrator andere Einstellungen, während Sie bearbeiten,
-sagt das Formular das, behält Ihre Eingaben und bittet Sie, vor dem Speichern neu zu laden. **CA-Zertifikat entfernen**
+sagt das Formular das, behält Ihre Eingaben und bittet Sie, vor dem Speichern neu zu laden. **CA-Zertifikat löschen**
 lässt sich bis zum Speichern rückgängig machen. Das Token wird nach dem Speichern nie wieder angezeigt. Alles Weitere zur
 Verbindung steht in der [Betriebsanleitung](plugins/matter/operator.md).
 

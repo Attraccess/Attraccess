@@ -17,7 +17,7 @@ Matter has **no backup of its own**. The Matter fabric is stored in the Attracce
 - The history bookkeeping.
 - The audit log with the Matter history.
 
-Device names are not in it: they are stored on the devices.
+Attraccess has no device names of its own: a device's name is the NodeLabel stored on the device, so restoring a backup does not rename any device. The encrypted matter.js storage only holds a copy of it.
 
 ## Restore
 

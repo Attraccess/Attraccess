@@ -6,7 +6,7 @@
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
 > [!WARNING]
-> **Uninstalling the Matter plugin deletes the Matter fabric.** The fabric is stored in the plugin's database tables, and uninstalling drops them. **Every device then has to be factory-reset and commissioned again.** The only way back is to restore a database backup from before the uninstall. Disabling or upgrading the plugin keeps the fabric. See [Disable, upgrade and uninstall](#disable-upgrade-and-uninstall).
+> **Uninstalling the Matter plugin can delete the Matter fabric for good.** The fabric is stored in the plugin's database tables. Removing a plugin that was uploaded as a ZIP or placed in the plugins folder drops them: **every device then has to be factory-reset and commissioned again**, and the only way back is a database backup from before the removal. Removing a plugin installed from a registry (marketplace, npm) keeps the tables, and installing it again continues with the same fabric. The removal dialog says which case applies. Take a [database backup](plugins/matter/backup-restore.md) first. Disabling or upgrading the plugin keeps the fabric. See [Disable, upgrade and uninstall](#disable-upgrade-and-uninstall).
 
 This page describes what Attraccess knows about Matter devices and where it comes from. It builds on the [architecture](plugins/matter/architecture.md), in particular [Who owns what](plugins/matter/architecture.md#who-owns-what). The [administration page](plugins/matter/admin-ui.md) shows this data, and users with `matter.devices.read` can read it through the [REST endpoints](#rest-endpoints).
 
@@ -236,7 +236,8 @@ history of.
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plugin disabled or not loaded (plugins disabled globally, a failed load, a boot-guard quarantine) | Nothing is deleted. The sidecar loses its storage and pauses Matter until the plugin loads again. Events are recovered from the devices as far as they still hold them.                                                         |
 | Plugin upgrade                                                                                    | The fabric and the connection settings are kept. One exception: see [Upgrading from an earlier Matter release](plugins/matter/operator.md#upgrading-from-an-earlier-matter-release).                                            |
-| **Plugin uninstall**                                                                              | **All Matter tables are dropped, including the fabric.** Every device has to be factory-reset and commissioned again, unless you restore a database backup from before. Entries already in the audit log are not Matter tables. |
+| Plugin removed, installed from a registry (marketplace, npm)                                      | The Matter tables are kept. Matter pauses until the plugin is installed again, and then continues with the same fabric ([Removing a Plugin](plugins/installing-plugins.md#removing-a-plugin)).                                  |
+| **Plugin removed, uploaded as a ZIP or placed in the plugins folder**                             | **All Matter tables are dropped, including the fabric.** Every device has to be factory-reset and commissioned again, unless you restore a database backup from before. Entries already in the audit log are not Matter tables. |
 
 ## REST endpoints
 

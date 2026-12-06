@@ -28,7 +28,7 @@ Because the sidecar is a separate process, a sidecar crash, restart or version p
 - Its matter.js storage is a driver that forwards every read and write to the plugin. It writes nothing to disk.
 - Without attached storage it runs no Matter networking, answers `503 storage_unavailable` (retryable) and reports not ready. Losing the storage pauses Matter. Attaching it again resumes Matter without a restart.
 - On every attach it advances the message counters and the node ID allocator by a safety margin, with a minimum that grows with time. So a restored, older database never reuses a value. That is why node numbers are large.
-- Only one plugin can be attached at a time. A second Attraccess API instance is refused with `storage_owned` until the first one disconnects.
+- Only one plugin can be attached at a time. A second Attraccess API instance is refused the storage with `storage_owned` until the first one disconnects. Only the storage is exclusive: that instance is still connected to the sidecar and can still read and operate devices through it.
 - It never creates a fabric on its own.
 
 **The plugin owns the one store and the Attraccess side.** Its tables hold only:
@@ -36,23 +36,23 @@ Because the sidecar is a separate process, a sidecar crash, restart or version p
 | Content             | What it is                                                                                                                                       |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Connection settings | Sidecar URL, service token (encrypted) and CA certificate                                                                                        |
-| matter.js storage   | The fabric and everything else matter.js and the sidecar keep, as key/value pairs. Every value is encrypted with the host's secrets.             |
+| matter.js storage   | The fabric and everything else matter.js and the sidecar keep, including matter.js's copy of what the devices reported. Values are encrypted.    |
 | History bookkeeping | The position in the event stream, per device the last event number and where to read again from, and keys that prevent duplicate history entries |
 
 - A write is committed in PostgreSQL before the sidecar gets an answer.
 - The admin page and the REST API read devices live from the sidecar. There is no cache. When the sidecar cannot answer, you see that it is unavailable, never old data.
-- Devices are addressed by node ID and endpoint number. The device's Matter `uniqueId` is shown too.
+- Devices are addressed by node ID and endpoint number. The API returns the device's Matter `uniqueId` too; the device page shows it only under **Diagnostics**.
 - Commands are held in memory only. Every outcome goes to the audit log. A command is never retried automatically.
 - Audit entries are snapshots that can be read on their own. The [history](plugins/matter/data-model.md#actuation-history) is read from the audit log only, also for devices that have left.
 
-**Flows.** Flows can use Matter devices; the Matter flow nodes come in a later release. A flow node will refer to a device by its Matter Unique ID (for a bridged device, the bridged device's Unique ID) plus the endpoint number, with the node ID as fallback.
+**Flows.** Matter devices are not linked to resources. Matter flow nodes, which will let a flow use a device, come in a later release; there are none yet. A flow node will refer to a device by its Matter Unique ID (for a bridged device, the bridged device's Unique ID) plus the endpoint number, with the node ID as fallback.
 
 **Stored nowhere, on purpose:**
 
 - a second copy of facts about the fabric
 - a fabric generation or storage instance ID
-- a device registry or cache
-- the last reported values, in the plugin
+- a device registry or cache of Attraccess's own
+- the last reported values, outside matter.js's own storage
 - lifecycle states
 - names, descriptions or locations in Attraccess (the name is the device's NodeLabel)
 - any link between a Matter device and a resource
@@ -183,7 +183,7 @@ The sidecar controls physical equipment, so it never trusts a caller by network 
 - **Check order.** The sidecar checks, in this order: (1) `Origin` and `Host` (403), (2) **authentication (401)**, (3) draining (503, for `/v1` and the event stream), (4) wire version and release combination (426 / 409), (5) the WebSocket client cap (503). An unauthenticated caller therefore learns nothing about versions or the compatibility table, not even whether a path exists.
 - **Browsers.** A request with a browser `Origin` header is always refused with 403, and the sidecar offers no CORS. Browsers talk to Attraccess, never to the sidecar.
 - **Bind address and Host allow-list.** By default the sidecar binds to `127.0.0.1` and accepts only loopback `Host` names. `MATTER_SIDECAR_BIND_HOST` opts into another address; then `MATTER_SIDECAR_ALLOWED_HOSTS` (a comma-separated list of the host names clients use) is required, and any other `Host` is refused with 403.
-- **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` (both or neither) make the sidecar serve HTTPS and WSS. A non-loopback bind **without** TLS is refused at startup unless `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` is set explicitly, which is meant only for a trusted container network or a TLS-terminating reverse proxy; the sidecar logs a warning when it is used. Certificates are read at start-up; renewing them needs a restart. Mutual TLS is not supported.
+- **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` (both or neither) make the sidecar serve HTTPS and WSS. A non-loopback bind **without** TLS is refused at startup unless `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` is set explicitly; the sidecar then logs a warning, and Matter does not run: the [storage channel](#the-storage-channel) is refused, also behind a TLS-terminating reverse proxy. Certificates are read at start-up; renewing them needs a restart. Mutual TLS is not supported.
 - Commissioning secrets (setup codes) and Thread dataset material appear only in requests, never in responses, events, health output or logs. Fabric secrets travel only over the [storage channel](#the-storage-channel), which needs TLS or loopback, and the plugin encrypts them before it stores them.
 - A generic Matter "On" cannot authorize operating a machine. Direct commands need their own permission, and power-on (later also unlock and unbolt) an explicit confirmation as well (see [Permissions](plugins/matter/permissions.md#confirmation-for-direct-commands)).
 

@@ -49,7 +49,7 @@ Der Sidecar startet nicht (und nennt die zu korrigierende Variable), wenn: kein 
 Der Sidecar hat **keinen eigenen Speicher**. Seine Matter-Daten liegen in der Attraccess-Datenbank und erreichen ihn über den [Speicherkanal](plugins/matter/architecture.md#der-speicherkanal). Sie sichern sie mit der normalen [Datenbanksicherung](plugins/matter/backup-restore.md). Sie können den Sidecar verschieben oder ersetzen, ohne etwas zu kopieren.
 
 - **Matter pausiert, während Attraccess neu startet** oder solange Datenbank oder Verbindung ausgefallen sind. Die Geräte arbeiten selbstständig weiter. Verpasste Geräteereignisse werden danach nachgelesen, soweit die Geräte sie noch haben.
-- **Ein Besitzer.** Bei mehreren Attraccess-API-Instanzen besitzt nur eine den Speicher. Die anderen werden mit `storage_owned` abgewiesen, bis sie sich trennt. Alle Instanzen müssen dieselbe Datenbank nutzen.
+- **Ein Besitzer.** Bei mehreren Attraccess-API-Instanzen besitzt nur eine den Speicher. Den anderen wird der Speicher mit `storage_owned` verweigert, bis sie sich trennt; Geräte lesen und bedienen können sie über den Sidecar trotzdem. Alle Instanzen müssen dieselbe Datenbank nutzen.
 - **Pausieren ist normal.** `GET /health/ready` antwortet 503, solange kein Speicher angehängt ist. Verwenden Sie es nicht als Liveness-Probe, und lassen Sie den Attraccess-Dienst nicht darauf warten, dass der Sidecar bereit ist: Er wird erst bereit, nachdem Attraccess sich verbunden hat.
 
 Die Fabric hat einen von zwei Zuständen, die die Matter-Seite zeigt, sobald der Speicher angehängt ist:

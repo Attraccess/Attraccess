@@ -73,8 +73,8 @@ list; its history stays in the audit log.
 
 **Details** opens the device on its own page (`/matter/devices/<nodeId>`) with a link back to the list. It shows
 
-- the identity the device reports: vendor, product, serial number, hardware and software version, Unique ID and
-  attestation,
+- the identity the device reports: vendor, product, serial number, hardware and software version and attestation, and
+  its node ID,
 - the **name** (the device's NodeLabel, at most 32 characters). Where the device allows it, users with
   `matter.devices.manage` can rename it. The new name is written to the device,
 - the **parts** of the device. Each part shows its own label or, without one, its type and number (such as "Socket
@@ -89,8 +89,8 @@ list; its history stays in the audit log.
   says so instead of showing an empty history,
 - the device's other administrators, **Share with another controller** and removal (see
   [Commissioning, Sharing and Removal](plugins/matter/commissioning.md)),
-- a collapsed **Diagnostics** section with raw device types, clusters, attribute and command IDs and the matched
-  profiles. You never need it to use a device; it is meant for support.
+- a collapsed **Diagnostics** section with the Unique ID, raw device types, clusters, attribute and command IDs and the
+  matched profiles. You never need it to use a device; it is meant for support.
 
 ### Removing a device
 
@@ -112,7 +112,7 @@ questions. **Lock test controls**, leaving the page or reloading locks them agai
 Under each capability the page shows the outcome of its last command and updates it live: waiting for confirmation,
 confirmed, rejected (with the device's status), not sent, contradicted, unconfirmed, uncertain ("may or may not have
 switched; not repeated"), a late report, or why the command was refused. If no answer arrives, pressing the same button
-again repeats the request with the same command ID: the command is sent at most once. The outcomes are described under
+again repeats the request with the same command ID: the command is sent at most once. If Attraccess never received the first request, it is sent now. The outcomes are described under
 [Direct commands](plugins/matter/data-model.md#direct-commands).
 
 **Read now** (needs only `matter.devices.read`, no unlock) reads the part's values from the device.
@@ -127,7 +127,7 @@ Enter or Space, and is named by its question (for example "What is a fabric?"). 
 ## Infrastructure
 
 The connection status (state, sidecar, matter.js and wire versions, compatibility, capabilities), the **connection
-settings** and the **fabric**. The fabric card creates the fabric and shows the fabric ID, the root certificate fingerprint and the storage state. It also warns that uninstalling the plugin deletes the fabric. While the sidecar is not connected, the versions are marked **last known**. The settings form
+settings** and the **fabric**. The fabric card creates the fabric and shows the fabric ID, the root certificate fingerprint and the storage state. It also warns that uninstalling the plugin deletes the fabric; whether the data is really deleted depends on how the plugin was installed (see [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall)). While the sidecar is not connected, the versions are marked **last known**. The settings form
 checks the URL (`http` or `https`), the token (32 to 512 printable characters) and the CA certificate (PEM) while you
 type. If another administrator saves different settings while you edit, the form tells you, keeps your edits and asks
 you to reload before you can save. **Clear CA certificate** can be undone until you save. The token is never shown again

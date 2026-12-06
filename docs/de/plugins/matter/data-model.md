@@ -6,7 +6,7 @@
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
 > [!WARNING]
-> **Das Deinstallieren des Matter-Plugins löscht die Matter-Fabric.** Die Fabric liegt in den Datenbanktabellen des Plugins, und beim Deinstallieren werden sie gelöscht. **Danach müssen alle Geräte auf Werkseinstellungen zurückgesetzt und neu in Betrieb genommen werden.** Der einzige Weg zurück ist eine Datenbanksicherung von vor der Deinstallation. Deaktivieren oder Aktualisieren des Plugins erhält die Fabric. Siehe [Deaktivieren, Aktualisieren und Deinstallieren](#deaktivieren-aktualisieren-und-deinstallieren).
+> **Das Deinstallieren des Matter-Plugins kann die Matter-Fabric endgültig löschen.** Die Fabric liegt in den Datenbanktabellen des Plugins. Wird ein Plugin entfernt, das als ZIP hochgeladen oder in den Plugin-Ordner gelegt wurde, werden sie gelöscht: **Danach müssen alle Geräte auf Werkseinstellungen zurückgesetzt und neu in Betrieb genommen werden**, und der einzige Weg zurück ist eine Datenbanksicherung von vor dem Entfernen. Wird ein aus einer Registry installiertes Plugin (Marktplatz, npm) entfernt, bleiben die Tabellen erhalten, und eine erneute Installation setzt mit derselben Fabric fort. Der Bestätigungsdialog nennt den zutreffenden Fall. Erstellen Sie vorher eine [Datenbanksicherung](plugins/matter/backup-restore.md). Deaktivieren oder Aktualisieren des Plugins erhält die Fabric. Siehe [Deaktivieren, Aktualisieren und Deinstallieren](#deaktivieren-aktualisieren-und-deinstallieren).
 
 Diese Seite beschreibt, was Attraccess über Matter-Geräte weiß und woher es kommt. Sie baut auf der [Architektur](plugins/matter/architecture.md) auf, vor allem auf [Wer was besitzt](plugins/matter/architecture.md#wer-was-besitzt). Die [Verwaltungsseite](plugins/matter/admin-ui.md) zeigt diese Daten, und Benutzer mit `matter.devices.read` können sie über die [REST-Endpunkte](#rest-endpunkte) lesen.
 
@@ -111,7 +111,6 @@ Eine fehlende Berechtigung antwortet wie auf jeder Route mit `403`.
 
 ### Phasen und Ergebnisse
 
-Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls: `commandId`, `correlationId`,
 Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls: `commandId`, `correlationId`,
 `nodeId`, `endpointId`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`,
 `requestedAt`, `requestedBy`, `phase` (`requested`, `accepted`, `settled`), `result` (null, solange offen), `reason`,
@@ -244,7 +243,8 @@ keine Fabric gibt, deren Verlauf gelesen werden könnte.
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Plugin deaktiviert oder nicht geladen (Plugins global aus, Ladefehler, Boot-Schutz-Quarantäne) | Nichts wird gelöscht. Der Sidecar verliert seinen Speicher und pausiert Matter, bis das Plugin wieder lädt. Ereignisse werden von den Geräten nachgeholt, soweit sie sie noch haben.                                                                    |
 | Plugin-Update                                                                                  | Fabric und Verbindungseinstellungen bleiben. Eine Ausnahme: siehe [Update von einem früheren Matter-Release](plugins/matter/operator.md#update-von-einem-früheren-matter-release).                                                                      |
-| **Plugin deinstallieren**                                                                      | **Alle Matter-Tabellen werden gelöscht, einschließlich der Fabric.** Jedes Gerät muss zurückgesetzt und neu in Betrieb genommen werden, außer Sie spielen eine Datenbanksicherung von vorher ein. Vorhandene Audit-Einträge sind keine Matter-Tabellen. |
+| Plugin entfernt, aus einer Registry installiert (Marktplatz, npm)                              | Die Matter-Tabellen bleiben erhalten. Matter pausiert, bis das Plugin wieder installiert ist, und läuft dann mit derselben Fabric weiter ([Plugin entfernen](plugins/installing-plugins.md#plugin-entfernen)).                                          |
+| **Plugin entfernt, als ZIP hochgeladen oder in den Plugin-Ordner gelegt**                      | **Alle Matter-Tabellen werden gelöscht, einschließlich der Fabric.** Jedes Gerät muss zurückgesetzt und neu in Betrieb genommen werden, außer Sie spielen eine Datenbanksicherung von vorher ein. Vorhandene Audit-Einträge sind keine Matter-Tabellen. |
 
 ## REST-Endpunkte
 

@@ -17,7 +17,7 @@ Matter hat **keine eigene Sicherung**. Die Matter-Fabric liegt in der PostgreSQL
 - Die Buchführung zum Verlauf.
 - Das Audit-Log mit dem Matter-Verlauf.
 
-Gerätenamen sind nicht dabei: Sie sind auf den Geräten gespeichert.
+Eigene Gerätenamen hat Attraccess nicht: Der Name eines Geräts ist das auf dem Gerät gespeicherte NodeLabel, eine Wiederherstellung benennt also kein Gerät um. Der verschlüsselte matter.js-Speicher hält nur eine Kopie davon.
 
 ## Wiederherstellen
 

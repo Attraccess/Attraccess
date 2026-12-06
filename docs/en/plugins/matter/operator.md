@@ -49,7 +49,7 @@ The sidecar refuses to start (and names the variable to fix) when: there is no t
 The sidecar has **no storage of its own**. Its Matter data lives in the Attraccess database and reaches the sidecar over the [storage channel](plugins/matter/architecture.md#the-storage-channel). Back it up with the normal [database backup](plugins/matter/backup-restore.md). You can move or replace the sidecar without copying anything.
 
 - **Matter pauses while Attraccess restarts**, and while the database or the connection is down. Devices keep working on their own. Missed device events are read again afterwards, as far as the devices still hold them.
-- **One owner.** With several Attraccess API instances, only one owns the storage. The others are refused with `storage_owned` until it disconnects. All instances must use the same database.
+- **One owner.** With several Attraccess API instances, only one owns the storage. The others are refused the storage with `storage_owned` until it disconnects; they can still read and operate devices through the sidecar. All instances must use the same database.
 - **Pausing is normal.** `GET /health/ready` answers 503 while no storage is attached. Do not use it as a liveness probe, and do not make the Attraccess service wait for the sidecar to be ready: the sidecar only becomes ready after Attraccess has connected.
 
 The fabric is in one of two states, shown in the Matter page once the storage is attached:

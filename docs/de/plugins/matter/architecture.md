@@ -28,31 +28,31 @@ Weil der Sidecar ein getrennter Prozess ist, kann ein Absturz, Neustart oder Ver
 - Sein matter.js-Speicher ist ein Treiber, der jeden Lese- und Schreibzugriff an das Plugin weiterreicht. Er schreibt nichts auf die Festplatte.
 - Ohne angehängten Speicher betreibt er kein Matter-Netzwerk, antwortet `503 storage_unavailable` (wiederholbar) und meldet sich als nicht bereit. Geht der Speicher verloren, pausiert Matter. Wird er wieder angehängt, läuft Matter ohne Neustart weiter.
 - Bei jedem Anhängen setzt er die Nachrichtenzähler und den Node-ID-Vergeber um einen Sicherheitsabstand weiter, mit einem Mindestwert, der mit der Zeit wächst. Eine zurückgespielte, ältere Datenbank verwendet deshalb nie einen Wert zweimal. Darum sind die Node-Nummern groß.
-- Es kann immer nur ein Plugin angehängt sein. Eine zweite Attraccess-API-Instanz wird mit `storage_owned` abgewiesen, bis die erste sich trennt.
+- Es kann immer nur ein Plugin angehängt sein. Einer zweiten Attraccess-API-Instanz wird der Speicher mit `storage_owned` verweigert, bis die erste sich trennt. Exklusiv ist nur der Speicher: Diese Instanz bleibt mit dem Sidecar verbunden und kann darüber weiterhin Geräte lesen und bedienen.
 - Er legt nie von sich aus eine Fabric an.
 
 **Das Plugin besitzt den einzigen Speicher und die Attraccess-Seite.** Seine Tabellen enthalten nur:
 
-| Inhalt                   | Was das ist                                                                                                                                               |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Verbindungseinstellungen | Sidecar-URL, Service-Token (verschlüsselt) und CA-Zertifikat                                                                                              |
-| matter.js-Speicher       | Die Fabric und alles, was matter.js und der Sidecar sonst ablegen, als Schlüssel-Wert-Paare. Jeder Wert ist mit den Geheimnissen des Hosts verschlüsselt. |
-| Buchführung zum Verlauf  | Die Position im Event-Stream, je Gerät die letzte Ereignisnummer und ab wo erneut gelesen werden muss, sowie Schlüssel, die doppelte Einträge verhindern  |
+| Inhalt                   | Was das ist                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verbindungseinstellungen | Sidecar-URL, Service-Token (verschlüsselt) und CA-Zertifikat                                                                                             |
+| matter.js-Speicher       | Die Fabric und alles, was matter.js und der Sidecar sonst ablegen, auch die matter.js-Kopie der Gerätemeldungen. Die Werte sind verschlüsselt.           |
+| Buchführung zum Verlauf  | Die Position im Event-Stream, je Gerät die letzte Ereignisnummer und ab wo erneut gelesen werden muss, sowie Schlüssel, die doppelte Einträge verhindern |
 
 - Ein Schreibvorgang ist in PostgreSQL festgeschrieben, bevor der Sidecar eine Antwort bekommt.
 - Admin-Seite und REST-API lesen die Geräte live vom Sidecar. Es gibt keinen Cache. Kann der Sidecar nicht antworten, sehen Sie, dass er nicht verfügbar ist, nie alte Daten.
-- Geräte werden über Node-ID und Endpoint-Nummer angesprochen. Die Matter-`uniqueId` des Geräts wird ebenfalls angezeigt.
+- Geräte werden über Node-ID und Endpoint-Nummer angesprochen. Die API liefert auch die Matter-`uniqueId` des Geräts; die Geräteseite zeigt sie nur unter **Diagnose**.
 - Befehle werden nur im Arbeitsspeicher gehalten. Jedes Ergebnis geht ins Audit-Log. Ein Befehl wird nie automatisch wiederholt.
 - Audit-Einträge sind Momentaufnahmen, die für sich allein lesbar sind. Der [Verlauf](plugins/matter/data-model.md#verlauf) wird nur aus dem Audit-Log gelesen, auch für Geräte, die nicht mehr da sind.
 
-**Flows.** Flows können Matter-Geräte verwenden; die Matter-Flow-Nodes kommen in einem späteren Release. Ein Flow-Node wird ein Gerät über seine Matter Unique ID (bei einem überbrückten Gerät über dessen Unique ID) und die Endpoint-Nummer bezeichnen, ersatzweise über die Node-ID.
+**Flows.** Matter-Geräte sind nicht mit Ressourcen verknüpft. Matter-Flow-Nodes, mit denen ein Flow ein Gerät verwenden kann, kommen in einem späteren Release; noch gibt es keine. Ein Flow-Node wird ein Gerät über seine Matter Unique ID (bei einem überbrückten Gerät über dessen Unique ID) und die Endpoint-Nummer bezeichnen, ersatzweise über die Node-ID.
 
 **Bewusst nirgends gespeichert:**
 
 - eine zweite Kopie von Fakten über die Fabric
 - eine Fabric-Generation oder Storage-Instanz-ID
-- ein Geräteregister oder ein Cache
-- die zuletzt gemeldeten Werte, im Plugin
+- ein eigenes Geräteregister oder ein eigener Cache von Attraccess
+- die zuletzt gemeldeten Werte, außerhalb des matter.js-Speichers
 - Lebenszyklus-Zustände
 - Namen, Beschreibungen oder Standorte in Attraccess (der Name ist das NodeLabel des Geräts)
 - jede Verknüpfung zwischen einem Matter-Gerät und einer Ressource
@@ -183,7 +183,7 @@ Der Sidecar steuert physische Anlagen und vertraut deshalb einem Aufrufer nie al
 - **Prüfreihenfolge.** Der Sidecar prüft in dieser Reihenfolge: (1) `Origin` und `Host` (403), (2) **Authentifizierung (401)**, (3) Herunterfahren (503, für `/v1` und den Event-Stream), (4) Wire-Version und Release-Kombination (426 / 409), (5) das WebSocket-Client-Limit (503). Ein nicht authentifizierter Aufrufer erfährt daher nichts über Versionen oder die Kompatibilitätstabelle, nicht einmal, ob ein Pfad existiert.
 - **Browser.** Eine Anfrage mit Browser-`Origin`-Header wird immer mit 403 abgewiesen, und der Sidecar bietet kein CORS. Browser sprechen mit Attraccess, nie mit dem Sidecar.
 - **Bind-Adresse und Host-Allowlist.** Standardmäßig bindet der Sidecar an `127.0.0.1` und akzeptiert nur Loopback-`Host`-Namen. `MATTER_SIDECAR_BIND_HOST` wählt ausdrücklich eine andere Adresse; dann ist `MATTER_SIDECAR_ALLOWED_HOSTS` (kommagetrennte Liste der Hostnamen, die Clients verwenden) Pflicht, und jeder andere `Host` wird mit 403 abgewiesen.
-- **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE` (beide oder keine) lassen den Sidecar HTTPS und WSS sprechen. Eine Nicht-Loopback-Bindung **ohne** TLS wird beim Start abgelehnt, außer `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` ist ausdrücklich gesetzt. Das ist nur für ein vertrauenswürdiges Container-Netz oder einen TLS-terminierenden Reverse-Proxy gedacht; der Sidecar protokolliert dann eine Warnung. Zertifikate werden beim Start gelesen; eine Erneuerung braucht einen Neustart. Gegenseitiges TLS (mTLS) wird nicht unterstützt.
+- **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE` (beide oder keine) lassen den Sidecar HTTPS und WSS sprechen. Eine Nicht-Loopback-Bindung **ohne** TLS wird beim Start abgelehnt, außer `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` ist ausdrücklich gesetzt. Der Sidecar protokolliert dann eine Warnung, und Matter läuft nicht: Der [Speicherkanal](#der-speicherkanal) wird abgelehnt, auch hinter einem TLS-terminierenden Reverse-Proxy. Zertifikate werden beim Start gelesen; eine Erneuerung braucht einen Neustart. Gegenseitiges TLS (mTLS) wird nicht unterstützt.
 - Commissioning-Geheimnisse (Setup-Codes) und Thread-Dataset-Material erscheinen nur in Anfragen, nie in Antworten, Events, Health-Ausgaben oder Logs. Fabric-Geheimnisse laufen nur über den [Speicherkanal](#der-speicherkanal), der TLS oder Loopback braucht, und das Plugin verschlüsselt sie, bevor es sie speichert.
 - Ein generisches Matter-„On“ kann das Bedienen einer Maschine nicht autorisieren. Direkte Befehle brauchen eine eigene Berechtigung, und Einschalten (später auch Entriegeln und Riegelzurückziehen) zusätzlich eine ausdrückliche Bestätigung (siehe [Berechtigungen](plugins/matter/permissions.md#bestätigung-für-direkte-befehle)).
 

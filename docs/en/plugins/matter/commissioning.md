@@ -70,7 +70,7 @@ The last step, **Name the device**, is optional; **Skip naming** keeps the devic
 
 - **Device name**: what people at your space call the device, for example "Laser cutter plug". Attraccess writes it to
   the device (its NodeLabel), so other controllers of the device see it too. It has at most 32 characters.
-- **Part names (optional)**: one device can have several parts that work on their own. Only parts whose name the device
+- **Name the parts (optional)**: one device can have several parts that work on their own. Only parts whose name the device
   allows to be written, typically bridged devices, have a name field. Other parts show their own label or their type and
   number, such as "Socket (part 1)".
 
