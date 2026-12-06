@@ -33,6 +33,25 @@ async function openRemoval() {
 const removeButton = () =>
   document.querySelector('[data-cy="plugins-list-delete-confirmation-delete-button"]') as HTMLButtonElement;
 
+/** Waits for the element with this data-cy and returns it. */
+async function findByDataCy<T extends Element = HTMLElement>(dataCy: string) {
+  return waitFor(() => {
+    const element = document.querySelector(`[data-cy="${dataCy}"]`);
+    expect(element).toBeInTheDocument();
+    return element as T;
+  });
+}
+
+/** Opens the confirmation for deleting the data of the removed plugin `pluginId`; returns its Delete button. */
+async function openDataDeletion(pluginId: string) {
+  const user = userEvent.setup();
+  renderWithQuery(<PluginsSection />);
+  await user.click(await findByDataCy(`removed-plugin-data-actions-${pluginId}`));
+  await user.click(await screen.findByRole('menuitem', { name: 'Delete data' }));
+  const confirm = await findByDataCy<HTMLButtonElement>('removed-plugin-data-delete-confirm');
+  return { user, confirm };
+}
+
 describe('PluginsSection plugin data', () => {
   describe('removing an uploaded plugin', () => {
     it('keeps its data by default and says so', async () => {
@@ -75,6 +94,36 @@ describe('PluginsSection plugin data', () => {
       });
     });
 
+    it('keeps its data when the switch is turned on and off again', async () => {
+      hoisted.plugins = [makePlugin()];
+      hoisted.pluginData = { 'plugin-1': makeData() };
+      const { user, dialog } = await openRemoval();
+
+      const toggle = dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" });
+      await user.click(toggle);
+      await user.click(toggle);
+      expect(toggle).not.toBeChecked();
+      expect(document.querySelector('[data-cy="plugins-list-delete-data-warning"]')).not.toBeInTheDocument();
+      await user.click(removeButton());
+
+      expect(hoisted.deleteMutateMock).toHaveBeenCalledWith({ path: { pluginId: 'plugin-1' } });
+    });
+
+    it('says the data is kept when it cannot load the data, and still removes the plugin', async () => {
+      hoisted.plugins = [makePlugin()];
+      hoisted.pluginDataError = { body: { message: 'Storage records unavailable' } };
+      const { user, dialog } = await openRemoval();
+
+      const alert = document.querySelector('[data-cy="plugins-list-delete-data-load-error"]');
+      expect(dialog.getByText("The plugin's data could not be loaded")).toBeInTheDocument();
+      expect(alert).toHaveTextContent('Storage records unavailable Removing the plugin keeps its data.');
+      expect(dialog.queryByRole('switch')).not.toBeInTheDocument();
+      expect(removeButton()).not.toBeDisabled();
+      await user.click(removeButton());
+
+      expect(hoisted.deleteMutateMock).toHaveBeenCalledWith({ path: { pluginId: 'plugin-1' } });
+    });
+
     it('needs the plugin name typed before deleting protected data', async () => {
       hoisted.plugins = [makePlugin()];
       hoisted.pluginData = { 'plugin-1': makeData({ protected: true, protectionReason: MATTER_REASON }) };
@@ -115,15 +164,26 @@ describe('PluginsSection plugin data', () => {
 
     it('keeps its data by default', async () => {
       npmPlugin(plan());
-      const { user } = await openRemoval();
+      const { user, dialog } = await openRemoval();
 
       await waitFor(() => expect(removeButton()).not.toBeDisabled());
+      expect(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" })).not.toBeChecked();
+      expect(dialog.getByText(/Its data is kept, however the plugin was installed/)).toBeInTheDocument();
       await user.click(removeButton());
 
       expect(hoisted.removeGraphMock).toHaveBeenCalledWith({
         path: { packageName: 'Cool Plugin' },
         body: { approvedDependants: [] },
       });
+    });
+
+    it('offers no data choice for a plugin without data', async () => {
+      npmPlugin(plan({ tables: [], readers: 0, hasData: false }));
+      const { dialog } = await openRemoval();
+
+      await waitFor(() => expect(removeButton()).not.toBeDisabled());
+      expect(dialog.queryByRole('switch')).not.toBeInTheDocument();
+      expect(dialog.queryByText(/Its data is kept/)).not.toBeInTheDocument();
     });
 
     it('asks for the plan and removes by the package name when it differs from the plugin name', async () => {
@@ -179,7 +239,7 @@ describe('PluginsSection plugin data', () => {
       expect(dialog.getByText(/The data of every plugin removed here is kept/)).toBeInTheDocument();
       await user.click(dialog.getByRole('switch', { name: 'Remove these dependent plugins too' }));
       await user.click(
-        dialog.getByRole('switch', { name: 'Also delete the data of every plugin removed here permanently' }),
+        dialog.getByRole('switch', { name: 'Also permanently delete the data of every plugin removed here' }),
       );
       const warning = document.querySelector('[data-cy="plugins-list-delete-data-warning"]');
       expect(warning).toHaveTextContent('Cool Plugin · 1 table, 2 readers, 0 BLE endpoints');
@@ -190,6 +250,73 @@ describe('PluginsSection plugin data', () => {
         path: { packageName: 'Cool Plugin' },
         body: { approvedDependants: ['Adapter'], deleteData: true, confirmations: [] },
       });
+    });
+
+    it('lists which plugins removed together have protected data, and needs the protected one named', async () => {
+      const adapter = {
+        name: 'Adapter',
+        version: '1.0.0',
+        installPath: 'npm-adapter',
+        data: makeData({
+          pluginName: 'Adapter',
+          pluginId: 'adapter-id',
+          protected: true,
+          protectionReason: MATTER_REASON,
+        }),
+      };
+      npmPlugin([...plan(), adapter]);
+      const { user, dialog } = await openRemoval();
+
+      // The switch is off, yet the dialog already says which plugins have data and which is protected.
+      const list = await findByDataCy('plugins-list-delete-data-list');
+      expect(list).toHaveTextContent('Cool Plugin · 1 table, 2 readers, 0 BLE endpoints');
+      expect(list).toHaveTextContent('Adapter · 1 table, 2 readers, 0 BLE endpoints Protected data');
+      expect(within(list).getAllByText('Protected data')).toHaveLength(1);
+
+      await user.click(dialog.getByRole('switch', { name: 'Remove these dependent plugins too' }));
+      await user.click(
+        dialog.getByRole('switch', { name: 'Also permanently delete the data of every plugin removed here' }),
+      );
+      expect(removeButton()).toBeDisabled();
+      expect(document.querySelector('[data-cy="plugin-data-confirmation-Cool Plugin"]')).not.toBeInTheDocument();
+      await user.type(
+        document.querySelector('[data-cy="plugin-data-confirmation-Adapter"]') as HTMLInputElement,
+        'Adapter',
+      );
+      expect(removeButton()).not.toBeDisabled();
+      await user.click(removeButton());
+
+      expect(hoisted.removeGraphMock).toHaveBeenCalledWith({
+        path: { packageName: 'Cool Plugin' },
+        body: { approvedDependants: ['Adapter'], deleteData: true, confirmations: ['Adapter'] },
+      });
+    });
+
+    it('disables the switch for all when one plugin removed together has no record of its tables', async () => {
+      const legacy = {
+        name: 'Legacy',
+        version: '1.0.0',
+        installPath: 'npm-legacy',
+        data: makeData({
+          pluginName: 'Legacy',
+          pluginId: 'legacy-id',
+          tables: [],
+          readers: 0,
+          hasData: false,
+          storageUnknown: true,
+        }),
+      };
+      npmPlugin([...plan(), legacy]);
+      const { dialog } = await openRemoval();
+
+      const toggle = await waitFor(() =>
+        dialog.getByRole('switch', { name: 'Also permanently delete the data of every plugin removed here' }),
+      );
+      expect(toggle).toBeDisabled();
+      expect(toggle).toHaveAccessibleDescription(/The data of Legacy cannot be deleted here/);
+      expect(toggle).toHaveAccessibleDescription(
+        /The data of the other plugins removed here is kept too; you can delete it afterwards under “Data of removed plugins”/,
+      );
     });
 
     it('warns after the reload when the data could not be deleted completely', async () => {
@@ -218,33 +345,89 @@ describe('PluginsSection plugin data', () => {
       expect(document.querySelector('[data-cy="removed-plugin-data-section"]')).not.toBeInTheDocument();
     });
 
-    it('lists the data of removed plugins, unnamed leftovers by id', () => {
+    it('says so when the data of removed plugins cannot be loaded', async () => {
+      hoisted.removedData = new Error('Request failed');
+      renderWithQuery(<PluginsSection />);
+
+      expect(await screen.findByText('The data of removed plugins could not be loaded')).toBeInTheDocument();
+      expect(document.querySelector('[data-cy="removed-plugin-data-section"]')).not.toBeInTheDocument();
+    });
+
+    it('lists the data of removed plugins, unnamed leftovers by id', async () => {
       hoisted.removedData = [
         makeData({ pluginName: 'matter', pluginId: 'matter-id', installed: false, protected: true }),
         makeData({ pluginName: null, pluginId: 'npm-old', installed: false, tables: [], readers: 1 }),
       ];
       renderWithQuery(<PluginsSection />);
 
-      const section = within(document.querySelector('[data-cy="removed-plugin-data-section"]') as HTMLElement);
+      const section = within(await findByDataCy('removed-plugin-data-section'));
       expect(section.getByRole('heading', { name: 'Data of removed plugins' })).toBeInTheDocument();
       expect(section.getByText('matter')).toBeInTheDocument();
       expect(section.getByText('Protected data')).toBeInTheDocument();
       expect(section.getByText('Unknown plugin (npm-old)')).toBeInTheDocument();
     });
 
-    it('deletes unprotected data after the confirmation', async () => {
+    it('deletes unprotected data after the confirmation and reloads the list', async () => {
       hoisted.removedData = [makeData({ pluginName: 'demo', pluginId: 'demo-id', installed: false })];
-      const user = userEvent.setup();
-      renderWithQuery(<PluginsSection />);
-
-      await user.click(document.querySelector('[data-cy="removed-plugin-data-actions-demo-id"]') as Element);
-      await user.click(await screen.findByRole('menuitem', { name: 'Delete data' }));
-      await user.click(
-        await waitFor(() => document.querySelector('[data-cy="removed-plugin-data-delete-confirm"]') as Element),
-      );
+      const { user, confirm } = await openDataDeletion('demo-id');
+      expect(screen.getByText('Delete the data of demo?')).toBeInTheDocument();
+      hoisted.removedData = [];
+      await user.click(confirm);
 
       expect(hoisted.deleteRemovedDataMock).toHaveBeenCalledWith({ path: { pluginId: 'demo-id' }, body: {} });
       await waitFor(() => expect(hoisted.successToast).toHaveBeenCalledWith({ title: 'Data deleted' }));
+      // The list is fetched again and, now empty, hidden.
+      await waitFor(() =>
+        expect(document.querySelector('[data-cy="removed-plugin-data-section"]')).not.toBeInTheDocument(),
+      );
+    });
+
+    it('names a leftover without a recorded name by its id', async () => {
+      hoisted.removedData = [makeData({ pluginName: null, pluginId: 'npm-old', installed: false })];
+      hoisted.deleteRemovedDataMock.mockResolvedValue({ ok: true, dataDeletionIncomplete: ['npm-old'] });
+      const { user, confirm } = await openDataDeletion('npm-old');
+
+      expect(screen.getByText('Delete the data of the unknown plugin npm-old?')).toBeInTheDocument();
+      await user.click(confirm);
+
+      await waitFor(() =>
+        expect(hoisted.warningToast).toHaveBeenCalledWith({
+          title: 'The data could not be deleted completely',
+          description:
+            'What is left of the data of the unknown plugin npm-old is listed under “Data of removed plugins”.',
+        }),
+      );
+    });
+
+    it('warns when the data could not be deleted completely', async () => {
+      hoisted.removedData = [makeData({ pluginName: 'demo', pluginId: 'demo-id', installed: false })];
+      hoisted.deleteRemovedDataMock.mockResolvedValue({ ok: true, dataDeletionIncomplete: ['demo'] });
+      const { user, confirm } = await openDataDeletion('demo-id');
+      await user.click(confirm);
+
+      await waitFor(() =>
+        expect(hoisted.warningToast).toHaveBeenCalledWith({
+          title: 'The data could not be deleted completely',
+          description: 'What is left of the data of demo is listed under “Data of removed plugins”.',
+        }),
+      );
+      expect(hoisted.successToast).not.toHaveBeenCalled();
+    });
+
+    it('reports a failed delete with the server reason and keeps the row', async () => {
+      hoisted.removedData = [makeData({ pluginName: 'demo', pluginId: 'demo-id', installed: false })];
+      hoisted.deleteRemovedDataMock.mockRejectedValue({ status: 409, body: { message: 'The plugin is installed' } });
+      const { user, confirm } = await openDataDeletion('demo-id');
+      await user.click(confirm);
+
+      await waitFor(() =>
+        expect(hoisted.errorToast).toHaveBeenCalledWith({
+          title: 'The data could not be deleted',
+          description: 'The plugin is installed',
+        }),
+      );
+      expect(hoisted.successToast).not.toHaveBeenCalled();
+      expect(document.querySelector('[data-cy="removed-plugin-data-section"]')).toBeInTheDocument();
     });
 
     it('needs the plugin name typed to delete protected data', async () => {
@@ -257,14 +440,7 @@ describe('PluginsSection plugin data', () => {
           protectionReason: MATTER_REASON,
         }),
       ];
-      const user = userEvent.setup();
-      renderWithQuery(<PluginsSection />);
-
-      await user.click(document.querySelector('[data-cy="removed-plugin-data-actions-matter-id"]') as Element);
-      await user.click(await screen.findByRole('menuitem', { name: 'Delete data' }));
-      const confirm = await waitFor(
-        () => document.querySelector('[data-cy="removed-plugin-data-delete-confirm"]') as HTMLButtonElement,
-      );
+      const { user, confirm } = await openDataDeletion('matter-id');
       expect(confirm).toBeDisabled();
       await user.type(document.querySelector('[data-cy="plugin-data-confirmation-matter"]') as Element, 'matter');
       expect(confirm).not.toBeDisabled();

@@ -1,4 +1,4 @@
-import { AlertStatusIcon, Button, LabeledSwitch, StandardModal } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, Button, LabeledSwitch, StandardModal, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import {
   type PluginDataSummaryDto,
   type PluginRemovalResultDto,
@@ -18,12 +18,12 @@ import {
   ModalHeader,
   ModalHeading,
 } from '@heroui/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { reloadPage } from '../../../../../utils/reloadPage';
+import { PluginDataList } from '../pluginData/PluginDataList';
 import { ProtectedDataConfirmation } from '../pluginData/ProtectedDataConfirmation';
 import { isProtectedDataConfirmed } from '../pluginData/isProtectedDataConfirmed';
-import { usePluginDataSummaryText } from '../pluginData/usePluginDataSummaryText';
 import { dependencyError } from '../dependencies/dependencyError';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 import { rememberPluginRemoval } from './removalNotice';
@@ -43,7 +43,7 @@ interface Props {
 export function RemovePluginModal({ pluginId, onClose }: Props) {
   const { t } = usePluginsTranslations();
   const toast = useToastMessage();
-  const describeData = usePluginDataSummaryText();
+  const deleteDataUnavailableId = useId();
   const { data: plugins } = useGetPlugins();
   const { installedByDirectory } = useInstalledNpmPlugins();
   const [approvedRemovalPlan, setApprovedRemovalPlan] = useState<string | null>(null);
@@ -90,11 +90,15 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
     staleTime: 0,
     retry: false,
   });
-  const { data: uploadedData, isFetching: isResolvingData } = useGetPluginData(
-    { path: { pluginId: pluginId ?? '' } },
-    undefined,
-    { enabled: Boolean(deletingPlugin) && !deletingNpm, staleTime: 0, retry: false },
-  );
+  const {
+    data: uploadedData,
+    error: uploadedDataError,
+    isFetching: isResolvingData,
+  } = useGetPluginData({ path: { pluginId: pluginId ?? '' } }, undefined, {
+    enabled: Boolean(deletingPlugin) && !deletingNpm,
+    staleTime: 0,
+    retry: false,
+  });
   const dependantsToRemove = removalPlan?.filter((plugin) => plugin.name !== packageName) ?? [];
   const removalApprovalToken = JSON.stringify(removalPlan?.map(({ name, version }) => ({ name, version })));
   const removeDependantsApproved = Boolean(removalApprovalToken && approvedRemovalPlan === removalApprovalToken);
@@ -106,8 +110,9 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
       ? [uploadedData]
       : [];
   const withData = removedData.filter((data) => data.hasData);
-  const unknownStorage = removedData.find((data) => data.storageUnknown);
-  const showDataChoice = withData.length > 0 || Boolean(unknownStorage);
+  // Without a record of a plugin's tables its data cannot be deleted, so the one switch is off for every plugin.
+  const unknownStorage = removedData.filter((data) => data.storageUnknown);
+  const showDataChoice = withData.length > 0 || unknownStorage.length > 0;
   const together = removedData.length > 1;
   const protectedData = deleteData ? withData.filter((data) => data.protected) : [];
   const confirmed = isProtectedDataConfirmed(protectedData, confirmations);
@@ -162,6 +167,18 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
             </p>
             {deletingNpm && isResolvingRemoval ? <p role="status">{t('dependencies.loading')}</p> : null}
             {!deletingNpm && isResolvingData ? <p role="status">{t('deleteConfirmation.loadingData')}</p> : null}
+            {!deletingNpm && uploadedDataError ? (
+              // Removing stays possible: without the switch the data is kept, as for every removal.
+              <StatusAlert
+                status="danger"
+                title={t('deleteConfirmation.dataLoadError')}
+                data-cy="plugins-list-delete-data-load-error"
+              >
+                {[dependencyError(uploadedDataError), t('deleteConfirmation.dataLoadErrorDescription')]
+                  .filter(Boolean)
+                  .join(' ')}
+              </StatusAlert>
+            ) : null}
             {dependantsToRemove.length ? (
               <Alert status="warning">
                 <AlertStatusIcon status="warning" />
@@ -187,32 +204,43 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
             {showDataChoice ? (
               <LabeledSwitch
                 isSelected={deleteData}
-                isDisabled={Boolean(unknownStorage)}
+                isDisabled={unknownStorage.length > 0}
                 onChange={setDeleteData}
+                aria-describedby={unknownStorage.length > 0 ? deleteDataUnavailableId : undefined}
                 data-cy="plugins-list-delete-data-switch"
               >
                 {t(together ? 'deleteConfirmation.deleteDataTogether' : 'deleteConfirmation.deleteData')}
               </LabeledSwitch>
             ) : null}
-            {unknownStorage ? (
-              <p className="text-sm text-muted" data-cy="plugins-list-delete-data-unavailable">
-                {t('deleteConfirmation.deleteDataUnavailable', { pluginName: unknownStorage.pluginName ?? '' })}
-              </p>
+            {unknownStorage.length > 0 ? (
+              <div
+                id={deleteDataUnavailableId}
+                className="flex flex-col gap-1 text-sm text-muted"
+                data-cy="plugins-list-delete-data-unavailable"
+              >
+                {unknownStorage.map((data) => (
+                  <p key={data.pluginId}>
+                    {t('deleteConfirmation.deleteDataUnavailable', { pluginName: data.pluginName ?? data.pluginId })}
+                  </p>
+                ))}
+                {together ? <p>{t('deleteConfirmation.deleteDataUnavailableTogether')}</p> : null}
+              </div>
             ) : null}
             {deleteData ? (
               <Alert status="danger" data-cy="plugins-list-delete-data-warning">
                 <AlertStatusIcon status="danger" />
                 <AlertContent>
-                  <AlertTitle>{t('deleteConfirmation.deleteDataWarning')}</AlertTitle>
-                  <ul>
-                    {withData.map((data) => (
-                      <li key={data.pluginId} className="break-words">
-                        {data.pluginName} · {describeData(data)}
-                      </li>
-                    ))}
-                  </ul>
+                  <AlertTitle>{t('deleteConfirmation.deleteDataWarningTitle')}</AlertTitle>
+                  <AlertDescription>{t('deleteConfirmation.deleteDataWarning')}</AlertDescription>
+                  <PluginDataList data={withData} />
                 </AlertContent>
               </Alert>
+            ) : together && withData.length > 0 ? (
+              // A removal that takes dependants along says which of them have data, whatever the switch says.
+              <div className="flex flex-col gap-1 text-sm">
+                <p>{t('deleteConfirmation.dataList')}</p>
+                <PluginDataList data={withData} data-cy="plugins-list-delete-data-list" />
+              </div>
             ) : null}
             {protectedData.map((data) => (
               <ProtectedDataConfirmation

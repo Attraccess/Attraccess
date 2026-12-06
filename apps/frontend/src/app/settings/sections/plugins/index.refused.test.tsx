@@ -67,7 +67,11 @@ describe('PluginsSection with refused plugins', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Remove plugin' }));
 
-    const message = await waitFor(() => document.querySelector('[data-cy="plugins-list-delete-confirmation-message"]'));
+    const message = await waitFor(() => {
+      const element = document.querySelector('[data-cy="plugins-list-delete-confirmation-message"]');
+      expect(element).toBeInTheDocument();
+      return element;
+    });
     expect(message).toHaveTextContent('Remove the refused plugin Cool Plugin?');
     expect(hoisted.retryMutateAsyncMock).not.toHaveBeenCalled();
   });
@@ -92,7 +96,9 @@ describe('PluginsSection with refused plugins', () => {
     expect(message).toHaveTextContent('Remove the refused plugin Cool Plugin? Its files are removed without running');
     expect(message).not.toHaveTextContent('keeps running');
     expect(message).toHaveTextContent('Its data is kept');
-    expect(screen.getByRole('switch', { name: "Also delete the plugin's data permanently" })).toBeDisabled();
+    const toggle = screen.getByRole('switch', { name: "Also delete the plugin's data permanently" });
+    expect(toggle).toBeDisabled();
+    expect(toggle).toHaveAccessibleDescription(/Attraccess has no record of its tables/);
     expect(document.querySelector('[data-cy="plugins-list-delete-data-unavailable"]')).toHaveTextContent(
       'Attraccess has no record of its tables',
     );

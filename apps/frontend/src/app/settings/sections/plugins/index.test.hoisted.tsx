@@ -24,6 +24,8 @@ const hoisted = vi.hoisted(() => ({
   dependencyPlan: undefined as unknown,
   dependencyPlanError: null as unknown,
   removalPlan: [] as unknown[],
+  /** Set: GET /plugins/installed/:name/removal-plan fails with this error. */
+  removalPlanError: null as unknown,
   removalPlanArgs: undefined as unknown,
   removeGraphMock: vi.fn(),
   checkAllInstalledPackagesMock: vi.fn(),
@@ -49,8 +51,10 @@ const hoisted = vi.hoisted(() => ({
   /** What GET /plugins/:id/data answers, by plugin id (none: the plugin has no data). */
   pluginData: {} as Record<string, unknown>,
   pluginDataLoading: false,
-  /** What GET /plugins/removed-data answers. */
-  removedData: [] as unknown[],
+  /** Set: GET /plugins/:id/data fails with this error. */
+  pluginDataError: null as unknown,
+  /** What GET /plugins/removed-data answers; an Error makes the request fail. */
+  removedData: [] as unknown[] | Error,
   deleteRemovedDataMock: vi.fn(),
 }));
 
@@ -128,9 +132,12 @@ vi.mock('@attraccess/react-query-client', async () => {
       error: hoisted.dependencyPlanError,
       isFetching: false,
     }),
-    usePluginControllerRemovalPlan: (args: unknown) => {
+    usePluginControllerRemovalPlan: (args: unknown, _key: unknown, options?: { enabled?: boolean }) => {
       hoisted.removalPlanArgs = args;
-      return { data: hoisted.removalPlan, isFetching: false };
+      // Like react-query: a disabled query has neither data nor an error.
+      if (options?.enabled === false) return { data: undefined, error: null, isFetching: false };
+      if (hoisted.removalPlanError) return { data: undefined, error: hoisted.removalPlanError, isFetching: false };
+      return { data: hoisted.removalPlan, error: null, isFetching: false };
     },
     usePluginControllerRemovePackageGraph: () => ({
       mutateAsync: hoisted.removeGraphMock,
@@ -169,12 +176,30 @@ vi.mock('@attraccess/react-query-client', async () => {
       return { mutate: hoisted.deleteMutateMock, isPending: false };
     },
     useUploadPlugin: () => ({ mutate: vi.fn(), isPending: false }),
-    useGetPluginData: ({ path: { pluginId } }: { path: { pluginId: string } }) => ({
-      data: hoisted.pluginDataLoading ? undefined : (hoisted.pluginData[pluginId] ?? noData(pluginId)),
-      isFetching: hoisted.pluginDataLoading,
-    }),
-    useGetRemovedPluginData: () => ({ data: hoisted.removedData }),
-    UseGetRemovedPluginDataKeyFn: () => ['removed-data'],
+    useGetPluginData: (
+      { path: { pluginId } }: { path: { pluginId: string } },
+      _key: unknown,
+      options?: { enabled?: boolean },
+    ) => {
+      if (options?.enabled === false) return { data: undefined, error: null, isFetching: false };
+      if (hoisted.pluginDataError) return { data: undefined, error: hoisted.pluginDataError, isFetching: false };
+      return {
+        data: hoisted.pluginDataLoading ? undefined : (hoisted.pluginData[pluginId] ?? noData(pluginId)),
+        error: null,
+        isFetching: hoisted.pluginDataLoading,
+      };
+    },
+    // A real query, so invalidating its key (after a delete, install or upload) fetches the list again.
+    useGetRemovedPluginData: () =>
+      useQuery({
+        queryKey: ['GetRemovedPluginData', {}],
+        queryFn: async () => {
+          if (hoisted.removedData instanceof Error) throw hoisted.removedData;
+          return hoisted.removedData;
+        },
+      }),
+    useGetRemovedPluginDataKey: 'GetRemovedPluginData',
+    UseGetRemovedPluginDataKeyFn: () => ['GetRemovedPluginData', {}],
     useDeleteRemovedPluginData: () => ({ mutateAsync: hoisted.deleteRemovedDataMock, isPending: false }),
   };
 });
@@ -235,6 +260,7 @@ export function resetTestFixture() {
   hoisted.dependencyPlan = undefined;
   hoisted.dependencyPlanError = null;
   hoisted.removalPlan = [];
+  hoisted.removalPlanError = null;
   hoisted.removeGraphMock.mockReset();
   hoisted.removeGraphMock.mockResolvedValue({ ok: true });
   hoisted.checkAllInstalledPackagesMock.mockReset();
@@ -258,6 +284,7 @@ export function resetTestFixture() {
   hoisted.warningToast.mockReset();
   hoisted.pluginData = {};
   hoisted.pluginDataLoading = false;
+  hoisted.pluginDataError = null;
   hoisted.removedData = [];
   hoisted.deleteRemovedDataMock.mockReset();
   hoisted.deleteRemovedDataMock.mockResolvedValue({ ok: true, dataDeletionIncomplete: [] });

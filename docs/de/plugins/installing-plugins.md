@@ -226,21 +226,24 @@ werden: Starten Sie Attraccess neu.
 
 Das Entfernen funktioniert gleich, egal wie das Plugin installiert wurde (Marktplatz, npm, ZIP-Upload oder
 Plugin-Ordner): Seine Dateien und Registrierungen werden entfernt, und sein Code läuft bis zum Neustart weiter. Seine
-**Daten bleiben** standardmäßig **erhalten**: seine Tabellen (und die Geheimnisse darin), seine Leser und seine
+**Daten bleiben** standardmäßig **erhalten**: seine Tabellen (und die Geheimnisse darin), seine Reader und seine
 BLE-Endpunkte. Eine erneute Installation, auf jedem Weg, setzt mit den Daten fort.
 
 Um die Daten ebenfalls zu löschen, schalten Sie im Bestätigungsdialog **Die Daten des Plugins auch dauerhaft löschen**
-ein. Der Schalter ist standardmäßig aus und wirkt für jede Installationsart gleich; nimmt das Entfernen abhängige Plugins
-mit, gilt er für jedes davon, und der Dialog nennt, was jedes behält. Ein Plugin ohne Daten zeigt keinen Schalter.
-Manche Plugins erklären ihre Daten als **geschützt** (Matter tut das, weil seine Fabric in seinen Tabellen liegt): Der
-Dialog zeigt dann die Begründung des Plugins, und **Entfernen** bleibt gesperrt, bis Sie den Plugin-Namen eingeben.
-Berechtigungszuweisungen, Audit-Einträge und Benachrichtigungsvorlagen sind keine Plugin-Daten und bleiben in jedem Fall.
+ein. Der Schalter ist standardmäßig aus und wirkt für jede Installationsart gleich. Nimmt das Entfernen abhängige Plugins
+mit, gilt der Schalter für jedes davon, und der Dialog nennt, welche davon Daten haben und welche Daten geschützt sind,
+ob der Schalter ein- oder ausgeschaltet ist. Kennt Attraccess die Tabellen eines davon nicht, ist der Schalter für alle
+gesperrt; die Daten der anderen lassen sich danach unter [Daten entfernter Plugins](#daten-entfernter-plugins) löschen.
+Ein Plugin ohne Daten zeigt keinen Schalter. Manche Plugins erklären ihre Daten als **geschützt** (Matter tut das, weil
+seine Fabric in seinen Tabellen liegt): Der Dialog zeigt dann die Begründung des Plugins, und **Entfernen** bleibt
+gesperrt, bis Sie den Plugin-Namen eingeben. Berechtigungszuweisungen, Audit-Einträge und Benachrichtigungsvorlagen sind
+keine Plugin-Daten und bleiben in jedem Fall.
 
-| Was entfernt wird                     | Dateien und Registrierungen        | Tabellen, Leser, BLE-Endpunkte                                                                 |
-| ------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Jedes Plugin, Schalter aus (Standard) | Entfernt                           | **Bleiben erhalten.** Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort.          |
-| Jedes Plugin, Schalter ein            | Entfernt                           | **Werden dauerhaft gelöscht.** Geschützte Daten brauchen vorher den eingegebenen Plugin-Namen. |
-| Ein abgelehntes Plugin (etwa 1.x)     | Entfernt, Code wird nie ausgeführt | **Bleiben erhalten.** Kennt Attraccess seine Tabellen nicht, ist der Schalter gesperrt.        |
+| Was entfernt wird                     | Dateien und Registrierungen        | Tabellen, Reader, BLE-Endpunkte                                                                                                          |
+| ------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Jedes Plugin, Schalter aus (Standard) | Entfernt                           | **Bleiben erhalten.** Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort.                                                    |
+| Jedes Plugin, Schalter ein            | Entfernt                           | **Werden dauerhaft gelöscht.** Geschützte Daten brauchen vorher den eingegebenen Plugin-Namen.                                           |
+| Ein abgelehntes Plugin (etwa 1.x)     | Entfernt, Code wird nie ausgeführt | **Bleiben** standardmäßig **erhalten**, wie bei jedem Plugin. Der Schalter ist nur gesperrt, wenn Attraccess seine Tabellen nicht kennt. |
 
 Schlägt das Löschen der Daten teilweise fehl, wird das Plugin trotzdem entfernt, ein Hinweis meldet es, und was übrig
 ist, steht unter [Daten entfernter Plugins](#daten-entfernter-plugins).
@@ -252,7 +255,7 @@ ist, steht unter [Daten entfernter Plugins](#daten-entfernter-plugins).
 ### Daten entfernter Plugins
 
 **Einstellungen → Plugins** zeigt unter den installierten Plugins die Daten von Plugins, die nicht mehr installiert
-sind: Tabellen, Leser und BLE-Endpunkte jedes Plugins und ob die Daten geschützt sind. Attraccess führt einen eigenen
+sind: Tabellen, Reader und BLE-Endpunkte jedes Plugins und ob die Daten geschützt sind. Attraccess führt einen eigenen
 Nachweis der Tabellen jedes Plugins, daher braucht die Liste keine Plugin-Dateien. Wählen Sie im Aktionsmenü (**⋯**)
 einer Zeile **Daten löschen**, um diese Daten dauerhaft zu löschen; geschützte Daten brauchen den eingegebenen
 Plugin-Namen. Jedes Löschen wird im Audit-Log festgehalten. Eine erneute Installation übernimmt die Daten wieder und
@@ -262,7 +265,7 @@ nimmt sie aus der Liste. Die Liste ist ausgeblendet, solange sie leer ist. Sie b
 ### Installationsart eines Plugins wechseln
 
 Die Identität eines Plugins folgt seinem Namen, nicht der Installationsart. Wenn Sie ein über npm installiertes Plugin
-entfernen und dasselbe Plugin als ZIP hochladen (oder umgekehrt), bleiben seine Daten, seine Geheimnisse, seine Leser
+entfernen und dasselbe Plugin als ZIP hochladen (oder umgekehrt), bleiben seine Daten, seine Geheimnisse, seine Reader
 und seine BLE-Endpunkte nutzbar. Werte, die ein Plugin vor diesem Verhalten verschlüsselt hat, bleiben lesbar.
 
 ## Upgrade auf Attraccess 2.0

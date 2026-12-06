@@ -8,6 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useToastMessage } from '../../../../../components/toastProvider';
+import { installFailureReason } from '../marketplace/describeInstallFailure';
 import { ProtectedDataConfirmation } from '../pluginData/ProtectedDataConfirmation';
 import { isProtectedDataConfirmed } from '../pluginData/isProtectedDataConfirmed';
 import { usePluginDataSummaryText } from '../pluginData/usePluginDataSummaryText';
@@ -36,7 +37,12 @@ export function DeleteRemovedPluginDataDialog({ data, onClose }: Readonly<Props>
     onClose();
   };
 
-  const pluginName = data ? (data.pluginName ?? t('removedData.unknownPlugin', { pluginId: data.pluginId })) : '';
+  // A leftover without a recorded name is named by its plugin id, in sentences of its own.
+  const title = data
+    ? data.pluginName
+      ? t('removedData.confirmTitle', { pluginName: data.pluginName })
+      : t('removedData.confirmTitleUnknown', { pluginId: data.pluginId })
+    : '';
   const confirmed = data ? isProtectedDataConfirmed([data], { [data.pluginName ?? '']: confirmation }) : false;
 
   const remove = async () => {
@@ -49,14 +55,16 @@ export function DeleteRemovedPluginDataDialog({ data, onClose }: Readonly<Props>
       if (result?.dataDeletionIncomplete?.length) {
         toast.warning({
           title: t('deleteConfirmation.dataIncomplete'),
-          description: t('deleteConfirmation.dataIncompleteDescription', { plugins: pluginName }),
+          description: data.pluginName
+            ? t('deleteConfirmation.dataIncompleteDescription', { plugins: data.pluginName })
+            : t('removedData.incompleteUnknown', { pluginId: data.pluginId }),
         });
       } else {
         toast.success({ title: t('removedData.success') });
       }
       close();
-    } catch {
-      toast.error({ title: t('removedData.error') });
+    } catch (error) {
+      toast.error({ title: t('removedData.error'), description: installFailureReason(error) ?? undefined });
     } finally {
       await queryClient.invalidateQueries({ queryKey: UseGetRemovedPluginDataKeyFn() });
     }
@@ -67,7 +75,7 @@ export function DeleteRemovedPluginDataDialog({ data, onClose }: Readonly<Props>
       isOpen={data !== null}
       onClose={close}
       status="error"
-      title={t('removedData.confirmTitle', { pluginName })}
+      title={title}
       action={{
         label: t('removedData.delete'),
         onPress: () => void remove(),

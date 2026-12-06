@@ -393,7 +393,7 @@
     "pluginVersion": "Plugin-Version",
     "pluginId": "Integrations-ID",
     "tables": "Tabellen",
-    "readers": "Leser",
+    "readers": "Reader",
     "bleEndpoints": "BLE-Endpunkte",
     "protected": "Geschützte Daten",
     "configured": "Hinterlegt",

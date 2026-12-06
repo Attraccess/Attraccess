@@ -675,7 +675,7 @@ fehl, oder deklariert eine neuere Version einen Schlüssel nicht mehr, werden se
 - Lädt das Plugin wieder, kommen die Schlüssel mit allen Zuweisungen zurück.
 
 Das Deinstallieren eines Plugins behält dessen eigene Daten, egal wie es installiert wurde, außer die Administration
-entscheidet sich, sie zu löschen (der Host entfernt dann seine erfassten Tabellen und löscht seine Leser und BLE-Endpunkte). In jedem Fall bleiben seine
+entscheidet sich, sie zu löschen (der Host entfernt dann seine erfassten Tabellen und löscht seine Reader und BLE-Endpunkte). In jedem Fall bleiben seine
 Berechtigungszeilen und Zuweisungen. Ein Plugin kann nicht in die RBAC-Tabellen des Kerns
 (`permission`, `role_permission`, `api_token_permission`) schreiben: Es hat keinen Zugriff auf Kerntabellen, der Host verwaltet sie.
 
@@ -1347,13 +1347,13 @@ etwas davon registriert, migriert oder gestartet wird; es ändern sich keine Dat
 
 #### Deinstallation, Plugin-ID und geschützte Daten
 
-Das Deinstallieren Ihres Plugins behält standardmäßig seine Daten (seine Tabellen, Leser und BLE-Endpunkte), gleich für
+Das Deinstallieren Ihres Plugins behält standardmäßig seine Daten (seine Tabellen, Reader und BLE-Endpunkte), gleich für
 jede Installationsart: Eine erneute Installation, über npm, Marktplatz, ZIP oder den Plugin-Ordner, setzt mit ihnen
 fort. Die Administration kann die Daten beim Deinstallieren oder später löschen; der Host entfernt dann genau die
-Tabellen, die Ihre committeten Migrationen angelegt haben, und löscht Ihre Leser und BLE-Endpunkte. Aufräumcode
+Tabellen, die Ihre committeten Migrationen angelegt haben, und löscht Ihre Reader und BLE-Endpunkte. Aufräumcode
 schreiben Sie nicht.
 
-Die ID Ihres Plugins (`manifest.id`, der Schlüssel von `context.secrets`, Ihre Leser und BLE-Endpunkte) wird aus dem
+Die ID Ihres Plugins (`manifest.id`, der Schlüssel von `context.secrets`, Ihre Reader und BLE-Endpunkte) wird aus dem
 Plugin-Namen abgeleitet, nicht aus der Installationsart; ein Wechsel der Installationsart hält Geheimnisse lesbar.
 Werte, die mit einer ID aus der Zeit vor dieser Regel verschlüsselt wurden, bleiben lesbar: Das Entschlüsseln probiert
 auch die früheren, aus dem Ordner abgeleiteten IDs des Plugins.

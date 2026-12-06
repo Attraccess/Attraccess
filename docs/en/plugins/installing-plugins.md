@@ -225,17 +225,19 @@ default: its tables (and the secrets in them), its readers and its BLE endpoints
 method, continues with the data.
 
 To delete the data too, turn on **Also delete the plugin's data permanently** in the confirmation dialog. It is off by
-default and has the same effect for every install type; when a removal takes dependent plugins with it, it applies to
-each of them, and the dialog lists what each one keeps. A plugin without data shows no switch. Some plugins declare
-their data **protected** (Matter does, because its fabric is in its tables): the dialog then shows the plugin's reason,
-and **Remove** stays disabled until you type the plugin name. Permission grants, audit entries and notification
-templates are not plugin data and stay in every case.
+default and has the same effect for every install type. When a removal takes dependent plugins with it, the switch
+applies to each of them, and the dialog lists which of them have data and which data is protected, whether the switch is
+on or off. If Attraccess has no record of the tables of one of them, the switch is disabled for all of them; the data of
+the others can be deleted afterwards under [Data of removed plugins](#data-of-removed-plugins). A plugin without data
+shows no switch. Some plugins declare their data **protected** (Matter does, because its fabric is in its tables): the
+dialog then shows the plugin's reason, and **Remove** stays disabled until you type the plugin name. Permission grants,
+audit entries and notification templates are not plugin data and stay in every case.
 
-| What is removed                      | Files and registrations | Tables, readers, BLE endpoints                                               |
-| ------------------------------------ | ----------------------- | ---------------------------------------------------------------------------- |
-| Any plugin, switch off (the default) | Removed                 | **Kept.** Installing the plugin again, by any method, continues with them.   |
-| Any plugin, switch on                | Removed                 | **Deleted permanently.** Protected data needs the plugin name typed first.   |
-| A refused plugin (for example 1.x)   | Removed, code never run | **Kept.** If Attraccess has no record of its tables, the switch is disabled. |
+| What is removed                      | Files and registrations | Tables, readers, BLE endpoints                                                                               |
+| ------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Any plugin, switch off (the default) | Removed                 | **Kept.** Installing the plugin again, by any method, continues with them.                                   |
+| Any plugin, switch on                | Removed                 | **Deleted permanently.** Protected data needs the plugin name typed first.                                   |
+| A refused plugin (for example 1.x)   | Removed, code never run | **Kept** by default, like any plugin. The switch is disabled only if Attraccess has no record of its tables. |
 
 If deleting the data fails partly, the plugin is still removed, a notice says so, and what is left is listed under
 [Data of removed plugins](#data-of-removed-plugins).

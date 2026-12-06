@@ -203,8 +203,13 @@
     "dataKeptTogether": "Die Daten aller hier entfernten Plugins bleiben erhalten, egal wie sie installiert wurden: Eine erneute Installation, auf jedem Weg, setzt mit ihren Daten fort.",
     "deleteData": "Die Daten des Plugins auch dauerhaft löschen",
     "deleteDataTogether": "Die Daten aller hier entfernten Plugins auch dauerhaft löschen",
-    "deleteDataWarning": "Die Daten werden dauerhaft gelöscht: Tabellen, Leser und BLE-Endpunkte. Ohne Backup lassen sie sich nicht wiederherstellen.",
+    "deleteDataWarningTitle": "Die Daten werden dauerhaft gelöscht",
+    "deleteDataWarning": "Tabellen, Reader und BLE-Endpunkte lassen sich ohne Backup nicht wiederherstellen.",
+    "dataList": "Hier entfernte Plugins mit Daten:",
     "deleteDataUnavailable": "Die Daten von {{pluginName}} können hier nicht gelöscht werden: Attraccess kennt seine Tabellen nicht, weil sein Code in dieser Version nie lief. Die Daten bleiben in der Datenbank, bis eine kompatible Version sie übernimmt.",
+    "deleteDataUnavailableTogether": "Die Daten der anderen hier entfernten Plugins bleiben ebenfalls erhalten; Sie können sie danach unter „Daten entfernter Plugins“ löschen.",
+    "dataLoadError": "Die Daten des Plugins konnten nicht geladen werden",
+    "dataLoadErrorDescription": "Das Entfernen des Plugins behält seine Daten.",
     "dataIncomplete": "Die Daten konnten nicht vollständig gelöscht werden",
     "dataIncompleteDescription": "Was von den Daten von {{plugins}} übrig ist, steht unter „Daten entfernter Plugins“."
   },
@@ -297,7 +302,7 @@
   "pluginData": {
     "summary": "{{tables}}, {{readers}}, {{bleEndpoints}}",
     "tableCount": { "one": "1 Tabelle", "many": "{{count}} Tabellen" },
-    "readerCount": { "one": "1 Leser", "many": "{{count}} Leser" },
+    "readerCount": { "one": "1 Reader", "many": "{{count}} Reader" },
     "bleEndpointCount": { "one": "1 BLE-Endpunkt", "many": "{{count}} BLE-Endpunkte" },
     "protected": "Geschützte Daten",
     "protectedDescription": "{{pluginName}} schützt seine Daten:",
@@ -313,9 +318,12 @@
       "protection": "Schutz"
     },
     "unknownPlugin": "Unbekanntes Plugin ({{pluginId}})",
+    "loadError": "Die Daten entfernter Plugins konnten nicht geladen werden",
     "notProtected": "Nicht geschützt",
     "delete": "Daten löschen",
     "confirmTitle": "Die Daten von {{pluginName}} löschen?",
+    "confirmTitleUnknown": "Die Daten des unbekannten Plugins {{pluginId}} löschen?",
+    "incompleteUnknown": "Was von den Daten des unbekannten Plugins {{pluginId}} übrig ist, steht unter „Daten entfernter Plugins“.",
     "confirmMessage": "Die Daten werden dauerhaft gelöscht: {{summary}}. Ohne Backup lassen sie sich nicht wiederherstellen.",
     "success": "Daten gelöscht",
     "error": "Die Daten konnten nicht gelöscht werden"
