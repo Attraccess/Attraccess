@@ -27,6 +27,7 @@ import {
 } from './dtos/reader-ui-settings.dto';
 import { UiSlotService } from './websockets/handlers/ui/ui-slot.service';
 import { ResourceListVisible } from '../resources/visibility/resource-list-visible.interceptor';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../license/license-refused.exception';
 
 /**
  * Who may clear an alert. Plugin alerts reset the plugin globally (plugin managers); reader alerts belong to the
@@ -147,7 +148,10 @@ export class ReaderUiAdminController {
     operationId: 'clearReaderUiAlert',
   })
   @ApiResponse({ status: 200, type: ReaderUiAlertDto })
-  @ApiResponse({ status: 403, description: 'Missing the permission this alert kind needs' })
+  @ApiResponse({
+    status: 403,
+    description: `Missing the permission this alert kind needs, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
+  })
   async clearAlert(
     @Param('alertId', ParseIntPipe) alertId: number,
     @Req() req: AuthenticatedRequest,

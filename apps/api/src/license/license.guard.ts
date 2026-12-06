@@ -40,7 +40,8 @@ export class LicenseGuard implements CanActivate {
     } catch (error) {
       // The refusal's own code: no key or an invalid key is not the same as a missing module.
       if (error instanceof LicenseError) {
-        this.logger.warn(`Blocking '${module}' request due to license: ${error.reason}`);
+        // Debug, not warn: a screen that polls a gated endpoint would log this every few seconds.
+        this.logger.debug(`Blocking '${module}' request due to license: ${error.reason}`);
         throw new LicenseRefusedException(error);
       }
       // Anything else still fails closed, as before.

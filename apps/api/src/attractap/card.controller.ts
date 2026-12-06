@@ -24,6 +24,7 @@ import { RequiresLicense } from '../license/require-license.decorator';
 import { LicenseModuleType } from '../license/license.service';
 import { CardAccessService } from './card-access.service';
 import { CardOperationsService } from './websockets/card-operations.service';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../license/license-refused.exception';
 
 @ApiTags('Attractap')
 @Controller('attractap/cards')
@@ -91,7 +92,10 @@ export class AttractapNfcCardsController {
   })
   @ApiResponse({ status: 204, description: 'The card was deleted' })
   @ApiResponse({ status: 400, description: 'CARD_NOT_UID_ONLY: a secure card is reset through a reader instead' })
-  @ApiResponse({ status: 403, description: 'The card belongs to another user' })
+  @ApiResponse({
+    status: 403,
+    description: `The card belongs to another user, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
+  })
   @ApiResponse({ status: 404, description: 'The card does not exist' })
   async deleteUidOnlyCard(@Param('id', ParseIntPipe) id: number, @Req() req: AuthenticatedRequest): Promise<void> {
     const card = await this.cardAccess.getCardForManagement(id, req.user);

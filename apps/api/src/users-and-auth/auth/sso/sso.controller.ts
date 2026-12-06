@@ -176,7 +176,7 @@ export class SSOController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Insufficient permissions',
+    description: `Forbidden - Insufficient permissions, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiResponse({
     status: 404,

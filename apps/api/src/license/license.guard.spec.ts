@@ -47,7 +47,7 @@ describe('LicenseGuard', () => {
   });
 
   describe('license refusals', () => {
-    beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined));
+    beforeEach(() => jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined));
     afterEach(() => jest.restoreAllMocks());
 
     const refusal = async (error: LicenseError) => {
