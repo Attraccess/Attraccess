@@ -94,6 +94,8 @@ export function useToastMessage() {
     const refusal = getLicenseRefusal(error);
     if (!refusal) return false;
     toast.error(<LicenseRefusalToastTitle refusal={refusal} />, {
+      // One toast per refusal: a polling screen or a repeated click replaces it instead of stacking copies.
+      id: `license-refusal:${refusal.code}:${refusal.modules.join(',')}:${refusal.usageLimits.join(',')}`,
       description: <LicenseRefusalToastDescription refusal={refusal} />,
       icon: toastIcons.error,
       duration: 10000,

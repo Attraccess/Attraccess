@@ -60,4 +60,16 @@ describe('useToastMessage().apiError', () => {
     expect(result.current.licenseRefusal(apiError(403, { code: LicenseRefusalCode.NotValid }))).toBe(true);
     expect(sonner.error).toHaveBeenCalledTimes(1);
   });
+
+  it('gives the same refusal the same toast id, so repeats replace the open toast', () => {
+    const { result } = renderHook(() => useToastMessage());
+    const noKey = () => apiError(403, { code: LicenseRefusalCode.KeyNotConfigured });
+    result.current.licenseRefusal(noKey());
+    result.current.licenseRefusal(noKey());
+    result.current.licenseRefusal(apiError(403, { code: LicenseRefusalCode.NotValid }));
+    const ids = sonner.error.mock.calls.map(([, options]) => (options as { id?: string }).id);
+    expect(ids[0]).toBeDefined();
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
 });
