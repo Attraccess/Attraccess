@@ -8,11 +8,12 @@ import type {
   SsoSamlConfigurationRecord,
 } from '@attraccess/application-models';
 
-import { Inject, Injectable, BadRequestException } from '@nestjs/common';
+import { Inject, Injectable, BadRequestException, Logger } from '@nestjs/common';
 
 import { EncryptionService } from '../../../encryption/encryption.service';
 
-import { LicenseService, LicenseModuleType } from '../../../license/license.service';
+import { LicenseError, LicenseService, LicenseModuleType } from '../../../license/license.service';
+import { LicenseRefusedException } from '../../../license/license-refused.exception';
 
 import {
   CreateSSOProviderDto,
@@ -62,6 +63,8 @@ const blankToNull = (value: string | null | undefined) => value?.trim() || null;
 
 @Injectable()
 export class SSOService {
+  private readonly logger = new Logger(SSOService.name);
+
   public constructor(
     @Inject(SSO_PROVIDER_STORE) protected readonly store: SsoProviderStore,
     protected licenseService: LicenseService,
@@ -113,10 +116,7 @@ export class SSOService {
   }
 
   public async createProvider(createDto: CreateSSOProviderDto, actor: AuditActor): Promise<SsoProviderRecord> {
-    // verifying usage limits
-    await this.licenseService.verifyLicense({
-      modules: [LicenseModuleType.SSO],
-    });
+    await this.assertSsoLicensed();
 
     const draft = this.buildProviderDraft(createDto);
     // The store writes the provider, its configuration and the audit event in one unit.
@@ -131,7 +131,7 @@ export class SSOService {
     updateDto: UpdateSSOProviderDto,
     actor: AuditActor,
   ): Promise<SsoProviderRecord> {
-    await this.licenseService.verifyLicense({ modules: [LicenseModuleType.SSO] });
+    await this.assertSsoLicensed();
     const provider = await this.getProviderById(id);
 
     const updated = await this.store.update(
@@ -148,12 +148,25 @@ export class SSOService {
   }
 
   public async deleteProvider(id: number, actor: AuditActor): Promise<void> {
-    await this.licenseService.verifyLicense({ modules: [LicenseModuleType.SSO] });
+    await this.assertSsoLicensed();
     await this.getProviderById(id);
     await this.store.remove(id, (removed) => {
       this.decryptProviderSecrets(removed);
       return ssoProviderAuditEvent('deleted', actor, removed);
     });
+  }
+
+  /** A license refusal is a 403 with its code, not a 500. */
+  private async assertSsoLicensed(): Promise<void> {
+    try {
+      await this.licenseService.verifyLicense({ modules: [LicenseModuleType.SSO] });
+    } catch (error) {
+      if (error instanceof LicenseError) {
+        this.logger.warn(`Blocking SSO provider change due to license: ${error.reason}`);
+        throw new LicenseRefusedException(error);
+      }
+      throw error;
+    }
   }
 
   protected buildProviderDraft(createDto: CreateSSOProviderDto): SsoProviderDraft {

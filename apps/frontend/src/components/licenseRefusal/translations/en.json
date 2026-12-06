@@ -1,0 +1,26 @@
+{
+  "title": "Blocked by the license",
+  "LICENSE_KEY_NOT_CONFIGURED": {
+    "admin": "No license key is set up, so this action is blocked. Add a license key in the settings, or use \"Use community / non-profit license\" for non-profit use.",
+    "other": "No license key is set up, so this action is blocked. Ask an administrator to add a license key."
+  },
+  "LICENSE_NOT_VALID": {
+    "admin": "None of the license keys is valid, or they could not be checked, so this action is blocked. Check the license keys in the settings.",
+    "other": "None of the license keys is valid, or they could not be checked, so this action is blocked. Ask an administrator to check the license keys."
+  },
+  "LICENSE_MODULE_MISSING": {
+    "admin": "The license does not include {{modules}}, so this action is blocked. Add a license key that includes {{modules}} in the settings.",
+    "other": "The license does not include {{modules}}, so this action is blocked. Ask an administrator for a license that includes {{modules}}."
+  },
+  "LICENSE_USAGE_LIMIT_REACHED": {
+    "admin": "The license's usage limit for {{limits}} is reached, so this action is blocked. Check the usage limits of the license keys in the settings.",
+    "other": "The license's usage limit for {{limits}} is reached, so this action is blocked. Ask an administrator to raise the usage limit."
+  },
+  "limits": {
+    "resources": "resources",
+    "users": "users"
+  },
+  "unknownModule": "this module",
+  "unknownLimit": "this feature",
+  "openSettings": "Open license settings"
+}

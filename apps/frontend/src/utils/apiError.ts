@@ -1,6 +1,10 @@
 import { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 import { ApiError } from '@attraccess/react-query-client';
-import { NETWORK_RESTRICTED_ERROR_CODE } from '@attraccess/application-models';
+import {
+  isLicenseRefusalCode,
+  LicenseRefusalCode,
+  NETWORK_RESTRICTED_ERROR_CODE,
+} from '@attraccess/application-models';
 
 export interface Props {
   error: ApiError | Error;
@@ -25,6 +29,31 @@ export function isNetworkRestrictedError(error: unknown): boolean {
 export function getApiErrorCode(error: ApiError | Error): string | undefined {
   const code = ((error as ApiError).body as { code?: unknown } | undefined)?.code;
   return typeof code === 'string' ? code : undefined;
+}
+
+/** What a 403 the license causes says: its code and the names of the missing modules or reached limits. */
+export interface LicenseRefusal {
+  code: LicenseRefusalCode;
+  modules: string[];
+  usageLimits: string[];
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+/** The license refusal a 403 carries (its `code` is a {@link LicenseRefusalCode}), or null for any other error. */
+export function getLicenseRefusal(error: unknown): LicenseRefusal | null {
+  const apiError = error as ApiError | undefined;
+  if (apiError?.status !== 403) return null;
+  const body = apiError.body as { code?: unknown; modules?: unknown; usageLimits?: unknown } | undefined;
+  if (!isLicenseRefusalCode(body?.code)) return null;
+  return { code: body.code, modules: stringList(body.modules), usageLimits: stringList(body.usageLimits) };
+}
+
+/** Whether `error` is a 403 the license causes, as opposed to a missing permission or another refusal. */
+export function isLicenseRefusal(error: unknown): boolean {
+  return getLicenseRefusal(error) !== null;
 }
 
 export function getTranslationKeyForApiError(props: Props) {

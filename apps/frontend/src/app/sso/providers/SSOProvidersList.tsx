@@ -17,7 +17,7 @@ export const SSOProvidersList = () => {
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { success, error: showError } = useToastMessage();
+  const { success, error: showError, licenseRefusal } = useToastMessage();
   const { data: providers, error } = useGetAllSsoProviders();
 
   const deleteSSOProvider = useDeleteOneSsoProvider(undefined, {
@@ -44,14 +44,16 @@ export const SSOProvidersList = () => {
           description: t('providerDeletedDesc'),
         });
       } catch (err) {
-        showError({
-          title: t('errorGeneric'),
-          description: err instanceof Error ? err.message : t('failedToDelete'),
-        });
+        if (!licenseRefusal(err)) {
+          showError({
+            title: t('errorGeneric'),
+            description: err instanceof Error ? err.message : t('failedToDelete'),
+          });
+        }
         throw err;
       }
     },
-    [deleteSSOProvider, showError, success, t],
+    [deleteSSOProvider, licenseRefusal, showError, success, t],
   );
 
   if (error) {

@@ -4,15 +4,44 @@ import { ConfigService } from '@nestjs/config';
 import { AppConfigType } from '../config/app.config';
 import { LicenseDataDto } from './dtos/license.dto';
 import { SettingsService } from '../settings/settings.service';
+import { LicenseRefusalCode } from '@attraccess/application-models';
 
+export interface LicenseErrorDetails {
+  /** The modules the license lacks ({@link LicenseRefusalCode.ModuleMissing}). */
+  modules?: string[];
+  /** The names of the reached usage limits ({@link LicenseRefusalCode.UsageLimitReached}). */
+  usageLimits?: string[];
+}
+
+/**
+ * A license refusal. `reason` is free text for logs and plugins (`PluginLicenseError.reason`) and must stay as it is;
+ * `code` and the details are what HTTP responses carry (see `LicenseRefusedException`).
+ */
 export class LicenseError extends Error {
   public reason: string;
+  public readonly code: LicenseRefusalCode;
+  public readonly modules?: string[];
+  public readonly usageLimits?: string[];
 
-  constructor(reason: string) {
+  constructor(
+    reason: string,
+    code: LicenseRefusalCode = LicenseRefusalCode.NotValid,
+    details: LicenseErrorDetails = {},
+  ) {
     super(`LICENSE_ERROR: ${reason}`);
     this.reason = reason;
+    this.code = code;
+    if (details.modules) this.modules = details.modules;
+    if (details.usageLimits) this.usageLimits = details.usageLimits;
     this.name = 'LicenseError';
   }
+}
+
+/** The refusal of merged license data that is not valid: no key stored, or none of the stored keys is valid. */
+function invalidLicenseError(reason: string | undefined): LicenseError {
+  const code =
+    reason === LICENSE_KEY_NOT_CONFIGURED ? LicenseRefusalCode.KeyNotConfigured : LicenseRefusalCode.NotValid;
+  return new LicenseError(reason ?? LICENSE_VERIFICATION_FAILED, code);
 }
 
 export enum LicenseUsageLimitType {
@@ -253,7 +282,7 @@ export class LicenseService {
     }
     const merged = mergeLicenses(states);
     if (!merged.valid) {
-      throw new LicenseError(merged.reason);
+      throw invalidLicenseError(merged.reason);
     }
   }
 
@@ -261,7 +290,7 @@ export class LicenseService {
     const licenseData = await this.getLicenseData();
 
     if (!licenseData.valid) {
-      throw new LicenseError(licenseData.reason);
+      throw invalidLicenseError(licenseData.reason);
     }
 
     if (!requirements) {
@@ -273,6 +302,8 @@ export class LicenseService {
     if (missingModules.length > 0) {
       throw new LicenseError(
         `Trying to use module(s) that are not included in the license: ${missingModules.join(', ')}`,
+        LicenseRefusalCode.ModuleMissing,
+        { modules: missingModules },
       );
     }
 
@@ -286,8 +317,11 @@ export class LicenseService {
     });
 
     if (reachedUsageLimits.length > 0) {
+      const limits = reachedUsageLimits.map(([module]) => module);
       throw new LicenseError(
-        `Trying to use more than the allowed amount of ${reachedUsageLimits.map(([module]) => module).join(', ')}`,
+        `Trying to use more than the allowed amount of ${limits.join(', ')}`,
+        LicenseRefusalCode.UsageLimitReached,
+        { usageLimits: limits },
       );
     }
 

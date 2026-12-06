@@ -11,6 +11,7 @@ import { computeNextPage } from '../types/response';
 import { PaginatedResourceHoursSummaryResponseDto } from './dtos/resourceHoursSummary.dto';
 import { ResourceOperatingDurationsDto } from './dtos/resourceOperatingDurations.dto';
 import { ResourceOperatingAttributionSummary } from '../resources/operating-intervals/resource-operating-attribution.service';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../license/license-refused.exception';
 
 @ApiTags('Analytics')
 @Controller('analytics')
@@ -80,7 +81,7 @@ export class AnalyticsController {
   })
   @ApiResponse({
     status: 403,
-    description: "Forbidden - requires resources.reports.export, billing.read and the 'billing' license module",
+    description: `Forbidden - requires resources.reports.export, billing.read and the 'billing' license module, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiOperation({
     summary: 'Get the billing transactions in the date range',

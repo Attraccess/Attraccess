@@ -17,6 +17,7 @@ import { SignupDomainService } from './signup-domain.service';
 import { UserRegistrationService } from './user-registration.service';
 import { UserPasswordService } from './user-password.service';
 import { UnverifiedEmailChangeService } from './unverified-email-change.service';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../license/license-refused.exception';
 
 @ApiTags('Users')
 @Controller('users')
@@ -70,7 +71,7 @@ export class UsersRegistrationController {
   })
   @ApiResponse({
     status: 403,
-    description: 'First-time setup is already complete (only relevant when overwriteFirstTimeAdmin is true).',
+    description: `First-time setup is already complete (only relevant when overwriteFirstTimeAdmin is true), or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}.`,
   })
   @ApiResponse({
     status: 503,

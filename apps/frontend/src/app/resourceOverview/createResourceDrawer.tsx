@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { recordUsefulAction } from '../../components/DonationPrompt/usefulAction';
 import { SplitActionButton } from '../../components/splitActionButton';
 import { useToastMessage } from '../../components/toastProvider';
+import { getApiErrorMessage } from '../../utils/apiError';
 import en from './createResourceDrawer.en.json';
 import de from './createResourceDrawer.de.json';
 
@@ -71,9 +72,15 @@ export function CreateResourceDrawer({
       navigate(`/resources/${resource.id}`);
     },
     onError: (error) => {
+      // The license, a missing permission and other failures each say their own cause; only the last may be retried.
+      if (toast.licenseRefusal(error)) return;
+      if ((error as { status?: number }).status === 403) {
+        toast.error({ title: t('errorTitle'), description: t('permissionDescription') });
+        return;
+      }
       toast.error({
         title: t('errorTitle'),
-        description: t('errorDescription', { message: (error as Error).message }),
+        description: t('errorDescription', { message: getApiErrorMessage(error as Error) }),
       });
     },
   });

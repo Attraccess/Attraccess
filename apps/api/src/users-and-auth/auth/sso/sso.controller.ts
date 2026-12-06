@@ -81,8 +81,8 @@ import { toSessionUser } from '../session-user';
 import { SsoIpThrottleService } from './sso-ip-throttle.service';
 
 import type { RateLimitScope } from '../../rate-limiting/brute-force-policy';
-
 import { resolveIp, setRetryAfter } from '../../rate-limiting/login.rate-limit.guard';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../../license/license-refused.exception';
 
 const CLIENT_SECRET = 'SSO client secret';
 const PROVISIONING_SECRET = 'SSO provisioning secret';
@@ -176,7 +176,7 @@ export class SSOController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Insufficient permissions',
+    description: `Forbidden - Insufficient permissions, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiResponse({
     status: 404,
@@ -197,7 +197,7 @@ export class SSOController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Insufficient permissions',
+    description: `Forbidden - Insufficient permissions, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   async createOne(
     @Body() createDto: CreateSSOProviderDto,
@@ -222,7 +222,7 @@ export class SSOController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Insufficient permissions',
+    description: `Forbidden - Insufficient permissions, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiResponse({
     status: 404,
@@ -252,7 +252,7 @@ export class SSOController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - Insufficient permissions',
+    description: `Forbidden - Insufficient permissions, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiResponse({
     status: 404,

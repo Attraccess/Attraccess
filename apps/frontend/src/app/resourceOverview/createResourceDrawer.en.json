@@ -14,5 +14,6 @@
   "successTitle": "Resource created",
   "successDescription": "{{name}} was created.",
   "errorTitle": "Could not create resource",
-  "errorDescription": "Please try again. {{message}}"
+  "errorDescription": "Please try again. {{message}}",
+  "permissionDescription": "You don't have permission to create resources."
 }

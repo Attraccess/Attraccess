@@ -8,12 +8,15 @@ const state = vi.hoisted(() => ({
   error: false,
   toast: vi.fn(),
   query: vi.fn(),
+  licenseRefusal: vi.fn<(error: unknown) => boolean>(() => false),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({ t: (key: string) => key }),
 }));
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ error: state.toast }) }));
+vi.mock('../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ error: state.toast, licenseRefusal: state.licenseRefusal }),
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   client: { getConfig: () => ({ baseUrl: 'https://api.test' }) },
   useGetReaderCrashReports: (...args: unknown[]) => {
@@ -134,6 +137,18 @@ it('reports download failures without claiming success', async () => {
   render(<AttractapDiagnostics readerId={7} />);
   fireEvent.click(screen.getByRole('button', { name: /downloadCoredump/ }));
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'downloadFailed', description: 'HTTP 503' }));
+});
+it('hands a license refusal of the download to the shared license message', async () => {
+  state.reports = [report];
+  const body = { statusCode: 403, code: 'LICENSE_KEY_NOT_CONFIGURED', message: 'LICENSE_KEY_NOT_CONFIGURED' };
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => body }));
+  state.licenseRefusal.mockReturnValueOnce(true);
+  render(<AttractapDiagnostics readerId={7} />);
+  fireEvent.click(screen.getByRole('button', { name: /downloadCoredump/ }));
+  await waitFor(() =>
+    expect(state.licenseRefusal).toHaveBeenCalledWith(expect.objectContaining({ status: 403, body })),
+  );
+  expect(state.toast).not.toHaveBeenCalled();
 });
 it('tells a coredump that is still being uploaded and a recovered one apart from reports without a dump', () => {
   state.reports = [

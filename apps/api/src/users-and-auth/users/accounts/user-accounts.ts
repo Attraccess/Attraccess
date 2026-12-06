@@ -21,6 +21,7 @@ import {
 import { randomBytes } from 'crypto';
 
 import { LicenseError, LicenseService } from '../../../license/license.service';
+import { LicenseRefusedException } from '../../../license/license-refused.exception';
 
 import { MetricsService } from '../../../metrics/metrics.service';
 
@@ -233,7 +234,7 @@ export class UserAccounts {
     } catch (error) {
       if (error instanceof LicenseError) {
         this.logger.warn(`Blocking user creation due to license: ${error.reason}`);
-        throw new ForbiddenException(error.reason);
+        throw new LicenseRefusedException(error);
       }
       throw error;
     }

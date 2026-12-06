@@ -1,0 +1,26 @@
+{
+  "title": "Von der Lizenz blockiert",
+  "LICENSE_KEY_NOT_CONFIGURED": {
+    "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Aktion blockiert. Füge in den Einstellungen einen Lizenzschlüssel hinzu, oder nutze für gemeinnützige Zwecke „Community-/Non-Profit-Lizenz verwenden“.",
+    "other": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Aktion blockiert. Bitte eine Administratorin oder einen Administrator, einen Lizenzschlüssel hinzuzufügen."
+  },
+  "LICENSE_NOT_VALID": {
+    "admin": "Keiner der Lizenzschlüssel ist gültig, oder sie konnten nicht geprüft werden, deshalb ist diese Aktion blockiert. Prüfe die Lizenzschlüssel in den Einstellungen.",
+    "other": "Keiner der Lizenzschlüssel ist gültig, oder sie konnten nicht geprüft werden, deshalb ist diese Aktion blockiert. Bitte eine Administratorin oder einen Administrator, die Lizenzschlüssel zu prüfen."
+  },
+  "LICENSE_MODULE_MISSING": {
+    "admin": "Die Lizenz enthält {{modules}} nicht, deshalb ist diese Aktion blockiert. Füge in den Einstellungen einen Lizenzschlüssel hinzu, der {{modules}} enthält.",
+    "other": "Die Lizenz enthält {{modules}} nicht, deshalb ist diese Aktion blockiert. Bitte eine Administratorin oder einen Administrator um eine Lizenz, die {{modules}} enthält."
+  },
+  "LICENSE_USAGE_LIMIT_REACHED": {
+    "admin": "Die Nutzungsgrenze der Lizenz für {{limits}} ist erreicht, deshalb ist diese Aktion blockiert. Prüfe die Nutzungsgrenzen der Lizenzschlüssel in den Einstellungen.",
+    "other": "Die Nutzungsgrenze der Lizenz für {{limits}} ist erreicht, deshalb ist diese Aktion blockiert. Bitte eine Administratorin oder einen Administrator, die Nutzungsgrenze zu erhöhen."
+  },
+  "limits": {
+    "resources": "Ressourcen",
+    "users": "Benutzer"
+  },
+  "unknownModule": "dieses Modul",
+  "unknownLimit": "diese Funktion",
+  "openSettings": "Lizenzeinstellungen öffnen"
+}

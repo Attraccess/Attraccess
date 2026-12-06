@@ -1,7 +1,9 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { Resource } from '@attraccess/react-query-client';
+import { ApiError, type Resource } from '@attraccess/react-query-client';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { isLicenseRefusal } from '../../utils/apiError';
 import { CreateResourceDrawer } from './createResourceDrawer';
 
 const state = vi.hoisted(() => ({
@@ -10,13 +12,18 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  licenseRefusal: vi.fn(),
   useful: vi.fn(),
   createOptions: {} as { onSuccess: (resource: Resource) => void; onError: (error: Error) => void },
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
+  ...(await (() => ({
+    useTranslations: () => ({
+      t: (key: string, values?: { message?: string }) => (values?.message ? `${key}: ${values.message}` : key),
+    }),
+  }))()),
   ...(await (() => ({
     StandardDrawer: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
       isOpen ? <div>{children}</div> : null,
@@ -26,7 +33,7 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../components/DonationPrompt/usefulAction', () => ({ recordUsefulAction: state.useful }));
 vi.mock('../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: state.success, error: state.error }),
+  useToastMessage: () => ({ success: state.success, error: state.error, licenseRefusal: state.licenseRefusal }),
 }));
 
 vi.mock('../../components/splitActionButton', () => ({
@@ -56,6 +63,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.licenseRefusal.mockImplementation(isLicenseRefusal);
   if (!Element.prototype.getAnimations)
     Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] });
 });
@@ -91,4 +99,43 @@ it('opens the created resource from the default action and keeps invalid names i
   act(() => state.createOptions.onSuccess({ id: 5, name: 'Saw' } as Resource));
   expect(state.navigate).toHaveBeenCalledWith(false);
   expect(state.navigate).toHaveBeenCalledWith('/resources/5');
+});
+
+function apiError(status: number, body: unknown): ApiError {
+  return new ApiError(
+    { method: 'POST', url: '/api/resources' },
+    { body, ok: false, status, statusText: '', url: '/api/resources' },
+    status === 403 ? 'Forbidden' : 'Bad Request',
+  );
+}
+
+function failCreate(error: Error) {
+  openDrawer();
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Door' } });
+  fireEvent.click(screen.getByRole('button', { name: 'createAndOpen' }));
+  act(() => state.createOptions.onError(error));
+}
+
+it('hands a license refusal to the shared license message instead of the generic error toast', () => {
+  const error = apiError(403, {
+    statusCode: 403,
+    error: 'Forbidden',
+    code: LicenseRefusalCode.KeyNotConfigured,
+    message: LicenseRefusalCode.KeyNotConfigured,
+    description: 'No license key is set up.',
+  });
+  failCreate(error);
+  expect(state.licenseRefusal).toHaveBeenCalledWith(error);
+  expect(state.licenseRefusal).toHaveReturnedWith(true);
+  expect(state.error).not.toHaveBeenCalled();
+});
+
+it('shows a permission message for a 403 without a license code', () => {
+  failCreate(apiError(403, { statusCode: 403, error: 'Forbidden', message: 'Forbidden resource' }));
+  expect(state.error).toHaveBeenCalledWith({ title: 'errorTitle', description: 'permissionDescription' });
+});
+
+it('shows the server message for other failures', () => {
+  failCreate(apiError(400, { statusCode: 400, message: 'Name is too long' }));
+  expect(state.error).toHaveBeenCalledWith({ title: 'errorTitle', description: 'errorDescription: Name is too long' });
 });

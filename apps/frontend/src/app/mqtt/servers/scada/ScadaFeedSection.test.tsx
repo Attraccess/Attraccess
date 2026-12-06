@@ -72,7 +72,7 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('../../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), error: mocks.toastError }),
+  useToastMessage: () => ({ success: vi.fn(), error: mocks.toastError, licenseRefusal: () => false }),
 }));
 
 function ServerPage() {

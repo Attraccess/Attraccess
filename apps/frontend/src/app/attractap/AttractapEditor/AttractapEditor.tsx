@@ -72,6 +72,7 @@ export function AttractapEditor(props: Readonly<Props>) {
       props.onSave();
     },
     onError: (error: Error) => {
+      if (toast.licenseRefusal(error)) return;
       toast.error({
         title: t('errorUpdatingReader'),
         description: (error as Error).message,
