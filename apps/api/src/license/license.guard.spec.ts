@@ -1,4 +1,6 @@
-import { ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { ExecutionContext, Logger } from '@nestjs/common';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseRefusedException } from './license-refused.exception';
 import { Reflector } from '@nestjs/core';
 import { LicenseGuard, REQUIRE_LICENSE_MODULE_KEY, SKIP_LICENSE_CHECK_KEY } from './license.guard';
 import { LicenseError, LicenseModuleType, LicenseService } from './license.service';
@@ -44,12 +46,65 @@ describe('LicenseGuard', () => {
     expect(licenseService.verifyLicense).toHaveBeenCalledWith({ modules: [LicenseModuleType.SSO] });
   });
 
-  it('throws ForbiddenException when verifyLicense rejects', async () => {
+  describe('license refusals', () => {
+    beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined));
+    afterEach(() => jest.restoreAllMocks());
+
+    const refusal = async (error: LicenseError) => {
+      const handler = {};
+      Reflect.defineMetadata(REQUIRE_LICENSE_MODULE_KEY, LicenseModuleType.ATTRACTAP, handler);
+      licenseService.verifyLicense.mockRejectedValue(error);
+      const thrown = await guard.canActivate(makeContext(handler)).catch((caught: unknown) => caught);
+      expect(thrown).toBeInstanceOf(LicenseRefusedException);
+      return (thrown as LicenseRefusedException).getResponse();
+    };
+
+    it('reports a missing key as LICENSE_KEY_NOT_CONFIGURED, not as a missing module', async () => {
+      const body = await refusal(new LicenseError('LICENSE_KEY_NOT_CONFIGURED', LicenseRefusalCode.KeyNotConfigured));
+      expect(body).toEqual({
+        statusCode: 403,
+        error: 'Forbidden',
+        code: LicenseRefusalCode.KeyNotConfigured,
+        message: LicenseRefusalCode.KeyNotConfigured,
+        description: expect.stringContaining('No license key'),
+      });
+    });
+
+    it('reports an invalid key as LICENSE_NOT_VALID without the verifier reason', async () => {
+      const body = await refusal(new LicenseError('Bad signature', LicenseRefusalCode.NotValid));
+      expect(body).toMatchObject({ code: LicenseRefusalCode.NotValid, message: LicenseRefusalCode.NotValid });
+      expect(JSON.stringify(body)).not.toContain('Bad signature');
+    });
+
+    it('reports a valid license without the module as LICENSE_MODULE_MISSING with the module', async () => {
+      const body = await refusal(
+        new LicenseError(
+          'Trying to use module(s) that are not included in the license: attractap',
+          LicenseRefusalCode.ModuleMissing,
+          {
+            modules: ['attractap'],
+          },
+        ),
+      );
+      expect(body).toMatchObject({ code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] });
+    });
+
+    it('reports a reached limit as LICENSE_USAGE_LIMIT_REACHED with the limit name', async () => {
+      const body = await refusal(
+        new LicenseError('Trying to use more than the allowed amount of users', LicenseRefusalCode.UsageLimitReached, {
+          usageLimits: ['users'],
+        }),
+      );
+      expect(body).toMatchObject({ code: LicenseRefusalCode.UsageLimitReached, usageLimits: ['users'] });
+    });
+  });
+
+  it('passes errors that are not license refusals through unchanged', async () => {
     const handler = {};
     Reflect.defineMetadata(REQUIRE_LICENSE_MODULE_KEY, LicenseModuleType.ATTRACTAP, handler);
-    licenseService.verifyLicense.mockRejectedValue(new LicenseError('missing module'));
-    const ctx = makeContext(handler);
-    await expect(guard.canActivate(ctx)).rejects.toBeInstanceOf(ForbiddenException);
+    const failure = new Error('database down');
+    licenseService.verifyLicense.mockRejectedValue(failure);
+    await expect(guard.canActivate(makeContext(handler))).rejects.toBe(failure);
   });
 
   it('reads module from class metadata when handler has none', async () => {

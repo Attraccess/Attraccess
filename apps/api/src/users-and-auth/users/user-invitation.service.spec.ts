@@ -1,6 +1,6 @@
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { LicenseError } from '../../license/license.service';
 import { UserInvitationService } from './user-invitation.service';
 import { UsersService } from './users.service';
@@ -8,6 +8,8 @@ import { AuthService } from '../auth/auth.service';
 import { EmailService } from '../../email/email.service';
 import { CsvInviteConfigDto } from './dtos/csvInvite.dto';
 import { FileUpload } from '../../common/types/file-upload.types';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseRefusedException } from '../../license/license-refused.exception';
 
 /** A unit of work that commits when the work resolves, then runs the registered post-commit callbacks. */
 const committingTransaction = (events: string[] = []) => {
@@ -208,15 +210,19 @@ describe('CSV invitations', () => {
     });
     expect(users.createMany).not.toHaveBeenCalled();
   });
-  it('maps a LicenseError to a ForbiddenException with the reason', async () => {
+  it('maps a LicenseError to a LicenseRefusedException with its code', async () => {
     const { service, users } = setup();
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     users.ensureLicenseForNewUsers.mockRejectedValue(
-      new LicenseError('Trying to use more than the allowed amount of users'),
+      new LicenseError('Trying to use more than the allowed amount of users', LicenseRefusalCode.UsageLimitReached, {
+        usageLimits: ['users'],
+      }),
     );
     const promise = service.inviteUsersFromCsv(file('email,username,role\nalex@example.com,Alex,\n'), config);
-    await expect(promise).rejects.toBeInstanceOf(ForbiddenException);
-    await expect(promise).rejects.toMatchObject({ message: 'Trying to use more than the allowed amount of users' });
+    await expect(promise).rejects.toBeInstanceOf(LicenseRefusedException);
+    await expect(promise).rejects.toMatchObject({
+      response: { code: LicenseRefusalCode.UsageLimitReached, usageLimits: ['users'] },
+    });
     expect(users.createMany).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       'Blocking user invitation due to license: Trying to use more than the allowed amount of users',

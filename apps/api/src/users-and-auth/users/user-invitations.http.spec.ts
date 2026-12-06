@@ -2,6 +2,7 @@ import { ExecutionContext, INestApplication, UnauthorizedException, ValidationPi
 import { Test } from '@nestjs/testing';
 import { AuthenticatedRequest, DualAuthGuard } from '@attraccess/plugins-backend-sdk';
 import request from 'supertest';
+import { LicenseRefusalCode } from '@attraccess/application-models';
 import { LicenseError } from '../../license/license.service';
 import { EmailService } from '../../email/email.service';
 import { AuthService } from '../auth/auth.service';
@@ -10,6 +11,20 @@ import { BruteForceProtectionService } from '../rate-limiting/brute-force.servic
 import { UserInvitationService } from './user-invitation.service';
 import { UserInvitationsController } from './user-invitations.controller';
 import { UsersService } from './users.service';
+
+const usersLimitReached = () =>
+  new LicenseError('Trying to use more than the allowed amount of users', LicenseRefusalCode.UsageLimitReached, {
+    usageLimits: ['users'],
+  });
+
+const usersLimitBody = {
+  statusCode: 403,
+  error: 'Forbidden',
+  code: LicenseRefusalCode.UsageLimitReached,
+  message: LicenseRefusalCode.UsageLimitReached,
+  description: expect.stringContaining('users'),
+  usageLimits: ['users'],
+};
 
 describe('user invitation endpoints (HTTP)', () => {
   let app: INestApplication;
@@ -117,24 +132,16 @@ describe('user invitation endpoints (HTTP)', () => {
     );
   });
 
-  it('returns 403 with the license reason when the CSV invites exceed the license', async () => {
-    users.ensureLicenseForNewUsers.mockRejectedValue(
-      new LicenseError('Trying to use more than the allowed amount of users'),
-    );
+  it('returns 403 with the license refusal code when the CSV invites exceed the license', async () => {
+    users.ensureLicenseForNewUsers.mockRejectedValue(usersLimitReached());
     const response = await post().attach('file', csv, 'users.csv').field('config', JSON.stringify(config)).expect(403);
-    expect(response.body).toEqual({
-      statusCode: 403,
-      message: 'Trying to use more than the allowed amount of users',
-      error: 'Forbidden',
-    });
+    expect(response.body).toEqual(usersLimitBody);
     expect(users.createMany).not.toHaveBeenCalled();
   });
 
   it('reports database duplicates before the license refusal', async () => {
     users.findByEmailsOrUsernames.mockResolvedValue([{ id: 3, username: 'alex', email: 'alex@example.com' }]);
-    users.ensureLicenseForNewUsers.mockRejectedValue(
-      new LicenseError('Trying to use more than the allowed amount of users'),
-    );
+    users.ensureLicenseForNewUsers.mockRejectedValue(usersLimitReached());
     const response = await post().attach('file', csv, 'users.csv').field('config', JSON.stringify(config)).expect(400);
     expect(response.body.message).toBe('DUPLICATE_IN_DB');
     expect(users.ensureLicenseForNewUsers).not.toHaveBeenCalled();
@@ -165,9 +172,7 @@ describe('user invitation endpoints (HTTP)', () => {
 
     it('reports a taken email before the license refusal', async () => {
       users.findByEmailsOrUsernames.mockResolvedValue([{ id: 3, username: 'someone', email: 'alex@example.com' }]);
-      users.ensureLicenseForNewUsers.mockRejectedValue(
-        new LicenseError('Trying to use more than the allowed amount of users'),
-      );
+      users.ensureLicenseForNewUsers.mockRejectedValue(usersLimitReached());
       const response = await invite({ username: 'alex', email: 'alex@example.com' }).expect(400);
       expect(response.body.message).toBe('Email already exists');
       expect(users.ensureLicenseForNewUsers).not.toHaveBeenCalled();
@@ -180,17 +185,27 @@ describe('user invitation endpoints (HTTP)', () => {
       expect(users.createMany).not.toHaveBeenCalled();
     });
 
-    it('returns 403 with the license reason when the invite exceeds the license', async () => {
-      users.ensureLicenseForNewUsers.mockRejectedValue(
-        new LicenseError('Trying to use more than the allowed amount of users'),
-      );
+    it('returns 403 with the license refusal code when the invite exceeds the license', async () => {
+      users.ensureLicenseForNewUsers.mockRejectedValue(usersLimitReached());
+      const response = await invite({ username: 'alex', email: 'alex@example.com' }).expect(403);
+      expect(response.body).toEqual(usersLimitBody);
+      expect(users.createMany).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [LicenseRefusalCode.KeyNotConfigured, 'LICENSE_KEY_NOT_CONFIGURED'],
+      [LicenseRefusalCode.NotValid, 'Bad signature'],
+    ])('returns 403 %s without the verifier reason', async (code, reason) => {
+      users.ensureLicenseForNewUsers.mockRejectedValue(new LicenseError(reason, code));
       const response = await invite({ username: 'alex', email: 'alex@example.com' }).expect(403);
       expect(response.body).toEqual({
         statusCode: 403,
-        message: 'Trying to use more than the allowed amount of users',
         error: 'Forbidden',
+        code,
+        message: code,
+        description: expect.any(String),
       });
-      expect(users.createMany).not.toHaveBeenCalled();
+      expect(JSON.stringify(response.body)).not.toContain('Bad signature');
     });
 
     it('invites a user whose email and username are free', async () => {

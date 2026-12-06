@@ -2,7 +2,8 @@ import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 
 import { DocumentationType, ResourceType, SupervisionMode } from '@attraccess/application-models';
 
-import { ForbiddenException } from '@nestjs/common';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseRefusedException } from '../license/license-refused.exception';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -121,14 +122,36 @@ describe('ResourcesService', () => {
     expect(service).toBeDefined();
   });
 
-  it('blocks creation when the license resource limit is reached', async () => {
+  it.each([
+    [LicenseRefusalCode.KeyNotConfigured, {}],
+    [LicenseRefusalCode.NotValid, {}],
+    [LicenseRefusalCode.ModuleMissing, { modules: ['sso'] }],
+    [LicenseRefusalCode.UsageLimitReached, { usageLimits: ['resources'] }],
+  ])('blocks creation with a 403 %s refusal and its details', async (code, details) => {
     store.count.mockResolvedValue(5);
-    license.verifyLicense.mockRejectedValue(new LicenseError('Resource limit reached'));
-    await expect(
-      service.createResource({ name: 'Lathe', type: ResourceType.Machine } as CreateResourceDto),
-    ).rejects.toThrow(ForbiddenException);
+    license.verifyLicense.mockRejectedValue(new LicenseError('free text reason', code, details));
+    const thrown = await service
+      .createResource({ name: 'Lathe', type: ResourceType.Machine } as CreateResourceDto)
+      .catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(LicenseRefusedException);
+    expect((thrown as LicenseRefusedException).getResponse()).toEqual({
+      statusCode: 403,
+      error: 'Forbidden',
+      code,
+      message: code,
+      description: expect.any(String),
+      ...details,
+    });
     expect(license.verifyLicense).toHaveBeenCalledWith({ usageLimits: { resources: 5 } });
     expect(store.create).not.toHaveBeenCalled();
+  });
+
+  it('passes errors of the license check that are not refusals through unchanged', async () => {
+    const failure = new Error('database down');
+    license.verifyLicense.mockRejectedValue(failure);
+    await expect(
+      service.createResource({ name: 'Lathe', type: ResourceType.Machine } as CreateResourceDto),
+    ).rejects.toBe(failure);
   });
 
   describe('listResources', () => {

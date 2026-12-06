@@ -8,6 +8,7 @@ import { CsvInviteConfigDto, CsvInviteErrorResponseDto, CsvInviteUploadDto } fro
 import { FileUpload } from '../../common/types/file-upload.types';
 import { UserInvitationService } from './user-invitation.service';
 import { UserDto, toUserAccountDto } from './dtos/user.dto';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../license/license-refused.exception';
 
 @ApiTags('Users')
 @Controller('users')
@@ -29,7 +30,9 @@ export class UserInvitationsController {
   @ApiResponse({
     status: 403,
     description:
-      'Forbidden - missing users.create permission, or the license does not allow another user (e.g. the licensed user limit is reached; the message carries the license reason).',
+      'Forbidden - missing users.create permission, or the license does not allow another user. ' +
+      LICENSE_REFUSAL_RESPONSE_DESCRIPTION +
+      '.',
   })
   @Auth('users.create')
   async inviteUser(@Req() request: AuthenticatedRequest, @Body() body: InviteUserDto): Promise<UserDto> {
@@ -56,7 +59,9 @@ export class UserInvitationsController {
   @ApiResponse({
     status: 403,
     description:
-      'Forbidden - missing users.create permission; a role column without users.roles.manage; a role whose permissions exceed your own; or the license does not allow the invited users (e.g. the licensed user limit would be exceeded; the message carries the license reason).',
+      'Forbidden - missing users.create permission; a role column without users.roles.manage; a role whose permissions exceed your own; or the license does not allow the invited users. ' +
+      LICENSE_REFUSAL_RESPONSE_DESCRIPTION +
+      '.',
   })
   async inviteUsersFromCsv(
     @Req() request: AuthenticatedRequest,

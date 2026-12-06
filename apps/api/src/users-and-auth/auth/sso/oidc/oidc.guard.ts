@@ -16,7 +16,8 @@ import {
   InvalidSSOProviderTypeException,
   SSOProviderNotFoundException,
 } from '../errors';
-import { LicenseModuleType, LicenseService } from '../../../../license/license.service';
+import { LicenseError, LicenseModuleType, LicenseService } from '../../../../license/license.service';
+import { LicenseRefusedException } from '../../../../license/license-refused.exception';
 import { OidcCookieStateStore } from './oidc-cookie-state-store';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
@@ -45,6 +46,7 @@ export class SSOOIDCGuard implements CanActivate {
       const reason = error instanceof Error ? error.message : 'SSO not permitted by license';
       this.logger.warn(`Blocking SSO request due to license: ${reason}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.OIDC, 'guard_rejected', this.logger);
+      if (error instanceof LicenseError) throw new LicenseRefusedException(error);
       throw new ForbiddenException('SSO is not permitted by the current license');
     }
 

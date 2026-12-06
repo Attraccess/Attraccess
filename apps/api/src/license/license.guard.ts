@@ -1,12 +1,15 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { LicenseModuleType, LicenseService } from './license.service';
+import { LicenseError, LicenseModuleType, LicenseService } from './license.service';
+import { LicenseRefusedException } from './license-refused.exception';
 
 export const REQUIRE_LICENSE_MODULE_KEY = 'requireLicenseModule';
 export const SKIP_LICENSE_CHECK_KEY = 'skipLicenseCheck';
 
 @Injectable()
 export class LicenseGuard implements CanActivate {
+  private readonly logger = new Logger(LicenseGuard.name);
+
   constructor(
     private readonly licenseService: LicenseService,
     private readonly reflector: Reflector,
@@ -34,8 +37,13 @@ export class LicenseGuard implements CanActivate {
     try {
       await this.licenseService.verifyLicense({ modules: [module] });
       return true;
-    } catch {
-      throw new ForbiddenException(`This feature requires the '${module}' license module`);
+    } catch (error) {
+      // The refusal's own code: no key or an invalid key is not the same as a missing module.
+      if (error instanceof LicenseError) {
+        this.logger.warn(`Blocking '${module}' request due to license: ${error.reason}`);
+        throw new LicenseRefusedException(error);
+      }
+      throw error;
     }
   }
 }

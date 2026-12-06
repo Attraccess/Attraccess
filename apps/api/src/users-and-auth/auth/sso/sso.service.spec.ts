@@ -1,7 +1,10 @@
 import { PROVIDER_TRANSACTION, registerSsoServiceFixture } from './sso.service.sso-service.test-fixture';
 import { SSOProviderType } from '@attraccess/application-models';
 import type { SsoProviderRecord, SsoSamlConfigurationRecord } from '@attraccess/application-models';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { NotFoundException, BadRequestException, Logger } from '@nestjs/common';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseError } from '../../../license/license.service';
+import { LicenseRefusedException } from '../../../license/license-refused.exception';
 import { CreateSAMLConfigurationDto } from './dto/create-sso-provider.dto';
 import { ssoAuditSnapshot } from './audit/provider-audit';
 
@@ -12,6 +15,44 @@ describe('SsoService', () => {
 
   it('should be defined', () => {
     expect(fixture.service).toBeDefined();
+  });
+
+  describe('license refusals of provider changes', () => {
+    const verifyLicense = () =>
+      (fixture.service as unknown as { licenseService: { verifyLicense: jest.Mock } }).licenseService.verifyLicense;
+    const changes: Array<[string, () => Promise<unknown>]> = [
+      ['create', () => fixture.service.createProvider({ name: 'New', type: SSOProviderType.OIDC }, ACTOR)],
+      ['update', () => fixture.service.updateProvider(1, { name: 'Renamed' }, ACTOR)],
+      ['delete', () => fixture.service.deleteProvider(1, ACTOR)],
+    ];
+
+    beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined));
+    afterEach(() => jest.restoreAllMocks());
+
+    it.each(changes)('answers %s with a 403 license refusal, not a 500', async (_name, change) => {
+      verifyLicense().mockRejectedValue(
+        new LicenseError(
+          'Trying to use module(s) that are not included in the license: sso',
+          LicenseRefusalCode.ModuleMissing,
+          {
+            modules: ['sso'],
+          },
+        ),
+      );
+      const thrown = await change().catch((error: unknown) => error);
+      expect(thrown).toBeInstanceOf(LicenseRefusedException);
+      expect((thrown as LicenseRefusedException).getStatus()).toBe(403);
+      expect((thrown as LicenseRefusedException).getResponse()).toMatchObject({
+        code: LicenseRefusalCode.ModuleMissing,
+        modules: ['sso'],
+      });
+    });
+
+    it.each(changes)('passes a %s failure that is not a refusal through unchanged', async (_name, change) => {
+      const failure = new Error('database down');
+      verifyLicense().mockRejectedValue(failure);
+      await expect(change()).rejects.toBe(failure);
+    });
   });
 
   describe('getAllProviders', () => {
