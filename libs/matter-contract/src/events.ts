@@ -76,7 +76,6 @@ export const commandOutcomePayloadSchema = commandResultSchema.extend({
   fabricId: matterId64Schema.optional(),
   nodeId: matterId64Schema,
   endpointId: endpointIdSchema,
-  failureCode: z.string().min(1).max(64).optional(),
 });
 export type CommandOutcomePayload = z.infer<typeof commandOutcomePayloadSchema>;
 

@@ -3,6 +3,8 @@ import {
   FEATURE_FAMILIES,
   OPERATIONS,
   type CapabilityReport,
+  type CommandOutcomePayload,
+  type DeviceStatePayload,
   type FeatureFamily,
 } from '@attraccess/matter-contract';
 import { createServer, type RequestListener, type Server } from 'node:http';
@@ -151,7 +153,23 @@ export function createSidecar(options: SidecarOptions): Sidecar {
     if (loaded.fabric && loaded.subscriptions) {
       // Required here for the same reason as the fabric handlers: it is only needed once matter.js is loaded.
       const { subscriptionHandlers } = require('./subscriptions/handlers') as typeof import('./subscriptions/handlers');
-      for (const [id, handler] of Object.entries(subscriptionHandlers(loaded.fabric, loaded.subscriptions))) {
+      const publishState = (payload: DeviceStatePayload) => void stream.publish('device.state', payload);
+      for (const [id, handler] of Object.entries(
+        subscriptionHandlers(loaded.fabric, loaded.subscriptions, publishState),
+      )) {
+        (features as Record<string, unknown>)[id] ??= handler;
+      }
+    }
+    if (loaded.fabric) {
+      // Required here like the subscription handlers: it loads matter.js.
+      const { commandHandlers } = require('./commands/handlers') as typeof import('./commands/handlers');
+      const publishOutcome = (payload: CommandOutcomePayload, correlationId: string) =>
+        void stream.publish('command.outcome', payload, {
+          correlationId,
+          causationId: null,
+          initiator: { userId: null, requestId: payload.requestId },
+        });
+      for (const [id, handler] of Object.entries(commandHandlers(loaded.fabric, publishOutcome, logger))) {
         (features as Record<string, unknown>)[id] ??= handler;
       }
     }

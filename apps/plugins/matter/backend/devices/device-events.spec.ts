@@ -188,45 +188,10 @@ describe('Matter device events, health and Actuation History', () => {
       expect(requested).toEqual([['administrators_changed', [await nodeRef()]]]);
     });
 
-    it('records one command outcome per request and outcome, with the requester as a detail only', async () => {
-      const endpointRow = await h.one('endpoints', { nodeRef: await nodeRef(), endpointId: 1 });
-      await h.state.recordRequest({
-        endpointRef: endpointRow.id,
-        stateKey: 'lockState',
-        clusterId: DOOR_LOCK,
-        commandId: 0,
-        value: 1,
-        requestedBy: 7,
-        requestId: '00000000-0000-4000-8000-000000000001',
-      });
-      const outcome = {
-        requestId: '00000000-0000-4000-8000-000000000001',
-        outcome: 'failed' as const,
-        acceptedAt: null,
-        reportedAt: null,
-        fabricId: '1',
-        nodeId: '5',
-        endpointId: 1,
-        failureCode: 'busy',
-      };
-      await events.ingestOutcome(outcome, at(1));
-      await events.ingestOutcome(outcome, at(2));
-      await events.ingestOutcome({ ...outcome, outcome: 'accepted' }, at(3));
-      expect(history()).toMatchObject([
-        {
-          action: 'matter.command_outcome',
-          principal: { kind: 'system' },
-          outcome: 'failed',
-          details: { origin: 'attraccess_command', requestedBy: 7, failure: 'busy' },
-        },
-      ]);
-    });
-
     it('applies a stream batch by type and returns only the events that failed', async () => {
       const failing = report({ nodeId: '5' });
       jest.spyOn(events, 'ingestHealth').mockRejectedValueOnce(new Error('database busy'));
       const fabricsApplied = jest.spyOn(events, 'ingestCommissionedFabrics');
-      const outcomeApplied = jest.spyOn(events, 'ingestOutcome');
       const fabrics: DeviceStatePayload = {
         fabricId: '1',
         nodeId: '5',
@@ -237,26 +202,14 @@ describe('Matter device events, health and Actuation History', () => {
         observedAt: at(1),
         source: 'subscription_report',
       };
-      const outcome = {
-        requestId: '00000000-0000-4000-8000-000000000002',
-        outcome: 'failed' as const,
-        acceptedAt: null,
-        reportedAt: null,
-        fabricId: '1',
-        nodeId: '5',
-        endpointId: 1,
-        failureCode: 'busy',
-      };
       const failed = await events.ingest([
         { type: 'device.event', payload: lockEvent(10), receivedAt: at(10) },
         { type: 'subscription.report', payload: failing, receivedAt: at(11) },
         { type: 'device.state', payload: fabrics, receivedAt: at(12) },
-        { type: 'command.outcome', payload: outcome, receivedAt: at(13) },
       ]);
       expect(failed).toEqual([{ type: 'subscription.report', payload: failing, receivedAt: at(11) }]);
       expect(history().map((entry) => entry.action)).toEqual(['matter.lock_operated']);
       expect(fabricsApplied).toHaveBeenCalledWith(fabrics, at(12));
-      expect(outcomeApplied).toHaveBeenCalledWith(outcome, at(13));
       expect((await healthRow())?.lastEventNumber).toBe('10');
     });
   });

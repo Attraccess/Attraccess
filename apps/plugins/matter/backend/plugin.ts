@@ -11,6 +11,10 @@ import { MatterBackupController } from './backup/controller';
 import { MatterBackupService } from './backup/backup.service';
 import { MatterRestoreService } from './backup/restore.service';
 import { MatterBackupSchedulerService } from './backup/scheduler.service';
+import { MatterCommandAuditService } from './commands/audit.service';
+import { MatterCommandService } from './commands/command.service';
+import { MatterCommandsController } from './commands/controller';
+import { MatterEndpointReadService } from './commands/read.service';
 import { MatterCommissioningController } from './commissioning/controller';
 import { MatterCommissioningService } from './commissioning/commissioning.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
@@ -55,6 +59,7 @@ const plugin: PluginBackendModule = {
       controllers: [
         MatterConnectionController,
         MatterDevicesController,
+        MatterCommandsController,
         MatterCommissioningController,
         MatterFabricController,
         MatterBackupController,
@@ -66,6 +71,10 @@ const plugin: PluginBackendModule = {
         DeviceAuditService,
         MatterChangeBus,
         MatterStateService,
+        // ATT-1011: typed profile commands and safe reads. The flow node (ATT-1006) calls MatterCommandService.
+        MatterCommandAuditService,
+        MatterCommandService,
+        MatterEndpointReadService,
         // ATT-1004: device events, health, recovery and the Actuation History.
         MatterDeviceEventService,
         MatterRecoveryService,

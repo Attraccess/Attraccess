@@ -404,6 +404,29 @@ export const ENDPOINT_STATE_V5_FIELDS = {
   counterEvent: f.text({ column: 'counter_event' }).optional(),
 };
 
+/**
+ * Version 6 (ATT-1011): what a command asked for and how it went, each phase on its own. `outcome` keeps the state
+ * vocabulary (requested, accepted, reported, uncertain, failed); `result` is the final code. All nullable: rows
+ * written before carry null.
+ */
+export const COMMAND_V6_FIELDS = {
+  profileKey: f.string({ column: 'profile_key' }).optional(),
+  profileCommandId: f.string({ column: 'profile_command_id' }).optional(),
+  /** The typed arguments (JSON text), only the declared ones. */
+  args: f.text().optional(),
+  origin: f.string().optional(),
+  confirmed: f.boolean().optional(),
+  requestedValue: f.text({ column: 'requested_value' }).optional(),
+  reportedValue: f.text({ column: 'reported_value' }).optional(),
+  rejectedAt: iso('rejected_at').optional(),
+  timedOutAt: iso('timed_out_at').optional(),
+  uncertainActuation: f.boolean({ column: 'uncertain_actuation' }).optional(),
+  result: f.string().optional(),
+  reason: f.string().optional(),
+  lateReportAt: iso('late_report_at').optional(),
+  lateReportValue: f.text({ column: 'late_report_value' }).optional(),
+};
+
 const withFields = <T extends PluginStorageTable, F extends Record<string, PluginStorageField>>(
   definition: T,
   fields: F,
@@ -415,12 +438,13 @@ const withIndexes = <T extends PluginStorageTable>(definition: T, indexes: reado
   indexes: [...definition.indexes, ...indexes],
 });
 
-/** Head shape of the Matter tables: the baseline plus the indexes of version 2 and the additions of 3, 4 and 5. */
+/** Head shape of the Matter tables: the baseline plus the indexes of version 2 and the additions of 3 to 6. */
 export const MATTER_TABLES = {
   ...MATTER_BASELINE_TABLES,
   ...V4_TABLES,
   endpointState: withFields(withFields(endpointState, ENDPOINT_STATE_V4_FIELDS), ENDPOINT_STATE_V5_FIELDS),
   reconciliationStatus: withFields(reconciliationStatus, RECONCILIATION_V4_FIELDS),
+  commands: withFields(commands, COMMAND_V6_FIELDS),
   fabrics: withIndexes(fabrics, LOOKUP_INDEXES.fabrics),
   nodes: withIndexes(withFields(nodes, NODE_V3_FIELDS), LOOKUP_INDEXES.nodes),
   endpoints: withIndexes(endpoints, LOOKUP_INDEXES.endpoints),
@@ -512,6 +536,13 @@ export const MATTER_STORAGE = definePluginStorage({
         step.addColumn('endpointState', field, definition),
       ),
       data: profileCatalogueData,
+    },
+    {
+      version: 6,
+      name: 'command-execution',
+      steps: Object.entries(COMMAND_V6_FIELDS).map(([field, definition]) =>
+        step.addColumn('commands', field, definition),
+      ),
     },
   ],
   adoption: { legacyMigrations: LEGACY_MIGRATIONS, namespace: 'matter' },

@@ -9,7 +9,9 @@ The **Matter** plugin is the foundation for Matter smart-home device support in 
 **Matter sidecar** process, which is the only part that runs the Matter stack. An administrator creates and manages
 the Matter fabric, its encrypted backups and recovery from Attraccess. Commissioned devices are listed with their
 [standard capability profiles](plugins/matter/profiles.md) (switches, sensors, battery, energy) and normalized values.
-Attraccess does not control devices yet: the profiles describe commands but nothing sends them.
+Users with `matter.devices.command-direct` can send **test commands** (On, Off, Toggle, dimmer level) to a device from its page or the API; see
+[Direct commands](plugins/matter/data-model.md#direct-commands). Flows cannot send commands yet. On/Off is not a
+machine-safety control.
 
 ## Prerequisites
 

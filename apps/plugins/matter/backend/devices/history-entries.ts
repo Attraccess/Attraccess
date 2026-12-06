@@ -213,36 +213,3 @@ export function gapAudit(
     }),
   };
 }
-
-/** The end of a plugin command, attributed to the system; the requester only when the command recorded one. */
-export function outcomeAudit(
-  node: MatterNode,
-  endpoint: MatterEndpoint,
-  fabricId: string | undefined,
-  command: { clusterId: number; commandId: number; requestedBy: number | null },
-  payload: { requestId: string; outcome: string; failureCode?: string | null },
-  receivedAt: string,
-): PendingAudit {
-  return {
-    action: 'matter.command_outcome',
-    subject: { type: 'matter.node', ref: node.id },
-    outcome: payload.outcome === 'reported' ? 'succeeded' : 'failed',
-    details: compact({
-      nodeRef: node.id,
-      endpointRef: endpoint.id,
-      fabricId,
-      nodeId: node.nodeId,
-      endpointId: endpoint.endpointId,
-      category: 'security',
-      origin: 'attraccess_command',
-      observation: 'live',
-      requestId: payload.requestId,
-      outcome: payload.outcome,
-      failure: payload.failureCode,
-      clusterId: command.clusterId,
-      commandId: command.commandId,
-      requestedBy: command.requestedBy,
-      receivedAt,
-    }),
-  };
-}

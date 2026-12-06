@@ -206,9 +206,7 @@ function parseEvent(type: string, payload: unknown, receivedAt: string): Omit<Pe
   }
   if (type === 'command.outcome') {
     const parsed = commandOutcomePayloadSchema.safeParse(payload);
-    return parsed.success
-      ? { state: { type, payload: parsed.data, receivedAt }, device: { type, payload: parsed.data, receivedAt } }
-      : null;
+    return parsed.success ? { state: { type, payload: parsed.data, receivedAt } } : null;
   }
   if (type === 'device.event') {
     const parsed = deviceEventPayloadSchema.safeParse(payload);

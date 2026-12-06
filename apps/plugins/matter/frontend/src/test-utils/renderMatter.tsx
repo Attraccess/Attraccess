@@ -45,7 +45,8 @@ function Where({ navigateRef }: Readonly<{ navigateRef: RefObject<NavigateFuncti
 
 /**
  * Renders the page at `path`. With `before`, the history already holds that entry below `path`, so a test can tell a
- * replace (back leaves the page) from a push (back returns to `path`). `back()` is the browser's back button.
+ * replace (back leaves the page) from a push (back returns to `path`). `back()` and `forward()` are the browser's
+ * buttons.
  */
 export function renderMatter(path: string, options: { before?: string } = {}) {
   const live = createFakeLiveClient();
@@ -64,5 +65,6 @@ export function renderMatter(path: string, options: { before?: string } = {}) {
     </PluginLiveUpdatesProvider>,
   );
   const back = () => act(() => void navigateRef.current?.(-1));
-  return { ...view, live, back };
+  const forward = () => act(() => void navigateRef.current?.(1));
+  return { ...view, live, back, forward };
 }

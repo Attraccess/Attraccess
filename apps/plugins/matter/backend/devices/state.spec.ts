@@ -4,7 +4,14 @@ import { MATTER_STORAGE } from '../plugin-storage/tables';
 import { MAX_COMMAND_ROWS } from './commands';
 import type { MatterNodeHealth } from './entities';
 import { emptyHealthRow } from './history-entries';
-import { ADMIN, createHarness, inventory, node, type Harness } from '../testing/devices-harness.test-utils';
+import {
+  ADMIN,
+  NO_COMMAND_PHASES,
+  createHarness,
+  inventory,
+  node,
+  type Harness,
+} from '../testing/devices-harness.test-utils';
 
 const T0 = Date.parse('2026-10-29T10:00:00.000Z');
 const at = (ms: number) => new Date(T0 + ms).toISOString();
@@ -104,7 +111,7 @@ describe('Matter endpoint state', () => {
     expect((await entry()).confirmed).toBe(false);
   });
 
-  it('turns a timeout into uncertain actuation, without a retry, until a matching report or a new request', async () => {
+  it('turns a timeout into uncertain actuation, without a retry, until a new request', async () => {
     const requestId = randomUUID();
     await request(true, 1_000, requestId);
     await h.state.recordTimeout(requestId, at(3_000));
@@ -117,8 +124,22 @@ describe('Matter endpoint state', () => {
     // A late "accepted" does not take it back from uncertain.
     await h.state.ingestOutcome(outcome(requestId, 'accepted'), at(3_100));
     expect((await entry()).uncertainActuation).toBe(true);
+    // A matching report afterwards updates the value and is recorded as a late report: it never turns the uncertainty
+    // into success, and it is not called an external change.
     await h.state.ingestReport(report(true, 4_000), at(4_000));
-    expect(await entry()).toMatchObject({ command: { state: 'reported' }, uncertainActuation: false, confirmed: true });
+    expect(await entry()).toMatchObject({
+      reported: { value: true },
+      command: { state: 'uncertain' },
+      uncertainActuation: true,
+      confirmed: false,
+      externalChange: null,
+    });
+    expect(await h.one('commands', { requestId })).toMatchObject({
+      result: 'uncertain',
+      reason: 'timeout',
+      lateReportAt: at(4_000),
+      lateReportValue: 'true',
+    });
 
     const second = randomUUID();
     await request(false, 5_000, second);
@@ -126,6 +147,24 @@ describe('Matter endpoint state', () => {
     expect((await entry()).uncertainActuation).toBe(true);
     await request(true, 7_000);
     expect(await entry()).toMatchObject({ uncertainActuation: false, command: { state: 'requested' } });
+  });
+
+  it('never resolves a command from a reconciliation or priming value', async () => {
+    const requestId = randomUUID();
+    await h.state.ingestReport(report(false, 0), at(0));
+    await request(true, 1_000, requestId);
+    await h.state.ingestOutcome(outcome(requestId, 'accepted'), at(1_100));
+    await h.state.ingestReport(report(true, 2_000, { priming: true }), at(2_000));
+    expect(await entry()).toMatchObject({
+      reported: { value: true },
+      command: { state: 'accepted' },
+      confirmed: false,
+      changedWhileUnobserved: { at: at(2_000) },
+    });
+    await h.state.recordTimeout(requestId, at(3_000));
+    await h.state.ingest([{ type: 'device.state', payload: report(true, 4_000), reconciled: true }], at(4_000));
+    expect(await h.one('commands', { requestId })).toMatchObject({ result: 'uncertain', lateReportAt: null });
+    expect(await entry()).toMatchObject({ command: { state: 'uncertain' }, uncertainActuation: true });
   });
 
   it('records a failed command with its failure code', async () => {
@@ -338,13 +377,13 @@ describe('Matter endpoint state', () => {
     await h.state.ingestReport(report(true, 2_000, { fault: { code: 'x', message: 'y' } }), at(2_000));
     await h.state.ingestOutcome(outcome(requestId, 'reported'), at(3_100));
     expect(await entry()).toMatchObject({
-      command: { state: 'reported' },
+      command: { state: 'accepted' },
       confirmed: false,
       reported: { value: true, observedAt: at(0), receivedAt: at(0), quality: 'fault' },
     });
   });
 
-  it('confirms when the sidecar reports the command done before the new value arrives', async () => {
+  it('takes a sidecar `reported` outcome as acceptance only: the value itself confirms', async () => {
     const requestId = randomUUID();
     await h.state.ingestReport(report(false, 0), at(0));
     await request(true, 1_000, requestId);
@@ -352,7 +391,7 @@ describe('Matter endpoint state', () => {
     await h.state.ingestOutcome(outcome(requestId, 'reported'), at(3_100));
     expect((await entry()).confirmed).toBe(false);
     await h.state.ingestReport(report(true, 4_000), at(4_100));
-    expect(await entry()).toMatchObject({ confirmed: true, externalChange: null, command: { reportedAt: at(3_000) } });
+    expect(await entry()).toMatchObject({ confirmed: true, externalChange: null, command: { reportedAt: at(4_000) } });
   });
 
   it('treats a manual switch back to the requested value as an external change, not a confirmation', async () => {
@@ -360,6 +399,9 @@ describe('Matter endpoint state', () => {
     await h.state.ingestReport(report(false, 0), at(0));
     await request(true, 1_000, requestId);
     await h.state.ingestReport(report(true, 2_000), at(2_000));
+    // Not before the device accepted the command; the report then confirms it.
+    expect((await entry()).confirmed).toBe(false);
+    await h.state.ingestOutcome(outcome(requestId, 'accepted'), at(2_100));
     expect((await entry()).confirmed).toBe(true);
     await h.state.ingestReport(report(false, 3_000), at(3_000));
     expect(await entry()).toMatchObject({ confirmed: false, externalChange: { at: at(3_000), value: false } });
@@ -384,6 +426,7 @@ describe('Matter endpoint state', () => {
     const requestId = randomUUID();
     await h.state.ingestReport(report(false, 0), at(0));
     await request(true, 1_000, requestId);
+    await h.state.ingestOutcome(outcome(requestId, 'accepted'), at(1_100));
     // Observed "before" the request by the device's clock, received after it by ours.
     await h.state.ingestReport(report(true, 800), at(1_200));
     expect(await entry()).toMatchObject({ command: { state: 'reported' }, confirmed: true });
@@ -459,6 +502,7 @@ describe('Matter endpoint state', () => {
           acceptedAt: null,
           reportedAt: null,
           failureCode: null,
+          ...NO_COMMAND_PHASES,
         })),
       );
       await request(true, 0);
@@ -483,6 +527,7 @@ describe('Matter endpoint state', () => {
         acceptedAt: null,
         reportedAt: null,
         failureCode: null,
+        ...NO_COMMAND_PHASES,
       });
       const young = row(29);
       const old = row(31);
@@ -509,6 +554,7 @@ describe('Matter endpoint state', () => {
         acceptedAt: null,
         reportedAt: null,
         failureCode: null,
+        ...NO_COMMAND_PHASES,
       });
       await h.reconcile(inventory('1', [node('5')]));
       expect(await repo.count()).toBe(0);

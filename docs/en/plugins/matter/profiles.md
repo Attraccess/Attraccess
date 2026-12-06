@@ -10,8 +10,9 @@ temperature, report a battery level. The Matter plugin derives the profiles of e
 clusters, features and attributes. No vendor or product list is involved: any device that implements the clusters
 gets the same profiles, whoever made it.
 
-The profiles only **describe** devices in this release. They show normalized values on the device page and in the API
-and list the commands a profile knows, but Attraccess does not send those commands yet.
+The profiles **describe** devices: they show normalized values on the device page and in the API and list the typed
+commands a profile knows. Those commands, and nothing else, can be sent as [direct commands](plugins/matter/data-model.md#direct-commands);
+raw cluster and command IDs can never be executed.
 
 ## The catalogue
 
@@ -30,7 +31,7 @@ and list the commands a profile knows, but Attraccess does not send those comman
 | `health`           | Health       | Every endpoint                                                          | `state` (the node's health), `valueQuality` (the worst quality of the endpoint)   |
 
 `GET /matter/profiles` returns the catalogue in this order: for each profile its clusters, device types, features,
-values with units and constraints, commands with their arguments and availability rules (`availabilityRules`), safety class, label keys and `testedByAttraccess`
+values with units and constraints, commands with their arguments, confirmation requirement (`confirmation`) and availability rules (`availabilityRules`), safety class, label keys and `testedByAttraccess`
 (the products Attraccess tested it with).
 
 ### Actuators are never safety functions
@@ -103,7 +104,22 @@ Attraccess never computes a negative amount. Periodic energy is the energy of on
 Each profile lists its commands with `available` and, when not available, `reason`: `feature_missing` (the device's
 features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list),
 `not_claimed` or `unreachable` (the node is not reachable or sleeping, or a bridge reports the bridged device behind
-this endpoint unreachable). They are descriptions only; executing them comes in a later release.
+this endpoint unreachable). A bridge that never reports `Reachable` leaves it unknown: that does not block a command;
+the outcome then depends on what the bridge answers and reports.
+
+| Profile    | Command                | Requested value         | `confirm: true` |
+| ---------- | ---------------------- | ----------------------- | --------------- |
+| `onOff`    | `on`                   | on                      | yes             |
+| `onOff`    | `off`                  | off                     | no              |
+| `onOff`    | `toggle`               | the opposite of now     | yes             |
+| `dimmable` | `moveToLevelWithOnOff` | the level (above 0: on) | above level 0   |
+
+Only `moveToLevelWithOnOff` takes arguments: `level` (0 to 254) and optionally `transitionTime` (0 to 65534, in tenths of
+a second).
+
+A device that clamps the level (many lights never go below 1) ends as `contradicted`. A `transitionTime` longer than
+the confirmation window (10 s) also ends as `contradicted`, because the level has not arrived yet. Without a
+`transitionTime` the device uses its own On/Off transition time.
 
 ## API
 

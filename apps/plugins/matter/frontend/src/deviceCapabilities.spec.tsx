@@ -328,7 +328,9 @@ describe('device capabilities', () => {
     );
   });
 
-  it('tells that an actuator is a convenience switch, not a safety function, and offers no command buttons', async () => {
+  it('tells that an actuator is a convenience switch, not a safety function', async () => {
+    // Without `matter.devices.command-direct` there are no command buttons (see deviceCommands.spec).
+    signIn(...ALL_KEYS.filter((key) => key !== 'matter.devices.command-direct'));
     renderMatter('/matter/devices/node-1');
     const plug = await capability('onOff');
     expect(within(plug).getByTestId('matter-capability-not-safety')).toHaveTextContent(

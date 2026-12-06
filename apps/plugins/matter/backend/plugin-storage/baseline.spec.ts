@@ -13,6 +13,7 @@ import {
   NODE_V3_FIELDS,
   ENDPOINT_STATE_V4_FIELDS,
   ENDPOINT_STATE_V5_FIELDS,
+  COMMAND_V6_FIELDS,
   RECONCILIATION_V4_FIELDS,
   V4_TABLES,
 } from './tables';
@@ -235,11 +236,22 @@ describe('Matter storage baseline', () => {
     expect(ENDPOINT_STATE_V5_FIELDS.counterEvent.nullable).toBe(true);
   });
 
-  it('declares the head as the baseline plus the version 2 indexes and the version 3, 4 and 5 columns', () => {
+  it('adds the nullable command execution columns in version 6, without a data step', () => {
+    const v6 = MATTER_STORAGE.migrations[5];
+    expect(v6).toMatchObject({ version: 6, name: 'command-execution' });
+    expect(v6.data).toBeUndefined();
+    expect((v6.steps ?? []).map((step) => (step.op === 'addColumn' ? [step.table, step.field] : step.op))).toEqual(
+      Object.keys(COMMAND_V6_FIELDS).map((field) => ['commands', field]),
+    );
+    for (const definition of Object.values(COMMAND_V6_FIELDS)) expect(definition.nullable).toBe(true);
+  });
+
+  it('declares the head as the baseline plus the version 2 indexes and the version 3 to 6 columns', () => {
     const added: Record<string, Record<string, unknown>> = {
       nodes: NODE_V3_FIELDS,
       endpointState: { ...ENDPOINT_STATE_V4_FIELDS, ...ENDPOINT_STATE_V5_FIELDS },
       reconciliationStatus: RECONCILIATION_V4_FIELDS,
+      commands: COMMAND_V6_FIELDS,
     };
     for (const [name, table] of Object.entries(MATTER_TABLES)) {
       if (name in V4_TABLES) {

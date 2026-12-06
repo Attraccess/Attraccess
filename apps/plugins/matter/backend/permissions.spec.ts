@@ -13,6 +13,9 @@ import { MatterRestoreService } from './backup/restore.service';
 import { MatterConnectionService } from './connection/connection.service';
 import { MatterConnectionController } from './connection/controller';
 import { MatterSettingsService } from './connection/settings.service';
+import { MatterCommandService } from './commands/command.service';
+import { MatterCommandsController } from './commands/controller';
+import { MatterEndpointReadService } from './commands/read.service';
 import { MatterCommissioningController } from './commissioning/controller';
 import { MatterCommissioningService } from './commissioning/commissioning.service';
 import { MatterNodeRemovalService } from './commissioning/removal.service';
@@ -87,6 +90,9 @@ const ROUTES: Route[] = [
   [MatterDevicesController, 'profileCatalogue', 'profileCatalogue', 'get', '/matter/profiles'],
   [MatterDevicesController, 'reconciliationStatus', 'reconciliationStatus', 'get', '/matter/reconciliation'],
   [MatterDevicesController, 'trigger', 'reconciliationRun', 'post', '/matter/reconciliation'],
+  [MatterCommandsController, 'execute', 'directCommand', 'post', `/matter/endpoints/${ID}/commands`],
+  [MatterCommandsController, 'get', 'commandStatus', 'get', `/matter/commands/${ID}`],
+  [MatterCommandsController, 'read', 'endpointRead', 'post', `/matter/endpoints/${ID}/read`],
   [MatterCommissioningController, 'start', 'commissioningStart', 'post', '/matter/commissioning/sessions'],
   [MatterCommissioningController, 'readiness', 'commissioningReadiness', 'get', '/matter/commissioning/readiness'],
   [MatterCommissioningController, 'current', 'commissioningStatus', 'get', '/matter/commissioning/sessions/current'],
@@ -162,7 +168,7 @@ describe('Matter route permissions', () => {
   it('lists every registered controller and route handler', () => {
     const covered = new Set(ROUTES.map(([controller, handler]) => `${controller.name}.${handler}`));
     const listed = new Set(ROUTES.map(([controller]) => controller));
-    expect(REGISTERED.length).toBe(5);
+    expect(REGISTERED.length).toBe(6);
     for (const controller of REGISTERED) {
       expect(listed).toContain(controller);
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter(
@@ -191,7 +197,9 @@ describe('Matter route permissions', () => {
     expect(read.map(([, , operation]) => operation).sort()).toEqual(
       [
         'backupList',
+        'commandStatus',
         'connectionStatus',
+        'endpointRead',
         'endpointState',
         'fabricStatus',
         'nodeGet',
@@ -204,11 +212,16 @@ describe('Matter route permissions', () => {
     );
     for (const [controller, , operation] of ROUTES) {
       expect(MATTER_OPERATIONS[operation]).toHaveLength(1);
-      if (controller === MatterCommissioningController) continue;
+      if (controller === MatterCommissioningController || operation === 'directCommand') continue;
       if (!read.some(([, , readOperation]) => readOperation === operation)) {
         expect(MATTER_OPERATIONS[operation]).toEqual(['matter.devices.manage']);
       }
     }
+  });
+
+  it('keeps direct commands on the command-direct key alone', () => {
+    expect(ROUTES.filter(([, , operation]) => operation === 'directCommand')).toHaveLength(1);
+    expect(MATTER_OPERATIONS.directCommand).toEqual(['matter.devices.command-direct']);
   });
 
   it('keeps commissioning, sharing and removal from the fabric on the commission key alone', () => {
@@ -293,6 +306,8 @@ describe('Matter routes over HTTP', () => {
       MatterCommissioningService,
       MatterNodeRemovalService,
       MatterNodeSharingService,
+      MatterCommandService,
+      MatterEndpointReadService,
     ];
     const moduleRef = await Test.createTestingModule({
       controllers: REGISTERED,
