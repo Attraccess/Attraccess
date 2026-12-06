@@ -66,6 +66,19 @@ describe('"Send to flow" targets on save', () => {
       await expect(save(fixed([99, 'nowhere']))).resolves.toBeUndefined();
     });
 
+    it('checks the targets of a send node whose other settings are invalid', async () => {
+      // A too-long name only gives a validation error and the canvas still saves; the reach rule must still apply.
+      const invalidName = { mode: 'fixed', name: 'x'.repeat(101), targets: [{ flowId: 3, nodeId: 'r-other' }] };
+      await expect(save(send(invalidName))).rejects.toBeInstanceOf(BadRequestException);
+      await expect(save(send({ mode: 'byName', name: '' }))).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('answers 400 for more targets than a send node may have, before looking any of them up', async () => {
+      const many = Array.from({ length: 65 }, (_, index): [number, string] => [2, `r-${index}`]);
+      await expect(save(fixed(...many))).rejects.toBeInstanceOf(BadRequestException);
+      expect(graph.calls).not.toContain('locateNodes');
+    });
+
     it('leaves nodes that are not send nodes alone', async () => {
       await expect(save([{ id: 'x', type: ResourceFlowNodeType.PROCESSING_WAIT, data: {} }])).resolves.toBeUndefined();
       expect(graph.calls).not.toContain('locateNodes');
@@ -82,6 +95,69 @@ describe('"Send to flow" targets on save', () => {
 
     it('answers 403 for a receiver in a resource the user cannot see', async () => {
       await expect(save(fixed([2, 'r-second'], [4, 'r-hidden']))).rejects.toBeInstanceOf(ForbiddenException);
+    });
+  });
+
+  describe('saving a canvas', () => {
+    const audit = { record: jest.fn() };
+    let flows: NamedFlowsService;
+    const actor = { id: 1, authenticationMethod: 'session' as const };
+    const position = { x: 0, y: 0 };
+    const canvas = (...targets: Array<[number, string]>) => ({
+      nodes: [
+        {
+          id: 'out',
+          type: LINK_OUT,
+          position,
+          data: { mode: 'fixed', targets: targets.map(([flowId, nodeId]) => ({ flowId, nodeId })) },
+        },
+      ],
+      edges: [],
+    });
+
+    beforeEach(() => {
+      audit.record.mockClear();
+      const resources = new FakeFlowResourceDirectory();
+      for (const id of [7, 8, 9]) resources.addResource(id);
+      flows = new NamedFlowsService(graph, service, audit as never, resources, { emit: jest.fn() } as never);
+    });
+
+    /** No canvas was written and no audit row recorded. */
+    const expectNothingSaved = () => {
+      expect(graph.calls).not.toContain('replaceCanvas');
+      expect(graph.auditEvents).toEqual([]);
+      expect(audit.record).not.toHaveBeenCalled();
+      expect(graph.nodes.some((node) => node.id === 'out')).toBe(false);
+    };
+
+    it('answers 400 for a target in a flow of another resource and saves nothing', async () => {
+      await expect(
+        flows.saveCanvas(flowsOfResource(7), 1, canvas([3, 'r-other']), actor, async () => true),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expectNothingSaved();
+    });
+
+    it('answers 403 for a global flow targeting a resource the user cannot see, and saves nothing', async () => {
+      await expect(flows.saveCanvas(GLOBAL_FLOWS, 5, canvas([4, 'r-hidden']), actor, canSee)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(canSee).toHaveBeenCalledWith(9);
+      expectNothingSaved();
+    });
+
+    it('treats every resource as hidden when the caller passes no visibility check', async () => {
+      await expect(flows.saveCanvas(GLOBAL_FLOWS, 5, canvas([2, 'r-second']), actor)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expectNothingSaved();
+    });
+
+    it('saves a global flow targeting a visible resource and records the save', async () => {
+      await flows.saveCanvas(GLOBAL_FLOWS, 5, canvas([2, 'r-second'], [5, 'r-global']), actor, canSee);
+
+      expect(graph.calls).toContain('replaceCanvas');
+      expect(graph.nodes.find((node) => node.id === 'out')).toMatchObject({ flowId: 5, resourceId: null });
+      expect(graph.auditEvents).toHaveLength(1);
     });
   });
 

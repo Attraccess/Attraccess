@@ -9,6 +9,9 @@ export const MAX_LINK_HOPS = 16;
  */
 export const MAX_LINK_RECEIVER_RUNS = 256;
 
+/** How many receivers one "Send to flow" node may name; keeps saves and runs bounded. */
+export const MAX_LINK_TARGETS = 64;
+
 /** "Receive from flow": the entry point other flows send to. Names need not be unique. */
 export const LinkInNodeDataSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),
@@ -16,7 +19,7 @@ export const LinkInNodeDataSchema = z.object({
 
 export const LinkTargetSchema = z.object({
   flowId: z.number().int().positive(),
-  nodeId: z.string().min(1),
+  nodeId: z.string().min(1).max(100),
 });
 
 export type LinkTarget = z.infer<typeof LinkTargetSchema>;
@@ -28,7 +31,7 @@ export type LinkTarget = z.infer<typeof LinkTargetSchema>;
 export const LinkOutNodeDataSchema = z
   .object({
     mode: z.enum(['fixed', 'byName']).default('fixed'),
-    targets: z.array(LinkTargetSchema).default([]),
+    targets: z.array(LinkTargetSchema).max(MAX_LINK_TARGETS).default([]),
     name: z.string().trim().max(100).optional(),
   })
   .superRefine((data, ctx) => {
@@ -39,3 +42,11 @@ export const LinkOutNodeDataSchema = z
       ctx.addIssue({ code: 'custom', path: ['name'], message: 'Name is required' });
     }
   });
+
+/**
+ * The reach rule of "Send to flow": a global flow (`senderResourceId` null) reaches every flow, a resource flow reaches
+ * its own resource's flows and global flows, never another resource's. `receiverResourceId` is null for a global flow.
+ */
+export function canLinkTo(senderResourceId: number | null, receiverResourceId: number | null): boolean {
+  return senderResourceId === null || receiverResourceId === null || receiverResourceId === senderResourceId;
+}

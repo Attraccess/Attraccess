@@ -2,7 +2,9 @@ import {
   FlowEdgeRecord,
   FlowNodeRecord,
   FlowScope,
-  LinkOutNodeDataSchema,
+  canLinkTo,
+  LinkTargetSchema,
+  MAX_LINK_TARGETS,
   ResourceFlowNodeType,
   ResourceType,
   getNodeDataSchema,
@@ -30,7 +32,7 @@ import { getNodeFlowScopes } from './schemas/node-flow-scopes';
 
 import type { TransactionScope } from '../../database/unit-of-work';
 
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 
 import {
   INVALID_NODE_CONFIGURATION_MESSAGE,
@@ -52,6 +54,14 @@ export interface ResourceFlowResponse {
   edges: FlowEdgeRecord[];
   validationErrors?: ValidationError[];
 }
+
+/** The mode and targets of a "Send to flow" node, whatever else its settings hold. */
+const LooseLinkOutSchema = z
+  .object({
+    mode: z.enum(['fixed', 'byName']).catch('fixed'),
+    targets: z.array(z.unknown()).catch([]),
+  })
+  .catch({ mode: 'fixed', targets: [] });
 
 @Injectable()
 export class ResourceFlowsService {
@@ -80,11 +90,6 @@ export class ResourceFlowsService {
   public async flowNames(resourceId: number): Promise<Map<number, string>> {
     const flows = await this.graph.listFlows({ scope: 'resource', resourceId });
     return new Map(flows.map((flow) => [flow.id, flow.name]));
-  }
-
-  /** Whether the flow is one of the resource's own flows. */
-  public async isFlowOfResource(flowId: number, resourceId: number): Promise<boolean> {
-    return (await this.graph.findFlow(flowId, { scope: 'resource', resourceId })) !== null;
   }
 
   /** The 400 response for a canvas that uses ids another flow owns (node and edge ids are global). */
@@ -174,10 +179,11 @@ export class ResourceFlowsService {
     nodes: { id: string; type: string; data?: Record<string, unknown> | null }[],
     canSeeResource: (resourceId: number) => Promise<boolean>,
   ): Promise<void> {
+    // Read loosely: a node whose other settings are invalid (only a validation error, the canvas still saves) must
+    // not slip past the reach and visibility rules.
     const sends = nodes
       .filter((node) => node.type === ResourceFlowNodeType.LINK_OUT)
-      .map((node) => ({ node, data: LinkOutNodeDataSchema.safeParse(node.data ?? {}) }))
-      .flatMap(({ node, data }) => (data.success ? [{ node, data: data.data }] : []));
+      .map((node) => ({ node, data: LooseLinkOutSchema.parse(node.data ?? {}) }));
     const problems: string[] = [];
 
     for (const { node, data } of sends) {
@@ -185,9 +191,25 @@ export class ResourceFlowsService {
         problems.push(`Node ${node.id}: sending to receivers by name only works in global flows`);
       }
     }
+    const oversized = sends.filter(({ data }) => data.targets.length > MAX_LINK_TARGETS);
+    if (oversized.length > 0) {
+      // Checked before any lookup, so a huge list never reaches the database.
+      throw new BadRequestException({
+        message: oversized.map(
+          ({ node }) => `Node ${node.id}: a "Send to flow" node may have at most ${MAX_LINK_TARGETS} targets`,
+        ),
+        error: 'Bad Request',
+        statusCode: 400,
+      });
+    }
 
     const targets = sends.flatMap(({ node, data }) =>
-      data.mode === 'fixed' ? data.targets.map((target) => ({ ...target, sender: node.id })) : [],
+      data.mode === 'fixed'
+        ? data.targets.flatMap((raw) => {
+            const target = LinkTargetSchema.safeParse(raw);
+            return target.success ? [{ ...target.data, sender: node.id }] : [];
+          })
+        : [],
     );
     const ownNodes = new Map(nodes.map((node) => [node.id, node]));
     const outside = targets.filter((target) => target.flowId !== flowId);
@@ -205,11 +227,7 @@ export class ResourceFlowsService {
       }
       const location = located.get(`${target.flowId}:${target.nodeId}`);
       if (!location) continue;
-      if (
-        location.flow.resourceId !== null &&
-        owner.scope === 'resource' &&
-        location.flow.resourceId !== owner.resourceId
-      ) {
+      if (!canLinkTo(owner.scope === 'resource' ? owner.resourceId : null, location.flow.resourceId)) {
         problems.push(`Node ${target.sender}: a flow of another resource cannot be a target`);
       } else if (location.flow.resourceId !== null && owner.scope === 'global') {
         if (!(await canSeeResource(location.flow.resourceId))) hidden = true;
