@@ -156,7 +156,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
               {t(deletingPlugin?.refused ? 'deleteConfirmation.messageRefused' : 'deleteConfirmation.message', {
                 pluginName: deletingPlugin?.name ?? '',
               })}
-              {showDataChoice ? (
+              {showDataChoice && !deleteData ? (
                 <> {t(together ? 'deleteConfirmation.dataKeptTogether' : 'deleteConfirmation.dataKept')}</>
               ) : null}
             </p>

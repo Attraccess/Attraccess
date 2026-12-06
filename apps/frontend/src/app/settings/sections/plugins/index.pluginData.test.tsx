@@ -56,6 +56,8 @@ describe('PluginsSection plugin data', () => {
       expect(document.querySelector('[data-cy="plugins-list-delete-data-warning"]')).toHaveTextContent(
         'Cool Plugin · 1 table, 2 readers, 0 BLE endpoints',
       );
+      // The message no longer says the data is kept.
+      expect(dialog.queryByText(/Its data is kept/)).not.toBeInTheDocument();
       await user.click(removeButton());
 
       expect(hoisted.deleteMutateMock).toHaveBeenCalledWith({
