@@ -1207,8 +1207,8 @@
     "fingerprintShowShort": "Shorten fingerprint",
     "backupHint": "The fabric is stored in the Attraccess database. Back up the Attraccess database to keep it.",
     "uninstall": {
-      "title": "Uninstalling the Matter plugin can delete the fabric",
-      "text": "Removing a plugin that was uploaded as a ZIP or placed in the plugins folder deletes the fabric: every device then needs a factory reset before it can be added again, and this cannot be undone. A plugin installed from the marketplace or npm keeps its data.",
+      "title": "Deleting the Matter plugin's data destroys the fabric",
+      "text": "Uninstalling the plugin keeps its data, and so the fabric, unless you choose to delete the data too. Deleting it destroys the fabric: every device then needs a factory reset before it can be added again, and this cannot be undone.",
       "keeps": "Disabling or upgrading the plugin keeps the fabric."
     },
     "storage": {

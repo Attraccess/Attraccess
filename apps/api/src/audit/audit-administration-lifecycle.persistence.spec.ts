@@ -44,7 +44,13 @@ const pluginController = (
 ) =>
   new PluginController(
     npm as never,
-    new PluginAdministrationService(pluginService as never, pluginService as never, npm as never, audit as never),
+    new PluginAdministrationService(
+      pluginService as never,
+      pluginService as never,
+      npm as never,
+      {} as never,
+      audit as never,
+    ),
   );
 
 function recorded(audit: ReturnType<typeof recorder>) {
@@ -420,7 +426,7 @@ describe('administration lifecycle hooks', () => {
       const pluginService = { requestRestart: jest.fn() };
       const controller = new PluginController(
         {} as never,
-        new PluginAdministrationService(pluginService as never, {} as never, {} as never, fixture.service),
+        new PluginAdministrationService(pluginService as never, {} as never, {} as never, {} as never, fixture.service),
       );
       markPluginRestartRequired();
 

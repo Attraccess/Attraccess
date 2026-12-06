@@ -1,5 +1,5 @@
 import { Test } from '@nestjs/testing';
-import { EncryptionService } from './encryption.service';
+import { EncryptionService, MAX_LEGACY_PLUGIN_KEYS } from './encryption.service';
 import { ConfigService } from '@nestjs/config';
 
 describe('EncryptionService', () => {
@@ -53,6 +53,34 @@ describe('EncryptionService', () => {
   it('should encrypt for generated base64url plugin IDs', () => {
     const pluginId = 'WILE7_rolkeNfuvPHfPs0';
     expect(service.decryptForPlugin(pluginId, service.encryptForPlugin(pluginId, 'plugin secret'))).toBe('plugin secret');
+  });
+
+  it('decrypts a plugin value encrypted under one of its legacy ids, and only those', () => {
+    const token = service.encryptForPlugin('npm-folder-id', 'plugin secret');
+
+    expect(service.decryptForPlugin('name-id', token, ['other-id', 'npm-folder-id'])).toBe('plugin secret');
+    expect(() => service.decryptForPlugin('name-id', token)).toThrow();
+    expect(() => service.decryptForPlugin('name-id', token, ['other-id'])).toThrow();
+  });
+
+  it('asks for the legacy ids only when the current key fails', () => {
+    const legacyIds = jest.fn(() => ['npm-folder-id']);
+
+    expect(service.decryptForPlugin('name-id', service.encryptForPlugin('name-id', 'current'), legacyIds)).toBe('current');
+    expect(legacyIds).not.toHaveBeenCalled();
+
+    expect(service.decryptForPlugin('name-id', service.encryptForPlugin('npm-folder-id', 'legacy'), legacyIds)).toBe(
+      'legacy',
+    );
+    expect(legacyIds).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries at most MAX_LEGACY_PLUGIN_KEYS legacy keys', () => {
+    const token = service.encryptForPlugin('last-id', 'plugin secret');
+    const others = Array.from({ length: MAX_LEGACY_PLUGIN_KEYS }, (_, index) => `other-${index}`);
+
+    expect(() => service.decryptForPlugin('name-id', token, () => [...others, 'last-id'])).toThrow();
+    expect(service.decryptForPlugin('name-id', token, () => [...others.slice(1), 'last-id'])).toBe('plugin secret');
   });
 
   it('should fail decryption if token payload is tampered (auth tag mismatch)', () => {

@@ -8,15 +8,11 @@ import { rm } from 'fs/promises';
 
 import { join } from 'path';
 
-import { PluginMigrationService } from './plugin-migration.service';
-
 import { PluginBleService } from './ble/plugin-ble.service';
-
-import { PluginReadersService } from './readers/plugin-readers.service';
 
 import { PluginService } from './plugin.service';
 import { markPluginRestartRequired } from './runtime/restart-required';
-import { markPluginRemoved } from './runtime/removed-plugins';
+import { markPluginRemoved, markPluginUninstalled } from './runtime/removed-plugins';
 
 import { ResourceHealthService } from '../resources/health/resource-health.service';
 
@@ -28,8 +24,9 @@ import { SCADA_PLUGIN_DATA_STORE, type ScadaPluginDataStore } from '../scada/plu
 import { releaseStorageNames } from './plugin-storage/storage-registry';
 
 /**
- * Removes an uploaded plugin: drops its tables, deletes its directory and clears its quarantine. It sits
- * above both PluginService and PluginMigrationService, because migrations find plugin bundles through PluginService.
+ * Removes the files of a plugin installed from a ZIP or the plugins folder and clears its quarantine, and stops what
+ * the removed code still runs (for npm-installed plugins too). Its data is kept: deleting it is a separate step
+ * (PluginDataService) that treats every install type the same.
  */
 @Injectable()
 export class PluginUninstallService {
@@ -37,7 +34,6 @@ export class PluginUninstallService {
 
   constructor(
     private readonly ble: PluginBleService,
-    private readonly readers: PluginReadersService,
     @Optional() private readonly moduleRef?: ModuleRef,
   ) {}
 
@@ -72,7 +68,7 @@ export class PluginUninstallService {
 
   /**
    * The removed plugin's code runs until the restart: refuse its reader and BLE calls, and end the BLE sessions and
-   * watches it already holds (its endpoints stay, as an npm removal keeps plugin data). A failure is logged.
+   * watches it already holds (its endpoints stay unless its data is deleted). A failure is logged.
    */
   async stopRemovedPlugin(pluginId: string): Promise<void> {
     markPluginRemoved(pluginId);
@@ -100,37 +96,10 @@ export class PluginUninstallService {
       throw new NotFoundException('Plugin not found');
     }
 
-    // Drop the plugin's tables and their bookkeeping BEFORE the files are removed — the storage declaration that
-    // names them lives in the plugin bundle and must still be on disk. A failure here is logged but never blocks
-    // the uninstall: the admin asked for the plugin to be gone.
-    // A refused plugin's code never runs, not even to find its tables: they (if any) are left in place.
-    if (!PluginService.isPluginRefused(plugin) && PluginMigrationService.hasStorage(plugin)) {
-      try {
-        await PluginMigrationService.dropStorage(plugin);
-      } catch (error) {
-        PluginUninstallService.logger.error(
-          `Failed to drop the storage of plugin ${plugin.name}; removing files anyway. Its tables may be orphaned.`,
-          error as Error,
-        );
-      }
-    }
-
-    // Its code runs until the restart: refuse its reader and BLE calls before their rows go.
-    markPluginRemoved(plugin.id);
-
-    // The plugin's BLE endpoints reference a plugin that is going away. A failure is logged, never blocking.
-    try {
-      await this.ble.deleteAllForPlugin(plugin.id);
-    } catch (error) {
-      PluginUninstallService.logger.error(`Failed to delete BLE endpoints of plugin ${plugin.name}`, error as Error);
-    }
-
-    // The plugin's readers and their assignments go with it (disabling keeps them). A failure never blocks.
-    try {
-      await this.readers.deleteAllForPlugin(plugin.id);
-    } catch (error) {
-      PluginUninstallService.logger.error(`Failed to delete the readers of plugin ${plugin.name}`, error as Error);
-    }
+    // Its code runs until the restart: refuse its reader and BLE calls and end its BLE sessions. Its data (tables,
+    // readers, BLE endpoints) stays, as for an npm removal; the administrator's choice to delete it is carried out
+    // afterwards from the host's data record (PluginDataService), without the bundle.
+    await this.stopRemovedPlugin(plugin.id);
 
     await this.clearHealthEntries(plugin.name);
 
@@ -150,5 +119,7 @@ export class PluginUninstallService {
 
     // Its files are gone; the code that runs from memory stops at the next restart.
     markPluginRestartRequired();
+    // An install earlier in this process is undone: the plugin's data is a removed plugin's again.
+    if (typeof plugin.name === 'string') markPluginUninstalled(plugin.name);
   }
 }

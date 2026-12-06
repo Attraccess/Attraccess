@@ -33,6 +33,23 @@ import { isPluginRestartRequired } from './runtime/restart-required';
 
 import { PluginUninstallService } from './plugin-uninstall.service';
 
+import { PluginDataService, type PluginDataSummary } from './plugin-data.service';
+
+import type { LoadedPluginManifest } from './plugin.manifest';
+
+/** What to do with the data of the plugins a removal takes. */
+export interface PluginRemovalOptions {
+  /** Delete the removed plugins' data permanently (off: it is kept, and a reinstall continues with it). */
+  deleteData?: boolean;
+  /** The plugin names typed to confirm deleting protected data. */
+  confirmations?: string[];
+}
+
+/** The plugins whose data could not be deleted completely (the rest is listed under the data of removed plugins). */
+export interface PluginRemovalResult {
+  dataDeletionIncomplete: string[];
+}
+
 type PluginAuditAction = Extract<AdministrationAuditAction, `plugin.${string}`>;
 
 type PackageOverride = NonNullable<InstalledNpmPlugin['updateOverride']>;
@@ -49,6 +66,7 @@ export class PluginAdministrationService {
     private readonly pluginService: PluginService,
     private readonly pluginUninstall: PluginUninstallService,
     private readonly npmPluginService: NpmPluginService,
+    private readonly pluginData: PluginDataService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
@@ -176,37 +194,133 @@ export class PluginAdministrationService {
     );
   }
 
-  /** Removes the package and the dependants the administrator approved, auditing each removed package. */
-  async removePackageGraph(packageName: string, approvedDependants: string[], actor?: AuditActor) {
+  /** The packages a removal takes with it, each with the data its plugin keeps (and whether it is protected). */
+  async removalPlan(packageName: string): Promise<Array<InstalledNpmPlugin & { data: PluginDataSummary | null }>> {
     const removing = this.npmPluginService.removalPlan(packageName);
-    const pluginNames = this.pluginNamesOf(removing);
-    const pluginIds = this.pluginIdsOf(removing);
-    await this.npmPluginService.removeInstalled(packageName, approvedDependants);
-    await this.stopRemoved(pluginIds);
-    await this.clearHealthEntries(pluginNames);
-    for (const plugin of removing) await this.recordPackage(actor, 'plugin.removed', plugin);
-  }
-
-  async removeInstalled(packageName: string, actor?: AuditActor) {
-    const installed = this.npmPluginService.listInstalled().find((plugin) => plugin.name === packageName);
-    const pluginNames = this.pluginNamesOf(installed ? [installed] : []);
-    const pluginIds = this.pluginIdsOf(installed ? [installed] : []);
-    await this.npmPluginService.removeInstalled(packageName);
-    await this.stopRemoved(pluginIds);
-    await this.clearHealthEntries(pluginNames);
-    if (installed) await this.recordPackage(actor, 'plugin.removed', installed);
+    const manifests = this.manifestsOf(removing);
+    // One read of the data records and row counts for the whole closure.
+    const summaries = await this.pluginData.summariesOf(manifests);
+    return removing.map((installed) => {
+      const index = manifests.findIndex((manifest) => manifest.pluginDirectory === installed.installPath);
+      return { ...installed, data: index === -1 ? null : summaries[index] };
+    });
   }
 
   /**
-   * The plugin names the packages' manifests declare (not the package names). Read before the removal moves the
-   * directories, so discovery still finds them.
+   * Removes the package and the dependants the administrator approved, auditing each removed package. With
+   * `deleteData`, every removed plugin's data is deleted too; a protected plugin needs its name in `confirmations`.
    */
-  private pluginNamesOf(packages: Array<Pick<InstalledNpmPlugin, 'installPath'>>): string[] {
-    return this.manifestsOf(packages).map((manifest) => manifest.name);
+  async removePackageGraph(
+    packageName: string,
+    approvedDependants: string[],
+    actor?: AuditActor,
+    options: PluginRemovalOptions = {},
+  ): Promise<PluginRemovalResult> {
+    const removing = this.npmPluginService.removalPlan(packageName);
+    return this.removePackages(removing, options, actor, () =>
+      this.npmPluginService.removeInstalled(packageName, approvedDependants),
+    );
   }
 
-  private pluginIdsOf(packages: Array<Pick<InstalledNpmPlugin, 'installPath'>>): string[] {
-    return this.manifestsOf(packages).map((manifest) => manifest.id);
+  async removeInstalled(
+    packageName: string,
+    actor?: AuditActor,
+    options: PluginRemovalOptions = {},
+  ): Promise<PluginRemovalResult> {
+    const installed = this.npmPluginService.listInstalled().find((plugin) => plugin.name === packageName);
+    return this.removePackages(installed ? [installed] : [], options, actor, () =>
+      this.npmPluginService.removeInstalled(packageName),
+    );
+  }
+
+  /**
+   * The npm removal: the files go in one file transaction, the running code is stopped, its health entries are
+   * cleared, and only then (from the host's data record, without the bundle) the data is deleted when asked for.
+   */
+  private async removePackages(
+    removing: InstalledNpmPlugin[],
+    options: PluginRemovalOptions,
+    actor: AuditActor | undefined,
+    removeFiles: () => Promise<void>,
+  ): Promise<PluginRemovalResult> {
+    // Read before the removal moves the directories, so discovery still finds them.
+    const manifests = this.manifestsOf(removing);
+    const toDelete = options.deleteData ? await this.dataToDelete(manifests, options.confirmations ?? []) : [];
+    await removeFiles();
+    await this.stopRemoved(manifests.map((manifest) => manifest.id));
+    await this.clearHealthEntries(manifests.map((manifest) => manifest.name));
+    for (const plugin of removing) await this.recordPackage(actor, 'plugin.removed', plugin);
+    return this.deleteDataOf(toDelete, 'uninstall', actor);
+  }
+
+  /**
+   * The data summaries of the plugins whose data a removal deletes, checked before anything is removed: protected
+   * data needs the plugin's name among `confirmations`, and data the host has no record of cannot be deleted.
+   */
+  private async dataToDelete(manifests: LoadedPluginManifest[], confirmations: string[]) {
+    const summaries = await this.pluginData.summariesOf(manifests);
+    for (const summary of summaries) {
+      if (!summary.hasData && !summary.storageUnknown) continue;
+      this.pluginData.assertDeletable(
+        summary,
+        confirmations.find((name) => name === summary.pluginName),
+      );
+    }
+    return summaries.filter((summary) => summary.hasData);
+  }
+
+  private async deleteDataOf(
+    summaries: PluginDataSummary[],
+    source: 'uninstall' | 'removed-plugin',
+    actor: AuditActor | undefined,
+  ): Promise<PluginRemovalResult> {
+    const incomplete: string[] = [];
+    for (const summary of summaries) {
+      // Every plugin's delete runs and is audited, whatever happened to the one before.
+      const deletion = await this.pluginData.deleteData(summary).catch(() => ({
+        pluginName: summary.pluginName,
+        pluginId: summary.pluginId,
+        tables: 0,
+        readers: 0,
+        bleEndpoints: 0,
+        protected: summary.protected,
+        complete: false,
+      }));
+      if (!deletion.complete) incomplete.push(summary.pluginName ?? summary.pluginId);
+      await this.record(
+        actor,
+        'plugin.data_deleted',
+        auditSubjectKeyId(summary.pluginName ?? summary.pluginId),
+        'plugin-package',
+        {
+          pluginId: deletion.pluginId,
+          ...(summary.pluginName ? { pluginName: summary.pluginName } : {}),
+          tables: deletion.tables,
+          readers: deletion.readers,
+          bleEndpoints: deletion.bleEndpoints,
+          protected: deletion.protected ? 1 : 0,
+          source,
+        },
+        deletion.complete ? 'succeeded' : 'failed',
+      );
+    }
+    return { dataDeletionIncomplete: incomplete };
+  }
+
+  /** The data of plugins that are no longer installed. */
+  listRemovedPluginData(): Promise<PluginDataSummary[]> {
+    return this.pluginData.listRemoved();
+  }
+
+  /** Deletes the data of a plugin that is no longer installed; protected data needs its name as `confirmation`. */
+  async deleteRemovedPluginData(
+    pluginId: string,
+    confirmation: string | undefined,
+    actor?: AuditActor,
+  ): Promise<PluginRemovalResult> {
+    const summary = await this.pluginData.findRemoved(pluginId);
+    this.pluginData.assertDeletable(summary, confirmation);
+    return this.deleteDataOf([summary], 'removed-plugin', actor);
   }
 
   private manifestsOf(packages: Array<Pick<InstalledNpmPlugin, 'installPath'>>) {
@@ -284,29 +398,46 @@ export class PluginAdministrationService {
     return plugin;
   }
 
-  /** An npm-installed plugin is removed as a package; an uploaded one by deleting its directory. */
-  async deletePlugin(pluginId: string, actor?: AuditActor) {
+  /** The data a plugin keeps when it is removed (and whether deleting it needs a typed confirmation). */
+  async pluginDataOf(pluginId: string): Promise<PluginDataSummary> {
+    const plugin = PluginService.getManifestById(pluginId);
+    if (!plugin) throw new NotFoundException('Plugin not found');
+    return this.pluginData.summaryOf(plugin);
+  }
+
+  /**
+   * An npm-installed plugin is removed as a package; an uploaded one by deleting its directory. Either way its data
+   * is kept, unless `deleteData` asks for it to be deleted too (the same for both).
+   */
+  async deletePlugin(
+    pluginId: string,
+    actor?: AuditActor,
+    options: { deleteData?: boolean; confirmation?: string } = {},
+  ): Promise<PluginRemovalResult> {
     const plugin = PluginService.getManifestById(pluginId);
     const installed =
       this.npmPluginService.findInstalledByPluginId(pluginId) ??
       (plugin
         ? this.npmPluginService.listInstalled().find(({ installPath }) => installPath === plugin.pluginDirectory)
         : undefined);
+    const removalOptions: PluginRemovalOptions = {
+      deleteData: options.deleteData,
+      confirmations: options.confirmation === undefined ? [] : [options.confirmation],
+    };
     if (installed) {
-      const pluginNames = this.pluginNamesOf([installed]);
-      const pluginIds = this.pluginIdsOf([installed]);
-      await this.npmPluginService.removeInstalled(installed.name);
-      await this.stopRemoved(pluginIds);
-      await this.clearHealthEntries(pluginNames);
-      await this.recordPackage(actor, 'plugin.removed', installed);
-      return;
+      return this.removePackages([installed], removalOptions, actor, () =>
+        this.npmPluginService.removeInstalled(installed.name),
+      );
     }
+    const toDelete =
+      plugin && options.deleteData ? await this.dataToDelete([plugin], removalOptions.confirmations ?? []) : [];
     await this.pluginUninstall.deletePlugin(pluginId);
     await this.record(actor, 'plugin.zip_deleted', auditSubjectKeyId(plugin?.name ?? pluginId), 'plugin-package', {
       ...auditPluginIdentity(plugin),
       pluginId,
       restartRequested: 1,
     });
+    return this.deleteDataOf(toDelete, 'uninstall', actor);
   }
 
   /**

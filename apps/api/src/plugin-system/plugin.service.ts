@@ -6,7 +6,8 @@ import { mkdir, mkdtemp, rm, rmdir, rename } from 'fs/promises';
 
 import { join, basename, isAbsolute, relative, resolve } from 'path';
 
-import { randomBytes, createHash } from 'crypto';
+import { randomBytes } from 'crypto';
+import { folderPluginId, pluginIdOf, withUniqueIds } from './runtime/plugin-identity';
 
 import { extractPluginZip, UnsafeZipEntryError } from './extract-plugin-zip';
 
@@ -21,6 +22,7 @@ import { assertInstallableNamespace } from './plugin-storage/storage-loader';
 import { INTERNAL_PLUGIN_DIRECTORIES, PluginBootGuard, type PluginFailurePhase } from './runtime/boot-guard';
 import { restartProcess } from './runtime/restart-process';
 import { markPluginRestartRequired, resetPendingPluginChanges } from './runtime/restart-required';
+import { markPluginInstalled } from './runtime/removed-plugins';
 import { snapshotRunningFrontend } from './runtime/frontend-snapshots';
 import { PluginSandboxService } from './plugin-sandbox.service';
 
@@ -287,6 +289,8 @@ export class PluginService {
 
         // Complete once the new directory is in place (a stale backup must not block it); applied at the restart.
         markPluginRestartRequired();
+        // Installed again (its data is its own again), although discovery finds it at the restart.
+        markPluginInstalled(manifest.name);
 
         if (replacing) {
           try {
@@ -516,7 +520,7 @@ export class PluginService {
 
     getImplementationClass().logger.log(`Found ${potentialPluginFolders.length} folders in ${rootFolder}`);
 
-    return potentialPluginFolders
+    const discovered = potentialPluginFolders
       .filter(
         (pluginFolder) =>
           !pluginFolder.startsWith('.') &&
@@ -533,9 +537,9 @@ export class PluginService {
         }
 
         manifest.pluginDirectory = pluginFolder;
-        // The directory is the installation identity. Keeping its derived ID stable
-        // prevents registrations from changing every time the host restarts.
-        manifest.id = createHash('sha256').update(pluginFolder).digest('base64url').slice(0, 21);
+        // The id follows the plugin name, not the folder: it stays the same whichever way the plugin is installed,
+        // so its secrets, readers and BLE endpoints survive a switch between npm and a ZIP or folder install.
+        manifest.id = typeof manifest.name === 'string' ? pluginIdOf(manifest.name) : folderPluginId(pluginFolder);
 
         const failure = PluginBootGuard.pluginQuarantineError(pluginFolder);
         if (failure !== undefined) {
@@ -561,6 +565,7 @@ export class PluginService {
         return manifest;
       })
       .filter((manifest) => manifest !== null);
+    return withUniqueIds(discovered, getImplementationClass().refusedPlugins);
   }
 
   /** The SDK 2.0 contract of a manifest, checked before a plugin is installed, started or migrated. */

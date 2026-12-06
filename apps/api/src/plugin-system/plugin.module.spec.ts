@@ -32,6 +32,7 @@ import { NpmPluginService } from './npm-plugin.service';
 import { PluginAdministrationService } from './plugin-administration.service';
 import { PluginStartupFailureAuditService } from './plugin-startup-failure-audit.service';
 import { PluginUninstallService } from './plugin-uninstall.service';
+import { PluginDataService } from './plugin-data.service';
 import { PluginClassificationService } from './plugin-classification.service';
 import { SettingsModule } from './../settings/settings.module';
 import { LiveTopicsModule } from './../live-updates/live-topics.module';
@@ -207,6 +208,7 @@ describe('PluginModule', () => {
         PluginStartupFailureAuditService,
         PluginAdministrationService,
         PluginUninstallService,
+        PluginDataService,
         PluginClassificationService,
         PluginLiveUpdatesService,
         PluginSystemEventsBridge,

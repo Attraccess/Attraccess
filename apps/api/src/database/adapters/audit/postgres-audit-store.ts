@@ -296,6 +296,8 @@ export class PostgresAuditStore implements AuditStore {
     for (const key of FILTER_COLUMNS) {
       if (filter[key] !== undefined) builder.andWhere(`audit.${key} = :${key}`, { [key]: filter[key] });
     }
+    if (filter.pluginIds !== undefined)
+      builder.andWhere('audit.pluginId = ANY(:pluginIds)', { pluginIds: [...filter.pluginIds] });
     if (filter.eventPrefix !== undefined)
       builder.andWhere('substr(audit.action, 1, :prefixLength) = :prefix', {
         prefixLength: filter.eventPrefix.length,

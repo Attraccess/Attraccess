@@ -108,7 +108,13 @@ describe('automatic plugin updates (integration)', () => {
     const restart = jest.spyOn(pluginService, 'requestRestart');
     restart.mockClear();
     const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
-    const administration = new PluginAdministrationService(pluginService, {} as never, service, audit as never);
+    const administration = new PluginAdministrationService(
+      pluginService,
+      {} as never,
+      service,
+      {} as never,
+      audit as never,
+    );
     const scheduler = new PluginUpdateScheduler(service, administration);
 
     for (const name of [NAME, OTHER]) {
@@ -228,9 +234,15 @@ describe('automatic plugin updates (integration)', () => {
     await publish(NAME, '0.3.0-nightly.4.1');
     const next = new PluginUpdateScheduler(
       service,
-      new PluginAdministrationService(new PluginService(), {} as never, service, {
-        record: jest.fn().mockResolvedValue({ status: 'recorded' }),
-      } as never),
+      new PluginAdministrationService(
+        new PluginService(),
+        {} as never,
+        service,
+        {} as never,
+        {
+          record: jest.fn().mockResolvedValue({ status: 'recorded' }),
+        } as never,
+      ),
     );
     const anHourLater = new Date(inWindow.getTime() + 61 * 60_000);
     jest.setSystemTime(anHourLater);

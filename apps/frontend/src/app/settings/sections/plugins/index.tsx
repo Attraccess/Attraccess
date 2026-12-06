@@ -16,6 +16,7 @@ import { useRemovalNotice } from './installed/useRemovalNotice';
 import { InstallPluginModal } from './marketplace/InstallPluginModal';
 import { MarketplaceBrowser } from './marketplace/MarketplaceBrowser';
 import { useMarketplaceBrowserState } from './marketplace/useMarketplaceBrowserState';
+import { RemovedPluginDataSection } from './removedData/RemovedPluginDataSection';
 import type { FailedPlugin, VersionPlugin } from './types';
 import { usePluginsTranslations } from './usePluginsTranslations';
 import { VersionManagementModal } from './versions/VersionManagementModal';
@@ -63,6 +64,8 @@ export function PluginsSection() {
           onManageVersion={setVersionPlugin}
           onDelete={setPluginToDelete}
         />
+
+        <RemovedPluginDataSection />
 
         <ReaderUiAlerts />
 

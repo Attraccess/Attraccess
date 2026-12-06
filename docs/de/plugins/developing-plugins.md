@@ -211,7 +211,7 @@ Der Marktplatz löst alle erforderlichen direkten und indirekten Abhängigkeiten
 
 Optionale Abhängigkeiten (`required: false`) werden nicht automatisch installiert und blockieren die Aktivierung nicht. Wenn sie installiert sind, muss ihre Version kompatibel sein. Erforderliche Plugins werden vor ihren abhängigen Plugins geladen und migriert. Fehlende, inkompatible, deaktivierte oder fehlgeschlagene Abhängigkeiten halten abhängige Plugins inaktiv. Die Plugin-Einstellungen zeigen die Ursache. Repariere die Abhängigkeit und starte neu.
 
-Updates und Downgrades müssen auch die Anforderungen installierter abhängiger Plugins erfüllen. Beim Entfernen einer erforderlichen Abhängigkeit müssen alle direkt und indirekt abhängigen Plugins ausdrücklich zur gemeinsamen Entfernung bestätigt werden. Automatisch installierte Abhängigkeiten bleiben normale Plugins; sie werden nicht automatisch entfernt, wenn ihr letztes abhängiges Plugin entfernt wird. Paketänderungen werden gemeinsam übernommen; Migrationen und Aktivierung erfolgen beim Neustart gemäß dem bestehenden Lebenszyklus. Beim Entfernen von npm-Plugins bleiben Daten und Geheimnisse erhalten.
+Updates und Downgrades müssen auch die Anforderungen installierter abhängiger Plugins erfüllen. Beim Entfernen einer erforderlichen Abhängigkeit müssen alle direkt und indirekt abhängigen Plugins ausdrücklich zur gemeinsamen Entfernung bestätigt werden. Automatisch installierte Abhängigkeiten bleiben normale Plugins; sie werden nicht automatisch entfernt, wenn ihr letztes abhängiges Plugin entfernt wird. Paketänderungen werden gemeinsam übernommen; Migrationen und Aktivierung erfolgen beim Neustart gemäß dem bestehenden Lebenszyklus. Beim Entfernen eines Plugins bleiben Daten und Geheimnisse erhalten, egal wie es installiert wurde, außer die Administration entscheidet sich, seine Daten zu löschen.
 
 ## Lizenzanforderungen
 
@@ -665,7 +665,7 @@ nicht Berechtigungsschlüsseln.
 
 #### Wenn ein Plugin nicht verfügbar ist
 
-Wird ein Plugin deinstalliert (hochgeladenes ZIP oder npm-Paket), unter Quarantäne gestellt oder schlägt sein Laden
+Wird ein Plugin deinstalliert (egal wie es installiert wurde), unter Quarantäne gestellt oder schlägt sein Laden
 fehl, oder deklariert eine neuere Version einen Schlüssel nicht mehr, werden seine Schlüssel **nicht verfügbar**:
 
 - Sie verschwinden aus dem Berechtigungskatalog, dem Rollen-Editor und der Auswahl für API-Tokens.
@@ -674,8 +674,9 @@ fehl, oder deklariert eine neuere Version einen Schlüssel nicht mehr, werden se
   Oberfläche behält die verborgenen Zuweisungen.
 - Lädt das Plugin wieder, kommen die Schlüssel mit allen Zuweisungen zurück.
 
-Das Deinstallieren eines hochgeladenen Plugins löscht dessen eigene Daten (der Host entfernt seine deklarierten Tabellen), behält
-aber seine Berechtigungszeilen und Zuweisungen. Ein Plugin kann nicht in die RBAC-Tabellen des Kerns
+Das Deinstallieren eines Plugins behält dessen eigene Daten, egal wie es installiert wurde, außer die Administration
+entscheidet sich, sie zu löschen (der Host entfernt dann seine erfassten Tabellen und löscht seine Reader und BLE-Endpunkte). In jedem Fall bleiben seine
+Berechtigungszeilen und Zuweisungen. Ein Plugin kann nicht in die RBAC-Tabellen des Kerns
 (`permission`, `role_permission`, `api_token_permission`) schreiben: Es hat keinen Zugriff auf Kerntabellen, der Host verwaltet sie.
 
 #### Schlüssel verwenden
@@ -1343,6 +1344,24 @@ Ein Plugin, dessen Deklaration die Regeln verletzt (ein TypeORM-Migrationseintra
 das TypeORM importiert, die entfernte Berechtigung `DATABASE_ACCESS`, ein verbotener Tabellenname), wird verweigert, bevor
 etwas davon registriert, migriert oder gestartet wird; es ändern sich keine Daten. Siehe
 [Plugins auf SDK 2.0 umstellen](plugins/migrating-to-2.md#ablehnungen).
+
+#### Deinstallation, Plugin-ID und geschützte Daten
+
+Das Deinstallieren Ihres Plugins behält standardmäßig seine Daten (seine Tabellen, Reader und BLE-Endpunkte), gleich für
+jede Installationsart: Eine erneute Installation, über npm, Marktplatz, ZIP oder den Plugin-Ordner, setzt mit ihnen
+fort. Die Administration kann die Daten beim Deinstallieren oder später löschen; der Host entfernt dann genau die
+Tabellen, die Ihre committeten Migrationen angelegt haben, und löscht Ihre Reader und BLE-Endpunkte. Aufräumcode
+schreiben Sie nicht.
+
+Die ID Ihres Plugins (`manifest.id`, der Schlüssel von `context.secrets`, Ihre Reader und BLE-Endpunkte) wird aus dem
+Plugin-Namen abgeleitet, nicht aus der Installationsart; ein Wechsel der Installationsart hält Geheimnisse lesbar.
+Werte, die mit einer ID aus der Zeit vor dieser Regel verschlüsselt wurden, bleiben lesbar: Das Entschlüsseln probiert
+auch die früheren, aus dem Ordner abgeleiteten IDs des Plugins.
+
+Schadet der Verlust Ihrer Daten über Ihr Plugin hinaus, erklären Sie sie mit `protection: { reason: { en, de } }` in
+`definePluginStorage` als geschützt. Zum Löschen muss dann in der Oberfläche der Plugin-Name eingegeben werden, und die
+API verweigert das Löschen ohne diese Bestätigung; das Deinstallieren mit behaltenen Daten wird nie blockiert. Siehe
+[Geschützte Daten](plugins/plugin-storage.md#geschützte-daten).
 
 ### Host-Daten
 

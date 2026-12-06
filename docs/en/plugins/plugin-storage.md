@@ -135,7 +135,7 @@ Version `1` is the **baseline**: it must describe exactly the layout your first 
 
 All pending versions run in **one** all-or-nothing transaction together with their history records: if version 3
 fails, version 2 of the same run is rolled back too, and the next start tries both again. There are no `down` steps:
-the host removes your tables itself on uninstall.
+when an administrator deletes your plugin's data (on uninstall or later), the host drops your tables itself.
 
 ### Adoption of 1.x installations
 
@@ -187,6 +187,32 @@ declared, so a 2.0 build can neither read, adopt nor drop it. Contact the Attrac
 such a plugin. When a 1.x table can be adopted but you want to leave its layout behind, adopt it in version 1, then in
 version 2 create a new table (with a derived name), copy the rows over in the data step and drop the adopted table
 with `step.dropTable`.
+
+### Protected data
+
+If losing your data does harm beyond your plugin (Matter keeps its fabric here: without it every device needs a factory
+reset), declare it protected. The reason is shown to the administrator in English and German:
+
+```ts
+export const storage = definePluginStorage({
+  tables,
+  migrations,
+  protection: {
+    reason: {
+      en: 'These tables hold the fabric. Deleting them means every device must be factory reset.',
+      de: 'Diese Tabellen enthalten die Fabric. Werden sie gelöscht, muss jedes Gerät zurückgesetzt werden.',
+    },
+  },
+});
+```
+
+Uninstalling keeps a plugin's data unless the administrator chooses to delete it. When protected data would be deleted
+(on uninstall or under **Data of removed plugins**), the core UI shows your reason and the administrator must type the
+plugin name before the delete is enabled; the API refuses the delete without that confirmation. The host records the
+declaration with your tables, so it still applies after your plugin is uninstalled. Protection never blocks
+uninstalling with the data kept. Each reason needs an English (`en`) and a German (`de`) text, each non-empty, on a single line and of at most 500
+characters; a malformed declaration is
+refused like any other storage declaration error.
 
 ### Register it
 
@@ -330,13 +356,14 @@ a write or a `transaction` that does not use that scope is rejected. See
 
 ## 4. Lifecycle
 
-| Event                              | What the host does                                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Install, upgrade, boot             | Validates the declaration, then applies all pending migrations in one transaction before plugin code starts. Applied versions are skipped.        |
-| Existing 1.x installation          | Adopts the baseline when every `adoption.legacyMigrations` entry is applied; refuses a partial history without changing anything.                 |
-| Replacement (upgrade or downgrade) | Blocked when the stored schema state is newer than the bundle's migrations, since going back would discard data. Nothing changes.                 |
-| Uninstall                          | Drops the tables of the versions the plugin committed and its schema-state record. The files are removed even if that fails; the error is logged. |
-| Backup and restore                 | Plugin tables travel with the database backup, together with the plugin's schema state. A restore brings both back as one consistent unit.        |
+| Event                                | What the host does                                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install, upgrade, boot               | Validates the declaration, then applies all pending migrations in one transaction before plugin code starts. Applied versions are skipped.                                                                                                                 |
+| Existing 1.x installation            | Adopts the baseline when every `adoption.legacyMigrations` entry is applied; refuses a partial history without changing anything.                                                                                                                          |
+| Replacement (upgrade or downgrade)   | Blocked when the stored schema state is newer than the bundle's migrations, since going back would discard data. Nothing changes.                                                                                                                          |
+| Uninstall                            | Keeps the tables, whichever way the plugin was installed: a reinstall, by any method, continues with them. Only the plugin's files are removed.                                                                                                            |
+| Data deleted (on uninstall or later) | Drops exactly the tables its committed versions created (from the host's own record, so no bundle is needed), its schema state and legacy migrations table. Never another plugin's tables. A failure is logged and reported; the files are removed anyway. |
+| Backup and restore                   | Plugin tables travel with the database backup, together with the plugin's schema state. A restore brings both back as one consistent unit.                                                                                                                 |
 
 If a migration fails, the whole run is rolled back (no table, no history row of that run stays), the plugin is flagged
 as failed and a fixed version continues from the last committed state. A failing plugin never blocks host boot or other plugins.

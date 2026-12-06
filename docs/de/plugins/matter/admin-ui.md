@@ -136,7 +136,7 @@ per Klick, Tippen oder Enter bzw. Leertaste und ist nach seiner Frage benannt (e
 ## Infrastruktur
 
 Der Verbindungsstatus (Zustand, Versionen von Sidecar, matter.js und Wire-Protokoll, Kompatibilität, Fähigkeiten), die
-**Verbindungseinstellungen** und die **Fabric**. Die Fabric-Karte legt die Fabric an und zeigt Fabric-ID, Fingerabdruck des Root-Zertifikats und Speicherzustand. Sie warnt auch, dass das Deinstallieren des Plugins die Fabric löscht; ob die Daten wirklich gelöscht werden, hängt davon ab, wie das Plugin installiert wurde (siehe [Deaktivieren, Aktualisieren und Deinstallieren](plugins/matter/data-model.md#deaktivieren-aktualisieren-und-deinstallieren)). Solange der Sidecar nicht verbunden ist, sind die Versionen als **zuletzt bekannt**
+**Verbindungseinstellungen** und die **Fabric**. Die Fabric-Karte legt die Fabric an und zeigt Fabric-ID, Fingerabdruck des Root-Zertifikats und Speicherzustand. Sie warnt auch, dass das Löschen der Plugin-Daten die Fabric löscht: Das Deinstallieren behält die Daten, außer Sie entscheiden sich, sie ebenfalls zu löschen (siehe [Deaktivieren, Aktualisieren und Deinstallieren](plugins/matter/data-model.md#deaktivieren-aktualisieren-und-deinstallieren)). Solange der Sidecar nicht verbunden ist, sind die Versionen als **zuletzt bekannt**
 markiert. Das Einstellungsformular prüft URL (`http` oder `https`), Token (32 bis 512 druckbare Zeichen) und
 CA-Zertifikat (PEM) schon beim Tippen. Speichert ein anderer Administrator andere Einstellungen, während Sie bearbeiten,
 sagt das Formular das, behält Ihre Eingaben und bittet Sie, vor dem Speichern neu zu laden. **CA-Zertifikat löschen**

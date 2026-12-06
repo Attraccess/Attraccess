@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { PendingNpmPluginAudit } from './audit-state';
 import { PluginDependency } from '../runtime/dependencies';
+import { npmPluginDirectory } from '../runtime/plugin-identity';
 import { PluginService } from '../plugin.service';
 import { NpmPluginPackage } from './contract-validation';
 import * as tar from 'tar';
@@ -78,7 +79,7 @@ export type ResolvedPlugin = PluginInstallPlan['plugins'][number];
 export type PreparedPlugin = { installed: InstalledNpmPlugin; source: string; staging: string };
 
 export function pluginDirectory(name: string): string {
-  return `npm-${Buffer.from(name).toString('base64url')}`;
+  return npmPluginDirectory(name);
 }
 
 export function backupDirectoryName(installPath: string): string {

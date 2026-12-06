@@ -127,7 +127,7 @@ Enter or Space, and is named by its question (for example "What is a fabric?"). 
 ## Infrastructure
 
 The connection status (state, sidecar, matter.js and wire versions, compatibility, capabilities), the **connection
-settings** and the **fabric**. The fabric card creates the fabric and shows the fabric ID, the root certificate fingerprint and the storage state. It also warns that uninstalling the plugin deletes the fabric; whether the data is really deleted depends on how the plugin was installed (see [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall)). While the sidecar is not connected, the versions are marked **last known**. The settings form
+settings** and the **fabric**. The fabric card creates the fabric and shows the fabric ID, the root certificate fingerprint and the storage state. It also warns that deleting the plugin's data deletes the fabric: uninstalling keeps the data unless you choose to delete it too (see [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall)). While the sidecar is not connected, the versions are marked **last known**. The settings form
 checks the URL (`http` or `https`), the token (32 to 512 printable characters) and the CA certificate (PEM) while you
 type. If another administrator saves different settings while you edit, the form tells you, keeps your edits and asks
 you to reload before you can save. **Clear CA certificate** can be undone until you save. The token is never shown again

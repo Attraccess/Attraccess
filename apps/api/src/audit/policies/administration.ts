@@ -302,6 +302,19 @@ rules['plugin.zip_deleted'] = {
   subject: 'plugin-package',
   fields: { pluginId: identifier, pluginName: text, pluginVersion: text, restartRequested: flag },
 };
+// The data of a plugin deleted on uninstall or later, from the data of removed plugins (ATT-1529). Counts only.
+rules['plugin.data_deleted'] = {
+  subject: 'plugin-package',
+  fields: {
+    pluginId: identifier,
+    pluginName: text,
+    tables: count,
+    readers: count,
+    bleEndpoints: count,
+    protected: flag,
+    source: enumeration('uninstall', 'removed-plugin'),
+  },
+};
 rules['plugin.retry_requested'] = {
   subject: 'plugin-package',
   fields: { pluginId: identifier, pluginName: text, pluginVersion: text, restartRequested: flag },
@@ -336,6 +349,7 @@ export type AdministrationAuditAction =
       | 'package_policy_updated'
       | 'zip_uploaded'
       | 'zip_deleted'
+      | 'data_deleted'
       | 'retry_requested'
       | 'startup_failed'
       | 'restart_requested'}`;

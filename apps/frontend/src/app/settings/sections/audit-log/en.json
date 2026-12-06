@@ -225,6 +225,7 @@
     "plugin.update_policy_updated": "Plugin update policy changed",
     "plugin.package_policy_updated": "Plugin package policy changed",
     "plugin.zip_uploaded": "Plugin archive uploaded",
+    "plugin.data_deleted": "Plugin data deleted",
     "plugin.zip_deleted": "Plugin archive deleted",
     "plugin.retry_requested": "Plugin retry requested",
     "plugin.startup_failed": "Plugin startup failed",
@@ -391,6 +392,10 @@
     "pluginName": "Plugin name",
     "pluginVersion": "Plugin version",
     "pluginId": "Integration ID",
+    "tables": "Tables",
+    "readers": "Readers",
+    "bleEndpoints": "BLE endpoints",
+    "protected": "Protected data",
     "configured": "Configured",
     "locale": "Language",
     "translationCount": "Translation count",
@@ -486,6 +491,10 @@
     "failedChecks": "Failed checks"
   },
   "fieldValues": {
+    "source": {
+      "uninstall": "Plugin removal",
+      "removed-plugin": "Data of removed plugins"
+    },
     "licenseKeyKind": {
       "nonProfit": "Community / non-profit",
       "commercial": "Commercial"

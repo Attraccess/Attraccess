@@ -1,6 +1,9 @@
-import { Button, LabeledSwitch, StandardModal } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, Button, LabeledSwitch, StandardModal, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import {
+  type PluginDataSummaryDto,
+  type PluginRemovalResultDto,
   useDeletePlugin,
+  useGetPluginData,
   useGetPlugins,
   usePluginControllerRemovalPlan,
   usePluginControllerRemovePackageGraph,
@@ -18,6 +21,8 @@ import {
 import { useState } from 'react';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { reloadPage } from '../../../../../utils/reloadPage';
+import { RemovalDataChoice } from '../pluginData/RemovalDataChoice';
+import { isProtectedDataConfirmed } from '../pluginData/isProtectedDataConfirmed';
 import { dependencyError } from '../dependencies/dependencyError';
 import { usePluginsTranslations } from '../usePluginsTranslations';
 import { rememberPluginRemoval } from './removalNotice';
@@ -29,6 +34,11 @@ interface Props {
   onClose: () => void;
 }
 
+/**
+ * Removes a plugin, whichever way it was installed. Its data is kept by default; the administrator may delete it
+ * permanently with the same switch for every install type (and for every plugin an npm removal takes with it).
+ * Protected data needs the plugin name typed before Remove is enabled.
+ */
 export function RemovePluginModal({ pluginId, onClose }: Props) {
   const { t } = usePluginsTranslations();
   const toast = useToastMessage();
@@ -36,22 +46,28 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
   const { installedByDirectory } = useInstalledNpmPlugins();
   const [approvedRemovalPlan, setApprovedRemovalPlan] = useState<string | null>(null);
   const [removeFailure, setRemoveFailure] = useState<string | null>(null);
+  const [deleteDataChosen, setDeleteData] = useState(false);
+  const [confirmations, setConfirmations] = useState<Record<string, string>>({});
 
   const dismiss = () => {
     setApprovedRemovalPlan(null);
     setRemoveFailure(null);
+    setDeleteData(false);
+    setConfirmations({});
     onClose();
   };
 
+  // The server drops the plugin's bundle from the served asset set, so the running frontend is holding modules that
+  // no longer exist: one page reload (not a server restart) gets back to a consistent app, and the restart banner and
+  // the toasts (see rememberPluginRemoval) show after it.
+  const removed = (result: PluginRemovalResultDto | undefined) => {
+    dismiss();
+    rememberPluginRemoval(result?.dataDeletionIncomplete ?? []);
+    reloadPage();
+  };
+
   const { mutate: deletePlugin, isPending: isDeleting } = useDeletePlugin(undefined, {
-    onSuccess: () => {
-      // The server drops the plugin's bundle from the served asset set, so the running frontend is
-      // holding modules that no longer exist: one page reload (not a server restart) gets back to a
-      // consistent app, and the restart banner and the success toast (see rememberPluginRemoval) show after it.
-      dismiss();
-      rememberPluginRemoval();
-      reloadPage();
-    },
+    onSuccess: (result) => removed(result as PluginRemovalResultDto | undefined),
     onError: () => {
       toast.error({ title: t('error.delete.title'), description: t('error.delete.description') });
     },
@@ -59,41 +75,75 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
   const { mutateAsync: removePackageGraph, isPending: isRemovingGraph } = usePluginControllerRemovePackageGraph();
 
   const deletingPlugin = plugins?.find((plugin) => plugin.id === pluginId);
-  const deletingNpm = Boolean(deletingPlugin && installedByDirectory.has(deletingPlugin.pluginDirectory));
-  // What happens to the data depends on the path: npm keeps it, a refused plugin's tables stay (its code never
-  // runs), and deleting an uploaded plugin drops its tables.
-  const removalMessage = deletingNpm
-    ? 'deleteConfirmation.messageRegistry'
-    : deletingPlugin?.refused
-      ? 'deleteConfirmation.messageRefused'
-      : 'deleteConfirmation.messageUploaded';
+  const npmPackage = deletingPlugin ? installedByDirectory.get(deletingPlugin.pluginDirectory) : undefined;
+  const deletingNpm = Boolean(npmPackage);
+  // npm removals go by package name, which may differ from the plugin name (@attraccess/plugin-matter: matter).
+  const packageName = npmPackage?.name ?? deletingPlugin?.name ?? '';
   const {
     data: removalPlan,
     error: removalPlanError,
     isFetching: isResolvingRemoval,
-  } = usePluginControllerRemovalPlan({ path: { packageName: deletingPlugin?.name ?? '' } }, undefined, {
+  } = usePluginControllerRemovalPlan({ path: { packageName } }, undefined, {
     enabled: deletingNpm,
     staleTime: 0,
     retry: false,
   });
-  const dependantsToRemove = removalPlan?.filter((plugin) => plugin.name !== deletingPlugin?.name) ?? [];
+  const {
+    data: uploadedData,
+    error: uploadedDataError,
+    isFetching: isResolvingData,
+  } = useGetPluginData({ path: { pluginId: pluginId ?? '' } }, undefined, {
+    enabled: Boolean(deletingPlugin) && !deletingNpm,
+    staleTime: 0,
+    retry: false,
+  });
+  const dependantsToRemove = removalPlan?.filter((plugin) => plugin.name !== packageName) ?? [];
   const removalApprovalToken = JSON.stringify(removalPlan?.map(({ name, version }) => ({ name, version })));
   const removeDependantsApproved = Boolean(removalApprovalToken && approvedRemovalPlan === removalApprovalToken);
 
+  // The data of every plugin this removal takes: the closure of an npm removal, or the one plugin.
+  const removedData: PluginDataSummaryDto[] = deletingNpm
+    ? (removalPlan ?? []).flatMap((plugin) => (plugin.data ? [plugin.data] : []))
+    : uploadedData
+      ? [uploadedData]
+      : [];
+  const withData = removedData.filter((data) => data.hasData);
+  // Without a record of a plugin's tables its data cannot be deleted, so the one switch is off for every plugin.
+  const unknownStorage = removedData.filter((data) => data.storageUnknown);
+  const showDataChoice = withData.length > 0 || unknownStorage.length > 0;
+  // The choice counts only while the switch is offered and enabled: a refetch may hide or disable it after it was set.
+  const deleteData = deleteDataChosen && withData.length > 0 && unknownStorage.length === 0;
+  const together = removedData.length > 1;
+  const protectedData = deleteData ? withData.filter((data) => data.protected) : [];
+  const confirmed = isProtectedDataConfirmed(protectedData, confirmations);
+  const npmRemovalBlocked =
+    isResolvingRemoval ||
+    !removalPlan ||
+    Boolean(removalPlanError) ||
+    (dependantsToRemove.length > 0 && !removeDependantsApproved);
+  const removeDisabled = !confirmed || (deletingNpm ? npmRemovalBlocked : isResolvingData);
+
   const deleteConfirmedPlugin = async () => {
-    if (!pluginId) return;
+    if (!pluginId || !deletingPlugin) return;
+    const confirmationsSent = protectedData.flatMap((data) => (data.pluginName ? [data.pluginName] : []));
     if (!deletingNpm) {
-      deletePlugin({ path: { pluginId } });
+      deletePlugin({
+        path: { pluginId },
+        ...(deleteData
+          ? { query: { deleteData: true, ...(confirmationsSent[0] ? { confirmation: confirmationsSent[0] } : {}) } }
+          : {}),
+      });
       return;
     }
     try {
-      await removePackageGraph({
-        path: { packageName: deletingPlugin.name },
-        body: { approvedDependants: dependantsToRemove.map(({ name }) => name) },
+      const result = await removePackageGraph({
+        path: { packageName },
+        body: {
+          approvedDependants: dependantsToRemove.map(({ name }) => name),
+          ...(deleteData ? { deleteData: true, confirmations: confirmationsSent } : {}),
+        },
       });
-      dismiss();
-      rememberPluginRemoval();
-      reloadPage();
+      removed(result as PluginRemovalResultDto | undefined);
     } catch (error) {
       setRemoveFailure(dependencyError(error));
     }
@@ -111,13 +161,33 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
           <ModalHeader>
             <ModalHeading>{t('deleteConfirmation.title')}</ModalHeading>
           </ModalHeader>
-          <ModalBody>
+          <ModalBody className="flex flex-col gap-3">
             <p data-cy="plugins-list-delete-confirmation-message">
-              {t(removalMessage, { pluginName: deletingPlugin?.name ?? '' })}
+              {/* A refused plugin's code never ran, so there is nothing that runs on until the restart. */}
+              {t(deletingPlugin?.refused ? 'deleteConfirmation.messageRefused' : 'deleteConfirmation.message', {
+                pluginName: deletingPlugin?.name ?? '',
+              })}
+              {showDataChoice && !deleteData ? (
+                <> {t(together ? 'deleteConfirmation.dataKeptTogether' : 'deleteConfirmation.dataKept')}</>
+              ) : null}
             </p>
             {deletingNpm && isResolvingRemoval ? <p role="status">{t('dependencies.loading')}</p> : null}
+            {!deletingNpm && isResolvingData ? <p role="status">{t('deleteConfirmation.loadingData')}</p> : null}
+            {!deletingNpm && uploadedDataError ? (
+              // Removing stays possible: without the switch the data is kept, as for every removal.
+              <StatusAlert
+                status="danger"
+                title={t('deleteConfirmation.dataLoadError')}
+                data-cy="plugins-list-delete-data-load-error"
+              >
+                {[dependencyError(uploadedDataError), t('deleteConfirmation.dataLoadErrorDescription')]
+                  .filter(Boolean)
+                  .join(' ')}
+              </StatusAlert>
+            ) : null}
             {dependantsToRemove.length ? (
               <Alert status="warning">
+                <AlertStatusIcon status="warning" />
                 <AlertContent>
                   <AlertTitle>{t('dependencies.requiredBy')}</AlertTitle>
                   <AlertDescription>{t('dependencies.removalDescription')}</AlertDescription>
@@ -137,6 +207,18 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
                 </AlertContent>
               </Alert>
             ) : null}
+            <RemovalDataChoice
+              withData={withData}
+              unknownStorage={unknownStorage}
+              together={together}
+              deleteData={deleteData}
+              onDeleteDataChange={setDeleteData}
+              protectedData={protectedData}
+              confirmations={confirmations}
+              onConfirmationChange={(pluginName, value) =>
+                setConfirmations((current) => ({ ...current, [pluginName]: value }))
+              }
+            />
             {removalPlanError || removeFailure ? (
               <p role="alert" className="text-danger">
                 {removeFailure ?? dependencyError(removalPlanError)}
@@ -156,13 +238,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
               variant="danger"
               onPress={() => void deleteConfirmedPlugin()}
               isPending={isDeleting || isRemovingGraph}
-              isDisabled={
-                deletingNpm &&
-                (isResolvingRemoval ||
-                  !removalPlan ||
-                  Boolean(removalPlanError) ||
-                  (dependantsToRemove.length > 0 && !removeDependantsApproved))
-              }
+              isDisabled={removeDisabled}
               data-cy="plugins-list-delete-confirmation-delete-button"
             >
               {t('deleteConfirmation.delete')}

@@ -28,6 +28,7 @@ import { pluginRemovalClosure } from '../runtime/dependencies';
 
 import { PluginService } from '../plugin.service';
 import { markPluginRestartRequired } from '../runtime/restart-required';
+import { markPluginUninstalled } from '../runtime/removed-plugins';
 
 import { parseNpmPluginPackage } from './contract-validation';
 
@@ -101,8 +102,10 @@ export class NpmPackageCatalog {
           this.logger.error('Failed to remove uninstalled package files', error);
         }
       }
-      // Keep plugin data and secrets, as in the existing npm removal lifecycle.
+      // Only the files go: the plugin's data stays unless the administrator deletes it, which PluginDataService does
+      // after this file transaction committed, from the host's data record (as for every install type).
       markPluginRestartRequired();
+      for (const installed of removing) markPluginUninstalled(installed.name);
     });
   }
 

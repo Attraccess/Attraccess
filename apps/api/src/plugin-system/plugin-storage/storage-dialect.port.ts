@@ -4,6 +4,7 @@ import type {
   CompiledPluginStorage,
   CompiledTable,
   PluginStorageOwner,
+  PluginStorageProtectionRecord,
   ResolvedStep,
 } from './storage-model';
 
@@ -101,6 +102,17 @@ export interface PluginStorageMigrationSession extends PluginStorageMigrationRea
    * unless `keepLegacyHistory` (it then still describes 1.x tables that stay).
    */
   dropAll(tables: readonly string[], options: { readonly keepLegacyHistory: boolean }): Promise<void>;
+  /**
+   * Writes the host's record of the plugin's data (see PluginDataStore): the tables its committed versions created
+   * (added to those recorded before) and its protection. Does nothing on a database without the record table.
+   */
+  recordData(entry: PluginDataRecordEntry): Promise<void>;
+}
+
+/** What a migration records about a plugin's data. */
+export interface PluginDataRecordEntry {
+  readonly tables: readonly string[];
+  readonly protection: PluginStorageProtectionRecord | null;
 }
 
 export interface PluginStorageMigrationDriver {

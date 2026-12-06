@@ -68,12 +68,19 @@ import {
 import {
   AddPluginRegistryDto,
   RemoveInstalledPluginDto,
+  PluginRemovalQueryDto,
   InstallPluginDto,
   UpdateInstalledPluginPolicyDto,
   ReplaceInstalledPluginDto,
 } from './dto/npm-plugin-request.dto';
 import { PluginDependencyPlanDto, PluginRemovalItemDto } from './dto/plugin-dependency-plan.dto';
 import { PluginRegistryDto } from './dto/plugin-registry.dto';
+import {
+  DeleteRemovedPluginDataDto,
+  PluginDataSummaryDto,
+  PluginRemovalResultDto,
+  toPluginDataSummaryDto,
+} from './dto/plugin-data.dto';
 import { MarketplacePluginDto, MarketplaceSearchResponseDto } from './dto/marketplace-plugin.dto';
 import { InstalledNpmPluginDto, InstalledPluginVersionDto } from './dto/installed-npm-plugin.dto';
 
@@ -165,24 +172,27 @@ export class PluginController {
   @Get('installed/:packageName/removal-plan')
   @ApiResponse({ status: 200, type: [PluginRemovalItemDto] })
   @Auth('system.plugins.manage')
-  removalPlan(@Param('packageName') packageName: string) {
-    return this.npmPluginService.removalPlan(packageName);
+  async removalPlan(@Param('packageName') packageName: string) {
+    const plan = await this.pluginAdministration.removalPlan(packageName);
+    return plan.map(({ data, ...installed }) => ({ ...installed, data: data && toPluginDataSummaryDto(data) }));
   }
 
   @Post('installed/:packageName/remove')
   @Auth('system.plugins.manage')
+  @ApiResponse({ status: 201, type: PluginRemovalResultDto })
   @NotAnMcpTool('Host lifecycle: removes executable plugin code')
   async removePackageGraph(
     @Param('packageName') packageName: string,
     @Body() body: RemoveInstalledPluginDto,
     @Req() req: AuthenticatedRequest,
-  ) {
-    await this.pluginAdministration.removePackageGraph(
+  ): Promise<PluginRemovalResultDto> {
+    const result = await this.pluginAdministration.removePackageGraph(
       packageName,
       body.approvedDependants ?? [],
       auditActorOf(req.user),
+      { deleteData: body.deleteData === true, confirmations: body.confirmations ?? [] },
     );
-    return { ok: true };
+    return { ok: true, ...result };
   }
 
   @Post('npm/:packageName/versions/:version')
@@ -220,9 +230,17 @@ export class PluginController {
   @Delete('installed/:packageName')
   @Auth('system.plugins.manage')
   @NotAnMcpTool('Host lifecycle: removes executable plugin code')
-  async removeInstalledPackage(@Param('packageName') packageName: string, @Req() req: AuthenticatedRequest) {
-    await this.pluginAdministration.removeInstalled(packageName, auditActorOf(req.user));
-    return { ok: true };
+  @ApiResponse({ status: 200, type: PluginRemovalResultDto })
+  async removeInstalledPackage(
+    @Param('packageName') packageName: string,
+    @Req() req: AuthenticatedRequest,
+    @Query() query: PluginRemovalQueryDto = {},
+  ): Promise<PluginRemovalResultDto> {
+    const result = await this.pluginAdministration.removeInstalled(packageName, auditActorOf(req.user), {
+      deleteData: query.deleteData === true,
+      confirmations: query.confirmation === undefined ? [] : [query.confirmation],
+    });
+    return { ok: true, ...result };
   }
 
   @Get('installed')
@@ -361,6 +379,46 @@ export class PluginController {
     return { ok: true };
   }
 
+  @Get('removed-data')
+  @Auth('system.plugins.manage')
+  @ApiOperation({
+    summary: 'List the data of plugins that are no longer installed',
+    operationId: 'getRemovedPluginData',
+  })
+  @ApiResponse({ status: 200, type: [PluginDataSummaryDto] })
+  async listRemovedPluginData(): Promise<PluginDataSummaryDto[]> {
+    return (await this.pluginAdministration.listRemovedPluginData()).map(toPluginDataSummaryDto);
+  }
+
+  @Post('removed-data/:pluginId/delete')
+  @Auth('system.plugins.manage')
+  @NotAnMcpTool('Host lifecycle: permanently deletes plugin data')
+  @ApiOperation({
+    summary: 'Permanently delete the data of a plugin that is no longer installed',
+    operationId: 'deleteRemovedPluginData',
+  })
+  @ApiResponse({ status: 201, type: PluginRemovalResultDto })
+  async deleteRemovedPluginData(
+    @Param('pluginId') pluginId: string,
+    @Body() body: DeleteRemovedPluginDataDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<PluginRemovalResultDto> {
+    const result = await this.pluginAdministration.deleteRemovedPluginData(
+      pluginId,
+      body.confirmation,
+      auditActorOf(req.user),
+    );
+    return { ok: true, ...result };
+  }
+
+  @Get(':pluginId/data')
+  @Auth('system.plugins.manage')
+  @ApiOperation({ summary: 'Get the data a plugin keeps when it is removed', operationId: 'getPluginData' })
+  @ApiResponse({ status: 200, type: PluginDataSummaryDto })
+  async getPluginData(@Param('pluginId') pluginId: string): Promise<PluginDataSummaryDto> {
+    return toPluginDataSummaryDto(await this.pluginAdministration.pluginDataOf(pluginId));
+  }
+
   @Post(':pluginId/retry')
   @Auth('system.plugins.manage')
   @ApiOperation({ summary: 'Retry a failed plugin on restart', operationId: 'retryPlugin' })
@@ -451,10 +509,19 @@ export class PluginController {
   @ApiResponse({
     status: 200,
     description: 'The plugin has been deleted',
+    type: PluginRemovalResultDto,
   })
   @Auth('system.plugins.manage')
   @NotAnMcpTool('Host lifecycle: removes executable plugin code')
-  async deletePlugin(@Param('pluginId') pluginId: string, @Req() req: AuthenticatedRequest) {
-    await this.pluginAdministration.deletePlugin(pluginId, auditActorOf(req.user));
+  async deletePlugin(
+    @Param('pluginId') pluginId: string,
+    @Req() req: AuthenticatedRequest,
+    @Query() query: PluginRemovalQueryDto = {},
+  ): Promise<PluginRemovalResultDto> {
+    const result = await this.pluginAdministration.deletePlugin(pluginId, auditActorOf(req.user), {
+      deleteData: query.deleteData === true,
+      confirmation: query.confirmation,
+    });
+    return { ok: true, ...result };
   }
 }
