@@ -6,7 +6,7 @@ import { concatMap, filter, finalize } from 'rxjs/operators';
 import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import { FlowLogRecordingDto, ResourceFlowLogsResponseDto } from './dto/index';
 import { FlowLogRecorderService } from './logs/flow-log-recorder.service';
-import { flowNamesOf, parseFlowIdFilter, shapeLogEvent, withFlowName } from './logs/flow-log-query';
+import { flowNamesOf, liveFlowNames, parseFlowIdFilter, shapeLogEvent, withFlowName } from './logs/flow-log-query';
 import { GlobalFlowExistsGuard } from './global-flow-exists.guard';
 import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
 
@@ -44,19 +44,18 @@ export class GlobalFlowLogsController {
   }
 
   private async stream(flowIds: number[] | undefined): Promise<Observable<{ data: unknown }>> {
-    let names = await flowNamesOf(this.flows, GLOBAL_FLOWS, flowIds);
+    const namesFor = liveFlowNames(
+      () => flowNamesOf(this.flows, GLOBAL_FLOWS, undefined),
+      await flowNamesOf(this.flows, GLOBAL_FLOWS, flowIds),
+    );
     const subject = this.flowLogs.subjectFor(GLOBAL);
     setTimeout(() => subject.next({ data: { keepalive: true } }), 100);
     return this.sse.wrap(
       'resource_flows',
       subject.asObservable().pipe(
-        concatMap(async (event) => {
-          // A flow created or renamed since the stream opened: read the names again.
-          if (!('keepalive' in event.data) && !names.has(event.data.flowId)) {
-            names = await flowNamesOf(this.flows, GLOBAL_FLOWS, undefined).catch(() => names);
-          }
-          return shapeLogEvent(event, flowIds, names);
-        }),
+        concatMap(async (event) =>
+          shapeLogEvent(event, flowIds, 'keepalive' in event.data ? new Map() : await namesFor(event.data.flowId)),
+        ),
         filter((event): event is NonNullable<typeof event> => event !== null),
         finalize(() => this.flowLogs.releaseSubject(GLOBAL)),
       ),

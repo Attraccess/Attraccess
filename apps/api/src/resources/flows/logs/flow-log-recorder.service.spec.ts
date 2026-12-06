@@ -172,4 +172,28 @@ describe('FlowLogRecorderService', () => {
 
     expect(received).toHaveLength(1);
   });
+
+  it('keeps the entries of a quiet flow when a busy flow of the same owner fills its buffer', () => {
+    service.keepAlive(OWNER);
+    service.record(entry(7, 1));
+    for (let i = 0; i < 2500; i++) service.record(entry(7, 2));
+
+    expect(service.getLogs(OWNER, [1]).logs).toHaveLength(1);
+    // A flow keeps its newest 2000 entries.
+    expect(service.getLogs(OWNER, [2]).logs).toHaveLength(2000);
+    const all = service.getLogs(OWNER).logs;
+    expect(all).toHaveLength(2001);
+    expect(all.map((log) => log.id)).toEqual([...all.map((log) => log.id)].sort((a, b) => a - b));
+  });
+
+  it('caps a recording over all its flows by dropping the oldest entries of the busiest flow', () => {
+    service.keepAlive(OWNER);
+    service.record(entry(7, 1));
+    for (let flowId = 2; flowId <= 7; flowId++) {
+      for (let i = 0; i < 2000; i++) service.record(entry(7, flowId));
+    }
+
+    expect(service.getLogs(OWNER).logs).toHaveLength(10_000);
+    expect(service.getLogs(OWNER, [1]).logs).toHaveLength(1);
+  });
 });

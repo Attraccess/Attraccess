@@ -8,7 +8,7 @@ import { LiveTopicProvider } from '../live-updates/live-topic-provider';
 import { LiveTopicsService } from '../live-updates/live-topics.service';
 import { ResourceEventsService } from './sse/resource-events.service';
 import { FlowLogRecorderService } from './flows/logs/flow-log-recorder.service';
-import { withFlowName } from './flows/logs/flow-log-query';
+import { liveFlowNames, withFlowName } from './flows/logs/flow-log-query';
 import { ResourceFlowsService } from './flows/resource-flows.service';
 import { ResourceActivityVisibilityService } from './usage/authorization/resource-activity-visibility.service';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
@@ -74,13 +74,11 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
     }
     if (subscription.topic === 'flow-logs') {
       const owner = { resourceId: subscription.resourceId };
-      let names = new Map<number, string>();
+      const namesFor = liveFlowNames(() => this.flows.flowNames(subscription.resourceId));
       return defer(() => this.flowLogs.subjectFor(owner).asObservable()).pipe(
         concatMap(async (event) => {
           if ('keepalive' in event.data) return event;
-          // A flow created or renamed since the subscription opened: read the names again.
-          if (!names.has(event.data.flowId)) names = await this.flows.flowNames(subscription.resourceId);
-          return { data: withFlowName(event.data, names) };
+          return { data: withFlowName(event.data, await namesFor(event.data.flowId)) };
         }),
         finalize(() => this.flowLogs.releaseSubject(owner)),
       );

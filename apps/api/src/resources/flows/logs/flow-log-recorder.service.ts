@@ -12,8 +12,12 @@ export type RecordedFlowLog = Omit<ResourceFlowLog, 'flowName'>;
 
 export type ResourceFlowLogEvent = { data: RecordedFlowLog | { keepalive: true } };
 
-/** Newest entries win once the buffer is full. */
-const MAX_ENTRIES_PER_RECORDING = 2000;
+/**
+ * Newest entries win once a buffer is full. Each flow has its own buffer, so one busy flow (an MQTT one, say) cannot
+ * push the entries of the flow being edited out; the recording as a whole is capped too.
+ */
+const MAX_ENTRIES_PER_FLOW = 2000;
+const MAX_ENTRIES_PER_RECORDING = 10_000;
 const MAX_PAYLOAD_CHARS = 8000;
 const SWEEP_INTERVAL_MS = 10_000;
 
@@ -41,7 +45,9 @@ export interface FlowLogInput {
 interface Recording {
   startedAt: Date;
   expiresAt: Date;
-  logs: RecordedFlowLog[];
+  /** Oldest first, per flow. */
+  logs: Map<number, RecordedFlowLog[]>;
+  size: number;
 }
 
 /**
@@ -93,7 +99,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     const recording = this.activeRecording(key);
 
     if (!recording) {
-      this.recordings.set(key, { startedAt: new Date(now), expiresAt: windowEnd, logs: [] });
+      this.recordings.set(key, { startedAt: new Date(now), expiresAt: windowEnd, logs: new Map(), size: 0 });
       this.logger.log(`Recording flow logs for ${key} until ${windowEnd.toISOString()}`);
     } else if (windowEnd.getTime() > recording.expiresAt.getTime()) {
       recording.expiresAt = windowEnd;
@@ -123,7 +129,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
         startedAt: recording?.startedAt ?? null,
         expiresAt: recording?.expiresAt ?? null,
       },
-      logs: (recording?.logs ?? []).filter((log) => !flowIds || flowIds.includes(log.flowId)),
+      logs: recording ? this.collect(recording, flowIds) : [],
     };
   }
 
@@ -150,10 +156,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
       createdAt: new Date(),
     };
 
-    recording.logs.push(log);
-    if (recording.logs.length > MAX_ENTRIES_PER_RECORDING) {
-      recording.logs.shift();
-    }
+    this.append(recording, log);
 
     this.subjects.get(key)?.next({ data: log });
   }
@@ -174,6 +177,37 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     if (subject && !subject.observed) {
       this.subjects.delete(key);
     }
+  }
+
+  private append(recording: Recording, log: RecordedFlowLog): void {
+    let buffer = recording.logs.get(log.flowId);
+    if (!buffer) {
+      buffer = [];
+      recording.logs.set(log.flowId, buffer);
+    }
+    buffer.push(log);
+    recording.size++;
+    if (buffer.length > MAX_ENTRIES_PER_FLOW) {
+      buffer.shift();
+      recording.size--;
+    }
+    if (recording.size > MAX_ENTRIES_PER_RECORDING) {
+      // The busiest flow gives up its oldest entry.
+      let largest = buffer;
+      recording.logs.forEach((candidate) => {
+        if (candidate.length > largest.length) largest = candidate;
+      });
+      largest.shift();
+      recording.size--;
+    }
+  }
+
+  /** The entries of `flowIds` (every flow when undefined), oldest first. */
+  private collect(recording: Recording, flowIds: number[] | undefined): RecordedFlowLog[] {
+    const buffers = flowIds
+      ? flowIds.flatMap((flowId) => recording.logs.get(flowId) ?? [])
+      : [...recording.logs.values()].flat();
+    return buffers.sort((a, b) => a.id - b.id);
   }
 
   private activeRecording(key: FlowLogKey): Recording | undefined {
