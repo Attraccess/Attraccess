@@ -14,6 +14,7 @@ import { CanManageMaintenance } from './canManageMaintenance.decorator';
 import { LicenseModuleType } from '../../license/license.service';
 import { RequiresLicense } from '../../license/require-license.decorator';
 import { ResourceListVisible } from '../visibility/resource-list-visible.interceptor';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../license/license-refused.exception';
 
 @RequiresLicense(LicenseModuleType.MAINTENANCE)
 @ApiTags('Resource Maintenances')
@@ -52,7 +53,10 @@ export class MaintenanceRequestController {
   @ApiParam({ name: 'resourceId', description: 'The ID of the resource', type: Number })
   @ApiResponse({ status: 200, description: 'Requests retrieved', type: PaginatedMaintenanceRequestResponse })
   @ApiResponse({ status: 401, description: 'Unauthorized - User is not authenticated' })
-  @ApiResponse({ status: 403, description: 'Forbidden - User cannot manage maintenance for this resource' })
+  @ApiResponse({
+    status: 403,
+    description: `Forbidden - User cannot manage maintenance for this resource, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
+  })
   @ApiResponse({ status: 404, description: 'Resource not found' })
   async listRequests(
     @Param('resourceId', ParseIntPipe) resourceId: number,
@@ -75,7 +79,10 @@ export class MaintenanceRequestController {
   @ApiResponse({ status: 200, description: 'Request resolved', type: ResourceMaintenanceRequest })
   @ApiResponse({ status: 400, description: 'Bad request - request already resolved' })
   @ApiResponse({ status: 401, description: 'Unauthorized - User is not authenticated' })
-  @ApiResponse({ status: 403, description: 'Forbidden - User cannot manage maintenance for this resource' })
+  @ApiResponse({
+    status: 403,
+    description: `Forbidden - User cannot manage maintenance for this resource, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
+  })
   @ApiResponse({ status: 404, description: 'Request not found' })
   async resolveRequest(
     @Param('resourceId', ParseIntPipe) resourceId: number,

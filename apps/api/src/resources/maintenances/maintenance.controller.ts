@@ -22,6 +22,7 @@ import {
 import { ResourceMaintenanceService } from './maintenance.service';
 import { CanManageMaintenance } from './canManageMaintenance.decorator';
 import { ResourceListVisible } from '../visibility/resource-list-visible.interceptor';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../license/license-refused.exception';
 
 @RequiresLicense(LicenseModuleType.MAINTENANCE)
 @ApiTags('Resource Maintenances')
@@ -203,7 +204,7 @@ export class ResourceMaintenanceController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - User does not have permission to manage maintenances for this resource',
+    description: `Forbidden - User does not have permission to manage maintenances for this resource, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiResponse({
     status: 404,
@@ -252,7 +253,7 @@ export class ResourceMaintenanceController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - User does not have permission to manage maintenances for this resource',
+    description: `Forbidden - User does not have permission to manage maintenances for this resource, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
   })
   @ApiResponse({
     status: 404,

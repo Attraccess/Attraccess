@@ -4,7 +4,7 @@ import {
   type ResourceRecord,
 } from '@attraccess/application-models';
 
-import { Inject, Injectable, Logger, BadRequestException, ForbiddenException, Optional } from '@nestjs/common';
+import { Inject, Injectable, Logger, BadRequestException, Optional } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
@@ -13,6 +13,7 @@ import { AUDIT_RECORDER, AuditRecorder } from '../audit/recorder/audit-event';
 import { ResourceNotFoundException } from '../exceptions/resource.notFound.exception';
 
 import { LicenseService, LicenseError } from '../license/license.service';
+import { LicenseRefusedException } from '../license/license-refused.exception';
 
 import { MetricsService } from '../metrics/metrics.service';
 
@@ -260,7 +261,7 @@ export class ResourcesService {
     } catch (error) {
       if (error instanceof LicenseError) {
         this.logger.warn(`Blocking resource creation due to license: ${error.reason}`);
-        throw new ForbiddenException(error.reason);
+        throw new LicenseRefusedException(error);
       }
       throw error;
     }

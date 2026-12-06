@@ -28,7 +28,10 @@ export function NfcCardRowActions({ card, onDeleteClick }: Readonly<NfcCardRowAc
   const toast = useToastMessage();
   const { mutateAsync: toggleActive } = useToggleCardActive(undefined, {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: UseGetAllCardsKeyFn({}, []) }),
-    onError: (error) => toast.error({ title: t('nfcCardsTable.toggleError'), description: (error as Error).message }),
+    onError: (error) => {
+      if (toast.licenseRefusal(error)) return;
+      toast.error({ title: t('nfcCardsTable.toggleError'), description: (error as Error).message });
+    },
   });
 
   // Nothing is written to a UID-only card, so it is deleted right away, without a reader.

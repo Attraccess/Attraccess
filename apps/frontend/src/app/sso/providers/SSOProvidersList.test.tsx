@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   mutateAsync: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  licenseRefusal: vi.fn((_error: unknown) => false),
   browserConfirm: vi.fn(),
 }));
 
@@ -23,7 +24,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useDeleteOneSsoProvider: () => ({ mutateAsync: mocks.mutateAsync, isPending: false }),
 }));
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: mocks.success, error: mocks.error }),
+  useToastMessage: () => ({ success: mocks.success, error: mocks.error, licenseRefusal: mocks.licenseRefusal }),
 }));
 
 async function startDelete() {
@@ -77,5 +78,22 @@ describe('SSOProvidersList', () => {
 
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ description: 'Nope' })));
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('leaves a license refusal to the shared license message instead of showing its status text', async () => {
+    const refusal = new Error('Forbidden');
+    mocks.mutateAsync.mockRejectedValueOnce(refusal);
+    mocks.licenseRefusal.mockReturnValueOnce(true);
+    render(
+      <MemoryRouter>
+        <SSOProvidersList />
+      </MemoryRouter>,
+    );
+
+    await startDelete();
+    await userEvent.click(document.querySelector('[data-cy="sso-provider-delete-confirm-button"]') as HTMLElement);
+
+    await waitFor(() => expect(mocks.licenseRefusal).toHaveBeenCalledWith(refusal));
+    expect(mocks.error).not.toHaveBeenCalledWith(expect.objectContaining({ description: 'Forbidden' }));
   });
 });

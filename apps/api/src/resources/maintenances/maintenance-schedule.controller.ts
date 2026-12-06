@@ -11,6 +11,7 @@ import { UpdateMaintenanceScheduleDto } from './dtos/update-maintenance-schedule
 import { LicenseModuleType } from '../../license/license.service';
 import { RequiresLicense } from '../../license/require-license.decorator';
 import { ResourceListVisible } from '../visibility/resource-list-visible.interceptor';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../license/license-refused.exception';
 
 @RequiresLicense(LicenseModuleType.MAINTENANCE)
 @ApiTags('Resource Maintenance Schedules')
@@ -63,7 +64,7 @@ export class MaintenanceScheduleController {
   @ApiResponse({ status: 201, description: 'Schedule created', type: ResourceMaintenanceSchedule })
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 403, description: `Forbidden, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}` })
   @ApiResponse({ status: 404, description: 'Resource not found' })
   async createSchedule(
     @Param('resourceId', ParseIntPipe) resourceId: number,
@@ -93,7 +94,7 @@ export class MaintenanceScheduleController {
   @ApiResponse({ status: 200, description: 'Schedule updated', type: ResourceMaintenanceSchedule })
   @ApiResponse({ status: 400, description: 'Bad request' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 403, description: `Forbidden, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}` })
   @ApiResponse({ status: 404, description: 'Schedule not found' })
   async updateSchedule(
     @Param('resourceId', ParseIntPipe) resourceId: number,
@@ -125,7 +126,7 @@ export class MaintenanceScheduleController {
   @ApiParam({ name: 'scheduleId', description: 'Schedule ID', type: Number })
   @ApiResponse({ status: 204, description: 'Schedule deleted' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 403, description: `Forbidden, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}` })
   @ApiResponse({ status: 404, description: 'Schedule not found' })
   async deleteSchedule(
     @Param('resourceId', ParseIntPipe) resourceId: number,

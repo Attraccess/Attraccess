@@ -12,7 +12,7 @@ const data = vi.hoisted(() => ({
   openDeviceSettings: undefined as undefined | ((deviceId: string, justPaired?: boolean) => void),
   onPaired: undefined as undefined | ((readerId: number) => void),
   editor: vi.fn(),
-  toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() },
+  toast: { error: vi.fn(), info: vi.fn(), success: vi.fn(), licenseRefusal: vi.fn(() => false) },
   deleteReader: vi.fn(),
   deleteOptions: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
   invalidateQueries: vi.fn(),

@@ -1,11 +1,12 @@
 import type { UserRecord } from '@attraccess/application-models';
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
-import { Injectable, Logger, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 
 import { EmailService } from '../../email/email.service';
 
 import { LicenseError } from '../../license/license.service';
+import { LicenseRefusedException } from '../../license/license-refused.exception';
 
 import { AuthService } from '../auth/auth.service';
 
@@ -55,7 +56,7 @@ export class UserInvitationService {
     } catch (error) {
       if (error instanceof LicenseError) {
         this.logger.warn(`Blocking user invitation due to license: ${error.reason}`);
-        throw new ForbiddenException(error.reason);
+        throw new LicenseRefusedException(error);
       }
       throw error;
     }

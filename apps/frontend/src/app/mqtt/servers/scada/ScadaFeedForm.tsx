@@ -30,7 +30,7 @@ import de from './de.json';
 
 export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number }>) {
   const { t } = useTranslations({ en, de });
-  const { success, error: showError } = useToastMessage();
+  const { success, error: showError, licenseRefusal } = useToastMessage();
   const queryClient = useQueryClient();
   const path = { serverId: mqttServerId };
   const { data: feed, isError, refetch } = useScadaFeedGet({ path });
@@ -49,7 +49,10 @@ export function ScadaFeedForm({ mqttServerId }: Readonly<{ mqttServerId: number 
     queryClient.invalidateQueries({ queryKey: [useScadaFeedGetKey] });
     queryClient.invalidateQueries({ queryKey: [useScadaFeedStatusKey] });
   };
-  const failed = (err: Error) => showError({ title: t('saveFailed'), description: getApiErrorMessage(err) });
+  const failed = (err: Error) => {
+    if (licenseRefusal(err)) return;
+    showError({ title: t('saveFailed'), description: getApiErrorMessage(err) });
+  };
   const update = useScadaFeedUpdate(undefined, {
     onSuccess: (_data, variables) => {
       setSaved(variables.body);

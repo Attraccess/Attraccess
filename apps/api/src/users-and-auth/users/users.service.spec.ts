@@ -7,6 +7,8 @@ jest.mock('crypto', () => {
 import { registerUsersServiceFixture } from './users.service.users-service.test-fixture';
 import { aUserRecord } from './fakes/in-memory-user-store.test-fixture';
 import { ForbiddenException, BadRequestException } from '@nestjs/common';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseRefusedException } from '../../license/license-refused.exception';
 import { UserNotFoundException } from './../../exceptions/user.notFound.exception';
 import { SSOUsernameChangeForbiddenException } from './errors/ssoUsernameChangeForbidden.exception';
 import { SSONameChangeForbiddenException } from './errors/ssoNameChangeForbidden.exception';
@@ -120,14 +122,30 @@ describe('UsersService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('blocks creation with 403 when the license refuses another user', async () => {
+    it.each([
+      [LicenseRefusalCode.KeyNotConfigured, {}],
+      [LicenseRefusalCode.NotValid, {}],
+      [LicenseRefusalCode.ModuleMissing, { modules: ['sso'] }],
+      [LicenseRefusalCode.UsageLimitReached, { usageLimits: ['users'] }],
+    ])('blocks creation with a 403 %s refusal when the license refuses another user', async (code, details) => {
       const { LicenseError } = jest.requireActual('../../license/license.service');
-      fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('limit reached'));
+      fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('limit reached', code, details));
+
+      const thrown = await fixture.service
+        .createOne({ username: 'test', email: 'test@example.com', externalIdentifier: null })
+        .catch((error: unknown) => error);
+      expect(thrown).toBeInstanceOf(LicenseRefusedException);
+      expect((thrown as LicenseRefusedException).getResponse()).toMatchObject({ code, message: code, ...details });
+      expect(fixture.store.users).toHaveLength(0);
+    });
+
+    it('passes errors of the license check that are not refusals through unchanged', async () => {
+      const failure = new Error('database down');
+      fixture.licenseService.verifyLicense.mockRejectedValue(failure);
 
       await expect(
         fixture.service.createOne({ username: 'test', email: 'test@example.com', externalIdentifier: null }),
-      ).rejects.toThrow(ForbiddenException);
-      expect(fixture.store.users).toHaveLength(0);
+      ).rejects.toBe(failure);
     });
   });
 

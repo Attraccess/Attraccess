@@ -61,6 +61,7 @@ export function AttractapList() {
       queryClient.invalidateQueries({ queryKey: UseGetReadersToPairKeyFn() });
     },
     onError: (error) => {
+      if (toast.licenseRefusal(error)) return;
       toast.error({ title: t('error.deleteReader'), description: (error as Error).message });
     },
   });
@@ -85,7 +86,7 @@ export function AttractapList() {
   }, [editReaderParam, allReaders, setSearchParams]);
 
   useEffect(() => {
-    if (readersError) {
+    if (readersError && !toast.licenseRefusal(readersError)) {
       toast.error({
         title: t('error.fetchReaders'),
         description: (readersError as Error).message,

@@ -1,9 +1,11 @@
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { LicenseRefusedException } from '../../../../license/license-refused.exception';
 import { SSOOIDCGuard } from './oidc.guard';
 import { SSOOIDCStrategy, SSO_OIDC_CALLBACK_URL_REQUEST_KEY, SSO_OIDC_STATE_REQUEST_KEY } from './oidc.strategy';
 import { SettingsService } from '../../../../settings/settings.service';
 import { SSOService } from '../sso.service';
-import { LicenseService } from '../../../../license/license.service';
+import { LicenseError, LicenseService } from '../../../../license/license.service';
 import { OidcCookieStateStore } from './oidc-cookie-state-store';
 import { ModuleRef } from '@nestjs/core';
 import type { SsoProviderRecord } from '@attraccess/application-models';
@@ -82,6 +84,29 @@ describe('SSOOIDCGuard', () => {
       mockStateStore,
       metricsService as unknown as MetricsService,
     );
+  });
+
+  describe('license', () => {
+    beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined));
+    afterEach(() => jest.restoreAllMocks());
+
+    it('answers a license refusal with its code and records the failure', async () => {
+      licenseService.verifyLicense.mockRejectedValue(
+        new LicenseError('LICENSE_KEY_NOT_CONFIGURED', LicenseRefusalCode.KeyNotConfigured),
+      );
+      const thrown = await guard.canActivate(createContext({ url: '/api/auth/sso/OIDC/1/login' })).catch((e) => e);
+      expect(thrown).toBeInstanceOf(LicenseRefusedException);
+      expect(thrown.getResponse()).toMatchObject({ code: LicenseRefusalCode.KeyNotConfigured });
+      expect(metricsService.authSsoLoginFailuresTotal.inc).toHaveBeenCalled();
+      expect(ssoService.getProviderByTypeAndIdWithConfiguration).not.toHaveBeenCalled();
+    });
+
+    it('keeps the plain 403 for a failure that is not a license refusal', async () => {
+      licenseService.verifyLicense.mockRejectedValue(new Error('down'));
+      const thrown = await guard.canActivate(createContext({ url: '/api/auth/sso/OIDC/1/login' })).catch((e) => e);
+      expect(thrown).toBeInstanceOf(ForbiddenException);
+      expect(thrown).not.toBeInstanceOf(LicenseRefusedException);
+    });
   });
 
   it('sets per-request callback URL (fixed, no query) and state with redirectTo on request', async () => {

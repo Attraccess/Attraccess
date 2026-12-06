@@ -29,6 +29,7 @@ import { ResourceActivityVisibilityService } from './usage/authorization/resourc
 import { ResourceIntroducersService } from './introducers/resourceIntroducers.service';
 import { isActiveUsage } from './usage/sessions/active-usage';
 import { ResourceListVisible } from './visibility/resource-list-visible.interceptor';
+import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../license/license-refused.exception';
 
 const IN_USE_PAGE_SIZE = 100;
 
@@ -62,6 +63,10 @@ export class ResourcesController {
     status: 201,
     description: 'The resource has been successfully created.',
     type: Resource,
+  })
+  @ApiResponse({
+    status: 403,
+    description: `Forbidden - missing resources.create permission, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}.`,
   })
   @Auth('resources.create')
   @ApiConsumes('multipart/form-data')

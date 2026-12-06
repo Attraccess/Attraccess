@@ -11,6 +11,7 @@ jest.mock('@licenso/client', () => ({
 
 import { verifyLicense } from '@licenso/client';
 import { AppConfigType } from '../config/app.config';
+import { LicenseRefusalCode } from '@attraccess/application-models';
 
 describe('LicenseService', () => {
   let service: LicenseService;
@@ -57,6 +58,17 @@ describe('LicenseService', () => {
 
     await expect(service.getLicenseData()).rejects.toThrow(LicenseError);
     await expect(service.getLicenseData()).rejects.toThrow('Application configuration not loaded');
+    await expect(service.getLicenseData()).rejects.toMatchObject({ code: LicenseRefusalCode.NotValid });
+  });
+
+  it('refuses with LICENSE_KEY_NOT_CONFIGURED when no key is stored, keeping the reason', async () => {
+    configServiceGetMock.mockReturnValue({ ...baseAppConfig });
+    settingsServiceGetLicenseKeysMock.mockResolvedValue([]);
+
+    await expect(service.verifyLicense({ modules: [LicenseModuleType.SSO] })).rejects.toMatchObject({
+      reason: 'LICENSE_KEY_NOT_CONFIGURED',
+      code: LicenseRefusalCode.KeyNotConfigured,
+    });
   });
 
   it('returns non-profit full-access license data when LICENSE_KEY is the non-profit phrase', async () => {
@@ -131,6 +143,10 @@ describe('LicenseService', () => {
 
     await expect(service.verifyLicense()).rejects.toThrow(LicenseError);
     await expect(service.verifyLicense()).rejects.toThrow('EXPIRED');
+    await expect(service.verifyLicense()).rejects.toMatchObject({
+      reason: 'EXPIRED',
+      code: LicenseRefusalCode.NotValid,
+    });
   });
 
   it('verifyLicense returns data when requirements are not provided', async () => {
@@ -160,6 +176,10 @@ describe('LicenseService', () => {
     await expect(service.verifyLicense({ modules: [LicenseModuleType.SSO] })).rejects.toThrow(
       'Trying to use module(s) that are not included in the license: sso',
     );
+    await expect(service.verifyLicense({ modules: [LicenseModuleType.SSO] })).rejects.toMatchObject({
+      code: LicenseRefusalCode.ModuleMissing,
+      modules: ['sso'],
+    });
   });
 
   it('verifyLicense allows when usage is below the limit', async () => {
@@ -201,6 +221,10 @@ describe('LicenseService', () => {
     await expect(service.verifyLicense({ usageLimits: { [LicenseUsageLimitType.USERS]: 10 } })).rejects.toThrow(
       'Trying to use more than the allowed amount of users',
     );
+    await expect(service.verifyLicense({ usageLimits: { [LicenseUsageLimitType.USERS]: 10 } })).rejects.toMatchObject({
+      code: LicenseRefusalCode.UsageLimitReached,
+      usageLimits: ['users'],
+    });
   });
 
   it('verifyLicense does not crash when usageLimits in requirements is undefined', async () => {
@@ -352,6 +376,9 @@ describe('LicenseService', () => {
         const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
         try {
           await expect(service.verifyStoredKeysAtStartup()).rejects.toThrow(new LicenseError('Expired'));
+          await expect(service.verifyStoredKeysAtStartup()).rejects.toMatchObject({
+            code: LicenseRefusalCode.NotValid,
+          });
         } finally {
           error.mockRestore();
         }

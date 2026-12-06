@@ -16,7 +16,8 @@ import {
   InvalidSSOProviderTypeException,
   SSOProviderNotFoundException,
 } from '../errors';
-import { LicenseModuleType, LicenseService } from '../../../../license/license.service';
+import { LicenseError, LicenseModuleType, LicenseService } from '../../../../license/license.service';
+import { LicenseRefusedException } from '../../../../license/license-refused.exception';
 import { SAML_REDIRECT_TO_MAX_LENGTH, SamlLoginState, SSOSamlRequest } from './saml.types';
 import { SamlLoginCookie } from './saml-login-cookie';
 import { MetricsService } from '../../../../metrics/metrics.service';
@@ -51,6 +52,7 @@ export class SSOSamlGuard implements CanActivate {
       const reason = error instanceof Error ? error.message : 'SSO not permitted by license';
       this.logger.warn(`Blocking SSO request due to license: ${reason}`);
       recordSsoLoginFailure(this.metricsService, SSOProviderType.SAML, 'guard_rejected', this.logger);
+      if (error instanceof LicenseError) throw new LicenseRefusedException(error);
       throw new ForbiddenException('SSO is not permitted by the current license');
     }
 

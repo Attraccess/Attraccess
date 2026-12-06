@@ -2,11 +2,12 @@ import { Test } from '@nestjs/testing';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { ForbiddenException, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SSOProviderType } from '@attraccess/application-models';
+import { LicenseRefusalCode, SSOProviderType } from '@attraccess/application-models';
 import { SSOSamlGuard } from './saml.guard';
 import { SSOService } from '../sso.service';
 import { SettingsService } from '../../../../settings/settings.service';
-import { LicenseService, LicenseModuleType } from '../../../../license/license.service';
+import { LicenseError, LicenseService, LicenseModuleType } from '../../../../license/license.service';
+import { LicenseRefusedException } from '../../../../license/license-refused.exception';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import {
   InvalidSSOProviderIdException,
@@ -239,6 +240,15 @@ describe('SAML request preparation', () => {
       'Invalid redirectTo parameter',
     );
     expect(res.cookie).not.toHaveBeenCalled();
+  });
+
+  it('answers a license refusal with its code', async () => {
+    license.verifyLicense.mockRejectedValue(new LicenseError('Expired', LicenseRefusalCode.NotValid));
+    const thrown = await guard.canActivate(context(request())).catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(LicenseRefusedException);
+    expect((thrown as LicenseRefusedException).getResponse()).toMatchObject({ code: LicenseRefusalCode.NotValid });
+    expect(JSON.stringify((thrown as LicenseRefusedException).getResponse())).not.toContain('Expired');
+    expect(inc).toHaveBeenCalledWith({ provider_type: 'saml', reason: 'guard_rejected' });
   });
 
   it('rejects an unlicensed request before resolving provider configuration', async () => {
