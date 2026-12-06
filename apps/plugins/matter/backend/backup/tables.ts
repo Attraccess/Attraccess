@@ -6,6 +6,7 @@
 // record port; the declared fields give the column names and the value types a restore checks.
 import type { PluginStorageField, PluginStorageTable } from '@attraccess/plugins-backend-sdk';
 import type { MatterTables } from '../plugin-storage/access';
+import { endInterrupted, pendingCommands } from '../commands/ledger';
 import { MATTER_TABLES } from '../plugin-storage/tables';
 import type { TableRows } from './format';
 import { profileCatalogueData } from '../plugin-storage/v5-data';
@@ -167,6 +168,12 @@ export async function replaceTables(tables: MatterTables, rows: TableRows): Prom
   }
   // A backup from before storage version 5 brings back what its data step cleaned up; clean it up again.
   await profileCatalogueData({ tables } as unknown as Parameters<typeof profileCatalogueData>[0]);
+  // Commands that were under way when the backup was taken: nothing follows them, and they are never sent again. Their
+  // result is deliberately not audited: the audit log is not part of the backup and may already hold the real result
+  // these commands got after the backup was taken.
+  for (const command of await pendingCommands(tables)) {
+    await endInterrupted(tables, command, new Date().toISOString(), []);
+  }
 }
 
 type DeleteAll = { delete(where: Record<string, unknown>): Promise<number> };

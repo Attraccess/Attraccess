@@ -2,7 +2,7 @@ import { DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { HistoryEntry } from './api';
-import { historyText } from './historyFormat';
+import { historyText, showsFailed } from './historyFormat';
 
 /**
  * One Actuation History entry. The time is the device's own when it has a clock. The origin says where an actuation
@@ -20,7 +20,7 @@ export function HistoryItem({ entry }: Readonly<{ entry: HistoryEntry }>) {
         <DateTimeDisplay date={entry.deviceTimestamp ?? entry.at} />
       </span>
       <span className="mt:font-medium">{historyText(t, tExists, entry)}</span>
-      {entry.outcome === 'failed' && (
+      {showsFailed(entry) && (
         <Chip size="sm" variant="soft" color="danger">
           {t('devices.history.failed')}
         </Chip>

@@ -10,8 +10,10 @@ messen, einen Batteriestand melden. Das Matter-Plugin leitet die Profile jedes E
 Features und Attributen ab. Eine Hersteller- oder Produktliste gibt es nicht: Jedes Gerät, das die Cluster umsetzt,
 bekommt dieselben Profile, egal von wem es stammt.
 
-In diesem Release **beschreiben** die Profile Geräte nur. Sie zeigen normalisierte Werte auf der Geräteseite und in der
-API und nennen die Befehle, die ein Profil kennt, aber Attraccess sendet diese Befehle noch nicht.
+Die Profile **beschreiben** Geräte: Sie zeigen normalisierte Werte auf der Geräteseite und in der API und nennen die
+typisierten Befehle, die ein Profil kennt. Genau diese Befehle, und nichts sonst, lassen sich als
+[direkte Befehle](plugins/matter/data-model.md#direkte-befehle) senden; rohe Cluster- und Befehls-IDs werden nie
+ausgeführt.
 
 ## Der Katalog
 
@@ -30,7 +32,7 @@ API und nennen die Befehle, die ein Profil kennt, aber Attraccess sendet diese B
 | `health`           | Zustand        | Jeder Endpoint                                                                | `state` (Zustand des Nodes), `valueQuality` (die schlechteste Qualität des Endpoints)   |
 
 `GET /matter/profiles` liefert den Katalog in dieser Reihenfolge: für jedes Profil Cluster, Gerätetypen, Features,
-Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse, Übersetzungsschlüssel und
+Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, ihrer Bestätigungspflicht (`confirmation`) und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse, Übersetzungsschlüssel und
 `testedByAttraccess` (die Produkte, mit denen Attraccess es getestet hat).
 
 ### Aktoren sind nie Sicherheitsfunktionen
@@ -105,10 +107,24 @@ und wird mit Beginn und Ende angezeigt.
 ### Befehle
 
 Jedes Profil nennt seine Befehle mit `available` und, wenn nicht verfügbar, `reason`: `feature_missing` (die Features
-des Geräts schließen ihn aus, etwa „An“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
+des Geräts schließen ihn aus, etwa „Ein“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
 Befehle des Endpoints), `not_claimed` oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
-meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Es sind nur Beschreibungen; ausgeführt werden sie in
-einem späteren Release.
+meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; das Ergebnis hängt dann davon ab,
+was die Bridge antwortet und meldet.
+
+| Profil     | Befehl                 | Angeforderter Wert      | `confirm: true` |
+| ---------- | ---------------------- | ----------------------- | --------------- |
+| `onOff`    | `on`                   | ein                     | ja              |
+| `onOff`    | `off`                  | aus                     | nein            |
+| `onOff`    | `toggle`               | das Gegenteil von jetzt | ja              |
+| `dimmable` | `moveToLevelWithOnOff` | die Stufe (über 0: ein) | ab Stufe 1      |
+
+Nur `moveToLevelWithOnOff` hat Argumente: `level` (0 bis 254) und optional `transitionTime` (0 bis 65534, in
+Zehntelsekunden).
+
+Ein Gerät, das die Stufe begrenzt (viele Leuchten gehen nie unter 1), endet als `contradicted`. Eine `transitionTime`,
+die länger als das Bestätigungsfenster (10 s) ist, endet ebenfalls als `contradicted`, weil die Stufe noch nicht
+erreicht ist. Ohne `transitionTime` nutzt das Gerät seine eigene Ein/Aus-Übergangszeit.
 
 ## API
 

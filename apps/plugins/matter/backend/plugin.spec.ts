@@ -9,6 +9,7 @@ import { MatterBackupController } from './backup/controller';
 import { MatterFabricController } from './fabric/controller';
 import { MatterRestoreService } from './backup/restore.service';
 import { MatterChangeBus } from './devices/change-bus';
+import { MatterCommandsController } from './commands/controller';
 import { MatterCommissioningController } from './commissioning/controller';
 import { MatterDevicesController } from './devices/controller';
 import { MatterLifecycleService } from './devices/lifecycle.service';
@@ -26,11 +27,12 @@ describe('matter plugin backend', () => {
     expect(module.controllers).toEqual([
       MatterConnectionController,
       MatterDevicesController,
+      MatterCommandsController,
       MatterCommissioningController,
       MatterFabricController,
       MatterBackupController,
     ]);
-    expect(module.providers).toHaveLength(24);
+    expect(module.providers).toHaveLength(27);
     expect(plugin.storage).toBe(MATTER_STORAGE);
     expect(plugin.auditDomains).toEqual([MATTER_AUDIT_DOMAIN]);
   });

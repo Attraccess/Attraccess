@@ -1,5 +1,6 @@
 import { commissioningFailureCodeSchema, commissioningStepSchema } from '@attraccess/matter-contract';
 import type { PluginAuditDomainDeclaration } from '@attraccess/plugins-backend-sdk';
+import { COMMAND_REASONS, COMMAND_RESULTS, PROFILE_KEYS } from '../../shared/profiles';
 
 const UUID_FIELD = { type: 'string', pattern: '[0-9a-f-]{36}' } as const;
 const DECIMAL_ID_FIELD = { type: 'string', pattern: '[0-9]{1,20}' } as const;
@@ -179,11 +180,21 @@ const HISTORY_ACTIONS = [
     subjectTypes: ['matter.node'],
     details: {
       ...HISTORY_COMMON,
-      outcome: { type: 'string', oneOf: ['reported', 'failed', 'uncertain'] },
+      // `requested` or the final result. `reported` and `failed` are entries written before ATT-1011.
+      outcome: { type: 'string', oneOf: ['requested', ...COMMAND_RESULTS, 'reported', 'failed'] },
+      reason: { type: 'string', oneOf: COMMAND_REASONS },
       failure: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
       clusterId: { type: 'number', integer: true, min: 0 },
       commandId: { type: 'number', integer: true, min: 0 },
+      correlationId: UUID_FIELD,
+      profile: { type: 'string', oneOf: PROFILE_KEYS },
+      command: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
+      confirmed: { type: 'boolean' },
+      commandOrigin: { type: 'string', oneOf: ['direct', 'flow'] },
       requestedBy: { type: 'number', integer: true, min: 1 },
+      lateReport: { type: 'boolean' },
+      lateReportAt: ISO_TIME,
+      matchesRequested: { type: 'boolean' },
     },
   },
   {

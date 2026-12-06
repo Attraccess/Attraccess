@@ -19,12 +19,12 @@ Diese Seite beschreibt, wie Attraccess Matter-Geräte speichert, was der gespeic
 | Cluster                  | Cluster               | Eine Gruppe von Attributen und Befehlen, die ein Endpoint unterstützt, etwa On/Off.                                                                                                                                              |
 | Fähigkeitsprofil         | Capability profile    | Was ein Endpoint kann (etwa `onOff` oder `temperature`), aus seinen Clustern abgeleitet; der erste Treffer (nach Gerätetyp verfeinert) ist sein primäres Profil. Siehe [Standard-Fähigkeitsprofile](plugins/matter/profiles.md). |
 | Angeforderter Zustand    | Requested State       | Der Wert, den Attraccess vom Gerät verlangt hat. Eine Anforderung, keine Tatsache.                                                                                                                                               |
-| Angenommener Befehl      | Accepted Command      | Der Sidecar hat den Befehl angenommen. Das heißt **nicht**, dass das Gerät ihn ausgeführt hat.                                                                                                                                   |
+| Angenommener Befehl      | Accepted Command      | Das Gerät hat den Befehl mit Erfolg beantwortet (Protokollannahme). Das heißt **nicht**, dass es ihn physisch ausgeführt hat.                                                                                                    |
 | Gemeldeter Zustand       | Reported State        | Der zuletzt vom Gerät gemeldete Wert mit dem Zeitpunkt der Beobachtung.                                                                                                                                                          |
 | Veraltet                 | Stale                 | Die letzte Meldung ist älter als die Zeit, in der sie erneuert werden sollte. Wird als Frische `stale` angezeigt.                                                                                                                |
 | Externe Zustandsänderung | External State Change | Das Gerät meldete einen anderen Wert, obwohl kein Befehl unterwegs war: Jemand hat das Gerät direkt bedient.                                                                                                                     |
 | Störung                  | Fault                 | Gerät oder Sidecar meldeten eine Störung für einen Wert. Die Qualität des Werts ist `fault`, bis eine gute Meldung eintrifft.                                                                                                    |
-| Unsichere Ausführung     | Uncertain Actuation   | Ein physischer Befehl lief in eine Zeitüberschreitung. Ob er wirkte, ist unbekannt. Er wird nie automatisch wiederholt.                                                                                                          |
+| Unsichere Ausführung     | Uncertain Actuation   | Ob ein physischer Befehl gewirkt hat, ist unbekannt (Zeitüberschreitung, Verbindungsverlust, Neustart, keine Bestätigung). Er wird nie automatisch wiederholt und nie nachträglich zu Erfolg oder Fehlschlag.                    |
 | Nicht übernommen         | Unclaimed             | Der Sidecar listet den Node, aber kein Administrator hat ihn übernommen. In Quarantäne: Nichts kann ihn verwenden.                                                                                                               |
 | Übernommen               | Claimed               | Ein Administrator hat den Node übernommen.                                                                                                                                                                                       |
 | Getrennt                 | Detached              | Der Eintrag existiert in Attraccess, aber der Sidecar listet ihn in der erwarteten Fabric nicht (mehr). Nichts wird gelöscht.                                                                                                    |
@@ -150,21 +150,23 @@ Jeder Endpoint hat pro Zustandsschlüssel wie `onOff.onOff` eine Zeile, die an O
 
 `GET /matter/endpoints/:id/state` liefert `{ endpointRef, states: [...], capabilities: [...] }`. `capabilities` enthält die zugeordneten [Standardprofile](plugins/matter/profiles.md) des Endpoints mit normalisierten Werten und Einheiten. `states` hat einen Eintrag pro Zustandsschlüssel mit diesen Feldern:
 
-| Feld                     | Bedeutung                                                                                                                                                                                                                                                     |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stateKey`               | `<cluster>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                                                           |
-| `reported`               | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                                                                                  |
-| `freshness`              | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                                                                      |
-| `staleAfterMs`           | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                                                                                 |
-| `requested`              | Der angeforderte Wert, wann, von wem, mit Request-ID und Korrelations-ID                                                                                                                                                                                      |
-| `command`                | `none`, `requested`, `accepted`, `reported`, `uncertain` oder `failed`, mit den Zeiten für angenommen und gemeldet                                                                                                                                            |
-| `confirmed`              | `true` nur, wenn **nach** der Anforderung eine Meldung mit dem angeforderten Wert eintraf, diese Meldung den Befehl abgeschlossen hat (Befehl `reported`; ein fehlgeschlagener Befehl ist nie bestätigt) und seitdem keine externe Zustandsänderung stattfand |
-| `externalChange`         | Eine Meldung, die vom letzten Wert abweicht, während kein Befehl unterwegs war (`requested` oder `accepted`), auch nachdem ein Befehl abgeschlossen ist                                                                                                       |
-| `fault`                  | Störungscode, Meldung und Zeit; wird von der nächsten guten Meldung gelöscht                                                                                                                                                                                  |
-| `changedWhileUnobserved` | `{ at }`, wenn ein Abgleich den Wert nach einer unbeobachteten Zeit verändert vorfand (siehe [Wiederherstellung](#wiederherstellung-nach-unbeobachteter-zeit)), sonst `null`                                                                                  |
-| `uncertainActuation`     | `true`, solange der Befehl `uncertain` ist                                                                                                                                                                                                                    |
+| Feld                     | Bedeutung                                                                                                                                                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stateKey`               | `<cluster>.<attribute>`, zum Beispiel `onOff.onOff`                                                                                                                                                                     |
+| `reported`               | Der letzte Wert, wann er beobachtet und empfangen wurde, woher er kam (`subscription_report`, `read`, `command_response`) und seine Qualität                                                                            |
+| `freshness`              | `fresh`, `stale` oder `unknown` (nie gemeldet), beim Lesen aus `observedAt` und `staleAfterMs` berechnet                                                                                                                |
+| `staleAfterMs`           | Millisekunden nach `observedAt`, ab denen der Wert als veraltet gilt: standardmäßig 600000 (10 Minuten) oder das Doppelte des maximalen Subscription-Intervalls, wenn bekannt                                           |
+| `requested`              | Der angeforderte Wert, wann, von wem, mit Request-ID und Korrelations-ID                                                                                                                                                |
+| `command`                | `none`, `requested`, `accepted`, `reported` (bestätigt), `uncertain` oder `failed`, mit den Zeiten für angenommen und gemeldet                                                                                          |
+| `confirmed`              | `true` nur, wenn **nach** der Anforderung eine Meldung mit dem angeforderten Wert eintraf, diese Meldung den angenommenen Befehl abgeschlossen hat und seitdem keine externe Zustandsänderung stattfand                 |
+| `externalChange`         | Eine Meldung, die vom letzten Wert abweicht, während kein Befehl unterwegs war (`requested` oder `accepted`), auch nachdem ein Befehl abgeschlossen ist; der angeforderte Wert nach einem ungewissen Befehl zählt nicht |
+| `fault`                  | Störungscode, Meldung und Zeit; wird von der nächsten guten Meldung gelöscht                                                                                                                                            |
+| `changedWhileUnobserved` | `{ at }`, wenn ein Abgleich den Wert nach einer unbeobachteten Zeit verändert vorfand (siehe [Wiederherstellung](#wiederherstellung-nach-unbeobachteter-zeit)), sonst `null`                                            |
+| `uncertainActuation`     | `true`, solange der Befehl `uncertain` ist                                                                                                                                                                              |
 
-**Angenommen heißt nie erledigt.** Ein angenommener Befehl bleibt „angenommen“, bis das Gerät den angeforderten Wert meldet. „Nach der Anforderung“ vergleicht die eigene Empfangszeit des Plugins mit der Zeit der Anforderung, eine nachgehende Uhr in Gerät oder Sidecar spielt also keine Rolle. Ein physischer Befehl, der in eine Zeitüberschreitung läuft, wird `uncertain` und nie automatisch wiederholt; er bleibt unsicher bis zu einer passenden Meldung oder einer neuen Anforderung.
+**Angenommen heißt nie erledigt.** Ein angenommener Befehl bleibt „angenommen“, bis er ein Ergebnis hat: eine passende Meldung, das Bestätigungslesen oder ein Verbindungsverlust bzw. Neustart (siehe [Phasen und Ergebnisse](plugins/matter/data-model.md#phasen-und-ergebnisse)). „Nach der Anforderung“ vergleicht die eigene Empfangszeit des Plugins mit der Zeit der Anforderung, eine nachgehende Uhr in Gerät oder Sidecar spielt also keine Rolle. Ein `uncertain`-Befehl bleibt unsicher bis zu einer neuen Anforderung: Eine spätere Meldung aktualisiert den Wert und wird als späte Meldung festgehalten, mehr nicht.
+
+**Der Abgleich schließt nie einen Befehl ab.** Ein Wert aus einem Abgleich-Snapshot oder aus der ersten Meldung eines neuen Abonnements wurde nicht beim Ändern beobachtet. Er aktualisiert den aktuellen Wert (und kann `changedWhileUnobserved` setzen), bestätigt aber nie einen Befehl, lässt ihn nie fehlschlagen und ist keine späte Meldung.
 
 Eine externe Zustandsänderung wird auch festgehalten, nachdem ein Befehl abgeschlossen ist (`reported` oder `failed`), etwa wenn jemand das Gerät von Hand zurückschaltet. `confirmed` wird dann `false`.
 
@@ -172,7 +174,91 @@ Eine Störungsmeldung setzt die Qualität `fault` und die Störungsfelder, behä
 
 Stillgelegte Endpoints (vom Sidecar entfernt, ersetzte überbrückte Hardware, ein zwangsentfernter Node) behalten ihre Zustandszeilen, sodass `GET /matter/endpoints/:id/state` für sie weiterhin antwortet.
 
-Das Protokoll angeforderter Befehle ist begrenzt: die neuesten 1.000 Zeilen und nichts, was älter als 30 Tage ist.
+Das Protokoll angeforderter Befehle ist begrenzt: die neuesten 1.000 Zeilen und nichts, was älter als 30 Tage ist. Eine
+Befehls-ID wird nur so lange als Wiederholung erkannt, wie ihre Zeile aufbewahrt wird.
+
+## Direkte Befehle
+
+`POST /matter/endpoints/:id/commands` sendet einen typisierten [Profilbefehl](plugins/matter/profiles.md#befehle) an ein
+Gerät:
+
+```json
+{ "commandId": "<eine neue UUID>", "profileKey": "onOff", "command": "on", "confirm": true }
+```
+
+Dimmer erwarten `"args": { "level": 128 }`. Rohe Cluster- und Befehls-IDs werden abgewiesen. Ein optionaler Header
+`x-correlation-id` (eine UUID) wird mit dem Befehl gespeichert und an den Sidecar gesendet. Denselben Dienst wird der
+Befehls-Flow-Node nutzen.
+
+**Die Befehls-ID macht eine Anfrage gefahrlos wiederholbar.** Das Plugin speichert den Befehl, bevor es ihn sendet, und
+sendet ihn nur einmal. Eine Wiederholung mit derselben ID und demselben Body liefert das gespeicherte Ergebnis, ohne
+etwas zu senden; dieselbe ID mit anderem Endpoint, Befehl oder anderen Argumenten antwortet `409 command_id_conflict`.
+
+### Abgewiesen, bevor etwas gesendet wird
+
+Die Prüfungen laufen in dieser Reihenfolge. Eine Abweisung antwortet `{ "result": "refused", "reason": "…" }`; nichts
+wird gesendet, gespeichert oder protokolliert.
+
+| `reason`                                                | Status | Wann                                                                                                                                                        |
+| ------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unknown_endpoint`, `unknown_device`, `unknown_command` | 404    | Endpoint oder Gerät gibt es nicht, oder das Profil hat diesen Befehl nicht                                                                                  |
+| `invalid_arguments`                                     | 400    | Fehlendes, unbekanntes oder außerhalb der Grenzen liegendes Argument                                                                                        |
+| `not_claimed`                                           | 409    | Das Gerät ist nicht übernommen                                                                                                                              |
+| `unsupported_feature`                                   | 422    | Features oder angenommene Befehle des Geräts schließen ihn aus                                                                                              |
+| `device_unreachable`                                    | 409    | Zustand `unreachable`, `faulted`, `detached` oder `unknown` (bei verbundenem Sidecar), oder die Bridge meldet `Reachable` false (unbekannt blockiert nicht) |
+| `device_stale`                                          | 409    | Zustand `stale`                                                                                                                                             |
+| `sidecar_unavailable`                                   | 503    | Das Plugin ist nicht mit dem Sidecar verbunden                                                                                                              |
+| `sidecar_incompatible`                                  | 503    | Der Sidecar bietet keine Befehle an                                                                                                                         |
+| `confirmation_required`                                 | 409    | Ein Einschaltbefehl ohne `confirm: true`                                                                                                                    |
+| `command_in_flight`                                     | 409    | Ein anderer Befehl für denselben Zustand dieses Endpoints hat noch kein Ergebnis                                                                            |
+| `state_unknown`                                         | 409    | `toggle` ohne aktuellen Ein/Aus-Wert                                                                                                                        |
+
+Eine fehlende Berechtigung antwortet wie bei jeder Route mit `403`.
+
+### Phasen und Ergebnisse
+
+Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls: `commandId`, `correlationId`,
+`endpointRef`, `profileKey`, `command`, `args`, `origin`, `confirmationGiven`, `requestedValue`, `requestedAt`, `requestedBy`, `phase` (`requested`,
+`accepted`, `settled`), `result` (null, solange offen), `reason`, `acceptedAt`, `rejectedStatus`, `rejectedAt`,
+`reportedAt`, `reportedValue`, `timedOutAt`, `lateReport` und `uncertainActuation`. Das POST antwortet, sobald der
+Sidecar geantwortet hat; es wartet nicht auf die Bestätigung. Eine Ablehnung, die erst nach einem `uncertain`-Ergebnis
+eintrifft, füllt `rejectedAt` und `rejectedStatus`; das Ergebnis bleibt `uncertain`.
+
+Hat das Gerät den Befehl angenommen, wartet Attraccess bis zu 10 Sekunden auf eine Meldung mit dem angeforderten Wert.
+Ohne eine liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Lesen ist nie ein zweiter Befehl.
+
+| `result`                        | Bedeutung                                                                                                                   | Unsichere Ausführung |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| `confirmed`                     | Angenommen; eine Meldung seit der Anforderung oder das Bestätigungslesen zeigt den Wert                                     | nein                 |
+| `rejected`                      | Das Gerät hat ihn abgelehnt, mit seinem Status (`rejectedStatus`, etwa `BUSY`)                                              | nein                 |
+| `not_sent`                      | Nachweislich nie an das Gerät gesendet                                                                                      | nein                 |
+| `contradicted`                  | Angenommen, aber der Wert nach dem Fenster weicht vom angeforderten ab                                                      | nein                 |
+| `unconfirmed`                   | Angenommen, keine passende Meldung; Lesen fehlgeschlagen oder Neustart                                                      | ja                   |
+| `uncertain`                     | Keine Antwort: `reason` ist `timeout`, `sidecar_lost_before_acceptance` oder `interrupted` (Attraccess wurde neu gestartet) | ja                   |
+| `sidecar_lost_after_acceptance` | Angenommen, dann brach die Sidecar-Verbindung vor einer Bestätigung ab                                                      | ja                   |
+
+**Ein Ergebnis ändert sich nie.** Ein Befehl wird **nie automatisch erneut gesendet**: nicht nach einer
+Zeitüberschreitung, einem Verbindungsabbruch, einer Wiederverbindung oder einem Neustart. Beim Start schließt das Plugin
+offen gebliebene Befehle als `uncertain` (`interrupted`) oder, wenn das Gerät sie angenommen hatte, als `unconfirmed`;
+ein wiederhergestelltes Backup ebenso. Eine Live-Meldung nach einem ungewissen Ergebnis wird als `lateReport` (`at`,
+`value`, `matchesRequested`) festgehalten; das Ergebnis bleibt.
+
+Ein schlafendes (zeitweise verbundenes) Gerät kann länger als die Aufruffrist von 10 Sekunden brauchen. Ein solcher
+Befehl endet absichtlich als `uncertain`.
+
+### Jetzt auslesen
+
+`POST /matter/endpoints/:id/read` liest die Werte der Profile des Endpoints frisch vom Gerät und liefert dieselbe Form
+wie der Zustands-Endpunkt. Am Gerät ändert sich nichts. Ein Lesen pro Gerät zur selben Zeit (`409 read_in_flight`);
+weitere Fehler sind `sidecar_unavailable` oder `sidecar_incompatible` (503), `device_unreachable` (409) und `timeout`
+(504).
+
+### Was gespeichert wird
+
+Jede Befehlszeile hält die Anforderung (ID, Endpoint, Profil und Befehl, Argumente, Herkunft `direct` oder `flow`, das
+Bestätigungskennzeichen, Anforderer, Korrelations-ID, angeforderter Wert und Zeit), die Annahme oder Ablehnung (Zeit
+und Status), die Meldung, die bestätigt oder widersprochen hat (Zeit und Wert), die Zeitüberschreitung, ob es eine
+Unsichere Ausführung ist, Ergebnis und Grund sowie eine späte Meldung. Die Zeilen gehören zu den Matter-Backups.
 
 ### Ereignisse
 
@@ -292,7 +378,8 @@ Fabric (`matter.node_removed_from_fabric`, `matter.node_force_removed_from_fabri
 und so weiter) stehen nur im Audit-Log.
 
 Jeder Eintrag im Verlauf eines Nodes wird dem **System** zugeschrieben, nie einem Attraccess-Benutzer, der nicht
-gehandelt hat. Das Detail `origin` sagt, woher ein Vorgang kam: `attraccess_command`, `external_fabric` (ein anderes
+gehandelt hat; die einzige
+Ausnahme ist der Eintrag `requested` eines direkten Befehls, dessen Akteur der Benutzer ist, der ihn gesendet hat. Das Detail `origin` sagt, woher ein Vorgang kam: `attraccess_command`, `external_fabric` (ein anderes
 Ökosystem wie Apple Home), `manual`, `keypad`, `automatic`, `schedule`, `device` oder `unknown`. Ein Fernzugriff über
 die eigene Fabric von Attraccess gilt nur dann als `attraccess_command`, wenn ein Befehl des Plugins ihn erklärt. Ein
 `command_outcome` trägt den Benutzer, der den Befehl angefordert hat, als `requestedBy`. Dieses Detail steht nur im
@@ -302,7 +389,10 @@ Jeder Eintrag hat `nodeRef` und `observation` (`live` oder `recovered`). Nur Ein
 (Schließvorgänge, Schlossfehler und -alarme, Türzustände, Änderungen der Schlossbenutzer) tragen die `eventNumber` des
 Geräts und, wenn das Gerät eine Uhr hat, `deviceTimestamp`. Die übrigen haben keine Ereignisnummer:
 
-- `command_outcome` ist über seine Request-ID eindeutig,
+- `command_outcome` ist über Request-ID und Ergebnis eindeutig: `requested` (mit dem Benutzer als Akteur, siehe
+  [Direkte Befehle](#direkte-befehle)), dann ein Ergebnis und gegebenenfalls eine späte Meldung (`lateReport`,
+  `matchesRequested`). Er hält außerdem `reason`, `command`, `profile`, `confirmed`, `commandOrigin` und die
+  Korrelations-ID fest,
 - `node_health_changed` leitet das Plugin selbst ab,
 - `lock_state_changed` stammt aus einem geänderten Attributwert,
 - `history_gap` nennt den verlorenen Bereich als `fromEventNumber` und `toEventNumber`,
@@ -333,7 +423,7 @@ Sichern Sie vor dem Deinstallieren, was Sie brauchen, und planen Sie ein, die No
 
 ## REST-Endpunkte
 
-Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.read`, jede Änderung `matter.devices.manage` (siehe [Berechtigungen](plugins/matter/permissions.md)). Keiner sendet einen Befehl an ein Gerät.
+Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.read`, jede Änderung an Attraccess-Datensätzen `matter.devices.manage` (siehe [Berechtigungen](plugins/matter/permissions.md)). Nur `POST /matter/endpoints/:id/commands` sendet einen Befehl an ein Gerät; er braucht `matter.devices.command-direct` (siehe [Direkte Befehle](#direkte-befehle)).
 
 | Endpunkt                                                                                 | Zweck                                                                                       |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -342,6 +432,9 @@ Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.rea
 | `PATCH /matter/nodes/:id`, `PATCH /matter/endpoints/:id`                                 | `displayName`, `description`, `location` bearbeiten                                         |
 | `POST /matter/nodes/:id/claim`, `relink`, `repair`, `archive`, `restore`, `force-remove` | Die Aktionen oben                                                                           |
 | `GET /matter/endpoints/:id/state`                                                        | `{ endpointRef, states, capabilities }`: Zustandseinträge und normalisierte Profilwerte     |
+| `POST /matter/endpoints/:id/commands`                                                    | Direkten Befehl senden (`matter.devices.command-direct`)                                    |
+| `GET /matter/commands/:commandId`                                                        | Ergebnis eines Befehls (`matter.devices.read`)                                              |
+| `POST /matter/endpoints/:id/read`                                                        | Jetzt auslesen (`matter.devices.read`)                                                      |
 | `GET /matter/profiles`                                                                   | Der [Profilkatalog](plugins/matter/profiles.md)                                             |
 | `GET /matter/nodes/:id/health`                                                           | Der Zustand des Nodes (auch Teil von `GET /matter/nodes` und `/nodes/:id`)                  |
 | `GET /matter/nodes/:id/history?cursor=&limit=`                                           | Der Verlauf des Nodes, neueste zuerst, aus dem Audit-Log (503, solange es nicht lesbar ist) |

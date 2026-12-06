@@ -4,6 +4,9 @@ import type { NodeListView, NodeView } from '../devices/sidecar-types';
 import { createInMemoryPluginStorage, type PluginContext } from '@attraccess/plugins-backend-sdk';
 import { SidecarClientError, SidecarTimeoutError, SidecarUnavailableError } from '../client/errors';
 import type { ConnectionStatus } from '../client/connection';
+import { MatterCommandAuditService } from '../commands/audit.service';
+import { MatterCommandService } from '../commands/command.service';
+import { MatterEndpointReadService } from '../commands/read.service';
 import { MatterConnectionService } from '../connection/connection.service';
 import { CONNECTION_ROW_ID } from '../connection/entity';
 import { DeviceAuditService } from '../devices/audit.service';
@@ -71,6 +74,7 @@ export const inventory = (fabricId: string | null, nodes: NodeView[], authoritat
 export class ScriptedSidecar {
   state: ConnectionStatus['state'] = 'connected';
   inventoryAvailable: boolean | null = true;
+  commandsAvailable = true;
   list: NodeListView | Error = inventory(null, []);
   fabricId: string | null = null;
   fabricGeneration = 1;
@@ -89,7 +93,12 @@ export class ScriptedSidecar {
       capabilities:
         this.inventoryAvailable === null
           ? null
-          : { capabilities: [{ family: 'inventory', defined: true, available: this.inventoryAvailable }] },
+          : {
+              capabilities: [
+                { family: 'inventory', defined: true, available: this.inventoryAvailable },
+                { family: 'commands', defined: true, available: this.commandsAvailable },
+              ],
+            },
     } as unknown as ConnectionStatus;
   }
 
@@ -152,6 +161,24 @@ export class ScriptedSidecar {
 export const unsupportedCapability = () =>
   new SidecarClientError('request', 'Not implemented in this sidecar release.', { code: 'unsupported_capability' });
 export const timeoutError = () => new SidecarTimeoutError('timed out');
+
+/** The command columns of ATT-1011, empty: what a row written before them carries. */
+export const NO_COMMAND_PHASES = {
+  profileKey: null,
+  profileCommandId: null,
+  args: null,
+  origin: null,
+  confirmed: null,
+  requestedValue: null,
+  reportedValue: null,
+  rejectedAt: null,
+  timedOutAt: null,
+  uncertainActuation: null,
+  result: null,
+  reason: null,
+  lateReportAt: null,
+  lateReportValue: null,
+};
 
 /** A complete node row for fixtures; `overrides` set what a test cares about. */
 export const nodeRow = (overrides: Partial<MatterNode> = {}): MatterNode => ({
@@ -233,7 +260,10 @@ export async function createHarness() {
   const guard = new MatterFabricGuard();
   // The services announce their changes on one bus, as in the plugin; a test subscribes to `bus.changes`.
   const bus = new MatterChangeBus();
-  const state = new MatterStateService(context, bus);
+  const commandAudit = new MatterCommandAuditService(context, auditService, bus);
+  const state = new MatterStateService(context, bus, commandAudit);
+  const commands = new MatterCommandService(context, connectionService, state, commandAudit);
+  const reads = new MatterEndpointReadService(context, connectionService, state);
   const reconciliation = new MatterReconciliationService(context, connectionService, auditService, guard, bus);
   const lifecycle = new MatterLifecycleService(context, connectionService, auditService, bus);
   const actions = () => audit.mock.calls.map((call) => (call as unknown as [{ action: string }])[0].action);
@@ -246,6 +276,9 @@ export async function createHarness() {
     sidecar,
     bus,
     state,
+    commandAudit,
+    commands,
+    reads,
     guard,
     reconciliation,
     lifecycle,

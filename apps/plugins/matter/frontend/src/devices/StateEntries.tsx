@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState, EndpointStateResponse, StateEntry as StateEntryData } from './api';
 import { CapabilityItem } from './CapabilityItem';
+import type { TestControlsAccess } from './EndpointTreeProps';
+import { ReadNowButton } from './ReadNowButton';
 import { isRawStateKey } from './stateFormat';
 import { StateEntry } from './StateEntry';
 import { useEndpointState } from './useEndpointState';
@@ -32,10 +34,12 @@ function remainingStates(states: readonly StateEntryData[], capabilities: readon
 export function StateEntries({
   endpointRef,
   enabled,
+  testControls,
   onLoaded,
 }: Readonly<{
   endpointRef: string;
   enabled: boolean;
+  testControls: TestControlsAccess | null;
   onLoaded: (endpointRef: string, state: EndpointStateResponse) => void;
 }>) {
   const { t } = useMatterTranslations();
@@ -65,7 +69,12 @@ export function StateEntries({
       {capabilities.length > 0 && (
         <ul className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-capabilities">
           {capabilities.map((capability) => (
-            <CapabilityItem key={capability.key} capability={capability} />
+            <CapabilityItem
+              key={capability.key}
+              capability={capability}
+              endpointRef={endpointRef}
+              testControls={testControls}
+            />
           ))}
         </ul>
       )}
@@ -75,6 +84,9 @@ export function StateEntries({
             <StateEntry key={entry.stateKey} entry={entry} />
           ))}
         </ul>
+      )}
+      {capabilities.some((capability) => capability.values.some((value) => value.raw !== null)) && (
+        <ReadNowButton endpointRef={endpointRef} onRead={state.refetch} />
       )}
       {capabilities.length === 0 && states.length === 0 && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-state-none">

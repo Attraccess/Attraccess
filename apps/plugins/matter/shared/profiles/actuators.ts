@@ -51,6 +51,7 @@ export const ON_OFF_PROFILE: ProfileDefinition = {
       commandId: COMMAND.onOff.on,
       args: [],
       excludedByFeature: 'offOnly',
+      confirmation: 'power-on',
     },
     {
       id: 'off',
@@ -68,6 +69,7 @@ export const ON_OFF_PROFILE: ProfileDefinition = {
       commandId: COMMAND.onOff.toggle,
       args: [],
       excludedByFeature: 'offOnly',
+      confirmation: 'power-on',
     },
   ],
   safetyClass: 'non_safety',
@@ -111,6 +113,7 @@ export const DIMMABLE_PROFILE: ProfileDefinition = {
       labelKey: `${dim}.commands.moveToLevelWithOnOff`,
       cluster: 'levelControl',
       commandId: COMMAND.levelControl.moveToLevelWithOnOff,
+      confirmation: 'power-on',
       args: [
         {
           name: 'level',

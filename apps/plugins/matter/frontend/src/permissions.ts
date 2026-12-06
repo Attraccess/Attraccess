@@ -38,7 +38,7 @@ export interface MatterPermissions {
   canManage: boolean;
   /** The Commissioning tab: `matter.devices.commission`. */
   canCommission: boolean;
-  /** Direct commands from the admin UI (`matter.devices.command-direct`). No such UI exists yet. */
+  /** Test commands from the device page (`matter.devices.command-direct`). */
   canCommandDirect: boolean;
   /** The Thread network views: `thread.network.read`. */
   canReadThread: boolean;

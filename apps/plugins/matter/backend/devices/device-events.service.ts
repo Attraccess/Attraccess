@@ -1,9 +1,4 @@
-import type {
-  CommandOutcomePayload,
-  DeviceEventPayload,
-  DeviceStatePayload,
-  NodeHealth,
-} from '@attraccess/matter-contract';
+import type { DeviceEventPayload, DeviceStatePayload, NodeHealth } from '@attraccess/matter-contract';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import type { ReconciliationTrigger } from '../connection/audit';
@@ -13,7 +8,7 @@ import { matterStorage, type MatterTables } from '../plugin-storage/access';
 import { actuationOf } from './actuation';
 import { DeviceAuditService } from './audit.service';
 import { deviceEventId, MatterChangeBus, type EventObservation, type MatterDeviceEvent } from './change-bus';
-import type { HealthState, MatterEndpoint, MatterNode, MatterNodeHealth } from './entities';
+import type { HealthState, MatterNode, MatterNodeHealth } from './entities';
 import { deriveHealth, healthTransition, type HealthFacts } from './health';
 import {
   bigOrNull,
@@ -25,7 +20,6 @@ import {
   lockStateChangedAudit,
   latest,
   max,
-  outcomeAudit,
   parseIcd,
   type PendingAudit,
 } from './history-entries';
@@ -49,8 +43,6 @@ export const HEALTH_AUDIT_WINDOW_MS = 15 * 60_000;
 /** A remote operation on Attraccess's own fabric this soon after a plugin command is attributed to that command. */
 export const OWN_COMMAND_WINDOW_MS = 2 * 60_000;
 const LEDGER_PRUNE_EVERY_MS = 60 * 60_000;
-/** Command outcomes that end a command and are recorded in the Actuation History. */
-const TERMINAL_OUTCOMES = new Set(['reported', 'failed', 'uncertain']);
 const DOOR_LOCK = 0x0101;
 /** The columns a health derivation writes; a sweep writes only these, so it never undoes a concurrent report. */
 const DERIVED_FIELDS = [
@@ -78,7 +70,6 @@ export type DeviceEventStats = { duplicates: number; unknownNode: number; audite
 export type DeviceStreamEvent =
   | { type: 'device.event'; payload: DeviceEventPayload; receivedAt: string }
   | { type: 'subscription.report'; payload: NodeHealth; receivedAt: string }
-  | { type: 'command.outcome'; payload: CommandOutcomePayload; receivedAt: string }
   /** Only OperationalCredentials CommissionedFabrics: how many administrators (fabrics) the device has. */
   | { type: 'device.state'; payload: DeviceStatePayload; receivedAt: string };
 
@@ -168,8 +159,7 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
       try {
         if (item.type === 'device.event') await this.ingestEvent(item.payload, item.receivedAt);
         else if (item.type === 'subscription.report') await this.ingestHealth(item.payload, item.receivedAt);
-        else if (item.type === 'device.state') await this.ingestCommissionedFabrics(item.payload, item.receivedAt);
-        else await this.ingestOutcome(item.payload, item.receivedAt);
+        else await this.ingestCommissionedFabrics(item.payload, item.receivedAt);
       } catch {
         failed.push(item);
         this.context.logger.warn?.(`A Matter ${item.type} event could not be applied.`);
@@ -320,27 +310,6 @@ export class MatterDeviceEventService implements OnModuleInit, OnModuleDestroy {
         if (live) effects.reconcile.push({ trigger: 'administrators_changed', nodeRef: target.node.id });
       }),
     );
-    await this.release(effects);
-  }
-
-  /** A command's outcome: one history entry per request and outcome, attributed to the system with the requester. */
-  async ingestOutcome(payload: CommandOutcomePayload, receivedAt: string): Promise<void> {
-    if (!TERMINAL_OUTCOMES.has(payload.outcome)) return;
-    const effects = newEffects();
-    await this.storage.transaction(async (tables) => {
-      const command = await tables.commands.get(payload.requestId);
-      if (!command) return;
-      const endpoint = await tables.endpoints.get(command.endpointRef);
-      const node = endpoint ? await tables.nodes.get(endpoint.nodeRef) : null;
-      if (!endpoint || !node) return;
-      const key = `outcome:${payload.requestId}:${payload.outcome}`;
-      if (await tables.dedupKeys.get(key)) return void (this.stats.duplicates += 1);
-      await tables.dedupKeys.insert({ key, kind: 'outcome', nodeRef: node.id, createdAt: receivedAt });
-      const fabric = await tables.fabrics.get(node.fabricRef);
-      effects.audits.push(
-        outcomeAudit(node as MatterNode, endpoint as MatterEndpoint, fabric?.fabricId, command, payload, receivedAt),
-      );
-    });
     await this.release(effects);
   }
 

@@ -296,6 +296,20 @@ describe('backup compatibility', () => {
     ).toBe('incompatible_migration');
   });
 
+  it('restores a backup without command execution columns onto version 6, which only added nullable columns', () => {
+    const v6 = { pluginMigration: 'v6:command-execution' };
+    for (const older of ['v5:energy-counter-events', 'v4:subscription-health', 'CreateMatterBackup1793900002000']) {
+      expect(reason(() => assertCompatible(header({ pluginMigration: older }), v6))).toBeNull();
+    }
+    expect(
+      reason(() =>
+        assertCompatible(header({ pluginMigration: 'v6:command-execution' }), {
+          pluginMigration: 'v5:energy-counter-events',
+        }),
+      ),
+    ).toBe('incompatible_migration');
+  });
+
   it('refuses another storage schema, plugin migration, or an unlisted release', () => {
     expect(reason(() => assertCompatible(header({ storageSchemaVersion: 2 }), local))).toBe('incompatible_schema');
     expect(reason(() => assertCompatible(header(), { pluginMigration: 'Newer1999999999999' }))).toBe(

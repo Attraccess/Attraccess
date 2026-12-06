@@ -361,7 +361,11 @@ describe('State change emission', () => {
     await request(requestId);
     events.length = 0;
     await h.state.recordTimeout(requestId, at(3_000));
-    expect(events).toEqual([{ kind: 'state', endpointRef: first }]);
+    // The state signal, and the history signal of the outcome's audit entry.
+    expect(events).toEqual([
+      { kind: 'state', endpointRef: first },
+      { kind: 'history', nodeRef: expect.any(String) },
+    ]);
     events.length = 0;
     // Already uncertain: a second timeout changes nothing.
     await h.state.recordTimeout(requestId, at(3_500));

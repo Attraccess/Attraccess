@@ -3,6 +3,7 @@
 export * from './capability-state';
 export * from './catalogue';
 export * from './clusters';
+export * from './commands';
 export * from './node';
 export * from './tested';
 export * from './types';

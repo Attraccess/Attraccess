@@ -434,9 +434,10 @@ describe('killing the sidecar process', () => {
   beforeEach(async () => {
     // The retry delay is `random() * ceiling`, and the ceiling doubles with every attempt up to 60 s. A sidecar that
     // is slow to boot lets the attempts pile up, so a real jitter could schedule the retry that finds it later than
-    // any wait here. The connection takes `Math.random` when it is built; pinned, a retry is at most 3 s away.
-    jest.spyOn(Math, 'random').mockReturnValue(0.05);
+    // any wait here. Pinned, a retry is at most 3 s away. Only the connection's own random source is replaced: Nest
+    // derives its module IDs from `Math.random`, and a pinned one can give two modules the same ID.
     host = await bootHost();
+    Reflect.set(host.service.connection, 'random', () => 0.05);
   }, 60_000);
   afterEach(async () => {
     child?.kill('SIGKILL');

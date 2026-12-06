@@ -165,6 +165,17 @@ const DEFINITIONS = [
     response: f.eventReadResultSchema,
   }),
   op({
+    id: 'attributes.read',
+    family: 'subscriptions',
+    method: 'POST',
+    path: '/v1/nodes/{nodeId}/attributes/read',
+    versioned: true,
+    summary: 'Read attribute values from the device now, and publish them as device.state events',
+    params: f.nodeParamsSchema,
+    body: f.attributeReadRequestSchema,
+    response: f.attributeReadResultSchema,
+  }),
+  op({
     id: 'inventory.get',
     family: 'inventory',
     method: 'GET',

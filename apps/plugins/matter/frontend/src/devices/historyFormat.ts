@@ -1,4 +1,5 @@
 import type { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
+import { UNCERTAIN_RESULTS, type CommandResultCode } from '../../../shared/profiles';
 import type { HistoryEntry } from './api';
 
 /** DoorLock LockOperationTypeEnum. */
@@ -8,6 +9,15 @@ const LOCK_OPERATIONS: Record<number, string> = { 0: 'lock', 1: 'unlock', 2: 'no
 function labelled(t: TFunction, exists: TExists, group: string, code: number | string): string {
   const key = `devices.history.${group}.${code}`;
   return exists(key) ? t(key) : String(code);
+}
+
+/**
+ * Whether an entry gets the "Failed" chip. The audit log knows only succeeded and failed, so it files an uncertain
+ * command and its late report under failed; neither is a known failure, and the chip must not say so.
+ */
+export function showsFailed({ outcome, details }: HistoryEntry): boolean {
+  if (outcome !== 'failed') return false;
+  return !details.lateReport && !UNCERTAIN_RESULTS.includes(details.outcome as CommandResultCode);
 }
 
 /** The sentence of one history entry: what happened, with the value that matters for its kind. */
@@ -38,7 +48,11 @@ export function historyText(t: TFunction, exists: TExists, entry: HistoryEntry):
     'operationError',
     typeof details.operationError === 'number' ? details.operationError : 0,
   );
-  if (typeof details.outcome === 'string') values.outcome = labelled(t, exists, 'commandOutcome', details.outcome);
+  if (typeof details.outcome === 'string') {
+    // A late report repeats the command's result in its entry: it says what arrived afterwards instead.
+    const late = details.matchesRequested ? 'lateMatches' : 'lateDiffers';
+    values.outcome = labelled(t, exists, 'commandOutcome', details.lateReport ? late : details.outcome);
+  }
   if (typeof details.transition === 'string') values.transition = t(`devices.history.transition.${details.transition}`);
   if (typeof details.change === 'string') values.change = t(`devices.history.change.${details.change}`);
   if (typeof details.trigger === 'string') values.trigger = t(`devices.history.trigger.${details.trigger}`);

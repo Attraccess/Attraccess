@@ -17,6 +17,7 @@ import {
   sameRelease,
   capabilityReportSchema,
   clientMessageSchema,
+  commandOutcomePayloadSchema,
   commandRequestSchema,
   commissioningRequestSchema,
   correlationSchema,
@@ -629,5 +630,40 @@ describe('commissioning, removal and sharing', () => {
     expect(families.shareOpenRequestSchema.safeParse({ timeoutSec: 179 }).success).toBe(false);
     expect(families.shareOpenRequestSchema.safeParse({ timeoutSec: 901 }).success).toBe(false);
     expect(Object.keys(families.nodeRemoveResultSchema.shape)).not.toContain('manualCode');
+  });
+
+  it('keeps the command result honest: a failure code only travels as data, never as success', () => {
+    const result = { requestId: id, outcome: 'failed', acceptedAt: null, reportedAt: null };
+    expect(families.commandResultSchema.parse({ ...result, failureCode: families.COMMAND_NOT_SENT }).failureCode).toBe(
+      'not_sent',
+    );
+    expect(families.commandResultSchema.safeParse({ ...result, failureCode: '' }).success).toBe(false);
+    const outcome = { ...result, nodeId: '5', endpointId: 1, failureCode: 'UNSUPPORTED_COMMAND' };
+    expect(commandOutcomePayloadSchema.safeParse(outcome).success).toBe(true);
+  });
+
+  it('routes attribute reads as a non-physical subscriptions operation with a bounded attribute list', () => {
+    const found = findOperation('POST', '/v1/nodes/5/attributes/read');
+    expect(found).toMatchObject({
+      kind: 'match',
+      match: { operation: { id: 'attributes.read', family: 'subscriptions' }, params: { nodeId: '5' } },
+    });
+    expect(OPERATIONS.find((operation) => operation.id === 'attributes.read')?.physical).toBeUndefined();
+    const attribute = { clusterId: 6, attributeId: 0 };
+    const request = { endpointId: 1, attributes: [attribute] };
+    expect(families.attributeReadRequestSchema.safeParse(request).success).toBe(true);
+    expect(families.attributeReadRequestSchema.safeParse({ ...request, attributes: [] }).success).toBe(false);
+    expect(
+      families.attributeReadRequestSchema.safeParse({ ...request, attributes: Array(17).fill(attribute) }).success,
+    ).toBe(false);
+    const answer = {
+      fabricId: '1',
+      nodeId: '5',
+      endpointId: 1,
+      observedAt: '2026-12-05T10:00:00.000Z',
+      values: [{ ...attribute, value: true }],
+    };
+    expect(families.attributeReadResultSchema.safeParse(answer).success).toBe(true);
+    expect(families.attributeReadResultSchema.safeParse({ ...answer, values: [attribute] }).success).toBe(false);
   });
 });

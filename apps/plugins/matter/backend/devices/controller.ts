@@ -56,7 +56,8 @@ export type ReconciliationStatusResponse = ReconciliationStatusView & {
 };
 
 /**
- * Admin REST API for Matter nodes and endpoints. No endpoint here sends a command to a device.
+ * Admin REST API for Matter nodes and endpoints. No endpoint here sends a command to a device: commands are in
+ * `../commands/controller`.
  */
 @Controller('matter')
 export class MatterDevicesController {

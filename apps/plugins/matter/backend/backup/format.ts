@@ -274,6 +274,13 @@ const RESTORABLE_OLDER_LAYOUTS: Readonly<Record<string, readonly string[]>> = {
   'v4:subscription-health': ['v3:node-administrators', 'CreateMatterBackup1793900002000'],
   // ATT-1009: `counter_event` on endpoint state.
   'v5:energy-counter-events': ['v4:subscription-health', 'v3:node-administrators', 'CreateMatterBackup1793900002000'],
+  // ATT-1011: the command execution columns on commands.
+  'v6:command-execution': [
+    'v5:energy-counter-events',
+    'v4:subscription-health',
+    'v3:node-administrators',
+    'CreateMatterBackup1793900002000',
+  ],
 };
 
 /**

@@ -1,9 +1,10 @@
 // The state transition rules as pure functions over one state row. No I/O, so every rule is unit-testable.
 //
-// Terms: a *request* is what Attraccess asked for; *accepted* only means the sidecar took the command and is never
-// physical completion; *reported* is what the device told us. `confirmed` is derived: a report equal to the
-// requested value that arrived after the request and resolved the command. A timeout of a physical command is
-// `uncertain` and is never retried automatically.
+// Terms: a *request* is what Attraccess asked for; *accepted* only means the device took the command (protocol
+// acceptance) and is never physical completion; *reported* is what the device told us. `confirmed` is derived: a report
+// equal to the requested value that arrived after the request and resolved the accepted command. A timeout of a
+// physical command is `uncertain`: it is never retried automatically and never turned into success or failure, also
+// not by a later report. A value found by reconciliation or priming (`reconciled`) never resolves a command.
 //
 // "After the request" compares the plugin's own clock on both sides (`received_at` against `requested_at`), so a
 // sidecar or device clock that runs behind cannot hide a confirmation.
@@ -76,8 +77,8 @@ const time = (iso: string | null) => (iso === null ? Number.NaN : Date.parse(iso
 
 /** A command that has been sent and whose result is not known yet. */
 const isPending = (state: CommandState) => state === 'requested' || state === 'accepted';
-/** A command that a matching report can still resolve. A failed or already reported one cannot. */
-const isResolvable = (state: CommandState) => isPending(state) || state === 'uncertain';
+/** The accepted command that a report equal to its requested value resolves; or one waiting for that report. */
+const isResolvable = (state: CommandState) => state === 'accepted';
 
 export function applyRequest(
   row: MatterEndpointState,
@@ -106,12 +107,12 @@ export function applyRequest(
 const OUTCOME_RANK: Record<Exclude<CommandState, 'none'>, number> = {
   requested: 0,
   accepted: 1,
-  uncertain: 2,
+  uncertain: 4,
   reported: 4,
   failed: 4,
 };
 
-/** True when `next` may replace `current`: outcomes only move forward, and reported/failed are final. */
+/** True when `next` may replace `current`: outcomes only move forward, and uncertain, reported and failed are final. */
 export function outcomeAdvances(current: string | null, next: Exclude<CommandState, 'none'>): boolean {
   if (current === null || !(current in OUTCOME_RANK)) return true;
   const from = OUTCOME_RANK[current as Exclude<CommandState, 'none'>];
@@ -127,17 +128,19 @@ export function applyOutcome(
   now: string,
 ): MatterEndpointState {
   if (row.requestId !== requestId || !outcomeAdvances(row.commandState, input.outcome)) return row;
-  return {
+  const next: MatterEndpointState = {
     ...row,
     commandState: input.outcome,
     acceptedAt: input.acceptedAt ?? row.acceptedAt,
     commandReportedAt: input.reportedAt ?? row.commandReportedAt,
     updatedAt: now,
   };
+  // The device may report the new value before its answer to the invoke arrives: that report is the confirmation.
+  if (input.outcome === 'accepted' && row.commandReportedAt !== null && row.reportedValue === row.requestedValue) {
+    next.commandState = 'reported';
+  }
+  return next;
 }
-
-/** The outcome of a physical command that timed out: unknown, and never retried by this code. */
-export const TIMEOUT_OUTCOME: OutcomeInput['outcome'] = 'uncertain';
 
 /**
  * Applies a device report. Returns `null` when it is ignored: older than what is stored (out-of-order delivery) or an
@@ -188,14 +191,9 @@ export function applyReport(row: MatterEndpointState, report: Report, receivedAt
     updatedAt: receivedAt,
   };
 
-  // The sidecar may report the command done before the attribute report with the new value arrives: that report is
-  // still the command's effect, unless something else changed the device since the request.
-  const valueAwaited =
-    row.commandState === 'reported' &&
-    row.reportedValue !== row.requestedValue &&
-    !(time(row.externalChangeAt) >= time(row.requestedAt));
-  const resolvesCommand =
-    (isResolvable(row.commandState) || valueAwaited) &&
+  // A live report equal to the requested value after the request: our command's effect, as far as anyone can tell.
+  const matches =
+    !report.reconciled &&
     row.requestedValue !== null &&
     row.requestedAt !== null &&
     time(receivedAt) >= time(row.requestedAt) &&
@@ -203,15 +201,22 @@ export function applyReport(row: MatterEndpointState, report: Report, receivedAt
   const differs = row.reportedValue !== null && row.reportedValue !== value;
   // An observed change replaces a value that was found changed while unobserved, whatever caused it.
   if (differs && !report.reconciled) next.changedWhileUnobservedAt = null;
-  if (resolvesCommand) {
+  if (matches && isResolvable(row.commandState)) {
     next.commandState = 'reported';
-    next.commandReportedAt = valueAwaited ? (row.commandReportedAt ?? report.observedAt) : report.observedAt;
-  } else if (differs) {
+    next.commandReportedAt = report.observedAt;
+    return next;
+  }
+  // Not accepted yet: remembered, so the acceptance can resolve it. A later different value withdraws it.
+  if (row.commandState === 'requested' && !report.reconciled) {
+    next.commandReportedAt = matches ? report.observedAt : null;
+  }
+  if (differs) {
     if (report.reconciled) {
       // Found changed after a period nobody observed: when and by whom is unknown, so it is no transition.
       next.changedWhileUnobservedAt = receivedAt;
-    } else if (!isPending(row.commandState)) {
-      // Nothing of ours is in flight (or it already settled): somebody or something else changed the device.
+    } else if (!isPending(row.commandState) && !(row.commandState === 'uncertain' && matches)) {
+      // Nothing of ours is in flight (or it already settled): somebody or something else changed the device. The
+      // requested value arriving late after an uncertain command may be that command's own effect.
       next.externalChangeAt = report.observedAt;
       next.externalChangeValue = value;
     }

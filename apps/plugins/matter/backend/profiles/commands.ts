@@ -1,4 +1,4 @@
-// Command availability of a matched profile. Descriptors only: nothing here sends a command (ATT-1011).
+// Command availability of a matched profile. Descriptors only: `backend/commands` executes them.
 import {
   CLUSTER,
   featureNames,
