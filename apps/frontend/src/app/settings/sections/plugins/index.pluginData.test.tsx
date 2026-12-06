@@ -9,10 +9,10 @@ import { PluginsSection } from './index';
 const MATTER_REASON = { en: 'Deleting it leaves every device in the Matter fabric.', de: 'Fabric weg.' };
 
 /** An npm-installed plugin and what removing it takes, as the API lists them. */
-function npmPlugin(plan: unknown[]) {
+function npmPlugin(plan: unknown[], packageName = 'Cool Plugin') {
   hoisted.plugins = [makePlugin({ pluginDirectory: 'npm-cool', status: 'loaded', error: null })];
   hoisted.removalPlan = plan;
-  const installed = { name: 'Cool Plugin', version: '1.2.3', installPath: 'npm-cool', registryId: 'npm' };
+  const installed = { name: packageName, version: '1.2.3', installPath: 'npm-cool', registryId: 'npm' };
   hoisted.apiMock.mockImplementation((url: string) =>
     Promise.resolve({ ok: true, json: async () => (url.endsWith('/api/plugins/installed') ? [installed] : []) }),
   );
@@ -112,6 +112,29 @@ describe('PluginsSection plugin data', () => {
       expect(hoisted.removeGraphMock).toHaveBeenCalledWith({
         path: { packageName: 'Cool Plugin' },
         body: { approvedDependants: [] },
+      });
+    });
+
+    it('asks for the plan and removes by the package name when it differs from the plugin name', async () => {
+      npmPlugin(
+        [{ name: '@acme/cool-plugin', version: '1.2.3', installPath: 'npm-cool', data: makeData({ protected: true }) }],
+        '@acme/cool-plugin',
+      );
+      const { user, dialog } = await openRemoval();
+
+      await waitFor(() => expect(removeButton()).not.toBeDisabled());
+      expect(hoisted.removalPlanArgs).toEqual({ path: { packageName: '@acme/cool-plugin' } });
+      expect(dialog.queryByText('Required by installed plugins')).not.toBeInTheDocument();
+      await user.click(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" }));
+      await user.type(
+        document.querySelector('[data-cy="plugin-data-confirmation-Cool Plugin"]') as HTMLInputElement,
+        'Cool Plugin',
+      );
+      await user.click(removeButton());
+
+      expect(hoisted.removeGraphMock).toHaveBeenCalledWith({
+        path: { packageName: '@acme/cool-plugin' },
+        body: { approvedDependants: [], deleteData: true, confirmations: ['Cool Plugin'] },
       });
     });
 

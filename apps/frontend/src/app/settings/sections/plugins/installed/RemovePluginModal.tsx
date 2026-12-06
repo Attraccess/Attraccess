@@ -77,12 +77,15 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
   const { mutateAsync: removePackageGraph, isPending: isRemovingGraph } = usePluginControllerRemovePackageGraph();
 
   const deletingPlugin = plugins?.find((plugin) => plugin.id === pluginId);
-  const deletingNpm = Boolean(deletingPlugin && installedByDirectory.has(deletingPlugin.pluginDirectory));
+  const npmPackage = deletingPlugin ? installedByDirectory.get(deletingPlugin.pluginDirectory) : undefined;
+  const deletingNpm = Boolean(npmPackage);
+  // npm removals go by package name, which may differ from the plugin name (@attraccess/plugin-matter: matter).
+  const packageName = npmPackage?.name ?? deletingPlugin?.name ?? '';
   const {
     data: removalPlan,
     error: removalPlanError,
     isFetching: isResolvingRemoval,
-  } = usePluginControllerRemovalPlan({ path: { packageName: deletingPlugin?.name ?? '' } }, undefined, {
+  } = usePluginControllerRemovalPlan({ path: { packageName } }, undefined, {
     enabled: deletingNpm,
     staleTime: 0,
     retry: false,
@@ -92,7 +95,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
     undefined,
     { enabled: Boolean(deletingPlugin) && !deletingNpm, staleTime: 0, retry: false },
   );
-  const dependantsToRemove = removalPlan?.filter((plugin) => plugin.name !== deletingPlugin?.name) ?? [];
+  const dependantsToRemove = removalPlan?.filter((plugin) => plugin.name !== packageName) ?? [];
   const removalApprovalToken = JSON.stringify(removalPlan?.map(({ name, version }) => ({ name, version })));
   const removeDependantsApproved = Boolean(removalApprovalToken && approvedRemovalPlan === removalApprovalToken);
 
@@ -123,7 +126,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
     }
     try {
       const result = await removePackageGraph({
-        path: { packageName: deletingPlugin.name },
+        path: { packageName },
         body: {
           approvedDependants: dependantsToRemove.map(({ name }) => name),
           ...(deleteData ? { deleteData: true, confirmations: confirmationsSent } : {}),

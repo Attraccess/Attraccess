@@ -24,6 +24,7 @@ const hoisted = vi.hoisted(() => ({
   dependencyPlan: undefined as unknown,
   dependencyPlanError: null as unknown,
   removalPlan: [] as unknown[],
+  removalPlanArgs: undefined as unknown,
   removeGraphMock: vi.fn(),
   checkAllInstalledPackagesMock: vi.fn(),
   addRegistryMock: vi.fn(),
@@ -126,7 +127,10 @@ vi.mock('@attraccess/react-query-client', async () => {
       error: hoisted.dependencyPlanError,
       isFetching: false,
     }),
-    usePluginControllerRemovalPlan: () => ({ data: hoisted.removalPlan, isFetching: false }),
+    usePluginControllerRemovalPlan: (args: unknown) => {
+      hoisted.removalPlanArgs = args;
+      return { data: hoisted.removalPlan, isFetching: false };
+    },
     usePluginControllerRemovePackageGraph: () => ({
       mutateAsync: hoisted.removeGraphMock,
       isPending: false,
