@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 // Register the shared API mocks before loading the component's feature modules.
-import { hoisted, makePlugin, renderWithQuery } from './index.test.hoisted';
+import { hoisted, makeData, makePlugin, renderWithQuery } from './index.test.hoisted';
 import { PluginsSection } from './index';
 
 const LEGACY_ERROR =
@@ -68,32 +68,31 @@ describe('PluginsSection with refused plugins', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove plugin' }));
 
     const message = await waitFor(() => document.querySelector('[data-cy="plugins-list-delete-confirmation-message"]'));
-    expect(message).toHaveTextContent('Remove the refused plugin Cool Plugin?');
+    expect(message).toHaveTextContent('Remove the plugin Cool Plugin?');
     expect(hoisted.retryMutateAsyncMock).not.toHaveBeenCalled();
   });
 
   it('deletes the refused ZIP copy by id, never the npm package of the same name', async () => {
     legacyAndCurrentCopies();
-    const { user, message } = await openRemoval('legacy-id');
+    const { user } = await openRemoval('legacy-id');
 
-    expect(message).toHaveTextContent('Its stored data stays in the database');
     await user.click(document.querySelector('[data-cy="plugins-list-delete-confirmation-delete-button"]') as Element);
 
     expect(hoisted.deleteMutateMock).toHaveBeenCalledWith({ path: { pluginId: 'legacy-id' } });
     expect(hoisted.removeGraphMock).not.toHaveBeenCalled();
   });
 
-  it('says that removing an npm plugin keeps its data', async () => {
+  it('keeps the data of a refused plugin whose tables the host has no record of, and says why', async () => {
     legacyAndCurrentCopies();
-    const { message } = await openRemoval('current-id');
+    hoisted.pluginData = {
+      'legacy-id': makeData({ pluginId: 'legacy-id', tables: [], readers: 0, hasData: false, storageUnknown: true }),
+    };
+    const { message } = await openRemoval('legacy-id');
 
-    expect(message).toHaveTextContent('Its data and secrets are kept');
-  });
-
-  it('warns that removing an uploaded plugin deletes its data', async () => {
-    hoisted.plugins = [makePlugin({ status: 'loaded', error: null })];
-    const { message } = await openRemoval('plugin-1');
-
-    expect(message).toHaveTextContent('all of its stored data will be deleted permanently');
+    expect(message).toHaveTextContent('Its data is kept');
+    expect(screen.getByRole('switch', { name: "Also delete the plugin's data permanently" })).toBeDisabled();
+    expect(document.querySelector('[data-cy="plugins-list-delete-data-unavailable"]')).toHaveTextContent(
+      'Attraccess has no record of its tables',
+    );
   });
 });

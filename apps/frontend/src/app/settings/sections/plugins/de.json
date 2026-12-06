@@ -196,9 +196,15 @@
     "title": "Plugin entfernen?",
     "cancel": "Abbrechen",
     "delete": "Entfernen",
-    "messageRegistry": "Das Plugin {{pluginName}} entfernen? Sein Code wird entfernt, läuft aber bis zum Neustart von Attraccess weiter; die Seite wird jetzt neu geladen. Seine Daten und Geheimnisse bleiben erhalten; eine erneute Installation setzt mit ihnen fort.",
-    "messageUploaded": "Das Plugin {{pluginName}} entfernen? Sein Code und alle gespeicherten Daten werden dauerhaft gelöscht. Sein Code läuft bis zum Neustart von Attraccess weiter; die Seite wird jetzt neu geladen. Erstellen Sie vorher ein Backup, wenn Sie die Daten noch brauchen könnten.",
-    "messageRefused": "Das abgelehnte Plugin {{pluginName}} entfernen? Seine Dateien werden entfernt, ohne seinen Code auszuführen, und die App wird neu geladen. Seine gespeicherten Daten bleiben in der Datenbank, bis eine kompatible Version sie übernimmt."
+    "message": "Das Plugin {{pluginName}} entfernen? Sein Code wird entfernt, läuft aber bis zum Neustart von Attraccess weiter; die Seite wird jetzt neu geladen.",
+    "dataKept": "Seine Daten bleiben erhalten, egal wie das Plugin installiert wurde: Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort.",
+    "dataKeptTogether": "Die Daten aller hier entfernten Plugins bleiben erhalten, egal wie sie installiert wurden: Eine erneute Installation, auf jedem Weg, setzt mit ihren Daten fort.",
+    "deleteData": "Die Daten des Plugins auch dauerhaft löschen",
+    "deleteDataTogether": "Die Daten aller hier entfernten Plugins auch dauerhaft löschen",
+    "deleteDataWarning": "Die Daten werden dauerhaft gelöscht: Tabellen, Leser und BLE-Endpunkte. Ohne Backup lassen sie sich nicht wiederherstellen.",
+    "deleteDataUnavailable": "Die Daten von {{pluginName}} können hier nicht gelöscht werden: Attraccess kennt seine Tabellen nicht, weil sein Code in dieser Version nie lief. Die Daten bleiben in der Datenbank, bis eine kompatible Version sie übernimmt.",
+    "dataIncomplete": "Die Daten konnten nicht vollständig gelöscht werden",
+    "dataIncompleteDescription": "Was von den Daten von {{plugins}} übrig ist, steht unter „Daten entfernter Plugins“."
   },
   "error": {
     "versions": {
@@ -285,5 +291,28 @@
     "removalDescription": "Behalten Sie dieses Plugin oder entfernen Sie die folgenden abhängigen Plugins ausdrücklich zusammen. Plugin-Daten bleiben erhalten.",
     "removeTogether": "Diese abhängigen Plugins ebenfalls entfernen",
     "approveChanges": "Ich bestätige die Installation dieser Abhängigkeiten und ihre Berechtigungen"
+  },
+  "pluginData": {
+    "summary": "{{tables}} Tabellen, {{readers}} Leser, {{bleEndpoints}} BLE-Endpunkte",
+    "protected": "Geschützte Daten",
+    "protectedDescription": "{{pluginName}} schützt seine Daten:",
+    "confirmLabel": "Geben Sie {{pluginName}} zur Bestätigung ein",
+    "confirmDescription": "Zum Löschen geschützter Daten muss der Plugin-Name exakt eingegeben werden."
+  },
+  "removedData": {
+    "title": "Daten entfernter Plugins",
+    "description": "Diese Plugins sind nicht mehr installiert, ihre Daten bleiben aber erhalten. Eine erneute Installation, auf jedem Weg, setzt mit den Daten fort. Löschen Sie die Daten hier, wenn Sie sie nicht mehr brauchen.",
+    "columns": {
+      "plugin": "Plugin",
+      "data": "Daten",
+      "protection": "Schutz"
+    },
+    "unknownPlugin": "Unbekanntes Plugin ({{pluginId}})",
+    "notProtected": "Nicht geschützt",
+    "delete": "Daten löschen",
+    "confirmTitle": "Die Daten von {{pluginName}} löschen?",
+    "confirmMessage": "Die Daten werden dauerhaft gelöscht: {{summary}}. Ohne Backup lassen sie sich nicht wiederherstellen.",
+    "success": "Daten gelöscht",
+    "error": "Die Daten konnten nicht gelöscht werden"
   }
 }

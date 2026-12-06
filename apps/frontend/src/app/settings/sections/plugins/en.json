@@ -196,9 +196,15 @@
     "title": "Remove plugin?",
     "cancel": "Cancel",
     "delete": "Remove",
-    "messageRegistry": "Remove the plugin {{pluginName}}? Its code is removed but keeps running until Attraccess restarts; the page reloads now. Its data and secrets are kept, so installing it again continues with them.",
-    "messageUploaded": "Remove the plugin {{pluginName}}? Its code and all of its stored data will be deleted permanently. Its code keeps running until Attraccess restarts; the page reloads now. Create a backup first if you might need the data.",
-    "messageRefused": "Remove the refused plugin {{pluginName}}? Its files will be removed without running its code, and the app will reload. Its stored data stays in the database until a compatible version takes it over."
+    "message": "Remove the plugin {{pluginName}}? Its code is removed but keeps running until Attraccess restarts; the page reloads now.",
+    "dataKept": "Its data is kept, however the plugin was installed: installing it again, by any method, continues with it.",
+    "dataKeptTogether": "The data of every plugin removed here is kept, however it was installed: installing a plugin again, by any method, continues with its data.",
+    "deleteData": "Also delete the plugin's data permanently",
+    "deleteDataTogether": "Also delete the data of every plugin removed here permanently",
+    "deleteDataWarning": "The data is deleted permanently: tables, readers and BLE endpoints. It cannot be recovered without a backup.",
+    "deleteDataUnavailable": "The data of {{pluginName}} cannot be deleted here: Attraccess has no record of its tables, because its code never ran on this version. The data stays in the database until a compatible version takes it over.",
+    "dataIncomplete": "The data could not be deleted completely",
+    "dataIncompleteDescription": "What is left of the data of {{plugins}} is listed under “Data of removed plugins”."
   },
   "error": {
     "versions": {
@@ -285,5 +291,28 @@
     "removalDescription": "Keep this plugin, or explicitly remove the following dependants together. Plugin data is retained.",
     "removeTogether": "Remove these dependent plugins too",
     "approveChanges": "I approve installing these dependencies and their permissions"
+  },
+  "pluginData": {
+    "summary": "{{tables}} tables, {{readers}} readers, {{bleEndpoints}} BLE endpoints",
+    "protected": "Protected data",
+    "protectedDescription": "{{pluginName}} protects its data:",
+    "confirmLabel": "Type {{pluginName}} to confirm",
+    "confirmDescription": "Deleting protected data needs the plugin name, typed exactly."
+  },
+  "removedData": {
+    "title": "Data of removed plugins",
+    "description": "These plugins are no longer installed, but their data is kept. Installing a plugin again, by any method, continues with its data. Delete the data here once you no longer need it.",
+    "columns": {
+      "plugin": "Plugin",
+      "data": "Data",
+      "protection": "Protection"
+    },
+    "unknownPlugin": "Unknown plugin ({{pluginId}})",
+    "notProtected": "Not protected",
+    "delete": "Delete data",
+    "confirmTitle": "Delete the data of {{pluginName}}?",
+    "confirmMessage": "The data is deleted permanently: {{summary}}. It cannot be recovered without a backup.",
+    "success": "Data deleted",
+    "error": "The data could not be deleted"
   }
 }

@@ -1,0 +1,86 @@
+import { DataTable, type DataTableColumn, TableRowActions } from '@attraccess/plugins-frontend-ui';
+import { type PluginDataSummaryDto, useGetRemovedPluginData } from '@attraccess/react-query-client';
+import { Chip } from '@heroui/react';
+import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { usePluginDataSummaryText } from '../pluginData/usePluginDataSummaryText';
+import { usePluginsTranslations } from '../usePluginsTranslations';
+import { DeleteRemovedPluginDataDialog } from './DeleteRemovedPluginDataDialog';
+
+/**
+ * Settings → Plugins: the data of plugins that are no longer installed (their tables, readers and BLE endpoints),
+ * read from the host's own records, so no plugin bundle is needed. Installing a plugin again takes its data back and
+ * drops it from this list. Hidden while there is nothing to list.
+ */
+export function RemovedPluginDataSection() {
+  const { t } = usePluginsTranslations();
+  const describeData = usePluginDataSummaryText();
+  const { data: removed } = useGetRemovedPluginData();
+  const [deleting, setDeleting] = useState<PluginDataSummaryDto | null>(null);
+  const nameOf = (data: PluginDataSummaryDto) =>
+    data.pluginName ?? t('removedData.unknownPlugin', { pluginId: data.pluginId });
+
+  if (!removed?.length) return null;
+
+  const columns: DataTableColumn<PluginDataSummaryDto>[] = [
+    {
+      id: 'plugin',
+      header: t('removedData.columns.plugin'),
+      isRowHeader: true,
+      sortable: true,
+      sortValue: nameOf,
+      cell: (data) => <span className="break-all">{nameOf(data)}</span>,
+    },
+    { id: 'data', header: t('removedData.columns.data'), cell: describeData },
+    {
+      id: 'protection',
+      header: t('removedData.columns.protection'),
+      className: 'hidden sm:table-cell',
+      cell: (data) =>
+        data.protected ? (
+          <Chip variant="soft" color="danger">
+            {t('pluginData.protected')}
+          </Chip>
+        ) : (
+          t('removedData.notProtected')
+        ),
+    },
+    {
+      id: 'actions',
+      header: null,
+      isActions: true,
+      cell: (data) => (
+        <TableRowActions
+          itemName={nameOf(data)}
+          data-cy={`removed-plugin-data-actions-${data.pluginId}`}
+          actions={[
+            {
+              key: 'delete',
+              label: t('removedData.delete'),
+              icon: Trash2,
+              tone: 'danger',
+              onPress: () => setDeleting(data),
+              'data-cy': `removed-plugin-data-delete-${data.pluginId}`,
+            },
+          ]}
+        />
+      ),
+    },
+  ];
+
+  return (
+    <section className="flex flex-col gap-2" data-cy="removed-plugin-data-section">
+      <h3 className="text-base font-semibold">{t('removedData.title')}</h3>
+      <p className="text-sm text-muted">{t('removedData.description')}</p>
+      <DataTable
+        aria-label={t('removedData.title')}
+        columns={columns}
+        rows={removed}
+        getRowId={(data) => data.pluginId}
+        urlPrefix="removedData"
+        data-cy="removed-plugin-data-table"
+      />
+      <DeleteRemovedPluginDataDialog data={deleting} onClose={() => setDeleting(null)} />
+    </section>
+  );
+}
