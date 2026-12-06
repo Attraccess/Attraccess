@@ -398,6 +398,11 @@ refused with `PROJECT_SWITCH_SESSION_CHANGED`, both before forms are asked for a
 change itself is refused, the server resends the resource's row (a request rejected as invalid, or from a reader
 without the capability, only gets the error); after a change, made on the reader or elsewhere, the whole list. The
 picker, the choice and the forms close when their session ends, is split or is moved to another project elsewhere.
+Forms that arrive for a session whose row already shows such a change do not open (ATT-1459). Open forms that close
+for it, and a switch refused with `PROJECT_SWITCH_SESSION_CHANGED`, show "Project not changed" with "Your session was
+changed meanwhile." (or "Your session is no longer running." when the card holder has no session there any more); the
+picker and the choice close silently. The forms of both choices are titled "Fill in before changing the project" /
+"Vor der Projektänderung ausfüllen".
 Neither choice runs start, stop or takeover flows, so the machine keeps running and the reader shows the original start
 time.
 
@@ -412,21 +417,30 @@ end forms and their resend. So an answer given later never ends a newer session 
 again after a refused stop is a new tap: it names the own session the reader shows then and asks "Is the machine OK?"
 again. A force-stop names the other person's session, as before.
 
-| Direction       | Event                         | Payload                                                                                                                                                                                                                                                                                                                                                                 |
-| --------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reader → server | `STOP_RESOURCE_USAGE_SESSION` | `resourceId`, `usageId` (the card holder's own session of the tap, or the other person's session of a force-stop; without it the server ends the card holder's newest own session), optional `maintenanceRequest.reason`, `cardSessionId`, `requestId`                                                                                                                  |
-| Server → reader | `STOP_RESOURCE_USAGE_SESSION` | `success: true` with `endedOwnSession`, `durationSeconds`, `billingSummary`, `maintenanceRequestFiled`; or `error`: `SESSION_ALREADY_ENDED` (the named own session and every continuation of it have ended; nothing was ended), `MachineBusyError`, `SessionChangeInterruptedError` or the message of a pending project switch (all retryable), or the server's message |
+| Direction       | Event                         | Payload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reader → server | `STOP_RESOURCE_USAGE_SESSION` | `resourceId`, `usageId` (the card holder's own session of the tap, or the other person's session of a force-stop; without it the server ends the card holder's newest own session), optional `maintenanceRequest.reason`, `cardSessionId`, `requestId`                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Server → reader | `STOP_RESOURCE_USAGE_SESSION` | `success: true` with `endedOwnSession`, `durationSeconds`, `billingSummary`, `maintenanceRequestFiled`; or `error`: `SESSION_ALREADY_ENDED` (the named own session and every continuation of it have ended; nothing was ended), `SESSION_CHANGE_IN_PROGRESS` (a pending project switch, or another start or stop still holds the machine), `MachineBusyError`, `SessionChangeInterruptedError` (all retryable), `SESSION_NOT_ACTIVE` (a named or the only session no longer runs), `NoOwnActiveSessionError`, `NOT_ALLOWED_TO_END_SESSION`, `USER_NOT_FOUND`, the codes of the end forms, or `STOP_FAILED` (anything else; the message is in the server log) |
 
 The server follows the own session through project switches: after a split it ends the record the session runs on now
 (and files the maintenance request with it). It waits up to 10 seconds for a switch that is still pending, then refuses
 with the retryable error. Within the same 10 seconds it also waits for another start, stop or takeover of the machine
 that holds the stop off (for example the web ending this session a moment earlier), so the answer says whether the
-named session still ran after it. It resends the resource's row after `SESSION_ALREADY_ENDED` and the retryable errors. The
+named session still ran after it. It resends the resource's row after `SESSION_ALREADY_ENDED`, `SESSION_NOT_ACTIVE` and the retryable errors. The
 reader shows `SESSION_ALREADY_ENDED` with an error beep as "Nothing ended" / "The session had already ended." or, when
 the stop carried a reason, as "Report not sent" / "The session had already ended. Please report it again."; the reason
 stays the draft for the next report.
 When the list shows no own session any more when the question is answered, the reader says the same without sending
 anything.
+
+Since 2.18.2 (ATT-1459) the server answers a refused stop with a code only, never with a sentence, and the reader
+has German and English texts for them: `SESSION_CHANGE_IN_PROGRESS` and `MachineBusyError` "This session is being
+changed. Please try again shortly.", `SessionChangeInterruptedError` "The server restarted; nothing was recorded. Check
+the machine and try again.", `SESSION_NOT_ACTIVE` "This session is no longer running.", `NOT_ALLOWED_TO_END_SESSION`
+"You may not end this session." Being codes, they also apply where another action is refused with them (for example
+a start with `MachineBusyError`). `STOP_FAILED` and other unknown codes get the general "Failed – tap to retry" and
+"Something went wrong". The full-screen error shows its "Code: …" line only for a token (no whitespace, at most 48
+bytes); a server sentence of an older server goes to the log only.
 
 Compatibility: a new reader against an older server sends its own id. That server ends exactly that session and
 answers `No active session found` when it was split meanwhile: nothing wrong ends, and the reader shows a generic

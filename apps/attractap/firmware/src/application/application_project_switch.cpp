@@ -77,9 +77,15 @@ void Application::openProjectSwitch() {
   }
 }
 
+ProjectSwitchRow::State Application::projectSwitchRowState(const API::ResourceBrief &resource, uint32_t usageId) const {
+  return ProjectSwitchRow::of({resource.ownUsageId, resource.canSwitchProject, resource.ownProjectId}, usageId,
+                              this->projectSwitchFromProjectId);
+}
+
 // The session the picker, the choice or the usage forms of a switch are for has ended, was moved elsewhere, or is no
-// longer offered for a switch: they close. A request already sent is left alone, its refreshed row may precede the
-// answer.
+// longer offered for a switch: they close. The picker and the choice close silently (nothing typed yet); open forms say
+// why (ATT-1459). A request whose forms have not come yet is checked when they come (handleFormsRequest); its refreshed
+// row may also precede the answer.
 void Application::closeStaleProjectSwitch(const API::ResourceBrief &resource) {
   if (this->cardAuthenticationData.username != this->resourceList.authenticatedUsername) return;
   const bool picking = this->projectSwitchUsageId != 0 && Display::isActive(&Display::projectSelectScreen);
@@ -92,10 +98,45 @@ void Application::closeStaleProjectSwitch(const API::ResourceBrief &resource) {
   if (resource.id != resourceId) return;
   // Moving the whole session elsewhere keeps its record; the picker and the choice would describe the old project,
   // and answering the forms would override that move or split under another project than the choice named.
-  const bool moved = resource.ownProjectId != this->projectSwitchFromProjectId;
-  if (resource.canSwitchProject && resource.ownUsageId == usageId && !moved) return;
-  if (open) this->cancelProjectPicker();
-  else this->handleFormsCancel();
+  const ProjectSwitchRow::State row = this->projectSwitchRowState(resource, usageId);
+  if (row == ProjectSwitchRow::State::Current) return;
+  if (open) {
+    this->cancelProjectPicker();
+    return;
+  }
+  this->abandonStaleProjectSwitch(row);
+}
+
+bool Application::projectSwitchFormsAreStale(const API::ResourceUsageFormRequest &request) {
+  if (this->pendingActionType != PENDING_ACTION_SWITCH_PROJECT) return false;
+  if (this->cardAuthenticationData.username != this->resourceList.authenticatedUsername) return false;
+  for (uint16_t i = 0; i < this->resourceList.count; ++i) {
+    const auto &resource = this->resourceList.items[i];
+    if (resource.id != request.resourceId) continue;
+    const ProjectSwitchRow::State row = this->projectSwitchRowState(resource, this->pendingActionUsageId);
+    if (row == ProjectSwitchRow::State::Current) return false;
+    // The server waits for these forms: cancel them as a closed form would, then say why.
+    this->hasPendingServerFormFlow = true;
+    this->pendingFormRequestResourceId = request.resourceId;
+    this->pendingFormRequestAction = request.action;
+    this->abandonStaleProjectSwitch(row);
+    return true;
+  }
+  return false;
+}
+
+void Application::abandonStaleProjectSwitch(ProjectSwitchRow::State row) {
+  const bool returnToList = this->returnToListAfterAction;
+  this->logger.warnf("Project switch abandoned: the session changed meanwhile");
+  this->handleFormsCancel();
+  this->showProjectNotChanged(row == ProjectSwitchRow::State::Gone ? FirmwareI18n::Message::ErrorSwitchSessionGone
+                                                                   : FirmwareI18n::Message::ErrorSwitchSessionChanged,
+                              returnToList);
+}
+
+void Application::showProjectNotChanged(FirmwareI18n::Message reason, bool returnToList) {
+  this->beeper.errorBeep();
+  this->showStatus(StatusScreen::warning(FirmwareI18n::Message::ProjectNotChanged, reason), returnToList);
 }
 
 void Application::handleProjectPicked(uint32_t projectId, const std::string &projectName) {

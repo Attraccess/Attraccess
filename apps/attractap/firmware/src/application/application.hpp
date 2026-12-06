@@ -1,6 +1,7 @@
 #pragma once
 #include "state/forms.hpp"
 #include "refused_card_guard.hpp"
+#include "project_switch_row.hpp"
 
 class Application : protected ApplicationFormsState
 {
@@ -161,6 +162,12 @@ private:
     void openProjectChangeModes(const std::string &newProjectName);
     void handleProjectChangeMode(API::ProjectChangeMode mode);
     void closeStaleProjectSwitch(const API::ResourceBrief &resource);
+    ProjectSwitchRow::State projectSwitchRowState(const API::ResourceBrief &resource, uint32_t usageId) const;
+    // Forms that arrive for a switch whose row is already stale do not open; the switch ends with the reason. True then.
+    bool projectSwitchFormsAreStale(const API::ResourceUsageFormRequest &request);
+    // Ends a switch whose session changed meanwhile like a refusal: forms cancelled, "Project not changed" and why.
+    void abandonStaleProjectSwitch(ProjectSwitchRow::State row);
+    void showProjectNotChanged(FirmwareI18n::Message reason, bool returnToList);
     void startProjectSwitch(uint32_t resourceId, uint32_t usageId, uint32_t projectId, API::ProjectChangeMode mode);
     // Duration estimate and extension (ATT-43)
     bool needsDurationEstimate(uint32_t resourceId, uint32_t &maxMinutes) const;

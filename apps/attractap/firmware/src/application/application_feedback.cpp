@@ -83,13 +83,15 @@ void Application::reportActionFailure(const API::ActionResult &result, uint32_t 
   } else if (result.error == "INSUFFICIENT_BALANCE") {
     this->beeper.errorBeep();
     this->showStatus(StatusScreen::warning(FirmwareI18n::Message::InsufficientBalance, FirmwareI18n::readerError("INSUFFICIENT_BALANCE")), returnToList);
-  } else if (result.type == "SWITCH_SESSION_PROJECT" && result.error == "NoOwnActiveSessionError") {
-    // The session the switch meant is gone, and its button goes with the refreshed row, which may come before or
-    // after this answer. There is nothing to retry, so the reason gets a screen of its own in both orders.
+  } else if (result.type == "SWITCH_SESSION_PROJECT" &&
+             (result.error == "NoOwnActiveSessionError" || result.error == "PROJECT_SWITCH_SESSION_CHANGED")) {
+    // The session the switch meant is gone or was changed elsewhere, and its button goes with the refreshed row, which
+    // may come before or after this answer. There is nothing to retry, so the reason gets a screen of its own in both
+    // orders.
     this->logger.errorf("Action failed: %s", result.error.c_str());
-    this->beeper.errorBeep();
-    this->showStatus(StatusScreen::warning(FirmwareI18n::Message::ProjectNotChanged, FirmwareI18n::Message::ErrorSwitchSessionGone),
-                     returnToList);
+    this->showProjectNotChanged(result.error == "NoOwnActiveSessionError" ? FirmwareI18n::Message::ErrorSwitchSessionGone
+                                                                          : FirmwareI18n::Message::ErrorSwitchSessionChanged,
+                                returnToList);
   } else if (result.error == "START_BLOCKED" && !result.blockTitle.empty()) {
     // A plugin refused the start: its own words, and only those, as a full-screen warning.
     this->beeper.errorBeep();

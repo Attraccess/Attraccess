@@ -275,6 +275,9 @@ int main(int argc, char **argv)
         test("screen/forms-and-projects-locale-refresh", [&] { testFormAndProjectLocaleRefresh(renderer); });
         test("screen/demo-material-captions", [&] { testDemoMaterialCaptions(renderer); });
         test("screen/form-image-field", [&] { testFormImageField(renderer); });
+        test("i18n/att-1459-stop-refusal-texts", [] { testStopRefusalTexts(); });
+        test("screen/att-1459-generic-error-detail", [&] { testGenericErrorDetail(renderer); });
+        test("screen/att-1459-project-form-title", [&] { testProjectChangeFormTitle(renderer); });
         test("screen/firmware-update-bilingual", [&] { testFirmwareUpdateLocales(renderer); });
         std::cout << "RESULT " << passed << " passed, " << failed << " failed; " << checks << " checks; "
                   << renderer.captures << " real LVGL frames\n";

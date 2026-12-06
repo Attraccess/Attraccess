@@ -93,13 +93,25 @@ StatusScreen::Config StatusScreen::info(const FirmwareI18n::Text &title, const F
     return config;
 }
 
+bool StatusScreen::isShowableErrorCode(const std::string &code)
+{
+    constexpr size_t MaxShownCodeLength = 48;
+    if (code.empty() || code.size() > MaxShownCodeLength) return false;
+    for (const unsigned char c : code)
+    {
+        // ASCII letters, digits and punctuation only: an older server's English sentence has spaces.
+        if (c <= ' ' || c >= 0x7F) return false;
+    }
+    return true;
+}
+
 StatusScreen::Config StatusScreen::generic(const FirmwareI18n::Text &message, const std::string &code)
 {
     Config config;
     config.variant = Variant::Generic;
     config.title = FirmwareI18n::Message::SomethingWentWrong;
     config.message = message;
-    if (!code.empty())
+    if (isShowableErrorCode(code))
     {
         config.detail = FirmwareI18n::Text::format(FirmwareI18n::Message::ErrorCode,
                                                    {FirmwareI18n::Text::literal(code) /* i18n-data: Server error code; preserve exact contents. */});

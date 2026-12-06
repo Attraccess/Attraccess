@@ -281,4 +281,7 @@ void testPowerOffLocales(Renderer &renderer);
 void testFormAndProjectLocaleRefresh(Renderer &renderer);
 void testDemoMaterialCaptions(Renderer &renderer);
 void testFormImageField(Renderer &renderer);
+void testStopRefusalTexts();
+void testGenericErrorDetail(Renderer &renderer);
+void testProjectChangeFormTitle(Renderer &renderer);
 void testFirmwareUpdateLocales(Renderer &renderer);

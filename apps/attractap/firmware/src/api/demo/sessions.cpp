@@ -219,13 +219,13 @@ void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, boo
     if (!sessions || target == sessions->end())
     {
         respondActionError("STOP_RESOURCE_USAGE_SESSION",
-                           usageId != 0 && isOwnEndedSession(usageId) ? "SESSION_ALREADY_ENDED" : "No active session found");
+                           usageId != 0 && isOwnEndedSession(usageId) ? "SESSION_ALREADY_ENDED" : "SESSION_NOT_ACTIVE");
         respondResourceList();
         return;
     }
     if (!isOwnSession(*target) && !_currentCanManage)
     {
-        respondActionError("STOP_RESOURCE_USAGE_SESSION", "You are not authorized to end this session");
+        respondActionError("STOP_RESOURCE_USAGE_SESSION", "NOT_ALLOWED_TO_END_SESSION");
         return;
     }
 
