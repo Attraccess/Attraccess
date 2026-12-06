@@ -84,6 +84,23 @@ describe('links between flows', () => {
     ]);
   });
 
+  it('starts a receiver once even when the send node lists it twice', async () => {
+    const start = trigger();
+    const out = node({
+      id: 'out',
+      type: LINK_OUT,
+      resourceId: 3,
+      flowId: 31,
+      data: { mode: 'fixed', targets: [send(32, 'in-a'), send(32, 'in-a')] },
+    });
+    wire(start, out, ...receiver('in-a', 'A', { resourceId: 3, flowId: 32 }));
+    edge('start', 'out');
+
+    await scope.service.runFlow(3, STARTED, { payload: { who: 'Ada' } });
+
+    expect(sets()).toHaveLength(1);
+  });
+
   it('runs every receiver of a fan-out', async () => {
     const start = trigger();
     const out = node({
@@ -186,6 +203,26 @@ describe('links between flows', () => {
       .getLogs({ resourceId: 3 })
       .logs.filter((log) => log.nodeId === 'in' && log.type === 'node.processing.started');
     expect(started).toHaveLength(16);
+  });
+
+  it('fails a run whose links fan out over more receivers than allowed, however shallow', async () => {
+    const start = trigger();
+    // Both flows send to both receivers: depth stays small at first, the number of runs doubles with each hop.
+    const out = node({
+      id: 'out',
+      type: LINK_OUT,
+      resourceId: 3,
+      flowId: 31,
+      data: { targets: [send(31, 'in'), send(31, 'in2')] },
+    });
+    const receive = node({ id: 'in', type: LINK_IN, resourceId: 3, flowId: 31, data: { name: 'A' } });
+    const receive2 = node({ id: 'in2', type: LINK_IN, resourceId: 3, flowId: 31, data: { name: 'B' } });
+    wire(start, out, receive, receive2);
+    edge('start', 'out');
+    edge('in', 'out');
+    edge('in2', 'out');
+
+    await expect(scope.service.runFlow(3, STARTED, {})).rejects.toThrow(/at most 256 receivers/);
   });
 
   describe('into and out of global flows', () => {

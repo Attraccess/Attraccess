@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { ResourceFlowEdgeDto, ResourceFlowNodeDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
+import { remapLinkTargets } from './remapLinkTargets';
 
 export type FlowExportPayload = {
   version: number;
@@ -83,31 +84,6 @@ export function buildFlowExport(nodes: Node[], edges: Edge[]): FlowExportPayload
     exportedAt: new Date().toISOString(),
     nodes: sanitizeNodes(nodes),
     edges: sanitizeEdges(edges),
-  };
-}
-
-/**
- * Imported nodes get new ids, so a "Send to flow" target that points at a receiver inside the imported flow follows its
- * receiver: it now names the flow the file is imported into and the receiver's new id. Targets in other flows are kept.
- */
-function remapLinkTargets(
-  data: Record<string, unknown>,
-  idMap: Map<string, string>,
-  importedIntoFlowId?: number,
-): Record<string, unknown> {
-  if (!Array.isArray(data.targets)) return data;
-  return {
-    ...data,
-    targets: data.targets.map((target: unknown) => {
-      if (!isRecord(target) || typeof target.nodeId !== 'string') return target;
-      const newNodeId = idMap.get(target.nodeId);
-      if (!newNodeId) return target;
-      return {
-        ...target,
-        nodeId: newNodeId,
-        ...(importedIntoFlowId === undefined ? {} : { flowId: importedIntoFlowId }),
-      };
-    }),
   };
 }
 

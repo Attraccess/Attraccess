@@ -41,7 +41,7 @@ export function LogFlowFilter({ t, filter, onChange, flows, openFlowId }: Readon
                 <Checkbox.Control>
                   <Checkbox.Indicator />
                 </Checkbox.Control>
-                {flow.name}
+                <span className="min-w-0 wrap-anywhere">{flow.name}</span>
               </Checkbox.Content>
             </Checkbox>
           ))}

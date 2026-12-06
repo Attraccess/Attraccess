@@ -54,7 +54,7 @@ export class GlobalFlowVariablesController {
   @ApiOperation({ summary: 'Upsert a variable in a global flow', operationId: 'upsertGlobalFlowVariable' })
   @ApiParam({ name: 'scope', enum: ResourceFlowVariableScope, enumName: 'ResourceFlowVariableScope' })
   @ApiParam({ name: 'key' })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 200 })
   @ApiResponse({ status: 400, description: 'Resource scope is not available in global flows' })
   async upsert(
     @Param('flowId', ParseIntPipe) flowId: number,
@@ -79,7 +79,7 @@ export class GlobalFlowVariablesController {
   @ApiOperation({ summary: 'Delete a variable in a global flow', operationId: 'deleteGlobalFlowVariable' })
   @ApiParam({ name: 'scope', enum: ResourceFlowVariableScope, enumName: 'ResourceFlowVariableScope' })
   @ApiParam({ name: 'key' })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 200 })
   @ApiResponse({ status: 400, description: 'Resource scope is not available in global flows' })
   async remove(
     @Param('flowId', ParseIntPipe) flowId: number,

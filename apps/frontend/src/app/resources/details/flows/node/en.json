@@ -341,8 +341,8 @@
             "source": {
               "label": "Trigger source",
               "enum": {
-                "any": "Any change (including this resource)",
-                "exclude-self": "Only changes from other resources"
+                "any": "Any change (including this flow and resource)",
+                "exclude-self": "Skip changes made by this flow or resource"
               }
             }
           }
@@ -377,22 +377,22 @@
           "byName": "Receivers named",
           "none": "No target chosen"
         },
-          "editor": {
-            "noTargets": "No receiver chosen yet.",
-            "add": "Add receiver…",
-            "remove": "Remove receiver",
-            "unknownReceiver": "Receiver not found",
-            "goToFlow": "Open flow \"{{flow}}\"",
-            "groups": {
-              "thisResource": "This resource",
-              "global": "Global flows",
-              "resources": "Resources"
-            },
-            "warnings": {
-              "dangling": "This receiver no longer exists. A run that reaches this node fails.",
-              "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this node fails."
-            }
+        "editor": {
+          "noTargets": "No receiver chosen yet.",
+          "add": "Add receiver…",
+          "remove": "Remove receiver",
+          "unknownReceiver": "Receiver not found",
+          "goToFlow": "Open flow \"{{flow}}\"",
+          "groups": {
+            "thisResource": "This resource",
+            "global": "Global flows",
+            "resources": "Resources"
           },
+          "warnings": {
+            "dangling": "This receiver no longer exists. A run that reaches this node fails.",
+            "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this node fails."
+          }
+        },
         "config": {
           "mode": {
             "label": "Targets",

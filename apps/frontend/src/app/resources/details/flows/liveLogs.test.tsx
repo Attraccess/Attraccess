@@ -85,6 +85,16 @@ describe('useLiveLogs for a global flow', () => {
     expect(result.current.liveLogs).toEqual([]);
   });
 
+  it('connects again after the stream ended, as after an API restart', async () => {
+    const { unmount } = renderHook(() => useLiveLogs({ owner: { kind: 'global', flowId: 5 }, onUpdate: vi.fn() }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    act(() => state.streamEnded?.());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    act(() => unmount());
+  });
+
   it('aborts the stream when the editor is left', async () => {
     const { unmount } = renderHook(() => useLiveLogs({ owner: { kind: 'global', flowId: 5 }, onUpdate: vi.fn() }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

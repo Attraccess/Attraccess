@@ -10,6 +10,24 @@ interface Props {
   onUpdate: (log: ResourceFlowLog) => void;
 }
 
+const RECONNECT_MIN_MS = 1000;
+const RECONNECT_MAX_MS = 15_000;
+
+/** Waits, and ends the wait early when the signal aborts. */
+function sleepUnlessAborted(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
+  });
+}
+
 /** Streams the logs of all global flows from their SSE endpoint; resource flows use the shared live-update stream. */
 function useGlobalFlowLogStream(enabled: boolean, onLog: (log: ResourceFlowLog) => void) {
   const latest = useRef(onLog);
@@ -19,24 +37,34 @@ function useGlobalFlowLogStream(enabled: boolean, onLog: (log: ResourceFlowLog) 
     if (!enabled) return;
     const abort = new AbortController();
     void (async () => {
-      try {
-        // eslint-disable-next-line no-restricted-syntax -- Raw SSE response of the global flow log stream.
-        const response = await fetch(`${getBaseUrl()}/api/flows/logs/live`, {
-          credentials: 'include',
-          signal: abort.signal,
-        });
-        if (!response.ok) return;
-        for await (const message of events(response, abort.signal)) {
-          try {
-            const payload = JSON.parse(message.data as string) as ResourceFlowLog & { keepalive?: boolean };
-            if (payload.keepalive) continue;
-            latest.current(payload);
-          } catch {
-            // A malformed frame must not end the stream.
+      let delayMs = RECONNECT_MIN_MS;
+      while (!abort.signal.aborted) {
+        try {
+          // eslint-disable-next-line no-restricted-syntax -- Raw SSE response of the global flow log stream.
+          const response = await fetch(`${getBaseUrl()}/api/flows/logs/live`, {
+            credentials: 'include',
+            signal: abort.signal,
+          });
+          // A refusal (no permission, no such stream) does not get better by asking again.
+          if (response.status >= 400 && response.status < 500) return;
+          if (response.ok) {
+            delayMs = RECONNECT_MIN_MS;
+            for await (const message of events(response, abort.signal)) {
+              try {
+                const payload = JSON.parse(message.data as string) as ResourceFlowLog & { keepalive?: boolean };
+                if (payload.keepalive) continue;
+                latest.current(payload);
+              } catch {
+                // A malformed frame must not end the stream.
+              }
+            }
           }
+        } catch {
+          // Aborted on unmount, or the stream dropped: connect again below.
         }
-      } catch {
-        // Aborted on unmount, or the stream dropped; the log viewer still has the recorded buffer.
+        // The stream ended or failed (an API restart, a network change): connect again, a little later each time.
+        await sleepUnlessAborted(delayMs, abort.signal);
+        delayMs = Math.min(delayMs * 2, RECONNECT_MAX_MS);
       }
     })();
     return () => abort.abort();

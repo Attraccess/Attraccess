@@ -1,5 +1,5 @@
 import { Auth } from '@attraccess/plugins-backend-sdk';
-import { Controller, Get, Logger, Param, ParseIntPipe, Post, Query, Sse } from '@nestjs/common';
+import { Controller, Get, Logger, Param, ParseIntPipe, Post, Query, Sse, UseGuards } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { concatMap, filter, finalize } from 'rxjs/operators';
@@ -7,6 +7,7 @@ import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper
 import { FlowLogRecordingDto, ResourceFlowLogsResponseDto } from './dto/index';
 import { FlowLogRecorderService } from './logs/flow-log-recorder.service';
 import { flowNamesOf, parseFlowIdFilter, shapeLogEvent, withFlowName } from './logs/flow-log-query';
+import { GlobalFlowExistsGuard } from './global-flow-exists.guard';
 import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
 
 const GLOBAL = { resourceId: null } as const;
@@ -99,6 +100,7 @@ export class GlobalFlowLogsController {
   }
 
   @Sse('logs/live')
+  @UseGuards(GlobalFlowExistsGuard)
   @ApiQuery(FLOW_ID_QUERY)
   async streamAll(@Query('flowId') flowIds?: string | string[]): Promise<Observable<{ data: unknown }>> {
     this.logger.log('Client connected to the log stream of the global flows');
@@ -145,6 +147,7 @@ export class GlobalFlowLogsController {
   }
 
   @Sse(':flowId/logs/live')
+  @UseGuards(GlobalFlowExistsGuard)
   async streamEvents(@Param('flowId', ParseIntPipe) flowId: number): Promise<Observable<{ data: unknown }>> {
     return this.stream([flowId]);
   }

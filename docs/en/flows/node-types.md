@@ -144,7 +144,7 @@ Type: `input.variable.changed`
 | **Watched variables** (`watches`) | One or more literal key/scope pairs (`flow`, `resource` or `global`)                                                   |
 | **Trigger source** (`source`)     | `any` (default) or `exclude-self`, which skips changes originating from this resource (this flow, for a flow variable) |
 
-Payload contains `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` and a snapshot of watched variables under `variables.flow` / `variables.resource` / `variables.global`. Creation counts as a change; identical writes and deletion do not trigger a run. Flow watches apply to this flow only, resource watches to this resource; global watches can react across resources.
+Payload contains `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` and the variables the node can see under `variables.flow` / `variables.resource` / `variables.global`. Creation counts as a change; identical writes and deletion do not trigger a run. Flow watches apply to this flow only, resource watches to this resource; global watches can react across resources.
 
 Example: watch global `workshopOpen`, then copy it with **Get Variables** and branch with **If**. See [persistent variables](flows/payloads-variables-templates.md#persistent-flow-variables) for loop prevention and template access.
 
@@ -264,11 +264,11 @@ Type: `link.out`
 
 Continues the run at one or more **Receive from flow** nodes. It has an input and no output; the lines on a canvas stay inside one flow, and links connect flows.
 
-| Setting     | Description                                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mode**    | **Fixed** (default): pick one or more receivers. **By name** (global flows only): all receivers with a name in the flows of the run's resource |
-| **Targets** | Fixed mode: the receivers, at least one. With several targets the run continues at each of them, like a node with several outgoing lines       |
-| **Name**    | By-name mode: the receiver name, required                                                                                                      |
+| Setting           | Description                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Targets**       | **Chosen receivers** (default): pick receivers yourself. **By name** (global flows only): all receivers with a name in the flows of the run's resource |
+| **Receivers**     | Chosen receivers: the receivers, at least one. With several the run continues at each of them, like a node with several outgoing lines                 |
+| **Receiver name** | By name: the name to look for, required                                                                                                                |
 
 A resource flow can send to receivers in the flows of **its own resource** (including its own flow) and in **global flows**, but never to another resource's flows. A global flow can send to receivers in other global flows and in resource flows. Saving a target in another resource's flow is rejected, and so is a target the signed-in person cannot manage.
 
@@ -277,7 +277,7 @@ Each receiver gets its own copy of the payload and runs in the same run and tran
 - **Switched-off target flow:** the run fails at the send node, like any failing node, and none of the targets runs.
 - **Deleted receiver or flow:** deleting a receiver does not stop you from saving, so a send node can be left pointing at it. The run fails when it reaches that target. The editor warns about targets that no longer exist and about targets in switched-off flows.
 - **By name without a match:** the run ends with a warning in the log and does not fail, so one global flow can serve resources that do not have the receiver. If a matching receiver is in a switched-off flow, the run fails. A run without a resource fails too.
-- **Loops:** a run path may pass at most 16 links. One more fails the run.
+- **Loops and fan-out:** a run path may pass at most 16 links in a row, and one run may start at most 256 receivers in all. One more fails the run.
 
 Example: a global flow sends by name `Power off` when any machine's session ends; each machine that has a **Receive from flow** named `Power off` switches itself off in its own flow.
 

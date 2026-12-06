@@ -37,7 +37,7 @@ Hier sind einige häufige Beispiele:
 
 ## Flows einer Ressource
 
-Eine Ressource kann beliebig viele Flows haben, zum Beispiel einen für die Stromversorgung und einen für Benachrichtigungen. Der Bereich **Flows** in den Ressourceneinstellungen listet sie mit Name, Ein/Aus-Schalter und Anzahl der Knoten. Über das Menü am Zeilenende öffnen Sie den Flow im Editor, ändern Name und Beschreibung oder löschen ihn mit allen Knoten (nach einer Bestätigung).
+Eine Ressource kann beliebig viele Flows haben, zum Beispiel einen für die Stromversorgung und einen für Benachrichtigungen. Der Bereich **Flows** in den Ressourceneinstellungen listet sie mit Name, Ein/Aus-Schalter und Anzahl der Knoten. Über das Menü am Zeilenende öffnen Sie den Flow im Editor, ändern Name und Beschreibung oder löschen ihn mit allen Knoten und seinen Flow-Variablen (nach einer Bestätigung).
 
 - Jedes Ereignis, auf das ein Ressourcen-Flow reagiert, erreicht **alle eingeschalteten Flows dieser Ressource**: Nutzungs- und Türereignisse, Zustand, Wartung, MQTT, Companion, Variablen, Zähler, Plugin-Trigger, Inaktivität, Heartbeats und Buttons.
 - Bei Start, Stopp, Übernahme oder Türaktion laufen alle eingeschalteten Flows der Ressource (und alle eingeschalteten globalen Flows) gleichzeitig im selben Durchlauf. Ein Knoten mit dem Fehlerverhalten **Flow abbrechen** in einem von ihnen bricht den Start oder Stopp ab.

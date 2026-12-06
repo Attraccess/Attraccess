@@ -14,6 +14,8 @@ export interface FlowExecutionOptions {
   triggeringResourceId?: number | null;
   /** How many links this run path has passed; the run fails after `MAX_LINK_HOPS`. */
   linkHops?: number;
+  /** How many receivers this run has started in all; shared by all its branches, the run fails after `MAX_LINK_RECEIVER_RUNS`. */
+  linkBudget?: { started: number };
 }
 
 export interface UsageEventData {

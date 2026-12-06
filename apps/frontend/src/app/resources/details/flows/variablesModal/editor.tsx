@@ -23,6 +23,8 @@ interface Props {
   isSaving: boolean;
   /** The scopes the flow can use; a global flow has no resource scope. */
   scopes?: ResourceFlowVariableScope[];
+  /** `scope:key` of the variables that exist: a new variable must not silently replace one of them. */
+  takenKeys?: ReadonlySet<string>;
   onCancel: () => void;
   onSubmit: (values: VariableFormValues) => void;
 }
@@ -97,6 +99,10 @@ export function VariableEditor(props: Props) {
       setError(t('editor.errors.keyRequired'));
       return;
     }
+    if (!isEdit && props.takenKeys?.has(`${scope}:${trimmedKey}`)) {
+      setError(t('editor.errors.keyTaken'));
+      return;
+    }
 
     let parsed: unknown;
     if (valueType === 'string') {
@@ -131,7 +137,7 @@ export function VariableEditor(props: Props) {
 
     setError(null);
     onSubmit({ scope, key: trimmedKey, valueType, value: parsed });
-  }, [key, valueType, stringValue, numberValue, boolValue, jsonValue, scope, onSubmit, t]);
+  }, [key, valueType, stringValue, numberValue, boolValue, jsonValue, scope, isEdit, props.takenKeys, onSubmit, t]);
 
   return (
     <div className="flex flex-col gap-4">

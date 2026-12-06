@@ -61,6 +61,10 @@ beforeEach(() => {
   state.rows = [];
 });
 afterEach(cleanup);
+async function choose(scope: string) {
+  await userEvent.click(screen.getByRole('button', { name: /table\.scope$/ }));
+  await userEvent.click(await screen.findByRole('option', { name: scope }));
+}
 async function chooseAction(row: string, action: string) {
   await userEvent.click(screen.getByRole('button', { name: `Actions for ${row}` }));
   await userEvent.click(await screen.findByRole('menuitem', { name: action }));
@@ -70,7 +74,7 @@ async function open(owner: FlowOwner = { kind: 'resource', resourceId: 7, flowId
   fireEvent.click(screen.getByText('Variables'));
   await screen.findByText('subtitle');
 }
-it('filters flow, global and resource values and truncates long previews', async () => {
+it('shows every scope at first, filters them by scope and truncates long previews', async () => {
   state.rows = [
     { scope: Scope.RESOURCE, key: 'description', valueType: 'string', value: 'A'.repeat(90), updatedAt: 'Today' },
     {
@@ -82,10 +86,12 @@ it('filters flow, global and resource values and truncates long previews', async
     },
   ];
   await open();
-  fireEvent.click(screen.getByRole('button', { name: 'tabs.resource' }));
+  expect(screen.getByText('description')).toBeTruthy();
+  expect(screen.getByText('configuration')).toBeTruthy();
+  await choose('tabs.resource');
   expect(screen.getByText('A'.repeat(77) + '…')).toBeTruthy();
   expect(screen.queryByText('configuration')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'tabs.global' }));
+  await choose('tabs.global');
   expect(screen.getByText('configuration')).toBeTruthy();
   expect(screen.getByText('{"enabled":true}')).toBeTruthy();
   expect(screen.queryByText('description')).toBeNull();
@@ -93,7 +99,7 @@ it('filters flow, global and resource values and truncates long previews', async
 it('creates a variable through the real editor and refreshes its resource cache', async () => {
   await open();
   expect(screen.getByText('table.empty')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'tabs.resource' }));
+  await choose('tabs.resource');
   fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'editor.key' }), { target: { value: ' greeting ' } });
   fireEvent.change(screen.getByRole('textbox', { name: 'editor.value' }), { target: { value: 'Hello' } });
@@ -110,7 +116,7 @@ it('creates a variable through the real editor and refreshes its resource cache'
 it('edits existing values without changing their key and reports save failures', async () => {
   state.rows = [{ scope: Scope.RESOURCE, key: 'greeting', valueType: 'string', value: 'Hello', updatedAt: 'Today' }];
   await open();
-  fireEvent.click(screen.getByRole('button', { name: 'tabs.resource' }));
+  await choose('tabs.resource');
   await chooseAction('greeting', 'actions.edit');
   expect(screen.getByRole('textbox', { name: 'editor.key' })).toBeDisabled();
   fireEvent.change(screen.getByRole('textbox', { name: 'editor.value' }), { target: { value: 'Welcome' } });
@@ -134,7 +140,7 @@ it('requires confirmation before deletion and handles its success and error call
   state.rows = [{ scope: Scope.RESOURCE, key: 'old', valueType: 'number', value: 42, updatedAt: 'Today' }];
   state.remove.mockResolvedValue(undefined);
   await open();
-  fireEvent.click(screen.getByRole('button', { name: 'tabs.resource' }));
+  await choose('tabs.resource');
   await chooseAction('old', 'actions.delete');
   let dialog = await screen.findByRole('alertdialog');
   expect(within(dialog).getByText('actions.confirmDeleteMessage')).toBeTruthy();
@@ -159,12 +165,15 @@ it('offers the flow, resource and global scopes in a resource flow and saves a f
     { scope: Scope.RESOURCE, key: 'step', valueType: 'number', value: 9, updatedAt: 'Today' },
   ];
   await open();
-  expect(screen.getAllByRole('button', { name: /^tabs\./ }).map((button) => button.textContent)).toEqual([
+  await userEvent.click(screen.getByRole('button', { name: /table\.scope$/ }));
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+    'filter.all',
     'tabs.flow',
     'tabs.resource',
     'tabs.global',
   ]);
-  // The flow tab is open first and shows only the flow's own variable.
+  await userEvent.click(screen.getByRole('option', { name: 'tabs.flow' }));
+  // Narrowed to the flow, only its own variable shows.
   expect(screen.getByText('2')).toBeTruthy();
   expect(screen.queryByText('9')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
@@ -179,10 +188,13 @@ it('offers the flow, resource and global scopes in a resource flow and saves a f
 it('hides the resource scope in a global flow and uses the routes of the global flow', async () => {
   state.rows = [{ scope: Scope.FLOW, key: 'step', valueType: 'number', value: 2, updatedAt: 'Today' }];
   await open({ kind: 'global', flowId: 5 });
-  expect(screen.getAllByRole('button', { name: /^tabs\./ }).map((button) => button.textContent)).toEqual([
+  await userEvent.click(screen.getByRole('button', { name: /table\.scope$/ }));
+  expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual([
+    'filter.all',
     'tabs.flow',
     'tabs.global',
   ]);
+  await userEvent.keyboard('{Escape}');
   fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'editor.key' }), { target: { value: 'mode' } });
   fireEvent.change(screen.getByRole('textbox', { name: 'editor.value' }), { target: { value: 'on' } });
@@ -194,4 +206,14 @@ it('hides the resource scope in a global flow and uses the routes of the global 
   expect(state.upsert).not.toHaveBeenCalled();
   act(() => state.globalUpsertOptions.onSuccess());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['global-variables', 5] });
+});
+it('refuses a new variable whose key exists in that scope instead of replacing it', async () => {
+  state.rows = [{ scope: Scope.FLOW, key: 'step', valueType: 'number', value: 2, updatedAt: 'Today' }];
+  await open();
+  fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'editor.key' }), { target: { value: 'step' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'editor.value' }), { target: { value: 'x' } });
+  fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
+  expect(screen.getByText('editor.errors.keyTaken')).toBeTruthy();
+  expect(state.upsert).not.toHaveBeenCalled();
 });

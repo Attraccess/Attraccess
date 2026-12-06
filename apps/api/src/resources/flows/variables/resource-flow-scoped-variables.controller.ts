@@ -42,7 +42,7 @@ export class ResourceFlowScopedVariablesController {
   @ApiOperation({ summary: 'Upsert a variable in a resource flow', operationId: 'upsertResourceFlowVariable' })
   @ApiParam({ name: 'scope', enum: ResourceFlowVariableScope, enumName: 'ResourceFlowVariableScope' })
   @ApiParam({ name: 'key' })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 200 })
   async upsert(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Param('flowId', ParseIntPipe) flowId: number,
@@ -66,7 +66,7 @@ export class ResourceFlowScopedVariablesController {
   @ApiOperation({ summary: 'Delete a variable in a resource flow', operationId: 'deleteResourceFlowVariable' })
   @ApiParam({ name: 'scope', enum: ResourceFlowVariableScope, enumName: 'ResourceFlowVariableScope' })
   @ApiParam({ name: 'key' })
-  @ApiResponse({ status: 204 })
+  @ApiResponse({ status: 200 })
   async remove(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Param('flowId', ParseIntPipe) flowId: number,

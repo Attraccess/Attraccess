@@ -6,11 +6,14 @@
     "resource": "Ressource",
     "global": "Global"
   },
+  "filter": {
+    "all": "Alle Geltungsbereiche"
+  },
   "table": {
+    "loadError": "Die Variablen konnten nicht geladen werden.",
     "key": "Schlüssel",
-    "type": "Typ",
     "value": "Wert",
-    "updated": "Aktualisiert",
+    "typeAndUpdated": "{{type}} · geändert {{updated}}",
     "empty": "Noch keine Variablen.",
     "scope": "Geltungsbereich"
   },
@@ -46,6 +49,7 @@
     "valuePlaceholderNumber": "42",
     "valuePlaceholderJson": "{\n  \"key\": \"value\"\n}",
     "errors": {
+      "keyTaken": "In diesem Geltungsbereich gibt es schon eine Variable mit diesem Schlüssel. Bearbeite stattdessen diese.",
       "keyRequired": "Schlüssel ist erforderlich.",
       "numberInvalid": "Wert muss eine Zahl sein.",
       "jsonInvalid": "Wert muss gültiges JSON sein.",

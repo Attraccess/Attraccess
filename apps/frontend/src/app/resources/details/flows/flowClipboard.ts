@@ -1,4 +1,7 @@
 import { Node, Edge } from '@xyflow/react';
+import { remapLinkTargets } from './remapLinkTargets';
+
+const LINK_OUT = 'link.out';
 
 export const CLIPBOARD_TYPE = 'attraccess-flow-nodes' as const;
 
@@ -13,9 +16,7 @@ export function buildClipboardData(nodes: Node[], edges: Edge[]): FlowClipboardD
   if (selectedNodes.length === 0) return null;
 
   const selectedIds = new Set(selectedNodes.map((n) => n.id));
-  const selectedEdges = edges.filter(
-    (e) => selectedIds.has(e.source) && selectedIds.has(e.target)
-  );
+  const selectedEdges = edges.filter((e) => selectedIds.has(e.source) && selectedIds.has(e.target));
 
   return {
     type: CLIPBOARD_TYPE,
@@ -45,6 +46,8 @@ export function buildPastedElements(
   generateId: () => string,
   offset = 50,
   targetPosition?: { x: number; y: number },
+  /** The flow the nodes are pasted into: a "Send to flow" target on a pasted receiver follows it there. */
+  pastedIntoFlowId?: number,
 ): PasteResult {
   const idMap = new Map<string, string>();
   clipboardData.nodes.forEach((n) => idMap.set(n.id, generateId()));
@@ -63,6 +66,10 @@ export function buildPastedElements(
   const nodes: Node[] = clipboardData.nodes.map(({ measured, dragging, ...n }) => ({
     ...n,
     id: idMap.get(n.id) ?? generateId(),
+    data:
+      n.type === LINK_OUT && n.data && typeof n.data === 'object'
+        ? remapLinkTargets(n.data as Record<string, unknown>, idMap, pastedIntoFlowId)
+        : n.data,
     position: { x: n.position.x + dx, y: n.position.y + dy },
     selected: true,
   }));

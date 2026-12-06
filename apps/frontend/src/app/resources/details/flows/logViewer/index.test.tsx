@@ -303,6 +303,11 @@ it('shows only the open flow by default, and the flows of the owner once the fil
   expect(screen.getByRole('button', { name: /node\.warning/ })).toBeTruthy();
   const flowLines = [...document.querySelectorAll('[data-cy="flow-log-flow"]')];
   expect(flowLines.map((line) => line.textContent)).toEqual(['flow: Alarm', 'flow: Main flow']);
+  // The collapsed rows name their flow too, so entries of different flows can be told apart.
+  expect([...document.querySelectorAll('[data-cy="flow-log-row-flow"]')].map((row) => row.textContent)).toEqual([
+    'Alarm',
+    'Main flow',
+  ]);
   // Only a flow other than the open one is a link to its editor.
   // (The entries are collapsed, so the links are looked up in the document.)
   const links = [...document.querySelectorAll('[data-cy="flow-log-flow"] a')];

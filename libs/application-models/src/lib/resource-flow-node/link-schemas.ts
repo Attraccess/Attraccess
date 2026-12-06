@@ -3,6 +3,12 @@ import { z } from 'zod';
 /** The most link hops one run path may make before it fails; guards against flows that send to each other forever. */
 export const MAX_LINK_HOPS = 16;
 
+/**
+ * How many receivers one run may start in total. Hops only bound the depth: with several targets per send node a loop
+ * of flows could still fan out to ever more receivers.
+ */
+export const MAX_LINK_RECEIVER_RUNS = 256;
+
 /** "Receive from flow": the entry point other flows send to. Names need not be unique. */
 export const LinkInNodeDataSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100),

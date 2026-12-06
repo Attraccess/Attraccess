@@ -4,6 +4,7 @@ import {
   FlowNodeRecord,
   LinkOutNodeDataSchema,
   MAX_LINK_HOPS,
+  MAX_LINK_RECEIVER_RUNS,
   ResourceFlowNodeType,
 } from '@attraccess/application-models';
 
@@ -354,8 +355,12 @@ export class FlowExecutionEngine {
         return;
       }
     } else {
+      // A receiver listed twice still starts once.
+      const targets = [
+        ...new Map(data.targets.map((target) => [`${target.flowId}:${target.nodeId}`, target])).values(),
+      ];
       receivers = await Promise.all(
-        data.targets.map(async (target) => {
+        targets.map(async (target) => {
           const receiver = await this.flowStore.findLinkReceiver(target.flowId, target.nodeId, transactionManager);
           if (!receiver) {
             throw new FlowExecutionError(
@@ -377,11 +382,20 @@ export class FlowExecutionEngine {
       throw new FlowExecutionError(`Cannot send to ${names}: the flow is switched off`);
     }
 
+    const budget = options.linkBudget ?? { started: 0 };
+    budget.started += receivers.length;
+    if (budget.started > MAX_LINK_RECEIVER_RUNS) {
+      throw new FlowExecutionError(
+        `A run may start at most ${MAX_LINK_RECEIVER_RUNS} receivers through links. Flows that send to each other in a loop are not allowed`,
+      );
+    }
+
     // The receiver acts on the resource of its flow, or on the one this run acts on in a global flow.
     const hopOptions: FlowExecutionOptions = {
       ...options,
       triggeringResourceId: runResourceId,
       linkHops: hops + 1,
+      linkBudget: budget,
     };
     await settleFlowBranches(
       receivers.map(({ node }) =>

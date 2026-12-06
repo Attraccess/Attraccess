@@ -4,7 +4,14 @@ import { ResourceFlowVariableScope, FlowVariableDto } from '@attraccess/react-qu
 import { VariableEditor, EditorMode, VariableFormValues, ValueType } from './editor';
 import { useCallback, useMemo, useState } from 'react';
 import type { ApiError } from '@attraccess/react-query-client';
-import { Button, DataTable, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  DataTable,
+  DataTableSelectFilter,
+  StandardModal,
+  useLocalTableState,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { useFlowVariableColumns } from './useFlowVariableColumns';
 import { useFlowOwnerVariables } from './useFlowOwnerVariables';
 import type { FlowOwner } from '../flowOwner';
@@ -27,6 +34,8 @@ export function availableScopes(owner: FlowOwner): ResourceFlowVariableScope[] {
     : [ResourceFlowVariableScope.FLOW, ResourceFlowVariableScope.GLOBAL];
 }
 
+const ALL_SCOPES = 'all';
+
 export function VariablesModal(props: Props) {
   const { owner } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
@@ -37,7 +46,6 @@ export function VariablesModal(props: Props) {
   const toast = useToastMessage();
   const scopes = availableScopes(owner);
 
-  const [activeScope, setActiveScope] = useState<ResourceFlowVariableScope>(ResourceFlowVariableScope.FLOW);
   const [editor, setEditor] = useState<
     { open: false } | { open: true; mode: EditorMode; initial?: VariableFormValues }
   >({ open: false });
@@ -46,7 +54,7 @@ export function VariablesModal(props: Props) {
     (error: ApiError) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
     [toast, t, tExists],
   );
-  const { variables, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
+  const { variables, isError, refetch, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
     onSaved: () => {
       toast.success({ title: t('toast.saved.title') });
       setEditor({ open: false });
@@ -55,23 +63,40 @@ export function VariablesModal(props: Props) {
     onError: apiError,
   });
 
-  const rows = useMemo<FlowVariableDto[]>(() => {
-    const all = (variables ?? []) as FlowVariableDto[];
-    return all.filter((row) => row.scope === activeScope);
-  }, [variables, activeScope]);
+  const rows = useMemo(() => (variables ?? []) as FlowVariableDto[], [variables]);
+  const takenKeys = useMemo(() => new Set(rows.map((row) => `${row.scope}:${row.key}`)), [rows]);
+
+  const filters = useMemo<DataTableSelectFilter<FlowVariableDto>[]>(
+    () => [
+      {
+        id: 'scope',
+        label: t('table.scope'),
+        defaultValue: ALL_SCOPES,
+        options: [
+          { value: ALL_SCOPES, label: t('filter.all') },
+          ...scopes.map((scope) => ({ value: scope, label: t(`tabs.${scope}`) })),
+        ],
+        matches: (row, value) => row.scope === value,
+      },
+    ],
+    [scopes, t],
+  );
+  const tableState = useLocalTableState({ filters });
+  const shownScope = tableState.filters.scope;
 
   const handleAdd = useCallback(() => {
     setEditor({
       open: true,
       mode: { mode: 'create' },
       initial: {
-        scope: activeScope,
+        // A narrowed table adds to the scope it shows; otherwise to the flow's own variables.
+        scope: shownScope === ALL_SCOPES ? ResourceFlowVariableScope.FLOW : (shownScope as ResourceFlowVariableScope),
         key: '',
         valueType: 'string',
         value: '',
       },
     });
-  }, [activeScope]);
+  }, [shownScope]);
 
   const handleEdit = useCallback((row: FlowVariableDto) => {
     setEditor({
@@ -88,9 +113,11 @@ export function VariablesModal(props: Props) {
 
   const handleSubmit = useCallback(
     (values: VariableFormValues) => {
+      // The new variable must show up, so a table narrowed to another scope shows all of them again.
+      if (shownScope !== ALL_SCOPES && shownScope !== values.scope) tableState.setFilter('scope', ALL_SCOPES);
       save(values.scope, values.key, values.value);
     },
-    [save],
+    [save, shownScope, tableState],
   );
 
   const handleDelete = useCallback((row: FlowVariableDto) => remove(row.scope, row.key), [remove]);
@@ -113,34 +140,27 @@ export function VariablesModal(props: Props) {
               initial={editor.initial}
               isSaving={isSaving}
               scopes={scopes}
+              takenKeys={takenKeys}
               onCancel={() => setEditor({ open: false })}
               onSubmit={handleSubmit}
             />
           ) : (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-row items-center justify-between gap-3 flex-wrap">
-                <div className="flex flex-row gap-2">
-                  {scopes.map((scope) => (
-                    <Button
-                      key={scope}
-                      variant={activeScope === scope ? 'primary' : 'ghost'}
-                      onPress={() => setActiveScope(scope)}
-                    >
-                      {t(`tabs.${scope}`)}
-                    </Button>
-                  ))}
-                </div>
-                <Button variant="primary" onPress={handleAdd}>
-                  <Plus className="h-4 w-4" />
-                  {t('actions.add')}
-                </Button>
-              </div>
-
               <DataTable<FlowVariableDto>
                 aria-label={t('title')}
                 columns={columns}
                 rows={rows}
                 getRowId={rowKey}
+                state={tableState}
+                search
+                filters={filters}
+                toolbar={
+                  <Button variant="primary" onPress={handleAdd}>
+                    <Plus className="h-4 w-4" />
+                    {t('actions.add')}
+                  </Button>
+                }
+                error={isError ? { description: t('table.loadError'), onRetry: () => void refetch() } : null}
                 emptyMessage={t('table.empty')}
               />
             </div>

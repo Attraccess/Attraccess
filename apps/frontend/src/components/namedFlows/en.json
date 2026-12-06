@@ -9,7 +9,7 @@
   "editDetailsTooltip": "Edit details",
   "deleteTooltip": "Delete",
   "deleteTitle": "Delete flow",
-  "deleteConfirmation": "Delete the flow \"{{name}}\" and all its nodes? This cannot be undone.",
+  "deleteConfirmation": "Delete the flow \"{{name}}\" with all its nodes and its flow variables? This cannot be undone.",
   "deleteAction": "Delete",
   "cancel": "Cancel",
   "deleted": "Flow deleted",

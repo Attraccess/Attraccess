@@ -9,7 +9,7 @@
   "editDetailsTooltip": "Details bearbeiten",
   "deleteTooltip": "Löschen",
   "deleteTitle": "Flow löschen",
-  "deleteConfirmation": "Den Flow „{{name}}“ und alle seine Knoten löschen? Das kann nicht rückgängig gemacht werden.",
+  "deleteConfirmation": "Den Flow „{{name}}“ mit allen Knoten und seinen Flow-Variablen löschen? Das kann nicht rückgängig gemacht werden.",
   "deleteAction": "Löschen",
   "cancel": "Abbrechen",
   "deleted": "Flow gelöscht",

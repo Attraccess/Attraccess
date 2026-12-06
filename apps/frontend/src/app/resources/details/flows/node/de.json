@@ -341,8 +341,8 @@
             "source": {
               "label": "Auslöse-Quelle",
               "enum": {
-                "any": "Jede Änderung (auch diese Ressource)",
-                "exclude-self": "Nur Änderungen aus anderen Ressourcen"
+                "any": "Jede Änderung (auch dieses Flows und dieser Ressource)",
+                "exclude-self": "Änderungen dieses Flows oder dieser Ressource überspringen"
               }
             }
           }
@@ -352,7 +352,7 @@
     "link": {
       "in": {
         "title": "Von Flow empfangen",
-        "description": "Einstiegspunkt für Abläufe, die ein \"An Flow senden\"-Node hierher schickt. Startet nie von selbst einen Ablauf. Namen müssen nicht eindeutig sein: Jeder Empfänger mit dem Namen läuft.",
+        "description": "Einstiegspunkt für Durchläufe, die ein \"An Flow senden\"-Knoten hierher schickt. Startet nie von selbst einen Durchlauf. Namen müssen nicht eindeutig sein: Jeder Empfänger mit dem Namen läuft.",
         "outputs": {
           "output": "Ausgabe"
         },
@@ -368,7 +368,7 @@
       },
       "out": {
         "title": "An Flow senden",
-        "description": "Setzt den Ablauf bei einem oder mehreren Empfängern in anderen Flows fort, mit einer Kopie der Nutzlast. Der Ablauf schlägt fehl, wenn ein Ziel-Flow ausgeschaltet ist.",
+        "description": "Setzt den Durchlauf bei einem oder mehreren Empfängern in anderen Flows fort, mit einer Kopie der Nutzlast. Der Durchlauf schlägt fehl, wenn ein Ziel-Flow ausgeschaltet ist.",
         "inputs": {
           "input": "Eingabe"
         },
@@ -377,22 +377,22 @@
           "byName": "Empfänger namens",
           "none": "Kein Ziel gewählt"
         },
-          "editor": {
-            "noTargets": "Noch kein Empfänger gewählt.",
-            "add": "Empfänger hinzufügen…",
-            "remove": "Empfänger entfernen",
-            "unknownReceiver": "Empfänger nicht gefunden",
-            "goToFlow": "Flow „{{flow}}“ öffnen",
-            "groups": {
-              "thisResource": "Diese Ressource",
-              "global": "Globale Flows",
-              "resources": "Ressourcen"
-            },
-            "warnings": {
-              "dangling": "Dieser Empfänger existiert nicht mehr. Ein Ablauf, der diesen Node erreicht, schlägt fehl.",
-              "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Ablauf, der diesen Node erreicht, schlägt fehl."
-            }
+        "editor": {
+          "noTargets": "Noch kein Empfänger gewählt.",
+          "add": "Empfänger hinzufügen…",
+          "remove": "Empfänger entfernen",
+          "unknownReceiver": "Empfänger nicht gefunden",
+          "goToFlow": "Flow „{{flow}}“ öffnen",
+          "groups": {
+            "thisResource": "Diese Ressource",
+            "global": "Globale Flows",
+            "resources": "Ressourcen"
           },
+          "warnings": {
+            "dangling": "Dieser Empfänger existiert nicht mehr. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl.",
+            "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl."
+          }
+        },
         "config": {
           "mode": {
             "label": "Ziele",
@@ -406,7 +406,7 @@
           },
           "name": {
             "label": "Name des Empfängers",
-            "helpText": "Sendet an jeden Empfänger mit diesem Namen in den Flows der Ressource, für die dieser Ablauf läuft. Gibt es keinen, schreibt der Ablauf nur eine Warnung ins Log."
+            "helpText": "Sendet an jeden Empfänger mit diesem Namen in den Flows der Ressource, für die dieser Durchlauf läuft. Gibt es keinen, schreibt der Durchlauf nur eine Warnung ins Log."
           }
         }
       }

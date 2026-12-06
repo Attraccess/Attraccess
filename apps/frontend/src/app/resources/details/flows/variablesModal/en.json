@@ -6,11 +6,14 @@
     "resource": "Resource",
     "global": "Global"
   },
+  "filter": {
+    "all": "All scopes"
+  },
   "table": {
+    "loadError": "The variables could not be loaded.",
     "key": "Key",
-    "type": "Type",
     "value": "Value",
-    "updated": "Updated",
+    "typeAndUpdated": "{{type}} · changed {{updated}}",
     "empty": "No variables yet.",
     "scope": "Scope"
   },
@@ -47,6 +50,7 @@
     "valuePlaceholderJson": "{\n  \"key\": \"value\"\n}",
     "errors": {
       "keyRequired": "Key is required.",
+      "keyTaken": "This scope already has a variable with this key. Edit that one instead.",
       "numberInvalid": "Value must be a number.",
       "jsonInvalid": "Value must be valid JSON.",
       "typeMismatchObject": "Value must be a JSON object.",

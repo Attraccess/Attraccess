@@ -37,7 +37,7 @@ Here are some common examples:
 
 ## Flows of a Resource
 
-A resource can have any number of flows, for example one for the power supply and one for notifications. The **Flows** tab in the resource settings lists them with their name, an on/off switch and the number of nodes. The menu at the end of a row opens the flow in the editor, changes its name and description, or deletes it with all its nodes (after a confirmation).
+A resource can have any number of flows, for example one for the power supply and one for notifications. The **Flows** tab in the resource settings lists them with their name, an on/off switch and the number of nodes. The menu at the end of a row opens the flow in the editor, changes its name and description, or deletes it with all its nodes and its flow variables (after a confirmation).
 
 - Every event a resource flow reacts to reaches **all of that resource's flows that are turned on**: usage and door events, health, maintenance, MQTT, Companion, variables, metering, plugin triggers, no activity, heartbeats and buttons.
 - On a start, stop, takeover or door action, all turned-on flows of the resource (and all turned-on global flows) run at the same time and in the same run. A node with failure behavior **Fail flow** in any of them aborts the start or stop.

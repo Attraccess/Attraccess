@@ -24,9 +24,15 @@ export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumns
   const formatDateTime = useDateTimeFormatter({ showSeconds: false });
 
   const columns: DataTableColumn<FlowVariableDto>[] = [
-    { id: 'key', header: t('table.key'), isRowHeader: true, cellClassName: 'font-mono', cell: (row) => row.key },
+    {
+      id: 'key',
+      header: t('table.key'),
+      isRowHeader: true,
+      searchable: true,
+      cellClassName: 'font-mono wrap-anywhere',
+      cell: (row) => row.key,
+    },
     { id: 'scope', header: t('table.scope'), cell: (row) => <Chip variant="soft">{t(`tabs.${row.scope}`)}</Chip> },
-    { id: 'type', header: t('table.type'), cell: (row) => <Chip variant="soft">{String(row.valueType)}</Chip> },
     {
       id: 'value',
       header: t('table.value'),
@@ -36,16 +42,14 @@ export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumns
             <span className="font-mono text-sm">{previewValue(row.value as unknown)}</span>
           </TooltipTrigger>
           <TooltipContent>
+            {/* The type and the time of the last change sit here: the dialog is too narrow for columns of them. */}
+            <p className="text-xs text-muted">
+              {t('table.typeAndUpdated', { type: String(row.valueType), updated: formatDateTime(row.updatedAt) })}
+            </p>
             <pre className="max-w-md whitespace-pre-wrap">{fullValue(row.value as unknown)}</pre>
           </TooltipContent>
         </Tooltip>
       ),
-    },
-    {
-      id: 'updated',
-      header: t('table.updated'),
-      cellClassName: 'text-sm text-default-500',
-      cell: (row) => formatDateTime(row.updatedAt),
     },
     {
       id: 'actions',

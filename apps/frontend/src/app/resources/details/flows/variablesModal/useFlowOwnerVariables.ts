@@ -102,9 +102,12 @@ export function useFlowOwnerVariables(owner: FlowOwner, enabled: boolean, callba
     [owner, removeResource, removeGlobal],
   );
 
-  const variables = (owner.kind === 'resource' ? resourceList.data : globalList.data) as FlowVariableDto[] | undefined;
+  const list = owner.kind === 'resource' ? resourceList : globalList;
+  const variables = list.data as FlowVariableDto[] | undefined;
   return {
     variables,
+    isError: list.isError,
+    refetch: list.refetch,
     save,
     remove,
     isSaving: owner.kind === 'resource' ? resourceUpsert.isPending : globalUpsert.isPending,

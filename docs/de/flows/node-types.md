@@ -142,7 +142,7 @@ Typ: `input.variable.changed`
 | **Überwachte Variablen** (`watches`) | Mindestens ein festes Paar aus Schlüssel und Geltungsbereich (`flow`, `resource` oder `global`)                                 |
 | **Trigger-Quelle** (`source`)        | `any` (Standard) oder `exclude-self`, das Änderungen aus dieser Ressource überspringt (bei einer Flow-Variable aus diesem Flow) |
 
-Die Payload enthält `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` und einen Schnappschuss überwachter Variablen unter `variables.flow` / `variables.resource` / `variables.global`. Anlegen zählt als Änderung; identische Schreibvorgänge und Löschen lösen nicht aus. Flow-Variablen gelten nur für diesen Flow, Ressourcenvariablen für diese Ressource; globale können ressourcenübergreifend auslösen.
+Die Payload enthält `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` und die Variablen, die der Knoten sehen kann, unter `variables.flow` / `variables.resource` / `variables.global`. Anlegen zählt als Änderung; identische Schreibvorgänge und Löschen lösen nicht aus. Flow-Variablen gelten nur für diesen Flow, Ressourcenvariablen für diese Ressource; globale können ressourcenübergreifend auslösen.
 
 Beispiel: globale Variable `workshopOpen` überwachen, mit **Variablen lesen** kopieren und mit **Wenn** verzweigen. Siehe [dauerhaft gespeicherte Variablen](flows/payloads-variables-templates.md#dauerhaft-gespeicherte-flow-variablen) für Vorlagenzugriff und das Vermeiden von Schleifen.
 
@@ -262,11 +262,11 @@ Typ: `link.out`
 
 Setzt den Durchlauf an einem oder mehreren **Von Flow empfangen**-Knoten fort. Er hat einen Eingang und keinen Ausgang; Linien auf einer Arbeitsfläche bleiben innerhalb eines Flows, Verknüpfungen verbinden Flows.
 
-| Einstellung | Beschreibung                                                                                                                                                          |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Modus**   | **Fest** (Standard): einen oder mehrere Empfänger wählen. **Nach Name** (nur globale Flows): alle Empfänger mit einem Namen in den Flows der Ressource des Durchlaufs |
-| **Ziele**   | Fester Modus: die Empfänger, mindestens einer. Bei mehreren Zielen läuft der Durchlauf an jedem weiter, wie bei einem Knoten mit mehreren ausgehenden Linien          |
-| **Name**    | Modus nach Name: der Empfängername, erforderlich                                                                                                                      |
+| Einstellung             | Beschreibung                                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ziele**               | **Gewählte Empfänger** (Standard): Empfänger selbst wählen. **Nach Name** (nur globale Flows): alle Empfänger mit einem Namen in den Flows der Ressource des Durchlaufs |
+| **Empfänger**           | Gewählte Empfänger: die Empfänger, mindestens einer. Bei mehreren läuft der Durchlauf an jedem weiter, wie bei einem Knoten mit mehreren ausgehenden Linien             |
+| **Name des Empfängers** | Nach Name: der gesuchte Name, erforderlich                                                                                                                              |
 
 Ein Ressourcen-Flow kann an Empfänger in den Flows **seiner eigenen Ressource** (auch seinem eigenen Flow) und in **globalen Flows** senden, nie an Flows einer anderen Ressource. Ein globaler Flow kann an Empfänger in anderen globalen Flows und in Ressourcen-Flows senden. Das Speichern eines Ziels im Flow einer anderen Ressource wird abgelehnt, ebenso ein Ziel, das die angemeldete Person nicht verwalten darf.
 

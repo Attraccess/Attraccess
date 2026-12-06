@@ -174,6 +174,12 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
                           <TriangleAlertIcon aria-label={t('warning')} className="h-4 w-4 text-warning" />
                         )}
                         <span className="min-w-0 wrap-anywhere">{log.title}</span>
+                        {/* Several flows share the list: the row says which one it belongs to. */}
+                        {filter.mode !== 'this' && (
+                          <span className="min-w-0 text-xs text-default-500 wrap-anywhere" data-cy="flow-log-row-flow">
+                            {log.flowName}
+                          </span>
+                        )}
                       </span>
                     </AccordionTrigger>
                   </AccordionHeading>

@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Allow } from 'class-validator';
+import { Allow, IsDefined, ValidateIf } from 'class-validator';
 import { ResourceFlowVariableScope, ResourceFlowVariableValueType } from '@attraccess/application-models';
 
 export class FlowVariableDto {
@@ -21,5 +21,8 @@ export class FlowVariableDto {
 export class FlowVariableUpsertDto {
   @ApiProperty({ description: 'Any JSON value', type: Object })
   @Allow()
+  // Any JSON value, null included; only a body without a value is refused.
+  @ValidateIf((body: { value?: unknown }) => body.value === undefined)
+  @IsDefined()
   value!: unknown;
 }
