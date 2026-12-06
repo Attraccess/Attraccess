@@ -29,10 +29,17 @@ export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumns
       header: t('table.key'),
       isRowHeader: true,
       searchable: true,
-      cellClassName: 'font-mono wrap-anywhere',
-      cell: (row) => row.key,
+      cellClassName: 'min-w-24',
+      // The scope sits under the key: a column of it would push the value out of a narrow dialog.
+      cell: (row) => (
+        <div className="flex flex-col items-start gap-1">
+          <span className="font-mono wrap-anywhere">{row.key}</span>
+          <Chip size="sm" variant="soft">
+            {t(`tabs.${row.scope}`)}
+          </Chip>
+        </div>
+      ),
     },
-    { id: 'scope', header: t('table.scope'), cell: (row) => <Chip variant="soft">{t(`tabs.${row.scope}`)}</Chip> },
     {
       id: 'value',
       header: t('table.value'),
