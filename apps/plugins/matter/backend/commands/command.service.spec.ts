@@ -4,6 +4,7 @@ import { emptyHealthRow } from '../devices/history-entries';
 import type { HealthState } from '../devices/entities';
 import { ADMIN, createHarness, endpoint, inventory, node, type Harness } from '../testing/devices-harness.test-utils';
 import type { CommandRefusalReason } from '../../shared/profiles';
+import { MATTER_AUDIT_DOMAIN } from '../connection/audit';
 import type { ExecuteCommand } from './command.service';
 
 const ON_OFF = 0x0006;
@@ -29,6 +30,19 @@ const answer = (requestId: string, outcome: string, failureCode?: string) => ({
   reportedAt: null,
   ...(failureCode ? { failureCode } : {}),
 });
+
+/** Every detail of every entry is declared for `matter.command_outcome`, with a value its rule allows. */
+function expectDeclared(entries: { details: Record<string, unknown> }[]) {
+  const policy = MATTER_AUDIT_DOMAIN.actions.find((action) => action.action === 'matter.command_outcome');
+  for (const { details } of entries) {
+    for (const [field, value] of Object.entries(details)) {
+      const rule = policy?.details?.[field];
+      expect([field, typeof value]).toEqual([field, rule?.type]);
+      if (rule?.oneOf) expect([field, rule.oneOf.includes(value as never)]).toEqual([field, true]);
+      if (rule?.pattern) expect(String(value)).toMatch(new RegExp(`^(?:${rule.pattern})$`));
+    }
+  }
+}
 
 describe('Matter command service', () => {
   let h: Harness;
@@ -94,6 +108,8 @@ describe('Matter command service', () => {
     h.audit.mockClear();
   });
   afterEach(async () => {
+    // The host refuses an entry that breaks the declared policy, and the plugin only logs that: check every one here.
+    expectDeclared(audited());
     h.commands.onModuleDestroy();
     await h.close();
   });
@@ -211,15 +227,17 @@ describe('Matter command service', () => {
       expect(sent()).toBe(1);
     });
 
-    it('asks a dimmer for a level, implies On, and judges the level at the end of the window', async () => {
-      device = { on: true, level: 200 };
+    it('asks a dimmer for a level, implies On, and judges the level by its final value', async () => {
+      h.commands.timings = { ...h.commands.timings, confirmationWindowMs: 60_000 };
       const view = await h.commands.execute(command('moveToLevelWithOnOff', { args: { level: 200 } }));
       // An intermediate level of the transition decides nothing.
       await report(LEVEL, 120);
       expect(await h.commands.get(view.commandId)).toMatchObject({ result: null, requestedValue: 200 });
       const states = await h.state.read(endpointRef);
       expect(states.find((entry) => entry.stateKey === 'onOff.onOff')?.requested.value).toBe(true);
-      expect(await waitForResult(view.commandId)).toMatchObject({ result: 'confirmed', reportedValue: 200 });
+      await report(LEVEL, 200);
+      expect(await h.commands.get(view.commandId)).toMatchObject({ result: 'confirmed', reportedValue: 200 });
+      expect(reads()).toBe(0);
       expect(h.sidecar.bodies.find((entry) => entry.operation === 'commands.invoke')?.body).toMatchObject({
         clusterId: LEVEL,
         commandId: 4,
@@ -358,6 +376,10 @@ describe('Matter command service', () => {
       h.commands.timings = { ...h.commands.timings, confirmationWindowMs: 60_000 };
       const results = await Promise.allSettled([h.commands.execute(command('on')), h.commands.execute(command('off'))]);
       expect(results.map((entry) => entry.status).sort()).toEqual(['fulfilled', 'rejected']);
+      expect(results.find((entry) => entry.status === 'rejected')).toMatchObject({
+        reason: { reason: 'command_in_flight' },
+      });
+      expect(await h.tables.commands.count()).toBe(1);
       expect(sent()).toBe(1);
     });
 
@@ -403,6 +425,27 @@ describe('Matter command service', () => {
       await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'claimed' });
       await h.tables.endpointClusters.update({ endpointRef, clusterId: ON_OFF }, { acceptedCommandIds: '[0]' });
       await refused('unsupported_feature');
+    });
+
+    it('refuses On on an off-only device, whose features exclude it', async () => {
+      // Feature bit 2 of On/Off: OffOnly.
+      await h.tables.endpointClusters.update({ endpointRef, clusterId: ON_OFF }, { featureMap: 4 });
+      await refused('unsupported_feature');
+      expect(await h.commands.execute(command('off'))).toMatchObject({ phase: 'accepted' });
+    });
+
+    it('checks in the fixed order', async () => {
+      // Unclaimed and unreachable: the claim comes first.
+      await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'unclaimed' });
+      await health('unreachable');
+      await refused('not_claimed');
+      // Stale and the sidecar gone: the device comes first.
+      await h.tables.nodes.update({ id: nodeRef }, { lifecycleState: 'claimed' });
+      await health('stale');
+      h.sidecar.state = 'degraded';
+      await refused('device_stale');
+      // Arguments before everything about the device.
+      await refused('invalid_arguments', command('moveToLevelWithOnOff', { args: { level: 999 } }));
     });
 
     it.each([
@@ -460,6 +503,31 @@ describe('Matter command service', () => {
   });
 
   describe('disconnects, late reports and restarts', () => {
+    it('still sends a stored command when its request cannot be audited', async () => {
+      jest.spyOn(h.commandAudit as never, 'record' as never).mockRejectedValueOnce(new Error('database busy') as never);
+      const view = await h.commands.execute(command('off'));
+      expect(view.phase).toBe('accepted');
+      expect(sent()).toBe(1);
+    });
+
+    it('keeps the device answer when storing it fails, and takes it from the outcome event', async () => {
+      jest.spyOn(h.state, 'updateCommand').mockImplementationOnce(async () => {
+        throw new Error('database busy');
+      });
+      invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
+      const input = command('off');
+      await expect(h.commands.execute(input)).rejects.toThrow('database busy');
+      // Not mistaken for a failed send.
+      expect((await h.commands.get(input.commandId))?.result).toBeNull();
+      await h.state.ingestOutcome({
+        ...answer(input.commandId, 'failed', 'BUSY'),
+        nodeId: '5',
+        endpointId: 1,
+      } as never);
+      expect(await h.commands.get(input.commandId)).toMatchObject({ result: 'rejected', rejectedStatus: 'BUSY' });
+      expect(sent()).toBe(1);
+    });
+
     it('ends accepted commands when the sidecar is lost, and keeps that result when the report comes late', async () => {
       const view = await accepted();
       h.sidecar.setState('degraded');
