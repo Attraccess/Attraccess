@@ -27,28 +27,29 @@ export type StopRefusalCode = (typeof StopRefusalCode)[keyof typeof StopRefusalC
 
 export interface StopRefusal {
   code: StopRefusalCode;
-  /** A refusal that is expected now and then (logged as a warning, the row is resent so it shows what runs now). */
-  expected: boolean;
+  /** Retryable, or the named session is gone: the resource's row is resent so the reader shows what runs now. */
+  resendRow: boolean;
 }
 
 /** The code a refused reader stop answers with; anything unknown is `STOP_FAILED`. */
 export function stopRefusal(error: unknown): StopRefusal {
   if (error instanceof ProjectSwitchPendingError || error instanceof LifecycleInProgressError) {
-    return { code: StopRefusalCode.SESSION_CHANGE_IN_PROGRESS, expected: true };
+    return { code: StopRefusalCode.SESSION_CHANGE_IN_PROGRESS, resendRow: true };
   }
-  if (error instanceof MachineBusyError) return { code: StopRefusalCode.MACHINE_BUSY, expected: true };
+  if (error instanceof MachineBusyError) return { code: StopRefusalCode.MACHINE_BUSY, resendRow: true };
   if (error instanceof SessionChangeInterruptedError) {
-    return { code: StopRefusalCode.SESSION_CHANGE_INTERRUPTED, expected: true };
+    return { code: StopRefusalCode.SESSION_CHANGE_INTERRUPTED, resendRow: true };
   }
   // Before NamedSessionNotActiveError, which it extends.
   if (error instanceof OwnSessionAlreadyEndedError)
-    return { code: StopRefusalCode.SESSION_ALREADY_ENDED, expected: true };
+    return { code: StopRefusalCode.SESSION_ALREADY_ENDED, resendRow: true };
   if (error instanceof NamedSessionNotActiveError || error instanceof NoActiveSessionError) {
-    return { code: StopRefusalCode.SESSION_NOT_ACTIVE, expected: true };
+    return { code: StopRefusalCode.SESSION_NOT_ACTIVE, resendRow: true };
   }
-  if (error instanceof NoOwnActiveSessionError) return { code: StopRefusalCode.NO_OWN_ACTIVE_SESSION, expected: false };
+  if (error instanceof NoOwnActiveSessionError)
+    return { code: StopRefusalCode.NO_OWN_ACTIVE_SESSION, resendRow: false };
   if (error instanceof NotAllowedToEndSessionError) {
-    return { code: StopRefusalCode.NOT_ALLOWED_TO_END_SESSION, expected: false };
+    return { code: StopRefusalCode.NOT_ALLOWED_TO_END_SESSION, resendRow: false };
   }
-  return { code: StopRefusalCode.STOP_FAILED, expected: false };
+  return { code: StopRefusalCode.STOP_FAILED, resendRow: false };
 }

@@ -140,7 +140,9 @@ describe('AttractapSessionHandler while a start or stop waits for a shared machi
       usage.endSession.mockRejectedValueOnce(createError());
       await handler.handleStopResourceUsageSession(socket, stopEvent(9));
       expect(lastReply()).toEqual({ error: 'SESSION_CHANGE_IN_PROGRESS', requestId: 4 });
-      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalled();
+      expect(resourceListService.sendResourceListToSocket).toHaveBeenCalledWith(socket, {
+        resourceIds: new Set([10]),
+      });
     });
 
     it.each([
