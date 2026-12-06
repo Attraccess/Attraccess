@@ -31,6 +31,8 @@ export type CommandRecord = {
   origin: CommandOrigin;
   confirmed: boolean;
   requestedValue: string;
+  /** Canonical JSON of what the command implies for its second state key (On for a level above 0), if it has one. */
+  impliedValue: string | null;
   requestedAt: string;
   requestedBy: number | null;
   correlationId: string;

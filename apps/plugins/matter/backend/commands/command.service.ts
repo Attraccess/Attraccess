@@ -214,6 +214,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       origin: input.origin,
       confirmed: input.confirmed,
       requestedValue: canonicalJson(target.requestedValue),
+      impliedValue: target.executable.implies ? canonicalJson(target.executable.implies.value(target.args)) : null,
       requestedAt: now(),
       requestedBy: input.actor?.userId ?? null,
       correlationId:
@@ -294,7 +295,10 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         );
         // Applied like any report: a matching value confirms the command on the way.
         for (const payload of readEvents(read)) await this.report(payload);
-        value = read.values.find((entry) => entry.attributeId === attribute.attributeId)?.value ?? null;
+        value =
+          read.values.find(
+            (entry) => entry.clusterId === attribute.clusterId && entry.attributeId === attribute.attributeId,
+          )?.value ?? null;
         observedAt = read.observedAt;
       } catch {
         // Inconclusive.

@@ -33,14 +33,20 @@ function entryOf(
   freshness: Freshness,
   command: CommandRecord | undefined,
 ): StateEntryView {
-  const confirmed = command?.result === 'confirmed' && canonicalJson(value) === command.requestedValue;
+  // A command's second state key (On/Off for a level) shows what the command implies for it, not its own value.
+  const requestedValue =
+    command && stateKey !== command.stateKeys[0] && command.impliedValue !== null
+      ? command.impliedValue
+      : command?.requestedValue;
+  const confirmed = command?.result === 'confirmed' && canonicalJson(value) === requestedValue;
   return {
     stateKey,
     reported: { value, observedAt, quality: 'good', source: 'subscription_report' },
     freshness,
-    requested: command
-      ? { value: parseJson(command.requestedValue), requestedAt: command.requestedAt, requestId: command.requestId }
-      : NOTHING_REQUESTED,
+    requested:
+      command && requestedValue !== undefined
+        ? { value: parseJson(requestedValue), requestedAt: command.requestedAt, requestId: command.requestId }
+        : NOTHING_REQUESTED,
     command: { state: command?.outcome ?? 'none' },
     confirmed,
     uncertainActuation: command?.uncertainActuation ?? false,
