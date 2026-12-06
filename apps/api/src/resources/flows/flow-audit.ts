@@ -204,15 +204,20 @@ export function canvasDetails(base: AuditDetails, before: AuditCanvas, lists: Pa
   return truncateLists({ ...counted, snapshotDetail: 'omitted' }, lists);
 }
 
-/** Details of a canvas save: counts, the diff and the previous canvas. `flowName` is set for global flows. */
+/**
+ * Details of a canvas save: counts, the diff and the previous canvas. `flowId` is set for resource flows, whose events
+ * have the resource as their subject.
+ */
 export function canvasSaveDetails(
   before: AuditCanvas,
   after: AuditCanvas,
   diff: CanvasDiff,
   flowName?: string,
+  flowId?: number,
 ): AuditDetails {
   return canvasDetails(
     {
+      ...(flowId === undefined ? {} : { flowId }),
       ...(flowName === undefined ? {} : { flowName: fitAuditText(flowName, FLOW_NAME_BYTES) }),
       'after.nodeCount': after.nodes.length,
       'after.edgeCount': after.edges.length,

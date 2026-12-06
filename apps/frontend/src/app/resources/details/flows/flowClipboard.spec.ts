@@ -30,27 +30,15 @@ describe('buildClipboardData', () => {
   });
 
   it('returns only selected nodes', () => {
-    const nodes = [
-      makeNode('a', { selected: true }),
-      makeNode('b'),
-      makeNode('c', { selected: true }),
-    ];
+    const nodes = [makeNode('a', { selected: true }), makeNode('b'), makeNode('c', { selected: true })];
     const result = buildClipboardData(nodes, []);
     expect(result?.nodes).toHaveLength(2);
     expect(result?.nodes.map((n) => n.id)).toEqual(['a', 'c']);
   });
 
   it('includes edges where both source and target are selected', () => {
-    const nodes = [
-      makeNode('a', { selected: true }),
-      makeNode('b', { selected: true }),
-      makeNode('c'),
-    ];
-    const edges = [
-      makeEdge('e1', 'a', 'b'),
-      makeEdge('e2', 'a', 'c'),
-      makeEdge('e3', 'c', 'b'),
-    ];
+    const nodes = [makeNode('a', { selected: true }), makeNode('b', { selected: true }), makeNode('c')];
+    const edges = [makeEdge('e1', 'a', 'b'), makeEdge('e2', 'a', 'c'), makeEdge('e3', 'c', 'b')];
     const result = buildClipboardData(nodes, edges);
     expect(result?.edges).toHaveLength(1);
     expect(result?.edges[0].id).toBe('e1');
@@ -74,10 +62,7 @@ describe('buildClipboardData', () => {
   });
 
   it('strips selected from edges', () => {
-    const nodes = [
-      makeNode('a', { selected: true }),
-      makeNode('b', { selected: true }),
-    ];
+    const nodes = [makeNode('a', { selected: true }), makeNode('b', { selected: true })];
     const edges = [makeEdge('e1', 'a', 'b', { selected: true })];
     const result = buildClipboardData(nodes, edges);
     expect(result?.edges[0]).not.toHaveProperty('selected');
@@ -240,10 +225,7 @@ describe('buildPastedElements with targetPosition', () => {
   it('places multi-node group centroid at the target position', () => {
     const data: FlowClipboardData = {
       type: CLIPBOARD_TYPE,
-      nodes: [
-        makeNode('a', { position: { x: 100, y: 200 } }),
-        makeNode('b', { position: { x: 300, y: 400 } }),
-      ],
+      nodes: [makeNode('a', { position: { x: 100, y: 200 } }), makeNode('b', { position: { x: 300, y: 400 } })],
       edges: [],
     };
     const result = buildPastedElements(data, generateId, 50, { x: 500, y: 500 });
@@ -275,10 +257,7 @@ describe('buildPastedElements with targetPosition', () => {
   it('still remaps edges when target position is provided', () => {
     const data: FlowClipboardData = {
       type: CLIPBOARD_TYPE,
-      nodes: [
-        makeNode('a', { position: { x: 100, y: 100 } }),
-        makeNode('b', { position: { x: 300, y: 300 } }),
-      ],
+      nodes: [makeNode('a', { position: { x: 100, y: 100 } }), makeNode('b', { position: { x: 300, y: 300 } })],
       edges: [makeEdge('e1', 'a', 'b')],
     };
     const result = buildPastedElements(data, generateId, 50, { x: 0, y: 0 });
@@ -295,5 +274,31 @@ describe('buildPastedElements with targetPosition', () => {
     };
     const result = buildPastedElements(data, generateId, 50);
     expect(result.nodes[0].position).toEqual({ x: 150, y: 250 });
+  });
+
+  describe('"Send to flow" targets', () => {
+    const receiver = makeNode('recv', { type: 'link.in', data: { name: 'A' } });
+    const sender = (targets: Array<{ flowId: number; nodeId: string }>) =>
+      makeNode('send', { type: 'link.out', data: { mode: 'fixed', targets } });
+    const paste = (nodes: Node[]) => {
+      let next = 0;
+      return buildPastedElements({ type: CLIPBOARD_TYPE, nodes, edges: [] }, () => `new-${next++}`, 50, undefined, 42);
+    };
+
+    it('follows a pasted receiver to its new id and the flow it is pasted into', () => {
+      const { nodes } = paste([receiver, sender([{ flowId: 1, nodeId: 'recv' }])]);
+
+      const pastedReceiver = nodes.find((node) => node.type === 'link.in');
+      const pastedSender = nodes.find((node) => node.type === 'link.out');
+      expect(pastedSender?.data.targets).toEqual([{ flowId: 42, nodeId: pastedReceiver?.id }]);
+    });
+
+    it('keeps a target that was not copied with its sender', () => {
+      const outside = { flowId: 9, nodeId: 'elsewhere' };
+
+      const { nodes } = paste([sender([outside])]);
+
+      expect(nodes[0].data.targets).toEqual([outside]);
+    });
   });
 });

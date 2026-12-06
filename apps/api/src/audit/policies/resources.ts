@@ -31,7 +31,10 @@ export const RESOURCE_AUDIT_ACTIONS = [
   'meter.deleted',
   'retraining.required',
   'retraining.cleared',
+  'resource_flow.created',
+  'resource_flow.details_updated',
   'resource_flow.updated',
+  'resource_flow.deleted',
   'flow.created',
   'flow.updated',
   'flow.deleted',
@@ -72,7 +75,26 @@ const CANVAS_FIELDS = [
   'before.snapshot',
   'snapshotDetail',
 ] as const;
-const VARIABLE_FIELDS = ['scope', 'key', 'before.value', 'after.value', 'valueType'] as const;
+const FLOW_CREATED_FIELDS = ['after.name', 'after.enabled', 'after.description'] as const;
+const FLOW_UPDATED_FIELDS = [
+  'flowName',
+  'before.name',
+  'after.name',
+  'before.enabled',
+  'after.enabled',
+  'before.description',
+  'after.description',
+  'changedFields',
+] as const;
+const FLOW_DELETED_FIELDS = [
+  'before.name',
+  'before.enabled',
+  'before.nodeCount',
+  'before.edgeCount',
+  'before.snapshot',
+  'snapshotDetail',
+] as const;
+const VARIABLE_FIELDS = ['scope', 'key', 'before.value', 'after.value', 'valueType', 'flowId', 'flowName'] as const;
 
 export const resourceActions = new Set<ResourceAuditAction>(RESOURCE_AUDIT_ACTIONS);
 export const resourceDetailFields: Partial<Record<ResourceAuditAction, readonly string[]>> = {
@@ -136,26 +158,14 @@ export const resourceDetailFields: Partial<Record<ResourceAuditAction, readonly 
   'meter.deleted': ['meterId', 'meterName'],
   'retraining.required': ['introductionId', 'retrainingReason', 'usageUserId'],
   'retraining.cleared': ['introductionId', 'usageUserId'],
-  'resource_flow.updated': CANVAS_FIELDS,
-  'flow.created': ['after.name', 'after.enabled', 'after.description'],
-  'flow.updated': [
-    'flowName',
-    'before.name',
-    'after.name',
-    'before.enabled',
-    'after.enabled',
-    'before.description',
-    'after.description',
-    'changedFields',
-  ],
-  'flow.deleted': [
-    'before.name',
-    'before.enabled',
-    'before.nodeCount',
-    'before.edgeCount',
-    'before.snapshot',
-    'snapshotDetail',
-  ],
+  // A resource flow event is about the resource, so its details name the flow.
+  'resource_flow.created': ['flowId', ...FLOW_CREATED_FIELDS],
+  'resource_flow.details_updated': ['flowId', ...FLOW_UPDATED_FIELDS],
+  'resource_flow.updated': ['flowId', 'flowName', ...CANVAS_FIELDS],
+  'resource_flow.deleted': ['flowId', ...FLOW_DELETED_FIELDS],
+  'flow.created': FLOW_CREATED_FIELDS,
+  'flow.updated': FLOW_UPDATED_FIELDS,
+  'flow.deleted': FLOW_DELETED_FIELDS,
   'flow.canvas_updated': ['flowName', ...CANVAS_FIELDS],
   'flow_variable.set': VARIABLE_FIELDS,
   'flow_variable.deleted': VARIABLE_FIELDS,
@@ -188,7 +198,10 @@ export function validResourcePrincipal(input: ResourceAuditInput): boolean {
  */
 function validSubjectType(input: ResourceAuditInput): boolean {
   if (input.action.startsWith('flow.')) return input.subjectType === 'flow';
-  if (/^(resource_flow|flow_variable)\./.test(input.action)) return input.subjectType === 'resource';
+  // A variable set from a global flow's editor is about that flow, one set from a resource's editor about the resource.
+  if (input.action.startsWith('flow_variable.'))
+    return input.subjectType === 'resource' || input.subjectType === 'flow';
+  if (input.action.startsWith('resource_flow.')) return input.subjectType === 'resource';
   return input.subjectType === undefined || input.subjectType === 'resource' || input.subjectType === 'resource_group';
 }
 

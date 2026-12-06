@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { ResourceFlowEdgeDto, ResourceFlowNodeDto } from '@attraccess/react-query-client';
+import { ResourceFlowEdgeDto, ResourceFlowNodeDto, useGetResourceFlow } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { usePtrStore } from '../../../../../stores/ptr.store';
 import { useToastMessage } from '../../../../../components/toastProvider';
@@ -39,6 +39,12 @@ export function useFlowCanvasData() {
     };
   }, [setPullToRefreshIsEnabled]);
 
+  // The export file of a resource flow is named after it.
+  const { data: resourceFlow } = useGetResourceFlow(
+    { path: { resourceId: owner.kind === 'resource' ? owner.resourceId : 0, flowId: owner.flowId } },
+    undefined,
+    { enabled: owner.kind === 'resource' },
+  );
   const { data: originalFlowData, isFetching: isFlowFetching, isError: isFlowError } = useFlowCanvasQuery(owner);
   const isFlowLoading = !originalFlowData && isFlowFetching;
   const { data: nodeSchemas } = useFlowNodeSchemasQuery(owner);
@@ -92,7 +98,8 @@ export function useFlowCanvasData() {
     setNodes,
     setEdges,
     resourceId: owner.kind === 'resource' ? owner.resourceId : undefined,
-    flowId: owner.kind === 'global' ? owner.flowId : undefined,
+    flowName: resourceFlow?.name,
+    flowId: owner.flowId,
     findUnsupportedNodes,
     t,
   });

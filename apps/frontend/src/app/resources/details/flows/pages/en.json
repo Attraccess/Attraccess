@@ -1,0 +1,13 @@
+{
+  "list": {
+    "create": "Create flow",
+    "loadError": "The flows could not be loaded.",
+    "empty": "This resource has no flows yet.",
+    "tableLabel": "Flows of this resource",
+    "createdModalTitle": "New flow"
+  },
+  "editor": {
+    "loadError": "This flow could not be loaded.",
+    "backToList": "Back to the flows"
+  }
+}

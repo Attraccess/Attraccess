@@ -169,6 +169,8 @@ interface MeteringFlowNodeRecord {
   id: string;
   type: string;
   data: Record<string, unknown> | null;
+  /** Whether the node's flow is switched on. Left out, the node counts as running. */
+  flowEnabled?: boolean;
 }
 
 interface MeteringFlowEdgeRecord {

@@ -39,8 +39,10 @@ it('falls back to the flow id for an unnamed global flow', () => {
 });
 
 it('names the resource that references the channel', () => {
-  renderWarning([impact([{ resourceId: 4, flowId: null, nodeId: 'node-1', nodeType: 'plugin.wago.command' }])]);
-  expect(screen.getByText('Resource 4, node node-1 (plugin.wago.command)')).toBeTruthy();
+  renderWarning([
+    impact([{ resourceId: 4, flowId: 6, flowName: 'Power', nodeId: 'node-1', nodeType: 'plugin.wago.command' }]),
+  ]);
+  expect(screen.getByText('Resource 4, flow "Power", node node-1 (plugin.wago.command)')).toBeTruthy();
 });
 
 it('says so when no saved flow node references the channel', () => {

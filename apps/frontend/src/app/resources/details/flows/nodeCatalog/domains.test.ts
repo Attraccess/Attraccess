@@ -31,6 +31,8 @@ const cases: Array<[ResourceFlowNodeType, Domain]> = [
   [ResourceFlowNodeType.PROCESSING_VARIABLES_SET, 'flow-control'],
   [ResourceFlowNodeType.PROCESSING_VARIABLES_GET, 'flow-control'],
   [ResourceFlowNodeType.INPUT_VARIABLE_CHANGED, 'flow-control'],
+  [ResourceFlowNodeType.LINK_IN, 'flow-control'],
+  [ResourceFlowNodeType.LINK_OUT, 'flow-control'],
   [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT, 'health-monitoring'],
   [ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET, 'health-monitoring'],
   [ResourceFlowNodeType.OUTPUT_COMPANION_LOCK_PC, 'companion-device'],

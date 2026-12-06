@@ -10,6 +10,7 @@ import {
   ResourceUsageSessionTakenOverEvent,
 } from '../usage/events/resource-usage.events';
 import { ResourceHealthChangedEvent } from '../health/events/resource-health-changed.event';
+import { ResourceFlowChangedEvent } from '../flows/events/resource-flow-changed.event';
 import {
   PLUGIN_START_BLOCKED_CHANGED_EVENT,
   START_BLOCKED_LIVE_EVENT_TYPE,
@@ -224,6 +225,15 @@ export class ResourceEventsService implements OnModuleInit, OnModuleDestroy {
       status: event.status,
       reason: event.reason,
       previousStatus: event.previousStatus,
+    });
+  }
+
+  /** A flow was saved, switched or deleted: open resource pages read their flow buttons again. */
+  @OnEvent(ResourceFlowChangedEvent.EVENT_NAME)
+  handleResourceFlowChanged(event: ResourceFlowChangedEvent) {
+    this.emitWithSessionStatus(event.resourceId, {
+      eventType: ResourceFlowChangedEvent.EVENT_NAME,
+      resourceId: event.resourceId,
     });
   }
 

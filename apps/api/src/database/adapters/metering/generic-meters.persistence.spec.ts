@@ -1,3 +1,4 @@
+import { TEST_FLOW_ID } from '../../../test-utils/resource-flow.test-fixture';
 import {
   BillingTransaction,
   ResourceFlowEdge,
@@ -286,6 +287,7 @@ describe('Flow-defined metering', () => {
       await genericMetersScope.source.getRepository(ResourceFlowNode).save({
         id: 'increment-report',
         resourceId: 1,
+        flowId: TEST_FLOW_ID,
         position: { x: 0, y: 0 },
         type: genericMetersScope.T.OUTPUT_METERING_REPORT,
         data: { meterId: 1, mode: 'increment', value: '1' },
@@ -458,6 +460,7 @@ describe('Flow-defined metering', () => {
         await genericMetersScope.source.getRepository(ResourceFlowNode).save({
           id: 'increment-report',
           resourceId: 1,
+          flowId: TEST_FLOW_ID,
           position: { x: 0, y: 0 },
           type: genericMetersScope.T.OUTPUT_METERING_REPORT,
           data: { meterId: 1, mode: 'increment', value: '1' },
@@ -512,6 +515,7 @@ describe('Flow-defined metering', () => {
       await genericMetersScope.source.getRepository(ResourceFlowNode).save({
         id: 'heartbeat-report',
         resourceId: 1,
+        flowId: TEST_FLOW_ID,
         position: { x: 0, y: 0 },
         type: genericMetersScope.T.OUTPUT_METERING_REPORT,
         data: { meterId: other.id, mode: 'increment', value: '1' },
@@ -574,6 +578,7 @@ describe('Flow-defined metering', () => {
         {
           id: 'increment-report',
           resourceId: 1,
+          flowId: TEST_FLOW_ID,
           position: { x: 0, y: 0 },
           type: genericMetersScope.T.OUTPUT_METERING_REPORT,
           data: { meterId: 1, mode: 'increment', value: '1' },
@@ -581,6 +586,7 @@ describe('Flow-defined metering', () => {
         {
           id: 'total-report',
           resourceId: 1,
+          flowId: TEST_FLOW_ID,
           position: { x: 0, y: 0 },
           type: genericMetersScope.T.OUTPUT_METERING_REPORT,
           data: { meterId: 1, mode, value: '105' },
@@ -605,6 +611,7 @@ describe('Flow-defined metering', () => {
       await genericMetersScope.source.getRepository(ResourceFlowNode).save({
         id: 'increment-report',
         resourceId: 1,
+        flowId: TEST_FLOW_ID,
         position: { x: 0, y: 0 },
         type: genericMetersScope.T.OUTPUT_METERING_REPORT,
         data: { meterId: 1, mode: 'increment', value: '1' },
@@ -673,6 +680,7 @@ describe('Flow-defined metering', () => {
             {
               id: `start-${meter.id}`,
               resourceId: 1,
+              flowId: TEST_FLOW_ID,
               source: `start-${meter.id}`,
               sourceHandle: 'output',
               target: `ready-${meter.id}`,
@@ -681,6 +689,7 @@ describe('Flow-defined metering', () => {
             {
               id: `collect-${meter.id}`,
               resourceId: 1,
+              flowId: TEST_FLOW_ID,
               source: `collect-${meter.id}`,
               sourceHandle: 'output',
               target: `report-${meter.id}`,
@@ -801,6 +810,7 @@ describe('Flow-defined metering', () => {
       await genericMetersScope.source.getRepository(ResourceFlowNode).save({
         id: 'increment-report',
         resourceId: 1,
+        flowId: TEST_FLOW_ID,
         position: { x: 0, y: 0 },
         type: genericMetersScope.T.OUTPUT_METERING_REPORT,
         data: { meterId: 1, mode: 'increment', value: '1' },
@@ -821,6 +831,7 @@ describe('Flow-defined metering', () => {
       await genericMetersScope.source.getRepository(ResourceFlowNode).save({
         id: 'increment-report',
         resourceId: 1,
+        flowId: TEST_FLOW_ID,
         position: { x: 0, y: 0 },
         type: genericMetersScope.T.OUTPUT_METERING_REPORT,
         data: { meterId: 1, mode: 'increment', value: '1' },

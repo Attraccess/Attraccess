@@ -252,7 +252,11 @@ export class MeteringCatalog {
         creditsPerUnit: meter.creditsPerUnit,
         allocation: meter.allocation,
         configured: definition.configured,
-        problems: unreadable ? [...definition.problems, 'shared-needs-collect' as const] : definition.problems,
+        problems: [
+          ...definition.problems,
+          ...(unreadable ? ['shared-needs-collect' as const] : []),
+          ...(definition.hasNodesInDisabledFlow ? ['in-disabled-flow' as const] : []),
+        ],
         interimIntervalMinutes: definition.hasCollection ? definition.collect.interimIntervalMinutes : 0,
       };
     });

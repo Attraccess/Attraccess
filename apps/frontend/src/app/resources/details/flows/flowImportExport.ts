@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { ResourceFlowEdgeDto, ResourceFlowNodeDto } from '@attraccess/react-query-client';
+import { ResourceFlowEdgeDto, ResourceFlowNodeDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
+import { remapLinkTargets } from './remapLinkTargets';
 
 export type FlowExportPayload = {
   version: number;
@@ -17,8 +18,11 @@ export type FlowImportExportProps = {
   edges: Edge[];
   setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
   setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
+  /** Set for resource flows. */
   resourceId?: number;
-  /** Set for global flows; names the export file after the flow. */
+  /** The flow's name, part of the export file name of a resource flow. */
+  flowName?: string;
+  /** Names the export file of a global flow, and of a resource flow whose name has no usable characters. */
   flowId?: number;
   /**
    * Returns the display names of imported nodes the flow cannot hold (for example a node that does not
@@ -32,6 +36,15 @@ export type FlowImportExportProps = {
 export const FLOW_EXPORT_VERSION = 1;
 
 export const INVALID_STRUCTURE_ERROR = 'invalidStructure';
+
+/** A flow name as part of a file name: letters and digits of any language, everything else becomes a dash. */
+export function fileNameSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .slice(0, 60)
+    .replace(/^-+|-+$/g, '');
+}
 
 export class UnsupportedNodesError extends Error {
   constructor(public readonly nodeNames: string[]) {
@@ -74,7 +87,10 @@ export function buildFlowExport(nodes: Node[], edges: Edge[]): FlowExportPayload
   };
 }
 
-export function parseFlowImport(raw: unknown): { nodes: ResourceFlowNodeDto[]; edges: ResourceFlowEdgeDto[] } {
+export function parseFlowImport(
+  raw: unknown,
+  importedIntoFlowId?: number,
+): { nodes: ResourceFlowNodeDto[]; edges: ResourceFlowEdgeDto[] } {
   if (!isRecord(raw)) {
     throw new Error(INVALID_STRUCTURE_ERROR);
   }
@@ -114,6 +130,10 @@ export function parseFlowImport(raw: unknown): { nodes: ResourceFlowNodeDto[]; e
       data,
     };
   });
+
+  for (const node of nodes) {
+    if (node.type === ResourceFlowNodeType.LINK_OUT) node.data = remapLinkTargets(node.data, idMap, importedIntoFlowId);
+  }
 
   const edges = flowData.edges.map((edge) => {
     if (!isRecord(edge)) {
@@ -156,6 +176,7 @@ export function useFlowImportExport({
   setNodes,
   setEdges,
   resourceId,
+  flowName,
   flowId,
   findUnsupportedNodes,
   t,
@@ -163,14 +184,12 @@ export function useFlowImportExport({
   const toast = useToastMessage();
 
   const exportFileName = useMemo(() => {
-    if (flowId) {
-      return `global-flow-${flowId}.json`;
-    }
     if (resourceId) {
-      return `resource-${resourceId}-flow.json`;
+      const slug = fileNameSlug(flowName ?? '') || String(flowId ?? '');
+      return `resource-${resourceId}-flow${slug ? `-${slug}` : ''}.json`;
     }
-    return 'resource-flow.json';
-  }, [resourceId, flowId]);
+    return flowId ? `global-flow-${flowId}.json` : 'resource-flow.json';
+  }, [resourceId, flowName, flowId]);
 
   const handleExport = useCallback(() => {
     try {
@@ -225,7 +244,7 @@ export function useFlowImportExport({
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        const importedFlow = parseFlowImport(parsed);
+        const importedFlow = parseFlowImport(parsed, flowId);
 
         const unsupported = findUnsupportedNodes?.(importedFlow.nodes) ?? [];
         if (unsupported.length > 0) {
@@ -273,7 +292,7 @@ export function useFlowImportExport({
 
     host.appendChild(input);
     input.click();
-  }, [setNodes, setEdges, findUnsupportedNodes, t, toast]);
+  }, [setNodes, setEdges, findUnsupportedNodes, t, toast, flowId]);
 
   return {
     handleExport,

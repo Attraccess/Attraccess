@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const VariableScopeSchema = z.enum(['resource', 'global']);
+export const VariableScopeSchema = z.enum(['flow', 'resource', 'global']);
 
 const VariableKeySchema = z.string().min(1, 'Key is required');
 

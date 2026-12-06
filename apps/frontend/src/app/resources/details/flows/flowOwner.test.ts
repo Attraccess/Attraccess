@@ -4,7 +4,7 @@ import { renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   UseGetFlowLogRecordingStatusKeyFn,
-  UseGetGlobalFlowLogRecordingStatusKeyFn,
+  UseGetGlobalFlowsLogRecordingStatusKeyFn,
   type ResourceFlowNodeSchemaDto,
 } from '@attraccess/react-query-client';
 import {
@@ -30,11 +30,11 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
   return {
     ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
     useKeepFlowLogRecordingAlive: fake(keepAlive.resource),
-    useKeepGlobalFlowLogRecordingAlive: fake(keepAlive.global),
+    useKeepGlobalFlowsLogRecordingAlive: fake(keepAlive.global),
   };
 });
 
-const resource: FlowOwner = { kind: 'resource', resourceId: 4 };
+const resource: FlowOwner = { kind: 'resource', resourceId: 4, flowId: 3 };
 const global: FlowOwner = { kind: 'global', flowId: 4 };
 const schema = (supportedByResource: boolean, scopes: Array<'resource' | 'global'>) =>
   ({ type: 'x', supportedByResource, supportedFlowScopes: scopes }) as unknown as ResourceFlowNodeSchemaDto;
@@ -70,7 +70,7 @@ describe('flow owner', () => {
 describe('useKeepFlowLogRecordingAliveRequest', () => {
   it.each([
     {
-      owner: { kind: 'resource', resourceId: 4 } as FlowOwner,
+      owner: { kind: 'resource', resourceId: 4, flowId: 3 } as FlowOwner,
       calls: keepAlive.resource,
       path: { resourceId: 4 },
       key: UseGetFlowLogRecordingStatusKeyFn({ path: { resourceId: 4 } }),
@@ -78,8 +78,8 @@ describe('useKeepFlowLogRecordingAliveRequest', () => {
     {
       owner: { kind: 'global', flowId: 4 } as FlowOwner,
       calls: keepAlive.global,
-      path: { flowId: 4 },
-      key: UseGetGlobalFlowLogRecordingStatusKeyFn({ path: { flowId: 4 } }),
+      path: undefined,
+      key: UseGetGlobalFlowsLogRecordingStatusKeyFn(),
     },
   ])('keeps the $owner.kind recording alive and stores the returned status', ({ owner, calls, path, key }) => {
     const queryClient = new QueryClient();
@@ -89,7 +89,7 @@ describe('useKeepFlowLogRecordingAliveRequest', () => {
 
     result.current();
 
-    expect(calls).toHaveBeenCalledWith({ path });
+    expect(calls).toHaveBeenCalledWith(path ? { path } : {});
     expect(queryClient.getQueryData(key)).toEqual(recordingStatus);
   });
 });

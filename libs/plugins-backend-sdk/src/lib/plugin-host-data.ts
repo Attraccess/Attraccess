@@ -68,10 +68,10 @@ export interface PluginSettingsDirectory {
 export interface PluginFlowNodeReference {
   id: string;
   type: string;
-  /** Owning resource, or null for a node of a global flow. */
+  /** The resource of the node's flow, or null for a node of a global flow. This tells the two kinds apart. */
   resourceId: number | null;
   resourceName: string | null;
-  /** Owning global flow, or null for a node of a resource flow. */
+  /** The flow that contains the node: one of the resource's flows or a global flow. Hosts before ATT-1204 send null for resource flows. */
   flowId: number | null;
   flowName: string | null;
   data: Record<string, unknown>;
@@ -94,7 +94,7 @@ export interface PluginFlowNodeQuery {
   resourceId?: number;
   /** Excludes nodes owned by this resource; nodes of global flows stay. */
   excludeResourceId?: number;
-  /** Excludes nodes of this global flow; nodes of resource flows stay. */
+  /** Excludes the nodes of this flow (resource or global); nodes of every other flow stay. */
   excludeFlowId?: number;
   /** Ascending node id order and a row limit (default order is unspecified). */
   orderById?: boolean;

@@ -5,6 +5,7 @@ export enum ResourceFlowLogType {
   NODE_PROCESSING_STARTED = 'node.processing.started',
   NODE_PROCESSING_FAILED = 'node.processing.failed',
   NODE_PROCESSING_COMPLETED = 'node.processing.completed',
+  NODE_WARNING = 'node.warning',
   FLOW_COMPLETED = 'flow.completed',
 }
 
@@ -50,7 +51,7 @@ export class ResourceFlowLog {
   createdAt!: Date;
 
   @ApiProperty({
-    description: 'The id of the resource that this log belongs to; null for logs of a global flow',
+    description: 'The resource of the flow that this log belongs to; null for logs of a global flow',
     example: 1,
     nullable: true,
     type: Number,
@@ -58,16 +59,22 @@ export class ResourceFlowLog {
   resourceId!: number | null;
 
   @ApiProperty({
-    description: 'The id of the global flow that this log belongs to; null for logs of a resource flow',
+    description: 'The id of the flow that this log belongs to',
     example: 1,
-    nullable: true,
     type: Number,
   })
-  flowId!: number | null;
+  flowId!: number;
+
+  @ApiProperty({
+    description: 'The name of the flow that this log belongs to, as it is now',
+    example: 'Main flow',
+    type: String,
+  })
+  flowName!: string;
 }
 
 export class FlowLogRecordingDto {
-  @ApiProperty({ description: 'Whether flow logs are currently being recorded for this resource' })
+  @ApiProperty({ description: 'Whether the logs of these flows are currently being recorded' })
   isRecording!: boolean;
 
   @ApiProperty({

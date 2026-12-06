@@ -14,6 +14,10 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
   let drillId: number;
   let enabledFlowId: number;
   let disabledFlowId: number;
+  let laserFlowId: number;
+  let laserSecondFlowId: number;
+  let laserOffFlowId: number;
+  let drillFlowId: number;
 
   const ids = (nodes: Array<{ id: string }>) => nodes.map((node) => node.id).sort();
 
@@ -30,66 +34,71 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     ]);
     laserId = laser.id;
     drillId = drill.id;
-    const [enabled, disabled, otherScope] = await flows.save([
-      flows.create({ name: 'On', enabled: true, scope: 'global' }),
-      flows.create({ name: 'Off', enabled: false, scope: 'global' }),
-      // A future named resource flow shares the table; it must never count as global.
-      flows.create({ name: 'Named', enabled: true, scope: 'resource' as never }),
+    const named = (name: string, resourceId: number | null, enabled = true) =>
+      flows.create({ name, enabled, scope: resourceId === null ? 'global' : 'resource', resourceId });
+    const [enabled, disabled, laserMain, laserSecond, laserOff, drillMain] = await flows.save([
+      named('On', null),
+      named('Off', null, false),
+      named('Main flow', laser.id),
+      named('Second', laser.id),
+      named('Switched off', laser.id, false),
+      named('Main flow', drill.id),
     ]);
     enabledFlowId = enabled.id;
     disabledFlowId = disabled.id;
+    laserFlowId = laserMain.id;
+    laserSecondFlowId = laserSecond.id;
+    laserOffFlowId = laserOff.id;
+    drillFlowId = drillMain.id;
 
-    const node = (id: string, owner: { resourceId?: number; flowId?: number }, nodeType = type) =>
+    const node = (id: string, flow: Flow, nodeType = type) =>
       nodes.create({
         id,
         type: nodeType,
         position: { x: 0, y: 0 },
         data: {},
-        resourceId: owner.resourceId ?? null,
-        flowId: owner.flowId ?? null,
+        resourceId: flow.resourceId,
+        flowId: flow.id,
       });
     await nodes.save([
-      node('laser-own', { resourceId: laser.id }),
-      node('drill-own', { resourceId: drill.id }),
-      node('global-on', { flowId: enabled.id }),
-      node('global-off', { flowId: disabled.id }),
-      node('named-resource-flow', { flowId: otherScope.id }),
-      node('global-on-other-type', { flowId: enabled.id }, ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED),
-      node('laser-button', { resourceId: laser.id }, ResourceFlowNodeType.INPUT_BUTTON),
+      node('laser-own', laserMain),
+      node('laser-second', laserSecond),
+      node('laser-off', laserOff),
+      node('drill-own', drillMain),
+      node('global-on', enabled),
+      node('global-off', disabled),
+      node('global-on-other-type', enabled, ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED),
+      node('laser-button', laserMain, ResourceFlowNodeType.INPUT_BUTTON),
+      node('laser-off-button', laserOff, ResourceFlowNodeType.INPUT_BUTTON),
     ]);
 
     const edges = source.getRepository(ResourceFlowEdge);
-    const edge = (
-      id: string,
-      source: string,
-      target: string,
-      owner: { resourceId?: number; flowId?: number },
-      handle: string | null,
-    ) =>
+    const edge = (id: string, source: string, target: string, flow: Flow, handle: string | null) =>
       edges.create({
         id,
         source,
         target,
         sourceHandle: handle,
         targetHandle: null,
-        resourceId: owner.resourceId ?? null,
-        flowId: owner.flowId ?? null,
+        resourceId: flow.resourceId,
+        flowId: flow.id,
       });
     await edges.save([
-      edge('e-laser', 'laser-own', 'laser-target', { resourceId: laser.id }, 'output'),
-      edge('e-laser-legacy', 'laser-own', 'laser-legacy', { resourceId: laser.id }, null),
-      edge('e-laser-failure', 'laser-own', 'laser-failure', { resourceId: laser.id }, 'failure'),
-      edge('e-drill', 'drill-own', 'drill-target', { resourceId: drill.id }, 'output'),
-      // Same source id on another resource's canvas: never followed from the laser's node.
-      edge('e-drill-same-source-legacy', 'laser-own', 'drill-target', { resourceId: drill.id }, null),
-      edge('e-global', 'global-on', 'global-target', { flowId: enabled.id }, 'output'),
-      edge('e-global-legacy', 'global-on', 'global-legacy', { flowId: enabled.id }, null),
-      edge('e-global-failure', 'global-on', 'global-failure', { flowId: enabled.id }, 'failure'),
-      edge('e-global-true', 'global-on', 'global-true', { flowId: enabled.id }, 'output-true'),
+      edge('e-laser', 'laser-own', 'laser-target', laserMain, 'output'),
+      edge('e-laser-legacy', 'laser-own', 'laser-legacy', laserMain, null),
+      edge('e-laser-failure', 'laser-own', 'laser-failure', laserMain, 'failure'),
+      edge('e-drill', 'drill-own', 'drill-target', drillMain, 'output'),
+      // Same source id in other flows (of another resource and of the same one): never followed from the laser's node.
+      edge('e-drill-same-source-legacy', 'laser-own', 'drill-target', drillMain, null),
+      edge('e-second-same-source', 'laser-own', 'laser-second', laserSecond, 'output'),
+      edge('e-global', 'global-on', 'global-target', enabled, 'output'),
+      edge('e-global-legacy', 'global-on', 'global-legacy', enabled, null),
+      edge('e-global-failure', 'global-on', 'global-failure', enabled, 'failure'),
+      edge('e-global-true', 'global-on', 'global-true', enabled, 'output-true'),
       // Same source id on another canvas: never followed from the enabled flow's node.
-      edge('e-foreign-output', 'global-on', 'foreign', { flowId: disabled.id }, 'output'),
-      edge('e-foreign-legacy', 'global-on', 'foreign', { flowId: disabled.id }, null),
-      edge('e-foreign-failure', 'global-on', 'foreign', { flowId: disabled.id }, 'failure'),
+      edge('e-foreign-output', 'global-on', 'foreign', disabled, 'output'),
+      edge('e-foreign-legacy', 'global-on', 'foreign', disabled, null),
+      edge('e-foreign-failure', 'global-on', 'foreign', disabled, 'failure'),
     ]);
   });
 
@@ -97,12 +106,16 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     await closeTestDataSource(source);
   });
 
-  it('finds the nodes of every resource flow plus those of enabled global flows', async () => {
-    expect(ids(await store.findTriggerNodes(type))).toEqual(['drill-own', 'global-on', 'laser-own']);
+  it('finds the nodes of every enabled flow', async () => {
+    expect(ids(await store.findTriggerNodes(type))).toEqual(['drill-own', 'global-on', 'laser-own', 'laser-second']);
   });
 
-  it("finds the resource's own nodes plus those of enabled global flows", async () => {
-    expect(ids(await store.findTriggerNodesForResource(laserId, type))).toEqual(['global-on', 'laser-own']);
+  it("finds the nodes of all the resource's enabled flows plus those of enabled global flows", async () => {
+    expect(ids(await store.findTriggerNodesForResource(laserId, type))).toEqual([
+      'global-on',
+      'laser-own',
+      'laser-second',
+    ]);
   });
 
   it('reads through the caller transaction', async () => {
@@ -114,7 +127,7 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
           position: { x: 0, y: 0 },
           data: {},
           resourceId: drillId,
-          flowId: null,
+          flowId: drillFlowId,
         });
         expect(ids(await store.findTriggerNodes(type, legacyEngineTransactionScope(manager)))).toContain('uncommitted');
         expect(ids(await store.findTriggerNodes(type))).not.toContain('uncommitted');
@@ -127,25 +140,34 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     const page = async (after: string | undefined, size: number) =>
       (await store.findPluginTriggerPage(type, after, size)).map((node) => node.id);
 
-    expect(await page(undefined, 100)).toEqual(['drill-own', 'global-on', 'laser-own']);
+    expect(await page(undefined, 100)).toEqual(['drill-own', 'global-on', 'laser-own', 'laser-second']);
     expect(await page(undefined, 2)).toEqual(['drill-own', 'global-on']);
-    expect(await page('global-on', 2)).toEqual(['laser-own']);
+    expect(await page('global-on', 2)).toEqual(['laser-own', 'laser-second']);
   });
 
   it('finds variable trigger nodes of one resource, or of all resources, plus enabled global ones', async () => {
     const nodes = source.getRepository(ResourceFlowNode);
     const variable = ResourceFlowNodeType.INPUT_VARIABLE_CHANGED;
+    const at = (id: string, resourceId: number | null, flowId: number) =>
+      nodes.create({ id, type: variable, position: { x: 0, y: 0 }, data: {}, resourceId, flowId });
     await nodes.save([
-      nodes.create({ id: 'var-laser', type: variable, position: { x: 0, y: 0 }, data: {}, resourceId: laserId }),
-      nodes.create({ id: 'var-drill', type: variable, position: { x: 0, y: 0 }, data: {}, resourceId: drillId }),
-      nodes.create({ id: 'var-global', type: variable, position: { x: 0, y: 0 }, data: {}, flowId: enabledFlowId }),
+      at('var-laser', laserId, laserFlowId),
+      at('var-laser-second', laserId, laserSecondFlowId),
+      at('var-laser-off', laserId, laserOffFlowId),
+      at('var-drill', drillId, drillFlowId),
+      at('var-global', null, enabledFlowId),
     ]);
 
-    expect(ids(await store.findVariableTriggerNodes(laserId))).toEqual(['var-global', 'var-laser']);
-    expect(ids(await store.findVariableTriggerNodes(null))).toEqual(['var-drill', 'var-global', 'var-laser']);
+    expect(ids(await store.findVariableTriggerNodes(laserId))).toEqual(['var-global', 'var-laser', 'var-laser-second']);
+    expect(ids(await store.findVariableTriggerNodes(null))).toEqual([
+      'var-drill',
+      'var-global',
+      'var-laser',
+      'var-laser-second',
+    ]);
   });
 
-  it('follows edges only inside the canvas of the node', async () => {
+  it('follows edges only inside the flow of the node', async () => {
     const [laserNode] = await store
       .findTriggerNodesForResource(laserId, type)
       .then((nodes) => nodes.filter((node) => node.id === 'laser-own'));
@@ -188,18 +210,22 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     expect(await store.findNodeOnCanvasOf(record, 'global-on')).toBeNull();
   });
 
-  it('finds a button only in the resource own flow', async () => {
+  it("finds a button only in the resource's enabled flows", async () => {
     expect((await store.findButton(laserId, 'laser-button'))?.id).toBe('laser-button');
     expect(await store.findButton(drillId, 'laser-button')).toBeNull();
+    expect(await store.findButton(laserId, 'laser-off-button')).toBeNull();
   });
 
   it('pairs no-activity nodes with machines that have an active session', async () => {
     const noActivity = ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY;
     const nodes = source.getRepository(ResourceFlowNode);
+    const idle = (id: string, resourceId: number | null, flowId: number) =>
+      nodes.create({ id, type: noActivity, position: { x: 0, y: 0 }, data: {}, resourceId, flowId });
     await nodes.save([
-      nodes.create({ id: 'idle-laser', type: noActivity, position: { x: 0, y: 0 }, data: {}, resourceId: laserId }),
-      nodes.create({ id: 'idle-drill', type: noActivity, position: { x: 0, y: 0 }, data: {}, resourceId: drillId }),
-      nodes.create({ id: 'idle-global', type: noActivity, position: { x: 0, y: 0 }, data: {}, flowId: enabledFlowId }),
+      idle('idle-laser', laserId, laserFlowId),
+      idle('idle-laser-off', laserId, laserOffFlowId),
+      idle('idle-drill', drillId, drillFlowId),
+      idle('idle-global', null, enabledFlowId),
     ]);
     expect(await store.findInactivityTargets()).toEqual([]);
 

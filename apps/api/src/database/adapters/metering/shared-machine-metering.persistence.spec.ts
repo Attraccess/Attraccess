@@ -1,3 +1,4 @@
+import { TEST_FLOW_ID } from '../../../test-utils/resource-flow.test-fixture';
 import {
   BillingTransaction,
   Resource,
@@ -600,6 +601,7 @@ describe('Metering on a shared machine', () => {
         id: 'report',
         type: scope.T.OUTPUT_METERING_REPORT,
         resourceId: 1,
+        flowId: TEST_FLOW_ID,
         position: { x: 0, y: 0 },
         data: { meterId: 1, mode: 'increment', value: '1' },
       });

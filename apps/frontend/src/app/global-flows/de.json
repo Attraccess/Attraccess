@@ -6,32 +6,11 @@
     "loadError": "Die Flows konnten nicht geladen werden.",
     "empty": "Es gibt noch keine globalen Flows.",
     "tableLabel": "Globale Flows",
-    "columns": {
-      "name": "Name",
-      "enabled": "Aktiv",
-      "nodes": "Knoten"
-    },
-    "toggle": "{{name}} aktiv",
-    "editTooltip": "Im Editor öffnen",
-    "deleteTooltip": "Löschen",
-    "deleteTitle": "Flow löschen",
-    "deleteConfirmation": "Den Flow „{{name}}“ und alle seine Knoten löschen? Das kann nicht rückgängig gemacht werden.",
-    "deleteAction": "Löschen",
-    "cancel": "Abbrechen",
-    "deleted": "Flow gelöscht",
-    "createdModalTitle": "Neuer globaler Flow",
-    "createName": "Name",
-    "createDescription": "Beschreibung",
-    "createSubmit": "Flow erstellen",
-    "editDetailsTooltip": "Details bearbeiten",
-    "editModalTitle": "Flow-Details bearbeiten",
-    "editSubmit": "Speichern"
+    "createdModalTitle": "Neuer globaler Flow"
   },
   "editor": {
     "loadError": "Dieser Flow konnte nicht geladen werden.",
     "noticeTitle": "Globaler Flow",
-    "notice": "Läuft für jede Ressource; ein fehlerhafter oder langsamer globaler Flow wirkt sich auf Starts, Stopps und Projektwechsel an allen Maschinen aus.",
-    "enabled": "Aktiv",
-    "editDetails": "Details bearbeiten"
+    "notice": "Läuft für jede Ressource; ein fehlerhafter oder langsamer globaler Flow wirkt sich auf Starts, Stopps und Projektwechsel an allen Maschinen aus."
   }
 }

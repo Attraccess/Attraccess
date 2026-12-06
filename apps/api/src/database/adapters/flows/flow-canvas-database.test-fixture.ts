@@ -3,7 +3,7 @@ import { Flow, Resource, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceFlowSaveDto } from '../../../resources/flows/dto/index';
-import { GlobalFlowsService } from '../../../resources/flows/global-flows.service';
+import { NamedFlowsService } from '../../../resources/flows/named-flows.service';
 import { ResourceFlowsService } from '../../../resources/flows/resource-flows.service';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { unitOfWorkFor } from '../shared-unit-of-work';
@@ -11,7 +11,7 @@ import { TypeOrmFlowGraphStore } from './typeorm-flow-graph.store';
 import { TypeOrmFlowResourceDirectory } from './typeorm-flow-resource-directory';
 
 /**
- * A real PostgreSQL database (a private copy of the migrated template) with one machine and one enabled global flow.
+ * A real PostgreSQL database (a private copy of the migrated template) with one machine, its flow and one global flow.
  * `source.destroy()` also drops the database.
  */
 export async function openFlowCanvasDatabase() {
@@ -27,17 +27,17 @@ export async function openFlowCanvasDatabase() {
   const resources = source.getRepository(Resource);
   const audit = { record: jest.fn().mockResolvedValue({ status: 'recorded' }) };
   const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
-  const resourceFlows = new ResourceFlowsService(
-    graph,
-    new TypeOrmFlowResourceDirectory(source),
-    { subscribe: jest.fn().mockResolvedValue(undefined) } as never,
-    new EventEmitter2(),
-    audit as never,
-  );
-  const globalFlows = new GlobalFlowsService(graph, resourceFlows, audit as never);
+  const directory = new TypeOrmFlowResourceDirectory(source);
+  const resourceFlows = new ResourceFlowsService(graph, directory, {
+    subscribe: jest.fn().mockResolvedValue(undefined),
+  } as never);
+  const namedFlows = new NamedFlowsService(graph, resourceFlows, audit as never, directory, new EventEmitter2());
   const resource = await resources.save(resources.create({ name: 'Laser', type: ResourceType.Machine }));
   const flow = await flows.save(flows.create({ name: 'Notify', enabled: true, scope: 'global' }));
-  return { source, graph, flows, nodes, edges, resource, flow, resourceFlows, globalFlows, audit };
+  const resourceFlow = await flows.save(
+    flows.create({ name: 'Main flow', enabled: true, scope: 'resource', resourceId: resource.id }),
+  );
+  return { source, graph, flows, nodes, edges, resource, flow, resourceFlow, resourceFlows, namedFlows, audit };
 }
 
 /** The signed-in user of a canvas save. */

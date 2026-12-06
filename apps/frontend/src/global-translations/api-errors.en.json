@@ -37,7 +37,7 @@
   },
   "METER_NOT_CONFIGURED": {
     "title": "Meter not set up",
-    "description": "Meter billing is enabled for this resource, but its flow does not define a complete meter. Ask an administrator to add the metering start and collection nodes."
+    "description": "Meter billing is enabled for this resource, but none of its flows defines a complete meter. Ask an administrator to add the metering start and collection nodes."
   },
   "METER_SWITCH_FAILED": {
     "title": "Meter could not be read",
@@ -298,5 +298,9 @@
   "CARD_NOT_SUPPORTED": {
     "title": "Card not supported",
     "description": "This card type cannot be used here."
+  },
+  "UNKNOWN_BUTTON_ID": {
+    "title": "Button not available",
+    "description": "This button no longer exists, or its flow is switched off."
   }
 }

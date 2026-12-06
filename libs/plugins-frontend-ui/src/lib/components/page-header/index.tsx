@@ -105,7 +105,7 @@ export function PageHeader({
 
         <div className="min-w-0">
           <div className="flex items-start gap-2 ">
-            <h1 className={cn('text-2xl font-semibold tracking-tight break-words', isInTitleBar && 'max-md:sr-only')}>
+            <h1 className={cn('text-2xl font-semibold tracking-tight wrap-anywhere', isInTitleBar && 'max-md:sr-only')}>
               {title}
             </h1>
           </div>

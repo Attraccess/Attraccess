@@ -13,7 +13,7 @@ import type { EntityManager } from 'typeorm';
  * - 584_101: administrator guard (`adapters/users/typeorm-rbac.store.ts`, one key)
  * - 584_102: account creation and first-time-setup claim (`adapters/users/typeorm-user.store.ts`, one key)
  * - 584_201, 584_202, 584_203: `RESOURCE_LOCK` below (two keys, the resource id second)
- * - 584_301, 584_302, 584_303: resource canvas, flow canvas, flow variables (`adapters/flows/*`, two keys)
+ * - 584_302, 584_303: flow canvas, flow variables (`adapters/flows/*`, two keys)
  * - 584_401: local password per user (`adapters/auth/typeorm-credential.store.ts`, two keys)
  * - 584_402: Attractap pairing key (`adapters/attractap/typeorm-credential.store.ts`, two keys)
  * - 584_501: plugin transactions and writes without scope, per plugin (`postgres/plugin-storage/postgres-storage-sessions.ts`,

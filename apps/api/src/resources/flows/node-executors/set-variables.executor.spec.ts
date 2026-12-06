@@ -9,8 +9,11 @@ describe('SetVariablesExecutor', () => {
   let variablesService: ResourceFlowVariablesService;
   let ctx: NodeExecutionContext;
 
+  /** The owner a variable of this scope is stored under, and who made the change. */
+  const owner = (resourceId: number | null, flowId: number | null = null) => ({ resourceId, flowId });
+  const source = (resourceId: number) => ({ resourceId, globalFlowId: null, flowId: 3 });
   const makeNode = (data: object, resourceId = 7): FlowNodeRecord =>
-    ({ id: 'n1', type: 'processing.variables.set', resourceId, data }) as unknown as FlowNodeRecord;
+    ({ id: 'n1', type: 'processing.variables.set', resourceId, flowId: 3, data }) as unknown as FlowNodeRecord;
 
   beforeEach(() => {
     jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
@@ -59,25 +62,73 @@ describe('SetVariablesExecutor', () => {
 
     expect(ctx.compileTemplate).toHaveBeenNthCalledWith(1, '{{k}}', input);
     expect(ctx.compileTemplate).toHaveBeenNthCalledWith(2, 'hello {{who}}', input);
-    expect(variablesService.set).toHaveBeenCalledWith(ResourceFlowVariableScope.RESOURCE, 7, 'note', 'hello world', 7);
+    expect(variablesService.set).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.RESOURCE,
+      owner(7),
+      'note',
+      'hello world',
+      source(7),
+    );
   });
 
   it('uses node.resourceId as ownerId for RESOURCE scope', async () => {
     await executor.execute(makeNode({ variables: [{ key: 'note', value: '"x"', scope: 'resource' }] }, 42), {}, ctx);
 
-    expect(variablesService.set).toHaveBeenCalledWith(ResourceFlowVariableScope.RESOURCE, 42, 'note', 'x', 42);
+    expect(variablesService.set).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.RESOURCE,
+      owner(42),
+      'note',
+      'x',
+      source(42),
+    );
   });
 
   it('uses null ownerId for GLOBAL scope but still passes resourceId as last arg', async () => {
     await executor.execute(makeNode({ variables: [{ key: 'count', value: '5', scope: 'global' }] }, 9), {}, ctx);
 
-    expect(variablesService.set).toHaveBeenCalledWith(ResourceFlowVariableScope.GLOBAL, null, 'count', 5, 9);
+    expect(variablesService.set).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'count',
+      5,
+      source(9),
+    );
+  });
+
+  it('uses the flow of the node as the owner of a flow variable, in a resource flow and in a global flow', async () => {
+    await executor.execute(makeNode({ variables: [{ key: 'step', value: '2', scope: 'flow' }] }, 5), {}, ctx);
+    await executor.execute(
+      { ...makeNode({ variables: [{ key: 'step', value: '3', scope: 'flow' }] }), resourceId: null, flowId: 8 },
+      {},
+      { ...ctx, resourceId: 12 },
+    );
+
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      1,
+      ResourceFlowVariableScope.FLOW,
+      owner(null, 3),
+      'step',
+      2,
+      source(5),
+    );
+    // The global flow is its own source, and the run acts on the triggering resource.
+    expect(variablesService.set).toHaveBeenNthCalledWith(2, ResourceFlowVariableScope.FLOW, owner(null, 8), 'step', 3, {
+      resourceId: 12,
+      globalFlowId: 8,
+      flowId: 8,
+    });
   });
 
   it('JSON-parses numeric string values into numbers', async () => {
     await executor.execute(makeNode({ variables: [{ key: 'n', value: '123', scope: 'global' }] }), {}, ctx);
 
-    expect(variablesService.set).toHaveBeenCalledWith(ResourceFlowVariableScope.GLOBAL, null, 'n', 123, 7);
+    expect(variablesService.set).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'n',
+      123,
+      source(7),
+    );
   });
 
   it('JSON-parses object/array JSON strings into structured values', async () => {
@@ -98,12 +149,19 @@ describe('SetVariablesExecutor', () => {
     expect(variablesService.set).toHaveBeenNthCalledWith(
       1,
       ResourceFlowVariableScope.GLOBAL,
-      null,
+      owner(null),
       'obj',
       { a: 1, b: [2, 3] },
-      4,
+      source(4),
     );
-    expect(variablesService.set).toHaveBeenNthCalledWith(2, ResourceFlowVariableScope.RESOURCE, 4, 'arr', [1, 2, 3], 4);
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      2,
+      ResourceFlowVariableScope.RESOURCE,
+      owner(4),
+      'arr',
+      [1, 2, 3],
+      source(4),
+    );
   });
 
   it('JSON-parses booleans and null literals', async () => {
@@ -118,8 +176,22 @@ describe('SetVariablesExecutor', () => {
       ctx,
     );
 
-    expect(variablesService.set).toHaveBeenNthCalledWith(1, ResourceFlowVariableScope.GLOBAL, null, 'flag', true, 7);
-    expect(variablesService.set).toHaveBeenNthCalledWith(2, ResourceFlowVariableScope.GLOBAL, null, 'empty', null, 7);
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      1,
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'flag',
+      true,
+      source(7),
+    );
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      2,
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'empty',
+      null,
+      source(7),
+    );
   });
 
   it('keeps invalid JSON values as the raw rendered string', async () => {
@@ -131,10 +203,10 @@ describe('SetVariablesExecutor', () => {
 
     expect(variablesService.set).toHaveBeenCalledWith(
       ResourceFlowVariableScope.RESOURCE,
-      3,
+      owner(3),
       'greeting',
       'hello world',
-      3,
+      source(3),
     );
   });
 
@@ -155,16 +227,43 @@ describe('SetVariablesExecutor', () => {
     );
 
     expect(variablesService.set).toHaveBeenCalledTimes(3);
-    expect(variablesService.set).toHaveBeenNthCalledWith(1, ResourceFlowVariableScope.GLOBAL, null, 'a', 1, 11);
-    expect(variablesService.set).toHaveBeenNthCalledWith(2, ResourceFlowVariableScope.RESOURCE, 11, 'b', 2, 11);
-    expect(variablesService.set).toHaveBeenNthCalledWith(3, ResourceFlowVariableScope.GLOBAL, null, 'c', 'raw', 11);
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      1,
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'a',
+      1,
+      source(11),
+    );
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      2,
+      ResourceFlowVariableScope.RESOURCE,
+      owner(11),
+      'b',
+      2,
+      source(11),
+    );
+    expect(variablesService.set).toHaveBeenNthCalledWith(
+      3,
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'c',
+      'raw',
+      source(11),
+    );
   });
 
   it('applies the schema default for an omitted value (empty string stays as raw string)', async () => {
     await executor.execute(makeNode({ variables: [{ key: 'k', scope: 'global' }] }), {}, ctx);
 
     // default value '' -> compileTemplate('') -> '' -> JSON.parse('') throws -> raw ''
-    expect(variablesService.set).toHaveBeenCalledWith(ResourceFlowVariableScope.GLOBAL, null, 'k', '', 7);
+    expect(variablesService.set).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.GLOBAL,
+      owner(null),
+      'k',
+      '',
+      source(7),
+    );
   });
 
   it('throws when the variables array is empty (min 1)', async () => {

@@ -8,13 +8,14 @@ const mocks = vi.hoisted(() => ({
   current: { data: {} as Record<string, unknown> },
   resolveNodeSchema: vi.fn(),
   resolveGlobalNodeSchema: vi.fn(),
-  owner: { kind: 'resource', resourceId: 1 } as const,
+  owner: { kind: 'resource', resourceId: 1, flowId: 3 } as const,
 }));
 vi.mock('@xyflow/react', () => ({ useNodeId: () => 'node', useNodesData: () => mocks.current }));
 vi.mock('../../context/flowContext', () => ({
   useFlowContext: () => ({ updateNodeData: mocks.update, resourceId: 1, owner: mocks.owner }),
 }));
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowNodeType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowNodeType,
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
   useResolveGlobalFlowNodeSchema: () => ({ mutateAsync: mocks.resolveGlobalNodeSchema }),
   useResolveNodeSchema: () => ({

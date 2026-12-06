@@ -131,11 +131,17 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
       const clipboardData = parseClipboardData(text);
       if (!clipboardData) return;
 
-      const { nodes: newNodes, edges: newEdges } = buildPastedElements(clipboardData, nanoid, 50, targetFlowPosition);
+      const { nodes: newNodes, edges: newEdges } = buildPastedElements(
+        clipboardData,
+        nanoid,
+        50,
+        targetFlowPosition,
+        owner.flowId,
+      );
       setNodes((prev) => [...prev.map((n) => ({ ...n, selected: false })), ...newNodes]);
       setEdges((prev) => [...prev, ...newEdges]);
     },
-    [setNodes, setEdges],
+    [setNodes, setEdges, owner.flowId],
   );
 
   const value: FlowContextType = useMemo(

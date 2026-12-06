@@ -3,8 +3,6 @@ import {
   BillingTransaction,
   BillingTransactionItem,
   Resource,
-  ResourceFlowEdge,
-  ResourceFlowNode,
   ResourceMeter,
   ResourceMeteringOperation,
   ResourceMeteringSegment,
@@ -55,6 +53,7 @@ import { continuedMeterConsumption, waiveSessionRow } from './metering-session-q
 import { meterBoundaryAttemptsOf, openUsageRows, segmentsOfUsage, usageBoundarySince } from './metering-queries';
 import { toAttempt, toMeter, toOperation, toSegment, toSession, toUsage } from './metering-mappers';
 import { EntityManagerResolver } from '../entity-manager-resolver';
+import { findResourceDefinitionFlow } from '../flows/flow-node-queries';
 import { findActiveUsages } from '../usage/active-usage-queries';
 import { RESOURCE_LOCK, lockResource } from '../resources/resource-locks';
 
@@ -66,13 +65,7 @@ export class TypeOrmMeteringStore implements MeteringStore {
   // ---- meters and their flow definition -----------------------------------------------------------
 
   async findDefinitionFlow(resourceId: number, context?: TransactionContext): Promise<MeteringDefinitionFlow> {
-    const manager = this.managers.resolve(context);
-    const nodes = await manager.find(ResourceFlowNode, { where: { resourceId } });
-    const edges = await manager.find(ResourceFlowEdge, { where: { resourceId } });
-    return {
-      allNodes: nodes.map((node) => ({ id: node.id, type: node.type, data: node.data ?? null })),
-      edges: edges.map((edge) => ({ source: edge.source, target: edge.target })),
-    };
+    return findResourceDefinitionFlow(this.managers.resolve(context), resourceId);
   }
 
   async listMeters(

@@ -1,5 +1,4 @@
 import {
-  Check,
   Entity,
   Index,
   Column,
@@ -17,8 +16,6 @@ import { Flow } from './flow.entity';
 @Index('IDX_resource_flow_edge_flow', ['flowId'])
 // Every node step looks up the edges leaving it.
 @Index('IDX_resource_flow_edge_source', ['source'])
-// Exactly one owner: a resource flow or a global flow.
-@Check('CHK_resource_flow_edge_owner', '("resourceId" IS NULL) <> ("flowId" IS NULL)')
 export class ResourceFlowEdge {
   @PrimaryColumn({ type: 'text' })
   @ApiProperty({
@@ -69,25 +66,24 @@ export class ResourceFlowEdge {
 
   @Column({ type: 'integer', nullable: true })
   @ApiProperty({
-    description: 'The id of the resource that this node belongs to; null for global-flow nodes',
+    description: 'The resource of the flow this edge belongs to; null for global-flow edges',
     example: 1,
     nullable: true,
     type: Number,
   })
   resourceId!: number | null;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({ type: 'integer' })
   @ApiProperty({
-    description: 'The id of the global flow that this node belongs to; null for resource-flow nodes',
+    description: 'The id of the flow this edge belongs to',
     example: 1,
-    nullable: true,
     type: Number,
   })
-  flowId!: number | null;
+  flowId!: number;
 
-  @ManyToOne(() => Flow, (flow) => flow.edges, { onDelete: 'CASCADE', nullable: true })
+  @ManyToOne(() => Flow, (flow) => flow.edges, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'flowId', foreignKeyConstraintName: 'FK_resource_flow_edge_flow' })
-  flow!: Flow | null;
+  flow!: Flow;
 
   @ManyToOne(() => Resource, (resource) => resource.flowEdges, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'resourceId' })

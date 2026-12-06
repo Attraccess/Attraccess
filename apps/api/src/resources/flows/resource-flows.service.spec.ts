@@ -7,6 +7,7 @@ import { MqttClientService } from '../../mqtt/mqtt-client.service';
 import { registerPluginFlowNodes } from '../../plugin-system/flows/node-registry';
 import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
+import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
 
 const testActor = { id: 7, authenticationMethod: 'session' as const };
@@ -17,14 +18,24 @@ const newService = (
   mqtt = createMock<MqttClientService>(),
   events = new EventEmitter2(),
   audit = { record: jest.fn().mockResolvedValue({}) },
-) => ({
-  graph,
-  resources,
-  mqtt,
-  events,
-  audit,
-  service: new ResourceFlowsService(graph, resources, mqtt, events, audit as never),
-});
+) => {
+  const service = new ResourceFlowsService(graph, resources, mqtt);
+  const flows = new NamedFlowsService(graph, service, audit as never, resources, events);
+  const owner = flowsOfResource(1);
+  return {
+    graph,
+    resources,
+    mqtt,
+    events,
+    audit,
+    service,
+    flows,
+    /** Saves the canvas of resource 1's flow. */
+    save: (canvas: Parameters<NamedFlowsService['saveCanvas']>[2]) =>
+      flows.saveCanvas(owner, graph.resourceFlow(1).id, canvas, testActor),
+    load: () => flows.getCanvas(owner, graph.resourceFlow(1).id),
+  };
+};
 
 // Before the plugin nodes below are registered: one of them has no configuration schema.
 it("offers an access-only door's flow only the door trigger it fires", async () => {
@@ -47,10 +58,10 @@ it('reports invalid plugin trigger configuration when loading a saved flow', asy
     validateConfig: jest.fn().mockResolvedValue([{ field: 'channelId', message: 'Select an applied channel.' }]),
   };
   registerPluginFlowNodes('validation-test', [definition]);
-  const { graph, resources, service } = newService();
+  const { graph, resources, load } = newService();
   resources.addResource(1);
   graph.addNode({ id: 'event', type: definition.type as ResourceFlowNodeType, resourceId: 1 });
-  await expect(service.getResourceFlow(1)).resolves.toMatchObject({
+  await expect(load()).resolves.toMatchObject({
     validationErrors: [
       {
         nodeId: 'event',
@@ -202,7 +213,7 @@ describe('saving MQTT flow subscriptions', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('persists node positions and edges, subscribing only new or changed MQTT nodes', async () => {
-    const { graph, mqtt, events, service } = context;
+    const { graph, mqtt, events, save } = context;
     const receive = ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED;
     const wait = ResourceFlowNodeType.PROCESSING_MQTT_WAIT_FOR_MESSAGE;
     const nodes = [
@@ -220,8 +231,9 @@ describe('saving MQTT flow subscriptions', () => {
     ]) {
       graph.addNode({ ...value, resourceId: 1 });
     }
+    const flowId = graph.resourceFlow(1).id;
     const edges = [{ id: 'edge', source: 'same', target: 'new-wait', sourceHandle: 'output', targetHandle: 'input' }];
-    const result = await service.saveResourceFlow(1, { nodes, edges }, testActor);
+    const result = await save({ nodes, edges });
     expect(mqtt.subscribe.mock.calls).toEqual([
       [2, 'new'],
       [2, 'wait'],
@@ -229,42 +241,35 @@ describe('saving MQTT flow subscriptions', () => {
     ]);
     // The previous rows were replaced, not appended to.
     expect(graph.nodes.map((saved) => saved.id)).toEqual(nodes.map((saved) => saved.id));
-    expect(result.nodes[0]).toMatchObject({ id: 'same', position: { x: 10, y: 20 }, resourceId: 1, flowId: null });
+    expect(result.nodes[0]).toMatchObject({ id: 'same', position: { x: 10, y: 20 }, resourceId: 1, flowId });
     expect(result.nodes[0]).not.toHaveProperty('resource');
-    expect(result.edges[0]).toMatchObject({ ...edges[0], resourceId: 1, flowId: null });
-    expect(events.emit).toHaveBeenCalledWith(ResourceFlowChangedEvent.EVENT_NAME, 1);
+    expect(result.edges[0]).toMatchObject({ ...edges[0], resourceId: 1, flowId });
+    // Readers refresh the buttons they show.
+    expect(events.emit).toHaveBeenCalledWith(ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(1));
   });
 
   it('subscribes only after the canvas was stored', async () => {
-    const { graph, mqtt, service } = context;
+    const { graph, mqtt, save } = context;
     graph.failWrite = new Error('database rejected write');
     await expect(
-      service.saveResourceFlow(
-        1,
-        { nodes: [node('a', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a')], edges: [] },
-        testActor,
-      ),
+      save({ nodes: [node('a', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a')], edges: [] }, testActor),
     ).rejects.toThrow('database rejected write');
     expect(mqtt.subscribe).not.toHaveBeenCalled();
   });
 
   it('retains invalid drafts with validation errors but skips incomplete subscriptions', async () => {
-    const { mqtt, service } = context;
-    const result = await service.saveResourceFlow(
-      1,
-      {
-        nodes: [node('invalid', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, '')],
-        edges: [],
-      },
-      testActor,
-    );
+    const { mqtt, save } = context;
+    const result = await save({
+      nodes: [node('invalid', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, '')],
+      edges: [],
+    });
     expect(result.nodes).toHaveLength(1);
     expect(result.validationErrors).toEqual(expect.arrayContaining([expect.objectContaining({ nodeId: 'invalid' })]));
     expect(mqtt.subscribe).not.toHaveBeenCalled();
   });
 
   it('rejects a node whose plugin only supports global flows, names it and saves nothing', async () => {
-    const { graph, events, audit, service } = context;
+    const { graph, events, audit, save } = context;
     registerPluginFlowNodes('global-only-test', [
       {
         type: 'plugin.global-only-test.notify',
@@ -276,17 +281,13 @@ describe('saving MQTT flow subscriptions', () => {
         execute: jest.fn(),
       },
     ]);
-    const saving = service.saveResourceFlow(
-      1,
-      {
-        nodes: [
-          node('mqtt', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a'),
-          { id: 'notify-1', type: 'plugin.global-only-test.notify', position: { x: 0, y: 0 }, data: {} },
-        ],
-        edges: [],
-      },
-      testActor,
-    );
+    const saving = save({
+      nodes: [
+        node('mqtt', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a'),
+        { id: 'notify-1', type: 'plugin.global-only-test.notify', position: { x: 0, y: 0 }, data: {} },
+      ],
+      edges: [],
+    });
     await expect(saving).rejects.toBeInstanceOf(BadRequestException);
     await expect(saving).rejects.toMatchObject({
       response: {
@@ -294,22 +295,18 @@ describe('saving MQTT flow subscriptions', () => {
         nodes: [{ nodeId: 'notify-1', nodeType: 'plugin.global-only-test.notify' }],
       },
     });
-    expect(graph.calls).not.toContain('replaceResourceCanvas');
+    expect(graph.calls).not.toContain('replaceCanvas');
     expect(events.emit).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
     expect(graph.auditEvents).toEqual([]);
   });
 
   it('rejects an edge to a node the canvas does not contain, names it and saves nothing', async () => {
-    const { graph, events, audit, service } = context;
-    const saving = service.saveResourceFlow(
-      1,
-      {
-        nodes: [node('nut', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a')],
-        edges: [{ id: 'failure', source: 'nut', sourceHandle: 'failure', target: 'FAIL', targetHandle: null }],
-      },
-      testActor,
-    );
+    const { graph, events, audit, save } = context;
+    const saving = save({
+      nodes: [node('nut', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a')],
+      edges: [{ id: 'failure', source: 'nut', sourceHandle: 'failure', target: 'FAIL', targetHandle: null }],
+    });
     await expect(saving).rejects.toBeInstanceOf(BadRequestException);
     await expect(saving).rejects.toMatchObject({
       response: {
@@ -317,21 +314,19 @@ describe('saving MQTT flow subscriptions', () => {
         edges: [{ edgeId: 'failure', source: 'nut', target: 'FAIL' }],
       },
     });
-    expect(graph.calls).not.toContain('replaceResourceCanvas');
+    expect(graph.calls).not.toContain('replaceCanvas');
     expect(events.emit).not.toHaveBeenCalled();
     expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('does not announce a flow change when persistence fails', async () => {
-    const { graph, events, service } = context;
+    const { graph, events, save } = context;
     graph.addNode({
       ...node('old', ResourceFlowNodeType.INPUT_MQTT_MESSAGE_RECEIVED, 'a'),
       resourceId: 1,
     });
     graph.failWrite = new Error('database rejected write');
-    await expect(service.saveResourceFlow(1, { nodes: [], edges: [] }, testActor)).rejects.toThrow(
-      'database rejected write',
-    );
+    await expect(save({ nodes: [], edges: [] })).rejects.toThrow('database rejected write');
     expect(events.emit).not.toHaveBeenCalled();
     expect(graph.auditEvents).toEqual([]);
     // The previous canvas is untouched.
@@ -339,23 +334,19 @@ describe('saving MQTT flow subscriptions', () => {
   });
 
   it('turns ids owned by another flow into a 400 that names them and keeps both canvases', async () => {
-    const { graph, service } = context;
-    const flow = graph.addFlow({ name: 'Notify' });
+    const { graph, save } = context;
+    const flow = graph.addFlow({ id: 50, name: 'Notify' });
     graph.addNode({ id: 'g-start', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, flowId: flow.id });
     graph.addEdge({ id: 'g-edge', source: 'g-start', target: 'g-start', flowId: flow.id });
     graph.addNode({ id: 'r-start', type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, resourceId: 1 });
 
-    const saving = service.saveResourceFlow(
-      1,
-      {
-        nodes: [
-          node('g-start', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, ''),
-          node('r2', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, ''),
-        ],
-        edges: [{ id: 'g-edge', source: 'g-start', target: 'r2', sourceHandle: null, targetHandle: null }],
-      },
-      testActor,
-    );
+    const saving = save({
+      nodes: [
+        node('g-start', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, ''),
+        node('r2', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, ''),
+      ],
+      edges: [{ id: 'g-edge', source: 'g-start', target: 'r2', sourceHandle: null, targetHandle: null }],
+    });
     await expect(saving).rejects.toBeInstanceOf(BadRequestException);
     await expect(saving).rejects.toMatchObject({
       response: {
@@ -369,12 +360,8 @@ describe('saving MQTT flow subscriptions', () => {
   });
 
   it('records the canvas change as one audit event of the save', async () => {
-    const { graph, service } = context;
-    await service.saveResourceFlow(
-      1,
-      { nodes: [node('a', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, '')], edges: [] },
-      testActor,
-    );
+    const { graph, save } = context;
+    await save({ nodes: [node('a', ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, '')], edges: [] });
     expect(graph.auditEvents).toEqual([
       expect.objectContaining({
         action: 'resource_flow.updated',
@@ -385,16 +372,16 @@ describe('saving MQTT flow subscriptions', () => {
   });
 
   it('records nothing for a missing resource', async () => {
-    const { graph, resources, audit, service } = context;
+    const { graph, resources, audit, flows } = context;
     resources.resources.clear();
-    await expect(service.saveResourceFlow(99, { nodes: [], edges: [] }, testActor)).rejects.toThrow();
-    expect(graph.calls).not.toContain('replaceResourceCanvas');
+    await expect(flows.saveCanvas(flowsOfResource(99), 1, { nodes: [], edges: [] }, testActor)).rejects.toThrow();
+    expect(graph.calls).not.toContain('replaceCanvas');
     expect(audit.record).not.toHaveBeenCalled();
   });
 });
 
 describe('plugin node configuration schemas', () => {
-  const { resources, service } = newService();
+  const { graph, resources, flows } = newService();
   it('resolves dynamic schemas with resource context and falls back to static schemas', async () => {
     resources.addResource(1);
     const schema = { type: 'object', properties: { channelId: { type: 'string' } } };
@@ -418,24 +405,27 @@ describe('plugin node configuration schemas', () => {
       },
       { type: 'plugin.schema-test.empty', label: 'Empty', isInput: true, inputs: [], outputs: ['output'] },
     ]);
-    expect(await service.resolveNodeSchema(1, 'plugin.schema-test.dynamic', { controllerId: 7 })).toMatchObject({
+    const flowId = graph.resourceFlow(1).id;
+    const resolveSchema = (type: string, config = {}, purpose?: 'preview') =>
+      flows.resolveNodeSchema(flowsOfResource(1), flowId, type, config, purpose);
+    expect(await resolveSchema('plugin.schema-test.dynamic', { controllerId: 7 })).toMatchObject({
       configSchema: schema,
     });
-    expect(resolve).toHaveBeenCalledWith({ controllerId: 7 }, { flowScope: 'resource', resourceId: 1, flowId: null });
-    expect(
-      await service.resolveNodeSchema(1, 'plugin.schema-test.dynamic', { controllerId: 7 }, 'preview'),
-    ).toMatchObject({
+    expect(resolve).toHaveBeenCalledWith({ controllerId: 7 }, { flowScope: 'resource', resourceId: 1, flowId });
+    expect(await resolveSchema('plugin.schema-test.dynamic', { controllerId: 7 }, 'preview')).toMatchObject({
       configSchema: { properties: {}, preview: [] },
     });
     expect(resolve).toHaveBeenLastCalledWith(
       { controllerId: 7 },
-      { flowScope: 'resource', resourceId: 1, flowId: null, purpose: 'preview' },
+      { flowScope: 'resource', resourceId: 1, flowId, purpose: 'preview' },
     );
-    expect(await service.resolveNodeSchema(1, 'plugin.schema-test.static', {})).toMatchObject({ configSchema: schema });
-    await expect(service.resolveNodeSchema(1, 'plugin.schema-test.empty', {})).rejects.toThrow('does not provide');
-    await expect(service.resolveNodeSchema(1, 'plugin.schema-test.missing', {})).rejects.toThrow('not found');
+    expect(await resolveSchema('plugin.schema-test.static', {})).toMatchObject({ configSchema: schema });
+    await expect(resolveSchema('plugin.schema-test.empty', {})).rejects.toThrow('does not provide');
+    await expect(resolveSchema('plugin.schema-test.missing', {})).rejects.toThrow('not found');
     resources.resources.clear();
-    await expect(service.resolveNodeSchema(99, 'plugin.schema-test.static', {})).rejects.toThrow();
+    await expect(
+      flows.resolveNodeSchema(flowsOfResource(99), flowId, 'plugin.schema-test.static', {}),
+    ).rejects.toThrow();
   });
 });
 
@@ -474,6 +464,26 @@ describe('shared machine flow warnings', () => {
     edges: [{ id: `e-${id}`, source: `start-${id}`, target: `http-${id}` }],
   });
 
+  it('checks every enabled flow of the resource and names the flow of each warning', async () => {
+    const { graph, service } = build([], []);
+    const add = (id: number, name: string, enabled: boolean) => {
+      graph.addFlow({ id, name, enabled, scope: 'resource', resourceId: 1 });
+      graph.addNode({ id: `start-${id}`, type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, flowId: id });
+      graph.addNode({ id: `http-${id}`, type: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST, flowId: id });
+      graph.addEdge({ id: `e-${id}`, source: `start-${id}`, target: `http-${id}`, flowId: id });
+    };
+    add(21, 'Power', true);
+    add(22, 'Off', false);
+    add(23, 'Notify', true);
+
+    const warnings = await service.getSharedMachineFlowWarnings(1);
+
+    expect(warnings.map(({ flowId, flowName, flowScope }) => [flowId, flowName, flowScope])).toEqual([
+      [21, 'Power', 'resource'],
+      [23, 'Notify', 'resource'],
+    ]);
+  });
+
   it('loads every enabled global flow with its canvas at once and skips disabled ones', async () => {
     const { graph, service } = build(
       [],
@@ -485,14 +495,14 @@ describe('shared machine flow warnings', () => {
       [5, 'start-5'],
       [7, 'start-7'],
     ]);
-    // One read for the resource's own flow, one for all enabled global flows.
-    expect(graph.calls).toEqual(['loadResourceCanvas', 'loadEnabledGlobalCanvases']);
+    // One read for the resource's enabled flows, one for all enabled global flows.
+    expect(graph.calls).toEqual(['loadEnabledResourceCanvases', 'loadEnabledGlobalCanvases']);
   });
 
   it('does not report anything when no global flow is enabled', async () => {
     const { graph, service } = build([], [], [unguardedStart(6, 'Off', false)]);
     await expect(service.getSharedMachineFlowWarnings(1)).resolves.toEqual([]);
-    expect(graph.calls).toEqual(['loadResourceCanvas', 'loadEnabledGlobalCanvases']);
+    expect(graph.calls).toEqual(['loadEnabledResourceCanvases', 'loadEnabledGlobalCanvases']);
   });
 
   it('lists enabled global flows without an activeSessions check, labelled with the flow', async () => {
@@ -514,6 +524,7 @@ describe('shared machine flow warnings', () => {
       {
         flowId: 5,
         flowName: 'Notify on starts',
+        flowScope: 'global',
         triggerNodeId: 'start',
         triggerType: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED,
         effectNodes: [{ nodeId: 'http', nodeType: ResourceFlowNodeType.OUTPUT_HTTP_SEND_REQUEST }],
@@ -541,8 +552,9 @@ describe('shared machine flow warnings', () => {
     );
     await expect(service.getSharedMachineFlowWarnings(1)).resolves.toEqual([
       {
-        flowId: null,
-        flowName: null,
+        flowId: expect.any(Number),
+        flowName: 'Main flow',
+        flowScope: 'resource',
         triggerNodeId: 'stop',
         triggerType: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED,
         effectNodes: [{ nodeId: 'power', nodeType: 'plugin.warning-service-test.switch' }],

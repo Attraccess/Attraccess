@@ -19,7 +19,7 @@ const MINUTE = 60 * SECOND;
 const START = new Date('2026-09-01T12:00:00Z');
 
 function mount() {
-  return renderHook(() => useFlowLogKeepAlive({ kind: 'resource', resourceId: 7 }));
+  return renderHook(() => useFlowLogKeepAlive({ kind: 'resource', resourceId: 7, flowId: 3 }));
 }
 
 function input(type = 'pointermove') {

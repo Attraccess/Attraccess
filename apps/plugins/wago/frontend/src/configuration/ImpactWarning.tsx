@@ -29,7 +29,7 @@ export function ImpactWarning({
               {impact.references.length ? (
                 impact.references.map((reference) => (
                   <p key={reference.nodeId}>
-                    {reference.flowId != null
+                    {reference.resourceId == null
                       ? t('revisions.globalReference', {
                           flow: reference.flowName ?? `#${reference.flowId}`,
                           node: reference.nodeId,
@@ -37,6 +37,7 @@ export function ImpactWarning({
                         })
                       : t('revisions.reference', {
                           resource: reference.resourceId,
+                          flow: reference.flowName ?? `#${reference.flowId}`,
                           node: reference.nodeId,
                           type: reference.nodeType,
                         })}

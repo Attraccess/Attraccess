@@ -108,7 +108,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
   };
 });
 
-const RESOURCE_OWNER: FlowOwner = { kind: 'resource', resourceId: 1 };
+const RESOURCE_OWNER: FlowOwner = { kind: 'resource', resourceId: 1, flowId: 3 };
 const GLOBAL_OWNER: FlowOwner = { kind: 'global', flowId: 1 };
 
 describe('useNodeCatalog', () => {

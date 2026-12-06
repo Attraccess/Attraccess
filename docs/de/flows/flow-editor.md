@@ -1,13 +1,16 @@
 # Flow-Editor
+
 <!-- llms-description: So nutzen Sie den visuellen Flow-Editor, um Knoten hinzuzufügen, zu verbinden, zu konfigurieren und automatisch anzuordnen. -->
 
-Der Flow-Editor ist ein visuelles Drag-and-Drop-Werkzeug zum Erstellen von Automatisierungs-Workflows. Er ist über den Tab **Flows** auf jeder Ressourcen-Detailseite erreichbar.
+Der Flow-Editor ist ein visuelles Drag-and-Drop-Werkzeug zum Erstellen von Automatisierungs-Workflows. Er bearbeitet immer einen Flow; eine Ressource kann [mehrere Flows](flows/overview.md#flows-einer-ressource) haben.
 
 ## Editor öffnen
 
-1. Navigieren Sie zur [Detailseite](resources/resource-details.md) einer Ressource
-2. Klicken Sie auf den Tab **Flows**
-3. Klicken Sie auf einen bestehenden Flow, um ihn zu bearbeiten, oder auf **Flow erstellen**, um einen neuen zu beginnen
+1. Navigieren Sie zur [Detailseite](resources/resource-details.md) einer Ressource und öffnen Sie deren **Einstellungen**
+2. Öffnen Sie **Flows**
+3. Klicken Sie in der Liste auf einen Flow, um ihn zu bearbeiten, oder auf **Flow erstellen**, um einen neuen zu beginnen
+
+Über der Arbeitsfläche zeigt der Editor Name, Beschreibung und Ein/Aus-Schalter des Flows. **Details bearbeiten** ändert Name und Beschreibung, der Zurück-Pfeil führt zur Liste. Speichern, Import und Export, die Logs und die Prüfungen der Knoten gelten nur für diesen Flow.
 
 <!-- TODO: Screenshot des Flow-Editors -->
 
@@ -48,15 +51,15 @@ Um zwei Knoten zu verbinden:
 
 Klicken Sie auf einen beliebigen Knoten, um dessen Einstellungen zu öffnen. Jeder Knotentyp hat eigene Konfigurationsoptionen -- siehe [Knotentypen](flows/node-types.md) für Details.
 
-Datenpfade, Vorlagensyntax und den Unterschied zwischen Payload-Feldern und gespeicherten Werten erklärt [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md). Unter **Variablen** im Editor können Sie dauerhafte Ressourcen- und globale Variablen ansehen oder bearbeiten.
+Datenpfade, Vorlagensyntax und den Unterschied zwischen Payload-Feldern und gespeicherten Werten erklärt [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md). Unter **Variablen** im Editor können Sie dauerhafte Variablen ansehen oder bearbeiten: die dieses Flows, die seiner Ressource (bei Ressourcen-Flows) und die globalen.
 
 ## Auto-Layout
 
-Klicken Sie auf den **Auto-Layout** Button in der Werkzeugleiste, um alle Knoten automatisch in einem übersichtlichen, gut lesbaren Layout anzuordnen. Dies ist nützlich, wenn viele Knoten hinzugefügt wurden oder die Arbeitsfläche unübersichtlich geworden ist.
+Klicken Sie auf den Button **Knoten anordnen** in der Werkzeugleiste, um alle Knoten automatisch in einem übersichtlichen, gut lesbaren Layout anzuordnen. Dies ist nützlich, wenn viele Knoten hinzugefügt wurden oder die Arbeitsfläche unübersichtlich geworden ist.
 
 ## Import & Export
 
-Sie können Flows zwischen Ressourcen teilen oder sichern:
+Sie können einen Flow in einen anderen Flow oder eine andere Ressource kopieren oder sichern:
 
 | Aktion     | Vorgehensweise                                                              |
 | ---------- | --------------------------------------------------------------------------- |
@@ -66,11 +69,17 @@ Sie können Flows zwischen Ressourcen teilen oder sichern:
 > [!NOTE]
 > Importierte Flows müssen möglicherweise angepasst werden, wenn die Zielressource andere Einstellungen hat als die Quellressource.
 
+Die Exportdatei eines Ressourcen-Flows ist nach Ressource und Flow benannt. Ein Import ersetzt die Arbeitsfläche des geöffneten Flows und gibt jedem Knoten eine neue ID; dieselbe Datei lässt sich daher in mehrere Flows importieren.
+
+## Flows verknüpfen
+
+Linien auf der Arbeitsfläche bleiben innerhalb eines Flows. Um einen Durchlauf in einem anderen Flow fortzusetzen, fügen Sie **An Flow senden** hinzu und wählen die **Von Flow empfangen**-Knoten, an die gesendet wird; siehe [An Flow senden](flows/node-types.md#an-flow-senden). Die Auswahl listet die Empfänger gruppiert nach **Diese Ressource** und **Globale Flows** (in einem globalen Flow: **Globale Flows** und **Ressourcen**), und Sie sehen nur Flows, die Sie bearbeiten dürfen. Der Editor warnt, wenn ein Ziel nicht mehr existiert oder in einem ausgeschalteten Flow liegt, und das Symbol **Flow „…“ in neuem Tab öffnen** neben einem Ziel öffnet diesen Flow in einem neuen Tab. Gibt es noch keinen Empfänger, fügen Sie dem Ziel-Flow zuerst einen Knoten **Von Flow empfangen** hinzu und speichern ihn; Empfangsknoten des geöffneten Flows lassen sich schon vor dem Speichern auswählen. Der Knoten **Von Flow empfangen** zeigt seinen Namen auf der Arbeitsfläche.
+
 ## Ausführungsprotokolle
 
-Flow-Logs werden automatisch aufgezeichnet, solange jemand im Flow-Editor arbeitet; Ressourcen-Flows und globale Flows verhalten sich gleich. Das Öffnen des Editors startet die Aufzeichnung, und sie läuft weiter, solange jemand den Editor geöffnet hat und aktiv ist. Nach 15 Minuten ohne Maus-, Tastatur- oder Toucheingabe zeigt die Seite eine Warnung. Nach 30 Minuten ohne Eingabe hält die Seite das Logging nicht mehr aufrecht; es läuft nur weiter, wenn jemand anderes am selben Flow arbeitet. Bewegen Sie die Maus oder drücken Sie eine Taste, um fortzufahren. Nachdem alle den Editor verlassen haben, läuft das Logging noch bis zu 15 Minuten weiter, danach verwirft der Server die gesammelten Einträge. Bereits angezeigte Einträge bleiben in einer geöffneten Seite sichtbar.
+Flow-Logs werden automatisch aufgezeichnet, solange jemand im Flow-Editor arbeitet; Ressourcen-Flows und globale Flows verhalten sich gleich. Die Flows einer Ressource teilen sich eine Aufzeichnung, alle globalen Flows eine weitere; ein Durchlauf, der von einem Flow in einen anderen Flow desselben Besitzers übergeht, bleibt so in einem Protokoll. Ein Durchlauf zwischen einem Ressourcen-Flow und einem globalen Flow wird geteilt: Der globale Teil wird bei den globalen Flows aufgezeichnet, und **Allen Flows** in einem Ressourcen-Flow zeigt ihn nicht. Das Öffnen des Editors startet die Aufzeichnung, und sie läuft weiter, solange jemand den Editor geöffnet hat und aktiv ist. Nach 15 Minuten ohne Maus-, Tastatur- oder Toucheingabe zeigt die Seite eine Warnung. Nach 30 Minuten ohne Eingabe hält die Seite das Logging nicht mehr aufrecht; es läuft nur weiter, wenn jemand anderes am selben Flow arbeitet. Bewegen Sie die Maus oder drücken Sie eine Taste, um fortzufahren. Nachdem alle den Editor verlassen haben, läuft das Logging noch bis zu 15 Minuten weiter, danach verwirft der Server die gesammelten Einträge. Bereits angezeigte Einträge bleiben in einer geöffneten Seite sichtbar.
 
-Öffnen Sie **Flow-Logs**, um die Einträge zu sehen. Die Protokolle zeigen Eingang, Ausgang und Fehler jedes Knotens. Sie bleiben bis zum Verlassen oder Neuladen der Seite sichtbar. Um sie zu behalten, klicken Sie vor dem Verlassen der Seite auf **Herunterladen** und wählen Sie **NDJSON (.ndjson)** oder **Reiner Text (.txt)**. Die Datei enthält nur die Einträge, die gerade angezeigt werden. Die Payloads darin können personenbezogene Daten enthalten; prüfen Sie die Datei deshalb vor dem Weitergeben. Beispiele finden Sie unter [Durchläufe prüfen und Fehler finden](flows/payloads-variables-templates.md#durchläufe-prüfen-und-fehler-finden).
+Öffnen Sie **Flow-Logs**, um die Einträge zu sehen. Standardmäßig zeigt die Ansicht den geöffneten Flow. Mit dem Filter **Allen Flows** oder **Auswählen…** verfolgen Sie mehrere Flows desselben Besitzers (der Ressource oder der globalen Flows); die Auswahl wird in Ihrem Browser gemerkt. Jeder Eintrag nennt seinen Flow (bei mehreren angezeigten Flows direkt in der Zeile, sonst beim Aufklappen), und der Name eines anderen Flows öffnet dessen Editor. Ein Durchlauf über eine Verknüpfung zeigt seine Einträge unter den Flows, in denen sie liefen. Die Protokolle zeigen Eingang, Ausgang und Fehler jedes Knotens. Sie bleiben bis zum Verlassen oder Neuladen der Seite sichtbar. Um sie zu behalten, klicken Sie vor dem Verlassen der Seite auf **Herunterladen** und wählen Sie **NDJSON (.ndjson)** oder **Reiner Text (.txt)**. Die Datei enthält nur die Einträge, die gerade angezeigt werden. Die Payloads darin können personenbezogene Daten enthalten; prüfen Sie die Datei deshalb vor dem Weitergeben. Beispiele finden Sie unter [Durchläufe prüfen und Fehler finden](flows/payloads-variables-templates.md#durchläufe-prüfen-und-fehler-finden).
 
 Die Knotenfarben zeigen den aktuellen Zustand an:
 

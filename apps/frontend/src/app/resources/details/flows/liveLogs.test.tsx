@@ -46,7 +46,7 @@ describe('useLiveLogs for a global flow', () => {
     vi.unstubAllGlobals();
   });
 
-  it('streams the logs of the flow from its own endpoint, skipping keepalives and malformed frames', async () => {
+  it('streams the logs of all global flows from their own endpoint, skipping keepalives and malformed frames', async () => {
     state.messages = [
       { data: JSON.stringify({ keepalive: true }) },
       { data: '{ not json' },
@@ -59,7 +59,7 @@ describe('useLiveLogs for a global flow', () => {
 
     await waitFor(() => expect(result.current.liveLogs.map((entry) => entry.id)).toEqual([1, 2]));
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://api.test/api/flows/5/logs/live',
+      'http://api.test/api/flows/logs/live',
       expect.objectContaining({ credentials: 'include' }),
     );
     expect(onUpdate).toHaveBeenCalledTimes(2);
@@ -85,6 +85,16 @@ describe('useLiveLogs for a global flow', () => {
     expect(result.current.liveLogs).toEqual([]);
   });
 
+  it('connects again after the stream ended, as after an API restart', async () => {
+    const { unmount } = renderHook(() => useLiveLogs({ owner: { kind: 'global', flowId: 5 }, onUpdate: vi.fn() }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    act(() => state.streamEnded?.());
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    act(() => unmount());
+  });
+
   it('aborts the stream when the editor is left', async () => {
     const { unmount } = renderHook(() => useLiveLogs({ owner: { kind: 'global', flowId: 5 }, onUpdate: vi.fn() }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
@@ -96,7 +106,7 @@ describe('useLiveLogs for a global flow', () => {
   });
 
   it('does not open the global stream for a resource flow', () => {
-    renderHook(() => useLiveLogs({ owner: { kind: 'resource', resourceId: 3 }, onUpdate: vi.fn() }));
+    renderHook(() => useLiveLogs({ owner: { kind: 'resource', resourceId: 3, flowId: 3 }, onUpdate: vi.fn() }));
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(state.liveUpdates).toHaveBeenCalledWith(
@@ -114,7 +124,7 @@ describe('useLiveLogs for a resource flow', () => {
     let renders = 0;
     const { result } = renderHook(() => {
       renders += 1;
-      return useLiveLogs({ owner: { kind: 'resource', resourceId: 3 }, onUpdate });
+      return useLiveLogs({ owner: { kind: 'resource', resourceId: 3, flowId: 3 }, onUpdate });
     });
     const rendersBefore = renders;
 
@@ -130,7 +140,9 @@ describe('useLiveLogs for a resource flow', () => {
   });
 
   it('keeps only the newest 2000 entries', () => {
-    const { result } = renderHook(() => useLiveLogs({ owner: { kind: 'resource', resourceId: 3 }, onUpdate: vi.fn() }));
+    const { result } = renderHook(() =>
+      useLiveLogs({ owner: { kind: 'resource', resourceId: 3, flowId: 3 }, onUpdate: vi.fn() }),
+    );
 
     act(() => {
       for (let id = 1; id <= 1200; id += 1) state.resourceUpdate?.(log(id));
@@ -148,7 +160,9 @@ describe('useLiveLogs for a resource flow', () => {
   });
 
   it('keeps only the newest 2000 entries of a single batch', () => {
-    const { result } = renderHook(() => useLiveLogs({ owner: { kind: 'resource', resourceId: 3 }, onUpdate: vi.fn() }));
+    const { result } = renderHook(() =>
+      useLiveLogs({ owner: { kind: 'resource', resourceId: 3, flowId: 3 }, onUpdate: vi.fn() }),
+    );
 
     act(() => {
       for (let id = 1; id <= 2500; id += 1) state.resourceUpdate?.(log(id));
@@ -162,7 +176,7 @@ describe('useLiveLogs for a resource flow', () => {
 
   it('drops entries still waiting for their batch when the editor is left', () => {
     const { unmount } = renderHook(() =>
-      useLiveLogs({ owner: { kind: 'resource', resourceId: 3 }, onUpdate: vi.fn() }),
+      useLiveLogs({ owner: { kind: 'resource', resourceId: 3, flowId: 3 }, onUpdate: vi.fn() }),
     );
 
     act(() => state.resourceUpdate?.(log(1)));

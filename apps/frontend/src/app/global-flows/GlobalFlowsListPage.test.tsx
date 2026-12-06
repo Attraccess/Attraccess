@@ -1,11 +1,16 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { UseGetGlobalFlowCanvasKeyFn, UseGetGlobalFlowKeyFn } from '@attraccess/react-query-client';
 import userEvent, { UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GlobalFlowsListPage } from './GlobalFlowsListPage';
 import { TestWrapper } from '../../test-utils/wrappers';
 
+type DeleteOptions = { onSuccess: (data: unknown, variables: { path: { flowId: number } }) => void };
+
 const state = vi.hoisted(() => ({
+  deleteOptions: undefined as unknown as DeleteOptions,
   flows: [] as Array<{ id: number; name: string; description: string | null; enabled: boolean; nodeCount: number }>,
   update: vi.fn(),
   remove: vi.fn(),
@@ -26,7 +31,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useListGlobalFlows: () => ({ data: state.flows, isLoading: false, isError: false }),
   useUpdateGlobalFlow: () => ({ mutate: state.update, isPending: false }),
-  useDeleteGlobalFlow: () => ({ mutateAsync: state.remove, isPending: false }),
+  useDeleteGlobalFlow: (_mutationKey: unknown, options: DeleteOptions) => {
+    state.deleteOptions = options;
+    return { mutateAsync: state.remove, isPending: false };
+  },
   useCreateGlobalFlow: (_mutationKey: unknown, options: { onSuccess: (flow: { id: number }) => void }) => ({
     mutate: (variables: unknown) => {
       state.create(variables);
@@ -128,6 +136,19 @@ describe('GlobalFlowsListPage', () => {
 
     expect(state.remove).toHaveBeenCalledWith({ path: { flowId: 1 } });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+  });
+
+  it('drops the cached copy of a deleted flow, so going back cannot show it', () => {
+    const removeQueries = vi.spyOn(QueryClient.prototype, 'removeQueries');
+    renderPage();
+
+    act(() => state.deleteOptions.onSuccess(undefined, { path: { flowId: 1 } }));
+
+    expect(removeQueries.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      UseGetGlobalFlowKeyFn({ path: { flowId: 1 } }),
+      UseGetGlobalFlowCanvasKeyFn({ path: { flowId: 1 } }),
+    ]);
+    removeQueries.mockRestore();
   });
 
   it('keeps the confirmation open when deleting fails', async () => {

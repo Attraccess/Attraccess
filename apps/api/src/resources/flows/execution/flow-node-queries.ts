@@ -1,8 +1,9 @@
 import type { FlowNodeRecord, ResourceType } from '@attraccess/application-models';
 import { getCoreNodeResourceType } from '../schemas/core-node-schemas';
 
-export function isGlobalFlowNode(node: Pick<FlowNodeRecord, 'flowId'>): boolean {
-  return node.flowId != null;
+/** Global-flow nodes have no resource of their own; resource-flow nodes carry their flow's `resourceId`. */
+export function isGlobalFlowNode(node: Pick<FlowNodeRecord, 'resourceId'>): boolean {
+  return node.resourceId == null;
 }
 
 /** A trigger that only exists for one resource type (machine or door triggers) never fires for the other. */

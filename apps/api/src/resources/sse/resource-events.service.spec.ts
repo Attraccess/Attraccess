@@ -18,6 +18,7 @@ import {
   ResourceUsageSessionExtendedEvent,
   ResourceUsageSessionTakenOverEvent,
 } from '../usage/events/resource-usage.events';
+import { ResourceFlowChangedEvent } from '../flows/events/resource-flow-changed.event';
 import { ResourceHealthChangedEvent } from '../health/events/resource-health-changed.event';
 import { isActiveUsage } from '../usage/sessions/active-usage';
 import { expectOnlyUserSummaries, sessionWithPrivateUsers } from '../usage/dtos/usage-session-response.test-fixture';
@@ -182,6 +183,16 @@ describe('session and health events', () => {
     callback.mockClear();
     return { ...created, callback, sub };
   };
+
+  it('tells viewers that the flows of the resource changed', async () => {
+    const { service, callback, sub } = await open();
+    service.handleResourceFlowChanged(new ResourceFlowChangedEvent(1));
+    await flush();
+    expect(callback).toHaveBeenCalledWith({
+      data: expect.objectContaining({ eventType: 'resource.flow.changed', resourceId: 1 }),
+    });
+    sub.unsubscribe();
+  });
 
   it('names only the id of the ended session owner', async () => {
     const { service, callback, sub } = await open();

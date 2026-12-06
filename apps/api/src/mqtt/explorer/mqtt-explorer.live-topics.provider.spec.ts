@@ -54,7 +54,7 @@ describe('MqttExplorerLiveTopicsProvider', () => {
       liveSubscriptionKey(subscription(1, 'a')),
       liveSubscriptionKey(subscription(2, '#')),
       liveSubscriptionKey({ topic: 'resource', resourceId: 1 }),
-      liveSubscriptionKey({ topic: 'flow-logs', resourceId: 1 }),
+      liveSubscriptionKey({ topic: 'flow-logs', resourceId: 1, flowId: 2 }),
     ]);
     expect(keys.size).toBe(5);
   });

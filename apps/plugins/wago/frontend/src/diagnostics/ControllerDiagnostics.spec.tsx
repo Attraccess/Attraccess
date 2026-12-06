@@ -312,8 +312,8 @@ describe('diagnostics isolation', () => {
     }
   });
   it.each([
-    ['en', 'Resource 7, node n1', 'Global flow "Power off all", node n2'],
-    ['de', 'Ressource 7, Knoten n1', 'Globaler Ablauf „Power off all“, Knoten n2'],
+    ['en', 'Resource 7, flow "Main flow", node n1', 'Global flow "Power off all", node n2'],
+    ['de', 'Ressource 7, Ablauf „Main flow“, Knoten n1', 'Globaler Ablauf „Power off all“, Knoten n2'],
   ] as const)(
     'links resource-flow and global-flow references to their own editor (%s)',
     (language, resourceLabel, flowLabel) => {
@@ -324,6 +324,7 @@ describe('diagnostics isolation', () => {
         invalid: false,
         conflict: false,
         conflictResourceIds: [],
+        conflictResourceFlows: [],
         conflictFlowIds: [],
       };
       vi.mocked(useWagoDiagnostics, { partial: true }).mockReturnValue({
@@ -332,7 +333,14 @@ describe('diagnostics isolation', () => {
         data: {
           ...fixture(),
           references: [
-            { ...base, nodeId: 'n1', resourceId: 7, flowId: null, href: '/resources/7/flows' },
+            {
+              ...base,
+              nodeId: 'n1',
+              resourceId: 7,
+              flowId: 4,
+              flowName: 'Main flow',
+              href: '/resources/7/flows/4?node=n1',
+            },
             {
               ...base,
               nodeId: 'n2',
@@ -358,7 +366,7 @@ describe('diagnostics isolation', () => {
       });
       render(<ControllerDiagnostics controllerId={1} />);
 
-      expect(screen.getByText(resourceLabel).getAttribute('href')).toBe('/resources/7/flows');
+      expect(screen.getByText(resourceLabel).getAttribute('href')).toBe('/resources/7/flows/4?node=n1');
       expect(screen.getByText(flowLabel).getAttribute('href')).toBe('/devices/flows/3?node=n2');
       // A global node and a resource node may share a node id without sharing a list key.
       expect(screen.getAllByRole('link')).toHaveLength(3);

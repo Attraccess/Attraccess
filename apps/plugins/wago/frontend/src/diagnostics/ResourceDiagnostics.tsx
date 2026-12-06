@@ -76,9 +76,14 @@ function ResourceDiagnosticsContent({ resourceId }: { resourceId: number }) {
                         <>
                           {t('diagnostics.alsoSwitched')}{' '}
                           {node.conflictResources.map((resource, index) => (
-                            <span key={resource.id}>
+                            <span key={`${resource.id}-${resource.flowId}`}>
                               {index > 0 && ', '}
-                              <Link href={`/resources/${resource.id}`}>{resource.name}</Link>
+                              <Link href={`/resources/${resource.id}/flows/${resource.flowId}`}>
+                                {t('diagnostics.resourceFlow', {
+                                  resource: resource.name,
+                                  flow: resource.flowName ?? `#${resource.flowId}`,
+                                })}
+                              </Link>
                             </span>
                           ))}
                           {node.conflictFlows.map((flow, index) => (

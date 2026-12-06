@@ -1,13 +1,16 @@
 # Flow Editor
+
 <!-- llms-description: How to use the visual flow editor to add, connect and configure nodes and auto-layout automation workflows. -->
 
-The Flow Editor is a visual drag-and-drop tool for building automation workflows. It is accessible from the **Flows** tab on any resource detail page.
+The Flow Editor is a visual drag-and-drop tool for building automation workflows. It edits one flow at a time; a resource can have [several flows](flows/overview.md#flows-of-a-resource).
 
 ## Opening the Editor
 
-1. Navigate to a resource's [detail page](resources/resource-details.md)
-2. Click the **Flows** tab
-3. Click on an existing flow to edit it, or click **Create Flow** to start a new one
+1. Navigate to a resource's [detail page](resources/resource-details.md) and open its **Settings**
+2. Open **Flows**
+3. Click on a flow in the list to edit it, or click **Create flow** to start a new one
+
+The editor shows the flow's name, description and on/off switch above the canvas. **Edit details** changes name and description, and the back arrow returns to the list. Saving, import and export, the logs and the checks of the nodes apply to this flow only.
 
 <!-- TODO: Screenshot of the Flow Editor -->
 
@@ -48,15 +51,15 @@ To connect two nodes:
 
 Click on any node to open its settings panel. Each node type has its own configuration options -- see [Node Types](flows/node-types.md) for details.
 
-For data paths, template syntax and the difference between payload fields and stored values, see [Payloads, Variables & Templates](flows/payloads-variables-templates.md). Use **Variables** in the editor to inspect or edit persistent resource and global variables.
+For data paths, template syntax and the difference between payload fields and stored values, see [Payloads, Variables & Templates](flows/payloads-variables-templates.md). Use **Variables** in the editor to inspect or edit persistent variables: those of this flow, of its resource (resource flows) and the global ones.
 
 ## Auto-Layout
 
-Click the **Auto-Layout** button in the toolbar to automatically arrange all nodes in a clean, readable layout. This is useful after adding many nodes or when the canvas becomes cluttered.
+Click the **Arrange nodes** button in the toolbar to automatically arrange all nodes in a clean, readable layout. This is useful after adding many nodes or when the canvas becomes cluttered.
 
 ## Import & Export
 
-You can share flows between resources or back them up:
+You can copy a flow to another flow or resource, or back it up:
 
 | Action     | How                                                                    |
 | ---------- | ---------------------------------------------------------------------- |
@@ -66,11 +69,17 @@ You can share flows between resources or back them up:
 > [!NOTE]
 > Imported flows may need adjustment if the target resource has different settings than the source.
 
+The export file of a resource flow is named after the resource and the flow. An import replaces the canvas of the open flow and gives every node a new ID, so the same file can be imported into several flows.
+
+## Linking Flows
+
+Lines on the canvas stay inside one flow. To continue a run in another flow, add **Send to flow** and pick the **Receive from flow** nodes to send to; see [Send to flow](flows/node-types.md#send-to-flow). The picker lists the receivers grouped by **This resource** and **Global flows** (in a global flow: **Global flows** and **Resources**), and you only see flows you are allowed to edit. The editor warns when a target no longer exists or is in a flow that is switched off, and the **Open flow "…" in a new tab** icon next to a target opens that flow in a new tab. Without any receiver yet, add a **Receive from flow** node to the target flow and save it first; receive nodes of the open flow can be picked before it is saved. The **Receive from flow** node shows its name on the canvas.
+
 ## Execution Logs
 
-Flow logs are recorded automatically while someone works in the flow editor; resource flows and global flows behave the same. Opening the editor starts recording, and it continues as long as anyone has the editor open and is active. After 15 minutes without mouse, keyboard or touch input, the page shows a warning. After 30 minutes without input, the page stops keeping logging on; logging continues only if someone else is working on the same flow. Move the mouse or press a key to resume. After everyone has left the editor, logging continues for up to 15 minutes, then the server discards the entries it collected. Entries already shown in an open page stay visible there.
+Flow logs are recorded automatically while someone works in the flow editor; resource flows and global flows behave the same. A resource's flows share one recording, and all global flows share another, so a run that continues from one flow into another flow of the same owner stays in one log. A run that crosses between a resource flow and a global flow is split: the global part is recorded with the global flows, and **All flows** in a resource flow does not show it. Opening the editor starts recording, and it continues as long as anyone has the editor open and is active. After 15 minutes without mouse, keyboard or touch input, the page shows a warning. After 30 minutes without input, the page stops keeping logging on; logging continues only if someone else is working on the same flow. Move the mouse or press a key to resume. After everyone has left the editor, logging continues for up to 15 minutes, then the server discards the entries it collected. Entries already shown in an open page stay visible there.
 
-Open **Flow logs** to see the entries. The logs show each node's input, output and failures. They remain visible until you leave or reload the page. To keep them, click **Download** before leaving the page and choose **NDJSON (.ndjson)** or **Plain text (.txt)**. The file contains only the entries the drawer currently holds, and their payloads can contain personal data, so check it before sharing. See [Inspecting and Troubleshooting a Run](flows/payloads-variables-templates.md#inspecting-and-troubleshooting-a-run) for examples.
+Open **Flow logs** to see the entries. By default the viewer shows the flow you have open. Switch the filter ("Show logs of") to **All flows** or **Choose…** to follow several flows of the same owner (the resource, or the global flows); the choice is remembered in your browser. Every entry names its flow (with several flows shown, in the row itself; otherwise when you expand it), and the name of another flow opens that flow's editor. A run that crosses a link shows its entries under the flows they ran in. The logs show each node's input, output and failures. They remain visible until you leave or reload the page. To keep them, click **Download** before leaving the page and choose **NDJSON (.ndjson)** or **Plain text (.txt)**. The file contains only the entries the drawer currently holds, and their payloads can contain personal data, so check it before sharing. See [Inspecting and Troubleshooting a Run](flows/payloads-variables-templates.md#inspecting-and-troubleshooting-a-run) for examples.
 
 Node colors indicate their current state:
 

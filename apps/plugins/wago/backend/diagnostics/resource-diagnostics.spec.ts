@@ -108,6 +108,8 @@ describe('resource diagnostics', () => {
         id,
         resourceId,
         resourceName,
+        flowId: resourceId * 10,
+        flowName: 'Main flow',
         type: 'plugin.wago.command',
         data: { controllerId: 1, channelId: 'do1' },
       });
@@ -118,9 +120,32 @@ describe('resource diagnostics', () => {
       .mockResolvedValueOnce([...own, node('other', 7, 'Workbench outlet')]);
     const [controller] = (await service.getResource(42)).controllers;
     expect(controller.references.map((reference) => [reference.nodeId, reference.conflictResources])).toEqual([
-      ['relay-on', [{ id: 7, name: 'Workbench outlet' }]],
-      ['relay-off', [{ id: 7, name: 'Workbench outlet' }]],
+      ['relay-on', [{ id: 7, name: 'Workbench outlet', flowId: 70, flowName: 'Main flow' }]],
+      ['relay-off', [{ id: 7, name: 'Workbench outlet', flowId: 70, flowName: 'Main flow' }]],
     ]);
+  });
+  it('reports two flows of the same resource commanding one channel and names the other flow', async () => {
+    const { findNodes, service } = await setup([1]);
+    const node = (id: string, flowId: number, flowName: string) =>
+      flowNode({
+        id,
+        resourceId: 42,
+        resourceName: 'Lathe',
+        flowId,
+        flowName,
+        type: 'plugin.wago.command',
+        data: { controllerId: 1, channelId: 'do1' },
+      });
+    const own = [node('main-on', 1, 'Main flow'), node('night-off', 2, 'Night')];
+    findNodes.mockResolvedValueOnce(own).mockResolvedValueOnce(own);
+
+    const [controller] = (await service.getResource(42)).controllers;
+
+    expect(controller.references.map((reference) => [reference.nodeId, reference.conflictResources])).toEqual([
+      ['main-on', [{ id: 42, name: 'Lathe', flowId: 2, flowName: 'Night' }]],
+      ['night-off', [{ id: 42, name: 'Lathe', flowId: 1, flowName: 'Main flow' }]],
+    ]);
+    expect(controller.references[0].href).toBe('/resources/42/flows/1?node=main-on');
   });
   it('flags channels shared with global flows but never lists global nodes as own references', async () => {
     const { findNodes, service } = await setup([1]);

@@ -97,6 +97,7 @@ vi.mock('@attraccess/react-query-client', async () => ({
     { resourceId },
   ],
   UseGetAllResourcesKeyFn: (params: unknown) => ['allResources', params],
+  UseGetButtonsKeyFn: ({ path: { resourceId } }: { path: { resourceId: number } }) => ['buttons', { resourceId }],
   useResourceIntroducersGetNames: () => ({ data: [], isLoading: loading.introducers }),
   useResourceUsageGetActiveSession: () => ({
     data: parallel.value ?? { usage: activeSession.value },
@@ -204,6 +205,15 @@ describe('ResourceUsageSession routing', () => {
 
     expect(invalidateQueries).toHaveBeenCalledOnce();
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['startBlocked', { resourceId: 7 }] });
+  });
+
+  it('reads only the flow buttons of this resource again when its flows changed', () => {
+    renderSession(SupervisionMode.SUPERVISION_ALLOWED);
+
+    liveUpdate.onUpdate?.({ eventType: 'resource.flow.changed', inUse: true });
+
+    expect(invalidateQueries).toHaveBeenCalledOnce();
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['buttons', { resourceId: 7 }] });
   });
 
   it('still shows the introduction gate on introduction_required', () => {

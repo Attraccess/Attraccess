@@ -45,7 +45,7 @@ describe('global-flow references over the plugin storage', () => {
 
   const command = (
     id: string,
-    owner: { resourceId: number; resourceName: string } | { flowId: number; flowName: string },
+    owner: { resourceId?: number; resourceName?: string; flowId: number; flowName: string },
   ) => flowNode({ id, type: 'plugin.wago.command', data: { controllerId: 1, channelId: 'lock' }, ...owner });
 
   beforeAll(async () => {
@@ -54,7 +54,7 @@ describe('global-flow references over the plugin storage', () => {
     flowId = 8;
     otherFlowId = 9;
     const nodes = [
-      command('resource-node', { resourceId, resourceName: 'Lathe' }),
+      command('resource-node', { resourceId, resourceName: 'Lathe', flowId: 3, flowName: 'Main flow' }),
       command('global-node', { flowId, flowName: 'Power off all' }),
       command('night-node', { flowId: otherFlowId, flowName: 'Night mode' }),
     ];
@@ -97,7 +97,7 @@ describe('global-flow references over the plugin storage', () => {
     const diagnostics = await service.getResource(resourceId);
 
     const [reference] = diagnostics.controllers[0].references;
-    expect(reference).toMatchObject({ nodeId: 'resource-node', flowId: null, conflict: true });
+    expect(reference).toMatchObject({ nodeId: 'resource-node', flowId: 3, conflict: true });
     expect([...reference.conflictFlows].sort((a, b) => a.id - b.id)).toEqual([
       { id: flowId, name: 'Power off all' },
       { id: otherFlowId, name: 'Night mode' },
@@ -113,7 +113,7 @@ describe('global-flow references over the plugin storage', () => {
   });
 
   it('shows a resource flow the global flows on its channel, by name', async () => {
-    expect((await probe().list(resourceId, null)).sort()).toEqual([
+    expect((await probe().list(resourceId, 3)).sort()).toEqual([
       'global flow "Night mode" / node night-node',
       'global flow "Power off all" / node global-node',
     ]);
@@ -122,7 +122,7 @@ describe('global-flow references over the plugin storage', () => {
   it('shows a global flow the resource flows and other global flows, but not itself', async () => {
     expect((await probe().list(null, flowId)).sort()).toEqual([
       'global flow "Night mode" / node night-node',
-      `resource ${resourceId} / node resource-node`,
+      `resource ${resourceId} / flow "Main flow" / node resource-node`,
     ]);
   });
 
@@ -136,7 +136,7 @@ describe('global-flow references over the plugin storage', () => {
     const [impact] = await configurationFlowImpacts(hostContext, 1, previous, snapshot);
     expect(impact.references).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ nodeId: 'resource-node', resourceId, flowId: null, flowName: null }),
+        expect.objectContaining({ nodeId: 'resource-node', resourceId, flowId: 3, flowName: 'Main flow' }),
         expect.objectContaining({ nodeId: 'global-node', resourceId: null, flowId, flowName: 'Power off all' }),
       ]),
     );

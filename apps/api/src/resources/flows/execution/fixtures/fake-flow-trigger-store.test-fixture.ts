@@ -1,9 +1,9 @@
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import type { FlowEdgeRecord, FlowNodeRecord } from '@attraccess/application-models';
-import { DEFAULT_OUTPUT_HANDLE, type FlowTriggerStore } from '../../flow-trigger-store.port';
+import { DEFAULT_OUTPUT_HANDLE, type FlowTriggerStore, type LinkReceiver } from '../../flow-trigger-store.port';
 
-/** A node as the specs build it: the enabled flag of its global flow rides along as `flow`. */
-export type FakeFlowNode = FlowNodeRecord & { flow?: { enabled: boolean } | null };
+/** A node as the specs build it: the enabled flag of its flow rides along as `flow`. */
+export type FakeFlowNode = FlowNodeRecord & { flow?: { enabled: boolean; name?: string } | null };
 
 /** An edge of the specs; owner fields are optional and only checked when set. */
 export type FakeFlowEdge = Partial<FlowEdgeRecord> & { source: string; target: string };
@@ -18,15 +18,21 @@ export interface FakeFlowWorld {
   edgesBySourceAndHandle: Record<string, FakeFlowEdge[]>;
 }
 
-/** Mirrors the owner condition of the real store: the node's global flow, or its resource's own flow. */
-function sameOwner(row: { flowId?: number | null; resourceId?: number | null }, node: FlowNodeRecord): boolean {
-  if (node.flowId != null) return row.flowId === undefined || row.flowId === node.flowId;
-  if (row.flowId !== undefined && row.flowId !== null) return false;
+/** Mirrors the flow condition of the real store; edges of the specs without a flow only name their resource, if any. */
+function sameFlow(row: { flowId?: number | null; resourceId?: number | null }, node: FlowNodeRecord): boolean {
+  if (row.flowId != null) return row.flowId === node.flowId;
+  if (node.resourceId == null) return row.flowId === undefined;
   return row.resourceId === undefined || row.resourceId === node.resourceId;
 }
 
-const isEnabledGlobal = (node: FakeFlowNode) => (node.flowId ?? null) !== null && (node.flow?.enabled ?? true);
-const isResourceNode = (node: FakeFlowNode) => (node.flowId ?? null) === null;
+const isEnabled = (node: FakeFlowNode) => node.flow?.enabled ?? true;
+const isEnabledGlobal = (node: FakeFlowNode) => node.resourceId == null && isEnabled(node);
+const isEnabledResourceNode = (node: FakeFlowNode) => node.resourceId != null && isEnabled(node);
+
+const asReceiver = (node: FakeFlowNode): LinkReceiver => ({
+  node,
+  flow: { id: node.flowId, name: node.flow?.name ?? `Flow ${node.flowId}`, enabled: node.flow?.enabled ?? true },
+});
 
 /** An in-memory FlowTriggerStore whose methods are jest mocks, so specs can assert and override them. */
 export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
@@ -40,35 +46,49 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
       ];
       const edges = new Set(buckets.flatMap((key) => world.edgesBySourceAndHandle[key] ?? []));
       // Edges without owner fields belong to whatever canvas asks for them.
-      return [...edges].filter((edge) => sameOwner(edge, node)) as FlowEdgeRecord[];
+      return [...edges].filter((edge) => sameFlow(edge, node)) as FlowEdgeRecord[];
     }),
     findNodeOnCanvasOf: jest.fn(async (node: FlowNodeRecord, nodeId: string) => {
       const target = world.nodesById[nodeId];
-      return target && sameOwner(target, node) ? target : null;
+      return target && sameFlow(target, node) ? target : null;
     }),
-    findTriggerNodes: jest.fn(async (type: string) =>
-      byType(type).filter((node) => isResourceNode(node) || isEnabledGlobal(node)),
-    ),
+    findTriggerNodes: jest.fn(async (type: string) => byType(type).filter(isEnabled)),
     findTriggerNodesForResource: jest.fn(async (resourceId: number, type: string) =>
-      byType(type).filter((node) => (isResourceNode(node) && node.resourceId === resourceId) || isEnabledGlobal(node)),
-    ),
-    findVariableTriggerNodes: jest.fn(async (resourceId: number | null) =>
-      byType(ResourceFlowNodeType.INPUT_VARIABLE_CHANGED).filter(
-        (node) =>
-          isEnabledGlobal(node) || (isResourceNode(node) && (resourceId === null || node.resourceId === resourceId)),
+      byType(type).filter(
+        (node) => (isEnabledResourceNode(node) && node.resourceId === resourceId) || isEnabledGlobal(node),
       ),
+    ),
+    findVariableTriggerNodes: jest.fn(async (resourceId: number | null, flowId?: number | null) =>
+      byType(ResourceFlowNodeType.INPUT_VARIABLE_CHANGED).filter((node) =>
+        flowId != null
+          ? node.flowId === flowId && isEnabled(node)
+          : isEnabledGlobal(node) ||
+            (isEnabledResourceNode(node) && (resourceId === null || node.resourceId === resourceId)),
+      ),
+    ),
+    findLinkReceiver: jest.fn(async (flowId: number, nodeId: string) => {
+      const node = world.nodesById[nodeId];
+      return node && node.flowId === flowId && node.type === ResourceFlowNodeType.LINK_IN ? asReceiver(node) : null;
+    }),
+    findLinkReceiversByName: jest.fn(async (resourceId: number, name: string) =>
+      byType(ResourceFlowNodeType.LINK_IN)
+        .filter((node) => node.resourceId === resourceId && (node.data as { name?: string }).name === name)
+        .map(asReceiver),
     ),
     findButton: jest.fn(
       async (resourceId: number, buttonId: string) =>
         world.initialNodes.find(
           (node) =>
-            node.resourceId === resourceId && node.type === ResourceFlowNodeType.INPUT_BUTTON && node.id === buttonId,
+            node.resourceId === resourceId &&
+            isEnabled(node) &&
+            node.type === ResourceFlowNodeType.INPUT_BUTTON &&
+            node.id === buttonId,
         ) ?? null,
     ),
     findPluginTriggerPage: jest.fn(async (type: string, afterNodeId: string | undefined, limit: number) =>
       byType(type)
         .filter((node) => afterNodeId === undefined || node.id > afterNodeId)
-        .filter((node) => isResourceNode(node) || isEnabledGlobal(node))
+        .filter(isEnabled)
         .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
         .slice(0, limit),
     ),

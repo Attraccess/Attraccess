@@ -1,3 +1,4 @@
+import { seedResourceFlow } from '../../../../test-utils/resource-flow.test-fixture';
 import { createOperatingTimelineStore } from '../../operating-intervals/typeorm-operating-timeline.store';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Logger } from '@nestjs/common';
@@ -44,6 +45,7 @@ export async function resetTestFixture(scope: FlowDefinedMeteringTestScope) {
     allowTakeOver: true,
     supervisionMode: SupervisionMode.INTRODUCTION_REQUIRED,
   });
+  await seedResourceFlow(scope.source);
   scope.users = await scope.source.getRepository(User).save([
     { username: 'owner', email: 'owner@example.test' },
     { username: 'next-user', email: 'next-user@example.test' },
