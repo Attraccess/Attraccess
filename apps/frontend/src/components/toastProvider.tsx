@@ -1,7 +1,9 @@
 import React, { useCallback, useMemo } from 'react';
 import { Toaster, toast } from 'sonner';
 import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
-import { getTranslationKeyForApiError, Props as ApiErrorToastProps } from '../utils/apiError';
+import { getLicenseRefusal, getTranslationKeyForApiError, Props as ApiErrorToastProps } from '../utils/apiError';
+import { LicenseRefusalToastTitle } from './licenseRefusal/LicenseRefusalToastTitle';
+import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalToastDescription';
 import { getRetryAfterSeconds } from '../utils/retryAfterSeconds';
 import { useAppTheme } from '@attraccess/ui';
 
@@ -87,8 +89,22 @@ export function useToastMessage() {
     });
   }, []);
 
+  /** Shows the license message when `error` is a 403 the license causes; false (and nothing shown) otherwise. */
+  const showLicenseRefusalToast = useCallback((error: unknown): boolean => {
+    const refusal = getLicenseRefusal(error);
+    if (!refusal) return false;
+    toast.error(<LicenseRefusalToastTitle refusal={refusal} />, {
+      description: <LicenseRefusalToastDescription refusal={refusal} />,
+      icon: toastIcons.error,
+      duration: 10000,
+    });
+    return true;
+  }, []);
+
   const showApiErrorToast = useCallback(
     (props: ApiErrorToastProps) => {
+      // License refusals read the same on every screen, before any screen's own translation of the error.
+      if (showLicenseRefusalToast(props.error)) return;
       const { key, errorMessage } = getTranslationKeyForApiError(props);
 
       showToast({
@@ -100,7 +116,7 @@ export function useToastMessage() {
         }),
       });
     },
-    [showToast],
+    [showToast, showLicenseRefusalToast],
   );
 
   const dismiss = useCallback((id: ToastId) => {
@@ -116,7 +132,8 @@ export function useToastMessage() {
       warning: (options: Omit<ToastOptions, 'type'>) => showToast({ ...options, type: 'warning' }),
       info: (options: Omit<ToastOptions, 'type'>) => showToast({ ...options, type: 'info' }),
       apiError: showApiErrorToast,
+      licenseRefusal: showLicenseRefusalToast,
     }),
-    [showToast, dismiss, showApiErrorToast],
+    [showToast, dismiss, showApiErrorToast, showLicenseRefusalToast],
   );
 }

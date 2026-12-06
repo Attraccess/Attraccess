@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getTranslationKeyForApiError, isNetworkRestrictedError } from './apiError';
+import { ApiError } from '@attraccess/react-query-client';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import {
+  getLicenseRefusal,
+  getTranslationKeyForApiError,
+  isLicenseRefusal,
+  isNetworkRestrictedError,
+} from './apiError';
 import API_ERROR_TRANSLATIONS_EN from '../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../global-translations/api-errors.de.json';
 
@@ -204,5 +211,39 @@ describe('isNetworkRestrictedError', () => {
     });
     expect(result.key).toBe('api.NETWORK_RESTRICTED');
     expect(getTranslation({ api: translations }, `${result.key}.title`)).toBe(expectedTitle);
+  });
+});
+
+describe('getLicenseRefusal', () => {
+  const apiError = (status: number, body: unknown) =>
+    new ApiError(
+      { method: 'POST', url: '/api/x' },
+      { body, ok: false, status, statusText: '', url: '/api/x' },
+      'Forbidden',
+    );
+
+  it.each(Object.values(LicenseRefusalCode))('reads a 403 with the code %s', (code) => {
+    const error = apiError(403, { code, message: code, modules: ['sso'], usageLimits: ['users', 3] });
+    expect(getLicenseRefusal(error)).toEqual({ code, modules: ['sso'], usageLimits: ['users'] });
+    expect(isLicenseRefusal(error)).toBe(true);
+  });
+
+  it('defaults missing details to empty lists', () => {
+    expect(getLicenseRefusal(apiError(403, { code: LicenseRefusalCode.NotValid }))).toEqual({
+      code: LicenseRefusalCode.NotValid,
+      modules: [],
+      usageLimits: [],
+    });
+  });
+
+  it.each([
+    ['a plain permission 403', apiError(403, { statusCode: 403, message: 'Forbidden resource' })],
+    ['the add-key code', apiError(403, { code: 'LICENSE_KEY_INVALID' })],
+    ['a license code on another status', apiError(400, { code: LicenseRefusalCode.KeyNotConfigured })],
+    ['a non-API error', new Error('Forbidden')],
+    ['nothing', undefined],
+  ])('is null for %s', (_name, error) => {
+    expect(getLicenseRefusal(error)).toBeNull();
+    expect(isLicenseRefusal(error)).toBe(false);
   });
 });
