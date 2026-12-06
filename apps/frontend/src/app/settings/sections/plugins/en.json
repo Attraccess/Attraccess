@@ -197,6 +197,7 @@
     "cancel": "Cancel",
     "delete": "Remove",
     "message": "Remove the plugin {{pluginName}}? Its code is removed but keeps running until Attraccess restarts; the page reloads now.",
+    "messageRefused": "Remove the refused plugin {{pluginName}}? Its files are removed without running its code; the page reloads now.",
     "dataKept": "Its data is kept, however the plugin was installed: installing it again, by any method, continues with it.",
     "dataKeptTogether": "The data of every plugin removed here is kept, however it was installed: installing a plugin again, by any method, continues with its data.",
     "deleteData": "Also delete the plugin's data permanently",

@@ -149,7 +149,10 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
           </ModalHeader>
           <ModalBody className="flex flex-col gap-3">
             <p data-cy="plugins-list-delete-confirmation-message">
-              {t('deleteConfirmation.message', { pluginName: deletingPlugin?.name ?? '' })}
+              {/* A refused plugin's code never ran, so there is nothing that runs on until the restart. */}
+              {t(deletingPlugin?.refused ? 'deleteConfirmation.messageRefused' : 'deleteConfirmation.message', {
+                pluginName: deletingPlugin?.name ?? '',
+              })}
               {showDataChoice ? (
                 <> {t(together ? 'deleteConfirmation.dataKeptTogether' : 'deleteConfirmation.dataKept')}</>
               ) : null}

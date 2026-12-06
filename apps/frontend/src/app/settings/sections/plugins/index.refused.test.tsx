@@ -68,7 +68,7 @@ describe('PluginsSection with refused plugins', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove plugin' }));
 
     const message = await waitFor(() => document.querySelector('[data-cy="plugins-list-delete-confirmation-message"]'));
-    expect(message).toHaveTextContent('Remove the plugin Cool Plugin?');
+    expect(message).toHaveTextContent('Remove the refused plugin Cool Plugin?');
     expect(hoisted.retryMutateAsyncMock).not.toHaveBeenCalled();
   });
 
@@ -89,6 +89,8 @@ describe('PluginsSection with refused plugins', () => {
     };
     const { message } = await openRemoval('legacy-id');
 
+    expect(message).toHaveTextContent('Remove the refused plugin Cool Plugin? Its files are removed without running');
+    expect(message).not.toHaveTextContent('keeps running');
     expect(message).toHaveTextContent('Its data is kept');
     expect(screen.getByRole('switch', { name: "Also delete the plugin's data permanently" })).toBeDisabled();
     expect(document.querySelector('[data-cy="plugins-list-delete-data-unavailable"]')).toHaveTextContent(

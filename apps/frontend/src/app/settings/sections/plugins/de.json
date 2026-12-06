@@ -197,6 +197,7 @@
     "cancel": "Abbrechen",
     "delete": "Entfernen",
     "message": "Das Plugin {{pluginName}} entfernen? Sein Code wird entfernt, läuft aber bis zum Neustart von Attraccess weiter; die Seite wird jetzt neu geladen.",
+    "messageRefused": "Das abgelehnte Plugin {{pluginName}} entfernen? Seine Dateien werden entfernt, ohne seinen Code auszuführen; die Seite wird jetzt neu geladen.",
     "dataKept": "Seine Daten bleiben erhalten, egal wie das Plugin installiert wurde: Eine erneute Installation, auf jedem Weg, setzt mit ihnen fort.",
     "dataKeptTogether": "Die Daten aller hier entfernten Plugins bleiben erhalten, egal wie sie installiert wurden: Eine erneute Installation, auf jedem Weg, setzt mit ihren Daten fort.",
     "deleteData": "Die Daten des Plugins auch dauerhaft löschen",
