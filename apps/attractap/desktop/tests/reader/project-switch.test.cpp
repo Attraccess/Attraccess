@@ -226,7 +226,7 @@ void ReaderWorkflow::testProjectSwitch()
     }
     server.push("RESOURCE_USAGE_FORM_FIELDS", R"({"resourceId":1,"action":"project-reassign","formId":7,"offset":0,"totalFieldCount":1,"fields":[{"id":6,"name":"Grund","type":"text","isRequired":true,"value":"Vertippt"}]})");
     pump();
-    assert(label(lv_screen_active(), "Bitte vor dem Wechsel ausfüllen"));
+    assert(label(lv_screen_active(), "Vor der Projektänderung ausfüllen"));
     click("Absenden");
     server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"project-reassign","formId":7,"offset":0,"valid":true,"errors":[]})");
     pump();
@@ -314,7 +314,7 @@ void ReaderWorkflow::testProjectSwitch()
     server.push("RESOURCE_USAGE_FORM_FIELDS", R"({"resourceId":1,"action":"project-switch","formId":8,"offset":0,"totalFieldCount":1,"fields":[{"id":9,"name":"Material","type":"text","isRequired":true,"value":"Holz"}]})");
     pump();
     display.capture(output, "project-switch-04-form");
-    assert(label(lv_screen_active(), "Bitte vor dem Wechsel ausfüllen"));
+    assert(label(lv_screen_active(), "Vor der Projektänderung ausfüllen"));
     click("Absenden");
     server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"project-switch","formId":8,"offset":0,"valid":true,"errors":[]})");
     pump();
@@ -527,7 +527,8 @@ void ReaderWorkflow::testProjectSwitch()
     }
     assert(server.count("SWITCH_SESSION_PROJECT") == switchesBefore);
 
-    // So do the usage forms of a switch: the draft is cancelled and the switch is not sent again.
+    // So do the usage forms of a switch: the draft is cancelled, the switch is not sent again, and the card holder, who
+    // may have typed answers already, is told why (ATT-1459).
     runningList({});
     openPicker();
     pick("Zweitprojekt");
@@ -540,16 +541,19 @@ void ReaderWorkflow::testProjectSwitch()
     assert(lv_screen_active() == Display::formsScreen.getScreen());
     const auto cancels = server.count("RESOURCE_USAGE_FORM_CANCEL");
     runningList({true, 43, "Zweitprojekt", 21});
-    assert(onDetails());
+    assert(lv_screen_active() == Display::statusScreen.getScreen());
+    assert(label(lv_screen_active(), "Projekt nicht gewechselt"));
+    assert(label(lv_screen_active(), "Ihre Sitzung wurde inzwischen geändert."));
     assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == cancels + 1);
     {
         const auto cancel = server.last("RESOURCE_USAGE_FORM_CANCEL");
         assert(std::string(cancel["data"]["payload"]["action"].as<const char *>()) == "project-switch");
     }
     assert(server.count("SWITCH_SESSION_PROJECT") == switchesBefore + 1);
+    clearStatus();
     // The row requested after the cancel unblocks the details.
     runningList({true, 43, "Zweitprojekt", 21});
-    assert(label(lv_screen_active(), "Projekt: Zweitprojekt"));
+    assert(onDetails() && label(lv_screen_active(), "Projekt: Zweitprojekt"));
 
     // So do they when the session was moved as a whole elsewhere, to another project or to the one picked here. The
     // record stays the same, but sending the answers would override that change, or book the time so far to another
@@ -570,36 +574,39 @@ void ReaderWorkflow::testProjectSwitch()
             const auto sentBefore = server.count("SWITCH_SESSION_PROJECT");
             const auto cancelsBefore = server.count("RESOURCE_USAGE_FORM_CANCEL");
             runningList(movedTo);
-            assert(onDetails() && label(lv_screen_active(), (std::string("Projekt: ") + movedTo.projectName).c_str()));
+            assert(label(lv_screen_active(), "Ihre Sitzung wurde inzwischen geändert."));
             assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == cancelsBefore + 1);
             const auto cancel = server.last("RESOURCE_USAGE_FORM_CANCEL");
             assert(std::string(cancel["data"]["payload"]["action"].as<const char *>()) == action);
             assert(server.count("SWITCH_SESSION_PROJECT") == sentBefore);
+            clearStatus();
             // The row requested after the cancel unblocks the details.
             runningList(movedTo);
+            assert(onDetails() && label(lv_screen_active(), (std::string("Projekt: ") + movedTo.projectName).c_str()));
         }
     }
-    // A whole move that overtakes the first request: the forms still open, and sending them names the project the
-    // card holder saw, so the server can refuse the change.
+    // A whole move that overtakes the first request: its forms arrive for a session that changed meanwhile. They do
+    // not open, so nobody types answers the server would refuse; the draft is cancelled and the reason shown.
     runningList({});
     openPicker();
     pick("Zweitprojekt", "Ganze Sitzung");
     runningList({true, 44, "Drittprojekt", 9});
-    server.push("RESOURCE_USAGE_FORM_REQUEST",
-                "{\"requestId\":" + std::to_string(requestIdOf("SWITCH_SESSION_PROJECT")) +
-                    R"(,"resourceId":1,"action":"project-reassign","forms":[{"id":7,"name":"Projektkorrektur","fieldCount":1}]})");
-    pump();
-    server.push("RESOURCE_USAGE_FORM_FIELDS", R"({"resourceId":1,"action":"project-reassign","formId":7,"offset":0,"totalFieldCount":1,"fields":[{"id":6,"name":"Grund","type":"text","isRequired":true,"value":"Vertippt"}]})");
-    pump();
-    click("Absenden");
-    server.push("RESOURCE_USAGE_FORM_PAGE_RESULT", R"({"resourceId":1,"action":"project-reassign","formId":7,"offset":0,"valid":true,"errors":[]})");
-    pump();
-    assert(server.last("SWITCH_SESSION_PROJECT")["data"]["payload"]["expectedProjectId"].as<int>() == 42);
-    reply(R"("error":"PROJECT_SWITCH_SESSION_CHANGED")");
+    {
+        const auto cancels = server.count("RESOURCE_USAGE_FORM_CANCEL");
+        server.push("RESOURCE_USAGE_FORM_REQUEST",
+                    "{\"requestId\":" + std::to_string(requestIdOf("SWITCH_SESSION_PROJECT")) +
+                        R"(,"resourceId":1,"action":"project-reassign","forms":[{"id":7,"name":"Projektkorrektur","fieldCount":1}]})");
+        pump();
+        assert(lv_screen_active() == Display::statusScreen.getScreen());
+        assert(label(lv_screen_active(), "Projekt nicht gewechselt"));
+        assert(label(lv_screen_active(), "Ihre Sitzung wurde inzwischen geändert."));
+        assert(server.count("RESOURCE_USAGE_FORM_CANCEL") == cancels + 1);
+        assert(std::string(server.last("RESOURCE_USAGE_FORM_CANCEL")["data"]["payload"]["action"].as<const char *>()) ==
+               "project-reassign");
+    }
+    clearStatus();
     runningList({true, 44, "Drittprojekt", 9});
-    assert(onDetails() && label(lv_screen_active(), warned("Fehlgeschlagen – erneut tippen").c_str()));
-    assert(label(lv_screen_active(), "Projekt: Drittprojekt"));
-    pump(4500);
+    assert(onDetails() && label(lv_screen_active(), "Projekt: Drittprojekt"));
 
     // A switch already sent is left alone: the refreshed row may arrive before its answer.
     openPicker();
@@ -644,9 +651,20 @@ void ReaderWorkflow::testProjectSwitch()
         click("Zurück");
         assert(onDetails());
     }
+    // A switch made elsewhere continued the named record (the row now names the continuation): nothing to retry, so the
+    // reason gets a screen of its own like a session that ended (ATT-1459).
+    runningList({});
+    openPicker();
+    pick("Zweitprojekt", "Ab jetzt");
+    reply(R"("error":"PROJECT_SWITCH_SESSION_CHANGED")");
+    runningList({true, 43, "Zweitprojekt", 30});
+    assert(lv_screen_active() == Display::statusScreen.getScreen());
+    assert(label(lv_screen_active(), "Projekt nicht gewechselt"));
+    assert(label(lv_screen_active(), "Ihre Sitzung wurde inzwischen geändert."));
+    clearStatus();
+    assert(onDetails() && label(lv_screen_active(), "Projekt: Zweitprojekt"));
     // Refusals the reader has no text of its own for show the general failure on the button, and the session keeps
-    // running: a switch made elsewhere continued the named record (the row now names the continuation), or a flow of
-    // either choice failed and the project stays as it was.
+    // running: a flow of either choice failed and the project stays as it was.
     struct Refusal {
         const char *code;
         Running rowAfter;
@@ -654,8 +672,7 @@ void ReaderWorkflow::testProjectSwitch()
         const char *mode;
     };
     for (const auto &[code, rowAfter, scope, mode] :
-         {Refusal{"PROJECT_SWITCH_SESSION_CHANGED", Running{true, 43, "Zweitprojekt", 30}, "Ab jetzt", "split"},
-          Refusal{"FLOW_EXECUTION_ERROR", Running{}, "Ab jetzt", "split"},
+         {Refusal{"FLOW_EXECUTION_ERROR", Running{}, "Ab jetzt", "split"},
           Refusal{"FLOW_EXECUTION_ERROR", Running{}, "Ganze Sitzung", "whole-session"}}) {
         runningList({});
         openPicker();
