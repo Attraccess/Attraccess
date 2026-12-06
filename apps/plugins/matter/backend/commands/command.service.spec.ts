@@ -47,6 +47,15 @@ function expectDeclared(entries: { action: string; details: Record<string, unkno
   }
 }
 
+const BRIDGED = {
+  uniqueId: null,
+  nodeLabel: null,
+  vendorName: null,
+  productName: null,
+  serialNumber: null,
+  reachable: null,
+};
+
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 describe('Matter command service', () => {
@@ -107,7 +116,12 @@ describe('Matter command service', () => {
       ],
     });
     h.fake.handlers['commands.invoke'] = (options) => invoke(options as unknown as Invoke);
-    h.fake.handlers['attributes.read'] = () => read();
+    // Like the sidecar, the read answers only the attributes it was asked for.
+    h.fake.handlers['attributes.read'] = ({ body }) => {
+      const result = read() as { values: { clusterId: number }[] };
+      const asked = (body as { attributes: { clusterId: number }[] }).attributes;
+      return { ...result, values: result.values.filter((value) => asked.some((a) => a.clusterId === value.clusterId)) };
+    };
     h.commands.timings = { invokeDeadlineMs: 1_000, confirmationWindowMs: 20, readDeadlineMs: 1_000 };
   });
   afterEach(async () => {
@@ -309,5 +323,150 @@ describe('Matter command service', () => {
     expect(view).toMatchObject({ nodeId: '5', endpointId: 1 });
     expect(h.fake.sent('attributes.read')).toHaveLength(1);
     await expect(h.endpointReads.read('5', 9)).rejects.toMatchObject({ reason: 'unknown_endpoint' });
+  });
+  describe('safety', () => {
+    const LEVEL_COMMAND = { profileKey: 'dimmable', profileCommandId: 'moveToLevelWithOnOff' } as const;
+    const invokeBody = () => h.fake.sent('commands.invoke').at(-1)?.body;
+    const reads = () => h.fake.sent('attributes.read').length;
+
+    afterEach(() => jest.useRealTimers());
+
+    it('refuses Toggle without a fresh current value, and derives what it requests from one', async () => {
+      h.fake.attributes.set('5', []);
+      expect(await refusal({ profileCommandId: 'toggle' })).toBe('state_unknown');
+      h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: null }]);
+      expect(await refusal({ profileCommandId: 'toggle' })).toBe('state_unknown');
+      expect(sent()).toBe(0);
+      expect(h.actions()).toEqual([]);
+      h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: true }]);
+      expect(await h.commands.execute(command({ profileCommandId: 'toggle' }))).toMatchObject({
+        requestedValue: false,
+      });
+    });
+
+    it('asks a dimmer for a level, implies On, and judges the level by its final value', async () => {
+      h.commands.timings.confirmationWindowMs = 10_000;
+      await h.commands.execute(command({ ...LEVEL_COMMAND, args: { level: 200 } }));
+      expect(invokeBody()).toMatchObject({
+        clusterId: LEVEL,
+        commandId: 4,
+        payload: { level: 200, transitionTime: null, optionsMask: {}, optionsOverride: {} },
+      });
+      // An intermediate level of the transition decides nothing.
+      await report(LEVEL, 120);
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: null, requestedValue: 200 });
+      // The On/Off state shows the On the level implies, not the level.
+      const requested = Object.fromEntries(
+        (await h.state.read('5', 1)).states.map((entry) => [entry.stateKey, entry.requested.value]),
+      );
+      expect(requested).toMatchObject({ 'onOff.onOff': true });
+      await report(LEVEL, 200);
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: 'confirmed', reportedValue: 200 });
+      expect(reads()).toBe(0);
+    });
+
+    it('holds On and Off back while a level is on its way, since the level implies On', async () => {
+      h.commands.timings.confirmationWindowMs = 10_000;
+      await h.commands.execute(command({ ...LEVEL_COMMAND, args: { level: 20 } }));
+      expect(await refusal({ commandId: uuid(2), profileCommandId: 'off' })).toBe('command_in_flight');
+      expect(await refusal({ commandId: uuid(3), profileCommandId: 'on' })).toBe('command_in_flight');
+      expect(sent()).toBe(1);
+    });
+
+    it('holds a level back while On is on its way', async () => {
+      h.commands.timings.confirmationWindowMs = 10_000;
+      await h.commands.execute(command());
+      expect(await refusal({ commandId: uuid(2), ...LEVEL_COMMAND, args: { level: 20 } })).toBe('command_in_flight');
+    });
+
+    it('counts a clamped level as contradicted', async () => {
+      jest.useFakeTimers();
+      device = { on: true, level: 254 };
+      await h.commands.execute(command({ ...LEVEL_COMMAND, args: { level: 1, transitionTime: 0 } }));
+      await jest.advanceTimersByTimeAsync(h.commands.timings.confirmationWindowMs);
+      await h.commands.idle();
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: 'contradicted', reportedValue: 254 });
+      expect(reads()).toBe(1);
+      expect(outcomes().at(-1)).toEqual(['contradicted', 'failed']);
+    });
+
+    it('allows a sleeping device and an unknown bridged reachability, and refuses a reported false', async () => {
+      const bridged = (reachable: boolean | null) => {
+        const part = { ...dimmer(), bridged: { ...BRIDGED, reachable } };
+        h.fake.nodes = [node('5', { endpoints: [endpoint(0, [0x0028]), part] })];
+      };
+      // Sent ones end at once, so none holds the next back.
+      invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
+      h.fake.health.set('5', health('5', { state: 'sleeping' }));
+      bridged(false);
+      expect(await refusal({})).toBe('device_unreachable');
+      // A Reachable value the bridge reports now outweighs the one of its last inventory.
+      h.fake.attributes.set('5', [
+        { endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: false },
+        { endpointId: 1, clusterId: 0x0039, attributeId: 0x0011, value: true },
+      ]);
+      expect(await h.commands.execute(command({ commandId: uuid(2) }))).toMatchObject({ result: 'rejected' });
+      h.fake.attributes.set('5', [{ endpointId: 1, clusterId: ON_OFF, attributeId: 0, value: false }]);
+      bridged(null);
+      expect(await h.commands.execute(command({ commandId: uuid(3) }))).toMatchObject({ result: 'rejected' });
+      expect(sent()).toBe(2);
+    });
+
+    it('refuses a sidecar without the commands capability', async () => {
+      h.fake.commandsAvailable = false;
+      expect(await refusal({})).toBe('sidecar_incompatible');
+      expect(sent()).toBe(0);
+      expect(h.actions()).toEqual([]);
+    });
+
+    it('asks to confirm switching power on, for direct commands only', async () => {
+      // Each command ends at once, so none holds the next back.
+      invoke = ({ body }) => answer(body.requestId, 'failed', 'BUSY');
+      expect(await refusal({ confirmed: false })).toBe('confirmation_required');
+      expect(await refusal({ confirmed: false, profileCommandId: 'toggle' })).toBe('confirmation_required');
+      expect(await refusal({ confirmed: false, ...LEVEL_COMMAND, args: { level: 1 } })).toBe('confirmation_required');
+      expect(sent()).toBe(0);
+      const off = await h.commands.execute(command({ commandId: uuid(2), confirmed: false, profileCommandId: 'off' }));
+      expect(off).toMatchObject({ confirmationGiven: false, result: 'rejected' });
+      const zero = { commandId: uuid(3), confirmed: false, ...LEVEL_COMMAND, args: { level: 0 } };
+      expect(await h.commands.execute(command(zero))).toMatchObject({ result: 'rejected' });
+      const flow = { commandId: uuid(4), confirmed: false, origin: 'flow' as const, actor: null };
+      expect(await h.commands.execute(command(flow))).toMatchObject({ origin: 'flow', requestedBy: null });
+      expect(sent()).toBe(3);
+    });
+
+    it('goes on to the confirmation when the answer is lost after the acceptance event', async () => {
+      jest.useFakeTimers();
+      device.on = true;
+      invoke = async ({ body }) => {
+        await h.commands.sidecarOutcome({ ...answer(body.requestId, 'accepted'), nodeId: '5', endpointId: 1 } as never);
+        throw new SidecarUnavailableError('gone', { code: 'network', outcome: 'uncertain' });
+      };
+      expect(await h.commands.execute(command())).toMatchObject({ phase: 'accepted', result: null });
+      await jest.advanceTimersByTimeAsync(h.commands.timings.confirmationWindowMs);
+      await h.commands.idle();
+      expect(h.commands.get(uuid(1))).toMatchObject({ result: 'confirmed', reportedValue: true });
+      expect(reads()).toBe(1);
+      expect(sent()).toBe(1);
+    });
+
+    it('runs one read per device at a time', async () => {
+      h.fake.nodes.push(node('6', { endpoints: [endpoint(0, [0x0028]), dimmer()] }));
+      const results = await Promise.allSettled([
+        h.endpointReads.read('5', 1),
+        h.endpointReads.read('5', 1),
+        h.endpointReads.read('6', 1),
+      ]);
+      expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected', 'fulfilled']);
+      expect(results[1]).toMatchObject({ reason: { reason: 'read_in_flight' } });
+      // A failed read frees the device as well.
+      read = () => {
+        throw new SidecarRequestError('No.', { code: 'device_unreachable' });
+      };
+      await expect(h.endpointReads.read('5', 1)).rejects.toMatchObject({ reason: 'device_unreachable' });
+      read = () => ({ fabricId: '4242', nodeId: '5', endpointId: 1, observedAt: new Date().toISOString(), values: [] });
+      await expect(h.endpointReads.read('5', 1)).resolves.toMatchObject({ nodeId: '5', endpointId: 1 });
+      expect(sent()).toBe(0);
+    });
   });
 });

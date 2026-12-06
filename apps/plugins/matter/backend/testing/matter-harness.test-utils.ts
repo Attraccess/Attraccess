@@ -126,6 +126,10 @@ export class FakeMatter {
   state: ConnectionStatus['state'] = 'connected';
   fabricId: string | null = FABRIC_ID;
   storageAttached = true;
+  /** Plain HTTP to another machine: the plugin itself refuses to send or receive codes over it. */
+  insecureTransport = false;
+  /** Whether the sidecar offers the `commands` family. */
+  commandsAvailable = true;
   nodes: SidecarNode[] = [];
   readonly health = new Map<string, NodeHealth>();
   readonly attributes = new Map<string, Attribute[]>();
@@ -140,9 +144,9 @@ export class FakeMatter {
   status(): ConnectionStatus {
     return {
       state: this.state,
-      insecureTransport: false,
+      insecureTransport: this.insecureTransport,
       since: new Date().toISOString(),
-      capabilities: { capabilities: [{ family: 'commands', defined: true, available: true }] },
+      capabilities: { capabilities: [{ family: 'commands', defined: true, available: this.commandsAvailable }] },
     } as unknown as ConnectionStatus;
   }
   onEvent(handler: (event: StreamEvent) => void) {
@@ -326,8 +330,9 @@ export function createMatterHarness(
     },
   } as unknown as MatterStorageService;
   const bus = new MatterChangeBus();
-  const auditService = new DeviceAuditService(context, bus);
   const reads = new MatterDeviceReadService(connectionService);
+  const history = new MatterHistoryService(context);
+  const auditService = new DeviceAuditService(context, bus, reads, history);
   const registry = new MatterCommandRegistry();
   const observed = new MatterObservedValues();
   const state = new MatterEndpointStateService(connectionService, reads, registry, observed);
@@ -346,7 +351,6 @@ export function createMatterHarness(
     observed,
     bus,
   );
-  const history = new MatterHistoryService(context);
   const labels = new MatterLabelService(connectionService, reads, auditService, bus);
   const gate = new MatterOperationGate();
   const fabric = new MatterFabricService(connectionService, storage, gate, auditService, bus);
