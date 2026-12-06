@@ -30,6 +30,36 @@ export class RemoveInstalledPluginDto {
   @IsArray()
   @IsString({ each: true })
   approvedDependants?: string[];
+
+  @ApiPropertyOptional({
+    description: "Also delete every removed plugin's data permanently. Off: the data is kept for a reinstall.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  deleteData?: boolean;
+
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'The plugin names typed to confirm deleting protected data',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  confirmations?: string[];
+}
+
+/** Query of the DELETE removals: whether the plugin's data goes too, and the typed confirmation of protected data. */
+export class PluginRemovalQueryDto {
+  @ApiPropertyOptional({ description: "Also delete the plugin's data permanently. Off: it is kept for a reinstall." })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  deleteData?: boolean;
+
+  @ApiPropertyOptional({ description: 'The plugin name, typed to confirm deleting protected data' })
+  @IsOptional()
+  @IsString()
+  confirmation?: string;
 }
 
 export class InstallPluginDto extends DependencyConfirmationDto {

@@ -82,10 +82,12 @@ import { PluginAdministrationService } from './plugin-administration.service';
 import { PluginUpdateScheduler } from './plugin-update-scheduler.service';
 
 import { PluginUninstallService } from './plugin-uninstall.service';
+import { PluginDataService } from './plugin-data.service';
 
 import { LoadedPluginManifest } from './plugin.manifest';
 
 import { PluginService } from './plugin.service';
+import { pluginLegacyIds } from './plugin-identity-migration';
 
 import { PluginPersistenceModule } from '../database/adapters/plugins/plugin-persistence.module';
 import { createPluginPersistenceHost } from '../database/adapters/plugins/plugin-persistence-host';
@@ -171,6 +173,7 @@ export class PluginModule {
           PluginStartupFailureAuditService,
           PluginAdministrationService,
           PluginUninstallService,
+          PluginDataService,
           PluginClassificationService,
           PluginLiveUpdatesService,
           PluginSystemEventsBridge,
@@ -263,6 +266,7 @@ export class PluginModule {
         PluginStartupFailureAuditService,
         PluginAdministrationService,
         PluginUninstallService,
+        PluginDataService,
         PluginClassificationService,
         PluginLiveUpdatesService,
         PluginSystemEventsBridge,
@@ -507,9 +511,12 @@ export class PluginModule {
           .get(EncryptionService, {
             strict: false,
           });
+        // Values encrypted before the id followed the plugin name use the key of an older, folder-derived id.
+        let legacyIds: string[] | undefined;
         return {
           encrypt: (plaintext) => encryption.encryptForPlugin(manifest.id, plaintext),
-          decrypt: (ciphertext) => encryption.decryptForPlugin(manifest.id, ciphertext),
+          decrypt: (ciphertext) =>
+            encryption.decryptForPlugin(manifest.id, ciphertext, (legacyIds ??= pluginLegacyIds(manifest))),
         };
       },
       license: createPluginLicenseContext(() => getImplementationClass().hostRefs().get(LicenseService)),

@@ -13,9 +13,11 @@ import { assertNamespaceUnclaimed, claimStorageNames } from './plugin-storage/st
 describe('PluginUninstallService', () => {
   const fixture = registerPluginServiceFixture();
 
-  const bleEndpoints = { deleteAllForPlugin: jest.fn().mockResolvedValue(undefined) };
-  const readers = { deleteAllForPlugin: jest.fn().mockResolvedValue(undefined) };
-  const uninstaller = () => new PluginUninstallService(bleEndpoints as never, readers as never);
+  const bleEndpoints = {
+    deleteAllForPlugin: jest.fn().mockResolvedValue(undefined),
+    closePluginSessions: jest.fn().mockResolvedValue(undefined),
+  };
+  const uninstaller = () => new PluginUninstallService(bleEndpoints as never);
 
   function writeDeletablePlugin(withStorage = false) {
     fixture.writePlugin(fixture.root, 'delete-me', {
@@ -33,44 +35,29 @@ describe('PluginUninstallService', () => {
     await expect(uninstaller().deletePlugin('nope')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('deletes the BLE endpoints the plugin owns, and still uninstalls when that fails', async () => {
-    const plugin = writeDeletablePlugin();
-    await uninstaller().deletePlugin(plugin.id);
-    expect(bleEndpoints.deleteAllForPlugin).toHaveBeenCalledWith(plugin.id);
+  it('keeps the data of a removed plugin: its tables, readers and BLE endpoints stay', async () => {
+    const plugin = writeDeletablePlugin(true);
+    const drop = jest.spyOn(PluginMigrationService, 'dropStorage');
 
-    const second = writeDeletablePlugin();
-    bleEndpoints.deleteAllForPlugin.mockRejectedValueOnce(new Error('db locked'));
-    await uninstaller().deletePlugin(second.id);
+    await uninstaller().deletePlugin(plugin.id);
+
+    expect(drop).not.toHaveBeenCalled();
+    expect(bleEndpoints.deleteAllForPlugin).not.toHaveBeenCalled();
     expect(existsSync(join(fixture.root, 'delete-me'))).toBe(false);
   });
 
-  it('deletes the plugin readers, and still uninstalls when that fails', async () => {
+  it('refuses the reader and BLE calls of the removed plugin and ends its BLE sessions', async () => {
     const plugin = writeDeletablePlugin();
-    await uninstaller().deletePlugin(plugin.id);
-    expect(readers.deleteAllForPlugin).toHaveBeenCalledWith(plugin.id);
-
-    const second = writeDeletablePlugin();
-    readers.deleteAllForPlugin.mockRejectedValueOnce(new Error('db locked'));
-    await uninstaller().deletePlugin(second.id);
-    expect(existsSync(join(fixture.root, 'delete-me'))).toBe(false);
-  });
-
-  it('refuses the reader and BLE calls of the removed plugin before deleting its rows', async () => {
-    const plugin = writeDeletablePlugin();
-    let removedWhenReadersWent = false;
-    readers.deleteAllForPlugin.mockImplementationOnce(async () => {
-      removedWhenReadersWent = isPluginRemoved(plugin.id);
-    });
 
     await uninstaller().deletePlugin(plugin.id);
 
-    expect(removedWhenReadersWent).toBe(true);
     expect(isPluginRemoved(plugin.id)).toBe(true);
+    expect(bleEndpoints.closePluginSessions).toHaveBeenCalledWith(plugin.id, 'shutdown');
   });
 
   it('stops a removed npm plugin: refuses its reader and BLE calls and ends its open BLE sessions', async () => {
     const closePluginSessions = jest.fn().mockResolvedValue(undefined);
-    const service = new PluginUninstallService({ ...bleEndpoints, closePluginSessions } as never, readers as never);
+    const service = new PluginUninstallService({ ...bleEndpoints, closePluginSessions } as never);
 
     await service.stopRemovedPlugin('npm-plugin');
 
@@ -93,7 +80,6 @@ describe('PluginUninstallService', () => {
     const uninstallerWith = (health: unknown) =>
       new PluginUninstallService(
         bleEndpoints as never,
-        readers as never,
         {
           get: () => health,
         } as never,
@@ -139,38 +125,13 @@ describe('PluginUninstallService', () => {
     expect(fixture.restartSpy).not.toHaveBeenCalled();
   });
 
-  it('drops the plugin storage while its bundle is still on disk', async () => {
-    const plugin = writeDeletablePlugin(true);
-    const folder = join(fixture.root, 'delete-me');
-    const runDown = jest
-      .spyOn(PluginMigrationService, 'dropStorage')
-      .mockImplementation(async () => existsSync(folder));
-
-    await uninstaller().deletePlugin(plugin.id);
-
-    expect(runDown).toHaveBeenCalledWith(expect.objectContaining({ name: 'delete-me' }));
-    await expect(runDown.mock.results[0].value).resolves.toBe(true);
-    expect(existsSync(folder)).toBe(false);
-  });
-
   it('frees the storage names the plugin claimed', async () => {
     const plugin = writeDeletablePlugin(true);
-    jest.spyOn(PluginMigrationService, 'dropStorage').mockResolvedValue(true);
     claimStorageNames(compilePluginStorage('delete-me', { tables: {}, migrations: [] }, { reservedTables: new Set() }));
     expect(() => assertNamespaceUnclaimed('Delete.Me', 'delete_me')).toThrow(/plugin "delete-me"/);
 
     await uninstaller().deletePlugin(plugin.id);
 
     expect(() => assertNamespaceUnclaimed('Delete.Me', 'delete_me')).not.toThrow();
-  });
-
-  it('still removes the plugin when dropping its storage fails', async () => {
-    const plugin = writeDeletablePlugin(true);
-    const runDown = jest.spyOn(PluginMigrationService, 'dropStorage').mockRejectedValue(new Error('drop failed'));
-
-    await uninstaller().deletePlugin(plugin.id);
-
-    expect(runDown).toHaveBeenCalled();
-    expect(existsSync(join(fixture.root, 'delete-me'))).toBe(false);
   });
 });

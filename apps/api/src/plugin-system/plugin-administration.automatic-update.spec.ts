@@ -21,6 +21,7 @@ describe('PluginAdministrationService.applyAutomaticUpdate', () => {
       new PluginService(),
       {} as never,
       fixture.service,
+      {} as never,
       audit as never,
     );
     const versions = () => fixture.service.listInstalled().map(({ name, version }) => [name, version]);

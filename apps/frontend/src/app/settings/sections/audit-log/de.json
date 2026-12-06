@@ -225,6 +225,7 @@
     "plugin.update_policy_updated": "Plugin-Update-Regel geändert",
     "plugin.package_policy_updated": "Plugin-Paketregel geändert",
     "plugin.zip_uploaded": "Plugin-Archiv hochgeladen",
+    "plugin.data_deleted": "Plugin-Daten gelöscht",
     "plugin.zip_deleted": "Plugin-Archiv gelöscht",
     "plugin.retry_requested": "Erneuter Plugin-Versuch angefordert",
     "plugin.startup_failed": "Plugin-Start fehlgeschlagen",
@@ -391,6 +392,10 @@
     "pluginName": "Plugin-Name",
     "pluginVersion": "Plugin-Version",
     "pluginId": "Integrations-ID",
+    "tables": "Tabellen",
+    "readers": "Leser",
+    "bleEndpoints": "BLE-Endpunkte",
+    "protected": "Geschützte Daten",
     "configured": "Hinterlegt",
     "locale": "Sprache",
     "translationCount": "Anzahl der Übersetzungen",
@@ -486,6 +491,10 @@
     "failedChecks": "Fehlgeschlagene Prüfungen"
   },
   "fieldValues": {
+    "source": {
+      "uninstall": "Entfernen des Plugins",
+      "removed-plugin": "Daten entfernter Plugins"
+    },
     "licenseKeyKind": {
       "nonProfit": "Community / Non-Profit",
       "commercial": "Kommerziell"

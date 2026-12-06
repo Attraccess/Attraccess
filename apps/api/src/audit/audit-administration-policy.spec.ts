@@ -252,4 +252,27 @@ describe('administration audit policy', () => {
     for (const credential of [{ authenticationMethod: 'session' as const }, { apiTokenId: 9 }])
       expect(projectAdministrationAuditEvent({ ...system, action: 'plugin.replaced', ...credential })).toBeNull();
   });
+
+  it('keeps the counts and the source of a plugin data delete, and nothing else', () => {
+    const deleted = {
+      actorId: 42,
+      action: 'plugin.data_deleted',
+      subjectType: 'plugin-package',
+      subjectId: 7,
+      details: {
+        pluginId: 'WILE7_rolkeNfuvPHfPs0',
+        pluginName: 'matter',
+        tables: 7,
+        readers: 2,
+        bleEndpoints: 0,
+        protected: 1,
+        source: 'removed-plugin',
+      },
+    };
+    expect(projectAdministrationAuditEvent(deleted)).toMatchObject({ details: deleted.details });
+    expect(projectAdministrationAuditEvent({ ...deleted, details: { ...deleted.details, source: 'cron' } })).toBeNull();
+    expect(
+      projectAdministrationAuditEvent({ ...deleted, details: { ...deleted.details, tableNames: 'plugin_matter_x' } }),
+    ).toBeNull();
+  });
 });

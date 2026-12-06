@@ -74,6 +74,7 @@ describe('PluginController', () => {
         service as unknown as PluginService,
         service as unknown as PluginUninstallService,
         npmService as never,
+        {} as never,
         audit as never,
       ),
     );
