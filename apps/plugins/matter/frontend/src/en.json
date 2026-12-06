@@ -112,7 +112,8 @@
     "unsupported_capability": "This Matter sidecar release cannot do this yet. Update the sidecar.",
     "fabric_exists": "The sidecar already has a fabric.",
     "storage_unavailable": "Matter is paused: the sidecar has no storage attached.",
-    "label_not_writable": "This part of the device has no name that can be written."
+    "label_not_writable": "This part of the device has no name that can be written.",
+    "label_rejected": "The device refused this name. It may be too long or contain characters the device does not accept."
   },
   "tabs": {
     "label": "Matter sections",
@@ -382,7 +383,7 @@
       "reportedAs": "Bridged device: {{name}}"
     },
     "validation": {
-      "length": "At most {{max}} characters."
+      "length": "Too long: {{count}} of {{max}} bytes. Umlauts and other non-ASCII letters count as two bytes or more."
     },
     "stale": {
       "title": "Live updates are unavailable",
@@ -633,7 +634,7 @@
         "node_removed_from_fabric": "Removed from the fabric",
         "node_force_removed_from_fabric": "Removed from the fabric (forced)",
         "node_removal_failed": "{{mode}} failed: {{reason}}",
-        "node_label_changed": "Renamed from {{previous}} to {{name}}",
+        "node_label_changed": "Renamed from {{from}} to {{to}}",
         "node_shared": "Sharing window opened",
         "node_share_revoked": "Sharing window closed",
         "node_share_expired": "Sharing window expired"
@@ -670,7 +671,11 @@
         "lateDiffers": "a later report showed another value"
       },
       "loading": "Loading history",
-      "noName": "no name",
+      "nodeLabel": {
+        "named": "Named {{name}}",
+        "cleared": "Name cleared",
+        "part": "{{text}} (part {{endpointId}})"
+      },
       "removalMode": {
         "normal": "Removal",
         "force": "Forced removal"
@@ -802,9 +807,10 @@
       "device": "Device name",
       "part": "Part name",
       "save": "Save name",
-      "maxLength": "At most {{max}} characters.",
+      "byteCount": "{{count}} of {{max}} bytes used. Umlauts and other non-ASCII letters count as two bytes or more.",
       "error": {
         "label_not_writable": "This part of the device has no name that can be written.",
+        "label_rejected": "The device refused this name. It may be too long or contain characters the device does not accept.",
         "device_unreachable": "The device could not be reached, so the name was not changed.",
         "timeout": "The device did not answer in time. Check its name before trying again."
       }

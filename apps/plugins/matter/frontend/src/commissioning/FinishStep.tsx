@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { isNamingRelevant } from '../devices/endpointType';
 import { LabelField } from '../devices/LabelField';
-import { MAX_LABEL_LENGTH } from '../devices/labelLimits';
+import { labelTooLong } from '../devices/labelLimits';
 import { useEndpointLabel } from '../devices/useEndpointLabel';
 import { MatterTerm } from '../glossary/MatterTerm';
 import { TermExplanation } from '../glossary/TermExplanation';
@@ -13,8 +13,6 @@ import { useMatterErrorText } from '../useMatterErrorText';
 import { finishSession, type CommissioningSessionView } from './api';
 import { StepHeading } from './StepHeading';
 import { useFocusOnChange } from './useFocusOnChange';
-
-const tooLong = (value: string) => value.trim().length > MAX_LABEL_LENGTH;
 
 /**
  * Step 4: the device is in the fabric. Name it and its parts (written to the device as NodeLabel, where it can be
@@ -34,7 +32,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
   const parts = session.endpoints.filter(
     (endpoint) => endpoint.endpointId !== 0 && endpoint.labelWritable && isNamingRelevant(endpoint),
   );
-  const invalid = [name, ...Object.values(partNames)].some(tooLong);
+  const invalid = [name, ...Object.values(partNames)].some(labelTooLong);
   const done = saved || session.finished;
   const container = useFocusOnChange<HTMLDivElement>(done ? 'done' : 'naming');
 
@@ -42,11 +40,12 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
     setBusy(true);
     setError(null);
     try {
-      // Only what was changed and is not empty: an untouched name is not written again.
+      // Only what was changed and is not empty: an untouched name is not written again. A part is compared with its
+      // own NodeLabel, not with a Fixed or User Label it shows instead.
       const label = name.trim();
       const endpoints = parts.flatMap((part) => {
         const next = partNames[part.endpointId]?.trim();
-        return next && next !== part.label ? [{ endpointId: part.endpointId, label: next }] : [];
+        return next && next !== (part.nodeLabel ?? '') ? [{ endpointId: part.endpointId, label: next }] : [];
       });
       await finishSession(
         session.id,
@@ -137,7 +136,8 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
             <LabelField
               key={part.endpointId}
               label={numbered(part)}
-              value={partNames[part.endpointId] ?? part.label ?? ''}
+              value={partNames[part.endpointId] ?? part.nodeLabel ?? ''}
+              placeholder={part.nodeLabel ? undefined : (part.label ?? undefined)}
               onChange={(next) => setPartNames((previous) => ({ ...previous, [part.endpointId]: next }))}
               dataCy={`matter-finish-endpoint-${part.endpointId}`}
             />

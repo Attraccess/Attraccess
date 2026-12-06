@@ -13,6 +13,8 @@ export const ERROR_STATUS = {
   fabric_exists: 409,
   fabric_absent: 409,
   label_not_writable: 409,
+  /** The device answered the NodeLabel write with an error status: it refused this name. */
+  label_rejected: 409,
   /** Another plugin instance holds the storage channel. */
   storage_owned: 409,
   busy: 409,

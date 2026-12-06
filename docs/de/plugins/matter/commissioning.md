@@ -70,7 +70,8 @@ Der letzte Schritt, **Gerät benennen**, ist freiwillig; **Benennen überspringe
 
 - **Gerätename**: wie die Leute in Ihrem Space das Gerät nennen, zum Beispiel „Steckdose Lasercutter“. Attraccess
   schreibt ihn auf das Gerät (sein NodeLabel), sodass auch andere Controller des Geräts ihn sehen. Er hat höchstens
-  32 Zeichen.
+  32 Bytes: Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes, ein Name mit Umlauten hat also weniger
+  als 32 Buchstaben. Das Feld zeigt, wie viele Bytes der Name belegt.
 - **Teile benennen (optional)**: Ein Gerät kann mehrere Teile haben, die für sich arbeiten. Nur Teile, deren Namen das
   Gerät beschreiben lässt, typischerweise überbrückte Geräte, haben ein Namensfeld. Andere Teile zeigen ihre eigene
   Bezeichnung oder Typ und Nummer, etwa „Steckdose (Teil 1)“.

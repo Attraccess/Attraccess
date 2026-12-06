@@ -1,38 +1,39 @@
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
-import { MAX_LABEL_LENGTH } from './labelLimits';
+import { labelBytes, labelTooLong, MAX_LABEL_BYTES } from './labelLimits';
 
-/** One NodeLabel input, with the length limit the device has. Used by the name editors and the naming step. */
+/**
+ * One NodeLabel input, with the limit the device has. Matter counts that limit in UTF-8 bytes, so the field shows how
+ * many of them the name uses. `placeholder` shows a name the part has from elsewhere (a Fixed or User Label) while it
+ * has no NodeLabel of its own. Used by the name editors and the naming step.
+ */
 export function LabelField({
   label,
   value,
   onChange,
   help,
+  placeholder,
   dataCy,
 }: Readonly<{
   label: string;
   value: string;
   onChange: (value: string) => void;
   help?: string;
+  placeholder?: string;
   dataCy: string;
 }>) {
   const { t } = useMatterTranslations();
+  const count = { count: labelBytes(value.trim()), max: MAX_LABEL_BYTES };
   return (
-    <TextField
-      value={value}
-      onChange={onChange}
-      isInvalid={value.trim().length > MAX_LABEL_LENGTH}
-      className="mt:w-full"
-    >
+    <TextField value={value} onChange={onChange} isInvalid={labelTooLong(value)} className="mt:w-full">
       <Label>{label}</Label>
-      <Input autoComplete="off" data-cy={dataCy} />
-      {help && (
-        <Description>
-          {help} {t('devices.label.maxLength', { max: MAX_LABEL_LENGTH })}
-        </Description>
-      )}
-      {/* HeroUI hides the description while the field is invalid, so the error carries the limit. */}
-      <FieldError data-cy={`${dataCy}-error`}>{t('devices.validation.length', { max: MAX_LABEL_LENGTH })}</FieldError>
+      <Input autoComplete="off" placeholder={placeholder} data-cy={dataCy} />
+      <Description data-cy={`${dataCy}-bytes`}>
+        {help && `${help} `}
+        {t('devices.label.byteCount', count)}
+      </Description>
+      {/* HeroUI hides the description while the field is invalid, so the error carries the count and the limit. */}
+      <FieldError data-cy={`${dataCy}-error`}>{t('devices.validation.length', count)}</FieldError>
     </TextField>
   );
 }

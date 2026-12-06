@@ -112,7 +112,8 @@
     "unsupported_capability": "Diese Version des Matter-Sidecars kann das noch nicht. Aktualisiere den Sidecar.",
     "fabric_exists": "Der Sidecar hat schon eine Fabric.",
     "storage_unavailable": "Matter pausiert: Der Sidecar hat keinen Speicher.",
-    "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann."
+    "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann.",
+    "label_rejected": "Das Gerät hat diesen Namen abgelehnt. Vielleicht ist er zu lang oder enthält Zeichen, die das Gerät nicht annimmt."
   },
   "tabs": {
     "label": "Matter-Bereiche",
@@ -382,7 +383,7 @@
       "reportedAs": "Gerät hinter der Bridge: {{name}}"
     },
     "validation": {
-      "length": "Höchstens {{max}} Zeichen."
+      "length": "Zu lang: {{count}} von {{max}} Bytes. Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes."
     },
     "stale": {
       "title": "Live-Updates sind nicht verfügbar",
@@ -633,7 +634,7 @@
         "node_removed_from_fabric": "Aus der Fabric entfernt",
         "node_force_removed_from_fabric": "Aus der Fabric entfernt (erzwungen)",
         "node_removal_failed": "{{mode}} fehlgeschlagen: {{reason}}",
-        "node_label_changed": "Umbenannt von {{previous}} in {{name}}",
+        "node_label_changed": "Umbenannt von {{from}} in {{to}}",
         "node_shared": "Freigabefenster geöffnet",
         "node_share_revoked": "Freigabefenster geschlossen",
         "node_share_expired": "Freigabefenster abgelaufen"
@@ -670,7 +671,11 @@
         "lateDiffers": "spätere Meldung zeigte einen anderen Wert"
       },
       "loading": "Verlauf wird geladen",
-      "noName": "ohne Namen",
+      "nodeLabel": {
+        "named": "Benannt: {{name}}",
+        "cleared": "Name entfernt",
+        "part": "{{text}} (Teil {{endpointId}})"
+      },
       "removalMode": {
         "normal": "Entfernen",
         "force": "Erzwungenes Entfernen"
@@ -786,7 +791,7 @@
         "unknown_device": "Dieses Gerät gibt es nicht mehr."
       }
     },
-    "nodeId": "Knoten-ID",
+    "nodeId": "Node-ID",
     "liveError": {
       "sidecar_unavailable": "Der Matter-Sidecar ist nicht erreichbar, daher können keine Geräte angezeigt werden.",
       "storage_unavailable": "Matter pausiert, weil der Sidecar keinen Speicher hat. Daher können keine Geräte angezeigt werden.",
@@ -802,9 +807,10 @@
       "device": "Gerätename",
       "part": "Name des Teils",
       "save": "Namen speichern",
-      "maxLength": "Höchstens {{max}} Zeichen.",
+      "byteCount": "{{count}} von {{max}} Bytes belegt. Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes.",
       "error": {
         "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann.",
+        "label_rejected": "Das Gerät hat diesen Namen abgelehnt. Vielleicht ist er zu lang oder enthält Zeichen, die das Gerät nicht annimmt.",
         "device_unreachable": "Das Gerät war nicht erreichbar, daher wurde der Name nicht geändert.",
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfe seinen Namen, bevor du es erneut versuchst."
       }

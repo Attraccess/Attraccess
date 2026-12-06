@@ -3,15 +3,16 @@
 // page does not have (it would otherwise show a raw key).
 import {
   FEATURE_FAMILIES as CONTRACT_FAMILIES,
-  MAX_NODE_LABEL_LENGTH,
+  MAX_NODE_LABEL_BYTES,
   SERVICE_TOKEN_PATTERN,
+  utf8Length,
 } from '@attraccess/matter-contract';
 import { describe, expect, it } from 'vitest';
 import de from './de.json';
 import en from './en.json';
 import { LEGACY_PRIMARY_PROFILES, PRIMARY_PROFILES, PROFILE_CATALOGUE } from '../../shared/profiles';
 import { FEATURE_FAMILIES } from './capabilities';
-import { MAX_LABEL_LENGTH } from './devices/labelLimits';
+import { labelBytes, MAX_LABEL_BYTES } from './devices/labelLimits';
 import { SERVICE_TOKEN } from './settingsValidation';
 
 /** The text at a dotted key, or undefined. */
@@ -40,7 +41,12 @@ describe('frontend copies of backend and contract constants', () => {
     expect(SERVICE_TOKEN.flags).toBe(SERVICE_TOKEN_PATTERN.flags);
   });
 
-  it('limits names like the contract', () => expect(MAX_LABEL_LENGTH).toBe(MAX_NODE_LABEL_LENGTH));
+  it('limits names like the contract, in bytes', () => {
+    expect(MAX_LABEL_BYTES).toBe(MAX_NODE_LABEL_BYTES);
+    for (const sample of ['', 'Workshop light', 'Küchentür Werkstatt Erdgeschoß', '工作室', 'Lamp 💡']) {
+      expect(labelBytes(sample)).toBe(utf8Length(sample));
+    }
+  });
 });
 
 describe('texts of the profile catalogue', () => {

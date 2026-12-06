@@ -20,9 +20,25 @@ export function showsFailed({ outcome, details }: HistoryEntryView): boolean {
   return !details.lateReport && !UNCERTAIN_RESULTS.includes(details.outcome as CommandResultCode);
 }
 
+const nameOf = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
+
+/**
+ * A rename: the device got a name, lost it (an empty name clears it) or got another one. The previous name is only
+ * there when the device had one. A part other than the device itself is named with its number.
+ */
+function labelChangeText(t: TFunction, { details, endpointId }: HistoryEntryView): string {
+  const to = nameOf(details.nodeLabel);
+  const from = nameOf(details.previousNodeLabel);
+  let text = t('devices.history.nodeLabel.cleared');
+  if (to && from) text = t('devices.history.action.node_label_changed', { from, to });
+  else if (to) text = t('devices.history.nodeLabel.named', { name: to });
+  return endpointId ? t('devices.history.nodeLabel.part', { text, endpointId }) : text;
+}
+
 /** The sentence of one history entry: what happened, with the value that matters for its kind. */
 export function historyText(t: TFunction, exists: TExists, entry: HistoryEntryView): string {
   const short = entry.action.replace(/^matter\./, '');
+  if (short === 'node_label_changed') return labelChangeText(t, entry);
   const { details } = entry;
   const key = `devices.history.action.${short}`;
   const values: Record<string, unknown> = { ...details };
@@ -58,13 +74,6 @@ export function historyText(t: TFunction, exists: TExists, entry: HistoryEntryVi
   if (typeof details.mode === 'string') values.mode = t(`devices.history.removalMode.${details.mode}`);
   if (typeof details.reason === 'string' && short === 'node_removal_failed') {
     values.reason = labelled(t, exists, 'removalReason', details.reason);
-  }
-  if (short === 'node_label_changed') {
-    // An empty name clears the label; the previous one is only there when the device had one.
-    const name = details.nodeLabel ?? t('devices.history.noName');
-    const previous = details.previousNodeLabel ?? t('devices.history.noName');
-    values.name = name;
-    values.previous = previous;
   }
   return exists(key) ? t(key, values) : entry.action;
 }

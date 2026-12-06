@@ -1,6 +1,7 @@
 import type { OperationResponse } from '@attraccess/matter-contract';
 import { BasicInformationClient, BridgedDeviceBasicInformationClient } from '@matter/main/behaviors';
 import { NodeConnectionState } from '@matter/main/node';
+import { StatusResponseError } from '@matter/main/types';
 import { ApiError } from '../api-error';
 import type { FabricManager } from '../fabric/manager';
 import { NODE_LABEL_ATTRIBUTE } from '../inventory/describe';
@@ -12,8 +13,17 @@ const CACHE_WAIT_MS = 2_000;
 const CACHE_POLL_MS = 20;
 
 /**
+ * True when the device itself answered the write with an error status (CONSTRAINT_ERROR for a name it finds too long,
+ * for example). matter.js may wrap the status in a transaction error, so the whole cause chain is searched.
+ */
+export function isDeviceRefusal(error: unknown): boolean {
+  return StatusResponseError.of(error)?.received === true;
+}
+
+/**
  * Writes the NodeLabel of the node (endpoint 0) or of a bridged endpoint: the device's own name, which every
- * controller of the device sees. Never retried; a write that outlasts its time is reported as `timeout`.
+ * controller of the device sees. Never retried; a write that outlasts its time is reported as `timeout`, a name the
+ * device refuses as `label_rejected`, and any other failure as `device_unreachable`.
  */
 export async function writeNodeLabel(
   manager: FabricManager,
@@ -41,7 +51,16 @@ export async function writeNodeLabel(
     if (isStepTimeout(error)) {
       throw new ApiError('timeout', 'The device did not confirm the new name in time. Check it before trying again.');
     }
-    throw new ApiError('device_unreachable', 'The device did not accept the new name.');
+    if (isDeviceRefusal(error)) {
+      throw new ApiError(
+        'label_rejected',
+        'The device refused this name. It may be too long or contain characters the device does not accept.',
+      );
+    }
+    throw new ApiError(
+      'device_unreachable',
+      'The device could not be reached while the name was written. Check its name before trying again.',
+    );
   }
   const cached = () => (endpoint.state as Record<string, { nodeLabel?: string } | undefined>)[behavior.id]?.nodeLabel;
   for (const until = Date.now() + CACHE_WAIT_MS; cached() !== label && Date.now() < until && !signal.aborted;) {

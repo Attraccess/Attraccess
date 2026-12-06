@@ -15,11 +15,14 @@ export type SessionFailure = {
   existingNodeId?: string;
 };
 
-/** What the naming step shows of each part: its current name and whether it can be written. */
+/**
+ * What the naming step shows of each part: its current name and whether it can be written. `label` is the name it shows
+ * (NodeLabel, else a Fixed or User Label); `nodeLabel` is the bridged NodeLabel alone, the name the naming step writes.
+ */
 export type SessionEndpoint = Pick<
   EndpointView,
   'endpointId' | 'parentEndpointId' | 'deviceTypes' | 'profile' | 'label' | 'labelWritable'
->;
+> & { nodeLabel: string | null };
 
 export type Session = {
   id: string;

@@ -5,6 +5,7 @@ import { BridgedDeviceBasicInformationServer } from '@matter/main/behaviors';
 import { Endpoint } from '@matter/main';
 import { OnOffLightDevice } from '@matter/main/devices';
 import { AggregatorEndpoint } from '@matter/main/endpoints';
+import { Status, StatusResponseError } from '@matter/main/types';
 import { loadMatterPlatform, type MatterPlatform } from './matter-platform';
 import { expectOk } from './testing/expect-ok';
 import {
@@ -190,6 +191,8 @@ describe('inventory, removal and sharing (real matter.js controller and virtual 
     expect((await call(sidecar, 'PUT', `/v1/nodes/${nodeId}/label`, { endpointId: 9, label: 'x' })).status).toBe(404);
     expect((await call(sidecar, 'PUT', '/v1/nodes/9999/label', { label: 'x' })).status).toBe(404);
     expect((await call(sidecar, 'PUT', `/v1/nodes/${nodeId}/label`, { label: 'x'.repeat(33) })).status).toBe(400);
+    // Matter counts bytes: 17 umlauts are 34 bytes, too long although they are 17 characters.
+    expect((await call(sidecar, 'PUT', `/v1/nodes/${nodeId}/label`, { label: 'ü'.repeat(17) })).status).toBe(400);
     expect(device.node.state.basicInformation.nodeLabel).toBe('Workshop light');
   }, 120_000);
 
@@ -216,6 +219,43 @@ describe('inventory, removal and sharing (real matter.js controller and virtual 
     expect(written.status).toBe(200);
     expect(lamp.state.bridgedDeviceBasicInformation.nodeLabel).toBe('Bench lamp');
     expect(device.node.state.basicInformation.nodeLabel).toBe('Virtual light');
+  }, 120_000);
+
+  it('reports a name the device refuses as label_rejected, not as an unreachable device', async () => {
+    // A bridged device that answers some names with CONSTRAINT_ERROR, as real devices do for a name that is too long.
+    class PickyBridgedInformation extends BridgedDeviceBasicInformationServer {
+      override async initialize() {
+        await super.initialize();
+        this.maybeReactTo(this.events.nodeLabel$Changing, (label: string) => {
+          if (label.startsWith('Refused')) throw new StatusResponseError('Name refused', Status.ConstraintError);
+        });
+      }
+    }
+    const lamp = new Endpoint(OnOffLightDevice.with(PickyBridgedInformation), {
+      id: 'lamp',
+      bridgedDeviceBasicInformation: { reachable: true, nodeLabel: 'Lamp', uniqueId: 'lamp-1' },
+    });
+    const { sidecar, nodeId } = await setup(async (bridge) => {
+      const aggregator = new Endpoint(AggregatorEndpoint, { id: 'aggregator' });
+      await bridge.node.add(aggregator);
+      await aggregator.add(lamp);
+    });
+    await connected(sidecar, nodeId);
+    const endpointId = lamp.number;
+
+    const refused = await call(sidecar, 'PUT', `/v1/nodes/${nodeId}/label`, { endpointId, label: 'Refused name' });
+
+    expect([refused.status, refused.body.error.code, refused.body.error.retryable]).toEqual([
+      409,
+      'label_rejected',
+      false,
+    ]);
+    expect(lamp.state.bridgedDeviceBasicInformation.nodeLabel).toBe('Lamp');
+    // A name the device takes still goes through on the same connection.
+    expect((await call(sidecar, 'PUT', `/v1/nodes/${nodeId}/label`, { endpointId, label: 'Bench lamp' })).status).toBe(
+      200,
+    );
+    expect(lamp.state.bridgedDeviceBasicInformation.nodeLabel).toBe('Bench lamp');
   }, 120_000);
 
   it('never reports a label write to a vanished device as done', async () => {

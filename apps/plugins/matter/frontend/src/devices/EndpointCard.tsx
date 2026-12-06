@@ -28,6 +28,9 @@ export function EndpointCard({
   const { numbered, explanation } = useEndpointLabel();
   const typed = numbered(endpoint);
   const name = endpoint.label;
+  // The editor writes the part's NodeLabel (Bridged Device Basic Information). `label` falls back to a Fixed or User
+  // Label, which is the part's name but not what the editor writes: it shows only as the placeholder.
+  const nodeLabel = endpoint.bridged?.nodeLabel ?? null;
   const utility = explanation(endpoint);
   const editable = canEdit && endpoint.labelWritable && endpoint.endpointId !== 0;
   // The profile says what the part can do; shown only when it adds to the type label ("Socket" + "Switch").
@@ -64,7 +67,8 @@ export function EndpointCard({
         <LabelForm
           nodeId={nodeId}
           endpointId={endpoint.endpointId}
-          current={endpoint.label}
+          current={nodeLabel}
+          placeholder={nodeLabel ? undefined : (name ?? undefined)}
           title={t('devices.label.part')}
           help={t('help.field.partName')}
           idPrefix={`matter-endpoint-${endpoint.endpointId}`}

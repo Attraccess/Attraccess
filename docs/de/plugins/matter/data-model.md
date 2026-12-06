@@ -18,7 +18,7 @@ Diese Seite beschreibt, was Attraccess über Matter-Geräte weiß und woher es k
 | Endpoint              | Endpoint            | Ein einzeln ansprechbarer Teil eines Nodes, etwa eine Steckdose einer Steckdosenleiste. Bestimmt durch Node-ID und Endpoint-Nummer.                                                                           |
 | Überbrücktes Gerät    | Bridged device      | Ein Gerät hinter einer Matter-Bridge. Es erscheint als Endpoint der Bridge und hat eine eigene Unique ID.                                                                                                     |
 | Eindeutige ID         | Unique ID           | Eine Kennung, die das Gerät über sich selbst meldet (`uniqueId`).                                                                                                                                             |
-| NodeLabel             | NodeLabel           | Der Name, der auf dem Gerät selbst gespeichert ist, höchstens 32 Zeichen.                                                                                                                                     |
+| NodeLabel             | NodeLabel           | Der Name, der auf dem Gerät selbst gespeichert ist, höchstens 32 Bytes (Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes).                                                                    |
 | Cluster               | Cluster             | Eine Gruppe von Attributen und Befehlen, die ein Endpoint unterstützt, etwa On/Off.                                                                                                                           |
 | Fähigkeitsprofil      | Capability profile  | Was ein Endpoint kann (etwa `onOff` oder `temperature`), aus seinen Clustern abgeleitet. Siehe [Standard-Fähigkeitsprofile](plugins/matter/profiles.md).                                                      |
 | Angeforderter Zustand | Requested State     | Der Wert, den Attraccess vom Gerät verlangt hat. Eine Anforderung, keine Tatsache.                                                                                                                            |
@@ -47,7 +47,7 @@ Die Geräteliste, ein Gerät und sein Zustand werden **bei jeder Anfrage vom Sid
 
 Attraccess speichert keine eigenen Namen, Beschreibungen oder Standorte. Der Name eines Geräts **ist sein NodeLabel**, jeder Controller des Geräts sieht also denselben Namen.
 
-- Ein Name hat höchstens 32 Zeichen.
+- Ein Name hat höchstens 32 Bytes (UTF-8, so zählt Matter). Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes, „Küchentür Werkstatt Erdgeschoß“ (30 Buchstaben, 33 Bytes) ist also zu lang. Ein Gerät lehnt einen längeren Namen ab.
 - Er lässt sich ändern, wo das Gerät es erlaubt (`labelWritable`). Das Umbenennen braucht `matter.devices.manage` und schreibt auf das Gerät, das Gerät muss also erreichbar sein.
 - Ein Teil (Endpoint) zeigt seine eigene Bezeichnung (NodeLabel oder ein User- bzw. Fixed-Label des Geräts) oder, ohne eine, Typ und Nummer. Nur manche Teile, etwa überbrückte Geräte, lassen sich umbenennen.
 - Das Umbenennen wird als `matter.node_label_changed` im Audit-Log festgehalten.

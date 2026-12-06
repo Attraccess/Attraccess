@@ -78,8 +78,8 @@ Ein Gerät, das die Fabric verlassen hat, steht nicht in der Liste; sein Verlauf
 zeigt
 
 - die Identität, die das Gerät meldet: Hersteller, Produkt, Seriennummer, Hardware- und Softwareversion und
-  Attestierung, dazu seine Knoten-ID,
-- den **Namen** (das NodeLabel des Geräts, höchstens 32 Zeichen). Wo das Gerät es erlaubt, können Benutzer mit
+  Attestierung, dazu seine Node-ID,
+- den **Namen** (das NodeLabel des Geräts, höchstens 32 Bytes; Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes). Wo das Gerät es erlaubt, können Benutzer mit
   `matter.devices.manage` es umbenennen. Der neue Name wird auf das Gerät geschrieben,
 - die **Teile** des Geräts. Jedes Teil zeigt seine eigene Bezeichnung oder, ohne eine, Typ und Nummer (etwa „Steckdose
   (Teil 1)“). Es zeigt seine Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und

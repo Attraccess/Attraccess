@@ -2,6 +2,7 @@ import { Button, StandardModal, StatusAlert } from '@attraccess/plugins-frontend
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { useState } from 'react';
 import { createFabric, type FabricStatus } from '../fabric/api';
+import { UninstallWarning } from '../fabric/UninstallWarning';
 import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 import { useMatterErrorText } from '../useMatterErrorText';
@@ -52,9 +53,7 @@ export function FabricSetupDialog({ onClose, onSettled }: Props) {
           <p>{t('fabricSetup.dialog.explain')}</p>
           <p>{t('fabric.backupHint')}</p>
         </div>
-        <StatusAlert status="warning" title={t('fabric.uninstall.title')}>
-          {t('fabric.uninstall.text')}
-        </StatusAlert>
+        <UninstallWarning dataCy="matter-fabric-setup-uninstall-warning" />
         {error && (
           <StatusAlert status="danger" title={t('fabric.createError')} data-cy="matter-fabric-setup-error">
             {error}

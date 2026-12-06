@@ -128,6 +128,7 @@ Jeder Fehler nutzt einen Umschlag: `{ "error": { "code", "message", "correlation
 | `fabric_exists`                    | 409       | Es existiert bereits eine Fabric, daher wird `fabric.create` abgelehnt                                                               |
 | `fabric_absent`                    | 409       | Es gibt noch keine Fabric                                                                                                            |
 | `label_not_writable`               | 409       | Dieses Gerät oder Teil hat keinen Namen, der geschrieben werden kann                                                                 |
+| `label_rejected`                   | 409       | Das Gerät hat den Namen abgelehnt, etwa weil er ihm zu lang ist                                                                      |
 | `storage_owned`                    | 409       | Eine andere Plugin-Instanz hält den Speicherkanal                                                                                    |
 | `busy`                             | 409       | Ein anderer Vorgang an der Fabric läuft                                                                                              |
 | `already_commissioned`             | 409       | Das Gerät ist schon in der Fabric                                                                                                    |

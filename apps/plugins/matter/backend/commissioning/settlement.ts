@@ -125,7 +125,8 @@ export class CommissioningSettlement {
         // The same reading of an endpoint as the device pages, so the naming step and the device page agree.
         const view = endpointView(live.node, endpoint, live.health);
         const { endpointId, parentEndpointId, deviceTypes, profile, label, labelWritable } = view;
-        return { endpointId, parentEndpointId, deviceTypes, profile, label, labelWritable };
+        const nodeLabel = view.bridged?.nodeLabel ?? null;
+        return { endpointId, parentEndpointId, deviceTypes, profile, label, labelWritable, nodeLabel };
       });
     } catch {
       this.deps.context.logger.warn?.('A commissioned Matter device could not be read.');

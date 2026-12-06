@@ -5,16 +5,18 @@ import { useMatterTranslations } from '../i18n';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { writeLabel } from './api';
 import { LabelField } from './LabelField';
-import { MAX_LABEL_LENGTH } from './labelLimits';
+import { labelTooLong } from './labelLimits';
 
 /**
  * Renames a device (endpoint 0) or a part on the device itself (NodeLabel), where it can be written. An empty name
- * clears it. Render it only with `matter.devices.manage`.
+ * clears it. `current` is the NodeLabel itself; `placeholder` is a name the part shows from elsewhere (a Fixed or User
+ * Label), which is not written back. Render it only with `matter.devices.manage`.
  */
 export function LabelForm({
   nodeId,
   endpointId,
   current,
+  placeholder,
   title,
   help,
   idPrefix,
@@ -23,6 +25,7 @@ export function LabelForm({
   nodeId: string;
   endpointId: number;
   current: string | null;
+  placeholder?: string;
   title: string;
   help: string;
   idPrefix: string;
@@ -42,7 +45,7 @@ export function LabelForm({
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const next = draft.trim();
-  const canSave = next !== stored && next.length <= MAX_LABEL_LENGTH && !busy;
+  const canSave = next !== stored && !labelTooLong(next) && !busy;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -63,7 +66,14 @@ export function LabelForm({
 
   return (
     <Form onSubmit={submit} className="mt:flex mt:flex-col mt:gap-3" data-cy={`${idPrefix}-label-form`}>
-      <LabelField label={title} value={draft} onChange={setDraft} help={help} dataCy={`${idPrefix}-label`} />
+      <LabelField
+        label={title}
+        value={draft}
+        onChange={setDraft}
+        help={help}
+        placeholder={placeholder}
+        dataCy={`${idPrefix}-label`}
+      />
       {failure !== null && (
         <p className="mt:text-sm mt:text-danger" role="alert" data-cy={`${idPrefix}-label-error-message`}>
           {errorText(failure, (code) => `devices.label.error.${code}`)}

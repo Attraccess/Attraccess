@@ -75,7 +75,7 @@ list; its history stays in the audit log.
 
 - the identity the device reports: vendor, product, serial number, hardware and software version and attestation, and
   its node ID,
-- the **name** (the device's NodeLabel, at most 32 characters). Where the device allows it, users with
+- the **name** (the device's NodeLabel, at most 32 bytes; umlauts and other non-ASCII letters count as two or more). Where the device allows it, users with
   `matter.devices.manage` can rename it. The new name is written to the device,
 - the **parts** of the device. Each part shows its own label or, without one, its type and number (such as "Socket
   (part 1)"). It shows its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and

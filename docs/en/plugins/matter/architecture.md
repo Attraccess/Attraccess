@@ -128,6 +128,7 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 | `fabric_exists`                    | 409       | A fabric already exists, so `fabric.create` is refused                                                         |
 | `fabric_absent`                    | 409       | There is no fabric yet                                                                                         |
 | `label_not_writable`               | 409       | This device or part has no name that can be written                                                            |
+| `label_rejected`                   | 409       | The device refused the name, for example because it is too long for it                                         |
 | `storage_owned`                    | 409       | Another plugin instance holds the storage channel                                                              |
 | `busy`                             | 409       | Another fabric operation is running                                                                            |
 | `already_commissioned`             | 409       | The device is already in the fabric                                                                            |

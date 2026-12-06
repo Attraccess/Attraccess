@@ -211,7 +211,7 @@ describe('the device page', () => {
     expect(screen.queryByTestId('matter-endpoint-3-label-form')).not.toBeInTheDocument();
   });
 
-  it('writes the NodeLabel of the device, validating the 32 character limit, and reloads', async () => {
+  it('writes the NodeLabel of the device, validating the 32 byte limit, and reloads', async () => {
     const user = userEvent.setup();
     renderMatter('/matter/devices/1');
     const form = await screen.findByTestId('matter-node-label-form');
@@ -221,7 +221,12 @@ describe('the device page', () => {
     expect(save).toBeDisabled();
     await user.clear(name);
     await user.type(name, 'x'.repeat(33));
-    expect(within(form).getByTestId('matter-node-label-error')).toHaveTextContent('At most 32 characters.');
+    expect(within(form).getByTestId('matter-node-label-error')).toHaveTextContent('Too long: 33 of 32 bytes.');
+    expect(save).toBeDisabled();
+    // 17 umlauts are 17 characters but 34 bytes: a device refuses them.
+    await user.clear(name);
+    await user.type(name, 'ü'.repeat(17));
+    expect(within(form).getByTestId('matter-node-label-error')).toHaveTextContent('Too long: 34 of 32 bytes.');
     expect(save).toBeDisabled();
     await user.clear(name);
     await user.type(name, '  Basement hub ');
@@ -241,6 +246,27 @@ describe('the device page', () => {
     expect(container).toBeTruthy();
   });
 
+  it('edits the NodeLabel of a bridged part, showing a Fixed Label only as the placeholder', async () => {
+    devices.getNode.mockResolvedValue({
+      ...full,
+      endpoints: full.endpoints.map((item) =>
+        item.endpointId === 3
+          ? { ...item, label: 'Relay 1', bridged: item.bridged && { ...item.bridged, nodeLabel: null } }
+          : item,
+      ),
+    });
+    const user = userEvent.setup();
+    renderMatter('/matter/devices/1');
+    const form = await screen.findByTestId('matter-endpoint-3-label-form');
+    const field = within(form).getByLabelText('Part name');
+    expect(field).toHaveValue('');
+    expect(field).toHaveAttribute('placeholder', 'Relay 1');
+    expect(within(form).getByTestId('matter-endpoint-3-label-save')).toBeDisabled();
+    await user.type(field, 'Hall lamp');
+    await user.click(within(form).getByTestId('matter-endpoint-3-label-save'));
+    await waitFor(() => expect(devices.writeLabel).toHaveBeenCalledWith('1', 3, 'Hall lamp'));
+  });
+
   it('writes the label of a bridged part, and an empty name clears it', async () => {
     const user = userEvent.setup();
     renderMatter('/matter/devices/1');
@@ -252,6 +278,7 @@ describe('the device page', () => {
 
   it.each([
     ['label_not_writable', 'has no name that can be written'],
+    ['label_rejected', 'The device refused this name'],
     ['device_unreachable', 'the name was not changed'],
     ['timeout', 'Check its name before trying again'],
   ])('explains a refused rename (%s) and keeps the text', async (code, text) => {

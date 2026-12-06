@@ -20,6 +20,12 @@ function labelFailure(error: SidecarClientError) {
   if (error.code === 'not_found') {
     return new NotFoundException({ code: 'not_found', message: 'There is no such device or part in the fabric.' });
   }
+  if (error.code === 'label_rejected') {
+    return conflict(
+      'label_rejected',
+      'The device refused this name. It may be too long or contain characters the device does not accept.',
+    );
+  }
   if (error.code === 'device_unreachable') return conflict('device_unreachable', 'The device could not be reached.');
   if (error.code === 'timeout') {
     return conflict('timeout', 'The device did not answer in time. Check its name before trying again.');

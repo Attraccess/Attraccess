@@ -82,6 +82,7 @@ describe('errors', () => {
       device_unreachable: 409,
       attestation_override_disabled: 403,
       label_not_writable: 409,
+      label_rejected: 409,
       storage_owned: 409,
       storage_unavailable: 503,
     });
@@ -93,6 +94,7 @@ describe('errors', () => {
     expect(buildError('sidecar_unavailable', 'x', id).error.retryable).toBe(true);
     expect(buildError('storage_unavailable', 'x', id).error.retryable).toBe(true);
     expect(buildError('storage_owned', 'x', id).error.retryable).toBe(false);
+    expect(buildError('label_rejected', 'x', id).error.retryable).toBe(false);
     expect(buildError('validation_failed', 'x', id, { details: { path: 'a' } }).error.details).toEqual({ path: 'a' });
   });
 });
@@ -205,6 +207,13 @@ describe('families', () => {
     expect(families.nodeLabelRequestSchema.parse({ label: '' })).toEqual({ endpointId: 0, label: '' });
     expect(families.nodeLabelRequestSchema.safeParse({ label: 'x'.repeat(32) }).success).toBe(true);
     expect(families.nodeLabelRequestSchema.safeParse({ label: 'x'.repeat(33) }).success).toBe(false);
+    // Matter counts bytes: 30 characters with two umlauts and an eszett are 33 bytes, too long for a device.
+    expect(families.utf8Length('Küchentür Werkstatt Erdgeschoß')).toBe(33);
+    expect(families.nodeLabelRequestSchema.safeParse({ label: 'Küchentür Werkstatt Erdgeschoß' }).success).toBe(false);
+    expect(families.nodeLabelRequestSchema.safeParse({ label: 'ü'.repeat(16) }).success).toBe(true);
+    expect(
+      families.nodeLabelResultSchema.safeParse({ nodeId: '1', endpointId: 0, label: 'ü'.repeat(17) }).success,
+    ).toBe(false);
     expect(findOperation('PUT', '/v1/nodes/5/label')).toMatchObject({
       match: { operation: { id: 'nodes.label.write', physical: true } },
     });

@@ -128,15 +128,18 @@ describe('live device reads', () => {
       expect(signals).toContainEqual({ kind: 'history', nodeId: '5' });
     });
 
-    it('records nothing when the device refuses the write', async () => {
-      h.fake.handlers['nodes.label.write'] = () => {
-        throw new SidecarRequestError('No.', { code: 'label_not_writable' });
-      };
-      await expect(h.labels.write('5', { endpointId: 1, label: 'x' }, ADMIN).catch(status)).resolves.toEqual([
-        409,
-        'label_not_writable',
-      ]);
-      expect(h.actions()).toEqual([]);
-    });
+    it.each(['label_not_writable', 'label_rejected', 'device_unreachable'] as const)(
+      'records nothing when the write fails with %s, and keeps the code',
+      async (code) => {
+        h.fake.handlers['nodes.label.write'] = () => {
+          throw new SidecarRequestError('No.', { code });
+        };
+        await expect(h.labels.write('5', { endpointId: 1, label: 'x' }, ADMIN).catch(status)).resolves.toEqual([
+          409,
+          code,
+        ]);
+        expect(h.actions()).toEqual([]);
+      },
+    );
   });
 });

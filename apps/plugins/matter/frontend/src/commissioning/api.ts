@@ -23,11 +23,14 @@ export interface SessionFailure {
   existingNodeId?: string;
 }
 
-/** A part (endpoint) of the new device, with its own name and whether it can be written. */
+/**
+ * A part (endpoint) of the new device, with its name and whether it can be written. `label` is the name it shows (its
+ * NodeLabel, else a Fixed or User Label); `nodeLabel` is the NodeLabel alone, the name the naming step writes.
+ */
 export type SessionEndpoint = Pick<
   EndpointView,
   'endpointId' | 'parentEndpointId' | 'deviceTypes' | 'profile' | 'label' | 'labelWritable'
->;
+> & { nodeLabel: string | null };
 
 export interface CommissioningSessionView {
   id: string;

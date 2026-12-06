@@ -18,6 +18,31 @@ describe('historyText for commands', () => {
   });
 });
 
+describe('historyText for renames', () => {
+  const texts: Record<string, string> = {
+    'devices.history.action.node_label_changed': 'Renamed from {{from}} to {{to}}',
+    'devices.history.nodeLabel.named': 'Named {{name}}',
+    'devices.history.nodeLabel.cleared': 'Name cleared',
+    'devices.history.nodeLabel.part': '{{text}} (part {{endpointId}})',
+  };
+  const t = ((key: string, values: Record<string, unknown> = {}) =>
+    (texts[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(values[name]))) as never;
+  const exists = (() => true) as never;
+  const rename = (details: HistoryEntryView['details'], endpointId: number | null = 0) =>
+    ({ action: 'matter.node_label_changed', endpointId, details }) as unknown as HistoryEntryView;
+
+  it.each([
+    [{ nodeLabel: 'Kitchen' }, 0, 'Named Kitchen'],
+    [{ nodeLabel: 'Kitchen', previousNodeLabel: 'Hall' }, 0, 'Renamed from Hall to Kitchen'],
+    [{ nodeLabel: null, previousNodeLabel: 'Hall' }, 0, 'Name cleared'],
+    [{ nodeLabel: '' }, null, 'Name cleared'],
+    [{ nodeLabel: 'Lamp', previousNodeLabel: 'Relay' }, 3, 'Renamed from Relay to Lamp (part 3)'],
+    [{ nodeLabel: 'Lamp' }, 3, 'Named Lamp (part 3)'],
+  ])('words %j on endpoint %s', (details, endpointId, text) => {
+    expect(historyText(t, exists, rename(details, endpointId))).toBe(text);
+  });
+});
+
 describe('showsFailed', () => {
   const failed = (details: HistoryEntryView['details']) => showsFailed({ ...entry(details), outcome: 'failed' });
 

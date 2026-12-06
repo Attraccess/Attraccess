@@ -18,7 +18,7 @@ This page describes what Attraccess knows about Matter devices and where it come
 | Endpoint            | Endpoint              | An independently addressable part of a node, such as one socket of a power strip. Identified by node ID and endpoint number.                                                              |
 | Bridged device      | Überbrücktes Gerät    | A device behind a Matter bridge. It appears as an endpoint of the bridge and has its own Unique ID.                                                                                       |
 | Unique ID           | Eindeutige ID         | An identifier the device reports about itself (`uniqueId`).                                                                                                                               |
-| NodeLabel           | NodeLabel             | The name stored on the device itself, at most 32 characters.                                                                                                                              |
+| NodeLabel           | NodeLabel             | The name stored on the device itself, at most 32 bytes (umlauts and other non-ASCII letters count as two or more).                                                                        |
 | Cluster             | Cluster               | A group of attributes and commands an endpoint supports, such as On/Off.                                                                                                                  |
 | Capability profile  | Fähigkeitsprofil      | What an endpoint can do (such as `onOff` or `temperature`), derived from its clusters. See [Standard Capability Profiles](plugins/matter/profiles.md).                                    |
 | Requested State     | Angeforderter Zustand | The value Attraccess asked a device to take. It is a request, not a fact.                                                                                                                 |
@@ -47,7 +47,7 @@ The device list, a device and its state are **read from the sidecar on every req
 
 Attraccess stores no names, descriptions or locations of its own. The name of a device **is its NodeLabel**, so every controller of the device sees the same name.
 
-- A name has at most 32 characters.
+- A name has at most 32 bytes (UTF-8, as Matter counts it). Umlauts and other non-ASCII letters count as two or more, so "Küchentür Werkstatt Erdgeschoß" (30 letters, 33 bytes) is too long. A device refuses a longer name.
 - It can be changed where the device allows it (`labelWritable`). Renaming needs `matter.devices.manage` and writes to the device, so the device must be reachable.
 - A part (endpoint) shows its own label (NodeLabel, or a User or Fixed Label of the device) or, without one, its type and number. Only some parts, such as bridged devices, can be renamed.
 - Renaming is recorded in the audit log as `matter.node_label_changed`.

@@ -104,6 +104,10 @@ describe('a fresh installation, for an administrator', () => {
     expect(dialog).toHaveTextContent(/Every device you add joins the fabric/);
     expect(dialog).toHaveTextContent(/Back up the Attraccess database/);
     expect(dialog).toHaveTextContent(/factory reset/);
+    // The same warning as on the Infrastructure tab, with what keeps the fabric.
+    expect(within(dialog).getByTestId('matter-fabric-setup-uninstall-warning')).toHaveTextContent(
+      'Disabling or upgrading the plugin keeps the fabric.',
+    );
     // The glossary line already defines the fabric; the dialog text must not define it a second time.
     expect(dialog.textContent?.match(/The fabric is the/g)).toHaveLength(1);
     expect(within(dialog).queryByRole('button', { name: /restore/i })).not.toBeInTheDocument();
@@ -208,6 +212,18 @@ describe('a sidecar that is not connected or not reachable', () => {
     await waitFor(() => expect(readiness.getCommissioningReadiness).toHaveBeenCalled());
     await screen.findByTestId('matter-tab-devices');
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['insecure_transport', 'Matter needs TLS or a sidecar on this machine'],
+    ['owned_elsewhere', 'Another Attraccess instance holds the storage'],
+    ['failed', 'Matter could not start from the storage'],
+  ])('unreachable with the storage %s: says the storage state, not "try again"', async (storage, text) => {
+    readiness.getCommissioningReadiness.mockResolvedValue({ state: 'unreachable', storage });
+    renderMatter('/matter/commissioning');
+    const notice = await screen.findByTestId('matter-commissioning-not-ready');
+    expect(notice).toHaveTextContent(text);
+    expect(notice).not.toHaveTextContent('cannot be checked right now');
   });
 
   it('shows the not-ready notice when the first readiness check fails', async () => {

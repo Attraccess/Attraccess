@@ -63,6 +63,7 @@ describe('naming and finishing', () => {
   const part = (endpointId: number, deviceTypeIds: number[], extra: Partial<Part> = {}): Part => ({
     endpointId,
     label: null,
+    nodeLabel: null,
     labelWritable: true,
     deviceTypes: deviceTypeIds.map((deviceTypeId) => ({ deviceTypeId, revision: 1 })),
     profile: 'onOff',
@@ -211,7 +212,7 @@ describe('naming and finishing', () => {
         nodeId: '9',
         nodeLabel: 'Old',
         labelWritable: true,
-        endpoints: [part(1, [SOCKET], { label: 'Left' })],
+        endpoints: [part(1, [SOCKET], { label: 'Left', nodeLabel: 'Left' })],
       }),
     );
     commissioning.finishSession.mockResolvedValue(done);
@@ -228,10 +229,44 @@ describe('naming and finishing', () => {
     const user = userEvent.setup();
     renderMatter('/matter/commissioning');
     await user.type(await screen.findByTestId('matter-finish-endpoint-1'), 'x'.repeat(33));
-    expect(await screen.findByTestId('matter-finish-endpoint-1-error')).toHaveTextContent('At most 32 characters.');
+    expect(await screen.findByTestId('matter-finish-endpoint-1-error')).toHaveTextContent('Too long: 33 of 32 bytes.');
     expect(screen.queryByTestId('matter-finish-name-error')).not.toBeInTheDocument();
     expect(screen.getByTestId('matter-finish-save')).toBeDisabled();
     expect(screen.getByText('Socket (part 1)')).toBeInTheDocument();
+  });
+
+  it('counts a name in bytes, as the device does: umlauts take two', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    // 30 characters, 33 bytes: a device refuses it.
+    await user.type(await screen.findByTestId('matter-finish-name'), 'Küchentür Werkstatt Erdgeschoß');
+    expect(screen.getByTestId('matter-finish-name-error')).toHaveTextContent('Too long: 33 of 32 bytes.');
+    expect(screen.getByTestId('matter-finish-save')).toBeDisabled();
+    await user.clear(screen.getByTestId('matter-finish-name'));
+    await user.type(screen.getByTestId('matter-finish-name'), 'Küche');
+    expect(screen.getByTestId('matter-finish-name-bytes')).toHaveTextContent('6 of 32 bytes used.');
+    expect(screen.getByTestId('matter-finish-save')).toBeEnabled();
+  });
+
+  it('shows a Fixed Label only as the placeholder of a part without a NodeLabel, and does not write it', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(
+      session({
+        state: 'succeeded',
+        step: 'completed',
+        nodeId: '9',
+        labelWritable: true,
+        endpoints: [part(1, [SOCKET], { label: 'Relay 1', nodeLabel: null })],
+      }),
+    );
+    commissioning.finishSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    const field = await screen.findByTestId('matter-finish-endpoint-1');
+    expect(field).toHaveValue('');
+    expect(field).toHaveAttribute('placeholder', 'Relay 1');
+    await user.click(screen.getByTestId('matter-finish-save'));
+    await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
   });
 
   it('shows a refused naming translated', async () => {
