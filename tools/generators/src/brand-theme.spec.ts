@@ -89,6 +89,8 @@ describe('Attraccess brand theme', () => {
         'apps/*.tsx',
         'apps/*.css',
         ':!libs/ui/src/tokens.css',
+        // The hidden Windows 98 design draws sunken bevels instead of field borders.
+        ':!libs/ui/src/win98/tokens.css',
       ],
       { cwd: root, encoding: 'utf8' },
     );
@@ -144,6 +146,27 @@ describe('Attraccess brand theme', () => {
       expect([...classes].sort()).toEqual([expected, 'unrelated-class'].sort());
       expect(root.dataset.theme).toBe(expected);
       expect(root.style.colorScheme).toBe(expected);
+      expect(root.dataset.skin).toBeUndefined();
     });
+  });
+
+  it('paints the hidden Windows 98 design in the light theme before React loads', () => {
+    const script = read('apps/frontend/index.html').match(/<script id="theme-init">([\s\S]*?)<\/script>/)?.[1];
+    const classes = new Set<string>();
+    const root = {
+      classList: {
+        remove: (...names: string[]) => names.forEach((name) => classes.delete(name)),
+        add: (name: string) => classes.add(name),
+      },
+      dataset: {} as Record<string, string>,
+      style: {} as Record<string, string>,
+    };
+    runInNewContext(script ?? '', {
+      localStorage: { getItem: () => 'win98' },
+      window: { matchMedia: () => ({ matches: true }) },
+      document: { documentElement: root },
+    });
+    expect([...classes]).toEqual(['light']);
+    expect(root.dataset).toEqual({ skin: 'win98', theme: 'light' });
   });
 });

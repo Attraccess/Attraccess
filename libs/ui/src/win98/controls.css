@@ -1,0 +1,306 @@
+/* Windows 98 skin: push buttons, text fields, check boxes, radio buttons and switches. See index.css. */
+
+@layer components {
+  :root[data-skin='win98'] {
+    /* Nothing is rounded and nothing bounces. */
+    .button,
+    .toggle-button,
+    .list-box-item,
+    .menu-item,
+    .tabs__tab,
+    .pagination__link {
+      border-radius: 0;
+      transform: none !important;
+      transition: none;
+    }
+
+    /* ---- Push buttons ---------------------------------------------------------------------------------------- */
+    .button,
+    .toggle-button,
+    .pagination__link,
+    .close-button {
+      border: 0;
+      background-color: var(--w98-face);
+      background-image: none;
+      box-shadow: var(--w98-raised);
+      color: #000000;
+      font-weight: 400;
+
+      &:hover,
+      &[data-hovered='true'] {
+        background-color: var(--w98-face);
+      }
+
+      &:active,
+      &[data-pressed='true'] {
+        background-color: var(--w98-face);
+        box-shadow: var(--w98-pressed);
+        text-indent: 2px;
+        padding-top: 2px;
+      }
+
+      &[data-focus-visible='true'] {
+        outline: 1px dotted #000000;
+        outline-offset: -4px;
+      }
+
+      &:disabled,
+      &[aria-disabled='true'] {
+        opacity: 1;
+        color: var(--w98-shadow);
+        text-shadow: 1px 1px var(--w98-highlight);
+      }
+    }
+
+    /* The default button of a dialog has an extra black frame. */
+    .button--primary {
+      box-shadow:
+        inset 0 0 0 1px var(--w98-dark),
+        inset -2px -2px var(--w98-dark),
+        inset 2px 2px var(--w98-highlight),
+        inset -3px -3px var(--w98-shadow),
+        inset 3px 3px var(--w98-light);
+    }
+
+    .button--danger {
+      color: #800000;
+      font-weight: 700;
+    }
+
+    .button--ghost,
+    .toggle-button--ghost {
+      box-shadow: none;
+      background-color: transparent;
+
+      &:hover,
+      &[data-hovered='true'] {
+        background-color: transparent;
+        box-shadow:
+          inset -1px -1px var(--w98-shadow),
+          inset 1px 1px var(--w98-highlight);
+      }
+
+      &:active,
+      &[data-pressed='true'] {
+        box-shadow:
+          inset -1px -1px var(--w98-highlight),
+          inset 1px 1px var(--w98-shadow);
+      }
+    }
+
+    .toggle-button[data-selected='true'],
+    .pagination__link[data-active='true'] {
+      background-color: var(--w98-light);
+      box-shadow: var(--w98-pressed);
+    }
+
+    .button-group > .button {
+      border-radius: 0;
+    }
+
+    /* The small square close box at the end of a title bar. */
+    .close-button {
+      position: relative;
+      width: 16px;
+      height: 14px;
+      min-width: 16px;
+      padding: 0;
+      color: #000000;
+
+      /* The box looks small but is still a 24px touch target. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -5px -4px;
+      }
+
+      & svg {
+        width: 10px;
+        height: 10px;
+        stroke-width: 3.5;
+      }
+    }
+
+    /* ---- Text fields ----------------------------------------------------------------------------------------- */
+    .input,
+    .textarea,
+    .input-group,
+    .search-field__group,
+    .select__trigger,
+    .autocomplete__trigger,
+    .combo-box__input-group,
+    .date-input-group,
+    .input-otp__slot {
+      border: 0;
+      border-radius: 0;
+      background-color: #ffffff;
+      box-shadow: var(--w98-sunken);
+      padding-inline: 6px;
+
+      &:hover,
+      &[data-hovered='true'] {
+        background-color: #ffffff;
+        box-shadow: var(--w98-sunken);
+      }
+
+      &[data-focus-visible='true'],
+      &[data-focus-within='true'],
+      &:focus-within {
+        box-shadow: var(--w98-sunken);
+        outline: none;
+      }
+
+      &[data-invalid='true'],
+      &[aria-invalid='true'],
+      .select[data-invalid='true'] &,
+      .autocomplete[data-invalid='true'] & {
+        box-shadow:
+          var(--w98-sunken),
+          0 0 0 1px var(--danger);
+      }
+
+      &[data-disabled='true'],
+      &:disabled {
+        background-color: var(--w98-face);
+        color: var(--w98-shadow);
+      }
+    }
+
+    /* Drop-down triggers are buttons with no caret, so keyboard focus shows as the dotted focus rectangle. */
+    .select__trigger[data-focus-visible='true'],
+    .autocomplete__trigger[data-focus-visible='true'] {
+      outline: 1px dotted #000000;
+      outline-offset: -4px;
+    }
+
+    .input-group .input,
+    .input-group__input,
+    .search-field__input {
+      box-shadow: none;
+      background: transparent;
+      padding-inline: 2px;
+    }
+
+    /* The drop-down arrow of a combo box is a small raised button. */
+    .select__indicator,
+    .autocomplete__indicator {
+      width: 16px;
+      height: calc(100% - 4px);
+      min-height: 16px;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-raised);
+      color: #000000;
+    }
+
+    /* ---- Check boxes, radio buttons and switches --------------------------------------------------------------- */
+    .checkbox__control,
+    .radio__control {
+      width: 13px;
+      height: 13px;
+      border: 0;
+      background: #ffffff;
+      box-shadow: var(--w98-sunken);
+      color: #000000;
+
+      &::before {
+        display: none;
+      }
+    }
+
+    .checkbox__control {
+      border-radius: 0;
+    }
+
+    .checkbox[data-selected='true'] .checkbox__control,
+    .checkbox[aria-checked='true'] .checkbox__control,
+    .checkbox[data-indeterminate='true'] .checkbox__control,
+    .radio[data-selected] .radio__control,
+    .radio:has(input:checked) .radio__control {
+      border: 0;
+      background: #ffffff;
+      box-shadow: var(--w98-sunken);
+      color: #000000;
+    }
+
+    .checkbox[data-disabled='true'] .checkbox__control,
+    .radio[data-disabled='true'] .radio__control {
+      background: var(--w98-face);
+    }
+
+    .checkbox:focus-visible .checkbox__control,
+    .checkbox:has([data-slot='checkbox-content'][data-focus-visible='true']) .checkbox__control,
+    .radio:has([data-slot='radio-content']:focus-visible) .radio__control,
+    .radio:has([data-focus-visible='true']) .radio__control {
+      outline: 1px dotted #000000;
+      outline-offset: 2px;
+    }
+
+    .checkbox [data-slot='checkbox-default-indicator--checkmark'] {
+      color: #000000;
+      stroke-width: 4px;
+    }
+
+    .checkbox__indicator,
+    .radio__indicator {
+      color: #000000;
+    }
+
+    .radio__control {
+      border-radius: 50%;
+    }
+
+    .radio__indicator:empty::before {
+      background: transparent;
+    }
+
+    .radio[data-selected] .radio__indicator:empty::before,
+    .radio:has(input:checked) .radio__indicator:empty::before {
+      border-radius: 50%;
+      background: #000000;
+      scale: 0.35;
+    }
+
+    /* Switches have no Windows 98 ancestor; they become a sunken slot with a raised thumb. */
+    .switch__control {
+      border: 0;
+      border-radius: 0;
+      background-color: #ffffff;
+      box-shadow: var(--w98-sunken);
+    }
+
+    .switch[data-selected='true'] .switch__control,
+    .switch[aria-checked='true'] .switch__control {
+      background-color: var(--w98-navy);
+    }
+
+    .switch__thumb,
+    .switch[data-selected='true'] .switch__thumb,
+    .switch[aria-checked='true'] .switch__thumb {
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-raised);
+      color: #000000;
+    }
+
+    /* ---- Sliders --------------------------------------------------------------------------------------------- */
+    .slider__track {
+      height: 4px;
+      border-radius: 0;
+      background-color: #ffffff;
+      box-shadow: var(--w98-sunken);
+    }
+
+    .slider__fill {
+      background: transparent;
+    }
+
+    .slider__thumb {
+      width: 11px;
+      height: 21px;
+      border: 0;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-raised);
+    }
+  }
+}

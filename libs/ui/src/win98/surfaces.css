@@ -1,0 +1,358 @@
+/* Windows 98 skin: windows, panels, tabs, menus, tables, progress and text. See index.css. */
+
+@layer components {
+  :root[data-skin='win98'] {
+    /* ---- Windows: modals and drawers ------------------------------------------------------------------------- */
+    .modal__dialog,
+    .drawer__dialog,
+    .alert-dialog__dialog {
+      position: relative;
+      overflow: hidden;
+      padding: 3px 3px 12px;
+      border: 0;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-window);
+    }
+
+    /* Without a header the window still gets its title bar. */
+    /* Bottom sheets on phones keep clear of the home indicator. */
+    .drawer__dialog[data-placement='bottom'] {
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+      padding-inline: max(3px, env(safe-area-inset-left, 0px)) max(3px, env(safe-area-inset-right, 0px));
+    }
+
+    .modal__dialog:not(:has(.modal__header))::before,
+    .drawer__dialog:not(:has(.drawer__header))::before {
+      content: '';
+      display: block;
+      height: 18px;
+      margin-bottom: 10px;
+      background: var(--w98-title);
+    }
+
+    .modal__header,
+    .drawer__header,
+    .alert-dialog__header {
+      min-height: 18px;
+      margin-bottom: 0;
+      padding: 2px 28px 2px 4px;
+      background: var(--w98-title);
+      color: #ffffff;
+    }
+
+    .modal__heading,
+    .drawer__heading,
+    .alert-dialog__heading {
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* A message box puts its small status icon in the title bar, before the caption. */
+    .alert-dialog__header {
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .alert-dialog__icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      border-radius: 0;
+      background: transparent;
+      color: #ffffff;
+
+      & svg {
+        width: 14px;
+        height: 14px;
+      }
+    }
+
+    .modal__header + .modal__body,
+    .drawer__header + .drawer__body,
+    .alert-dialog__header + .alert-dialog__body {
+      margin-top: 10px;
+    }
+
+    .modal__body,
+    .drawer__body,
+    .alert-dialog__body,
+    .modal__footer,
+    .drawer__footer,
+    .alert-dialog__footer {
+      padding-inline: 10px;
+      color: #000000;
+    }
+
+    .alert-dialog__header + .alert-dialog__footer {
+      margin-top: 10px;
+    }
+
+    .modal__close-trigger,
+    .drawer__close-trigger,
+    .alert-dialog__close-trigger {
+      inset-block-start: 5px;
+      inset-inline-end: 6px;
+    }
+
+    .drawer__handle {
+      display: none;
+    }
+
+    /* ---- Panels ---------------------------------------------------------------------------------------------- */
+    /* Cards are raised panels; the transparent variant stays flat. */
+    .card {
+      border: 0;
+      border-radius: 0;
+      box-shadow: var(--w98-raised);
+    }
+
+    .card--transparent {
+      box-shadow: none;
+    }
+
+    .card__title {
+      font-weight: 700;
+    }
+
+    /* Accordions are group boxes whose captions open and close. */
+    .accordion__item {
+      margin-bottom: 8px;
+      border: 0;
+      box-shadow: var(--w98-etched);
+    }
+
+    .accordion__trigger {
+      border-radius: 0;
+      font-weight: 700;
+    }
+
+    .accordion__indicator {
+      width: 16px;
+      height: 14px;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-raised);
+      color: #000000;
+    }
+
+    .separator {
+      border: 0;
+      border-top: 1px solid var(--w98-shadow);
+      border-bottom: 1px solid var(--w98-highlight);
+      background: transparent;
+    }
+
+    /* ---- Tabs ------------------------------------------------------------------------------------------------ */
+    .tabs__list-container,
+    .tabs__list {
+      border-radius: 0;
+      background: transparent;
+      padding: 0;
+      gap: 0;
+    }
+
+    .tabs__list {
+      padding-top: 2px;
+      box-shadow: inset 0 -1px var(--w98-highlight);
+    }
+
+    .tabs__tab {
+      height: auto;
+      margin-top: 2px;
+      padding: 3px 10px;
+      background-color: var(--w98-face);
+      box-shadow:
+        inset -1px 0 var(--w98-dark),
+        inset 1px 1px var(--w98-highlight),
+        inset -2px 0 var(--w98-shadow),
+        inset 2px 2px var(--w98-light);
+      color: #000000;
+
+      &[data-selected='true'] {
+        z-index: 1;
+        margin-top: 0;
+        margin-inline: -2px;
+        padding-bottom: 5px;
+        color: #000000;
+      }
+
+      &[data-focus-visible='true'] {
+        outline: 1px dotted #000000;
+        outline-offset: -4px;
+      }
+    }
+
+    .tabs__indicator,
+    .tabs__separator {
+      display: none;
+    }
+
+    .tabs__panel {
+      padding: 10px;
+      background-color: var(--w98-face);
+      box-shadow:
+        inset -1px -1px var(--w98-dark),
+        inset 1px 0 var(--w98-highlight),
+        inset -2px -2px var(--w98-shadow),
+        inset 2px 0 var(--w98-light);
+    }
+
+    /* ---- Menus, lists and pop-ups ---------------------------------------------------------------------------- */
+    .popover,
+    .dropdown__popover,
+    .select__popover,
+    .autocomplete__popover,
+    .combo-box__popover {
+      border: 0;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-window);
+      padding: 3px;
+    }
+
+    .select__popover,
+    .autocomplete__popover,
+    .combo-box__popover {
+      background-color: #ffffff;
+      box-shadow: 0 0 0 1px var(--w98-dark);
+    }
+
+    .menu-item,
+    .list-box-item {
+      border-radius: 0;
+      color: #000000;
+
+      &:hover,
+      &[data-hovered='true'],
+      &[data-focused='true'],
+      &[data-focus-visible='true'],
+      &[data-selected='true'] {
+        background-color: var(--w98-navy);
+        color: #ffffff;
+
+        & :is(.label, .description, [data-slot='label'], [data-slot='description'], svg) {
+          color: inherit;
+        }
+      }
+    }
+
+    .tooltip {
+      border: 1px solid #000000;
+      border-radius: 0;
+      background-color: var(--w98-tip);
+      color: #000000;
+      font-size: 11px;
+      box-shadow: none;
+    }
+
+    /* Alerts and toasts are small grey message windows. */
+    .alert,
+    .toast {
+      border: 0;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-window);
+      color: #000000;
+    }
+
+    .alert__title,
+    .toast__title {
+      color: #000000;
+      font-weight: 700;
+    }
+
+    .alert__description,
+    .toast__description {
+      color: #000000;
+    }
+
+    /* Plain chips are small raised plates; coloured ones (counts, statuses) keep their colours. */
+    .chip {
+      border: 0;
+      border-radius: 0;
+    }
+
+    .chip:not(.chip--primary) {
+      background-color: var(--w98-face);
+      box-shadow:
+        inset -1px -1px var(--w98-shadow),
+        inset 1px 1px var(--w98-highlight);
+    }
+
+    /* ---- Tables: the details view of Explorer ---------------------------------------------------------------- */
+    .table-root {
+      border: 0;
+      border-radius: 0;
+      background-color: #ffffff;
+      box-shadow: var(--w98-sunken);
+      padding: 2px;
+    }
+
+    .table__column {
+      border: 0;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-raised);
+      color: #000000;
+      font-weight: 400;
+
+      &:active {
+        box-shadow: var(--w98-pressed);
+      }
+    }
+
+    .table__content,
+    .table__body,
+    .table__row,
+    .table__cell {
+      border-radius: 0;
+      background-color: #ffffff;
+    }
+
+    .table__row[data-selected='true'] .table__cell {
+      background-color: var(--w98-navy);
+      color: #ffffff;
+    }
+
+    /* ---- Progress and loading -------------------------------------------------------------------------------- */
+    .progress-bar__track {
+      height: 18px;
+      padding: 3px;
+      border-radius: 0;
+      background-color: var(--w98-face);
+      box-shadow: var(--w98-sunken);
+    }
+
+    .progress-bar__fill {
+      top: 3px;
+      bottom: 3px;
+      height: auto;
+      border-radius: 0;
+      background-color: transparent;
+      background-image: repeating-linear-gradient(90deg, var(--progress-bar-fill) 0 8px, transparent 8px 10px);
+      inset-inline-start: 3px;
+    }
+
+    .spinner {
+      color: var(--w98-navy);
+    }
+
+    .skeleton {
+      border-radius: 0;
+      background-color: var(--w98-light);
+    }
+
+    /* ---- Text ------------------------------------------------------------------------------------------------ */
+    .link {
+      color: var(--link);
+      text-decoration: underline;
+    }
+
+    .label {
+      font-weight: 400;
+    }
+  }
+}

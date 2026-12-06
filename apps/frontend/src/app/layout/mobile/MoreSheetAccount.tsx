@@ -1,16 +1,15 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Avatar, AvatarFallback, Button } from '@heroui/react';
-import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { LogOutIcon } from 'lucide-react';
 import { getUserInitials, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { nextTheme } from '../nextTheme';
+import { themeIcons } from '../themeIcons';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 import { MoreSheetOverflowMenu } from './MoreSheetOverflowMenu';
-
-const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
 
 /**
  * The sheet's footer row: the account link, design and language switches, and logout. `onClose` closes the sheet on
@@ -20,9 +19,9 @@ const THEME_ICONS = { light: SunIcon, dark: MoonIcon, system: MonitorIcon };
 export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
   const { t, language, setLanguage } = useTranslations({ en, de });
   const { user, logout, logoutPending, logoutPendingLabel } = useAuth();
-  const { theme, setTheme } = useAppTheme();
+  const { theme, setTheme, win98Unlocked } = useAppTheme();
   const { pathname } = useLocation();
-  const ThemeIcon = THEME_ICONS[theme];
+  const ThemeIcon = themeIcons[theme];
 
   if (!user) return null;
 
@@ -50,7 +49,7 @@ export function MoreSheetAccount({ onClose }: { onClose: () => void }) {
         isIconOnly
         className="size-[44px] shrink-0"
         aria-label={t('design', { variant: t(`designVariants.${theme}`) })}
-        onPress={() => setTheme(nextTheme(theme))}
+        onPress={() => setTheme(nextTheme(theme, win98Unlocked))}
         data-cy="mobile-theme-toggle"
       >
         <ThemeIcon className="size-5" />
