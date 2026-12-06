@@ -38,7 +38,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
   const done = saved || session.finished;
   const container = useFocusOnChange<HTMLDivElement>(done ? 'done' : 'naming');
 
-  const finish = async (withNames: boolean) => {
+  const finish = async (withNames: boolean): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
@@ -58,17 +58,26 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
           : {},
       );
       setSaved(true);
+      return true;
     } catch (failure) {
       setError(failure);
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
+  // Opening the device while naming still saves what was typed: a name must not be dropped silently.
+  const openDevice = async () => {
+    if (!done && !invalid && !(await finish(true))) return;
+    navigate(matterDevicePath(session.nodeId as string));
+  };
   const deviceLink = session.nodeId ? (
     <Button
       variant="primary"
-      onPress={() => navigate(matterDevicePath(session.nodeId as string))}
+      isPending={busy}
+      isDisabled={!done && invalid}
+      onPress={() => void openDevice()}
       data-cy="matter-finish-open-device"
     >
       {t('commissioning.finish.openDevice')}

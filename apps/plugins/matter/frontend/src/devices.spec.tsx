@@ -229,6 +229,16 @@ describe('the device page', () => {
     await user.click(save);
     await waitFor(() => expect(devices.writeLabel).toHaveBeenCalledWith('1', 0, 'Basement hub'));
     await waitFor(() => expect(devices.getNode.mock.calls.length).toBeGreaterThan(reads));
+    // The field shows what was written, without the spaces that were typed.
+    expect(name).toHaveValue('Basement hub');
+  });
+
+  it('leads an address that is no node ID to the list', async () => {
+    const { container } = renderMatter('/matter/devices/abc');
+    expect(await screen.findByTestId('location')).toHaveTextContent('/matter/devices');
+    expect(screen.getByTestId('location')).not.toHaveTextContent('abc');
+    expect(devices.getNode).not.toHaveBeenCalled();
+    expect(container).toBeTruthy();
   });
 
   it('writes the label of a bridged part, and an empty name clears it', async () => {

@@ -2,6 +2,7 @@ import { PlusCircleIcon } from 'lucide-react';
 import { useState } from 'react';
 import { familyAvailability } from '../capabilities';
 import { CommissioningFlow } from '../commissioning/CommissioningFlow';
+import { useCommissioningState } from '../commissioning/useCommissioningState';
 import { FabricSetupGate } from '../fabric-setup/FabricSetupGate';
 import { useFabricSetup } from '../fabric-setup/FabricSetupContext';
 import { useMatterTranslations } from '../i18n';
@@ -25,6 +26,9 @@ export function CommissioningTab() {
   const { t } = useMatterTranslations();
   const { status } = useMatterConnection();
   const { readiness } = useFabricSetup();
+  // Held here, not in the flow: the flow leaves the page while the sidecar is away, and a session that ended must
+  // still say how when it is back.
+  const commissioning = useCommissioningState();
   const [seenReady, setSeenReady] = useState(false);
   if (readiness === 'ready' && !seenReady) setSeenReady(true);
   else if (seenReady && readiness !== 'ready' && readiness !== 'unreachable') setSeenReady(false);
@@ -32,7 +36,7 @@ export function CommissioningTab() {
   const family = familyAvailability(status, 'commissioning');
   // Not connected: the fabric gate says so (the capabilities are unknown then, and so is the fabric).
   const unavailable = family === 'unavailable' || (status !== null && family === 'unknown' && ready);
-  let content = <CommissioningFlow />;
+  let content = <CommissioningFlow state={commissioning} />;
   if (unavailable) {
     content = (
       <>

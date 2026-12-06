@@ -10,6 +10,10 @@
   },
   "status": {
     "title": "Verbindungsstatus",
+    "outdated": {
+      "title": "Der Status ist möglicherweise veraltet",
+      "text": "Attraccess konnte den Verbindungsstatus gerade nicht lesen. Angezeigt wird die letzte Antwort."
+    },
     "state": {
       "not_configured": "Nicht konfiguriert",
       "connecting": "Verbindung wird aufgebaut",
@@ -185,7 +189,7 @@
         "text": "Attraccess zeigt jeden Schritt der Inbetriebnahme und sagt dir, was du bei einem Fehler tun kannst."
       },
       "finish": {
-        "text": "Gib dem neuen Gerät einen Namen, der auf dem Gerät selbst gespeichert wird. Danach kann es in Flows genutzt werden."
+        "text": "Gib dem neuen Gerät einen Namen, der auf dem Gerät selbst gespeichert wird."
       }
     },
     "flow": {
@@ -1092,7 +1096,7 @@
   "help": {
     "field": {
       "name": "Der Name, den das Gerät selbst trägt, zum Beispiel „Steckdose Lasercutter“. Jeder Controller des Geräts sieht ihn, ebenso die Geräteliste hier.",
-      "partName": "Der Name, den dieses Teil auf dem Gerät trägt, zum Beispiel „Linke Steckdose“. Er wird auf der Geräteseite angezeigt und wenn du das Teil in Flows nutzt."
+      "partName": "Der Name, den dieses Teil auf dem Gerät trägt, zum Beispiel „Linke Steckdose“. Er wird auf der Geräteseite angezeigt."
     }
   },
   "deviceType": {
@@ -1197,8 +1201,8 @@
     "fingerprintShowShort": "Fingerabdruck kürzen",
     "backupHint": "Die Fabric liegt in der Attraccess-Datenbank. Sichere die Attraccess-Datenbank, um sie zu behalten.",
     "uninstall": {
-      "title": "Das Deinstallieren des Matter-Plugins löscht die Fabric",
-      "text": "Danach muss jedes Gerät auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann. Das lässt sich nicht rückgängig machen.",
+      "title": "Das Deinstallieren des Matter-Plugins kann die Fabric löschen",
+      "text": "Wurde das Plugin als ZIP hochgeladen oder in den Plugin-Ordner gelegt, löscht das Entfernen die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen. Ein Plugin aus dem Marketplace oder von npm behält seine Daten.",
       "keeps": "Deaktivieren oder Aktualisieren des Plugins behält die Fabric."
     },
     "storage": {

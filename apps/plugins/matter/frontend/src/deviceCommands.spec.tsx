@@ -171,6 +171,21 @@ describe('Matter test controls', () => {
     expect(screen.getByTestId('matter-read-now')).toBeInTheDocument();
   });
 
+  it('lock again when the device cannot be read for a while (the sidecar was away)', async () => {
+    const user = userEvent.setup();
+    const { live } = await open();
+    await unlock(user);
+    expect(screen.getByTestId('matter-command-on')).toBeEnabled();
+    devices.getNode.mockRejectedValue(new MatterApiError('Raw.', 503, 'sidecar_unavailable'));
+    act(() => live.push('devices'));
+    expect(await screen.findByTestId('matter-device-error')).toBeInTheDocument();
+    mockDevice();
+    act(() => live.push('devices'));
+    await screen.findAllByTestId('matter-capability');
+    expect(screen.getByTestId('matter-command-on')).toBeDisabled();
+    expect(screen.getByTestId('matter-unlock-controls')).toBeInTheDocument();
+  });
+
   it('start locked and unlock only through the dialog with its checkbox; no dialog per command', async () => {
     const user = userEvent.setup();
     await open();

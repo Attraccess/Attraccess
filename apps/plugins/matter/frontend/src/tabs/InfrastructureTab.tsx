@@ -26,6 +26,12 @@ export function InfrastructureTab() {
           {statusError}
         </StatusAlert>
       )}
+      {statusError && status && (
+        // The last answer stays on the page: it must not pass as current while the API cannot be asked.
+        <StatusAlert status="warning" title={t('status.outdated.title')} data-cy="matter-status-outdated">
+          {t('status.outdated.text')}
+        </StatusAlert>
+      )}
       {status && <StatusCard status={status} canManage={permissions.canManage} />}
       {settingsError && !settings && (
         <StatusAlert status="danger" title={t('form.loadError')} data-cy="matter-settings-load-error">

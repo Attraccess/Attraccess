@@ -10,6 +10,10 @@
   },
   "status": {
     "title": "Connection status",
+    "outdated": {
+      "title": "The status may be out of date",
+      "text": "Attraccess could not read the connection status just now. What you see is the last answer."
+    },
     "state": {
       "not_configured": "Not configured",
       "connecting": "Connecting",
@@ -185,7 +189,7 @@
         "text": "Attraccess shows each commissioning step and tells you what to do if one fails."
       },
       "finish": {
-        "text": "Give the new device a name, saved on the device itself. It can then be used in flows."
+        "text": "Give the new device a name, saved on the device itself."
       }
     },
     "flow": {
@@ -1092,7 +1096,7 @@
   "help": {
     "field": {
       "name": "The name the device itself carries, for example \"Laser cutter plug\". Every controller of the device sees it, and so does the device list here.",
-      "partName": "The name this part carries on the device, for example \"Left socket\". Shown on the device page and when you use the part in flows."
+      "partName": "The name this part carries on the device, for example \"Left socket\". Shown on the device page."
     }
   },
   "deviceType": {
@@ -1197,8 +1201,8 @@
     "fingerprintShowShort": "Shorten fingerprint",
     "backupHint": "The fabric is stored in the Attraccess database. Back up the Attraccess database to keep it.",
     "uninstall": {
-      "title": "Uninstalling the Matter plugin deletes the fabric",
-      "text": "Every device then needs a factory reset before it can be added again. This cannot be undone.",
+      "title": "Uninstalling the Matter plugin can delete the fabric",
+      "text": "Removing a plugin that was uploaded as a ZIP or placed in the plugins folder deletes the fabric: every device then needs a factory reset before it can be added again, and this cannot be undone. A plugin installed from the marketplace or npm keeps its data.",
       "keeps": "Disabling or upgrading the plugin keeps the fabric."
     },
     "storage": {

@@ -67,6 +67,26 @@ describe('Matter event ingestion', () => {
     expect(report).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['a bridged device', 0x0039, 0x0011, 1],
+    ['the node', 0x0028, 0x0011, 1],
+    ['an ordinary value', 0x0006, 0x0000, 0],
+  ])('refreshes the device views when the reachability of %s changes', async (_what, clusterId, attributeId, times) => {
+    const inventory = jest.spyOn(h.bus, 'inventoryChanged');
+    h.fake.emit('device.state', {
+      fabricId: FABRIC_ID,
+      nodeId: '5',
+      endpointId: 1,
+      clusterId,
+      attributeId,
+      value: false,
+      observedAt: new Date().toISOString(),
+      source: 'subscription_report',
+    });
+    await h.ingestion.idle();
+    expect(inventory).toHaveBeenCalledTimes(times);
+  });
+
   it('marks each node to recover from the lowest missed event', async () => {
     await h.events.markMissed([event('9'), event('7'), event('4', '6')]);
     await h.events.markMissed([event('12')]);

@@ -37,6 +37,8 @@ export function DeviceDetailPage({ nodeId }: Readonly<{ nodeId: string }>) {
   const detail = useNodeDetail(nodeId, canRead);
   const endpointStates = useEndpointStates();
   const node = detail.data;
+  // A device that cannot be read (sidecar down or paused, device gone) shows no controls: they come back locked.
+  if (!node && unlocked) setUnlocked(false);
 
   const back = (
     <div>

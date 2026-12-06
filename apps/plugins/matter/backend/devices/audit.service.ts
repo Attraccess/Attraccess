@@ -8,7 +8,8 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PLUGIN_CONTEXT } from '../plugin-context';
-import { auditSubjectId, snapshotOf, subjectRef, type AuditSubject, type Detail } from './subject';
+import { MatterChangeBus } from './change-bus';
+import { auditSubjectId, nodeKey, snapshotOf, subjectRef, type AuditSubject, type Detail } from './subject';
 
 export type AuditOutcome = 'attempted' | 'succeeded' | 'failed';
 
@@ -38,7 +39,10 @@ export function auditUserId(by: AuditBy): number | null {
  */
 @Injectable()
 export class DeviceAuditService {
-  constructor(@Inject(PLUGIN_CONTEXT) private readonly context: PluginContext) {}
+  constructor(
+    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
+    @Inject(MatterChangeBus) private readonly changes: MatterChangeBus,
+  ) {}
 
   actorFor(principal: PluginAuditPrincipal | null, operationId: string = randomUUID()): AuditActor {
     return principal
@@ -78,6 +82,8 @@ export class DeviceAuditService {
     } catch {
       this.context.logger.warn?.(`Recording the Matter audit entry ${action} failed.`);
     }
+    // A device's history is read from the audit log, so every entry about a device refreshes the open histories.
+    if (subject.type === 'matter.node') this.changes.historyChanged([nodeKey(subject.fabricId, subject.nodeId)]);
   }
 }
 

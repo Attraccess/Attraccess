@@ -192,6 +192,17 @@ describe('naming and finishing', () => {
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/9'));
   });
 
+  it('saves the typed name before it opens the device, so it is not dropped silently', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    commissioning.finishSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.type(await screen.findByTestId('matter-finish-name'), ' Lamp ');
+    await user.click(screen.getByTestId('matter-finish-open-device'));
+    await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, { label: 'Lamp' }));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/9'));
+  });
+
   it('does not write back the names the device already has', async () => {
     commissioning.getCurrentSession.mockResolvedValue(
       session({

@@ -51,6 +51,8 @@ export function LabelForm({
     setFailure(null);
     try {
       await writeLabel(nodeId, endpointId, next);
+      // The field shows what was written (without the surrounding spaces that were typed).
+      setDraft(next);
       await onSaved();
     } catch (error) {
       setFailure(error);

@@ -20,6 +20,9 @@ import { isCommissionedFabrics, MatterDeviceEventService, type DeviceStreamEvent
 import { MatterObservedValues } from './observed.service';
 import { MatterRecoveryService } from './recovery.service';
 
+/** `reachable` of Basic Information and Bridged Device Basic Information: the device views show it. */
+const REACHABLE_ATTRIBUTE = { clusters: [0x0028, 0x0039], attribute: 0x0011 };
+
 /** Events waiting to be applied. Beyond this, new events are dropped, so memory stays bounded. */
 export const MAX_PENDING_EVENTS = 10_000;
 
@@ -138,6 +141,13 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     if (item.kind !== 'state') return;
     const { payload, receivedAt } = item;
     this.bus.stateChanged(payload.nodeId, payload.endpointId);
+    // A bridged device that comes or goes changes the device itself, not only its values.
+    if (
+      REACHABLE_ATTRIBUTE.clusters.includes(payload.clusterId) &&
+      payload.attributeId === REACHABLE_ATTRIBUTE.attribute
+    ) {
+      this.bus.inventoryChanged();
+    }
     // A subscription's first report is not a change anyone watched: it neither confirms nor records anything.
     if (!payload.priming && !payload.fault) await this.commands.report(payload, receivedAt);
     const change = this.observed.observe(payload);

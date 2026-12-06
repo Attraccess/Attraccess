@@ -120,6 +120,14 @@ describe('live device reads', () => {
       });
     });
 
+    it('tells an open history that an entry about the device was recorded', async () => {
+      const signals: unknown[] = [];
+      const subscription = h.bus.changes.subscribe((change) => signals.push(change));
+      await h.labels.write('5', { endpointId: 0, label: 'Drill press' }, ADMIN);
+      subscription.unsubscribe();
+      expect(signals).toContainEqual({ kind: 'history', nodeId: '5' });
+    });
+
     it('records nothing when the device refuses the write', async () => {
       h.fake.handlers['nodes.label.write'] = () => {
         throw new SidecarRequestError('No.', { code: 'label_not_writable' });

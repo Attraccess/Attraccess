@@ -110,6 +110,23 @@ describe('MatterPage polling', () => {
     expect(api.getStatus.mock.calls.length).toBeGreaterThan(initial + 1);
   });
 
+  it('says so when the status can no longer be read, instead of keeping the last answer as current', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderPage({ state: 'connected' }, configured);
+    await screen.findByText('Connected');
+    expect(screen.queryByText('The status may be out of date')).not.toBeInTheDocument();
+    api.getStatus.mockRejectedValue(new Error('The request failed (HTTP 502).'));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STATUS_POLL_MS);
+    });
+    expect(await screen.findByText('The status may be out of date')).toBeInTheDocument();
+    api.getStatus.mockResolvedValue({ ...baseStatus, state: 'connected' });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STATUS_POLL_MS);
+    });
+    await waitFor(() => expect(screen.queryByText('The status may be out of date')).not.toBeInTheDocument());
+  });
+
   it('ignores a late poll answer that arrives after a newer one', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });

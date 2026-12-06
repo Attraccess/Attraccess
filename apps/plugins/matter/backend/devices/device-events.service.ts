@@ -347,7 +347,6 @@ export class MatterDeviceEventService {
 
   private async record(entry: PendingAudit): Promise<void> {
     await this.audit.record(entry.action, null, entry.subject, entry.details, entry.failed ? 'failed' : 'succeeded');
-    this.bus.historyChanged([nodeKey(entry.subject.fabricId, entry.subject.nodeId)]);
   }
 
   /** One entry per node and transition in each window, also across restarts: the window's key is in the ledger. */

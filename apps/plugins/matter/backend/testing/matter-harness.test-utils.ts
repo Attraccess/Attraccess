@@ -326,12 +326,12 @@ export function createMatterHarness(
     },
   } as unknown as MatterStorageService;
   const bus = new MatterChangeBus();
-  const auditService = new DeviceAuditService(context);
+  const auditService = new DeviceAuditService(context, bus);
   const reads = new MatterDeviceReadService(connectionService);
   const registry = new MatterCommandRegistry();
   const observed = new MatterObservedValues();
   const state = new MatterEndpointStateService(connectionService, reads, registry, observed);
-  const commandAudit = new MatterCommandAuditService(auditService, bus);
+  const commandAudit = new MatterCommandAuditService(auditService);
   const commands = new MatterCommandService(context, connectionService, reads, state, registry, commandAudit, bus);
   const endpointReads = new MatterEndpointReadService(connectionService, reads, state, commands);
   const events = new MatterDeviceEventService(context, connectionService, bus, auditService, registry, reads);

@@ -1,9 +1,8 @@
 import type { PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { DeviceAuditService, type AuditOutcome } from '../devices/audit.service';
-import { MatterChangeBus } from '../devices/change-bus';
 import { ORIGIN_LABELS } from '../devices/labels';
-import { compact, nodeKey, type Detail } from '../devices/subject';
+import { compact, type Detail } from '../devices/subject';
 import type { CommandNotice } from './ledger';
 import type { CommandRecord } from './registry';
 
@@ -13,10 +12,7 @@ import type { CommandRecord } from './registry';
  */
 @Injectable()
 export class MatterCommandAuditService {
-  constructor(
-    @Inject(DeviceAuditService) private readonly audit: DeviceAuditService,
-    @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
-  ) {}
+  constructor(@Inject(DeviceAuditService) private readonly audit: DeviceAuditService) {}
 
   requested(command: CommandRecord, actor: PluginAuditPrincipal | null): Promise<void> {
     return this.record(command, 'requested', 'attempted', actor);
@@ -74,6 +70,5 @@ export class MatterCommandAuditService {
       }),
       auditOutcome,
     );
-    this.bus.historyChanged([nodeKey(fabricId, nodeId)]);
   }
 }
