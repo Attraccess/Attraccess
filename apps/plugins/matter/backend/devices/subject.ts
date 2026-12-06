@@ -58,7 +58,9 @@ export function snapshotOf(subject: AuditSubject): Record<string, Detail> {
   if (subject.type === 'matter.fabric') {
     return { subjectLabel: `Matter fabric ${subject.fabricId}`, fabricId: subject.fabricId };
   }
-  if (subject.type !== 'matter.node') return {};
+  if (subject.type === 'matter.commissioning_session') {
+    return { subjectLabel: `Matter commissioning session ${subject.sessionId}` };
+  }
   const { fabricId, nodeId, endpointId, device } = subject;
   return compact({
     subjectLabel: subjectLabel(nodeId, device),

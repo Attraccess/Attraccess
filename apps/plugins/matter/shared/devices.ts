@@ -2,8 +2,10 @@
 // from the sidecar; devices are addressed by their node ID (a decimal string) and endpoint number.
 import type { CapabilityState, Freshness, MatchedProfileView, ValueQuality } from './profiles/capability-state';
 import type { PrimaryProfile } from './profiles';
+import { HEALTH_VALUES } from './profiles/node';
 
-export const HEALTH_STATES = ['reachable', 'sleeping', 'stale', 'unreachable', 'faulted', 'unknown'] as const;
+/** The node health states: the same list as the enum of the health profile. */
+export const HEALTH_STATES = HEALTH_VALUES;
 export type HealthState = (typeof HEALTH_STATES)[number];
 
 export interface NodeHealthView {

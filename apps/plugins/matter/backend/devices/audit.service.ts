@@ -9,6 +9,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { MatterChangeBus } from './change-bus';
+import { MatterHistoryService } from './history.service';
+import { MatterDeviceReadService } from './live.service';
 import { auditSubjectId, nodeKey, snapshotOf, subjectRef, type AuditSubject, type Detail } from './subject';
 
 export type AuditOutcome = 'attempted' | 'succeeded' | 'failed';
@@ -25,12 +27,13 @@ export type AuditActor = { principal: PluginAuditActor; system: boolean; operati
  */
 export type AuditBy = PluginAuditPrincipal | AuditActor | null;
 
-/** The user behind `by`, or null for the system. */
-export function auditUserId(by: AuditBy): number | null {
-  if (by === null) return null;
-  if (!isActor(by)) return by.userId;
-  return by.system ? null : (by.principal as PluginAuditPrincipal).userId;
-}
+type NodeSubject = Extract<AuditSubject, { type: 'matter.node' }>;
+
+/** The node a commissioning-session entry is about: the one it added, or the one already in the fabric. */
+const sessionNodeId = (details: Record<string, Detail>): string | null => {
+  const nodeId = details.nodeId ?? details.existingNodeId;
+  return typeof nodeId === 'string' ? nodeId : null;
+};
 
 /**
  * Records the plugin's audit entries as self-contained snapshots. A missing or failing audit sink never fails the
@@ -42,6 +45,8 @@ export class DeviceAuditService {
   constructor(
     @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(MatterChangeBus) private readonly changes: MatterChangeBus,
+    @Inject(MatterDeviceReadService) private readonly reads: Pick<MatterDeviceReadService, 'fabricId' | 'subject'>,
+    @Inject(MatterHistoryService) private readonly history: Pick<MatterHistoryService, 'latestFabricId'>,
   ) {}
 
   actorFor(principal: PluginAuditPrincipal | null, operationId: string = randomUUID()): AuditActor {
@@ -65,6 +70,7 @@ export class DeviceAuditService {
     const audit = this.context.audit;
     if (!audit) return;
     const actor = this.actorOf(by);
+    const about = subject.type === 'matter.node' ? await this.withFabric(subject) : subject;
     try {
       // The host retries a busy database itself. Otherwise `unavailable` means auditing (or the domain) is switched off
       // or the host is shutting down, where a retry would only delay the action.
@@ -73,8 +79,8 @@ export class DeviceAuditService {
         operationId: actor.operationId,
         principal: actor.principal,
         outcome,
-        subject: { type: subject.type, id: auditSubjectId(subjectRef(subject)) },
-        details: { ...snapshotOf(subject), ...details },
+        subject: { type: about.type, id: auditSubjectId(subjectRef(about)) },
+        details: { ...(await this.snapshot(about, details)), ...details },
       });
       if (receipt?.status !== 'recorded') {
         this.context.logger.debug?.(`The Matter audit entry ${action} was not recorded.`);
@@ -83,7 +89,27 @@ export class DeviceAuditService {
       this.context.logger.warn?.(`Recording the Matter audit entry ${action} failed.`);
     }
     // A device's history is read from the audit log, so every entry about a device refreshes the open histories.
-    if (subject.type === 'matter.node') this.changes.historyChanged([nodeKey(subject.fabricId, subject.nodeId)]);
+    if (about.type === 'matter.node') this.changes.historyChanged([nodeKey(about.fabricId, about.nodeId)]);
+  }
+
+  /**
+   * The fabric now: the sidecar's, else the one the newest `fabric_created` entry names. Null only when neither can
+   * tell. The same order as the history read uses, so an entry lands in the history that read finds.
+   */
+  private async fabricId(): Promise<string | null> {
+    return (await this.reads.fabricId()) ?? (await this.history.latestFabricId().catch(() => null));
+  }
+
+  /** A node subject whose caller could not tell its fabric gets it here: without it no history would find the entry. */
+  private async withFabric(subject: NodeSubject): Promise<NodeSubject> {
+    return subject.fabricId ? subject : { ...subject, fabricId: await this.fabricId() };
+  }
+
+  /** The subject's snapshot; for a commissioning-session entry naming a node, that node's. */
+  private async snapshot(subject: AuditSubject, details: Record<string, Detail>): Promise<Record<string, Detail>> {
+    const nodeId = subject.type === 'matter.commissioning_session' ? sessionNodeId(details) : null;
+    if (nodeId === null) return snapshotOf(subject);
+    return snapshotOf(await this.withFabric(await this.reads.subject(nodeId)));
   }
 }
 

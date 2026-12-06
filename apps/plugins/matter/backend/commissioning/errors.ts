@@ -23,8 +23,6 @@ export function startFailure(error: unknown): HttpException {
       return forbidden('insecure_transport', INSECURE_SETUP_CODE);
     case 'fabric_absent':
       return conflict('fabric_absent', 'The sidecar has no fabric yet. Set up Matter first.');
-    case 'storage_unavailable':
-      return sidecarFailure(error);
     case 'unsupported_capability':
       return new ServiceUnavailableException({
         code: 'unsupported_capability',
@@ -75,7 +73,7 @@ export function removalFailure(error: unknown): HttpException {
           'removal. Check the device list again shortly. Force removal forgets the device here without contacting it.',
       );
     case 'not_found':
-      return conflict('node_not_on_sidecar', 'The device is no longer in the fabric. Nothing was changed.');
+      return conflict('not_found', 'The device is no longer in the fabric. Nothing was changed.');
     default:
       return sidecarFailure(error);
   }

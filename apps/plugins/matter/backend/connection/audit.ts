@@ -8,7 +8,7 @@ import { HEALTH_STATES } from '../../shared/devices';
 
 const UUID_FIELD = { type: 'string', pattern: '[0-9a-f-]{36}' } as const;
 const DECIMAL_ID_FIELD = { type: 'string', pattern: '[0-9]{1,20}' } as const;
-/** A name the device gave itself (Matter strings are at most 32 characters). */
+/** A name the device gave itself (Matter strings are at most 32 bytes, so never more than 32 characters). */
 const DEVICE_TEXT = { type: 'string', maxLength: 32 } as const;
 const LABEL = { type: 'string', maxLength: 64 } as const;
 const COUNT = { type: 'number', integer: true, min: 0 } as const;
@@ -37,6 +37,9 @@ const NODE_FIELDS = { ...SUBJECT_FIELDS, ...CATEGORY } as const;
 
 // Commissioning (ATT-1002). Finding types are the names of attestation findings (`PaaNotTrusted`, ...).
 const SESSION_REF = { sessionRef: UUID_FIELD } as const;
+/** Every session entry; one about a known node (the one added, or the one already in the fabric) also names it. */
+const SESSION_FIELDS = { ...SESSION_REF, subjectLabel: SUBJECT_FIELDS.subjectLabel } as const;
+const SESSION_NODE_FIELDS = { ...SESSION_REF, ...SUBJECT_FIELDS } as const;
 const COMMISSIONING_STEPS = commissioningStepSchema.options;
 const FINDINGS = { findings: { type: 'string', pattern: '[A-Za-z0-9_,]{0,512}', maxLength: 512 } } as const;
 /** Why the plugin ended a session as `interrupted`. */
@@ -198,13 +201,13 @@ const COMMISSIONING_ACTIONS = [
   {
     action: 'matter.commissioning_started',
     subjectTypes: ['matter.commissioning_session'],
-    details: { ...SESSION_REF, attestationOverride: { type: 'boolean' } },
+    details: { ...SESSION_FIELDS, attestationOverride: { type: 'boolean' } },
   },
   {
     action: 'matter.commissioning_failed',
     subjectTypes: ['matter.commissioning_session'],
     details: {
-      ...SESSION_REF,
+      ...SESSION_NODE_FIELDS,
       failure: { type: 'string', oneOf: commissioningFailureCodeSchema.options },
       step: { type: 'string', oneOf: COMMISSIONING_STEPS },
       ...FINDINGS,
@@ -214,14 +217,14 @@ const COMMISSIONING_ACTIONS = [
   {
     action: 'matter.commissioning_interrupted',
     subjectTypes: ['matter.commissioning_session'],
-    details: { ...SESSION_REF, reason: { type: 'string', oneOf: INTERRUPT_REASONS } },
+    details: { ...SESSION_FIELDS, reason: { type: 'string', oneOf: INTERRUPT_REASONS } },
   },
-  { action: 'matter.commissioning_cancelled', subjectTypes: ['matter.commissioning_session'], details: SESSION_REF },
+  { action: 'matter.commissioning_cancelled', subjectTypes: ['matter.commissioning_session'], details: SESSION_FIELDS },
   {
     // The dangerous development override: the attempt went on although attestation failed.
     action: 'matter.commissioning_attestation_overridden',
     subjectTypes: ['matter.commissioning_session'],
-    details: { ...SESSION_REF, ...FINDINGS },
+    details: { ...SESSION_FIELDS, ...FINDINGS },
   },
   {
     action: 'matter.node_commissioned',
@@ -238,8 +241,7 @@ const COMMISSIONING_ACTIONS = [
     action: 'matter.commissioning_finished',
     subjectTypes: ['matter.commissioning_session'],
     details: {
-      ...SESSION_REF,
-      nodeId: DECIMAL_ID_FIELD,
+      ...SESSION_NODE_FIELDS,
       nameSet: { type: 'boolean' },
       endpointNames: { type: 'number', integer: true, min: 0, max: 256 },
     },

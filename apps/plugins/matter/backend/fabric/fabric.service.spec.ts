@@ -1,5 +1,9 @@
+import type { StorageState } from '../../shared/fabric';
 import { SidecarRequestError } from '../client/errors';
+import { MatterOperationGate } from '../commissioning/operation-gate';
+import type { MatterConnectionService } from '../connection/connection.service';
 import { ADMIN, createMatterHarness, type MatterHarness } from '../testing/matter-harness.test-utils';
+import { MatterFabricService } from './fabric.service';
 
 describe('the fabric', () => {
   let h: MatterHarness;
@@ -15,14 +19,26 @@ describe('the fabric', () => {
     });
     h.fake.storageAttached = false;
     expect(await h.fabric.status()).toMatchObject({ fabric: { state: 'unknown', fabricId: null } });
-    expect(await h.fabric.readiness()).toEqual({ state: 'unreachable' });
+    expect(await h.fabric.readiness()).toEqual({ state: 'unreachable', storage: 'attached' });
     h.fake.setState('degraded');
-    expect(await h.fabric.readiness()).toEqual({ state: 'not_connected' });
+    expect(await h.fabric.readiness()).toEqual({ state: 'not_connected', storage: 'attached' });
   });
+
+  it.each<StorageState>(['insecure_transport', 'owned_elsewhere', 'failed', 'detached'])(
+    'says the storage state (%s) with a fabric it cannot read',
+    async (state) => {
+      h.fake.storageAttached = false;
+      const storage = { status: () => ({ state, since: new Date().toISOString() }) };
+      const connection = { connection: h.fake } as unknown as MatterConnectionService;
+      const fabric = new MatterFabricService(connection, storage, new MatterOperationGate(), {} as never, h.bus);
+      expect(await fabric.readiness()).toEqual({ state: 'unreachable', storage: state });
+      expect(await fabric.status()).toMatchObject({ storage: state, fabric: { state: 'unknown' } });
+    },
+  );
 
   it('is created only when an administrator asks, and audited', async () => {
     h.fake.fabricId = null;
-    expect(await h.fabric.readiness()).toEqual({ state: 'no_fabric' });
+    expect(await h.fabric.readiness()).toEqual({ state: 'no_fabric', storage: 'attached' });
     expect(h.fake.sent('fabric.create')).toEqual([]);
     expect(await h.fabric.create('Workshop', ADMIN)).toMatchObject({ fabric: { state: 'initialized' } });
     expect(h.fake.sent('fabric.create')).toEqual([{ body: { label: 'Workshop' } }]);

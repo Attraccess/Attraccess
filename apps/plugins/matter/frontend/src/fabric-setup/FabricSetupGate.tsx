@@ -11,7 +11,7 @@ import { SetupMatterAction } from './SetupMatterAction';
  */
 export function FabricSetupGate() {
   const { t } = useMatterTranslations();
-  const { readiness, loadFailed } = useFabricSetup();
+  const { readiness, storage, loadFailed } = useFabricSetup();
   if (readiness === 'unknown' && !loadFailed) {
     return <Spinner aria-label={t('fabricSetup.gate.loading')} data-cy="matter-commissioning-readiness-loading" />;
   }
@@ -31,11 +31,13 @@ export function FabricSetupGate() {
       </>
     );
   }
-  // Not connected, unreachable, or the check itself failed: the degraded banner above explains the connection.
-  const key = readiness === 'not_connected' ? 'notConnectedText' : 'unreachableText';
+  // Not connected, unreachable, or the check itself failed: the degraded banner above explains the connection. An
+  // unreachable fabric without attached storage says the storage state: some of them never clear on their own.
+  let text = t(`fabricSetup.gate.${readiness === 'not_connected' ? 'notConnectedText' : 'unreachableText'}`);
+  if (readiness === 'unreachable' && storage && storage !== 'attached') text = t(`fabric.storage.${storage}.text`);
   return (
     <StatusAlert status="default" title={t('fabricSetup.gate.notReadyTitle')} data-cy="matter-commissioning-not-ready">
-      {t(`fabricSetup.gate.${key}`)}
+      {text}
     </StatusAlert>
   );
 }

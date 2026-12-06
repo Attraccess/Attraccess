@@ -1,4 +1,5 @@
-import type { FabricStatus } from '../fabric/api';
+import { READINESS_STATES, STORAGE_STATES } from '../../../shared/fabric';
+import type { FabricStatus, StorageState } from '../fabric/api';
 import type { ReadinessAnswer } from './api';
 
 /**
@@ -7,12 +8,19 @@ import type { ReadinessAnswer } from './api';
  */
 export type FabricReadiness = 'unknown' | ReadinessAnswer;
 
-const ANSWERS: readonly string[] = ['not_connected', 'unreachable', 'no_fabric', 'ready'];
+const ANSWERS: readonly string[] = READINESS_STATES;
+const STORAGE: readonly string[] = STORAGE_STATES;
 
 /** The readiness endpoint's answer, or `unknown` for anything it should not have said. */
 export function readinessOfAnswer(answer: { state?: unknown } | null | undefined): FabricReadiness {
   const state = answer?.state;
   return typeof state === 'string' && ANSWERS.includes(state) ? (state as ReadinessAnswer) : 'unknown';
+}
+
+/** The storage state the readiness endpoint reported, or null when it said none it should have. */
+export function storageOfAnswer(answer: { storage?: unknown } | null | undefined): StorageState | null {
+  const storage = answer?.storage;
+  return typeof storage === 'string' && STORAGE.includes(storage) ? (storage as StorageState) : null;
 }
 
 /** The readiness from the fabric status (`matter.devices.read`). */

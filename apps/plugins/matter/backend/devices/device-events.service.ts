@@ -73,6 +73,11 @@ export class MatterDeviceEventService {
   private readonly restartsSeen = new Map<string, string>();
   /** Node → the tail of its ledger writes (see {@link queued}). */
   private readonly nodeQueues = new Map<string, Promise<unknown>>();
+  /**
+   * Node → Attraccess's own fabric index on the device, once read. It never changes while the node stays in the fabric,
+   * so a lock event costs a device read at most once per node and process (ingestion is serial).
+   */
+  private readonly ownFabricIndexes = new Map<string, number>();
   private lastPrune = 0;
 
   constructor(
@@ -120,7 +125,6 @@ export class MatterDeviceEventService {
    */
   async ingestEvent(payload: DeviceEventPayload, receivedAt: string, recoverFrom: bigint | null = null): Promise<void> {
     const key = nodeKey(payload.fabricId, payload.nodeId);
-    const entry = actuationOf(payload, await this.originFacts(payload, receivedAt));
     const observation: EventObservation =
       payload.source === 'read' ? 'recovered' : payload.priming ? 'priming' : 'live';
     const auditable = await this.queued(key, () =>
@@ -143,9 +147,13 @@ export class MatterDeviceEventService {
     // Already applied.
     if (auditable === null) return;
     this.bus.deviceEvent({ id: deviceEventId(payload), observation, event: payload });
+    if (!auditable) return;
+    // Only now, for an event that is history: a duplicate or priming event never waits for a device read.
+    const entry = actuationOf(payload, await this.originFacts(payload, key, receivedAt));
+    if (entry?.details.change === 'node_left') this.ownFabricIndexes.delete(key);
     // Leaving the fabric during Attraccess's own removal is the removal, which the audit log already records.
     const ownRemoval = entry?.details.change === 'node_left' && this.bus.isDeparting(payload.nodeId);
-    if (!entry || !auditable || ownRemoval) return;
+    if (!entry || ownRemoval) return;
     await this.record({
       action: entry.action,
       subject: subjectOf(payload),
@@ -177,11 +185,14 @@ export class MatterDeviceEventService {
       this.storage.transaction(async (tables) => {
         const row = await historyRow(tables, key, receivedAt);
         const baseline = bigOrNull(row.lastEventNumber) ?? bigOrNull(report.maxEventNumber);
-        if ((wasActive && !report.subscriptionActive) || restarted) markUnobserved(row, receivedAt, baseline);
+        const marked =
+          ((wasActive && !report.subscriptionActive) || restarted) && markUnobserved(row, receivedAt, baseline);
         const known = row.knownHealthState as HealthState | null;
         const transition = healthTransition(known, report.state);
-        if (report.state !== 'unknown') row.knownHealthState = report.state;
-        await saveRow(tables, row, receivedAt);
+        const stateChanged = report.state !== 'unknown' && report.state !== known;
+        if (stateChanged) row.knownHealthState = report.state;
+        // Most reports only renew the timestamps: the row is written only when something it keeps changed.
+        if (marked || stateChanged) await saveRow(tables, row, receivedAt);
         // A node Attraccess removes going offline is the removal, not a device problem.
         const due =
           transition !== null &&
@@ -298,6 +309,7 @@ export class MatterDeviceEventService {
   async forget(fabricId: string, nodeId: string): Promise<void> {
     const key = nodeKey(fabricId, nodeId);
     this.subscribed.delete(key);
+    this.ownFabricIndexes.delete(key);
     await this.storage.tables.nodeHistory.delete({ node: key });
   }
 
@@ -356,21 +368,26 @@ export class MatterDeviceEventService {
   }
 
   /** Only a remote lock operation needs to know Attraccess's own fabric index on the device and recent commands. */
-  private async originFacts(payload: DeviceEventPayload, receivedAt: string) {
-    const none = { ownFabricIndex: null, ownCommandRecent: false };
-    if (payload.clusterId !== DOOR_LOCK) return none;
+  private async originFacts(payload: DeviceEventPayload, key: string, receivedAt: string) {
+    if (payload.clusterId !== DOOR_LOCK) return { ownFabricIndex: null, ownCommandRecent: false };
     const ownCommandRecent = this.commands.requestedSince(
       payload.nodeId,
       Date.parse(receivedAt) - OWN_COMMAND_WINDOW_MS,
     );
+    return { ownFabricIndex: await this.ownFabricIndex(payload.nodeId, key), ownCommandRecent };
+  }
+
+  /** Attraccess's own fabric index on the node, read once and kept; null (not kept) while it cannot be read. */
+  private async ownFabricIndex(nodeId: string, key: string): Promise<number | null> {
+    const known = this.ownFabricIndexes.get(key);
+    if (known !== undefined) return known;
     try {
-      const node = await this.connectionService.connection.request('inventory.get', {
-        params: { nodeId: payload.nodeId },
-      });
-      const own = node.administrators.find((administrator) => administrator.isOwn);
-      return { ownFabricIndex: own?.fabricIndex ?? null, ownCommandRecent };
+      const node = await this.connectionService.connection.request('inventory.get', { params: { nodeId } });
+      const own = node.administrators.find((administrator) => administrator.isOwn)?.fabricIndex ?? null;
+      if (own !== null) this.ownFabricIndexes.set(key, own);
+      return own;
     } catch {
-      return { ...none, ownCommandRecent };
+      return null;
     }
   }
 

@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ConnectionStatus } from '../api';
-import { getFabricStatus, type FabricStatus } from '../fabric/api';
+import { getFabricStatus, type FabricStatus, type StorageState } from '../fabric/api';
 import { FABRIC_POLL_MS } from '../fabric/useFabricStatus';
 import type { MatterPermissions } from '../permissions';
 import { useVisiblePoll } from '../useVisiblePoll';
 import { getCommissioningReadiness } from './api';
-import { readinessOfAnswer, readinessOfFabric, type FabricReadiness } from './fabricReadiness';
+import { readinessOfAnswer, readinessOfFabric, storageOfAnswer, type FabricReadiness } from './fabricReadiness';
 
 export interface FabricReadinessValue {
   readiness: FabricReadiness;
+  /** The storage state with the last answer, or null before one: why the fabric is `unreachable`. */
+  storage: StorageState | null;
   /** The last readiness request failed and no earlier answer is known (the readiness is then `unknown`). */
   loadFailed: boolean;
   /**
@@ -50,6 +52,7 @@ export function useFabricReadiness(
 ): FabricReadinessValue {
   const source = sourceOf(permissions);
   const [answer, setAnswer] = useState<FabricReadiness>('unknown');
+  const [answerStorage, setAnswerStorage] = useState<StorageState | null>(null);
   const [fabric, setFabric] = useState<FabricStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
@@ -63,8 +66,11 @@ export function useFabricReadiness(
     pending.current = Date.now();
     try {
       if (source === 'readiness') {
-        const next = readinessOfAnswer(await getCommissioningReadiness());
-        if (mine === seq.current) setAnswer(next);
+        const raw = await getCommissioningReadiness();
+        if (mine === seq.current) {
+          setAnswer(readinessOfAnswer(raw));
+          setAnswerStorage(storageOfAnswer(raw));
+        }
       } else {
         const next = await getFabricStatus();
         if (mine === seq.current) setFabric(next ?? null);
@@ -93,6 +99,7 @@ export function useFabricReadiness(
     pending.current = null;
     setFabric(status);
     setAnswer(readinessOfFabric(status));
+    setAnswerStorage(status.storage);
     setFailed(false);
   }, []);
 
@@ -102,6 +109,10 @@ export function useFabricReadiness(
     // The page's connection status is newer than the last fabric answer.
     readiness = connectionState && connectionState !== 'connected' ? 'not_connected' : readinessOfFabric(fabric);
   }
+  const storage = source === 'fabric' ? (fabric?.storage ?? null) : answerStorage;
   const loadFailed = failed && readiness === 'unknown';
-  return useMemo(() => ({ readiness, loadFailed, adopt, refresh }), [readiness, loadFailed, adopt, refresh]);
+  return useMemo(
+    () => ({ readiness, storage, loadFailed, adopt, refresh }),
+    [readiness, storage, loadFailed, adopt, refresh],
+  );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyFabric, fabricStatus } from '../test-utils/fixtures';
-import { readinessOfAnswer, readinessOfFabric } from './fabricReadiness';
+import { readinessOfAnswer, readinessOfFabric, storageOfAnswer } from './fabricReadiness';
 
 describe('readinessOfFabric', () => {
   it.each([
@@ -28,5 +28,18 @@ describe('readinessOfAnswer', () => {
 
   it.each([null, undefined, {}, { state: 'initialized' }, { state: 3 }])('makes %j unknown', (answer) => {
     expect(readinessOfAnswer(answer)).toBe('unknown');
+  });
+});
+
+describe('storageOfAnswer', () => {
+  it.each(['detached', 'attaching', 'attached', 'owned_elsewhere', 'insecure_transport', 'failed'] as const)(
+    'keeps %s',
+    (storage) => {
+      expect(storageOfAnswer({ storage })).toBe(storage);
+    },
+  );
+
+  it.each([null, undefined, {}, { storage: 'gone' }, { storage: 1 }])('makes %j null', (answer) => {
+    expect(storageOfAnswer(answer)).toBeNull();
   });
 });

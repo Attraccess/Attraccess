@@ -10,7 +10,8 @@ import {
   waitFor,
   type MatterHarness,
 } from '../testing/matter-harness.test-utils';
-import { startFailure } from './errors';
+import { auditSubjectId, nodeKey } from '../devices/subject';
+import { removalFailure, startFailure } from './errors';
 
 const CODE = '34970112332';
 
@@ -110,6 +111,71 @@ describe('commissioning that does not go to plan', () => {
     const failure = startFailure(new SidecarRequestError('no', { code: code as never }));
     expect(failure.getStatus()).toBe(status);
     expect(failure.getResponse()).toMatchObject({ code: answered });
+  });
+
+  it('names the fabric of a commissioned device it could not read, so the device history finds the entry', async () => {
+    fake.nodes = [node('11')];
+    fake.handlers['inventory.get'] = () => {
+      throw new SidecarUnavailableError('gone');
+    };
+    const { id } = await start();
+    session = { ...session, state: 'succeeded', step: 'completed', nodeId: '11' };
+    await waitFor(() => state(id) === 'succeeded');
+    expect(h.last('matter.node_commissioned')).toMatchObject({
+      subject: { type: 'matter.node', id: auditSubjectId(nodeKey('4242', '11')) },
+      details: { fabricId: '4242', nodeId: '11', subjectLabel: 'node 11' },
+    });
+    const page = await h.history.page('4242', '11');
+    expect(page.status === 'ok' && page.items.map((item) => item.action)).toEqual(['matter.node_commissioned']);
+  });
+
+  it('carries the snapshot of the node a session entry is about', async () => {
+    fake.nodes = [node('11')];
+    const { id } = await start();
+    session = { ...session, state: 'succeeded', step: 'completed', nodeId: '11' };
+    await waitFor(() => state(id) === 'succeeded');
+    await h.commissioning.finish(id, ADMIN.userId, { label: 'Door' });
+    expect(h.last('matter.commissioning_finished')?.details).toEqual({
+      sessionRef: id,
+      subjectLabel: 'Door (Acme Plug, node 11)',
+      fabricId: '4242',
+      nodeId: '11',
+      uniqueId: 'U-11',
+      nodeLabel: 'Door',
+      vendorName: 'Acme',
+      productName: 'Plug',
+      serialNumber: 'SN-11',
+      nameSet: true,
+      endpointNames: 0,
+    });
+  });
+
+  it('names the node already in the fabric on a failed session, and only a label on one about no node', async () => {
+    fake.nodes = [node('9')];
+    const first = await start();
+    session = { ...session, state: 'failed', failure: { code: 'already_commissioned', existingNodeId: '9' } };
+    await waitFor(() => state(first.id) === 'failed');
+    expect(h.last('matter.commissioning_failed')?.details).toMatchObject({
+      sessionRef: first.id,
+      subjectLabel: 'Plug 9 (Acme Plug, node 9)',
+      fabricId: '4242',
+      nodeId: '9',
+      existingNodeId: '9',
+      serialNumber: 'SN-9',
+      failure: 'already_commissioned',
+    });
+    expect(h.last('matter.commissioning_started')?.details).toEqual({
+      sessionRef: first.id,
+      subjectLabel: `Matter commissioning session ${first.id}`,
+      attestationOverride: false,
+    });
+    expect(JSON.stringify(h.entries())).not.toContain(CODE);
+  });
+
+  it('answers a removal of a device no longer in the fabric with the translated not_found code', () => {
+    const failure = removalFailure(new SidecarRequestError('gone', { code: 'not_found' }));
+    expect(failure.getStatus()).toBe(409);
+    expect(failure.getResponse()).toMatchObject({ code: 'not_found' });
   });
 
   it.each([

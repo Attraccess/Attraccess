@@ -116,6 +116,17 @@ describe('remove from fabric', () => {
     expect(screen.queryByTestId('matter-remove-force')).not.toBeInTheDocument();
   });
 
+  it('says a device that already left the fabric in the shared translated wording', async () => {
+    actions.removeFromFabric.mockRejectedValueOnce(new MatterApiError('Raw sentence.', 409, 'not_found'));
+    const user = userEvent.setup();
+    renderMatter('/matter/devices/1');
+    await user.click(await screen.findByTestId('matter-remove-action'));
+    await user.click(await screen.findByTestId('matter-remove-confirm'));
+    const error = await screen.findByTestId('matter-remove-error');
+    expect(error).toHaveTextContent('This no longer exists. Reload the page.');
+    expect(error).not.toHaveTextContent('Raw sentence.');
+  });
+
   it('names the device in the accessible name of the button', async () => {
     devices.getNode.mockResolvedValue(detail('1', { nodeLabel: 'Lamp' }));
     renderMatter('/matter/devices/1');

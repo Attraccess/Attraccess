@@ -8,9 +8,6 @@ import { removeFromFabric } from './api';
 /** Failures after which the device may simply be unreachable, so a forced removal is offered. */
 const UNREACHABLE = new Set(['device_unreachable', 'timeout']);
 
-/** Removal-specific wording of a code, before the shared `error.<code>`. */
-const removalKey = (code: string) => `devices.remove.error.${code}`;
-
 /**
  * "Remove from fabric": asks the device to leave the Attraccess fabric (other controllers keep it). If the device cannot
  * be reached nothing is changed and a forced removal is offered, which only forgets the device without contacting it
@@ -103,7 +100,7 @@ export function RemoveFromFabric({
               ? t('devices.remove.timeoutText')
               : failure.unreachable
                 ? t('devices.remove.unreachableText')
-                : errorText(failure.error, removalKey)}
+                : errorText(failure.error)}
           </span>
         </StatusAlert>
       )}

@@ -5,6 +5,7 @@ import { HttpException, Inject, Injectable } from '@nestjs/common';
 import type { NodeDetailView, NodeHealthView, NodeListView, NodeSummaryView, EndpointView } from '../../shared/devices';
 import { SidecarClientError } from '../client/errors';
 import { MatterConnectionService } from '../connection/connection.service';
+import { STORAGE_UNAVAILABLE } from '../fabric/errors';
 import { matchedProfileView, reachableFrom } from '../profiles/capabilities';
 import { matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles, primaryProfile } from '../profiles/matching';
@@ -15,7 +16,7 @@ export type SidecarEndpoint = SidecarNode['endpoints'][number];
 
 /** Why a live read cannot be answered, with the HTTP status the page shows it by. */
 const FAILURES: Readonly<Record<string, [number, string]>> = {
-  storage_unavailable: [503, 'The Matter sidecar has no storage attached: Matter is paused.'],
+  storage_unavailable: [503, STORAGE_UNAVAILABLE],
   fabric_absent: [409, 'There is no Matter fabric yet.'],
   not_found: [404, 'There is no such device in the fabric.'],
   timeout: [504, 'The Matter sidecar did not answer in time.'],

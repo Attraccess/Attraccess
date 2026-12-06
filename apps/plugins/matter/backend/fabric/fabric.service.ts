@@ -5,27 +5,14 @@ import { MatterOperationGate } from '../commissioning/operation-gate';
 import { MatterConnectionService } from '../connection/connection.service';
 import { DeviceAuditService } from '../devices/audit.service';
 import { MatterChangeBus } from '../devices/change-bus';
-import { MatterStorageService, type StorageState } from '../storage/service';
+import type { FabricStatus, ReadinessState, ReadinessView } from '../../shared/fabric';
+import { MatterStorageService } from '../storage/service';
 import { NOT_CONNECTED, conflict, sidecarFailure } from './errors';
 
-export type FabricStatusView = {
-  /** Whether the plugin is connected to the sidecar. */
-  connected: boolean;
-  storage: StorageState;
-  /** The sidecar's fabric as it is now; `unknown` while it cannot say. */
-  fabric: {
-    state: 'uninitialized' | 'initialized' | 'unknown';
-    fabricId: string | null;
-    rootCertFingerprint: string | null;
-  };
-  canCreateFabric: boolean;
-};
+export type FabricStatusView = FabricStatus;
 
-/**
- * Whether devices can be commissioned into the fabric (ATT-1464), for users who may commission but not read the fabric
- * status. Carries no fabric identifiers or fingerprints.
- */
-export type FabricReadiness = 'not_connected' | 'unreachable' | 'no_fabric' | 'ready';
+/** Whether devices can be commissioned into the fabric (ATT-1464). */
+export type FabricReadiness = ReadinessState;
 
 const UNKNOWN = { state: 'unknown', fabricId: null, rootCertFingerprint: null } as const;
 const DEFAULT_LABEL = 'Attraccess';
@@ -60,16 +47,18 @@ export class MatterFabricService {
     return {
       connected,
       storage: this.storage.status().state,
-      fabric: (fabric ?? UNKNOWN) as FabricStatusView['fabric'],
+      fabric: (fabric ?? UNKNOWN) as FabricStatus['fabric'],
       canCreateFabric: fabric?.state === 'uninitialized',
     };
   }
 
-  async readiness(): Promise<{ state: FabricReadiness }> {
-    if (this.connection.status().state !== 'connected') return { state: 'not_connected' };
+  /** With the storage state: it says why the fabric is `unreachable` while the storage is not attached. */
+  async readiness(): Promise<ReadinessView> {
+    const storage = this.storage.status().state;
+    if (this.connection.status().state !== 'connected') return { state: 'not_connected', storage };
     const fabric = await this.read();
-    if (!fabric) return { state: 'unreachable' };
-    return { state: fabric.state === 'initialized' ? 'ready' : 'no_fabric' };
+    if (!fabric) return { state: 'unreachable', storage };
+    return { state: fabric.state === 'initialized' ? 'ready' : 'no_fabric', storage };
   }
 
   async create(label: string | undefined, principal: PluginAuditPrincipal): Promise<FabricStatusView> {

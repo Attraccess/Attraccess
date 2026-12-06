@@ -2,7 +2,7 @@
 // health (the node's health plus the quality of the endpoint's values).
 import type { ProfileDefinition } from './types';
 
-/** The node health states (`HealthState` of shared/devices), as the enum of the health profile. */
+/** The node health states, as the enum of the health profile (`HEALTH_STATES` of shared/devices is this list). */
 export const HEALTH_VALUES = ['reachable', 'sleeping', 'stale', 'unreachable', 'faulted', 'unknown'] as const;
 /** The worst quality among an endpoint's values, `unknown` when none was reported. */
 export const VALUE_QUALITY_VALUES = ['good', 'uncertain', 'fault', 'unavailable', 'unknown'] as const;
