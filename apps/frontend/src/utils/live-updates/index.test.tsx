@@ -175,7 +175,7 @@ describe('live topic React lifecycle', () => {
       };
       const hook = renderHook(
         (props) => {
-          const result = useLiveUpdates(props as Parameters<typeof useLiveUpdates>[0]);
+          const result = useLiveUpdates(props as unknown as Parameters<typeof useLiveUpdates>[0]);
           // Layout effects run after render, before the old subscription's passive cleanup.
           useLayoutEffect(() => {
             obsolete?.onUpdate({ inUse: true });

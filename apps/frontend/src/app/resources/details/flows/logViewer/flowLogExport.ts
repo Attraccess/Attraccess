@@ -29,6 +29,7 @@ export function toNdjson(logs: ExportableLog[], nodeTitle: NodeTitle): string {
         nodeId: log.nodeId ?? null,
         resourceId: log.resourceId ?? null,
         flowId: log.flowId ?? null,
+        flowName: log.flowName ?? null,
         nodeType: log.node?.type ?? null,
         nodeTitle: nodeTitle(log.node),
         // JSON.stringify leaves out undefined, so an entry without payload has no key.
@@ -56,9 +57,7 @@ export function toPlainText(
 
   const header = [
     'Flow logs',
-    owner.kind === 'resource'
-      ? `Flow: resource ${owner.resourceId}, flow ${owner.flowId}`
-      : `Flow: global flow ${owner.flowId}`,
+    owner.kind === 'resource' ? `Flows of resource ${owner.resourceId}` : 'Global flows',
     `Exported: ${exportedAt.toISOString()}`,
     `Entries: ${logs.length}`,
   ].join('\n');
@@ -69,7 +68,7 @@ export function toPlainText(
 
     for (const log of logsOfRun) {
       const nodeId = log.nodeId ? ` (${log.nodeId})` : '';
-      lines.push(`${isoTime(log.createdAt)}  ${log.type}  ${nodeTitle(log.node)}${nodeId}`);
+      lines.push(`${isoTime(log.createdAt)}  ${log.type}  [${log.flowName}]  ${nodeTitle(log.node)}${nodeId}`);
       if (log.payload) {
         lines.push(
           ...prettyPayload(log.payload)
@@ -89,7 +88,7 @@ export function flowLogFileName(owner: FlowOwner, exportedAt: Date, extension: '
   const pad = (value: number) => String(value).padStart(2, '0');
   const date = `${exportedAt.getFullYear()}${pad(exportedAt.getMonth() + 1)}${pad(exportedAt.getDate())}`;
   const time = `${pad(exportedAt.getHours())}${pad(exportedAt.getMinutes())}${pad(exportedAt.getSeconds())}`;
-  const flow = owner.kind === 'resource' ? `resource-${owner.resourceId}-flow-${owner.flowId}` : `flow-${owner.flowId}`;
+  const flow = owner.kind === 'resource' ? `resource-${owner.resourceId}` : 'global-flows';
 
   return `flow-logs-${flow}-${date}-${time}.${extension}`;
 }

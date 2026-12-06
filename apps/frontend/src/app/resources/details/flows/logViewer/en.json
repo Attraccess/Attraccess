@@ -13,5 +13,14 @@
     "label": "Download",
     "ndjson": "NDJSON (.ndjson)",
     "text": "Plain text (.txt)"
+  },
+  "warning": "Warning",
+  "flow": "Flow",
+  "filter": {
+    "label": "Show logs of",
+    "this": "This flow",
+    "all": "All flows",
+    "choose": "Choose…",
+    "chooseLabel": "Flows"
   }
 }

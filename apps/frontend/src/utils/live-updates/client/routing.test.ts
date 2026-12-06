@@ -50,7 +50,7 @@ describe('bundled live client', () => {
     const removeSecond = fixture.client.subscribe({ topic: 'resource', resourceId: 1 }, second);
     for (let resourceId = 2; resourceId <= 10; resourceId++)
       fixture.client.subscribe({ topic: 'resource', resourceId }, vi.fn());
-    fixture.client.subscribe({ topic: 'flow-logs', resourceId: 1, flowId: 3 }, vi.fn());
+    fixture.client.subscribe({ topic: 'flow-logs', resourceId: 1 }, vi.fn());
     for (const topic of ['billing', 'messaging', 'notifications', 'supervision', 'mass-introduction'] as const)
       fixture.client.subscribe({ topic }, vi.fn());
     await flush();

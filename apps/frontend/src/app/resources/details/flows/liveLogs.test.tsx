@@ -46,7 +46,7 @@ describe('useLiveLogs for a global flow', () => {
     vi.unstubAllGlobals();
   });
 
-  it('streams the logs of the flow from its own endpoint, skipping keepalives and malformed frames', async () => {
+  it('streams the logs of all global flows from their own endpoint, skipping keepalives and malformed frames', async () => {
     state.messages = [
       { data: JSON.stringify({ keepalive: true }) },
       { data: '{ not json' },
@@ -59,7 +59,7 @@ describe('useLiveLogs for a global flow', () => {
 
     await waitFor(() => expect(result.current.liveLogs.map((entry) => entry.id)).toEqual([1, 2]));
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://api.test/api/flows/5/logs/live',
+      'http://api.test/api/flows/logs/live',
       expect.objectContaining({ credentials: 'include' }),
     );
     expect(onUpdate).toHaveBeenCalledTimes(2);

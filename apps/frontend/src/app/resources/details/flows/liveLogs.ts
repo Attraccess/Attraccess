@@ -3,25 +3,25 @@ import { events } from 'fetch-event-stream';
 import { ResourceFlowLog } from '@attraccess/react-query-client';
 import { useLiveUpdates } from '../../../../utils/live-updates';
 import { getBaseUrl } from '../../../../api';
-import { FlowOwner, flowOwnerKey } from './flowOwner';
+import { FlowOwner } from './flowOwner';
 
 interface Props {
   owner: FlowOwner;
   onUpdate: (log: ResourceFlowLog) => void;
 }
 
-/** Streams the logs of a global flow from its own SSE endpoint; resource flows use the shared live-update stream. */
-function useGlobalFlowLogStream(flowId: number | undefined, onLog: (log: ResourceFlowLog) => void) {
+/** Streams the logs of all global flows from their SSE endpoint; resource flows use the shared live-update stream. */
+function useGlobalFlowLogStream(enabled: boolean, onLog: (log: ResourceFlowLog) => void) {
   const latest = useRef(onLog);
   latest.current = onLog;
 
   useEffect(() => {
-    if (!flowId) return;
+    if (!enabled) return;
     const abort = new AbortController();
     void (async () => {
       try {
         // eslint-disable-next-line no-restricted-syntax -- Raw SSE response of the global flow log stream.
-        const response = await fetch(`${getBaseUrl()}/api/flows/${flowId}/logs/live`, {
+        const response = await fetch(`${getBaseUrl()}/api/flows/logs/live`, {
           credentials: 'include',
           signal: abort.signal,
         });
@@ -40,7 +40,7 @@ function useGlobalFlowLogStream(flowId: number | undefined, onLog: (log: Resourc
       }
     })();
     return () => abort.abort();
-  }, [flowId]);
+  }, [enabled]);
 }
 
 /** Newest entries win; matches the server's per-recording buffer. */
@@ -61,12 +61,13 @@ interface LiveLogState {
 }
 
 /**
- * Live log entries of the owner's flow. `onUpdate` receives every entry synchronously; the returned list
+ * Live log entries of all flows of the owner. `onUpdate` receives every entry synchronously; the returned list
  * is updated in batches (at most every {@link LIVE_LOG_FLUSH_MS}) and holds the newest {@link MAX_LIVE_LOGS}.
  */
 export function useLiveLogs(props: Props) {
   const { owner, onUpdate } = props;
-  const ownerKey = flowOwnerKey(owner);
+  // One stream and one list per owner: the flows of a resource share them, so switching flows keeps the entries.
+  const ownerKey = owner.kind === 'resource' ? `resource:${owner.resourceId}` : 'global';
   const [state, setState] = useState<LiveLogState | null>(null);
   const pending = useRef<LiveLogState | null>(null);
   const flushTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -107,12 +108,11 @@ export function useLiveLogs(props: Props) {
   const { abort, owner: client } = useLiveUpdates({
     topic: 'flow-logs',
     resourceId: owner.kind === 'resource' ? owner.resourceId : 0,
-    flowId: owner.kind === 'resource' ? owner.flowId : 0,
     enabled: owner.kind === 'resource',
     onUpdate: (data) => push(data, client),
   });
 
-  useGlobalFlowLogStream(owner.kind === 'global' ? owner.flowId : undefined, (data) => push(data, null));
+  useGlobalFlowLogStream(owner.kind === 'global', (data) => push(data, null));
 
   // Reset during render so consumers never commit the previous owner's logs.
   // Clearing also prevents an A -> B -> A navigation from reviving old entries.

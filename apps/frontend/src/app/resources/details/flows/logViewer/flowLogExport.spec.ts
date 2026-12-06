@@ -12,7 +12,8 @@ const log = (id: number, flowRunId: string, extra: Record<string, unknown> = {})
     createdAt: `2026-09-01T12:00:0${id}+00:00`,
     nodeId: null,
     resourceId: 7,
-    flowId: null,
+    flowId: 3,
+    flowName: 'Main flow',
     ...extra,
   }) as ResourceFlowLog & { node?: ResourceFlowNodeDto };
 
@@ -48,7 +49,8 @@ describe('toNdjson', () => {
       type: 'node.processing.started',
       nodeId: 'trigger',
       resourceId: 7,
-      flowId: null,
+      flowId: 3,
+      flowName: 'Main flow',
       nodeType: 'timer',
       nodeTitle: 'Title of timer',
       payload: { ok: true, list: [1] },
@@ -81,25 +83,25 @@ describe('toPlainText', () => {
     expect(toPlainText(logs, { owner: { kind: 'resource', resourceId: 7, flowId: 3 }, exportedAt, nodeTitle })).toBe(
       [
         'Flow logs',
-        'Flow: resource 7, flow 3',
+        'Flows of resource 7',
         'Exported: 2026-09-02T08:00:00.000Z',
         'Entries: 5',
         '',
         '=== Run run-z · Title of timer · 2026-09-01T12:00:01.000Z ===',
-        '2026-09-01T12:00:01.000Z  flow.start  Flow',
-        '2026-09-01T12:00:02.000Z  node.processing.started  Title of timer (trigger)',
+        '2026-09-01T12:00:01.000Z  flow.start  [Main flow]  Flow',
+        '2026-09-01T12:00:02.000Z  node.processing.started  [Main flow]  Title of timer (trigger)',
         '    {',
         '      "ok": true,',
         '      "list": [',
         '        1',
         '      ]',
         '    }',
-        '2026-09-01T12:00:04.000Z  node.processing.started  Title of http (action)',
+        '2026-09-01T12:00:04.000Z  node.processing.started  [Main flow]  Title of http (action)',
         `    ${truncated}`,
         '',
         '=== Run run-b · Flow · 2026-09-01T12:00:03.000Z ===',
-        '2026-09-01T12:00:03.000Z  flow.start  Flow',
-        '2026-09-01T12:00:05.000Z  node.processing.started  Flow (deleted)',
+        '2026-09-01T12:00:03.000Z  flow.start  [Main flow]  Flow',
+        '2026-09-01T12:00:05.000Z  node.processing.started  [Main flow]  Flow (deleted)',
         '',
       ].join('\n'),
     );
@@ -107,7 +109,7 @@ describe('toPlainText', () => {
 
   it('names a global flow in the header', () => {
     expect(toPlainText([], { owner: { kind: 'global', flowId: 3 }, exportedAt, nodeTitle })).toContain(
-      'Flow: global flow 3\n',
+      'Global flows\n',
     );
   });
 });
@@ -120,10 +122,10 @@ describe('flowLogFileName', () => {
 
   it('uses the owner and the zero-padded local export time', () => {
     expect(flowLogFileName({ kind: 'resource', resourceId: 7, flowId: 3 }, exportedAt, 'ndjson')).toBe(
-      'flow-logs-resource-7-flow-3-20260102-030405.ndjson',
+      'flow-logs-resource-7-20260102-030405.ndjson',
     );
     expect(flowLogFileName({ kind: 'global', flowId: 3 }, exportedAt, 'txt')).toBe(
-      'flow-logs-flow-3-20260102-030405.txt',
+      'flow-logs-global-flows-20260102-030405.txt',
     );
   });
 
@@ -131,6 +133,6 @@ describe('flowLogFileName', () => {
     vi.stubEnv('TZ', 'Pacific/Kiritimati');
     expect(
       flowLogFileName({ kind: 'resource', resourceId: 7, flowId: 3 }, new Date('2026-01-01T20:04:05Z'), 'txt'),
-    ).toBe('flow-logs-resource-7-flow-3-20260102-100405.txt');
+    ).toBe('flow-logs-resource-7-20260102-100405.txt');
   });
 });

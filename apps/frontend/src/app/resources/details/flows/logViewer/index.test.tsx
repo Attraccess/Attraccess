@@ -4,7 +4,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { useState } from 'react';
 import { LogViewer } from './index';
 import { useFlowLogsContext } from '../context/index';
-type Log = { id: number; flowRunId: string; nodeId?: string; type: string; createdAt: string; payload?: string };
+type Log = {
+  flowId: number;
+  flowName: string;
+  id: number;
+  flowRunId: string;
+  nodeId?: string;
+  type: string;
+  createdAt: string;
+  payload?: string;
+};
 const state = vi.hoisted(() => ({
   recording: undefined as undefined | { isRecording: boolean; startedAt: string | null; expiresAt: string | null },
   logs: [] as Log[],
@@ -18,15 +27,19 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     useDateTimeFormatter: () => (date: string) => date,
   }))()),
 }));
+vi.mock('./useNodesOfFlows', () => ({ useNodesOfFlows: () => new Map() }));
 vi.mock('../context/index', () => ({
   useFlowContext: () => ({ owner: { kind: 'resource', resourceId: 7, flowId: 3 } }),
   useFlowLogsContext: vi.fn(() => ({ liveLogs: state.live, isPausedForInactivity: state.paused })),
 }));
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowLogType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowLogType,
   useGetGlobalFlowCanvas: () => ({ data: undefined }),
   useGetGlobalFlowNodeSchemas: () => ({ data: undefined }),
-  useGetGlobalFlowLogRecordingStatus: () => ({ data: undefined }),
-  useGetGlobalFlowLogs: () => ({ data: undefined }),
+  useGetGlobalFlowsLogRecordingStatus: () => ({ data: undefined }),
+  useGetGlobalFlowsLogs: () => ({ data: undefined }),
+  useListResourceFlows: () => ({ data: [{ id: 3, name: 'Main flow', enabled: true }] }),
+  useListGlobalFlows: () => ({ data: undefined }),
   useGetNodeSchemas: () => ({ data: undefined }),
   useGetResourceFlowCanvas: () => ({
     data: {
@@ -118,22 +131,36 @@ it('merges recorded and live logs once, removes stale runs and exposes formatted
     flowRunId: 'run-a',
     nodeId: 'trigger',
     type: 'node.processing.started',
+    flowId: 3,
+    flowName: 'Main flow',
     createdAt: '2026-09-01T11:30:00Z',
     payload: '{"ok":true}',
   };
   state.logs = [
-    { id: 0, flowRunId: 'old', type: 'OLD', createdAt: '2026-09-01T10:00:00Z' },
+    { id: 0, flowRunId: 'old', type: 'OLD', flowId: 3, flowName: 'Main flow', createdAt: '2026-09-01T10:00:00Z' },
     first,
     {
       id: 2,
       flowRunId: 'run-a',
       nodeId: 'action',
       type: 'node.processing.finished',
+      flowId: 3,
+      flowName: 'Main flow',
       createdAt: '2026-09-01T11:31:00Z',
       payload: 'truncated {',
     },
   ];
-  state.live = [first, { id: 3, flowRunId: 'run-b', type: 'flow.start', createdAt: '2026-09-01T11:40:00Z' }];
+  state.live = [
+    first,
+    {
+      id: 3,
+      flowRunId: 'run-b',
+      type: 'flow.start',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T11:40:00Z',
+    },
+  ];
   await open();
   expect(screen.queryByText(/OLD/)).toBeNull();
   expect(screen.getAllByRole('button', { name: 'nodes.timer.title -> node.processing.started' })).toHaveLength(1);
@@ -151,11 +178,23 @@ it('keeps fetched and live logs visible after the recording expired until the pa
       flowRunId: 'run-a',
       nodeId: 'trigger',
       type: 'FETCHED',
+      flowId: 3,
+      flowName: 'Main flow',
       createdAt: '2026-09-01T11:30:00Z',
       payload: '{"ok":true}',
     },
   ];
-  state.live = [{ id: 2, flowRunId: 'run-a', nodeId: 'action', type: 'LIVE', createdAt: '2026-09-01T11:31:00Z' }];
+  state.live = [
+    {
+      id: 2,
+      flowRunId: 'run-a',
+      nodeId: 'action',
+      type: 'LIVE',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T11:31:00Z',
+    },
+  ];
   const view = await open();
   expect(screen.getByRole('button', { name: 'nodes.timer.title -> FETCHED' })).toBeTruthy();
   state.recording = { isRecording: false, startedAt: null, expiresAt: null };
@@ -182,7 +221,15 @@ it('keeps fetched and live logs visible after the recording expired until the pa
 
 it('keeps previous recordings and deduplicates logs when recording starts again on the same page', async () => {
   state.recording = { isRecording: true, startedAt: '2026-09-01T11:00:00Z', expiresAt: '2026-09-01T12:05:00Z' };
-  const first: Log = { id: 1, flowRunId: 'run-a', nodeId: 'trigger', type: 'FIRST', createdAt: '2026-09-01T11:30:00Z' };
+  const first: Log = {
+    id: 1,
+    flowRunId: 'run-a',
+    nodeId: 'trigger',
+    type: 'FIRST',
+    flowId: 3,
+    flowName: 'Main flow',
+    createdAt: '2026-09-01T11:30:00Z',
+  };
   state.logs = [first];
   state.live = [first];
   const view = await open();
@@ -199,6 +246,8 @@ it('keeps previous recordings and deduplicates logs when recording starts again 
     flowRunId: 'run-b',
     nodeId: 'action',
     type: 'SECOND',
+    flowId: 3,
+    flowName: 'Main flow',
     createdAt: '2026-09-01T12:00:01Z',
   };
   state.logs = [first, second];
@@ -219,4 +268,46 @@ it('does not read the live entries while the drawer is closed', () => {
     </MemoryRouter>,
   );
   expect(useFlowLogsContext).not.toHaveBeenCalled();
+});
+it('shows only the open flow by default, and the flows of the owner once the filter says so, each naming its flow', async () => {
+  state.recording = { isRecording: true, startedAt: '2026-09-01T11:00:00Z', expiresAt: '2026-09-01T12:05:00Z' };
+  state.live = [
+    {
+      id: 1,
+      flowRunId: 'run-a',
+      type: 'node.processing.started',
+      nodeId: 'trigger',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T11:30:00Z',
+    },
+    {
+      id: 2,
+      flowRunId: 'run-a',
+      type: 'node.warning',
+      nodeId: 'action',
+      flowId: 4,
+      flowName: 'Alarm',
+      createdAt: '2026-09-01T11:30:01Z',
+    },
+  ];
+  localStorage.clear();
+  const view = await open();
+  expect(screen.getAllByRole('button', { name: /node\.processing\.started/ })).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: /node\.warning/ })).toBeNull();
+  view.unmount();
+
+  // The choice is remembered for this resource, so the next visit starts with all flows.
+  localStorage.setItem('flowLogs.filter.resource:7', JSON.stringify({ mode: 'all' }));
+  await open();
+  expect(screen.getByRole('button', { name: /node\.warning/ })).toBeTruthy();
+  const flowLines = [...document.querySelectorAll('[data-cy="flow-log-flow"]')];
+  expect(flowLines.map((line) => line.textContent)).toEqual(['flow: Alarm', 'flow: Main flow']);
+  // Only a flow other than the open one is a link to its editor.
+  // (The entries are collapsed, so the links are looked up in the document.)
+  const links = [...document.querySelectorAll('[data-cy="flow-log-flow"] a')];
+  expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+    ['Alarm', '/resources/7/flows/4'],
+  ]);
+  localStorage.clear();
 });

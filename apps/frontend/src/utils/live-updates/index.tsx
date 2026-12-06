@@ -72,13 +72,11 @@ export function LiveUpdatesProvider({ userId, children }: { userId?: number; chi
 }
 
 type CoreLiveTopic = keyof LivePayloads;
-type TopicSubscription<T extends CoreLiveTopic> = T extends 'resource'
+type TopicSubscription<T extends CoreLiveTopic> = T extends 'resource' | 'flow-logs'
   ? { topic: T; resourceId: number; flowId?: never; mqttServerId?: never; filter?: never }
-  : T extends 'flow-logs'
-    ? { topic: T; resourceId: number; flowId: number; mqttServerId?: never; filter?: never }
-    : T extends 'mqtt-messages'
-      ? { topic: T; mqttServerId: number; filter: string; resourceId?: never; flowId?: never }
-      : { topic: T; resourceId?: never; flowId?: never; mqttServerId?: never; filter?: never };
+  : T extends 'mqtt-messages'
+    ? { topic: T; mqttServerId: number; filter: string; resourceId?: never; flowId?: never }
+    : { topic: T; resourceId?: never; flowId?: never; mqttServerId?: never; filter?: never };
 
 export function useLiveUpdates<T extends CoreLiveTopic>(
   props: { topic: T } & TopicSubscription<T> & {

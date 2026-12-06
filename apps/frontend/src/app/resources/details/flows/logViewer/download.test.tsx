@@ -12,11 +12,13 @@ const state = vi.hoisted(() => ({
   live: [] as object[],
 }));
 
+vi.mock('./useNodesOfFlows', () => ({ useNodesOfFlows: () => new Map() }));
 vi.mock('../context/index', () => ({
   useFlowContext: () => ({ owner: state.owner }),
   useFlowLogsContext: () => ({ liveLogs: state.live, isPausedForInactivity: false }),
 }));
-vi.mock('@attraccess/react-query-client', () => {
+vi.mock('@attraccess/react-query-client', async (importOriginal) => {
+  const { ResourceFlowLogType } = await importOriginal<typeof import('@attraccess/react-query-client')>();
   const canvas = () => ({ data: { nodes: [{ id: 'trigger', type: 'input.button' }] } });
   const status = () => ({
     data: { isRecording: state.isRecording, startedAt: state.isRecording ? '2026-09-01T11:00:00Z' : null },
@@ -24,14 +26,17 @@ vi.mock('@attraccess/react-query-client', () => {
   const logs = () => ({ data: { logs: state.fetched } });
   const none = () => ({ data: undefined });
   return {
+    ResourceFlowLogType,
     useGetResourceFlowCanvas: canvas,
     useGetGlobalFlowCanvas: canvas,
+    useListResourceFlows: () => ({ data: [{ id: 3, name: 'Main flow', enabled: true }] }),
+    useListGlobalFlows: () => ({ data: undefined }),
     useGetNodeSchemas: none,
     useGetGlobalFlowNodeSchemas: none,
     useGetFlowLogRecordingStatus: status,
-    useGetGlobalFlowLogRecordingStatus: status,
+    useGetGlobalFlowsLogRecordingStatus: status,
     useGetResourceFlowLogs: logs,
-    useGetGlobalFlowLogs: logs,
+    useGetGlobalFlowsLogs: logs,
   };
 });
 
@@ -93,6 +98,8 @@ const entry = (id: number) => ({
   flowRunId: 'run-a',
   nodeId: 'trigger',
   type: 'node.processing.started',
+  flowId: 3,
+  flowName: 'Main flow',
   createdAt: '2026-09-01T11:30:00Z',
 });
 
@@ -118,7 +125,7 @@ describe('flow log download', () => {
     await user.click(await downloadButton());
     await user.click(await screen.findByRole('menuitem', { name: 'NDJSON (.ndjson)' }));
 
-    expect(fileNames).toEqual([expect.stringMatching(/^flow-logs-resource-7-flow-3-\d{8}-\d{6}\.ndjson$/)]);
+    expect(fileNames).toEqual([expect.stringMatching(/^flow-logs-resource-7-\d{8}-\d{6}\.ndjson$/)]);
     expect(blobs[0].type).toBe('application/x-ndjson;charset=utf-8');
     const lines = (await readText(blobs[0])).trimEnd().split('\n');
     expect(lines.map((line) => JSON.parse(line).id)).toEqual([1, 2, 3]);
@@ -202,10 +209,10 @@ describe('flow log download', () => {
     await user.click(await downloadButton());
     await user.click(await screen.findByRole('menuitem', { name: 'Plain text (.txt)' }));
 
-    expect(fileNames).toEqual([expect.stringMatching(/^flow-logs-flow-3-\d{8}-\d{6}\.txt$/)]);
+    expect(fileNames).toEqual([expect.stringMatching(/^flow-logs-global-flows-\d{8}-\d{6}\.txt$/)]);
     expect(blobs[0].type).toBe('text/plain;charset=utf-8');
     const text = await readText(blobs[0]);
-    expect(text).toContain('Flow: global flow 3\n');
+    expect(text).toContain('Global flows\n');
     expect(text).toContain('Entries: 1\n');
     expect(text).toContain('=== Run run-a · Button · 2026-09-01T11:30:00.000Z ===\n');
     expect(fetchSpy).not.toHaveBeenCalled();

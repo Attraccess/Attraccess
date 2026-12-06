@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { Edge, Node } from '@xyflow/react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { ResourceFlowEdgeDto, ResourceFlowNodeDto } from '@attraccess/react-query-client';
+import { ResourceFlowEdgeDto, ResourceFlowNodeDto, ResourceFlowNodeType } from '@attraccess/react-query-client';
 
 export type FlowExportPayload = {
   version: number;
@@ -86,7 +86,35 @@ export function buildFlowExport(nodes: Node[], edges: Edge[]): FlowExportPayload
   };
 }
 
-export function parseFlowImport(raw: unknown): { nodes: ResourceFlowNodeDto[]; edges: ResourceFlowEdgeDto[] } {
+/**
+ * Imported nodes get new ids, so a "Send to flow" target that points at a receiver inside the imported flow follows its
+ * receiver: it now names the flow the file is imported into and the receiver's new id. Targets in other flows are kept.
+ */
+function remapLinkTargets(
+  data: Record<string, unknown>,
+  idMap: Map<string, string>,
+  importedIntoFlowId?: number,
+): Record<string, unknown> {
+  if (!Array.isArray(data.targets)) return data;
+  return {
+    ...data,
+    targets: data.targets.map((target: unknown) => {
+      if (!isRecord(target) || typeof target.nodeId !== 'string') return target;
+      const newNodeId = idMap.get(target.nodeId);
+      if (!newNodeId) return target;
+      return {
+        ...target,
+        nodeId: newNodeId,
+        ...(importedIntoFlowId === undefined ? {} : { flowId: importedIntoFlowId }),
+      };
+    }),
+  };
+}
+
+export function parseFlowImport(
+  raw: unknown,
+  importedIntoFlowId?: number,
+): { nodes: ResourceFlowNodeDto[]; edges: ResourceFlowEdgeDto[] } {
   if (!isRecord(raw)) {
     throw new Error(INVALID_STRUCTURE_ERROR);
   }
@@ -126,6 +154,10 @@ export function parseFlowImport(raw: unknown): { nodes: ResourceFlowNodeDto[]; e
       data,
     };
   });
+
+  for (const node of nodes) {
+    if (node.type === ResourceFlowNodeType.LINK_OUT) node.data = remapLinkTargets(node.data, idMap, importedIntoFlowId);
+  }
 
   const edges = flowData.edges.map((edge) => {
     if (!isRecord(edge)) {
@@ -236,7 +268,7 @@ export function useFlowImportExport({
       try {
         const text = await file.text();
         const parsed = JSON.parse(text);
-        const importedFlow = parseFlowImport(parsed);
+        const importedFlow = parseFlowImport(parsed, flowId);
 
         const unsupported = findUnsupportedNodes?.(importedFlow.nodes) ?? [];
         if (unsupported.length > 0) {
@@ -284,7 +316,7 @@ export function useFlowImportExport({
 
     host.appendChild(input);
     input.click();
-  }, [setNodes, setEdges, findUnsupportedNodes, t, toast]);
+  }, [setNodes, setEdges, findUnsupportedNodes, t, toast, flowId]);
 
   return {
     handleExport,

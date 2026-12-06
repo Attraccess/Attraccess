@@ -10,9 +10,10 @@ import {
   TextArea,
   ToggleButton,
 } from '@heroui/react';
-import { CircleDotIcon, CircleIcon, PartyPopperIcon } from 'lucide-react';
+import { CircleDotIcon, CircleIcon, PartyPopperIcon, TriangleAlertIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { EmptyState, PageHeader, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { ResourceFlowLog, ResourceFlowNodeDto } from '@attraccess/react-query-client';
+import { ResourceFlowLog, ResourceFlowLogType, ResourceFlowNodeDto } from '@attraccess/react-query-client';
 import { useCallback, useMemo } from 'react';
 import de from './de.json';
 import en from './en.json';
@@ -23,7 +24,10 @@ import { newestUniqueLogs } from './newestUniqueLogs';
 import { DownloadLogsMenu } from './DownloadLogsMenu';
 import { prettyPayload } from './prettyPayload';
 import { triggerNodeOfRun } from './triggerNodeOfRun';
-import { useFlowCanvasQuery, useFlowNodeSchemasQuery } from '../flowOwner';
+import { flowEditorPath, useFlowCanvasQuery, useFlowNodeSchemasQuery, useOwnerFlowsQuery } from '../flowOwner';
+import { LogFlowFilter } from './LogFlowFilter';
+import { flowIdsOfFilter, useLogFlowFilter } from './useLogFlowFilter';
+import { useNodesOfFlows } from './useNodesOfFlows';
 
 interface LogViewerContentProps {
   /** Entries downloaded from the server's recording during this page visit. */
@@ -49,6 +53,9 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
 
   const { data: flowData } = useFlowCanvasQuery(owner);
   const { data: nodeSchemas } = useFlowNodeSchemasQuery(owner);
+  const { data: ownerFlows = [] } = useOwnerFlowsQuery(owner);
+  const { filter, setFilter } = useLogFlowFilter(owner);
+  const shownFlowIds = flowIdsOfFilter(filter, owner.flowId);
 
   const nodeTitle = useCallback(
     (node?: ResourceFlowNodeDto) => {
@@ -63,10 +70,27 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
     [nodeSchemas, t, tExists],
   );
 
+  const allLogs = useMemo(() => newestUniqueLogs([...recordedLogs, ...sseLogs]), [recordedLogs, sseLogs]);
+  const shownLogs = useMemo(
+    () => (shownFlowIds ? allLogs.filter((log) => shownFlowIds.includes(log.flowId)) : allLogs),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allLogs, shownFlowIds?.join(',')],
+  );
+  // Entries of the other flows are titled by the nodes of those flows.
+  const otherFlowIds = useMemo(
+    () => [...new Set(shownLogs.map((log) => log.flowId))].filter((flowId) => flowId !== owner.flowId).sort(),
+    [shownLogs, owner.flowId],
+  );
+  const nodesOfOtherFlows = useNodesOfFlows(owner, otherFlowIds);
+
   // Newest first.
   const logsOrdered = useMemo(() => {
-    const nodesById = new Map((flowData?.nodes ?? []).map((node) => [node.id, node]));
-    return newestUniqueLogs([...recordedLogs, ...sseLogs])
+    const nodesById = new Map([
+      ...nodesOfOtherFlows,
+      ...(flowData?.nodes ?? []).map((node) => [node.id, node] as const),
+    ]);
+    return shownLogs
+      .slice()
       .reverse()
       .map((log) => {
         const nodeOfLog = log.nodeId ? nodesById.get(log.nodeId) : undefined;
@@ -76,7 +100,7 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
           title: `${nodeTitle(nodeOfLog)} -> ${log.type}`,
         };
       });
-  }, [flowData, recordedLogs, sseLogs, nodeTitle]);
+  }, [flowData, shownLogs, nodesOfOtherFlows, nodeTitle]);
 
   const logsByRunId = useMemo(() => {
     const byRun = new Map<string, typeof logsOrdered>();
@@ -126,6 +150,8 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
         <DownloadLogsMenu key={String(isRecording)} owner={owner} logs={logsOrdered} nodeTitle={nodeTitle} />
       </div>
 
+      <LogFlowFilter t={t} filter={filter} onChange={setFilter} flows={ownerFlows} openFlowId={owner.flowId} />
+
       <ToggleButton className="self-start" isSelected={props.confettiEnabled} onChange={props.onConfettiEnabledChange}>
         <PartyPopperIcon aria-hidden />
         {t('confetti')}
@@ -142,10 +168,34 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
               {logsOfRun.map((log) => (
                 <AccordionItem key={`${runId}-${log.id}`} id={`${runId}-${log.id}`}>
                   <AccordionHeading>
-                    <AccordionTrigger>{log.title}</AccordionTrigger>
+                    <AccordionTrigger>
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
+                        {log.type === ResourceFlowLogType.NODE_WARNING && (
+                          <TriangleAlertIcon aria-label={t('warning')} className="h-4 w-4 text-warning" />
+                        )}
+                        <span className="min-w-0 wrap-anywhere">{log.title}</span>
+                      </span>
+                    </AccordionTrigger>
                   </AccordionHeading>
                   <AccordionPanel>
                     <AccordionBody>
+                      <p className="mb-2 text-sm text-default-500" data-cy="flow-log-flow">
+                        {t('flow')}:{' '}
+                        {filter.mode !== 'this' && log.flowId !== owner.flowId ? (
+                          <Link
+                            to={flowEditorPath({
+                              // Every entry belongs to a flow of the owner.
+                              resourceId: owner.kind === 'resource' ? owner.resourceId : null,
+                              flowId: log.flowId,
+                            })}
+                            className="text-accent underline"
+                          >
+                            {log.flowName}
+                          </Link>
+                        ) : (
+                          log.flowName
+                        )}
+                      </p>
                       {log.payload && (
                         <TextArea
                           readOnly

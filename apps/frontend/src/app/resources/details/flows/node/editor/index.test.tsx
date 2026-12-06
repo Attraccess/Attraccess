@@ -14,7 +14,8 @@ vi.mock('@xyflow/react', () => ({ useNodeId: () => 'node', useNodesData: () => m
 vi.mock('../../context/flowContext', () => ({
   useFlowContext: () => ({ updateNodeData: mocks.update, resourceId: 1, owner: mocks.owner }),
 }));
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowNodeType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowNodeType,
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
   useResolveGlobalFlowNodeSchema: () => ({ mutateAsync: mocks.resolveGlobalNodeSchema }),
   useResolveNodeSchema: () => ({

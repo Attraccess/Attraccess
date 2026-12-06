@@ -7,19 +7,31 @@ import { LogViewer } from './index';
 const state = vi.hoisted(() => ({
   nodes: [] as { id: string; type: string }[],
   schemas: undefined as { type: string; label?: string }[] | undefined,
-  logs: [] as { id: number; flowRunId: string; nodeId?: string; type: string; createdAt: string }[],
+  logs: [] as {
+    flowId?: number;
+    flowName?: string;
+    id: number;
+    flowRunId: string;
+    nodeId?: string;
+    type: string;
+    createdAt: string;
+  }[],
 }));
 
+vi.mock('./useNodesOfFlows', () => ({ useNodesOfFlows: () => new Map() }));
 vi.mock('../context/index', () => ({
   useFlowContext: () => ({ owner: { kind: 'resource', resourceId: 7, flowId: 3 } }),
   useFlowLogsContext: () => ({ liveLogs: state.logs, isPausedForInactivity: false }),
 }));
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowLogType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowLogType,
   useGetGlobalFlowCanvas: () => ({ data: undefined }),
   useGetGlobalFlowNodeSchemas: () => ({ data: undefined }),
-  useGetGlobalFlowLogRecordingStatus: () => ({ data: undefined }),
-  useGetGlobalFlowLogs: () => ({ data: undefined }),
+  useGetGlobalFlowsLogRecordingStatus: () => ({ data: undefined }),
+  useGetGlobalFlowsLogs: () => ({ data: undefined }),
   useGetResourceFlowCanvas: () => ({ data: { nodes: state.nodes } }),
+  useListResourceFlows: () => ({ data: [{ id: 3, name: 'Main flow', enabled: true }] }),
+  useListGlobalFlows: () => ({ data: undefined }),
   useGetNodeSchemas: () => ({ data: state.schemas }),
   useGetFlowLogRecordingStatus: () => ({ data: { isRecording: false } }),
   useGetResourceFlowLogs: () => ({ data: { logs: [] } }),
@@ -49,9 +61,32 @@ async function open() {
 
 function run(nodeId?: string) {
   state.logs = [
-    { id: 1, flowRunId: 'run', type: 'flow.start', createdAt: '2026-09-01T12:00:00Z' },
-    { id: 2, flowRunId: 'run', nodeId, type: 'node.processing.started', createdAt: '2026-09-01T12:00:01Z' },
-    { id: 3, flowRunId: 'run', nodeId, type: 'node.processing.completed', createdAt: '2026-09-01T12:00:02Z' },
+    {
+      id: 1,
+      flowRunId: 'run',
+      type: 'flow.start',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T12:00:00Z',
+    },
+    {
+      id: 2,
+      flowRunId: 'run',
+      nodeId,
+      type: 'node.processing.started',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T12:00:01Z',
+    },
+    {
+      id: 3,
+      flowRunId: 'run',
+      nodeId,
+      type: 'node.processing.completed',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T12:00:02Z',
+    },
   ];
 }
 
