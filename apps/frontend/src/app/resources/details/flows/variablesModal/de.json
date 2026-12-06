@@ -2,6 +2,7 @@
   "title": "Flow-Variablen",
   "subtitle": "Sieh dir Variablen an, die deine Flow-Nodes lesen und schreiben, oder bearbeite sie.",
   "tabs": {
+    "flow": "Flow",
     "resource": "Ressource",
     "global": "Global"
   },
@@ -10,7 +11,8 @@
     "type": "Typ",
     "value": "Wert",
     "updated": "Aktualisiert",
-    "empty": "Noch keine Variablen."
+    "empty": "Noch keine Variablen.",
+    "scope": "Geltungsbereich"
   },
   "actions": {
     "add": "Variable hinzufügen",
@@ -49,7 +51,9 @@
       "jsonInvalid": "Wert muss gültiges JSON sein.",
       "typeMismatchObject": "Wert muss ein JSON-Objekt sein.",
       "typeMismatchArray": "Wert muss ein JSON-Array sein."
-    }
+    },
+    "scopeFlow": "Flow",
+    "scopeHint": "Nur für diesen Flow; andere Flows haben eigene."
   },
   "toast": {
     "saved": {

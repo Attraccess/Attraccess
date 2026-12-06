@@ -706,7 +706,7 @@ it('labels every flow audit event, target and detail field in both languages', (
     return (strings as unknown as Record<string, Record<string, string>>)[section][JSON.parse(value)];
   };
   const events = {
-    'resource_flow.created': ['Resource flow created', 'Ressourcen-Flow angelegt'],
+    'resource_flow.created': ['Resource flow created', 'Ressourcen-Flow erstellt'],
     'resource_flow.details_updated': ['Resource flow details updated', 'Details eines Ressourcen-Flows geändert'],
     'resource_flow.updated': ['Resource flow updated', 'Ressourcen-Flow geändert'],
     'resource_flow.deleted': ['Resource flow deleted', 'Ressourcen-Flow gelöscht'],

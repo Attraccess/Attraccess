@@ -1,19 +1,13 @@
 import { ModalBody, ModalFooter, ModalHeader, ModalHeading, useOverlayState } from '@heroui/react';
 import { Plus } from 'lucide-react';
-import {
-  ResourceFlowVariableScope,
-  ApiError,
-  FlowVariableDto,
-  UseListFlowVariablesKeyFn,
-  useDeleteFlowVariable,
-  useListFlowVariables,
-  useUpsertFlowVariable,
-} from '@attraccess/react-query-client';
+import { ResourceFlowVariableScope, FlowVariableDto } from '@attraccess/react-query-client';
 import { VariableEditor, EditorMode, VariableFormValues, ValueType } from './editor';
 import { useCallback, useMemo, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import type { ApiError } from '@attraccess/react-query-client';
 import { Button, DataTable, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useFlowVariableColumns } from './useFlowVariableColumns';
+import { useFlowOwnerVariables } from './useFlowOwnerVariables';
+import type { FlowOwner } from '../flowOwner';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
@@ -21,54 +15,44 @@ import de from './de.json';
 import en from './en.json';
 
 export interface Props {
-  resourceId: number;
+  /** The flow whose variables are shown: its own, its resource's (resource flows only) and the global ones. */
+  owner: FlowOwner;
   children: (open: () => void) => React.ReactNode;
 }
 
+/** A global flow has no resource of its own, so no resource variables. */
+export function availableScopes(owner: FlowOwner): ResourceFlowVariableScope[] {
+  return owner.kind === 'resource'
+    ? [ResourceFlowVariableScope.FLOW, ResourceFlowVariableScope.RESOURCE, ResourceFlowVariableScope.GLOBAL]
+    : [ResourceFlowVariableScope.FLOW, ResourceFlowVariableScope.GLOBAL];
+}
+
 export function VariablesModal(props: Props) {
-  const { resourceId } = props;
+  const { owner } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
   const toast = useToastMessage();
-  const queryClient = useQueryClient();
+  const scopes = availableScopes(owner);
 
-  const [activeScope, setActiveScope] = useState<ResourceFlowVariableScope>(ResourceFlowVariableScope.RESOURCE);
+  const [activeScope, setActiveScope] = useState<ResourceFlowVariableScope>(ResourceFlowVariableScope.FLOW);
   const [editor, setEditor] = useState<
     { open: false } | { open: true; mode: EditorMode; initial?: VariableFormValues }
   >({ open: false });
 
-  const { data: variables } = useListFlowVariables({ path: { resourceId } }, undefined, {
-    enabled: isOpen,
-  });
-
-  const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({
-      queryKey: UseListFlowVariablesKeyFn({ path: { resourceId } }),
-    });
-  }, [queryClient, resourceId]);
-
-  const upsert = useUpsertFlowVariable(undefined, {
-    onSuccess: () => {
-      invalidate();
+  const apiError = useCallback(
+    (error: ApiError) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
+    [toast, t, tExists],
+  );
+  const { variables, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
+    onSaved: () => {
       toast.success({ title: t('toast.saved.title') });
       setEditor({ open: false });
     },
-    onError: (error) => {
-      toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
-    },
-  });
-
-  const remove = useDeleteFlowVariable(undefined, {
-    onSuccess: () => {
-      invalidate();
-      toast.success({ title: t('toast.deleted.title') });
-    },
-    onError: (error) => {
-      toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
-    },
+    onDeleted: () => toast.success({ title: t('toast.deleted.title') }),
+    onError: apiError,
   });
 
   const rows = useMemo<FlowVariableDto[]>(() => {
@@ -104,18 +88,12 @@ export function VariablesModal(props: Props) {
 
   const handleSubmit = useCallback(
     (values: VariableFormValues) => {
-      upsert.mutate({
-        path: { resourceId, scope: values.scope, key: values.key },
-        body: { value: values.value as never },
-      });
+      save(values.scope, values.key, values.value);
     },
-    [upsert, resourceId],
+    [save],
   );
 
-  const handleDelete = useCallback(
-    (row: FlowVariableDto) => remove.mutateAsync({ path: { resourceId, scope: row.scope, key: row.key } }),
-    [remove, resourceId],
-  );
+  const handleDelete = useCallback((row: FlowVariableDto) => remove(row.scope, row.key), [remove]);
 
   const rowKey = (row: FlowVariableDto) => `${row.scope}:${row.key}`;
   const columns = useFlowVariableColumns({ onEdit: handleEdit, onDelete: handleDelete });
@@ -133,7 +111,8 @@ export function VariablesModal(props: Props) {
             <VariableEditor
               mode={editor.mode}
               initial={editor.initial}
-              isSaving={upsert.isPending}
+              isSaving={isSaving}
+              scopes={scopes}
               onCancel={() => setEditor({ open: false })}
               onSubmit={handleSubmit}
             />
@@ -141,18 +120,15 @@ export function VariablesModal(props: Props) {
             <div className="flex flex-col gap-3">
               <div className="flex flex-row items-center justify-between gap-3 flex-wrap">
                 <div className="flex flex-row gap-2">
-                  <Button
-                    variant={activeScope === ResourceFlowVariableScope.RESOURCE ? 'primary' : 'ghost'}
-                    onPress={() => setActiveScope(ResourceFlowVariableScope.RESOURCE)}
-                  >
-                    {t('tabs.resource')}
-                  </Button>
-                  <Button
-                    variant={activeScope === ResourceFlowVariableScope.GLOBAL ? 'primary' : 'ghost'}
-                    onPress={() => setActiveScope(ResourceFlowVariableScope.GLOBAL)}
-                  >
-                    {t('tabs.global')}
-                  </Button>
+                  {scopes.map((scope) => (
+                    <Button
+                      key={scope}
+                      variant={activeScope === scope ? 'primary' : 'ghost'}
+                      onPress={() => setActiveScope(scope)}
+                    >
+                      {t(`tabs.${scope}`)}
+                    </Button>
+                  ))}
                 </div>
                 <Button variant="primary" onPress={handleAdd}>
                   <Plus className="h-4 w-4" />

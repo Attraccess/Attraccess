@@ -25,6 +25,7 @@ export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumns
 
   const columns: DataTableColumn<FlowVariableDto>[] = [
     { id: 'key', header: t('table.key'), isRowHeader: true, cellClassName: 'font-mono', cell: (row) => row.key },
+    { id: 'scope', header: t('table.scope'), cell: (row) => <Chip variant="soft">{t(`tabs.${row.scope}`)}</Chip> },
     { id: 'type', header: t('table.type'), cell: (row) => <Chip variant="soft">{String(row.valueType)}</Chip> },
     {
       id: 'value',

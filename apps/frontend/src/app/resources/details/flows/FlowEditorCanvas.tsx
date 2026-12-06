@@ -189,16 +189,13 @@ export function FlowEditorCanvas() {
                   )}
                 </LogViewer>
 
-                {/* Variables are managed through a resource; a global flow has none to open them for. */}
-                {owner.kind === 'resource' && (
-                  <VariablesModal resourceId={owner.resourceId}>
-                    {(open) => (
-                      <Button isIconOnly onPress={open} aria-label={t('actions.variables')}>
-                        <BracesIcon />
-                      </Button>
-                    )}
-                  </VariablesModal>
-                )}
+                <VariablesModal owner={owner}>
+                  {(open) => (
+                    <Button isIconOnly onPress={open} aria-label={t('actions.variables')}>
+                      <BracesIcon />
+                    </Button>
+                  )}
+                </VariablesModal>
 
                 {showMqttExplorer && (
                   <Button
