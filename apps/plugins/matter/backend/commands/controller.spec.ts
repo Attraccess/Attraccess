@@ -40,8 +40,23 @@ describe('MatterCommandsController', () => {
     ['a command ID that is no UUID', { ...body, commandId: '1' }],
   ])('never accepts %s', async (_case, given) => {
     const { controller, commands } = setup();
-    await expect(controller.execute(ENDPOINT, given, request)).rejects.toMatchObject({ status: 400 });
+    const failure = await controller.execute(ENDPOINT, given, request).catch((error) => error);
+    expect(failure.getStatus()).toBe(400);
+    expect(failure.getResponse()).toMatchObject({ result: 'refused', reason: 'invalid_arguments' });
     expect(commands.execute).not.toHaveBeenCalled();
+  });
+
+  it('answers an endpoint ID that is no UUID as an unknown endpoint', async () => {
+    const { controller, commands, reads } = setup();
+    for (const failure of [
+      await controller.execute('nope', body, request).catch((error) => error),
+      await controller.read('nope').catch((error) => error),
+    ]) {
+      expect(failure.getStatus()).toBe(404);
+      expect(failure.getResponse()).toMatchObject({ result: 'refused', reason: 'unknown_endpoint' });
+    }
+    expect(commands.execute).not.toHaveBeenCalled();
+    expect(reads.read).not.toHaveBeenCalled();
   });
 
   it.each([
