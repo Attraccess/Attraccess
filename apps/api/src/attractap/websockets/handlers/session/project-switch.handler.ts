@@ -25,7 +25,7 @@ const isProjectReference = (value: unknown) => value === null || (Number.isSafeI
 
 /** The code of a refusal that is told by its kind: its message is a sentence the reader cannot translate. */
 function refusalCode(error: unknown): string | undefined {
-  // The reader has no text of its own for this code: it shows its general failure on the refreshed row.
+  // The reader says "Project not changed" / "Your session was changed meanwhile." (ATT-1459).
   if (error instanceof SessionProjectChangedError) return 'PROJECT_SWITCH_SESSION_CHANGED';
   // "Server busy, please try again" on the reader, for example while the session is just being ended.
   if (error instanceof LifecycleInProgressError || error instanceof MachineBusyError) return 'BUSY';
@@ -155,7 +155,7 @@ export class AttractapProjectSwitchHandler {
 
   /**
    * A named session that is gone may still run, as the record a switch made elsewhere continued it with. Then the
-   * reader must not say that nothing of theirs runs here: it has no text for this code and shows its general failure.
+   * reader must not say that nothing of theirs runs here: it says the session was changed meanwhile (ATT-1459).
    */
   private async goneSessionCode(resourceId: number, userId: number): Promise<string> {
     const active = await this.resourceUsageService.getActiveSessionsForResource(resourceId);

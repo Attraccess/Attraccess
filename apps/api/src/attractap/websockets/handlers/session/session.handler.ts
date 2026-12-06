@@ -54,10 +54,8 @@ import { ResourceInUseError } from '../../../../resources/usage/errors/resource-
 import { ResourceFullError } from '../../../../resources/usage/errors/resource-full.error';
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
-import { OwnSessionAlreadyEndedError } from '../../../../resources/usage/errors/own-session-already-ended.error';
-import { ProjectSwitchPendingError } from '../../../../resources/usage/errors/project-switch-pending.error';
-import { LifecycleInProgressError } from '../../../../resources/usage/errors/lifecycle-in-progress.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
+import { StopRefusalCode, stopRefusal } from './stop-refusal-code';
 
 /** How long a reader stop of an own session waits for a pending project switch; the reader gives up after 60 s. */
 export const READER_SWITCH_WAIT_MS = 10_000;
@@ -573,22 +571,18 @@ export class AttractapSessionHandler {
         void this.startGate.afterStop(socket, { resourceId, userId: user.id, sessionId: usage.id });
       }
     } catch (error) {
-      if (
-        error instanceof MachineBusyError ||
-        error instanceof SessionChangeInterruptedError ||
-        error instanceof ProjectSwitchPendingError ||
-        error instanceof LifecycleInProgressError ||
-        error instanceof OwnSessionAlreadyEndedError
-      ) {
-        // Retryable, or the named own session is gone: the refreshed row shows what runs now.
-        this.logger.warn(`Stopping a session on resource ${resourceId} was refused: ${error.message}`);
-        const code = (error.getResponse() as { code?: string }).code;
-        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: code ?? error.message });
-        await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
-        return;
+      const { code: refusal, resendRow } = stopRefusal(error);
+      // Inline in each call, so the secret-hygiene spec reads what is logged.
+      if (refusal === StopRefusalCode.STOP_FAILED) {
+        this.logger.error(`Stopping a session on resource ${resourceId} failed (${refusal}): ${error.message}`);
+      } else {
+        this.logger.warn(`Stopping a session on resource ${resourceId} was refused (${refusal}): ${error.message}`);
       }
-      this.logger.error(`Failed to stop resource usage session: ${error.message}`);
-      await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: error.message });
+      await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: refusal });
+      // Retryable, or the named session is gone: the refreshed row shows what runs now.
+      if (resendRow) {
+        await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
+      }
     }
   }
 }

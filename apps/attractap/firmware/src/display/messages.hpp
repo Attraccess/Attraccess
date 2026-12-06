@@ -101,6 +101,12 @@ inline Text knownReaderError(const std::string &code) {
     if (code == "ResourceFullError") return Message::ErrorResourceFull;
     if (code == "AlreadyHasActiveSessionError") return Message::ErrorAlreadyHasActiveSession;
     if (code == "NoOwnActiveSessionError") return Message::ErrorNoOwnActiveSession;
+    // A project switch, start or stop holds the session or the machine (stop refusals, ATT-1459).
+    if (code == "SESSION_CHANGE_IN_PROGRESS" || code == "MachineBusyError") return Message::ErrorSessionChangeInProgress;
+    if (code == "SessionChangeInterruptedError") return Message::ErrorSessionChangeInterrupted;
+    if (code == "SESSION_NOT_ACTIVE") return Message::ErrorSessionNotActive;
+    if (code == "NOT_ALLOWED_TO_END_SESSION") return Message::ErrorNotAllowedToEndSession;
+    if (code == "PROJECT_SWITCH_SESSION_CHANGED") return Message::ErrorSwitchSessionChanged;
     if (code == "INSUFFICIENT_BALANCE") return Message::InsufficientBalance;
     if (code == "SUMUP_NOT_ENABLED") return Message::ErrorSumupNotEnabled;
     if (code == "INVALID_AMOUNT") return Message::ErrorInvalidAmount;

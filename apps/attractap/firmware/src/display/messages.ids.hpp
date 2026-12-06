@@ -308,6 +308,8 @@ enum class Message {
     ErrorMeterSwitchFailed, ProjectNotChanged, ErrorSwitchSessionGone,
     WholeSession, FromNowOn, EverythingGoesTo, EverythingGoesToNoProject, SinceLastSplitGoesTo,
     SinceLastSplitGoesToNoProject, TimeSoFarStaysOn, TimeSoFarStaysWithoutProject,
+    ErrorSessionChangeInProgress, ErrorSessionChangeInterrupted, ErrorSessionNotActive, ErrorNotAllowedToEndSession,
+    ErrorSwitchSessionChanged,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };
