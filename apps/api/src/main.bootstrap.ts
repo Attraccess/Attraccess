@@ -8,7 +8,7 @@ import { StorageConfigType } from './config/storage.config';
 import { initializeProcessLogging, withLoggingLifecycle } from './logging/process-logging';
 import { NpmPluginService } from './plugin-system/npm-plugin.service';
 import { PluginMigrationService } from './plugin-system/plugin-migration.service';
-import { migratePluginIdentities } from './plugin-system/plugin-identity-migration';
+import { loadRecordedLegacyIds, migratePluginIdentities } from './plugin-system/plugin-identity-migration';
 import { PluginModule } from './plugin-system/plugin.module';
 import { loadRecordedPermissionOwners } from './plugin-system/runtime/permission-owners';
 import { setRecordedPermissionOwners } from './plugin-system/runtime/plugin-permissions';
@@ -332,6 +332,8 @@ export async function bootstrap() {
     await migratePluginIdentities();
   } else if (skipDatabaseMigrations) {
     bootstrapLogger.log('Skipping plugin database migrations.');
+    // Another replica migrates the plugin ids; this one still needs the recorded legacy ids to decrypt older values.
+    if (!earlyConfig.DISABLE_PLUGINS) await loadRecordedLegacyIds();
   }
 
   // Plugin load rejects permission keys another plugin owns; ownership lives in the database, which is not open

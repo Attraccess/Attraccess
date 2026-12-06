@@ -12,6 +12,7 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { getRegisteredPluginAuditDomains } from '../plugin-system/audit/audit-registry';
+import type { PluginHostAuditQuery } from '../plugin-system/runtime/audit-context';
 import { SettingsStoreService } from '../settings/settings-store.service';
 import { readAuditSettings } from './audit.config';
 import { AuditService } from './audit.service';
@@ -43,9 +44,10 @@ export class PluginAuditHost implements PluginAuditHostProvider {
   /**
    * Reads the entries of the calling plugin's own domains, newest first, within the retention period. A filter that
    * names a domain, action or subject type the plugin does not own matches nothing; core entries and other plugins'
-   * entries are never returned.
+   * entries are never returned. Entries recorded under the plugin's legacy ids (before its id followed its name) are
+   * its own too: the audit log is never rewritten.
    */
-  async query(query: PluginAuditQuery & { pluginId: string }): Promise<PluginAuditPage> {
+  async query(query: PluginHostAuditQuery): Promise<PluginAuditPage> {
     const empty: PluginAuditPage = { status: 'ok', items: [], nextCursor: null };
     const owned = new Set(
       getRegisteredPluginAuditDomains()
@@ -54,18 +56,20 @@ export class PluginAuditHost implements PluginAuditHostProvider {
     );
     const filter = scopedFilter(query, owned);
     if (!filter) return empty;
+    const pluginIds = new Set([query.pluginId, ...(query.legacyPluginIds ?? [])]);
+    const idFilter = pluginIds.size === 1 ? { pluginId: query.pluginId } : { pluginIds: [...pluginIds] };
     const { audit, settings } = this;
     if (!audit || !settings) return { status: 'unavailable' };
     try {
       return await audit.read(async (reader) => {
         const config = await readAuditSettings(settings);
         const { entries, hasMore } = await reader.findEntries(
-          { ...filter, notBefore: auditCutoff(config.retention_days), pluginId: query.pluginId },
+          { ...filter, notBefore: auditCutoff(config.retention_days), ...idFilter },
           filter.limit,
         );
         // The store filters already; this keeps a store that ignores a filter from leaking another plugin's entries.
         const items = entries
-          .filter((entry) => entry.pluginId === query.pluginId && owned.has(entry.domain))
+          .filter((entry) => entry.pluginId !== null && pluginIds.has(entry.pluginId) && owned.has(entry.domain))
           .map(toPluginEntry);
         const last = entries.at(-1);
         return { status: 'ok', items, nextCursor: hasMore && last ? String(last.id) : null };

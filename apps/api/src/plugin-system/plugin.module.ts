@@ -87,7 +87,7 @@ import { PluginDataService } from './plugin-data.service';
 import { LoadedPluginManifest } from './plugin.manifest';
 
 import { PluginService } from './plugin.service';
-import { pluginLegacyIds } from './plugin-identity-migration';
+import { runningPluginLegacyIds } from './plugin-identity-migration';
 
 import { PluginPersistenceModule } from '../database/adapters/plugins/plugin-persistence.module';
 import { createPluginPersistenceHost } from '../database/adapters/plugins/plugin-persistence-host';
@@ -436,10 +436,14 @@ export class PluginModule {
         register: (definition) =>
           getImplementationClass().pluginLiveUpdates().register(manifest.id, manifest.name, definition),
       },
-      audit: createPluginAuditContext(manifest.id, () =>
-        getImplementationClass()
-          .requireRef(getImplementationClass().moduleRef, 'ModuleRef')
-          .get<PluginAuditHostProvider>(PLUGIN_AUDIT_HOST_PROVIDER, { strict: false }),
+      audit: createPluginAuditContext(
+        manifest.id,
+        () =>
+          getImplementationClass()
+            .requireRef(getImplementationClass().moduleRef, 'ModuleRef')
+            .get<PluginAuditHostProvider>(PLUGIN_AUDIT_HOST_PROVIDER, { strict: false }),
+        // Entries recorded before the id followed the plugin name carry an older id; the plugin still reads them.
+        () => runningPluginLegacyIds(manifest),
       ),
       manifest: PluginService.toManifestInfo(manifest),
       readerUi: { invalidate: (scope) => invalidateReaderUi(manifest.name, scope) },
@@ -511,12 +515,12 @@ export class PluginModule {
           .get(EncryptionService, {
             strict: false,
           });
-        // Values encrypted before the id followed the plugin name use the key of an older, folder-derived id.
-        let legacyIds: string[] | undefined;
         return {
           encrypt: (plaintext) => encryption.encryptForPlugin(manifest.id, plaintext),
+          // Values encrypted before the id followed the plugin name use the key of an older, folder-derived id. The
+          // legacy ids are only worked out when the current key fails, and once per plugin.
           decrypt: (ciphertext) =>
-            encryption.decryptForPlugin(manifest.id, ciphertext, (legacyIds ??= pluginLegacyIds(manifest))),
+            encryption.decryptForPlugin(manifest.id, ciphertext, () => runningPluginLegacyIds(manifest)),
         };
       },
       license: createPluginLicenseContext(() => getImplementationClass().hostRefs().get(LicenseService)),

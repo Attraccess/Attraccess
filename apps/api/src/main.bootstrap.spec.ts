@@ -14,7 +14,7 @@ import { PluginService } from './plugin-system/plugin.service';
 import { PluginModule } from './plugin-system/plugin.module';
 import { NpmPluginService } from './plugin-system/npm-plugin.service';
 import { PluginMigrationService } from './plugin-system/plugin-migration.service';
-import { migratePluginIdentities } from './plugin-system/plugin-identity-migration';
+import { loadRecordedLegacyIds, migratePluginIdentities } from './plugin-system/plugin-identity-migration';
 import { existsSync } from 'fs';
 import { readFile, writeFile } from 'fs/promises';
 import { createCert } from 'mkcert';
@@ -49,7 +49,10 @@ jest.mock('./plugin-system/npm-plugin.service', () => ({ NpmPluginService: { rec
 jest.mock('./plugin-system/plugin-migration.service', () => ({
   PluginMigrationService: { runPendingUpMigrationsForAllPlugins: jest.fn() },
 }));
-jest.mock('./plugin-system/plugin-identity-migration', () => ({ migratePluginIdentities: jest.fn() }));
+jest.mock('./plugin-system/plugin-identity-migration', () => ({
+  migratePluginIdentities: jest.fn(),
+  loadRecordedLegacyIds: jest.fn(),
+}));
 jest.mock('fs', () => {
   const actual = jest.requireActual<typeof import('fs')>('fs');
   return { ...actual, existsSync: jest.fn(actual.existsSync) };
@@ -353,6 +356,19 @@ describe('API bootstrap ordering and configuration', () => {
     expect(datasource.initialize).not.toHaveBeenCalled();
     expect(datasource.runMigrations).not.toHaveBeenCalled();
     expect(settings.getUrl).not.toHaveBeenCalled();
+    expect(migratePluginIdentities).not.toHaveBeenCalled();
+    expect(loadRecordedLegacyIds).not.toHaveBeenCalled();
+  });
+  it('loads the recorded legacy plugin ids without migrating them when migrations are skipped', async () => {
+    process.env.SKIP_DATABASE_MIGRATIONS = 'true';
+    await bootstrap();
+    expect(PluginMigrationService.runPendingUpMigrationsForAllPlugins).not.toHaveBeenCalled();
+    expect(migratePluginIdentities).not.toHaveBeenCalled();
+    expect(loadRecordedLegacyIds).toHaveBeenCalledTimes(1);
+    // Loaded before AppModule creates the plugin contexts that decrypt with them.
+    expect(jest.mocked(loadRecordedLegacyIds).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(NestFactory.create).mock.invocationCallOrder[1],
+    );
   });
   it('loads generated TLS files and trusts no proxy when the configured value is invalid', async () => {
     appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = true;

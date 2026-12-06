@@ -73,6 +73,19 @@ describe('PluginService', () => {
       expect(plugins[0].main.backend.directory).toBe(join('my-plugin', 'dist'));
     });
 
+    it('derives the id from the plugin name, not the folder, for npm and hand-placed folders alike', () => {
+      const npmFolder = `npm-${Buffer.from('@acme/demo').toString('base64url')}`;
+      fixture.writePlugin(fixture.root, npmFolder, { ...fixture.VALID_MANIFEST, name: 'demo' });
+      fixture.writePlugin(fixture.root, 'hand-placed', { ...fixture.VALID_MANIFEST, name: 'other' });
+      writeFileSync(join(fixture.root, '.npm-plugin-state.json'), JSON.stringify([{ installPath: npmFolder }]));
+
+      const ids = new Map(PluginService.getPlugins().map((plugin) => [plugin.pluginDirectory, plugin.id]));
+
+      // The first 21 base64url characters of the SHA-256 of the plugin name.
+      expect(ids.get(npmFolder)).toBe('KpdRbDVLaISM29j1SiJqC');
+      expect(ids.get('hand-placed')).toBe('2SmKENGwc1g33EvYXaxkG');
+    });
+
     it('keeps a plugin id stable across discovery scans', () => {
       fixture.writePlugin(fixture.root, 'stable-plugin', {
         name: 'stable-plugin',

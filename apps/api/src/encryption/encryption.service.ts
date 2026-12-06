@@ -141,16 +141,20 @@ export class EncryptionService {
    * Decrypts with the key of `pluginId`, then (for values encrypted before the plugin id followed the plugin name)
    * with the keys of its `legacyIds`, in order. AES-GCM authenticates: a wrong key fails, it never yields wrong
    * plaintext. At most {@link MAX_LEGACY_PLUGIN_KEYS} legacy keys are tried; when none fits, the error of the current
-   * key is thrown.
+   * key is thrown. A function for `legacyIds` is only called when the current key fails.
    */
-  decryptForPlugin(pluginId: string, token: string, legacyIds: readonly string[] = []): string {
+  decryptForPlugin(
+    pluginId: string,
+    token: string,
+    legacyIds: readonly string[] | (() => readonly string[]) = [],
+  ): string {
     if (!pluginId || !/^[A-Za-z0-9_-]+$/.test(pluginId)) throw new Error('plugin ID is required for decryption');
     if (typeof token !== 'string' || token.length === 0)
       throw new TypeError('decrypt: token must be a non-empty string');
     try {
       return decryptWithKey(this.getPluginEncryptionKey(pluginId), token);
     } catch (error) {
-      const candidates = legacyIds
+      const candidates = (typeof legacyIds === 'function' ? legacyIds() : legacyIds)
         .filter((id) => id !== pluginId && /^[A-Za-z0-9_-]+$/.test(id))
         .slice(0, MAX_LEGACY_PLUGIN_KEYS);
       for (const legacyId of candidates) {

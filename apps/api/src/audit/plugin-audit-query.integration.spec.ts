@@ -14,6 +14,7 @@ import { PluginAuditHost } from './plugin-audit-host';
 
 const OWNER = 'ownerplugin0000000001';
 const OTHER = 'otherplugin0000000001';
+const LEGACY = 'legacyfolder000000001';
 
 const event = (action: string, subjectId: number, subjectType = 'lockdemo.node'): PluginAuditEvent => ({
   action,
@@ -30,7 +31,8 @@ describe('plugin audit read API', () => {
   let settings: SettingsStoreService;
   let host: PluginAuditHost;
 
-  beforeAll(async () => {
+  /** Registers the test domains, the owner's under `ownerId`. */
+  const registerDomains = (ownerId: string) => {
     resetPluginAuditRegistry();
     const actions = (domain: string) => [
       {
@@ -44,8 +46,12 @@ describe('plugin audit read API', () => {
         details: { origin: { type: 'string' as const, oneOf: ['keypad', 'manual'] } },
       },
     ];
-    registerPluginAuditDomains({ name: 'owner', id: OWNER }, [{ domain: 'lockdemo', actions: actions('lockdemo') }]);
+    registerPluginAuditDomains({ name: 'owner', id: ownerId }, [{ domain: 'lockdemo', actions: actions('lockdemo') }]);
     registerPluginAuditDomains({ name: 'other', id: OTHER }, [{ domain: 'otherdemo', actions: actions('otherdemo') }]);
+  };
+
+  beforeAll(async () => {
+    registerDomains(OWNER);
     source = await createTestDataSource();
     settings = new SettingsStoreService(TypeOrmSettingsRows.forRepository(source.getRepository(Setting)), null);
     audit = createPostgresAuditService(source, settings, createTestAuditMetrics());
@@ -132,6 +138,36 @@ describe('plugin audit read API', () => {
     expect(ids).toHaveLength(5);
     expect([...ids].sort((a, b) => b - a)).toEqual(ids);
     expect(await own.query?.({ cursor: 'not-a-cursor' })).toEqual({ status: 'ok', items: [], nextCursor: null });
+  });
+
+  it('also returns the entries recorded under the legacy ids of the plugin, never under ids it did not have', async () => {
+    // Before its id followed its name, the plugin recorded under its folder's id.
+    registerDomains(LEGACY);
+    try {
+      await recordAs(LEGACY, event('lockdemo.lock_operated', 1));
+    } finally {
+      registerDomains(OWNER);
+    }
+    await recordAs(OWNER, event('lockdemo.lock_operated', 2));
+    await recordAs(OTHER, event('otherdemo.lock_operated', 3, 'otherdemo.node'));
+
+    const subjects = async (legacyIds: readonly string[]) => {
+      const page = await createPluginAuditContext(
+        OWNER,
+        () => host,
+        () => legacyIds,
+      ).query?.({});
+      if (page?.status !== 'ok') throw new Error('unavailable');
+      return page.items.map((item) => item.subject.id);
+    };
+    expect(await subjects([LEGACY])).toEqual([2, 1]);
+    expect(await subjects([])).toEqual([2]);
+    // A legacy id never widens the read to another plugin's domains.
+    expect(await subjects([LEGACY, OTHER])).toEqual([2, 1]);
+    // The plugin cannot pass legacy ids itself.
+    const own = createPluginAuditContext(OWNER, () => host);
+    const page = await own.query?.({ legacyPluginIds: [LEGACY] } as never);
+    expect(page?.status === 'ok' && page.items.map((item) => item.subject.id)).toEqual([2]);
   });
 
   it('respects the retention cutoff', async () => {

@@ -36,4 +36,31 @@ describe('plugin identity', () => {
   it('lists only the npm id of its name for a plugin known by name alone', () => {
     expect(legacyPluginIdsOf({ name: 'demo' })).toEqual([oldId(npmFolder('demo'))]);
   });
+
+  it("never lists another plugin's current id, folder id or recorded ids", () => {
+    const legacy = legacyPluginIdsOf(
+      {
+        name: 'fork',
+        pluginDirectory: 'shelly',
+        packageNames: ['@attraccess/plugin-matter', '@acme/fork'],
+        recordedIds: ['recorded-by-other', 'own-recorded'],
+      },
+      [
+        // Its hand-placed folder carries the name of an installed plugin.
+        { name: 'shelly', pluginDirectory: npmFolder('@acme/shelly') },
+        // Its package.json names the npm package of another installed plugin.
+        { name: 'matter', pluginDirectory: npmFolder('@attraccess/plugin-matter') },
+        { name: 'removed', recordedIds: ['recorded-by-other'] },
+        // Its own name claims nothing against itself; a manifest without a string name claims no name id.
+        { name: 'fork', pluginDirectory: 'fork', recordedIds: ['own-recorded'] },
+        { name: 42, recordedIds: [] },
+      ],
+    );
+
+    expect(legacy).toEqual([oldId(npmFolder('fork')), oldId(npmFolder('@acme/fork')), 'own-recorded']);
+  });
+
+  it('names no legacy id for a manifest whose name is not a string', () => {
+    expect(legacyPluginIdsOf({ name: 7 as unknown as string, pluginDirectory: 'folder' })).toEqual([]);
+  });
 });
