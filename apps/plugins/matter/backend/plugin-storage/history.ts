@@ -416,6 +416,44 @@ export const LEGACY_MIGRATIONS = [
   'CreateMatterBackup1793900002000',
 ] as const;
 
+/**
+ * Constraints of the 1.x layout the neutral schema cannot express. Installed databases keep them (the tables are
+ * adopted as they are); new installations do not get them. Version 7 drops every table but the connection.
+ * Listed so the baseline test can tell a deliberate gap from an accidental one.
+ */
+export const LEGACY_ONLY_CONSTRAINTS = {
+  partialUniqueIndexes: [
+    'UQ_plugin_matter_fabrics_live',
+    'UQ_plugin_matter_nodes_live_identity',
+    'UQ_plugin_matter_endpoints_live',
+    'UQ_plugin_matter_endpoint_clusters_live',
+    'UQ_plugin_matter_recovery_keys_current',
+  ],
+  checkConstraints: [
+    'CHK_plugin_matter_connection_singleton',
+    'CHK_plugin_matter_fabrics_status',
+    'CHK_plugin_matter_nodes_lifecycle',
+    'CHK_plugin_matter_nodes_detached_reason',
+    // Allows only force_removed|merged|replaced. It never reaches a 2.0 install: the 1.x Matter migrations shipped
+    // only in the 1.11 betas on SQLite, and the PostgreSQL import does not copy plugin tables, so the 2.0 reasons
+    // removed_from_fabric and forced_from_fabric are never refused in practice.
+    'CHK_plugin_matter_nodes_removal_reason',
+    'CHK_plugin_matter_nodes_attestation',
+    'CHK_plugin_matter_endpoints_range',
+    'CHK_plugin_matter_endpoints_removal_reason',
+    'CHK_plugin_matter_endpoint_clusters_role',
+    'CHK_plugin_matter_endpoint_state_command',
+    'CHK_plugin_matter_endpoint_state_quality',
+    'CHK_plugin_matter_endpoint_state_source',
+    'CHK_plugin_matter_commands_outcome',
+    'CHK_plugin_matter_reconciliation_status_singleton',
+    'CHK_plugin_matter_reconciliation_status_result',
+    'CHK_plugin_matter_backups_outcome',
+    'CHK_plugin_matter_backups_trigger',
+  ],
+  columnTypeDeviations: { plugin_matter_backups: { blob: 'blob stored as text (base64)' } },
+} as const;
+
 /** Versions 1 to 6, as released. */
 export const MATTER_HISTORY: readonly PluginStorageMigration[] = [
   {

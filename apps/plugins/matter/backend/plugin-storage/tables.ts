@@ -48,6 +48,9 @@ export const HISTORY_KEYS_TABLE = table(
   { primaryKey: ['key'], indexes: [{ fields: ['createdAt'] }] },
 );
 
+/** Read by the host's adoption suite next to `MATTER_STORAGE`. */
+export { LEGACY_ONLY_CONSTRAINTS } from './history';
+
 export const MATTER_TABLES = {
   connection: MATTER_BASELINE_TABLES.connection,
   streamPosition: STREAM_POSITION_TABLE,
