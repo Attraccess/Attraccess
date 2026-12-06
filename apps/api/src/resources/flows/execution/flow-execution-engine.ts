@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 
 import {
+  canLinkTo,
   FlowNodeRecord,
   LinkOutNodeDataSchema,
   MAX_LINK_HOPS,
@@ -359,6 +360,7 @@ export class FlowExecutionEngine {
       const targets = [
         ...new Map(data.targets.map((target) => [`${target.flowId}:${target.nodeId}`, target])).values(),
       ];
+      this.assertLinkBudget(options, targets.length);
       receivers = await Promise.all(
         targets.map(async (target) => {
           const receiver = await this.flowStore.findLinkReceiver(target.flowId, target.nodeId, transactionManager);
@@ -368,7 +370,7 @@ export class FlowExecutionEngine {
             );
           }
           // A resource flow reaches its own resource's flows and global flows, never another resource's.
-          if (!senderIsGlobal && receiver.node.resourceId !== null && receiver.node.resourceId !== sender.resourceId) {
+          if (!canLinkTo(sender.resourceId, receiver.node.resourceId)) {
             throw new FlowExecutionError(`The flow "${receiver.flow.name}" belongs to another resource`);
           }
           return receiver;
@@ -382,13 +384,8 @@ export class FlowExecutionEngine {
       throw new FlowExecutionError(`Cannot send to ${names}: the flow is switched off`);
     }
 
-    const budget = options.linkBudget ?? { started: 0 };
+    const budget = this.assertLinkBudget(options, receivers.length);
     budget.started += receivers.length;
-    if (budget.started > MAX_LINK_RECEIVER_RUNS) {
-      throw new FlowExecutionError(
-        `A run may start at most ${MAX_LINK_RECEIVER_RUNS} receivers through links. Flows that send to each other in a loop are not allowed`,
-      );
-    }
 
     // The receiver acts on the resource of its flow, or on the one this run acts on in a global flow.
     const hopOptions: FlowExecutionOptions = {
@@ -398,17 +395,42 @@ export class FlowExecutionEngine {
       linkBudget: budget,
     };
     await settleFlowBranches(
-      receivers.map(({ node }) =>
-        this.processNode(
+      receivers.map(({ node }) => {
+        const receiverResourceId = this.context.resolveRunResourceId(node, hopOptions);
+        const payload = structuredClone(input) as Record<string, unknown>;
+        let receiverOptions = hopOptions;
+        if (receiverResourceId !== runResourceId) {
+          // A global flow sending into another resource's flow: the receiver acts on that resource only. The sender's
+          // resource details, and its session start/stop or meter request, do not belong to it.
+          delete payload.resource;
+          receiverOptions = {
+            ...hopOptions,
+            lifecycleAttemptId: undefined,
+            lifecycleCandidateCancellation: undefined,
+            metering: undefined,
+          };
+        }
+        return this.processNode(
           flowRunId,
           node,
-          { payload: structuredClone(input) },
+          { payload },
           transactionManager,
           resourceContextCache,
-          hopOptions,
-        ),
-      ),
+          receiverOptions,
+        );
+      }),
     );
+  }
+
+  /** The run's receiver budget; fails when starting `more` receivers would exceed it. */
+  private assertLinkBudget(options: FlowExecutionOptions, more: number): { started: number } {
+    const budget = options.linkBudget ?? { started: 0 };
+    if (budget.started + more > MAX_LINK_RECEIVER_RUNS) {
+      throw new FlowExecutionError(
+        `A run may start at most ${MAX_LINK_RECEIVER_RUNS} receivers through links. Flows that send to each other in a loop are not allowed`,
+      );
+    }
+    return budget;
   }
 
   /**
@@ -452,11 +474,13 @@ export class FlowExecutionEngine {
 
       this.flowLogs.record({ flowRunId, nodeId: null, ...owner, type: ResourceFlowLogType.FLOW_START });
 
+      // One receiver budget for the whole run, shared by every branch and link hop.
+      const runOptions: FlowExecutionOptions = { ...options, linkBudget: options.linkBudget ?? { started: 0 } };
       let leafResults: NodeProcessingResult[];
       try {
         leafResults = await settleFlowBranches(
           nodes.map((node) => {
-            return this.processNode(flowRunId, node, data, transactionManager, resourceContextCache, options);
+            return this.processNode(flowRunId, node, data, transactionManager, resourceContextCache, runOptions);
           }),
         );
         this.logger.log(`Successfully processed all ${nodes.length} flow nodes`);
