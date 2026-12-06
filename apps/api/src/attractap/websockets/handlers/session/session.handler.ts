@@ -571,18 +571,18 @@ export class AttractapSessionHandler {
         void this.startGate.afterStop(socket, { resourceId, userId: user.id, sessionId: usage.id });
       }
     } catch (error) {
-      const { code, expected } = stopRefusal(error);
+      const { code: refusal, expected } = stopRefusal(error);
       if (expected) {
         // Retryable, or the named session is gone: the refreshed row shows what runs now.
-        this.logger.warn(`Stopping a session on resource ${resourceId} was refused (${code}): ${error.message}`);
-        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: code });
+        this.logger.warn(`Stopping a session on resource ${resourceId} was refused (${refusal}): ${error.message}`);
+        await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: refusal });
         await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
         return;
       }
-      this.logger[code === StopRefusalCode.STOP_FAILED ? 'error' : 'warn'](
-        `Failed to stop resource usage session (${code}): ${error.message}`,
+      this.logger[refusal === StopRefusalCode.STOP_FAILED ? 'error' : 'warn'](
+        `Failed to stop resource usage session (${refusal}): ${error.message}`,
       );
-      await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: code });
+      await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: refusal });
     }
   }
 }
