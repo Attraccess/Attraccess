@@ -32,7 +32,7 @@ inline constexpr Entry projectSwitchCatalog[] = {
     // the session or the machine. Tapping the in-place error retries, so it is all the person reads: these fit two lines
     // on the half-width End session button (stop_refusals.cpp checks it).
     {Message::ErrorSessionChangeInProgress, "Sitzung wird geändert. Gleich erneut versuchen.", "Session is being changed. Try again shortly."},
-    {Message::ErrorSessionChangeInterrupted, "Server-Neustart, nichts erfasst. Erneut versuchen.", "Server restart, nothing recorded. Try again."},
+    {Message::ErrorSessionChangeInterrupted, "Server-Neustart. Erst Maschine prüfen.", "Server restart. Check the machine, try again."},
     {Message::ErrorSessionNotActive, "Diese Sitzung läuft nicht mehr.", "This session is no longer running."},
     {Message::ErrorNotAllowedToEndSession, "Sie dürfen diese Sitzung nicht beenden.", "You may not end this session."},
     // A project switch whose session was changed elsewhere before its forms were sent.

@@ -435,9 +435,11 @@ anything.
 
 Since 2.18.2 (ATT-1459) the server answers a refused stop with a code only, never with a sentence, and the reader
 has German and English texts for them: `SESSION_CHANGE_IN_PROGRESS` and `MachineBusyError` "Session is being
-changed. Try again shortly.", `SessionChangeInterruptedError` "Server restart, nothing recorded. Try again.",
+changed. Try again shortly.", `SessionChangeInterruptedError` "Server restart. Check the machine, try again.",
 `SESSION_NOT_ACTIVE` "This session is no longer running.", `NOT_ALLOWED_TO_END_SESSION`
-"You may not end this session." Being codes, they also apply where another action is refused with them (for example
+"You may not end this session." A stop refused with `SESSION_NOT_ACTIVE` shows its text as a full-screen warning,
+"Nothing ended" (or "Report not sent" when the stop carried a reason), because the resent row takes the button of that
+session away. Being codes, they also apply where another action is refused with them (for example
 a start with `MachineBusyError`). `STOP_FAILED` and other unknown codes get the general "Failed – tap to retry" and
 "Something went wrong". The full-screen error shows its "Code: …" line only for a token (no whitespace, at most 48
 bytes); a server sentence of an older server goes to the log only. Tapping the in-place error retries the stop, so
