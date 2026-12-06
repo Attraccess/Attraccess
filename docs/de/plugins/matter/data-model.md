@@ -239,7 +239,7 @@ Ohne eine liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Lesen ist ni
 **Ein Ergebnis ändert sich nie.** Ein Befehl wird **nie automatisch erneut gesendet**: nicht nach einer
 Zeitüberschreitung, einem Verbindungsabbruch, einer Wiederverbindung oder einem Neustart. Beim Start schließt das Plugin
 offen gebliebene Befehle als `uncertain` (`interrupted`) oder, wenn das Gerät sie angenommen hatte, als `unconfirmed`;
-eine wiederhergestellte Sicherung ebenso. Eine Live-Meldung nach einem ungewissen Ergebnis wird als `lateReport` (`at`,
+ein wiederhergestelltes Backup ebenso. Eine Live-Meldung nach einem ungewissen Ergebnis wird als `lateReport` (`at`,
 `value`, `matchesRequested`) festgehalten; das Ergebnis bleibt.
 
 Ein schlafendes (zeitweise verbundenes) Gerät kann länger als die Aufruffrist von 10 Sekunden brauchen. Ein solcher

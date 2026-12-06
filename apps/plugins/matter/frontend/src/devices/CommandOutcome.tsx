@@ -19,6 +19,7 @@ const STATUS: Record<CommandResultCode, 'success' | 'warning' | 'danger'> = {
 function outcomeKey(view: CommandOutcomeView): string {
   if (view.result === null) return `devices.commands.pending.${view.phase}`;
   if (view.result === 'uncertain') return `devices.commands.result.uncertain.${view.reason ?? 'timeout'}`;
+  if (view.result === 'rejected' && !view.rejectedStatus) return 'devices.commands.result.rejectedWithoutStatus';
   return `devices.commands.result.${view.result}`;
 }
 

@@ -40,7 +40,8 @@ export function commandView(command: MatterCommand): CommandOutcomeView {
     reason: command.reason as CommandReason | null,
     acceptedAt: command.acceptedAt,
     rejectedAt: command.rejectedAt,
-    rejectedStatus: command.result === 'rejected' ? command.failureCode : null,
+    // Also a rejection that arrived after the command already ended uncertain.
+    rejectedStatus: command.rejectedAt !== null ? command.failureCode : null,
     reportedAt: command.reportedAt,
     reportedValue: parseJson(command.reportedValue),
     timedOutAt: command.timedOutAt,

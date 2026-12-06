@@ -1067,7 +1067,7 @@
         "contradicted": "contradicted by the device",
         "unconfirmed": "accepted, not confirmed",
         "uncertain": "outcome uncertain",
-        "sidecar_lost_after_acceptance": "sidecar lost after acceptance",
+        "sidecar_lost_after_acceptance": "connection to the sidecar lost after acceptance",
         "lateMatches": "a later report showed the requested value",
         "lateDiffers": "a later report showed another value"
       },
@@ -1129,6 +1129,7 @@
       "result": {
         "confirmed": "Confirmed: the device reports the requested value",
         "rejected": "The device rejected the command ({{status}})",
+        "rejectedWithoutStatus": "The device rejected the command",
         "not_sent": "Not sent: the command never reached the device",
         "contradicted": "The device accepted the command but reports a different value",
         "unconfirmed": "Accepted, but not confirmed. It may or may not have switched; not repeated.",
