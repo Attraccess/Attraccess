@@ -33,10 +33,11 @@ export function resolveTargets(targets: LinkTarget[], receivers: LinkReceiverDto
 }
 
 /**
- * Adds the "Receive from flow" nodes of the open canvas that are not saved yet, so they can be picked before the flow
- * is saved. The open flow's name and state come from its saved receivers or, without any, from the owner's flow list.
+ * The receivers with those of the open flow taken from its canvas, saved or not: a receiver added there can be picked
+ * before the flow is saved, and one deleted or renamed there is gone or renamed here too. The open flow's name and
+ * state come from its saved receivers or, without any, from the owner's flow list.
  */
-export function withUnsavedReceivers(
+export function withCanvasReceivers(
   receivers: LinkReceiverDto[],
   owner: FlowOwner,
   canvasNodes: ReadonlyArray<Pick<Node, 'id' | 'type' | 'data'>>,
@@ -45,9 +46,8 @@ export function withUnsavedReceivers(
   const saved = receivers.filter((receiver) => receiver.flowId === owner.flowId);
   const flow = saved[0] ? { name: saved[0].flowName, enabled: saved[0].flowEnabled } : openFlow;
   if (!flow) return receivers;
-  const savedIds = new Set(saved.map((receiver) => receiver.nodeId));
-  const unsaved = canvasNodes
-    .filter((node) => node.type === ResourceFlowNodeType.LINK_IN && !savedIds.has(node.id))
+  const onCanvas = canvasNodes
+    .filter((node) => node.type === ResourceFlowNodeType.LINK_IN)
     .map((node) => ({ node, name: typeof node.data?.name === 'string' ? node.data.name.trim() : '' }))
     .filter(({ name }) => name.length > 0)
     .map(({ node, name }): LinkReceiverDto => ({
@@ -60,7 +60,7 @@ export function withUnsavedReceivers(
       resourceId: owner.kind === 'resource' ? owner.resourceId : null,
       resourceName: saved[0]?.resourceName ?? null,
     }));
-  return unsaved.length > 0 ? [...receivers, ...unsaved] : receivers;
+  return [...receivers.filter((receiver) => receiver.flowId !== owner.flowId), ...onCanvas];
 }
 
 export type ReceiverGroupKey = 'thisResource' | 'global' | 'resources';

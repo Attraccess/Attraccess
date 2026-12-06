@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinkReceiverDto } from '@attraccess/react-query-client';
-import {
-  groupReceivers,
-  linkOutIncomplete,
-  receiverLabel,
-  resolveTargets,
-  withUnsavedReceivers,
-} from './linkReceivers';
+import { groupReceivers, linkOutIncomplete, receiverLabel, resolveTargets, withCanvasReceivers } from './linkReceivers';
 
 const receiver = (partial: Partial<LinkReceiverDto>): LinkReceiverDto => ({
   nodeId: 'r1',
@@ -78,12 +72,12 @@ describe('linkOutIncomplete', () => {
   });
 });
 
-describe('withUnsavedReceivers', () => {
+describe('withCanvasReceivers', () => {
   const owner = { kind: 'resource', resourceId: 7, flowId: 2 } as const;
   const node = (id: string, type: string, name?: string) => ({ id, type, data: name === undefined ? {} : { name } });
 
-  it('adds named receive nodes of the canvas that are not saved yet, with the open flow', () => {
-    const merged = withUnsavedReceivers(
+  it("takes the open flow's receivers from the canvas, saved or not, named only", () => {
+    const merged = withCanvasReceivers(
       [receiver({})],
       owner,
       [
@@ -100,8 +94,21 @@ describe('withUnsavedReceivers', () => {
     ]);
   });
 
+  it('drops a saved receiver deleted on the canvas and renames one renamed there; other flows stay', () => {
+    const merged = withCanvasReceivers(
+      [receiver({}), receiver({ nodeId: 'deleted' }), receiver({ nodeId: 'elsewhere', flowId: 3 })],
+      owner,
+      [node('r1', 'link.in', 'Renamed')],
+      undefined,
+    );
+    expect(merged.map(({ nodeId, name, flowId }) => [nodeId, name, flowId])).toEqual([
+      ['elsewhere', 'Power off', 3],
+      ['r1', 'Renamed', 2],
+    ]);
+  });
+
   it('takes the open flow from the flow list when it has no saved receiver', () => {
-    const merged = withUnsavedReceivers([], owner, [node('new', 'link.in', 'Fresh')], {
+    const merged = withCanvasReceivers([], owner, [node('new', 'link.in', 'Fresh')], {
       name: 'Night',
       enabled: false,
     });

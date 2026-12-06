@@ -55,11 +55,12 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
 
   const { data: flowData } = useFlowCanvasQuery(owner);
   const { data: nodeSchemas } = useFlowNodeSchemasQuery(owner);
-  const { data: ownerFlows } = useOwnerFlowsQuery(owner);
+  const { data: ownerFlows, isError: ownerFlowsFailed } = useOwnerFlowsQuery(owner);
   const { filter: chosenFilter, setFilter } = useLogFlowFilter(owner);
-  // With a single flow there is nothing to choose: the filter is hidden and the open flow is shown.
+  // With a single flow there is nothing to choose: the filter is hidden and the open flow is shown. So it is when the
+  // flow list fails to load, since the filter could not be changed then.
   const hasOtherFlows = (ownerFlows?.length ?? 0) > 1;
-  const filter = ownerFlows && !hasOtherFlows ? THIS_FLOW : chosenFilter;
+  const filter = ownerFlowsFailed || (ownerFlows && !hasOtherFlows) ? THIS_FLOW : chosenFilter;
   const shownFlowIds = flowIdsOfFilter(filter, owner.flowId);
 
   const nodeTitle = useCallback(

@@ -120,6 +120,7 @@ export function useOwnerFlowsQuery(owner: FlowOwner, enabled = true) {
   const global = useListGlobalFlows({}, undefined, { enabled: enabled && owner.kind === 'global' });
   return (owner.kind === 'resource' ? resource : global) as {
     data: Array<{ id: number; name: string; enabled: boolean }> | undefined;
+    isError: boolean;
   };
 }
 

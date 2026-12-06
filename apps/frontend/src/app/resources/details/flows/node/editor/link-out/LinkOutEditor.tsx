@@ -8,7 +8,7 @@ import {
   groupReceivers,
   receiverLabel,
   resolveTargets,
-  withUnsavedReceivers,
+  withCanvasReceivers,
   type LinkOutData,
   type LinkTarget,
 } from './linkReceivers';
@@ -33,7 +33,7 @@ export function LinkOutEditor({ tNodeTranslations: t, value, onChange }: Readonl
   const { data: ownerFlows } = useOwnerFlowsQuery(owner);
   const openFlow = ownerFlows?.find((flow) => flow.id === owner.flowId);
   const receivers = useMemo(
-    () => withUnsavedReceivers(savedReceivers ?? [], owner, nodes, openFlow),
+    () => withCanvasReceivers(savedReceivers ?? [], owner, nodes, openFlow),
     [savedReceivers, owner, nodes, openFlow],
   );
   let receiversState: ReceiversState = 'ready';
