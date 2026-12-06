@@ -1,5 +1,6 @@
 import { PluginAdministrationService } from './plugin-administration.service';
 import { PluginUninstallService } from './plugin-uninstall.service';
+import { PluginDataService } from './plugin-data.service';
 import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 import { ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -42,6 +43,7 @@ describe('npm plugin request DTOs (HTTP integration)', () => {
         { provide: PluginBleService, useValue: { deleteAllForPlugin: jest.fn() } },
         { provide: PluginReadersService, useValue: { deleteAllForPlugin: jest.fn() } },
         PluginUninstallService,
+        PluginDataService,
         DualAuthGuard,
         EffectivePermissionsGuard,
       ],

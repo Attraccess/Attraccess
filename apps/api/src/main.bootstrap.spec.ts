@@ -14,6 +14,7 @@ import { PluginService } from './plugin-system/plugin.service';
 import { PluginModule } from './plugin-system/plugin.module';
 import { NpmPluginService } from './plugin-system/npm-plugin.service';
 import { PluginMigrationService } from './plugin-system/plugin-migration.service';
+import { migratePluginIdentities } from './plugin-system/plugin-identity-migration';
 import { existsSync } from 'fs';
 import { readFile, writeFile } from 'fs/promises';
 import { createCert } from 'mkcert';
@@ -48,6 +49,7 @@ jest.mock('./plugin-system/npm-plugin.service', () => ({ NpmPluginService: { rec
 jest.mock('./plugin-system/plugin-migration.service', () => ({
   PluginMigrationService: { runPendingUpMigrationsForAllPlugins: jest.fn() },
 }));
+jest.mock('./plugin-system/plugin-identity-migration', () => ({ migratePluginIdentities: jest.fn() }));
 jest.mock('fs', () => {
   const actual = jest.requireActual<typeof import('fs')>('fs');
   return { ...actual, existsSync: jest.fn(actual.existsSync) };
@@ -301,6 +303,10 @@ describe('API bootstrap ordering and configuration', () => {
     const migrationOrder = jest.mocked(PluginMigrationService.runPendingUpMigrationsForAllPlugins).mock
       .invocationCallOrder[0];
     expect(migrationOrder).toBeLessThan(jest.mocked(NestFactory.create).mock.invocationCallOrder[0]);
+    // The plugin ids move after the storage migrations wrote the data records, before any plugin code runs.
+    const identityOrder = jest.mocked(migratePluginIdentities).mock.invocationCallOrder[0];
+    expect(identityOrder).toBeGreaterThan(migrationOrder);
+    expect(identityOrder).toBeLessThan(jest.mocked(NestFactory.create).mock.invocationCallOrder[0]);
     // The license decides which plugins load, so it is known before migrations and before AppModule is imported.
     expect(PluginService.setLicenseSnapshot).toHaveBeenCalledWith({ valid: true, modules: ['wago'] });
     const snapshotOrder = jest.mocked(PluginService.setLicenseSnapshot).mock.invocationCallOrder[0];

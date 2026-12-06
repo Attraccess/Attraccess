@@ -46,14 +46,14 @@ describe('the fabric section', () => {
     expect(fingerprint).toHaveTextContent('ab:cd:ef:01:23:45:67:89:ab:cd:ef');
   });
 
-  it('warns strongly that uninstalling the plugin can delete the fabric, and points to the database backup', async () => {
+  it('warns strongly that deleting the plugin data destroys the fabric, and points to the database backup', async () => {
     signIn('matter.devices.read');
     renderMatter('/matter/infrastructure');
     const warning = await screen.findByTestId('matter-uninstall-warning');
-    expect(screen.getByText('Uninstalling the Matter plugin can delete the fabric')).toBeInTheDocument();
+    expect(screen.getByText("Deleting the Matter plugin's data destroys the fabric")).toBeInTheDocument();
     expect(warning).toHaveTextContent('every device then needs a factory reset');
-    // Registry installs keep their tables on removal (core's npm uninstall); the warning must not claim otherwise.
-    expect(warning).toHaveTextContent('installed from the marketplace or npm keeps its data');
+    // Every install type keeps its data on uninstall unless the administrator deletes it too.
+    expect(warning).toHaveTextContent('Uninstalling the plugin keeps its data, and so the fabric');
     expect(warning).toHaveTextContent('Disabling or upgrading the plugin keeps the fabric.');
     expect(screen.getByTestId('matter-fabric-backup-hint')).toHaveTextContent('Back up the Attraccess database');
   });
