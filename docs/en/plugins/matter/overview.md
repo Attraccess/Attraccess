@@ -14,11 +14,12 @@ its page or the API; see [Direct commands](plugins/matter/data-model.md#direct-c
 later release. On/Off is not a machine-safety control.
 
 > [!WARNING]
-> **Uninstalling the plugin can delete the Matter fabric for good.** If the plugin was uploaded as a ZIP or placed in
-> the plugins folder, removing it deletes the fabric, and every device then has to be factory-reset. If it was installed
-> from a registry (marketplace, npm), its data is kept and installing it again continues with it. Take a
-> [database backup](plugins/matter/backup-restore.md) before you remove it. Disabling or upgrading the plugin keeps the
-> fabric. See [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall).
+> **Deleting the plugin's data deletes the Matter fabric for good.** Uninstalling the plugin keeps its data, and so the
+> fabric, however it was installed; installing it again continues with it. Only when you also choose to delete the
+> plugin's data (in the removal dialog or later under **Data of removed plugins**) is the fabric deleted, and every
+> device then has to be factory-reset. The Matter data is protected: deleting it needs the plugin name typed as
+> confirmation. Take a [database backup](plugins/matter/backup-restore.md) first. Disabling or upgrading the plugin keeps
+> the fabric. See [Disable, upgrade and uninstall](plugins/matter/data-model.md#disable-upgrade-and-uninstall).
 
 ## Prerequisites
 

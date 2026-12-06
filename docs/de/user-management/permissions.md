@@ -72,8 +72,8 @@ Wird ein Plugin deinstalliert, unter Quarantäne gestellt oder schlägt sein Lad
 Version einen Schlüssel, sind seine Schlüssel **nicht verfügbar**: Sie sind im Rollen-Editor und in der Auswahl für
 API-Tokens ausgeblendet und gewähren nichts. Rollen und API-Tokens behalten ihre Zuweisungen, und das Bearbeiten
 einer Rolle oder eines Tokens entfernt die ausgeblendeten nicht. Lädt das Plugin wieder, kommen seine Schlüssel mit
-allen Zuweisungen zurück. Das Deinstallieren eines hochgeladenen Plugins löscht dessen Daten, aber nicht seine
-Berechtigungen und Zuweisungen.
+allen Zuweisungen zurück. Auch das Löschen der Daten eines Plugins (eine Option beim Entfernen) löscht seine
+Berechtigungen und Zuweisungen nicht.
 
 ### Zwei-Faktor-Authentifizierung
 

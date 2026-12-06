@@ -138,6 +138,7 @@ Authentications live in memory only: a restart of the API, or disabling the plug
 ## Lifecycle
 
 - Disabling a plugin keeps its readers and their assignments; they work again once the plugin is enabled.
-- Uninstalling a plugin deletes its readers.
+- Uninstalling a plugin keeps its readers and their assignments, unless the administrator also deletes the plugin's
+  data; that deletes them. A reinstall, by any install method, continues with the kept readers.
 - Turning the access-only option of an assigned door off does not unassign the reader: its taps are refused with
   `ACTION_NOT_ALLOWED` until the option is on again.

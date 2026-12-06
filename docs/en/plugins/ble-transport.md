@@ -174,7 +174,8 @@ await ble.deleteEndpoint(endpoint.id);
 - The reader must exist and be opted in: `READER_NOT_FOUND` or `READER_ACCESS_DENIED`.
 - One physical address belongs to at most one plugin; another plugin binding it gets `ENDPOINT_CONFLICT`. One plugin may bind the same address on several readers, but only once per reader.
 - Another plugin's endpoint id behaves exactly like a missing one (`ENDPOINT_NOT_FOUND`), so the existence of endpoints never leaks.
-- Endpoints are removed when their reader is deleted and when your plugin is uninstalled.
+- Endpoints are removed when their reader is deleted and when your plugin's data is deleted (on uninstall or later).
+  Uninstalling with the data kept closes your sessions and keeps your endpoints.
 
 ## Sessions
 
@@ -327,7 +328,7 @@ The host cleans up for you:
 | A reader is deleted                                                                                            | Sessions close with `reader-access-revoked`; its endpoints are deleted.                             |
 | An endpoint is deleted, or its reader, address or address type changes (a label-only update keeps the session) | Its session closes with `endpoint-deleted`.                                                         |
 | A lease expires                                                                                                | The session closes with `lease-expired`.                                                            |
-| Your plugin is uninstalled                                                                                     | Its endpoints are deleted.                                                                          |
+| Your plugin is uninstalled                                                                                     | Its sessions and watches close. Its endpoints stay, unless its data is deleted too.                 |
 
 Every close aborts pending operations and subscriptions, tells the transport to disconnect and settles each pending promise exactly once.
 
@@ -414,7 +415,7 @@ Control surface of the fake host:
 | `createFakeBleHost({ ready })`, `setReady(ready)`   | Simulate calls before bootstrap (`NOT_READY`).                                                                                                                                                                                                                                                                        |
 | `createFakeBleHost({ startTime })`                  | Wall-clock start of the fake clock in ms (default 2026-01-01T00:00:00Z).                                                                                                                                                                                                                                              |
 | `shutdownPlugin(pluginId)`                          | The plugin module is destroyed: its sessions and watches close with `shutdown`.                                                                                                                                                                                                                                       |
-| `uninstallPlugin(pluginId)`                         | The plugin is uninstalled: its sessions and watches close, its endpoints are deleted.                                                                                                                                                                                                                                 |
+| `uninstallPlugin(pluginId)`                         | The plugin is uninstalled with its data deleted: its sessions and watches close, its endpoints are deleted.                                                                                                                                                                                                           |
 | `advertise(readerId, advertisement, { changed? })`  | The reader sees an advertisement (`address`, `addressType?`, `name?`, `rssi?`, `serviceUuids?`, `manufacturerData?`): watches whose profile matches get an event. `changed` defaults to whether the payload differs from the last one the reader reported for the address; pass it to simulate a keepalive (`false`). |
 | `setReaderWatchSupported(id, supported, detail?)`   | `false`: reader firmware without the advertisement watch; watches report the reader `unsupported` with `detail` (default `no-watch-capability`).                                                                                                                                                                      |
 | `openWatches()`                                     | The open watches (`id`, `pluginId`, `profileId`).                                                                                                                                                                                                                                                                     |

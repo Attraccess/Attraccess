@@ -566,8 +566,8 @@ longer declares a key, its keys become **unavailable**:
 - The role and API-token grants stay in the database. Saving a role or a token in the UI keeps the hidden grants.
 - When the plugin loads again, the keys and all their grants come back.
 
-Uninstalling an uploaded plugin deletes the plugin's own data (the host drops its declared tables) but keeps its permission
-rows and grants. A plugin cannot write to the core RBAC tables (`permission`, `role_permission`,
+Uninstalling a plugin keeps its own data, however it was installed, unless the administrator chooses to delete it (the
+host then drops its declared tables). Either way its permission rows and grants stay. A plugin cannot write to the core RBAC tables (`permission`, `role_permission`,
 `api_token_permission`): it has no access to core tables, the host manages them.
 
 #### Using the keys
@@ -934,6 +934,22 @@ runs only after the commit. It exposes no connection, repository, query API or e
 A plugin whose declaration breaks the rules (a TypeORM migrations entry, `persistence.backends`, a bundle importing
 TypeORM, the removed `DATABASE_ACCESS` permission, a forbidden table name) is refused before anything of it is registered,
 migrated or started, and no data changes. See [Migrating Plugins to SDK 2.0](plugins/migrating-to-2.md#refusals).
+
+#### Uninstall, plugin id and protected data
+
+Uninstalling your plugin keeps its data (its tables, readers and BLE endpoints) by default, the same for every install
+type: a reinstall, by npm, marketplace, ZIP or the plugins folder, continues with it. The administrator may delete the
+data on uninstall or later; the host then drops exactly the tables your committed migrations created, and deletes your
+readers and BLE endpoints. You write no cleanup code.
+
+Your plugin's id (`manifest.id`, the key of `context.secrets`, your readers and BLE endpoints) is derived from your
+plugin name, not from how it was installed, so switching install type keeps secrets readable. Values encrypted with an
+id from before this rule stay readable: decryption also tries the plugin's earlier, folder-derived ids.
+
+If losing your data does harm beyond your plugin, declare it protected with `protection: { reason: { en, de } }` in
+`definePluginStorage`. Deleting it then needs the plugin name typed in the core UI and the API refuses the delete
+without that confirmation; uninstalling with the data kept is never blocked. See
+[Protected data](plugins/plugin-storage.md#protected-data).
 
 ### Host data
 
