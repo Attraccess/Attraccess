@@ -288,12 +288,15 @@
     "reuse": "Already installed · will be reused",
     "replace": "Will be replaced",
     "requiredBy": "Required by installed plugins",
-    "removalDescription": "Keep this plugin, or explicitly remove the following dependants together. Plugin data is retained.",
+    "removalDescription": "Keep this plugin, or explicitly remove the following dependants together.",
     "removeTogether": "Remove these dependent plugins too",
     "approveChanges": "I approve installing these dependencies and their permissions"
   },
   "pluginData": {
-    "summary": "{{tables}} tables, {{readers}} readers, {{bleEndpoints}} BLE endpoints",
+    "summary": "{{tables}}, {{readers}}, {{bleEndpoints}}",
+    "tableCount": { "one": "1 table", "many": "{{count}} tables" },
+    "readerCount": { "one": "1 reader", "many": "{{count}} readers" },
+    "bleEndpointCount": { "one": "1 BLE endpoint", "many": "{{count}} BLE endpoints" },
     "protected": "Protected data",
     "protectedDescription": "{{pluginName}} protects its data:",
     "confirmLabel": "Type {{pluginName}} to confirm",

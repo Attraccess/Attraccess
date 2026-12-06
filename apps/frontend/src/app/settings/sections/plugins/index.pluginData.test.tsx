@@ -54,7 +54,7 @@ describe('PluginsSection plugin data', () => {
 
       await user.click(dialog.getByRole('switch', { name: "Also delete the plugin's data permanently" }));
       expect(document.querySelector('[data-cy="plugins-list-delete-data-warning"]')).toHaveTextContent(
-        'Cool Plugin · 1 tables, 2 readers, 0 BLE endpoints',
+        'Cool Plugin · 1 table, 2 readers, 0 BLE endpoints',
       );
       await user.click(removeButton());
 
@@ -148,8 +148,8 @@ describe('PluginsSection plugin data', () => {
         dialog.getByRole('switch', { name: 'Also delete the data of every plugin removed here permanently' }),
       );
       const warning = document.querySelector('[data-cy="plugins-list-delete-data-warning"]');
-      expect(warning).toHaveTextContent('Cool Plugin · 1 tables, 2 readers, 0 BLE endpoints');
-      expect(warning).toHaveTextContent('Adapter · 0 tables, 1 readers, 0 BLE endpoints');
+      expect(warning).toHaveTextContent('Cool Plugin · 1 table, 2 readers, 0 BLE endpoints');
+      expect(warning).toHaveTextContent('Adapter · 0 tables, 1 reader, 0 BLE endpoints');
       await user.click(removeButton());
 
       expect(hoisted.removeGraphMock).toHaveBeenCalledWith({

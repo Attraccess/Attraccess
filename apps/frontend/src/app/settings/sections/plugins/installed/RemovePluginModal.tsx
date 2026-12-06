@@ -1,4 +1,4 @@
-import { Button, LabeledSwitch, StandardModal } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, Button, LabeledSwitch, StandardModal } from '@attraccess/plugins-frontend-ui';
 import {
   type PluginDataSummaryDto,
   type PluginRemovalResultDto,
@@ -147,7 +147,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
           <ModalHeader>
             <ModalHeading>{t('deleteConfirmation.title')}</ModalHeading>
           </ModalHeader>
-          <ModalBody>
+          <ModalBody className="flex flex-col gap-3">
             <p data-cy="plugins-list-delete-confirmation-message">
               {t('deleteConfirmation.message', { pluginName: deletingPlugin?.name ?? '' })}
               {showDataChoice ? (
@@ -159,6 +159,7 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
             ) : null}
             {dependantsToRemove.length ? (
               <Alert status="warning">
+                <AlertStatusIcon status="warning" />
                 <AlertContent>
                   <AlertTitle>{t('dependencies.requiredBy')}</AlertTitle>
                   <AlertDescription>{t('dependencies.removalDescription')}</AlertDescription>
@@ -195,8 +196,9 @@ export function RemovePluginModal({ pluginId, onClose }: Props) {
             ) : null}
             {deleteData ? (
               <Alert status="danger" data-cy="plugins-list-delete-data-warning">
+                <AlertStatusIcon status="danger" />
                 <AlertContent>
-                  <AlertDescription>{t('deleteConfirmation.deleteDataWarning')}</AlertDescription>
+                  <AlertTitle>{t('deleteConfirmation.deleteDataWarning')}</AlertTitle>
                   <ul>
                     {withData.map((data) => (
                       <li key={data.pluginId} className="break-words">

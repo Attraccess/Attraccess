@@ -288,12 +288,15 @@
     "reuse": "Bereits installiert · wird weiterverwendet",
     "replace": "Wird ersetzt",
     "requiredBy": "Von installierten Plugins benötigt",
-    "removalDescription": "Behalten Sie dieses Plugin oder entfernen Sie die folgenden abhängigen Plugins ausdrücklich zusammen. Plugin-Daten bleiben erhalten.",
+    "removalDescription": "Behalten Sie dieses Plugin oder entfernen Sie die folgenden abhängigen Plugins ausdrücklich zusammen.",
     "removeTogether": "Diese abhängigen Plugins ebenfalls entfernen",
     "approveChanges": "Ich bestätige die Installation dieser Abhängigkeiten und ihre Berechtigungen"
   },
   "pluginData": {
-    "summary": "{{tables}} Tabellen, {{readers}} Leser, {{bleEndpoints}} BLE-Endpunkte",
+    "summary": "{{tables}}, {{readers}}, {{bleEndpoints}}",
+    "tableCount": { "one": "1 Tabelle", "many": "{{count}} Tabellen" },
+    "readerCount": { "one": "1 Leser", "many": "{{count}} Leser" },
+    "bleEndpointCount": { "one": "1 BLE-Endpunkt", "many": "{{count}} BLE-Endpunkte" },
     "protected": "Geschützte Daten",
     "protectedDescription": "{{pluginName}} schützt seine Daten:",
     "confirmLabel": "Geben Sie {{pluginName}} zur Bestätigung ein",

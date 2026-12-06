@@ -1,3 +1,4 @@
+import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
 import type { PluginDataSummaryDto } from '@attraccess/react-query-client';
 import { Alert, AlertContent, AlertDescription, AlertTitle, Description, Input, Label, TextField } from '@heroui/react';
 import { usePluginsTranslations } from '../usePluginsTranslations';
@@ -18,6 +19,7 @@ export function ProtectedDataConfirmation({ data, value, onChange }: Readonly<Pr
   const reason = data.protectionReason ? data.protectionReason[language === 'de' ? 'de' : 'en'] : null;
   return (
     <Alert status="danger" data-cy={`plugin-data-protected-${pluginName}`}>
+      <AlertStatusIcon status="danger" />
       <AlertContent>
         <AlertTitle>{t('pluginData.protected')}</AlertTitle>
         <AlertDescription>
