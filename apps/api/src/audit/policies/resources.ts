@@ -94,7 +94,7 @@ const FLOW_DELETED_FIELDS = [
   'before.snapshot',
   'snapshotDetail',
 ] as const;
-const VARIABLE_FIELDS = ['scope', 'key', 'before.value', 'after.value', 'valueType'] as const;
+const VARIABLE_FIELDS = ['scope', 'key', 'before.value', 'after.value', 'valueType', 'flowId', 'flowName'] as const;
 
 export const resourceActions = new Set<ResourceAuditAction>(RESOURCE_AUDIT_ACTIONS);
 export const resourceDetailFields: Partial<Record<ResourceAuditAction, readonly string[]>> = {
@@ -198,7 +198,10 @@ export function validResourcePrincipal(input: ResourceAuditInput): boolean {
  */
 function validSubjectType(input: ResourceAuditInput): boolean {
   if (input.action.startsWith('flow.')) return input.subjectType === 'flow';
-  if (/^(resource_flow|flow_variable)\./.test(input.action)) return input.subjectType === 'resource';
+  // A variable set from a global flow's editor is about that flow, one set from a resource's editor about the resource.
+  if (input.action.startsWith('flow_variable.'))
+    return input.subjectType === 'resource' || input.subjectType === 'flow';
+  if (input.action.startsWith('resource_flow.')) return input.subjectType === 'resource';
   return input.subjectType === undefined || input.subjectType === 'resource' || input.subjectType === 'resource_group';
 }
 

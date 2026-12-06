@@ -124,7 +124,7 @@ describe('plugin node failure behaviour', () => {
 
   it('logs the failure and continues on the normal output', async () => {
     buildDoorFlow(registerFailingNode(), { failureBehavior: 'log-and-continue' });
-    scope.flowLogs.keepAlive(1001);
+    scope.flowLogs.keepAlive({ resourceId: 1 });
 
     await expect(scope.service.handleResourceSessionStartedEvent(doorUnlockEvent())).resolves.toBeUndefined();
 
@@ -135,7 +135,7 @@ describe('plugin node failure behaviour', () => {
       expect.anything(),
     );
     const failure = scope.flowLogs
-      .getLogs(1001)
+      .getLogs({ resourceId: 1 })
       .logs.find((log) => log.nodeId === 'engage' && log.type === 'node.processing.failed');
     expect(JSON.parse(failure?.payload ?? '{}')).toMatchObject({
       failureKind: 'controller-rejection',

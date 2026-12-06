@@ -14,12 +14,14 @@ import {
   DEFAULT_OUTPUT_HANDLE,
   type FlowTriggerStore,
   type InactivityTarget,
+  type LinkReceiver,
 } from '../../../resources/flows/flow-trigger-store.port';
 import { managerFor } from '../resources/persistence-context';
 import { activeUsageSql } from '../usage/active-usage-queries';
 import {
   enabledGlobalNodesWhere,
   enabledResourceNodesWhere,
+  NODE_ORDER,
   resourceAndGlobalNodesWhere,
   resourceOwnAndGlobalNodesWhere,
 } from './flow-node-queries';
@@ -87,12 +89,46 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     return nodes.map(toNodeRecord);
   }
 
-  async findVariableTriggerNodes(resourceId: number | null): Promise<FlowNodeRecord[]> {
+  async findVariableTriggerNodes(resourceId: number | null, flowId?: number | null): Promise<FlowNodeRecord[]> {
     const type = ResourceFlowNodeType.INPUT_VARIABLE_CHANGED;
+    if (flowId != null) {
+      const nodes = await this.nodes.find({ where: { type, flowId, flow: { enabled: true } } });
+      return nodes.map(toNodeRecord);
+    }
     const nodes = await this.nodes.find({
       where: [enabledResourceNodesWhere(type, resourceId ?? undefined), enabledGlobalNodesWhere(type)],
     });
     return nodes.map(toNodeRecord);
+  }
+
+  private toLinkReceiver(node: ResourceFlowNode): LinkReceiver {
+    const { id, name, enabled } = node.flow;
+    return { node: toNodeRecord(node), flow: { id, name, enabled } };
+  }
+
+  async findLinkReceiver(flowId: number, nodeId: string, context?: TransactionContext): Promise<LinkReceiver | null> {
+    const node = await this.manager(context)
+      .getRepository(ResourceFlowNode)
+      .findOne({ where: { id: nodeId, flowId, type: ResourceFlowNodeType.LINK_IN }, relations: { flow: true } });
+    return node ? this.toLinkReceiver(node) : null;
+  }
+
+  async findLinkReceiversByName(
+    resourceId: number,
+    name: string,
+    context?: TransactionContext,
+  ): Promise<LinkReceiver[]> {
+    // The name lives in the node's JSON data, so the names are compared after the read.
+    const nodes = await this.manager(context)
+      .getRepository(ResourceFlowNode)
+      .find({
+        where: { resourceId, type: ResourceFlowNodeType.LINK_IN, flow: { scope: 'resource' } },
+        relations: { flow: true },
+        order: NODE_ORDER,
+      });
+    return nodes
+      .filter((node) => (node.data as { name?: string } | null)?.name?.trim() === name)
+      .map((n) => this.toLinkReceiver(n));
   }
 
   async findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null> {

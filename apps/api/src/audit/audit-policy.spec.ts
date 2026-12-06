@@ -92,7 +92,13 @@ describe('audit storage safe snapshot', () => {
       details: { scope: 'global', key: 'mode', valueType: 'string', 'after.value': '"on"' },
     };
     expect(projectResourceAuditEvent(variable)).toEqual(variable);
-    expect(projectResourceAuditEvent({ ...variable, subjectType: 'flow' })).toBeNull();
+    // A variable set in a global flow's editor is about that flow, and may name it.
+    const inGlobalFlow = {
+      ...variable,
+      subjectType: 'flow' as const,
+      details: { ...variable.details, scope: 'flow', flowId: 7, flowName: 'Door bell' },
+    };
+    expect(projectResourceAuditEvent(inGlobalFlow)).toEqual(inGlobalFlow);
     expect(projectResourceAuditEvent({ ...variable, subjectType: 'resource_group' })).toBeNull();
     expect(projectResourceAuditEvent({ ...variable, subjectType: undefined })).toBeNull();
     expect(projectResourceAuditEvent({ ...variable, details: { ...variable.details, 'before.name': 'x' } })).toBeNull();
@@ -139,7 +145,7 @@ describe('audit storage safe snapshot', () => {
       details: { scope: 'resource', key: 'mode', valueType: 'string', 'before.value': '"on"' },
     };
     expect(projectResourceAuditEvent(deleted)).toEqual(deleted);
-    expect(projectResourceAuditEvent({ ...deleted, subjectType: 'flow' })).toBeNull();
+    expect(projectResourceAuditEvent({ ...deleted, subjectType: 'resource_group' })).toBeNull();
 
     const saved = {
       ...base,

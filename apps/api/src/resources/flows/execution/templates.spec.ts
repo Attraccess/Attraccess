@@ -269,7 +269,13 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         payload: { energy_wh: 1500 },
       });
 
-      expect(arithmeticTemplatesScope.variablesService.set).toHaveBeenCalledWith('resource', 1, 'energy_kwh', 1.5, 1);
+      expect(arithmeticTemplatesScope.variablesService.set).toHaveBeenCalledWith(
+        'resource',
+        { resourceId: 1, flowId: null },
+        'energy_kwh',
+        1.5,
+        { resourceId: 1, globalFlowId: null, flowId: expect.any(Number) },
+      );
     });
 
     it.each([0, undefined, 'not-a-number'])('stops a node with invalid arithmetic input %p', async (divisor) => {
@@ -378,14 +384,21 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
       });
 
       expect(variableNodesScope.variablesService.set).toHaveBeenCalledTimes(2);
-      expect(variableNodesScope.variablesService.set).toHaveBeenNthCalledWith(1, 'global', null, 'count', 5, 1);
+      expect(variableNodesScope.variablesService.set).toHaveBeenNthCalledWith(
+        1,
+        'global',
+        { resourceId: null, flowId: null },
+        'count',
+        5,
+        { resourceId: 1, globalFlowId: null, flowId: expect.any(Number) },
+      );
       expect(variableNodesScope.variablesService.set).toHaveBeenNthCalledWith(
         2,
         'resource',
-        1,
+        { resourceId: 1, flowId: null },
         'note',
         'hello world',
-        1,
+        { resourceId: 1, globalFlowId: null, flowId: expect.any(Number) },
       );
     });
 
@@ -447,11 +460,16 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
       const result = await variableNodesScope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
 
       expect(result[0]).toMatchObject({ session: { id: 99 } });
-      expect(variableNodesScope.variablesService.get).toHaveBeenCalledWith('resource', 1, 'sessionId');
+      expect(variableNodesScope.variablesService.get).toHaveBeenCalledWith(
+        'resource',
+        { resourceId: 1, flowId: null },
+        'sessionId',
+      );
     });
 
-    it('exposes variables to Handlebars context via {{variables.resource.*}} and {{variables.global.*}}', async () => {
+    it('exposes variables to Handlebars context via {{variables.flow.*}}, {{variables.resource.*}} and {{variables.global.*}}', async () => {
       (variableNodesScope.variablesService.getAll as jest.Mock).mockResolvedValue({
+        flow: { step: 'two' },
         resource: { foo: 1 },
         global: { bar: 'x' },
       });
@@ -467,7 +485,11 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
         resourceId: 1,
         data: {
           variables: [
-            { key: 'rendered', value: '{{variables.resource.foo}}-{{variables.global.bar}}', scope: 'resource' },
+            {
+              key: 'rendered',
+              value: '{{variables.flow.step}}-{{variables.resource.foo}}-{{variables.global.bar}}',
+              scope: 'resource',
+            },
           ],
         },
       });
@@ -479,7 +501,13 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
 
       await variableNodesScope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
 
-      expect(variableNodesScope.variablesService.set).toHaveBeenCalledWith('resource', 1, 'rendered', '1-x', 1);
+      expect(variableNodesScope.variablesService.set).toHaveBeenCalledWith(
+        'resource',
+        { resourceId: 1, flowId: null },
+        'rendered',
+        'two-1-x',
+        { resourceId: 1, globalFlowId: null, flowId: expect.any(Number) },
+      );
     });
   });
 });

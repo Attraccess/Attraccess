@@ -19,9 +19,11 @@ export class ResourceFlowVariableTriggerService {
 
   @OnEvent(ResourceFlowVariableChangedEvent.EVENT_NAME)
   async handle(event: ResourceFlowVariableChangedEvent): Promise<void> {
-    // A resource variable only concerns that resource's own flow; global flows react to every resource.
+    // A resource variable only concerns that resource's own flows; global flows react to every resource. A flow
+    // variable only concerns the nodes of its flow.
     const candidates = await this.triggers.findVariableTriggerNodes(
       event.scope === ResourceFlowVariableScope.RESOURCE ? event.resourceId : null,
+      event.scope === ResourceFlowVariableScope.FLOW ? event.flowId : null,
     );
 
     for (const node of candidates) {
@@ -36,11 +38,14 @@ export class ResourceFlowVariableTriggerService {
       if (!matchesWatch) continue;
 
       const isGlobal = isGlobalFlowNode(node);
-      // The resource a run acts on: the node's own, or the resource whose variable changed in a global flow.
+      // The resource a run acts on: the node's own, or in a global flow the resource whose variable changed, or the
+      // one that made the change (a flow variable has no resource of its own).
       const triggeringResourceId = isGlobal
         ? event.scope === ResourceFlowVariableScope.RESOURCE
           ? event.resourceId
-          : null
+          : event.scope === ResourceFlowVariableScope.FLOW
+            ? event.sourceResourceId
+            : null
         : node.resourceId;
 
       if (!isGlobal && event.scope === ResourceFlowVariableScope.RESOURCE && event.resourceId !== node.resourceId) {
@@ -48,27 +53,41 @@ export class ResourceFlowVariableTriggerService {
       }
 
       if (source === 'exclude-self') {
-        const changedBySelf = isGlobal
-          ? event.sourceFlowId === node.flowId
-          : event.sourceResourceId === node.resourceId && event.sourceFlowId == null;
+        const changedBySelf =
+          event.scope === ResourceFlowVariableScope.FLOW
+            ? // A flow variable's "self" is its flow.
+              event.changedByFlowId === node.flowId
+            : isGlobal
+              ? event.sourceFlowId === node.flowId
+              : event.sourceResourceId === node.resourceId && event.sourceFlowId == null;
         if (changedBySelf) continue;
       }
 
-      const variableSnapshot: { resource: Record<string, unknown>; global: Record<string, unknown> } = {
-        resource: {},
-        global: {},
-      };
+      const variableSnapshot: {
+        flow: Record<string, unknown>;
+        resource: Record<string, unknown>;
+        global: Record<string, unknown>;
+      } = { flow: {}, resource: {}, global: {} };
+      const flowKeys = watches.filter((w) => w.scope === 'flow').map((w) => w.key);
       const resourceKeys = watches.filter((w) => w.scope === 'resource').map((w) => w.key);
       const globalKeys = watches.filter((w) => w.scope === 'global').map((w) => w.key);
+      const noOwner = { resourceId: null, flowId: null };
+      if (flowKeys.length > 0) {
+        variableSnapshot.flow = await this.variables.getMany(
+          ResourceFlowVariableScope.FLOW,
+          { resourceId: null, flowId: node.flowId },
+          flowKeys,
+        );
+      }
       if (resourceKeys.length > 0 && triggeringResourceId !== null) {
         variableSnapshot.resource = await this.variables.getMany(
           ResourceFlowVariableScope.RESOURCE,
-          triggeringResourceId,
+          { resourceId: triggeringResourceId, flowId: null },
           resourceKeys,
         );
       }
       if (globalKeys.length > 0) {
-        variableSnapshot.global = await this.variables.getMany(ResourceFlowVariableScope.GLOBAL, null, globalKeys);
+        variableSnapshot.global = await this.variables.getMany(ResourceFlowVariableScope.GLOBAL, noOwner, globalKeys);
       }
 
       await this.executor.startFlow(

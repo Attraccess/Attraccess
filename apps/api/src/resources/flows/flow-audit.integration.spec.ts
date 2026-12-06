@@ -259,7 +259,7 @@ describe('flow audit rows in migrated storage', () => {
   });
 
   describe('flow variables', () => {
-    const { RESOURCE, GLOBAL } = ResourceFlowVariableScope;
+    const { RESOURCE, GLOBAL, FLOW } = ResourceFlowVariableScope;
     const variableRow = (action: string, details: object) =>
       expect.objectContaining({
         domain: 'resource',
@@ -271,29 +271,38 @@ describe('flow audit rows in migrated storage', () => {
       });
     const storedVariables = (scope: ResourceFlowVariableScope) =>
       source.getRepository(ResourceFlowVariable).find({ where: { scope } });
+    const resourceOwner = () => ({ resourceId: resource.id, flowId: null });
+    const from = () => ({ resourceId: resource.id, globalFlowId: null, flowId: null });
+    const editor = () => ({ actor: testActor, resourceId: resource.id, flow: { id: flow.id, name: flow.name } });
 
     it('stores a resource variable set and delete, and nothing for an unchanged set or a missing key', async () => {
-      await variables.set(RESOURCE, resource.id, 'mode', 'on', resource.id, null, testActor);
-      await variables.set(RESOURCE, resource.id, 'mode', 'on', resource.id, null, testActor);
-      await variables.delete(RESOURCE, resource.id, 'mode', testActor);
-      await variables.delete(RESOURCE, resource.id, 'mode', testActor);
+      await variables.set(RESOURCE, resourceOwner(), 'mode', 'on', from(), editor());
+      await variables.set(RESOURCE, resourceOwner(), 'mode', 'on', from(), editor());
+      await variables.delete(RESOURCE, resourceOwner(), 'mode', editor());
+      await variables.delete(RESOURCE, resourceOwner(), 'mode', editor());
 
       expect(await rows()).toEqual([
-        variableRow('flow_variable.set', { scope: 'resource', key: 'mode', 'after.value': '"on"' }),
+        variableRow('flow_variable.set', {
+          scope: 'resource',
+          key: 'mode',
+          flowId: flow.id,
+          flowName: flow.name,
+          'after.value': '"on"',
+        }),
         variableRow('flow_variable.deleted', { scope: 'resource', key: 'mode', 'before.value': '"on"' }),
       ]);
     });
 
     it('deletes a global variable and stores one row, and nothing for a missing key', async () => {
       const key = `threshold-${resource.id}`;
-      await variables.set(GLOBAL, resource.id, key, 5, resource.id, null, testActor);
-      await variables.set(GLOBAL, resource.id, key, 5, resource.id, null, testActor);
+      await variables.set(GLOBAL, resourceOwner(), key, 5, from(), editor());
+      await variables.set(GLOBAL, resourceOwner(), key, 5, from(), editor());
       expect((await storedVariables(GLOBAL)).filter((row) => row.key === key)).toEqual([
-        expect.objectContaining({ resourceId: null }),
+        expect.objectContaining({ resourceId: null, flowId: null }),
       ]);
 
-      await variables.delete(GLOBAL, resource.id, key, testActor);
-      await variables.delete(GLOBAL, resource.id, key, testActor);
+      await variables.delete(GLOBAL, resourceOwner(), key, editor());
+      await variables.delete(GLOBAL, resourceOwner(), key, editor());
 
       expect((await storedVariables(GLOBAL)).filter((row) => row.key === key)).toEqual([]);
       expect(await rows()).toEqual([
@@ -302,9 +311,26 @@ describe('flow audit rows in migrated storage', () => {
       ]);
     });
 
+    it('records a flow variable with the flow it belongs to', async () => {
+      const owner = { resourceId: null, flowId: flow.id };
+      await variables.set(FLOW, owner, 'step', 2, from(), editor());
+      await variables.delete(FLOW, owner, 'step', editor());
+
+      expect(await rows()).toEqual([
+        variableRow('flow_variable.set', {
+          scope: 'flow',
+          key: 'step',
+          flowId: flow.id,
+          flowName: flow.name,
+          'after.value': '2',
+        }),
+        variableRow('flow_variable.deleted', { scope: 'flow', key: 'step', flowId: flow.id, 'before.value': '2' }),
+      ]);
+    });
+
     it('stores nothing for a write by a flow (no actor)', async () => {
-      await variables.set(RESOURCE, resource.id, 'counter', 1, resource.id, flow.id);
-      await variables.delete(RESOURCE, resource.id, 'counter');
+      await variables.set(RESOURCE, resourceOwner(), 'counter', 1, { ...from(), flowId: flow.id });
+      await variables.delete(RESOURCE, resourceOwner(), 'counter');
       expect(await rows()).toEqual([]);
     });
   });

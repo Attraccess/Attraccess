@@ -12,6 +12,7 @@ import {
   type CanvasAuditFactory,
   type FlowCanvas,
   type FlowDraft,
+  type FlowNodeLocation,
   type FlowGraphStore,
   type FlowOwnerRef,
   type FlowSummary,
@@ -135,6 +136,45 @@ export class FakeFlowGraphStore implements FlowGraphStore {
   async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
     this.calls.push('findFlowNodes');
     return this.canvasOf(flowId).nodes;
+  }
+
+  private locationOf(node: FlowNodeRecord): FlowNodeLocation | null {
+    const flow = this.flows.find(({ id }) => id === node.flowId);
+    if (!flow) return null;
+    const name = (node.data as { name?: unknown }).name;
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      receiverName: node.type === ResourceFlowNodeType.LINK_IN && typeof name === 'string' ? name : null,
+      flow,
+      resourceName: flow.resourceId === null ? null : `Resource ${flow.resourceId}`,
+    };
+  }
+
+  async locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]> {
+    this.calls.push('locateNodes');
+    return targets.flatMap(({ flowId, nodeId }) => {
+      const node = this.nodes.find((candidate) => candidate.id === nodeId && candidate.flowId === flowId);
+      return node ? [this.locationOf(node) as FlowNodeLocation] : [];
+    });
+  }
+
+  async listLinkReceivers(filter: {
+    resourceId?: number;
+    global?: boolean;
+    allResources?: boolean;
+  }): Promise<FlowNodeLocation[]> {
+    this.calls.push('listLinkReceivers');
+    return this.nodes
+      .filter((node) => node.type === ResourceFlowNodeType.LINK_IN)
+      .flatMap((node) => {
+        const flow = this.flows.find(({ id }) => id === node.flowId);
+        const wanted =
+          (filter.global && flow?.scope === 'global') ||
+          (flow?.scope === 'resource' && (filter.allResources || flow.resourceId === filter.resourceId));
+        const location = wanted ? this.locationOf(node) : null;
+        return location ? [location] : [];
+      });
   }
 
   private enabledCanvases(owner: FlowOwnerRef): FlowWithCanvas[] {

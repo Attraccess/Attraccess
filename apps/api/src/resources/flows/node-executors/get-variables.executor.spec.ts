@@ -9,6 +9,7 @@ function makeNode(partial: Partial<FlowNodeRecord>): FlowNodeRecord {
     id: 'n1',
     type: 'processing.variables.get',
     resourceId: 42,
+    flowId: 7,
     data: {},
     ...partial,
   } as unknown as FlowNodeRecord;
@@ -48,7 +49,11 @@ describe('GetVariablesExecutor', () => {
     const result = await executor.execute(node, input, ctx);
 
     expect(ctx.compileTemplate).toHaveBeenCalledWith('myKey', input);
-    expect(variablesService.get).toHaveBeenCalledWith(ResourceFlowVariableScope.RESOURCE, 42, 'myKey');
+    expect(variablesService.get).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.RESOURCE,
+      { resourceId: 42, flowId: null },
+      'myKey',
+    );
     expect(result.payload).toEqual({ existing: 1, a: { b: { c: 'the-value' } } });
     expect(warnSpy).not.toHaveBeenCalled();
   });
@@ -62,7 +67,29 @@ describe('GetVariablesExecutor', () => {
 
     await executor.execute(node, {}, ctx);
 
-    expect(variablesService.get).toHaveBeenCalledWith(ResourceFlowVariableScope.GLOBAL, null, 'gk');
+    expect(variablesService.get).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.GLOBAL,
+      { resourceId: null, flowId: null },
+      'gk',
+    );
+  });
+
+  it('reads a flow variable of the flow the node is in, whatever its resource', async () => {
+    variablesService.get.mockResolvedValue('f');
+    const node = makeNode({
+      resourceId: null,
+      flowId: 9,
+      data: { variables: [{ key: 'step', scope: 'flow', payloadPath: 'out' }] },
+    });
+
+    const result = await executor.execute(node, {}, ctx);
+
+    expect(variablesService.get).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.FLOW,
+      { resourceId: null, flowId: 9 },
+      'step',
+    );
+    expect(result.payload).toEqual({ out: 'f' });
   });
 
   it('uses the rendered key from compileTemplate when getting the variable', async () => {
@@ -74,7 +101,11 @@ describe('GetVariablesExecutor', () => {
 
     await executor.execute(node, {}, ctx);
 
-    expect(variablesService.get).toHaveBeenCalledWith(ResourceFlowVariableScope.RESOURCE, 42, 'rendered-key');
+    expect(variablesService.get).toHaveBeenCalledWith(
+      ResourceFlowVariableScope.RESOURCE,
+      { resourceId: 42, flowId: null },
+      'rendered-key',
+    );
   });
 
   it('logs a warning and still sets undefined at path when the variable is missing', async () => {

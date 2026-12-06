@@ -28,7 +28,7 @@ describe('bundled server lifecycle', () => {
     topics.register({
       topics: [
         { topic: 'resource', scope: 'resource' },
-        { topic: 'flow-logs', scope: 'resource-flow' },
+        { topic: 'flow-logs', scope: 'resource' },
       ],
       authorize,
       source: sourceFor,
@@ -207,11 +207,11 @@ describe('bundled server lifecycle', () => {
       async (subscriptions: LiveSubscription[]) =>
         new Map(subscriptions.filter((s) => s.topic === 'flow-logs').map((s) => [liveSubscriptionKey(s), 'Forbidden'])),
     );
-    await service.update(id, user, body([{ topic: 'messaging' }, { topic: 'flow-logs', resourceId: 1, flowId: 2 }]));
+    await service.update(id, user, body([{ topic: 'messaging' }, { topic: 'flow-logs', resourceId: 1 }]));
     expect(sourceFor).toHaveBeenCalledTimes(1);
     expect(packets).toContainEqual({
       type: 'rejected',
-      subscription: { topic: 'flow-logs', resourceId: 1, flowId: 2 },
+      subscription: { topic: 'flow-logs', resourceId: 1 },
       reason: 'Forbidden',
     });
     authorize.mockImplementation(() => {

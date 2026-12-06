@@ -141,18 +141,19 @@ describe('global flows', () => {
       type: ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED,
     });
     wire(first, second, own);
-    scope.flowLogs.keepAlive(5);
-    scope.flowLogs.keepAlive(6);
-    scope.flowLogs.keepAlive(1003);
+    scope.flowLogs.keepAlive({ resourceId: null });
+    scope.flowLogs.keepAlive({ resourceId: 3 });
 
     await scope.service.runFlow(3, ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED, {});
 
-    const runIds = [scope.flowLogs.getLogs(5), scope.flowLogs.getLogs(6), scope.flowLogs.getLogs(1003)].map(
-      (response) => new Set(response.logs.map((log) => log.flowRunId)),
-    );
+    const runIds = [
+      scope.flowLogs.getLogs({ resourceId: null }, [5]),
+      scope.flowLogs.getLogs({ resourceId: null }, [6]),
+      scope.flowLogs.getLogs({ resourceId: 3 }, [1003]),
+    ].map((response) => new Set(response.logs.map((log) => log.flowRunId)));
     for (const ids of runIds) expect(ids.size).toBe(1);
     expect(new Set(runIds.flatMap((ids) => [...ids])).size).toBe(3);
-    expect(scope.flowLogs.getLogs(5).logs[0]).toMatchObject({ flowId: 5, resourceId: null });
+    expect(scope.flowLogs.getLogs({ resourceId: null }, [5]).logs[0]).toMatchObject({ flowId: 5, resourceId: null });
   });
 
   it('runs every flow of a resource, each with its own run and log, and nothing leaks between them', async () => {
@@ -169,12 +170,11 @@ describe('global flows', () => {
     wire(first, second, foreign);
     // An edge of the second flow naming the first flow's trigger as its source is never followed from it.
     scope.edgesBySourceAndHandle['a-trigger|output'] = [{ source: 'a-trigger', target: 'b-error', flowId: 32 }];
-    scope.flowLogs.keepAlive(31);
-    scope.flowLogs.keepAlive(32);
+    scope.flowLogs.keepAlive({ resourceId: 3 });
 
     await scope.service.runFlow(3, started, {});
 
-    const [firstLogs, secondLogs] = [31, 32].map((flowId) => scope.flowLogs.getLogs(flowId).logs);
+    const [firstLogs, secondLogs] = [31, 32].map((flowId) => scope.flowLogs.getLogs({ resourceId: 3 }, [flowId]).logs);
     expect(firstLogs.map((log) => log.nodeId).filter(Boolean)).toEqual(['a-trigger', 'a-trigger']);
     expect(secondLogs.map((log) => log.nodeId).filter(Boolean)).toEqual(['b-trigger', 'b-trigger']);
     expect(firstLogs[0].flowRunId).not.toEqual(secondLogs[0].flowRunId);

@@ -1,6 +1,11 @@
 import { Logger } from '@nestjs/common';
 
-import { FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
+import {
+  FlowNodeRecord,
+  LinkOutNodeDataSchema,
+  MAX_LINK_HOPS,
+  ResourceFlowNodeType,
+} from '@attraccess/application-models';
 
 import type { TransactionContext } from '../../../database/transaction-context';
 
@@ -19,6 +24,7 @@ import { ResourceFlowLogType } from '../dto/flow-log.dto';
 
 import { ExternalEffectFailureError } from '../errors/external-effect-failure.error';
 import { FlowExecutionError } from '../errors/flow-execution.error';
+import type { LinkReceiver } from '../flow-trigger-store.port';
 
 import { getPluginFlowNode } from '../../../plugin-system/flows/node-registry';
 
@@ -55,7 +61,10 @@ const CORE_NODE_TYPES: ReadonlySet<string> = new Set(Object.values(ResourceFlowN
 
 export class FlowExecutionEngine {
   public constructor(
-    protected readonly flowStore: Pick<FlowTriggerStore, 'findOutgoingEdges' | 'findNodeOnCanvasOf'>,
+    protected readonly flowStore: Pick<
+      FlowTriggerStore,
+      'findOutgoingEdges' | 'findNodeOnCanvasOf' | 'findLinkReceiver' | 'findLinkReceiversByName'
+    >,
     protected readonly flowLogs: FlowLogRecorderService,
     protected readonly flowTimer: FlowTimer,
     protected readonly nodeExecutors: Partial<Record<ResourceFlowNodeType, NodeExecutor>>,
@@ -157,6 +166,7 @@ export class FlowExecutionEngine {
       // Log the start of node processing
       const input = (await this.context.withResourceContext(
         runResourceId,
+        node.flowId,
         resultOfPreviousNode.payload,
         transactionManager,
         resourceContextCache,
@@ -173,7 +183,7 @@ export class FlowExecutionEngine {
 
       dispatchStarted = true;
       responseOfNode = await this.flowTimer.timeNode(node.type, () =>
-        this.dispatchNode(flowRunId, node, input, transactionManager, options, runResourceId),
+        this.dispatchNode(flowRunId, node, input, transactionManager, options, runResourceId, resourceContextCache),
       );
 
       const processingTime = Date.now() - startTime;
@@ -181,6 +191,7 @@ export class FlowExecutionEngine {
 
       responseOfNode.payload = (await this.context.withResourceContext(
         runResourceId,
+        node.flowId,
         responseOfNode.payload,
         transactionManager,
         resourceContextCache,
@@ -247,15 +258,26 @@ export class FlowExecutionEngine {
     transactionManager?: TransactionContext,
     options: FlowExecutionOptions = {},
     runResourceId: number | null = this.context.resolveRunResourceId(node, options),
+    resourceContextCache?: Map<number, FlowResourceContext>,
   ): Promise<NodeProcessingResult> {
     // Core node types are looked up in the executor record.
     const executor = this.nodeExecutors[node.type as ResourceFlowNodeType];
     if (executor) {
-      return executor.execute(
-        node,
-        input,
-        this.context.buildExecutionContext(flowRunId, transactionManager, options, runResourceId),
-      );
+      const context = this.context.buildExecutionContext(flowRunId, transactionManager, options, runResourceId);
+      return executor.execute(node, input, {
+        ...context,
+        sendToLinks: (data) =>
+          this.sendToLinks(
+            flowRunId,
+            node,
+            data,
+            input,
+            runResourceId,
+            transactionManager,
+            resourceContextCache,
+            options,
+          ),
+      });
     }
 
     // A core node without an executor means usage or metering was never attached; never hand it to a plugin.
@@ -282,6 +304,97 @@ export class FlowExecutionEngine {
     }
 
     throw new Error(`No executor found for flow node type: ${node.type}`);
+  }
+
+  /**
+   * "Send to flow": continues this run at the receive nodes the send node targets, each with its own copy of the
+   * payload, in the same run and transaction. Every target is checked before any starts, so a switched-off flow fails
+   * the run without a part of it having run. Receivers run side by side like the branches of one node.
+   */
+  protected async sendToLinks(
+    flowRunId: string,
+    sender: FlowNodeRecord,
+    rawData: unknown,
+    input: object,
+    runResourceId: number | null,
+    transactionManager: TransactionContext | undefined,
+    resourceContextCache: Map<number, FlowResourceContext> | undefined,
+    options: FlowExecutionOptions,
+  ): Promise<void> {
+    const hops = options.linkHops ?? 0;
+    if (hops >= MAX_LINK_HOPS) {
+      throw new FlowExecutionError(
+        `A run may pass at most ${MAX_LINK_HOPS} links in a row. Flows that send to each other in a loop are not allowed`,
+      );
+    }
+    const data = LinkOutNodeDataSchema.parse(rawData);
+    const senderIsGlobal = sender.resourceId === null;
+
+    let receivers: LinkReceiver[];
+    if (data.mode === 'byName') {
+      if (!senderIsGlobal) {
+        throw new FlowExecutionError('Sending to receivers by name only works in global flows');
+      }
+      if (runResourceId === null) {
+        throw new FlowExecutionError(
+          "This node sends to the receivers of the run's resource, but the run has no triggering resource",
+        );
+      }
+      const name = (data.name ?? '').trim();
+      receivers = await this.flowStore.findLinkReceiversByName(runResourceId, name, transactionManager);
+      if (receivers.length === 0) {
+        this.flowLogs.record({
+          flowRunId,
+          nodeId: sender.id,
+          resourceId: sender.resourceId,
+          flowId: sender.flowId,
+          type: ResourceFlowLogType.NODE_WARNING,
+          payload: () => ({ warning: `No receiver named "${name}" in the flows of resource ${runResourceId}` }),
+        });
+        return;
+      }
+    } else {
+      receivers = await Promise.all(
+        data.targets.map(async (target) => {
+          const receiver = await this.flowStore.findLinkReceiver(target.flowId, target.nodeId, transactionManager);
+          if (!receiver) {
+            throw new FlowExecutionError(
+              `The receiver ${target.nodeId} of flow ${target.flowId} does not exist any more`,
+            );
+          }
+          // A resource flow reaches its own resource's flows and global flows, never another resource's.
+          if (!senderIsGlobal && receiver.node.resourceId !== null && receiver.node.resourceId !== sender.resourceId) {
+            throw new FlowExecutionError(`The flow "${receiver.flow.name}" belongs to another resource`);
+          }
+          return receiver;
+        }),
+      );
+    }
+
+    const switchedOff = receivers.filter(({ flow }) => !flow.enabled);
+    if (switchedOff.length > 0) {
+      const names = [...new Set(switchedOff.map(({ flow }) => `"${flow.name}"`))].join(', ');
+      throw new FlowExecutionError(`Cannot send to ${names}: the flow is switched off`);
+    }
+
+    // The receiver acts on the resource of its flow, or on the one this run acts on in a global flow.
+    const hopOptions: FlowExecutionOptions = {
+      ...options,
+      triggeringResourceId: runResourceId,
+      linkHops: hops + 1,
+    };
+    await settleFlowBranches(
+      receivers.map(({ node }) =>
+        this.processNode(
+          flowRunId,
+          node,
+          { payload: structuredClone(input) },
+          transactionManager,
+          resourceContextCache,
+          hopOptions,
+        ),
+      ),
+    );
   }
 
   /**

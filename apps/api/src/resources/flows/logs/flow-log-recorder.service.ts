@@ -5,18 +5,27 @@ import {
   RECORDING_WINDOW_MINUTES,
   ResourceFlowLog,
   ResourceFlowLogType,
-  ResourceFlowLogsResponseDto,
 } from '../dto/flow-log.dto';
 
-export type ResourceFlowLogEvent = { data: ResourceFlowLog | { keepalive: true } };
+/** What is recorded: an entry without its flow's name, which the endpoints add from the flows' current names. */
+export type RecordedFlowLog = Omit<ResourceFlowLog, 'flowName'>;
+
+export type ResourceFlowLogEvent = { data: RecordedFlowLog | { keepalive: true } };
 
 /** Newest entries win once the buffer is full. */
 const MAX_ENTRIES_PER_RECORDING = 2000;
 const MAX_PAYLOAD_CHARS = 8000;
 const SWEEP_INTERVAL_MS = 10_000;
 
-/** Recordings are keyed by flow id, for resource flows and global flows alike. */
-export type FlowLogKey = number;
+/** Whose flows a recording covers: all flows of one resource, or all global flows. */
+export type FlowLogOwner = { resourceId: number } | { resourceId: null };
+
+/** One recording per owner, so a run that hops from one flow to another stays in one log. */
+export type FlowLogKey = string;
+
+export function flowLogKey(owner: { resourceId: number | null }): FlowLogKey {
+  return owner.resourceId === null ? 'global' : `resource:${owner.resourceId}`;
+}
 
 export interface FlowLogInput {
   flowRunId: string;
@@ -32,7 +41,7 @@ export interface FlowLogInput {
 interface Recording {
   startedAt: Date;
   expiresAt: Date;
-  logs: ResourceFlowLog[];
+  logs: RecordedFlowLog[];
 }
 
 /**
@@ -77,7 +86,8 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
    * Starts a recording when none is active, otherwise only extends it. A renewal
    * never shortens a recording and never touches its start time or collected logs.
    */
-  public keepAlive(key: FlowLogKey): FlowLogRecordingDto {
+  public keepAlive(owner: FlowLogOwner): FlowLogRecordingDto {
+    const key = flowLogKey(owner);
     const now = Date.now();
     const windowEnd = new Date(now + RECORDING_WINDOW_MINUTES * 60_000);
     const recording = this.activeRecording(key);
@@ -90,11 +100,11 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
       this.logger.verbose(`Extended flow log recording for ${key} until ${windowEnd.toISOString()}`);
     }
 
-    return this.getStatus(key);
+    return this.getStatus(owner);
   }
 
-  public getStatus(key: FlowLogKey): FlowLogRecordingDto {
-    const recording = this.activeRecording(key);
+  public getStatus(owner: FlowLogOwner): FlowLogRecordingDto {
+    const recording = this.activeRecording(flowLogKey(owner));
 
     return {
       isRecording: !!recording,
@@ -103,8 +113,9 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     };
   }
 
-  public getLogs(key: FlowLogKey): ResourceFlowLogsResponseDto {
-    const recording = this.activeRecording(key);
+  /** The collected logs, oldest first; only those of `flowIds` when given. */
+  public getLogs(owner: FlowLogOwner, flowIds?: number[]): { recording: FlowLogRecordingDto; logs: RecordedFlowLog[] } {
+    const recording = this.activeRecording(flowLogKey(owner));
 
     return {
       recording: {
@@ -112,23 +123,23 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
         startedAt: recording?.startedAt ?? null,
         expiresAt: recording?.expiresAt ?? null,
       },
-      logs: recording?.logs ?? [],
+      logs: (recording?.logs ?? []).filter((log) => !flowIds || flowIds.includes(log.flowId)),
     };
   }
 
-  public isRecording(key: FlowLogKey): boolean {
-    return !!this.activeRecording(key);
+  public isRecording(owner: FlowLogOwner): boolean {
+    return !!this.activeRecording(flowLogKey(owner));
   }
 
   /** No-op unless a recording is active for the flow. Never throws. */
   public record(input: FlowLogInput): void {
-    const key = input.flowId;
+    const key = flowLogKey(input);
     const recording = this.activeRecording(key);
     if (!recording) {
       return;
     }
 
-    const log: ResourceFlowLog = {
+    const log: RecordedFlowLog = {
       id: this.nextId++,
       flowRunId: input.flowRunId,
       nodeId: input.nodeId,
@@ -147,7 +158,8 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     this.subjects.get(key)?.next({ data: log });
   }
 
-  public subjectFor(key: FlowLogKey): Subject<ResourceFlowLogEvent> {
+  public subjectFor(owner: FlowLogOwner): Subject<ResourceFlowLogEvent> {
+    const key = flowLogKey(owner);
     let subject = this.subjects.get(key);
     if (!subject) {
       subject = new Subject<ResourceFlowLogEvent>();
@@ -156,7 +168,8 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     return subject;
   }
 
-  public releaseSubject(key: FlowLogKey): void {
+  public releaseSubject(owner: FlowLogOwner): void {
+    const key = flowLogKey(owner);
     const subject = this.subjects.get(key);
     if (subject && !subject.observed) {
       this.subjects.delete(key);

@@ -16,6 +16,7 @@ const node = (
     id,
     type: ResourceFlowNodeType.INPUT_VARIABLE_CHANGED,
     resourceId,
+    flowId: 11,
     data: { watches, source },
   }) as unknown as FlowNodeRecord;
 
@@ -108,7 +109,11 @@ describe('ResourceFlowVariableTriggerService', () => {
 
       expect(executor.startFlow).toHaveBeenCalledTimes(1);
       expect(executor.startFlow.mock.calls[0][4]).toEqual({ triggeringResourceId: 42 });
-      expect(variables.getMany).toHaveBeenCalledWith(ResourceFlowVariableScope.RESOURCE, 42, ['a']);
+      expect(variables.getMany).toHaveBeenCalledWith(
+        ResourceFlowVariableScope.RESOURCE,
+        { resourceId: 42, flowId: null },
+        ['a'],
+      );
     });
 
     it('fires a global-scope watch without a triggering resource', async () => {
@@ -143,6 +148,66 @@ describe('ResourceFlowVariableTriggerService', () => {
     );
 
     // The store adds the enabled global flows; a resource variable narrows the own flows to that resource.
-    expect(nodeRepo.findVariableTriggerNodes).toHaveBeenCalledWith(7);
+    expect(nodeRepo.findVariableTriggerNodes).toHaveBeenCalledWith(7, null);
+  });
+
+  describe('flow scope', () => {
+    const inFlow = (id: string, flowId: number, watches: Array<{ scope: string; key: string }>, source = 'any') =>
+      ({ ...node(id, 7, watches, source as 'any'), flowId }) as FlowNodeRecord;
+    const flowChange = (flowId: number, changedByFlowId: number | null = null) =>
+      new ResourceFlowVariableChangedEvent(
+        ResourceFlowVariableScope.FLOW,
+        null,
+        'x',
+        0,
+        1,
+        new Date(),
+        7,
+        null,
+        flowId,
+        changedByFlowId,
+      );
+
+    it('asks only for the trigger nodes of the flow the variable belongs to', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([]);
+
+      await triggerService.handle(flowChange(4));
+
+      expect(nodeRepo.findVariableTriggerNodes).toHaveBeenCalledWith(null, 4);
+    });
+
+    it('fires a flow watch and adds the flow variables to the snapshot', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([inFlow('n', 4, [{ scope: 'flow', key: 'x' }])]);
+
+      await triggerService.handle(flowChange(4));
+
+      expect(executor.startFlow).toHaveBeenCalledTimes(1);
+      expect(variables.getMany).toHaveBeenCalledWith(ResourceFlowVariableScope.FLOW, { resourceId: null, flowId: 4 }, [
+        'x',
+      ]);
+      const [, input] = executor.startFlow.mock.calls[0];
+      expect((input.payload as { variables: object }).variables).toEqual({ flow: { a: 1 }, resource: {}, global: {} });
+    });
+
+    it('does not fire a watch on another scope for a flow variable of the same key', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([inFlow('n', 4, [{ scope: 'resource', key: 'x' }])]);
+
+      await triggerService.handle(flowChange(4));
+
+      expect(executor.startFlow).not.toHaveBeenCalled();
+    });
+
+    it('treats exclude-self as "changed by this flow" for a flow variable', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValue([
+        inFlow('self', 4, [{ scope: 'flow', key: 'x' }], 'exclude-self'),
+      ]);
+
+      await triggerService.handle(flowChange(4, 4));
+      expect(executor.startFlow).not.toHaveBeenCalled();
+
+      await triggerService.handle(flowChange(4, 5));
+      await triggerService.handle(flowChange(4, null));
+      expect(executor.startFlow).toHaveBeenCalledTimes(2);
+    });
   });
 });

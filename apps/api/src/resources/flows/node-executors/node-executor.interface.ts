@@ -29,6 +29,8 @@ export interface MeteringRunContext {
 }
 
 export interface TemplateVariables {
+  /** The variables of the flow the node belongs to. */
+  flow: Record<string, unknown>;
   resource: Record<string, unknown>;
   global: Record<string, unknown>;
 }
@@ -50,6 +52,8 @@ export interface NodeExecutionContext {
   /** The type of `resourceId`'s resource; undefined when there is none. */
   getResourceType?(): Promise<ResourceType | undefined>;
   transactionManager?: TransactionContext;
+  /** Continues the run at the receivers a "Send to flow" node targets; only the engine provides it. */
+  sendToLinks?(data: unknown): Promise<void>;
   compileTemplate(template: string, data: object): string;
   getTemplateVariables(data: object): TemplateVariables | undefined;
   setTemplateVariables(data: object, variables: TemplateVariables): void;

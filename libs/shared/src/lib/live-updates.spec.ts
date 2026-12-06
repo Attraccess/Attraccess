@@ -3,7 +3,7 @@ import { liveSubscriptionKey } from './live-updates';
 describe('liveSubscriptionKey', () => {
   it('keys resource topics by topic and resource id', () => {
     expect(liveSubscriptionKey({ topic: 'resource', resourceId: 3 })).toBe('resource:3');
-    expect(liveSubscriptionKey({ topic: 'flow-logs', resourceId: 3, flowId: 8 })).toBe('flow-logs:3:8');
+    expect(liveSubscriptionKey({ topic: 'flow-logs', resourceId: 3 })).toBe('flow-logs:3');
   });
 
   it('keys user topics by topic alone', () => {

@@ -1,14 +1,20 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, In } from 'typeorm';
 import { Flow, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
-import type { FlowCanvasInput, FlowRecord, FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
+import {
+  ResourceFlowNodeType,
+  type FlowCanvasInput,
+  type FlowRecord,
+  type FlowNodeRecord,
+} from '@attraccess/application-models';
 import { AUDIT_RECORDER, type AuditEvent, type AuditRecorder } from '../../../audit/recorder/audit-event';
 import {
   FlowCanvasIdConflictError,
   type CanvasAuditFactory,
   type FlowCanvas,
   type FlowDraft,
+  type FlowNodeLocation,
   type FlowGraphStore,
   type FlowOwnerRef,
   type FlowSummary,
@@ -75,6 +81,46 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
 
   async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {
     return (await this.nodes.find({ where: { flowId } })).map(toNodeRecord);
+  }
+
+  private toLocation(node: ResourceFlowNode): FlowNodeLocation {
+    const name = (node.data as { name?: unknown } | null)?.name;
+    return {
+      nodeId: node.id,
+      nodeType: node.type,
+      receiverName: node.type === ResourceFlowNodeType.LINK_IN && typeof name === 'string' ? name.trim() : null,
+      flow: toFlowRecord(node.flow),
+      resourceName: node.flow.resource?.name ?? null,
+    };
+  }
+
+  async locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]> {
+    if (targets.length === 0) return [];
+    const nodes = await this.nodes.find({
+      where: targets.map((target) => ({ id: target.nodeId, flowId: target.flowId })),
+      relations: { flow: { resource: true } },
+    });
+    return nodes.map((node) => this.toLocation(node));
+  }
+
+  async listLinkReceivers(filter: {
+    resourceId?: number;
+    global?: boolean;
+    allResources?: boolean;
+  }): Promise<FlowNodeLocation[]> {
+    const type = ResourceFlowNodeType.LINK_IN;
+    const where: FindOptionsWhere<ResourceFlowNode>[] = [];
+    if (filter.global) where.push({ type, flow: { scope: 'global' } });
+    if (filter.allResources) where.push({ type, flow: { scope: 'resource' } });
+    else if (filter.resourceId !== undefined)
+      where.push({ type, flow: { scope: 'resource', resourceId: filter.resourceId } });
+    if (where.length === 0) return [];
+    const nodes = await this.nodes.find({
+      where,
+      relations: { flow: { resource: true } },
+      order: { flowId: 'ASC', position: { y: 'ASC', x: 'ASC' }, id: 'ASC' },
+    });
+    return nodes.map((node) => this.toLocation(node));
   }
 
   private async loadEnabledCanvases(

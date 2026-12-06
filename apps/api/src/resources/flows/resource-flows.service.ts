@@ -2,18 +2,19 @@ import {
   FlowEdgeRecord,
   FlowNodeRecord,
   FlowScope,
+  LinkOutNodeDataSchema,
   ResourceFlowNodeType,
   ResourceType,
   getNodeDataSchema,
 } from '@attraccess/application-models';
 
-import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 
 import { MqttClientService } from '../../mqtt/mqtt-client.service';
 
-import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore } from './flow-graph.port';
+import { FLOW_GRAPH_STORE, FlowCanvasIdConflictError, FlowGraphStore, FlowOwnerRef } from './flow-graph.port';
 
 import { FLOW_RESOURCE_DIRECTORY, FlowResourceDirectory } from './flow-resource-directory.port';
 
@@ -73,6 +74,12 @@ export class ResourceFlowsService {
       ...(await this.graph.loadEnabledGlobalCanvases()),
     ];
     return flows.flatMap(({ flow, canvas }) => findFlowsWithoutSessionCountCheck(canvas.nodes, canvas.edges, flow));
+  }
+
+  /** The current names of the resource's flows by id, for log entries. */
+  public async flowNames(resourceId: number): Promise<Map<number, string>> {
+    const flows = await this.graph.listFlows({ scope: 'resource', resourceId });
+    return new Map(flows.map((flow) => [flow.id, flow.name]));
   }
 
   /** Whether the flow is one of the resource's own flows. */
@@ -150,6 +157,71 @@ export class ResourceFlowsService {
         statusCode: 400,
         edges: dangling.map((edge) => ({ edgeId: edge.id, source: edge.source, target: edge.target })),
       });
+    }
+  }
+
+  /**
+   * The reach rules of "Send to flow": a resource flow sends to its own resource's flows and to global flows, a global
+   * flow to other global flows and to the flows of resources. Fixed targets must be receive nodes. A target that does
+   * not exist (any more) is allowed: the run fails when it reaches it, and the editor warns.
+   *
+   * - 400 for a send-by-name node in a resource flow, a target that is no receiver, or one in another resource.
+   * - 403 for a target in a resource the user cannot see (global flows only), so names stay private.
+   */
+  public async assertLinkTargets(
+    owner: FlowOwnerRef,
+    flowId: number,
+    nodes: { id: string; type: string; data?: Record<string, unknown> | null }[],
+    canSeeResource: (resourceId: number) => Promise<boolean>,
+  ): Promise<void> {
+    const sends = nodes
+      .filter((node) => node.type === ResourceFlowNodeType.LINK_OUT)
+      .map((node) => ({ node, data: LinkOutNodeDataSchema.safeParse(node.data ?? {}) }))
+      .flatMap(({ node, data }) => (data.success ? [{ node, data: data.data }] : []));
+    const problems: string[] = [];
+
+    for (const { node, data } of sends) {
+      if (data.mode === 'byName' && owner.scope === 'resource') {
+        problems.push(`Node ${node.id}: sending to receivers by name only works in global flows`);
+      }
+    }
+
+    const targets = sends.flatMap(({ node, data }) =>
+      data.mode === 'fixed' ? data.targets.map((target) => ({ ...target, sender: node.id })) : [],
+    );
+    const ownNodes = new Map(nodes.map((node) => [node.id, node]));
+    const outside = targets.filter((target) => target.flowId !== flowId);
+    const locations = outside.length > 0 ? await this.graph.locateNodes(outside) : [];
+    const located = new Map(locations.map((location) => [`${location.flow.id}:${location.nodeId}`, location]));
+
+    let hidden = false;
+    for (const target of targets) {
+      if (target.flowId === flowId) {
+        const own = ownNodes.get(target.nodeId);
+        if (own && own.type !== ResourceFlowNodeType.LINK_IN) {
+          problems.push(`Node ${target.sender}: ${target.nodeId} is not a "Receive from flow" node`);
+        }
+        continue;
+      }
+      const location = located.get(`${target.flowId}:${target.nodeId}`);
+      if (!location) continue;
+      if (
+        location.flow.resourceId !== null &&
+        owner.scope === 'resource' &&
+        location.flow.resourceId !== owner.resourceId
+      ) {
+        problems.push(`Node ${target.sender}: a flow of another resource cannot be a target`);
+      } else if (location.flow.resourceId !== null && owner.scope === 'global') {
+        if (!(await canSeeResource(location.flow.resourceId))) hidden = true;
+      }
+      if (location.nodeType !== ResourceFlowNodeType.LINK_IN) {
+        problems.push(`Node ${target.sender}: ${target.nodeId} is not a "Receive from flow" node`);
+      }
+    }
+
+    if (hidden) throw new ForbiddenException('A target of a "Send to flow" node is not yours to manage');
+    if (problems.length > 0) {
+      throw new BadRequestException({ message: problems, error: 'Bad Request', statusCode: 400 });
     }
   }
 

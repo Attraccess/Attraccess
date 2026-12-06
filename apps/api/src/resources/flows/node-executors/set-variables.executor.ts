@@ -1,6 +1,6 @@
 import { FlowNodeRecord, ResourceFlowVariableScope, SetVariablesNodeDataSchema } from '@attraccess/application-models';
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
-import { runResourceId, requireRunResourceId } from './flow.utils';
+import { runResourceId, variableOwner } from './flow.utils';
 import { NodeExecutionContext, NodeExecutor, NodeProcessingResult } from './node-executor.interface';
 
 export class SetVariablesExecutor implements NodeExecutor {
@@ -18,16 +18,12 @@ export class SetVariablesExecutor implements NodeExecutor {
         // leave as raw string
       }
       const scope = item.scope as ResourceFlowVariableScope;
-      const ownerId = scope === ResourceFlowVariableScope.RESOURCE ? requireRunResourceId(node, ctx) : null;
-      await this.variablesService.set(
-        scope,
-        ownerId,
-        renderedKey,
-        parsed,
-        runResourceId(node, ctx),
+      await this.variablesService.set(scope, variableOwner(node, scope, ctx), renderedKey, parsed, {
+        resourceId: runResourceId(node, ctx),
         // Only a global flow is a source of its own: for a resource flow, "self" is its resource.
-        ...(node.resourceId == null ? [node.flowId] : []),
-      );
+        globalFlowId: node.resourceId == null ? node.flowId : null,
+        flowId: node.flowId,
+      });
     }
     return { payload: input };
   }

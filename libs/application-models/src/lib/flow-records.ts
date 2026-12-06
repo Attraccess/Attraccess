@@ -67,7 +67,10 @@ export interface FlowCanvasInput {
 export interface FlowVariableRecord {
   id: number;
   scope: ResourceFlowVariableScope;
+  /** The owning resource of a resource-scoped variable; null otherwise. */
   resourceId: number | null;
+  /** The owning flow of a flow-scoped variable; null otherwise. */
+  flowId: number | null;
   key: string;
   /** JSON-stringified value. */
   value: string;

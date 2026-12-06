@@ -397,36 +397,81 @@ describe('flow adapters on real PostgreSQL', () => {
   });
 
   describe('flow variable store', () => {
-    it('stores global and resource variables, finds them by key and deletes them', async () => {
-      const { source } = await instance();
+    const GLOBAL = ResourceFlowVariableScope.GLOBAL;
+    const RESOURCE = ResourceFlowVariableScope.RESOURCE;
+    const FLOW = ResourceFlowVariableScope.FLOW;
+
+    it('stores global, resource and flow variables apart, finds them by key and deletes them', async () => {
+      const { source, graph } = await instance();
       const resourceId = await newResource(source, 'Laser');
+      const flowId = await newFlow(graph, resourceId);
+      const otherFlowId = await newFlow(graph, resourceId, 'Second flow');
       const store = new TypeOrmFlowVariableStore(source);
-      const global = { scope: ResourceFlowVariableScope.GLOBAL, resourceId: null, key: 'mode' };
-      const own = { scope: ResourceFlowVariableScope.RESOURCE, resourceId, key: 'count' };
+      const global = { scope: GLOBAL, resourceId: null, flowId: null, key: 'mode' };
+      const own = { scope: RESOURCE, resourceId, flowId: null, key: 'mode' };
+      const inFlow = { scope: FLOW, resourceId: null, flowId, key: 'mode' };
+      const inOtherFlow = { ...inFlow, flowId: otherFlowId };
 
       const created = await store.save(global, '"day"', 'string', null);
       await store.save(own, '3', 'number', null);
+      await store.save(inFlow, '"a"', 'string', null);
+      await store.save(inOtherFlow, '"b"', 'string', null);
       expect(await store.find(global)).toEqual(created);
       expect(created).toEqual(expect.objectContaining({ id: expect.any(Number), value: '"day"', valueType: 'string' }));
+      // The same key lives in every scope and every flow without touching the others.
+      expect((await store.find(own))?.value).toBe('3');
+      expect((await store.find(inFlow))?.value).toBe('"a"');
+      expect((await store.find(inOtherFlow))?.value).toBe('"b"');
 
       const updated = await store.save(global, '"night"', 'string', created);
       expect(updated.id).toBe(created.id);
       expect((await store.find(global))?.value).toBe('"night"');
 
-      expect((await store.findVisibleTo(resourceId)).map((row) => row.key).sort()).toEqual(['count', 'mode']);
-      expect((await store.findVisibleTo(null)).map((row) => row.key)).toEqual(['mode']);
-      expect((await store.listForResource(resourceId)).map((row) => row.scope)).toEqual([
-        ResourceFlowVariableScope.GLOBAL,
-        ResourceFlowVariableScope.RESOURCE,
-      ]);
       expect(
-        (await store.findMany(ResourceFlowVariableScope.GLOBAL, null, ['mode', 'missing'])).map((row) => row.key),
+        (await store.findVisibleTo({ resourceId, flowId })).map((row) => `${row.scope}:${row.value}`).sort(),
+      ).toEqual(['flow:"a"', 'global:"night"', 'resource:3']);
+      expect((await store.findVisibleTo({ resourceId: null, flowId: null })).map((row) => row.scope)).toEqual([GLOBAL]);
+      expect((await store.list({ resourceId, flowId })).map((row) => row.scope)).toEqual([GLOBAL, RESOURCE, FLOW]);
+      expect(
+        (await store.findMany(GLOBAL, { resourceId: null, flowId: null }, ['mode', 'missing'])).map((row) => row.key),
       ).toEqual(['mode']);
 
       expect(await store.delete(global)).toBe(true);
       expect(await store.delete(global)).toBe(false);
       expect(await store.find(global)).toBeNull();
       expect(await store.find(own)).not.toBeNull();
+      expect(await store.delete(inFlow)).toBe(true);
+      expect(await store.find(inOtherFlow)).not.toBeNull();
+    });
+
+    it('deletes the variables of a flow with the flow', async () => {
+      const { source, graph } = await instance();
+      const resourceId = await newResource(source, 'Laser');
+      const flowId = await newFlow(graph, resourceId);
+      const store = new TypeOrmFlowVariableStore(source);
+      const inFlow = { scope: FLOW, resourceId: null, flowId, key: 'step' };
+      await store.save(inFlow, '2', 'number', null);
+
+      await graph.deleteFlow(flowId, () => event(resourceId));
+
+      expect(await store.find(inFlow)).toBeNull();
+    });
+
+    it('refuses an owner that does not match the scope', async () => {
+      const { source, graph } = await instance();
+      const resourceId = await newResource(source, 'Laser');
+      const flowId = await newFlow(graph, resourceId);
+      const insert = (scope: string, resource: number | null, flow: number | null) =>
+        source.query(
+          `INSERT INTO "resource_flow_variable" ("scope", "resourceId", "flowId", "key", "value", "valueType")
+           VALUES ($1, $2, $3, 'k', '1', 'number')`,
+          [scope, resource, flow],
+        );
+
+      await expect(insert('global', resourceId, null)).rejects.toThrow(/CHK_resource_flow_variable_owner/);
+      await expect(insert('resource', null, null)).rejects.toThrow(/CHK_resource_flow_variable_owner/);
+      await expect(insert('flow', resourceId, flowId)).rejects.toThrow(/CHK_resource_flow_variable_owner/);
+      await expect(insert('flow', null, null)).rejects.toThrow(/CHK_resource_flow_variable_owner/);
     });
 
     it('keeps one row when connections first write the same global variable at the same time', async () => {
@@ -434,7 +479,7 @@ describe('flow adapters on real PostgreSQL', () => {
         new TypeOrmFlowVariableStore((await instance()).source),
         new TypeOrmFlowVariableStore((await instance()).source),
       ];
-      const global = { scope: ResourceFlowVariableScope.GLOBAL, resourceId: null, key: 'race' };
+      const global = { scope: GLOBAL, resourceId: null, flowId: null, key: 'race' };
 
       await Promise.all(
         Array.from({ length: 8 }, (_unused, index) =>
@@ -442,7 +487,7 @@ describe('flow adapters on real PostgreSQL', () => {
         ),
       );
 
-      const rows = await stores[0].findMany(ResourceFlowVariableScope.GLOBAL, null, ['race']);
+      const rows = await stores[0].findMany(GLOBAL, { resourceId: null, flowId: null }, ['race']);
       expect(rows).toHaveLength(1);
     });
   });

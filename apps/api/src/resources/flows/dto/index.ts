@@ -20,3 +20,4 @@ export {
   ResourceFlowDto,
   ResourceFlowSummaryDto,
 } from './resource-named-flow.dto';
+export { LinkReceiverDto } from './link-receiver.dto';

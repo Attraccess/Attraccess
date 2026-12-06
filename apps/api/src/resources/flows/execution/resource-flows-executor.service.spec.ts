@@ -278,10 +278,10 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     scope.initialNodes = [input];
     scope.nodesById = { input, output };
     scope.edgesBySourceAndHandle['input|'] = [{ source: 'input', target: 'output' }];
-    scope.flowLogs.keepAlive(1001);
+    scope.flowLogs.keepAlive({ resourceId: 1 });
     await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {}).catch(() => undefined);
     const failure = scope.flowLogs
-      .getLogs(1001)
+      .getLogs({ resourceId: 1 })
       .logs.find((log) => log.nodeId === 'output' && log.type === 'node.processing.failed');
     expect(JSON.parse(failure?.payload ?? '{}')).toMatchObject({ error: message, failureKind: 'node-failure' });
   });
@@ -315,11 +315,11 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     scope.edgesBySourceAndHandle = {
       [`${inputNode.id}|`]: [{ source: inputNode.id, target: operatingNode.id }],
     };
-    scope.flowLogs.keepAlive(1001);
+    scope.flowLogs.keepAlive({ resourceId: 1 });
 
     await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, {});
 
-    const flowStart = scope.flowLogs.getLogs(1001).logs.find((log) => log.type === 'flow.start');
+    const flowStart = scope.flowLogs.getLogs({ resourceId: 1 }).logs.find((log) => log.type === 'flow.start');
     expect(flowStart.flowRunId).toEqual(expect.any(String));
     expect(scope.operatingIntervals.transition).toHaveBeenCalledWith(1, 'operating', {
       flowNodeId: 'operating-node',
@@ -868,7 +868,7 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     ];
     scope.edgesBySourceAndHandle[`${failureNode.id}|`] = [];
     scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('Broker unavailable'));
-    scope.flowLogs.keepAlive(1001);
+    scope.flowLogs.keepAlive({ resourceId: 1 });
 
     const result = await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, { requestId: 'abc' });
 
@@ -879,7 +879,10 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
       }),
     ]);
     expect(
-      JSON.parse(scope.flowLogs.getLogs(1001).logs.find((log) => log.type === 'node.processing.failed')?.payload ?? ''),
+      JSON.parse(
+        scope.flowLogs.getLogs({ resourceId: 1 }).logs.find((log) => log.type === 'node.processing.failed')?.payload ??
+          '',
+      ),
     ).toEqual(expect.objectContaining({ failureKind: 'transport-dispatch', failureBehavior: 'failure-output' }));
   });
 
@@ -904,12 +907,12 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     scope.edgesBySourceAndHandle[`${mqttNode.id}|failure`] = [];
     scope.edgesBySourceAndHandle[`${continuationNode.id}|`] = [];
     scope.mqttClientService.publish = jest.fn().mockRejectedValue(new Error('Broker unavailable'));
-    scope.flowLogs.keepAlive(1001);
+    scope.flowLogs.keepAlive({ resourceId: 1 });
 
     const results = await scope.service.runFlow(1, ResourceFlowNodeType.INPUT_BUTTON, { requestId: 'abc' });
 
     expect(results).toEqual([expect.objectContaining({ requestId: 'abc' })]);
-    expect(scope.flowLogs.getLogs(1001).logs).toContainEqual(
+    expect(scope.flowLogs.getLogs({ resourceId: 1 }).logs).toContainEqual(
       expect.objectContaining({ nodeId: continuationNode.id, type: 'node.processing.completed' }),
     );
   });

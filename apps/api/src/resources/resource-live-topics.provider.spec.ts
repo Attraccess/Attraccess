@@ -26,10 +26,7 @@ function setup(hiddenIds: number[] = []) {
     ),
     followVisible: jest.fn((stream: unknown) => stream),
   };
-  // Flow 8 is a flow of resource 1.
-  const flows = {
-    isFlowOfResource: jest.fn(async (flowId: number, resourceId: number) => flowId === 8 && resourceId === 1),
-  };
+  const flows = { flowNames: jest.fn(async () => new Map([[8, 'Main flow']])) };
   const provider = new ResourceLiveTopicsProvider(
     registry,
     resources as never,
@@ -49,13 +46,13 @@ describe('resource live topic provider', () => {
     const user = { id: 1, effectivePermissions: new Set() } as AuthenticatedUser;
     const subscriptions: LiveSubscription[] = [
       { topic: 'resource', resourceId: 1 },
-      { topic: 'flow-logs', resourceId: 1, flowId: 8 },
+      { topic: 'flow-logs', resourceId: 1 },
       { topic: 'resource', resourceId: 2 },
       { topic: 'resource', resourceId: 1 },
     ];
     await expect(registry.authorize(subscriptions, user)).resolves.toEqual(
       new Map([
-        ['flow-logs:1:8', 'Resource update permission required'],
+        ['flow-logs:1', 'Resource update permission required'],
         ['resource:2', 'Resource not found'],
       ]),
     );
@@ -68,20 +65,11 @@ describe('resource live topic provider', () => {
     user.effectivePermissions.clear();
     await expect(registry.authorize(subscriptions, user)).resolves.toEqual(
       new Map([
-        ['flow-logs:1:8', 'Resource update permission required'],
+        ['flow-logs:1', 'Resource update permission required'],
         ['resource:2', 'Resource not found'],
       ]),
     );
     expect(resources.existingIds).toHaveBeenCalledTimes(3);
-  });
-
-  it("refuses the logs of a flow that is not one of the resource's own", async () => {
-    const { registry } = setup();
-    const user = { id: 1, effectivePermissions: new Set(['resources.update']) } as AuthenticatedUser;
-
-    await expect(registry.authorize([{ topic: 'flow-logs', resourceId: 1, flowId: 9 }], user)).resolves.toEqual(
-      new Map([['flow-logs:1:9', 'Flow not found']]),
-    );
   });
 
   it('skips resource queries for user-only subscriptions', async () => {
@@ -98,12 +86,12 @@ describe('resource live topic provider', () => {
     const user = { id: 1 } as AuthenticatedUser;
     await registry.source({ topic: 'resource', resourceId: 1 }, user);
     expect(events.subscribeResource).toHaveBeenCalledWith(1);
-    const source = await registry.source({ topic: 'flow-logs', resourceId: 1, flowId: 8 }, user);
+    const source = await registry.source({ topic: 'flow-logs', resourceId: 1 }, user);
     expect(logs.subjectFor).not.toHaveBeenCalled();
     const observer = source.subscribe();
-    expect(logs.subjectFor).toHaveBeenCalledWith(8);
+    expect(logs.subjectFor).toHaveBeenCalledWith({ resourceId: 1 });
     observer.unsubscribe();
-    expect(logs.releaseSubject).toHaveBeenCalledWith(8);
+    expect(logs.releaseSubject).toHaveBeenCalledWith({ resourceId: 1 });
   });
 
   it('refuses a subscription to a machine the viewer may not see, like a machine that does not exist', async () => {
@@ -113,7 +101,7 @@ describe('resource live topic provider', () => {
       registry.authorize(
         [
           { topic: 'resource', resourceId: 1 },
-          { topic: 'flow-logs', resourceId: 1, flowId: 8 },
+          { topic: 'flow-logs', resourceId: 1 },
           { topic: 'resource', resourceId: 2 },
         ],
         user,
@@ -121,7 +109,7 @@ describe('resource live topic provider', () => {
     ).resolves.toEqual(
       new Map([
         ['resource:1', 'Resource not found'],
-        ['flow-logs:1:8', 'Resource not found'],
+        ['flow-logs:1', 'Resource not found'],
         ['resource:2', 'Resource not found'],
       ]),
     );

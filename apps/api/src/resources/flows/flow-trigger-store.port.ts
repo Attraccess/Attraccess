@@ -6,6 +6,12 @@ export const FLOW_TRIGGER_STORE = Symbol.for('attraccess.flows.trigger-store');
 /** The handle a node continues on when its result names none; edges stored without a handle belong to it too. */
 export const DEFAULT_OUTPUT_HANDLE = 'output';
 
+/** A "Receive from flow" node with the flow it is in; the flow may be switched off. */
+export interface LinkReceiver {
+  node: FlowNodeRecord;
+  flow: { id: number; name: string; enabled: boolean };
+}
+
 /** A no-activity trigger node together with a machine that currently has an active session. */
 export interface InactivityTarget {
   node: FlowNodeRecord;
@@ -47,9 +53,15 @@ export interface FlowTriggerStore {
 
   /**
    * Variable-changed trigger nodes of enabled flows: those of resource flows (only the one resource's when `resourceId`
-   * is given) plus those of global flows.
+   * is given) plus those of global flows. With `flowId` only the nodes of that flow.
    */
-  findVariableTriggerNodes(resourceId: number | null): Promise<FlowNodeRecord[]>;
+  findVariableTriggerNodes(resourceId: number | null, flowId?: number | null): Promise<FlowNodeRecord[]>;
+
+  /** The receive node `nodeId` of flow `flowId`, whether or not the flow is switched on; null when there is none. */
+  findLinkReceiver(flowId: number, nodeId: string, context?: TransactionContext): Promise<LinkReceiver | null>;
+
+  /** The receive nodes named `name` in all flows of the resource, switched on or not. */
+  findLinkReceiversByName(resourceId: number, name: string, context?: TransactionContext): Promise<LinkReceiver[]>;
 
   /** A button node of one of the resource's enabled flows. */
   findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null>;

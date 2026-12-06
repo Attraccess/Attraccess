@@ -16,6 +16,7 @@ import { FLOW_NAME_BYTES, canvasDetails, canvasSaveDetails, diffCanvas } from '.
 import { ResourceNotFoundException } from '../../exceptions/resource.notFound.exception';
 import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
+import { LinkReceiverDto } from './dto/link-receiver.dto';
 import { ResourceFlowResponse, ResourceFlowsService, ValidationError } from './resource-flows.service';
 
 const MQTT_TYPES = [
@@ -247,16 +248,53 @@ export class NamedFlowsService {
     return new Map<string, unknown>(owner.scope === 'resource' ? [['meterResourceId', owner.resourceId]] : []);
   }
 
+  /**
+   * The receive nodes the flow can send to: a resource flow reaches its resource's flows and the global flows, a global
+   * flow the other global flows and the flows of resources the caller may see.
+   */
+  public async listLinkReceivers(
+    owner: FlowOwnerRef,
+    flowId: number,
+    canSeeResource: (resourceId: number) => Promise<boolean>,
+  ): Promise<LinkReceiverDto[]> {
+    await this.get(owner, flowId);
+    const locations = await this.graph.listLinkReceivers(
+      owner.scope === 'resource'
+        ? { resourceId: owner.resourceId, global: true }
+        : { global: true, allResources: true },
+    );
+    const visible = new Set<number>();
+    for (const resourceId of new Set(
+      locations.flatMap(({ flow }) => (flow.resourceId === null ? [] : [flow.resourceId])),
+    )) {
+      if (await canSeeResource(resourceId)) visible.add(resourceId);
+    }
+    return locations
+      .filter(({ flow }) => flow.resourceId === null || visible.has(flow.resourceId))
+      .map(({ nodeId, receiverName, flow, resourceName }) => ({
+        nodeId,
+        name: receiverName ?? '',
+        flowId: flow.id,
+        flowName: flow.name,
+        flowEnabled: flow.enabled,
+        flowScope: flow.scope,
+        resourceId: flow.resourceId,
+        resourceName,
+      }));
+  }
+
   public async saveCanvas(
     owner: FlowOwnerRef,
     flowId: number,
     flowData: ResourceFlowSaveDto,
     actor: AuditActor,
+    canSeeResource: (resourceId: number) => Promise<boolean> = async () => false,
   ): Promise<ResourceFlowResponseDto> {
     const flow = await this.get(owner, flowId);
     this.canvasRules.assertNodesSupportScope(flowData.nodes, owner.scope);
     this.canvasRules.assertUniqueIds(flowData.nodes, flowData.edges);
     this.canvasRules.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
+    await this.canvasRules.assertLinkTargets(owner, flowId, flowData.nodes, canSeeResource);
 
     const validationContext = this.validationContext(owner);
     const validationErrors: ValidationError[] = [];

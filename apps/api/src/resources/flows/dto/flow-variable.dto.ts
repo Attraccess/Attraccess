@@ -6,7 +6,10 @@ export class FlowVariableDto {
   @ApiProperty() id!: number;
   @ApiProperty({ enum: ResourceFlowVariableScope, enumName: 'ResourceFlowVariableScope' })
   scope!: ResourceFlowVariableScope;
-  @ApiProperty({ nullable: true, type: Number }) resourceId!: number | null;
+  @ApiProperty({ nullable: true, type: Number, description: 'Set for resource-scoped variables' })
+  resourceId!: number | null;
+  @ApiProperty({ nullable: true, type: Number, description: 'Set for flow-scoped variables' })
+  flowId!: number | null;
   @ApiProperty() key!: string;
   @ApiProperty({ description: 'Parsed JSON value', type: Object })
   value!: unknown;

@@ -1,40 +1,20 @@
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import type { FlowRecord } from '@attraccess/application-models';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Logger,
-  Param,
-  ParseIntPipe,
-  Patch,
-  Post,
-  Put,
-  Req,
-  Sse,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Observable } from 'rxjs';
-import { finalize } from 'rxjs/operators';
 import { auditActorOf } from '../../audit/recorder/audit-event';
-import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import { ResourceListVisible } from '../visibility/resource-list-visible.interceptor';
 import {
   CreateResourceFlowDto,
-  FlowLogRecordingDto,
   ResolveResourceFlowNodeSchemaDto,
   ResourceFlowDto,
-  ResourceFlowLogsResponseDto,
   ResourceFlowResponseDto,
   ResourceFlowSaveDto,
   ResourceFlowSummaryDto,
   UpdateResourceFlowDto,
 } from './dto/index';
+import { LinkReceiverDto } from './dto/link-receiver.dto';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
-import { FlowLogRecorderService, ResourceFlowLogEvent } from './logs/flow-log-recorder.service';
-import { ResourceFlowExistsGuard } from './resource-flow-exists.guard';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 
 function toResourceFlowDto({ id, name, description, enabled, createdAt, updatedAt }: FlowRecord): ResourceFlowDto {
@@ -50,13 +30,7 @@ function toResourceFlowDto({ id, name, description, enabled, createdAt, updatedA
 @ApiResponse({ status: 403, description: 'Insufficient permissions to manage resources' })
 @ApiResponse({ status: 404, description: 'Resource or flow not found' })
 export class ResourceNamedFlowsController {
-  private readonly logger = new Logger(ResourceNamedFlowsController.name);
-
-  constructor(
-    private readonly flows: NamedFlowsService,
-    private readonly flowLogs: FlowLogRecorderService,
-    private readonly sse: SseInstrumentation,
-  ) {}
+  constructor(private readonly flows: NamedFlowsService) {}
 
   @Get()
   @ApiOperation({ summary: 'List the flows of a resource', operationId: 'listResourceFlows' })
@@ -153,6 +127,22 @@ export class ResourceNamedFlowsController {
     return this.flows.saveCanvas(flowsOfResource(resourceId), flowId, body, auditActorOf(req.user));
   }
 
+  @Get(':flowId/link-receivers')
+  @ApiOperation({
+    summary: 'List the receive nodes this flow can send to',
+    description:
+      'The "Receive from flow" nodes of all flows of this resource (this flow included) and of the global flows, with the flow each is in and whether that flow is switched on.',
+    operationId: 'listResourceFlowLinkReceivers',
+  })
+  @ApiParam({ name: 'flowId', type: 'integer' })
+  @ApiResponse({ status: 200, type: LinkReceiverDto, isArray: true })
+  listLinkReceivers(
+    @Param('resourceId', ParseIntPipe) resourceId: number,
+    @Param('flowId', ParseIntPipe) flowId: number,
+  ): Promise<LinkReceiverDto[]> {
+    return this.flows.listLinkReceivers(flowsOfResource(resourceId), flowId, async () => true);
+  }
+
   @Post(':flowId/node-schemas/:nodeType')
   @ApiOperation({
     summary: 'Resolve a plugin flow-node schema',
@@ -185,71 +175,5 @@ export class ResourceNamedFlowsController {
     @Body() body: ResolveResourceFlowNodeSchemaDto,
   ): Promise<ResourceFlowNodeSchemaDto> {
     return this.flows.resolveNodeSchema(flowsOfResource(resourceId), flowId, nodeType, body.config, 'preview');
-  }
-
-  @Get(':flowId/logs')
-  @ApiOperation({
-    summary: 'Get resource flow logs',
-    description:
-      'Retrieve the logs of this flow collected by the currently running recording, oldest first. Flow logs are never persisted: the flow editor keeps a recording alive through the keep-alive endpoint while someone works in it, and the recording expires, discarding its logs, 15 minutes after the last renewal. This endpoint neither starts nor extends a recording.',
-    operationId: 'getResourceFlowLogs',
-  })
-  @ApiParam({ name: 'flowId', type: 'integer' })
-  @ApiResponse({ status: 200, type: ResourceFlowLogsResponseDto })
-  async getLogs(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Param('flowId', ParseIntPipe) flowId: number,
-  ): Promise<ResourceFlowLogsResponseDto> {
-    await this.flows.get(flowsOfResource(resourceId), flowId);
-    return this.flowLogs.getLogs(flowId);
-  }
-
-  @Get(':flowId/logs/recording')
-  @ApiOperation({
-    summary: 'Get flow log recording status',
-    description:
-      'Retrieve only whether a recording is currently active and when it started and expires. Recordings are kept alive by the flow editor through the keep-alive endpoint and expire 15 minutes after the last renewal. Cheap enough to poll: unlike the logs endpoint it never returns the collected entries, and it neither starts nor extends a recording.',
-    operationId: 'getFlowLogRecordingStatus',
-  })
-  @ApiParam({ name: 'flowId', type: 'integer' })
-  @ApiResponse({ status: 200, type: FlowLogRecordingDto })
-  async getRecording(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Param('flowId', ParseIntPipe) flowId: number,
-  ): Promise<FlowLogRecordingDto> {
-    await this.flows.get(flowsOfResource(resourceId), flowId);
-    return this.flowLogs.getStatus(flowId);
-  }
-
-  @Post(':flowId/logs/recording/keep-alive')
-  @ApiOperation({
-    summary: 'Keep flow log recording alive',
-    description:
-      'Start recording logs of this flow, or extend the running recording, to 15 minutes from now. The flow editor calls this about once a minute while someone is working in it. A renewal never shortens a recording and keeps its start time and collected logs. When no renewal arrives for 15 minutes the recording expires and all collected logs are discarded.',
-    operationId: 'keepFlowLogRecordingAlive',
-  })
-  @ApiParam({ name: 'flowId', type: 'integer' })
-  @ApiResponse({ status: 201, type: FlowLogRecordingDto })
-  async keepRecordingAlive(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Param('flowId', ParseIntPipe) flowId: number,
-  ): Promise<FlowLogRecordingDto> {
-    await this.flows.get(flowsOfResource(resourceId), flowId);
-    return this.flowLogs.keepAlive(flowId);
-  }
-
-  @Sse(':flowId/logs/live')
-  @UseGuards(ResourceFlowExistsGuard)
-  streamEvents(
-    @Param('resourceId', ParseIntPipe) resourceId: number,
-    @Param('flowId', ParseIntPipe) flowId: number,
-  ): Observable<ResourceFlowLogEvent> {
-    this.logger.log(`Client connected to SSE for flow ${flowId} of resource ${resourceId}`);
-    const subject = this.flowLogs.subjectFor(flowId);
-    setTimeout(() => subject.next({ data: { keepalive: true } }), 100);
-    return this.sse.wrap(
-      'resource_flows',
-      subject.asObservable().pipe(finalize(() => this.flowLogs.releaseSubject(flowId))),
-    );
   }
 }

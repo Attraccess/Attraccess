@@ -2,12 +2,13 @@ import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { LiveSubscription, liveSubscriptionKey } from '@attraccess/shared';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { defer } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { concatMap, finalize } from 'rxjs/operators';
 import { RESOURCE_STORE, type ResourceStore } from './resource-store.port';
 import { LiveTopicProvider } from '../live-updates/live-topic-provider';
 import { LiveTopicsService } from '../live-updates/live-topics.service';
 import { ResourceEventsService } from './sse/resource-events.service';
 import { FlowLogRecorderService } from './flows/logs/flow-log-recorder.service';
+import { withFlowName } from './flows/logs/flow-log-query';
 import { ResourceFlowsService } from './flows/resource-flows.service';
 import { ResourceActivityVisibilityService } from './usage/authorization/resource-activity-visibility.service';
 import { ResourceListVisibilityService } from './visibility/resource-list-visibility.service';
@@ -16,7 +17,7 @@ import { ResourceListVisibilityService } from './visibility/resource-list-visibi
 export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleInit {
   readonly topics = [
     { topic: 'resource', scope: 'resource' },
-    { topic: 'flow-logs', scope: 'resource-flow' },
+    { topic: 'flow-logs', scope: 'resource' },
   ] as const;
 
   constructor(
@@ -49,12 +50,6 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
       } else if (!existingIds.has(subscription.resourceId)) {
         rejected.set(liveSubscriptionKey(subscription), 'Resource not found');
       } else if (
-        subscription.topic === 'flow-logs' &&
-        // The permission and visibility checks are about the resource, so the flow must be one of its own.
-        !(await this.flows.isFlowOfResource(subscription.flowId, subscription.resourceId))
-      ) {
-        rejected.set(liveSubscriptionKey(subscription), 'Flow not found');
-      } else if (
         subscription.topic === 'resource' &&
         !(await this.activityVisibility.canFollowLive(
           user,
@@ -78,8 +73,16 @@ export class ResourceLiveTopicsProvider implements LiveTopicProvider, OnModuleIn
       return this.activityVisibility.viewLiveStream(visible, user, resourceId);
     }
     if (subscription.topic === 'flow-logs') {
-      return defer(() => this.flowLogs.subjectFor(subscription.flowId).asObservable()).pipe(
-        finalize(() => this.flowLogs.releaseSubject(subscription.flowId)),
+      const owner = { resourceId: subscription.resourceId };
+      let names = new Map<number, string>();
+      return defer(() => this.flowLogs.subjectFor(owner).asObservable()).pipe(
+        concatMap(async (event) => {
+          if ('keepalive' in event.data) return event;
+          // A flow created or renamed since the subscription opened: read the names again.
+          if (!names.has(event.data.flowId)) names = await this.flows.flowNames(subscription.resourceId);
+          return { data: withFlowName(event.data, names) };
+        }),
+        finalize(() => this.flowLogs.releaseSubject(owner)),
       );
     }
     throw new Error('Unsupported resource topic');

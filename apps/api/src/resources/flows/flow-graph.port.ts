@@ -34,6 +34,17 @@ export interface FlowWithCanvas {
 /** Whose flows: those of one resource, or the global ones. */
 export type FlowOwnerRef = { scope: 'resource'; resourceId: number } | { scope: 'global' };
 
+/** A node somewhere, with the flow it is in: what link targets are checked and picked against. */
+export interface FlowNodeLocation {
+  nodeId: string;
+  nodeType: string;
+  /** The "Receive from flow" name; null for other nodes. */
+  receiverName: string | null;
+  flow: FlowRecord;
+  /** The owning resource's name for a resource flow. */
+  resourceName: string | null;
+}
+
 /** Node and edge ids are global; a saved canvas must not take ids that another flow owns. */
 export class FlowCanvasIdConflictError extends Error {
   constructor(
@@ -66,6 +77,18 @@ export interface FlowGraphStore {
   findNodesForResources(resourceIds: number[], type: ResourceFlowNodeType): Promise<FlowNodeRecord[]>;
   /** The nodes of one flow. */
   findFlowNodes(flowId: number): Promise<FlowNodeRecord[]>;
+
+  /** Where the given nodes are; nodes that do not exist are left out. */
+  locateNodes(targets: Array<{ flowId: number; nodeId: string }>): Promise<FlowNodeLocation[]>;
+  /**
+   * Every "Receive from flow" node of the resource's flows (`resourceId`) and/or of the global flows, switched on or
+   * off, oldest flow first.
+   */
+  listLinkReceivers(filter: {
+    resourceId?: number;
+    global?: boolean;
+    allResources?: boolean;
+  }): Promise<FlowNodeLocation[]>;
 
   /**
    * Every enabled global flow with its canvas, lowest id first; with `scope`, read inside that transaction. With

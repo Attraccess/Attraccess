@@ -4,7 +4,6 @@ import { Observable } from 'rxjs';
 
 export type LiveTopicDefinition =
   | { topic: Extract<LiveSubscription, { resourceId: number }>['topic']; scope: 'resource' }
-  | { topic: 'flow-logs'; scope: 'resource-flow' }
   | { topic: 'billing' | 'messaging' | 'notifications' | 'supervision' | 'mass-introduction'; scope: 'user' }
   | { topic: `plugin:${string}:${string}`; scope: 'plugin'; identifier: 'none' | 'required' | 'optional' }
   | { topic: 'mqtt-messages'; scope: 'mqtt-explorer'; maxFilterBytes: number };

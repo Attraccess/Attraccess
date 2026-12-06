@@ -21,6 +21,7 @@ import {
   HealthSetExecutor,
   HttpSendRequestExecutor,
   IfExecutor,
+  LinkOutExecutor,
   MqttSendMessageExecutor,
   MqttWaitForMessageExecutor,
   OperatingTransitionExecutor,
@@ -114,6 +115,8 @@ export function buildNodeExecutorRegistry(
     [ResourceFlowNodeType.PROCESSING_ERROR]: new ErrorExecutor(),
     [ResourceFlowNodeType.PROCESSING_SET_VARIABLES]: new SetVariablesExecutor(dependencies.variablesService),
     [ResourceFlowNodeType.PROCESSING_GET_VARIABLES]: new GetVariablesExecutor(dependencies.variablesService),
+    [ResourceFlowNodeType.LINK_IN]: passthrough,
+    [ResourceFlowNodeType.LINK_OUT]: new LinkOutExecutor(),
 
     [ResourceFlowNodeType.OUTPUT_COMPANION_LOCK_PC]: new CompanionLockPcExecutor(dependencies.companionGatewayService),
     [ResourceFlowNodeType.OUTPUT_COMPANION_UNLOCK_PC]: new CompanionUnlockPcExecutor(

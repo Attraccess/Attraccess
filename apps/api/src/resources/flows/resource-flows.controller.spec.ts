@@ -2,16 +2,13 @@ import { DualAuthGuard } from '@attraccess/plugins-backend-sdk';
 import { ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
-import { of, Subject } from 'rxjs';
 import supertest from 'supertest';
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
-import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import { ResourceListVisibilityService } from '../visibility/resource-list-visibility.service';
 import { ResourceFlowsExecutorService } from './execution/resource-flows-executor.service';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { FLOW_GRAPH_STORE } from './flow-graph.port';
 import { FLOW_RESOURCE_DIRECTORY } from './flow-resource-directory.port';
-import { FlowLogRecorderService } from './logs/flow-log-recorder.service';
 import { NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { ResourceFlowsService } from './resource-flows.service';
@@ -27,10 +24,7 @@ const routes: { method: Method; path: string; body?: object; status: number }[] 
   { method: 'patch', path: '/1', body: { enabled: false }, status: 200 },
   { method: 'get', path: '/1/canvas', status: 200 },
   { method: 'put', path: '/1/canvas', body: { nodes: [], edges: [] }, status: 200 },
-  { method: 'get', path: '/1/logs', status: 200 },
-  { method: 'get', path: '/1/logs/recording', status: 200 },
-  { method: 'post', path: '/1/logs/recording/keep-alive', status: 201 },
-  { method: 'get', path: '/1/logs/live', status: 200 },
+  { method: 'get', path: '/1/link-receivers', status: 200 },
   { method: 'post', path: '/1/node-schemas/plugin.missing.node', body: { config: {} }, status: 404 },
   { method: 'post', path: '/1/node-previews/plugin.missing.node', body: { config: {} }, status: 404 },
   { method: 'delete', path: '/1', status: 200 },
@@ -42,15 +36,6 @@ describe('resource flow routes', () => {
   const resources = new FakeFlowResourceDirectory();
   resources.addResource(7);
   resources.addResource(8);
-  const flowLogs = {
-    getLogs: jest.fn().mockReturnValue({ logs: [] }),
-    getStatus: jest.fn().mockReturnValue({ isRecording: false }),
-    keepAlive: jest.fn().mockReturnValue({ isRecording: true }),
-    subjectFor: jest.fn(() => new Subject()),
-    releaseSubject: jest.fn(),
-  };
-  // A finite stream so the live log request ends.
-  const sse = { wrap: jest.fn(() => of({ data: { keepalive: true } })) };
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -73,8 +58,6 @@ describe('resource flow routes', () => {
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn().mockResolvedValue({}) } },
         { provide: EventEmitter2, useValue: new EventEmitter2() },
         { provide: ResourceFlowsExecutorService, useValue: {} },
-        { provide: FlowLogRecorderService, useValue: flowLogs },
-        { provide: SseInstrumentation, useValue: sse },
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
       ],
     })
@@ -114,7 +97,6 @@ describe('resource flow routes', () => {
     permissions.add('resources.read');
     await send(method, base + path, body).expect(403);
     expect(graph.calls).toEqual([]);
-    for (const mock of [...Object.values(flowLogs), sse.wrap]) expect(mock).not.toHaveBeenCalled();
   });
 
   it.each(routes)(
@@ -133,7 +115,6 @@ describe('resource flow routes', () => {
         await send(method, base + path.replace('/1', `/${flowId}`), body).expect(404);
       }
       expect(graph.flows).toHaveLength(4);
-      for (const mock of [...Object.values(flowLogs), sse.wrap]) expect(mock).not.toHaveBeenCalled();
     },
   );
 
@@ -167,13 +148,30 @@ describe('resource flow routes', () => {
     expect(body).toMatchObject({ name: 'Power', description: null, enabled: true });
   });
 
-  it('keeps the recording alive under the flow id and never starts one by reading', async () => {
+  it('lists the receivers of the resource and of the global flows, and none of another resource', async () => {
     permissions.add('resources.update');
-    await send('get', `${base}/2/logs/recording`).expect(200);
-    await send('get', `${base}/2/logs`).expect(200);
-    expect(flowLogs.keepAlive).not.toHaveBeenCalled();
-    await send('post', `${base}/2/logs/recording/keep-alive`).expect(201);
-    expect(flowLogs.keepAlive).toHaveBeenCalledWith(2);
+    graph.addNode({ id: 'r-main', type: 'link.in' as never, flowId: 1, resourceId: 7, data: { name: 'Power off' } });
+    graph.addNode({ id: 'r-second', type: 'link.in' as never, flowId: 2, resourceId: 7, data: { name: 'Alarm' } });
+    graph.addNode({ id: 'r-other', type: 'link.in' as never, flowId: 3, resourceId: 8, data: { name: 'Hidden' } });
+    graph.addNode({ id: 'r-global', type: 'link.in' as never, flowId: 4, data: { name: 'Notify' } });
+
+    const { body } = await send('get', `${base}/1/link-receivers`).expect(200);
+
+    expect(body.map((receiver: { nodeId: string }) => receiver.nodeId).sort()).toEqual([
+      'r-global',
+      'r-main',
+      'r-second',
+    ]);
+    expect(body.find((receiver: { nodeId: string }) => receiver.nodeId === 'r-second')).toEqual({
+      nodeId: 'r-second',
+      name: 'Alarm',
+      flowId: 2,
+      flowName: 'Second',
+      flowEnabled: false,
+      flowScope: 'resource',
+      resourceId: 7,
+      resourceName: 'Resource 7',
+    });
   });
 
   it.each([
@@ -183,6 +181,8 @@ describe('resource flow routes', () => {
     ['get', '/resources/7/flow/logs/recording'],
     ['post', '/resources/7/flow/logs/recording/keep-alive'],
     ['get', '/resources/7/flow/logs/live'],
+    ['get', '/resources/7/flows/1/logs'],
+    ['get', '/resources/7/flows/1/logs/live'],
   ] as const)('no longer has %s %s', async (method, path) => {
     permissions.add('resources.update');
     await send(method, path).expect(404);

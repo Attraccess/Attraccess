@@ -1,25 +1,21 @@
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { auditActorOf } from '../../audit/recorder/audit-event';
-import { Body, Controller, Delete, Get, Logger, Param, ParseIntPipe, Patch, Post, Put, Req, Sse } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Observable } from 'rxjs';
-import { finalize } from 'rxjs/operators';
-import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
 import {
   CreateGlobalFlowDto,
-  FlowLogRecordingDto,
   GlobalFlowDto,
   GlobalFlowSummaryDto,
   ResolveResourceFlowNodeSchemaDto,
-  ResourceFlowLogsResponseDto,
   ResourceFlowResponseDto,
   ResourceFlowSaveDto,
   UpdateGlobalFlowDto,
 } from './dto/index';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
-import { FlowLogRecorderService, ResourceFlowLogEvent } from './logs/flow-log-recorder.service';
 import { ResourceFlowsService } from './resource-flows.service';
+import { LinkReceiverDto } from './dto/link-receiver.dto';
+import { ResourceListVisibilityService } from '../visibility/resource-list-visibility.service';
 import type { FlowRecord } from '@attraccess/application-models';
 
 /** Global flow responses have no `resourceId`: it is always empty for them. */
@@ -32,13 +28,10 @@ function toGlobalFlowDto<T extends FlowRecord>({ resourceId: _resourceId, ...flo
 @Auth('resources.update')
 @ApiResponse({ status: 403, description: 'Insufficient permissions to manage resources' })
 export class GlobalFlowsController {
-  private readonly logger = new Logger(GlobalFlowsController.name);
-
   constructor(
     private readonly flows: NamedFlowsService,
     private readonly canvasRules: ResourceFlowsService,
-    private readonly flowLogs: FlowLogRecorderService,
-    private readonly sse: SseInstrumentation,
+    private readonly visibility: ResourceListVisibilityService,
   ) {}
 
   @Get()
@@ -119,13 +112,37 @@ export class GlobalFlowsController {
   })
   @ApiParam({ name: 'flowId', type: 'integer' })
   @ApiResponse({ status: 200, type: ResourceFlowResponseDto })
-  @ApiResponse({ status: 400, description: 'Invalid request data or unsupported node' })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid request data, unsupported node or a link target that cannot be used',
+  })
+  @ApiResponse({ status: 403, description: 'A "Send to flow" node targets a resource the user cannot manage' })
   saveCanvas(
     @Param('flowId', ParseIntPipe) flowId: number,
     @Body() body: ResourceFlowSaveDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<ResourceFlowResponseDto> {
-    return this.flows.saveCanvas(GLOBAL_FLOWS, flowId, body, auditActorOf(req.user));
+    return this.flows.saveCanvas(GLOBAL_FLOWS, flowId, body, auditActorOf(req.user), (resourceId) =>
+      this.visibility.canSee(req.user, resourceId),
+    );
+  }
+
+  @Get(':flowId/link-receivers')
+  @ApiOperation({
+    summary: 'List the receive nodes this global flow can send to',
+    description:
+      'The "Receive from flow" nodes of all global flows and of the flows of the resources the user can see, with the flow each is in and whether that flow is switched on.',
+    operationId: 'listGlobalFlowLinkReceivers',
+  })
+  @ApiParam({ name: 'flowId', type: 'integer' })
+  @ApiResponse({ status: 200, type: LinkReceiverDto, isArray: true })
+  listLinkReceivers(
+    @Param('flowId', ParseIntPipe) flowId: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<LinkReceiverDto[]> {
+    return this.flows.listLinkReceivers(GLOBAL_FLOWS, flowId, (resourceId) =>
+      this.visibility.canSee(req.user, resourceId),
+    );
   }
 
   @Post(':flowId/node-schemas/:nodeType')
@@ -156,59 +173,5 @@ export class GlobalFlowsController {
     @Body() body: ResolveResourceFlowNodeSchemaDto,
   ): Promise<ResourceFlowNodeSchemaDto> {
     return this.flows.resolveNodeSchema(GLOBAL_FLOWS, flowId, nodeType, body.config, 'preview');
-  }
-
-  @Get(':flowId/logs')
-  @ApiOperation({
-    summary: 'Get global flow logs',
-    description:
-      'Retrieve the logs collected by the currently running recording, oldest first. Recordings are kept alive by the flow editor through the keep-alive endpoint and expire, discarding their logs, 15 minutes after the last renewal. This endpoint neither starts nor extends a recording.',
-    operationId: 'getGlobalFlowLogs',
-  })
-  @ApiParam({ name: 'flowId', type: 'integer' })
-  @ApiResponse({ status: 200, type: ResourceFlowLogsResponseDto })
-  async getLogs(@Param('flowId', ParseIntPipe) flowId: number): Promise<ResourceFlowLogsResponseDto> {
-    await this.flows.get(GLOBAL_FLOWS, flowId);
-    return this.flowLogs.getLogs(flowId);
-  }
-
-  @Get(':flowId/logs/recording')
-  @ApiOperation({
-    summary: 'Get global flow log recording status',
-    description:
-      'Retrieve whether a recording is active and when it started and expires. Recordings are kept alive by the flow editor through the keep-alive endpoint and expire 15 minutes after the last renewal. This endpoint neither starts nor extends a recording.',
-    operationId: 'getGlobalFlowLogRecordingStatus',
-  })
-  @ApiParam({ name: 'flowId', type: 'integer' })
-  @ApiResponse({ status: 200, type: FlowLogRecordingDto })
-  async getRecording(@Param('flowId', ParseIntPipe) flowId: number): Promise<FlowLogRecordingDto> {
-    await this.flows.get(GLOBAL_FLOWS, flowId);
-    return this.flowLogs.getStatus(flowId);
-  }
-
-  @Post(':flowId/logs/recording/keep-alive')
-  @ApiOperation({
-    summary: 'Keep global flow log recording alive',
-    description:
-      'Start recording logs for this global flow, or extend the running recording, to 15 minutes from now. The flow editor calls this about once a minute while someone is working in it. A renewal never shortens a recording and keeps its start time and collected logs. When no renewal arrives for 15 minutes the recording expires and all collected logs are discarded.',
-    operationId: 'keepGlobalFlowLogRecordingAlive',
-  })
-  @ApiParam({ name: 'flowId', type: 'integer' })
-  @ApiResponse({ status: 201, type: FlowLogRecordingDto })
-  async keepRecordingAlive(@Param('flowId', ParseIntPipe) flowId: number): Promise<FlowLogRecordingDto> {
-    await this.flows.get(GLOBAL_FLOWS, flowId);
-    return this.flowLogs.keepAlive(flowId);
-  }
-
-  @Sse(':flowId/logs/live')
-  async streamEvents(@Param('flowId', ParseIntPipe) flowId: number): Promise<Observable<ResourceFlowLogEvent>> {
-    await this.flows.get(GLOBAL_FLOWS, flowId);
-    this.logger.log(`Client connected to SSE for global flow ${flowId}`);
-    const subject = this.flowLogs.subjectFor(flowId);
-    setTimeout(() => subject.next({ data: { keepalive: true } }), 100);
-    return this.sse.wrap(
-      'resource_flows',
-      subject.asObservable().pipe(finalize(() => this.flowLogs.releaseSubject(flowId))),
-    );
   }
 }

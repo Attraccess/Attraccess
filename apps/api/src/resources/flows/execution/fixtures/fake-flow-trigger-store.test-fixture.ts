@@ -1,9 +1,9 @@
 import { ResourceFlowNodeType, ResourceType } from '@attraccess/application-models';
 import type { FlowEdgeRecord, FlowNodeRecord } from '@attraccess/application-models';
-import { DEFAULT_OUTPUT_HANDLE, type FlowTriggerStore } from '../../flow-trigger-store.port';
+import { DEFAULT_OUTPUT_HANDLE, type FlowTriggerStore, type LinkReceiver } from '../../flow-trigger-store.port';
 
 /** A node as the specs build it: the enabled flag of its flow rides along as `flow`. */
-export type FakeFlowNode = FlowNodeRecord & { flow?: { enabled: boolean } | null };
+export type FakeFlowNode = FlowNodeRecord & { flow?: { enabled: boolean; name?: string } | null };
 
 /** An edge of the specs; owner fields are optional and only checked when set. */
 export type FakeFlowEdge = Partial<FlowEdgeRecord> & { source: string; target: string };
@@ -29,6 +29,11 @@ const isEnabled = (node: FakeFlowNode) => node.flow?.enabled ?? true;
 const isEnabledGlobal = (node: FakeFlowNode) => node.resourceId == null && isEnabled(node);
 const isEnabledResourceNode = (node: FakeFlowNode) => node.resourceId != null && isEnabled(node);
 
+const asReceiver = (node: FakeFlowNode): LinkReceiver => ({
+  node,
+  flow: { id: node.flowId, name: node.flow?.name ?? `Flow ${node.flowId}`, enabled: node.flow?.enabled ?? true },
+});
+
 /** An in-memory FlowTriggerStore whose methods are jest mocks, so specs can assert and override them. */
 export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
   const byType = (type: string) => world.initialNodes.filter((node) => node.type === type);
@@ -53,12 +58,22 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
         (node) => (isEnabledResourceNode(node) && node.resourceId === resourceId) || isEnabledGlobal(node),
       ),
     ),
-    findVariableTriggerNodes: jest.fn(async (resourceId: number | null) =>
-      byType(ResourceFlowNodeType.INPUT_VARIABLE_CHANGED).filter(
-        (node) =>
-          isEnabledGlobal(node) ||
-          (isEnabledResourceNode(node) && (resourceId === null || node.resourceId === resourceId)),
+    findVariableTriggerNodes: jest.fn(async (resourceId: number | null, flowId?: number | null) =>
+      byType(ResourceFlowNodeType.INPUT_VARIABLE_CHANGED).filter((node) =>
+        flowId != null
+          ? node.flowId === flowId && isEnabled(node)
+          : isEnabledGlobal(node) ||
+            (isEnabledResourceNode(node) && (resourceId === null || node.resourceId === resourceId)),
       ),
+    ),
+    findLinkReceiver: jest.fn(async (flowId: number, nodeId: string) => {
+      const node = world.nodesById[nodeId];
+      return node && node.flowId === flowId && node.type === ResourceFlowNodeType.LINK_IN ? asReceiver(node) : null;
+    }),
+    findLinkReceiversByName: jest.fn(async (resourceId: number, name: string) =>
+      byType(ResourceFlowNodeType.LINK_IN)
+        .filter((node) => node.resourceId === resourceId && (node.data as { name?: string }).name === name)
+        .map(asReceiver),
     ),
     findButton: jest.fn(
       async (resourceId: number, buttonId: string) =>

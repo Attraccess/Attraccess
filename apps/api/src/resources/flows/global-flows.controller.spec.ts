@@ -1,13 +1,11 @@
 import { DualAuthGuard } from '@attraccess/plugins-backend-sdk';
-import { ExecutionContext, INestApplication, NotFoundException } from '@nestjs/common';
+import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { of, Subject } from 'rxjs';
 import supertest from 'supertest';
-import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper';
+import { ResourceListVisibilityService } from '../visibility/resource-list-visibility.service';
 import { GlobalFlowsController } from './global-flows.controller';
 import { GLOBAL_FLOWS, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
-import { FlowLogRecorderService } from './logs/flow-log-recorder.service';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
@@ -23,10 +21,7 @@ const routes: { method: Method; path: string; body?: object; status: number }[] 
   { method: 'put', path: '/flows/5/canvas', body: { nodes: [], edges: [] }, status: 200 },
   { method: 'post', path: '/flows/5/node-schemas/plugin.test.node', body: { config: {} }, status: 201 },
   { method: 'post', path: '/flows/5/node-previews/plugin.test.node', body: { config: {} }, status: 201 },
-  { method: 'get', path: '/flows/5/logs', status: 200 },
-  { method: 'get', path: '/flows/5/logs/recording', status: 200 },
-  { method: 'post', path: '/flows/5/logs/recording/keep-alive', status: 201 },
-  { method: 'get', path: '/flows/5/logs/live', status: 200 },
+  { method: 'get', path: '/flows/5/link-receivers', status: 200 },
 ];
 
 describe('GlobalFlowsController permissions', () => {
@@ -41,16 +36,9 @@ describe('GlobalFlowsController permissions', () => {
     getCanvas: jest.fn().mockResolvedValue({ nodes: [], edges: [] }),
     saveCanvas: jest.fn().mockResolvedValue({ nodes: [], edges: [] }),
     resolveNodeSchema: jest.fn().mockResolvedValue({ type: 'plugin.test.node' }),
+    listLinkReceivers: jest.fn().mockResolvedValue([]),
   };
-  const flowLogs = {
-    getLogs: jest.fn().mockReturnValue({ logs: [] }),
-    getStatus: jest.fn().mockReturnValue({ recording: false }),
-    keepAlive: jest.fn().mockReturnValue({ recording: true }),
-    subjectFor: jest.fn(() => new Subject()),
-    releaseSubject: jest.fn(),
-  };
-  // A finite stream so the live log request ends.
-  const sse = { wrap: jest.fn(() => of({ data: { keepalive: true } })) };
+  const visibility = { canSee: jest.fn(async () => true) };
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -59,8 +47,7 @@ describe('GlobalFlowsController permissions', () => {
       providers: [
         { provide: NamedFlowsService, useValue: globalFlows },
         { provide: ResourceFlowsService, useValue: globalFlows },
-        { provide: FlowLogRecorderService, useValue: flowLogs },
-        { provide: SseInstrumentation, useValue: sse },
+        { provide: ResourceListVisibilityService, useValue: visibility },
       ],
     })
       .overrideGuard(DualAuthGuard)
@@ -90,7 +77,7 @@ describe('GlobalFlowsController permissions', () => {
   it.each(routes)('$method $path is forbidden without resources.update', async (route) => {
     permissions.add('resources.read');
     await send(route).expect(403);
-    for (const mock of [...Object.values(globalFlows), ...Object.values(flowLogs), sse.wrap]) {
+    for (const mock of Object.values(globalFlows)) {
       expect(mock).not.toHaveBeenCalled();
     }
   });
@@ -110,19 +97,24 @@ describe('GlobalFlowsController permissions', () => {
     expect(globalFlows.create).toHaveBeenCalledWith(GLOBAL_FLOWS, { name: 'Notify' }, actor);
     expect(globalFlows.update).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, { enabled: false }, actor);
     expect(globalFlows.delete).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, actor);
-    expect(globalFlows.saveCanvas).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, { nodes: [], edges: [] }, actor);
+    expect(globalFlows.saveCanvas).toHaveBeenCalledWith(
+      GLOBAL_FLOWS,
+      5,
+      { nodes: [], edges: [] },
+      actor,
+      expect.any(Function),
+    );
   });
 
-  it('keeps the recording of an unknown flow from starting with a 404', async () => {
+  it('lets a target be saved only in resources the user can see, and lists only those receivers', async () => {
     permissions.add('resources.update');
-    globalFlows.get.mockRejectedValueOnce(new NotFoundException());
-    await supertest(app.getHttpServer()).post('/flows/404/logs/recording/keep-alive').expect(404);
-    expect(flowLogs.keepAlive).not.toHaveBeenCalled();
-  });
+    visibility.canSee.mockResolvedValue(false);
+    await send(routes[7]).expect(200);
+    const canSee = globalFlows.saveCanvas.mock.calls[0][4] as (resourceId: number) => Promise<boolean>;
+    expect(await canSee(3)).toBe(false);
+    expect(visibility.canSee).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }), 3);
 
-  it('keeps the recording alive under the flow id', async () => {
-    permissions.add('resources.update');
-    await supertest(app.getHttpServer()).post('/flows/5/logs/recording/keep-alive').expect(201);
-    expect(flowLogs.keepAlive).toHaveBeenCalledWith(5);
+    await send(routes[routes.length - 1]).expect(200);
+    expect(globalFlows.listLinkReceivers).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, expect.any(Function));
   });
 });

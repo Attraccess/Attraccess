@@ -12,6 +12,8 @@ export interface FlowExecutionOptions {
    * this one. Resource-flow nodes always use their own resource. Unset for runs without a triggering resource.
    */
   triggeringResourceId?: number | null;
+  /** How many links this run path has passed; the run fails after `MAX_LINK_HOPS`. */
+  linkHops?: number;
 }
 
 export interface UsageEventData {
