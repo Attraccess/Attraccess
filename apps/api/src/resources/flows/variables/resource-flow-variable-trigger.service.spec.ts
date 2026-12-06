@@ -189,6 +189,22 @@ describe('ResourceFlowVariableTriggerService', () => {
       expect((input.payload as { variables: object }).variables).toEqual({ flow: { a: 1 }, resource: {}, global: {} });
     });
 
+    it('never fires a node of another flow for a flow variable, even when the store returns it', async () => {
+      nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([
+        inFlow('other-flow', 5, [{ scope: 'flow', key: 'x' }]),
+        inFlow('own-flow', 4, [{ scope: 'flow', key: 'x' }]),
+      ]);
+
+      await triggerService.handle(flowChange(4));
+
+      expect(executor.startFlow.mock.calls.map(([n]) => (n as FlowNodeRecord).id)).toEqual(['own-flow']);
+      expect(variables.getMany).not.toHaveBeenCalledWith(
+        ResourceFlowVariableScope.FLOW,
+        { resourceId: null, flowId: 5 },
+        ['x'],
+      );
+    });
+
     it('does not fire a watch on another scope for a flow variable of the same key', async () => {
       nodeRepo.findVariableTriggerNodes.mockResolvedValueOnce([inFlow('n', 4, [{ scope: 'resource', key: 'x' }])]);
 

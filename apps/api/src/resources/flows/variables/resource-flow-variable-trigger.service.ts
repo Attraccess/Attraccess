@@ -51,6 +51,10 @@ export class ResourceFlowVariableTriggerService {
       if (!isGlobal && event.scope === ResourceFlowVariableScope.RESOURCE && event.resourceId !== node.resourceId) {
         continue;
       }
+      // A flow variable wakes only the nodes of its own flow, whatever the store returned.
+      if (event.scope === ResourceFlowVariableScope.FLOW && node.flowId !== event.flowId) {
+        continue;
+      }
 
       if (source === 'exclude-self') {
         const changedBySelf =
