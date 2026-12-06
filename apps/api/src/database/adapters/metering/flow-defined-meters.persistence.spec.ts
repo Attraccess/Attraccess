@@ -1,5 +1,6 @@
 import { TEST_FLOW_ID } from '../../../test-utils/resource-flow.test-fixture';
 import {
+  Flow,
   ResourceFlowEdge,
   ResourceFlowNode,
   ResourceMeter,
@@ -93,6 +94,22 @@ describe('Flow-defined metering', () => {
         'ready-unreachable',
         'report-unreachable',
       ]);
+    });
+
+    it('keeps a meter configured when its flow is switched off, and says that its nodes do not run', async () => {
+      await meterDefinitionScope.seedMeter();
+      expect(await meterDefinitionScope.metering.getDefinition(1, 1)).toMatchObject({
+        configured: true,
+        hasNodesInDisabledFlow: false,
+      });
+
+      await meterDefinitionScope.source.getRepository(Flow).update({ id: TEST_FLOW_ID }, { enabled: false });
+
+      expect(await meterDefinitionScope.metering.getDefinition(1, 1)).toMatchObject({
+        configured: true,
+        problems: [],
+        hasNodesInDisabledFlow: true,
+      });
     });
 
     it('applies the documented defaults to trigger settings', async () => {

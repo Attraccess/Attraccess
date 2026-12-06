@@ -1,4 +1,5 @@
 import { ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
+import type { MeteringDefinitionFlow } from '@attraccess/application-models';
 import { EntityManager, FindOperator, FindOptionsWhere } from 'typeorm';
 
 // Disabled flows never match any of these. Nodes of resource flows and of global flows are told apart by the flow's
@@ -11,11 +12,26 @@ import { EntityManager, FindOperator, FindOptionsWhere } from 'typeorm';
 export const NODE_ORDER = { flowId: 'ASC', position: { y: 'ASC', x: 'ASC' }, id: 'ASC' } as const;
 
 /** Nodes and edges of all flows of a resource, switched off or not. The first matching node of a meter counts. */
-export async function findAllResourceFlowParts(manager: EntityManager, resourceId: number) {
+export async function findResourceDefinitionFlow(
+  manager: EntityManager,
+  resourceId: number,
+): Promise<MeteringDefinitionFlow> {
   // One after the other: a transaction has a single connection.
-  const nodes = await manager.find(ResourceFlowNode, { where: { resourceId }, order: NODE_ORDER });
+  const nodes = await manager.find(ResourceFlowNode, {
+    where: { resourceId },
+    relations: { flow: true },
+    order: NODE_ORDER,
+  });
   const edges = await manager.find(ResourceFlowEdge, { where: { resourceId } });
-  return { nodes, edges };
+  return {
+    allNodes: nodes.map((node) => ({
+      id: node.id,
+      type: node.type,
+      data: node.data ?? null,
+      flowEnabled: node.flow?.enabled ?? true,
+    })),
+    edges: edges.map((edge) => ({ source: edge.source, target: edge.target })),
+  };
 }
 
 /** Trigger nodes of enabled global flows. */

@@ -27,6 +27,8 @@
   "setup": {
     "title": "Zähler nicht eingerichtet",
     "description": "Die Verbrauchabrechnung ist aktiv, aber es kann keine Sitzung starten, bis einer der Flows dieser Ressource ihren Zähler definiert.",
+    "disabledTitle": "Zähler-Knoten liegen in einem ausgeschalteten Flow",
+    "disabledDescription": "Knoten in einem ausgeschalteten Flow laufen nicht. Messwerte und abgerechnete Sitzungsstarts dieses Zählers können deshalb fehlschlagen. Schalten Sie den Flow ein oder verschieben Sie die Knoten in einen eingeschalteten Flow.",
     "sharingTitle": "Zähler nicht teilbar",
     "sharingDescription": "Diesen Zähler kann immer nur eine Sitzung nutzen: Ein Start, während eine andere Sitzung läuft, wird abgelehnt. Für parallele Sitzungen stellen Sie den Zähler auf „Pro Sitzung gemessen“ um, ergänzen einen Flow der Ressource um die Zweige „Messung starten“ und „Messwert abfragen“ oder setzen seinen Preis auf 0.",
     "problems": {
@@ -34,6 +36,7 @@
       "ready-unreachable": "Verbinden Sie „Messung starten“ mit einem Knoten „Messung bereit“.",
       "collect-trigger-missing": "Fügen Sie einen Auslöser „Messwert abfragen“ hinzu.",
       "report-unreachable": "Verbinden Sie „Messwert abfragen“ mit einem Knoten „Verbrauch melden“.",
+      "in-disabled-flow": "Einige seiner Knoten liegen in einem ausgeschalteten Flow.",
       "shared-needs-collect": "Dieser Zähler kann nicht bei Bedarf gelesen werden und lässt sich daher nicht auf gleichzeitig laufende Sitzungen aufteilen. Stellen Sie die Zuordnung auf „Pro Sitzung gemessen“ um oder setzen Sie den Preis auf 0 (nur erfassen)."
     },
     "action": "Flows öffnen"

@@ -27,6 +27,8 @@
   "setup": {
     "title": "Meter not set up",
     "description": "Meter billing is enabled, but no session can start until one of this resource's flows defines its meter.",
+    "disabledTitle": "Meter nodes are in a switched-off flow",
+    "disabledDescription": "Nodes in a switched-off flow do not run, so readings and billed session starts of this meter can fail. Switch the flow on, or move the nodes to a flow that is on.",
     "sharingTitle": "Meter cannot be shared",
     "sharingDescription": "Only one session at a time can use this meter: a start while another session is running is refused. To allow parallel sessions, set the meter to \"Measured per session\", give one of the resource's flows \"Metering start\" and \"Metering collection\" branches, or set its rate to 0.",
     "problems": {
@@ -34,6 +36,7 @@
       "ready-unreachable": "Connect \"Metering start\" to a \"Metering ready\" node.",
       "collect-trigger-missing": "Add a \"Metering collection\" trigger.",
       "report-unreachable": "Connect \"Metering collection\" to a \"Report meter\" node.",
+      "in-disabled-flow": "Some of its nodes are in a switched-off flow.",
       "shared-needs-collect": "This meter cannot be read on demand, so it cannot be split between sessions running at the same time. Switch its allocation to \"Measured per session\" or set the rate to 0 (tracking only)."
     },
     "action": "Open flows"

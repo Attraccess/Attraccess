@@ -43,7 +43,7 @@ Eine Ressource kann beliebig viele Flows haben, zum Beispiel einen für die Stro
 - Bei Start, Stopp, Übernahme oder Türaktion laufen alle eingeschalteten Flows der Ressource (und alle eingeschalteten globalen Flows) gleichzeitig im selben Durchlauf. Ein Knoten mit dem Fehlerverhalten **Flow abbrechen** in einem von ihnen bricht den Start oder Stopp ab.
 - Ein **ausgeschalteter Flow läuft nie**. Seine Buttons werden weder Benutzern noch auf Lesegeräten angezeigt, seine Heartbeat- und Inaktivitätsknoten werden übersprungen, und eingehende MQTT-Nachrichten starten ihn nicht. Ein Durchlauf, der beim Ausschalten läuft, wird zu Ende geführt.
 - Knoten sind nur innerhalb eines Flows verbunden. Flows tauschen Werte über [Variablen](flows/payloads-variables-templates.md#dauerhaft-gespeicherte-flow-variablen) aus.
-- [Zähler](flows/energy-metering.md) werden aus allen Flows der Ressource gelesen, das Ausschalten eines Flows archiviert oder ändert sie also nicht. Seine Zählerknoten laufen aber nicht: Liegt der einzige Start- oder Erfassungszweig eines Zählers in einem ausgeschalteten Flow, wird ein angeforderter Messwert nie gemeldet.
+- [Zähler](flows/energy-metering.md) werden aus allen Flows der Ressource gelesen, das Ausschalten eines Flows archiviert oder ändert sie also nicht. Seine Zählerknoten laufen aber nicht: Liegt der einzige Start- oder Erfassungszweig eines Zählers in einem ausgeschalteten Flow, wird ein angeforderter Messwert nie gemeldet. Der Zähler zeigt dann einen Hinweis, dass einige seiner Knoten in einem ausgeschalteten Flow liegen.
 
 Flows, die schon bestanden, bevor eine Ressource mehrere haben konnte, liegen in einem eingeschalteten Flow namens **Main flow**.
 
