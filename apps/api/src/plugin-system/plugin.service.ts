@@ -22,6 +22,7 @@ import { assertInstallableNamespace } from './plugin-storage/storage-loader';
 import { INTERNAL_PLUGIN_DIRECTORIES, PluginBootGuard, type PluginFailurePhase } from './runtime/boot-guard';
 import { restartProcess } from './runtime/restart-process';
 import { markPluginRestartRequired, resetPendingPluginChanges } from './runtime/restart-required';
+import { markPluginInstalled } from './runtime/removed-plugins';
 import { snapshotRunningFrontend } from './runtime/frontend-snapshots';
 import { PluginSandboxService } from './plugin-sandbox.service';
 
@@ -288,6 +289,8 @@ export class PluginService {
 
         // Complete once the new directory is in place (a stale backup must not block it); applied at the restart.
         markPluginRestartRequired();
+        // Installed again (its data is its own again), although discovery finds it at the restart.
+        markPluginInstalled(manifest.name);
 
         if (replacing) {
           try {

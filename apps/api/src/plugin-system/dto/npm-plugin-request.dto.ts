@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsArray, IsBoolean, IsIn, IsOptional, IsString } from 'class-validator';
+import { IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
+import { ToBoolean } from '../../common/request-transformers';
 
 export class AddPluginRegistryDto {
   @ApiProperty()
@@ -35,6 +36,8 @@ export class RemoveInstalledPluginDto {
     description: "Also delete every removed plugin's data permanently. Off: the data is kept for a reinstall.",
   })
   @IsOptional()
+  // Preserve the JSON value so global implicit conversion cannot turn "false" into true.
+  @Transform(({ obj, key }) => obj[key])
   @IsBoolean()
   deleteData?: boolean;
 
@@ -52,13 +55,15 @@ export class RemoveInstalledPluginDto {
 export class PluginRemovalQueryDto {
   @ApiPropertyOptional({ description: "Also delete the plugin's data permanently. Off: it is kept for a reinstall." })
   @IsOptional()
-  @Transform(({ value }) => value === true || value === 'true')
+  // Read from the raw query string: global implicit conversion would turn "false" into true (Boolean("false")).
+  @ToBoolean()
   @IsBoolean()
   deleteData?: boolean;
 
   @ApiPropertyOptional({ description: 'The plugin name, typed to confirm deleting protected data' })
   @IsOptional()
   @IsString()
+  @MaxLength(214)
   confirmation?: string;
 }
 

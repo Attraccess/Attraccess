@@ -12,7 +12,7 @@ import { PluginBleService } from './ble/plugin-ble.service';
 
 import { PluginService } from './plugin.service';
 import { markPluginRestartRequired } from './runtime/restart-required';
-import { markPluginRemoved } from './runtime/removed-plugins';
+import { markPluginRemoved, markPluginUninstalled } from './runtime/removed-plugins';
 
 import { ResourceHealthService } from '../resources/health/resource-health.service';
 
@@ -119,5 +119,7 @@ export class PluginUninstallService {
 
     // Its files are gone; the code that runs from memory stops at the next restart.
     markPluginRestartRequired();
+    // An install earlier in this process is undone: the plugin's data is a removed plugin's again.
+    if (typeof plugin.name === 'string') markPluginUninstalled(plugin.name);
   }
 }

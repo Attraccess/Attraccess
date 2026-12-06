@@ -54,7 +54,8 @@ export interface PluginDataStore {
   /**
    * Drops exactly the recorded tables of the plugin (never by name prefix, never CASCADE), its version bookkeeping
    * and its legacy migrations table, and marks its storage as no longer recorded, in one transaction under the
-   * plugin's migration lock. A recorded table for which `isOwnTable` is false is left in place and reported.
+   * plugin's migration lock. A recorded table for which `isOwnTable` is false is left in place and reported. A table
+   * lock it cannot get within a few seconds (the removed plugin's code still uses the table) fails the whole drop.
    */
   dropRecordedStorage(pluginName: string, isOwnTable: (table: string) => boolean): Promise<RecordedStorageDrop>;
   /** Deletes the plugin's record (its data is gone). */

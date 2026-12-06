@@ -21,6 +21,19 @@ import { checkPostgresStep } from './postgres-storage-step-guard';
 
 const { quote } = postgresStorageDialect;
 
+/** The advisory lock that serialises the storage migrations of one plugin namespace and the delete of its data. */
+export const pluginStorageLockKey = (namespace: string): string =>
+  `attraccess:plugin-storage:${versionsTableName(namespace)}`;
+
+/**
+ * Takes the storage lock of the namespace until the transaction ends. Taken before any row lock on the plugin data
+ * records (a migration records its tables under it), so a migration and a data delete never wait on each other in
+ * opposite order.
+ */
+export async function lockPluginStorage(manager: EntityManager, namespace: string): Promise<void> {
+  await manager.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [pluginStorageLockKey(namespace)]);
+}
+
 class PostgresMigrationSession implements PluginStorageMigrationSession {
   private readonly executor: PostgresManagerExecutor;
   private readonly versions: string;
@@ -118,9 +131,7 @@ class PostgresMigrationSession implements PluginStorageMigrationSession {
 
   /** Serialises migrations of one plugin across processes (replicas starting together); released at commit. */
   async lock(): Promise<void> {
-    await this.manager.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [
-      `attraccess:plugin-storage:${this.versions}`,
-    ]);
+    await lockPluginStorage(this.manager, this.owner.namespace);
   }
 }
 

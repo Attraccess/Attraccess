@@ -2,10 +2,9 @@ import { registerPluginServiceFixture } from './plugin.service.plugin-service.te
 import { NotFoundException } from '@nestjs/common';
 import { existsSync } from 'fs';
 import { join } from 'path';
-import { PluginMigrationService } from './plugin-migration.service';
 import { PluginService } from './plugin.service';
 import { isPluginRestartRequired } from './runtime/restart-required';
-import { isPluginRemoved } from './runtime/removed-plugins';
+import { isPluginRemoved, markPluginInstalled, pluginsInstalledInThisProcess } from './runtime/removed-plugins';
 import { PluginUninstallService } from './plugin-uninstall.service';
 import { compilePluginStorage } from './plugin-storage/storage-schema';
 import { assertNamespaceUnclaimed, claimStorageNames } from './plugin-storage/storage-registry';
@@ -35,15 +34,25 @@ describe('PluginUninstallService', () => {
     await expect(uninstaller().deletePlugin('nope')).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('keeps the data of a removed plugin: its tables, readers and BLE endpoints stay', async () => {
+  it('removes only the files of a plugin with storage: its BLE endpoints stay, and so its tables and readers', async () => {
     const plugin = writeDeletablePlugin(true);
-    const drop = jest.spyOn(PluginMigrationService, 'dropStorage');
 
     await uninstaller().deletePlugin(plugin.id);
 
-    expect(drop).not.toHaveBeenCalled();
+    // Its data goes only when the administrator asks for it, through PluginDataService (which this service has no
+    // access to): the uninstall itself deletes no endpoint.
     expect(bleEndpoints.deleteAllForPlugin).not.toHaveBeenCalled();
     expect(existsSync(join(fixture.root, 'delete-me'))).toBe(false);
+    expect(isPluginRestartRequired()).toBe(true);
+  });
+
+  it('undoes an install of the plugin earlier in this process, so its data counts as a removed plugin’s', async () => {
+    const plugin = writeDeletablePlugin();
+    markPluginInstalled('delete-me');
+
+    await uninstaller().deletePlugin(plugin.id);
+
+    expect(pluginsInstalledInThisProcess().has('delete-me')).toBe(false);
   });
 
   it('refuses the reader and BLE calls of the removed plugin and ends its BLE sessions', async () => {

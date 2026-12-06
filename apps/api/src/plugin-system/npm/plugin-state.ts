@@ -16,6 +16,8 @@ import { PluginService } from '../plugin.service';
 
 import { snapshotRunningFrontend } from '../runtime/frontend-snapshots';
 
+import { pluginIdOf } from '../runtime/plugin-identity';
+
 import { PendingNpmPluginAudit } from './audit-state';
 
 import {
@@ -254,14 +256,16 @@ export class NpmPluginState {
     });
   }
 
+  /**
+   * The package of the plugin with this id. The id follows the plugin name (see runtime/plugin-identity): the
+   * discovered plugin's folder names its package (so an uploaded copy of the same name is never taken for it). A
+   * package whose manifest discovery cannot read is found by its name, which is its plugin's name.
+   */
   findInstalledByPluginId(pluginId: string): InstalledNpmPlugin | undefined {
-    // The id follows the plugin name (see runtime/plugin-identity): find the discovered plugin, then its package.
-    const directory = PluginService.getDiscoveredPlugins().find(
-      (manifest) => manifest.id === pluginId,
-    )?.pluginDirectory;
-    return directory === undefined
-      ? undefined
-      : this.listInstalled().find(({ installPath }) => installPath === directory);
+    const manifest = PluginService.getDiscoveredPlugins().find((candidate) => candidate.id === pluginId);
+    const installed = this.listInstalled();
+    if (manifest) return installed.find(({ installPath }) => installPath === manifest.pluginDirectory);
+    return installed.find(({ name }) => pluginIdOf(name) === pluginId);
   }
 
   async writeStateWithout(name: string): Promise<void> {

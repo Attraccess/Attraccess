@@ -197,12 +197,13 @@ export class PluginAdministrationService {
   /** The packages a removal takes with it, each with the data its plugin keeps (and whether it is protected). */
   async removalPlan(packageName: string): Promise<Array<InstalledNpmPlugin & { data: PluginDataSummary | null }>> {
     const removing = this.npmPluginService.removalPlan(packageName);
-    return Promise.all(
-      removing.map(async (installed) => {
-        const manifest = this.manifestsOf([installed])[0];
-        return { ...installed, data: manifest ? await this.pluginData.summaryOf(manifest) : null };
-      }),
-    );
+    const manifests = this.manifestsOf(removing);
+    // One read of the data records and row counts for the whole closure.
+    const summaries = await this.pluginData.summariesOf(manifests);
+    return removing.map((installed) => {
+      const index = manifests.findIndex((manifest) => manifest.pluginDirectory === installed.installPath);
+      return { ...installed, data: index === -1 ? null : summaries[index] };
+    });
   }
 
   /**
@@ -257,7 +258,7 @@ export class PluginAdministrationService {
    * data needs the plugin's name among `confirmations`, and data the host has no record of cannot be deleted.
    */
   private async dataToDelete(manifests: LoadedPluginManifest[], confirmations: string[]) {
-    const summaries = await Promise.all(manifests.map((manifest) => this.pluginData.summaryOf(manifest)));
+    const summaries = await this.pluginData.summariesOf(manifests);
     for (const summary of summaries) {
       if (!summary.hasData && !summary.storageUnknown) continue;
       this.pluginData.assertDeletable(
@@ -275,7 +276,16 @@ export class PluginAdministrationService {
   ): Promise<PluginRemovalResult> {
     const incomplete: string[] = [];
     for (const summary of summaries) {
-      const deletion = await this.pluginData.deleteData(summary);
+      // Every plugin's delete runs and is audited, whatever happened to the one before.
+      const deletion = await this.pluginData.deleteData(summary).catch(() => ({
+        pluginName: summary.pluginName,
+        pluginId: summary.pluginId,
+        tables: 0,
+        readers: 0,
+        bleEndpoints: 0,
+        protected: summary.protected,
+        complete: false,
+      }));
       if (!deletion.complete) incomplete.push(summary.pluginName ?? summary.pluginId);
       await this.record(
         actor,

@@ -31,6 +31,7 @@ import { orderPluginDependencies } from '../runtime/dependencies';
 
 import { PluginService } from '../plugin.service';
 import { markPluginRestartRequired } from '../runtime/restart-required';
+import { markPluginInstalled } from '../runtime/removed-plugins';
 
 import { existsSync } from 'fs';
 
@@ -160,6 +161,8 @@ export class NpmInstallation {
             restartRequested: 1,
           });
         markPluginRestartRequired();
+        // The plugins are installed again (their data is theirs again), although discovery finds them at the restart.
+        for (const { installed } of prepared) markPluginInstalled(installed.name);
         return prepared.find(({ installed }) => installed.name === plan.root).installed;
       });
     } finally {
@@ -256,6 +259,7 @@ export class NpmInstallation {
           }
           if (audit) Object.assign(audit, { activationOutcome: 'quarantined', restartRequested: 1 });
           markPluginRestartRequired();
+          markPluginInstalled(name);
           return quarantined;
         }
         try {
@@ -316,6 +320,8 @@ export class NpmInstallation {
             restartRequested: 1,
           });
         markPluginRestartRequired();
+        // Installed again (its data is its own again), although discovery finds it at the restart.
+        markPluginInstalled(name);
         return installed;
       });
     } finally {

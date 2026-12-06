@@ -75,7 +75,12 @@ import {
 } from './dto/npm-plugin-request.dto';
 import { PluginDependencyPlanDto, PluginRemovalItemDto } from './dto/plugin-dependency-plan.dto';
 import { PluginRegistryDto } from './dto/plugin-registry.dto';
-import { DeleteRemovedPluginDataDto, PluginDataSummaryDto, PluginRemovalResultDto } from './dto/plugin-data.dto';
+import {
+  DeleteRemovedPluginDataDto,
+  PluginDataSummaryDto,
+  PluginRemovalResultDto,
+  toPluginDataSummaryDto,
+} from './dto/plugin-data.dto';
 import { MarketplacePluginDto, MarketplaceSearchResponseDto } from './dto/marketplace-plugin.dto';
 import { InstalledNpmPluginDto, InstalledPluginVersionDto } from './dto/installed-npm-plugin.dto';
 
@@ -167,8 +172,9 @@ export class PluginController {
   @Get('installed/:packageName/removal-plan')
   @ApiResponse({ status: 200, type: [PluginRemovalItemDto] })
   @Auth('system.plugins.manage')
-  removalPlan(@Param('packageName') packageName: string) {
-    return this.pluginAdministration.removalPlan(packageName);
+  async removalPlan(@Param('packageName') packageName: string) {
+    const plan = await this.pluginAdministration.removalPlan(packageName);
+    return plan.map(({ data, ...installed }) => ({ ...installed, data: data && toPluginDataSummaryDto(data) }));
   }
 
   @Post('installed/:packageName/remove')
@@ -380,8 +386,8 @@ export class PluginController {
     operationId: 'getRemovedPluginData',
   })
   @ApiResponse({ status: 200, type: [PluginDataSummaryDto] })
-  listRemovedPluginData(): Promise<PluginDataSummaryDto[]> {
-    return this.pluginAdministration.listRemovedPluginData() as Promise<PluginDataSummaryDto[]>;
+  async listRemovedPluginData(): Promise<PluginDataSummaryDto[]> {
+    return (await this.pluginAdministration.listRemovedPluginData()).map(toPluginDataSummaryDto);
   }
 
   @Post('removed-data/:pluginId/delete')
@@ -409,8 +415,8 @@ export class PluginController {
   @Auth('system.plugins.manage')
   @ApiOperation({ summary: 'Get the data a plugin keeps when it is removed', operationId: 'getPluginData' })
   @ApiResponse({ status: 200, type: PluginDataSummaryDto })
-  getPluginData(@Param('pluginId') pluginId: string): Promise<PluginDataSummaryDto> {
-    return this.pluginAdministration.pluginDataOf(pluginId) as Promise<PluginDataSummaryDto>;
+  async getPluginData(@Param('pluginId') pluginId: string): Promise<PluginDataSummaryDto> {
+    return toPluginDataSummaryDto(await this.pluginAdministration.pluginDataOf(pluginId));
   }
 
   @Post(':pluginId/retry')

@@ -108,6 +108,14 @@ export class PluginMigrationService {
   }
 
   /**
+   * Whether committed storage (versions, or a 1.x migrations table) exists for the plugin name, read without its
+   * bundle. A database that cannot be read counts as storage: the host never deletes data it cannot see.
+   */
+  public static hasCommittedStorage(pluginName: string): Promise<boolean> {
+    return getImplementationClass().isEstablished(pluginName);
+  }
+
+  /**
    * Whether the plugin keeps committed storage. A name without a namespace owns none. A database that cannot be read
    * counts as established: the plugin keeps its precedence rather than risk yielding its data to a newcomer.
    */

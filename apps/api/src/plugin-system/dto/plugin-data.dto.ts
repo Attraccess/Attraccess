@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
+import type { PluginDataSummary } from '../plugin-data.service';
 
 export class PluginDataProtectionReasonDto {
   @ApiProperty()
@@ -36,6 +37,22 @@ export class PluginDataSummaryDto {
     description: 'The plugin may keep tables the host has no record of (a refused plugin): its data cannot be deleted',
   })
   storageUnknown: boolean;
+}
+
+/** The response shape of a summary: what deleting the data covers (its ids and record) stays inside the host. */
+export function toPluginDataSummaryDto(summary: PluginDataSummary): PluginDataSummaryDto {
+  return {
+    pluginName: summary.pluginName,
+    pluginId: summary.pluginId,
+    installed: summary.installed,
+    tables: [...summary.tables],
+    readers: summary.readers,
+    bleEndpoints: summary.bleEndpoints,
+    hasData: summary.hasData,
+    protected: summary.protected,
+    protectionReason: summary.protectionReason ? { ...summary.protectionReason } : null,
+    storageUnknown: summary.storageUnknown,
+  };
 }
 
 export class PluginRemovalResultDto {

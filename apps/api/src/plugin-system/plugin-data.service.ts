@@ -1,5 +1,4 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
-import { PluginPermission } from '@attraccess/plugins-backend-sdk';
 import { PluginBleService } from './ble/plugin-ble.service';
 import {
   PLUGIN_DATA_STORE,
@@ -7,15 +6,15 @@ import {
   type PluginDataStore,
   type PluginOwnedRowCounts,
 } from './persistence/plugin-data-store.port';
-import { packageNamesOf } from './plugin-identity-migration';
+import { currentIdentityContext, pluginLegacyIds } from './plugin-identity-migration';
 import { PluginMigrationService } from './plugin-migration.service';
 import type { LoadedPluginManifest } from './plugin.manifest';
 import { PluginService } from './plugin.service';
 import { namespaceOf } from './plugin-storage/storage-compile';
 import { foreignNamespaceOf, namespaceMatch } from './plugin-storage/storage-namespace';
 import { PluginReadersService } from './readers/plugin-readers.service';
-import { legacyPluginIdsOf, pluginIdOf } from './runtime/plugin-identity';
-import { isPluginRemoved } from './runtime/removed-plugins';
+import { pluginIdOf, recordedLegacyIdEntries } from './runtime/plugin-identity';
+import { isPluginRemoved, pluginsInstalledInThisProcess } from './runtime/removed-plugins';
 
 /** A plugin's data as the host knows it, without the plugin's bundle. */
 export interface PluginDataSummary {
@@ -36,12 +35,23 @@ export interface PluginDataSummary {
    * plugin): its data cannot be deleted by the host.
    */
   readonly storageUnknown: boolean;
+  /** What deleting this data covers, exactly as the summary counted it. Symbol-keyed: never part of a response. */
+  readonly [PLUGIN_DATA_TARGET]: PluginDataTarget;
 }
 
-/** The ids and the name whose data a delete covers. */
-interface PluginDataTarget {
-  readonly pluginName: string | null;
+/** Key of the {@link PluginDataTarget} a summary carries. */
+export const PLUGIN_DATA_TARGET = Symbol('pluginDataTarget');
+
+/** The ids whose readers and BLE endpoints a summary counted, and the record its tables come from. */
+export interface PluginDataTarget {
   readonly ids: readonly string[];
+  readonly record: PluginDataRecord | null;
+}
+
+/** The data records and row counts one call reads once and shares between the plugins it covers. */
+interface PluginDataSnapshot {
+  readonly records: readonly PluginDataRecord[];
+  readonly counts: ReadonlyMap<string, PluginOwnedRowCounts>;
 }
 
 /** What a data delete did; `complete` is false when some of it failed (and was logged). */
@@ -79,51 +89,119 @@ export class PluginDataService {
 
   /** The data of an installed plugin (or of one about to be removed). */
   async summaryOf(manifest: LoadedPluginManifest): Promise<PluginDataSummary> {
+    return (await this.summariesOf([manifest]))[0];
+  }
+
+  /** The data of each installed plugin (or of each one about to be removed), in the order given. */
+  async summariesOf(manifests: readonly LoadedPluginManifest[]): Promise<PluginDataSummary[]> {
+    if (manifests.length === 0) return [];
+    const snapshot = await this.snapshot();
+    const summaries: PluginDataSummary[] = [];
+    // One plugin after the other: a plugin without a record reads its storage bookkeeping on a connection of its own.
+    for (const manifest of manifests) summaries.push(await this.summaryIn(manifest, snapshot));
+    return summaries;
+  }
+
+  private async summaryIn(manifest: LoadedPluginManifest, snapshot: PluginDataSnapshot): Promise<PluginDataSummary> {
+    // A manifest without a name (discovery keeps it as refused) has no data the host could name.
+    if (typeof manifest.name !== 'string') return emptySummary(null, manifest.id);
     // A second copy of an installed plugin name (a refused 1.x copy next to its 2.0 build): the data is the other
     // copy's, so removing this one has none to keep or delete.
-    if (manifest.id !== pluginIdOf(manifest.name)) {
-      return summarize(manifest.name, [], null, new Map(), true, false);
-    }
-    const [record, counts] = await Promise.all([
-      this.store().findRecord(manifest.name),
-      this.store().countRowsByPluginId(),
-    ]);
-    const ids = this.idsOf(manifest.name, record, manifest);
-    const storageUnknown =
-      PluginService.isPluginRefused(manifest) &&
-      (manifest.permissions ?? []).includes(PluginPermission.PLUGIN_STORAGE) &&
-      !record?.storageRecorded;
-    return summarize(manifest.name, ids, record, counts, true, storageUnknown);
+    if (manifest.id !== pluginIdOf(manifest.name)) return emptySummary(manifest.name, manifest.id);
+    const record = snapshot.records.find((candidate) => candidate.pluginName === manifest.name) ?? null;
+    const ids = this.idsOf(manifest.name, record, manifest, snapshot.records);
+    const storageUnknown = await this.hasUnrecordedStorage(manifest.name, record);
+    return summarize(manifest.name, ids, record, snapshot.counts, true, storageUnknown);
+  }
+
+  private async snapshot(): Promise<PluginDataSnapshot> {
+    const [records, counts] = await Promise.all([this.store().listRecords(), this.store().countRowsByPluginId()]);
+    return { records, counts };
+  }
+
+  /**
+   * Whether the plugin keeps committed storage the host has no record of: it was quarantined, license-blocked or
+   * failed its dependency or migration at the first boot after the upgrade, or it is a 1.x plugin. Read from the
+   * storage bookkeeping of its namespace, without its bundle; an unreadable database counts as storage, so the host
+   * never deletes data it cannot see.
+   */
+  private async hasUnrecordedStorage(pluginName: string, record: PluginDataRecord | null): Promise<boolean> {
+    if (record?.storageRecorded) return false;
+    return PluginMigrationService.hasCommittedStorage(pluginName);
   }
 
   /**
    * The data of plugins that are not installed: recorded storage, and readers or BLE endpoints whose id belongs to no
    * installed plugin. Rows whose id matches no record are listed by id. A plugin removed in this process counts as
-   * not installed although discovery still lists it until the restart: its data is listed right after the removal.
+   * not installed although discovery still lists it until the restart: its data is listed right after the removal. A
+   * plugin installed again in this process (any install method) is installed: its data is not listed.
    */
   async listRemoved(): Promise<PluginDataSummary[]> {
-    const [records, counts] = await Promise.all([this.store().listRecords(), this.store().countRowsByPluginId()]);
-    const installed = PluginService.getDiscoveredPlugins().filter((manifest) => !isPluginRemoved(manifest.id));
-    const installedNames = new Set(installed.map((manifest) => manifest.name));
+    const { records, counts } = await this.snapshot();
+    const installed = this.installedManifests();
+    const installedNames = this.installedNames(installed);
+    const installedNamespaces = this.installedNamespaces(installedNames, records);
     const claimed = new Set<string>();
     for (const manifest of installed) {
       claimed.add(manifest.id);
-      for (const id of this.idsOf(manifest.name, records.find((r) => r.pluginName === manifest.name) ?? null))
-        claimed.add(id);
+      const record = records.find((r) => r.pluginName === manifest.name) ?? null;
+      for (const id of this.idsOf(manifest.name, record, manifest, records)) claimed.add(id);
+    }
+    // A plugin installed in this process is discovered only after the restart: the rows under its id are its own.
+    for (const name of installedNames) claimed.add(pluginIdOf(name));
+    // A manifest without a name (refused) is still installed: rows under its folder's id are not a removed plugin's.
+    for (const manifest of PluginService.getDiscoveredPlugins()) {
+      if (typeof manifest.name !== 'string' && !isPluginRemoved(manifest.id)) claimed.add(manifest.id);
     }
     const removed: PluginDataSummary[] = [];
     for (const record of records) {
-      if (installedNames.has(record.pluginName)) continue;
-      const ids = this.idsOf(record.pluginName, record).filter((id) => !claimed.has(id));
+      const ids = this.idsOf(record.pluginName, record, undefined, records).filter((id) => !claimed.has(id));
       ids.forEach((id) => claimed.add(id));
-      const summary = summarize(record.pluginName, ids, record, counts, false, false);
-      if (summary.hasData) removed.push(summary);
+      // An installed plugin's data, or storage in the namespace of an installed plugin (`Demo` while `demo` is
+      // installed, which shares its tables and bookkeeping): its rows stay claimed and nothing of it is offered.
+      if (installedNames.has(record.pluginName) || sharesNamespace(record, installedNamespaces)) continue;
+      let summary = summarize(record.pluginName, ids, record, counts, false, false);
+      if (!summary.hasData) continue;
+      if (await this.hasUnrecordedStorage(record.pluginName, record)) summary = { ...summary, storageUnknown: true };
+      removed.push(summary);
     }
     for (const [id, rows] of counts) {
       if (claimed.has(id) || rows.readers + rows.bleEndpoints === 0) continue;
       removed.push(summarize(null, [id], null, counts, false, false));
     }
     return removed;
+  }
+
+  /** The discovered plugins that are installed: named, and not removed in this process (or installed again since). */
+  private installedManifests(): LoadedPluginManifest[] {
+    const installedAgain = pluginsInstalledInThisProcess();
+    return PluginService.getDiscoveredPlugins().filter(
+      (manifest) =>
+        typeof manifest.name === 'string' && (!isPluginRemoved(manifest.id) || installedAgain.has(manifest.name)),
+    );
+  }
+
+  /** The names of the installed plugins, with those installed in this process that discovery finds after the restart. */
+  private installedNames(installed: readonly LoadedPluginManifest[]): Set<string> {
+    return new Set([...installed.map((manifest) => manifest.name), ...pluginsInstalledInThisProcess()]);
+  }
+
+  /** The storage namespaces of the installed plugins: from their names, and as their records keep them. */
+  private installedNamespaces(names: ReadonlySet<string>, records: readonly PluginDataRecord[]): Set<string> {
+    const namespaces = new Set<string>();
+    for (const name of names) {
+      try {
+        namespaces.add(namespaceOf(name));
+      } catch {
+        // A name without a namespace has no storage.
+      }
+    }
+    for (const record of records) {
+      if (!names.has(record.pluginName)) continue;
+      if (record.namespace) namespaces.add(record.namespace);
+      if (record.legacyNamespace) namespaces.add(record.legacyNamespace);
+    }
+    return namespaces;
   }
 
   /** The removed plugin whose data is listed under `pluginId`. */
@@ -151,31 +229,22 @@ export class PluginDataService {
   }
 
   /**
-   * Deletes the plugin's data: its recorded tables and storage bookkeeping (never another plugin's tables), its
-   * readers with their assignments and its BLE endpoints, then its record. Every part runs even when another fails;
-   * a failure is logged and reported as `complete: false`.
+   * Deletes the plugin's data: its recorded tables and storage bookkeeping (never another plugin's tables), the
+   * readers with their assignments and the BLE endpoints under exactly the ids the summary counted, then its record.
+   * Every part runs even when another fails; a failure is logged and reported as `complete: false`. Never throws.
    */
   async deleteData(summary: PluginDataSummary): Promise<PluginDataDeletion> {
-    const target = await this.targetOf(summary);
-    let complete = true;
+    const target = summary[PLUGIN_DATA_TARGET];
+    let complete = target !== undefined;
+    if (!target) PluginDataService.logger.error(`No delete target for the data of "${summary.pluginId}"; kept it.`);
+    const { ids, record } = target ?? { ids: [], record: null };
     let tables = 0;
-    const record = target.pluginName ? await this.store().findRecord(target.pluginName) : null;
     if (record?.storageRecorded && record.namespace) {
-      try {
-        const drop = await this.store().dropRecordedStorage(record.pluginName, await this.ownTableCheck(record));
-        tables = drop.dropped.length;
-        if (drop.skipped.length > 0) {
-          PluginDataService.logger.warn(
-            `Left the tables ${drop.skipped.join(', ')} recorded for plugin "${record.pluginName}" in place: they lie ` +
-              `in the namespace of another plugin.`,
-          );
-        }
-      } catch (error) {
-        complete = false;
-        PluginDataService.logger.error(`Failed to drop the tables of plugin "${record.pluginName}"`, error as Error);
-      }
+      const drop = await this.dropStorageOf(record);
+      tables = drop.dropped;
+      complete &&= drop.complete;
     }
-    for (const id of target.ids) {
+    for (const id of ids) {
       try {
         await this.readers.deleteAllForPlugin(id);
       } catch (error) {
@@ -189,11 +258,11 @@ export class PluginDataService {
         PluginDataService.logger.error(`Failed to delete the BLE endpoints of plugin id ${id}`, error as Error);
       }
     }
-    if (complete && target.pluginName && record) {
+    if (complete && record) {
       try {
-        await this.store().deleteRecord(target.pluginName);
+        await this.store().deleteRecord(record.pluginName);
       } catch (error) {
-        PluginDataService.logger.error(`Failed to delete the data record of "${target.pluginName}"`, error as Error);
+        PluginDataService.logger.error(`Failed to delete the data record of "${record.pluginName}"`, error as Error);
       }
     }
     return {
@@ -207,47 +276,84 @@ export class PluginDataService {
     };
   }
 
-  private async targetOf(summary: PluginDataSummary): Promise<PluginDataTarget> {
-    if (!summary.pluginName) return { pluginName: null, ids: [summary.pluginId] };
-    const record = await this.store().findRecord(summary.pluginName);
-    const manifest = PluginService.getDiscoveredPlugins().find((candidate) => candidate.name === summary.pluginName);
-    return { pluginName: summary.pluginName, ids: this.idsOf(summary.pluginName, record, manifest) };
+  /**
+   * Drops the recorded tables and storage bookkeeping of a plugin that is not installed. Refused entirely while an
+   * installed plugin has the same storage namespace (`Demo` while `demo` is installed): the bookkeeping, and any table
+   * the record names, would be that plugin's too.
+   */
+  private async dropStorageOf(record: PluginDataRecord): Promise<{ dropped: number; complete: boolean }> {
+    try {
+      const records = await this.store().listRecords();
+      const installedNames = this.installedNames(this.installedManifests());
+      if (
+        installedNames.has(record.pluginName) ||
+        sharesNamespace(record, this.installedNamespaces(installedNames, records))
+      ) {
+        PluginDataService.logger.error(
+          `Left the storage of plugin "${record.pluginName}" in place: an installed plugin has its storage namespace ` +
+            `"${record.namespace}".`,
+        );
+        return { dropped: 0, complete: false };
+      }
+      const drop = await this.store().dropRecordedStorage(record.pluginName, this.ownTableCheck(record, records));
+      if (drop.skipped.length > 0) {
+        PluginDataService.logger.warn(
+          `Left the tables ${drop.skipped.join(', ')} recorded for plugin "${record.pluginName}" in place: they lie ` +
+            `in the namespace of another plugin.`,
+        );
+      }
+      return { dropped: drop.dropped.length, complete: true };
+    } catch (error) {
+      PluginDataService.logger.error(`Failed to drop the tables of plugin "${record.pluginName}"`, error as Error);
+      return { dropped: 0, complete: false };
+    }
   }
 
-  /** The plugin's current id and every id it may have had. */
+  /**
+   * The plugin's current id and every id it may have had, less the ids another plugin holds. The recorded legacy ids
+   * come from `records` when given (else from those loaded at boot), with the plugin's own `record` taking precedence.
+   */
   private idsOf(
     pluginName: string,
     record: PluginDataRecord | null,
     manifest?: Pick<LoadedPluginManifest, 'pluginDirectory'>,
+    records?: readonly PluginDataRecord[],
   ): string[] {
+    if (typeof pluginName !== 'string') return [];
+    const recorded = new Map(
+      records ? records.map((other) => [other.pluginName, other.legacyPluginIds] as const) : recordedLegacyIdEntries(),
+    );
+    if (record) recorded.set(pluginName, record.legacyPluginIds);
     return [
       pluginIdOf(pluginName),
-      ...legacyPluginIdsOf({
-        name: pluginName,
-        pluginDirectory: manifest?.pluginDirectory,
-        packageNames: manifest?.pluginDirectory ? packageNamesOf(manifest) : [],
-        recordedIds: record?.legacyPluginIds,
-      }),
+      ...pluginLegacyIds(
+        { name: pluginName, pluginDirectory: manifest?.pluginDirectory },
+        currentIdentityContext(recorded),
+      ),
     ];
   }
 
   /**
-   * A recorded table is dropped only when it lies in the plugin's own namespace and no other plugin's namespace (an
-   * installed plugin's, or a recorded one's) claims it at least as long: `demo` never drops `plugin_demo_extra_x`
-   * while `demo-extra` exists.
+   * A recorded table is dropped only when it lies in the plugin's own namespace and no other plugin's namespace (a
+   * discovered or newly installed plugin's, or a recorded one's) claims it at least as long: `demo` never drops
+   * `plugin_demo_extra_x` while `demo-extra` exists.
    */
-  private async ownTableCheck(record: PluginDataRecord): Promise<(table: string) => boolean> {
+  private ownTableCheck(record: PluginDataRecord, records: readonly PluginDataRecord[]): (table: string) => boolean {
     const own = record.namespace as string;
     const others = new Set<string>();
-    for (const manifest of PluginService.getDiscoveredPlugins()) {
-      if (manifest.name === record.pluginName) continue;
+    const names = [
+      ...PluginService.getDiscoveredPlugins().map((manifest) => manifest.name),
+      ...pluginsInstalledInThisProcess(),
+    ];
+    for (const name of names) {
+      if (typeof name !== 'string' || name === record.pluginName) continue;
       try {
-        others.add(namespaceOf(manifest.name));
+        others.add(namespaceOf(name));
       } catch {
         // A name without a namespace claims nothing.
       }
     }
-    for (const other of await this.store().listRecords()) {
+    for (const other of records) {
       if (other.pluginName !== record.pluginName && other.storageRecorded && other.namespace)
         others.add(other.namespace);
     }
@@ -288,5 +394,18 @@ function summarize(
     protected: protection !== null && tables.length > 0,
     protectionReason: tables.length > 0 ? (protection?.reason ?? null) : null,
     storageUnknown,
+    [PLUGIN_DATA_TARGET]: { ids: [...ids], record },
   };
+}
+
+/** A plugin without data of its own (a nameless manifest, or a second copy of an installed name). */
+function emptySummary(pluginName: string | null, pluginId: string): PluginDataSummary {
+  return { ...summarize(pluginName, [], null, new Map(), true, false), pluginId };
+}
+
+/** Whether the record's storage lies in one of `namespaces` (its own or its 1.x namespace). */
+function sharesNamespace(record: PluginDataRecord, namespaces: ReadonlySet<string>): boolean {
+  return [record.namespace, record.legacyNamespace].some(
+    (namespace) => namespace !== null && namespaces.has(namespace),
+  );
 }
