@@ -149,7 +149,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   private replay(command: MatterCommand, input: ExecuteCommand): CommandOutcomeView {
     const args = input.args ?? {};
     const same =
-      command.endpointRef === input.endpointRef &&
+      command.endpointRef === input.endpointRef.toLowerCase() &&
       command.profileKey === input.profileKey &&
       command.profileCommandId === input.profileCommandId &&
       // Stored arguments are numbers and booleans. A nested value never matches and is never walked: it is not
@@ -199,8 +199,9 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   /** The one place a physical command is sent. */
   private async dispatch(target: CommandTarget, requestId: string, correlationId: string): Promise<void> {
     const { invokeDeadlineMs } = this.timings;
+    let answer;
     try {
-      const answer = await this.connection.request('commands.invoke', {
+      answer = await this.connection.request('commands.invoke', {
         params: { nodeId: target.node.nodeId },
         body: {
           requestId,
@@ -213,10 +214,6 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         timeoutMs: invokeDeadlineMs,
         correlationId,
       });
-      await this.update(requestId, (tables, command, notices) => {
-        const outcome = answer.outcome === 'requested' ? { ...answer, outcome: 'uncertain' as const } : answer;
-        return applySidecarOutcome(tables, command, outcome, now(), notices);
-      });
     } catch (error) {
       const failure = classifyDispatchFailure(error);
       await this.update(requestId, async (tables, command, notices) => {
@@ -225,7 +222,16 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         const reason = failure.result === 'uncertain' ? failure.reason : undefined;
         await settleCommand(tables, command, { result: failure.result, reason }, now(), notices);
       });
+      return;
     }
+    // Outside the try: failing to store the answer is no failure to send. The sidecar's `command.outcome` event carries
+    // the same answer and is applied when it arrives.
+    const sidecarAnswer = answer;
+    await this.update(requestId, (tables, command, notices) => {
+      const outcome =
+        sidecarAnswer.outcome === 'requested' ? { ...sidecarAnswer, outcome: 'uncertain' as const } : sidecarAnswer;
+      return applySidecarOutcome(tables, command, outcome, now(), notices);
+    });
   }
 
   /** An accepted command without a result waits for its report; after the window it is read once. */

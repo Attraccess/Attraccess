@@ -23,8 +23,13 @@ export class MatterCommandAuditService {
     @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
   ) {}
 
+  /** Never throws: the command is stored and must be sent (and so leave `requested`) whatever the audit does. */
   async requested(command: MatterCommand, actor: PluginAuditPrincipal | null): Promise<void> {
-    await this.record(command, `outcome:${command.requestId}:requested`, 'requested', 'attempted', actor);
+    try {
+      await this.record(command, `outcome:${command.requestId}:requested`, 'requested', 'attempted', actor);
+    } catch {
+      this.context.logger.warn?.('A Matter command request could not be audited.');
+    }
   }
 
   /** Records what committed transactions settled. Never throws: auditing never fails a command. */

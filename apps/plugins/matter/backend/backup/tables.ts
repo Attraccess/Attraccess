@@ -168,7 +168,9 @@ export async function replaceTables(tables: MatterTables, rows: TableRows): Prom
   }
   // A backup from before storage version 5 brings back what its data step cleaned up; clean it up again.
   await profileCatalogueData({ tables } as unknown as Parameters<typeof profileCatalogueData>[0]);
-  // Commands that were under way when the backup was taken: nothing follows them, and they are never sent again.
+  // Commands that were under way when the backup was taken: nothing follows them, and they are never sent again. Their
+  // result is deliberately not audited: the audit log is not part of the backup and may already hold the real result
+  // these commands got after the backup was taken.
   for (const command of await pendingCommands(tables)) {
     await endInterrupted(tables, command, new Date().toISOString(), []);
   }
