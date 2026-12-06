@@ -1,17 +1,11 @@
-// Shared set-up of the commissioning acceptance tests: the real Matter sidecar (real matter.js controller, real
-// storage, the test seams of `loadMatterPlatform`), the plugin in a Nest host, virtual devices and a second controller.
-// Everything runs over loopback mDNS with random credentials and its own ports and directories, so the specs are
-// parallel-safe. The setup codes only ever travel in request bodies.
+// Shared set-up of the acceptance tests with devices: the real Matter sidecar, the plugin in a Nest host that attaches
+// its storage to it and creates the fabric, virtual devices and a second controller. Everything runs over loopback
+// mDNS with random credentials and its own ports and directories, so the specs are parallel-safe. The setup codes only
+// ever travel in request bodies.
 import { mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
-import {
-  startCommissioningRig,
-  type CommissioningRig,
-  type RigOptions,
-} from '../../../matter-sidecar/src/testing/commissioning';
 import { TEST_TOKEN } from '../../../matter-sidecar/src/testing/config';
 import { freeUdpPort } from '../../../matter-sidecar/src/testing/ports';
 import { startSecondController, type SecondController } from '../../../matter-sidecar/src/testing/second-controller';
@@ -22,11 +16,13 @@ import {
 } from '../../../matter-sidecar/src/testing/virtual-device';
 import { matterStorage } from '../backend/plugin-storage/access';
 import { MATTER_TABLES } from '../backend/plugin-storage/tables';
+import { MatterStorageService } from '../backend/storage/service';
 import { bootHost, type Host } from './host.test-utils';
+import { freeTcpPort, startRig, type SidecarOptions, type SidecarRig } from './sidecar.test-utils';
 
 /** A user who may commission, share and remove, but not manage the plugin. */
 export const COMMISSIONER = { 'x-test-permissions': 'matter.devices.read,matter.devices.commission' };
-/** The same user with `matter.devices.manage`: may also use the attestation override. */
+/** The same user with `matter.devices.manage`: may also use the attestation override and write names. */
 export const OPERATOR = {
   'x-test-permissions': 'matter.devices.read,matter.devices.commission,matter.devices.manage',
 };
@@ -48,33 +44,49 @@ export async function until<T>(
   }
 }
 
-export async function freeTcpPort(): Promise<number> {
-  return new Promise((resolve) => {
-    const server = createServer();
-    server.listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
-  });
-}
-
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Json = any;
 
 export type Stack = {
   host: Host;
-  rig: CommissioningRig;
+  rig: SidecarRig;
   port: number;
-  storageDir: string;
   api(): ReturnType<typeof request>;
-  /** Sidecar fabric id, as the plugin recorded it. */
+  /** The fabric the plugin created. */
   fabricId: string;
-  /** Closes the plugin host and boots a new one on the same database, reconnected to the same sidecar. */
+  /** Closes the plugin host. Its database and the audit log stay. */
+  stopPlugin(): Promise<void>;
+  /** Boots the plugin again on the same database and waits until its storage is attached. */
+  startPlugin(): Promise<void>;
   restartPlugin(): Promise<void>;
-  /** Stops the sidecar (its storage stays) and starts a new one on the same port and storage. */
-  restartSidecar(options?: Pick<RigOptions, 'tuning' | 'config'>): Promise<void>;
+  /** Stops the sidecar and waits until the plugin noticed. */
   stopSidecar(): Promise<void>;
+  /** Starts a new, empty sidecar on the same port and waits until the plugin attached its storage to it. */
+  startSidecar(options?: SidecarOptions): Promise<void>;
 };
+
+export const storageState = (host: Host) => host.app.get(MatterStorageService).status().state;
+
+/** Resolves once the plugin is connected and its storage is attached. */
+export async function attached(host: Host, timeoutMs = 90_000): Promise<void> {
+  await until(
+    () => host.service.connection.status().state === 'connected' && storageState(host) === 'attached',
+    timeoutMs,
+    'the attached storage',
+  );
+}
+
+/** The retries of the sidecar connection are jittered up to 60 s; pinned, one is at most 3 s away. */
+export const fastReconnect = (host: Host) => void Reflect.set(host.service.connection, 'random', () => 0.05);
+
+export async function connect(host: Host, port: number): Promise<void> {
+  fastReconnect(host);
+  await request(host.app.getHttpServer())
+    .put('/api/matter/connection')
+    .set(ADMIN_ONLY)
+    .send({ url: `http://127.0.0.1:${port}`, credential: TEST_TOKEN })
+    .expect(200);
+}
 
 /** Everything a spec needs to clean up, in one place. */
 export class Cleanup {
@@ -108,17 +120,10 @@ export class Cleanup {
     for (const directory of this.directories.splice(0)) rmSync(directory, { recursive: true, force: true });
   }
 
-  /** The plugin host with a real sidecar, the fabric created through the plugin (so the plugin records it). */
-  async stack(options: Pick<RigOptions, 'tuning' | 'config'> = {}): Promise<Stack> {
-    const storageDir = this.tmp();
+  /** The plugin host attached to a real sidecar, with the fabric created through the plugin. */
+  async stack(options: SidecarOptions = {}): Promise<Stack> {
     const port = await freeTcpPort();
-    const startRig = (extra: Pick<RigOptions, 'tuning' | 'config'>, createFabric: boolean) =>
-      startCommissioningRig({
-        createFabric,
-        tuning: extra.tuning,
-        config: { storageDir, port, ...extra.config },
-      });
-    let rig = await startRig(options, false);
+    let rig = await startRig(port, options);
     let host = await bootHost();
     const stack: Stack = {
       get host() {
@@ -128,36 +133,39 @@ export class Cleanup {
         return rig;
       },
       port,
-      storageDir,
       fabricId: '',
       api: () => request(host.app.getHttpServer()),
-      async restartPlugin() {
-        const { storage } = host;
+      async stopPlugin() {
         await host.close();
-        host = await bootHost({ storage });
-        await until(() => host.service.connection.status().state === 'connected', 30_000, 'the sidecar connection');
+      },
+      async startPlugin() {
+        const { storage, auditLog } = host;
+        host = await bootHost({ storage, auditLog });
+        fastReconnect(host);
+        await attached(host);
+      },
+      async restartPlugin() {
+        await stack.stopPlugin();
+        await stack.startPlugin();
       },
       async stopSidecar() {
         await rig.stop();
+        // Only a lost connection, once seen, makes the next `connected` one with the new sidecar.
+        await until(() => host.service.connection.status().state !== 'connected', 30_000, 'the lost connection');
       },
-      async restartSidecar(next = options) {
-        await rig.stop().catch(() => undefined);
-        rig = await startRig(next, false);
+      async startSidecar(next = options) {
+        rig = await startRig(port, next);
+        await attached(host);
       },
     };
     this.add(async () => {
       await host.close().catch(() => undefined);
       await rig.stop();
     });
-    await stack
-      .api()
-      .put('/api/matter/connection')
-      .set(ADMIN_ONLY)
-      .send({ url: `http://127.0.0.1:${port}`, credential: TEST_TOKEN })
-      .expect(200);
-    await until(() => host.service.connection.status().state === 'connected', 30_000, 'the sidecar connection');
+    await connect(host, port);
+    await attached(host);
     const created = await stack.api().post('/api/matter/fabric/create').set(ADMIN_ONLY).send({}).expect(200);
-    stack.fabricId = created.body.status.sidecar.fabricId;
+    stack.fabricId = created.body.fabric.fabricId;
     return stack;
   }
 }
@@ -170,11 +178,14 @@ export const startSession = (stack: Stack, code: string, headers = COMMISSIONER,
     .set(headers)
     .send({ setupCode: code, ...extra });
 
+export const sessionOf = async (stack: Stack, id: string, headers = COMMISSIONER): Promise<Json> =>
+  (await stack.api().get(`/api/matter/commissioning/sessions/${id}`).set(headers).expect(200)).body;
+
 /** Polls a session until it left `pending`/`running`. */
 export async function settle(stack: Stack, id: string, headers = COMMISSIONER, timeoutMs = 150_000): Promise<Json> {
   return until(
     async () => {
-      const view = (await stack.api().get(`/api/matter/commissioning/sessions/${id}`).set(headers).expect(200)).body;
+      const view = await sessionOf(stack, id, headers);
       return view.state === 'pending' || view.state === 'running' ? null : view;
     },
     timeoutMs,
@@ -189,33 +200,45 @@ export async function commission(stack: Stack, code: string, headers = COMMISSIO
   return settle(stack, started.body.id, headers);
 }
 
-export const nodeList = async (stack: Stack, query = '?includeInactive=true'): Promise<Json[]> =>
-  (await stack.api().get(`/api/matter/nodes${query}`).set(OPERATOR).expect(200)).body;
+/** Commissions and expects success; returns the session. */
+export async function commissioned(stack: Stack, code: string): Promise<Json> {
+  const session = await commission(stack, code);
+  if (session.state !== 'succeeded') throw new Error(`commissioning failed: ${JSON.stringify(session)}`);
+  return session;
+}
 
-export const nodeDetail = async (stack: Stack, id: string): Promise<Json> =>
-  (await stack.api().get(`/api/matter/nodes/${id}`).set(OPERATOR).expect(200)).body;
+export const nodeList = async (stack: Stack): Promise<Json[]> =>
+  (await stack.api().get('/api/matter/nodes').set(OPERATOR).expect(200)).body.nodes;
 
-export const storedBackups = async (stack: Stack): Promise<Json[]> =>
-  (await stack.api().get('/api/matter/fabric').set(ADMIN_ONLY).expect(200)).body.backups.stored;
+export const nodeDetail = async (stack: Stack, nodeId: string): Promise<Json> =>
+  (await stack.api().get(`/api/matter/nodes/${nodeId}`).set(OPERATOR).expect(200)).body;
 
-export const auditActions = (stack: Stack): string[] =>
-  stack.host.audit.map((event) => (event as unknown as { action: string }).action);
+export const reachable = (stack: Stack, nodeId: string): Promise<Json> =>
+  until(
+    async () => {
+      const detail = await nodeDetail(stack, nodeId);
+      return detail.health.state === 'reachable' ? detail : null;
+    },
+    60_000,
+    `node ${nodeId} to be reachable`,
+  );
 
-/** Every row of every plugin table, the audit records and the plugin and sidecar log lines, as one string. */
+export const history = async (stack: Stack, nodeId: string, query = ''): Promise<Json> =>
+  (await stack.api().get(`/api/matter/nodes/${nodeId}/history${query}`).set(OPERATOR).expect(200)).body;
+
+export const auditActions = (stack: Stack): string[] => stack.host.auditLog.entries.map((entry) => entry.action);
+
+/** Every row of every plugin table, the audit records, the plugin and sidecar log lines and the events, as one string. */
 export async function everythingStored(stack: Stack): Promise<string> {
   const tables = matterStorage(stack.host.context).tables as unknown as Record<
     string,
     { find(): Promise<Record<string, unknown>[]> }
   >;
   const rows: Record<string, unknown> = {};
-  for (const name of Object.keys(MATTER_TABLES)) {
-    // The backups are encrypted blobs; their size and base64 text are not what a leak check is about.
-    if (name === 'backups') continue;
-    rows[name] = await tables[name].find();
-  }
+  for (const name of Object.keys(MATTER_TABLES)) rows[name] = await tables[name].find();
   return JSON.stringify({
     rows,
-    audit: stack.host.audit,
+    audit: stack.host.auditLog.entries,
     pluginLogs: stack.host.logs,
     sidecarLogs: stack.rig.logs,
     events: stack.rig.events,

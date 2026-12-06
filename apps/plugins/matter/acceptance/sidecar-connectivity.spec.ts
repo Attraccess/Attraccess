@@ -20,6 +20,9 @@ import { Signal } from './signal.test-utils';
 const NEW_TOKEN = 'new-rotation-token-0123456789abcdef0123456789';
 const OLD_TOKEN = 'old-rotation-token-0123456789abcdef0123456789';
 
+/** A valid payload of `fabric.changed`, to publish as a test's own event. */
+const changed = (n = 1) => ({ state: 'initialized' as const, fabricId: String(n) });
+
 /** The events the plugin delivers to its features from now on. */
 function deliveries(connection: SidecarConnection) {
   const events: { eventId: string; sequence: number }[] = [];
@@ -232,7 +235,7 @@ describe('Matter plugin against the real sidecar', () => {
     await connected();
     const received = deliveries(host.service.connection);
     const publish = (count: number) => {
-      for (let i = 0; i < count; i += 1) sidecar?.stream.publish('fabric.changed', { n: i });
+      for (let i = 0; i < count; i += 1) sidecar?.stream.publish('fabric.changed', changed(i + 1));
     };
     publish(3);
     await received.count(3);
@@ -254,7 +257,7 @@ describe('Matter plugin against the real sidecar', () => {
     const received = deliveries(host.service.connection);
     await put({ url: `http://127.0.0.1:${proxy.port}`, credential: NEW_TOKEN }).expect(200);
     await connected();
-    const published = [1, 2, 3].map((n) => sidecar?.stream.publish('fabric.changed', { n })?.sequence);
+    const published = [1, 2, 3].map((n) => sidecar?.stream.publish('fabric.changed', changed(n))?.sequence);
     proxy.releaseEventStream();
     await received.count(3);
     expect(received.sequences()).toEqual(published);
@@ -272,7 +275,7 @@ describe('Matter plugin against the real sidecar', () => {
       signalled.notify();
     });
     const delivered = deliveries(host.service.connection);
-    const published = sidecar?.stream.publish('fabric.changed', {});
+    const published = sidecar?.stream.publish('fabric.changed', changed());
     await delivered.event(published?.eventId ?? '');
     await sidecar?.stop();
     await startSidecar({ authTokens: [NEW_TOKEN], port });
@@ -349,8 +352,8 @@ describe('Matter plugin against the real sidecar', () => {
         reached.notify();
         return new Promise<never>(() => undefined);
       };
-    // The plugin reads the fabric on its own too (on connect, and its backup schedule): those reads carry their own
-    // correlation IDs, so the requests this test sends are told apart by theirs, without switching anything off.
+    // The plugin may read the fabric on its own too: such reads carry their own correlation IDs, so the requests this
+    // test sends are told apart by theirs, without switching anything off.
     const ours = new Set<string>();
     const tagged = () => {
       const correlationId = randomUUID();

@@ -1,23 +1,20 @@
-// Strict attestation under the production policy (the virtual device carries matter.js test certificates), the
-// development override and its three gates, and the plugin-side write failure. Needs mDNS over loopback.
-import { matterStorage } from '../backend/plugin-storage/access';
+// Strict attestation under the production policy (the virtual device carries matter.js test certificates) and the
+// development override with its three gates. Needs mDNS over loopback.
 import {
-  Cleanup,
-  COMMISSIONER,
-  OPERATOR,
   auditActions,
+  Cleanup,
   commission,
+  COMMISSIONER,
   everythingStored,
   expectNoSecrets,
   loopbackMdns,
   nodeDetail,
   nodeList,
+  OPERATOR,
   startSession,
-  TEST_PAA,
-  until,
 } from './commissioning.test-utils';
 
-describe('attestation and registry agreement', () => {
+describe('attestation', () => {
   const mdns = loopbackMdns();
   const cleanup = new Cleanup();
   beforeAll(() => mdns.start());
@@ -39,7 +36,7 @@ describe('attestation and registry agreement', () => {
     expect(light.fabricIds()).toEqual([]);
     expect(await nodeList(stack)).toHaveLength(0);
     expect(auditActions(stack)).toContain('matter.commissioning_failed');
-    expect(JSON.stringify(stack.host.audit)).toContain('PaaNotTrusted');
+    expect(JSON.stringify(stack.host.auditLog.entries)).toContain('PaaNotTrusted');
 
     // The sidecar flag is off: even a permitted, confirmed request is refused, and no session starts.
     const refused = await startSession(stack, light.codes.qr, OPERATOR, { attestationOverride: { confirmed: true } });
@@ -74,68 +71,18 @@ describe('attestation and registry agreement', () => {
       state: 'succeeded',
       attestation: { status: 'overridden', findings: expect.arrayContaining(['PaaNotTrusted']) },
     });
-    const detail = await nodeDetail(stack, session.nodeRecordId);
-    expect(detail).toMatchObject({
+    const overridden = {
       attestationOverridden: true,
       identity: { attestation: { status: 'unverified' } },
-    });
+    };
+    expect(await nodeDetail(stack, session.nodeId)).toMatchObject(overridden);
     expect(auditActions(stack)).toContain('matter.commissioning_attestation_overridden');
-    expect(JSON.stringify(stack.host.audit)).toContain('PaaNotTrusted');
+    expect(stack.host.auditLog.rejected).toEqual([]);
+
+    // The outcome is the one fact the device cannot tell later: it survives a restart of the sidecar.
+    await stack.stopSidecar();
+    await stack.startSidecar();
+    expect(await nodeDetail(stack, session.nodeId)).toMatchObject(overridden);
     expectNoSecrets(await everythingStored(stack), light);
-  }, 240_000);
-
-  it('ends needs_reconciliation when the plugin cannot write, and a reconciliation then shows exactly one unclaimed node', async () => {
-    const light = await cleanup.device();
-    const stack = await cleanup.stack({ tuning: TEST_PAA });
-    // The registry claims the node, by inserting it as claimed or by claiming one reconciliation quarantined in the
-    // meantime. Either write fails once: the sidecar already holds the device.
-    type Table = {
-      insert: (row: { lifecycleState?: string }, options?: { scope?: unknown }) => Promise<unknown>;
-      update: (where: unknown, patch: { lifecycleState?: string }, options?: { scope?: unknown }) => Promise<number>;
-    };
-    const nodes = matterStorage(stack.host.context).tables.nodes as unknown as Table;
-    const { insert, update } = nodes;
-    let armed = true;
-    const fail = () => {
-      armed = false;
-      return Promise.reject(new Error('simulated write failure'));
-    };
-    nodes.insert = (row, options) =>
-      armed && options?.scope && row.lifecycleState === 'claimed' ? fail() : insert.call(nodes, row, options);
-    nodes.update = (where, patch, options) =>
-      armed && options?.scope && patch.lifecycleState === 'claimed'
-        ? fail()
-        : update.call(nodes, where, patch, options);
-
-    const session = await commission(stack, light.codes.qr);
-
-    expect(armed).toBe(false);
-    expect(session).toMatchObject({
-      state: 'failed',
-      failure: { code: expect.stringMatching(/^(needs_reconciliation|registry_failed)$/) },
-      nodeRecordId: null,
-    });
-    expect(light.fabricIds()).toContain(stack.fabricId);
-    // Nothing half-written: the transaction rolled back.
-    expect((await nodeList(stack)).filter((node) => node.lifecycleState === 'claimed')).toHaveLength(0);
-
-    const reconcile = () => stack.api().post('/api/matter/reconciliation').set(OPERATOR).expect(200);
-    await reconcile();
-    const listed = await until(
-      async () => {
-        const nodes = await nodeList(stack);
-        return nodes.length > 0 ? nodes : null;
-      },
-      60_000,
-      'the unclaimed node',
-    );
-    expect(listed).toHaveLength(1);
-    expect(listed[0]).toMatchObject({ lifecycleState: 'unclaimed', claimedBy: null });
-
-    // A further reconciliation finds the same node and adds no duplicate.
-    await reconcile();
-    const again = await nodeList(stack);
-    expect(again).toHaveLength(1);
-    expect(again[0]).toMatchObject({ id: listed[0].id, lifecycleState: 'unclaimed', claimedBy: null });
   }, 240_000);
 });

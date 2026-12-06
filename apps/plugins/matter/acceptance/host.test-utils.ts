@@ -1,7 +1,9 @@
 // Boots the Matter plugin inside a Nest app with the host pieces that matter for it: the record port of the plugin
 // storage (the in-memory fake, which applies the same contract as the host's), the host's encryption service, the
-// host's plugin audit projection over a recording sink, and the SDK's permission guard. The engine behind the record
-// port (PostgreSQL, DDL, migrations, adoption) is the host's and is covered by the host's own conformance tests.
+// host's plugin audit projection and query scoping over an in-memory audit store, and the SDK's permission guard. The
+// engine behind the record port (PostgreSQL, DDL, migrations, adoption) is the host's and is covered by the host's own
+// conformance tests.
+import type { AuditEntry } from '@attraccess/application-models';
 import {
   createInMemoryPluginStorage,
   DualAuthGuard,
@@ -16,13 +18,15 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Test } from '@nestjs/testing';
 import { join } from 'node:path';
 import { PluginAuditHost } from '../../../api/src/audit/plugin-audit-host';
-import type { AuditEvent, AuditRecorder } from '../../../api/src/audit/recorder/audit-event';
+import type { AuditRecorder } from '../../../api/src/audit/recorder/audit-event';
+import type { AuditService } from '../../../api/src/audit/audit.service';
 import { EncryptionService } from '../../../api/src/encryption/encryption.service';
 import {
   registerPluginAuditDomains,
   resetPluginAuditRegistry,
 } from '../../../api/src/plugin-system/audit/audit-registry';
 import { createPluginAuditContext } from '../../../api/src/plugin-system/runtime/audit-context';
+import type { SettingsStoreService } from '../../../api/src/settings/settings-store.service';
 import { MatterConnectionService } from '../backend/connection/connection.service';
 import sourcePlugin from '../backend/plugin';
 import { matterStorage } from '../backend/plugin-storage/access';
@@ -46,12 +50,20 @@ class OtherPluginController {
   }
 }
 
+/** The audit log of the installation. It outlives the plugin, like the host's table: pass it to the next boot. */
+export type AuditLog = {
+  /** The stored entries, oldest first. */
+  entries: AuditEntry[];
+  /** Events the host's plugin projection refused (outside the declared domain policy). Should always stay empty. */
+  rejected: { action: string }[];
+};
+export const createAuditLog = (): AuditLog => ({ entries: [], rejected: [] });
+
 export type Host = {
   app: INestApplication;
   /** The fake record port behind `context.storage`. */
   storage: InMemoryPluginStorage;
-  /** The events the host's audit projection accepted, in order. */
-  audit: AuditEvent[];
+  auditLog: AuditLog;
   context: PluginContext;
   service: MatterConnectionService;
   logs: string[];
@@ -69,13 +81,59 @@ function loadPlugin(source: PluginSource) {
   return require(join(__dirname, '../package/dist/index.js')).default as typeof sourcePlugin;
 }
 
+/** The host's recorder and reader over the log: the plugin audit host itself does the projection and the scoping. */
+function auditHost(log: AuditLog): PluginAuditHost {
+  const recorder: AuditRecorder = {
+    async record(event) {
+      if (!event.domain) {
+        log.rejected.push({ action: event.action });
+        return { status: 'unavailable' };
+      }
+      log.entries.push({
+        id: log.entries.length + 1,
+        at: new Date(),
+        domain: event.domain,
+        action: event.action,
+        operationId: event.operationId,
+        outcome: event.outcome,
+        actorId: event.actor.id ?? null,
+        subjectType: event.subject?.type,
+        subjectId: event.subject?.id,
+        details: { ...event.details },
+        pluginId: PLUGIN_ID,
+      } as unknown as AuditEntry);
+      return { status: 'recorded' };
+    },
+  };
+  const reader = {
+    async findEntries(filter: Record<string, unknown>, limit: number) {
+      const matching = log.entries
+        .filter(
+          (entry) =>
+            (filter.domain === undefined || entry.domain === filter.domain) &&
+            (filter.action === undefined || entry.action === filter.action) &&
+            (filter.subjectType === undefined || entry.subjectType === filter.subjectType) &&
+            (filter.subjectId === undefined || entry.subjectId === filter.subjectId) &&
+            (filter.beforeId === undefined || entry.id < (filter.beforeId as number)),
+        )
+        .reverse();
+      return { entries: matching.slice(0, limit), hasMore: matching.length > limit };
+    },
+  };
+  const audit = { read: (query: (r: typeof reader) => unknown) => query(reader) } as unknown as AuditService;
+  const settings = { getPlainSetting: async () => null } as unknown as SettingsStoreService;
+  return new PluginAuditHost(recorder, audit, settings);
+}
+
 export async function bootHost(
   options: {
     hostVersion?: string | undefined;
     /** The manifest version, which an npm install takes from the published package. */
     pluginVersion?: string;
     source?: PluginSource;
+    /** A restart of the plugin keeps its database and the installation's audit log. */
     storage?: InMemoryPluginStorage;
+    auditLog?: AuditLog;
   } = {},
 ): Promise<Host> {
   const plugin = loadPlugin(options.source ?? 'source');
@@ -84,18 +142,9 @@ export async function bootHost(
     { name: '@attraccess/plugin-matter', id: PLUGIN_ID },
     plugin.auditDomains as PluginAuditDomainDeclaration[],
   );
-  // A restart of the plugin keeps its database: pass the previous host's storage.
   const storage = options.storage ?? createInMemoryPluginStorage(plugin.storage as NonNullable<typeof plugin.storage>);
-  // The host's audit recorder drops an event its plugin projection rejects (outside the declared domain policy); this
-  // stand-in records the ones that pass, and answers like the recorder does.
-  const audit: AuditEvent[] = [];
-  const recorder: AuditRecorder = {
-    async record(event) {
-      if (!event.domain) return { status: 'unavailable' };
-      audit.push(event);
-      return { status: 'recorded' };
-    },
-  };
+  const auditLog = options.auditLog ?? createAuditLog();
+  const host = auditHost(auditLog);
   const encryption = new EncryptionService(
     new ConfigService({ app: { AUTH_SESSION_SECRET: 'matter-acceptance-encryption-key' } }),
   );
@@ -111,7 +160,7 @@ export async function bootHost(
     },
     storage: storage.storage,
     persistence: storage.persistence,
-    audit: createPluginAuditContext(PLUGIN_ID, () => new PluginAuditHost(recorder)),
+    audit: createPluginAuditContext(PLUGIN_ID, () => host),
     events: new EventEmitter2(),
     logger: { log: sink('log'), debug: sink('debug'), warn: sink('warn'), error: sink('error') },
     secrets: {
@@ -145,7 +194,7 @@ export async function bootHost(
   return {
     app,
     storage,
-    audit,
+    auditLog,
     context,
     service,
     logs,
@@ -157,7 +206,7 @@ export async function bootHost(
 }
 
 export const ADMIN = { 'x-test-permissions': 'matter.devices.read,matter.devices.manage' };
-/** The audit events recorded so far. */
-export const auditRows = (host: Host): AuditEvent[] => [...host.audit];
+/** The audit entries recorded so far, oldest first. */
+export const auditRows = (host: Host): AuditEntry[] => [...host.auditLog.entries];
 /** The rows of the connection settings table. */
 export const connectionRows = (host: Host) => matterStorage(host.context).tables.connection.find();

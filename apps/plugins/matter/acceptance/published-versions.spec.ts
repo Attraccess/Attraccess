@@ -4,11 +4,10 @@ import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import request from 'supertest';
-import { COMPATIBILITY_TABLE, STORAGE_SCHEMA_VERSION } from '@attraccess/matter-contract';
+import { COMPATIBILITY_TABLE } from '@attraccess/matter-contract';
 import { createSidecar, type Sidecar } from '../../../matter-sidecar/src/sidecar';
 import { configWith } from '../../../matter-sidecar/src/testing/config';
 import { simulatedPlatform } from '../../../matter-sidecar/src/testing/harness';
-import { assertCompatible, type FileHeader } from '../backend/backup/format';
 import { connectionStatus } from './connection-status.test-utils';
 import { ADMIN, bootHost, type Host } from './host.test-utils';
 import matterPackage from '../package.json';
@@ -59,40 +58,26 @@ describe('Matter plugin as published to npm, against the real sidecar', () => {
   });
   afterAll(async () => sidecar?.stop());
 
-  it.each(['latest', 'next'])(
-    'the packed bundle on "%s" connects, and its version passes the backup check',
-    async (tag) => {
-      const pluginVersion = publishedVersion(matterPackage.version, tag);
-      expect(pluginVersion).toMatch(EXPECTED_SHAPE[tag]);
-      // `latest` keeps the repository version only when that has no prerelease suffix, which the table then lists too.
-      if (tag === 'next' || /-/.test(matterPackage.version))
-        expect(pluginVersion).not.toBe(COMPATIBILITY_TABLE[0].plugin);
-      host = await bootHost({ source: 'bundle', pluginVersion });
-      const { connection } = host.service;
+  it.each(['latest', 'next'])('the packed bundle on "%s" connects', async (tag) => {
+    const pluginVersion = publishedVersion(matterPackage.version, tag);
+    expect(pluginVersion).toMatch(EXPECTED_SHAPE[tag]);
+    // `latest` keeps the repository version only when that has no prerelease suffix, which the table then lists too.
+    if (tag === 'next' || /-/.test(matterPackage.version))
+      expect(pluginVersion).not.toBe(COMPATIBILITY_TABLE[0].plugin);
+    host = await bootHost({ source: 'bundle', pluginVersion });
+    const { connection } = host.service;
 
-      await request(host.app.getHttpServer())
-        .put('/api/matter/connection')
-        .set(ADMIN)
-        .send({ url, credential: TOKEN })
-        .expect(200);
-      // `connected` means the sidecar admitted versioned requests that carry the published version.
-      await connectionStatus(
-        connection,
-        `plugin ${pluginVersion} to be connected`,
-        (status) => status.state === 'connected' || status.reason === 'incompatible',
-      );
-      expect(connection.status()).toMatchObject({ state: 'connected', reason: null, lastError: null });
-
-      // The backup writer copies the manifest version into the header; the source check stands in for the bundle's.
-      const running = connection.status().sidecar;
-      const header = {
-        storageSchemaVersion: STORAGE_SCHEMA_VERSION,
-        pluginMigration: 'Installed1',
-        pluginVersion,
-        sidecarVersion: running?.sidecar,
-        matterJsVersion: running?.matterJs,
-      } as FileHeader;
-      expect(() => assertCompatible(header, { pluginMigration: 'Installed1' })).not.toThrow();
-    },
-  );
+    await request(host.app.getHttpServer())
+      .put('/api/matter/connection')
+      .set(ADMIN)
+      .send({ url, credential: TOKEN })
+      .expect(200);
+    // `connected` means the sidecar admitted versioned requests that carry the published version.
+    await connectionStatus(
+      connection,
+      `plugin ${pluginVersion} to be connected`,
+      (status) => status.state === 'connected' || status.reason === 'incompatible',
+    );
+    expect(connection.status()).toMatchObject({ state: 'connected', reason: null, lastError: null });
+  });
 });

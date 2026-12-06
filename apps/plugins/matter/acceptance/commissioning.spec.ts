@@ -1,30 +1,37 @@
 // Commissioning through the plugin's HTTP API, end to end: the real sidecar and matter.js controller, the plugin in a
-// Nest host, and a virtual matter.js light. Needs mDNS over loopback. Covers each input form, the naming step, the
-// failure paths (invalid code, wrong passcode, not found), duplicates and the one-at-a-time rule.
+// Nest host, and a virtual matter.js light. Needs mDNS over loopback. Covers each input form with the live list and
+// detail, the naming step and renaming (written to the device), the failure paths (invalid code, wrong passcode, not
+// found), duplicates and the one-at-a-time rule.
 import {
   openSharingWindow,
   setupCodesFor,
   type VirtualDevice,
 } from '../../../matter-sidecar/src/testing/virtual-device';
-import { MatterFabricGuard } from '../backend/fabric/guard';
 import {
   ADMIN_ONLY,
-  Cleanup,
-  COMMISSIONER,
-  OPERATOR,
-  TEST_PAA,
   auditActions,
+  Cleanup,
   commission,
+  commissioned,
+  COMMISSIONER,
   everythingStored,
   expectNoSecrets,
+  history,
   loopbackMdns,
   nodeDetail,
   nodeList,
+  OPERATOR,
+  reachable,
   settle,
   startSession,
-  storedBackups,
-  until,
+  TEST_PAA,
+  type Stack,
 } from './commissioning.test-utils';
+
+const deviceLabel = (device: VirtualDevice): string =>
+  (device.node.state as unknown as { basicInformation: { nodeLabel: string } }).basicInformation.nodeLabel;
+const putLabel = (stack: Stack, nodeId: string, body: object, headers = OPERATOR) =>
+  stack.api().put(`/api/matter/nodes/${nodeId}/label`).set(headers).send(body);
 
 describe('commissioning through the plugin API', () => {
   const mdns = loopbackMdns();
@@ -38,7 +45,7 @@ describe('commissioning through the plugin API', () => {
     ['the 11-digit manual code', (codes: VirtualDevice['codes']) => codes.manual11],
     ['the 21-digit manual code', (codes: VirtualDevice['codes']) => codes.manual21],
   ])('with %s', (_name, pick) => {
-    it('registers a node claimed by the commissioning user, with its endpoints, audited, without any secret stored', async () => {
+    it('adds the device, read live with its identity, health and parts, audited, without any secret stored', async () => {
       const light = await cleanup.device();
       const stack = await cleanup.stack({ tuning: TEST_PAA });
 
@@ -50,77 +57,84 @@ describe('commissioning through the plugin API', () => {
         failure: null,
         attestation: { status: 'verified' },
         overrideAvailable: false,
+        nodeLabel: 'Virtual light',
+        labelWritable: true,
         finished: false,
       });
-      expect(session.nodeRecordId).toEqual(expect.any(String));
+      expect(session.nodeId).toMatch(/^[0-9]+$/);
       expect(session.endpoints.length).toBeGreaterThan(0);
       expect(light.fabricIds()).toContain(stack.fabricId);
 
-      const detail = await nodeDetail(stack, session.nodeRecordId);
+      const detail = await reachable(stack, session.nodeId);
       expect(detail).toMatchObject({
-        lifecycleState: 'claimed',
-        claimedBy: 7,
-        detachedReason: null,
+        nodeId: session.nodeId,
+        fabricId: stack.fabricId,
+        nodeLabel: 'Virtual light',
         attestationOverridden: false,
-        identity: { vendorName: 'Attraccess tests', attestation: { status: 'verified' } },
+        identity: { vendorName: 'Attraccess tests', uniqueId: 'virtual-1', attestation: { status: 'verified' } },
+        health: { state: 'reachable' },
       });
       expect(detail.endpoints.length).toBeGreaterThan(0);
       expect(detail.administrators).toEqual([expect.objectContaining({ isOwn: true })]);
-      expect(await nodeList(stack)).toHaveLength(1);
+      expect(await nodeList(stack)).toEqual([
+        expect.objectContaining({ nodeId: session.nodeId, endpointCount: detail.endpoints.length }),
+      ]);
+      expect(
+        (await stack.api().get(`/api/matter/nodes/${session.nodeId}/health`).set(OPERATOR).expect(200)).body.state,
+      ).toBe('reachable');
       expect(auditActions(stack)).toEqual(
         expect.arrayContaining(['matter.commissioning_started', 'matter.node_commissioned']),
       );
-      // The plugin recorded its own generation change: no mismatch, and the session is still readable.
-      expect((await stack.api().get('/api/matter/fabric').set(ADMIN_ONLY).expect(200)).body.sidecar).toMatchObject({
-        state: 'initialized',
-        fabricGeneration: 2,
+      const entry = stack.host.auditLog.entries.find((event) => event.action === 'matter.node_commissioned');
+      expect(entry?.details).toMatchObject({
+        nodeId: session.nodeId,
+        fabricId: stack.fabricId,
+        uniqueId: 'virtual-1',
+        vendorName: 'Attraccess tests',
+        attestation: 'verified',
       });
-      expect(stack.host.logs.join('\n')).not.toMatch(/mismatch/i);
+      expect(stack.host.auditLog.rejected).toEqual([]);
       expectNoSecrets(await everythingStored(stack), light);
     }, 180_000);
   });
 
-  it('takes a fabric_changed backup after the commissioning and names the node in the naming step', async () => {
+  it('writes the names of the naming step and of a rename to the device itself, audited', async () => {
     const light = await cleanup.device();
     const stack = await cleanup.stack({ tuning: TEST_PAA });
-    const session = await commission(stack, light.codes.qr);
-    expect(session.state).toBe('succeeded');
+    const session = await commissioned(stack, light.codes.qr);
+    await reachable(stack, session.nodeId);
 
-    // The returning user finds the session again, then names the node. A commission-only user may do that.
+    // The returning user finds the session again, then names the device. A commission-only user may do that.
     const current = (await stack.api().get('/api/matter/commissioning/sessions/current').set(COMMISSIONER)).body;
     expect(current).toMatchObject({ id: session.id, state: 'succeeded' });
-    const finished = await stack
-      .api()
-      .post(`/api/matter/commissioning/sessions/${session.id}/finish`)
-      .set(COMMISSIONER)
-      .send({
-        displayName: 'Workshop light',
-        location: 'Workshop',
-        endpoints: [{ id: session.endpoints[0].id, displayName: 'Main light' }],
-      })
-      .expect(200);
-    expect(finished.body.node.metadata).toMatchObject({ displayName: 'Workshop light', location: 'Workshop' });
-    await stack
-      .api()
-      .post(`/api/matter/commissioning/sessions/${session.id}/finish`)
-      .set(COMMISSIONER)
-      .send({})
-      .expect(409);
+    const finish = () => stack.api().post(`/api/matter/commissioning/sessions/${session.id}/finish`).set(COMMISSIONER);
+    const finished = await finish().send({ label: 'Workshop light' }).expect(200);
+    expect(finished.body).toMatchObject({ finished: true, nodeLabel: 'Workshop light' });
+    expect(deviceLabel(light)).toBe('Workshop light');
+    await finish().send({}).expect(409);
     // A null body is an empty response.
     expect((await stack.api().get('/api/matter/commissioning/sessions/current').set(COMMISSIONER)).text).toBe('');
-    expect(auditActions(stack)).toContain('matter.commissioning_finished');
-    const detail = await nodeDetail(stack, session.nodeRecordId);
-    expect(detail.endpoints.find((entry: { id: string }) => entry.id === session.endpoints[0].id)).toMatchObject({
-      metadata: { displayName: 'Main light' },
-    });
-
-    // The change moved the generation: the debounced scheduler takes the backup on its own (default debounce 30 s).
-    const backup = await until(
-      async () => (await storedBackups(stack)).find((entry) => entry.trigger === 'fabric_changed'),
-      90_000,
-      'the fabric_changed backup',
+    expect(auditActions(stack)).toEqual(
+      expect.arrayContaining(['matter.node_label_changed', 'matter.commissioning_finished']),
     );
-    expect(backup.fabricGeneration).toBeGreaterThanOrEqual(2);
+    expect((await nodeDetail(stack, session.nodeId)).nodeLabel).toBe('Workshop light');
+
+    await putLabel(stack, session.nodeId, { label: 'Bench lamp' }, COMMISSIONER).expect(403);
+    await putLabel(stack, session.nodeId, { label: 'x'.repeat(33) }).expect(400);
+    const renamed = await putLabel(stack, session.nodeId, { label: 'Bench lamp' }).expect(200);
+    expect(renamed.body).toEqual({ nodeId: session.nodeId, endpointId: 0, label: 'Bench lamp' });
+    expect(deviceLabel(light)).toBe('Bench lamp');
+    expect((await nodeList(stack))[0].nodeLabel).toBe('Bench lamp');
+    // A part of this device has no name of its own to write.
+    const part = await putLabel(stack, session.nodeId, { endpointId: 1, label: 'Nope' }).expect(409);
+    expect(part.body.code).toBe('label_not_writable');
+    await putLabel(stack, '1', { label: 'Nobody' }).expect(404);
+
+    const entries = (await history(stack, session.nodeId)).items.filter(
+      (item: { action: string }) => item.action === 'matter.node_label_changed',
+    );
+    expect(entries[0].details).toMatchObject({ nodeLabel: 'Bench lamp', previousNodeLabel: 'Workshop light' });
+    expect(stack.host.auditLog.rejected).toEqual([]);
   }, 240_000);
 
   it('refuses a malformed code in the request body without echoing it, and starts nothing', async () => {
@@ -135,7 +149,7 @@ describe('commissioning through the plugin API', () => {
     expect(auditActions(stack)).toContain('matter.commissioning_failed');
   }, 120_000);
 
-  it('reports a wrong passcode and an absent device explicitly, audits them and registers nothing', async () => {
+  it('reports a wrong passcode and an absent device explicitly, audits them and adds nothing', async () => {
     const light = await cleanup.device();
     const stack = await cleanup.stack({
       tuning: { commissioning: { ...TEST_PAA.commissioning, discoveryTimeoutMs: 4_000 } },
@@ -155,9 +169,11 @@ describe('commissioning through the plugin API', () => {
 
     // The right code still works afterwards.
     expect((await commission(stack, light.codes.manual11)).state).toBe('succeeded');
+    expect(stack.host.auditLog.rejected).toEqual([]);
   }, 240_000);
 
   it('answers 409 busy to a second start, cancels the first one and frees the gate', async () => {
+    const light = await cleanup.device();
     const stack = await cleanup.stack({
       tuning: { commissioning: { ...TEST_PAA.commissioning, discoveryTimeoutMs: 60_000 } },
     });
@@ -169,69 +185,36 @@ describe('commissioning through the plugin API', () => {
     const second = await startSession(stack, absent.manual11);
     expect(second.status).toBe(409);
     expect(second.body.code).toBe('busy');
-    // The sidecar's own gate also refuses a snapshot while the session holds it.
-    const snapshot = await stack.rig.call('POST', '/v1/backup/snapshot', {});
-    expect(snapshot.body.error.code).toBe('busy');
+    // No other fabric operation meanwhile either.
+    const fabric = await stack.api().post('/api/matter/fabric/create').set(ADMIN_ONLY).send({});
+    expect(fabric.body.code).toBe('busy');
 
     await stack.api().delete(`/api/matter/commissioning/sessions/${first.body.id}`).set(COMMISSIONER).expect(200);
     const ended = await settle(stack, first.body.id);
     expect(ended).toMatchObject({ state: 'failed', failure: { code: 'cancelled' } });
     expect(auditActions(stack)).toContain('matter.commissioning_cancelled');
-    expect((await stack.rig.call('POST', '/v1/backup/snapshot', {})).status).toBe(200);
-  }, 120_000);
+    expect((await commission(stack, light.codes.qr)).state).toBe('succeeded');
+  }, 180_000);
 
-  it('answers already_commissioned with the existing node and creates no second record', async () => {
+  it('answers already_commissioned with the existing node and adds no second one', async () => {
     const light = await cleanup.device();
     const stack = await cleanup.stack({ tuning: TEST_PAA });
-    const first = await commission(stack, light.codes.qr);
-    expect(first.state).toBe('succeeded');
+    const first = await commissioned(stack, light.codes.qr);
+    await reachable(stack, first.nodeId);
 
     // Re-open the window on the sidecar's own controller, as the device would offer after a factory-reset-less re-pair.
     const controller = stack.rig.platform().fabric?.controller;
     if (!controller) throw new Error('no controller');
-    const nodeId = (await nodeDetail(stack, first.nodeRecordId)).nodeId;
-    const reopened = await openSharingWindow(controller, nodeId);
+    const reopened = await openSharingWindow(controller, first.nodeId);
 
     const again = await commission(stack, reopened.manual);
     expect(again).toMatchObject({
       state: 'failed',
-      failure: { code: 'already_commissioned', existing: { nodeRecordId: first.nodeRecordId, action: 'open' } },
+      failure: { code: 'already_commissioned', existingNodeId: first.nodeId },
     });
     expect(await nodeList(stack)).toHaveLength(1);
     expect(light.fabricIds()).toHaveLength(1);
+    expect(stack.host.auditLog.rejected).toEqual([]);
     expectNoSecrets(await everythingStored(stack), light, [reopened.manual, reopened.qr]);
   }, 240_000);
-
-  it('keeps the record-only force-remove working', async () => {
-    const light = await cleanup.device();
-    const stack = await cleanup.stack({ tuning: TEST_PAA });
-    const session = await commission(stack, light.codes.manual11);
-    await stack
-      .api()
-      .post(`/api/matter/nodes/${session.nodeRecordId}/force-remove`)
-      .set(OPERATOR)
-      .send({ confirm: true })
-      .expect(200);
-    expect(await nodeDetail(stack, session.nodeRecordId)).toMatchObject({
-      lifecycleState: 'removed',
-      removalReason: 'force_removed',
-    });
-  }, 180_000);
-
-  it('answers 409 recovery_required for every fabric mutation while the guard blocks them', async () => {
-    const stack = await cleanup.stack({ tuning: TEST_PAA });
-    const guard = stack.host.app.get(MatterFabricGuard);
-    guard.set('sidecar_recovery_required');
-    const started = await startSession(stack, '34970112332');
-    expect(started.status).toBe(409);
-    expect(started.body.code).toBe('recovery_required');
-    const id = '3b241101-e2bb-4255-8caf-4136c566a962';
-    const removed = await stack
-      .api()
-      .post(`/api/matter/nodes/${id}/remove`)
-      .set(COMMISSIONER)
-      .send({ mode: 'normal', confirm: true });
-    expect(removed.status).toBe(409);
-    expect((await stack.api().post(`/api/matter/nodes/${id}/share`).set(COMMISSIONER).send({})).status).toBe(409);
-  }, 120_000);
 });
