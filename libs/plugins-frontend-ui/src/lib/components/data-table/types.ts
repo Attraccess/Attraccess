@@ -44,7 +44,71 @@ export interface DataTableColumn<T> {
   isActions?: boolean;
 }
 
-/** Sort, search and page of one table, kept in the URL (`useTableUrlState`) or in local state. */
+/** One choice of a dropdown filter. */
+export interface DataTableFilterOption {
+  value: string;
+  label: string;
+}
+
+/** What the table state needs to know of a dropdown filter: where its value lives and which value filters nothing. */
+export interface DataTableFilterValueSpec {
+  /** Unique per table; the URL param is `<prefix>.<id>` (or `id` without a prefix) unless `urlKey` names another. */
+  id: string;
+  /**
+   * The value shown when the URL has none (or one outside `options`), never written to it. Usually the value that
+   * filters nothing (e.g. "All"); with `expandingValues`, the narrower view (e.g. "Hide archived").
+   */
+  defaultValue: string;
+  /** A fixed URL param instead of `<prefix>.<id>`, for a param other pages link to. */
+  urlKey?: string;
+}
+
+/**
+ * A dropdown filter in the table's toolbar, after the search field. Every filter of every table is a dropdown with a
+ * visible label, so a yes/no filter is a dropdown with two values, not a switch. Changing it goes back to page 1.
+ */
+export interface DataTableSelectFilter<T = unknown> extends DataTableFilterValueSpec {
+  kind?: 'select';
+  label: string;
+  options: readonly DataTableFilterOption[];
+  /**
+   * Values that show more rows than the default instead of fewer (e.g. "include archived"). They do not count as an
+   * active filter, so an empty result shows the empty message, not "no match".
+   */
+  expandingValues?: readonly string[];
+  /**
+   * Client mode: whether a row passes the filter's value. Not called for `defaultValue`, unless the filter has
+   * `expandingValues` (then the default is a narrower view that must filter too).
+   */
+  matches?: (row: T, value: string) => boolean;
+  'data-cy'?: string;
+}
+
+/**
+ * A filter editor too rich for a dropdown (several conditions, dates, an Apply button). It owns its state and renders
+ * on its own row below the search field and dropdowns; the table only asks whether it is active and how to clear it.
+ */
+export interface DataTableCustomFilter {
+  kind: 'custom';
+  id: string;
+  content: ReactNode;
+  /** It narrows the rows; an empty result then offers to clear the search and the filters. */
+  isActive: boolean;
+  /** Clears filter state kept outside the URL. */
+  onClear?: () => void;
+  /**
+   * Clears filter params the editor keeps in the URL. Runs inside the table's own URL change, because two separate
+   * changes in one event would overwrite each other.
+   */
+  clearUrlParams?: (params: URLSearchParams) => void;
+}
+
+export type DataTableFilter<T = unknown> = DataTableSelectFilter<T> | DataTableCustomFilter;
+
+/** The filters a table state reads: dropdown filters by their spec; custom filters are ignored. */
+export type DataTableFilterSpec = DataTableFilterValueSpec | Pick<DataTableCustomFilter, 'kind' | 'id'>;
+
+/** Sort, search, filters and page of one table, kept in the URL (`useTableUrlState`) or in local state. */
 export interface DataTableState {
   sort: DataTableSort | undefined;
   setSort: (sort: DataTableSort) => void;
@@ -57,6 +121,15 @@ export interface DataTableState {
   page: number;
   /** `replace` corrects the page without a history entry. */
   setPage: (page: number, options?: { replace?: boolean }) => void;
+  /** The value of each dropdown filter the state was given, by filter id; its `defaultValue` when none is set. */
+  filters: Readonly<Record<string, string>>;
+  /** Sets one dropdown filter and goes back to page 1. */
+  setFilter: (id: string, value: string) => void;
+  /**
+   * Clears the search and every dropdown filter that narrows the rows (expanding values stay) and goes back to page 1,
+   * in one change. `clearUrlParams` clears the URL params of custom filters in that same change.
+   */
+  clearSearchAndFilters: (clearUrlParams?: (params: URLSearchParams) => void) => void;
 }
 
 export interface DataTableStateOptions {
@@ -66,6 +139,8 @@ export interface DataTableStateOptions {
   defaultSort?: DataTableSort;
   /** Column ids a `sort` param may name; any other value falls back to `defaultSort`. */
   sortableColumns?: readonly string[];
+  /** The table's filters; the state holds the values of its dropdown filters. Pass the same list to `DataTable`. */
+  filters?: readonly DataTableFilterSpec[];
 }
 
 export interface DataTableErrorState {

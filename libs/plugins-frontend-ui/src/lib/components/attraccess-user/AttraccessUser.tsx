@@ -16,7 +16,8 @@ import de from './de.json';
 export type UserIdentity = Pick<User, 'id' | 'username'> & Partial<Pick<User, 'firstName' | 'lastName'>>;
 
 interface AttraccessUserProps {
-  user?: UserIdentity & Partial<Pick<User, 'deletedAt'>>;
+  /** `isDeleted` comes with user summaries; `deletedAt` with the full accounts of the user admin endpoints. */
+  user?: UserIdentity & Partial<Pick<User, 'deletedAt'>> & { isDeleted?: boolean };
   description?: ReactNode;
   className?: string;
   onStartDirectMessage?: (user: UserIdentity) => void;
@@ -36,7 +37,7 @@ export function AttraccessUser({
   const { t } = useTranslations({ en, de });
   const actions = useAttraccessUserActions();
 
-  const isDeleted = !user || !!user?.deletedAt;
+  const isDeleted = !user || (user.isDeleted ?? !!user.deletedAt);
 
   const avatarIcon = useMemo(() => {
     if (isDeleted) return undefined;
@@ -72,7 +73,9 @@ export function AttraccessUser({
       <div className="flex min-w-0 flex-col">
         <div className="flex flex-row items-center gap-1">
           {/* A long name wraps, also inside a word, instead of pushing its table or list wider than the screen. */}
-          <span className="text-sm font-medium [overflow-wrap:anywhere] group-hover:underline">{isDeleted ? <del>{name}</del> : name}</span>
+          <span className="text-sm font-medium [overflow-wrap:anywhere] group-hover:underline">
+            {isDeleted ? <del>{name}</del> : name}
+          </span>
           {isInteractive && (
             <ChevronDownIcon className="h-3 w-3 text-muted shrink-0" aria-hidden="true" focusable="false" />
           )}

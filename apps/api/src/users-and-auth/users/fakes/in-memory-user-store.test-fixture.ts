@@ -153,7 +153,12 @@ export class InMemoryUserStore implements UserStore {
   async listUsers(query: UserListQuery) {
     const matching = this.active()
       .filter((user) => !query.ids || query.ids.includes(user.id))
-      .filter((user) => !query.search || user.username.includes(query.search) || user.email.includes(query.search));
+      .filter(
+        (user) =>
+          !query.search ||
+          user.username.includes(query.search) ||
+          (query.searchEmail === true && user.email.includes(query.search)),
+      );
     const start = (query.page - 1) * query.limit;
     return { users: matching.slice(start, start + query.limit), total: matching.length };
   }

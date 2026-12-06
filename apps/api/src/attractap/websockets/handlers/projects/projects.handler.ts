@@ -24,7 +24,11 @@ export class AttractapProjectsHandler {
     const correlation = Number.isSafeInteger(requestId) && requestId > 0 ? { requestId } : {};
     const search = typeof request.search === 'string' ? request.search.trim().slice(0, MAX_PROJECT_SEARCH_LENGTH) : '';
 
-    const projects = await this.projectsService.findMany(userId, { page, limit, search });
+    // Readers only show a project's name: the owner (another user, with their account fields) never goes to a reader.
+    const projects = (await this.projectsService.findMany(userId, { page, limit, search })).map(({ id, name }) => ({
+      id,
+      name,
+    }));
     const total = await this.projectsService.getTotalCount(userId, { search });
     await socket.sendMessage(
       new AttractapEvent(AttractapEventType.PROJECTS_OF_USER, { projects, page, limit, total, search, ...correlation }),

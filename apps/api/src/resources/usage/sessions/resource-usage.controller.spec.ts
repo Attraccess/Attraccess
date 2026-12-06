@@ -53,7 +53,13 @@ it('passes the authenticated user and both IDs to the usage details lookup', asy
 describe('usage history visibility', () => {
   const sessions = [
     { id: 1, resourceId: 5, userId: 1, startNotes: 'mine' },
-    { id: 2, resourceId: 5, userId: 2, startNotes: 'theirs', user: { username: 'other' } },
+    {
+      id: 2,
+      resourceId: 5,
+      userId: 2,
+      startNotes: 'theirs',
+      user: { id: 2, username: 'other', firstName: null, lastName: null, isDeleted: false },
+    },
   ];
   const build = async (access: 'full' | 'anonymous' | 'none') => {
     const getResourceUsageHistory = jest.fn().mockResolvedValue({ data: sessions, total: 2 });

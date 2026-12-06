@@ -61,6 +61,8 @@ export interface UserListQuery extends ListSort<UserSortField> {
   page: number;
   limit: number;
   search?: string;
+  /** Whether `search` also matches e-mail addresses; only for callers who may read them (`users.read`). */
+  searchEmail?: boolean;
   ids?: number[];
   roleId?: number;
   roleIds?: number[];

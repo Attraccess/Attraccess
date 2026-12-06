@@ -3,15 +3,14 @@ import type {
   BillingTransactionDetail,
   BillingTransactionItemRecord,
   BillingTransactionRecord,
-  BillingUserSummary,
   ResourceBillingConfigurationRecord,
   UsageReceiptSource,
 } from '@attraccess/application-models';
+import { toUserSummary } from '@attraccess/application-models';
 import type {
   BillingTransaction,
   BillingTransactionItem,
   ResourceBillingConfiguration,
-  User,
 } from '@attraccess/database-entities';
 import { instanceToPlain } from 'class-transformer';
 
@@ -46,26 +45,6 @@ export function toTransactionRecord(row: BillingTransaction): BillingTransaction
     externalReference: row.externalReference,
     status: row.status,
     items: row.items?.map(toItemRecord),
-  };
-}
-
-/** The user fields a transaction view shows; excluded fields (mail, tokens, lock state) are never copied. */
-export function toUserSummary(user: User): BillingUserSummary {
-  return {
-    id: user.id,
-    username: user.username,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    locale: user.locale,
-    dateTimeLocale: user.dateTimeLocale,
-    isEmailVerified: user.isEmailVerified,
-    isDisabled: user.isDisabled,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    deletedAt: user.deletedAt,
-    externalIdentifier: user.externalIdentifier,
-    creditBalance: user.creditBalance,
-    billingFactor: user.billingFactor,
   };
 }
 

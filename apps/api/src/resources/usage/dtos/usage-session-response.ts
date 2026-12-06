@@ -1,24 +1,21 @@
-import type {
-  ProjectRecord,
-  ResourceRecord,
-  UsageSession,
-  UsageSessionFormSubmission,
-  UserProfile,
+import {
+  toUserSummary,
+  toUserSummaryRelation,
+  type ProjectRecord,
+  type ResourceRecord,
+  type UsageSession,
+  type UsageSessionFormSubmission,
+  type UserSummary,
 } from '@attraccess/application-models';
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { isResourceManager } from '../../visibility/is-resource-manager';
 
 /**
  * A user as usage-session responses carry them, for every caller (including the user themselves and managers): the
- * name to show, nothing else. Balance, billing factor, external ID and account state come from the endpoints made for
- * them (`GET /users/me`, `GET /users/{id}`, billing).
+ * shared user summary. Balance, billing factor, external ID and account state come from the endpoints made for them
+ * (`GET /users/me`, `GET /users/{id}`, billing).
  */
-export interface UsageSessionUserSummary {
-  id: number;
-  username: string;
-  firstName: string | null;
-  lastName: string | null;
-}
+export type UsageSessionUserSummary = UserSummary;
 
 /** The project of a session as responses carry it: its owner is a summary too. */
 export type UsageSessionProjectResponse = Omit<ProjectRecord, 'owner'> & { owner?: UsageSessionUserSummary };
@@ -72,17 +69,6 @@ export function canSeeSessionBilling(viewer: UsageSessionViewer, session: Pick<U
   );
 }
 
-/** The summary of a user, field by field: no other account field is ever copied. */
-export function toUsageSessionUserSummary(user: UserProfile): UsageSessionUserSummary {
-  return { id: user.id, username: user.username, firstName: user.firstName, lastName: user.lastName };
-}
-
-/** Keeps a relation's absence (not read) and null (no row) apart, so the JSON keeps its shape. */
-function summaryRelation(user: UserProfile | null | undefined): UsageSessionUserSummary | null | undefined {
-  if (user === undefined) return undefined;
-  return user && toUsageSessionUserSummary(user);
-}
-
 function toProjectResponse(project: ProjectRecord): UsageSessionProjectResponse {
   const response: UsageSessionProjectResponse = {
     id: project.id,
@@ -93,7 +79,7 @@ function toProjectResponse(project: ProjectRecord): UsageSessionProjectResponse 
     description: project.description,
     logo: project.logo,
   };
-  if (project.owner !== undefined) response.owner = toUsageSessionUserSummary(project.owner);
+  if (project.owner !== undefined) response.owner = toUserSummary(project.owner);
   return response;
 }
 
@@ -107,7 +93,7 @@ function toResourceResponse(resource: ResourceRecord): ResourceRecord {
 
 function toFormSubmissionResponse(submission: UsageSessionFormSubmission): UsageSessionFormSubmissionResponse {
   const { user, ...rest } = submission;
-  return user === undefined ? rest : { ...rest, user: summaryRelation(user) };
+  return user === undefined ? rest : { ...rest, user: toUserSummaryRelation(user) };
 }
 
 /**
@@ -174,8 +160,8 @@ export function toUsageSessionResponse(
     ...(copied as UsageSessionResponse),
     ...(resource === undefined ? {} : { resource: toResourceResponse(resource) }),
     ...(showBillingFactor && 'billingFactor' in session ? { billingFactor } : {}),
-    ...(user === undefined ? {} : { user: summaryRelation(user) }),
-    ...(supervisorUser === undefined ? {} : { supervisorUser: summaryRelation(supervisorUser) }),
+    ...(user === undefined ? {} : { user: toUserSummaryRelation(user) }),
+    ...(supervisorUser === undefined ? {} : { supervisorUser: toUserSummaryRelation(supervisorUser) }),
     ...(project === undefined ? {} : { project: project && toProjectResponse(project) }),
     ...(formSubmissions === undefined ? {} : { formSubmissions: formSubmissions.map(toFormSubmissionResponse) }),
   };

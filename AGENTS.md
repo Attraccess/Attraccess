@@ -108,6 +108,12 @@ params (`urlPrefix` when a page has several tables), and no sorting where row or
 edited. Server-paged lists sort through whitelisted `sortBy`/`sortDirection` params (`SortOptionsDto`,
 `applyListSort`).
 
+Filters belong to the `DataTable` too: declare them in its `filters` prop (and in `useTableUrlState({ filters })` for a
+server-paged table), never as controls of your own around the table or in its `toolbar`. A filter is a labelled
+dropdown whose value lives in the URL with sort, search and page; a yes/no filter is a two-value dropdown, not a
+switch. A filter editor too rich for a dropdown is a `kind: 'custom'` filter. The `toolbar` slot is only for other
+controls, such as a create button.
+
 Structure: a component reads its own data or takes a small explicit props interface; never type props or helpers
 with `ReturnType<typeof useX>` (lint rejects it). Keep a `use*State` hook only for state several components share, next
 to its owner with a one-line JSDoc naming them. One component or hook per file, named after its export.

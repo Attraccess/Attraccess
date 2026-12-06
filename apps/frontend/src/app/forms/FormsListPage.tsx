@@ -1,8 +1,14 @@
-import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { keepPreviousData } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
-import { DataTable, PageHeader, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  type DataTableFilter,
+  PageHeader,
+  toApiSort,
+  useTableUrlState,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import {
   FormListItemDto,
   FormScope,
@@ -12,24 +18,41 @@ import {
   useFormsList,
 } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
-import { Select } from '../../components/select';
 import { FORMS_TABLE_SORT_COLUMNS, useFormsListColumns } from './useFormsListColumns';
 import en from './en.json';
 import de from './de.json';
 
 const PAGE_SIZE = 25;
 const ALL = 'all';
+const SCOPES = [FormScope.RESOURCE, FormScope.GROUP, FormScope.GLOBAL];
 
 /** Every form, of any scope, with where it applies; sorted, searched and paged by the server. */
 export function FormsListPage() {
   const { hasPermission } = useAuth();
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
-  const [scope, setScope] = useState<FormScope | null>(null);
+  const filters: DataTableFilter<FormListItemDto>[] = [
+    {
+      id: 'scope',
+      label: t('globalList.scopeFilter'),
+      defaultValue: ALL,
+      options: [
+        { value: ALL, label: t('globalList.allScopes') },
+        ...SCOPES.map((value) => ({
+          value,
+          label: t(`scope.${value}`),
+        })),
+      ],
+      'data-cy': 'forms-scope-filter',
+    },
+  ];
   const table = useTableUrlState({
     defaultSort: { column: 'name', direction: 'ascending' },
     sortableColumns: FORMS_TABLE_SORT_COLUMNS,
+    filters,
   });
+  // Only a known scope reaches the API; anything else from a hand-edited address lists every form.
+  const scope = SCOPES.find((value) => value === table.filters.scope) ?? null;
   const columns = useFormsListColumns();
   const search = table.debouncedQuery.trim();
 
@@ -79,30 +102,11 @@ export function FormsListPage() {
         totalItems={data?.total ?? 0}
         pageSize={PAGE_SIZE}
         search={{ placeholder: t('globalList.searchPlaceholder') }}
-        toolbar={
-          <div className="w-full sm:max-w-xs">
-            <Select
-              label={t('globalList.scopeFilter')}
-              value={scope ?? ALL}
-              onChange={(key) => {
-                table.setPage(1);
-                setScope(key === ALL ? null : (key as FormScope));
-              }}
-              items={[
-                { key: ALL, label: t('globalList.allScopes') },
-                ...[FormScope.RESOURCE, FormScope.GROUP, FormScope.GLOBAL].map((value) => ({
-                  key: value,
-                  label: t(`scope.${value}`),
-                })),
-              ]}
-              data-cy="forms-scope-filter"
-            />
-          </div>
-        }
+        filters={filters}
         isLoading={isLoading}
         isPlaceholderData={isPlaceholderData}
         error={isError ? { title: t('globalList.loadError') } : null}
-        emptyMessage={scope ? t('globalList.emptyFiltered') : t('globalList.empty')}
+        emptyMessage={t('globalList.empty')}
       />
     </div>
   );

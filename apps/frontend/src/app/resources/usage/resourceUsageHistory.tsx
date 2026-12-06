@@ -5,7 +5,6 @@ import { History } from 'lucide-react';
 import { ResourceUsage } from '@attraccess/react-query-client';
 import { HistoryTable } from './components/HistoryTable';
 import { UsageNotesModal } from './components/UsageNotesModal';
-import { ShowAllUsersToggle } from './components/ShowAllUsersToggle';
 import en from './translations/resourceUsageHistory.en';
 import de from './translations/resourceUsageHistory.de';
 import historyTableEn from './components/HistoryTable/utils/translations/en.json';
@@ -27,7 +26,6 @@ export function ResourceUsageHistory({ resourceId, hideHeader, ...rest }: Resour
   const canViewOperatingDuration = useCanViewOperatingDuration(resourceId);
   const { resolveProjectId, updatingSessionIds, handleProjectChange } = useUsageSessionProject(resourceId);
 
-  const [showAllUsers, setShowAllUsers] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUsageId, setSelectedUsageId] = useState<number | null>(null);
   const handleSessionClick = (session: ResourceUsage) => {
@@ -39,14 +37,9 @@ export function ResourceUsageHistory({ resourceId, hideHeader, ...rest }: Resour
     setIsModalOpen(false);
   };
 
-  const showAllUsersToggle = canUpdateResources ? (
-    <ShowAllUsersToggle showAllUsers={showAllUsers} setShowAllUsers={setShowAllUsers} />
-  ) : undefined;
-
   const table = (
     <HistoryTable
       resourceId={resourceId}
-      showAllUsers={showAllUsers}
       canUpdateResources={canUpdateResources}
       onSessionClick={handleSessionClick}
       projectPlaceholder={tHistoryTable('rows.machine.project.unassigned')}
@@ -69,7 +62,6 @@ export function ResourceUsageHistory({ resourceId, hideHeader, ...rest }: Resour
   if (hideHeader) {
     return (
       <section {...rest}>
-        {showAllUsersToggle ? <div className="flex justify-end mb-4">{showAllUsersToggle}</div> : null}
         {table}
         {notesModal}
       </section>
@@ -77,12 +69,7 @@ export function ResourceUsageHistory({ resourceId, hideHeader, ...rest }: Resour
   }
 
   return (
-    <FlatSection
-      icon={<History className="w-4 h-4" />}
-      title={t('usageHistory')}
-      actions={showAllUsersToggle}
-      {...rest}
-    >
+    <FlatSection icon={<History className="w-4 h-4" />} title={t('usageHistory')} {...rest}>
       {table}
       {notesModal}
     </FlatSection>

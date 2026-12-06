@@ -8,10 +8,11 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { groupUsersByLetter } from './UserSearch.utils';
 
 // Mock the generated api client: its sources do not exist in hermetic test runs,
-// and the component under test only needs the infinite users hook.
-const mocks = vi.hoisted(() => ({ useFindManyInfinite: vi.fn() }));
+// and the component under test only needs the infinite users hook and the cached current user.
+const mocks = vi.hoisted(() => ({ useFindManyInfinite: vi.fn(), useGetCurrent: vi.fn() }));
 vi.mock('@attraccess/react-query-client', () => ({
   useFindManyInfinite: mocks.useFindManyInfinite,
+  useGetCurrent: mocks.useGetCurrent,
 }));
 
 const user = (id: number, username: string) => ({ id, username }) as User;
@@ -32,6 +33,7 @@ describe('UserSearch', () => {
   });
 
   beforeEach(() => {
+    mocks.useGetCurrent.mockReturnValue({ data: { id: 3, effectivePermissions: ['resources.read'] } });
     intersectionCallback = null;
     observerConstructions = 0;
     class IntersectionObserverStub {
@@ -216,13 +218,30 @@ describe('UserSearch', () => {
     expect(result.refetch).not.toHaveBeenCalled();
   });
 
+  it('offers e-mail search only to people who may read users, since only they find users by e-mail', async () => {
+    mocks.useFindManyInfinite.mockReturnValue(infiniteQueryResult([]));
+    const pointer = userEvent.setup();
+
+    const { unmount } = render(<UserSearch onSelectionChange={vi.fn()} />);
+    await pointer.click(screen.getByRole('button', { name: /choose user/i }));
+    expect(screen.getByPlaceholderText('Search by name or username')).toBeInTheDocument();
+    // The current user comes from the cache the app filled at sign-in; the picker never fetches it.
+    expect(mocks.useGetCurrent).toHaveBeenLastCalledWith({}, undefined, expect.objectContaining({ enabled: false }));
+    unmount();
+
+    mocks.useGetCurrent.mockReturnValue({ data: { id: 1, effectivePermissions: ['users.read'] } });
+    render(<UserSearch onSelectionChange={vi.fn()} />);
+    await pointer.click(screen.getByRole('button', { name: /choose user/i }));
+    expect(screen.getByPlaceholderText('Search by name, username or email')).toBeInTheDocument();
+  });
+
   it('sends the typed search to the query after the debounce, and never a stale one on quick reopen', async () => {
     mocks.useFindManyInfinite.mockReturnValue(infiniteQueryResult([user(1, 'alice')]));
     const pointer = userEvent.setup();
 
     render(<UserSearch />);
     await pointer.click(screen.getByRole('button', { name: /choose user/i }));
-    await pointer.type(screen.getByPlaceholderText(/search by name, username or email/i), 'ali');
+    await pointer.type(screen.getByPlaceholderText(/search by name or username/i), 'ali');
 
     // Debounce pending: still unfiltered right after typing
     expect(mocks.useFindManyInfinite).toHaveBeenLastCalledWith(

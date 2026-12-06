@@ -1,9 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsOptional, IsPositive, IsInt, IsNumber, IsString, Min, Max, MaxLength } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { PROJECT_SORT_FIELDS } from '@attraccess/application-models';
 import { ToBoolean } from '../../common/request-transformers';
+import { SortOptionsDto } from '../../types/request';
 
-export class FindManyProjectsQueryDto {
+export class FindManyProjectsQueryDto extends SortOptionsDto(PROJECT_SORT_FIELDS, 'ProjectSortField') {
   @ApiProperty({
     description: 'The page number to retrieve',
     example: 1,

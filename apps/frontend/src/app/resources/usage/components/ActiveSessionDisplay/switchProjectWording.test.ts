@@ -9,12 +9,16 @@ import continuationEn from '../ContinuationLabel/en.json';
 import continuationDe from '../ContinuationLabel/de.json';
 import liveEn from '../../../details/resourceBillingInfo/metering/en.json';
 import liveDe from '../../../details/resourceBillingInfo/metering/de.json';
+import drawerEn from '../UsageNotesModal/translations/en';
+import drawerDe from '../UsageNotesModal/translations/de';
+import projectsSelectEn from '../../../../../components/projectsSelect/translations/en.json';
+import projectsSelectDe from '../../../../../components/projectsSelect/translations/de.json';
 
 // One switch is one action and one result, wherever it shows; the reader says the same.
 describe.each([
-  ['en', en, summaryEn, historyEn, { move: /^Move\b/, split: /^Split\b/ }],
-  ['de', de, summaryDe, historyDe, { move: /\bumbuchen$/, split: /\baufteilen$/ }],
-])('the wording of a project change (%s)', (_language, texts, summary, history, verbs) => {
+  ['en', en, summaryEn, historyEn, drawerEn, projectsSelectEn, { move: /^Move\b/, split: /^Split\b/ }],
+  ['de', de, summaryDe, historyDe, drawerDe, projectsSelectDe, { move: /\bumbuchen$/, split: /\baufteilen$/ }],
+])('the wording of a project change (%s)', (_language, texts, summary, history, drawer, projectsSelect, verbs) => {
   it('names the action the same on the session and in the dialog title', () => {
     expect(texts.dialog.title).toBe(texts.change);
   });
@@ -36,6 +40,12 @@ describe.each([
 
   it('names a session without a project the same when switching and in the history', () => {
     expect(history.rows.machine.project.unassigned).toBe(texts.noProject);
+  });
+
+  // The usage drawer shows and picks the project with these labels; the reader says the same.
+  it('names a session without a project the same in the usage drawer and the project picker', () => {
+    expect(drawer.unassignedProject).toBe(texts.noProject);
+    expect(projectsSelect.unassigned).toBe(texts.noProject);
   });
 });
 

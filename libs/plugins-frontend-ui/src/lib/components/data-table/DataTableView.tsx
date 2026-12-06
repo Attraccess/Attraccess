@@ -18,7 +18,7 @@ import { DataTableEmptyContent } from './DataTableEmptyContent';
 import { DataTablePagination } from './DataTablePagination';
 import type { DataTableProps } from './DataTableProps';
 import { DataTableToolbar } from './DataTableToolbar';
-import type { DataTableColumn, DataTableState } from './types';
+import type { DataTableColumn, DataTableCustomFilter, DataTableSelectFilter, DataTableState } from './types';
 import { useDataTableRows } from './useDataTableRows';
 import { useServerPageClamp } from './useServerPageClamp';
 
@@ -55,7 +55,21 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
   const rows = useDataTableRows(props, state);
   useServerPageClamp(props, state);
   const search = typeof props.search === 'object' ? props.search : {};
-  const isFiltered = (!!props.search && state.query.trim() !== '') || !!props.isFiltered;
+  const filters = props.filters ?? [];
+  const selectFilters = filters.filter((filter): filter is DataTableSelectFilter<T> => filter.kind !== 'custom');
+  const customFilters = filters.filter((filter): filter is DataTableCustomFilter => filter.kind === 'custom');
+  const hasActiveFilter =
+    selectFilters.some((filter) => {
+      const value = state.filters[filter.id] ?? filter.defaultValue;
+      return value !== filter.defaultValue && !filter.expandingValues?.includes(value);
+    }) || customFilters.some((filter) => filter.isActive);
+  const isSearching = !!props.search && state.query.trim() !== '';
+  const isFiltered = isSearching || hasActiveFilter;
+  const clearSearchAndFilters = () => {
+    state.clearSearchAndFilters((params) => customFilters.forEach((filter) => filter.clearUrlParams?.(params)));
+    customFilters.forEach((filter) => filter.onClear?.());
+  };
+  const hasRows = rows.visible.length > 0;
 
   const renderDefaultRow = (row: T) => {
     const id = getRowId(row);
@@ -77,14 +91,16 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
     <div className={cn('flex flex-col gap-3 min-w-0', props.className)}>
       <DataTableToolbar
         hasSearch={!!props.search}
-        query={state.query}
-        onQueryChange={state.setQuery}
+        state={state}
         placeholder={search.placeholder}
+        selectFilters={selectFilters as DataTableSelectFilter<never>[]}
+        customFilters={customFilters}
         data-cy={props['data-cy']}
       >
         {props.toolbar}
       </DataTableToolbar>
-      <Table data-cy={props['data-cy']}>
+      {props.smallScreenContent && hasRows && <div className="md:hidden">{props.smallScreenContent}</div>}
+      <Table data-cy={props['data-cy']} className={cn(props.smallScreenContent && hasRows && 'hidden md:block')}>
         <TableScrollContainer>
           <TableContent
             {...props.contentProps}
@@ -104,10 +120,9 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
                   loadingLabel={props.loadingLabel}
                   error={props.error}
                   isFiltered={isFiltered}
-                  onClearFilter={() => {
-                    state.setQuery('');
-                    props.onClearFilters?.();
-                  }}
+                  hasSearch={isSearching}
+                  hasFilters={hasActiveFilter}
+                  onClearFilter={clearSearchAndFilters}
                   emptyContent={props.emptyContent}
                   emptyMessage={props.emptyMessage}
                   data-cy={props['data-cy']}

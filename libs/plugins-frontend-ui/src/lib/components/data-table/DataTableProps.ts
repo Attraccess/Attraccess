@@ -6,6 +6,7 @@ import type {
   DataTableColumn,
   DataTableDataAttributes,
   DataTableErrorState,
+  DataTableFilter,
   DataTableRowProps,
   DataTableSort,
   DataTableSortValue,
@@ -38,8 +39,19 @@ export interface DataTableProps<T extends object> {
   totalItems?: number;
   /** Shows a search field. */
   search?: boolean | DataTableSearchOptions<T>;
-  /** The table's own filters, shown in the bar next to the search field. */
+  /**
+   * The table's filters, shown after the search field: dropdowns first, then custom editors on their own row. A
+   * change goes back to page 1, and an empty result offers to clear the search and the filters. Dropdown values live
+   * in `state` (pass the same list to `useTableUrlState`), or in the table's own URL or local state without one.
+   */
+  filters?: readonly DataTableFilter<T>[];
+  /** Other controls of the bar after the filters, e.g. a create button. Not for filters: use `filters`. */
   toolbar?: ReactNode;
+  /**
+   * Shown instead of the table below `md` while there are rows, e.g. a card list; the toolbar, paging and the empty,
+   * loading and error states stay the table's own.
+   */
+  smallScreenContent?: ReactNode;
   /** Pages the table with this many rows per page. */
   pageSize?: number;
   /** The table's state from `useTableUrlState` or `useLocalTableState`. Required in server mode. */
@@ -60,10 +72,6 @@ export interface DataTableProps<T extends object> {
   error?: DataTableErrorState | null;
   emptyContent?: ReactNode;
   emptyMessage?: string;
-  /** Filters outside the search field are active; an empty result then offers to clear them. */
-  isFiltered?: boolean;
-  /** Clears those filters; the search is always cleared. */
-  onClearFilters?: () => void;
   /** Re-renders the rows when values they use outside the row data change. */
   dependencies?: readonly unknown[];
   contentProps?: Omit<TableContentProps, 'children' | 'aria-label' | 'sortDescriptor' | 'onSortChange'> &

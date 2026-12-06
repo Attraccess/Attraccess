@@ -5,6 +5,7 @@ import { ResourceType, ResourceUsageAction, UsageSession } from '@attraccess/app
 import { FlowExecutionError } from '../errors/flow-execution.error';
 import { ExternalEffectFailureError } from '../errors/external-effect-failure.error';
 import { Test } from '@nestjs/testing';
+import { privateUserRecord } from '../../../users-and-auth/users/user-summary.test-fixture';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 
 describe('ResourceFlowsExecutorService – handleResourceSessionStartedEvent', () => {
@@ -128,7 +129,10 @@ describe('ResourceFlowsExecutorService – handleResourceSessionStartedEvent', (
     triggerResourceUsageNodeSpy.mockRejectedValueOnce(new Error('Database unavailable'));
     const event = new ResourceSessionStartedEvent(makeUsage(ResourceUsageAction.DoorLock));
     await expect(service.handleResourceSessionStartedEvent(event)).resolves.toBeUndefined();
-    expect((service as any).logger.error).toHaveBeenCalledWith('Failed to handle resource usage event', expect.any(String));
+    expect((service as any).logger.error).toHaveBeenCalledWith(
+      'Failed to handle resource usage event',
+      expect.any(String),
+    );
   });
 
   it('hands a failed external effect back to the door action that emitted the event', async () => {
@@ -188,6 +192,19 @@ describe('ResourceFlowsExecutorService – handleResourceSessionStartedEvent', (
       user: { id: 1, username: 'testuser', externalIdentifier: 'ext-1' },
       resource: { id: 1, name: 'Test Door', metadata: null },
     });
+  });
+
+  it('keeps the external identifier for door systems and no other account field (ATT-1449)', async () => {
+    const usage = { ...makeUsage(ResourceUsageAction.DoorUnlatch), user: privateUserRecord(1) } as UsageSession;
+    await service.handleResourceSessionStartedEvent(new ResourceSessionStartedEvent(usage));
+
+    const payload = triggerResourceUsageNodeSpy.mock.calls[0][2];
+    expect(Object.keys(payload.user).sort()).toEqual(
+      ['displayName', 'externalIdentifier', 'firstName', 'id', 'lastName', 'username'].sort(),
+    );
+    expect(payload.user.externalIdentifier).toBe('ext-1');
+    expect(payload).not.toHaveProperty('billingTransaction');
+    expect(JSON.stringify(payload)).not.toContain('@example.test');
   });
 
   it('should use endTime as event timestamp when available', async () => {

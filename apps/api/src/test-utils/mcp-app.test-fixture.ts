@@ -13,6 +13,8 @@ import { RbacService } from '../users-and-auth/rbac/rbac.service';
 import { createTestDatabaseEnv } from '../test/test-database-env';
 
 export const MCP_ACCEPT = 'application/json, text/event-stream';
+/** The public URL of the usual test deployment: loopback, so OAuth is available. */
+export const LOCAL_PUBLIC_URL = 'http://localhost:3000';
 
 /** The API-token rate limiter needs Valkey, which is not part of this test. Its own spec covers the limit. */
 const unlimitedApiTokenRequests = { assertWithinLimit: async () => undefined };

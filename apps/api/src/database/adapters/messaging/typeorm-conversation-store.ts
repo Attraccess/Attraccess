@@ -8,25 +8,12 @@ import {
   MessageRecord,
   MessagingUser,
   NewMessage,
+  toUserSummary,
 } from '@attraccess/application-models';
 import { ConversationStore } from '../../../messaging/conversation-store.port';
 
-export const toMessagingUser = (user: User): MessagingUser => ({
-  id: user.id,
-  username: user.username,
-  firstName: user.firstName,
-  lastName: user.lastName,
-  locale: user.locale,
-  dateTimeLocale: user.dateTimeLocale,
-  isEmailVerified: user.isEmailVerified,
-  isDisabled: user.isDisabled,
-  createdAt: user.createdAt,
-  updatedAt: user.updatedAt,
-  deletedAt: user.deletedAt,
-  externalIdentifier: user.externalIdentifier,
-  creditBalance: user.creditBalance,
-  billingFactor: user.billingFactor,
-});
+/** A participant or sender as conversations show them: the user summary (ATT-1449). */
+export const toMessagingUser = (user: User): MessagingUser => toUserSummary(user);
 
 const toConversation = (row: Conversation): ConversationRecord => ({
   id: row.id,

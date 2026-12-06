@@ -165,8 +165,9 @@ Gegenüber dem Vertrag vor dieser Änderung ist AsyncAPI identisch, und der HTTP
   den Token-Hash; das entfällt. `CompanionDevice.resources` listet nur die sinnvollen Felder.
 - `Form` dokumentiert `submissions` und `resource` nicht mehr, `ResourceFlowNode` nicht mehr `resource`; die API hat sie nie
   befüllt. Formularfelder nutzen `FormFieldResponseDto`.
-- Als Akteure eingebettete Benutzer (Einweiser, Einweisungen, Wartung) nutzen `ResourceActorUserDto` statt des vollen
-  `User`-Schemas.
+- In Antworten für andere Benutzer eingebettete Benutzer (Einweiser, Einweisungen, Wartung, Projekte, Nachrichten,
+  Auslöser von Buchungen, Nutzungssitzungen) nutzen `UserSummaryDto` (`id`, `username`, `firstName`, `lastName`,
+  `isDeleted`) statt des vollen `User`-Schemas.
 - Einige Eigenschaften wechseln zwischen `type: object` und `allOf`/`$ref` mit demselben referenzierten Schema.
 - `LoadedPluginManifest.permissions` nennt `PLUGIN_STORAGE` statt `DATABASE_ACCESS` (SDK 2.0).
 - `LoadedPluginManifest` hat das neue boolesche Feld `refused` (additiv): Der Host hat das Plugin bei der Erkennung

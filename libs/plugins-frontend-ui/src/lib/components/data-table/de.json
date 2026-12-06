@@ -4,8 +4,18 @@
     "placeholder": "Suchen …"
   },
   "noMatch": {
-    "message": "Keine Einträge entsprechen der Suche",
-    "clear": "Suche zurücksetzen"
+    "search": {
+      "message": "Keine Einträge entsprechen der Suche",
+      "clear": "Suche zurücksetzen"
+    },
+    "filters": {
+      "message": "Keine Einträge entsprechen den Filtern",
+      "clear": "Filter zurücksetzen"
+    },
+    "searchAndFilters": {
+      "message": "Keine Einträge entsprechen der Suche und den Filtern",
+      "clear": "Suche und Filter zurücksetzen"
+    }
   },
   "loadError": {
     "title": "Die Einträge konnten nicht geladen werden",

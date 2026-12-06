@@ -106,6 +106,7 @@ describe('ResourceUsage API description', () => {
       'username',
       'firstName',
       'lastName',
+      'isDeleted',
     ]);
     expect(properties.billingFactor.description).toContain("Only present for the session's user");
   });

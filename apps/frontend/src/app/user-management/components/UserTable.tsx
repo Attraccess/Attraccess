@@ -1,7 +1,8 @@
 import { DataTable, type DataTableState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { clearUserFilterParams } from '../filters/filterParams';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PaginatedUsersResponseDto, useListRoles, User } from '@attraccess/react-query-client';
+import { PaginatedUsersResponseDto, User } from '@attraccess/react-query-client';
 import { useUserTableColumns } from './useUserTableColumns';
 import en from '../en.json';
 import de from '../de.json';
@@ -11,7 +12,6 @@ interface UserTableProps {
   /** Sort, search and page, from the URL; the page sends them to the users API. */
   state: DataTableState;
   pageSize: number;
-  roleIds: number[];
   assignRoleId: number | undefined;
   /** No response for the current page, search and filters has arrived yet. */
   isLoading: boolean;
@@ -19,16 +19,17 @@ interface UserTableProps {
   hasLoadError: boolean;
   isRetrying: boolean;
   onRetry: () => void;
-  /** The role, email and SSO filters, next to the search field. */
-  toolbar?: ReactNode;
+  /** The role, email and SSO filter builder, on its own row below the search field. */
+  filterBar: ReactNode;
+  /** A filter of the builder is added; an empty result then offers to clear them with the search. */
+  hasActiveFilters: boolean;
 }
 
 /** The users, sorted, searched and paged by the server. */
 export function UserTable(props: Readonly<UserTableProps>) {
-  const { searchResult, roleIds, assignRoleId } = props;
+  const { searchResult, assignRoleId } = props;
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
-  const { data: roles } = useListRoles();
   const columns = useUserTableColumns();
 
   return (
@@ -43,7 +44,15 @@ export function UserTable(props: Readonly<UserTableProps>) {
       totalItems={searchResult?.total ?? 0}
       pageSize={props.pageSize}
       search={{ placeholder: t('table.inputs.search') }}
-      toolbar={props.toolbar}
+      filters={[
+        {
+          kind: 'custom',
+          id: 'users',
+          content: props.filterBar,
+          isActive: props.hasActiveFilters,
+          clearUrlParams: (params) => clearUserFilterParams(params),
+        },
+      ]}
       isLoading={props.isLoading}
       loadingLabel={t('table.loading')}
       error={
@@ -55,11 +64,6 @@ export function UserTable(props: Readonly<UserTableProps>) {
               isRetrying: props.isRetrying,
             }
           : null
-      }
-      emptyMessage={
-        roleIds.length
-          ? t('empty.role', { role: roles?.find((role) => role.id === roleIds[0])?.name ?? roleIds[0] })
-          : undefined
       }
       rowProps={(user) => ({
         className: 'cursor-pointer',

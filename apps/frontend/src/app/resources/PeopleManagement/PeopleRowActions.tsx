@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { HistoryIcon, ShieldCheckIcon, ShieldOffIcon, UserMinusIcon } from 'lucide-react';
-import { ResourceIntroducerType, User } from '@attraccess/react-query-client';
-import { TableRowAction, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ResourceIntroducerType } from '@attraccess/react-query-client';
+import { TableRowAction, TableRowActions, useTranslations, type UserIdentity } from '@attraccess/plugins-frontend-ui';
 import { IntroductionCommentField } from './IntroductionCommentField';
 import { PeopleTarget, PersonRow } from './types';
 import en from './en.json';
@@ -19,7 +19,7 @@ export interface PeopleRowActionsProps {
   isGrantingIntroduction: boolean;
   isRevokingIntroduction: boolean;
   onOpenHistory: (userId: number) => void;
-  onChangeIntroduction: (user: User, action: 'grant' | 'revoke', comment: string) => Promise<void>;
+  onChangeIntroduction: (user: UserIdentity, action: 'grant' | 'revoke', comment: string) => Promise<void>;
   onRevokeIntroducer: (userId: number, type: ResourceIntroducerType) => Promise<void>;
 }
 

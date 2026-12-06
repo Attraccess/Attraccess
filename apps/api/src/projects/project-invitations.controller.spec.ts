@@ -3,6 +3,7 @@ import { ProjectInvitationsController } from './project-invitations.controller';
 import { ProjectsService } from './projects.service';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import type { ProjectInvitationRecord, UserContact } from '@attraccess/application-models';
+import { expectOnlyUserSummaries, privateUserRecord } from '../users-and-auth/users/user-summary.test-fixture';
 
 const contact = (id: number): UserContact => ({
   id,
@@ -63,18 +64,16 @@ describe('ProjectInvitationsController', () => {
     expect(result.map(({ id }) => id)).toEqual([1]);
   });
 
-  it('never returns the email address or private user fields of the people involved', async () => {
+  it('names the people involved by their user summary only (ATT-1449)', async () => {
     const req = { user: { id: 1 } } as AuthenticatedRequest;
-    projectsService.listPendingInvitationsForUser.mockResolvedValueOnce([record(1)]);
+    projectsService.listPendingInvitationsForUser.mockResolvedValueOnce([
+      { ...record(1), inviter: privateUserRecord(1), invitedUser: privateUserRecord(2) },
+    ]);
 
-    const body = JSON.stringify(await controller.listMyInvitations(req));
+    const result = await controller.listMyInvitations(req);
 
-    expect(body).not.toContain('@example.test');
-    expect(body).not.toContain('email');
-    expect(body).not.toContain('Token');
-    expect(JSON.parse(body)[0].inviter).toEqual(
-      expect.objectContaining({ id: 1, username: 'user1', isDisabled: false, creditBalance: 0 }),
-    );
+    expect(expectOnlyUserSummaries(result)).toEqual(['$[0].inviter', '$[0].invitedUser']);
+    expect(JSON.stringify(result)).not.toMatch(/Token|creditBalance|billingFactor|externalIdentifier|locale/);
   });
 
   it('accepts an invitation', async () => {

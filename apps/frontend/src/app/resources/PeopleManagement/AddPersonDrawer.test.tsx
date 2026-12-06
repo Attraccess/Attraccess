@@ -13,9 +13,11 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 
 // The embedded UserSearch picker fetches users through the generated client;
 // mock the hook so the test drives the real picker UI without a network layer.
+// The picker also reads the cached current user to word its placeholder.
 const mocks = vi.hoisted(() => ({ useFindManyInfinite: vi.fn() }));
 vi.mock('@attraccess/react-query-client', () => ({
   useFindManyInfinite: mocks.useFindManyInfinite,
+  useGetCurrent: () => ({ data: undefined }),
 }));
 
 // The tabs and the mass introduction are covered by IntroductionTabs.test.tsx; render the individual tab only.

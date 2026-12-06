@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useGetUsageBillingTransaction, useResourceUsageGetSession } from '@attraccess/react-query-client';
+import {
+  useGetLicenseInformation,
+  useGetUsageBillingTransaction,
+  useResourceUsageGetSession,
+} from '@attraccess/react-query-client';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { TransactionDetailsModalView } from '../../../../billing/dashboard/summary/transactionDetailsModal/TransactionDetailsModalView';
 import { UsageNotesDrawer } from './drawer';
@@ -37,13 +41,18 @@ function OpenUsageNotesModal({
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
   const { data: session, error, refetch } = useResourceUsageGetSession({ path: { resourceId, usageId } });
+  const { data: license } = useGetLicenseInformation();
+  // Without the billing module the lookup can only fail with 403, so it is not sent and nothing about billing shows.
+  const isBillingLicensed = license?.modules.includes('billing') === true;
+  const isOwnSession = !!user && session?.userId === user.id;
+  const showsBilling = isBillingLicensed && isOwnSession;
   const {
     data: billing,
     error: billingError,
     refetch: refetchBilling,
     isFetching: isFetchingBilling,
   } = useGetUsageBillingTransaction({ path: { usageId } }, undefined, {
-    enabled: !!user && session?.userId === user.id,
+    enabled: showsBilling,
   });
   const { resolveProjectId, updatingSessionIds, handleProjectChange } = useUsageSessionProject(resourceId);
   const canViewOperatingDuration = useCanViewOperatingDuration(resourceId);
@@ -59,7 +68,7 @@ function OpenUsageNotesModal({
     refetch: refetchOperatingDuration,
     isFetching: isFetchingOperatingDuration,
   } = useOperatingDuration(resourceId, canViewOperatingDuration && !!session && !isZeroDuration, range);
-  const relatedTransactionId = session?.userId === user?.id ? billing?.transactionId : null;
+  const relatedTransactionId = showsBilling ? billing?.transactionId : null;
 
   return (
     <>
@@ -69,7 +78,7 @@ function OpenUsageNotesModal({
         session={session ?? null}
         error={!!error}
         onRetry={() => refetch()}
-        billingError={session?.userId === user?.id && !!billingError}
+        billingError={showsBilling && !!billingError}
         onRetryBilling={() => refetchBilling()}
         isRetryingBilling={isFetchingBilling}
         operatingDurationError={canViewOperatingDuration && !isZeroDuration && !!operatingDurationError}
