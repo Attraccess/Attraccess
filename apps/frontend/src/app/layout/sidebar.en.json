@@ -12,7 +12,8 @@
   "designVariants": {
     "light": "Light",
     "dark": "Dark",
-    "system": "System"
+    "system": "System",
+    "win98": "Windows 98"
   },
   "installApp": "Install app",
   "userMenu": "User menu",

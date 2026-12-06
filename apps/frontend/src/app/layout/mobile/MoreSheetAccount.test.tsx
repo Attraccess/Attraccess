@@ -92,6 +92,23 @@ describe('"More" sheet account row', () => {
     expect(toggle).toHaveAccessibleName('Design (Dark)');
     await user.click(toggle);
     expect(toggle).toHaveAccessibleName('Design (System)');
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName('Design (Light)');
+  });
+
+  it('offers the Windows 98 design after system once the Konami code has unlocked it', async () => {
+    localStorage.setItem('heroui-theme', 'system');
+    const user = renderAccountRow();
+    const toggle = byCy('mobile-theme-toggle');
+
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowDown}{ArrowDown}{ArrowLeft}{ArrowRight}{ArrowLeft}{ArrowRight}ba');
+    expect(toggle).toHaveAccessibleName('Design (System)');
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName('Design (Windows 98)');
+    expect(document.documentElement.dataset.skin).toBe('win98');
+    await user.click(toggle);
+    expect(toggle).toHaveAccessibleName('Design (Light)');
+    expect(document.documentElement.dataset.skin).toBeUndefined();
   });
 
   it('switches between English and German', async () => {

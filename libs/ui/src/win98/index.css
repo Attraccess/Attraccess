@@ -1,0 +1,12 @@
+/* The Windows 98 design, a hidden easter egg: the Konami code (see useKonamiCode) adds it to the design picker as
+   the theme `win98`, and Providers sets data-skin='win98' on the root while it is chosen. It restyles HeroUI's own
+   component classes after the 1998 desktop: grey window faces, 3D bevels, square corners, navy title bars and
+   navy selections. Everything is scoped to :root[data-skin='win98'], so without that attribute these files do
+   nothing. The design is always light; Providers resolves the theme to light while it is chosen.
+
+   Component rules live in the components layer, so Tailwind utilities on an element still win, as they do over
+   HeroUI's own styles. */
+
+@import './tokens.css';
+@import './controls.css';
+@import './surfaces.css';

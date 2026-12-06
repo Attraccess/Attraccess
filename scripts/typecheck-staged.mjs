@@ -54,7 +54,10 @@ export const checks = {
   'libs/plugins-frontend-ui': [['-p', 'libs/plugins-frontend-ui/tsconfig.spec.json']],
   'libs/react-query-client': [['-p', 'libs/react-query-client/tsconfig.lib.json']],
   'libs/shared': [['-p', 'libs/shared/tsconfig.lib.json']],
-  'libs/ui': [['-p', 'libs/ui/tsconfig.lib.json']],
+  'libs/ui': [
+    ['-p', 'libs/ui/tsconfig.lib.json'],
+    ['-p', 'libs/ui/tsconfig.spec.json'],
+  ],
   'tools/generators': [['-p', 'tools/generators/tsconfig.lib.json']],
 };
 

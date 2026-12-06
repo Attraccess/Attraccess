@@ -12,7 +12,11 @@ export default defineConfig({
   cacheDir: '../../node_modules/.vite/libs/ui',
   plugins: [
     react(),
-    copyAssets(['*.md', { input: 'src', glob: 'tokens.css', output: '.' }]),
+    copyAssets([
+      '*.md',
+      { input: 'src', glob: 'tokens.css', output: '.' },
+      { input: 'src/win98', glob: '*.css', output: './win98' },
+    ]),
     dts({ entryRoot: 'src', tsconfigPath: path.join(__dirname, 'tsconfig.lib.json') }),
   ],
   build: {
