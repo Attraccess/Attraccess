@@ -14,9 +14,11 @@ import de from '../de.json';
 interface AuditLogFiltersProps {
   filterState: AuditLogFilterState;
   isRefreshing: boolean;
+  /** Shows the form on small screens too, e.g. while an applied filter is invalid and only its Clear button helps. */
+  forceOpen?: boolean;
 }
 
-export function AuditLogFilters({ filterState, isRefreshing }: AuditLogFiltersProps) {
+export function AuditLogFilters({ filterState, isRefreshing, forceOpen }: AuditLogFiltersProps) {
   const { t } = useTranslations({ en, de });
   const client = useQueryClient();
   const domainLabel = useAuditDomainLabel();
@@ -62,7 +64,7 @@ export function AuditLogFilters({ filterState, isRefreshing }: AuditLogFiltersPr
         {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
       </Button>
       <form
-        className={`space-y-4 ${filtersOpen ? '' : 'hidden md:block'}`}
+        className={`space-y-4 ${filtersOpen || forceOpen ? '' : 'hidden md:block'}`}
         onSubmit={(event) => {
           event.preventDefault();
           applyFilters();

@@ -13,6 +13,10 @@ interface DataTableEmptyContentProps {
   error?: DataTableErrorState | null;
   /** A search or filter is active, so "no rows" means nothing matched. */
   isFiltered: boolean;
+  /** A search is active, so "no match" names it. */
+  hasSearch?: boolean;
+  /** A filter narrows the rows, so "no match" names the filters. */
+  hasFilters?: boolean;
   onClearFilter: () => void;
   emptyContent?: ReactNode;
   emptyMessage?: string;
@@ -24,6 +28,14 @@ export function DataTableEmptyContent(props: Readonly<DataTableEmptyContentProps
   const { isLoading, loadingLabel, error, isFiltered, onClearFilter, emptyContent, emptyMessage } = props;
   if (isLoading) return <TableDataLoadingIndicator label={loadingLabel} />;
   if (error) return <DataTableLoadError error={error} dataCy={props['data-cy']} />;
-  if (isFiltered) return <DataTableNoMatch onClear={onClearFilter} dataCy={props['data-cy']} />;
+  if (isFiltered)
+    return (
+      <DataTableNoMatch
+        onClear={onClearFilter}
+        hasSearch={props.hasSearch}
+        hasFilters={props.hasFilters}
+        dataCy={props['data-cy']}
+      />
+    );
   return emptyContent ?? <EmptyState message={emptyMessage} />;
 }

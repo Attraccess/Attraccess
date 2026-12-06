@@ -62,7 +62,6 @@
     "all": "Alle"
   },
   "empty": {
-    "role": "{{role}} ist keinem Benutzer zugewiesen.",
     "assignRole": "Benutzer auswählen, um diese Rolle zuzuweisen"
   }
 }

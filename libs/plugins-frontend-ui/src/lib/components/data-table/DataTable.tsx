@@ -7,15 +7,20 @@ import { sortableColumnIds } from './sortableColumnIds';
 import { UrlStateDataTable } from './UrlStateDataTable';
 
 /**
- * A HeroUI table with sortable column headers (one column at a time), an optional search field and filters, optional
- * paging, and loading, error, empty and "no match" states. See `DataTableProps` and `DataTableColumn`.
+ * A HeroUI table with sortable column headers (one column at a time), an optional search field and filters
+ * (`filters`: dropdowns, or a custom editor), optional paging, and loading, error, empty and "no match" states. See `DataTableProps` and `DataTableColumn`.
  *
- * Without `state`, sort, search and page live in the URL (`sort`, `q`, `page`, prefixed by `urlPrefix`) when the table
- * sorts, searches or pages, else in local state. Server mode needs a `state` from `useTableUrlState`.
+ * Without `state`, sort, search, filters and page live in the URL (`sort`, `q`, `page` and one param per dropdown
+ * filter, prefixed by `urlPrefix`) when the table sorts, searches, filters or pages, else in local state. Server mode
+ * needs a `state` from `useTableUrlState`, given the same `filters`.
  */
 export function DataTable<T extends object>(props: Readonly<DataTableProps<T>>) {
   if (props.state) return <DataTableView {...props} state={props.state} />;
-  const isInteractive = sortableColumnIds(props.columns).length > 0 || !!props.search || props.pageSize !== undefined;
+  const isInteractive =
+    sortableColumnIds(props.columns).length > 0 ||
+    !!props.search ||
+    props.pageSize !== undefined ||
+    !!props.filters?.length;
   if (props.persistInUrl === false || !isInteractive) return <LocalStateDataTable {...props} />;
   return <UrlStateDataTable {...props} />;
 }

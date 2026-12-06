@@ -91,8 +91,8 @@ export function UserManagementPage() {
           searchResult={searchResult}
           state={table}
           pageSize={PAGE_SIZE}
-          toolbar={<UserManagementPageFiltersLabel filters={filters} />}
-          roleIds={roleIds}
+          filterBar={<UserManagementPageFiltersLabel filters={filters} />}
+          hasActiveFilters={filters.activeFilters.length > 0}
           assignRoleId={assignRoleId}
           isLoading={isPending && !loadError}
           // A loaded page whose background refetch failed keeps its rows or its empty message.

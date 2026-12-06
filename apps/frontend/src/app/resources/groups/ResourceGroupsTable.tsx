@@ -1,9 +1,17 @@
 import type { ReactNode } from 'react';
 import { FolderOpenIcon, MinusIcon, PlusIcon } from 'lucide-react';
-import { Button, DataTable, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  DataTable,
+  DataTableColumn,
+  type DataTableFilter,
+  TableRowActions,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import type { ResourceGroup } from '@attraccess/react-query-client';
 import en from './en.json';
 import de from './de.json';
+import { GROUP_FILTERS, matchesGroupFilter } from './groupsFilter';
 
 interface ResourceGroupsTableProps {
   groups: ResourceGroup[];
@@ -12,17 +20,32 @@ interface ResourceGroupsTableProps {
   resourceName: string;
   emptyMessage: string;
   onToggle: (group: ResourceGroup) => void;
-  /** The filter chips and the New-group button, next to the search field. */
+  /** The New-group button, after the search field and the filter. */
   toolbar: ReactNode;
-  /** A filter chip other than "All" is active. */
-  isFiltered: boolean;
-  onClearFilters: () => void;
 }
 
 /** Lists resource groups with a button each to add or remove the resource; assigned groups first by default. */
 export function ResourceGroupsTable(props: Readonly<ResourceGroupsTableProps>) {
   const { groups, assignedIds, pendingGroupIds, resourceName, emptyMessage, onToggle } = props;
   const { t } = useTranslations({ de, en });
+  const assignedCount = groups.filter((group) => assignedIds.has(group.id)).length;
+  const counts: Record<string, number | undefined> = {
+    assigned: assignedCount,
+    available: groups.length - assignedCount,
+  };
+  const filters: DataTableFilter<ResourceGroup>[] = [
+    {
+      id: 'assignment',
+      label: t('filter.label'),
+      defaultValue: 'all',
+      options: GROUP_FILTERS.map((value) => ({
+        value,
+        label: counts[value] === undefined ? t(`filter.${value}`) : `${t(`filter.${value}`)} · ${counts[value]}`,
+      })),
+      matches: (group, value) => matchesGroupFilter(assignedIds.has(group.id), value),
+      'data-cy': 'resource-groups-filter',
+    },
+  ];
 
   const columns: DataTableColumn<ResourceGroup>[] = [
     {
@@ -108,9 +131,8 @@ export function ResourceGroupsTable(props: Readonly<ResourceGroupsTableProps>) {
       columns={columns}
       rows={groups}
       search={{ placeholder: t('search.placeholder') }}
+      filters={filters}
       toolbar={props.toolbar}
-      isFiltered={props.isFiltered}
-      onClearFilters={props.onClearFilters}
       urlPrefix="groups"
       defaultSort={{ column: 'assigned', direction: 'descending' }}
       dependencies={[assignedIds, pendingGroupIds]}

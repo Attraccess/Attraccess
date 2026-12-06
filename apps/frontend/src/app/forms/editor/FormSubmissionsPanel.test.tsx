@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFieldType } from '@attraccess/react-query-client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { FormSubmissionsPanel } from './FormSubmissionsPanel';
 
 const submissions = vi.hoisted(() => vi.fn());
@@ -46,7 +47,7 @@ it('shows an image answer as thumbnails next to the other answers, never as the 
   });
   const { container } = render(
     <MemoryRouter>
-      <FormSubmissionsPanel formId={1} resources={[]} resourceId={null} onResourceIdChange={vi.fn()} />
+      <FormSubmissionsPanel formId={1} resources={[]} />
     </MemoryRouter>,
   );
 
@@ -56,4 +57,32 @@ it('shows an image answer as thumbnails next to the other answers, never as the 
   expect(screen.getAllByRole('img')).toHaveLength(2);
   expect(container.textContent).not.toContain(A);
   expect(container.textContent).not.toContain('["');
+});
+
+function Location() {
+  const location = useLocation();
+  return <output data-testid="location">{decodeURIComponent(location.search)}</output>;
+}
+
+it('filters by the resource in the linked resourceId param and drops it with the page when cleared', async () => {
+  submissions.mockReturnValue({ isLoading: false, isError: false, data: { total: 0, data: [] } });
+  render(
+    <MemoryRouter initialEntries={['/forms/1?tab=submissions&resourceId=7&submissions.page=2']}>
+      <FormSubmissionsPanel formId={1} resources={[{ id: 3, name: 'Laser' }]} />
+      <Location />
+    </MemoryRouter>,
+  );
+  expect(submissions).toHaveBeenCalledWith(
+    expect.objectContaining({ query: expect.objectContaining({ page: 2, resourceId: 7 }) }),
+    undefined,
+    expect.anything(),
+  );
+  // A resource the form no longer reaches stays selectable by its id.
+  const filter = screen.getByRole('button', { name: /Resource$/ });
+  expect(filter).toHaveTextContent('#7');
+
+  await userEvent.click(filter);
+  await userEvent.click(await screen.findByRole('option', { name: 'All resources' }));
+  expect(screen.getByTestId('location')).toHaveTextContent(/^\?tab=submissions$/);
+  expect(submissions.mock.lastCall?.[0].query).not.toHaveProperty('resourceId');
 });
