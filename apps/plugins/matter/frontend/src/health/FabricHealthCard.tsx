@@ -1,22 +1,21 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
+import type { FabricStatus } from '../fabric/api';
 import { useMatterTranslations } from '../i18n';
-import type { FabricBackupStatus } from '../fabric-backup/api';
 import { HealthCard, type HealthLevel } from './HealthCard';
 
-/** The fabric: whether the sidecar has one, and whether the plugin and the sidecar agree on it (recovery). */
+/** The fabric: whether the sidecar has one. */
 export function FabricHealthCard({
   status,
   error,
   loading = false,
-}: Readonly<{ status: FabricBackupStatus | null; error: string | null; loading?: boolean }>) {
+}: Readonly<{ status: FabricStatus | null; error: string | null; loading?: boolean }>) {
   const { t } = useMatterTranslations();
   let level: HealthLevel = 'unknown';
   let key = 'unknown';
   if (status) {
-    if (status.recovery.required) [level, key] = ['danger', 'recovery'];
-    else if (!status.sidecar.reachable) [level, key] = ['unknown', 'unreachable'];
-    else if (status.sidecar.state === 'uninitialized') [level, key] = ['warning', 'uninitialized'];
-    else if (status.sidecar.state === 'initialized') [level, key] = ['ok', 'ok'];
+    if (!status.connected) [level, key] = ['unknown', 'unreachable'];
+    else if (status.fabric.state === 'uninitialized') [level, key] = ['warning', 'uninitialized'];
+    else if (status.fabric.state === 'initialized') [level, key] = ['ok', 'ok'];
   }
   return (
     <HealthCard

@@ -1,14 +1,17 @@
 // The page keeps its own copies of a few backend and contract constants, so the bundle does not pull in the backend or
 // zod. These checks fail when a copy drifts from its source, or when the shared profile catalogue names a text the
 // page does not have (it would otherwise show a raw key).
-import { FEATURE_FAMILIES as CONTRACT_FAMILIES, SERVICE_TOKEN_PATTERN } from '@attraccess/matter-contract';
+import {
+  FEATURE_FAMILIES as CONTRACT_FAMILIES,
+  MAX_NODE_LABEL_LENGTH,
+  SERVICE_TOKEN_PATTERN,
+} from '@attraccess/matter-contract';
 import { describe, expect, it } from 'vitest';
 import de from './de.json';
 import en from './en.json';
-import { LIFECYCLE_STATES as BACKEND_LIFECYCLE_STATES } from '../../backend/devices/constants';
 import { LEGACY_PRIMARY_PROFILES, PRIMARY_PROFILES, PROFILE_CATALOGUE } from '../../shared/profiles';
 import { FEATURE_FAMILIES } from './capabilities';
-import { LIFECYCLE_STATES } from './devices/api';
+import { MAX_LABEL_LENGTH } from './devices/labelLimits';
 import { SERVICE_TOKEN } from './settingsValidation';
 
 /** The text at a dotted key, or undefined. */
@@ -37,7 +40,7 @@ describe('frontend copies of backend and contract constants', () => {
     expect(SERVICE_TOKEN.flags).toBe(SERVICE_TOKEN_PATTERN.flags);
   });
 
-  it('has the backend lifecycle states', () => expect(LIFECYCLE_STATES).toEqual(BACKEND_LIFECYCLE_STATES));
+  it('limits names like the contract', () => expect(MAX_LABEL_LENGTH).toBe(MAX_NODE_LABEL_LENGTH));
 });
 
 describe('texts of the profile catalogue', () => {

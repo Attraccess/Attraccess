@@ -1,6 +1,6 @@
 // The commissioning REST API (`/api/matter/commissioning`). Setup codes travel only in POST bodies, and are never part
 // of a URL, a query or a cache key. Types mirror the backend views. Removal and sharing live in devices/api.ts.
-import type { LifecycleState, MatterNodeSummary, PrimaryProfile } from '../devices/api';
+import type { EndpointView } from '../../../shared/devices';
 import { matterRequest } from '../matterApi';
 
 export const SESSION_STEPS = [
@@ -16,23 +16,18 @@ export const SESSION_STEPS = [
 ] as const;
 export type SessionStep = (typeof SESSION_STEPS)[number];
 export type SessionState = 'pending' | 'running' | 'succeeded' | 'failed' | 'interrupted';
-export type ExistingAction = 'open' | 'repair' | 'restore' | 'reconcile';
-
 export interface SessionFailure {
   code: string;
   attestationFindings?: string[];
-  existing?: { nodeRecordId: string | null; lifecycleState: LifecycleState | null; action: ExistingAction };
+  /** The node the device already is in the fabric. */
+  existingNodeId?: string;
 }
 
-/** A part (endpoint) of the new device. The type fields are absent from an older backend. */
-export interface SessionEndpoint {
-  endpointId: number;
-  id: string;
-  displayName: string | null;
-  deviceTypes?: { deviceTypeId: number; revision: number }[];
-  profile?: PrimaryProfile;
-  parentEndpointId?: number | null;
-}
+/** A part (endpoint) of the new device, with its own name and whether it can be written. */
+export type SessionEndpoint = Pick<
+  EndpointView,
+  'endpointId' | 'parentEndpointId' | 'deviceTypes' | 'profile' | 'label' | 'labelWritable'
+>;
 
 export interface CommissioningSessionView {
   id: string;
@@ -41,7 +36,10 @@ export interface CommissioningSessionView {
   failure: SessionFailure | null;
   attestation: { status: 'verified' | 'failed' | 'overridden'; findings: string[] } | null;
   overrideAvailable: boolean;
-  nodeRecordId: string | null;
+  nodeId: string | null;
+  /** The device's own name (endpoint 0) and whether it can be written. */
+  nodeLabel: string | null;
+  labelWritable: boolean;
   endpoints: SessionEndpoint[];
   finished: boolean;
   startedAt: string;
@@ -56,10 +54,10 @@ export interface StartRequest {
   setupCode: string;
   attestationOverride?: { confirmed: true };
 }
+/** Names to write as NodeLabel: `label` is the device itself, `endpoints` the parts. Empty skips. */
 export interface FinishRequest {
-  displayName?: string;
-  location?: string;
-  endpoints?: { id: string; displayName: string }[];
+  label?: string;
+  endpoints?: { endpointId: number; label: string }[];
 }
 
 const call = matterRequest;
@@ -71,4 +69,4 @@ export const getCurrentSession = () => call<CommissioningSessionView | null>('GE
 export const getSession = (id: string) => call<CommissioningSessionView>('GET', session(id));
 export const cancelSession = (id: string) => call<CommissioningSessionView>('DELETE', session(id));
 export const finishSession = (id: string, request: FinishRequest) =>
-  call<{ node: MatterNodeSummary }>('POST', `${session(id)}/finish`, request);
+  call<CommissioningSessionView>('POST', `${session(id)}/finish`, request);

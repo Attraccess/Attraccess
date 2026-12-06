@@ -19,7 +19,7 @@ import { NotAvailableYet } from './NotAvailableYet';
  * The flow, and with it the setup-code input, appears only once the fabric is ready (ATT-1464); before that the
  * fabric gate says why and leads to the setup. Once the tab saw the fabric ready, a passing `unreachable` answer (one
  * slow `fabric.get` while the sidecar is busy commissioning) keeps the flow mounted, so a running session and the code
- * being typed are not lost; only a definite answer (no fabric, recovery, not connected) brings the gate back.
+ * being typed are not lost; only a definite answer (no fabric, not connected) brings the gate back.
  */
 export function CommissioningTab() {
   const { t } = useMatterTranslations();

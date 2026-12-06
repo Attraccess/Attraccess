@@ -11,11 +11,11 @@ import { QrImage } from './QrImage';
 const secondsLeft = (expiresAt: string) => Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / 1000));
 
 /**
- * Shares a claimed device with another controller (Apple, Google, Home Assistant, …): opens a commissioning window and
+ * Shares a device with another controller (Apple, Google, Home Assistant, …): opens a commissioning window and
  * shows its one-time manual code and QR code with a countdown. The codes live only in this component's state: they are
  * dropped when the window closes or expires, and when the page is left. Render it only with the share permission.
  */
-export function ShareSection({ nodeRecordId, name }: Readonly<{ nodeRecordId: string; name: string }>) {
+export function ShareSection({ nodeId, name }: Readonly<{ nodeId: string; name: string }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const [window, setWindow] = useState<ShareWindow | null>(null);
@@ -44,7 +44,7 @@ export function ShareSection({ nodeRecordId, name }: Readonly<{ nodeRecordId: st
     setError(null);
     setExpired(false);
     try {
-      setWindow(await openShareWindow(nodeRecordId));
+      setWindow(await openShareWindow(nodeId));
     } catch (failure) {
       setError(failure);
     }
@@ -53,7 +53,7 @@ export function ShareSection({ nodeRecordId, name }: Readonly<{ nodeRecordId: st
   const close = async () => {
     setClosing(true);
     try {
-      await closeShareWindow(nodeRecordId);
+      await closeShareWindow(nodeId);
       setWindow(null);
     } catch (failure) {
       setError(failure);

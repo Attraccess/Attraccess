@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ConnectionStatus } from '../api';
-import { getFabricStatus, type FabricBackupStatus } from '../fabric-backup/api';
-import { FABRIC_POLL_MS } from '../fabric-backup/useFabricBackup';
+import { getFabricStatus, type FabricStatus } from '../fabric/api';
+import { FABRIC_POLL_MS } from '../fabric/useFabricStatus';
 import type { MatterPermissions } from '../permissions';
 import { useVisiblePoll } from '../useVisiblePoll';
 import { getCommissioningReadiness } from './api';
@@ -12,10 +12,10 @@ export interface FabricReadinessValue {
   /** The last readiness request failed and no earlier answer is known (the readiness is then `unknown`). */
   loadFailed: boolean;
   /**
-   * Adopts a fabric status the page already holds: the one a fabric action (create, restore, key acknowledgement)
-   * returned, or the one the Infrastructure fabric section loaded while this hook does not poll.
+   * Adopts a fabric status the page already holds: the one creating the fabric returned, or the one the
+   * Infrastructure fabric section loaded while this hook does not poll.
    */
-  adopt: (status: FabricBackupStatus) => void;
+  adopt: (status: FabricStatus) => void;
   /** Asks again now, e.g. after the setup dialog closed. */
   refresh: () => Promise<void>;
 }
@@ -37,7 +37,8 @@ function sourceOf({ known, canCommission, canRead }: MatterPermissions): Source 
  * Commissioning gate and the Infrastructure fabric card. It loads on mount, again when the sidecar connection state
  * changes or polling resumes, and polls every FABRIC_POLL_MS while the browser tab is visible and `polling` is on (off
  * on Infrastructure, whose fabric section polls the same status and passes it to `adopt`). A poll is skipped while the
- * previous one is still running, unless it has been running for STALE_REQUEST_MS. Nothing is requested that the permissions would get a 403 for.
+ * previous one is still running, unless it has been running for STALE_REQUEST_MS. Nothing is requested that the
+ * permissions would get a 403 for.
  *
  * Before the first answer the readiness is `unknown`, so no setup prompt flashes. A failed request keeps the last
  * known answer: a passing network error must not swap a running commissioning flow for the gate.
@@ -49,14 +50,12 @@ export function useFabricReadiness(
 ): FabricReadinessValue {
   const source = sourceOf(permissions);
   const [answer, setAnswer] = useState<FabricReadiness>('unknown');
-  const [fabric, setFabric] = useState<FabricBackupStatus | null>(null);
+  const [fabric, setFabric] = useState<FabricStatus | null>(null);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
   /** Start time of the running request, or null. */
   const pending = useRef<number | null>(null);
   const connectionState = connection?.state ?? null;
-  const connectedRef = useRef(connectionState);
-  connectedRef.current = connectionState;
 
   const refresh = useCallback(async () => {
     if (source === null) return;
@@ -88,23 +87,21 @@ export function useFabricReadiness(
   }, [refresh, polling, connectionState]);
   useVisiblePoll(poll, FABRIC_POLL_MS, polling && source !== null);
 
-  const adopt = useCallback((status: FabricBackupStatus) => {
+  const adopt = useCallback((status: FabricStatus) => {
     // A poll that started before must not bring the old state back.
     seq.current += 1;
     pending.current = null;
     setFabric(status);
-    // A reachable sidecar answered, so it is connected; otherwise the page's connection status decides (unknown
-    // while it has not loaded yet).
-    const known = connectedRef.current === null ? null : connectedRef.current === 'connected';
-    const connected = status.sidecar.reachable ? true : known;
-    setAnswer(readinessOfFabric(status, connected));
+    setAnswer(readinessOfFabric(status));
     setFailed(false);
   }, []);
 
   let readiness: FabricReadiness = 'unknown';
   if (source === 'readiness') readiness = answer;
-  else if (source === 'fabric')
-    readiness = readinessOfFabric(fabric, connectionState ? connectionState === 'connected' : null);
+  else if (source === 'fabric') {
+    // The page's connection status is newer than the last fabric answer.
+    readiness = connectionState && connectionState !== 'connected' ? 'not_connected' : readinessOfFabric(fabric);
+  }
   const loadFailed = failed && readiness === 'unknown';
   return useMemo(() => ({ readiness, loadFailed, adopt, refresh }), [readiness, loadFailed, adopt, refresh]);
 }

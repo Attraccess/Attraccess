@@ -1,6 +1,6 @@
 import type { TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 import { UNCERTAIN_RESULTS, type CommandResultCode } from '../../../shared/profiles';
-import type { HistoryEntry } from './api';
+import type { HistoryEntryView } from './api';
 
 /** DoorLock LockOperationTypeEnum. */
 const LOCK_OPERATIONS: Record<number, string> = { 0: 'lock', 1: 'unlock', 2: 'nonAccess', 3: 'forced', 4: 'unlatch' };
@@ -15,13 +15,13 @@ function labelled(t: TFunction, exists: TExists, group: string, code: number | s
  * Whether an entry gets the "Failed" chip. The audit log knows only succeeded and failed, so it files an uncertain
  * command and its late report under failed; neither is a known failure, and the chip must not say so.
  */
-export function showsFailed({ outcome, details }: HistoryEntry): boolean {
+export function showsFailed({ outcome, details }: HistoryEntryView): boolean {
   if (outcome !== 'failed') return false;
   return !details.lateReport && !UNCERTAIN_RESULTS.includes(details.outcome as CommandResultCode);
 }
 
 /** The sentence of one history entry: what happened, with the value that matters for its kind. */
-export function historyText(t: TFunction, exists: TExists, entry: HistoryEntry): string {
+export function historyText(t: TFunction, exists: TExists, entry: HistoryEntryView): string {
   const short = entry.action.replace(/^matter\./, '');
   const { details } = entry;
   const key = `devices.history.action.${short}`;
@@ -55,6 +55,16 @@ export function historyText(t: TFunction, exists: TExists, entry: HistoryEntry):
   }
   if (typeof details.transition === 'string') values.transition = t(`devices.history.transition.${details.transition}`);
   if (typeof details.change === 'string') values.change = t(`devices.history.change.${details.change}`);
-  if (typeof details.trigger === 'string') values.trigger = t(`devices.history.trigger.${details.trigger}`);
+  if (typeof details.mode === 'string') values.mode = t(`devices.history.removalMode.${details.mode}`);
+  if (typeof details.reason === 'string' && short === 'node_removal_failed') {
+    values.reason = labelled(t, exists, 'removalReason', details.reason);
+  }
+  if (short === 'node_label_changed') {
+    // An empty name clears the label; the previous one is only there when the device had one.
+    const name = details.nodeLabel ?? t('devices.history.noName');
+    const previous = details.previousNodeLabel ?? t('devices.history.noName');
+    values.name = name;
+    values.previous = previous;
+  }
   return exists(key) ? t(key, values) : entry.action;
 }

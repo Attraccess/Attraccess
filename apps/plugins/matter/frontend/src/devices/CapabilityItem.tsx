@@ -10,16 +10,18 @@ const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: '
 /**
  * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
  * actuator the hint that it is a convenience switch, never a machine-safety authorization. With `testControls` (the
- * user may send direct commands to a claimed device) a capability with commands gets its test controls.
+ * user may send direct commands) a capability with commands gets its test controls.
  */
 export function CapabilityItem({
   capability,
-  endpointRef,
+  nodeId,
+  endpointId,
   testControls,
   stateVersion,
 }: Readonly<{
   capability: CapabilityState;
-  endpointRef: string;
+  nodeId: string;
+  endpointId: number;
   testControls: TestControlsAccess | null;
   stateVersion: unknown;
 }>) {
@@ -50,7 +52,8 @@ export function CapabilityItem({
       </ul>
       {testControls && capability.commands.length > 0 && (
         <TestControls
-          endpointRef={endpointRef}
+          nodeId={nodeId}
+          endpointId={endpointId}
           capability={capability}
           unlocked={testControls.unlocked}
           stateVersion={stateVersion}

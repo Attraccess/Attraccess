@@ -1,10 +1,10 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useMatterTranslations } from '../i18n';
-import { HEALTH_STATES, type HealthState, type MatterNodeSummary } from '../devices/api';
+import { HEALTH_STATES, type HealthState, type NodeSummaryView } from '../devices/api';
 import type { HealthLevel } from '../healthLevel';
 import { HealthCard } from './HealthCard';
 
-/** States that say something about a device's reachability; unknown and detached ones say nothing. */
+/** States that say something about a device's reachability; unknown ones say nothing. */
 const KNOWN_STATES: readonly HealthState[] = ['reachable', 'sleeping', 'stale', 'unreachable', 'faulted'];
 
 /**
@@ -18,23 +18,23 @@ export function deviceHealthLevel(counts: Readonly<Partial<Record<HealthState, n
   return known === 0 ? 'unknown' : 'ok';
 }
 
-/** How many active devices are reachable, sleeping, stale, unreachable or faulted, and how many have a live subscription. */
+/** How many devices are reachable, sleeping, stale, unreachable or faulted, and how many have a live subscription. */
 export function DeviceHealthCard({
   nodes,
   error,
   loading,
-}: Readonly<{ nodes: MatterNodeSummary[] | null; error: string | null; loading: boolean }>) {
+}: Readonly<{ nodes: readonly NodeSummaryView[] | null; error: string | null; loading: boolean }>) {
   const { t } = useMatterTranslations();
   const counts: Partial<Record<HealthState, number>> = {};
   for (const node of nodes ?? []) {
-    const state = node.health?.state ?? 'unknown';
+    const state = node.health.state;
     counts[state] = (counts[state] ?? 0) + 1;
   }
   const level = nodes ? deviceHealthLevel(counts) : 'unknown';
   const listed = HEALTH_STATES.filter((state) => (counts[state] ?? 0) > 0);
   // Only nodes the sidecar reported on count; `unknown` (no sidecar connection) says nothing about subscriptions.
-  const reported = (nodes ?? []).filter((node) => node.health && node.health.state !== 'unknown');
-  const subscribed = reported.filter((node) => node.health?.subscriptionActive).length;
+  const reported = (nodes ?? []).filter((node) => node.health.state !== 'unknown');
+  const subscribed = reported.filter((node) => node.health.subscriptionActive).length;
   return (
     <HealthCard
       title={t('health.devices.title')}

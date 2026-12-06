@@ -7,9 +7,10 @@ import { readEndpoint } from './commandApi';
 
 /** "Read now": reads the values of this part from the device itself. Nothing on the device changes. */
 export function ReadNowButton({
-  endpointRef,
+  nodeId,
+  endpointId,
   onRead,
-}: Readonly<{ endpointRef: string; onRead: () => Promise<unknown> }>) {
+}: Readonly<{ nodeId: string; endpointId: number; onRead: () => Promise<unknown> }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const [reading, setReading] = useState(false);
@@ -18,7 +19,7 @@ export function ReadNowButton({
     setReading(true);
     setFailure(null);
     try {
-      await readEndpoint(endpointRef);
+      await readEndpoint(nodeId, endpointId);
       await onRead();
     } catch (error) {
       setFailure(error);

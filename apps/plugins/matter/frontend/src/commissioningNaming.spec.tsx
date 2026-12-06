@@ -1,0 +1,245 @@
+// @vitest-environment jsdom
+// Step 4 of commissioning: naming the device and its parts (NodeLabel) where the device lets them be written.
+import '@testing-library/jest-dom/vitest';
+import { cleanup, configure, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CommissioningSessionView } from './commissioning/api';
+import { MatterApiError } from './matterApi';
+import { status } from './test-utils/fixtures';
+import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
+
+const api = vi.hoisted(() => ({ getSettings: vi.fn(), getStatus: vi.fn() }));
+const commissioning = vi.hoisted(() => ({ getCurrentSession: vi.fn(), finishSession: vi.fn() }));
+vi.mock('./api', () => api);
+vi.mock('./commissioning/api', async (original) => ({
+  ...(await original<typeof import('./commissioning/api')>()),
+  ...commissioning,
+}));
+vi.mock('./fabric-setup/api', () => ({ getCommissioningReadiness: async () => ({ state: 'ready' }) }));
+
+configure({ testIdAttribute: 'data-cy' });
+
+const session = (overrides: Partial<CommissioningSessionView> = {}): CommissioningSessionView => ({
+  id: '11111111-1111-4111-8111-111111111111',
+  state: 'running',
+  step: 'pase',
+  failure: null,
+  attestation: null,
+  overrideAvailable: false,
+  nodeId: null,
+  nodeLabel: null,
+  labelWritable: false,
+  endpoints: [],
+  finished: false,
+  startedAt: '2026-11-20T10:00:00.000Z',
+  updatedAt: '2026-11-20T10:00:01.000Z',
+  finishedAt: null,
+  ...overrides,
+});
+
+const available = status({
+  capabilities: {
+    capabilities: [
+      { family: 'commissioning', available: true },
+      { family: 'inventory', available: true },
+    ],
+  },
+});
+
+beforeEach(() => {
+  signIn(...ALL_KEYS);
+  api.getStatus.mockResolvedValue(available);
+  api.getSettings.mockResolvedValue(null);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('naming and finishing', () => {
+  type Part = CommissioningSessionView['endpoints'][number];
+  const part = (endpointId: number, deviceTypeIds: number[], extra: Partial<Part> = {}): Part => ({
+    endpointId,
+    label: null,
+    labelWritable: true,
+    deviceTypes: deviceTypeIds.map((deviceTypeId) => ({ deviceTypeId, revision: 1 })),
+    profile: 'onOff',
+    parentEndpointId: endpointId === 0 ? null : 0,
+    ...extra,
+  });
+  const ROOT = 0x0016;
+  const SOCKET = 0x010a;
+  const finished = (endpoints: Part[]) =>
+    session({ state: 'succeeded', step: 'completed', nodeId: '9', labelWritable: true, endpoints });
+  const done = session({
+    state: 'succeeded',
+    step: 'completed',
+    nodeId: '9',
+    labelWritable: true,
+    endpoints: [part(0, [ROOT], { profile: 'generic' }), part(1, [SOCKET]), part(2, [SOCKET])],
+    attestation: { status: 'overridden', findings: ['PaaNotTrusted'] },
+  });
+
+  it('explains every field, the parts and attestation in plain words', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-finish-step');
+    // Each help text belongs to its own field.
+    expect(screen.getByTestId('matter-finish-name')).toHaveAccessibleDescription(
+      expect.stringContaining('The name the device itself carries, for example "Laser cutter plug".'),
+    );
+    expect(screen.queryByTestId('matter-finish-location')).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Name the parts (optional)' })).toBeInTheDocument();
+    expect(screen.getByTestId('matter-finish-endpoints-intro')).toHaveTextContent(
+      'for example the two sockets of a power strip. Names are saved on the device.',
+    );
+    expect(screen.getByTestId('matter-finish-overridden')).toHaveTextContent('Attestation checks the device');
+  });
+
+  it('labels two parts of the same type by type and distinct numbers, and leaves out the root part', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-finish-endpoints');
+    expect(screen.getByLabelText('Socket (part 1)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Socket (part 2)')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-finish-endpoint-0')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Endpoint \d/)).not.toBeInTheDocument();
+    const partFields = screen
+      .getAllByRole('textbox')
+      .filter((box) => box.dataset.cy?.startsWith('matter-finish-endpoint-'));
+    expect(partFields).toHaveLength(2);
+    for (const input of partFields) expect(input).toHaveAccessibleName(/^.+ \(part \d+\)$/);
+  });
+
+  it.each([
+    ['a door lock', [part(1, [0x000a]), part(2, [SOCKET])], 'Door lock (part 1)'],
+    [
+      'an unknown type with profile generic',
+      [part(1, [0xfff1], { profile: 'generic' }), part(2, [SOCKET])],
+      'Unknown kind of part (part 1)',
+    ],
+    [
+      'an unknown type with a known profile',
+      // The profile's own wording ("Contact sensor"), not the device type's ("Door/window contact").
+      [part(1, [0xfff1], { profile: 'contact' }), part(2, [SOCKET])],
+      'Contact sensor (part 1)',
+    ],
+  ])('labels %s', async (_, endpoints, label) => {
+    commissioning.getCurrentSession.mockResolvedValue(finished(endpoints));
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-finish-endpoints');
+    expect(screen.getByLabelText(label)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['parts whose name cannot be written', [part(1, [SOCKET], { labelWritable: false })]],
+    [
+      'root, aggregator, software updates and power source only',
+      [
+        part(0, [ROOT, 0x0012], { profile: 'generic' }),
+        part(1, [0x000e], { profile: 'bridge_aggregator' }),
+        part(2, [0x0011], { profile: 'generic' }),
+      ],
+    ],
+    ['no parts at all', []],
+  ])('shows no parts section for %s', async (_, endpoints) => {
+    commissioning.getCurrentSession.mockResolvedValue(finished(endpoints));
+    renderMatter('/matter/commissioning');
+    await screen.findByTestId('matter-finish-step');
+    expect(screen.queryByTestId('matter-finish-endpoints')).not.toBeInTheDocument();
+  });
+
+  it('offers no name field for a device that does not let its name be written', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(session({ state: 'succeeded', step: 'completed', nodeId: '9' }));
+    commissioning.finishSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-finish-not-nameable')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-finish-name')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-finish-save')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('matter-finish-skip'));
+    await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
+  });
+
+  it('opens the part help from the keyboard', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    const help = await screen.findByRole('button', { name: 'What is a part?' });
+    help.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByText(/In Matter a part is called an endpoint/)).toBeInTheDocument();
+  });
+
+  it('writes the device name and the part names as labels and links to the device', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    commissioning.finishSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-finish-overridden')).toBeInTheDocument();
+    await user.type(screen.getByTestId('matter-finish-name'), ' Lamp ');
+    await user.type(screen.getByTestId('matter-finish-endpoint-2'), 'Right');
+    await user.click(screen.getByTestId('matter-finish-save'));
+    await waitFor(() =>
+      expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {
+        label: 'Lamp',
+        endpoints: [{ endpointId: 2, label: 'Right' }],
+      }),
+    );
+    await user.click(await screen.findByTestId('matter-finish-open-device'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/9'));
+  });
+
+  it('does not write back the names the device already has', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(
+      session({
+        state: 'succeeded',
+        step: 'completed',
+        nodeId: '9',
+        nodeLabel: 'Old',
+        labelWritable: true,
+        endpoints: [part(1, [SOCKET], { label: 'Left' })],
+      }),
+    );
+    commissioning.finishSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    expect(await screen.findByTestId('matter-finish-name')).toHaveValue('Old');
+    expect(screen.getByTestId('matter-finish-endpoint-1')).toHaveValue('Left');
+    await user.click(screen.getByTestId('matter-finish-save'));
+    await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
+  });
+
+  it('marks a name that is too long on its own field and does not save', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.type(await screen.findByTestId('matter-finish-endpoint-1'), 'x'.repeat(33));
+    expect(await screen.findByTestId('matter-finish-endpoint-1-error')).toHaveTextContent('At most 32 characters.');
+    expect(screen.queryByTestId('matter-finish-name-error')).not.toBeInTheDocument();
+    expect(screen.getByTestId('matter-finish-save')).toBeDisabled();
+    expect(screen.getByText('Socket (part 1)')).toBeInTheDocument();
+  });
+
+  it('shows a refused naming translated', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    commissioning.finishSession.mockRejectedValue(new MatterApiError('Raw.', 409, 'already_finished'));
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-finish-save'));
+    expect(await screen.findByTestId('matter-finish-error')).toHaveTextContent('was already named');
+  });
+
+  it('can be skipped and then starts over for another device', async () => {
+    commissioning.getCurrentSession.mockResolvedValue(done);
+    commissioning.finishSession.mockResolvedValue(done);
+    const user = userEvent.setup();
+    renderMatter('/matter/commissioning');
+    await user.click(await screen.findByTestId('matter-finish-skip'));
+    await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
+    await user.click(await screen.findByTestId('matter-finish-another'));
+    expect(await screen.findByTestId('matter-prepare-step')).toBeInTheDocument();
+  });
+});

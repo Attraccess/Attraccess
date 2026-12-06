@@ -1,6 +1,6 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
-import { FabricBackupSection } from '../fabric-backup/FabricBackupSection';
+import { FabricSection } from '../fabric/FabricSection';
 import { useFabricSetup } from '../fabric-setup/FabricSetupContext';
 import { useMatterTranslations } from '../i18n';
 import { useMatterConnection } from '../MatterConnectionContext';
@@ -10,9 +10,8 @@ import { StatusCard } from '../StatusCard';
 
 /**
  * Infrastructure: the connection status, the connection settings (manage, right after the status so a first-run
- * "enter the URL and token" hint is not buried) and the fabric and backup section, which moved here as one
- * component (ATT-998). Visible with `matter.devices.read`; the settings, fabric, recovery key,
- * backup and restore controls need `matter.devices.manage`. No secret is ever shown: the credential is write-only.
+ * "enter the URL and token" hint is not buried) and the fabric section. Visible with `matter.devices.read`; the
+ * settings and the fabric setup need `matter.devices.manage`. No secret is ever shown: the credential is write-only.
  */
 export function InfrastructureTab() {
   const { t } = useMatterTranslations();
@@ -36,7 +35,7 @@ export function InfrastructureTab() {
       {permissions.canManage && settings && (
         <SettingsForm settings={settings} onSave={save} onRemove={remove} explainSidecar={!status} />
       )}
-      {permissions.canRead && <FabricBackupSection canManage={permissions.canManage} onFabricChanged={adopt} />}
+      {permissions.canRead && <FabricSection onFabricChanged={adopt} />}
     </div>
   );
 }

@@ -3,9 +3,8 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FabricBackupStatus } from './fabric-backup/api';
-import { HEALTH_POLL_MS } from './tabs/HealthTab';
-import { node, status } from './test-utils/fixtures';
+import { FABRIC_POLL_MS } from './fabric/useFabricStatus';
+import { emptyFabric, fabricStatus, node, nodeList, status } from './test-utils/fixtures';
 import { ALL_KEYS, renderMatter, signIn } from './test-utils/renderMatter';
 
 const api = vi.hoisted(() => ({
@@ -15,39 +14,16 @@ const api = vi.hoisted(() => ({
   removeSettings: vi.fn(),
   reconnect: vi.fn(),
 }));
-const devices = vi.hoisted(() => ({ listNodes: vi.fn(), getReconciliation: vi.fn() }));
+const devices = vi.hoisted(() => ({ listNodes: vi.fn() }));
 const fabric = vi.hoisted(() => ({ getFabricStatus: vi.fn() }));
 vi.mock('./api', () => api);
 vi.mock('./devices/api', async (original) => ({ ...(await original<typeof import('./devices/api')>()), ...devices }));
-vi.mock('./fabric-backup/api', () => fabric);
-vi.mock('./fabric-backup/FabricBackupSection', () => ({
-  FabricBackupSection: () => <div data-cy="fabric-section-stub" />,
-}));
+vi.mock('./fabric/api', () => fabric);
 
 configure({ testIdAttribute: 'data-cy' });
 
-const NOW = Date.now();
-const iso = (msAgo: number) => new Date(NOW - msAgo).toISOString();
+const iso = (msAgo: number) => new Date(Date.now() - msAgo).toISOString();
 const DAY = 24 * 60 * 60 * 1000;
-const facts = { fabricId: '1', rootCertFingerprint: 'aa', fabricGeneration: 1, storageInstanceId: 's' };
-
-function fabricStatus(overrides: Partial<FabricBackupStatus> = {}): FabricBackupStatus {
-  return {
-    sidecar: { ...facts, reachable: true, state: 'initialized', reason: null },
-    recorded: facts,
-    recovery: { required: false, mismatch: null },
-    recoveryKey: { present: true, keyId: 'k', createdAt: iso(DAY), acknowledged: true },
-    backups: {
-      lastSuccessfulAt: iso(DAY / 2),
-      lastAttempt: { at: iso(DAY / 2), outcome: 'succeeded', trigger: 'daily', reason: null },
-      nextScheduledAt: null,
-      retention: 7,
-      stored: [],
-    },
-    actions: { canCreateFabric: false, canBackup: true, canRestore: true, canAcceptSidecar: false, canStartNew: false },
-    ...overrides,
-  };
-}
 
 const where = () => screen.getByTestId('location');
 
@@ -55,15 +31,7 @@ beforeEach(() => {
   signIn(...ALL_KEYS);
   api.getStatus.mockResolvedValue(status());
   api.getSettings.mockResolvedValue(null);
-  devices.listNodes.mockResolvedValue([]);
-  devices.getReconciliation.mockResolvedValue({
-    lastStartedAt: iso(60_000),
-    lastFinishedAt: iso(30_000),
-    lastResult: 'applied',
-    lastSummary: { changeCount: 1, nodesListed: 2 },
-    sidecarFabricId: '1',
-    events: { applied: 4, dropped: 0, outOfOrder: 2 },
-  });
+  devices.listNodes.mockResolvedValue(nodeList());
   fabric.getFabricStatus.mockResolvedValue(fabricStatus());
 });
 
@@ -144,9 +112,9 @@ describe('Commissioning', () => {
       expect.stringContaining('Progress'),
       expect.stringContaining('Name and finish'),
     ]);
-    // The same steps as the flow: no separate claim step (a commissioned device is claimed already), nothing about
-    // keeping the device close to the sidecar (it is on the network).
-    expect(steps).not.toHaveTextContent(/claim it|close to the Matter sidecar/);
+    // The same steps as the flow, nothing about claiming or about keeping the device close to the sidecar (it is on
+    // the network).
+    expect(steps).not.toHaveTextContent(/claim|close to the Matter sidecar/);
     expect(within(tab).queryAllByRole('textbox')).toHaveLength(0);
     expect(within(tab).queryAllByRole('button')).toHaveLength(0);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -167,14 +135,12 @@ describe('Commissioning', () => {
 
 describe('Software Updates', () => {
   it('lists the current software of every device and says update discovery comes with OTA', async () => {
-    devices.listNodes.mockResolvedValue([
-      node('node-1', { metadata: { displayName: 'Lamp', description: null, location: null } }),
-      node('node-2', {
-        lifecycleState: 'unclaimed',
-        identity: { ...node('node-2').identity, softwareVersionString: null, softwareVersion: 9 },
-      }),
-      node('node-3', { lifecycleState: 'archived' }),
-    ]);
+    devices.listNodes.mockResolvedValue(
+      nodeList(
+        node('1', { nodeLabel: 'Lamp' }),
+        node('2', { identity: { ...node('2').identity, softwareVersionString: null, softwareVersion: 9 } }),
+      ),
+    );
     renderMatter('/matter/updates');
     expect(await screen.findByTestId('matter-updates-empty')).toHaveTextContent(
       'Update discovery is not available yet',
@@ -203,9 +169,8 @@ describe('Health', () => {
     await screen.findByTestId('matter-health-tab');
     await waitFor(() => expect(screen.getByTestId('matter-health-connection')).toHaveAttribute('data-level', 'ok'));
     await waitFor(() => expect(screen.getByTestId('matter-health-fabric')).toHaveAttribute('data-level', 'ok'));
-    expect(screen.getByTestId('matter-health-backup')).toHaveAttribute('data-level', 'ok');
+    expect(screen.getByTestId('matter-health-storage')).toHaveAttribute('data-level', 'ok');
     expect(screen.getByTestId('matter-health-compatibility')).toHaveAttribute('data-level', 'ok');
-    expect(screen.getByTestId('matter-health-reconciliation')).toHaveAttribute('data-level', 'ok');
     expect(screen.getByTestId('matter-health-versions')).toHaveTextContent(
       'Sidecar 0.4.0-alpha.0, matter.js 0.18.0, wire version 1.',
     );
@@ -226,9 +191,8 @@ describe('Health', () => {
 
   it('shows a spinner, and no level or fix link, while a card loads', async () => {
     fabric.getFabricStatus.mockReturnValue(new Promise(() => undefined));
-    devices.getReconciliation.mockReturnValue(new Promise(() => undefined));
     renderMatter('/matter/health');
-    for (const card of ['matter-health-fabric', 'matter-health-backup', 'matter-health-reconciliation']) {
+    for (const card of ['matter-health-fabric', 'matter-health-storage']) {
       const element = await screen.findByTestId(card);
       expect(element).toHaveAttribute('data-level', 'loading');
       expect(within(element).getByTestId(`${card}-loading`)).toBeInTheDocument();
@@ -237,27 +201,14 @@ describe('Health', () => {
     }
   });
 
-  it('says "unknown", not "no reconciliation yet", when the reconciliation status cannot be loaded', async () => {
-    devices.getReconciliation.mockRejectedValue(new Error('Request failed (HTTP 500).'));
-    renderMatter('/matter/health');
-    expect(await screen.findByTestId('matter-health-reconciliation-error')).toBeInTheDocument();
-    expect(screen.getByTestId('matter-health-reconciliation-level')).toHaveTextContent('Unknown');
-  });
-
-  it('refreshes fabric, backup and reconciliation every 30 seconds', async () => {
+  it('reads the fabric status again while open', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       renderMatter('/matter/health');
-      await waitFor(() =>
-        expect(screen.getByTestId('matter-health-reconciliation')).toHaveAttribute('data-level', 'ok'),
-      );
-      const fabricCalls = fabric.getFabricStatus.mock.calls.length;
-      const reconciliationCalls = devices.getReconciliation.mock.calls.length;
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(HEALTH_POLL_MS);
-      });
-      expect(fabric.getFabricStatus.mock.calls.length).toBe(fabricCalls + 1);
-      expect(devices.getReconciliation.mock.calls.length).toBe(reconciliationCalls + 1);
+      await waitFor(() => expect(screen.getByTestId('matter-health-fabric')).toHaveAttribute('data-level', 'ok'));
+      const calls = fabric.getFabricStatus.mock.calls.length;
+      await act(async () => void (await vi.advanceTimersByTimeAsync(FABRIC_POLL_MS)));
+      expect(fabric.getFabricStatus.mock.calls.length).toBeGreaterThan(calls);
     } finally {
       vi.useRealTimers();
     }
@@ -294,65 +245,15 @@ describe('Health', () => {
   });
 
   it.each([
-    [{ recovery: { required: true, mismatch: 'fabric_changed' as const } }, 'danger', 'Recovery needed'],
-    [
-      { sidecar: { ...facts, reachable: false, state: 'unknown' as const, reason: 'x' } },
-      'unknown',
-      'Sidecar unreachable',
-    ],
-    [
-      { sidecar: { ...facts, reachable: true, state: 'uninitialized' as const, reason: null } },
-      'warning',
-      'No fabric yet',
-    ],
-  ])('summarizes the fabric (%#)', async (override, level, label) => {
-    fabric.getFabricStatus.mockResolvedValue(fabricStatus(override));
+    [fabricStatus({ connected: false }), 'unknown', 'Sidecar unreachable'],
+    [emptyFabric(), 'warning', 'No fabric yet'],
+  ])('summarizes the fabric (%#)', async (answer, level, label) => {
+    fabric.getFabricStatus.mockResolvedValue(answer);
     renderMatter('/matter/health');
     const card = await screen.findByTestId('matter-health-fabric');
     await waitFor(() => expect(card).toHaveAttribute('data-level', level));
     expect(within(card).getByTestId('matter-health-fabric-level')).toHaveTextContent(label);
-    if (level !== 'ok') expect(within(card).getByTestId('matter-health-fabric-fix')).toBeInTheDocument();
-  });
-
-  it.each([
-    [{ lastSuccessfulAt: null, lastAttempt: null }, 'warning', 'No backup yet'],
-    [{ lastSuccessfulAt: iso(3 * DAY) }, 'warning', 'Backup overdue'],
-    [
-      { lastAttempt: { at: iso(1000), outcome: 'failed' as const, trigger: 'daily' as const, reason: 'disk' } },
-      'warning',
-      'Last backup failed',
-    ],
-  ])('summarizes the backup (%#)', async (override, level, label) => {
-    fabric.getFabricStatus.mockResolvedValue(fabricStatus({ backups: { ...fabricStatus().backups, ...override } }));
-    renderMatter('/matter/health');
-    const card = await screen.findByTestId('matter-health-backup');
-    await waitFor(() => expect(card).toHaveAttribute('data-level', level));
-    expect(within(card).getByTestId('matter-health-backup-level')).toHaveTextContent(label);
-    expect(within(card).getByTestId('matter-health-backup-fix')).toBeInTheDocument();
-  });
-
-  it('shows the age of the last backup', async () => {
-    fabric.getFabricStatus.mockResolvedValue(
-      fabricStatus({ backups: { ...fabricStatus().backups, lastSuccessfulAt: iso(1.2 * DAY) } }),
-    );
-    renderMatter('/matter/health');
-    expect(await screen.findByTestId('matter-health-backup-last')).toHaveTextContent('(1 day ago)');
-  });
-
-  it('shows reconciliation status and event counters, and links to Devices when it failed', async () => {
-    devices.getReconciliation.mockResolvedValue({
-      lastStartedAt: null,
-      lastFinishedAt: iso(1000),
-      lastResult: 'failed',
-      lastSummary: null,
-      sidecarFabricId: null,
-      events: { applied: 4, outOfOrder: 2, dropped: 0 },
-    });
-    renderMatter('/matter/health');
-    const card = await screen.findByTestId('matter-health-reconciliation');
-    await waitFor(() => expect(card).toHaveAttribute('data-level', 'danger'));
-    expect(within(card).getByTestId('matter-health-events')).toHaveTextContent('applied: 4 · out of order: 2');
-    expect(within(card).getByTestId('matter-health-reconciliation-fix')).toHaveTextContent('Open Devices');
+    expect(within(card).getByTestId('matter-health-fabric-fix')).toBeInTheDocument();
   });
 
   it('shows which feature families the sidecar reports', async () => {
@@ -366,11 +267,11 @@ describe('Health', () => {
 
   it('shows errors of one card without blanking the others', async () => {
     fabric.getFabricStatus.mockRejectedValue(new Error('fabric down'));
-    devices.getReconciliation.mockRejectedValue(new Error('recon down'));
+    devices.listNodes.mockRejectedValue(new Error('nodes down'));
     renderMatter('/matter/health');
     expect(await screen.findByTestId('matter-health-fabric-error')).toHaveTextContent('fabric down');
-    expect(screen.getByTestId('matter-health-backup-error')).toHaveTextContent('fabric down');
-    expect(await screen.findByTestId('matter-health-reconciliation-error')).toHaveTextContent('recon down');
+    expect(screen.getByTestId('matter-health-storage-error')).toHaveTextContent('fabric down');
+    expect(await screen.findByTestId('matter-health-devices-error')).toHaveTextContent('nodes down');
     await waitFor(() => expect(screen.getByTestId('matter-health-connection')).toHaveAttribute('data-level', 'ok'));
   });
 
@@ -404,7 +305,7 @@ describe('Infrastructure', () => {
     renderMatter('/matter/infrastructure');
     expect(await screen.findByTestId('matter-status-card')).toBeInTheDocument();
     expect(await screen.findByTestId('matter-settings')).toBeInTheDocument();
-    expect(screen.getByTestId('fabric-section-stub')).toBeInTheDocument();
+    expect(screen.getByTestId('matter-fabric-section')).toBeInTheDocument();
     expect(screen.getByTestId('matter-credential-configured')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
   });

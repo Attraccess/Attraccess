@@ -6,10 +6,7 @@ export const GLOSSARY_TERMS = [
   'attestation',
   'fabric',
   'sidecar',
-  'recoveryKey',
   'endpoint',
-  'reconciliation',
-  'claiming',
   'sharing',
 ] as const;
 export type GlossaryTerm = (typeof GLOSSARY_TERMS)[number];

@@ -1,52 +1,41 @@
-import { useCallback } from 'react';
 import { useNodes } from '../devices/useNodes';
-import { useReconciliation } from '../devices/useReconciliation';
-import { getFabricStatus } from '../fabric-backup/api';
-import { BackupHealthCard } from '../health/BackupHealthCard';
+import { useFabricStatus } from '../fabric/useFabricStatus';
 import { CapabilitiesHealthCard } from '../health/CapabilitiesHealthCard';
 import { CompatibilityHealthCard } from '../health/CompatibilityHealthCard';
-import { DeviceHealthCard } from '../health/DeviceHealthCard';
 import { ConnectionHealthCard } from '../health/ConnectionHealthCard';
+import { DeviceHealthCard } from '../health/DeviceHealthCard';
 import { FabricHealthCard } from '../health/FabricHealthCard';
-import { ReconciliationHealthCard } from '../health/ReconciliationHealthCard';
+import { StorageHealthCard } from '../health/StorageHealthCard';
 import { ThreadHealthCard } from '../health/ThreadHealthCard';
 import { useMatterPermissions } from '../permissions';
-import { useMatterResource } from '../useMatterResource';
-import { useVisiblePoll } from '../useVisiblePoll';
-
-/** How often the open Health tab refreshes the fabric, backup and reconciliation cards. */
-export const HEALTH_POLL_MS = 30_000;
+import { useMatterErrorText } from '../useMatterErrorText';
 
 /**
- * Health: connection, compatibility, fabric, backup, reconciliation, device health and capabilities on one page, each linking to the
+ * Health: connection, compatibility, storage, fabric, device health and capabilities on one page, each linking to the
  * tab where it can be fixed. Visible with `matter.devices.read` or `thread.network.read`; the Matter cards need the
  * first (a request the user would get a 403 for is not sent), the Thread card the second. The connection cards follow
- * the page's status poll; fabric, backup and reconciliation are refreshed every 30 s while the browser tab is visible.
+ * the page's status poll; the fabric status is read again while the browser tab is visible.
  */
 export function HealthTab() {
   const { canRead, canReadThread } = useMatterPermissions();
-  const loadFabric = useCallback(() => getFabricStatus(), []);
-  const fabric = useMatterResource(loadFabric, canRead);
-  const reconciliation = useReconciliation(canRead);
+  const fabric = useFabricStatus(canRead);
+  const errorText = useMatterErrorText();
+  const fabricError = fabric.error === null ? null : errorText(fabric.failure);
   // Follows the `devices` live topic, which also signals health changes.
-  const nodes = useNodes(false, canRead);
-  const { refetch: refetchFabric } = fabric;
-  const { refetch: refetchReconciliation } = reconciliation;
-  useVisiblePoll(() => Promise.all([refetchFabric(), refetchReconciliation()]), HEALTH_POLL_MS, canRead);
+  const nodes = useNodes(canRead);
   return (
     <div className="mt:grid mt:grid-cols-1 mt:gap-4 mt:md:grid-cols-2" data-cy="matter-health-tab">
       {canRead && (
         <>
           <ConnectionHealthCard />
-          <CompatibilityHealthCard />
-          <FabricHealthCard status={fabric.data} error={fabric.error} loading={fabric.loading} />
-          <BackupHealthCard status={fabric.data} error={fabric.error} loading={fabric.loading} />
-          <ReconciliationHealthCard
-            data={reconciliation.data}
-            error={reconciliation.error}
-            loading={reconciliation.loading}
+          <StorageHealthCard status={fabric.data} error={fabricError} loading={fabric.loading} />
+          <FabricHealthCard status={fabric.data} error={fabricError} loading={fabric.loading} />
+          <DeviceHealthCard
+            nodes={nodes.data?.nodes ?? null}
+            error={nodes.error === null ? null : errorText(nodes.failure, (code) => `devices.liveError.${code}`)}
+            loading={nodes.loading}
           />
-          <DeviceHealthCard nodes={nodes.data} error={nodes.error} loading={nodes.loading} />
+          <CompatibilityHealthCard />
           <CapabilitiesHealthCard />
         </>
       )}

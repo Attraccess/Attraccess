@@ -10,7 +10,6 @@ export const FEATURE_FAMILIES = [
   'subscriptions',
   'thread',
   'ota',
-  'backup',
 ] as const;
 export type FeatureFamily = (typeof FEATURE_FAMILIES)[number];
 

@@ -31,7 +31,7 @@ export interface MatterPermissions {
   /** Status views and the device list and detail: `matter.devices.read`. */
   canRead: boolean;
   /**
-   * Settings, fabric creation, recovery key, backups (incl. download), restore, lifecycle actions and name edits.
+   * Settings, fabric creation and renaming devices.
    * Only together with `canRead`: the manage controls sit in the read views, so `matter.devices.manage` alone shows
    * nothing.
    */

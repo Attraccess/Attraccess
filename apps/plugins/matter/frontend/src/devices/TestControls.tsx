@@ -15,13 +15,20 @@ const MAX_LEVEL = 254;
  * further dialogs: the unlock was the confirmation.
  */
 export function TestControls({
-  endpointRef,
+  nodeId,
+  endpointId,
   capability,
   unlocked,
   stateVersion,
-}: Readonly<{ endpointRef: string; capability: CapabilityState; unlocked: boolean; stateVersion: unknown }>) {
+}: Readonly<{
+  nodeId: string;
+  endpointId: number;
+  capability: CapabilityState;
+  unlocked: boolean;
+  stateVersion: unknown;
+}>) {
   const { t } = useMatterTranslations();
-  const runner = useCommandRunner(endpointRef, capability.key, stateVersion);
+  const runner = useCommandRunner(nodeId, endpointId, capability.key, stateVersion);
   const [level, setLevel] = useState('');
   const levelValue = Number(level);
   const levelValid = level.trim() !== '' && Number.isInteger(levelValue) && levelValue >= 0 && levelValue <= MAX_LEVEL;

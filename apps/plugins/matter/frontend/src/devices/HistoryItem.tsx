@@ -1,14 +1,14 @@
 import { DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
-import type { HistoryEntry } from './api';
+import type { HistoryEntryView } from './api';
 import { historyText, showsFailed } from './historyFormat';
 
 /**
  * One Actuation History entry. The time is the device's own when it has a clock. The origin says where an actuation
  * came from (another fabric, the keypad, an Attraccess command); it never names a user who did not act.
  */
-export function HistoryItem({ entry }: Readonly<{ entry: HistoryEntry }>) {
+export function HistoryItem({ entry, showSubject }: Readonly<{ entry: HistoryEntryView; showSubject: boolean }>) {
   const { t, tExists } = useMatterTranslations();
   return (
     <li
@@ -20,6 +20,11 @@ export function HistoryItem({ entry }: Readonly<{ entry: HistoryEntry }>) {
         <DateTimeDisplay date={entry.deviceTimestamp ?? entry.at} />
       </span>
       <span className="mt:font-medium">{historyText(t, tExists, entry)}</span>
+      {showSubject && typeof entry.details.subjectLabel === 'string' && (
+        <span className="mt:text-muted" data-cy="matter-history-subject">
+          {entry.details.subjectLabel}
+        </span>
+      )}
       {showsFailed(entry) && (
         <Chip size="sm" variant="soft" color="danger">
           {t('devices.history.failed')}

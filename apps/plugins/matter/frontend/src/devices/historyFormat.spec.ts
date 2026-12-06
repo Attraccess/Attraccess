@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { HistoryEntry } from './api';
+import type { HistoryEntryView } from './api';
 import { historyText, showsFailed } from './historyFormat';
 
-const entry = (details: HistoryEntry['details']) =>
-  ({ action: 'matter.command_outcome', details }) as unknown as HistoryEntry;
+const entry = (details: HistoryEntryView['details']) =>
+  ({ action: 'matter.command_outcome', details }) as unknown as HistoryEntryView;
 
 describe('historyText for commands', () => {
   const t = ((key: string, values?: { outcome?: string }) => values?.outcome ?? key) as never;
@@ -19,7 +19,7 @@ describe('historyText for commands', () => {
 });
 
 describe('showsFailed', () => {
-  const failed = (details: HistoryEntry['details']) => showsFailed({ ...entry(details), outcome: 'failed' });
+  const failed = (details: HistoryEntryView['details']) => showsFailed({ ...entry(details), outcome: 'failed' });
 
   it.each(['rejected', 'not_sent', 'contradicted'])('marks a %s command', (outcome) => {
     expect(failed({ outcome })).toBe(true);

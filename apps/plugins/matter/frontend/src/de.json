@@ -6,7 +6,7 @@
     "insecureText": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Verwende https oder betreibe den Sidecar auf demselben Host.",
     "insecureTextReadOnly": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
     "noDeviceAccess": "Matter-Geräte sind ausgeblendet",
-    "noDeviceAccessText": "Deine Berechtigungen umfassen nicht das Anzeigen von Matter-Geräten. Bitte einen Administrator um „Matter-Geräte anzeigen“, um Verbindungs-, Fabric- und Backup-Status zu sehen."
+    "noDeviceAccessText": "Deine Berechtigungen umfassen nicht das Anzeigen von Matter-Geräten. Bitte einen Administrator um „Matter-Geräte anzeigen“, um den Verbindungs- und Fabric-Status zu sehen."
   },
   "status": {
     "title": "Verbindungsstatus",
@@ -90,248 +90,25 @@
       "caTooLong": "Der Zertifikatstext ist größer als 64 KiB."
     }
   },
-  "fabric": {
-    "title": "Fabric & Backup",
-    "statusTitle": "Fabric",
-    "loadError": "Der Fabric-Status konnte nicht geladen werden.",
-    "none": "-",
-    "cancel": "Abbrechen",
-    "close": "Schließen",
-    "reason": "Grund",
-    "loading": "Fabric-Status wird geladen",
-    "error": {
-      "key_required": "Dieses Backup wurde mit einem anderen Wiederherstellungsschlüssel verschlüsselt. Gib diesen Schlüssel ein.",
-      "wrong_key": "Der Wiederherstellungsschlüssel ist falsch. Prüfe ihn und versuche es erneut.",
-      "corrupt": "Das Backup ist beschädigt oder wurde verändert und kann nicht verwendet werden.",
-      "truncated": "Das Backup ist unvollständig, vermutlich wurde die Datei abgeschnitten. Lade es erneut herunter.",
-      "incompatible_format": "Diese Datei ist kein Backup in einem unterstützten Format.",
-      "incompatible_schema": "Das Backup nutzt eine Speicherschema-Version, die diese Installation nicht wiederherstellen kann.",
-      "incompatible_migration": "Das Backup wurde mit einer anderen Plugin-Datenbankversion erstellt. Installiere die Plugin-Version, die es erstellt hat.",
-      "incompatible_version": "Das Backup wurde mit einem Release von Matter-Plugin, Sidecar oder matter.js erstellt, das diese Installation nicht unterstützt. Installiere zuerst ein Plugin mit derselben major.minor.patch-Version wie das, mit dem das Backup erstellt wurde.",
-      "stage_failed": "Der Sidecar konnte das Backup nicht vorbereiten. Deine Installation blieb unverändert.",
-      "fabric_exists": "Der Sidecar hat bereits eine Fabric.",
-      "recovery_not_required": "Die Fabric muss nicht mehr wiederhergestellt werden.",
-      "sidecar_not_empty": "Eine neue Fabric kann nur gestartet werden, solange der Sidecar keine Fabric hat.",
-      "sidecar_not_initialized": "Der Sidecar hat keine gesunde Fabric, die übernommen werden könnte.",
-      "insecure_transport": "Die Verbindung zum Sidecar ist unverschlüsseltes HTTP zu einem anderen Rechner. Backups und Wiederherstellungen enthalten Fabric-Geheimnisse und brauchen daher https oder einen Sidecar auf diesem Rechner.",
-      "recovery_key_exists": "Es gibt bereits einen Wiederherstellungsschlüssel.",
-      "recovery_key_mismatch": "Das ist nicht mehr der aktuelle Wiederherstellungsschlüssel. Lade die Seite neu.",
-      "no_recovery_key": "Es gibt noch keinen Wiederherstellungsschlüssel. Erzeuge zuerst einen.",
-      "not_found": "Dieses Backup existiert nicht mehr.",
-      "file_unreadable": "Die Datei konnte nicht gelesen werden. Wähle sie erneut aus.",
-      "validation_expired": "Diese Prüfung ist abgelaufen. Prüfe das Backup erneut.",
-      "preflight_changed": "Der Sidecar hat sich seit der Prüfung des Backups verändert. Prüfe das Backup erneut.",
-      "confirmation_required": "Gib zur Bestätigung die Fabric-ID ein.",
-      "pre_restore_backup_failed": "Das Backup der aktuellen Fabric ist fehlgeschlagen, daher wurde nichts wiederhergestellt. Deine Installation blieb unverändert.",
-      "restore_failed": "Der Matter-Sidecar konnte das Backup nicht anwenden oder prüfen. Deine Installation blieb unverändert.",
-      "rolled_back": "Die Wiederherstellung ist fehlgeschlagen und wurde zurückgerollt. Deine Installation blieb unverändert.",
-      "rollback_failed": "Die Wiederherstellung ist fehlgeschlagen und der Matter-Sidecar konnte nicht automatisch zurückgerollt werden, sein Zustand ist daher unbekannt. Prüfe den Sidecar und stelle das Backup dann erneut wieder her."
-    },
-    "blocked": {
-      "unreachable": "Der Sidecar ist nicht erreichbar.",
-      "recovery": "Nicht verfügbar, solange die Fabric wiederhergestellt werden muss.",
-      "noFabric": "Es gibt noch keine Fabric, die gesichert werden könnte.",
-      "noKey": "Erzeuge zuerst einen Wiederherstellungsschlüssel.",
-      "insecure": "Braucht https oder einen Sidecar auf diesem Rechner: Die Verbindung ist unverschlüsseltes HTTP zu einem anderen Rechner."
-    },
-    "state": {
-      "initialized": "Initialisiert",
-      "uninitialized": "Noch keine Fabric",
-      "recovery_required": "Wiederherstellung erforderlich",
-      "unknown": "Unbekannt"
-    },
-    "unreachable": "Sidecar nicht erreichbar",
-    "unreachableText": "Der Fabric-Zustand ist unbekannt, bis das Plugin mit dem Sidecar verbunden ist.",
-    "recoveryRequired": "Die Fabric passt nicht zu dieser Installation",
-    "recorded": "Von Attraccess gespeichert",
-    "storageReason": {
-      "storage_unreadable": "Der Sidecar kann seinen Speicher nicht lesen.",
-      "storage_corrupt": "Der Speicher des Sidecars ist beschädigt.",
-      "storage_incomplete": "Der Speicher des Sidecars ist unvollständig.",
-      "schema_mismatch": "Der Speicher des Sidecars hat eine andere Schemaversion.",
-      "metadata_missing": "Die Metadaten im Speicher des Sidecars fehlen.",
-      "metadata_orphaned": "Die Metadaten im Speicher des Sidecars haben keine Fabric-Daten.",
-      "restore_interrupted": "Eine Wiederherstellung wurde unterbrochen. Der vorherige Speicher blieb erhalten; stelle ein Backup wieder her."
-    },
-    "mismatch": {
-      "unknown": "Die Fabric des Sidecars weicht von der in Attraccess gespeicherten ab.",
-      "sidecar_uninitialized": "Attraccess kennt eine Fabric, der Sidecar hat aber keine. Sein Speicher ging vermutlich verloren oder wurde ersetzt.",
-      "fabric_changed": "Der Sidecar betreibt eine andere Fabric als die in Attraccess gespeicherte.",
-      "generation_behind": "Die Fabric des Sidecars ist älter als die in Attraccess gespeicherte. Sein Speicher wurde vermutlich aus einer alten Kopie wiederhergestellt.",
-      "generation_ahead": "Die Fabric des Sidecars ist neuer als die in Attraccess gespeicherte. Der Sidecar wurde ohne Attraccess verändert.",
-      "storage_instance_changed": "Der Speicher des Sidecars ist eine andere Instanz als die in Attraccess gespeicherte.",
-      "sidecar_recovery_required": "Der Sidecar meldet, dass er wiederhergestellt werden muss."
-    },
-    "uninitializedText": "Der Sidecar hat noch keine Fabric. Richte Matter ein, um Geräte einzubinden.",
-    "uninitializedTextReadOnly": "Der Sidecar hat noch keine Fabric. Ein Administrator muss Matter einrichten, bevor Geräte eingebunden werden können.",
-    "createHint": "Öffnet die Einrichtung: eine neue Fabric mit Wiederherstellungsschlüssel und erstem Backup anlegen oder eine aus einem Backup wiederherstellen.",
-    "createError": "Die Fabric konnte nicht angelegt werden",
-    "fabricId": "Fabric-ID",
-    "generationLabel": "Fabric-Generation",
-    "generation": "Generation {{generation}}",
-    "fingerprint": "Fingerabdruck des Root-Zertifikats",
-    "fingerprintShowFull": "Ganzen Fingerabdruck zeigen",
-    "fingerprintShowShort": "Fingerabdruck kürzen",
-    "storageInstance": "Speicher-Instanz",
-    "trigger": {
-      "manual": "Manuell",
-      "fabric_created": "Fabric angelegt",
-      "restore": "Nach Wiederherstellung",
-      "daily": "Täglich",
-      "fabric_changed": "Fabric geändert",
-      "pre_restore": "Vor Wiederherstellung"
-    },
-    "key": {
-      "cardTitle": "Wiederherstellungsschlüssel",
-      "title": "Dein Wiederherstellungsschlüssel",
-      "warningTitle": "Wird nur einmal angezeigt",
-      "warning": "Dieser Schlüssel entschlüsselt deine Backups. Ohne ihn lässt sich kein Backup wiederherstellen. Attraccess kann ihn nicht erneut anzeigen. Bewahre ihn sicher und getrennt von den Backups auf.",
-      "keyId": "Schlüssel-ID",
-      "created": "Erstellt",
-      "copy": "Kopieren",
-      "copied": "Kopiert",
-      "copyFailed": "Kopieren fehlgeschlagen. Markiere den Schlüssel und kopiere ihn manuell.",
-      "download": "Als .txt herunterladen",
-      "fileHeader": "Attraccess Matter Wiederherstellungsschlüssel. Geheim und sicher aufbewahren.",
-      "acknowledge": "Ich habe den Wiederherstellungsschlüssel sicher aufbewahrt.",
-      "done": "Fertig",
-      "missing": "Kein Wiederherstellungsschlüssel",
-      "missingText": "Backups werden mit einem Wiederherstellungsschlüssel verschlüsselt. Erzeuge einen, um Backups zu aktivieren.",
-      "missingTextReadOnly": "Backups werden mit einem Wiederherstellungsschlüssel verschlüsselt. Solange ein Administrator keinen erzeugt, entstehen keine Backups.",
-      "generate": "Wiederherstellungsschlüssel erzeugen",
-      "generateError": "Der Wiederherstellungsschlüssel konnte nicht erzeugt werden",
-      "unacknowledged": "Wiederherstellungsschlüssel nicht bestätigt",
-      "unacknowledgedText": "Es wurde ein Wiederherstellungsschlüssel erzeugt, aber du hast nicht bestätigt, ihn gesichert zu haben. Er kann nicht erneut angezeigt werden. Rotiere ihn, um einen neuen zu erhalten.",
-      "unacknowledgedTextReadOnly": "Es wurde ein Wiederherstellungsschlüssel erzeugt, aber niemand hat bestätigt, ihn gesichert zu haben. Ein Administrator muss ihn rotieren.",
-      "rotate": "Wiederherstellungsschlüssel rotieren",
-      "rotateTitle": "Wiederherstellungsschlüssel rotieren?",
-      "rotateText": "Ein neuer Schlüssel verschlüsselt künftige Backups. Bestehende Backups brauchen weiterhin den alten Schlüssel, bewahre ihn also auf, bis sie ersetzt sind. Der neue Schlüssel wird einmal angezeigt.",
-      "rotateConfirm": "Rotieren",
-      "rotateError": "Der Wiederherstellungsschlüssel konnte nicht rotiert werden"
-    },
-    "backups": {
-      "title": "Backups",
-      "lastSuccessful": "Letztes erfolgreiches Backup",
-      "never": "Nie",
-      "lastAttempt": "Letzter Versuch",
-      "nextRun": "Nächster geplanter Lauf",
-      "outcome": {
-        "succeeded": "erfolgreich",
-        "failed": "fehlgeschlagen"
-      },
-      "failed": "Das letzte Backup ist fehlgeschlagen",
-      "reason": {
-        "inconsistent": "Sidecar und Plugin sind sich über die Fabric nicht einig, daher ist kein konsistentes Backup möglich.",
-        "sidecar_unavailable": "Der Matter-Sidecar ist nicht erreichbar.",
-        "sidecar_busy": "Der Matter-Sidecar ist mit einem anderen Vorgang beschäftigt (Backup, Wiederherstellung, Inbetriebnahme, Entfernen oder Teilen). Versuche es gleich noch einmal.",
-        "insecure_transport": "Backups werden über eine unverschlüsselte HTTP-Verbindung zu einem entfernten Sidecar abgelehnt. Nutze https oder eine lokale Verbindung.",
-        "no_recovery_key": "Es gibt noch keinen Wiederherstellungsschlüssel.",
-        "recovery_key_unreadable": "Der gespeicherte Wiederherstellungsschlüssel kann von dieser Installation nicht gelesen werden.",
-        "recovery_required": "Die Fabric muss zuerst wiederhergestellt werden. In diesem Zustand wird kein Backup erstellt.",
-        "no_fabric": "Es gibt keine Fabric, die gesichert werden könnte.",
-        "sidecar_error": "Der Matter-Sidecar konnte keinen Snapshot erstellen.",
-        "internal": "Das Backup ist wegen eines internen Fehlers fehlgeschlagen."
-      },
-      "noReason": "Es wurde kein Grund gemeldet.",
-      "now": "Jetzt sichern",
-      "error": "Das Backup ist fehlgeschlagen",
-      "empty": "Noch keine Backups gespeichert.",
-      "stored": "Gespeicherte Backups",
-      "download": "Herunterladen",
-      "downloadError": "Das Backup konnte nicht heruntergeladen werden",
-      "retention": "Die letzten {{count}} Backups werden aufbewahrt. Backup-Dateien sind verschlüsselt und brauchen zur Wiederherstellung den Wiederherstellungsschlüssel.",
-      "inconsistentMark": "während einer Wiederherstellung erstellt"
-    },
-    "restore": {
-      "open": "Aus Backup wiederherstellen",
-      "title": "Aus Backup wiederherstellen",
-      "intro": "Prüfe zuerst ein Backup. Es ändert sich nichts, bevor du bestätigst.",
-      "source": "Backup-Quelle",
-      "fromStored": "Gespeichertes Backup",
-      "fromUpload": "Datei hochladen",
-      "file": "Backup-Datei (.attraccess-matter-backup)",
-      "recoveryKey": "Wiederherstellungsschlüssel",
-      "recoveryKeyHint": "Der Schlüssel, mit dem dieses Backup verschlüsselt wurde.",
-      "validate": "Prüfen",
-      "validationFailed": "Das Backup kann nicht wiederhergestellt werden",
-      "error": {
-        "empty": "Die Datei ist leer. Wähle die heruntergeladene Backup-Datei.",
-        "tooLarge": "Die Datei ist zu groß für den Upload (höchstens 7 MB). Stelle stattdessen aus einem gespeicherten Backup wieder her."
-      },
-      "kind": {
-        "plain": "Wiederherstellung",
-        "rollback": "Zurück auf einen früheren Stand",
-        "replacement": "Ersetzt die aktuelle Fabric"
-      },
-      "backupCreated": "Backup erstellt",
-      "pluginVersion": "Plugin-Version",
-      "sidecarVersion": "Sidecar-Version",
-      "backupFabric": "Fabric-ID im Backup",
-      "currentFabric": "Aktuelle Fabric-ID",
-      "previewHint": "Das Backup ist gültig. Die Wiederherstellung ersetzt die Fabric und die Matter-Daten des Plugins durch das Backup.",
-      "previewHintBackup": "Vorher wird ein Backup des aktuellen Zustands erstellt.",
-      "overwriteTitle": "Das überschreibt eine funktionierende Fabric",
-      "overwriteText": "Der Sidecar betreibt aktuell eine gesunde Fabric. Die Wiederherstellung ersetzt sie. Geräte, die nach dem Backup eingebunden wurden, gehen verloren und müssen neu eingebunden werden.",
-      "typeFabricId": "Gib zur Bestätigung die aktuelle Fabric-ID {{fabricId}} ein",
-      "confirm": "Jetzt wiederherstellen",
-      "running": "Wiederherstellung läuft. Schließe diese Seite nicht.",
-      "successTitle": "Wiederherstellung abgeschlossen",
-      "successText": "Die Fabric und die Plugin-Daten wurden wiederhergestellt und geprüft.",
-      "failedTitle": "Die Wiederherstellung ist fehlgeschlagen",
-      "fromStoredHint": "Eines der Backups, die diese Installation aufbewahrt.",
-      "fromUploadHint": "Eine heruntergeladene Backup-Datei, zum Beispiel nach einer Neuinstallation.",
-      "retryTitle": "Prüfe das Backup erneut",
-      "rollbackFailedTitle": "Die Wiederherstellung ist fehlgeschlagen und konnte nicht zurückgerollt werden",
-      "inconsistentTitle": "Dieses Backup wurde während einer Wiederherstellung erstellt",
-      "inconsistentText": "Als es erstellt wurde, passten die Daten des Plugins und die Fabric des Sidecars nicht zusammen. Stellst du es wieder her, kehrt diese Abweichung zurück, und du musst die Wiederherstellung danach erneut abschließen."
-    },
-    "recovery": {
-      "title": "Wiederherstellung",
-      "blocked": "Fabric-Änderungen sind gesperrt",
-      "blockedText": "Bis du dich für einen Weg entscheidest, sind das Anlegen einer Fabric und andere Fabric-Änderungen gesperrt. Es wird nichts automatisch geändert.",
-      "restoreTitle": "Aus einem Backup wiederherstellen",
-      "restoreText": "Fabric und Daten aus einem gespeicherten oder hochgeladenen Backup zurückholen.",
-      "restoreAction": "Aus Backup wiederherstellen",
-      "acceptTitle": "Aktuelle Fabric des Sidecars verwenden",
-      "acceptText": "Die Fabric, die der Sidecar jetzt betreibt, als korrekt übernehmen.",
-      "acceptUnavailable": "Nur verfügbar, solange der Sidecar eine gesunde Fabric betreibt.",
-      "acceptAction": "Fabric des Sidecars übernehmen",
-      "acceptConfirmTitle": "Fabric des Sidecars übernehmen?",
-      "acceptConfirmText": "Attraccess betrachtet die aktuelle Fabric des Sidecars als maßgeblich und verwirft den bisher gespeicherten Stand. Geräte der alten Fabric sind nicht mehr steuerbar.",
-      "acceptConfirm": "Übernehmen",
-      "newTitle": "Neue Fabric starten",
-      "newText": "Eine neue, leere Fabric anlegen.",
-      "newUnavailable": "Nur verfügbar, solange der Sidecar keine Fabric hat.",
-      "newAction": "Neue Fabric starten",
-      "newConfirmTitle": "Neue Fabric starten?",
-      "newConfirmText": "Jedes zuvor eingebundene Gerät muss auf Werkseinstellungen zurückgesetzt und neu eingebunden werden, da es zur alten Fabric gehört. Das lässt sich nicht rückgängig machen.",
-      "newConfirm": "Neue Fabric starten",
-      "error": "Die Wiederherstellungsaktion ist fehlgeschlagen"
-    }
-  },
   "error": {
-    "busy": "Der Matter-Sidecar ist mit einem anderen Vorgang beschäftigt (Backup, Wiederherstellung, Inbetriebnahme, Entfernen oder Teilen). Versuche es gleich noch einmal.",
+    "busy": "Der Matter-Sidecar ist mit einem anderen Vorgang beschäftigt (Fabric-Einrichtung, Inbetriebnahme, Entfernen oder Teilen). Versuche es gleich noch einmal.",
     "sidecar_unavailable": "Der Sidecar ist nicht erreichbar. Versuche es erneut, sobald er verbunden ist.",
     "sidecar_error": "Der Matter-Sidecar hat die Anfrage abgelehnt.",
-    "recovery_required": "Die Fabric muss zuerst wiederhergestellt werden. Stelle ein Backup wieder her, übernimm die Fabric des Sidecars oder starte eine neue Fabric.",
     "http": "Die Anfrage ist fehlgeschlagen (HTTP {{status}}).",
     "network": "Der Server war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
     "not_found": "Das gibt es nicht mehr. Lade die Seite neu.",
     "invalid_code": "Der Einrichtungscode ist ungültig. Prüfe ihn und gib ihn erneut ein.",
     "fabric_absent": "Der Matter-Sidecar hat noch keine Fabric. Richte zuerst Matter ein.",
-    "fabric_mismatch": "Das Gerät gehört nicht zur aktuellen Fabric des Sidecars. Es wurde nichts geändert.",
-    "node_not_on_sidecar": "Der Matter-Sidecar kennt dieses Gerät nicht. Es wurde nichts geändert. Starte auf dem Tab „Geräte“ einen Abgleich.",
-    "not_shareable": "Nur ein übernommenes Gerät in der Fabric kann geteilt werden.",
-    "not_removable": "Dieses Gerät kann in seinem aktuellen Zustand nicht aus der Fabric entfernt werden. Lade die Seite neu.",
     "not_succeeded": "Nur ein hinzugefügtes Gerät kann benannt werden.",
     "already_finished": "Dieses Gerät wurde schon benannt. Öffne es, um die Namen zu ändern.",
-    "node_removed": "Das Gerät wurde inzwischen entfernt.",
     "insecure_transport": "Die Verbindung zum Matter-Sidecar ist unverschlüsseltes HTTP zu einem anderen Rechner. Einrichtungs- und Freigabecodes sind geheim und brauchen daher https oder einen Sidecar auf diesem Rechner.",
     "device_unreachable": "Das Gerät war nicht erreichbar. Es wurde nichts geändert.",
     "timeout": "Das Gerät hat nicht rechtzeitig geantwortet.",
-    "registry_failed": "Das Gerät hat die Fabric verlassen, aber sein Attraccess-Eintrag konnte nicht aktualisiert werden. Ein Abgleich läuft jetzt; sieh gleich noch einmal nach dem Gerät.",
     "attestation_override_disabled": "Der Matter-Sidecar erlaubt den Attestierungs-Override nicht. Ein Betreiber aktiviert ihn nur auf einer Entwicklungsinstallation.",
-    "unsupported_capability": "Diese Version des Matter-Sidecars kann das noch nicht. Aktualisiere den Sidecar."
+    "unsupported_capability": "Diese Version des Matter-Sidecars kann das noch nicht. Aktualisiere den Sidecar.",
+    "fabric_exists": "Der Sidecar hat schon eine Fabric.",
+    "storage_unavailable": "Matter pausiert: Der Sidecar hat keinen Speicher.",
+    "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann."
   },
   "tabs": {
     "label": "Matter-Bereiche",
@@ -408,7 +185,7 @@
         "text": "Attraccess zeigt jeden Schritt der Inbetriebnahme und sagt dir, was du bei einem Fehler tun kannst."
       },
       "finish": {
-        "text": "Gib dem neuen Gerät einen Namen und einen Ort. Es ist schon von dir übernommen und kann in Flows genutzt werden."
+        "text": "Gib dem neuen Gerät einen Namen, der auf dem Gerät selbst gespeichert wird. Danach kann es in Flows genutzt werden."
       }
     },
     "flow": {
@@ -492,13 +269,6 @@
     "failure": {
       "again": "Neu starten",
       "openDevices": "Geräte öffnen",
-      "openAction": {
-        "open": "Gerät öffnen",
-        "repair": "Gerät öffnen und reparieren",
-        "restore": "Gerät öffnen und wiederherstellen",
-        "reconcile": "Geräte öffnen",
-        "claim": "Gerät öffnen und übernehmen"
-      },
       "unknown": {
         "title": "Inbetriebnahme fehlgeschlagen",
         "text": "Das Gerät wurde nicht hinzugefügt. Starte mit dem Code neu."
@@ -520,15 +290,6 @@
         "text": "Das Gerätezertifikat wird nicht als vertrauenswürdig anerkannt, deshalb wurde das Gerät nicht hinzugefügt. Am Gerät wurde nichts geändert.",
         "findings": "Befunde: {{findings}}"
       },
-      "already_commissioned": {
-        "title": "Dieses Gerät ist schon in der Attraccess-Fabric",
-        "text": "Es wurde kein neuer Eintrag angelegt.",
-        "open": "Es ist hier schon bekannt. Öffne es.",
-        "repair": "Es ist bekannt, aber getrennt. Öffne es und repariere es.",
-        "restore": "Es ist bekannt, aber archiviert. Öffne es und stelle es wieder her.",
-        "reconcile": "Starte auf dem Tab „Geräte“ einen Abgleich, um es zu finden, oder setze das Gerät auf Werkseinstellungen zurück und füge es neu hinzu.",
-        "claim": "Es ist hier bekannt, aber noch nicht übernommen. Öffne es und übernimm es."
-      },
       "fabric_full": {
         "title": "Das Gerät hat keinen Platz für einen weiteren Administrator",
         "text": "Das Gerät kann keiner weiteren Fabric beitreten. Entferne es von einem seiner anderen Controller oder setze es auf Werkseinstellungen zurück und starte neu."
@@ -539,7 +300,7 @@
       },
       "timeout": {
         "title": "Die Inbetriebnahme hat zu lange gedauert",
-        "text": "Das Gerät wurde nicht rechtzeitig fertig. Es blieb nichts halb registriert. Starte neu."
+        "text": "Das Gerät wurde nicht rechtzeitig fertig. Prüfe „Geräte“ und starte neu, falls es dort nicht aufgeführt ist."
       },
       "cancelled": {
         "title": "Die Inbetriebnahme wurde abgebrochen",
@@ -547,19 +308,16 @@
       },
       "interrupted": {
         "title": "Die Inbetriebnahme wurde unterbrochen",
-        "text": "Der Matter-Sidecar oder das Plugin wurde neu gestartet, oder die Verbindung ist abgebrochen. Eine Sitzung wird nie fortgesetzt. Falls das Gerät schon beigetreten war, prüfe „Geräte“: Dort erscheint es als nicht übernommenes Gerät. Sonst starte mit dem Code neu."
+        "text": "Der Matter-Sidecar oder das Plugin wurde neu gestartet, oder die Verbindung ist abgebrochen. Eine Sitzung wird nie fortgesetzt. Falls das Gerät schon beigetreten war, erscheint es unter „Geräte“. Sonst starte mit dem Code neu."
       },
       "internal": {
         "title": "Inbetriebnahme fehlgeschlagen",
         "text": "Ein unerwarteter Fehler hat die Inbetriebnahme gestoppt. Starte neu."
       },
-      "needs_reconciliation": {
-        "title": "Das Gerät ist beigetreten, aber noch nicht eingetragen",
-        "text": "Das Gerät ist in der Fabric, aber Attraccess konnte es nicht erfassen. Öffne „Geräte“: Nach dem nächsten Abgleich erscheint es als nicht übernommenes Gerät."
-      },
-      "registry_failed": {
-        "title": "Das Gerät ist beigetreten, konnte aber nicht erfasst werden",
-        "text": "Das Gerät ist in der Fabric, aber Attraccess konnte es nicht speichern. Öffne „Geräte“: Nach dem nächsten Abgleich erscheint es als nicht übernommenes Gerät."
+      "openDevice": "Gerät öffnen",
+      "already_commissioned": {
+        "title": "Dieses Gerät ist schon in der Attraccess-Fabric",
+        "text": "Es wurde nicht ein zweites Mal hinzugefügt. Öffne es unter „Geräte“."
       }
     },
     "override": {
@@ -573,20 +331,21 @@
     },
     "finish": {
       "addedTitle": "Das Gerät wurde hinzugefügt",
-      "addedText": "Es ist in der Attraccess-Fabric und schon von dir übernommen.",
+      "addedText": "Es ist in der Attraccess-Fabric.",
       "overridden": "Die Attestierung wurde übergangen: Das Gerät wird als nicht verifiziert angezeigt.",
       "title": "Gerät benennen",
       "name": "Gerätename",
-      "location": "Ort",
       "endpoints": "Teile benennen (optional)",
-      "endpointsHint": "Ein Teil ohne Namen behält seine Typbezeichnung.",
+      "endpointsHint": "Namen werden auf dem Gerät gespeichert. Ein Teil ohne Namen behält seine Typbezeichnung.",
       "save": "Speichern und abschließen",
       "skip": "Benennen überspringen",
       "openDevice": "Gerät öffnen",
       "failed": "Die Namen konnten nicht gespeichert werden",
       "doneTitle": "Fertig",
       "doneText": "Das Gerät erscheint unter „Geräte“.",
-      "another": "Weiteres Gerät hinzufügen"
+      "another": "Weiteres Gerät hinzufügen",
+      "done": "Abschließen",
+      "notNameable": "Der Name dieses Geräts lässt sich nicht ändern."
     }
   },
   "updates": {
@@ -601,149 +360,29 @@
     "software": "Software",
     "hardware": "Hardware {{version}}",
     "endpoints": "Teile",
-    "lastSeen": "Zuletzt gesehen",
     "details": "Details",
     "detailsFor": "Details: {{name}}",
     "actionFor": "{{action}}: {{name}}",
     "back": "Alle Geräte",
-    "empty": "Keine Geräte passen zu diesem Filter.",
-    "noDevices": "Noch keine Matter-Geräte. Geräte erscheinen hier, sobald sie in Betrieb genommen sind und der Sidecar sie meldet.",
+    "noDevices": "Keine Matter-Geräte in der Fabric. Geräte erscheinen hier, sobald sie in Betrieb genommen wurden.",
     "loadError": "Die Geräte konnten nicht geladen werden.",
     "detailError": "Das Gerät konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
-    "refreshError": "Das Gerät konnte nicht aktualisiert werden.",
-    "actionFailed": "Die Aktion ist fehlgeschlagen",
-    "lifecycle": {
-      "unclaimed": "Nicht übernommen",
-      "claimed": "Übernommen",
-      "detached": "Getrennt",
-      "archived": "Archiviert",
-      "removed": "Entfernt"
-    },
     "reachability": {
       "reachable": "Erreichbar",
       "unreachable": "Nicht erreichbar",
       "unknown": "Erreichbarkeit unbekannt"
     },
-    "callout": {
-      "unclaimed": {
-        "title": "Nicht übernommenes Gerät",
-        "text": "Dieses Gerät ist in der Fabric, aber niemand hat die Verantwortung dafür übernommen. Es kann in Flows erst genutzt werden, wenn ein Administrator es übernimmt. Übernimm es, oder archiviere oder entferne es, wenn es nicht hierher gehört."
-      },
-      "detached": {
-        "title": "Getrenntes Gerät",
-        "text": "Dieses Gerät ist nicht mehr mit seinem Datensatz verbunden. Es kann erst genutzt werden, wenn du es reparierst oder neu verknüpfst.",
-        "reason": {
-          "absent_from_sidecar": "Der Sidecar listet es nicht mehr auf.",
-          "fabric_mismatch": "Die Fabric des Sidecars hat sich geändert.",
-          "fabric_absent": "Seine Fabric ist dem Sidecar nicht bekannt."
-        }
-      }
-    },
-    "flowUsage": {
-      "none": "In keinem Flow verwendet."
-    },
     "bridge": {
       "behind": "Hinter Bridge {{bridge}}",
       "reportedAs": "Gerät hinter der Bridge: {{name}}"
     },
-    "claim": {
-      "title": "Gerät übernehmen",
-      "name": "Name (optional)",
-      "nameHint": "Höchstens 100 Zeichen. Du kannst ihn später ändern."
-    },
     "validation": {
-      "nameLength": "Höchstens 100 Zeichen.",
       "length": "Höchstens {{max}} Zeichen."
-    },
-    "relink": {
-      "title": "Gerät neu verknüpfen",
-      "text": "Wähle das nicht übernommene Gerät, das dieses ersetzt hat. Der getrennte Datensatz übernimmt dessen Identität und Zustand und behält seinen Namen und seine Verwendung in Flows.",
-      "none": "Es gibt kein nicht übernommenes Gerät zum Verknüpfen.",
-      "source": "Nicht übernommenes Gerät",
-      "next": "Weiter",
-      "back": "Zurück",
-      "confirm": "Trotzdem verknüpfen",
-      "mismatchTitle": "Die Geräte passen nicht zusammen",
-      "mismatchText": "Diese Angaben unterscheiden sich zwischen beiden Geräten: {{fields}}. Wenn du trotzdem verknüpfst, wird dieser Datensatz auf ein anderes Gerät übertragen. Fahre nur fort, wenn du sicher bist.",
-      "field": {
-        "vendorId": "Hersteller",
-        "productId": "Produkt",
-        "serialNumber": "Seriennummer"
-      }
-    },
-    "actions": {
-      "claim": "Übernehmen",
-      "repair": "Reparieren",
-      "relink": "Neu verknüpfen",
-      "archive": "Archivieren",
-      "restore": "Wiederherstellen",
-      "forceRemove": "Entfernen erzwingen"
-    },
-    "confirm": {
-      "repair": {
-        "title": "{{name}} reparieren?",
-        "text": "Das Gerät wird erneut vom Sidecar gelesen. Listet der Sidecar es noch, wird der Datensatz wieder verbunden."
-      },
-      "archive": {
-        "title": "{{name}} archivieren?",
-        "text": "Ein archiviertes Gerät wird in der Liste ausgeblendet und kann nicht genutzt werden. Du kannst es später wiederherstellen."
-      },
-      "restore": {
-        "title": "{{name}} wiederherstellen?",
-        "text": "Das Gerät kehrt als getrennt zurück. Der nächste Abgleich verbindet es wieder, wenn der Sidecar es noch listet."
-      },
-      "forceRemove": {
-        "title": "Entfernen von {{name}} erzwingen?",
-        "text": "Das entfernt das Gerät nur aus Attraccess. Es setzt das Gerät nicht auf Werkseinstellungen zurück und entfernt es nicht aus der Matter-Fabric. Listet der Sidecar es noch, kommt es als neues, nicht übernommenes Gerät zurück."
-      }
-    },
-    "filter": {
-      "label": "Anzeigen",
-      "active": "Alle aktiven",
-      "all": "Alle",
-      "unclaimed": "Nicht übernommen",
-      "claimed": "Übernommen",
-      "detached": "Getrennt",
-      "archived": "Archiviert",
-      "removed": "Entfernt",
-      "includeInactive": "Archivierte und entfernte einbeziehen"
-    },
-    "reconciliation": {
-      "title": "Abgleich",
-      "loadError": "Der Abgleichstatus konnte nicht geladen werden.",
-      "runError": "Abgleich fehlgeschlagen",
-      "lastRun": "Letzter Lauf",
-      "never": "Noch kein Abgleich",
-      "run": "Abgleich jetzt ausführen",
-      "nodesListed": {
-        "one": "{{count}} Gerät gelistet",
-        "many": "{{count}} Geräte gelistet"
-      },
-      "changes": {
-        "one": "{{count}} Änderung",
-        "many": "{{count}} Änderungen"
-      },
-      "result": {
-        "applied": "Angewendet",
-        "skipped_unavailable": "Übersprungen: Sidecar nicht verfügbar",
-        "skipped_non_authoritative": "Übersprungen: Inventar unvollständig",
-        "failed": "Fehlgeschlagen"
-      }
     },
     "stale": {
       "title": "Live-Updates sind nicht verfügbar",
       "text": "Was du siehst, kann veraltet sein. Die Seite aktualisiert sich regelmäßig selbst, bis die Live-Updates wieder funktionieren."
-    },
-    "metadata": {
-      "title": "Name und Ort",
-      "displayName": "Name",
-      "description": "Beschreibung",
-      "location": "Ort",
-      "maxLength": "Höchstens {{max}} Zeichen.",
-      "save": "Speichern",
-      "claimFirst": "Übernimm das Gerät, um es zu benennen.",
-      "resolveFirst": "Repariere oder verknüpfe das Gerät neu, um es zu bearbeiten."
     },
     "endpoint": {
       "title": "Teile dieses Geräts"
@@ -755,8 +394,7 @@
       "serial": "Seriennummer",
       "software": "Softwareversion",
       "hardware": "Hardwareversion",
-      "attestation": "Attestierung",
-      "firstSeen": "Erstmals gesehen"
+      "attestation": "Attestierung"
     },
     "attestation": {
       "verified": "Verifiziert",
@@ -843,56 +481,25 @@
             "false": "Nicht erreichbar"
           }
         }
-      },
-      "changedWhileUnobserved": "Unbeobachtet geändert"
+      }
     },
     "diagnostics": {
       "title": "Diagnose",
       "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs, Cluster ohne Standardprofil und woher jeder Fähigkeitswert stammt, für den Support. Für die Nutzung eines Geräts brauchst du sie nicht.",
       "provenance": "Endpunkt {{number}}: Fähigkeitswerte und ihre Quelle"
     },
-    "removed": {
-      "removed_from_fabric": {
-        "title": "Aus der Attraccess-Fabric entfernt",
-        "text": "Das Gerät hat die Attraccess-Fabric verlassen. Der Verlauf bleibt erhalten. Andere Controller sind nicht betroffen. Das Gerät wurde nicht auf Werkseinstellungen zurückgesetzt."
-      },
-      "forced_from_fabric": {
-        "title": "Von Attraccess vergessen",
-        "text": "Attraccess hat dieses Gerät vergessen, ohne es zu kontaktieren. Das Gerät kann noch Attraccess-Zugangsdaten tragen: Setze es auf Werkseinstellungen zurück oder entferne es bei seinem anderen Controller. Der Verlauf bleibt erhalten."
-      },
-      "force_removed": {
-        "title": "Nur aus Attraccess entfernt",
-        "text": "Dieser Eintrag wurde aus Attraccess entfernt, ohne das Gerät zu kontaktieren. Das Gerät ist weiterhin in der Matter-Fabric: Listet der Sidecar es noch, kommt es als neues, nicht übernommenes Gerät zurück. Der Verlauf bleibt erhalten."
-      },
-      "merged": {
-        "title": "Mit einem anderen Gerät zusammengeführt",
-        "text": "Dieser Eintrag wurde beim Neu verknüpfen in ein getrenntes Gerät übertragen, das jetzt seine Identität und Teile trägt. Der Verlauf bleibt erhalten."
-      },
-      "replaced": {
-        "title": "Ersetzt",
-        "text": "Dieser Eintrag wurde durch einen neueren Eintrag desselben Geräts ersetzt. Der Verlauf bleibt erhalten."
-      },
-      "generic": {
-        "title": "Entfernt",
-        "text": "Dieses Gerät wird in Attraccess nicht mehr verwendet. Der Verlauf bleibt erhalten."
-      }
-    },
     "remove": {
       "action": "Aus der Fabric entfernen",
       "confirmTitle": "{{name}} aus der Attraccess-Fabric entfernen?",
-      "confirmText": "Attraccess bittet das Gerät, die Attraccess-Fabric zu verlassen, und vergisst es dann. Andere Controller behalten das Gerät. Das ist kein Werksreset. Der Verlauf bleibt erhalten.",
+      "confirmText": "Attraccess bittet das Gerät, die Attraccess-Fabric zu verlassen. Danach verschwindet es aus der Geräteliste. Andere Controller behalten das Gerät. Das ist kein Werksreset. Sein Verlauf bleibt im Audit-Log.",
       "force": "Entfernen aus der Fabric erzwingen",
       "forceTitle": "Entfernen von {{name}} aus der Fabric erzwingen?",
-      "forceText": "Attraccess vergisst das Gerät, ohne es zu kontaktieren. Das Gerät kann noch Attraccess-Zugangsdaten tragen. Setze es auf Werkseinstellungen zurück oder entferne es bei seinem anderen Controller, damit es nicht Mitglied der Attraccess-Fabric bleibt. Der Verlauf bleibt erhalten.",
+      "forceText": "Attraccess vergisst das Gerät, ohne es zu kontaktieren. Das Gerät kann noch Attraccess-Zugangsdaten tragen. Setze es auf Werkseinstellungen zurück oder entferne es bei seinem anderen Controller, damit es nicht Mitglied der Attraccess-Fabric bleibt. Sein Verlauf bleibt im Audit-Log.",
       "failed": "Das Gerät konnte nicht entfernt werden",
       "unreachableTitle": "Das Gerät war nicht erreichbar",
       "unreachableText": "Es wurde nichts geändert. Ist das Gerät weg oder defekt, kannst du das Entfernen erzwingen.",
       "timeoutTitle": "Das Gerät hat das Entfernen nicht rechtzeitig bestätigt",
-      "timeoutText": "Der Ausgang ist ungewiss: Das Gerät kann die Fabric noch verlassen. Ein Abgleich läuft jetzt. Sieh auf dieser Seite noch einmal nach, bevor du das Entfernen erzwingst.",
-      "detachedHint": "Der Matter-Sidecar kennt dieses getrennte Gerät nicht. Repariere es oder verknüpfe es neu; danach kann es aus der Fabric entfernt werden.",
-      "error": {
-        "node_not_on_sidecar": "Der Matter-Sidecar kennt dieses Gerät nicht, daher kann es nicht aus der Fabric entfernt werden. Es wurde nichts geändert. Starte einen Abgleich oder nutze bei den Geräteaktionen „Entfernen erzwingen“, um nur den Eintrag in Attraccess zu entfernen."
-      }
+      "timeoutText": "Der Ausgang ist ungewiss: Das Gerät kann die Fabric noch verlassen. Sieh noch einmal in der Geräteliste nach, bevor du das Entfernen erzwingst."
     },
     "share": {
       "title": "Mit einem anderen Controller teilen",
@@ -925,7 +532,6 @@
         "stale": "Veraltet",
         "unreachable": "Nicht erreichbar",
         "faulted": "Störung",
-        "detached": "Getrennt",
         "unknown": "Zustand unbekannt"
       },
       "explanation": {
@@ -934,13 +540,11 @@
         "stale": "Das Gerät ist verbunden, hat sich aber nicht innerhalb seines erwarteten Intervalls gemeldet.",
         "unreachable": "Der Sidecar hat das Gerät verloren. Befehle erreichen es nicht.",
         "faulted": "Das Gerät meldet eine Störung, die Aufmerksamkeit braucht.",
-        "detached": "Der Sidecar führt dieses Gerät nicht mehr.",
         "unknown": "Noch nichts bekannt: Der Sidecar ist nicht verbunden oder hat das Gerät noch nicht gemeldet."
       },
       "since": "Seit",
       "lastContact": "Letztes Lebenszeichen",
       "reportInterval": "Meldeintervall",
-      "silenceWindow": "Erlaubte Funkstille",
       "seconds": "{{count}} s",
       "icd": "Energiesparen",
       "icdMode": {
@@ -949,14 +553,11 @@
         "unknown": "Zeitweise verbunden"
       },
       "idle": "Ruhe {{count}} s",
-      "lastRecovered": "Zuletzt wiederhergestellt",
       "faultTitle": "Gerätestörung",
       "fault": {
         "lock_jammed": "Das Schloss klemmt.",
         "door_jammed": "Die Tür klemmt."
       },
-      "recoveringTitle": "Ereignisse wurden eventuell verpasst",
-      "recoveringText": "Das Gerät wurde eine Zeit lang nicht beobachtet. Attraccess liest sein Ereignisprotokoll, sobald es wieder erreichbar ist; verpasste Ereignisse erscheinen dann im Verlauf.",
       "reason": "Grund",
       "reasons": {
         "subscription_established": "Abonnement eingerichtet",
@@ -1012,18 +613,6 @@
         "access_control_changed": "Zugriffssteuerung geändert",
         "node_left": "Das Gerät hat ein Fabric verlassen"
       },
-      "trigger": {
-        "connect": "Verbindung",
-        "sidecar_restart": "Sidecar-Neustart",
-        "missed_sequence": "verpassten Ereignissen",
-        "subscription_reestablished": "wiederhergestelltem Abonnement",
-        "node_restarted": "Geräteneustart",
-        "administrators_changed": "Administratoränderung",
-        "fabric_mismatch": "Fabric-Abweichung",
-        "commissioned": "Inbetriebnahme",
-        "manual": "manuellem Lauf",
-        "recovery": "Wiederherstellung"
-      },
       "action": {
         "lock_operated": "{{operation}}",
         "lock_operation_failed": "Schließvorgang fehlgeschlagen: {{operation}} ({{error}})",
@@ -1037,8 +626,13 @@
         "node_health_changed": "Das Gerät {{transition}}",
         "ota_update": "Firmware-Update",
         "node_commissioned": "Zu Attraccess hinzugefügt",
-        "node_removed_from_fabric": "Aus Attraccess entfernt",
-        "node_force_removed_from_fabric": "Aus Attraccess entfernt (erzwungen)"
+        "node_removed_from_fabric": "Aus der Fabric entfernt",
+        "node_force_removed_from_fabric": "Aus der Fabric entfernt (erzwungen)",
+        "node_removal_failed": "{{mode}} fehlgeschlagen: {{reason}}",
+        "node_label_changed": "Umbenannt von {{previous}} in {{name}}",
+        "node_shared": "Freigabefenster geöffnet",
+        "node_share_revoked": "Freigabefenster geschlossen",
+        "node_share_expired": "Freigabefenster abgelaufen"
       },
       "alarm": {
         "0": "Schloss blockiert",
@@ -1071,7 +665,20 @@
         "lateMatches": "spätere Meldung zeigte den angeforderten Wert",
         "lateDiffers": "spätere Meldung zeigte einen anderen Wert"
       },
-      "loading": "Verlauf wird geladen"
+      "loading": "Verlauf wird geladen",
+      "noName": "ohne Namen",
+      "removalMode": {
+        "normal": "Entfernen",
+        "force": "Erzwungenes Entfernen"
+      },
+      "removalReason": {
+        "device_unreachable": "Gerät nicht erreichbar",
+        "timeout": "keine rechtzeitige Antwort",
+        "busy": "Sidecar beschäftigt",
+        "not_found": "Gerät nicht in der Fabric",
+        "sidecar_unavailable": "Sidecar nicht erreichbar",
+        "internal": "interner Fehler"
+      }
     },
     "capabilities": {
       "support": {
@@ -1146,7 +753,6 @@
       "unavailable": {
         "feature_missing": "Dieses Gerät unterstützt den Befehl nicht.",
         "not_accepted": "Das Gerät nimmt diesen Befehl nicht an.",
-        "not_claimed": "Übernimm das Gerät zuerst.",
         "unreachable": "Nicht verfügbar, solange das Gerät nicht erreichbar ist."
       },
       "refusal": {
@@ -1156,7 +762,6 @@
         "unknown_endpoint": "Diesen Teil gibt es nicht mehr.",
         "unknown_command": "Dieser Teil kennt den Befehl nicht.",
         "invalid_arguments": "Der Wert passt nicht zu diesem Befehl.",
-        "not_claimed": "Das Gerät ist nicht übernommen.",
         "unsupported_feature": "Dieses Gerät unterstützt den Befehl nicht.",
         "device_unreachable": "Nicht gesendet: Das Gerät ist nicht erreichbar.",
         "device_stale": "Nicht gesendet: Das Gerät hat sich länger als erwartet nicht gemeldet.",
@@ -1174,6 +779,29 @@
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet.",
         "unknown_endpoint": "Diesen Teil gibt es nicht mehr.",
         "unknown_device": "Dieses Gerät gibt es nicht mehr."
+      }
+    },
+    "nodeId": "Knoten-ID",
+    "liveError": {
+      "sidecar_unavailable": "Der Matter-Sidecar ist nicht erreichbar, daher können keine Geräte angezeigt werden.",
+      "storage_unavailable": "Matter pausiert, weil der Sidecar keinen Speicher hat. Daher können keine Geräte angezeigt werden.",
+      "fabric_absent": "Es gibt noch keine Matter-Fabric. Richte zuerst Matter ein.",
+      "timeout": "Der Matter-Sidecar hat nicht rechtzeitig geantwortet.",
+      "not_found": "Das ist nicht mehr in der Fabric."
+    },
+    "notInFabric": {
+      "title": "Dieses Gerät ist nicht in der Fabric",
+      "text": "Es wurde entfernt oder ist dieser Fabric nie beigetreten. Unten steht sein Verlauf aus dem Audit-Log."
+    },
+    "label": {
+      "device": "Gerätename",
+      "part": "Name des Teils",
+      "save": "Namen speichern",
+      "maxLength": "Höchstens {{max}} Zeichen.",
+      "error": {
+        "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann.",
+        "device_unreachable": "Das Gerät war nicht erreichbar, daher wurde der Name nicht geändert.",
+        "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfe seinen Namen, bevor du es erneut versuchst."
       }
     }
   },
@@ -1238,62 +866,20 @@
         "commands": "Befehle",
         "subscriptions": "Abonnements",
         "thread": "Thread",
-        "ota": "Updates (OTA)",
-        "backup": "Backup"
+        "ota": "Updates (OTA)"
       }
     },
     "fabric": {
       "title": "Fabric",
       "ok": "Fabric bereit",
-      "recovery": "Wiederherstellung nötig",
       "unreachable": "Sidecar nicht erreichbar",
       "uninitialized": "Noch keine Fabric",
       "unknown": "Unbekannt",
       "text": {
-        "ok": "Der Sidecar hat die Fabric, die das Plugin aufgezeichnet hat.",
-        "recovery": "Plugin und Sidecar sind sich über die Fabric uneins. Wähle in der Infrastruktur, wie du wiederherstellst.",
+        "ok": "Der Sidecar hat eine Fabric.",
         "unreachable": "Die Fabric kann nicht geprüft werden, solange der Sidecar nicht erreichbar ist.",
         "uninitialized": "Der Sidecar hat noch keine Fabric. Richte zuerst Matter ein.",
         "unknown": "Der Fabric-Status ist nicht bekannt."
-      }
-    },
-    "backup": {
-      "title": "Backup",
-      "ok": "Gesichert",
-      "never": "Noch kein Backup",
-      "failed": "Letztes Backup fehlgeschlagen",
-      "overdue": "Backup überfällig",
-      "noFabric": "Keine Fabric",
-      "unknown": "Unbekannt",
-      "last": "Letztes Backup",
-      "noneYet": "noch keins",
-      "age": {
-        "one": "vor {{count}} Tag",
-        "many": "vor {{count}} Tagen"
-      },
-      "today": "heute",
-      "next": "Nächstes geplant"
-    },
-    "reconciliation": {
-      "title": "Abgleich und Ereignisse",
-      "noEvents": "Seit dem Start des Plugins wurden keine Geräteereignisse angewendet oder ignoriert.",
-      "events": {
-        "applied": "angewendet",
-        "outOfOrder": "außer der Reihe",
-        "unknownEndpoint": "unbekanntes Teil",
-        "inactiveNode": "inaktives Gerät",
-        "unmappedCluster": "nicht zugeordnet",
-        "unknownCommand": "unbekannter Befehl",
-        "futureTimestamp": "Zeitstempel in der Zukunft",
-        "oversizedValue": "zu groß",
-        "dropped": "verworfen"
-      },
-      "trigger": "Gestartet nach {{trigger}}",
-      "recovery": {
-        "snapshotValues": "Werte aus dem Snapshot",
-        "eventsRecovered": "nachgeholte Ereignisse",
-        "gaps": "Lücken",
-        "pending": "Geräte erneut zu lesen"
       }
     },
     "thread": {
@@ -1302,46 +888,32 @@
     },
     "devices": {
       "title": "Gerätezustand",
-      "none": "Keine aktiven Geräte.",
-      "subscriptions": "Abonnements: {{active}} aktiv · {{inactive}} nicht aktiv"
+      "subscriptions": "Abonnements: {{active}} aktiv · {{inactive}} nicht aktiv",
+      "none": "Keine Geräte in der Fabric."
+    },
+    "storage": {
+      "title": "Speicher"
     }
   },
   "fabricSetup": {
     "open": "Matter einrichten",
     "askAdmin": "Ein Administrator mit der Berechtigung „Matter-Geräte verwalten“ (matter.devices.manage) muss Matter einrichten, bevor Geräte hinzugefügt werden können.",
-    "askAdminRecovery": "Ein Administrator mit der Berechtigung „Matter-Geräte verwalten“ (matter.devices.manage) muss die Fabric auf dem Tab „Infrastruktur“ wiederherstellen.",
-    "openRecovery": "Wiederherstellung öffnen",
     "banner": {
       "title": "Zuerst Matter einrichten",
       "text": "Matter hat noch keine Fabric, daher können keine Geräte hinzugefügt werden."
     },
-    "recovery": {
-      "title": "Matter muss wiederhergestellt werden",
-      "text": "Die Matter-Fabric passt nicht zu dieser Installation. Geräte können erst nach der Wiederherstellung hinzugefügt werden."
-    },
-    "dialog": {
-      "title": "Matter einrichten",
-      "explain": "Jedes Gerät, das du hinzufügst, tritt der Fabric bei. Sie wird einmal angelegt, mit einem Wiederherstellungsschlüssel geschützt und automatisch gesichert.",
-      "explainBackup": "Attraccess neu installiert und ein Backup vorhanden? Stelle es stattdessen wieder her: Mit einer neuen Fabric müsste jedes Gerät auf Werkseinstellungen zurückgesetzt werden.",
-      "loading": "Fabric-Status wird geladen…",
-      "new": "Neu einrichten",
-      "newText": "Eine neue Fabric, ihren Wiederherstellungsschlüssel und das erste Backup anlegen.",
-      "newBlocked": "Nicht verfügbar: Der Sidecar ist nicht bereit für eine neue Fabric.",
-      "restore": "Aus Backup wiederherstellen",
-      "restoreText": "Die Fabric einer früheren Installation mit all ihren Geräten zurückholen.",
-      "confirmTitle": "Neue Fabric anlegen?",
-      "confirmText": "Attraccess legt die Fabric auf dem Sidecar, einen Wiederherstellungsschlüssel und das erste Backup an. Direkt nach diesem Schritt siehst du den Wiederherstellungsschlüssel einmal: Bewahre ihn sicher auf.",
-      "create": "Anlegen",
-      "back": "Zurück",
-      "cancel": "Abbrechen"
-    },
     "gate": {
       "loading": "Fabric wird geprüft…",
       "noFabricText": "Geräte, die du hinzufügst, treten der Matter-Fabric von Attraccess bei. Es gibt noch keine Fabric, daher können erst Geräte hinzugefügt werden, wenn Matter eingerichtet ist.",
-      "recoveryText": "Die Fabric passt nicht zu dieser Installation, daher können erst nach der Wiederherstellung Geräte hinzugefügt werden.",
       "notReadyTitle": "Geräte können noch nicht hinzugefügt werden",
       "notConnectedText": "Ob Matter eingerichtet ist, lässt sich erst prüfen, wenn der Sidecar verbunden ist.",
       "unreachableText": "Die Fabric lässt sich gerade nicht prüfen. Versuche es gleich noch einmal."
+    },
+    "dialog": {
+      "title": "Matter einrichten",
+      "explain": "Jedes Gerät, das du hinzufügst, tritt der Fabric bei. Sie wird einmal angelegt.",
+      "create": "Fabric anlegen",
+      "cancel": "Abbrechen"
     }
   },
   "profiles": {
@@ -1477,7 +1049,6 @@
       "stale": "Veraltet",
       "unreachable": "Nicht erreichbar",
       "faulted": "Störung",
-      "detached": "Getrennt",
       "unknown": "Unbekannt",
       "good": "Gut",
       "uncertain": "Unsicher",
@@ -1519,10 +1090,8 @@
   },
   "help": {
     "field": {
-      "name": "Der Name, unter dem die Leute in deinem Space dieses Gerät kennen, zum Beispiel „Steckdose Lasercutter“. Er erscheint in der Geräteliste, auf der Geräteseite und wenn du das Gerät in Flows auswählst.",
-      "location": "Wo das Gerät ist, damit man es findet, zum Beispiel „Werkstatt, linke Wand“. Wird auf der Geräteseite und in der Geräteliste angezeigt.",
-      "description": "Was man sonst über das Gerät wissen sollte, zum Beispiel was daran hängt oder wen man fragen kann. Wird auf der Geräteseite angezeigt.",
-      "partName": "Name für dieses Teil, zum Beispiel „Linke Steckdose“. Wird auf der Geräteseite und in Flows angezeigt."
+      "name": "Der Name, den das Gerät selbst trägt, zum Beispiel „Steckdose Lasercutter“. Jeder Controller des Geräts sieht ihn, ebenso die Geräteliste hier.",
+      "partName": "Der Name, den dieses Teil auf dem Gerät trägt, zum Beispiel „Linke Steckdose“. Er wird auf der Geräteseite angezeigt und wenn du das Teil in Flows nutzt."
     }
   },
   "deviceType": {
@@ -1588,19 +1157,13 @@
       "name": "Fabric",
       "question": "Was ist eine Fabric?",
       "short": "Die Fabric ist das sichere Matter-Netz deiner Attraccess-Installation: die Geräte, die ihr vertrauen, und ihre Schlüssel.",
-      "more": "Jede Matter-App hat ihre eigene Fabric. Ein Gerät kann gleichzeitig zu mehreren Fabrics gehören, zum Beispiel zu deiner und zu der von Apple Home. Die Schlüssel der Fabric liegen im Sidecar. Ohne Backup davon heißt ein verlorener Sidecar, dass du jedes Gerät neu hinzufügen musst."
+      "more": "Jede Matter-App hat ihre eigene Fabric. Ein Gerät kann gleichzeitig zu mehreren Fabrics gehören, zum Beispiel zu deiner und zu der von Apple Home. Die Schlüssel der Fabric liegen in der Attraccess-Datenbank. Ohne sie muss jedes Gerät neu hinzugefügt werden."
     },
     "sidecar": {
       "name": "Sidecar",
       "question": "Was ist der Sidecar?",
       "short": "Der Sidecar ist ein kleiner eigener Dienst, der für Attraccess per Matter mit den Geräten spricht.",
-      "more": "Attraccess spricht Matter nicht selbst. Es verbindet sich über eine URL und ein Token mit dem Matter-Sidecar. Der Sidecar muss im selben Netzwerk wie die Geräte sein und verwahrt die Schlüssel der Fabric."
-    },
-    "recoveryKey": {
-      "name": "Wiederherstellungsschlüssel",
-      "question": "Was ist ein Wiederherstellungsschlüssel?",
-      "short": "Der Wiederherstellungsschlüssel verschlüsselt die Fabric-Backups. Du brauchst ihn, um eines wiederherzustellen.",
-      "more": "Ein Backup enthält die Schlüssel der Fabric und ist deshalb verschlüsselt. Um ein Backup wiederherzustellen, zum Beispiel auf einem neuen Server, brauchst du den Wiederherstellungsschlüssel, mit dem es erstellt wurde. Attraccess zeigt den Schlüssel nur einmal. Ohne ihn sind die Backups nicht nutzbar."
+      "more": "Attraccess spricht Matter nicht selbst. Es verbindet sich über eine URL und ein Token mit dem Matter-Sidecar. Der Sidecar muss im selben Netzwerk wie die Geräte sein. Er speichert selbst nichts: Er läuft auf dem Speicher, den Attraccess ihm bereitstellt."
     },
     "endpoint": {
       "name": "Teile (Endpunkte)",
@@ -1608,23 +1171,60 @@
       "short": "Ein Gerät kann mehrere Teile haben, die für sich arbeiten. Attraccess kann jedes Teil einzeln schalten oder auslesen, zum Beispiel die zwei Steckdosen einer Steckdosenleiste.",
       "more": "In Matter heißt ein Teil Endpunkt, und jeder hat eine Nummer. Manche Teile dienen nur dem Gerät selbst, zum Beispiel seinen Einstellungen, der Stromversorgung oder Software-Updates. Diese Teile brauchen keinen Namen."
     },
-    "reconciliation": {
-      "name": "Abgleich",
-      "question": "Was ist der Abgleich?",
-      "short": "Der Abgleich vergleicht die Geräte, die Attraccess kennt, mit den Geräten im Sidecar und bringt die Liste auf den aktuellen Stand.",
-      "more": "Er läuft von selbst in Abständen. Er nimmt Geräte auf, die der Sidecar hat, Attraccess aber noch nicht kennt (als nicht übernommen), und markiert verschwundene Geräte als getrennt. Er löscht nie ein Gerät."
-    },
-    "claiming": {
-      "name": "Übernommen und nicht übernommen",
-      "question": "Was heißt übernommen und nicht übernommen?",
-      "short": "Übernommene Geräte nutzt deine Installation, sie können in Flows verwendet werden. Nicht übernommene Geräte sind in der Fabric, werden aber noch nicht genutzt.",
-      "more": "Ein Gerät, das du hier hinzufügst, ist sofort übernommen. Ein Gerät, das auf anderem Weg in die Fabric kommt, zum Beispiel nach einer Wiederherstellung oder einem Abgleich, ist zuerst nicht übernommen. Übernimm es, um es zu benennen und zu nutzen."
-    },
     "sharing": {
       "name": "Teilen",
       "question": "Was bewirkt Teilen?",
       "short": "Öffnet ein Kopplungsfenster, damit Apple Home, Google Home, Home Assistant oder ein anderer Controller dieses Gerät ebenfalls hinzufügen kann. Attraccess behält seinen eigenen Zugriff.",
       "more": "Teilen erzeugt einen Freigabecode (den manuellen Kopplungscode, der angezeigt wird, solange das Fenster offen ist), der ein paar Minuten gilt. Gib ihn in der anderen App ein. Das Gerät gehört dann zu beiden Fabrics, und jede App steuert es für sich."
+    }
+  },
+  "fabric": {
+    "title": "Fabric",
+    "statusTitle": "Fabric und Speicher",
+    "loading": "Fabric-Status wird geladen",
+    "loadError": "Der Fabric-Status konnte nicht geladen werden.",
+    "createError": "Die Fabric konnte nicht angelegt werden",
+    "state": {
+      "initialized": "Eingerichtet",
+      "uninitialized": "Noch keine Fabric",
+      "unknown": "Fabric unbekannt"
+    },
+    "unreachableText": "Die Fabric ist unbekannt, solange das Plugin nicht mit dem Sidecar verbunden ist.",
+    "fabricId": "Fabric-ID",
+    "fingerprint": "Fingerabdruck des Stammzertifikats",
+    "fingerprintShowFull": "Ganzen Fingerabdruck anzeigen",
+    "fingerprintShowShort": "Fingerabdruck kürzen",
+    "backupHint": "Die Fabric liegt in der Attraccess-Datenbank. Sichere die Attraccess-Datenbank, um sie zu behalten.",
+    "uninstall": {
+      "title": "Das Deinstallieren des Matter-Plugins löscht die Fabric",
+      "text": "Danach muss jedes Gerät auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann. Das lässt sich nicht rückgängig machen.",
+      "keeps": "Deaktivieren oder Aktualisieren des Plugins behält die Fabric."
+    },
+    "storage": {
+      "attached": {
+        "label": "Speicher verbunden",
+        "text": "Der Sidecar betreibt Matter auf dem Speicher dieser Attraccess-Installation."
+      },
+      "attaching": {
+        "label": "Speicher wird verbunden",
+        "text": "Matter pausiert, während Attraccess dem Sidecar seinen Speicher bereitstellt."
+      },
+      "detached": {
+        "label": "Speicher getrennt",
+        "text": "Matter pausiert: Der Sidecar hat keinen Speicher. Attraccess stellt ihn wieder bereit, sobald der Sidecar verbunden ist."
+      },
+      "owned_elsewhere": {
+        "label": "Von anderer Instanz belegt",
+        "text": "Eine andere Attraccess-Instanz belegt den Speicher dieses Sidecars. Verwende je Attraccess-Installation einen eigenen Sidecar."
+      },
+      "insecure_transport": {
+        "label": "Unsichere Verbindung",
+        "text": "Matter braucht TLS oder einen Sidecar auf diesem Rechner (Loopback): Die Geheimnisse der Fabric werden nie unverschlüsselt per HTTP an einen anderen Rechner gesendet."
+      },
+      "failed": {
+        "label": "Speicherfehler",
+        "text": "Matter konnte nicht aus dem Speicher starten. Prüfe die Protokolle des Sidecars und von Attraccess."
+      }
     }
   }
 }

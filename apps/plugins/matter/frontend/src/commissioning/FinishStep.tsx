@@ -1,9 +1,9 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MAX_NAME_LENGTH } from '../devices/ClaimDialog';
 import { isNamingRelevant } from '../devices/endpointType';
+import { LabelField } from '../devices/LabelField';
+import { MAX_LABEL_LENGTH } from '../devices/labelLimits';
 import { useEndpointLabel } from '../devices/useEndpointLabel';
 import { MatterTerm } from '../glossary/MatterTerm';
 import { TermExplanation } from '../glossary/TermExplanation';
@@ -14,42 +14,45 @@ import { finishSession, type CommissioningSessionView } from './api';
 import { StepHeading } from './StepHeading';
 import { useFocusOnChange } from './useFocusOnChange';
 
-const tooLong = (value: string) => value.trim().length > MAX_NAME_LENGTH;
+const tooLong = (value: string) => value.trim().length > MAX_LABEL_LENGTH;
 
 /**
- * Step 4: the device is in the fabric and already claimed by you. Name it (device, location, parts), or skip: the
- * device stays as it is. `onDone` runs when the page should return to the start of the flow. Parts that only serve the
- * device (root, bridge, power source, software updates) are not offered; with one part left, the device name covers it.
+ * Step 4: the device is in the fabric. Name it and its parts (written to the device as NodeLabel, where it can be
+ * written), or skip: the device stays as it is. `onDone` runs when the page should return to the start of the flow.
+ * Parts that only serve the device (root, bridge, power source, software updates) are not offered.
  */
 export function FinishStep({ session, onDone }: Readonly<{ session: CommissioningSessionView; onDone: () => void }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
-  const { label } = useEndpointLabel();
+  const { numbered } = useEndpointLabel();
   const navigate = useNavigate();
-  const [name, setName] = useState('');
-  const [location, setLocation] = useState('');
-  const [endpointNames, setEndpointNames] = useState<Record<string, string>>({});
+  const [name, setName] = useState(session.nodeLabel ?? '');
+  const [partNames, setPartNames] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-  const invalid = [name, location, ...Object.values(endpointNames)].some(tooLong);
+  const parts = session.endpoints.filter(
+    (endpoint) => endpoint.endpointId !== 0 && endpoint.labelWritable && isNamingRelevant(endpoint),
+  );
+  const invalid = [name, ...Object.values(partNames)].some(tooLong);
   const done = saved || session.finished;
   const container = useFocusOnChange<HTMLDivElement>(done ? 'done' : 'naming');
-  const parts = session.endpoints.filter(isNamingRelevant);
 
   const finish = async (withNames: boolean) => {
     setBusy(true);
     setError(null);
     try {
-      const endpoints = Object.entries(endpointNames)
-        .filter(([, value]) => value.trim() !== '')
-        .map(([id, value]) => ({ id, displayName: value.trim() }));
+      // Only what was changed and is not empty: an untouched name is not written again.
+      const label = name.trim();
+      const endpoints = parts.flatMap((part) => {
+        const next = partNames[part.endpointId]?.trim();
+        return next && next !== part.label ? [{ endpointId: part.endpointId, label: next }] : [];
+      });
       await finishSession(
         session.id,
         withNames
           ? {
-              ...(name.trim() ? { displayName: name.trim() } : {}),
-              ...(location.trim() ? { location: location.trim() } : {}),
+              ...(session.labelWritable && label && label !== session.nodeLabel ? { label } : {}),
               ...(endpoints.length ? { endpoints } : {}),
             }
           : {},
@@ -62,10 +65,10 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
     }
   };
 
-  const deviceLink = session.nodeRecordId ? (
+  const deviceLink = session.nodeId ? (
     <Button
       variant="primary"
-      onPress={() => navigate(matterDevicePath(session.nodeRecordId as string))}
+      onPress={() => navigate(matterDevicePath(session.nodeId as string))}
       data-cy="matter-finish-open-device"
     >
       {t('commissioning.finish.openDevice')}
@@ -87,6 +90,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
     );
   }
 
+  const nameable = session.labelWritable || parts.length > 0;
   return (
     <div ref={container} className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-finish-step">
       <StepHeading>{t('commissioning.finish.title')}</StepHeading>
@@ -99,61 +103,57 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
           </span>
         )}
       </StatusAlert>
-      <TextField value={name} onChange={setName} isInvalid={tooLong(name)}>
-        <Label>{t('commissioning.finish.name')}</Label>
-        <Input autoComplete="off" data-cy="matter-finish-name" />
-        <Description>{t('help.field.name')}</Description>
-        <FieldError data-cy="matter-finish-name-error">{t('devices.validation.nameLength')}</FieldError>
-      </TextField>
-      <TextField value={location} onChange={setLocation} isInvalid={tooLong(location)}>
-        <Label>{t('commissioning.finish.location')}</Label>
-        <Input autoComplete="off" data-cy="matter-finish-location" />
-        <Description>{t('help.field.location')}</Description>
-        <FieldError data-cy="matter-finish-location-error">{t('devices.validation.nameLength')}</FieldError>
-      </TextField>
-      {parts.length > 1 && (
+      {!nameable && (
+        <p className="mt:text-sm" data-cy="matter-finish-not-nameable">
+          {t('commissioning.finish.notNameable')}
+        </p>
+      )}
+      {session.labelWritable && (
+        <LabelField
+          label={t('commissioning.finish.name')}
+          value={name}
+          onChange={setName}
+          help={t('help.field.name')}
+          dataCy="matter-finish-name"
+        />
+      )}
+      {parts.length > 0 && (
         <fieldset className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-finish-endpoints">
           {/* The "?" sits in the intro, not the legend, so the group's accessible name stays the heading alone. */}
           <legend className="mt:font-medium">{t('commissioning.finish.endpoints')}</legend>
           <p className="mt:text-sm" data-cy="matter-finish-endpoints-intro">
             {t('glossary.endpoint.short')} {t('commissioning.finish.endpointsHint')} <MatterTerm term="endpoint" />
           </p>
-          {parts.map((endpoint) => {
-            const value = endpointNames[endpoint.id] ?? endpoint.displayName ?? '';
-            return (
-              <TextField
-                key={endpoint.id}
-                value={value}
-                onChange={(next) => setEndpointNames((previous) => ({ ...previous, [endpoint.id]: next }))}
-                isInvalid={tooLong(value)}
-              >
-                <Label>{label(endpoint)}</Label>
-                <Input autoComplete="off" data-cy={`matter-finish-endpoint-${endpoint.endpointId}`} />
-                <FieldError data-cy={`matter-finish-endpoint-${endpoint.endpointId}-error`}>
-                  {t('devices.validation.nameLength')}
-                </FieldError>
-              </TextField>
-            );
-          })}
+          {parts.map((part) => (
+            <LabelField
+              key={part.endpointId}
+              label={numbered(part)}
+              value={partNames[part.endpointId] ?? part.label ?? ''}
+              onChange={(next) => setPartNames((previous) => ({ ...previous, [part.endpointId]: next }))}
+              dataCy={`matter-finish-endpoint-${part.endpointId}`}
+            />
+          ))}
         </fieldset>
       )}
       {error !== null && (
         <StatusAlert status="danger" title={t('commissioning.finish.failed')} data-cy="matter-finish-error">
-          {errorText(error)}
+          {errorText(error, (code) => `devices.label.error.${code}`)}
         </StatusAlert>
       )}
       <div className="mt:flex mt:flex-wrap mt:gap-2">
-        <Button
-          variant="primary"
-          isPending={busy}
-          isDisabled={invalid}
-          onPress={() => void finish(true)}
-          data-cy="matter-finish-save"
-        >
-          {t('commissioning.finish.save')}
-        </Button>
+        {nameable && (
+          <Button
+            variant="primary"
+            isPending={busy}
+            isDisabled={invalid}
+            onPress={() => void finish(true)}
+            data-cy="matter-finish-save"
+          >
+            {t('commissioning.finish.save')}
+          </Button>
+        )}
         <Button variant="tertiary" isDisabled={busy} onPress={() => void finish(false)} data-cy="matter-finish-skip">
-          {t('commissioning.finish.skip')}
+          {t(nameable ? 'commissioning.finish.skip' : 'commissioning.finish.done')}
         </Button>
         {deviceLink}
       </div>

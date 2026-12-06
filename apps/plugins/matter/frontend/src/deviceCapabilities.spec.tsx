@@ -5,7 +5,7 @@ import { act, cleanup, configure, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CapabilityState, CapabilityValueState, MatchedProfileView } from './devices/api';
-import { detail, endpoint, stateEntry, status } from './test-utils/fixtures';
+import { detail, endpoint, nodeList, stateEntry, status } from './test-utils/fixtures';
 import { renderMatter, signIn, ALL_KEYS } from './test-utils/renderMatter';
 
 const api = vi.hoisted(() => ({
@@ -20,12 +20,10 @@ const devices = vi.hoisted(() => ({
   getNode: vi.fn(),
   getEndpointState: vi.fn(),
   getNodeHistory: vi.fn(),
-  getReconciliation: vi.fn(),
 }));
 vi.mock('./api', () => api);
 vi.mock('./devices/api', async (original) => ({ ...(await original<typeof import('./devices/api')>()), ...devices }));
-vi.mock('./fabric-backup/api', () => ({ getFabricStatus: vi.fn().mockResolvedValue(null) }));
-vi.mock('./fabric-backup/FabricBackupSection', () => ({ FabricBackupSection: () => null }));
+vi.mock('./fabric/api', () => ({ getFabricStatus: vi.fn().mockResolvedValue(null) }));
 
 configure({ testIdAttribute: 'data-cy' });
 
@@ -43,7 +41,6 @@ const value = (key: string, overrides: Partial<CapabilityValueState> = {}): Capa
   constraints: null,
   fault: null,
   uncertainActuation: false,
-  changedWhileUnobserved: false,
   raw: null,
   ...overrides,
 });
@@ -223,9 +220,9 @@ beforeEach(() => {
   signIn(...ALL_KEYS);
   api.getStatus.mockResolvedValue(status());
   api.getSettings.mockResolvedValue(null);
-  devices.listNodes.mockResolvedValue([]);
+  devices.listNodes.mockResolvedValue(nodeList());
   devices.getNode.mockResolvedValue(
-    detail('node-1', {
+    detail('1', {
       endpoints: [
         endpoint(1, {
           profile: 'onOff',
@@ -253,29 +250,22 @@ beforeEach(() => {
     }),
   );
   devices.getEndpointState.mockResolvedValue({
-    endpointRef: 'endpoint-1',
+    nodeId: '1',
+    endpointId: 1,
     states: [
       stateEntry(),
       stateEntry({
         stateKey: 'temperatureMeasurement.measuredValue',
-        reported: { value: 2_140, observedAt: OBSERVED, receivedAt: OBSERVED },
+        reported: { value: 2_140, observedAt: OBSERVED, quality: 'good', source: null },
       }),
       stateEntry({
         stateKey: 'doorLock.lockState',
-        reported: { value: 1, observedAt: OBSERVED, receivedAt: OBSERVED },
+        reported: { value: 1, observedAt: OBSERVED, quality: 'good', source: null },
       }),
     ],
     capabilities: CAPABILITIES,
   });
   devices.getNodeHistory.mockResolvedValue({ status: 'ok', items: [], nextCursor: null });
-  devices.getReconciliation.mockResolvedValue({
-    lastStartedAt: null,
-    lastFinishedAt: null,
-    lastResult: null,
-    lastSummary: null,
-    sidecarFabricId: null,
-    events: {},
-  });
 });
 
 afterEach(() => {
@@ -298,7 +288,7 @@ const capability = async (key: string) => {
 
 describe('device capabilities', () => {
   it('lists each matched profile with its label, variant, support and tested chips and formatted values', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const plug = await capability('onOff');
     expect(within(plug).getByTestId('matter-capability-label')).toHaveTextContent('Switch (On/Off) · Plug');
     expect(within(plug).getByTestId('matter-capability-support')).toHaveTextContent('Supported');
@@ -315,7 +305,7 @@ describe('device capabilities', () => {
 
   it('formats numbers and units in German', async () => {
     act(() => useTranslationState.setState({ language: 'de' }));
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     expect(within(await capability('temperature')).getByTestId('matter-capability-value-text')).toHaveTextContent(
       '21,4 °C',
     );
@@ -331,7 +321,7 @@ describe('device capabilities', () => {
   it('tells that an actuator is a convenience switch, not a safety function', async () => {
     // Without `matter.devices.command-direct` there are no command buttons (see deviceCommands.spec).
     signIn(...ALL_KEYS.filter((key) => key !== 'matter.devices.command-direct'));
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const plug = await capability('onOff');
     expect(within(plug).getByTestId('matter-capability-not-safety')).toHaveTextContent(
       'not a machine-safety authorization',
@@ -343,7 +333,7 @@ describe('device capabilities', () => {
   });
 
   it('marks stale values and says why a value is unknown, without a second "no data" chip', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     expect(within(await capability('temperature')).getByTestId('matter-capability-stale')).toHaveTextContent('Stale');
     const reason = async (key: string) =>
       within(await capability(key)).getByTestId('matter-capability-value-text').textContent;
@@ -359,14 +349,14 @@ describe('device capabilities', () => {
   });
 
   it('shows the fault of a value', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     expect(within(await capability('humidity')).getByTestId('matter-capability-fault')).toHaveTextContent(
       'Fault: Sensor disconnected',
     );
   });
 
   it('labels battery values plainly and marks the ones that need attention', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const power = await capability('battery');
     const rows = within(power).getAllByTestId('matter-capability-value');
     expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual([
@@ -381,7 +371,7 @@ describe('device capabilities', () => {
   });
 
   it('shows health and reachability with the chips of the node health', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const state = valueRow(await capability('health'), 'state');
     expect(within(state).getByTestId('matter-health-faulted')).toHaveTextContent('Faulted');
     expect(valueRow(await capability('health'), 'valueQuality')).toHaveTextContent('Good');
@@ -391,7 +381,7 @@ describe('device capabilities', () => {
   });
 
   it('shows counter resets and wraps with the previous value', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const meter = await capability('electricalEnergy');
     expect(
       within(valueRow(meter, 'importedCumulative')).getByTestId('matter-capability-counter-event'),
@@ -402,14 +392,14 @@ describe('device capabilities', () => {
   });
 
   it('shows a dimmer level as a percentage of the Matter range', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     expect(within(await capability('dimmable')).getByTestId('matter-capability-value-text')).toHaveTextContent(
       '50% (128 of 254)',
     );
   });
 
   it('shows the dates of a periodic energy value, or only its length when the device sent system times', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const meter = await capability('electricalEnergy');
     expect(within(valueRow(meter, 'importedPeriodic')).getByTestId('matter-capability-period')).toHaveTextContent(
       /^Period: .*2025.* – .*2025/,
@@ -420,7 +410,7 @@ describe('device capabilities', () => {
   });
 
   it('shows only the state entries no capability covers', async () => {
-    renderMatter('/matter/devices/node-1');
+    renderMatter('/matter/devices/1');
     const entries = await screen.findByTestId('matter-state-entries');
     await capability('onOff');
     // The lock's state has no standard profile here; the plug and temperature entries are shown as capabilities.
@@ -436,7 +426,7 @@ describe('device capabilities', () => {
 
   it('shows no raw IDs outside Diagnostics, and Diagnostics loads no state of its own', async () => {
     const user = userEvent.setup();
-    const { live } = renderMatter('/matter/devices/node-1');
+    const { live } = renderMatter('/matter/devices/1');
     await capability('onOff');
     const page = screen.getByTestId('matter-device-detail');
     expect(page.textContent).not.toMatch(/0x[0-9a-f]{4}/i);
@@ -450,6 +440,6 @@ describe('device capabilities', () => {
     expect(provenance).toHaveTextContent('"stateKey": "temperatureMeasurement.measuredValue"');
     expect(provenance).toHaveTextContent('"clusterId": "0x0402"');
     expect(devices.getEndpointState).toHaveBeenCalledTimes(1);
-    expect([...live.active].filter((entry) => entry.identifier === 'endpoint-1')).toHaveLength(1);
+    expect([...live.active].filter((entry) => entry.identifier === '1-1')).toHaveLength(1);
   });
 });

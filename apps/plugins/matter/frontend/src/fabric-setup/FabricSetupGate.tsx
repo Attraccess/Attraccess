@@ -3,26 +3,17 @@ import { Card, Spinner } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import { CommissioningStepsCard } from '../tabs/CommissioningStepsCard';
 import { useFabricSetup } from './FabricSetupContext';
-import { RecoveryAction } from './RecoveryAction';
 import { SetupMatterAction } from './SetupMatterAction';
 
 /**
  * What the Commissioning tab shows instead of the flow while the fabric is not ready: a spinner while it is checked,
- * the connection notice, the recovery notice, or why setup comes first. Never a setup-code input.
+ * the connection notice, or why setup comes first. Never a setup-code input.
  */
 export function FabricSetupGate() {
   const { t } = useMatterTranslations();
   const { readiness, loadFailed } = useFabricSetup();
   if (readiness === 'unknown' && !loadFailed) {
     return <Spinner aria-label={t('fabricSetup.gate.loading')} data-cy="matter-commissioning-readiness-loading" />;
-  }
-  if (readiness === 'recovery_required') {
-    return (
-      <StatusAlert status="danger" title={t('fabricSetup.recovery.title')} data-cy="matter-commissioning-recovery">
-        <span className="mt:block">{t('fabricSetup.gate.recoveryText')}</span>
-        <RecoveryAction dataCy="matter-commissioning-recovery" />
-      </StatusAlert>
-    );
   }
   if (readiness === 'no_fabric') {
     return (
