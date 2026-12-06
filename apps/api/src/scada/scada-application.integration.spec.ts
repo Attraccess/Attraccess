@@ -106,7 +106,7 @@ describe('SCADA feed of the running application', () => {
       app.http.post(`${feedUrl}/pseudonym-secret`),
     ]) {
       const response = await refused.set(browser).expect(403);
-      expect(response.body.message).toBe("This feature requires the 'scada' license module");
+      expect(response.body).toMatchObject({ code: 'LICENSE_MODULE_MISSING', modules: ['scada'] });
     }
     license.mockRestore();
     await app.app.get(SettingsService).updateSystemSettings({ app: { licenseKey: NON_PROFIT_LICENSE_KEY } });

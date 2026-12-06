@@ -1,4 +1,4 @@
-import { Injectable, CanActivate, ExecutionContext, Logger } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { LicenseError, LicenseModuleType, LicenseService } from './license.service';
 import { LicenseRefusedException } from './license-refused.exception';
@@ -43,7 +43,8 @@ export class LicenseGuard implements CanActivate {
         this.logger.warn(`Blocking '${module}' request due to license: ${error.reason}`);
         throw new LicenseRefusedException(error);
       }
-      throw error;
+      // Anything else still fails closed, as before.
+      throw new ForbiddenException(`This feature requires the '${module}' license module`);
     }
   }
 }

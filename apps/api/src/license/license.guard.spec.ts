@@ -1,4 +1,4 @@
-import { ExecutionContext, Logger } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { LicenseRefusedException } from './license-refused.exception';
 import { Reflector } from '@nestjs/core';
@@ -99,12 +99,13 @@ describe('LicenseGuard', () => {
     });
   });
 
-  it('passes errors that are not license refusals through unchanged', async () => {
+  it('still fails closed with a plain 403 when the check fails for another reason', async () => {
     const handler = {};
     Reflect.defineMetadata(REQUIRE_LICENSE_MODULE_KEY, LicenseModuleType.ATTRACTAP, handler);
-    const failure = new Error('database down');
-    licenseService.verifyLicense.mockRejectedValue(failure);
-    await expect(guard.canActivate(makeContext(handler))).rejects.toBe(failure);
+    licenseService.verifyLicense.mockRejectedValue(new Error('database down'));
+    const thrown = await guard.canActivate(makeContext(handler)).catch((caught: unknown) => caught);
+    expect(thrown).toBeInstanceOf(ForbiddenException);
+    expect(thrown).not.toBeInstanceOf(LicenseRefusedException);
   });
 
   it('reads module from class metadata when handler has none', async () => {
