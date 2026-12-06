@@ -174,6 +174,22 @@ describe('keeping the storage attached', () => {
     expect(sidecar.upgrades).toBe(2);
   });
 
+  it('waits for a commit still running before it finishes stopping', async () => {
+    const slow = deferred();
+    jest.spyOn(MatterSidecarStore.prototype, 'handle').mockReturnValueOnce(slow.promise);
+    setConnected(true);
+    await state('attached');
+    sidecar.send(commit(1, 'a'));
+    await waitFor(() => sidecar.sockets.length === 1);
+    let finished = false;
+    const destroyed = service.onModuleDestroy().then(() => (finished = true));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(finished).toBe(false);
+    slow.settle(null);
+    await destroyed;
+    expect(finished).toBe(true);
+  });
+
   it('reports another owner and tries again until the storage is free', async () => {
     sidecar.refuse = 'storage_owned';
     setConnected(true);

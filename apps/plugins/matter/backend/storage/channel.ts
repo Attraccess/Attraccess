@@ -123,7 +123,8 @@ export class StorageChannel {
     }
     switch (message.type) {
       case 'request':
-        this.queue = this.queue.then(() => this.answer(message));
+        // A failing answer must not stop the chain: every later request would go unanswered.
+        this.queue = this.queue.then(() => this.answer(message)).catch(() => undefined);
         return;
       case 'attached':
         return this.handlers.attached();
@@ -141,7 +142,10 @@ export class StorageChannel {
    * commit) keeps it waiting after the channel ended.
    */
   drained(): Promise<void> {
-    return this.queue.then(() => undefined);
+    return this.queue.then(
+      () => undefined,
+      () => undefined,
+    );
   }
 
   private async answer({ id, request }: Extract<StorageServerMessage, { type: 'request' }>): Promise<void> {
@@ -158,7 +162,7 @@ export class StorageChannel {
       this.failed = true;
       this.error ??= 'storage_unavailable';
       // Behind the requests already queued, so each of them is refused before the channel closes.
-      this.queue = this.queue.then(() => this.close());
+      this.queue = this.queue.then(() => this.close()).catch(() => undefined);
     }
   }
 }

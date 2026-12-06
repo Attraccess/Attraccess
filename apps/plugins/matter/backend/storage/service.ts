@@ -29,6 +29,8 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
   private previous: { drained: Promise<void>; done: boolean } | undefined;
   /** An attach is waiting for the previous channel's queue. */
   private waiting = false;
+  /** Turns the state to `failed` when the previous channel's request runs too long. */
+  private slow: NodeJS.Timeout | undefined;
   private current: StorageStatus = { state: 'detached', since: new Date().toISOString() };
   private readonly listeners = new Set<(status: StorageStatus) => void>();
   private readonly cleanups: (() => void)[] = [];
@@ -61,9 +63,11 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
       timer.unref();
     });
     await Promise.race([this.stop(), grace]);
-    clearTimeout(timer);
     // A detach still under way after the grace period must not keep the storage of a stopped plugin.
     this.drop();
+    // A commit still running would otherwise land after the next instance attached; same grace period.
+    await Promise.race([this.previous?.drained ?? Promise.resolve(), grace]);
+    clearTimeout(timer);
   }
 
   status(): StorageStatus {
@@ -79,6 +83,7 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
   stop(): Promise<void> {
     this.stopped = true;
     clearTimeout(this.retry);
+    clearTimeout(this.slow);
     this.detaching ??= this.channel?.detach() ?? Promise.resolve();
     return this.detaching;
   }
@@ -92,6 +97,7 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
 
   private drop(): void {
     clearTimeout(this.retry);
+    clearTimeout(this.slow);
     const channel = this.channel;
     this.channel = null;
     this.attempt = 0;
@@ -117,13 +123,13 @@ export class MatterStorageService implements OnModuleInit, OnModuleDestroy {
     if (!previous || previous.done) return false;
     if (this.waiting) return true;
     this.waiting = true;
-    const slow = setTimeout(() => {
+    this.slow = setTimeout(() => {
       this.context.logger.warn?.('A Matter storage request of the previous attachment is still running.');
       this.set('failed');
     }, STORAGE_REQUEST_TIMEOUT_MS);
-    slow.unref();
+    this.slow.unref();
     void previous.drained.then(() => {
-      clearTimeout(slow);
+      clearTimeout(this.slow);
       this.waiting = false;
       if (!this.stopped) this.follow();
     });
