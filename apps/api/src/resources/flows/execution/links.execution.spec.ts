@@ -1,5 +1,7 @@
 import { FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
 import { FlowExecutionError } from '../errors/flow-execution.error';
+import type { TransactionScope } from '../../../database/unit-of-work';
+import type { NodeExecutor } from '../node-executors/node-executor.interface';
 import type { FakeFlowEdge } from './fixtures/fake-flow-trigger-store.test-fixture';
 import { createNode } from './fixtures/node.test-fixture';
 import { resetTestFixture } from './fixtures/setup.test-fixture';
@@ -82,6 +84,97 @@ describe('links between flows', () => {
     expect(sets()).toEqual([
       ['flow', { resourceId: null, flowId: 32 }, 'seen', 'Ada', { resourceId: 3, globalFlowId: null, flowId: 32 }],
     ]);
+  });
+
+  /** Spies on the executor of a node type; its calls hold the node, the live input object and the context. */
+  const executorOf = (type: ResourceFlowNodeType) =>
+    (scope.service as unknown as { nodeExecutors: Record<string, NodeExecutor> }).nodeExecutors[type];
+  const spyOnExecutor = (type: ResourceFlowNodeType) => jest.spyOn(executorOf(type), 'execute');
+  /** The transaction context a store lookup got: its third argument (the fake store's mocks declare two). */
+  const contextOf = (call: readonly unknown[]) => call[2];
+  const callsOf = (spy: ReturnType<typeof spyOnExecutor>, type: ResourceFlowNodeType) =>
+    spy.mock.calls.filter(([called]) => called.type === type);
+
+  it('gives every receiver its own deep copy of the payload: a nested change stays in its receiver', async () => {
+    const start = trigger();
+    const out = node({
+      id: 'out',
+      type: LINK_OUT,
+      resourceId: 3,
+      flowId: 31,
+      data: { targets: [send(32, 'in-a'), send(33, 'in-b')] },
+    });
+    const receiveA = node({ id: 'in-a', type: LINK_IN, resourceId: 3, flowId: 32, data: { name: 'A' } });
+    const receiveB = node({ id: 'in-b', type: LINK_IN, resourceId: 3, flowId: 33, data: { name: 'B' } });
+    wire(start, out, receiveA, receiveB);
+    edge('start', 'out');
+    const sendSpy = spyOnExecutor(LINK_OUT);
+    const receiveExecutor = executorOf(LINK_IN);
+    const passthrough = receiveExecutor.execute.bind(receiveExecutor);
+    // Receiver A changes a nested value of what it got in place.
+    const receiveSpy = jest.spyOn(receiveExecutor, 'execute').mockImplementation(async (called, input, ctx) => {
+      if (called.id === 'in-a') (input as { order: { items: Array<{ sku: string }> } }).order.items[0].sku = 'changed';
+      return passthrough(called, input, ctx);
+    });
+
+    await scope.service.runFlow(3, STARTED, { who: 'Ada', order: { items: [{ sku: 'a' }] } });
+
+    const [[, sent]] = callsOf(sendSpy, LINK_OUT) as unknown as Array<[FlowNodeRecord, { order: object }]>;
+    const received = new Map(
+      (callsOf(receiveSpy, LINK_IN) as unknown as Array<[FlowNodeRecord, { order: { items: object[] } }]>).map(
+        ([called, input]) => [called.id, input],
+      ),
+    );
+    const a = received.get('in-a');
+    const b = received.get('in-b');
+    expect(b?.order).toEqual({ items: [{ sku: 'a' }] });
+    expect(sent.order).toEqual({ items: [{ sku: 'a' }] });
+    expect(a?.order).toEqual({ items: [{ sku: 'changed' }] });
+    for (const copy of [a, b]) {
+      expect(copy?.order).not.toBe(sent.order);
+      expect(copy?.order.items).not.toBe((sent.order as { items: object[] }).items);
+    }
+    expect(a?.order).not.toBe(b?.order);
+  });
+
+  it('runs the receivers in the transaction of the run: lookups and receiver nodes get the same object', async () => {
+    const transaction: TransactionScope = { isOpen: true, afterCommit: () => undefined };
+    const start = trigger();
+    const out = node({ id: 'out', type: LINK_OUT, resourceId: 3, flowId: 31, data: { targets: [send(32, 'in')] } });
+    wire(start, out, ...receiver('in', 'R', { resourceId: 3, flowId: 32 }));
+    edge('start', 'out');
+    const receiveSpy = spyOnExecutor(LINK_IN);
+    const writeSpy = spyOnExecutor(SET_VARIABLES);
+
+    await scope.service.runFlow(3, STARTED, { who: 'Ada' }, transaction);
+
+    expect(scope.flowStore.findLinkReceiver).toHaveBeenCalledTimes(1);
+    expect(contextOf(scope.flowStore.findLinkReceiver.mock.calls[0])).toBe(transaction);
+    const [[, , receiveContext]] = callsOf(receiveSpy, LINK_IN);
+    expect(receiveContext.transactionManager).toBe(transaction);
+    const [[, , writeContext]] = callsOf(writeSpy, SET_VARIABLES);
+    expect(writeContext.transactionManager).toBe(transaction);
+    // The receiver's flow is walked in the same transaction too.
+    const fromReceiver = scope.flowStore.findOutgoingEdges.mock.calls.filter(([from]) => from.id === 'in');
+    expect(fromReceiver).toHaveLength(1);
+    expect(contextOf(fromReceiver[0])).toBe(transaction);
+    expect(sets()).toHaveLength(1);
+  });
+
+  it('looks receivers up by name in the transaction of the run', async () => {
+    const transaction: TransactionScope = { isOpen: true, afterCommit: () => undefined };
+    const start = globalNode({ id: 'g-start', type: STARTED });
+    const out = globalNode({ id: 'g-out', type: LINK_OUT, data: { mode: 'byName', name: 'Power off' } });
+    wire(start, out, ...receiver('a', 'Power off', { resourceId: 3, flowId: 32 }));
+    edge('g-start', 'g-out');
+    const receiveSpy = spyOnExecutor(LINK_IN);
+
+    await scope.service.runFlow(3, STARTED, { who: 'Ada' }, transaction);
+
+    expect(scope.flowStore.findLinkReceiversByName).toHaveBeenCalledWith(3, 'Power off', transaction);
+    expect(contextOf(scope.flowStore.findLinkReceiversByName.mock.calls[0])).toBe(transaction);
+    expect(callsOf(receiveSpy, LINK_IN)[0][2].transactionManager).toBe(transaction);
+    expect(sets()).toHaveLength(1);
   });
 
   it('starts a receiver once even when the send node lists it twice', async () => {

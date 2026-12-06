@@ -38,7 +38,7 @@ describe('GlobalFlowsController permissions', () => {
     resolveNodeSchema: jest.fn().mockResolvedValue({ type: 'plugin.test.node' }),
     listLinkReceivers: jest.fn().mockResolvedValue([]),
   };
-  const visibility = { canSee: jest.fn(async () => true) };
+  const visibility = { canSee: jest.fn(async (_user: unknown, _resourceId: number) => true) };
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -116,5 +116,23 @@ describe('GlobalFlowsController permissions', () => {
 
     await send(routes[routes.length - 1]).expect(200);
     expect(globalFlows.listLinkReceivers).toHaveBeenCalledWith(GLOBAL_FLOWS, 5, expect.any(Function));
+    visibility.canSee.mockClear();
+    const canList = globalFlows.listLinkReceivers.mock.calls[0][2] as (resourceId: number) => Promise<boolean>;
+    expect(await canList(4)).toBe(false);
+    expect(visibility.canSee).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }), 4);
+  });
+
+  it('asks the visibility check about the signed-in user for each target resource of a saved canvas', async () => {
+    permissions.add('resources.update');
+    visibility.canSee.mockImplementation(async (_user: unknown, resourceId: number) => resourceId === 3);
+    await send(routes[7]).expect(200);
+
+    const canSee = globalFlows.saveCanvas.mock.calls[0][4] as (resourceId: number) => Promise<boolean>;
+    expect(await canSee(3)).toBe(true);
+    expect(await canSee(4)).toBe(false);
+    expect(visibility.canSee.mock.calls).toEqual([
+      [expect.objectContaining({ id: 9, effectivePermissions: permissions }), 3],
+      [expect.objectContaining({ id: 9, effectivePermissions: permissions }), 4],
+    ]);
   });
 });

@@ -137,4 +137,49 @@ describe('FlowVariables1796900000000 (persistence)', () => {
     ]);
     await run('up');
   });
+
+  it('brings the old unique constraint back going down, so a resource key is refused twice again', async () => {
+    const resourceId = await insertResource('Laser');
+    await run('down');
+
+    await insertVariable('resource', 'x', 'first', { resourceId });
+    await expect(insertVariable('resource', 'x', 'again', { resourceId })).rejects.toThrow(
+      /UQ_resource_flow_variable_scope_resource_key/,
+    );
+    expect(
+      await source.query(
+        `SELECT "indexname" FROM "pg_indexes" WHERE "tablename" = 'resource_flow_variable' AND "indexname" LIKE 'UQ_%' ORDER BY "indexname"`,
+      ),
+    ).toEqual([{ indexname: 'UQ_resource_flow_variable_scope_resource_key' }]);
+    await run('up');
+  });
+
+  it('refuses a resource variable that also names a flow', async () => {
+    const resourceId = await insertResource('Laser');
+    const flowId = await insertFlow(resourceId);
+
+    await expect(insertVariable('resource', 'x', 'v', { resourceId, flowId })).rejects.toThrow(
+      /CHK_resource_flow_variable_owner/,
+    );
+    await expect(insertVariable('flow', 'x', 'v', { flowId: null })).rejects.toThrow(
+      /CHK_resource_flow_variable_owner/,
+    );
+    expect(await variables()).toEqual([]);
+  });
+
+  it('keeps the row with the higher id when duplicate global rows were updated at the same moment', async () => {
+    await run('down');
+    const at = '2026-03-01T00:00:00Z';
+    await insertVariable('global', 'tie', 'lower id', { updatedAt: at });
+    await insertVariable('global', 'tie', 'higher id', { updatedAt: at });
+    const [{ id: higherId }] = await source.query(
+      `SELECT MAX("id") AS "id" FROM "resource_flow_variable" WHERE "key" = 'tie'`,
+    );
+
+    await run('up');
+
+    expect(await source.query(`SELECT "id", "value" FROM "resource_flow_variable" WHERE "key" = 'tie'`)).toEqual([
+      { id: higherId, value: 'higher id' },
+    ]);
+  });
 });
