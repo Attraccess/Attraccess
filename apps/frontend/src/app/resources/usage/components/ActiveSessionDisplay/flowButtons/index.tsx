@@ -23,7 +23,7 @@ export function FlowButtons(props: Props) {
 
   const toast = useToastMessage();
 
-  const { data: buttons } = useGetButtons({ path: { resourceId } });
+  const { data: buttons, refetch } = useGetButtons({ path: { resourceId } });
   const [pendingButtons, setPendingButtons] = useState<string[]>([]);
   const { mutate: pressButton } = usePressButton(undefined, {
     onMutate(variables) {
@@ -40,6 +40,8 @@ export function FlowButtons(props: Props) {
         tExists,
         baseTranslationKey: 'api',
       });
+      // A refused press usually means the list is out of date.
+      void refetch();
     },
   });
 

@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, AlertContent, AlertDescription, Spinner, useOverlayState } from '@heroui/react';
 import { PlusIcon } from 'lucide-react';
 import { AlertStatusIcon, Button, DataTable, EmptyState } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
+  UseGetResourceFlowCanvasKeyFn,
+  UseGetResourceFlowKeyFn,
   useDeleteResourceFlow,
   useListResourceFlows,
   useUpdateResourceFlow,
@@ -25,6 +28,7 @@ export function ResourceFlowsListPage() {
   const { t, tExists } = useResourceFlowsTranslations();
   const { t: tFlow } = useNamedFlowTranslations();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const toast = useToastMessage();
   const createModal = useOverlayState();
   const editModal = useOverlayState();
@@ -34,8 +38,11 @@ export function ResourceFlowsListPage() {
 
   const { data: flows, isLoading, isError } = useListResourceFlows({ path: { resourceId } });
 
-  const onError = (error: unknown) =>
+  const onError = (error: unknown) => {
     toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
+    // The flow may be gone or changed elsewhere, so the list is read again.
+    refresh();
+  };
 
   const update = useUpdateResourceFlow(undefined, {
     onSuccess: (updated) => refresh(updated.id),
@@ -43,7 +50,10 @@ export function ResourceFlowsListPage() {
     onSettled: (_data, _error, variables) => markSaving(variables.path.flowId, false),
   });
   const remove = useDeleteResourceFlow(undefined, {
-    onSuccess: () => {
+    onSuccess: (_data, { path }) => {
+      // Going back in the browser must not show the deleted flow from the cache.
+      queryClient.removeQueries({ queryKey: UseGetResourceFlowKeyFn({ path }) });
+      queryClient.removeQueries({ queryKey: UseGetResourceFlowCanvasKeyFn({ path }) });
       refresh();
       toast.success({ title: tFlow('deleted') });
     },

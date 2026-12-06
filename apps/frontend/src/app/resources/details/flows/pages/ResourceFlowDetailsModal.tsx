@@ -20,8 +20,11 @@ export function ResourceFlowDetailsModal({ resourceId, isOpen, onOpenChange, flo
   const toast = useToastMessage();
   const refresh = useRefreshResourceFlows(resourceId);
 
-  const onError = (error: unknown) =>
+  const onError = (error: unknown) => {
     toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
+    // The flow may be gone or changed elsewhere, so the list is read again.
+    refresh();
+  };
 
   const create = useCreateResourceFlow(undefined, {
     onSuccess: (created) => {

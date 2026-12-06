@@ -1,6 +1,20 @@
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import type { FlowRecord } from '@attraccess/application-models';
-import { Body, Controller, Delete, Get, Logger, Param, ParseIntPipe, Patch, Post, Put, Req, Sse } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Logger,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+  Req,
+  Sse,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
@@ -20,6 +34,7 @@ import {
 } from './dto/index';
 import { ResourceFlowNodeSchemaDto } from './dto/resource-flow-node-schemas-response.dto';
 import { FlowLogRecorderService, ResourceFlowLogEvent } from './logs/flow-log-recorder.service';
+import { ResourceFlowExistsGuard } from './resource-flow-exists.guard';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 
 function toResourceFlowDto({ id, name, description, enabled, createdAt, updatedAt }: FlowRecord): ResourceFlowDto {
@@ -224,11 +239,11 @@ export class ResourceNamedFlowsController {
   }
 
   @Sse(':flowId/logs/live')
-  async streamEvents(
+  @UseGuards(ResourceFlowExistsGuard)
+  streamEvents(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Param('flowId', ParseIntPipe) flowId: number,
-  ): Promise<Observable<ResourceFlowLogEvent>> {
-    await this.flows.get(flowsOfResource(resourceId), flowId);
+  ): Observable<ResourceFlowLogEvent> {
     this.logger.log(`Client connected to SSE for flow ${flowId} of resource ${resourceId}`);
     const subject = this.flowLogs.subjectFor(flowId);
     setTimeout(() => subject.next({ data: { keepalive: true } }), 100);

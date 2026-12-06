@@ -16,7 +16,7 @@ import {
 } from '../../../resources/flows/flow-graph.port';
 import { ScopedUnitOfWork, TransactionScope, UNIT_OF_WORK } from '../../unit-of-work';
 import { toEdgeRecord, toFlowRecord, toNodeRecord } from './flow-mappers';
-import { enabledResourceNodesWhere } from './flow-node-queries';
+import { enabledResourceNodesWhere, NODE_ORDER } from './flow-node-queries';
 
 /** Advisory lock namespace (first key of the two-key form) for the canvases of flows. */
 const FLOW_CANVAS_LOCK = 584_302;
@@ -63,13 +63,14 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     scope?: TransactionScope,
   ): Promise<FlowNodeRecord[]> {
     const where = enabledResourceNodesWhere(type, resourceId);
-    return (await this.managerFor(scope).find(ResourceFlowNode, { where })).map(toNodeRecord);
+    const nodes = await this.managerFor(scope).find(ResourceFlowNode, { where, order: NODE_ORDER });
+    return nodes.map(toNodeRecord);
   }
 
   async findNodesForResources(resourceIds: number[], type: ResourceFlowNodeType): Promise<FlowNodeRecord[]> {
     if (resourceIds.length === 0) return [];
     const where = enabledResourceNodesWhere(type, In(resourceIds));
-    return (await this.nodes.find({ where })).map(toNodeRecord);
+    return (await this.nodes.find({ where, order: NODE_ORDER })).map(toNodeRecord);
   }
 
   async findFlowNodes(flowId: number): Promise<FlowNodeRecord[]> {

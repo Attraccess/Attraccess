@@ -255,6 +255,7 @@ export class NamedFlowsService {
   ): Promise<ResourceFlowResponseDto> {
     const flow = await this.get(owner, flowId);
     this.canvasRules.assertNodesSupportScope(flowData.nodes, owner.scope);
+    this.canvasRules.assertUniqueIds(flowData.nodes, flowData.edges);
     this.canvasRules.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
 
     const validationContext = this.validationContext(owner);

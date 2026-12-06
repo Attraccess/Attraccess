@@ -1,18 +1,29 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { UseGetResourceFlowCanvasKeyFn, UseGetResourceFlowKeyFn } from '@attraccess/react-query-client';
 import userEvent, { UserEvent } from '@testing-library/user-event';
 import { Route } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceFlowsListPage } from './ResourceFlowsListPage';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
 
+type Path = { resourceId: number; flowId: number };
+type DeleteOptions = { onSuccess: (data: unknown, variables: { path: Path }) => void };
+type UpdateOptions = { onError: (error: unknown, variables: { path: Path }) => void; onSettled?: unknown };
+
 const state = vi.hoisted(() => ({
+  deleteOptions: undefined as unknown as DeleteOptions,
+  updateOptions: undefined as unknown as UpdateOptions,
+  refresh: vi.fn(),
   flows: [] as Array<{ id: number; name: string; description: string | null; enabled: boolean; nodeCount: number }>,
   update: vi.fn(),
   remove: vi.fn(),
   create: vi.fn(),
   navigate: vi.fn(),
 }));
+
+vi.mock('./useRefreshResourceFlows', () => ({ useRefreshResourceFlows: () => state.refresh }));
 
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
@@ -22,8 +33,15 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useListResourceFlows: () => ({ data: state.flows, isLoading: false, isError: false }),
-  useUpdateResourceFlow: () => ({ mutate: state.update, isPending: false }),
-  useDeleteResourceFlow: () => ({ mutateAsync: state.remove, isPending: false }),
+  useUpdateResourceFlow: (_mutationKey: unknown, options: UpdateOptions) => {
+    // The details modal uses the same hook; only the list's switch tracks when saving settles.
+    if (options.onSettled) state.updateOptions = options;
+    return { mutate: state.update, isPending: false };
+  },
+  useDeleteResourceFlow: (_mutationKey: unknown, options: DeleteOptions) => {
+    state.deleteOptions = options;
+    return { mutateAsync: state.remove, isPending: false };
+  },
   useCreateResourceFlow: (_mutationKey: unknown, options: { onSuccess: (flow: { id: number }) => void }) => ({
     mutate: (variables: unknown) => {
       state.create(variables);
@@ -126,6 +144,28 @@ describe('ResourceFlowsListPage', () => {
       body: { name: 'Power', description: undefined },
     });
     expect(state.navigate).toHaveBeenCalledWith('/resources/5/flows/42');
+  });
+
+  it('drops the cached copy of a deleted flow, so going back cannot show it', () => {
+    const removeQueries = vi.spyOn(QueryClient.prototype, 'removeQueries');
+    renderPage();
+
+    act(() => state.deleteOptions.onSuccess(undefined, { path: { resourceId: 5, flowId: 1 } }));
+
+    expect(removeQueries.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      UseGetResourceFlowKeyFn({ path: { resourceId: 5, flowId: 1 } }),
+      UseGetResourceFlowCanvasKeyFn({ path: { resourceId: 5, flowId: 1 } }),
+    ]);
+    removeQueries.mockRestore();
+  });
+
+  it('reads the list again after a failed change, as the flow may be gone', () => {
+    renderPage();
+    state.refresh.mockClear();
+
+    act(() => state.updateOptions.onError(new Error('gone'), { path: { resourceId: 5, flowId: 1 } }));
+
+    expect(state.refresh).toHaveBeenCalledOnce();
   });
 
   it('offers to create a flow when the resource has none', async () => {

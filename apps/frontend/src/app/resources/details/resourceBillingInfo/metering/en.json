@@ -26,9 +26,9 @@
   },
   "setup": {
     "title": "Meter not set up",
-    "description": "Meter billing is enabled, but no session can start until this resource's flow defines its meter.",
+    "description": "Meter billing is enabled, but no session can start until one of this resource's flows defines its meter.",
     "sharingTitle": "Meter cannot be shared",
-    "sharingDescription": "Only one session at a time can use this meter: a start while another session is running is refused. To allow parallel sessions, set the meter to \"Measured per session\", give its flow \"Metering start\" and \"Metering collection\" branches, or set its rate to 0.",
+    "sharingDescription": "Only one session at a time can use this meter: a start while another session is running is refused. To allow parallel sessions, set the meter to \"Measured per session\", give one of the resource's flows \"Metering start\" and \"Metering collection\" branches, or set its rate to 0.",
     "problems": {
       "start-trigger-missing": "Add a \"Metering start\" trigger.",
       "ready-unreachable": "Connect \"Metering start\" to a \"Metering ready\" node.",

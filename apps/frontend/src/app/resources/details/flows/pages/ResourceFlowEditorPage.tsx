@@ -38,7 +38,10 @@ export function ResourceFlowEditorPage() {
         <AlertStatusIcon status="danger" />
         <AlertContent>
           <AlertDescription>
-            {t('editor.loadError')} <Link to={listPath}>{t('editor.backToList')}</Link>
+            {t('editor.loadError')}{' '}
+            <Link className="underline" to={listPath}>
+              {t('editor.backToList')}
+            </Link>
           </AlertDescription>
         </AlertContent>
       </Alert>

@@ -49,7 +49,7 @@ Credentials are masked: they are recorded as `[redacted]`. This covers all HTTP 
 
 Everyone who can read the audit log sees the masked node settings and variable values recorded with these events.
 
-Deleting a global flow records the flow and its nodes and connections as they were before deletion. Deleting a resource keeps its flow in the database, but the `resource.deleted` event notes how many flow nodes (`flowNodeCount`) and connections (`flowEdgeCount`) it had. Values that a running flow writes to flow variables are not recorded.
+Deleting a flow, global or of a resource, records the flow and its nodes and connections as they were before deletion. Deleting a resource keeps its flows in the database, but the `resource.deleted` event notes how many flow nodes (`flowNodeCount`) and connections (`flowEdgeCount`) it had. Values that a running flow writes to flow variables are not recorded.
 
 ## Export
 

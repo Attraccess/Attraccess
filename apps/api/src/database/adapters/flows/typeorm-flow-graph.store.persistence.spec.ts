@@ -122,6 +122,29 @@ describe('flow adapters on real PostgreSQL', () => {
       });
     });
 
+    it('keeps the order of trigger nodes when a flow is renamed or switched', async () => {
+      const made = await instance();
+      const { graph } = made;
+      const { resourceId, flowId } = await resourceFlow(made, 'Laser');
+      const secondId = await newFlow(graph, resourceId, 'Second');
+      const type = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED;
+      // Written out of order: the older flow comes first, then top to bottom.
+      await graph.replaceCanvas(secondId, canvas('b', 1), () => undefined);
+      await graph.replaceCanvas(flowId, canvas('a'), () => undefined);
+      const order = async () => [
+        (await graph.findResourceNodes(resourceId, type)).map((node) => node.id),
+        (await graph.findNodesForResources([resourceId], type)).map((node) => node.id),
+      ];
+      const expected = ['a-n0', 'a-n1', 'b-n0'];
+      expect(await order()).toEqual([expected, expected]);
+
+      const flow = await graph.findFlow(flowId, { scope: 'resource', resourceId });
+      if (!flow) throw new Error('flow missing');
+      await graph.updateFlow({ ...flow, name: 'Renamed' });
+
+      expect(await order()).toEqual([expected, expected]);
+    });
+
     it('saves nothing for a flow that does not exist', async () => {
       const { source, graph } = await instance();
 

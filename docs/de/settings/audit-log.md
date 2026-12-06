@@ -35,7 +35,7 @@ Jede Änderung an einem Flow wird im Bereich **Ressourcen** (`resource`) erfasst
 
 | Ereignis                                                                                                                                   | Erfasst, wenn                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resource_flow.created`, `resource_flow.details_updated`, `resource_flow.deleted` (Ressourcen-Flow angelegt / Details geändert / gelöscht) | Ein Flow einer Ressource angelegt wird, sich sein Name, seine Beschreibung oder sein Ein/Aus-Schalter ändert oder er gelöscht wird. Ziel: die Ressource; die Details nennen den Flow. |
+| `resource_flow.created`, `resource_flow.details_updated`, `resource_flow.deleted` (Ressourcen-Flow erstellt / Details geändert / gelöscht) | Ein Flow einer Ressource angelegt wird, sich sein Name, seine Beschreibung oder sein Ein/Aus-Schalter ändert oder er gelöscht wird. Ziel: die Ressource; die Details nennen den Flow. |
 | `resource_flow.updated` (Ressourcen-Flow geändert)                                                                                         | Die Arbeitsfläche eines Flows einer Ressource mit einer Änderung gespeichert wird. Ziel: die Ressource; die Details nennen den Flow.                                                  |
 | `flow.created`, `flow.updated`, `flow.deleted` (Globaler Flow erstellt / geändert / gelöscht)                                              | Ein globaler Flow angelegt wird, sich Name, Beschreibung oder Ein/Aus-Schalter ändern oder er gelöscht wird. Zieltyp: `flow`.                                                         |
 | `flow.canvas_updated` (Canvas eines globalen Flows geändert)                                                                               | Die Arbeitsfläche eines globalen Flows mit einer Änderung gespeichert wird. Zieltyp: `flow`.                                                                                          |
@@ -49,7 +49,7 @@ Zugangsdaten werden maskiert und als `[redacted]` erfasst. Das betrifft alle HTT
 
 Wer das Audit-Protokoll lesen darf, sieht die maskierten Knoteneinstellungen und Variablenwerte dieser Ereignisse.
 
-Beim Löschen eines globalen Flows werden der Flow sowie seine Knoten und Verbindungen so erfasst, wie sie vor dem Löschen waren. Das Löschen einer Ressource lässt deren Flow in der Datenbank, aber das Ereignis `resource.deleted` nennt, wie viele Flow-Knoten (`flowNodeCount`) und Verbindungen (`flowEdgeCount`) sie hatte. Werte, die ein laufender Flow in Flow-Variablen schreibt, werden nicht erfasst.
+Beim Löschen eines Flows (globaler Flow oder Flow einer Ressource) werden der Flow sowie seine Knoten und Verbindungen so erfasst, wie sie vor dem Löschen waren. Das Löschen einer Ressource lässt deren Flows in der Datenbank, aber das Ereignis `resource.deleted` nennt, wie viele Flow-Knoten (`flowNodeCount`) und Verbindungen (`flowEdgeCount`) sie hatte. Werte, die ein laufender Flow in Flow-Variablen schreibt, werden nicht erfasst.
 
 ## Exportieren
 

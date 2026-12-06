@@ -35,8 +35,9 @@ export function useNamedFlowColumns(options: NamedFlowColumnsOptions): DataTable
       searchValue: (flow) => [flow.name, flow.description],
       cell: (flow) => (
         <div className="flex min-w-40 flex-col">
-          <span className="font-medium">{flow.name}</span>
-          {flow.description && <span className="text-sm text-muted">{flow.description}</span>}
+          {/* A long word must wrap, or it pushes the switch and the node count out of view. */}
+          <span className="font-medium wrap-anywhere">{flow.name}</span>
+          {flow.description && <span className="text-sm text-muted wrap-anywhere">{flow.description}</span>}
         </div>
       ),
     },

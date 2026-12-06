@@ -26,9 +26,9 @@
   },
   "setup": {
     "title": "Zähler nicht eingerichtet",
-    "description": "Die Verbrauchabrechnung ist aktiv, aber es kann keine Sitzung starten, bis der Flow dieser Ressource ihren Zähler definiert.",
+    "description": "Die Verbrauchabrechnung ist aktiv, aber es kann keine Sitzung starten, bis einer der Flows dieser Ressource ihren Zähler definiert.",
     "sharingTitle": "Zähler nicht teilbar",
-    "sharingDescription": "Diesen Zähler kann immer nur eine Sitzung nutzen: Ein Start, während eine andere Sitzung läuft, wird abgelehnt. Für parallele Sitzungen stellen Sie den Zähler auf „Pro Sitzung gemessen“ um, ergänzen seinen Flow um die Zweige „Messung starten“ und „Messwert abfragen“ oder setzen seinen Preis auf 0.",
+    "sharingDescription": "Diesen Zähler kann immer nur eine Sitzung nutzen: Ein Start, während eine andere Sitzung läuft, wird abgelehnt. Für parallele Sitzungen stellen Sie den Zähler auf „Pro Sitzung gemessen“ um, ergänzen einen Flow der Ressource um die Zweige „Messung starten“ und „Messwert abfragen“ oder setzen seinen Preis auf 0.",
     "problems": {
       "start-trigger-missing": "Fügen Sie einen Auslöser „Messung starten“ hinzu.",
       "ready-unreachable": "Verbinden Sie „Messung starten“ mit einem Knoten „Messung bereit“.",

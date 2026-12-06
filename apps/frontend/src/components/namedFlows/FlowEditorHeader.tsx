@@ -21,7 +21,14 @@ export function FlowEditorHeader(props: Readonly<Props>) {
   return (
     <PageHeader
       title={flow.name}
-      subtitle={flow.description ?? undefined}
+      // A long description must not squeeze the canvas; all of it is in "Edit details".
+      subtitle={
+        flow.description ? (
+          <p className="line-clamp-2 wrap-anywhere" title={flow.description}>
+            {flow.description}
+          </p>
+        ) : undefined
+      }
       backTo={backTo}
       noMargin
       actions={[

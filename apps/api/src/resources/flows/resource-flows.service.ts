@@ -114,6 +114,26 @@ export class ResourceFlowsService {
     }
   }
 
+  /** Rejects a canvas that uses a node id or an edge id twice; the database cannot hold both. */
+  public assertUniqueIds(nodes: { id: string }[], edges: { id: string }[]): void {
+    const repeated = (items: { id: string }[]) => [
+      ...new Set(items.map((item) => item.id).filter((id, index, ids) => ids.indexOf(id) !== index)),
+    ];
+    const nodeIds = repeated(nodes);
+    const edgeIds = repeated(edges);
+    if (nodeIds.length === 0 && edgeIds.length === 0) return;
+    throw new BadRequestException({
+      message: [
+        ...nodeIds.map((id) => `Node id ${id} is used more than once`),
+        ...edgeIds.map((id) => `Edge id ${id} is used more than once`),
+      ],
+      error: 'Bad Request',
+      statusCode: 400,
+      nodeIds,
+      edgeIds,
+    });
+  }
+
   /** Rejects a canvas with an edge whose source or target is not one of its nodes; the error names every such edge. */
   public assertEdgesReferenceNodes(
     nodes: { id: string }[],

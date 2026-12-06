@@ -170,6 +170,16 @@ describe('NamedFlowsService with global flows', () => {
     expect(audit.record).not.toHaveBeenCalled();
   });
 
+  it('rejects a canvas that uses an id twice with 400 and names it', async () => {
+    const node = { id: 'twice', type: T.INPUT_RESOURCE_USAGE_STARTED, position, data: {} };
+    const edge = { id: 'edge', source: 'twice', target: 'twice', sourceHandle: null, targetHandle: null };
+
+    await expect(
+      service.saveCanvas(GLOBAL_FLOWS, 5, { nodes: [node, node], edges: [edge, edge] }, testActor),
+    ).rejects.toMatchObject({ status: 400, response: { nodeIds: ['twice'], edgeIds: ['edge'] } });
+    expect(graph.replaceCanvas).not.toHaveBeenCalled();
+  });
+
   it('records nothing when the database rejects a canvas save', async () => {
     graph.replaceCanvas.mockRejectedValueOnce(new Error('database rejected write'));
     await expect(

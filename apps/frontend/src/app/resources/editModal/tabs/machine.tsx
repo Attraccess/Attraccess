@@ -117,15 +117,16 @@ export function MachineTab(props: EditorTabProps) {
       {isShared && (flowWarningsFailed || !!flowWarnings?.length) && (
         <Alert status="warning" data-cy="resource-edit-modal-max-parallel-sessions-flows-warning">
           <AlertStatusIcon status="warning" />
-          <AlertContent>
+          <AlertContent className="min-w-0">
             <AlertTitle>{t('inputs.machine.maxParallelSessions.flowsWarningTitle')}</AlertTitle>
             <AlertDescription>{t('inputs.machine.maxParallelSessions.flowsWarning')}</AlertDescription>
             {!!flowWarnings?.length && (
-              <ul className="list-disc pl-4 text-sm">
+              <ul className="list-disc pl-4 text-sm wrap-anywhere">
                 {flowWarnings.map((warning) => (
                   <li key={`${warning.flowId}:${warning.triggerNodeId}`}>
                     {/* Every entry names its flow, and the name opens that flow's editor. */}
                     <Link
+                      className="inline"
                       href={
                         warning.flowScope === 'global'
                           ? `/devices/flows/${warning.flowId}`
