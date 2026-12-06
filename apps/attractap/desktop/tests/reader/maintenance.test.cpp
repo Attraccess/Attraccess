@@ -305,6 +305,17 @@ void ReaderWorkflow::testMaintenance()
     actionReply(stop, R"("error":"MachineBusyError")");
     maintenanceList(foreign);
     clearStatus();
+    // ATT-1459: the other session ended meanwhile. The resent row takes its button away, so the reason is a screen of
+    // its own, not an in-place error that would vanish unseen.
+    if (lv_screen_active() != Display::resourceDetailsScreen.getScreen()) click("Laser");
+    click("Fremde Sitzung beenden");
+    assert(server.count(stop) == beforeForeign + 2);
+    actionReply(stop, R"("error":"SESSION_NOT_ACTIVE")");
+    Scenario goneForeign; goneForeign.manager = true;
+    maintenanceList(goneForeign);
+    assert(label(lv_screen_active(), "Nichts beendet"));
+    assert(label(lv_screen_active(), "Diese Sitzung läuft nicht mehr."));
+    clearStatus();
 
     // "Report a problem": also without an introduction and while the machine is under maintenance.
     Scenario blocked; blocked.introduced = false; blocked.underMaintenance = true;

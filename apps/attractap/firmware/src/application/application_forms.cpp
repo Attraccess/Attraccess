@@ -40,6 +40,8 @@ void Application::handleFormsRequest(
   if (!FormRequestGate::accepts(gate)) {
     return;
   }
+  // The session of a switch changed while its forms were on their way: answers to them would be refused (ATT-1459).
+  if (this->projectSwitchFormsAreStale(request)) return;
   this->formFlowSubmitted = false;
   // This runs on the LVGL thread, which owns all pending-action state.
   this->pendingFormRequest = request;

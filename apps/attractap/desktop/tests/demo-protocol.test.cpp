@@ -284,9 +284,9 @@ int main(int argc, char **argv)
         assert(stopError() == "SESSION_ALREADY_ENDED");
         assert(printer()["ownUsageSession"]["id"].as<uint32_t>() == cidNewer && printer()["activeSessionCount"] == 2);
     }
-    // Somebody else's ended session keeps the old answer.
+    // Somebody else's ended session is no longer running: a code, never a sentence (ATT-1459).
     stopPrinter(annId);
-    assert(stopError() == "No active session found");
+    assert(stopError() == "SESSION_NOT_ACTIVE");
     stopPrinter(cidNewer);
     assert(stopReply["data"]["payload"]["success"] == true);
     State::setDefaultLanguage("de");
