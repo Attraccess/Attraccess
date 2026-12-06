@@ -2,17 +2,17 @@ import { Bytes, Logger, LogLevel, ServerNode, VendorId } from '@matter/main';
 import { ControllerBehavior } from '@matter/main/node';
 import { FabricAuthority } from '@matter/main/protocol';
 import { NodeId } from '@matter/main/types';
-import { NodeJsEnvironment } from '@matter/nodejs';
-import { sha256Hex } from './archive';
-import { CONTROLLER_NODE_ID, type FabricFacts, type StorageLayout } from './storage';
+import type { MatterStorageBackend } from '../storage/backend';
+import { matterEnvironment } from '../storage/environment';
+import { CONTROLLER_NODE_ID, sha256Hex, type FabricFacts } from '../storage/records';
 
 /** The Matter test vendor ID. Production vendor IDs are assigned by the CSA; a controller fabric may use the test one. */
 const ADMIN_VENDOR_ID = VendorId(0xfff1);
 
 export type ControllerOptions = {
-  layout: StorageLayout;
+  backend: MatterStorageBackend;
   /** Node IDs are allocated from here on. */
-  nodeIdFloor?: number;
+  nodeIdFloor: number;
   /** UDP port of the controller's Matter endpoint. 0 picks a free one. */
   port: number;
   /**
@@ -24,8 +24,8 @@ export type ControllerOptions = {
 
 /**
  * The matter.js controller of the sidecar: one `ServerNode` carrying the controller behaviour, whose storage is the
- * `matter/controller` directory. Starting it opens Matter networking (mDNS, UDP) and reconnects to commissioned nodes.
- * It never creates the fabric by itself; `createFabric` is the only place that does.
+ * attached backend. Starting it opens Matter networking (mDNS, UDP) and reconnects to commissioned nodes. It never
+ * creates the fabric by itself; `createFabric` is the only place that does.
  */
 export class MatterController {
   #node: ServerNode | undefined;
@@ -50,19 +50,14 @@ export class MatterController {
     if (this.#node) return;
     // Errors only: matter.js also logs development placeholder values and operational detail that an operator does not need.
     Logger.level = LogLevel.ERROR;
-    const environment = NodeJsEnvironment();
-    environment.vars.set('path.root', this.options.layout.matterDir);
-    environment.vars.set('storage.path', this.options.layout.matterDir);
-    environment.vars.set('runtime.signals', false);
-    environment.vars.set('runtime.unhandlederrors', false);
     const node = await ServerNode.create(ServerNode.RootEndpoint.with(ControllerBehavior), {
-      environment,
+      environment: matterEnvironment(this.options.backend),
       id: CONTROLLER_NODE_ID,
       network: { port: this.options.port },
       controller: {
         adminFabricLabel: 'Attraccess',
         ble: false,
-        ...(this.options.nodeIdFloor === undefined ? {} : { nextNodeId: NodeId(BigInt(this.options.nodeIdFloor)) }),
+        nextNodeId: NodeId(BigInt(this.options.nodeIdFloor)),
       },
     });
     this.#unobserve = this.options.observe?.(node);

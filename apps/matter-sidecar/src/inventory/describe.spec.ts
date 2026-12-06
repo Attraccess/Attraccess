@@ -158,3 +158,41 @@ describe('administratorsOf', () => {
     expect(administratorsOf(undefined, 1)).toEqual([]);
   });
 });
+
+describe('endpoint names', () => {
+  const named = (state: EndpointLike['state'], number = 1) =>
+    describeNode({
+      nodeId: '5',
+      reachable: true,
+      endpoints: [endpoint(number, state)],
+      attestation: { status: 'unknown', checkedAt: null },
+      administrators: [],
+      observedAt: null,
+    });
+  const userLabel = {
+    labelList: [
+      { label: 'room', value: 'Workshop' },
+      { label: 'empty', value: '' },
+    ],
+  };
+  const fixedLabel = { labelList: [{ label: 'side', value: 'left' }] };
+
+  it('lists the User Label entries before the Fixed Label ones and names the endpoint after the first', () => {
+    expect(named({ userLabel, fixedLabel }).endpoints[0]).toMatchObject({
+      label: 'Workshop',
+      labelWritable: false,
+      labels: [
+        { label: 'room', value: 'Workshop' },
+        { label: 'side', value: 'left' },
+      ],
+    });
+  });
+
+  it('prefers the NodeLabel: Basic Information on the root, the bridged information elsewhere', () => {
+    const root = named({ basicInformation: { nodeLabel: 'Door', attributeList: [5] }, userLabel }, 0);
+    expect(root).toMatchObject({ nodeLabel: 'Door', labelWritable: true });
+    expect(root.endpoints[0]).toMatchObject({ label: 'Door', labelWritable: true });
+    const bridgedState = { bridgedDeviceBasicInformation: { nodeLabel: 'Lamp', attributeList: [5] }, userLabel };
+    expect(named(bridgedState).endpoints[0]).toMatchObject({ label: 'Lamp', labelWritable: true });
+  });
+});

@@ -2,7 +2,7 @@ import { expectOk } from './expect-ok';
 import type { HttpResult } from './harness';
 
 const result = (status: number, raw: string, body: unknown = raw): HttpResult => ({
-  request: 'POST /v1/backup/snapshot',
+  request: 'POST /v1/nodes',
   status,
   headers: {},
   body,
@@ -19,7 +19,7 @@ describe('expectOk', () => {
     const raw = '{"error":{"code":"busy","message":"Another operation is in progress."}}';
     const logs = ['{"level":"info","message":"listening"}', '{"level":"error","message":"create failed"}'];
     expect(() => expectOk({ logs }, result(409, raw, JSON.parse(raw)))).toThrow(
-      'POST /v1/backup/snapshot: expected HTTP 200, got 409 (error code: busy)\n' +
+      'POST /v1/nodes: expected HTTP 200, got 409 (error code: busy)\n' +
         `response: ${raw}\nsidecar logs:\n${logs.join('\n')}`,
     );
   });

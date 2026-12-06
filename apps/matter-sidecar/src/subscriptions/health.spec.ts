@@ -67,4 +67,52 @@ describe('NodeHealthTracker', () => {
     expect(health.update({ connectionState: 'connected' }, 'connected')).toBeNull();
     expect(health.current()).toBeNull();
   });
+  it('publishes every change of the derived state, with its time, and silence alone changes it', () => {
+    const health = tracker();
+    const established = health.update(
+      { connectionState: 'connected', subscriptionActive: true, maxIntervalSec: 60 },
+      'subscription_established',
+    );
+    expect(established).toMatchObject({ state: 'reachable', stateSince: now.toISOString(), fault: null });
+    advance(90_000);
+    expect(health.refresh()).toBeNull();
+    advance(1);
+    expect(health.refresh()).toMatchObject({ state: 'stale', stateSince: now.toISOString() });
+    expect(health.refresh()).toBeNull();
+    // A sign of life is published at once when it changes the state, however short the gap.
+    advance(1);
+    expect(health.alive()).toMatchObject({ state: 'reachable' });
+  });
+
+  it('publishes a state change first seen by a read with the next sweep', () => {
+    const health = tracker();
+    health.update({ connectionState: 'connected', subscriptionActive: true, maxIntervalSec: 60 }, 'connected');
+    advance(90_001);
+    expect(health.current()).toMatchObject({ state: 'stale' });
+    expect(health.refresh()).toMatchObject({ state: 'stale' });
+  });
+
+  it('turns a sleeping device unreachable on a missed check-in, and back on the next one', () => {
+    const health = tracker();
+    health.update({ connectionState: 'connected', subscriptionActive: true, maxIntervalSec: 600 }, 'connected');
+    expect(health.update({ connectionState: 'disconnected', intermittent: true }, 'disconnected')).toMatchObject({
+      state: 'sleeping',
+    });
+    expect(health.mark('check_in_missed')).toMatchObject({ state: 'unreachable', reason: 'check_in_missed' });
+    expect(health.alive('checked_in')).toMatchObject({ state: 'sleeping', reason: 'checked_in' });
+  });
+
+  it('stays faulted until the fault clears and carries the device facts', () => {
+    const device = { uniqueId: 'u', nodeLabel: null, vendorName: null, productName: null, serialNumber: null };
+    const health = new NodeHealthTracker(
+      () => '1',
+      '5',
+      clock,
+      () => device,
+    );
+    const faulted = health.setFault('lock_jammed');
+    expect(nodeHealthSchema.parse(faulted)).toMatchObject({ state: 'faulted', fault: 'lock_jammed', device });
+    expect(health.setFault('lock_jammed')).toBeNull();
+    expect(health.setFault(null)).toMatchObject({ state: 'unknown', fault: null });
+  });
 });

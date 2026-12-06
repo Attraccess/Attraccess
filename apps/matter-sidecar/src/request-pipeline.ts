@@ -64,13 +64,11 @@ function parseDeadline(req: IncomingMessage, body: unknown, fallback: number): n
 }
 
 /**
- * Operations whose own steps outlast the default deadline: backup stops and restarts the controller and a commit cannot
- * be cancelled halfway; node removal probes the device and then waits for RemoveFabric, and opening a commissioning
- * window waits for the device. The caller's deadline governs them, up to the contract maximum, instead of the shorter
- * default.
+ * Operations whose own steps outlast the default deadline: node removal probes the device and then waits for
+ * RemoveFabric, and opening a commissioning window waits for the device. The caller's deadline governs them, up to the
+ * contract maximum, instead of the shorter default.
  */
-const callerGovernsDeadline = (operation: OperationDefinition) =>
-  operation.family === 'backup' || operation.id.startsWith('nodes.');
+const callerGovernsDeadline = (operation: OperationDefinition) => operation.id.startsWith('nodes.');
 
 async function withDeadline<T>(work: Promise<T> | T, ms: number, controller: AbortController): Promise<T> {
   let timer: NodeJS.Timeout | undefined;
@@ -203,7 +201,7 @@ async function respond(
       error: {
         code: 'insecure_transport',
         message:
-          'Backup and restore carry fabric secrets and are refused over plain HTTP on a non-loopback address. ' +
+          'This operation carries Matter secrets and is refused over plain HTTP on a non-loopback address. ' +
           'Serve the sidecar with TLS (MATTER_SIDECAR_TLS_CERT_FILE and MATTER_SIDECAR_TLS_KEY_FILE).',
       } as ErrorReply,
     };

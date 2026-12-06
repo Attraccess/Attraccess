@@ -2,12 +2,16 @@
 // test seams on, and calls that wait for a session to finish. Excluded from the shipped build like the rest of `src/testing`.
 import type { CommissioningSession, EventEnvelope } from '@attraccess/matter-contract';
 import type { SidecarConfig } from '../config';
+import type { MemoryStorageBackend } from '../storage/backend';
 import { loadMatterPlatform, type FabricTuning, type MatterPlatform } from '../matter-platform';
 import { expectOk } from './expect-ok';
 import { http, REAL_CONTROLLER_DEADLINE_MS, startSidecar, validHeaders, type Running } from './harness';
+import { StorageOwner } from './storage-owner';
 
 export type CommissioningRig = Running & {
   platform(): MatterPlatform;
+  /** The test's side of the storage channel: the plugin the rig stands in for. */
+  storage: StorageOwner;
   /** Every event the sidecar published since the rig started, in order. */
   events: EventEnvelope[];
   call(method: string, path: string, body?: unknown): ReturnType<typeof http>;
@@ -19,6 +23,8 @@ export type CommissioningRig = Running & {
 export type RigOptions = {
   config?: Partial<SidecarConfig>;
   tuning?: FabricTuning;
+  /** The storage to attach; a fresh one by default. */
+  storage?: MemoryStorageBackend;
   /** Create the fabric right away (default true). */
   createFabric?: boolean;
 };
@@ -33,6 +39,13 @@ export async function startCommissioningRig(options: RigOptions = {}): Promise<C
   );
   const events: EventEnvelope[] = [];
   running.sidecar.stream.subscribe((event) => events.push(event));
+  let storage: StorageOwner;
+  try {
+    storage = await StorageOwner.attach(running.port, { backend: options.storage });
+  } catch (error) {
+    await running.stop().catch(() => undefined);
+    throw error;
+  }
   const call = (method: string, path: string, body?: unknown) => {
     // A DELETE carries its body only when `content-length` frames it.
     const payload = body === undefined ? undefined : JSON.stringify(body);
@@ -65,6 +78,7 @@ export async function startCommissioningRig(options: RigOptions = {}): Promise<C
   }
   return {
     ...running,
+    storage,
     platform: () => platform as MatterPlatform,
     events,
     call,

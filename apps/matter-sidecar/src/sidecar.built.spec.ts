@@ -1,9 +1,11 @@
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { COMPATIBILITY_TABLE } from '@attraccess/matter-contract';
 import { http, validHeaders } from './testing/harness';
+import { storedSecrets } from './testing/secrets';
+import { StorageOwner } from './testing/storage-owner';
 
 const root = resolve(__dirname, '../../..');
 const TOKEN = 'built-test-token-0123456789abcdef0123456789';
@@ -19,10 +21,13 @@ type Started = {
   exited: Promise<number | null>;
 };
 
-// Only PATH is passed on: no Attraccess API, database, fabric or Matter storage configuration exists, so the default
-// storage directory (./matter-storage in the working directory) applies.
+// Only PATH and HOME are passed on: no Attraccess API, database or fabric configuration exists, and anything the process
+// wrote would land in its working or home directory, which are the test's.
 function start(env: Record<string, string>, cwd: string, nodeArgs: string[] = []): Started {
-  const child = spawn(process.execPath, [...nodeArgs, entry], { cwd, env: { PATH: process.env.PATH ?? '', ...env } });
+  const child = spawn(process.execPath, [...nodeArgs, entry], {
+    cwd,
+    env: { PATH: process.env.PATH ?? '', HOME: cwd, ...env },
+  });
   const stdout: string[] = [];
   const stderr: string[] = [];
   child.stdout.on('data', (chunk) => stdout.push(String(chunk)));
@@ -68,44 +73,43 @@ describe('built sidecar process', () => {
     expect(version.matterJs).toBe(rootPackage.dependencies['@matter/main']);
     expect(version.matterJs).toBe(COMPATIBILITY_TABLE[0].matterJs);
     expect(version.sidecar).toBe(COMPATIBILITY_TABLE[0].sidecar);
-    expect(version).toMatchObject({ wireVersion: 1, storageSchemaVersion: 1 });
+    expect(version).toMatchObject({ wireVersion: 1 });
     const readiness = await http(port, 'GET', '/health/ready');
-    expect(readiness.body).toMatchObject({ status: 'ready', fabric: { state: 'uninitialized' } });
-    // The storage directory exists (owner-only) but stays empty: no Matter state was written and no fabric was created.
-    expect(readdirSync(cwd)).toEqual(['matter-storage']);
-    expect(readdirSync(join(cwd, 'matter-storage'))).toEqual([]);
+    expect(readiness.status).toBe(503);
+    expect(readiness.body).toMatchObject({ status: 'starting', checks: { storage: false, matterPlatform: true } });
+    expect(readdirSync(cwd)).toEqual([]);
     started.child.kill('SIGTERM');
     expect(await started.exited).toBe(0);
   });
 
-  it('keeps every file and directory of the fabric storage owner-only, also after matter.js rewrote them', async () => {
-    const started = launch();
-    const port = await ready(started);
+  it('runs the fabric on the attached storage, writes nothing to disk and resumes it after a restart', async () => {
+    const headers = { ...validHeaders(), ...authorized };
+    const first = launch();
+    const port = await ready(first);
+    const storage = await StorageOwner.attach(port, { headers });
     const created = await http(port, 'POST', '/v1/fabric', {
-      headers: { ...validHeaders(), ...authorized, 'content-type': 'application/json' },
-      body: JSON.stringify({ label: 'Permissions' }),
+      headers: { ...headers, 'content-type': 'application/json' },
+      body: JSON.stringify({ label: 'Built' }),
     });
     expect(created.status).toBe(200);
-    const loose: string[] = [];
-    // matter.js writes through temporary files that it renames while the sidecar runs: one that vanished is not loose.
-    const walk = (directory: string) => {
-      for (const name of readdirSync(directory)) {
-        const path = join(directory, name);
-        let stat;
-        try {
-          stat = statSync(path);
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
-          throw error;
-        }
-        if ((stat.mode & 0o077) !== 0) loose.push(path);
-        if (stat.isDirectory()) walk(path);
-      }
-    };
-    walk(join(cwd, 'matter-storage'));
-    expect(loose).toEqual([]);
-    started.child.kill('SIGTERM');
-    expect(await started.exited).toBe(0);
+    expect((await http(port, 'GET', '/health/ready')).status).toBe(200);
+    first.child.kill('SIGTERM');
+    expect(await first.exited).toBe(0);
+    expect(storage.messages.at(-1)).toEqual({ type: 'detached' });
+
+    const second = launch();
+    const nextPort = await ready(second);
+    await StorageOwner.attach(nextPort, { headers, backend: storage.backend });
+    expect((await http(nextPort, 'GET', '/v1/fabric', { headers })).body).toEqual(created.body);
+    second.child.kill('SIGTERM');
+    expect(await second.exited).toBe(0);
+
+    // No ~/.matter, no storage directory, no file at all.
+    expect(readdirSync(cwd)).toEqual([]);
+    const output = [first, second].map((run) => run.stdout.join('') + run.stderr.join('')).join('');
+    const secrets = storedSecrets(storage.backend);
+    expect(secrets.length).toBeGreaterThanOrEqual(9);
+    for (const secret of secrets) expect(output).not.toContain(secret);
   });
 
   it.each(['SIGTERM', 'SIGINT'] as const)(

@@ -1,7 +1,7 @@
 import { Bytes, Environment, Seconds } from '@matter/main';
 import { DclCertificateService, TestCert_PAA_FFF1_Cert, TestCert_PAA_NoVID_Cert } from '@matter/main/protocol';
-import { NodeJsEnvironment } from '@matter/nodejs';
-import { join } from 'node:path';
+import { MemoryStorageBackend } from '../storage/backend';
+import { matterEnvironment } from '../storage/environment';
 import type { Logger } from '../logger';
 import seed from '../../trust/dcl-seed.json';
 
@@ -14,9 +14,6 @@ type SeedEntry = {
 };
 type SeedFile = { builtAt: string; paaRoots: SeedEntry[]; cdSigners: SeedEntry[] };
 
-/** Directory below the sidecar storage that holds the DCL cache. It is not part of the fabric storage, so backups ignore it. */
-export const DCL_CACHE_DIR = 'dcl-cache';
-
 /** When the bundled snapshot of the production PAA roots and CD signers was built (see scripts/refresh-dcl-seed.mjs). */
 export const DCL_SEED_BUILT_AT = (seed as SeedFile).builtAt;
 
@@ -26,7 +23,6 @@ async function* production(entries: SeedEntry[]): AsyncGenerator<SeedEntry> {
 }
 
 export type TrustOptions = {
-  storageDir: string;
   /** Refresh from the CSA production DCL (default). Off: the trust store is the bundled snapshot and its cache. */
   refresh: boolean;
   logger: Logger;
@@ -40,7 +36,7 @@ export type TrustOptions = {
 /**
  * The attestation trust store: a `DclCertificateService` seeded with the production snapshot shipped in the build.
  * With `refresh` it also refreshes from the CSA production DCL when that is reachable (production only, never test
- * certificates) and caches what it learns in `<storageDir>/dcl-cache`. Without a network it works from seed and cache.
+ * certificates) and keeps what it learns in memory until the sidecar stops. Without a network it works from the seed.
  */
 export class AttestationTrust {
   #service: Promise<DclCertificateService> | undefined;
@@ -60,10 +56,7 @@ export class AttestationTrust {
 
   async #open(): Promise<DclCertificateService> {
     const { options } = this;
-    const environment: Environment = NodeJsEnvironment();
-    const cacheDir = join(options.storageDir, DCL_CACHE_DIR);
-    environment.vars.set('path.root', cacheDir);
-    environment.vars.set('storage.path', cacheDir);
+    const environment: Environment = matterEnvironment(new MemoryStorageBackend());
     const file = seed as SeedFile;
     const service = new DclCertificateService(environment, {
       fetchTestCertificates: false,

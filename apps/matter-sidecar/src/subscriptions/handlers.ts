@@ -26,10 +26,9 @@ export function subscriptionHandlers(
 ): FeatureHandlers {
   /** The running controller's peers, or none while there is no fabric. */
   function peers() {
-    const status = manager.status();
-    const controller = manager.controller;
-    if (status.state !== 'initialized' || !controller?.running) return { fabricId: status.fabricId, peers: [] };
-    return { fabricId: status.fabricId, peers: commissionedPeers(controller) };
+    const { state, fabricId } = manager.status();
+    if (state !== 'initialized') return { fabricId, peers: [] };
+    return { fabricId, peers: commissionedPeers(requireController(manager)) };
   }
 
   return {

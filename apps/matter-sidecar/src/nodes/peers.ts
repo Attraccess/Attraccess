@@ -12,13 +12,9 @@ export { LATE_SETTLE_MS, isStepTimeout, settleWithin, withTimeout } from './timi
 /** The running controller, or the precise reason there is none. */
 export function requireController(manager: FabricManager): MatterController {
   const status = manager.status();
-  if (status.state === 'recovery_required') {
-    throw new ApiError('recovery_required', 'The Matter storage needs recovery.', { reason: status.reason });
-  }
+  if (status.state === 'uninitialized') throw new ApiError('fabric_absent', 'There is no fabric.');
   const controller = manager.controller;
-  if (status.state === 'uninitialized' || !controller?.running) {
-    throw new ApiError('fabric_absent', 'There is no fabric.');
-  }
+  if (!controller?.running) throw new ApiError('sidecar_unavailable', 'The Matter controller is not running.');
   return controller;
 }
 

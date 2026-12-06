@@ -1,4 +1,4 @@
-import { STORAGE_SCHEMA_VERSION, WIRE_VERSION, type versionResponseSchema } from '@attraccess/matter-contract';
+import { WIRE_VERSION, type versionResponseSchema } from '@attraccess/matter-contract';
 import type { z } from 'zod';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,7 +37,6 @@ export function versionInfo(matterJs: string, commit = buildCommit()): VersionIn
     build: { version: `${SIDECAR_VERSION}+${commit.slice(0, 12)}`, commit },
     sidecar: SIDECAR_VERSION,
     matterJs,
-    storageSchemaVersion: STORAGE_SCHEMA_VERSION,
     wireVersion: WIRE_VERSION,
   };
 }
