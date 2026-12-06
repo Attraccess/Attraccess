@@ -46,6 +46,15 @@ describe('CommandInvoker', () => {
     expect(published).toEqual([{ ...first, nodeId: '5', endpointId: 1, fabricId: '1' }]);
   });
 
+  it('never answers a reused request ID with the outcome of another command', async () => {
+    const { invoke, sends } = setup(async () => ({ kind: 'accepted' }));
+    await invoke();
+    expect(await invoke({ commandId: 0 })).toMatchObject({ outcome: 'failed', failureCode: 'not_sent' });
+    expect(await invoke({ payload: { level: 1 } })).toMatchObject({ outcome: 'failed', failureCode: 'not_sent' });
+    expect(await invoke({ deadlineMs: 3_000 })).toMatchObject({ outcome: 'accepted' });
+    expect(sends).toHaveBeenCalledTimes(1);
+  });
+
   it('carries the device status of a rejection', async () => {
     const { invoke } = setup(async () => ({ kind: 'rejected', status: 'CONSTRAINT_ERROR' }));
     expect(await invoke()).toMatchObject({ outcome: 'failed', failureCode: 'CONSTRAINT_ERROR', acceptedAt: null });
@@ -110,7 +119,7 @@ describe('OutcomeCache', () => {
   it('forgets entries after the time to live', () => {
     let now = 0;
     const cache = new OutcomeCache(() => now, 1_000);
-    cache.set('a', result);
+    cache.set('a', 't', result);
     now = 999;
     expect(cache.get('a')?.result).toBe(result);
     now = 1_000;
@@ -119,14 +128,14 @@ describe('OutcomeCache', () => {
 
   it('stays bounded and drops the oldest settled entry before one in flight', () => {
     const cache = new OutcomeCache(() => 0, 1_000, 2);
-    cache.set('flying', null);
-    cache.set('a', result);
-    cache.set('b', result);
+    cache.set('flying', 't', null);
+    cache.set('a', 't', result);
+    cache.set('b', 't', result);
     expect(cache.size).toBe(2);
     expect(cache.get('flying')).toBeDefined();
     expect(cache.get('a')).toBeUndefined();
-    cache.set('b', null);
-    cache.set('c', null);
+    cache.set('b', 't', null);
+    cache.set('c', 't', null);
     expect(cache.size).toBe(2);
     expect(cache.get('flying')).toBeUndefined();
   });
