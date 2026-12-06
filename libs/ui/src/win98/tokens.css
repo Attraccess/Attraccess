@@ -1,0 +1,96 @@
+/* Windows 98 skin colours, bevels, font and the HeroUI tokens it overrides. See index.css. */
+
+@layer base {
+  :root[data-skin='win98'] {
+    color-scheme: light;
+
+    --w98-face: #c0c0c0;
+    --w98-light: #dfdfdf;
+    --w98-highlight: #ffffff;
+    --w98-shadow: #808080;
+    --w98-dark: #0a0a0a;
+    --w98-navy: #000080;
+    --w98-title: linear-gradient(90deg, #000080 0%, #1084d0 100%);
+    --w98-title-inactive: linear-gradient(90deg, #808080 0%, #b5b5b5 100%);
+    --w98-tip: #ffffe1;
+    --w98-font: 'MS Sans Serif', 'Microsoft Sans Serif', 'Pixelated MS Sans Serif', Tahoma, Arial, sans-serif;
+
+    /* The four-line bevels every control is built from. */
+    --w98-raised:
+      inset -1px -1px var(--w98-dark), inset 1px 1px var(--w98-highlight), inset -2px -2px var(--w98-shadow),
+      inset 2px 2px var(--w98-light);
+    --w98-pressed:
+      inset -1px -1px var(--w98-highlight), inset 1px 1px var(--w98-dark), inset -2px -2px var(--w98-light),
+      inset 2px 2px var(--w98-shadow);
+    --w98-sunken:
+      inset -1px -1px var(--w98-highlight), inset 1px 1px var(--w98-shadow), inset -2px -2px var(--w98-light),
+      inset 2px 2px var(--w98-dark);
+    --w98-window:
+      inset -1px -1px var(--w98-dark), inset 1px 1px var(--w98-light), inset -2px -2px var(--w98-shadow),
+      inset 2px 2px var(--w98-highlight);
+    --w98-etched:
+      inset -1px -1px var(--w98-highlight), inset 1px 1px var(--w98-shadow), inset -2px -2px var(--w98-shadow),
+      inset 2px 2px var(--w98-highlight);
+
+    --background: var(--w98-face);
+    --foreground: #000000;
+    --surface: var(--w98-face);
+    --surface-foreground: #000000;
+    --surface-secondary: var(--w98-face);
+    --surface-tertiary: var(--w98-light);
+    --overlay: var(--w98-face);
+    --overlay-foreground: #000000;
+    --muted: #3a3a3a;
+    --default: var(--w98-face);
+    --default-foreground: #000000;
+    --default-hover: var(--w98-light);
+
+    --accent: var(--w98-navy);
+    --accent-foreground: #ffffff;
+    --accent-hover: #0000a8;
+    --accent-soft: #c6c6e8;
+    --accent-soft-foreground: var(--w98-navy);
+    --accent-soft-hover: #b4b4e0;
+    --focus: #000000;
+    --link: #0000ee;
+
+    --success: #004d00;
+    --success-foreground: #ffffff;
+    --success-soft: #c0dcc0;
+    --success-soft-foreground: #004000;
+    --warning: #5c4400;
+    --warning-foreground: #ffffff;
+    --warning-soft: var(--w98-tip);
+    --warning-soft-foreground: #4a3a00;
+    --danger: #a00000;
+    --danger-foreground: #ffffff;
+    --danger-soft: #f0c8c8;
+    --danger-soft-foreground: #800000;
+
+    --border: var(--w98-shadow);
+    --separator: var(--w98-shadow);
+    --field-background: #ffffff;
+    --field-foreground: #000000;
+    --field-border: transparent;
+    --field-border-hover: transparent;
+    --field-border-focus: transparent;
+    --field-shadow: var(--w98-sunken);
+    --field-radius: 0px;
+    --radius: 0px;
+    --surface-shadow: var(--w98-raised);
+    --overlay-shadow: var(--w98-window);
+    --backdrop: rgb(0 0 0 / 15%);
+
+    font-family: var(--w98-font);
+    scrollbar-color: var(--w98-face) var(--w98-light);
+  }
+
+  :root[data-skin='win98'] body {
+    font-family: var(--w98-font);
+  }
+
+  :root[data-skin='win98'] ::selection {
+    background-color: var(--w98-navy);
+    color: #ffffff;
+  }
+}

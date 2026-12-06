@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "../../dist/out-tsc",
+    "types": ["node", "vitest", "vite/client"]
+  },
+  "include": ["vitest.config.mts", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.d.ts"]
+}

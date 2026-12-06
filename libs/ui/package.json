@@ -10,11 +10,13 @@
       "import": "./index.js",
       "default": "./index.js"
     },
-    "./tokens.css": "./tokens.css"
+    "./tokens.css": "./tokens.css",
+    "./win98.css": "./win98/index.css"
   },
   "files": [
     "index*.js",
     "index.d.ts",
-    "tokens.css"
+    "tokens.css",
+    "win98/*.css"
   ]
 }
