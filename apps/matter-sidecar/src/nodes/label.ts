@@ -7,6 +7,9 @@ import { NODE_LABEL_ATTRIBUTE } from '../inventory/describe';
 import { findPeer, isStepTimeout, requireController, withTimeout } from './peers';
 
 const WRITE_TIMEOUT_MS = 8_000;
+/** The cached name follows a confirmed write by a moment; a read right after the write must not see the old one. */
+const CACHE_WAIT_MS = 2_000;
+const CACHE_POLL_MS = 20;
 
 /**
  * Writes the NodeLabel of the node (endpoint 0) or of a bridged endpoint: the device's own name, which every
@@ -39,6 +42,10 @@ export async function writeNodeLabel(
       throw new ApiError('timeout', 'The device did not confirm the new name in time. Check it before trying again.');
     }
     throw new ApiError('device_unreachable', 'The device did not accept the new name.');
+  }
+  const cached = () => (endpoint.state as Record<string, { nodeLabel?: string } | undefined>)[behavior.id]?.nodeLabel;
+  for (const until = Date.now() + CACHE_WAIT_MS; cached() !== label && Date.now() < until && !signal.aborted;) {
+    await new Promise<void>((resolve) => setTimeout(resolve, CACHE_POLL_MS));
   }
   return { nodeId, endpointId, label };
 }

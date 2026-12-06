@@ -179,12 +179,8 @@ describe('inventory, removal and sharing (real matter.js controller and virtual 
 
     expect([written.status, written.body]).toEqual([200, { nodeId, endpointId: 0, label: 'Workshop light' }]);
     expect(device.node.state.basicInformation.nodeLabel).toBe('Workshop light');
-    const read = async () => expectOk(sidecar, await call(sidecar, 'GET', `/v1/nodes/${nodeId}`));
-    const deadline = Date.now() + 30_000;
-    while ((await read()).nodeLabel !== 'Workshop light' && Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-    const node = await read();
+    // Read at once, with no waiting: the answer of the write means the list shows the new name.
+    const node = expectOk(sidecar, await call(sidecar, 'GET', `/v1/nodes/${nodeId}`));
     expect(node).toMatchObject({ nodeLabel: 'Workshop light', labelWritable: true, uniqueId: 'virtual-1' });
     expect(node.endpoints[0]).toMatchObject({ endpointId: 0, label: 'Workshop light', labelWritable: true });
     expect(node.endpoints[1]).toMatchObject({ endpointId: 1, label: null, labelWritable: false, labels: [] });
