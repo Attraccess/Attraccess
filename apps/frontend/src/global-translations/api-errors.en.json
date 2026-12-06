@@ -301,6 +301,6 @@
   },
   "UNKNOWN_BUTTON_ID": {
     "title": "Button not available",
-    "description": "This button no longer exists, or its flow is turned off."
+    "description": "This button no longer exists, or its flow is switched off."
   }
 }

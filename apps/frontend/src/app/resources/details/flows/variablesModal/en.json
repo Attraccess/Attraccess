@@ -13,7 +13,7 @@
     "loadError": "The variables could not be loaded.",
     "key": "Key",
     "value": "Value",
-    "typeAndUpdated": "{{type}} · changed {{updated}}",
+    "updated": "Changed {{updated}}",
     "empty": "No variables yet.",
     "scope": "Scope"
   },

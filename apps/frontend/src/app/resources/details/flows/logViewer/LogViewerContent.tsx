@@ -26,8 +26,10 @@ import { prettyPayload } from './prettyPayload';
 import { triggerNodeOfRun } from './triggerNodeOfRun';
 import { flowEditorPath, useFlowCanvasQuery, useFlowNodeSchemasQuery, useOwnerFlowsQuery } from '../flowOwner';
 import { LogFlowFilter } from './LogFlowFilter';
-import { flowIdsOfFilter, useLogFlowFilter } from './useLogFlowFilter';
+import { flowIdsOfFilter, useLogFlowFilter, type LogFlowFilter as FlowFilterChoice } from './useLogFlowFilter';
 import { useNodesOfFlows } from './useNodesOfFlows';
+
+const THIS_FLOW: FlowFilterChoice = { mode: 'this' };
 
 interface LogViewerContentProps {
   /** Entries downloaded from the server's recording during this page visit. */
@@ -53,8 +55,11 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
 
   const { data: flowData } = useFlowCanvasQuery(owner);
   const { data: nodeSchemas } = useFlowNodeSchemasQuery(owner);
-  const { data: ownerFlows = [] } = useOwnerFlowsQuery(owner);
-  const { filter, setFilter } = useLogFlowFilter(owner);
+  const { data: ownerFlows } = useOwnerFlowsQuery(owner);
+  const { filter: chosenFilter, setFilter } = useLogFlowFilter(owner);
+  // With a single flow there is nothing to choose: the filter is hidden and the open flow is shown.
+  const hasOtherFlows = (ownerFlows?.length ?? 0) > 1;
+  const filter = ownerFlows && !hasOtherFlows ? THIS_FLOW : chosenFilter;
   const shownFlowIds = flowIdsOfFilter(filter, owner.flowId);
 
   const nodeTitle = useCallback(
@@ -150,7 +155,9 @@ export function LogViewerContent(props: Readonly<LogViewerContentProps>) {
         <DownloadLogsMenu key={String(isRecording)} owner={owner} logs={logsOrdered} nodeTitle={nodeTitle} />
       </div>
 
-      <LogFlowFilter t={t} filter={filter} onChange={setFilter} flows={ownerFlows} openFlowId={owner.flowId} />
+      {hasOtherFlows && (
+        <LogFlowFilter t={t} filter={filter} onChange={setFilter} flows={ownerFlows ?? []} openFlowId={owner.flowId} />
+      )}
 
       <ToggleButton className="self-start" isSelected={props.confettiEnabled} onChange={props.onConfettiEnabledChange}>
         <PartyPopperIcon aria-hidden />

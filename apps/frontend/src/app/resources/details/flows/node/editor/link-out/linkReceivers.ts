@@ -1,16 +1,13 @@
-import type { LinkReceiverDto } from '@attraccess/react-query-client';
+import type { z } from 'zod';
+import type { Node } from '@xyflow/react';
+import { canLinkTo, LinkOutNodeDataSchema, type LinkTarget } from '@attraccess/application-models';
+import { ResourceFlowNodeType, type LinkReceiverDto } from '@attraccess/react-query-client';
 import type { FlowOwner } from '../../../flowOwner';
 
-export interface LinkTarget {
-  flowId: number;
-  nodeId: string;
-}
+export type { LinkTarget };
 
-export interface LinkOutData {
-  mode?: 'fixed' | 'byName';
-  targets?: LinkTarget[];
-  name?: string;
-}
+/** The node data of "Send to flow" as the editor holds it: every field may still be missing. */
+export type LinkOutData = z.input<typeof LinkOutNodeDataSchema>;
 
 export type TargetStatus = 'ok' | 'dangling' | 'switchedOff';
 
@@ -35,6 +32,37 @@ export function resolveTargets(targets: LinkTarget[], receivers: LinkReceiverDto
   });
 }
 
+/**
+ * Adds the "Receive from flow" nodes of the open canvas that are not saved yet, so they can be picked before the flow
+ * is saved. The open flow's name and state come from its saved receivers or, without any, from the owner's flow list.
+ */
+export function withUnsavedReceivers(
+  receivers: LinkReceiverDto[],
+  owner: FlowOwner,
+  canvasNodes: ReadonlyArray<Pick<Node, 'id' | 'type' | 'data'>>,
+  openFlow: { name: string; enabled: boolean } | undefined,
+): LinkReceiverDto[] {
+  const saved = receivers.filter((receiver) => receiver.flowId === owner.flowId);
+  const flow = saved[0] ? { name: saved[0].flowName, enabled: saved[0].flowEnabled } : openFlow;
+  if (!flow) return receivers;
+  const savedIds = new Set(saved.map((receiver) => receiver.nodeId));
+  const unsaved = canvasNodes
+    .filter((node) => node.type === ResourceFlowNodeType.LINK_IN && !savedIds.has(node.id))
+    .map((node) => ({ node, name: typeof node.data?.name === 'string' ? node.data.name.trim() : '' }))
+    .filter(({ name }) => name.length > 0)
+    .map(({ node, name }): LinkReceiverDto => ({
+      nodeId: node.id,
+      name,
+      flowId: owner.flowId,
+      flowName: flow.name,
+      flowEnabled: flow.enabled,
+      flowScope: owner.kind,
+      resourceId: owner.kind === 'resource' ? owner.resourceId : null,
+      resourceName: saved[0]?.resourceName ?? null,
+    }));
+  return unsaved.length > 0 ? [...receivers, ...unsaved] : receivers;
+}
+
 export type ReceiverGroupKey = 'thisResource' | 'global' | 'resources';
 
 export interface ReceiverGroup {
@@ -42,13 +70,18 @@ export interface ReceiverGroup {
   receivers: LinkReceiverDto[];
 }
 
-/** A resource flow sees "This resource" and "Global flows"; a global flow "Global flows" and "Resources". */
+/**
+ * A resource flow sees "This resource" and "Global flows"; a global flow "Global flows" and "Resources". Receivers the
+ * flow may not send to (another resource's, for a resource flow) are left out.
+ */
 export function groupReceivers(owner: FlowOwner, receivers: LinkReceiverDto[]): ReceiverGroup[] {
+  const senderResourceId = owner.kind === 'resource' ? owner.resourceId : null;
+  const reachable = receivers.filter((receiver) => canLinkTo(senderResourceId, receiver.resourceId ?? null));
   const order: ReceiverGroupKey[] = owner.kind === 'resource' ? ['thisResource', 'global'] : ['global', 'resources'];
   return order
     .map((key) => ({
       key,
-      receivers: receivers.filter((receiver) => (receiver.flowScope === 'global') === (key === 'global')),
+      receivers: reachable.filter((receiver) => (receiver.flowScope === 'global') === (key === 'global')),
     }))
     .filter((group) => group.receivers.length > 0);
 }
@@ -62,6 +95,5 @@ export function receiverLabel(receiver: LinkReceiverDto, owner: FlowOwner): stri
 
 /** Whether the node still lacks what it needs to run; the API refuses such a node on save as well. */
 export function linkOutIncomplete(data: LinkOutData): boolean {
-  if ((data.mode ?? 'fixed') === 'byName') return !data.name?.trim();
-  return (data.targets ?? []).length === 0;
+  return !LinkOutNodeDataSchema.safeParse(data).success;
 }

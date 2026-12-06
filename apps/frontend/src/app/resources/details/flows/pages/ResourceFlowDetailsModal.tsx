@@ -3,6 +3,7 @@ import { ApiError, useCreateResourceFlow, useUpdateResourceFlow } from '@attracc
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowDetailsFormModal } from '../../../../../components/namedFlows/FlowDetailsFormModal';
 import type { FlowDetails, NamedFlow } from '../../../../../components/namedFlows/types';
+import { flowEditorPath } from '../flowOwner';
 import { useRefreshResourceFlows } from './useRefreshResourceFlows';
 import { useResourceFlowsTranslations } from './useResourceFlowsTranslations';
 
@@ -30,7 +31,7 @@ export function ResourceFlowDetailsModal({ resourceId, isOpen, onOpenChange, flo
     onSuccess: (created) => {
       refresh();
       onOpenChange(false);
-      navigate(`/resources/${resourceId}/flows/${created.id}`);
+      navigate(flowEditorPath({ resourceId, flowId: created.id }));
     },
     onError,
   });

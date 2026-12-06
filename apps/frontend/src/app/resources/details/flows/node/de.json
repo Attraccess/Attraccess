@@ -382,7 +382,12 @@
           "add": "Empfänger hinzufügen…",
           "remove": "Empfänger entfernen",
           "unknownReceiver": "Empfänger nicht gefunden",
-          "goToFlow": "Flow „{{flow}}“ öffnen",
+          "loadingReceiver": "Empfänger wird geladen…",
+          "receiverNotLoaded": "Empfänger nicht geladen",
+          "loadFailed": "Die Empfänger konnten nicht geladen werden, daher kann dieser Knoten seine Ziele nicht prüfen.",
+          "retry": "Erneut versuchen",
+          "noReceivers": "Es gibt noch keinen Empfänger. Füge dem Ziel-Flow zuerst einen „Von Flow empfangen“-Knoten hinzu und speichere diesen Flow.",
+          "goToFlow": "Flow „{{flow}}“ in neuem Tab öffnen",
           "groups": {
             "thisResource": "Diese Ressource",
             "global": "Globale Flows",

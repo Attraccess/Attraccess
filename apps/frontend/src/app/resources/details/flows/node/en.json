@@ -382,7 +382,12 @@
           "add": "Add receiver…",
           "remove": "Remove receiver",
           "unknownReceiver": "Receiver not found",
-          "goToFlow": "Open flow \"{{flow}}\"",
+          "loadingReceiver": "Loading receiver…",
+          "receiverNotLoaded": "Receiver not loaded",
+          "loadFailed": "The receivers could not be loaded, so this node cannot check its targets.",
+          "retry": "Try again",
+          "noReceivers": "There is no receiver to send to yet. Add a \"Receive from flow\" node to the target flow and save that flow first.",
+          "goToFlow": "Open flow \"{{flow}}\" in a new tab",
           "groups": {
             "thisResource": "This resource",
             "global": "Global flows",

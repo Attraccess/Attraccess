@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
   logs: [] as Log[],
   live: [] as Log[],
   paused: false,
+  flows: [] as Array<{ id: number; name: string; enabled: boolean }>,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -38,7 +39,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useGetGlobalFlowNodeSchemas: () => ({ data: undefined }),
   useGetGlobalFlowsLogRecordingStatus: () => ({ data: undefined }),
   useGetGlobalFlowsLogs: () => ({ data: undefined }),
-  useListResourceFlows: () => ({ data: [{ id: 3, name: 'Main flow', enabled: true }] }),
+  useListResourceFlows: () => ({ data: state.flows }),
   useListGlobalFlows: () => ({ data: undefined }),
   useGetNodeSchemas: () => ({ data: undefined }),
   useGetResourceFlowCanvas: () => ({
@@ -58,6 +59,10 @@ beforeEach(() => {
   state.logs = [];
   state.live = [];
   state.paused = false;
+  state.flows = [
+    { id: 3, name: 'Main flow', enabled: true },
+    { id: 4, name: 'Alarm', enabled: true },
+  ];
   vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-09-01T12:00:00Z'));
 });
 afterEach(() => {
@@ -293,6 +298,7 @@ it('shows only the open flow by default, and the flows of the owner once the fil
   ];
   localStorage.clear();
   const view = await open();
+  expect(screen.getByText('filter.label')).toBeTruthy();
   expect(screen.getAllByRole('button', { name: /node\.processing\.started/ })).toHaveLength(1);
   expect(screen.queryByRole('button', { name: /node\.warning/ })).toBeNull();
   view.unmount();
@@ -314,5 +320,27 @@ it('shows only the open flow by default, and the flows of the owner once the fil
   expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
     ['Alarm', '/resources/7/flows/4'],
   ]);
+  localStorage.clear();
+});
+it('hides the flow filter and shows the open flow when the owner has a single flow', async () => {
+  state.flows = [{ id: 3, name: 'Main flow', enabled: true }];
+  state.recording = { isRecording: true, startedAt: '2026-09-01T11:00:00Z', expiresAt: '2026-09-01T12:05:00Z' };
+  state.live = [
+    {
+      id: 1,
+      flowRunId: 'run-a',
+      type: 'node.processing.started',
+      nodeId: 'trigger',
+      flowId: 3,
+      flowName: 'Main flow',
+      createdAt: '2026-09-01T11:30:00Z',
+    },
+  ];
+  // A choice stored while the resource still had more flows does not apply.
+  localStorage.setItem('flowLogs.filter.resource:7', JSON.stringify({ mode: 'choose', flowIds: [4] }));
+  await open();
+  expect(screen.queryByText('filter.label')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /node\.processing\.started/ })).toHaveLength(1);
+  expect(document.querySelector('[data-cy="flow-log-row-flow"]')).toBeNull();
   localStorage.clear();
 });

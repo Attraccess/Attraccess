@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { LinkReceiverDto } from '@attraccess/react-query-client';
-import { groupReceivers, linkOutIncomplete, receiverLabel, resolveTargets } from './linkReceivers';
+import {
+  groupReceivers,
+  linkOutIncomplete,
+  receiverLabel,
+  resolveTargets,
+  withUnsavedReceivers,
+} from './linkReceivers';
 
 const receiver = (partial: Partial<LinkReceiverDto>): LinkReceiverDto => ({
   nodeId: 'r1',
@@ -41,6 +47,12 @@ describe('groupReceivers', () => {
     );
   });
 
+  it('leaves out receivers of another resource from a resource flow', () => {
+    const foreign = receiver({ nodeId: 'x', flowId: 9, resourceId: 8, resourceName: 'Drill' });
+    const groups = groupReceivers({ kind: 'resource', resourceId: 7, flowId: 1 }, [...receivers, foreign]);
+    expect(groups.flatMap((group) => group.receivers.map((entry) => entry.nodeId))).toEqual(['r1', 'g']);
+  });
+
   it('offers "global flows" and "resources" to a global flow, and leaves out empty groups', () => {
     expect(groupReceivers({ kind: 'global', flowId: 1 }, receivers).map((group) => group.key)).toEqual([
       'global',
@@ -63,5 +75,47 @@ describe('linkOutIncomplete', () => {
     expect(linkOutIncomplete({ mode: 'fixed', targets: [{ flowId: 1, nodeId: 'a' }] })).toBe(false);
     expect(linkOutIncomplete({ mode: 'byName', name: '  ' })).toBe(true);
     expect(linkOutIncomplete({ mode: 'byName', name: 'Power off' })).toBe(false);
+  });
+});
+
+describe('withUnsavedReceivers', () => {
+  const owner = { kind: 'resource', resourceId: 7, flowId: 2 } as const;
+  const node = (id: string, type: string, name?: string) => ({ id, type, data: name === undefined ? {} : { name } });
+
+  it('adds named receive nodes of the canvas that are not saved yet, with the open flow', () => {
+    const merged = withUnsavedReceivers(
+      [receiver({})],
+      owner,
+      [
+        node('r1', 'link.in', 'Power off'),
+        node('new', 'link.in', ' Fresh '),
+        node('blank', 'link.in', ''),
+        node('t', 'timer'),
+      ],
+      undefined,
+    );
+    expect(merged.map(({ nodeId, name, flowName }) => [nodeId, name, flowName])).toEqual([
+      ['r1', 'Power off', 'Second'],
+      ['new', 'Fresh', 'Second'],
+    ]);
+  });
+
+  it('takes the open flow from the flow list when it has no saved receiver', () => {
+    const merged = withUnsavedReceivers([], owner, [node('new', 'link.in', 'Fresh')], {
+      name: 'Night',
+      enabled: false,
+    });
+    expect(merged).toEqual([
+      {
+        nodeId: 'new',
+        name: 'Fresh',
+        flowId: 2,
+        flowName: 'Night',
+        flowEnabled: false,
+        flowScope: 'resource',
+        resourceId: 7,
+        resourceName: null,
+      },
+    ]);
   });
 });

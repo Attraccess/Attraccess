@@ -5,6 +5,7 @@ import { ResourceFlowVariableScope as Scope } from '@attraccess/react-query-clie
 import { VariablesModal } from './index';
 import type { FlowOwner } from '../flowOwner';
 const state = vi.hoisted(() => ({
+  loading: false,
   rows: [] as { scope: string; key: string; valueType: string; value: unknown; updatedAt: string }[],
   upsert: vi.fn(),
   globalUpsert: vi.fn(),
@@ -37,7 +38,8 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ],
   UseListGlobalFlowVariablesKeyFn: ({ path }: { path: { flowId: number } }) => ['global-variables', path.flowId],
   useListResourceFlowVariables: (request: unknown, _key: unknown, options: { enabled: boolean }) => ({
-    data: options.enabled ? state.rows : undefined,
+    data: options.enabled && !state.loading ? state.rows : undefined,
+    isLoading: options.enabled && state.loading,
   }),
   useListGlobalFlowVariables: (_request: unknown, _key: unknown, options: { enabled: boolean }) => ({
     data: options.enabled ? state.rows : undefined,
@@ -59,6 +61,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   state.rows = [];
+  state.loading = false;
 });
 afterEach(cleanup);
 async function choose(scope: string) {
@@ -88,6 +91,11 @@ it('shows every scope at first, filters them by scope and truncates long preview
   await open();
   expect(screen.getByText('description')).toBeTruthy();
   expect(screen.getByText('configuration')).toBeTruthy();
+  // The type is on the row itself, not only in the value's tooltip, so touch screens show it too.
+  expect([...document.querySelectorAll('[data-cy="flow-variable-type"]')].map((type) => type.textContent)).toEqual([
+    'editor.types.string',
+    'editor.types.object',
+  ]);
   await choose('tabs.resource');
   expect(screen.getByText('A'.repeat(77) + '…')).toBeTruthy();
   expect(screen.queryByText('configuration')).toBeNull();
@@ -216,4 +224,9 @@ it('refuses a new variable whose key exists in that scope instead of replacing i
   fireEvent.click(screen.getByRole('button', { name: 'actions.save' }));
   expect(screen.getByText('editor.errors.keyTaken')).toBeTruthy();
   expect(state.upsert).not.toHaveBeenCalled();
+});
+it('shows a loading state instead of "No variables yet." while the variables load', async () => {
+  state.loading = true;
+  await open();
+  expect(screen.queryByText('table.empty')).toBeNull();
 });

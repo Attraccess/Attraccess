@@ -10,6 +10,7 @@ import {
 import { useToastMessage } from '../../components/toastProvider';
 import { FlowDetailsFormModal } from '../../components/namedFlows/FlowDetailsFormModal';
 import type { FlowDetails, NamedFlow } from '../../components/namedFlows/types';
+import { flowEditorPath } from '../resources/details/flows/flowOwner';
 import { useGlobalFlowsTranslations } from './useGlobalFlowsTranslations';
 
 /** Creates a global flow, or edits the name and description of the given one. */
@@ -34,7 +35,7 @@ export function GlobalFlowDetailsModal({
     onSuccess: (created) => {
       void queryClient.invalidateQueries({ queryKey: [useListGlobalFlowsKey] });
       onOpenChange(false);
-      navigate(`/devices/flows/${created.id}`);
+      navigate(flowEditorPath({ resourceId: null, flowId: created.id }));
     },
     onError,
   });

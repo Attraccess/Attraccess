@@ -17,6 +17,7 @@ import type { ListedFlow } from '../../../../../components/namedFlows/types';
 import { useNamedFlowColumns } from '../../../../../components/namedFlows/useNamedFlowColumns';
 import { useNamedFlowTranslations } from '../../../../../components/namedFlows/useNamedFlowTranslations';
 import { useSavingFlowIds } from '../../../../../components/namedFlows/useSavingFlowIds';
+import { flowEditorPath } from '../flowOwner';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
 import { useRefreshResourceFlows } from './useRefreshResourceFlows';
 import { useResourceFlowsTranslations } from './useResourceFlowsTranslations';
@@ -67,7 +68,7 @@ export function ResourceFlowsListPage() {
       markSaving(flowId, true);
       update.mutate({ path: { resourceId, flowId }, body: { enabled } });
     },
-    onOpen: (flowId) => navigate(`/resources/${resourceId}/flows/${flowId}`),
+    onOpen: (flowId) => navigate(flowEditorPath({ resourceId, flowId })),
     onEditDetails: (flow) => {
       setFlowToEdit(flow);
       editModal.open();
@@ -103,7 +104,7 @@ export function ResourceFlowsListPage() {
             columns={columns}
             rows={flows}
             dependencies={[savingFlowIds]}
-            rowProps={(flow) => ({ onAction: () => navigate(`/resources/${resourceId}/flows/${flow.id}`) })}
+            rowProps={(flow) => ({ onAction: () => navigate(flowEditorPath({ resourceId, flowId: flow.id })) })}
             emptyContent={
               <div className="flex flex-col items-center gap-2 pb-4">
                 <EmptyState message={t('list.empty')} />

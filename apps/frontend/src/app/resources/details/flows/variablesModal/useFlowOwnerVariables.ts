@@ -106,6 +106,7 @@ export function useFlowOwnerVariables(owner: FlowOwner, enabled: boolean, callba
   const variables = list.data as FlowVariableDto[] | undefined;
   return {
     variables,
+    isLoading: list.isLoading,
     isError: list.isError,
     refetch: list.refetch,
     save,

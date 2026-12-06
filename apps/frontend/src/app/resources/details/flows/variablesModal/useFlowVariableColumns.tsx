@@ -20,7 +20,11 @@ interface FlowVariableColumnsOptions {
 
 /** Unsortable: the variables are being edited in place. */
 export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumnsOptions) {
-  const { t } = useTranslations({ en, de });
+  const { t, tExists } = useTranslations({ en, de });
+  const typeLabel = (row: FlowVariableDto) => {
+    const type = String(row.valueType);
+    return tExists(`editor.types.${type}`) ? t(`editor.types.${type}`) : type;
+  };
   const formatDateTime = useDateTimeFormatter({ showSeconds: false });
 
   const columns: DataTableColumn<FlowVariableDto>[] = [
@@ -30,13 +34,18 @@ export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumns
       isRowHeader: true,
       searchable: true,
       cellClassName: 'min-w-24',
-      // The scope sits under the key: a column of it would push the value out of a narrow dialog.
+      // The scope and type sit under the key: columns of them would push the value out of a narrow dialog.
       cell: (row) => (
         <div className="flex flex-col items-start gap-1">
           <span className="font-mono wrap-anywhere">{row.key}</span>
-          <Chip size="sm" variant="soft">
-            {t(`tabs.${row.scope}`)}
-          </Chip>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <Chip size="sm" variant="soft">
+              {t(`tabs.${row.scope}`)}
+            </Chip>
+            <span className="text-xs text-muted" data-cy="flow-variable-type">
+              {typeLabel(row)}
+            </span>
+          </div>
         </div>
       ),
     },
@@ -49,10 +58,8 @@ export function useFlowVariableColumns({ onEdit, onDelete }: FlowVariableColumns
             <span className="font-mono text-sm">{previewValue(row.value as unknown)}</span>
           </TooltipTrigger>
           <TooltipContent>
-            {/* The type and the time of the last change sit here: the dialog is too narrow for columns of them. */}
-            <p className="text-xs text-muted">
-              {t('table.typeAndUpdated', { type: String(row.valueType), updated: formatDateTime(row.updatedAt) })}
-            </p>
+            {/* The time of the last change sits here: the dialog is too narrow for a column of it. */}
+            <p className="text-xs text-muted">{t('table.updated', { updated: formatDateTime(row.updatedAt) })}</p>
             <pre className="max-w-md whitespace-pre-wrap">{fullValue(row.value as unknown)}</pre>
           </TooltipContent>
         </Tooltip>

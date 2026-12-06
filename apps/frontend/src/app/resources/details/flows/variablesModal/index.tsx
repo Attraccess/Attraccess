@@ -54,7 +54,7 @@ export function VariablesModal(props: Props) {
     (error: ApiError) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
     [toast, t, tExists],
   );
-  const { variables, isError, refetch, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
+  const { variables, isLoading, isError, refetch, save, remove, isSaving } = useFlowOwnerVariables(owner, isOpen, {
     onSaved: () => {
       toast.success({ title: t('toast.saved.title') });
       setEditor({ open: false });
@@ -160,6 +160,7 @@ export function VariablesModal(props: Props) {
                     {t('actions.add')}
                   </Button>
                 }
+                isLoading={isLoading}
                 error={isError ? { description: t('table.loadError'), onRetry: () => void refetch() } : null}
                 emptyMessage={t('table.empty')}
               />

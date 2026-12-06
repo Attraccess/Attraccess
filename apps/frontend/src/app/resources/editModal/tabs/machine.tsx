@@ -19,6 +19,7 @@ import {
 import { AlertStatusIcon, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import nodeTranslationsDe from '../../details/flows/node/de.json';
 import nodeTranslationsEn from '../../details/flows/node/en.json';
+import { flowEditorPath } from '../../details/flows/flowOwner';
 import { EditorTabProps } from './props';
 import { SessionDurationSettings } from './SessionDurationSettings';
 import en from '../resourceEditModal.en.json';
@@ -127,11 +128,10 @@ export function MachineTab(props: EditorTabProps) {
                     {/* Every entry names its flow, and the name opens that flow's editor. */}
                     <Link
                       className="inline"
-                      href={
-                        warning.flowScope === 'global'
-                          ? `/devices/flows/${warning.flowId}`
-                          : `/resources/${resource?.id}/flows/${warning.flowId}`
-                      }
+                      href={flowEditorPath({
+                        resourceId: warning.flowScope === 'global' ? null : (resource?.id ?? 0),
+                        flowId: warning.flowId,
+                      })}
                       target="_blank"
                       rel="noopener noreferrer"
                       data-cy={`resource-edit-modal-max-parallel-sessions-${warning.flowScope}-flow-link`}

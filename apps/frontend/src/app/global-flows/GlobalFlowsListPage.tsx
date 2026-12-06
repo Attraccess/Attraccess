@@ -6,6 +6,8 @@ import { PlusIcon } from 'lucide-react';
 import { AlertStatusIcon, DataTable, PageHeader } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
+  UseGetGlobalFlowCanvasKeyFn,
+  UseGetGlobalFlowKeyFn,
   useDeleteGlobalFlow,
   useListGlobalFlows,
   useListGlobalFlowsKey,
@@ -19,6 +21,7 @@ import type { ListedFlow } from '../../components/namedFlows/types';
 import { useNamedFlowColumns } from '../../components/namedFlows/useNamedFlowColumns';
 import { useNamedFlowTranslations } from '../../components/namedFlows/useNamedFlowTranslations';
 import { useSavingFlowIds } from '../../components/namedFlows/useSavingFlowIds';
+import { flowEditorPath } from '../resources/details/flows/flowOwner';
 
 export function GlobalFlowsListPage() {
   const { hasPermission } = useAuth();
@@ -49,7 +52,10 @@ export function GlobalFlowsListPage() {
     update.mutate({ path: { flowId }, body: { enabled } });
   };
   const remove = useDeleteGlobalFlow(undefined, {
-    onSuccess: () => {
+    onSuccess: (_data, { path }) => {
+      // Going back in the browser must not show the deleted flow from the cache.
+      queryClient.removeQueries({ queryKey: UseGetGlobalFlowKeyFn({ path }) });
+      queryClient.removeQueries({ queryKey: UseGetGlobalFlowCanvasKeyFn({ path }) });
       void refresh();
       toast.success({ title: tFlow('deleted') });
     },
@@ -60,7 +66,7 @@ export function GlobalFlowsListPage() {
     dataCy: 'global-flow',
     savingFlowIds,
     onSetEnabled: setEnabled,
-    onOpen: (flowId) => navigate(`/devices/flows/${flowId}`),
+    onOpen: (flowId) => navigate(flowEditorPath({ resourceId: null, flowId })),
     onEditDetails: (flow) => {
       setFlowToEdit(flow);
       editModal.open();

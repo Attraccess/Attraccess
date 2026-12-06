@@ -108,6 +108,7 @@ export function useFlowLinkReceiversQuery(owner: FlowOwner, enabled = true) {
     data: LinkReceiverDto[] | undefined;
     isLoading: boolean;
     isError: boolean;
+    refetch: () => unknown;
   };
 }
 

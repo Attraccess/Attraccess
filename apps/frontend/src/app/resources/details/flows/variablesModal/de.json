@@ -13,7 +13,7 @@
     "loadError": "Die Variablen konnten nicht geladen werden.",
     "key": "Schlüssel",
     "value": "Wert",
-    "typeAndUpdated": "{{type}} · geändert {{updated}}",
+    "updated": "Geändert {{updated}}",
     "empty": "Noch keine Variablen.",
     "scope": "Geltungsbereich"
   },
