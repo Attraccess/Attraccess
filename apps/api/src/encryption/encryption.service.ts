@@ -7,6 +7,8 @@ const KEY_LENGTH_BYTES = 32; // AES-256
 const IV_LENGTH_BYTES = 12; // Recommended for GCM
 const AUTH_TAG_LENGTH_BYTES = 16; // 128-bit tag
 export const TOKEN_VERSION = 'v1';
+/** How many legacy plugin keys a plugin decryption tries after the current one. */
+export const MAX_LEGACY_PLUGIN_KEYS = 8;
 
 const SALT = Buffer.from('attraccess.encryption.salt', 'utf8');
 const INFO = Buffer.from('attraccess|aes-256-gcm|content-encryption', 'utf8');
@@ -135,9 +137,30 @@ export class EncryptionService {
     return encryptWithKey(this.getPluginEncryptionKey(pluginId), plaintext);
   }
 
-  decryptForPlugin(pluginId: string, token: string): string {
+  /**
+   * Decrypts with the key of `pluginId`, then (for values encrypted before the plugin id followed the plugin name)
+   * with the keys of its `legacyIds`, in order. AES-GCM authenticates: a wrong key fails, it never yields wrong
+   * plaintext. At most {@link MAX_LEGACY_PLUGIN_KEYS} legacy keys are tried; when none fits, the error of the current
+   * key is thrown.
+   */
+  decryptForPlugin(pluginId: string, token: string, legacyIds: readonly string[] = []): string {
     if (!pluginId || !/^[A-Za-z0-9_-]+$/.test(pluginId)) throw new Error('plugin ID is required for decryption');
-    if (typeof token !== 'string' || token.length === 0) throw new TypeError('decrypt: token must be a non-empty string');
-    return decryptWithKey(this.getPluginEncryptionKey(pluginId), token);
+    if (typeof token !== 'string' || token.length === 0)
+      throw new TypeError('decrypt: token must be a non-empty string');
+    try {
+      return decryptWithKey(this.getPluginEncryptionKey(pluginId), token);
+    } catch (error) {
+      const candidates = legacyIds
+        .filter((id) => id !== pluginId && /^[A-Za-z0-9_-]+$/.test(id))
+        .slice(0, MAX_LEGACY_PLUGIN_KEYS);
+      for (const legacyId of candidates) {
+        try {
+          return decryptWithKey(this.getPluginEncryptionKey(legacyId), token);
+        } catch {
+          // Not this key: try the next one.
+        }
+      }
+      throw error;
+    }
   }
 }

@@ -55,6 +55,14 @@ describe('EncryptionService', () => {
     expect(service.decryptForPlugin(pluginId, service.encryptForPlugin(pluginId, 'plugin secret'))).toBe('plugin secret');
   });
 
+  it('decrypts a plugin value encrypted under one of its legacy ids, and only those', () => {
+    const token = service.encryptForPlugin('npm-folder-id', 'plugin secret');
+
+    expect(service.decryptForPlugin('name-id', token, ['other-id', 'npm-folder-id'])).toBe('plugin secret');
+    expect(() => service.decryptForPlugin('name-id', token)).toThrow();
+    expect(() => service.decryptForPlugin('name-id', token, ['other-id'])).toThrow();
+  });
+
   it('should fail decryption if token payload is tampered (auth tag mismatch)', () => {
     const token = service.encrypt('top secret');
     const [prefix, b64] = token.split('.', 2);

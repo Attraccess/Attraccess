@@ -8,6 +8,7 @@ import { StorageConfigType } from './config/storage.config';
 import { initializeProcessLogging, withLoggingLifecycle } from './logging/process-logging';
 import { NpmPluginService } from './plugin-system/npm-plugin.service';
 import { PluginMigrationService } from './plugin-system/plugin-migration.service';
+import { migratePluginIdentities } from './plugin-system/plugin-identity-migration';
 import { PluginModule } from './plugin-system/plugin.module';
 import { loadRecordedPermissionOwners } from './plugin-system/runtime/permission-owners';
 import { setRecordedPermissionOwners } from './plugin-system/runtime/plugin-permissions';
@@ -327,6 +328,8 @@ export async function bootstrap() {
   if (!earlyConfig.DISABLE_PLUGINS && !skipDatabaseMigrations) {
     bootstrapLogger.log('Running plugin database migrations...');
     await PluginMigrationService.runPendingUpMigrationsForAllPlugins();
+    // The plugin id follows the plugin name (ATT-1529): move readers and BLE endpoints off folder-derived ids.
+    await migratePluginIdentities();
   } else if (skipDatabaseMigrations) {
     bootstrapLogger.log('Skipping plugin database migrations.');
   }

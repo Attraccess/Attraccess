@@ -1,6 +1,6 @@
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 
-import { randomUUID, createHash } from 'crypto';
+import { randomUUID } from 'crypto';
 
 import { existsSync, readFileSync } from 'fs';
 
@@ -255,9 +255,13 @@ export class NpmPluginState {
   }
 
   findInstalledByPluginId(pluginId: string): InstalledNpmPlugin | undefined {
-    return this.listInstalled().find(
-      ({ installPath }) => createHash('sha256').update(installPath).digest('base64url').slice(0, 21) === pluginId,
-    );
+    // The id follows the plugin name (see runtime/plugin-identity): find the discovered plugin, then its package.
+    const directory = PluginService.getDiscoveredPlugins().find(
+      (manifest) => manifest.id === pluginId,
+    )?.pluginDirectory;
+    return directory === undefined
+      ? undefined
+      : this.listInstalled().find(({ installPath }) => installPath === directory);
   }
 
   async writeStateWithout(name: string): Promise<void> {
