@@ -18,18 +18,18 @@ A payload is usually a JSON object. The word `payload` is also the name of a fie
 
 The starting data depends on the trigger. For object payloads, Attraccess adds `resource.id`, `resource.name`, `resource.type` and `resource.metadata`. Metadata contains the resource's configured custom data and can be `null`.
 
-| Trigger                                | Useful payload paths                                                                                                                                                                                     |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Button**, **No Activity**            | Resource context only; no user or message data                                                                                                                                                           |
-| **Usage Started / Stopped**            | Usage fields at the root: `id`, `startTime`, `endTime`, `startNotes`, `endNotes`, `user.id`, `user.username`, `user.firstName`, `user.lastName`, `user.displayName`, `formSubmissions`, `activeSessions` |
-| **Project switched (split)**           | Fields of the part that ends (`id`), plus `previousUsageId`, `newUsageId`, `previousProjectId`, `newProjectId`, `previousProject`, `newProject`, `switchTime`, `formSubmissions`, `activeSessions`       |
-| **Project changed (whole session)**    | Fields of the running session (`id`), plus `usageId`, `previousProjectId`, `newProjectId`, `previousProject`, `newProject`, `changeTime`, `formSubmissions`, `activeSessions`                            |
-| **Usage Takeover**                     | Outgoing usage fields (`id` is the outgoing session), plus `newUser`, `oldUser`, `takeOverTime` and `activeSessions`                                                                                     |
-| **Door Unlocked / Locked / Unlatched** | `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username`, `user.firstName`, `user.lastName`, `user.displayName`, `user.externalIdentifier`                                              |
-| **MQTT Message Received**              | `serverId`, `topic`, `payload`                                                                                                                                                                           |
-| **Variable Changed**                   | `change.scope`, `change.key`, `change.previousValue`, `change.newValue`, `change.changedAt`, `change.sourceResourceId`; watched values under `variables.resource` / `variables.global`                   |
-| **Companion events**                   | Event fields at the root, such as `idleSeconds`, `appName` or `vendorId`; see the [node reference](flows/node-types.md)                                                                                  |
-| **Metering Start / Collection**        | `metering.sessionId`, `metering.operationId`, `metering.resourceId`, `metering.usageId`, `metering.userId`, `metering.kind`, `metering.requestedAt`                                                      |
+| Trigger                                | Useful payload paths                                                                                                                                                                                      |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Button**, **No Activity**            | Resource context only; no user or message data                                                                                                                                                            |
+| **Usage Started / Stopped**            | Usage fields at the root: `id`, `startTime`, `endTime`, `startNotes`, `endNotes`, `user.id`, `user.username`, `user.firstName`, `user.lastName`, `user.displayName`, `formSubmissions`, `activeSessions`  |
+| **Project switched (split)**           | Fields of the part that ends (`id`), plus `previousUsageId`, `newUsageId`, `previousProjectId`, `newProjectId`, `previousProject`, `newProject`, `switchTime`, `formSubmissions`, `activeSessions`        |
+| **Project changed (whole session)**    | Fields of the running session (`id`), plus `usageId`, `previousProjectId`, `newProjectId`, `previousProject`, `newProject`, `changeTime`, `formSubmissions`, `activeSessions`                             |
+| **Usage Takeover**                     | Outgoing usage fields (`id` is the outgoing session), plus `newUser`, `oldUser`, `takeOverTime` and `activeSessions`                                                                                      |
+| **Door Unlocked / Locked / Unlatched** | `event.timestamp`, `usage.start`, `usage.end`, `user.id`, `user.username`, `user.firstName`, `user.lastName`, `user.displayName`, `user.externalIdentifier`                                               |
+| **MQTT Message Received**              | `serverId`, `topic`, `payload`                                                                                                                                                                            |
+| **Variable Changed**                   | `change.scope`, `change.key`, `change.previousValue`, `change.newValue`, `change.changedAt`, `change.sourceResourceId`; watched values under `variables.flow` / `variables.resource` / `variables.global` |
+| **Companion events**                   | Event fields at the root, such as `idleSeconds`, `appName` or `vendorId`; see the [node reference](flows/node-types.md)                                                                                   |
+| **Metering Start / Collection**        | `metering.sessionId`, `metering.operationId`, `metering.resourceId`, `metering.usageId`, `metering.userId`, `metering.kind`, `metering.requestedAt`                                                       |
 
 Wherever a payload or template context carries a user (`user`, `supervisorUser`, the `owner` of a project, the `newUser` and `oldUser` of a takeover, and the `createdByUser` of a maintenance request), the user has exactly `id`, `username`, `firstName`, `lastName` (both may be empty) and `displayName`: "First Last", or the username when no name is set. Door events add `externalIdentifier` for the door system. Use `{{user.displayName}}` in messages meant for people; `username` stays the stable identifier.
 
@@ -230,12 +230,17 @@ When an output connects to several nodes, its branches run concurrently. Connect
 
 Open **Variables** in the flow editor to inspect, create, edit or delete stored values. The dialog lets you choose Text, Number, Boolean, Object, Array or Null.
 
-| Scope        | Visibility                           | Template                                   |
-| ------------ | ------------------------------------ | ------------------------------------------ |
-| **Resource** | Flows belonging to the same resource | `{{variables.resource.targetTemperature}}` |
-| **Global**   | Flows across all resources           | `{{variables.global.workshopOpen}}`        |
+| Scope        | Visibility                                         | Template                                   |
+| ------------ | -------------------------------------------------- | ------------------------------------------ |
+| **Flow**     | Only the nodes of the flow the variable belongs to | `{{variables.flow.step}}`                  |
+| **Resource** | All flows of the same resource                     | `{{variables.resource.targetTemperature}}` |
+| **Global**   | Flows across all resources                         | `{{variables.global.workshopOpen}}`        |
 
-Resource and global keys are separate. Both can contain a key named `mode`. Keys are literal names, so storing `machine.mode` does not create a nested object.
+The three scopes are separate. A key named `mode` can exist as a flow, a resource and a global variable at once, and each is read only with its own scope: a lookup never falls back to another scope. Keys are literal names, so storing `machine.mode` does not create a nested object.
+
+A **Flow** variable belongs to the flow of the node that reads or writes it. Two flows of one resource that write the key `step` with the **Flow** scope each keep their own value, and a flow variable is deleted together with its flow. Use the **Resource** scope to share a value between the flows of a resource, for example when the flows are pages of one larger automation. After a [link](flows/node-types.md#send-to-flow) into another flow, the nodes of that flow see their own flow's variables.
+
+Open **Variables** in a resource flow to see the global variables, the resource's variables and those of this flow. In a [global flow](flows/global-flows.md) the dialog offers **Flow** and **Global**; a global flow has no **Resource** variables of its own, but its nodes can still read and write the resource scope of the triggering resource.
 
 For object payloads, templates can read stored variables without a **Get Variables** node. These values are loaded around each node execution. They are additional template context and are not normally fields in the payload shown in logs. **If** reads only the payload, so use **Get Variables** to copy a variable into the payload before comparing it.
 
@@ -260,7 +265,7 @@ Use `{{json someTextField}}` to preserve arbitrary text as a JSON string. Values
 
 **Get Variables** copies a stored value, preserving its type, into a configured payload path. A missing key produces an undefined value and a warning in the server log; it does not fail the node. Check or initialize required values before using them.
 
-**Variable Changed** starts a new run when a watched value is created or changes. Writing the same value again does not trigger it; deleting a variable does not trigger it. **Any change** includes writes from the same resource. **Only changes from other resources** (`exclude-self`) skips writes originating from the trigger's resource, not just from the same node. Avoid a cycle that repeatedly changes the watched value.
+**Variable Changed** starts a new run when a watched value is created or changes. Writing the same value again does not trigger it; deleting a variable does not trigger it. **Any change** includes writes from the same resource. **Only changes from other resources** (`exclude-self`) skips writes originating from the trigger's resource, not just from the same node. A watch on a **Flow** variable only fires for nodes of that flow, and `exclude-self` then skips writes made by that same flow. Avoid a cycle that repeatedly changes the watched value.
 
 ## Example: Compare a Reading with a Stored Limit
 

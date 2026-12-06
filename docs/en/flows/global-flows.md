@@ -59,7 +59,13 @@ Details worth knowing:
 
 - **No activity:** every no-activity node keeps its own schedule per machine. A 5-minute node fires after 5, 10, 15 … minutes of inactivity, a 10-minute node after 10, 20 … minutes. Global nodes and nodes in the resource's own flows do not affect each other. See [No Activity](flows/node-types.md#no-activity).
 - **Maintenance request created:** any signed-in user can create a maintenance request for a resource, and so fire this trigger. Only connect it to actions you would let any user cause.
-- **Variable changed:** with the `global` scope the flow fires when that global variable changes. With the `resource` scope it fires when that key changes on **any** resource, and that resource becomes the triggering resource.
+- **Variable changed:** with the `flow` scope the flow fires when a variable of this flow changes. With the `global` scope the flow fires when that global variable changes. With the `resource` scope it fires when that key changes on **any** resource, and that resource becomes the triggering resource.
+
+## Variables and Links in Global Flows
+
+Global flows have the **Flow** variable scope too: a flow variable belongs to the global flow, and `{{variables.flow.*}}` works in templates. The **Variables** dialog of a global flow offers **Flow** and **Global**. Resource variables are only available to nodes through the triggering resource.
+
+A global flow can send runs into resource flows and other global flows with [Send to flow](flows/node-types.md#send-to-flow). **Fixed** mode names specific receivers; **By name** sends to every receiver with that name in the flows of the resource this run is for, and ends with a warning when there is none. A resource flow that sends into a global flow makes the sending resource the triggering resource of the global run. Flow logs of global flows are recorded together, under **Flow logs** in any global flow.
 
 ## The Triggering Resource
 

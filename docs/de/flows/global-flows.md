@@ -59,7 +59,13 @@ Wissenswert:
 
 - **Keine Aktivität:** Jeder Keine-Aktivität-Knoten hat pro Maschine seinen eigenen Zeitplan. Ein Knoten mit 5 Minuten löst nach 5, 10, 15 … Minuten Inaktivität aus, einer mit 10 Minuten nach 10, 20 … Minuten. Globale Knoten und Knoten in den Flows der Ressource beeinflussen sich nicht gegenseitig. Siehe [Keine Aktivität](flows/node-types.md#keine-aktivität).
 - **Wartungsanfrage erstellt:** Jeder angemeldete Benutzer kann für eine Ressource eine Wartungsanfrage stellen und damit diesen Trigger auslösen. Verbinden Sie ihn nur mit Aktionen, die jeder Benutzer auslösen dürfte.
-- **Variable geändert:** Mit dem Bereich `global` löst der Flow aus, wenn sich diese globale Variable ändert. Mit dem Bereich `resource` löst er aus, wenn sich dieser Schlüssel an **irgendeiner** Ressource ändert; diese Ressource wird zur auslösenden Ressource.
+- **Variable geändert:** Mit dem Bereich `flow` löst der Flow aus, wenn sich eine Variable dieses Flows ändert. Mit dem Bereich `global` löst der Flow aus, wenn sich diese globale Variable ändert. Mit dem Bereich `resource` löst er aus, wenn sich dieser Schlüssel an **irgendeiner** Ressource ändert; diese Ressource wird zur auslösenden Ressource.
+
+## Variablen und Verknüpfungen in globalen Flows
+
+Auch globale Flows haben den Variablenbereich **Flow**: Eine Flow-Variable gehört zum globalen Flow, und `{{variables.flow.*}}` funktioniert in Vorlagen. Der Dialog **Variablen** eines globalen Flows bietet **Flow** und **Global**. Ressourcen-Variablen stehen Knoten nur über die auslösende Ressource zur Verfügung.
+
+Ein globaler Flow kann mit [An Flow senden](flows/node-types.md#an-flow-senden) Durchläufe in Ressourcen-Flows und andere globale Flows schicken. Der Modus **Fest** nennt bestimmte Empfänger; **Nach Name** sendet an jeden Empfänger mit diesem Namen in den Flows der Ressource, für die dieser Durchlauf läuft, und endet mit einer Warnung, wenn es keinen gibt. Sendet ein Ressourcen-Flow in einen globalen Flow, wird die sendende Ressource zur auslösenden Ressource des globalen Durchlaufs. Die Flow-Logs aller globalen Flows werden gemeinsam aufgezeichnet und unter **Flow-Logs** in jedem globalen Flow angezeigt.
 
 ## Die auslösende Ressource
 

@@ -139,12 +139,12 @@ Type: `input.resource.activity.no-activity` · Machines · Editor: **Inactivity 
 
 Type: `input.variable.changed`
 
-| Setting                           | Description                                                                           |
-| --------------------------------- | ------------------------------------------------------------------------------------- |
-| **Watched variables** (`watches`) | One or more literal key/scope pairs (`resource` or `global`)                          |
-| **Trigger source** (`source`)     | `any` (default) or `exclude-self`, which skips changes originating from this resource |
+| Setting                           | Description                                                                                                            |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Watched variables** (`watches`) | One or more literal key/scope pairs (`flow`, `resource` or `global`)                                                   |
+| **Trigger source** (`source`)     | `any` (default) or `exclude-self`, which skips changes originating from this resource (this flow, for a flow variable) |
 
-Payload contains `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` and a snapshot of watched variables under `variables.resource` / `variables.global`. Creation counts as a change; identical writes and deletion do not trigger a run. Resource watches apply to this resource; global watches can react across resources.
+Payload contains `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` and a snapshot of watched variables under `variables.flow` / `variables.resource` / `variables.global`. Creation counts as a change; identical writes and deletion do not trigger a run. Flow watches apply to this flow only, resource watches to this resource; global watches can react across resources.
 
 Example: watch global `workshopOpen`, then copy it with **Get Variables** and branch with **If**. See [persistent variables](flows/payloads-variables-templates.md#persistent-flow-variables) for loop prevention and template access.
 
@@ -240,7 +240,7 @@ Example: key `reading.temperature`, value `{{payload.temperature}}`. All entries
 
 Type: `processing.variables.set`
 
-Configure one or more **Variables**, each with a **Key template**, **Value template** and literal **Scope** (`resource` or `global`). Parses rendered values as JSON when valid, otherwise stores text. Forwarded payload is unchanged; stored values are available to following nodes' templates.
+Configure one or more **Variables**, each with a **Key template**, **Value template** and literal **Scope** (`flow`, `resource` or `global`). Parses rendered values as JSON when valid, otherwise stores text. Forwarded payload is unchanged; stored values are available to following nodes' templates.
 
 Example: resource key `lastReading`, value `{{json payload}}` saves MQTT content with its type preserved. Changes can trigger **Variable Changed**. Separate dependent writes into multiple nodes. See [Writing Typed Values](flows/payloads-variables-templates.md#writing-typed-values).
 
@@ -251,6 +251,35 @@ Type: `processing.variables.get`
 Configure one or more **Variables**, each with a **Key template**, literal **Scope** and literal **Payload path**. Copies the stored value, with its original type, into that path. Preserves other fields and forwards through **Output**.
 
 Example: resource key `targetTemperature` → `limits.temperature`. A missing variable yields an undefined field and a server warning; it does not stop the flow.
+
+### Receive from flow
+
+Type: `link.in`
+
+An entry point for runs sent from another flow. It has no input and does not start a run on its own. **Name** (required, at most 100 characters) is what **Send to flow** nodes look for. Names do not have to be unique: a send node by name reaches every receiver with that name. **Output** emits the payload the sending node received.
+
+### Send to flow
+
+Type: `link.out`
+
+Continues the run at one or more **Receive from flow** nodes. It has an input and no output; the lines on a canvas stay inside one flow, and links connect flows.
+
+| Setting     | Description                                                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mode**    | **Fixed** (default): pick one or more receivers. **By name** (global flows only): all receivers with a name in the flows of the run's resource |
+| **Targets** | Fixed mode: the receivers, at least one. With several targets the run continues at each of them, like a node with several outgoing lines       |
+| **Name**    | By-name mode: the receiver name, required                                                                                                      |
+
+A resource flow can send to receivers in the flows of **its own resource** (including its own flow) and in **global flows**, but never to another resource's flows. A global flow can send to receivers in other global flows and in resource flows. Saving a target in another resource's flow is rejected, and so is a target the signed-in person cannot manage.
+
+Each receiver gets its own copy of the payload and runs in the same run and transaction as the sender; its log entries name the flow they ran in. A receiver in a resource flow acts on that flow's resource; a receiver in a global flow acts on the resource this run is for. Receivers run side by side.
+
+- **Switched-off target flow:** the run fails at the send node, like any failing node, and none of the targets runs.
+- **Deleted receiver or flow:** deleting a receiver does not stop you from saving, so a send node can be left pointing at it. The run fails when it reaches that target. The editor warns about targets that no longer exist and about targets in switched-off flows.
+- **By name without a match:** the run ends with a warning in the log and does not fail, so one global flow can serve resources that do not have the receiver. If a matching receiver is in a switched-off flow, the run fails. A run without a resource fails too.
+- **Loops:** a run path may pass at most 16 links. One more fails the run.
+
+Example: a global flow sends by name `Power off` when any machine's session ends; each machine that has a **Receive from flow** named `Power off` switches itself off in its own flow.
 
 ### Wait for MQTT Message
 

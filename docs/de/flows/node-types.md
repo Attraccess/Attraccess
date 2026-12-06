@@ -137,12 +137,12 @@ Typ: `input.resource.activity.no-activity` · Maschinen · Editor: **Inaktivitä
 
 Typ: `input.variable.changed`
 
-| Einstellung                          | Beschreibung                                                                            |
-| ------------------------------------ | --------------------------------------------------------------------------------------- |
-| **Überwachte Variablen** (`watches`) | Mindestens ein festes Paar aus Schlüssel und Geltungsbereich (`resource` oder `global`) |
-| **Trigger-Quelle** (`source`)        | `any` (Standard) oder `exclude-self`, das Änderungen aus dieser Ressource überspringt   |
+| Einstellung                          | Beschreibung                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **Überwachte Variablen** (`watches`) | Mindestens ein festes Paar aus Schlüssel und Geltungsbereich (`flow`, `resource` oder `global`)                                 |
+| **Trigger-Quelle** (`source`)        | `any` (Standard) oder `exclude-self`, das Änderungen aus dieser Ressource überspringt (bei einer Flow-Variable aus diesem Flow) |
 
-Die Payload enthält `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` und einen Schnappschuss überwachter Variablen unter `variables.resource` / `variables.global`. Anlegen zählt als Änderung; identische Schreibvorgänge und Löschen lösen nicht aus. Ressourcenvariablen gelten für diese Ressource; globale können ressourcenübergreifend auslösen.
+Die Payload enthält `change: { scope, key, previousValue, newValue, changedAt, sourceResourceId }` und einen Schnappschuss überwachter Variablen unter `variables.flow` / `variables.resource` / `variables.global`. Anlegen zählt als Änderung; identische Schreibvorgänge und Löschen lösen nicht aus. Flow-Variablen gelten nur für diesen Flow, Ressourcenvariablen für diese Ressource; globale können ressourcenübergreifend auslösen.
 
 Beispiel: globale Variable `workshopOpen` überwachen, mit **Variablen lesen** kopieren und mit **Wenn** verzweigen. Siehe [dauerhaft gespeicherte Variablen](flows/payloads-variables-templates.md#dauerhaft-gespeicherte-flow-variablen) für Vorlagenzugriff und das Vermeiden von Schleifen.
 
@@ -238,7 +238,7 @@ Beispiel: Schlüssel `reading.temperature`, Wert `{{payload.temperature}}`. Alle
 
 Typ: `processing.variables.set`
 
-Konfigurieren Sie mindestens eine **Variable** mit **Schlüsselvorlage**, **Wertvorlage** und festem **Geltungsbereich** (`resource` oder `global`). Liest gültige gerenderte Werte als JSON, sonst speichert er Text. Die weitergegebene Payload bleibt unverändert; gespeicherte Werte sind für Vorlagen nachfolgender Knoten verfügbar.
+Konfigurieren Sie mindestens eine **Variable** mit **Schlüsselvorlage**, **Wertvorlage** und festem **Geltungsbereich** (`flow`, `resource` oder `global`). Liest gültige gerenderte Werte als JSON, sonst speichert er Text. Die weitergegebene Payload bleibt unverändert; gespeicherte Werte sind für Vorlagen nachfolgender Knoten verfügbar.
 
 Beispiel: Ressourcenschlüssel `lastReading`, Wert `{{json payload}}` speichert den MQTT-Inhalt mit erhaltenem Typ. Änderungen können **Variable geändert** auslösen. Abhängige Schreibvorgänge auf mehrere Knoten verteilen. Siehe [Werte mit ihrem Typ speichern](flows/payloads-variables-templates.md#werte-mit-ihrem-typ-speichern).
 
@@ -249,6 +249,35 @@ Typ: `processing.variables.get`
 Konfigurieren Sie mindestens eine **Variable** mit **Schlüsselvorlage**, festem **Geltungsbereich** und festem **Payload-Pfad**. Kopiert den gespeicherten Wert mit seinem ursprünglichen Typ an den Pfad. Erhält andere Felder und gibt über **Ausgang** weiter.
 
 Beispiel: Ressourcenschlüssel `targetTemperature` → `limits.temperature`. Eine fehlende Variable ergibt ein undefiniertes Feld und eine Serverwarnung; sie stoppt den Flow nicht.
+
+### Von Flow empfangen
+
+Typ: `link.in`
+
+Einstiegspunkt für Durchläufe, die aus einem anderen Flow gesendet werden. Er hat keinen Eingang und startet nie von allein einen Durchlauf. **Name** (erforderlich, höchstens 100 Zeichen) ist das, wonach **An Flow senden** sucht. Namen müssen nicht eindeutig sein: Ein Sendeknoten „nach Name“ erreicht jeden Empfänger mit diesem Namen. **Ausgang** gibt die Payload aus, die der sendende Knoten erhalten hat.
+
+### An Flow senden
+
+Typ: `link.out`
+
+Setzt den Durchlauf an einem oder mehreren **Von Flow empfangen**-Knoten fort. Er hat einen Eingang und keinen Ausgang; Linien auf einer Arbeitsfläche bleiben innerhalb eines Flows, Verknüpfungen verbinden Flows.
+
+| Einstellung | Beschreibung                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Modus**   | **Fest** (Standard): einen oder mehrere Empfänger wählen. **Nach Name** (nur globale Flows): alle Empfänger mit einem Namen in den Flows der Ressource des Durchlaufs |
+| **Ziele**   | Fester Modus: die Empfänger, mindestens einer. Bei mehreren Zielen läuft der Durchlauf an jedem weiter, wie bei einem Knoten mit mehreren ausgehenden Linien          |
+| **Name**    | Modus nach Name: der Empfängername, erforderlich                                                                                                                      |
+
+Ein Ressourcen-Flow kann an Empfänger in den Flows **seiner eigenen Ressource** (auch seinem eigenen Flow) und in **globalen Flows** senden, nie an Flows einer anderen Ressource. Ein globaler Flow kann an Empfänger in anderen globalen Flows und in Ressourcen-Flows senden. Das Speichern eines Ziels im Flow einer anderen Ressource wird abgelehnt, ebenso ein Ziel, das die angemeldete Person nicht verwalten darf.
+
+Jeder Empfänger erhält eine eigene Kopie der Payload und läuft im selben Durchlauf und derselben Transaktion wie der Sender; seine Logeinträge nennen den Flow, in dem sie liefen. Ein Empfänger in einem Ressourcen-Flow wirkt auf die Ressource dieses Flows, ein Empfänger in einem globalen Flow auf die Ressource, für die dieser Durchlauf läuft. Empfänger laufen nebeneinander.
+
+- **Ausgeschalteter Ziel-Flow:** Der Durchlauf schlägt am Sendeknoten fehl, wie bei jedem fehlschlagenden Knoten, und keines der Ziele läuft.
+- **Gelöschter Empfänger oder Flow:** Das Löschen verhindert das Speichern nicht, ein Sendeknoten kann also auf Gelöschtes zeigen. Der Durchlauf schlägt fehl, sobald er dieses Ziel erreicht. Der Editor warnt vor Zielen, die es nicht mehr gibt, und vor Zielen in ausgeschalteten Flows.
+- **Nach Name ohne Treffer:** Der Durchlauf endet mit einer Warnung im Log und schlägt nicht fehl, damit ein globaler Flow auch Ressourcen bedienen kann, die den Empfänger nicht haben. Liegt ein passender Empfänger in einem ausgeschalteten Flow, schlägt der Durchlauf fehl. Ein Durchlauf ohne Ressource schlägt ebenfalls fehl.
+- **Schleifen:** Ein Durchlaufpfad darf höchstens 16 Verknüpfungen passieren. Eine weitere lässt den Durchlauf fehlschlagen.
+
+Beispiel: Ein globaler Flow sendet nach Name `Ausschalten`, wenn die Sitzung irgendeiner Maschine endet; jede Maschine mit einem **Von Flow empfangen** namens `Ausschalten` schaltet sich in ihrem eigenen Flow ab.
 
 ### Auf MQTT-Nachricht warten
 
