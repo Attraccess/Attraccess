@@ -74,7 +74,6 @@ export function StateEntries({
               capability={capability}
               endpointRef={endpointRef}
               testControls={testControls}
-              stateVersion={state.data}
             />
           ))}
         </ul>

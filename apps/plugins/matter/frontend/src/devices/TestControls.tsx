@@ -18,10 +18,11 @@ export function TestControls({
   endpointRef,
   capability,
   unlocked,
-  stateVersion,
-}: Readonly<{ endpointRef: string; capability: CapabilityState; unlocked: boolean; stateVersion: unknown }>) {
+}: Readonly<{ endpointRef: string; capability: CapabilityState; unlocked: boolean }>) {
   const { t } = useMatterTranslations();
-  const runner = useCommandRunner(endpointRef, capability.key, stateVersion);
+  // Changes only when one of this capability's values does: then a late report may have arrived.
+  const valuesVersion = capability.values.map((value) => `${value.key}@${value.observedAt}`).join('|');
+  const runner = useCommandRunner(endpointRef, capability.key, valuesVersion);
   const [level, setLevel] = useState('');
   const levelValue = Number(level);
   const levelValid = level.trim() !== '' && Number.isInteger(levelValue) && levelValue >= 0 && levelValue <= MAX_LEVEL;

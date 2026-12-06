@@ -30,7 +30,7 @@ const isUnanswered = (error: unknown) =>
  * most once. A command without a result is polled; after an uncertain result a change of `stateVersion` asks again, for
  * a late report.
  */
-export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, stateVersion: unknown): CommandRunner {
+export function useCommandRunner(endpointRef: string, profileKey: ProfileKey, stateVersion: string): CommandRunner {
   const [view, setView] = useState<CommandOutcomeView | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   const [unanswered, setUnanswered] = useState(false);
