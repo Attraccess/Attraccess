@@ -4,6 +4,7 @@ import type { PluginDataRecord, PluginDataStore, PluginOwnedRowCounts } from './
 import { PluginDataService } from './plugin-data.service';
 import { PluginService } from './plugin.service';
 import { legacyPluginIdsOf, pluginIdOf } from './runtime/plugin-identity';
+import { clearRemovedPlugins, markPluginRemoved } from './runtime/removed-plugins';
 
 const PROTECTION = { reason: { en: 'Devices leave the fabric.', de: 'Geräte verlassen die Fabric.' } };
 
@@ -145,6 +146,24 @@ describe('PluginDataService', () => {
         { pluginName: null, pluginId: 'npm-unknown', installed: false },
       ]);
       await expect(serviceWith(store).findRemoved(pluginIdOf('kept'))).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('lists the data of a plugin removed before the restart, although discovery still lists it', async () => {
+      install('just-removed');
+      const { store } = fakeStore([record('just-removed')]);
+      markPluginRemoved(pluginIdOf('just-removed'));
+      try {
+        const removed = await serviceWith(store).listRemoved();
+
+        expect(removed.map(({ pluginName, installed }) => ({ pluginName, installed }))).toEqual([
+          { pluginName: 'just-removed', installed: false },
+        ]);
+        await expect(serviceWith(store).findRemoved(pluginIdOf('just-removed'))).resolves.toMatchObject({
+          pluginName: 'just-removed',
+        });
+      } finally {
+        clearRemovedPlugins();
+      }
     });
 
     it('deletes the recorded tables, the readers and BLE endpoints of every id, then the record', async () => {

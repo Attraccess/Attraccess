@@ -15,6 +15,7 @@ import { namespaceOf } from './plugin-storage/storage-compile';
 import { foreignNamespaceOf, namespaceMatch } from './plugin-storage/storage-namespace';
 import { PluginReadersService } from './readers/plugin-readers.service';
 import { legacyPluginIdsOf, pluginIdOf } from './runtime/plugin-identity';
+import { isPluginRemoved } from './runtime/removed-plugins';
 
 /** A plugin's data as the host knows it, without the plugin's bundle. */
 export interface PluginDataSummary {
@@ -97,11 +98,12 @@ export class PluginDataService {
 
   /**
    * The data of plugins that are not installed: recorded storage, and readers or BLE endpoints whose id belongs to no
-   * installed plugin. Rows whose id matches no record are listed by id.
+   * installed plugin. Rows whose id matches no record are listed by id. A plugin removed in this process counts as
+   * not installed although discovery still lists it until the restart: its data is listed right after the removal.
    */
   async listRemoved(): Promise<PluginDataSummary[]> {
     const [records, counts] = await Promise.all([this.store().listRecords(), this.store().countRowsByPluginId()]);
-    const installed = PluginService.getDiscoveredPlugins();
+    const installed = PluginService.getDiscoveredPlugins().filter((manifest) => !isPluginRemoved(manifest.id));
     const installedNames = new Set(installed.map((manifest) => manifest.name));
     const claimed = new Set<string>();
     for (const manifest of installed) {
