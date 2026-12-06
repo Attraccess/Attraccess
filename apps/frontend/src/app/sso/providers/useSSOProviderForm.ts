@@ -104,7 +104,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
   const queryClient = useQueryClient();
   const { data: roles, isLoading: isLoadingRoles } = useListRoles();
 
-  const { success, error: showError } = useToastMessage();
+  const { success, error: showError, licenseRefusal } = useToastMessage();
   const createSSOProvider = useCreateOneSsoProvider(undefined, {
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -388,6 +388,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
       }
       navigate(SSO_PROVIDERS_LIST_PATH);
     } catch (err) {
+      if (licenseRefusal(err)) return;
       const errorDescription = isEditing ? t('failedToUpdate') : t('failedToCreate');
       showError({
         title: t('errorGeneric'),
@@ -402,6 +403,7 @@ export function useSSOProviderForm(providerId?: number): SSOProviderFormApi {
     roleAttributeKeys,
     formValues,
     isEditing,
+    licenseRefusal,
     navigate,
     oidcRoleMappingEntries,
     providerDetails,

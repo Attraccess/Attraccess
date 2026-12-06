@@ -17,12 +17,15 @@ const STATE_COLORS = {
 
 export function ScadaFeedStatusPanel({ mqttServerId }: Readonly<{ mqttServerId: number }>) {
   const { t } = useTranslations({ en, de });
-  const { success, error: showError } = useToastMessage();
+  const { success, error: showError, licenseRefusal } = useToastMessage();
   const path = { serverId: mqttServerId };
   const { data: status, isError, refetch } = useScadaFeedStatus({ path }, undefined, { refetchInterval: REFRESH_MS });
   const rebirth = useScadaFeedRebirth(undefined, {
     onSuccess: () => success({ title: t('status.rebirthRequested') }),
-    onError: (err: Error) => showError({ title: t('status.rebirthFailed'), description: getApiErrorMessage(err) }),
+    onError: (err: Error) => {
+      if (licenseRefusal(err)) return;
+      showError({ title: t('status.rebirthFailed'), description: getApiErrorMessage(err) });
+    },
   });
 
   if (isError) {

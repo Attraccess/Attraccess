@@ -20,7 +20,7 @@ const state = vi.hoisted(() => ({
 vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: state.success, error: state.error }),
+  useToastMessage: () => ({ success: state.success, error: state.error, licenseRefusal: () => false }),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),

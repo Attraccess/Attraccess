@@ -42,7 +42,10 @@ export function SchedulesTab(props: Props) {
       });
       toast.success({ title: t('schedules.deleted') });
     },
-    onError: (error) => toast.error({ title: t('schedules.deleteFailed'), description: (error as Error).message }),
+    onError: (error) => {
+      if (toast.licenseRefusal(error)) return;
+      toast.error({ title: t('schedules.deleteFailed'), description: (error as Error).message });
+    },
   });
 
   const renderBody = () => {

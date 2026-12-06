@@ -36,6 +36,7 @@ export function useCoredumpDownload(readerId: number | undefined) {
         anchor.remove();
         URL.revokeObjectURL(url);
       } catch (error) {
+        if (toast.licenseRefusal(error)) return;
         toast.error({ title: t('downloadFailed'), description: (error as Error).message });
       }
     },

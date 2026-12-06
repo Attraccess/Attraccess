@@ -13,7 +13,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({ t: (key: string) => key }),
 }));
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ error: state.toast }) }));
+vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ error: state.toast, licenseRefusal: () => false }) }));
 vi.mock('@attraccess/react-query-client', () => ({
   client: { getConfig: () => ({ baseUrl: 'https://api.test' }) },
   useGetReaderCrashReports: (...args: unknown[]) => {
