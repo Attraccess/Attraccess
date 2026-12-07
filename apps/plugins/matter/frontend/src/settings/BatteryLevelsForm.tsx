@@ -1,5 +1,5 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Card, Description, FieldError, Form, Input, Label, Spinner, TextField } from '@heroui/react';
+import { Description, FieldError, Form, Input, Label, Spinner, TextField } from '@heroui/react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { getBatteryLevels, saveBatteryLevels, type BatteryLevels } from '../api';
 import { errorMessage } from '../errorMessage';
@@ -46,12 +46,10 @@ export function BatteryLevelsForm() {
   };
 
   return (
-    <Card data-cy="matter-battery-levels">
-      <Card.Header>
-        <Card.Title>{t('batteryLevels.title')}</Card.Title>
-        <Card.Description>{t('batteryLevels.text')}</Card.Description>
-      </Card.Header>
-      <Card.Content>
+    <section className="mt:flex mt:flex-col mt:gap-3" data-cy="matter-battery-levels">
+      <h2 className="mt:text-lg mt:font-semibold">{t('batteryLevels.title')}</h2>
+      <p className="mt:text-sm mt:text-muted">{t('batteryLevels.text')}</p>
+      <div>
         {stored.loading && <Spinner />}
         {stored.error && (
           <StatusAlert status="danger" title={t('batteryLevels.loadError')}>
@@ -97,7 +95,7 @@ export function BatteryLevelsForm() {
             </div>
           </Form>
         )}
-      </Card.Content>
-    </Card>
+      </div>
+    </section>
   );
 }
