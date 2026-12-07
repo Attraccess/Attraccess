@@ -47,6 +47,7 @@ API-Tokens funktionieren, wenn Token und Besitzer den Schlüssel halten.
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `GET connection/status`, `GET fabric`                                                                       | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles`  | `matter.devices.read`                                       |
+| `GET overview` (alle Batterien und alle aktiven Alarme der Fabric)                                          | `matter.devices.read`                                       |
 | `GET commands/:commandId` (Ergebnis eines Befehls), `POST …/endpoints/:endpointId/read` („Jetzt auslesen“)  | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direkte Befehle)                                                   | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (nur, ob eine Fabric bereit ist: keine Kennungen)                             | `matter.devices.commission`                                 |
@@ -55,6 +56,7 @@ API-Tokens funktionieren, wenn Token und Besitzer den Schlüssel halten.
 | `GET connection` (das Einstellungsformular mit URL und CA; das Service-Token wird nie zurückgegeben)        | `matter.devices.manage`                                     |
 | `PUT connection`, `DELETE connection`, `POST connection/reconnect`                                          | `matter.devices.manage`                                     |
 | `POST fabric/create`                                                                                        | `matter.devices.manage`                                     |
+| `GET battery-settings`, `PUT battery-settings` (Schwellen für Batterie-Benachrichtigungen)                  | `matter.devices.manage`                                     |
 | `PUT nodes/:nodeId/label` (Gerät oder Teil umbenennen)                                                      | `matter.devices.manage`                                     |
 
 Alle Pfade liegen unter `/api/matter/`.
@@ -73,18 +75,21 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 | Entwicklungs-Overrides                             | `matter.devices.manage`                                             |
 | Live-Updates zum Thread-Netzwerk                   | `thread.network.read`                                               |
 
-Ein Befehl, den ein Flow an ein Matter-Gerät sendet (späteres Release), braucht keinen Matter-Schlüssel: Es gelten die
-Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert `matter.devices.command-direct`.
+Ein Befehl, den der [Flow-Knoten **Matter control**](plugins/matter/flow-node.md) sendet, braucht keinen
+Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert `matter.devices.command-direct`.
 
 ### Bestätigung für direkte Befehle
 
 Direkte Befehle, die ein Gerät **entriegeln**, **den Riegel zurückziehen** oder **einschalten**, brauchen eine
 ausdrückliche Bestätigung. In der API muss der Body `confirm: true` enthalten, sonst wird der Befehl mit
 `confirmation_required` abgelehnt. Einschalten sind `on`, `toggle` und eine Dimmstufe über 0; `off` und Stufe 0 brauchen
-keine Bestätigung. Befehle zum Entriegeln und Riegelzurückziehen gibt es noch nicht.
+keine Bestätigung. Entriegeln und Riegelzurückziehen sind `unlock` und `unbolt` eines Türschlosses (siehe
+[Matter: Türschlösser](plugins/matter/door-locks.md)).
 
-Die Geräteseite fragt nicht vor jedem Befehl. Ihre Testbedienung ist **gesperrt**, bis Sie sie in einem Dialog mit
-Pflicht-Kontrollkästchen entsperren; das Entsperren ist die Bestätigung und endet, wenn Sie die Seite verlassen.
+Die Geräteseite fragt nicht vor jedem Befehl. Ihre Bedienung ist **gesperrt**, bis Sie sie in einem Dialog mit
+Pflicht-Kontrollkästchen entsperren; das Entsperren ist die Bestätigung für das Einschalten und endet, wenn Sie die
+Seite verlassen. **Entriegeln** und **Tür öffnen (Falle ziehen)** an einem Türschloss fragen bei jedem Druck erneut in
+einem Dialog nach. Ein Flow hat keinen Bestätigungsschritt: Es entscheidet, wer den Flow bearbeiten oder auslösen darf.
 
 ## Audit
 

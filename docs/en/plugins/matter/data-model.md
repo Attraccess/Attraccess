@@ -81,7 +81,8 @@ The command fields come from commands held in memory. After a restart of Attracc
 ```
 
 Dimmers take `"args": { "level": 128 }`. Raw cluster and command IDs are refused. An optional `x-correlation-id`
-header (a UUID) is sent to the sidecar and recorded. A later flow node will use the same service.
+header (a UUID) is sent to the sidecar and recorded. The [Matter control flow node](plugins/matter/flow-node.md) uses
+the same service.
 
 **The command ID makes a request safe to repeat.** A repeat with the same ID and the same body returns the remembered
 outcome without sending anything. The same ID with a different device, command or arguments answers
@@ -102,7 +103,8 @@ A refusal answers `{ "result": "refused", "reason": "…" }`. Nothing is sent or
 | `device_stale`                       | 409    | Health `stale`                                                                                                 |
 | `sidecar_unavailable`                | 503    | The plugin is not connected to the sidecar                                                                     |
 | `sidecar_incompatible`               | 503    | The sidecar does not offer commands                                                                            |
-| `confirmation_required`              | 409    | A power-on command without `confirm: true`                                                                     |
+| `confirmation_required`              | 409    | A power-on, unlock or unbolt command without `confirm: true`                                                   |
+| `pin_required`                       | 409    | Unlock or unbolt on a lock that requires a PIN for remote operation                                            |
 | `command_in_flight`                  | 409    | Another command for the same state of this endpoint has no result yet                                          |
 | `state_unknown`                      | 409    | `toggle` without a current On/Off value                                                                        |
 

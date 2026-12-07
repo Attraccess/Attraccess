@@ -81,8 +81,8 @@ Die Befehlsfelder stammen aus Befehlen im Arbeitsspeicher. Nach einem Neustart v
 ```
 
 Dimmer nehmen `"args": { "level": 128 }`. Rohe Cluster- und Befehls-IDs werden abgelehnt. Ein optionaler
-`x-correlation-id`-Header (eine UUID) wird an den Sidecar gesendet und festgehalten. Ein späterer Flow-Node nutzt
-denselben Dienst.
+`x-correlation-id`-Header (eine UUID) wird an den Sidecar gesendet und festgehalten. Der
+[Flow-Knoten **Matter control**](plugins/matter/flow-node.md) nutzt denselben Dienst.
 
 **Die Befehls-ID macht eine Anfrage sicher wiederholbar.** Eine Wiederholung mit derselben ID und demselben Body
 liefert das gemerkte Ergebnis, ohne etwas zu senden. Dieselbe ID mit anderem Gerät, Befehl oder Argumenten antwortet
@@ -103,7 +103,8 @@ Eine Abweisung antwortet `{ "result": "refused", "reason": "…" }`. Es wird nic
 | `device_stale`                       | 409    | Erreichbarkeit `stale`                                                                                                        |
 | `sidecar_unavailable`                | 503    | Das Plugin ist nicht mit dem Sidecar verbunden                                                                                |
 | `sidecar_incompatible`               | 503    | Der Sidecar bietet keine Befehle an                                                                                           |
-| `confirmation_required`              | 409    | Ein Einschaltbefehl ohne `confirm: true`                                                                                      |
+| `confirmation_required`              | 409    | Ein Befehl zum Einschalten, Entriegeln oder Riegelzurückziehen ohne `confirm: true`                                           |
+| `pin_required`                       | 409    | Entriegeln oder Riegelzurückziehen an einem Schloss, das für die Fernbedienung eine PIN verlangt                              |
 | `command_in_flight`                  | 409    | Ein anderer Befehl für denselben Zustand dieses Endpoints hat noch kein Ergebnis                                              |
 | `state_unknown`                      | 409    | `toggle` ohne aktuellen Ein/Aus-Wert                                                                                          |
 
