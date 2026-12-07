@@ -71,6 +71,18 @@ describe('Matter door lock state', () => {
     });
   });
 
+  it('calls a lock jammed when the sidecar reports its jam as the node fault, not offline', async () => {
+    h.fake.health.set('5', health('5', { state: 'faulted' }));
+    expect((await values()).condition).toEqual({ value: 'jammed', alarm: true, attention: false });
+    const view = await h.state.read('5', 1);
+    const commands = view.capabilities.find((capability) => capability.key === 'doorLock')?.commands ?? [];
+    // Its commands say why they are unavailable: a fault, not an unreachable device.
+    expect(Object.fromEntries(commands.map((command) => [command.id, command.reason]))).toMatchObject({
+      lock: 'faulted',
+      unlock: 'faulted',
+    });
+  });
+
   it.each([
     ['sleeping', 'asleep'],
     ['unreachable', 'offline'],

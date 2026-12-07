@@ -63,6 +63,8 @@ function unavailableReason(
 ): CommandUnavailableReason | null {
   const reason = featureReason(command, servers);
   if (reason) return reason;
+  // A device fault (a jammed lock) is its own reason: the device answers, it just cannot act now.
+  if (node.healthState === 'faulted') return 'faulted';
   if (node.healthState === null || !ALIVE.has(node.healthState)) return 'unreachable';
   if (node.endpointReachable === false) return 'unreachable';
   return null;

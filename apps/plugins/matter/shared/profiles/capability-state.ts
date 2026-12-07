@@ -8,7 +8,7 @@ export type Support = 'supported' | 'partial' | 'unsupported';
 export type TestedStatus = 'tested_by_attraccess' | 'not_tested';
 /** Why a value is unknown. */
 export type UnknownReason = 'not_reported' | 'null_from_device' | 'malformed' | 'out_of_range' | 'unsupported_feature';
-export type CommandUnavailableReason = 'not_accepted' | 'unreachable' | 'feature_missing';
+export type CommandUnavailableReason = 'not_accepted' | 'faulted' | 'unreachable' | 'feature_missing';
 
 /**
  * The rules that make a command available, in the order they are checked; the first one that fails gives the reason.
@@ -17,6 +17,7 @@ export type CommandUnavailableReason = 'not_accepted' | 'unreachable' | 'feature
 export const COMMAND_AVAILABILITY_RULES = [
   { rule: 'feature_allows', reason: 'feature_missing' },
   { rule: 'in_accepted_command_list', reason: 'not_accepted' },
+  { rule: 'node_not_faulted', reason: 'faulted' },
   { rule: 'node_reachable_or_sleeping', reason: 'unreachable' },
   { rule: 'bridged_device_reachable', reason: 'unreachable' },
 ] as const satisfies readonly { rule: string; reason: CommandUnavailableReason }[];

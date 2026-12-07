@@ -707,7 +707,7 @@
         "out_of_range": "Außerhalb des Bereichs",
         "unsupported_feature": "Vom Gerät nicht angeboten"
       },
-      "notSafety": "Komfortschalter: keine Freigabe für die Maschinensicherheit.",
+      "notSafety": "Komfortbedienung: keine Freigabe für die Maschinensicherheit.",
       "counterEvent": {
         "reset": "Zähler zurückgesetzt (vorher {{previous}})",
         "wrap": "Zähler übergelaufen (vorher {{previous}})"
@@ -763,6 +763,7 @@
       "unavailable": {
         "feature_missing": "Dieses Gerät unterstützt den Befehl nicht.",
         "not_accepted": "Das Gerät nimmt diesen Befehl nicht an.",
+        "faulted": "Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein blockiertes Schloss. Behebe sie zuerst am Gerät.",
         "unreachable": "Nicht verfügbar, solange das Gerät nicht erreichbar ist."
       },
       "refusal": {

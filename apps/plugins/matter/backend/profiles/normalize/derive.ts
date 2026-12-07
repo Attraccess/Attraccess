@@ -6,7 +6,7 @@ import { healthStateValue, valueQualityValue } from './health';
 import { known, toInteger, unknown, type ValueNormalizer } from './values';
 
 /** A node that cannot take a command now: its lock is offline, whatever it last reported. */
-const OFFLINE: ReadonlySet<string> = new Set(['unreachable', 'stale', 'faulted', 'unknown']);
+const OFFLINE: ReadonlySet<string> = new Set(['unreachable', 'stale', 'unknown']);
 /** DoorLock DoorStateEnum DoorJammed. */
 const DOOR_JAMMED = 2n;
 
@@ -14,7 +14,12 @@ const DOOR_JAMMED = 2n;
 const lockCondition: ValueNormalizer = (_raw, read, { health, activity }) => {
   if (!health) return unknown('not_reported');
   if (OFFLINE.has(health.state)) return known('offline');
-  if (activity?.lockAlarm?.code === 'lockJammed' || toInteger(read('doorState')) === DOOR_JAMMED) {
+  // The sidecar reports a jam (a LockJammed alarm or a DoorJammed door) as the node's fault, and a lock has no other.
+  if (
+    health.state === 'faulted' ||
+    activity?.lockAlarm?.code === 'lockJammed' ||
+    toInteger(read('doorState')) === DOOR_JAMMED
+  ) {
     return known('jammed');
   }
   if (health.state === 'sleeping') return known('asleep');

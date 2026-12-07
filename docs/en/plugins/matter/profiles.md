@@ -137,7 +137,8 @@ Attraccess. Periodic energy is the energy of one period, shown with its start an
 ### Commands
 
 Each profile lists its commands with `available` and, when not available, `reason`: `feature_missing` (the device's
-features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list)
+features exclude it, such as On on an off-only switch), `not_accepted` (not in the endpoint's accepted command list),
+`faulted` (the device reports a fault, such as a jammed lock, and cannot act until it is cleared at the device)
 or `unreachable` (the node is not reachable or sleeping, or a bridge reports the bridged device behind
 this endpoint unreachable). A bridge that never reports `Reachable` leaves it unknown: that does not block a command;
 the outcome then depends on what the bridge answers and reports.

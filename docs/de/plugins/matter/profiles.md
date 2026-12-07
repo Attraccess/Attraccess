@@ -147,7 +147,8 @@ und wird mit Beginn und Ende angezeigt.
 
 Jedes Profil nennt seine Befehle mit `available` und, wenn nicht verfügbar, `reason`: `feature_missing` (die Features
 des Geräts schließen ihn aus, etwa „Ein“ bei einem Nur-Aus-Schalter), `not_accepted` (nicht in der Liste der angenommenen
-Befehle des Endpoints) oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
+Befehle des Endpoints), `faulted` (das Gerät meldet eine Störung, etwa ein blockiertes Schloss, und kann erst wieder
+handeln, wenn sie am Gerät behoben ist) oder `unreachable` (der Node ist weder erreichbar noch schlafend, oder eine Bridge
 meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; das Ergebnis hängt dann davon ab,
 was die Bridge antwortet und meldet.
 

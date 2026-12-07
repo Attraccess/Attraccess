@@ -104,6 +104,7 @@ describe('standard profile catalogue', () => {
     expect(onOff?.commands[0].availabilityRules.map((entry) => entry.reason)).toEqual([
       'feature_missing',
       'not_accepted',
+      'faulted',
       'unreachable',
       'unreachable',
     ]);
