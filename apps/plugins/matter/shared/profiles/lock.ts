@@ -15,21 +15,38 @@ export const DOOR_STATES = ['open', 'closed', 'jammed', 'forcedOpen', 'unspecifi
 export const LOCK_CONDITIONS = ['ok', 'jammed', 'asleep', 'offline'] as const;
 /** Who last changed the lock: Attraccess's own command, or anything else (another app, a keypad, the knob). */
 export const LOCK_CHANGES = ['attraccess', 'external'] as const;
-/** DoorLock AlarmCodeEnum and OperationErrorEnum names the device page shows. */
-export const LOCK_ALARMS = [
+/** DoorLock events by event ID: DoorLockAlarm, DoorStateChange, LockOperation, LockOperationError, LockUserChange. */
+export const LOCK_EVENTS = {
+  alarm: 0,
+  doorStateChange: 1,
+  lockOperation: 2,
+  lockOperationError: 3,
+  lockUserChange: 4,
+} as const;
+/** DoorLock AlarmCodeEnum, by wire value (2 is reserved). */
+export const LOCK_ALARM_CODES = [
   'lockJammed',
   'lockFactoryReset',
+  undefined,
   'lockRadioPowerCycled',
   'wrongCodeEntryLimit',
   'frontEsceutcheonRemoved',
   'doorForcedOpen',
   'doorAjar',
   'forcedUser',
+] as const;
+/** DoorLock OperationErrorEnum, by wire value. */
+export const LOCK_OPERATION_ERRORS = [
   'operationFailed',
   'invalidCredential',
   'disabledUserDenied',
   'restricted',
   'insufficientBattery',
+] as const;
+/** DoorLock AlarmCodeEnum and OperationErrorEnum names the device page shows. */
+export const LOCK_ALARMS = [
+  ...LOCK_ALARM_CODES.filter((code): code is NonNullable<typeof code> => code !== undefined),
+  ...LOCK_OPERATION_ERRORS,
 ] as const;
 
 /** 30 s: a sleepy Thread lock may need longer than a mains device to answer. Still never retried. */
@@ -75,8 +92,9 @@ export const DOOR_LOCK_PROFILE = defineProfile({
       presence: 'expected',
       requiresFeatures: ['doorPositionSensor'],
       constraints: { enum: DOOR_STATES },
-      alarm: ['jammed', 'forcedOpen'],
-      attention: ['ajar', 'unspecifiedError'],
+      // Only a jam is an alarm (the approved rules); a forced door asks for attention.
+      alarm: ['jammed'],
+      attention: ['forcedOpen', 'ajar', 'unspecifiedError'],
     },
     {
       key: 'lastAlarm',
@@ -87,7 +105,7 @@ export const DOOR_LOCK_PROFILE = defineProfile({
       presence: 'optional',
       derive: 'lockAlarm',
       constraints: { enum: LOCK_ALARMS },
-      alarm: ['lockJammed', 'doorForcedOpen', 'forcedUser'],
+      alarm: ['lockJammed'],
       attention: [...LOCK_ALARMS],
     },
     {

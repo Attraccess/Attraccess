@@ -41,6 +41,7 @@ export const COMMAND_REFUSALS = [
   'invalid_arguments',
   'unsupported_feature',
   'device_unreachable',
+  'device_faulted',
   'device_stale',
   'sidecar_unavailable',
   'sidecar_incompatible',

@@ -11,6 +11,9 @@ const DECIMAL_ID_FIELD = { type: 'string', pattern: '[0-9]{1,20}' } as const;
 /** A name the device gave itself (Matter strings are at most 32 bytes, so never more than 32 characters). */
 const DEVICE_TEXT = { type: 'string', maxLength: 32 } as const;
 const LABEL = { type: 'string', maxLength: 64 } as const;
+/** The shape of the identifiers the flow engine gives a run or a node (base64url, nanoid or UUID). */
+export const FLOW_REF_PATTERN = '[A-Za-z0-9_-]{1,128}';
+const FLOW_REF = { type: 'string', pattern: FLOW_REF_PATTERN, maxLength: 128 } as const;
 const COUNT = { type: 'number', integer: true, min: 0 } as const;
 const ENUM_VALUE = { type: 'number', integer: true, min: 0, max: 255 } as const;
 const ISO_TIME = {
@@ -148,6 +151,9 @@ const HISTORY_ACTIONS = [
       command: { type: 'string', pattern: '[A-Za-z0-9_,]{1,64}' },
       confirmed: { type: 'boolean' },
       commandOrigin: { type: 'string', oneOf: ['direct', 'flow'] },
+      // The flow run and node that sent a flow's command.
+      flowRunId: FLOW_REF,
+      flowNodeId: FLOW_REF,
       requestedBy: { type: 'number', integer: true, min: 1 },
       lateReport: { type: 'boolean' },
       lateReportAt: ISO_TIME,

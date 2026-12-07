@@ -26,18 +26,24 @@ export type CommandRecord = {
   stateKeys: string[];
   profileKey: string;
   profileCommandId: string;
-  /** Canonical JSON of the declared arguments. */
+  /** Canonical JSON of the arguments as sent (clamped or moved to the device's steps, defaults filled in). */
   args: string;
+  /** Canonical JSON of the arguments as requested: a repeat of the same command ID is compared with these. */
+  requestArgs: string;
   origin: CommandOrigin;
   confirmed: boolean;
   requestedValue: string;
   /** Canonical JSON of other reported values that also confirm the command (Unbolt: unlocked right after). */
   alsoValues?: string[];
+  /** Canonical JSON of reported values that mean the device is still on its way (a valve transitioning). */
+  pendingValues?: string[];
   /** Canonical JSON of what the command implies for its second state key (On for a level above 0), if it has one. */
   impliedValue: string | null;
   requestedAt: string;
   requestedBy: number | null;
   correlationId: string;
+  /** The flow run and node that sent the command, for a flow's command. */
+  flow?: CommandFlowRef;
   outcome: Exclude<CommandState, 'none'>;
   acceptedAt: string | null;
   reportedAt: string | null;
@@ -48,10 +54,13 @@ export type CommandRecord = {
   result: CommandResultCode | null;
   reason: CommandReason | null;
   uncertainActuation: boolean;
-  /** A report of the requested value that arrived before the device's acceptance. */
-  earlyReport: { at: string } | null;
+  /** A report of a confirming value (canonical JSON) that arrived before the device's acceptance. */
+  earlyReport: { at: string; value: string } | null;
   lateReport: { at: string; value: string } | null;
 };
+
+/** The flow run and the node of the flow that sent a command. */
+export type CommandFlowRef = { runId: string; nodeId: string };
 
 /** How many commands are remembered; settled ones are forgotten first. */
 export const REMEMBERED_COMMANDS = 1_000;
@@ -90,9 +99,20 @@ export class MatterCommandRegistry {
     return this.all().filter((command) => command.nodeId === nodeId && command.endpointId === endpointId);
   }
 
-  /** Whether a command to the node was requested since `since`: it explains a change the device reports. */
-  requestedSince(nodeId: string, since: number): boolean {
-    return this.all().some((command) => command.nodeId === nodeId && Date.parse(command.requestedAt) >= since);
+  /**
+   * Whether a command of Attraccess explains a value an endpoint reported for a state key: a command of that endpoint
+   * whose effect is that state key, still pending or requested since `since`, not refused by the device, and asking for
+   * that value (canonical JSON) or one of its `also` values. `value` undefined: any value it could have caused.
+   */
+  explains(nodeId: string, endpointId: number, stateKey: string, since: number, value?: string): boolean {
+    return this.ofEndpoint(nodeId, endpointId).some(
+      (command) =>
+        command.stateKeys[0] === stateKey &&
+        command.result !== 'rejected' &&
+        command.result !== 'not_sent' &&
+        (command.result === null || Date.parse(command.requestedAt) >= since) &&
+        (value === undefined || matchesRequest(command, value)),
+    );
   }
 }
 

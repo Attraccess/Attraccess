@@ -5,17 +5,19 @@ export const FLOW_OUTCOMES = ['confirmed', 'rejected', 'uncertain', 'refused'] a
 export type FlowOutcome = (typeof FLOW_OUTCOMES)[number];
 
 /**
- * The output of one endpoint's command. Only a confirmation by the reported state is `confirmed`. Nothing sent, or a
- * device answering no (or reporting something else), is `rejected`; anything that leaves open whether the device acted
- * is `uncertain`, never retried.
+ * The output of one endpoint's command. Only a confirmation by the reported state is `confirmed`. A device answering
+ * no (or reporting something else) is `rejected`. Nothing sent is `refused`, like a command refused before sending:
+ * `not_sent` is the sidecar's word for a command it never put on the air. Anything that leaves open whether the device
+ * acted is `uncertain`, never retried.
  */
 export function flowOutcomeOf(view: CommandOutcomeView | null): FlowOutcome {
   if (!view || view.result === null) return 'uncertain';
   switch (view.result) {
     case 'confirmed':
       return 'confirmed';
-    case 'rejected':
     case 'not_sent':
+      return 'refused';
+    case 'rejected':
     case 'contradicted':
       return 'rejected';
     default:

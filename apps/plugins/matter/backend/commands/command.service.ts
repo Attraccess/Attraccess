@@ -29,7 +29,13 @@ import {
 } from './ledger';
 import { readNode } from './node-reader';
 import { CommandRefusedError } from './refusal';
-import { commandView, matchesRequest, MatterCommandRegistry, type CommandRecord } from './registry';
+import {
+  commandView,
+  matchesRequest,
+  MatterCommandRegistry,
+  type CommandFlowRef,
+  type CommandRecord,
+} from './registry';
 import {
   IN_FLIGHT_MESSAGE,
   commandDevice,
@@ -46,6 +52,8 @@ export type ExecuteCommand = CommandRequest & {
   /** Who asked, or null for the system (a flow). Authorization is the caller's job. */
   actor: PluginAuditPrincipal | null;
   correlationId?: string | null;
+  /** The flow run and node, for a flow's command: written to its audit entries. */
+  flow?: CommandFlowRef;
 };
 
 export type CommandTimings = {
@@ -195,8 +203,14 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
     return commandView(command);
   }
 
+  /**
+   * A repeat of a remembered command ID: the same request answers with its outcome. Compared with the arguments as they
+   * were requested, not as they were sent: a value clamped or moved to the device's steps is still the same request.
+   */
   private replay(command: CommandRecord, input: ExecuteCommand): CommandOutcomeView {
-    const args = input.args ?? {};
+    const given = (input.args ?? {}) as Record<string, unknown>;
+    // An argument given as undefined is not given (as when it was parsed).
+    const args = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
     const same =
       command.nodeId === input.nodeId &&
       command.endpointId === input.endpointId &&
@@ -205,7 +219,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       // Stored arguments are numbers and booleans. A nested value never matches and is never walked: it is not
       // validated here, and a deeply nested one would overflow the stack.
       Object.values(args).every((value) => typeof value !== 'object') &&
-      command.args === canonicalJson(args);
+      command.requestArgs === canonicalJson(args);
     if (!same) {
       throw new CommandRefusedError('command_id_conflict', 'This command ID was used for another command.');
     }
@@ -230,15 +244,18 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       profileKey: target.profileKey,
       profileCommandId: target.profileCommandId,
       args: canonicalJson(target.args),
+      requestArgs: canonicalJson(target.requestArgs),
       origin: input.origin,
       confirmed: input.confirmed,
       requestedValue: canonicalJson(target.requestedValue),
       alsoValues: target.executable.also.map(canonicalJson),
+      pendingValues: target.executable.pending.map(canonicalJson),
       impliedValue: target.executable.implies ? canonicalJson(target.executable.implies.value(target.args)) : null,
       requestedAt: now(),
       requestedBy: input.actor?.userId ?? null,
       correlationId:
         input.correlationId && UUID.test(input.correlationId) ? input.correlationId.toLowerCase() : randomUUID(),
+      ...(input.flow ? { flow: input.flow } : {}),
       outcome: 'requested',
       acceptedAt: null,
       reportedAt: null,
@@ -269,7 +286,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
     };
     const options = { params: { nodeId: command.nodeId }, timeoutMs: deadlineMs, correlationId: command.correlationId };
     if (target.executable.kind === 'writeAttribute') {
-      const { value } = target.executable.payload(target.args);
+      const { value } = target.executable.payload(target.args, target.offeredArguments);
       return this.connection.request('attributes.write', {
         ...options,
         body: { ...common, attributeId: command.commandId, value: value as never },
@@ -277,7 +294,11 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
     }
     return this.connection.request('commands.invoke', {
       ...options,
-      body: { ...common, commandId: command.commandId, payload: target.executable.payload(target.args) },
+      body: {
+        ...common,
+        commandId: command.commandId,
+        payload: target.executable.payload(target.args, target.offeredArguments),
+      },
     });
   }
 
@@ -313,7 +334,8 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   /** The window ended without a matching report: one read, which is never a re-send. */
   private async confirm(command: CommandRecord): Promise<void> {
     if (command.result !== null) return;
-    const attribute = attributeOfStateKey(command.stateKeys[0]);
+    const stateKey = command.stateKeys[0];
+    const attribute = stateKey === undefined ? undefined : attributeOfStateKey(stateKey);
     let value: unknown = null;
     let observedAt: string | null = null;
     if (attribute) {
@@ -343,7 +365,12 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       const reportedValue = canonicalJson(value);
-      const result = matchesRequest(command, reportedValue) ? 'confirmed' : 'contradicted';
+      // A device still on its way (a valve transitioning) has not answered no: the result stays open.
+      const result = matchesRequest(command, reportedValue)
+        ? 'confirmed'
+        : (command.pendingValues ?? []).includes(reportedValue)
+          ? 'unconfirmed'
+          : 'contradicted';
       settleCommand(command, { result, reportedValue, reportedAt: observedAt }, now(), notices);
     });
   }

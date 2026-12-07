@@ -85,6 +85,8 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
           .then(() => this.recovery.recover());
       }),
       this.events.onRecoveryNeeded((nodes) => void this.recovery.recover(nodes)),
+      // A LockOperation event that says who operated the lock gives its last change too.
+      this.events.onLockChange((at, source, observedAt) => this.observed.noteLockChange(at, source, observedAt)),
       connection.onEvent((event) => this.enqueue(event)),
     );
   }
@@ -143,7 +145,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     }
     if (item.kind !== 'state') return;
     const { payload, receivedAt } = item;
-    this.bus.stateChanged(payload.nodeId, payload.endpointId);
+    this.bus.stateChanged(payload.nodeId, payload.endpointId, payload.clusterId);
     // A bridged device that comes or goes changes the device itself, not only its values.
     if (
       REACHABLE_ATTRIBUTE.clusters.includes(payload.clusterId) &&
@@ -158,7 +160,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     void this.battery.evaluate(payload);
     if (!change) return;
     const source = await this.events.recordExternalLockChange(payload, change.previous);
-    if (source) this.observed.noteLockChange(payload, source);
+    if (source) this.observed.noteLockChange(payload, source, payload.observedAt);
   }
 
   /** The cursor moved past events that were not applied: their nodes' events are read again. */

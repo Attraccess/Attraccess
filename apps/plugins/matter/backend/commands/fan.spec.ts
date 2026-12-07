@@ -84,4 +84,20 @@ describe('Matter fan', () => {
     expect(h.fake.sent('attributes.write')).toHaveLength(1);
     expect(h.fake.sent('commands.invoke')).toHaveLength(0);
   });
+
+  it('writes the mode to FanMode and the speed to PercentSetting, with the value as given', async () => {
+    await h.commands.execute(setMode(1, 3));
+    await h.commands.execute({
+      ...setMode(2, 0),
+      profileCommandId: 'setSpeed',
+      args: { percent: 40 },
+    });
+    const bodies = (h.fake.sent('attributes.write') as unknown as { body: Record<string, unknown> }[]).map(
+      ({ body }) => body,
+    );
+    expect(bodies).toEqual([
+      expect.objectContaining({ endpointId: 1, clusterId: FAN, attributeId: FAN_MODE, value: 3 }),
+      expect.objectContaining({ endpointId: 1, clusterId: FAN, attributeId: PERCENT_SETTING, value: 40 }),
+    ]);
+  });
 });

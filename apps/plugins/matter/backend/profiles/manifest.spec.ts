@@ -9,6 +9,7 @@ import {
   profileDefinition,
   shownArguments,
   toWireArguments,
+  type AttributeSource,
   type ProfileDefinition,
 } from '../../shared/profiles';
 
@@ -149,5 +150,34 @@ describe('the profile manifest', () => {
     // @ts-expect-error: an unknown cluster.
     defineProfile({ ...base, primaryValue: 'level', clusters: { required: ['doorLok'], anyOf: [] } });
     expect(true).toBe(true);
+  });
+
+  it('refuses at compile time an attribute of another cluster', () => {
+    const right: AttributeSource = { cluster: 'doorLock', attribute: 'lockState' };
+    // @ts-expect-error: CurrentLevel is a Level Control attribute, not a Door Lock one.
+    const wrong: AttributeSource = { cluster: 'doorLock', attribute: 'currentLevel' };
+    const base = {
+      key: 'testSource' as ProfileDefinition['key'],
+      group: 'sensor' as const,
+      labelKey: 'x',
+      descriptionKey: 'x',
+      clusters: { required: [], anyOf: [] },
+      understoodFeatures: {},
+      variants: [],
+      commands: [],
+      primaryValue: 'state' as const,
+      safetyClass: 'non_safety' as const,
+    };
+    const value = { key: 'state', type: 'number', unit: null, labelKey: 'x', presence: 'required' } as const;
+    defineProfile({
+      ...base,
+      values: [{ ...value, sources: [{ cluster: 'levelControl', attribute: 'currentLevel' }] }],
+    });
+    defineProfile({
+      ...base,
+      // @ts-expect-error: a value's source pairs a cluster with one of its own attributes.
+      values: [{ ...value, sources: [{ cluster: 'onOff', attribute: 'currentLevel' }] }],
+    });
+    expect([right, wrong].map((source) => source.cluster)).toEqual(['doorLock', 'doorLock']);
   });
 });

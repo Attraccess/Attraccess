@@ -57,15 +57,20 @@ export function endInterrupted(command: CommandRecord, now: string, notices: Com
 }
 
 /**
- * The device accepted the command. When the requested value was already reported since the request, that report is the
- * confirmation. A command with a result only gets the phase filled in.
+ * The device accepted the command. When a confirming value was already reported since the request, that report is the
+ * confirmation. A command nothing on the device can confirm (no state key) ends `unconfirmed` here. A command with a
+ * result only gets the phase filled in.
  */
 export function acceptCommand(command: CommandRecord, acceptedAt: string, now: string, notices: CommandNotice[]): void {
   command.acceptedAt ??= acceptedAt;
   if (command.result !== null) return;
   command.outcome = 'accepted';
+  if (command.stateKeys.length === 0) {
+    settleCommand(command, { result: 'unconfirmed' }, now, notices);
+    return;
+  }
   if (command.earlyReport) {
-    const confirmed = { reportedAt: command.earlyReport.at, reportedValue: command.requestedValue };
+    const confirmed = { reportedAt: command.earlyReport.at, reportedValue: command.earlyReport.value };
     settleCommand(command, { result: 'confirmed', ...confirmed }, now, notices);
   }
 }
@@ -112,7 +117,7 @@ export function observeReport(
   const matches = matchesRequest(command, value);
   if (command.result === null) {
     // Not accepted yet: remembered, so the acceptance can resolve it. A later different value withdraws it.
-    if (command.acceptedAt === null) command.earlyReport = matches ? { at: report.observedAt } : null;
+    if (command.acceptedAt === null) command.earlyReport = matches ? { at: report.observedAt, value } : null;
     else if (matches) {
       const confirmed = { reportedAt: report.observedAt, reportedValue: value };
       settleCommand(command, { result: 'confirmed', ...confirmed }, receivedAt, notices);

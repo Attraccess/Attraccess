@@ -2,11 +2,15 @@ import type { DeviceEventPayload, DeviceFacts, DeviceStatePayload, NodeHealth } 
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import type { HealthState } from '../../shared/devices';
+import { CLUSTER, LOCK_EVENTS } from '../../shared/profiles';
+import { canonicalJson } from '../commands/canonical';
+import { forgetBatteryNotices } from '../battery/notices';
 import { MatterCommandRegistry } from '../commands/registry';
 import { MatterConnectionService } from '../connection/connection.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type MatterTables } from '../plugin-storage/access';
-import { actuationOf } from './actuation';
+import { actuationOf, type OriginFacts } from './actuation';
+import type { ActuationOrigin } from '../connection/audit';
 import { DeviceAuditService } from './audit.service';
 import { deviceEventId, MatterChangeBus, type EventObservation } from './change-bus';
 import {
@@ -27,10 +31,34 @@ import { compact, nodeKey, type AuditSubject, type Detail } from './subject';
 
 /** At most one audit entry per node and health transition in this window: a flapping link is not a flood. */
 export const HEALTH_AUDIT_WINDOW_MS = 15 * 60_000;
-/** A remote operation on Attraccess's own fabric this soon after a plugin command is attributed to that command. */
+/**
+ * A lock change this soon after a plugin command that asked for it (same endpoint, the value it asked for) is attributed
+ * to that command; a command still pending always counts.
+ */
 export const OWN_COMMAND_WINDOW_MS = 2 * 60_000;
 const LEDGER_PRUNE_EVERY_MS = 60 * 60_000;
-const DOOR_LOCK = 0x0101;
+const DOOR_LOCK = CLUSTER.doorLock;
+/** The state key of DoorLock LockState: the one lock commands change. */
+const LOCK_STATE_KEY = 'doorLock.lockState';
+/** The LockState a LockOperation's LockOperationTypeEnum leaves: Lock, Unlock, Unlatch. */
+const LOCK_STATE_AFTER_OPERATION: Readonly<Record<number, number>> = { 0: 1, 1: 2, 4: 3 };
+/** Origins that say for sure who operated a lock; `unknown` leaves it to the lock state report. */
+const CONCLUSIVE_ORIGINS: ReadonlySet<ActuationOrigin> = new Set([
+  'attraccess_command',
+  'manual',
+  'keypad',
+  'automatic',
+  'schedule',
+  'device',
+]);
+
+/** Who last changed a lock: Attraccess's own command, or anything else. */
+export type LockChangeSource = 'attraccess' | 'external';
+export type LockChangeListener = (
+  at: { fabricId?: string; nodeId: string; endpointId: number },
+  source: LockChangeSource,
+  observedAt: string,
+) => void;
 /** OperationalCredentials (0x003E) CommissionedFabrics (0x0003): how many fabrics (administrators) the device has. */
 export const isCommissionedFabrics = (payload: Pick<DeviceStatePayload, 'clusterId' | 'attributeId'>) =>
   payload.clusterId === 0x003e && payload.attributeId === 0x0003;
@@ -67,6 +95,7 @@ const subjectOf = (payload: {
 @Injectable()
 export class MatterDeviceEventService {
   private readonly recoveryHandlers = new Set<(nodeKeys: string[]) => void>();
+  private readonly lockChangeListeners = new Set<LockChangeListener>();
   /** Node → whether its subscription was up at the last report, to notice a loss. */
   private readonly subscribed = new Map<string, boolean>();
   /** Node → the `changedAt` of the last `node_restarted` report acted on. */
@@ -97,6 +126,12 @@ export class MatterDeviceEventService {
   onRecoveryNeeded(handler: (nodeKeys: string[]) => void): () => void {
     this.recoveryHandlers.add(handler);
     return () => this.recoveryHandlers.delete(handler);
+  }
+
+  /** A live LockOperation event said for sure who operated a lock (see {@link CONCLUSIVE_ORIGINS}). */
+  onLockChange(listener: LockChangeListener): () => void {
+    this.lockChangeListeners.add(listener);
+    return () => this.lockChangeListeners.delete(listener);
   }
 
   /**
@@ -149,7 +184,9 @@ export class MatterDeviceEventService {
     this.bus.deviceEvent({ id: deviceEventId(payload), observation, event: payload });
     if (!auditable) return;
     // Only now, for an event that is history: a duplicate or priming event never waits for a device read.
-    const entry = actuationOf(payload, await this.originFacts(payload, key, receivedAt));
+    const facts = await this.originFacts(payload, key, receivedAt);
+    const entry = actuationOf(payload, facts);
+    if (entry && observation === 'live') this.noteLockOperation(payload, entry.origin, facts, receivedAt);
     if (entry?.details.change === 'node_left') this.ownFabricIndexes.delete(key);
     // Leaving the fabric during Attraccess's own removal is the removal, which the audit log already records.
     const ownRemoval = entry?.details.change === 'node_left' && this.bus.isDeparting(payload.nodeId);
@@ -266,17 +303,15 @@ export class MatterDeviceEventService {
   }
 
   /**
-   * The lock moved with nothing of Attraccess's in flight: another fabric, the keypad or the knob moved it. Returns who
-   * changed it (`external` is recorded), or null when the report is not a lock state.
+   * The lock moved. It is Attraccess's doing only when a lock command of the same endpoint, pending or recent, asked for
+   * the reported value (or one of its `also` values); otherwise another fabric, the keypad or the knob moved it, which is
+   * recorded. Returns who changed it, or null when the report is not a lock state.
    */
-  async recordExternalLockChange(
-    payload: DeviceStatePayload,
-    previous: unknown,
-  ): Promise<'attraccess' | 'external' | null> {
+  async recordExternalLockChange(payload: DeviceStatePayload, previous: unknown): Promise<LockChangeSource | null> {
     if (payload.clusterId !== DOOR_LOCK || payload.attributeId !== 0) return null;
-    if (this.commands.requestedSince(payload.nodeId, Date.parse(payload.observedAt) - OWN_COMMAND_WINDOW_MS)) {
-      return 'attraccess';
-    }
+    const since = Date.parse(payload.observedAt) - OWN_COMMAND_WINDOW_MS;
+    const value = canonicalJson(payload.value);
+    if (this.commands.explains(payload.nodeId, payload.endpointId, LOCK_STATE_KEY, since, value)) return 'attraccess';
     const details = compact({
       category: 'security',
       origin: 'unknown',
@@ -320,6 +355,7 @@ export class MatterDeviceEventService {
     this.subscribed.delete(key);
     this.ownFabricIndexes.delete(key);
     await this.storage.tables.nodeHistory.delete({ node: key });
+    await forgetBatteryNotices(this.storage.tables, fabricId, nodeId);
   }
 
   /**
@@ -376,14 +412,41 @@ export class MatterDeviceEventService {
     return takeKey(tables, `health:${node}:${transition}:${bucket}`, now);
   }
 
-  /** Only a remote lock operation needs to know Attraccess's own fabric index on the device and recent commands. */
-  private async originFacts(payload: DeviceEventPayload, key: string, receivedAt: string) {
+  /**
+   * Only a lock event needs to know Attraccess's own fabric index on the device and whether a command of Attraccess
+   * explains it: a lock command of the same endpoint, pending or recent, that asked for the state the operation leaves.
+   */
+  private async originFacts(payload: DeviceEventPayload, key: string, receivedAt: string): Promise<OriginFacts> {
     if (payload.clusterId !== DOOR_LOCK) return { ownFabricIndex: null, ownCommandRecent: false };
-    const ownCommandRecent = this.commands.requestedSince(
+    const operationType = payload.data?.lockOperationType;
+    const leaves = typeof operationType === 'number' ? LOCK_STATE_AFTER_OPERATION[operationType] : undefined;
+    const ownCommandRecent = this.commands.explains(
       payload.nodeId,
+      payload.endpointId,
+      LOCK_STATE_KEY,
       Date.parse(receivedAt) - OWN_COMMAND_WINDOW_MS,
+      leaves === undefined ? undefined : canonicalJson(leaves),
     );
     return { ownFabricIndex: await this.ownFabricIndex(payload.nodeId, key), ownCommandRecent };
+  }
+
+  /**
+   * A live LockOperation whose source says for sure who operated the lock gives its last change: Attraccess only for
+   * its own command (its fabric, explained by a command), anything else external. A remote operation from a fabric
+   * that cannot be told from Attraccess's own (its index unknown), or an unspecified source, says nothing.
+   */
+  private noteLockOperation(
+    payload: DeviceEventPayload,
+    origin: ActuationOrigin,
+    facts: OriginFacts,
+    receivedAt: string,
+  ): void {
+    if (payload.clusterId !== DOOR_LOCK || payload.eventId !== LOCK_EVENTS.lockOperation) return;
+    const conclusive =
+      CONCLUSIVE_ORIGINS.has(origin) || (origin === 'external_fabric' && facts.ownFabricIndex !== null);
+    if (!conclusive) return;
+    const source: LockChangeSource = origin === 'attraccess_command' ? 'attraccess' : 'external';
+    for (const listener of this.lockChangeListeners) listener(payload, source, payload.deviceTimestamp ?? receivedAt);
   }
 
   /** Attraccess's own fabric index on the node, read once and kept; null (not kept) while it cannot be read. */

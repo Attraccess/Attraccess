@@ -1,7 +1,9 @@
 // The `plugin.matter.control` node end to end against the fake sidecar: its schema from the manifest, its validation,
 // and one command per selected part that continues on the worst outcome (D3), never sent twice for one run.
+import type { ConnectionStatus } from '../client/connection';
+import { SidecarTimeoutError } from '../client/errors';
 import { createMatterHarness, endpoint, health, node, type MatterHarness } from '../testing/matter-harness.test-utils';
-import { flowCommandId } from './command-id';
+import { flowCommandId, flowCorrelationId } from './command-id';
 import { createMatterControlNode, MATTER_CONTROL_NODE_TYPE } from './control-node';
 import { MatterFlowControlService } from './control.service';
 
@@ -35,7 +37,8 @@ function lockPart(endpointId: number) {
 }
 
 type Invoke = { body: { requestId: string; endpointId: number; commandId: number } };
-const RUN = '11111111-2222-4333-8444-555555555555';
+/** A run ID as the host makes it: not a UUID. */
+const RUN = 'aB3-x_Y-9zQ';
 
 type Option = { const: unknown };
 type Field = { oneOf?: Option[]; items?: { oneOf: Option[] }; [key: string]: unknown };
@@ -49,6 +52,8 @@ describe('Matter control flow node', () => {
   let device: Map<number, boolean>;
   /** Endpoints whose device answers the invoke with a failure. */
   let failing: Set<number>;
+  /** Endpoints whose invoke gets no answer in time. */
+  let silent: Set<number>;
 
   beforeEach(() => {
     h = createMatterHarness();
@@ -60,8 +65,10 @@ describe('Matter control flow node', () => {
       [2, false],
     ]);
     failing = new Set();
+    silent = new Set();
     h.fake.handlers['commands.invoke'] = (options) => {
       const { body } = options as unknown as Invoke;
+      if (silent.has(body.endpointId)) throw new SidecarTimeoutError('late');
       if (failing.has(body.endpointId)) {
         return {
           requestId: body.requestId,
@@ -164,6 +171,7 @@ describe('Matter control flow node', () => {
   });
 
   it('shows device, parts and command on the canvas without reading the parts', async () => {
+    h.fake.requests.length = 0;
     const schema = (await service.schema({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' }, 'preview')) as {
       preview: { label: string; value: string; translations: { de: { value: string } } }[];
     };
@@ -172,6 +180,9 @@ describe('Matter control flow node', () => {
       ['Parts', '1, 2', '1, 2'],
       ['Command', 'Switch (On/Off): On', 'Schalter (Ein/Aus): Ein'],
     ]);
+    // One device looked up, not the whole list, and no part read.
+    expect(h.fake.sent('inventory.list')).toHaveLength(0);
+    expect(h.fake.sent('nodes.state.get')).toHaveLength(0);
   });
 
   it('is invalid without a device, part or command, or when the part is gone', async () => {
@@ -201,16 +212,23 @@ describe('Matter control flow node', () => {
     });
     const requested = h.entries().filter((entry) => entry.details.outcome === 'requested');
     expect(requested).toHaveLength(2);
+    // The host's run ID is no UUID: every part of the run shares one derived from it.
+    const correlationId = flowCorrelationId(RUN);
+    expect(correlationId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     for (const entry of requested) {
       expect(entry).toMatchObject({
         principal: { kind: 'system' },
-        details: { commandOrigin: 'flow', correlationId: RUN },
+        details: { commandOrigin: 'flow', correlationId, flowRunId: RUN, flowNodeId: 'node-1' },
       });
       expect(entry.details).not.toHaveProperty('requestedBy');
     }
+    // The results name the run and node too.
+    const results = h.entries().filter((entry) => entry.details.outcome === 'confirmed');
+    expect(results).toHaveLength(2);
+    for (const entry of results) expect(entry.details).toMatchObject({ flowRunId: RUN, flowNodeId: 'node-1' });
   });
 
-  it('continues on the worst outcome: rejected beats confirmed, refused beats rejected', async () => {
+  it('continues on the worst outcome: rejected beats confirmed; every part refused is refused', async () => {
     failing.add(2);
     expect((await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' }, 'run-a')).outputHandle).toBe(
       'rejected',
@@ -223,6 +241,89 @@ describe('Matter control flow node', () => {
     );
   });
 
+  it('is refused when one part is refused and the other rejected', async () => {
+    failing.add(1);
+    const right = plugPart(2, 'Right');
+    right.bridged = {
+      uniqueId: null,
+      nodeLabel: null,
+      vendorName: null,
+      productName: null,
+      serialNumber: null,
+      reachable: false,
+    };
+    h.fake.nodes = [node('5', { endpoints: [endpoint(0, [0x0028]), plugPart(1, 'Left'), right] })];
+    const result = await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' });
+    expect(result.outputHandle).toBe('refused');
+    expect((result.payload as { matter: { endpoints: unknown[] } }).matter.endpoints).toEqual([
+      expect.objectContaining({ endpointId: 1, outcome: 'rejected', result: 'rejected' }),
+      expect.objectContaining({ endpointId: 2, outcome: 'refused', reason: 'device_unreachable' }),
+    ]);
+  });
+
+  it('is uncertain when one part confirmed and the other timed out, and never sends it again', async () => {
+    silent.add(2);
+    const result = await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' });
+    expect(result.outputHandle).toBe('uncertain');
+    expect((result.payload as { matter: { endpoints: unknown[] } }).matter.endpoints).toEqual([
+      expect.objectContaining({ endpointId: 1, outcome: 'confirmed' }),
+      expect.objectContaining({ endpointId: 2, outcome: 'uncertain', result: 'uncertain' }),
+    ]);
+    expect(h.fake.sent('commands.invoke')).toHaveLength(2);
+  });
+
+  it('keeps the other parts when one fails unexpectedly, and counts that one uncertain', async () => {
+    const execute = h.commands.execute.bind(h.commands);
+    jest.spyOn(h.commands, 'execute').mockImplementation((input) => {
+      if (input.endpointId === 2) return Promise.reject(new Error('boom'));
+      return execute(input);
+    });
+    const result = await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' });
+    expect(result.outputHandle).toBe('uncertain');
+    expect((result.payload as { matter: { endpoints: unknown[] } }).matter.endpoints).toEqual([
+      expect.objectContaining({ endpointId: 1, outcome: 'confirmed' }),
+      expect.objectContaining({ endpointId: 2, outcome: 'uncertain', reason: 'unexpected_error' }),
+    ]);
+  });
+
+  it('is refused when the sidecar does not match the plugin version', async () => {
+    const status = h.fake.status.bind(h.fake);
+    h.fake.status = () => ({ ...status(), state: 'degraded', reason: 'incompatible' }) as unknown as ConnectionStatus;
+    const result = await run({ nodeId: '5', endpointIds: [1], command: 'onOff.on' });
+    expect(result.outputHandle).toBe('refused');
+    expect((result.payload as { matter: { endpoints: { reason: string }[] } }).matter.endpoints[0].reason).toBe(
+      'sidecar_incompatible',
+    );
+    expect(h.fake.sent('commands.invoke')).toHaveLength(0);
+  });
+
+  it('still offers the commands of a jammed lock, which are refused when the flow runs', async () => {
+    h.fake.health.set('5', health('5', { state: 'faulted' }));
+    expect(await service.validateConfig({ nodeId: '5', endpointIds: [3], command: 'doorLock.lock' })).toEqual([]);
+    const schema = (await service.schema({ nodeId: '5', endpointIds: [3] }, 'editor')) as Schema;
+    expect(constsOf(schema.properties.command.oneOf)).toEqual(['doorLock.lock', 'doorLock.unlock']);
+    const result = await run({ nodeId: '5', endpointIds: [3], command: 'doorLock.lock' });
+    expect(result.outputHandle).toBe('refused');
+    expect((result.payload as { matter: { endpoints: { reason: string }[] } }).matter.endpoints[0].reason).toBe(
+      'device_faulted',
+    );
+  });
+
+  it('keeps a saved choice valid and lists no parts while the device state cannot be read', async () => {
+    h.fake.handlers['nodes.state.get'] = () => {
+      throw new SidecarTimeoutError('late');
+    };
+    expect(await service.validateConfig({ nodeId: '5', endpointIds: [1], command: 'onOff.on' })).toEqual([]);
+    const schema = (await service.schema({ nodeId: '5', endpointIds: [1] }, 'editor')) as Schema;
+    expect(schema.properties.endpointIds).toBeUndefined();
+    expect(schema.properties.command).toBeUndefined();
+  });
+
+  it('reads the device state once for all its parts', async () => {
+    await service.schema({ nodeId: '5', endpointIds: [1, 2] }, 'editor');
+    expect(h.fake.sent('nodes.state.get')).toHaveLength(1);
+  });
+
   it('never sends a command twice for the same run and node', async () => {
     await run({ nodeId: '5', endpointIds: [1], command: 'onOff.on' });
     const again = await run({ nodeId: '5', endpointIds: [1], command: 'onOff.on' });
@@ -233,6 +334,14 @@ describe('Matter control flow node', () => {
     expect(flowCommandId(RUN, 'node-1', 1)).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
     );
+  });
+
+  it('leaves a flow reference of another shape out of the audit entry rather than losing the entry', async () => {
+    const data = { nodeId: '5', endpointIds: [1], command: 'onOff.on' };
+    await service.execute({ id: 'node with spaces', data }, {}, { flowRunId: RUN });
+    const requested = h.entries().find((entry) => entry.details.outcome === 'requested');
+    expect(requested?.details).toMatchObject({ commandOrigin: 'flow', flowRunId: RUN });
+    expect(requested?.details).not.toHaveProperty('flowNodeId');
   });
 
   it('is a resource and global node with one output per outcome and the host failure policy', () => {

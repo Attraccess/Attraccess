@@ -1,6 +1,7 @@
 // The checks before anything is sent, in their fixed order. Each refuses with its own reason; nothing is stored.
 import type { ConnectionStatus } from '../client/connection';
 import {
+  featureNames,
   profileDefinition,
   isProfileKey,
   requiresConfirmation,
@@ -38,7 +39,12 @@ export type CommandTarget = {
   endpoint: SidecarEndpoint;
   profileKey: ProfileKey;
   profileCommandId: string;
+  /** The arguments as sent: clamped or moved to the device's steps. */
   args: CommandArgs;
+  /** The arguments as requested (parsed, before fitting): a repeat of the command ID is compared with these. */
+  requestArgs: CommandArgs;
+  /** The names of the arguments the device takes: only these are sent with their default when not given. */
+  offeredArguments: ReadonlySet<string>;
   clusterId: number;
   commandId: number;
   executable: ExecutableCommand;
@@ -55,7 +61,10 @@ export type ValidationDeps = {
   states: (live: LiveNode, endpointId: number) => Promise<StateEntryView[]>;
 };
 
-const UNREACHABLE: ReadonlySet<HealthState> = new Set(['unreachable', 'faulted', 'unknown']);
+const UNREACHABLE: ReadonlySet<HealthState> = new Set(['unreachable', 'unknown']);
+
+export const FAULTED_MESSAGE =
+  'The device reports a fault (a lock is jammed) and takes no commands until it is cleared at the device.';
 
 const refuse = (reason: CommandRefusalReason, message: string): never => {
   throw new CommandRefusedError(reason, message);
@@ -89,8 +98,11 @@ export function commandInFlight(
     .some((command) => command.stateKeys.some((key) => stateKeys.includes(key)));
 }
 
-export const stateKeysFor = (executable: ExecutableCommand): string[] =>
-  executable.implies ? [executable.stateKey, executable.implies.stateKey] : [executable.stateKey];
+/** The state keys the command changes, the confirming one first; none when nothing on the device confirms it. */
+export const stateKeysFor = (executable: ExecutableCommand): string[] => {
+  if (executable.stateKey === null) return [];
+  return executable.implies ? [executable.stateKey, executable.implies.stateKey] : [executable.stateKey];
+};
 
 function matchCommand(request: CommandRequest, endpoint: SidecarEndpoint) {
   const matches = matchProfiles(matchInputOf(endpoint));
@@ -98,7 +110,10 @@ function matchCommand(request: CommandRequest, endpoint: SidecarEndpoint) {
   const command = isProfileKey(request.profileKey)
     ? profileDefinition(request.profileKey).commands.find((candidate) => candidate.id === request.profileCommandId)
     : undefined;
-  const executable = executableCommand(request.profileKey, request.profileCommandId);
+  const featureMap = command ? match?.servers.get(command.cluster)?.featureMap : undefined;
+  const features =
+    command && featureMap !== undefined && featureMap !== null ? featureNames(command.cluster, featureMap) : null;
+  const executable = executableCommand(request.profileKey, request.profileCommandId, features);
   if (!match || !command || !executable) {
     return refuse('unknown_command', 'This part has no such command.');
   }
@@ -106,6 +121,8 @@ function matchCommand(request: CommandRequest, endpoint: SidecarEndpoint) {
 }
 
 function assertHealthy(state: HealthState, bridgedReachable: boolean | null): void {
+  // A fault (a jammed lock) is its own state: the device answers, it just cannot act until it is cleared.
+  if (state === 'faulted') refuse('device_faulted', FAULTED_MESSAGE);
   if (UNREACHABLE.has(state)) refuse('device_unreachable', 'The device is not reachable.');
   // Only a reported `false` blocks: a bridge that never reports Reachable leaves it unknown.
   if (bridgedReachable === false) refuse('device_unreachable', 'The bridge reports the device as not reachable.');
@@ -133,7 +150,7 @@ function bridgedReachable(endpoint: SidecarEndpoint, states: StateEntryView[]): 
 }
 
 function requestedValueOf(executable: ExecutableCommand, args: CommandArgs, states: StateEntryView[]): unknown {
-  if (!executable.needsCurrent) return executable.requestedValue(args, undefined);
+  if (!executable.needsCurrent || executable.stateKey === null) return executable.requestedValue(args, undefined);
   const entry = states.find((candidate) => candidate.stateKey === executable.stateKey);
   const value = entry?.reported.value;
   if (entry?.freshness !== 'fresh' || typeof value !== 'boolean') {
@@ -158,7 +175,7 @@ export async function validateCommand(deps: ValidationDeps, request: CommandRequ
   assertHealthy(live.health?.state ?? 'unknown', bridgedReachable(endpoint, states));
   assertSidecar(status);
   const read = readingsOf(match, states);
-  const args = fitArguments(command, parsed, match, read);
+  const { args, offered } = fitArguments(command, parsed, match, read);
   refuseByValue(command, read);
 
   if (request.origin === 'direct' && !request.confirmed && requiresConfirmation(command, args)) {
@@ -174,6 +191,8 @@ export async function validateCommand(deps: ValidationDeps, request: CommandRequ
     profileKey: match.definition.key,
     profileCommandId: command.id,
     args,
+    requestArgs: parsed,
+    offeredArguments: offered,
     clusterId: match.servers.get(command.cluster)?.clusterId as number,
     commandId: wireIdOf(command),
     executable,
@@ -202,19 +221,22 @@ function readingsOf(match: ProfileMatch, states: readonly StateEntryView[]): (va
  * The arguments as this device takes them: one it does not offer (a valve level without the `level` feature) or a
  * choice it does not support (a fan mode outside its sequence) is refused; a value outside the range the device
  * reports (a light's physical colour temperature range) is clamped to it, and one between the device's steps (a valve
- * level with LevelStep) is moved to the nearest step, as the manifest asks.
+ * level with LevelStep) is moved to the nearest step, as the manifest asks. `offered`: the arguments the device takes,
+ * the only ones sent with their default when not given.
  */
 function fitArguments(
   command: CommandDefinition,
   args: CommandArgs,
   match: ProfileMatch,
   read: (valueKey: string) => unknown,
-): CommandArgs {
+): { args: CommandArgs; offered: ReadonlySet<string> } {
   const fitted: CommandArgs = { ...args };
+  const taken = new Set<string>();
   for (const argument of command.args) {
     const value = fitted[argument.name];
-    if (value === undefined) continue;
     const offered = argumentAvailability(argument, command, match.servers, read, match.definition);
+    if (offered.available) taken.add(argument.name);
+    if (value === undefined) continue;
     if (!offered.available) refuse('invalid_arguments', `The device does not take "${argument.name}".`);
     if (typeof value !== 'number') continue;
     if (offered.options && !offered.options.includes(value)) {
@@ -228,28 +250,41 @@ function fitArguments(
       fitted[argument.name] = onStep(fitted[argument.name] as number, offered.step, argument.max ?? null);
     }
   }
-  return fitted;
+  return { args: fitted, offered: taken };
 }
 
 /**
- * A value on the device's steps (a valve's LevelStep 10: 10, 20, … 100), the nearest one; the maximum is always
- * allowed. A device refuses a level between its steps.
+ * A value on the device's steps (a valve's LevelStep 30: 30, 60, 90 and the maximum 100), the nearest one; the maximum
+ * is always allowed, and a tie goes up. A device refuses a level between its steps.
  */
-function onStep(value: number, step: number, max: number | null): number {
+export function onStep(value: number, step: number, max: number | null): number {
   if (value === max) return value;
-  const snapped = Math.max(step, Math.round(value / step) * step);
-  return max === null ? snapped : Math.min(max, snapped);
+  const lower = Math.max(step, Math.floor(value / step) * step);
+  const upper = Math.max(step, Math.ceil(value / step) * step);
+  const candidates = [lower, upper, ...(max === null ? [] : [max])].filter(
+    (candidate) => max === null || candidate <= max,
+  );
+  if (candidates.length === 0) return max as number;
+  return candidates.reduce((best, candidate) => {
+    const distance = Math.abs(candidate - value);
+    const bestDistance = Math.abs(best - value);
+    return distance < bestDistance || (distance === bestDistance && candidate > best) ? candidate : best;
+  });
 }
+
+/** What a refusal by a value of the profile says; a rule without its own text gets the generic one. */
+const REFUSED_BY_VALUE_MESSAGE: Partial<Record<CommandRefusalReason, string>> = {
+  pin_required:
+    'The lock requires a PIN for remote operation. Attraccess never stores or sends PINs: turn the requirement off ' +
+    "in the lock's own app to operate it from Attraccess.",
+};
+const REFUSED_BY_VALUE_FALLBACK = "The device's current settings do not allow this command remotely.";
 
 /** A value of the profile that makes the device refuse the command remotely (a lock that requires a PIN). */
 function refuseByValue(command: CommandDefinition, read: (valueKey: string) => unknown): void {
   const rule = command.refusedWhen;
   if (!rule || canonicalJson(read(rule.value)) !== canonicalJson(rule.equals)) return;
-  refuse(
-    rule.reason,
-    'The lock requires a PIN for remote operation. Attraccess never stores or sends PINs: turn the requirement off ' +
-      "in the lock's own app to operate it from Attraccess.",
-  );
+  refuse(rule.reason, REFUSED_BY_VALUE_MESSAGE[rule.reason] ?? REFUSED_BY_VALUE_FALLBACK);
 }
 
 /** The facts of the device a command is for, for its audit entries. */

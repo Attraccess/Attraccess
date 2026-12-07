@@ -42,6 +42,7 @@ const REFUSAL_STATUS: Record<CommandRefusalReason, number> = {
   invalid_arguments: 400,
   unsupported_feature: 422,
   device_unreachable: 409,
+  device_faulted: 409,
   device_stale: 409,
   sidecar_unavailable: 503,
   sidecar_incompatible: 503,

@@ -3,7 +3,13 @@
 // Forgotten on a restart (the history keeps the audited facts).
 import type { DeviceEventPayload, DeviceStatePayload } from '@attraccess/matter-contract';
 import { Injectable } from '@nestjs/common';
-import type { CounterEvent } from '../../shared/profiles';
+import {
+  CLUSTER,
+  LOCK_ALARM_CODES,
+  LOCK_EVENTS,
+  LOCK_OPERATION_ERRORS,
+  type CounterEvent,
+} from '../../shared/profiles';
 import { CUMULATIVE_ENERGY_STATE_KEYS, detectCounterEvent, type EndpointActivity } from '../profiles/normalize';
 import { stateKeyFor } from './profile';
 import { nodeKey } from './subject';
@@ -13,40 +19,16 @@ const MAX_VALUES = 20_000;
 
 export type Observation = { stateKey: string; previous: unknown };
 
-const DOOR_LOCK = 0x0101;
-/** DoorLock events: DoorLockAlarm, LockOperation, LockOperationError. */
-const LOCK_EVENT = { alarm: 0, lockOperation: 2, lockOperationError: 3 } as const;
-/** DoorLock AlarmCodeEnum by value (2 is reserved). */
-const ALARM_CODES = [
-  'lockJammed',
-  'lockFactoryReset',
-  undefined,
-  'lockRadioPowerCycled',
-  'wrongCodeEntryLimit',
-  'frontEsceutcheonRemoved',
-  'doorForcedOpen',
-  'doorAjar',
-  'forcedUser',
-] as const;
-/** DoorLock OperationErrorEnum by value. */
-const OPERATION_ERRORS = [
-  'operationFailed',
-  'invalidCredential',
-  'disabledUserDenied',
-  'restricted',
-  'insufficientBattery',
-] as const;
-
 const codeOf = (names: readonly (string | undefined)[], value: unknown): string | undefined =>
   typeof value === 'number' && Number.isInteger(value) ? names[value] : undefined;
 
 /** The alarm a lock event raises, `null` when it clears one (the lock operated), undefined when neither. */
 function lockAlarmOf(event: DeviceEventPayload): string | null | undefined {
-  if (event.clusterId !== DOOR_LOCK) return undefined;
-  if (event.eventId === LOCK_EVENT.lockOperation) return null;
-  if (event.eventId === LOCK_EVENT.alarm) return codeOf(ALARM_CODES, event.data?.alarmCode);
-  if (event.eventId === LOCK_EVENT.lockOperationError) {
-    return codeOf(OPERATION_ERRORS, event.data?.operationError) ?? 'operationFailed';
+  if (event.clusterId !== CLUSTER.doorLock) return undefined;
+  if (event.eventId === LOCK_EVENTS.lockOperation) return null;
+  if (event.eventId === LOCK_EVENTS.alarm) return codeOf(LOCK_ALARM_CODES, event.data?.alarmCode);
+  if (event.eventId === LOCK_EVENTS.lockOperationError) {
+    return codeOf(LOCK_OPERATION_ERRORS, event.data?.operationError) ?? 'operationFailed';
   }
   return undefined;
 }
@@ -90,17 +72,20 @@ export class MatterObservedValues {
   noteLockEvent(event: DeviceEventPayload): void {
     const code = lockAlarmOf(event);
     if (code === undefined) return;
-    const at = event.systemTimestampMs ? new Date(event.systemTimestampMs).toISOString() : new Date().toISOString();
+    // `systemTimestampMs` counts from the device's boot, not a wall clock: without a device time, when it arrived.
+    const at = event.deviceTimestamp ?? event.receivedAt;
     this.update(event.fabricId ?? '', event.nodeId, event.endpointId, {
       lockAlarm: code === null ? null : { code, at },
     });
   }
 
-  /** The lock state changed, by an Attraccess command or by something else. */
-  noteLockChange(payload: DeviceStatePayload, source: 'attraccess' | 'external'): void {
-    this.update(payload.fabricId ?? '', payload.nodeId, payload.endpointId, {
-      lockLastChange: { source, at: payload.observedAt },
-    });
+  /** The lock state changed (a report, or a LockOperation event), by an Attraccess command or by something else. */
+  noteLockChange(
+    at: { fabricId?: string; nodeId: string; endpointId: number },
+    source: 'attraccess' | 'external',
+    observedAt: string,
+  ): void {
+    this.update(at.fabricId ?? '', at.nodeId, at.endpointId, { lockLastChange: { source, at: observedAt } });
   }
 
   /** When the battery notifier last detected a replacement or recharge (it keeps the stored value). */

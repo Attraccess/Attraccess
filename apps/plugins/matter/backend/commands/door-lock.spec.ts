@@ -138,6 +138,16 @@ describe('Matter door lock commands', () => {
     expect(h.commands.get(uuid(1))).toMatchObject({ result: 'confirmed' });
   });
 
+  it('keeps the value an early report actually had: Unlocked after Unbolt, reported before the acceptance', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    invoke = ({ body }) => {
+      // The lock reports before the sidecar's answer arrives.
+      void report(UNLOCKED);
+      return { requestId: body.requestId, outcome: 'accepted', acceptedAt: new Date().toISOString(), reportedAt: null };
+    };
+    expect(await h.commands.execute(command('unbolt'))).toMatchObject({ result: 'confirmed', reportedValue: UNLOCKED });
+  });
+
   it('calls a lock that still reports locked after the window contradicted, and never sends again', async () => {
     await h.commands.execute(command('unlock'));
     expect(await settled()).toMatchObject({ result: 'contradicted' });

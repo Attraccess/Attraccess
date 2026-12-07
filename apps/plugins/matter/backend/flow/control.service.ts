@@ -2,6 +2,7 @@
 // continues on what the device confirmed. Device → endpoints (the commands every one of them offers) → command → its
 // arguments, all generated from the profile manifest. It runs as the system: the flow's author was authorized when
 // saving it. A command is never repeated: not on a retry of the run, a timeout or a restart.
+import type { NodeStateSnapshot } from '@attraccess/matter-contract';
 import type {
   PluginFlowFailureBehavior,
   PluginFlowFailureKind,
@@ -30,7 +31,9 @@ import { MatterCommandService } from '../commands/command.service';
 import { CommandRefusedError } from '../commands/refusal';
 import { MatterDeviceReadService, type LiveNode } from '../devices/live.service';
 import { MatterEndpointStateService } from '../devices/state.service';
-import { flowCommandId } from './command-id';
+import { matchInputOf } from '../profiles/endpoint-input';
+import { matchProfiles } from '../profiles/matching';
+import { flowCommandId, flowCorrelationId } from './command-id';
 import { aggregateOutcome, flowOutcomeOf, type FlowOutcome } from './outcome';
 
 export type ControlConfig = {
@@ -43,8 +46,11 @@ export type ControlConfig = {
 
 const FAILURE_BEHAVIORS: readonly PluginFlowFailureBehavior[] = ['fail-flow', 'failure-output', 'log-and-continue'];
 
-/** A command the device offers on an endpoint, whatever its reachability now: a flow is set up ahead of time. */
-const OFFERED_REASONS = new Set([null, 'unreachable']);
+/**
+ * A command the device offers on an endpoint, whatever its reachability or a fault now (a jammed lock): a flow is set up
+ * ahead of time, and such a command is refused when the flow runs.
+ */
+const OFFERED_REASONS = new Set([null, 'unreachable', 'faulted']);
 
 type EndpointCommands = {
   endpointId: number;
@@ -56,8 +62,29 @@ type CommandOffer = { profile: ProfileDefinition; command: CommandDefinition; ar
 
 const text = (key: string, lang: 'en' | 'de', fallback: string) => profileLabel(key, lang) ?? fallback;
 
+/** A device's name: its label, else its product, else its node ID. */
+const titleOf = (node: { nodeId: string; nodeLabel: string | null; productName: string | null }) =>
+  node.nodeLabel || node.productName || `Matter ${node.nodeId}`;
+
 /** The node's selections, as far as they have the right shape. */
-export function parseSelection(config: ControlConfig) {
+export type ControlSelection = {
+  nodeId: string | null;
+  endpointIds: number[];
+  profile: ProfileDefinition | null;
+  command: CommandDefinition | null;
+};
+
+/** One endpoint's result in the node's payload. */
+type EndpointResult = {
+  endpointId: number;
+  commandId: string;
+  outcome: FlowOutcome;
+  result: string | null;
+  reason: string | null;
+};
+
+/** The node's selections, as far as they have the right shape. */
+export function parseSelection(config: ControlConfig): ControlSelection {
   const nodeId = typeof config.nodeId === 'string' && config.nodeId !== '' ? config.nodeId : null;
   const endpointIds = Array.isArray(config.endpointIds)
     ? [...new Set(config.endpointIds.filter((id): id is number => Number.isInteger(id) && id >= 0))]
@@ -91,11 +118,32 @@ export class MatterFlowControlService {
     @Inject(MatterCommandService) private readonly commands: MatterCommandService,
   ) {}
 
-  /** The controllable endpoints of a node with what each offers. */
-  private async endpointsOf(live: LiveNode): Promise<EndpointCommands[]> {
+  /**
+   * The controllable endpoints of a node with what each offers; null when the sidecar cannot say now (the caller treats
+   * it like a node it cannot read). The node's attributes are read once, and only endpoints with a profile that has
+   * commands are looked at.
+   */
+  private async endpointsOf(live: LiveNode): Promise<EndpointCommands[] | null> {
+    const candidates = live.node.endpoints.filter((endpoint) =>
+      matchProfiles(matchInputOf(endpoint)).some((match) => match.definition.commands.length > 0),
+    );
+    if (candidates.length === 0) return [];
+    try {
+      const snapshot = await this.states.snapshot(live);
+      return await this.endpointCommands(live, candidates, snapshot);
+    } catch {
+      return null;
+    }
+  }
+
+  private async endpointCommands(
+    live: LiveNode,
+    endpoints: LiveNode['node']['endpoints'],
+    snapshot: NodeStateSnapshot,
+  ): Promise<EndpointCommands[]> {
     const result: EndpointCommands[] = [];
-    for (const endpoint of live.node.endpoints) {
-      const view = await this.states.readLive(live, endpoint.endpointId);
+    for (const endpoint of endpoints) {
+      const view = await this.states.readLive(live, endpoint.endpointId, snapshot);
       const commands = offersOf(view.capabilities);
       if (commands.size === 0) continue;
       const primary = view.capabilities.find((capability) => capability.commands.length > 0);
@@ -117,19 +165,24 @@ export class MatterFlowControlService {
     const selection = parseSelection(config);
     const properties: Record<string, unknown> = {};
     const required = ['nodeId', 'endpointIds', 'command'];
+    // The canvas needs the chosen device's name only: one node, not the whole list.
+    if (purpose === 'preview') {
+      const live = selection.nodeId ? await this.reads.node(selection.nodeId).catch(() => null) : null;
+      const name = live ? titleOf(live.node) : selection.nodeId;
+      return { dynamic: true, type: 'object', properties: {}, preview: this.preview(name, selection) };
+    }
     let unavailable = false;
     let nodes: { nodeId: string; title: string }[] = [];
     try {
       nodes = (await this.reads.list()).nodes.map((node) => ({
         nodeId: node.nodeId,
-        title: node.nodeLabel || node.identity.productName || `Matter ${node.nodeId}`,
+        title: titleOf({ nodeId: node.nodeId, nodeLabel: node.nodeLabel, productName: node.identity.productName }),
       }));
     } catch {
       unavailable = true;
     }
     const deviceName = nodes.find((node) => node.nodeId === selection.nodeId)?.title ?? selection.nodeId;
     const preview = this.preview(deviceName, selection);
-    if (purpose === 'preview') return { dynamic: true, type: 'object', properties: {}, preview };
 
     properties.nodeId = {
       type: 'string',
@@ -150,8 +203,9 @@ export class MatterFlowControlService {
         : {}),
     };
     const live = selection.nodeId && !unavailable ? await this.reads.node(selection.nodeId).catch(() => null) : null;
-    const endpoints = live ? await this.endpointsOf(live) : [];
-    if (live) {
+    const read = live ? await this.endpointsOf(live) : null;
+    const endpoints = read ?? [];
+    if (read) {
       properties.endpointIds = {
         type: 'array',
         title: 'Parts',
@@ -249,7 +303,7 @@ export class MatterFlowControlService {
     return { dynamic: true, type: 'object', properties, required, preview };
   }
 
-  private preview(deviceName: string | null, selection: ReturnType<typeof parseSelection>) {
+  private preview(deviceName: string | null, selection: ControlSelection) {
     const none = { en: 'Not selected', de: 'Nicht ausgewählt' };
     const command =
       selection.profile && selection.command
@@ -295,6 +349,8 @@ export class MatterFlowControlService {
       return status === 404 ? [{ field: 'nodeId', message: 'The Matter device is no longer in the fabric.' }] : [];
     }
     const endpoints = await this.endpointsOf(live);
+    // The sidecar cannot say what the device offers now: the saved choice stands, as when the node cannot be read.
+    if (endpoints === null) return [];
     const ref = commandRef(selection.profile as ProfileDefinition, selection.command as CommandDefinition);
     for (const endpointId of selection.endpointIds) {
       const entry = endpoints.find((candidate) => candidate.endpointId === endpointId);
@@ -312,8 +368,9 @@ export class MatterFlowControlService {
       : 'fail-flow';
   }
 
-  failureKind(error: unknown): PluginFlowFailureKind {
-    return error instanceof CommandRefusedError ? 'controller-rejection' : 'node-failure';
+  /** A refusal never fails the node (it is the `refused` output): what fails it is a node that is not configured. */
+  failureKind(_error: unknown): PluginFlowFailureKind {
+    return 'node-failure';
   }
 
   /** Sends the command to every selected part in parallel and continues on the worst outcome (D3). */
@@ -328,32 +385,48 @@ export class MatterFlowControlService {
     }
     const { nodeId, profile, command } = selection;
     const args = toWireArguments(command, shownArguments(node.data));
-    const results = await Promise.all(
-      selection.endpointIds.map(async (endpointId) => {
-        const commandId = flowCommandId(context.flowRunId, node.id, endpointId);
-        try {
-          const sent = await this.commands.execute({
-            commandId,
-            nodeId,
-            endpointId,
-            profileKey: profile.key,
-            profileCommandId: command.id,
-            args,
-            confirmed: true,
-            origin: 'flow',
-            actor: null,
-            correlationId: context.flowRunId ?? null,
-          });
-          const view =
-            sent.result === null
-              ? await this.commands.settled(commandId, this.commands.settleBudgetMs(profile.commandTimeoutMs))
-              : sent;
-          return { endpointId, commandId, outcome: flowOutcomeOf(view), result: view?.result ?? null, reason: null };
-        } catch (error) {
-          if (!(error instanceof CommandRefusedError)) throw error;
-          return { endpointId, commandId, outcome: 'refused' as const, result: null, reason: error.reason };
-        }
-      }),
+    // Every endpoint of one run shares one correlation ID, derived from the run.
+    const correlationId = flowCorrelationId(context.flowRunId);
+    const send = async (endpointId: number, commandId: string): Promise<EndpointResult> => {
+      try {
+        const sent = await this.commands.execute({
+          commandId,
+          nodeId,
+          endpointId,
+          profileKey: profile.key,
+          profileCommandId: command.id,
+          args,
+          confirmed: true,
+          origin: 'flow',
+          actor: null,
+          correlationId,
+          ...(context.flowRunId ? { flow: { runId: context.flowRunId, nodeId: node.id } } : {}),
+        });
+        const view =
+          sent.result === null
+            ? await this.commands.settled(commandId, this.commands.settleBudgetMs(profile.commandTimeoutMs))
+            : sent;
+        return { endpointId, commandId, outcome: flowOutcomeOf(view), result: view?.result ?? null, reason: null };
+      } catch (error) {
+        if (!(error instanceof CommandRefusedError)) throw error;
+        return { endpointId, commandId, outcome: 'refused', result: null, reason: error.reason };
+      }
+    };
+    const commandIds = selection.endpointIds.map((endpointId) => flowCommandId(context.flowRunId, node.id, endpointId));
+    const settled = await Promise.allSettled(
+      selection.endpointIds.map((endpointId, index) => send(endpointId, commandIds[index])),
+    );
+    // An unexpected error of one endpoint keeps the others' outcomes; it may have been sent, so it is uncertain.
+    const results = settled.map((entry, index): EndpointResult =>
+      entry.status === 'fulfilled'
+        ? entry.value
+        : {
+            endpointId: selection.endpointIds[index],
+            commandId: commandIds[index],
+            outcome: 'uncertain',
+            result: null,
+            reason: 'unexpected_error',
+          },
     );
     const outcome = aggregateOutcome(results.map((result) => result.outcome));
     return {

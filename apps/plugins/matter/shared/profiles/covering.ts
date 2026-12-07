@@ -7,6 +7,11 @@ import { defineProfile, type ValueDefinition } from './types';
 const p = 'profiles.windowCovering';
 /** Positions are 100ths of a percent on the wire: 0 is fully open, 10 000 fully closed. */
 const PERCENT_100THS = { min: 0, max: 10_000, step: 1 } as const;
+/**
+ * The target lift position exists only with these: without them nothing confirms Up or Down, which are then sent and end
+ * unconfirmed once the device accepted them.
+ */
+const LIFT_TARGET_FEATURES = ['lift', 'positionAwareLift'] as const;
 
 const position = (
   key: string,
@@ -41,7 +46,7 @@ export const WINDOW_COVERING_PROFILE = defineProfile({
     { key: 'windowCovering', labelKey: `${p}.variants.windowCovering`, deviceTypes: [DEVICE_TYPE.windowCovering] },
   ],
   values: [
-    position('liftPosition', 'currentPositionLiftPercent100ths', ['lift', 'positionAwareLift']),
+    position('liftPosition', 'currentPositionLiftPercent100ths', LIFT_TARGET_FEATURES),
     position('tiltPosition', 'currentPositionTiltPercent100ths', ['tilt', 'positionAwareTilt']),
     {
       key: 'movement',
@@ -53,7 +58,7 @@ export const WINDOW_COVERING_PROFILE = defineProfile({
       converter: 'movement',
       constraints: { enum: ['stopped', 'moving'] },
     },
-    position('liftTarget', 'targetPositionLiftPercent100ths', ['lift', 'positionAwareLift'], 'constraint'),
+    position('liftTarget', 'targetPositionLiftPercent100ths', LIFT_TARGET_FEATURES, 'constraint'),
     position('tiltTarget', 'targetPositionTiltPercent100ths', ['tilt', 'positionAwareTilt'], 'constraint'),
   ],
   primaryValue: 'liftPosition',
@@ -67,7 +72,7 @@ export const WINDOW_COVERING_PROFILE = defineProfile({
       commandId: COMMAND.windowCovering.upOrOpen,
       args: [],
       control: 'button',
-      effect: { value: 'liftTarget', requested: { const: 0 } },
+      effect: { value: 'liftTarget', requested: { const: 0 }, requiresFeatures: LIFT_TARGET_FEATURES },
     },
     {
       kind: 'invoke',
@@ -78,7 +83,7 @@ export const WINDOW_COVERING_PROFILE = defineProfile({
       commandId: COMMAND.windowCovering.downOrClose,
       args: [],
       control: 'button',
-      effect: { value: 'liftTarget', requested: { const: 10_000 } },
+      effect: { value: 'liftTarget', requested: { const: 10_000 }, requiresFeatures: LIFT_TARGET_FEATURES },
     },
     {
       kind: 'invoke',
@@ -99,7 +104,7 @@ export const WINDOW_COVERING_PROFILE = defineProfile({
       labelKey: `${p}.commands.goToLiftPercentage`,
       cluster: 'windowCovering',
       commandId: COMMAND.windowCovering.goToLiftPercentage,
-      requiresFeatures: ['lift', 'positionAwareLift'],
+      requiresFeatures: LIFT_TARGET_FEATURES,
       control: 'position',
       args: [
         {

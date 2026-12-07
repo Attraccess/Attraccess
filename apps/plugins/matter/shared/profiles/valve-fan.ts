@@ -107,7 +107,8 @@ export const VALVE_PROFILE = defineProfile({
           reflects: 'level',
         },
       ],
-      effect: { value: 'state', requested: { const: 1 } },
+      // A motorised valve reports Transitioning while it moves: not yet a contradiction.
+      effect: { value: 'state', requested: { const: 1 }, pending: [2] },
     },
     {
       kind: 'invoke',
@@ -118,7 +119,7 @@ export const VALVE_PROFILE = defineProfile({
       commandId: COMMAND.valveConfigurationAndControl.close,
       args: [],
       control: 'button',
-      effect: { value: 'state', requested: { const: 0 } },
+      effect: { value: 'state', requested: { const: 0 }, pending: [2] },
     },
   ],
   controlGroups: [{ key: 'valve', labelKey: `${v}.groups.valve`, commands: ['open', 'close'], reflects: 'state' }],

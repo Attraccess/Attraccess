@@ -84,7 +84,7 @@ describe('matter plugin backend', () => {
       field.type === 'boolean' ||
       field.oneOf !== undefined ||
       (field.type === 'number' && field.integer === true) ||
-      (field.type === 'string' && /^\[(0-9a-f-|0-9|A-Za-z0-9_,)\]/.test(field.pattern ?? ''));
+      (field.type === 'string' && /^\[(0-9a-f-|0-9|A-Za-z0-9_,|A-Za-z0-9_-)\]/.test(field.pattern ?? ''));
     const text = new Set(fields.filter((entry) => !bounded(entry)).map(([name]) => name));
     for (const [, field] of fields.filter(([name]) => text.has(name))) {
       expect(field.maxLength).toBeLessThanOrEqual(128);

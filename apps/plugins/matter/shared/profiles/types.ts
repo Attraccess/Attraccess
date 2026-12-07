@@ -88,7 +88,7 @@ export type AttributeSource = { [C in ClusterName]: { cluster: C; attribute: Att
 
 /**
  * A value computed by the backend from something other than one attribute, bound by name: the node's health and
- * value quality, a feature bit, the lock's condition and last change, the battery's last replacement.
+ * value quality, a feature bit, the lock's condition and last change, the battery's last replacement and type.
  */
 export type Derivation =
   | 'healthState'
@@ -98,7 +98,8 @@ export type Derivation =
   | 'lockCondition'
   | 'lockLastChange'
   | 'lockAlarm'
-  | 'batteryLastReplaced';
+  | 'batteryLastReplaced'
+  | 'batteryType';
 
 /** A plain JSON value of the wire (what the device reports or a command field takes). */
 export type WireValue = number | boolean | string | null | { readonly [key: string]: WireValue } | readonly WireValue[];
@@ -204,6 +205,17 @@ export interface CommandEffect<V extends string = string> {
   requested: RequestedValue;
   /** Other reported values that also confirm the command (Unbolt: unlatched, or unlocked right after). */
   also?: readonly WireValue[];
+  /**
+   * Reported values that mean the device is still on its way (a motorised valve's `transitioning`). One still reported
+   * when the confirmation window ends leaves the result open (`unconfirmed`); it does not contradict the command.
+   */
+  pending?: readonly WireValue[];
+  /**
+   * Feature bits of the command's cluster that must all be set for the value to confirm the command (a covering's
+   * target position exists only with lift and position-aware lift). Without them nothing can confirm it: the command is
+   * still sent and ends `unconfirmed` once the device accepted it.
+   */
+  requiresFeatures?: readonly string[];
   /** A second attribute the command changes (a level above 0 switches On/Off on). */
   implies?: { source: AttributeSource; positiveArg: string };
 }
