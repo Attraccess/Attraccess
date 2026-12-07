@@ -99,7 +99,7 @@ for a decision), **answered** (no change), **rejected** (with the reason).
 | 14 | NFC EMC filter at 14.3 MHz, should it be 13.56 MHz? | answered | 14.3 MHz is the filter's corner, set a little above the 13.56 MHz carrier on purpose ([NFC](#nfc)) |
 | 15 | NFC: copy the layout of an existing board | approved | Clone the antenna of the red PN532 module V3 that today's readers use; see below. Nothing limits the board, tile or case size |
 | 16 | LED data line at 800 kHz next to the loop; route it on the other side | approved, settled by the fallback | The risk is real ([NFC](#nfc): 2.9 V induced). Another layer does not open the turn across the loop's gap. The ring round the cloned loop was not laid out to keep the data line out of the gap, so the fallback stands: the line still crosses the gap between LEDs 5 and 6, behind the R709/C727 low-pass ([LED ring](#led-ring)). Bring-up counts wrong LED colours with the field on |
-| 17 | FFC may be mirrored (stiffener on the "wrong" side) | approved, check before ordering | A step of the pre-order checks ([bring-up](hardware/touch-p4/bring-up.md#before-ordering)): confirm on the sample panel which side of its flex carries the contacts and the stiffener, against the bottom-contact J601 ([Display mounting and flex](#display-mounting-and-flex)) |
+| 17 | FFC may be mirrored (stiffener on the "wrong" side) | checked | Checked on the sample panel (4 December 2026): not mirrored, the contacts face the board after the fold and the S-bend. Repeat with another panel; a step of the pre-order checks ([bring-up](hardware/touch-p4/bring-up.md#before-ordering)): confirm on the sample panel which side of its flex carries the contacts and the stiffener, against the bottom-contact J601 ([Display mounting and flex](#display-mounting-and-flex)) |
 | 18 | DC input without common-mode choke: check in pre-compliance | answered | In the plan; a clip-on ferrite is the first remedy ([DC input](#dc-input)) |
 | 19 | Features at the fab limit: check with JLCPCB's DFM tool | approved, check before ordering | Run the Gerbers through JLCPCB's DFM check (jlcdfm.com) before ordering, in addition to `fab_margins.py`; a step of [Before an order](hardware/touch-p4/development.md#before-an-order). It needs a JLCPCB login and uploads the Gerbers, so the person who orders runs it |
 | 20 | Heat: check the chip temperature in firmware | answered | Firmware rule 3 reads the P4's temperature sensor and dims LEDs, then backlight, above about 80 °C ([Pin map and firmware port](hardware/touch-p4/firmware-port.md)) |
@@ -196,7 +196,7 @@ drawing: the display frame printed from it fits the sample.
 - So: **clip the jack's pins, tabs and posts to 1 mm** on the display side after soldering and put **polyimide tape**
   on the metal back over x 66 to 80.4, y 69 to 89.4, wrapped 2 mm round the module's side edge next to pin 9. At
   1.7 mm the clipped pins clear the metal back by 0.7 mm; unclipped they would clear it by 0.25 mm at best.
-- After the fold and the S-bend the contacts face the board: J601 is a **bottom-contact** Hirose FH12-40S-0.5SH with
+- After the fold and the S-bend the contacts face the board (checked on the sample panel, 4 December 2026): J601 is a **bottom-contact** Hirose FH12-40S-0.5SH with
   its opening towards the slot. Panel pin 1 is on the right seen from the component side, so **connector pin k =
   panel pin 41 - k**; schematic and board account for it.
 - On the component side the flex only covers the strip from the slot into J601 (`geometry.FLEX_KEEPOUT`, x 32.5 to

@@ -107,12 +107,17 @@ Bauteil mit gleichem Wert, gleicher Spannungsfestigkeit und gleichem Gehäuse.
 - **ESP32-P4NRW32X (U201)**: keiner bei JLCPCB oder LCSC; Espressif ist der einzige Hersteller. Bestellen
   Sie über das Global Sourcing von JLCPCB (es kauft bei Espressifs Distributoren und hält die Bauteile für
   die Bestellung bereit) oder senden Sie eine Kundenbeistellung. Rechnen Sie mit mehreren Wochen.
+  JLCPCB bietet ihn auf der Bauteilseite eventuell auch als Vorbestellung an: Sie zahlen einen Schätzpreis,
+  JLCPCB legt innerhalb von 48 Stunden den endgültigen Preis fest und erstattet oder berechnet die Differenz,
+  und ab dann lässt sich die Vorbestellung nicht mehr stornieren. Der Bestückungsauftrag lässt sich erst
+  abschicken, wenn die Bauteile in Ihrer JLCPCB-Bauteilbibliothek liegen; bestellen Sie sie also zuerst.
   Bestellen Sie 10 % mehr als Platinen plus 5 Stück für Nacharbeit und behalten Sie die Reserve. Die
   Bestellung muss NRW32X nennen (Silizium v3.x): Die Varianten ohne X sind abgekündigt.
 - **ESP32-C5-MINI-1-N4-V1.2 (U301)**: einige hundert auf Lager, das einzige lieferbare C5-Modul mit
   Leiterplattenantenne (kein ESP32-C5-WROOM-1 in irgendeiner Variante war lieferbar). Seine Alternativen
   haben keinen Bestand. Kaufen Sie die Module für die geplante Produktion mit der ersten Bestellung oder
-  lassen Sie sie über das Global Sourcing beschaffen.
+  lassen Sie sie über das Global Sourcing beschaffen. Der angezeigte Bestand kann von anderen Kunden
+  reserviert sein: Bietet die Bauteilseite nur eine Vorbestellung an, bestellen Sie ihn vor wie den ESP32-P4.
 - **DP9900M-5V (U102, nur Ethernet-Version)**: einige Dutzend auf Lager, sinkend. Reservieren Sie sie mit
   der Bestellung oder beschaffen Sie den Silvertel Ag9905M (oder -MT) über einen Distributor und prüfen
   Sie zuerst die Passung.
@@ -121,9 +126,21 @@ Bauteil mit gleichem Wert, gleicher Spannungsfestigkeit und gleichem Gehäuse.
   ersten Bestellung genug für die geplante Produktion. Planen Sie für Revision B einen aktuellen Leser-IC
   (NXP PN7160 oder ST ST25R3916); das braucht einen neuen Treiber in der Firmware (die Firmware spricht
   das Protokoll des PN532) und ein neues Anpassnetzwerk.
+  Tokmas veröffentlicht nur eine Kopie von NXPs Kurzdatenblatt, und Berichte, dass sein Bauteil mit den
+  üblichen PN532-Treibern läuft, fanden sich keine: Die erste Platine zeigt, ob es geht. Wenn nicht, lässt sich
+  U501 mit Heißluft gegen ein NXP-Bauteil tauschen. Es ist ein QFN-40 (6 x 6 mm, Raster 0,5 mm) mit
+  Mittelpad auf einer sechslagigen Platine: von unten vorheizen, die Nachbarn mit Kapton abdecken (C509 sitzt
+  0,12 mm daneben, der Quarz Y501 innerhalb 1 mm) und mit 15 bis 20 Minuten je Platine rechnen. Chips dafür:
+  das NXP-Bauteil als JLCPCB-Vorbestellung (C28925) oder von den verbreiteten roten PN532-Modulen genommen,
+  deren Chips seit Jahren mit den üblichen PN532-Treibern laufen.
 - **Schirmdeckel SHL801** (nicht von JLCPCB bestückt): nach der Zeichnung in `fab/shield/` (0,2 mm verzinnter
   Stahl, Weißblech oder Neusilber; STEP, DXF-Abwicklung und Biegetabelle) von einem Hersteller für Schirmbleche
-  oder einem Blechbetrieb, der 0,2 mm verarbeitet. Nach dem Test von Hand in die Klammern gedrückt. Für die ersten
+  oder einem Blechbetrieb, der 0,2 mm verarbeitet. Phosphorbronze C5191, 0,2 mm, passt ebenfalls in die
+  Klammern und braucht keine Beschichtung; Online-Fertiger führen sie oft, Weißblech dagegen nicht. Sie
+  kalkulieren den Deckel als Blechbearbeitung (geschnitten und gebogen), nicht als CNC-Fräsen. Sie brauchen
+  das STEP und ordnen ihm eine 2D-Zeichnung nur über den Dateinamen zu: die DXF-Abwicklung umbenannt in
+  `attractap-touch-p4-shield-lid.dxf` hochladen. Rechnen Sie mit einem Angebot von Hand statt eines
+  Sofortpreises. Nach dem Test von Hand in die Klammern gedrückt. Für die ersten
   Platinen, ohne einen solchen Hersteller: `fab/shield/shield-blanks-2x5.zip` ist eine JLCPCB-Schablone (0,2 mm
   Edelstahl, 92,8 x 171,2 mm), deren Öffnungen zehn flache Zuschnitte sind, jeder an vier Stegen von 0,5 mm gehalten
   (`scripts/shield_stencil.py`). Bestellnotiz: Öffnungen 1:1, keine Anpassung. Die Zuschnitte herausbrechen und von
