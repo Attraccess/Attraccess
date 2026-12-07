@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGetCardWriterSettings, useGetReaders, useUpdateCardWriterSettings } from '@attraccess/react-query-client';
 import { AttractapSection } from './index';
 
+const license = vi.hoisted(() => ({ modules: ['attractap'] }));
+
 vi.mock('@attraccess/react-query-client', () => ({
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: license.modules }, isPending: false }),
   useGetCardWriterSettings: vi.fn(),
   UseGetCardWriterSettingsKeyFn: () => ['card-writer-settings'],
   useGetReaders: vi.fn(),
@@ -15,6 +18,13 @@ vi.mock('@attraccess/react-query-client', () => ({
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({ t: (key: string) => key, tExists: () => false }),
+}));
+vi.mock('../../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal }: { refusal: { code: string; modules: string[] } }) => (
+    <div data-testid="not-licensed">
+      {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
 }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ setQueryData: vi.fn() }),
@@ -49,9 +59,23 @@ const selectedMode = (readerIds: number[]) =>
     isLoading: false,
   } as ReturnType<typeof useGetCardWriterSettings>);
 
+describe('AttractapSection license', () => {
+  it('explains a missing attractap module and reads neither the settings nor the readers', () => {
+    vi.clearAllMocks();
+    license.modules = [];
+    render(<AttractapSection />);
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_MISSING attractap');
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(useGetCardWriterSettings).not.toHaveBeenCalled();
+    expect(useGetReaders).not.toHaveBeenCalled();
+    license.modules = ['attractap'];
+  });
+});
+
 describe('AttractapSection (which readers may write cards)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    license.modules = ['attractap'];
     vi.mocked(useGetCardWriterSettings).mockReturnValue({
       data: { mode: 'all', readerIds: [] },
       isLoading: false,

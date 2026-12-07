@@ -25,9 +25,10 @@ type Mode = CardWriterSettingsDto['mode'];
 
 /**
  * RFID card enrollment: which Attractap readers may enroll and reset RFID cards. Card keys are written
- * through these readers, so an operator can limit the work to readers in a trusted place.
+ * through these readers, so an operator can limit the work to readers in a trusted place. Mount it only when the
+ * license includes `attractap`.
  */
-export function AttractapSection() {
+export function CardWriterSettings() {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },

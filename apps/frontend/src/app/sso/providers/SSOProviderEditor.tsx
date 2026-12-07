@@ -1,8 +1,7 @@
 import { Input, Label, Spinner, TextField } from '@heroui/react';
-import { Navigate, useParams } from 'react-router-dom';
-import { SsoProviderType, useGetLicenseInformation } from '@attraccess/react-query-client';
+import { useParams } from 'react-router-dom';
+import { SsoProviderType } from '@attraccess/react-query-client';
 import { Button, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useAuth } from '../../../hooks/useAuth';
 import { Select } from '../../../components/select';
 import { OIDCConfigForm } from './form/OIDCConfigForm';
 import { SAMLConfigForm } from './form/SAMLConfigForm';
@@ -12,11 +11,9 @@ import { useSSOProviderSetupUrls } from './useSSOProviderSetupUrls';
 import en from './en.json';
 import de from './de.json';
 
-export const SSOProviderFormPage = () => {
+/** Creates or edits one SSO provider. Mount it only for SSO managers and when the license includes `sso`. */
+export const SSOProviderEditor = () => {
   const { t } = useTranslations({ en, de });
-  const { hasPermission } = useAuth();
-  const canManageSSO = hasPermission('system.sso.manage');
-  const { data: license } = useGetLicenseInformation();
 
   const { providerId: providerIdParam } = useParams<{ providerId: string }>();
   const parsedProviderId = providerIdParam ? Number(providerIdParam) : undefined;
@@ -38,15 +35,6 @@ export const SSOProviderFormPage = () => {
     handleCancel,
     copyValue,
   } = form;
-
-  // Redirect if user doesn't have permission
-  if (!canManageSSO) {
-    return <Navigate to="/" />;
-  }
-
-  if (license && !license.modules.includes('sso')) {
-    return null;
-  }
 
   if (isEditing && isLoadingProvider) {
     return (

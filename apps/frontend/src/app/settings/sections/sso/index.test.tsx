@@ -19,13 +19,21 @@ vi.mock('react-router-dom', () => ({
   Navigate: ({ to }: { to: string }) => <div data-testid={`redirect-${to}`} />,
 }));
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
+vi.mock('../../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal }: { refusal: { code: string; modules: string[] } }) => (
+    <div data-testid="not-licensed">
+      {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 vi.mock('../../../sso/providers/SSOProvidersList', () => ({
   SSOProvidersList: () => <div data-testid="providers-list" />,
 }));
 
 function mockLicense(modules: string[] | undefined) {
   vi.mocked(useGetLicenseInformation).mockReturnValue({
-    data: modules !== undefined ? { modules } : undefined,
+    data: modules !== undefined ? { valid: true, modules } : undefined,
+    isPending: modules === undefined,
   } as ReturnType<typeof useGetLicenseInformation>);
 }
 
@@ -36,14 +44,15 @@ function mockAuth(canManage: boolean) {
 }
 
 // Ported from the standalone SSOProvidersPage's test when that page was removed (ATT-866). The gates
-// are the same two; only the unlicensed branch differs — a section explains itself in the rail
-// rather than rendering nothing, which off a settings rail would read as a broken page.
+// are the same two; only the unlicensed branch differs — a section explains itself in the rail (with
+// the shared not-licensed state) rather than rendering nothing, which would read as a broken page.
 describe('SsoSection gates', () => {
   it('explains itself instead of listing providers when sso is absent from the license', () => {
     mockAuth(true);
     mockLicense([]);
     render(<SsoSection />);
-    expect(screen.getByText('notLicensed')).toBeInTheDocument();
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_MISSING sso');
+    expect(screen.getByText('title')).toBeInTheDocument();
     expect(screen.queryByTestId('providers-list')).not.toBeInTheDocument();
   });
 
@@ -54,11 +63,12 @@ describe('SsoSection gates', () => {
     expect(screen.getByTestId('providers-list')).toBeInTheDocument();
   });
 
-  it('renders the provider list while the license is still loading', () => {
+  it('lists no providers while the license is still loading', () => {
     mockAuth(true);
     mockLicense(undefined);
     render(<SsoSection />);
-    expect(screen.getByTestId('providers-list')).toBeInTheDocument();
+    expect(screen.queryByTestId('providers-list')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('not-licensed')).not.toBeInTheDocument();
   });
 
   it('redirects when the user lacks system.sso.manage', () => {

@@ -17,14 +17,19 @@ const data = vi.hoisted(() => ({
   deleteOptions: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
   invalidateQueries: vi.fn(),
   activeConversion: null as unknown,
+  /** Every module query the page sent, by hook name. */
+  queried: vi.fn(),
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: vi.fn(),
-  useGetFirmwares: () => ({ data: [] }),
-  useGetReaders: () => ({ data: data.readers, error: null }),
-  useGetReadersToPair: () => ({ data: data.toPair }),
-  useGetActiveSecureConversion: () => ({ data: { conversion: data.activeConversion } }),
+  useGetFirmwares: () => (data.queried('firmwares'), { data: [] }),
+  useGetReaders: () => (data.queried('readers'), { data: data.readers, error: null }),
+  useGetReadersToPair: () => (data.queried('readersToPair'), { data: data.toPair }),
+  useGetActiveSecureConversion: () => (
+    data.queried('activeConversion'),
+    { data: { conversion: data.activeConversion } }
+  ),
   useDeleteReader: (_key: unknown, options: typeof data.deleteOptions) => {
     data.deleteOptions = options;
     return { mutateAsync: data.deleteReader };
@@ -51,6 +56,13 @@ vi.mock('react-router-dom', () => ({
   useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
 vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => data.toast }));
+vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
+    <div data-testid="not-licensed">
+      {title}: {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 
 vi.mock('../HardwareSetup', () => ({
   AttractapHardwareSetup: ({
@@ -86,29 +98,46 @@ vi.mock('../pairing/ReadersToPair', () => ({
 vi.mock('../../../hooks/useNow', () => ({ useNow: () => new Date() }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 
-function mockLicense(modules: string[] | undefined) {
+function mockLicense(modules: string[] | undefined, valid = true) {
   vi.mocked(useGetLicenseInformation).mockReturnValue({
-    data: modules !== undefined ? { modules } : undefined,
+    data: modules !== undefined ? { valid, modules } : undefined,
+    isPending: modules === undefined,
   } as ReturnType<typeof useGetLicenseInformation>);
 }
 
 describe('AttractapList license gate', () => {
-  it('renders nothing when attractap module is absent from license', () => {
+  beforeEach(() => data.queried.mockClear());
+
+  it('explains a missing attractap module under the page title and sends no reader request', () => {
     mockLicense([]);
-    const { container } = render(<AttractapList />);
-    expect(container).toBeEmptyDOMElement();
+    render(<AttractapList />);
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('title: LICENSE_MODULE_MISSING attractap');
+    expect(data.queried).not.toHaveBeenCalled();
+    // Neither the hardware setup nor the serial console starts.
+    expect(screen.queryByTestId('hardware-setup')).toBeNull();
   });
 
-  it('renders page when attractap module is present', () => {
+  it('explains an invalid license the same way, even if it still lists attractap', () => {
+    mockLicense(['attractap'], false);
+    render(<AttractapList />);
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_NOT_VALID');
+    expect(data.queried).not.toHaveBeenCalled();
+  });
+
+  it('renders the page and polls when attractap is licensed', () => {
     mockLicense(['attractap']);
-    const { container } = render(<AttractapList />);
-    expect(container).not.toBeEmptyDOMElement();
+    render(<AttractapList />);
+    expect(screen.getByTestId('hardware-setup')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-licensed')).toBeNull();
+    expect(data.queried).toHaveBeenCalledWith('readers');
+    expect(data.queried).toHaveBeenCalledWith('readersToPair');
   });
 
-  it('renders page while license is loading (undefined)', () => {
+  it('renders nothing and sends no request while the license is loading', () => {
     mockLicense(undefined);
     const { container } = render(<AttractapList />);
-    expect(container).not.toBeEmptyDOMElement();
+    expect(container).toBeEmptyDOMElement();
+    expect(data.queried).not.toHaveBeenCalled();
   });
 });
 

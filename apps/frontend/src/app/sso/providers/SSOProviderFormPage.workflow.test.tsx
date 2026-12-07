@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   invalidate: vi.fn(),
+  providerQueried: vi.fn(),
 }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => state.permission }) }));
 vi.mock('../../../components/toastProvider', () => ({
@@ -23,12 +24,19 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useDiscoverAuthentikOidc: () => ({ data: undefined, isFetching: false }),
   useDiscoverKeycloakOidc: () => ({ data: undefined, isFetching: false }),
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
-  useGetOneSsoProviderById: () => ({ data: state.provider, isLoading: state.loading }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules }, isPending: false }),
+  useGetOneSsoProviderById: () => (state.providerQueried(), { data: state.provider, isLoading: state.loading }),
   useCreateOneSsoProvider: () => ({ mutateAsync: state.create, isPending: false }),
   useUpdateOneSsoProvider: () => ({ mutateAsync: state.update, isPending: false }),
   useListRoles: () => ({ data: [], isLoading: false }),
   useGetSsoLogoutUrls: () => ({ data: undefined, isLoading: false }),
+}));
+vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
+    <p>
+      not-licensed {title}: {refusal.code} {refusal.modules.join()}
+    </p>
+  ),
 }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -219,8 +227,10 @@ it('enforces permission, license and provider loading gates', () => {
   view.unmount();
   state.permission = true;
   state.modules = [];
-  view = mount();
+  view = mount('8');
   expect(document.querySelector('[data-cy="sso-provider-form"]')).toBeNull();
+  expect(screen.getByText('not-licensed Edit SSO Provider: LICENSE_MODULE_MISSING sso')).toBeTruthy();
+  expect(state.providerQueried).not.toHaveBeenCalled();
   view.unmount();
   state.modules = ['sso'];
   state.loading = true;

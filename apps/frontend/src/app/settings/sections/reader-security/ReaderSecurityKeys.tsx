@@ -8,7 +8,6 @@ import {
   useGetSecureBootKeys,
   useGetSecureBootKeysKey,
   useRestoreSecureBootKeys,
-  useGetLicenseInformation,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -26,13 +25,12 @@ import en from './en.json';
 /**
  * Secure Boot keys of this installation (ATT-1205): create them, prove the recovery key, back the
  * signing key up and restore. Key material only ever travels inside the passphrase-protected files the
- * admin downloads or uploads here.
+ * admin downloads or uploads here. Mount it only when the license includes `attractap`.
  */
-export function ReaderSecuritySection() {
+export function ReaderSecurityKeys() {
   const { t } = useTranslations({ en, de });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const { data: license } = useGetLicenseInformation();
   const { data: keys, isLoading, isError, refetch } = useGetSecureBootKeys();
   const [dialog, setDialog] = useState<KeyDialog>(null);
   const once = useSingleFlight();
@@ -73,17 +71,6 @@ export function ReaderSecuritySection() {
   };
   const createKeys = () => once(() => create.mutateAsync(undefined));
 
-  // Every key endpoint is licensed; without the module each call fails and the page would only offer a
-  // retry that can never succeed.
-  if (license && !license.modules.includes('attractap')) {
-    return (
-      <SettingsSection title={t('title')} description={t('description')}>
-        <p className="text-sm text-muted" data-cy="reader-security-not-licensed">
-          {t('notLicensed')}
-        </p>
-      </SettingsSection>
-    );
-  }
   if (!keys && isError) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>

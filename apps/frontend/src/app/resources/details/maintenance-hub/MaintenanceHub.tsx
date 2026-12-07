@@ -29,7 +29,8 @@ import en from './en.json';
 /** Enough for every unfinished maintenance of one resource, and the recent history. */
 const HUB_PAGE_SIZE = 100;
 
-export function MaintenanceHubPage() {
+/** The maintenance of one resource. Mount it only when the license includes `maintenance`. */
+export function MaintenanceHub() {
   const { id } = useParams<{ id: string }>();
   const resourceId = parseInt(id || '', 10);
   const navigate = useNavigate();

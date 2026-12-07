@@ -15,7 +15,6 @@ import {
   useGetFirmwares,
   useGetReaders,
   useGetReadersToPair,
-  useGetLicenseInformation,
   UseGetReadersKeyFn,
   UseGetReadersToPairKeyFn,
 } from '@attraccess/react-query-client';
@@ -26,13 +25,12 @@ import { AttractapReadersTable } from './AttractapReadersTable';
 import de from './de.json';
 import en from './en.json';
 
-export function AttractapList() {
+/** The Attractap readers: paired, stale and waiting to be paired. Mount it only when the license includes `attractap`. */
+export function AttractapReadersPage() {
   const { t } = useTranslations({
     de,
     en,
   });
-
-  const { data: license } = useGetLicenseInformation();
 
   const { data: firmwares } = useGetFirmwares();
 
@@ -111,10 +109,6 @@ export function AttractapList() {
     return { stale, active };
   }, [allReaders, now]);
   const noPairedReaders = allReaders !== undefined && activeReaders.length + staleReaders.length === 0;
-
-  if (license && !license.modules.includes('attractap')) {
-    return null;
-  }
 
   return (
     <>

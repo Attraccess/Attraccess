@@ -24,7 +24,6 @@ import {
 import {
   useGetAllCards,
   useGetOneUserById,
-  useGetLicenseInformation,
   useEnrollNfcCard,
   useResetNfcCard,
   ApiError,
@@ -38,6 +37,7 @@ import { PlusIcon, ServerIcon, XIcon } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
 import { AttractapSelect } from '../AttractapSelect/index';
 import { useNfcCardColumns } from './useNfcCardColumns';
+import { ModuleLicenseGate } from '../../../components/licenseRefusal/ModuleLicenseGate';
 
 export interface EnrollNfcCardProps {
   children: (onOpen: () => void) => React.ReactNode;
@@ -208,13 +208,25 @@ export const NfcCardDeleteModal = (props: DeleteModalProps) => {
   );
 };
 
+/**
+ * The NFC cards, of everyone or of one user. Without the `attractap` module it explains why instead and sends none of
+ * the cards' polling requests.
+ */
 export function RfidCardList({ userId }: { userId?: number }) {
+  const { t } = useTranslations({ de, en });
+  return (
+    <ModuleLicenseGate module="attractap" title={t('nfcCards')}>
+      <NfcCardsTable userId={userId} />
+    </ModuleLicenseGate>
+  );
+}
+
+function NfcCardsTable({ userId }: { userId?: number }) {
   const { t } = useTranslations({
     de,
     en,
   });
 
-  const { data: license } = useGetLicenseInformation();
   const { hasPermission } = useAuth();
   const canReadUser = hasPermission('users.read');
   const { data: owner } = useGetOneUserById({ path: { id: userId } }, undefined, {
@@ -227,9 +239,7 @@ export function RfidCardList({ userId }: { userId?: number }) {
     isLoading: isLoadingCards,
   } = useGetAllCards({ query: { userId } }, undefined, {
     refetchInterval: 5000,
-    enabled:
-      (!license || license.modules.includes('attractap')) &&
-      (userId === undefined || hasPermission('users.rfid-cards.manage')),
+    enabled: userId === undefined || hasPermission('users.rfid-cards.manage'),
   });
 
   const toast = useToastMessage();
@@ -247,10 +257,6 @@ export function RfidCardList({ userId }: { userId?: number }) {
   const columns = useNfcCardColumns(setCardToDeleteId);
 
   const navigate = useNavigate();
-
-  if (license && !license.modules.includes('attractap')) {
-    return null;
-  }
 
   return (
     <>

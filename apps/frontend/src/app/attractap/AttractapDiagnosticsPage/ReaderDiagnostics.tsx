@@ -13,7 +13,8 @@ const statusOf = (error: unknown) => (error as { status?: number } | null)?.stat
 export const retryReaderLookup = (failureCount: number, error: unknown) =>
   statusOf(error) !== 404 && statusOf(error) !== 403 && failureCount < DEFAULT_RETRIES;
 
-export function AttractapDiagnosticsPage() {
+/** The diagnostics of one paired reader. Mount it only when the license includes `attractap`. */
+export function ReaderDiagnostics() {
   const { t } = useTranslations({ de, en });
   const { readerId } = useParams<{ readerId: string }>();
   const id = readerId ? Number(readerId) : undefined;

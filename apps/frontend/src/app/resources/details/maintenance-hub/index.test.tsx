@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({
   },
   create: vi.fn(),
   queries: [] as Record<string, unknown>[],
+  modules: ['maintenance'],
+  moduleQueried: vi.fn(),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -28,15 +30,23 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules }, isPending: false }),
   useGetOneResourceById: () => ({ data: state.resource, isLoading: state.loading, error: state.error }),
-  useCanManageMaintenance: () => ({ data: { canManage: state.allowed } }),
-  useFindMaintenanceSchedules: () => ({ data: [] }),
+  useCanManageMaintenance: () => (state.moduleQueried(), { data: { canManage: state.allowed } }),
+  useFindMaintenanceSchedules: () => (state.moduleQueried(), { data: [] }),
   useFindMaintenances: (options: { query: { includePast?: boolean } }) => {
     state.queries.push(options.query);
     // The hub reads unfinished and finished maintenances separately.
     const finished = options.query.includePast === true;
     return { data: { data: state.maintenances.filter((m) => !!m.completedAt === finished) } };
   },
+}));
+vi.mock('../../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal }: { refusal: { code: string; modules: string[] } }) => (
+    <div>
+      not-licensed {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
 }));
 vi.mock('../../../../hooks/useNow', () => ({ useNow: () => new Date('2026-09-01T12:00:00Z') }));
 vi.mock('./stat-strip', () => ({ StatStrip: () => null }));
@@ -100,6 +110,7 @@ beforeEach(() => {
     upcoming: [],
     history: [],
     queries: [],
+    modules: ['maintenance'],
   });
 });
 afterEach(cleanup);
@@ -172,4 +183,11 @@ it('reads unfinished maintenances apart from the history, so a long history cann
   expect(state.queries).toContainEqual(
     expect.objectContaining({ includeActive: false, includeUpcoming: false, includePast: true, sortDirection: 'desc' }),
   );
+});
+it('explains a missing maintenance module and sends none of its requests, polling or not', () => {
+  state.modules = [];
+  show();
+  expect(screen.getByText('not-licensed LICENSE_MODULE_MISSING maintenance')).toBeTruthy();
+  expect(state.queries).toEqual([]);
+  expect(state.moduleQueried).not.toHaveBeenCalled();
 });
