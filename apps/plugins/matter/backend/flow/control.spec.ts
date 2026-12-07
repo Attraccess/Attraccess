@@ -115,6 +115,14 @@ describe('Matter control flow node', () => {
     h.fake.nodes = [...h.fake.nodes, node('6', { endpoints: [endpoint(0, [0x0028]), plugPart(1, 'Only')] })];
     const schema = (await service.schema({ nodeId: '6' }, 'editor')) as Schema;
     expect(schema.properties.endpointIds).toMatchObject({ default: [1], items: { title: 'Part' } });
+    // A part without its own label is named by what it is, in both languages.
+    const unnamed = node('8', { endpoints: [endpoint(0, [0x0028]), lockPart(1)] });
+    unnamed.endpoints[1].label = '';
+    h.fake.nodes = [...h.fake.nodes, unnamed];
+    const lock = (await service.schema({ nodeId: '8' }, 'editor')) as Schema;
+    expect(lock.properties.endpointIds.items?.oneOf).toEqual([
+      { const: 1, title: 'Door lock (1)', translations: { de: { title: 'Türschloss (1)' } } },
+    ]);
     expect(constsOf(schema.properties.command.oneOf)).toContain('onOff.on');
   });
 

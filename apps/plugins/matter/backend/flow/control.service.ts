@@ -46,7 +46,12 @@ const FAILURE_BEHAVIORS: readonly PluginFlowFailureBehavior[] = ['fail-flow', 'f
 /** A command the device offers on an endpoint, whatever its reachability now: a flow is set up ahead of time. */
 const OFFERED_REASONS = new Set([null, 'unreachable']);
 
-type EndpointCommands = { endpointId: number; title: string; commands: Map<string, CommandOffer> };
+type EndpointCommands = {
+  endpointId: number;
+  title: string;
+  translations: { de: { title: string } };
+  commands: Map<string, CommandOffer>;
+};
 type CommandOffer = { profile: ProfileDefinition; command: CommandDefinition; arguments: ArgumentAvailability[] };
 
 const text = (key: string, lang: 'en' | 'de', fallback: string) => profileLabel(key, lang) ?? fallback;
@@ -94,10 +99,13 @@ export class MatterFlowControlService {
       const commands = offersOf(view.capabilities);
       if (commands.size === 0) continue;
       const primary = view.capabilities.find((capability) => capability.commands.length > 0);
-      const kind = primary ? (profileLabel(primary.labelKey) ?? primary.key) : 'Endpoint';
+      // The device's own label, else what the part is, in each language.
+      const kind = (lang: 'en' | 'de') =>
+        endpoint.label || (primary ? text(primary.labelKey, lang, primary.key) : lang === 'de' ? 'Teil' : 'Part');
       result.push({
         endpointId: endpoint.endpointId,
-        title: `${endpoint.label || kind} (${endpoint.endpointId})`,
+        title: `${kind('en')} (${endpoint.endpointId})`,
+        translations: { de: { title: `${kind('de')} (${endpoint.endpointId})` } },
         commands,
       });
     }
@@ -170,7 +178,7 @@ export class MatterFlowControlService {
           type: 'integer',
           title: 'Part',
           translations: { de: { title: 'Teil' } },
-          oneOf: endpoints.map((entry) => ({ const: entry.endpointId, title: entry.title })),
+          oneOf: endpoints.map(({ endpointId, title, translations }) => ({ const: endpointId, title, translations })),
         },
         ...(endpoints.length === 1 ? { default: [endpoints[0].endpointId] } : {}),
         refreshesSchema: true,
