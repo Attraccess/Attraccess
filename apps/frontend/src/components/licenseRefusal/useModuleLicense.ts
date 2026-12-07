@@ -7,7 +7,9 @@ import type { LicenseRefusal } from '../../utils/apiError';
  * - `licensed`: the license is valid and includes the module.
  * - `missing`: the API would refuse the module's requests; `refusal` says why.
  * - `unknown`: the license could not be read; the page behaves as before and the API decides. This holds from the first
- *   failed request on, so the page does not stay empty while the query retries.
+ *   failed request on, so the page does not stay empty while the query retries, and keeps holding through later
+ *   refetches (window focus, reconnect), so they do not unmount the page. It also holds while the request waits for
+ *   the network (offline), so an offline start does not leave the page blank.
  */
 export type ModuleLicenseStatus = 'loading' | 'licensed' | 'missing' | 'unknown';
 
@@ -37,9 +39,11 @@ export function moduleLicenseRefusal(license: LicenseDataDto, module: string): L
 
 /** Whether the license allows `module`, mirroring the API's license guard, so a page can skip requests it refuses. */
 export function useModuleLicense(module: string): ModuleLicense {
-  const { data: license, isPending, failureCount } = useGetLicenseInformation();
+  const { data: license, isPending, failureCount, errorUpdateCount, fetchStatus } = useGetLicenseInformation();
   if (!license) {
-    return { status: isPending && !failureCount ? 'loading' : 'unknown', refusal: null };
+    // A refetch of a query without data resets `failureCount`, but not `errorUpdateCount`.
+    const isFirstFetch = isPending && fetchStatus !== 'paused' &&!failureCount && !errorUpdateCount;
+    return { status: isFirstFetch ? 'loading' : 'unknown', refusal: null };
   }
   const refusal = moduleLicenseRefusal(license, module);
   return { status: refusal ? 'missing' : 'licensed', refusal };

@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { UseGetCurrentKeyFn, useGetLicenseInformation } from '@attraccess/react-query-client';
@@ -19,20 +20,24 @@ afterEach(() => {
 
 type License = { valid: boolean; reason?: string; modules: string[] };
 
-function mockLicense(license: License | undefined, state: { isPending?: boolean; failureCount?: number } = {}) {
+function mockLicense(
+  license: License | undefined,
+  state: { isPending?: boolean; failureCount?: number; fetchStatus?: 'fetching' | 'paused' | 'idle' } = {},
+) {
   vi.mocked(useGetLicenseInformation).mockReturnValue({
     data: license,
     isPending: state.isPending ?? false,
     failureCount: state.failureCount ?? 0,
+    errorUpdateCount: 0,
+    fetchStatus: state.fetchStatus ?? (state.isPending ? 'fetching' : 'idle'),
   } as ReturnType<typeof useGetLicenseInformation>);
 }
 
 const ADMIN = ['system.settings.manage'];
 
-function show(permissions: string[] = ADMIN, module = 'attractap') {
-  const client = new QueryClient();
+function show(permissions: string[] = ADMIN, module = 'attractap', client = new QueryClient()) {
   client.setQueryData(UseGetCurrentKeyFn(), { id: 1, effectivePermissions: permissions });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <ModuleLicenseGate module={module} title="Attractaps">
@@ -71,6 +76,50 @@ describe('ModuleLicenseGate', () => {
     show();
     expect(screen.getByTestId('content')).toBeInTheDocument();
     expect(state()).toBeNull();
+  });
+
+  it('keeps the page while the license request waits for the network (offline)', () => {
+    mockLicense(undefined, { isPending: true, fetchStatus: 'paused' });
+    show();
+    expect(screen.getByTestId('content')).toBeInTheDocument();
+  });
+
+  it('keeps the page mounted when a failed license query is fetched again (e.g. on window focus)', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let resolveRefetch: () => void = () => undefined;
+    let calls = 0;
+    const queryFn = () => {
+      calls += 1;
+      if (calls === 1) return Promise.reject(new Error('license-data failed'));
+      return new Promise<never>((_, reject) => {
+        resolveRefetch = () => reject(new Error('license-data failed again'));
+      });
+    };
+    vi.mocked(useGetLicenseInformation).mockImplementation(
+      () => useQuery({ queryKey: ['license-gate-test'], queryFn }) as ReturnType<typeof useGetLicenseInformation>,
+    );
+    const mounted = vi.fn();
+    function Content() {
+      useState(mounted);
+      return <div data-testid="content" />;
+    }
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ModuleLicenseGate module="attractap">
+            <Content />
+          </ModuleLicenseGate>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId('content');
+    // The refetch stays in flight: the query is `pending` again with `failureCount` 0, as on a window focus.
+    act(() => void client.refetchQueries({ queryKey: ['license-gate-test'] }));
+    await waitFor(() => expect(calls).toBe(2));
+    expect(screen.getByTestId('content')).toBeInTheDocument();
+    await act(async () => resolveRefetch());
+    expect(screen.getByTestId('content')).toBeInTheDocument();
+    expect(mounted).toHaveBeenCalledTimes(1);
   });
 
   it('names the missing module and links settings managers to the license settings', () => {
