@@ -1,9 +1,17 @@
-// The Matter standard profile catalogue (ATT-1009): typed configuration metadata the backend, the plugin frontend
-// and future flow nodes share. Plain data and pure functions, no dependencies.
+// The Matter device-type manifest (ATT-1009, ATT-1548): typed configuration data the backend, the plugin frontend and
+// the "Matter control" flow node share. Plain data and pure functions, no dependencies.
 export * from './capability-state';
 export * from './catalogue';
 export * from './clusters';
+export * from './color-light';
 export * from './commands';
+export * from './controls';
+export * from './converters';
+export * from './environment';
+export * from './lock';
 export * from './node';
+export * from './power';
+export * from './safety';
 export * from './tested';
 export * from './types';
+export * from './valve-fan';

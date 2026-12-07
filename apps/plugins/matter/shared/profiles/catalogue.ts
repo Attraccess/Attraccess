@@ -2,18 +2,53 @@
 // health; by profile key inside a group. Matching returns profiles in this order, and the first one that describes
 // the endpoint rather than its node is the endpoint's primary profile.
 import { DIMMABLE_PROFILE, ON_OFF_PROFILE } from './actuators';
+import { COLOR_LIGHT_PROFILE } from './color-light';
+import { WINDOW_COVERING_PROFILE } from './covering';
+import {
+  AIR_QUALITY_PROFILE,
+  CO2_PROFILE,
+  FLOW_PROFILE,
+  ILLUMINANCE_PROFILE,
+  PM10_PROFILE,
+  PM1_PROFILE,
+  PM25_PROFILE,
+  PRESSURE_PROFILE,
+  TVOC_PROFILE,
+} from './environment';
+import { DOOR_LOCK_PROFILE } from './lock';
 import { HEALTH_PROFILE, REACHABILITY_PROFILE } from './node';
 import { BATTERY_PROFILE, ELECTRICAL_ENERGY_PROFILE, ELECTRICAL_POWER_PROFILE } from './power';
+import { FREEZE_PROFILE, LEAK_PROFILE, RAIN_PROFILE, SMOKE_CO_ALARM_PROFILE } from './safety';
 import { CONTACT_PROFILE, HUMIDITY_PROFILE, OCCUPANCY_PROFILE, TEMPERATURE_PROFILE } from './sensors';
 import { PROFILE_GROUPS, PROFILE_KEYS, type ProfileDefinition, type ProfileGroup, type ProfileKey } from './types';
+import { FAN_PROFILE, VALVE_PROFILE } from './valve-fan';
 
+/** Every device type, once. A new one is a definition here, its translations and, where needed, a converter. */
 const DEFINITIONS: Record<ProfileKey, ProfileDefinition> = {
   onOff: ON_OFF_PROFILE,
   dimmable: DIMMABLE_PROFILE,
+  doorLock: DOOR_LOCK_PROFILE,
+  windowCovering: WINDOW_COVERING_PROFILE,
+  colorLight: COLOR_LIGHT_PROFILE,
+  valve: VALVE_PROFILE,
+  fan: FAN_PROFILE,
   contact: CONTACT_PROFILE,
   occupancy: OCCUPANCY_PROFILE,
   temperature: TEMPERATURE_PROFILE,
   humidity: HUMIDITY_PROFILE,
+  smokeCoAlarm: SMOKE_CO_ALARM_PROFILE,
+  leak: LEAK_PROFILE,
+  rain: RAIN_PROFILE,
+  freeze: FREEZE_PROFILE,
+  airQuality: AIR_QUALITY_PROFILE,
+  co2: CO2_PROFILE,
+  pm1: PM1_PROFILE,
+  pm25: PM25_PROFILE,
+  pm10: PM10_PROFILE,
+  tvoc: TVOC_PROFILE,
+  illuminance: ILLUMINANCE_PROFILE,
+  pressure: PRESSURE_PROFILE,
+  flow: FLOW_PROFILE,
   battery: BATTERY_PROFILE,
   electricalPower: ELECTRICAL_POWER_PROFILE,
   electricalEnergy: ELECTRICAL_ENERGY_PROFILE,
@@ -43,25 +78,19 @@ export const isProfileKey = (key: string): key is ProfileKey => (PROFILE_KEYS as
 export const NODE_LEVEL_GROUPS: readonly ProfileGroup[] = ['reachability', 'health'];
 
 /**
- * The values the stored `profile` column (the primary profile) can hold. `lock` and `bridge_aggregator` keep their
- * behaviour from before the catalogue (the lock's detailed profile is ATT-1005); `generic` is an endpoint without a
- * standard profile.
+ * The values the stored `profile` column (the primary profile) can hold: every endpoint-level profile, `lock` (an
+ * endpoint with a Door Lock cluster, the label from before the lock profile), `bridge_aggregator` and `generic` (an
+ * endpoint without a standard profile).
  */
 export const PRIMARY_PROFILES = [
-  'onOff',
-  'dimmable',
-  'contact',
-  'occupancy',
-  'temperature',
-  'humidity',
-  'battery',
-  'electricalPower',
-  'electricalEnergy',
+  ...PROFILE_KEYS.filter(
+    (key): key is Exclude<ProfileKey, 'reachability' | 'health'> => key !== 'reachability' && key !== 'health',
+  ),
   'lock',
   'bridge_aggregator',
   'generic',
-] as const satisfies readonly (ProfileKey | 'lock' | 'bridge_aggregator' | 'generic')[];
-export type PrimaryProfile = (typeof PRIMARY_PROFILES)[number];
+] as const;
+export type PrimaryProfile = Exclude<ProfileKey, 'reachability' | 'health'> | 'lock' | 'bridge_aggregator' | 'generic';
 
 /**
  * Primary profile keys stored before the catalogue. Rows keep them until the next reconciliation re-derives the

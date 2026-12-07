@@ -45,6 +45,7 @@ export const COMMAND_REFUSALS = [
   'sidecar_unavailable',
   'sidecar_incompatible',
   'confirmation_required',
+  'pin_required',
   'command_in_flight',
   'state_unknown',
 ] as const;
@@ -90,7 +91,8 @@ export interface CommandOutcomeView {
   uncertainActuation: boolean;
 }
 
-/** Whether a direct command must be confirmed. Switching a dimmer to level 0 turns it off: no power-on. */
+/** Whether a direct command must be confirmed. Switching a dimmer to level 0 turns it off: no power-on. Unlocking and
+ * unbolting a door always must. */
 export function requiresConfirmation(command: Pick<CommandDefinition, 'confirmation'>, args: CommandArgs): boolean {
   if (!command.confirmation) return false;
   return !(command.confirmation === 'power-on' && args.level === 0);

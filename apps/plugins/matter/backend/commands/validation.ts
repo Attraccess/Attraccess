@@ -5,16 +5,19 @@ import {
   isProfileKey,
   requiresConfirmation,
   type CommandArgs,
+  type CommandConfirmation,
+  type CommandDefinition,
   type CommandOrigin,
   type CommandRefusalReason,
   type ProfileKey,
 } from '../../shared/profiles';
 import type { HealthState, StateEntryView } from '../../shared/devices';
 import { factsOf, type LiveNode, type SidecarEndpoint } from '../devices/live.service';
-import { BRIDGED_REACHABLE_STATE_KEY, reachableFrom } from '../profiles/capabilities';
-import { commandAvailability } from '../profiles/commands';
+import { BRIDGED_REACHABLE_STATE_KEY, reachableFrom, stateKeyOf } from '../profiles/capabilities';
+import { argumentAvailability, offeredByDevice, wireIdOf } from '../profiles/commands';
 import { matchInputOf } from '../profiles/endpoint-input';
-import { matchProfiles } from '../profiles/matching';
+import { matchProfiles, type ProfileMatch } from '../profiles/matching';
+import { canonicalJson } from './canonical';
 import { executableCommand, parseArgs, type ExecutableCommand } from './executable';
 import { CommandRefusedError } from './refusal';
 import type { MatterCommandRegistry } from './registry';
@@ -40,6 +43,8 @@ export type CommandTarget = {
   commandId: number;
   executable: ExecutableCommand;
   requestedValue: unknown;
+  /** How long the device may take to answer (the profile's own, for a sleepy lock), never a reason to retry. */
+  timeoutMs: number | null;
 };
 
 export type ValidationDeps = {
@@ -63,7 +68,7 @@ export async function findTarget(
   endpointId: number,
 ): Promise<{ live: LiveNode; endpoint: SidecarEndpoint }> {
   // Without the sidecar nothing about the device can be known: that refusal comes first.
-  if (deps.connection().state !== 'connected') refuse('sidecar_unavailable', 'The Matter sidecar is not connected.');
+  assertConnected(deps.connection());
   const live = await deps.node(nodeId);
   const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
   if (!endpoint) return refuse('unknown_endpoint', 'There is no such endpoint.');
@@ -107,8 +112,16 @@ function assertHealthy(state: HealthState, bridgedReachable: boolean | null): vo
   if (state === 'stale') refuse('device_stale', 'The device has not reported for longer than expected.');
 }
 
-function assertSidecar(status: ConnectionStatus): void {
+/** An incompatible sidecar (an older release without this plugin's operations) is refused as such, not as absent. */
+function assertConnected(status: ConnectionStatus): void {
+  if (status.state === 'degraded' && status.reason === 'incompatible') {
+    refuse('sidecar_incompatible', 'The Matter sidecar does not match this plugin version. Update the sidecar.');
+  }
   if (status.state !== 'connected') refuse('sidecar_unavailable', 'The Matter sidecar is not connected.');
+}
+
+function assertSidecar(status: ConnectionStatus): void {
+  assertConnected(status);
   const commands = status.capabilities?.capabilities.find((entry) => entry.family === 'commands');
   if (!commands?.available) refuse('sidecar_incompatible', 'This Matter sidecar cannot execute commands.');
 }
@@ -133,19 +146,23 @@ export async function validateCommand(deps: ValidationDeps, request: CommandRequ
   const { live, endpoint } = await findTarget(deps, request.nodeId, request.endpointId);
   const { match, command, executable } = matchCommand(request, endpoint);
 
-  const args = parseArgs(command, request.args);
-  if (!args) return refuse('invalid_arguments', 'The arguments do not match the command.');
+  const parsed = parseArgs(command, request.args);
+  if (!parsed) return refuse('invalid_arguments', 'The arguments do not match the command.');
   // The device's own clusters only: reachability is checked on its own, with its own reasons.
-  const supported = commandAvailability(command, match.servers, { healthState: 'reachable' });
-  if (!supported.available) return refuse('unsupported_feature', 'The device does not offer this command.');
+  if (!offeredByDevice(command, match.servers)) {
+    return refuse('unsupported_feature', 'The device does not offer this command.');
+  }
 
   const states = await deps.states(live, endpoint.endpointId);
   const status = deps.connection();
   assertHealthy(live.health?.state ?? 'unknown', bridgedReachable(endpoint, states));
   assertSidecar(status);
+  const read = readingsOf(match, states);
+  const args = fitArguments(command, parsed, match, read);
+  refuseByValue(command, read);
 
   if (request.origin === 'direct' && !request.confirmed && requiresConfirmation(command, args)) {
-    return refuse('confirmation_required', 'Switching power on needs "confirm": true.');
+    return refuse('confirmation_required', CONFIRMATION_MESSAGE[command.confirmation ?? 'power-on']);
   }
   if (commandInFlight(deps.registry, request.nodeId, request.endpointId, stateKeysFor(executable))) {
     return refuse('command_in_flight', IN_FLIGHT_MESSAGE);
@@ -158,10 +175,67 @@ export async function validateCommand(deps: ValidationDeps, request: CommandRequ
     profileCommandId: command.id,
     args,
     clusterId: match.servers.get(command.cluster)?.clusterId as number,
-    commandId: command.commandId,
+    commandId: wireIdOf(command),
     executable,
     requestedValue: requestedValueOf(executable, args, states),
+    timeoutMs: match.definition.commandTimeoutMs ?? null,
   };
+}
+
+const CONFIRMATION_MESSAGE: Record<CommandConfirmation, string> = {
+  'power-on': 'Switching power on needs "confirm": true.',
+  unlock: 'Unlocking a door needs "confirm": true.',
+  unbolt: 'Unbolting a door needs "confirm": true.',
+};
+
+/** The raw value of a value of the matched profile, as the device reports it now. */
+function readingsOf(match: ProfileMatch, states: readonly StateEntryView[]): (valueKey: string) => unknown {
+  const byKey = new Map(states.map((entry) => [entry.stateKey, entry]));
+  return (valueKey) => {
+    const source = match.values.find((value) => value.definition.key === valueKey)?.source;
+    const entry = source ? byKey.get(stateKeyOf(source)) : undefined;
+    return entry && entry.reported.observedAt !== null ? entry.reported.value : undefined;
+  };
+}
+
+/**
+ * The arguments as this device takes them: one it does not offer (a valve level without the `level` feature) or a
+ * choice it does not support (a fan mode outside its sequence) is refused; a value outside the range the device
+ * reports (a light's physical colour temperature range) is clamped to it, as the manifest asks.
+ */
+function fitArguments(
+  command: CommandDefinition,
+  args: CommandArgs,
+  match: ProfileMatch,
+  read: (valueKey: string) => unknown,
+): CommandArgs {
+  const fitted: CommandArgs = { ...args };
+  for (const argument of command.args) {
+    const value = fitted[argument.name];
+    if (value === undefined) continue;
+    const offered = argumentAvailability(argument, command, match.servers, read, match.definition);
+    if (!offered.available) refuse('invalid_arguments', `The device does not take "${argument.name}".`);
+    if (typeof value !== 'number') continue;
+    if (offered.options && !offered.options.includes(value)) {
+      refuse('invalid_arguments', `The device does not support this "${argument.name}".`);
+    }
+    if (argument.constraintsFrom?.min && offered.min !== null) fitted[argument.name] = Math.max(offered.min, value);
+    if (argument.constraintsFrom?.max && offered.max !== null) {
+      fitted[argument.name] = Math.min(offered.max, fitted[argument.name] as number);
+    }
+  }
+  return fitted;
+}
+
+/** A value of the profile that makes the device refuse the command remotely (a lock that requires a PIN). */
+function refuseByValue(command: CommandDefinition, read: (valueKey: string) => unknown): void {
+  const rule = command.refusedWhen;
+  if (!rule || canonicalJson(read(rule.value)) !== canonicalJson(rule.equals)) return;
+  refuse(
+    rule.reason,
+    'The lock requires a PIN for remote operation. Attraccess never stores or sends PINs: turn the requirement off ' +
+      "in the lock's own app to operate it from Attraccess.",
+  );
 }
 
 /** The facts of the device a command is for, for its audit entries. */

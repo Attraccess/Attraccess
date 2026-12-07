@@ -41,6 +41,8 @@ const value = (key: string, overrides: Partial<CapabilityValueState> = {}): Capa
   constraints: null,
   fault: null,
   uncertainActuation: false,
+  alarm: false,
+  attention: false,
   raw: null,
   ...overrides,
 });
@@ -55,6 +57,7 @@ const profile = (key: MatchedProfileView['key'], overrides: Partial<CapabilitySt
   tested: 'not_tested',
   missing: [],
   safetyClass: 'non_safety',
+  warning: null,
   commands: [],
   primaryValue: key,
   values: [],
@@ -74,8 +77,10 @@ const onOff = profile('onOff', {
       labelKey: 'profiles.onOff.commands.on',
       clusterId: 6,
       commandId: 1,
+      kind: 'invoke',
       available: true,
       reason: null,
+      arguments: [],
     },
   ],
   values: [

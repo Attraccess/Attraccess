@@ -4,7 +4,7 @@ import { DeviceAuditService, type AuditOutcome } from '../devices/audit.service'
 import { ORIGIN_LABELS } from '../devices/labels';
 import { compact, type Detail } from '../devices/subject';
 import type { CommandNotice } from './ledger';
-import type { CommandRecord } from './registry';
+import { matchesRequest, type CommandRecord } from './registry';
 
 /**
  * The audit entries of commands, all `matter.command_outcome`: the request with the user as actor (the system for a
@@ -28,7 +28,7 @@ export class MatterCommandAuditService {
           ? {
               lateReport: true,
               lateReportAt: command.lateReport.at,
-              matchesRequested: command.lateReport.value === command.requestedValue,
+              matchesRequested: matchesRequest(command, command.lateReport.value),
             }
           : {};
       await this.record(command, command.result, succeeded, null, late);

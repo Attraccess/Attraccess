@@ -1,6 +1,6 @@
 // Response shapes of matched profiles and normalized capability state, shared by the backend views and the plugin
 // frontend.
-import type { Constraints, ProfileGroup, ProfileKey, SafetyClass, Unit } from './types';
+import type { Constraints, ProfileGroup, ProfileKey, ProfileWarning, SafetyClass, Unit } from './types';
 
 /** Whether this plugin can serve the profile on this endpoint, from its clusters, attributes and features. */
 export type Support = 'supported' | 'partial' | 'unsupported';
@@ -24,14 +24,29 @@ export type CommandAvailabilityRule = (typeof COMMAND_AVAILABILITY_RULES)[number
 export type ValueQuality = 'good' | 'uncertain' | 'fault' | 'unavailable';
 export type Freshness = 'fresh' | 'stale' | 'unknown';
 
+/** An argument as this device offers it: whether it is offered, and the bounds and choices the device reports. */
+export interface ArgumentAvailability {
+  name: string;
+  available: boolean;
+  /** Wire bounds, narrowed by what the device reports (a light's physical colour temperature range). */
+  min: number | null;
+  max: number | null;
+  step: number | null;
+  /** The wire values offered for an `enum` argument (a fan's modes by its FanModeSequence); null: all of them. */
+  options: number[] | null;
+}
+
 export interface CommandAvailability {
   id: string;
   name: string;
   labelKey: string;
+  /** `invoke`: a cluster command (`commandId`). `writeAttribute`: an attribute write (`commandId` is its attribute). */
+  kind: 'invoke' | 'writeAttribute';
   clusterId: number;
   commandId: number;
   available: boolean;
   reason: CommandUnavailableReason | null;
+  arguments: ArgumentAvailability[];
 }
 
 /** One profile an endpoint matches. */
@@ -47,6 +62,8 @@ export interface MatchedProfileView {
   /** What is absent: `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>`. */
   missing: string[];
   safetyClass: SafetyClass;
+  /** The warning shown with the profile's controls. */
+  warning: ProfileWarning | null;
   /** The typed commands the profile offers, with their availability now. */
   commands: CommandAvailability[];
 }
@@ -83,6 +100,10 @@ export interface CapabilityValueState {
   fault: { code: string; message: string; at: string } | null;
   /** The outcome of a command on this value is unknown. */
   uncertainActuation: boolean;
+  /** The value is one the manifest marks as an alarm (smoke, a leak, a jammed lock): it stands out. */
+  alarm: boolean;
+  /** The value asks for attention without being an alarm (a low battery, a hardware fault). */
+  attention: boolean;
   /** Energy only. */
   kind?: 'cumulative' | 'periodic';
   /** Energy only: the measurement's period (epoch seconds and system time in ms, as the device sent them). */

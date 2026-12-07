@@ -9,17 +9,35 @@ import {
   primaryProfileOf,
   testedStatus,
 } from '../../shared/profiles';
-import { NORMALIZERS } from './normalize';
+import { normalizerFor } from './normalize';
 
 describe('standard profile catalogue', () => {
   it('lists every profile once, group by group in the fixed order and by key inside a group', () => {
     expect(PROFILE_CATALOGUE.map((profile) => profile.key)).toEqual([
+      'colorLight',
       'dimmable',
+      'doorLock',
+      'fan',
       'onOff',
+      'valve',
+      'windowCovering',
+      'airQuality',
+      'co2',
       'contact',
+      'flow',
+      'freeze',
       'humidity',
+      'illuminance',
+      'leak',
       'occupancy',
+      'pm1',
+      'pm10',
+      'pm25',
+      'pressure',
+      'rain',
+      'smokeCoAlarm',
       'temperature',
+      'tvoc',
       'battery',
       'electricalEnergy',
       'electricalPower',
@@ -30,17 +48,21 @@ describe('standard profile catalogue', () => {
     expect(PROFILE_CATALOGUE).toHaveLength(PROFILE_KEYS.length);
   });
 
-  it('marks every profile, actuators included, as non-safety', () => {
-    for (const profile of PROFILE_CATALOGUE) expect(profile.safetyClass).toBe('non_safety');
+  it('marks the door lock as physical security with its warning and every other profile as non-safety', () => {
+    for (const profile of PROFILE_CATALOGUE) {
+      const lock = profile.key === 'doorLock';
+      expect(profile.safetyClass).toBe(lock ? 'physical_security' : 'non_safety');
+      if (lock) expect(profile.warning).toBe('physicalSecurity');
+    }
     const actuators = PROFILE_CATALOGUE.filter((profile) => profile.group === 'actuator');
-    expect(actuators.map((profile) => profile.key)).toEqual(['dimmable', 'onOff']);
+    expect(actuators.every((profile) => profile.warning !== undefined)).toBe(true);
   });
 
   it('has a normalizer for every shown value and a primary value among them', () => {
     for (const profile of PROFILE_CATALOGUE) {
       const shown = profile.values.filter((value) => value.role !== 'constraint');
       expect(shown.map((value) => value.key)).toContain(profile.primaryValue);
-      for (const value of shown) expect(NORMALIZERS[profile.key][value.key]).toBeInstanceOf(Function);
+      for (const value of shown) expect(normalizerFor(profile, value)).toBeInstanceOf(Function);
     }
   });
 

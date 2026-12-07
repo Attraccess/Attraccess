@@ -1,5 +1,6 @@
 import {
   DEFAULT_REQUEST_DEADLINE_MS,
+  MAX_REQUEST_DEADLINE_MS,
   type CommandOutcomePayload,
   type DeviceStatePayload,
 } from '@attraccess/matter-contract';
@@ -17,7 +18,7 @@ import { readEvents, readFromDevice } from './attribute-read';
 import { MatterCommandAuditService } from './audit.service';
 import { canonicalJson } from './canonical';
 import { classifyDispatchFailure } from './dispatch-failure';
-import { ATTRIBUTE_OF } from './executable';
+import { attributeOfStateKey } from './executable';
 import {
   acceptCommand,
   applySidecarOutcome,
@@ -28,7 +29,7 @@ import {
 } from './ledger';
 import { readNode } from './node-reader';
 import { CommandRefusedError } from './refusal';
-import { commandView, MatterCommandRegistry, type CommandRecord } from './registry';
+import { commandView, matchesRequest, MatterCommandRegistry, type CommandRecord } from './registry';
 import {
   IN_FLIGHT_MESSAGE,
   commandDevice,
@@ -214,6 +215,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       origin: input.origin,
       confirmed: input.confirmed,
       requestedValue: canonicalJson(target.requestedValue),
+      alsoValues: target.executable.also.map(canonicalJson),
       impliedValue: target.executable.implies ? canonicalJson(target.executable.implies.value(target.args)) : null,
       requestedAt: now(),
       requestedBy: input.actor?.userId ?? null,
@@ -236,23 +238,34 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
     return command;
   }
 
-  /** The one place a physical command is sent. */
-  private async dispatch(command: CommandRecord, target: CommandTarget): Promise<void> {
-    const { invokeDeadlineMs } = this.timings;
-    try {
-      const answer = await this.connection.request('commands.invoke', {
-        params: { nodeId: command.nodeId },
-        body: {
-          requestId: command.requestId,
-          endpointId: command.endpointId,
-          clusterId: command.clusterId,
-          commandId: command.commandId,
-          payload: target.executable.payload(target.args),
-          deadlineMs: invokeDeadlineMs,
-        },
-        timeoutMs: invokeDeadlineMs,
-        correlationId: command.correlationId,
+  /** The one place a physical command (an invoke or an attribute write) is sent. */
+  private send(command: CommandRecord, target: CommandTarget) {
+    // A profile may give a sleepy device longer to answer; still at most the contract's limit, and never retried.
+    const deadlineMs = Math.min(MAX_REQUEST_DEADLINE_MS, target.timeoutMs ?? this.timings.invokeDeadlineMs);
+    const common = {
+      requestId: command.requestId,
+      endpointId: command.endpointId,
+      clusterId: command.clusterId,
+      deadlineMs,
+      ...(target.executable.timed ? { timed: true } : {}),
+    };
+    const options = { params: { nodeId: command.nodeId }, timeoutMs: deadlineMs, correlationId: command.correlationId };
+    if (target.executable.kind === 'writeAttribute') {
+      const { value } = target.executable.payload(target.args);
+      return this.connection.request('attributes.write', {
+        ...options,
+        body: { ...common, attributeId: command.commandId, value: value as never },
       });
+    }
+    return this.connection.request('commands.invoke', {
+      ...options,
+      body: { ...common, commandId: command.commandId, payload: target.executable.payload(target.args) },
+    });
+  }
+
+  private async dispatch(command: CommandRecord, target: CommandTarget): Promise<void> {
+    try {
+      const answer = await this.send(command, target);
       const outcome = answer.outcome === 'requested' ? { ...answer, outcome: 'uncertain' as const } : answer;
       await this.step((notices) => applySidecarOutcome(command, outcome, now(), notices));
     } catch (error) {
@@ -282,7 +295,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   /** The window ended without a matching report: one read, which is never a re-send. */
   private async confirm(command: CommandRecord): Promise<void> {
     if (command.result !== null) return;
-    const attribute = ATTRIBUTE_OF[command.stateKeys[0]];
+    const attribute = attributeOfStateKey(command.stateKeys[0]);
     let value: unknown = null;
     let observedAt: string | null = null;
     if (attribute) {
@@ -312,7 +325,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       const reportedValue = canonicalJson(value);
-      const result = reportedValue === command.requestedValue ? 'confirmed' : 'contradicted';
+      const result = matchesRequest(command, reportedValue) ? 'confirmed' : 'contradicted';
       settleCommand(command, { result, reportedValue, reportedAt: observedAt }, now(), notices);
     });
   }

@@ -37,8 +37,10 @@ const command = (id: string, label: string, reason: 'unreachable' | null = null)
   labelKey: label,
   clusterId: 6,
   commandId: 1,
+  kind: 'invoke' as const,
   available: reason === null,
   reason,
+  arguments: [],
 });
 
 const capability = (
@@ -55,6 +57,7 @@ const capability = (
   tested: 'not_tested',
   missing: [],
   safetyClass: 'non_safety',
+  warning: 'nonSafety',
   commands: list,
   primaryValue: valueKey,
   values: [
@@ -70,6 +73,8 @@ const capability = (
       constraints: null,
       fault: null,
       uncertainActuation: false,
+      alarm: false,
+      attention: false,
       raw: { clusterId: 6, attributeId: 0, stateKey: 'onOff.onOff', value: null, source: null },
     },
   ],

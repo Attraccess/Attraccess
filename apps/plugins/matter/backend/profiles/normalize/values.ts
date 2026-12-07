@@ -1,5 +1,6 @@
 // Building blocks of the value normalizers. A normalizer never throws: whatever the device sent, the result is a
 // value or an explicit unknown with its reason, and the raw value stays in the provenance for Diagnostics.
+import type { ClusterName, Unit } from '../../../shared/profiles';
 import type { CapabilityValueState, Constraints, HealthState, UnknownReason, ValueQuality } from './types';
 
 export type Normalized = {
@@ -8,15 +9,32 @@ export type Normalized = {
   /** Narrower constraints than the catalogue's, from what the device reports (MinMeasuredValue). */
   constraints?: Constraints | null;
   period?: CapabilityValueState['period'];
+  /** The unit, when another value names it (a concentration's MeasurementUnit). */
+  unit?: Unit | null;
+  /** When a derived value was observed (the lock's last change), when it is not the node's health. */
+  observedAt?: string | null;
 };
 
 /** Another value's raw reading by value key: `undefined` when the device never reported it. */
 export type ReadingOf = (valueKey: string) => unknown;
 
+/** What the plugin observed on the endpoint besides its attributes: lock events and battery replacements. */
+export type EndpointActivity = {
+  /** The last lock alarm or operation error the device sent, until the lock next operates. */
+  lockAlarm?: { code: string; at: string } | null;
+  /** Who last changed the lock state, as far as the plugin can tell. */
+  lockLastChange?: { source: 'attraccess' | 'external'; at: string } | null;
+  /** When the battery notifier last saw the battery replaced or recharged. */
+  batteryReplacedAt?: string | null;
+};
+
 export type NormalizeContext = {
   health: { state: HealthState } | null;
   /** The quality of every reported value of the endpoint. */
   qualities: readonly (ValueQuality | null)[];
+  /** The feature bits the endpoint's server cluster has set (none when it does not have the cluster). */
+  features?: (cluster: ClusterName) => readonly string[];
+  activity?: EndpointActivity | null;
 };
 
 export type ValueNormalizer = (raw: unknown, read: ReadingOf, context: NormalizeContext) => Normalized;

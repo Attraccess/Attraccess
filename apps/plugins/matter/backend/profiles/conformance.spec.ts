@@ -153,6 +153,11 @@ describe('standard profile conformance', () => {
       ['percent', 75.5, '%'],
       ['chargeLevel', 'ok', null],
       ['replacementNeeded', false, null],
+      ['replacementDescription', null, null],
+      ['quantity', null, null],
+      ['rechargeable', false, null],
+      ['voltage', null, 'V'],
+      ['lastReplaced', null, null],
     ]);
   });
 

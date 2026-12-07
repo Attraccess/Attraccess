@@ -3,7 +3,7 @@
 import { COMMAND_NOT_SENT } from '@attraccess/matter-contract';
 import { UNCERTAIN_RESULTS, type CommandReason, type CommandResultCode } from '../../shared/profiles';
 import { canonicalJson } from './canonical';
-import type { CommandRecord } from './registry';
+import { matchesRequest, type CommandRecord } from './registry';
 
 /** A command that got its result, or a late report: both go to the audit log. */
 export type CommandNotice = { command: CommandRecord; kind: 'result' | 'late' };
@@ -109,7 +109,7 @@ export function observeReport(
   // Compared on the plugin's own clock on both sides, so a device clock running behind cannot hide a confirmation.
   if (Date.parse(receivedAt) < Date.parse(command.requestedAt)) return;
   const value = canonicalJson(report.value);
-  const matches = value === command.requestedValue;
+  const matches = matchesRequest(command, value);
   if (command.result === null) {
     // Not accepted yet: remembered, so the acceptance can resolve it. A later different value withdraws it.
     if (command.acceptedAt === null) command.earlyReport = matches ? { at: report.observedAt } : null;
@@ -121,7 +121,7 @@ export function observeReport(
   }
   if (!UNCERTAIN_RESULTS.includes(command.result)) return;
   // The first late value is kept; only a matching one replaces a different one.
-  if (command.lateReport && (!matches || command.lateReport.value === command.requestedValue)) return;
+  if (command.lateReport && (!matches || matchesRequest(command, command.lateReport.value))) return;
   command.lateReport = { at: report.observedAt, value };
   notices.push({ command, kind: 'late' });
 }

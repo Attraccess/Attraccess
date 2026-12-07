@@ -31,6 +31,8 @@ export type CommandRecord = {
   origin: CommandOrigin;
   confirmed: boolean;
   requestedValue: string;
+  /** Canonical JSON of other reported values that also confirm the command (Unbolt: unlocked right after). */
+  alsoValues?: string[];
   /** Canonical JSON of what the command implies for its second state key (On for a level above 0), if it has one. */
   impliedValue: string | null;
   requestedAt: string;
@@ -94,6 +96,10 @@ export class MatterCommandRegistry {
   }
 }
 
+/** Whether a reported value (canonical JSON) is what the command asked for. */
+export const matchesRequest = (command: Pick<CommandRecord, 'requestedValue' | 'alsoValues'>, value: string) =>
+  value === command.requestedValue || (command.alsoValues ?? []).includes(value);
+
 export function commandView(command: CommandRecord): CommandOutcomeView {
   return {
     commandId: command.requestId,
@@ -124,7 +130,7 @@ export function commandView(command: CommandRecord): CommandOutcomeView {
         : {
             at: command.lateReport.at,
             value: parseJson(command.lateReport.value),
-            matchesRequested: command.lateReport.value === command.requestedValue,
+            matchesRequested: matchesRequest(command, command.lateReport.value),
           },
     uncertainActuation: command.uncertainActuation,
   };

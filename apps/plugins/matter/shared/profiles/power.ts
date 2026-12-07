@@ -1,13 +1,22 @@
 // Battery and standardized electrical measurement profiles. Read-only: they offer no commands.
-import { DEVICE_TYPE } from './clusters';
-import type { ProfileDefinition, ValueDefinition, VariantDefinition } from './types';
+import { DEVICE_TYPE, type AttributeName } from './clusters';
+import { defineProfile, type ProfileDefinition, type ValueDefinition, type VariantDefinition } from './types';
+
+/** Power Source BatChargeLevelEnum, by wire value. */
+export const CHARGE_LEVELS = ['ok', 'warning', 'critical'] as const;
+/** Power Source BatChargeStateEnum, by wire value. */
+export const CHARGE_STATES = ['unknown', 'isCharging', 'isAtFullCharge', 'isNotCharging'] as const;
+
+const battery = (definition: Omit<ValueDefinition, 'unit' | 'labelKey'> & { unit?: ValueDefinition['unit'] }) =>
+  ({ unit: null, labelKey: `profiles.battery.values.${definition.key}`, ...definition }) as ValueDefinition;
 
 /**
  * Power Source with the `battery` feature. The percentage is optional in the specification and arrives in half-percent
  * steps; the charge level and the replacement flag are mandatory with the feature and are kept as separate values: an
- * unknown percentage never falls back to the level.
+ * unknown percentage never falls back to the level. "Last replaced" is when Attraccess noticed a replacement or a
+ * recharge (the battery notifier records it); it is unknown until then.
  */
-export const BATTERY_PROFILE: ProfileDefinition = {
+export const BATTERY_PROFILE = defineProfile({
   key: 'battery',
   group: 'battery',
   labelKey: 'profiles.battery.label',
@@ -17,37 +26,89 @@ export const BATTERY_PROFILE: ProfileDefinition = {
   understoodFeatures: { powerSource: ['battery', 'rechargeable', 'replaceable'] },
   variants: [],
   values: [
-    {
+    battery({
       key: 'percent',
       type: 'number',
       unit: '%',
-      labelKey: 'profiles.battery.values.percent',
       sources: [{ cluster: 'powerSource', attribute: 'batPercentRemaining' }],
       presence: 'expected',
+      converter: 'batteryHalfPercent',
       constraints: { min: 0, max: 100, step: 0.5 },
-    },
-    {
+    }),
+    battery({
       key: 'chargeLevel',
       type: 'enum',
-      unit: null,
-      labelKey: 'profiles.battery.values.chargeLevel',
       sources: [{ cluster: 'powerSource', attribute: 'batChargeLevel' }],
       presence: 'required',
-      constraints: { enum: ['ok', 'warning', 'critical'] },
-    },
-    {
+      constraints: { enum: CHARGE_LEVELS },
+      attention: ['warning', 'critical'],
+    }),
+    battery({
       key: 'replacementNeeded',
       type: 'boolean',
-      unit: null,
-      labelKey: 'profiles.battery.values.replacementNeeded',
       sources: [{ cluster: 'powerSource', attribute: 'batReplacementNeeded' }],
       presence: 'required',
-    },
+      attention: [true],
+    }),
+    battery({
+      key: 'replacementDescription',
+      type: 'string',
+      sources: [{ cluster: 'powerSource', attribute: 'batReplacementDescription' }],
+      presence: 'optional',
+      requiresFeatures: ['replaceable'],
+    }),
+    battery({
+      key: 'quantity',
+      type: 'number',
+      sources: [{ cluster: 'powerSource', attribute: 'batQuantity' }],
+      presence: 'optional',
+      requiresFeatures: ['replaceable'],
+    }),
+    battery({
+      key: 'rechargeable',
+      type: 'boolean',
+      sources: [],
+      presence: 'optional',
+      derive: 'feature',
+      feature: { cluster: 'powerSource', name: 'rechargeable' },
+    }),
+    battery({
+      key: 'chargeState',
+      type: 'enum',
+      sources: [{ cluster: 'powerSource', attribute: 'batChargeState' }],
+      presence: 'optional',
+      requiresFeatures: ['rechargeable'],
+      constraints: { enum: CHARGE_STATES },
+    }),
+    battery({
+      key: 'chargingFault',
+      type: 'boolean',
+      sources: [{ cluster: 'powerSource', attribute: 'activeBatChargeFaults' }],
+      presence: 'optional',
+      requiresFeatures: ['rechargeable'],
+      converter: 'nonEmptyList',
+      attention: [true],
+    }),
+    battery({
+      key: 'voltage',
+      type: 'number',
+      unit: 'V',
+      sources: [{ cluster: 'powerSource', attribute: 'batVoltage' }],
+      presence: 'optional',
+      converter: 'millivolts',
+    }),
+    battery({
+      key: 'lastReplaced',
+      type: 'datetime',
+      sources: [],
+      presence: 'optional',
+      derive: 'batteryLastReplaced',
+    }),
   ],
   primaryValue: 'percent',
   commands: [],
   safetyClass: 'non_safety',
-};
+});
 
 const ELECTRICAL_SENSOR: readonly VariantDefinition[] = [
   {
@@ -99,7 +160,7 @@ export const ELECTRICAL_POWER_PROFILE: ProfileDefinition = {
 
 function energy(
   key: string,
-  attribute: string,
+  attribute: AttributeName<'electricalEnergyMeasurement'>,
   direction: 'importedEnergy' | 'exportedEnergy',
   kind: 'cumulative' | 'periodic',
 ): ValueDefinition {
