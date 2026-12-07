@@ -20,8 +20,9 @@ export interface MqttFormValues {
 
 export function initialMqttFormValues(state: ShellyMqttState): MqttFormValues {
   return {
-    // A device that has MQTT off is opened to turn it on.
-    enabled: state.enabled || !state.host,
+    // A device that has MQTT off is opened to turn it on (its host is no hint: Gen1 always reports a factory default),
+    // except in Zigbee mode, where the read-only form shows MQTT off.
+    enabled: !state.zigbeeMode,
     host: state.host,
     port: String(state.port || 1883),
     tls: state.tls,

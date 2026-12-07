@@ -178,6 +178,18 @@ describe('MqttConfigDrawer', () => {
     expect(screen.getByText('Enabling MQTT on a Gen1 device turns off Shelly Cloud on that device.')).toBeVisible();
   });
 
+  it('opens a device with MQTT off ready to turn it on, even with a reported default server', async () => {
+    renderDrawer(mqttState({ generation: 1, enabled: false, host: '192.168.33.3', topicPrefix: null }), {
+      ...device,
+      generation: 1,
+    });
+    await screen.findByText('MQTT off');
+
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(input('shelly-mqtt-host')).toBeEnabled();
+    expect(screen.getByText('Enabling MQTT on a Gen1 device turns off Shelly Cloud on that device.')).toBeVisible();
+  });
+
   it('explains Zigbee mode and disables the form without a save', async () => {
     renderDrawer(mqttState({ zigbeeMode: true, enabled: false, host: '' }));
 
@@ -185,6 +197,7 @@ describe('MqttConfigDrawer', () => {
     expect(screen.queryByRole('button', { name: /Save and restart/ })).not.toBeInTheDocument();
     expect(input('shelly-mqtt-host')).toBeDisabled();
     expect(screen.getByRole('switch')).toBeDisabled();
+    expect(screen.getByRole('switch')).not.toBeChecked();
   });
 
   it('waits for the device after saving and warns about a broker user it could not remove', async () => {
