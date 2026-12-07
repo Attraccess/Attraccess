@@ -33,7 +33,12 @@ vi.mock('./lib/dev-serve-features.mts', async (original) => ({
 vi.mock('./dev-serve-picker.mts', () => ({ pickFeatures: state.pick }));
 const NONE = { kiosk: false, attractap: false, matter: false, plugins: [] };
 let stdinIsTTY: boolean | undefined;
-let child: EventEmitter & { killed: boolean; kill: ReturnType<typeof vi.fn> };
+let child: EventEmitter & {
+  killed: boolean;
+  exitCode: number | null;
+  signalCode: string | null;
+  kill: ReturnType<typeof vi.fn>;
+};
 beforeEach(() => {
   vi.clearAllMocks();
   for (const name of ['PORT', 'VITE_PORT', 'VITE_PREVIEW_PORT', 'ATT_TEST_PORT', 'MATTER_SIDECAR_PORT'])
@@ -44,7 +49,7 @@ beforeEach(() => {
   state.load.mockReturnValue(undefined);
   stdinIsTTY = process.stdin.isTTY;
   process.stdin.isTTY = false;
-  child = Object.assign(new EventEmitter(), { killed: false, kill: vi.fn() });
+  child = Object.assign(new EventEmitter(), { killed: false, exitCode: null, signalCode: null, kill: vi.fn() });
   state.spawn.mockReturnValue(child);
   state.free.mockImplementation(async (start: number) => start + 2);
   state.available.mockResolvedValue(true);
@@ -109,7 +114,12 @@ describe('development server launcher', () => {
     [['--with-kiosk', '--with-attractap'], 'prepare-all-assets'],
   ])('finishes asset preparation before launching with %j', async (flags, targets) => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', ...flags]);
-    const preparation = Object.assign(new EventEmitter(), { killed: false, kill: vi.fn() });
+    const preparation = Object.assign(new EventEmitter(), {
+      killed: false,
+      exitCode: null,
+      signalCode: null,
+      kill: vi.fn(),
+    });
     state.spawn.mockReturnValueOnce(preparation);
     const startup = main();
     await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));
@@ -133,7 +143,7 @@ describe('development server launcher', () => {
   ])('does not launch after asset preparation fails: %j', async (...failure) => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--with-attractap']);
     const startup = main();
-    const rejected = expect(startup).rejects.toThrow();
+    const rejected = expect(startup).rejects.toThrow(/Preparation failed|spawn failed/);
     await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));
     child.emit(failure[0] as string, ...failure.slice(1));
     await rejected;
@@ -198,8 +208,56 @@ describe('development server launcher', () => {
         [11, 'SIGTERM'],
         [12, 'SIGTERM'],
       ]);
+      // A second signal means the first did not stop it: the tree is killed.
+      onSigterm();
+      expect(child.kill).toHaveBeenLastCalledWith('SIGKILL');
+      expect(kill).toHaveBeenLastCalledWith(12, 'SIGKILL');
     },
   );
+  it('exits on a signal when nothing is running', async () => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script']);
+    await main();
+    child.exitCode = 0;
+    const onSigint = vi.mocked(process.on).mock.calls.find(([event]) => event === 'SIGINT')?.[1] as () => void;
+    onSigint();
+    expect(exit).toHaveBeenCalledWith(130);
+    expect(child.kill).not.toHaveBeenCalled();
+  });
+  it('builds plugins before choosing ports, so a parallel launch cannot take the same ones', async () => {
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--with-plugin=wago']);
+    const preparation = Object.assign(new EventEmitter(), {
+      killed: false,
+      exitCode: null,
+      signalCode: null,
+      kill: vi.fn(),
+    });
+    state.spawn.mockReturnValueOnce(preparation);
+    const startup = main();
+    await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));
+    expect(state.free).not.toHaveBeenCalled();
+    expect(state.write).not.toHaveBeenCalled();
+    preparation.emit('exit', 0, null);
+    await startup;
+    expect(state.free).toHaveBeenCalled();
+  });
+  it('leaves the token to the sidecar when a token file is configured', async () => {
+    state.token.mockReturnValue(undefined);
+    vi.stubEnv('MATTER_SIDECAR_AUTH_TOKEN', '');
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--only=api', '--with-matter']);
+    const preparation = Object.assign(new EventEmitter(), {
+      killed: false,
+      exitCode: null,
+      signalCode: null,
+      kill: vi.fn(),
+    });
+    state.spawn.mockReturnValueOnce(preparation);
+    const startup = main();
+    await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));
+    preparation.emit('exit', 0, null);
+    await startup;
+    expect(state.spawn.mock.calls[1][2].env.MATTER_SIDECAR_AUTH_TOKEN).toBe('');
+  });
   it('rejects plugins that do not exist before starting anything', async () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--with-plugin=nope']);
     await expect(main()).rejects.toThrow('Unknown plugin: nope. Available: matter, wago.');
@@ -209,7 +267,12 @@ describe('development server launcher', () => {
   });
   it('installs plugins and runs the Matter sidecar with its own port and token', async () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--with-matter', '--with-plugin=wago']);
-    const preparation = Object.assign(new EventEmitter(), { killed: false, kill: vi.fn() });
+    const preparation = Object.assign(new EventEmitter(), {
+      killed: false,
+      exitCode: null,
+      signalCode: null,
+      kill: vi.fn(),
+    });
     state.spawn.mockReturnValueOnce(preparation);
     const startup = main();
     await vi.waitFor(() => expect(state.spawn).toHaveBeenCalledTimes(1));

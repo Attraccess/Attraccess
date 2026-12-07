@@ -74,18 +74,18 @@ Das Repository ist als NX-Monorepo organisiert. Siehe [Architektur](developer/ar
 
 ## Nützliche Befehle
 
-| Befehl                            | Beschreibung                                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `pnpm serve`                      | Backend und Frontend mit dem Port-auflösenden Launcher starten                                      |
-| `pnpm serve --only=api`           | Nur das Backend starten                                                                             |
-| `pnpm serve --only=frontend`      | Nur das Frontend starten                                                                            |
-| `pnpm serve --tui`                | Abfragen, was mitstarten soll (Assets, Matter-Sidecar, Plugins), dann in der nx-Terminal-UI starten |
-| `pnpm serve --with-matter`        | Zusätzlich den Matter-Sidecar starten und das Matter-Plugin installieren                            |
-| `pnpm serve --with-plugin=<name>` | Ein Plugin aus `apps/plugins` bauen und installieren, bevor die API startet                         |
-| `pnpm nx test api`                | Backend-Tests ausführen                                                                             |
-| `pnpm nx test frontend`           | Frontend-Tests ausführen                                                                            |
-| `pnpm nx build api`               | Backend für Produktion erstellen                                                                    |
-| `pnpm nx build frontend`          | Frontend für Produktion erstellen                                                                   |
+| Befehl                            | Beschreibung                                                                                                    |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `pnpm serve`                      | Backend und Frontend mit dem Port-auflösenden Launcher starten                                                  |
+| `pnpm serve --only=api`           | Nur das Backend starten                                                                                         |
+| `pnpm serve --only=frontend`      | Nur das Frontend starten                                                                                        |
+| `pnpm serve --tui`                | Im Terminal abfragen, was mitstarten soll (Assets, Matter-Sidecar, Plugins), dann in der nx-Terminal-UI starten |
+| `pnpm serve --with-matter`        | Zusätzlich den Matter-Sidecar starten und das Matter-Plugin installieren                                        |
+| `pnpm serve --with-plugin=<name>` | Ein Plugin aus `apps/plugins` bauen und installieren, bevor die API startet                                     |
+| `pnpm nx test api`                | Backend-Tests ausführen                                                                                         |
+| `pnpm nx test frontend`           | Frontend-Tests ausführen                                                                                        |
+| `pnpm nx build api`               | Backend für Produktion erstellen                                                                                |
+| `pnpm nx build frontend`          | Frontend für Produktion erstellen                                                                               |
 
 ## Siehe auch
 

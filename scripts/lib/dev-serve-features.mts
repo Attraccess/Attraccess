@@ -19,6 +19,9 @@ export const MATTER_PLUGIN = 'matter';
 
 export const MATTER_TOKEN_ENV = 'MATTER_SIDECAR_AUTH_TOKEN';
 
+/** The sidecar refuses to start when both this and {@link MATTER_TOKEN_ENV} are set. */
+export const MATTER_TOKEN_FILE_ENV = 'MATTER_SIDECAR_AUTH_TOKEN_FILE';
+
 /** Plugin directories under `apps/plugins` whose project has an `install-dev` target. */
 export function discoverPlugins(workspaceRoot: string): string[] {
   const pluginsRoot = join(workspaceRoot, 'apps', 'plugins');
@@ -29,8 +32,13 @@ export function discoverPlugins(workspaceRoot: string): string[] {
     .filter((name) => {
       const projectFile = join(pluginsRoot, name, 'project.json');
       if (!existsSync(projectFile)) return false;
-      const project = JSON.parse(readFileSync(projectFile, 'utf8')) as { targets?: Record<string, unknown> };
-      return Boolean(project.targets?.['install-dev']);
+      try {
+        const project = JSON.parse(readFileSync(projectFile, 'utf8')) as { targets?: Record<string, unknown> };
+        return Boolean(project.targets?.['install-dev']);
+      } catch {
+        // A project.json being edited must not stop every launch; the plugin is just not offered.
+        return false;
+      }
     })
     .sort();
 }
@@ -75,12 +83,14 @@ export function readDotenvValue(text: string, name: string): string | undefined 
 
 /**
  * The sidecar's service token: from the environment, else from `.env`, else a new one appended to `.env` so the same
- * token works across restarts (the Matter plugin stores it once).
+ * token works across restarts (the Matter plugin stores it once). Undefined when a token file is configured instead:
+ * the sidecar then reads its token from that file.
  */
-export function ensureMatterToken(envFile: string, env: NodeJS.ProcessEnv = process.env): string {
+export function ensureMatterToken(envFile: string, env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const text = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
+  if (env[MATTER_TOKEN_FILE_ENV] || readDotenvValue(text, MATTER_TOKEN_FILE_ENV)) return undefined;
   const fromEnv = env[MATTER_TOKEN_ENV];
   if (fromEnv) return fromEnv;
-  const text = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
   const stored = readDotenvValue(text, MATTER_TOKEN_ENV);
   if (stored) return stored;
   const token = randomBytes(48).toString('base64');

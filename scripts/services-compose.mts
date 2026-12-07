@@ -6,6 +6,7 @@ import path from 'path';
 import React, { useEffect, useMemo, useState } from 'react';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { promisify } from 'util';
+import { isListening } from './lib/find-free-port.mts';
 
 export function ActionPicker({ onSelect }: { onSelect: (action: Action) => void }) {
   const [index, setIndex] = useState(0);
@@ -200,9 +201,20 @@ export function resolveSelectedServices(tokens: string[], allServices: string[])
   return [...selected];
 }
 
+/**
+ * Services every worktree shares (their databases live in the one PostgreSQL). `up` never stops them implicitly; stop
+ * them by name (`pnpm services stop postgres`) or with `down`.
+ */
+export const SHARED_SERVICES = ['postgres'];
+
 export function buildStopList(allServices: string[], selectedServices: string[]): string[] {
   const selected = new Set(selectedServices);
-  return allServices.filter((service) => !selected.has(service));
+  return allServices.filter((service) => !selected.has(service) && !SHARED_SERVICES.includes(service));
+}
+
+/** The port of the shared dev PostgreSQL, as `scripts/setup-dev-database.mjs` and the compose file use it. */
+export function postgresPort(env: NodeJS.ProcessEnv = process.env): number {
+  return Number(env.POSTGRES_PORT) || 5432;
 }
 
 export async function handleAction(action: Action, tokens: string[]): Promise<string> {
@@ -245,8 +257,16 @@ export async function handleAction(action: Action, tokens: string[]): Promise<st
     if (toStop.length > 0) {
       await runCompose(['stop', ...toStop]);
     }
-    await runCompose(['up', '-d', ...selectedServices]);
-    return `Started: ${selectedServices.join(', ')}`;
+    // Another checkout's compose project (or `pnpm serve`) may already run the shared PostgreSQL on this port: a
+    // second one here would fail to bind it, or split the worktrees' databases across two volumes.
+    const port = postgresPort();
+    const postgresRunning = selectedServices.includes('postgres') && (await isListening(port, '127.0.0.1'));
+    const toStart = postgresRunning ? selectedServices.filter((service) => service !== 'postgres') : selectedServices;
+    if (toStart.length > 0) {
+      await runCompose(['up', '-d', ...toStart]);
+    }
+    const started = toStart.length > 0 ? `Started: ${toStart.join(', ')}` : 'Nothing to start.';
+    return postgresRunning ? `${started}\npostgres: already running on port ${port}, left as is.` : started;
   }
 
   if (action === 'stop') {

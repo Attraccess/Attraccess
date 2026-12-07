@@ -74,18 +74,18 @@ The repository is organized as an NX monorepo. See [Architecture](developer/arch
 
 ## Useful Commands
 
-| Command                           | Description                                                                             |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `pnpm serve`                      | Start backend and frontend with the port-resolving launcher                             |
-| `pnpm serve --only=api`           | Start only the backend                                                                  |
-| `pnpm serve --only=frontend`      | Start only the frontend                                                                 |
-| `pnpm serve --tui`                | Ask what to include (assets, Matter sidecar, plugins), then start in the nx terminal UI |
-| `pnpm serve --with-matter`        | Also run the Matter sidecar and install the Matter plugin                               |
-| `pnpm serve --with-plugin=<name>` | Build and install a plugin from `apps/plugins` before the API starts                    |
-| `pnpm nx test api`                | Run backend tests                                                                       |
-| `pnpm nx test frontend`           | Run frontend tests                                                                      |
-| `pnpm nx build api`               | Build the backend for production                                                        |
-| `pnpm nx build frontend`          | Build the frontend for production                                                       |
+| Command                           | Description                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `pnpm serve`                      | Start backend and frontend with the port-resolving launcher                                            |
+| `pnpm serve --only=api`           | Start only the backend                                                                                 |
+| `pnpm serve --only=frontend`      | Start only the frontend                                                                                |
+| `pnpm serve --tui`                | On a terminal, ask what to include (assets, Matter sidecar, plugins), then start in the nx terminal UI |
+| `pnpm serve --with-matter`        | Also run the Matter sidecar and install the Matter plugin                                              |
+| `pnpm serve --with-plugin=<name>` | Build and install a plugin from `apps/plugins` before the API starts                                   |
+| `pnpm nx test api`                | Run backend tests                                                                                      |
+| `pnpm nx test frontend`           | Run frontend tests                                                                                     |
+| `pnpm nx build api`               | Build the backend for production                                                                       |
+| `pnpm nx build frontend`          | Build the frontend for production                                                                      |
 
 ## See Also
 

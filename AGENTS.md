@@ -62,7 +62,7 @@ commands.
 └─────────────────────────────────────────────┘
 ```
 
-**Never assume ports 3000/4200 are yours.** Parse the banner (first ~6 lines of stdout) to learn the actual ports.
+**Never assume ports 3000/4200 are yours.** Read `.dev-serve-ports.json` (below), or find the banner in stdout; database setup and plugin builds print before it.
 
 While the launcher runs it also writes the resolved ports to `.dev-serve-ports.json` at the repo root (gitignored, removed on exit) — read it instead of scraping stdout:
 

@@ -31,7 +31,14 @@ else if (process.argv.includes('ps')) console.log('fixture status');
       encoding: 'utf8',
       // Each run starts several Node processes; on a loaded machine that alone can take over 10 s.
       timeout: 60000,
-      env: { ...process.env, PATH: fixture + path.delimiter + process.env.PATH, SERVICES_TEST_LOG: log, ...extra },
+      // POSTGRES_PORT 1: nothing listens there, so a PostgreSQL running on this machine does not change the calls.
+      env: {
+        ...process.env,
+        PATH: fixture + path.delimiter + process.env.PATH,
+        SERVICES_TEST_LOG: log,
+        POSTGRES_PORT: '1',
+        ...extra,
+      },
     });
     assert.ifError(result.error);
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
@@ -61,7 +68,7 @@ else if (process.argv.includes('ps')) console.log('fixture status');
     assert.equal(named.status, 0, named.stderr);
     assert.deepEqual(named.calls, [
       ['config', '--services'],
-      ['stop', 'postgres', 'mailpit', 'keycloak'],
+      ['stop', 'mailpit', 'keycloak'],
       ['up', '-d', 'valkey'],
     ]);
     const all = run(['up', 'all']);

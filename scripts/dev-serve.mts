@@ -259,9 +259,41 @@ export async function main() {
   const resolved: Resolved = {};
   const childEnv: NodeJS.ProcessEnv = { ...process.env };
   const projects = only === 'both' ? ['api', 'frontend'] : [only];
+  if (only === 'api' || only === 'both') ensureDevDatabase(childEnv);
+
+  // Default: streamed output (agent/CI friendly). --tui: nx interactive terminal UI.
+  const outputArgs = tui ? ['--tui'] : ['--outputStyle=stream'];
+  if (tui) {
+    // nx auto-detects the TUI from the terminal, but that detection fails when
+    // nx runs as a grandchild process (here: pnpm → node launcher → nx) even
+    // with an inherited TTY, so it silently downgrades to streamed output.
+    // NX_TUI=true forces it on. The terminal is still a real TTY, so it renders.
+    childEnv.NX_TUI = 'true';
+  }
+  let child: ReturnType<typeof spawn> | undefined;
+  let signalled = false;
+  const forward = (sig: NodeJS.Signals) => {
+    // A second Ctrl+C means the first did not stop a step that hangs: end the tree for good.
+    const signal = signalled ? 'SIGKILL' : sig;
+    signalled = true;
+    if (child && child.exitCode === null && child.signalCode === null) signalTree(child, signal);
+    // Nothing running (between steps, or the tree is gone): nothing would end the launcher otherwise.
+    else process.exit(130);
+  };
+  process.on('SIGINT', () => forward('SIGINT'));
+  process.on('SIGTERM', () => forward('SIGTERM'));
+
+  // Assets and plugins must be in place before the API starts: it discovers plugins only at startup. They are built
+  // before the ports are chosen, so another worktree starting meanwhile cannot pick the same ones.
+  const plugins = pluginsToInstall(features);
+  if (plugins.length > 0) console.log(`Installing plugins: ${plugins.join(', ')}`);
+  for (const step of preparationSteps(features)) {
+    await runPreparation([...step, ...outputArgs], childEnv, (preparation) => {
+      child = preparation;
+    });
+  }
 
   if (only === 'api' || only === 'both') {
-    ensureDevDatabase(childEnv);
     resolved.apiPort = await resolvePort('PORT', 3000, 'API');
     childEnv.PORT = String(resolved.apiPort);
   }
@@ -278,7 +310,8 @@ export async function main() {
   if (features.matter) {
     resolved.matterPort = await resolvePort('MATTER_SIDECAR_PORT', 8581, 'Matter sidecar');
     childEnv.MATTER_SIDECAR_PORT = String(resolved.matterPort);
-    childEnv[MATTER_TOKEN_ENV] = ensureMatterToken(join(process.cwd(), '.env'));
+    const token = ensureMatterToken(join(process.cwd(), '.env'));
+    if (token) childEnv[MATTER_TOKEN_ENV] = token;
     projects.push('matter-sidecar');
   }
 
@@ -289,33 +322,8 @@ export async function main() {
         `token ${MATTER_TOKEN_ENV} from .env.`,
     );
   }
-  const plugins = pluginsToInstall(features);
-  if (plugins.length > 0) console.log(`Installing plugins: ${plugins.join(', ')}`);
   writePortsFile(resolved);
   process.on('exit', removePortsFile);
-
-  // Default: streamed output (agent/CI friendly). --tui: nx interactive terminal UI.
-  const outputArgs = tui ? ['--tui'] : ['--outputStyle=stream'];
-  if (tui) {
-    // nx auto-detects the TUI from the terminal, but that detection fails when
-    // nx runs as a grandchild process (here: pnpm → node launcher → nx) even
-    // with an inherited TTY, so it silently downgrades to streamed output.
-    // NX_TUI=true forces it on. The terminal is still a real TTY, so it renders.
-    childEnv.NX_TUI = 'true';
-  }
-  let child: ReturnType<typeof spawn> | undefined;
-  const forward = (sig: NodeJS.Signals) => {
-    if (child && !child.killed) signalTree(child, sig);
-  };
-  process.on('SIGINT', () => forward('SIGINT'));
-  process.on('SIGTERM', () => forward('SIGTERM'));
-
-  // Assets and plugins must be in place before the API starts: it discovers plugins only at startup.
-  for (const step of preparationSteps(features)) {
-    await runPreparation([...step, ...outputArgs], childEnv, (preparation) => {
-      child = preparation;
-    });
-  }
 
   const nxArgs = ['run-many', '-t', 'serve', `--projects=${projects.join(',')}`, ...outputArgs, ...passthroughArgs];
   child = spawn('pnpm', ['nx', ...nxArgs], { stdio: 'inherit', env: childEnv });

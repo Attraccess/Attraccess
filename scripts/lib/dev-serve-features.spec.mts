@@ -33,6 +33,8 @@ describe('dev-serve features', () => {
     project('scripts', { lint: {} });
     mkdirSync(join(dir, 'apps/plugins/empty'));
     writeFileSync(join(dir, 'apps/plugins/README.md'), '');
+    mkdirSync(join(dir, 'apps/plugins/broken'));
+    writeFileSync(join(dir, 'apps/plugins/broken/project.json'), '{ "targets": ');
     expect(discoverPlugins(dir)).toEqual(['matter', 'wago']);
   });
 
@@ -66,6 +68,16 @@ describe('dev-serve features', () => {
     expect(readFileSync(envFile, 'utf8')).toBe(text);
     rmSync(envFile);
     expect(ensureMatterToken(envFile, {})).toMatch(/^[A-Za-z0-9+/=]{64}$/);
+  });
+
+  it('gives no token when the sidecar reads one from a token file', () => {
+    const envFile = join(dir, '.env');
+    expect(
+      ensureMatterToken(envFile, { MATTER_SIDECAR_AUTH_TOKEN_FILE: '/run/token', MATTER_SIDECAR_AUTH_TOKEN: 'x' }),
+    ).toBeUndefined();
+    writeFileSync(envFile, 'MATTER_SIDECAR_AUTH_TOKEN_FILE=/run/token\n');
+    expect(ensureMatterToken(envFile, {})).toBeUndefined();
+    expect(readFileSync(envFile, 'utf8')).toBe('MATTER_SIDECAR_AUTH_TOKEN_FILE=/run/token\n');
   });
 
   it('remembers choices, dropping unknown plugins and tolerating missing or broken files', () => {

@@ -124,9 +124,13 @@ export async function ensureDevDatabase({ repoRoot, env = process.env, log = con
     await client.end();
   }
 
-  if (!configured || readEnvValue(envContents, 'DATABASE_URL') !== configured) {
+  const stored = readEnvValue(envContents, 'DATABASE_URL');
+  if (!stored) {
     writeFileSync(envFile, setEnvValue(envContents, 'DATABASE_URL', connection));
     log('✓ Wrote DATABASE_URL to .env');
+  } else if (stored !== connection) {
+    // A DATABASE_URL exported in the shell (perhaps another worktree's) must not replace this checkout's own.
+    log('! DATABASE_URL in the environment differs from .env; .env is left unchanged');
   }
   return { name, url: connection };
 }

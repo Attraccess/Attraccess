@@ -76,6 +76,7 @@ INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only
    pnpm services up postgres
    node scripts/setup-dev-database.mjs
    ```
+   `pnpm serve` runs the database step itself whenever it starts the API, so this is only needed for other tools.
 4. Run database migrations:
    ```bash
    pnpm nx run api:migrations-run
@@ -127,7 +128,7 @@ pnpm serve --with-kiosk --with-attractap # Both
 ```
 
 `--with-companion` is an alias for `--with-kiosk`. These flags also work with
-`--only=api`; frontend-only startup cannot prepare API assets or plugins.
+`--only=api`; frontend-only startup cannot prepare API assets or plugins, or run the Matter sidecar.
 
 Build and install plugins before the API starts, and run the Matter sidecar next to it:
 

@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   exec: vi.fn(),
   exists: vi.fn(),
   exit: vi.fn(),
+  listening: vi.fn(),
   render: vi.fn(),
   inputs: new Set<(input: string, key: Record<string, boolean>) => void>(),
 }));
@@ -20,6 +21,7 @@ vi.mock('fs', async (original) => {
   const methods = { ...(await original<typeof import('fs')>()), existsSync: state.exists };
   return { ...methods, default: methods };
 });
+vi.mock('./lib/find-free-port.mts', () => ({ isListening: state.listening }));
 vi.mock('ink', async () => {
   const { createElement, useEffect } = await import('react');
   return {
@@ -39,6 +41,7 @@ vi.mock('ink', async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   state.exists.mockReturnValue(true);
+  state.listening.mockResolvedValue(false);
   state.exec.mockImplementation(async (_command: string, args: string[]) => ({
     stdout: args.includes('config') ? 'postgres\nmailpit\nvalkey\nkeycloak\n' : '',
     stderr: '',
@@ -77,6 +80,20 @@ it('starts selected services after stopping others and defaults to postgres and 
   state.exec.mockClear();
   await handleAction('up', ['all']);
   expect(state.exec.mock.calls).toHaveLength(2);
+});
+it('never stops the shared postgres implicitly and leaves one that already runs alone', async () => {
+  await handleAction('up', ['valkey']);
+  expect(state.exec.mock.calls.map(([, args]) => args.slice(3))).toContainEqual(['stop', 'mailpit', 'keycloak']);
+  state.exec.mockClear();
+  state.listening.mockResolvedValue(true);
+  expect(await handleAction('up', [])).toBe('Started: mailpit\npostgres: already running on port 5432, left as is.');
+  expect(state.listening).toHaveBeenCalledWith(5432, '127.0.0.1');
+  expect(state.exec.mock.calls.map(([, args]) => args.slice(3))).toContainEqual(['up', '-d', 'mailpit']);
+  state.exec.mockClear();
+  expect(await handleAction('up', ['postgres'])).toBe(
+    'Nothing to start.\npostgres: already running on port 5432, left as is.',
+  );
+  expect(state.exec.mock.calls.map(([, args]) => args[3])).not.toContain('up');
 });
 it('lists, inspects, stops selected services, and shuts down the compose stack', async () => {
   expect(await handleAction('list', [])).toContain('authentik: authentik-postgresql');
