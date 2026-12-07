@@ -353,7 +353,8 @@ states of its design.
    `scripts/fab_margins.py` lists the smallest features against JLCPCB's published limits, and the Gerber zip goes
    through JLCPCB's DFM check (jlcdfm.com, needs a JLCPCB login): no errors, warnings only on the features
    `fab_margins.py` lists at the limit.
-   The display flex's contact side and stiffener are checked on the sample panel against J601
+   The display flex's contact side and stiffener are checked against J601 on the panel that will be fitted (done
+   for the sample panel on 4 December 2026)
    ([bring-up](hardware/touch-p4/bring-up.md#before-ordering)).
 3. Every line of the variant's parts list is in stock at JLCPCB or ordered in through its parts sourcing.
 4. Someone other than the author reads the schematic PDF, the fabrication and assembly drawings,

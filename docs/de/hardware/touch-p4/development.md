@@ -360,7 +360,8 @@ bestellt; dies sind die datierten Stände ihres Designs.
    `scripts/fab_margins.py` vergleicht die kleinsten Merkmale mit JLCPCBs veröffentlichten Grenzen, und das
    Gerber-Zip geht durch JLCPCBs DFM-Prüfung (jlcdfm.com, braucht ein JLCPCB-Konto): keine Fehler, Warnungen nur
    bei den Merkmalen, die `fab_margins.py` an der Grenze aufführt.
-   Kontaktseite und Versteifung des Display-Flexkabels sind am Musterpanel gegen J601 geprüft
+   Kontaktseite und Versteifung des Display-Flexkabels sind an dem Panel, das eingebaut wird, gegen J601 geprüft
+   (für das Musterpanel am 4. Dezember 2026 erledigt)
    ([Inbetriebnahme](hardware/touch-p4/bring-up.md#vor-der-bestellung)).
 3. Jede Zeile der Stückliste der Variante ist bei JLCPCB vorrätig oder über dessen Bauteilbeschaffung bestellt.
 4. Eine andere Person als der Autor liest den Schaltplan als PDF, die Fertigungs- und die Bestückungszeichnung,

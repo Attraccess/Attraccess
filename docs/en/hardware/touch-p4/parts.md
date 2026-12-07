@@ -103,20 +103,34 @@ rating and package.
 
 - **ESP32-P4NRW32X (U201)**: none at JLCPCB or LCSC; Espressif is the only maker. Order through JLCPCB's
   global sourcing (it buys from Espressif's distributors and holds the parts for the order) or send a
-  consignment. Expect several weeks. Order 10 % more than the boards plus 5 for rework, and keep the
+  consignment. Expect several weeks. JLCPCB may also offer it as a pre-order on the part page: you pay an
+  estimate, JLCPCB sets the final price within 48 hours and refunds or bills the difference, and from then on the
+  pre-order cannot be cancelled. The assembly order can only be submitted once the parts are in your JLCPCB parts
+  library, so order them first. Order 10 % more than the boards plus 5 for rework, and keep the
   spares. The order must say NRW32X (silicon v3.x): the variants without X are end of life.
 - **ESP32-C5-MINI-1-N4-V1.2 (U301)**: a few hundred in stock, the only stocked C5 module with a PCB
   antenna (no ESP32-C5-WROOM-1 of any variant was stocked). Its alternates have no stock. Buy the
-  modules for the planned production with the first order, or order them in through global sourcing.
+  modules for the planned production with the first order, or order them in through global sourcing. The stock
+  shown can be reserved by other customers: if the part page offers only a pre-order, pre-order it like the
+  ESP32-P4.
 - **DP9900M-5V (U102, Ethernet version only)**: a few dozen in stock, falling. Reserve them with the
   order, or source the Silvertel Ag9905M (or -MT) through a distributor and check its fit first.
 - **PN532 (U501)**: the Tokmas part and the NXP original both fit, each with a few hundred in stock at
   most. NXP lists the PN532 as not recommended for new designs. Buy enough for the planned production
   with the first order. For revision B, plan a current reader IC (NXP PN7160 or ST ST25R3916); that
   needs a new firmware driver (the firmware talks the PN532 protocol) and a new matching network.
+  Tokmas publishes only a copy of NXP's short datasheet, and no reports of its part running the usual PN532
+  drivers were found: the first board shows whether it works. If it does not, U501 can be swapped for an NXP
+  part with hot air. It is a QFN-40 (6 x 6 mm, 0.5 mm pitch) with a centre pad on a six-layer board: preheat
+  from below, cover the neighbours with kapton (C509 sits 0.12 mm away, the crystal Y501 within 1 mm) and expect
+  15 to 20 minutes per board. Chips for that: the NXP part as a JLCPCB pre-order (C28925), or taken off the
+  common red PN532 modules, whose chips have run the standard PN532 drivers for years.
 - **Shield lid SHL801** (not assembled by JLCPCB): made to the drawing in `fab/shield/` (0.2 mm tin-plated
   steel, tinplate or nickel silver; STEP, flat DXF and bend table) by a shield-can or sheet metal maker that works
-  0.2 mm stock. Pressed into the clips by hand after test. For the first boards, without such a maker:
+  0.2 mm stock. Phosphor bronze C5191, 0.2 mm, also fits the clips and needs no plating; online services often
+  list it but not tinplate. They quote the lid as sheet metal fabrication (cut and bent), not CNC machining. They
+  need the STEP and pair a 2D drawing with it only by file name: upload the flat DXF renamed to
+  `attractap-touch-p4-shield-lid.dxf`. Expect a quote by hand rather than an instant price. Pressed into the clips by hand after test. For the first boards, without such a maker:
   `fab/shield/shield-blanks-2x5.zip` is a JLCPCB stencil (0.2 mm stainless, 92.8 x 171.2 mm) whose apertures are ten
   flat blanks, each held by four 0.5 mm tabs (`scripts/shield_stencil.py`). Order note: apertures 1:1, no
   adjustment. Break the blanks out and bend them by hand along the relief notches; the hard stencil steel may crack
