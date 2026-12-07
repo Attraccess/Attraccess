@@ -1,5 +1,11 @@
 import { definePluginStorage } from '@attraccess/plugins-backend-sdk';
-import { ADMIN_PASSWORD_FIELDS, SHELLY_LEGACY_MIGRATIONS, shellyBaselineTables, shellyStorage } from './storage';
+import {
+  ADMIN_PASSWORD_FIELDS,
+  MQTT_PROVISIONING_FIELDS,
+  SHELLY_LEGACY_MIGRATIONS,
+  shellyBaselineTables,
+  shellyStorage,
+} from './storage';
 import { SHELLY_LEGACY_DDL } from '../../testing/legacy-ddl.fixture';
 import { compareBaselineWithLegacy } from '../../testing/legacy-layout.test-utils';
 
@@ -22,7 +28,7 @@ describe('shelly storage baseline', () => {
   });
 
   it('starts the neutral migrations with the baseline at version 1', () => {
-    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2]);
+    expect(shellyStorage.migrations.map((migration) => migration.version)).toEqual([1, 2, 3]);
   });
 });
 
@@ -39,9 +45,11 @@ describe('shelly storage version 2 (admin password)', () => {
     }
   });
 
-  it('turns the baseline into the declared head layout', () => {
+  it('turns the baseline into the declared head layout (with the version 3 columns)', () => {
     const added = Object.fromEntries(
-      steps.map((item) => (item.op === 'addColumn' ? [item.field, item.definition] : ['', null])),
+      [...steps, ...(shellyStorage.migrations[2].steps ?? [])].map((item) =>
+        item.op === 'addColumn' ? [item.field, item.definition] : ['', null],
+      ),
     );
     expect({ ...shellyBaselineTables.devices.fields, ...added }).toEqual(shellyStorage.tables.devices.fields);
     expect(shellyStorage.tables.devices.indexes).toEqual(shellyBaselineTables.devices.indexes);
@@ -55,5 +63,37 @@ describe('shelly storage version 2 (admin password)', () => {
     });
     expect(ADMIN_PASSWORD_FIELDS.adminUsername.column).toBe('admin_username');
     expect(ADMIN_PASSWORD_FIELDS.adminPasswordStatus.column).toBe('admin_password_status');
+  });
+});
+
+describe('shelly storage version 3 (MQTT provisioning)', () => {
+  const steps = shellyStorage.migrations[2].steps ?? [];
+
+  it('only adds the nullable, non-secret broker identity columns', () => {
+    expect(shellyStorage.migrations[2]).toMatchObject({ version: 3, name: 'mqtt-provisioning' });
+    expect(steps).toEqual([
+      {
+        op: 'addColumn',
+        table: 'devices',
+        field: 'mqttProvisionedServerId',
+        definition: MQTT_PROVISIONING_FIELDS.mqttProvisionedServerId,
+      },
+      {
+        op: 'addColumn',
+        table: 'devices',
+        field: 'mqttProvisionedUsername',
+        definition: MQTT_PROVISIONING_FIELDS.mqttProvisionedUsername,
+      },
+    ]);
+    expect(MQTT_PROVISIONING_FIELDS.mqttProvisionedServerId).toMatchObject({
+      type: 'integer',
+      nullable: true,
+      column: 'mqtt_provisioned_server_id',
+    });
+    expect(MQTT_PROVISIONING_FIELDS.mqttProvisionedUsername).toMatchObject({
+      type: 'string',
+      nullable: true,
+      column: 'mqtt_provisioned_username',
+    });
   });
 });

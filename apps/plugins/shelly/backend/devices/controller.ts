@@ -11,6 +11,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Put,
 } from '@nestjs/common';
 import { DeviceRegistryService } from './registry/service';
 import type { DiscoveryResult } from './discovery/service';
@@ -27,8 +28,17 @@ import type { ProbeResult } from './types';
 import { DeviceCredentialsService } from './credentials/service';
 import type { StoredAdminPassword } from './registry/service';
 import { toDeviceCommunicationException } from './device-errors';
+import { MAX_PASSWORD_LENGTH } from './limits';
 import type { DeviceCredentials } from '../communication/http-client';
 import type { DeviceTarget } from './credentials/service';
+import {
+  ShellyMqttService,
+  type MqttConfigureResponse,
+  type MqttProvisioningAvailability,
+  type MqttStateResponse,
+} from './mqtt/service';
+import type { MqttConfigBody } from './mqtt/validation';
+import type { MqttProvisioning } from './registry/service';
 
 export interface AddDeviceBody {
   ipAddress?: string;
@@ -67,9 +77,6 @@ export interface ProbeOutcome {
 export interface SetAuthBody {
   password?: string;
 }
-
-/** Longer than any Shelly accepts; bounds what is encrypted and stored. */
-const MAX_PASSWORD_LENGTH = 256;
 
 /**
  * A non-empty password from a request body, or a 400. A new password is trimmed (as the admin password drawer does);
@@ -162,11 +169,37 @@ export class ShellyController {
     return this.credentials.verify({ ipAddress, generation: probed.result.generation }, password);
   }
 
+  /**
+   * Removes the device, and (best effort) the broker user Attraccess created for it. `revokeFailed` names a broker
+   * user that could not be removed, so the admin can remove it by hand.
+   */
   @Delete('devices/:id')
-  async remove(@Param('id', ParseIntPipe) id: number): Promise<{ deleted: boolean }> {
+  async remove(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<{ deleted: boolean; revokeFailed: MqttProvisioning | null }> {
     await this.requireDevice(id);
+    const revokeFailed = await this.mqtt.revokeForDevice(id);
     await this.registry.delete(id);
-    return { deleted: true };
+    return { deleted: true, revokeFailed };
+  }
+
+  @Get('devices/:id/mqtt')
+  async mqttState(@Param('id', ParseIntPipe) id: number): Promise<MqttStateResponse> {
+    return this.mqtt.getState(await this.requireDeviceWithGeneration(id));
+  }
+
+  @Put('devices/:id/mqtt')
+  @NotAnMcpTool('Credential flow: sets the device MQTT broker credentials')
+  async configureMqtt(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: MqttConfigBody,
+  ): Promise<MqttConfigureResponse> {
+    return this.mqtt.configure(await this.requireDeviceWithGeneration(id), body);
+  }
+
+  @Get('mqtt/servers/:serverId/provisioning')
+  mqttProvisioning(@Param('serverId', ParseIntPipe) serverId: number): Promise<MqttProvisioningAvailability> {
+    return this.mqtt.provisioningAvailability(serverId);
   }
 
   @Post('devices/:id/auth')
@@ -360,5 +393,6 @@ export class ShellyController {
     @Inject(ShellyDeviceApiService) protected readonly deviceApi: ShellyDeviceApiService,
     @Inject(ShellyFirmwareService) protected readonly firmware: ShellyFirmwareService,
     @Inject(DeviceCredentialsService) protected readonly credentials: DeviceCredentialsService,
+    @Inject(ShellyMqttService) protected readonly mqtt: ShellyMqttService,
   ) {}
 }

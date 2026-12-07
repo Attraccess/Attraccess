@@ -244,8 +244,31 @@ describe('DeviceRegistryService', () => {
           adminPasswordEncrypted: 'c',
           adminUsername: null,
           adminPasswordStatus: null,
+          mqttProvisionedServerId: null,
+          mqttProvisionedUsername: null,
         }).adminPasswordState,
       ).toBe('missing');
+    });
+  });
+
+  describe('MQTT provisioning metadata', () => {
+    it('records and forgets the broker user, and keeps it off the public device', async () => {
+      const { registry, rows } = setup();
+      const created = await registry.create({ name: 'Relay', ipAddress: '10.0.2.1', ...probe() });
+      expect(await registry.findMqttProvisioning(created.id)).toBeNull();
+
+      await registry.saveMqttProvisioning(created.id, { mqttServerId: 3, username: 'shelly-shellypro1-abc' });
+      expect(await registry.findMqttProvisioning(created.id)).toEqual({
+        mqttServerId: 3,
+        username: 'shelly-shellypro1-abc',
+      });
+      expect(rows()[0]).toMatchObject({ mqttProvisionedServerId: 3, mqttProvisionedUsername: 'shelly-shellypro1-abc' });
+      expect(Object.keys((await registry.findById(created.id)) ?? {})).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/mqttProvisioned/)]),
+      );
+
+      await registry.saveMqttProvisioning(created.id, null);
+      expect(await registry.findMqttProvisioning(created.id)).toBeNull();
     });
   });
 });

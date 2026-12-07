@@ -43,8 +43,18 @@ export const ADMIN_PASSWORD_FIELDS = {
   adminPasswordStatus: f.string({ column: 'admin_password_status' }).optional(),
 };
 
+/**
+ * Version 3 columns: the MQTT broker identity Attraccess created for the device through the host's broker credential
+ * provisioning, kept so it can be rotated and revoked. Non-secret: the generated password goes only to the device, and
+ * the broker address lives on the device. Both null when Attraccess created no broker user.
+ */
+export const MQTT_PROVISIONING_FIELDS = {
+  mqttProvisionedServerId: f.integer({ column: 'mqtt_provisioned_server_id' }).optional(),
+  mqttProvisionedUsername: f.string({ column: 'mqtt_provisioned_username' }).optional(),
+};
+
 const devices = table(
-  { ...devicesBaseline.fields, ...ADMIN_PASSWORD_FIELDS },
+  { ...devicesBaseline.fields, ...ADMIN_PASSWORD_FIELDS, ...MQTT_PROVISIONING_FIELDS },
   { indexes: [...devicesBaseline.indexes], physicalName: devicesBaseline.physicalName },
 );
 
@@ -59,6 +69,13 @@ export const shellyStorage = definePluginStorage({
       version: 2,
       name: 'admin-password',
       steps: Object.entries(ADMIN_PASSWORD_FIELDS).map(([field, definition]) =>
+        step.addColumn('devices', field, definition),
+      ),
+    },
+    {
+      version: 3,
+      name: 'mqtt-provisioning',
+      steps: Object.entries(MQTT_PROVISIONING_FIELDS).map(([field, definition]) =>
         step.addColumn('devices', field, definition),
       ),
     },
@@ -78,7 +95,13 @@ export type AdminPasswordState = 'missing' | 'stored' | 'rejected';
 /** The persisted device row, including the encrypted admin password. Server-side only, never returned by the API. */
 export type ShellyDeviceRow = Omit<PluginStorageRow<typeof devices>, 'authState'> & { authState: AuthState };
 
-/** The device as the API returns it: the row without its credential columns, plus the derived password state. */
-export type ShellyDevice = Omit<ShellyDeviceRow, keyof typeof ADMIN_PASSWORD_FIELDS> & {
+/**
+ * The device as the API returns it: the row without its credential and MQTT provisioning columns, plus the derived
+ * password state. The provisioning metadata is served by the MQTT endpoint only.
+ */
+export type ShellyDevice = Omit<
+  ShellyDeviceRow,
+  keyof typeof ADMIN_PASSWORD_FIELDS | keyof typeof MQTT_PROVISIONING_FIELDS
+> & {
   adminPasswordState: AdminPasswordState;
 };

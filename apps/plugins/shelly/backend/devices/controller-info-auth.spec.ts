@@ -36,6 +36,7 @@ describe('ShellyController ATT-498 device info and auth', () => {
       deviceApi as never,
       {} as never,
       credentials as never,
+      {} as never,
     );
   });
 

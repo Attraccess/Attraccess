@@ -43,10 +43,24 @@ export function adminPasswordStateOf(row: ShellyDeviceRow): AdminPasswordState {
   return row.adminPasswordEncrypted && row.adminPasswordStatus === 'stored' ? 'stored' : 'missing';
 }
 
-/** Strips the credential columns from a row and adds the derived password state. */
+/** The broker user Attraccess created for a device (storage v3). Non-secret; the password is never stored. */
+export interface MqttProvisioning {
+  mqttServerId: number;
+  username: string;
+}
+
+/** Strips the credential and MQTT provisioning columns from a row and adds the derived password state. */
 export function toPublicDevice(row: ShellyDeviceRow): ShellyDevice {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { adminPasswordEncrypted, adminUsername, adminPasswordStatus, ...device } = row;
+  const {
+    /* eslint-disable @typescript-eslint/no-unused-vars */
+    adminPasswordEncrypted,
+    adminUsername,
+    adminPasswordStatus,
+    mqttProvisionedServerId,
+    mqttProvisionedUsername,
+    /* eslint-enable @typescript-eslint/no-unused-vars */
+    ...device
+  } = row;
   return { ...device, adminPasswordState: adminPasswordStateOf(row) };
 }
 
@@ -165,6 +179,25 @@ export class DeviceRegistryService {
     await this.devices.update(
       { id, adminPasswordEncrypted: encrypted },
       { adminPasswordEncrypted: null, adminPasswordStatus: 'rejected', updatedAt: new Date().toISOString() },
+    );
+  }
+
+  /** The broker user Attraccess created for the device, or null when it uses none. */
+  async findMqttProvisioning(id: number): Promise<MqttProvisioning | null> {
+    const row = await this.findRow(id);
+    if (row?.mqttProvisionedServerId == null || !row.mqttProvisionedUsername) return null;
+    return { mqttServerId: row.mqttProvisionedServerId, username: row.mqttProvisionedUsername };
+  }
+
+  /** Records (or, with null, forgets) the broker user Attraccess created for the device. */
+  async saveMqttProvisioning(id: number, provisioning: MqttProvisioning | null): Promise<void> {
+    await this.devices.update(
+      { id },
+      {
+        mqttProvisionedServerId: provisioning?.mqttServerId ?? null,
+        mqttProvisionedUsername: provisioning?.username ?? null,
+        updatedAt: new Date().toISOString(),
+      },
     );
   }
 
