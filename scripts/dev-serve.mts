@@ -1,7 +1,7 @@
 // Dev-server launcher that auto-resolves ports and spawns nx serve
 // FEATURE: dev-server-port-isolation
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -222,6 +222,20 @@ export async function chooseFeatures(options: LaunchOptions, knownPlugins: strin
   return picked;
 }
 
+/**
+ * Gives this checkout its database in the shared dev PostgreSQL and its DATABASE_URL in .env, starting the postgres
+ * service when nothing answers. Idempotent; the API runs its migrations itself at startup.
+ */
+export function ensureDevDatabase(env: NodeJS.ProcessEnv): void {
+  const result = spawnSync(process.execPath, [join(process.cwd(), 'scripts', 'setup-dev-database.mjs')], {
+    stdio: 'inherit',
+    env,
+  });
+  if (result.status !== 0) {
+    throw new Error('Could not prepare the development database (see above). The API needs DATABASE_URL.');
+  }
+}
+
 function runPreparation(args: string[], env: NodeJS.ProcessEnv, track: (child: ReturnType<typeof spawn>) => void) {
   const preparation = spawn('pnpm', ['nx', ...args], { stdio: 'inherit', env });
   track(preparation);
@@ -247,6 +261,7 @@ export async function main() {
   const projects = only === 'both' ? ['api', 'frontend'] : [only];
 
   if (only === 'api' || only === 'both') {
+    ensureDevDatabase(childEnv);
     resolved.apiPort = await resolvePort('PORT', 3000, 'API');
     childEnv.PORT = String(resolved.apiPort);
   }

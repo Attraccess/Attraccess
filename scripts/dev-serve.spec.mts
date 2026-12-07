@@ -5,6 +5,7 @@ import { descendantPids, main, parseArgs, resolvePort } from './dev-serve.mts';
 const state = vi.hoisted(() => ({
   spawn: vi.fn(),
   execFileSync: vi.fn(),
+  spawnSync: vi.fn(),
   write: vi.fn(),
   remove: vi.fn(),
   free: vi.fn(),
@@ -15,7 +16,11 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   pick: vi.fn(),
 }));
-vi.mock('node:child_process', () => ({ spawn: state.spawn, execFileSync: state.execFileSync }));
+vi.mock('node:child_process', () => ({
+  spawn: state.spawn,
+  spawnSync: state.spawnSync,
+  execFileSync: state.execFileSync,
+}));
 vi.mock('node:fs', () => ({ writeFileSync: state.write, rmSync: state.remove }));
 vi.mock('./lib/find-free-port.mts', () => ({ findFreePort: state.free, isPortFree: state.available }));
 vi.mock('./lib/dev-serve-features.mts', async (original) => ({
@@ -35,6 +40,7 @@ beforeEach(() => {
     vi.stubEnv(name, '');
   state.plugins.mockReturnValue(['matter', 'wago']);
   state.token.mockReturnValue('fixture-token');
+  state.spawnSync.mockReturnValue({ status: 0 });
   state.load.mockReturnValue(undefined);
   stdinIsTTY = process.stdin.isTTY;
   process.stdin.isTTY = false;
@@ -275,6 +281,25 @@ describe('development server launcher', () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--tui']);
     await main();
     expect(state.pick).not.toHaveBeenCalled();
+  });
+  it('prepares the development database before starting the API, and not for the frontend alone', async () => {
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--only=api']);
+    await main();
+    expect(state.spawnSync).toHaveBeenCalledWith(
+      process.execPath,
+      [expect.stringMatching(/scripts\/setup-dev-database\.mjs$/)],
+      expect.objectContaining({ stdio: 'inherit' }),
+    );
+    state.spawnSync.mockClear();
+    vi.mocked(process.argv).splice(2, 1, '--only=frontend');
+    await main();
+    expect(state.spawnSync).not.toHaveBeenCalled();
+  });
+  it('starts nothing when the development database cannot be prepared', async () => {
+    state.spawnSync.mockReturnValue({ status: 1 });
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script']);
+    await expect(main()).rejects.toThrow('Could not prepare the development database');
+    expect(state.spawn).not.toHaveBeenCalled();
   });
   it('enables the terminal UI explicitly', async () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--tui']);
