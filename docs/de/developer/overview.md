@@ -1,4 +1,5 @@
 # Entwickler-Überblick
+
 <!-- llms-description: Einstieg für Entwickler: Technologie-Stack, Voraussetzungen, erste Schritte, Entwicklungsablauf, Projektstruktur und nützliche Befehle. -->
 
 Diese Anleitung hilft Ihnen beim Einstieg in die Attraccess-Entwicklung. Attraccess ist eine Webanwendung mit öffentlich einsehbarem Quellcode (source-available) für Maschinenzugang und Ressourcenverwaltung in Industrie, Forschung und Hochschulen.
@@ -7,24 +8,24 @@ Entwicklung, Weitergabe und kommerzielle Nutzung unterliegen der [modifizierten 
 
 ## Technologie-Stack
 
-| Ebene | Technologie |
-|-------|------------|
-| **Frontend** | React, TypeScript, HeroUI, TanStack Query, React Router |
-| **Backend** | NestJS (Node.js), TypeScript |
-| **Datenbank** | PostgreSQL mit TypeORM |
-| **Monorepo** | NX Workspace |
-| **Paketmanager** | pnpm |
-| **Containerisierung** | Docker |
+| Ebene                 | Technologie                                             |
+| --------------------- | ------------------------------------------------------- |
+| **Frontend**          | React, TypeScript, HeroUI, TanStack Query, React Router |
+| **Backend**           | NestJS (Node.js), TypeScript                            |
+| **Datenbank**         | PostgreSQL mit TypeORM                                  |
+| **Monorepo**          | NX Workspace                                            |
+| **Paketmanager**      | pnpm                                                    |
+| **Containerisierung** | Docker                                                  |
 
 ## Voraussetzungen
 
 Stellen Sie sicher, dass folgende Software installiert ist:
 
-| Tool | Version | Zweck |
-|------|---------|-------|
-| **Node.js** | 24 oder neuer | JavaScript-Laufzeitumgebung |
-| **pnpm** | Aktuellste Version | Paketmanager |
-| **Git** | Aktuellste Version | Versionskontrolle |
+| Tool        | Version            | Zweck                       |
+| ----------- | ------------------ | --------------------------- |
+| **Node.js** | 24 oder neuer      | JavaScript-Laufzeitumgebung |
+| **pnpm**    | Aktuellste Version | Paketmanager                |
+| **Git**     | Aktuellste Version | Versionskontrolle           |
 
 ## Erste Schritte
 
@@ -73,15 +74,18 @@ Das Repository ist als NX-Monorepo organisiert. Siehe [Architektur](developer/ar
 
 ## Nützliche Befehle
 
-| Befehl | Beschreibung |
-|--------|-------------|
-| `pnpm serve` | Backend und Frontend mit dem Port-auflösenden Launcher starten |
-| `pnpm serve --only=api` | Nur das Backend starten |
-| `pnpm serve --only=frontend` | Nur das Frontend starten |
-| `pnpm nx test api` | Backend-Tests ausführen |
-| `pnpm nx test frontend` | Frontend-Tests ausführen |
-| `pnpm nx build api` | Backend für Produktion erstellen |
-| `pnpm nx build frontend` | Frontend für Produktion erstellen |
+| Befehl                            | Beschreibung                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `pnpm serve`                      | Backend und Frontend mit dem Port-auflösenden Launcher starten                                      |
+| `pnpm serve --only=api`           | Nur das Backend starten                                                                             |
+| `pnpm serve --only=frontend`      | Nur das Frontend starten                                                                            |
+| `pnpm serve --tui`                | Abfragen, was mitstarten soll (Assets, Matter-Sidecar, Plugins), dann in der nx-Terminal-UI starten |
+| `pnpm serve --with-matter`        | Zusätzlich den Matter-Sidecar starten und das Matter-Plugin installieren                            |
+| `pnpm serve --with-plugin=<name>` | Ein Plugin aus `apps/plugins` bauen und installieren, bevor die API startet                         |
+| `pnpm nx test api`                | Backend-Tests ausführen                                                                             |
+| `pnpm nx test frontend`           | Frontend-Tests ausführen                                                                            |
+| `pnpm nx build api`               | Backend für Produktion erstellen                                                                    |
+| `pnpm nx build frontend`          | Frontend für Produktion erstellen                                                                   |
 
 ## Siehe auch
 

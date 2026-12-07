@@ -40,6 +40,14 @@
         "command": "node apps/matter-sidecar/scripts/build.mjs"
       }
     },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "node dist/apps/matter-sidecar/main.js"
+      }
+    },
     "typecheck": {
       "executor": "nx:run-commands",
       "cache": true,

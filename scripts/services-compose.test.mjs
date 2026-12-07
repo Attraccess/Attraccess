@@ -18,7 +18,7 @@ test('the stripped TypeScript CLI loads and preserves service command contracts'
 const fs = require('node:fs');
 fs.appendFileSync(process.env.SERVICES_TEST_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
 if (process.env.SERVICES_TEST_FAIL) { console.error('fixture Docker failure'); process.exit(7); }
-if (process.argv.includes('--services')) console.log('mailpit\\nvalkey\\nkeycloak');
+if (process.argv.includes('--services')) console.log('postgres\\nmailpit\\nvalkey\\nkeycloak');
 else if (process.argv.includes('ps')) console.log('fixture status');
 `,
     { mode: 0o755 },
@@ -54,21 +54,21 @@ else if (process.argv.includes('ps')) console.log('fixture status');
       assert.deepEqual(result.calls, [
         ['config', '--services'],
         ['stop', 'valkey', 'keycloak'],
-        ['up', '-d', 'mailpit'],
+        ['up', '-d', 'postgres', 'mailpit'],
       ]);
     }
     const named = run(['up', 'valkey']);
     assert.equal(named.status, 0, named.stderr);
     assert.deepEqual(named.calls, [
       ['config', '--services'],
-      ['stop', 'mailpit', 'keycloak'],
+      ['stop', 'postgres', 'mailpit', 'keycloak'],
       ['up', '-d', 'valkey'],
     ]);
     const all = run(['up', 'all']);
     assert.equal(all.status, 0, all.stderr);
     assert.deepEqual(all.calls, [
       ['config', '--services'],
-      ['up', '-d', 'mailpit', 'valkey', 'keycloak'],
+      ['up', '-d', 'postgres', 'mailpit', 'valkey', 'keycloak'],
     ]);
     const stop = run(['stop', 'valkey']);
     assert.equal(stop.status, 0, stop.stderr);

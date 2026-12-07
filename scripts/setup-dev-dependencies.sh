@@ -25,5 +25,5 @@ fi
 echo "=== Setup complete ==="
 echo "Start optional services: pnpm services"
 echo "Start API + frontend: pnpm serve"
-echo "Add --with-kiosk or --with-attractap to build and bundle optional assets."
+echo "Add --with-kiosk, --with-attractap, --with-matter or --with-plugin=<name>, or use --tui to pick them."
 echo "Install firmware tools: INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only"

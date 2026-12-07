@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.exists.mockReturnValue(true);
   state.exec.mockImplementation(async (_command: string, args: string[]) => ({
-    stdout: args.includes('config') ? 'mailpit\nvalkey\nkeycloak\n' : '',
+    stdout: args.includes('config') ? 'postgres\nmailpit\nvalkey\nkeycloak\n' : '',
     stderr: '',
   }));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -67,12 +67,12 @@ it('resolves sets and individual services without duplicates and rejects unknown
   expect(resolveSelectedServices(['authentik'], [])).toHaveLength(4);
   expect(() => resolveSelectedServices(['missing'], [])).toThrow('Unknown set or service');
 });
-it('starts selected services after stopping others and defaults to mailpit', async () => {
-  expect(await handleAction('up', [])).toBe('Started: mailpit');
+it('starts selected services after stopping others and defaults to postgres and mailpit', async () => {
+  expect(await handleAction('up', [])).toBe('Started: postgres, mailpit');
   expect(state.exec.mock.calls.map(([, args]) => args.slice(3))).toEqual([
     ['config', '--services'],
     ['stop', 'valkey', 'keycloak'],
-    ['up', '-d', 'mailpit'],
+    ['up', '-d', 'postgres', 'mailpit'],
   ]);
   state.exec.mockClear();
   await handleAction('up', ['all']);
@@ -108,11 +108,11 @@ it('selects service sets with keyboard navigation and returns from output to the
   expect(screen.getByText('Select action:')).toBeTruthy();
   await key('', { return: true });
   expect(screen.getByText('Select service sets:')).toBeTruthy();
-  await key(' '); // clear default mailpit
+  await key(' '); // clear default mailpit, keeping default postgres
   await key('', { downArrow: true });
   await key(' '); // select valkey
   await key('', { return: true });
-  expect(screen.getByText('Started: valkey')).toBeTruthy();
+  expect(screen.getByText('Started: postgres, valkey')).toBeTruthy();
   await key('', { escape: true });
   expect(screen.getByText('Select action:')).toBeTruthy();
   await key('q');

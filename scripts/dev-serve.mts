@@ -5,6 +5,17 @@ import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { pickFeatures } from './dev-serve-picker.mts';
+import {
+  discoverPlugins,
+  ensureMatterToken,
+  type Features,
+  loadChoices,
+  MATTER_TOKEN_ENV,
+  pluginsToInstall,
+  preparationSteps,
+  saveChoices,
+} from './lib/dev-serve-features.mts';
 import { findFreePort, isPortFree } from './lib/find-free-port.mts';
 
 type Target = 'api' | 'frontend' | 'both';
@@ -14,6 +25,10 @@ interface LaunchOptions {
   tui: boolean;
   kiosk: boolean;
   attractap: boolean;
+  matter: boolean;
+  plugins: string[];
+  /** False with `--no-picker`: `--tui` then starts without asking what to include. */
+  picker: boolean;
   passthroughArgs: string[];
 }
 
@@ -21,12 +36,18 @@ interface Resolved {
   apiPort?: number;
   frontendPort?: number;
   previewPort?: number;
+  matterPort?: number;
 }
 
 const PORTS_FILE = join(process.cwd(), '.dev-serve-ports.json');
 
-function url(port: number): string {
-  return `http://localhost:${port}`;
+/** What the last `--tui` launch included, offered again by the picker (gitignored). */
+const CHOICES_FILE = join(process.cwd(), '.dev-serve-choices.json');
+
+const MATTER_HOST = '127.0.0.1';
+
+function url(port: number, host = 'localhost'): string {
+  return `http://${host}:${port}`;
 }
 
 function writePortsFile(r: Resolved): void {
@@ -35,6 +56,7 @@ function writePortsFile(r: Resolved): void {
     api: r.apiPort !== undefined ? { port: r.apiPort, url: url(r.apiPort) } : undefined,
     frontend: r.frontendPort !== undefined ? { port: r.frontendPort, url: url(r.frontendPort) } : undefined,
     preview: r.previewPort !== undefined ? { port: r.previewPort, url: url(r.previewPort) } : undefined,
+    matterSidecar: r.matterPort !== undefined ? { port: r.matterPort, url: url(r.matterPort, MATTER_HOST) } : undefined,
   };
   writeFileSync(PORTS_FILE, `${JSON.stringify(payload, null, 2)}\n`);
 }
@@ -48,6 +70,9 @@ export function parseArgs(argv: string[]): LaunchOptions {
   let tui = false;
   let kiosk = false;
   let attractap = false;
+  let matter = false;
+  let picker = true;
+  const plugins = new Set<string>();
   const passthroughArgs: string[] = [];
   const args = argv.slice(2);
   let sawDelimiter = false;
@@ -72,6 +97,22 @@ export function parseArgs(argv: string[]): LaunchOptions {
       attractap = true;
       continue;
     }
+    if (arg === '--with-matter') {
+      matter = true;
+      continue;
+    }
+    if (arg === '--no-picker') {
+      picker = false;
+      continue;
+    }
+    const plugin = arg.match(/^--with-plugins?=(.*)$/);
+    if (plugin) {
+      const names = plugin[1].split(',').map((name) => name.trim());
+      if (names.some((name) => name === ''))
+        throw new Error(`${arg} needs plugin names, for example --with-plugin=wago`);
+      for (const name of names) plugins.add(name);
+      continue;
+    }
     const m = arg.match(/^--only=(.+)$/);
     if (m) {
       if (m[1] === 'api' || m[1] === 'frontend' || m[1] === 'both') {
@@ -85,10 +126,10 @@ export function parseArgs(argv: string[]): LaunchOptions {
       passthroughArgs.push(arg);
     }
   }
-  if (only === 'frontend' && (kiosk || attractap)) {
-    throw new Error('Asset build flags require the API. Use --only=api or omit --only=frontend.');
+  if (only === 'frontend' && (kiosk || attractap || matter || plugins.size > 0)) {
+    throw new Error('Asset, plugin and Matter flags require the API. Use --only=api or omit --only=frontend.');
   }
-  return { only, tui, kiosk, attractap, passthroughArgs };
+  return { only, tui, kiosk, attractap, matter, plugins: [...plugins].sort(), picker, passthroughArgs };
 }
 
 export async function resolvePort(envName: string, defaultStart: number, label: string): Promise<number> {
@@ -113,6 +154,8 @@ function banner(r: Resolved): string {
   if (r.apiPort !== undefined) lines.push(`│   API      → http://localhost:${String(r.apiPort).padEnd(14)}│`);
   if (r.frontendPort !== undefined) lines.push(`│   Frontend → http://localhost:${String(r.frontendPort).padEnd(14)}│`);
   if (r.previewPort !== undefined) lines.push(`│   Preview  → http://localhost:${String(r.previewPort).padEnd(14)}│`);
+  if (r.matterPort !== undefined)
+    lines.push(`│   Matter   → http://${MATTER_HOST}:${String(r.matterPort).padEnd(14)}│`);
   lines.push('└─────────────────────────────────────────────┘');
   return lines.join('\n');
 }
@@ -156,10 +199,52 @@ function signalTree(child: ReturnType<typeof spawn>, signal: NodeJS.Signals): vo
   }
 }
 
+/**
+ * The features to start: the flags, or with `--tui` on a terminal the user's pick (offering the flags, else the last
+ * pick). Undefined when the user cancels the picker.
+ */
+export async function chooseFeatures(options: LaunchOptions, knownPlugins: string[]): Promise<Features | undefined> {
+  const fromFlags: Features = {
+    kiosk: options.kiosk,
+    attractap: options.attractap,
+    matter: options.matter,
+    plugins: options.plugins,
+  };
+  const unknown = options.plugins.filter((name) => !knownPlugins.includes(name));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown plugin: ${unknown.join(', ')}. Available: ${knownPlugins.join(', ') || 'none'}.`);
+  }
+  if (!options.tui || !options.picker || options.only === 'frontend' || !process.stdin.isTTY) return fromFlags;
+  const flagged = fromFlags.kiosk || fromFlags.attractap || fromFlags.matter || fromFlags.plugins.length > 0;
+  const initial = flagged ? fromFlags : (loadChoices(CHOICES_FILE, knownPlugins) ?? fromFlags);
+  const picked = await pickFeatures(knownPlugins, initial);
+  if (picked) saveChoices(CHOICES_FILE, picked);
+  return picked;
+}
+
+function runPreparation(args: string[], env: NodeJS.ProcessEnv, track: (child: ReturnType<typeof spawn>) => void) {
+  const preparation = spawn('pnpm', ['nx', ...args], { stdio: 'inherit', env });
+  track(preparation);
+  return new Promise<void>((resolveStep, rejectStep) => {
+    preparation.once('error', rejectStep);
+    preparation.once('exit', (code, signal) => {
+      if (code === 0 && !signal) resolveStep();
+      else rejectStep(new Error(`Preparation failed (${signal ?? code ?? 'unknown exit'}): nx ${args.join(' ')}`));
+    });
+  });
+}
+
 export async function main() {
-  const { only, tui, kiosk, attractap, passthroughArgs } = parseArgs(process.argv);
+  const options = parseArgs(process.argv);
+  const { only, tui, passthroughArgs } = options;
+  const features = await chooseFeatures(options, discoverPlugins(process.cwd()));
+  if (!features) {
+    console.log('Cancelled.');
+    return;
+  }
   const resolved: Resolved = {};
   const childEnv: NodeJS.ProcessEnv = { ...process.env };
+  const projects = only === 'both' ? ['api', 'frontend'] : [only];
 
   if (only === 'api' || only === 'both') {
     resolved.apiPort = await resolvePort('PORT', 3000, 'API');
@@ -174,12 +259,25 @@ export async function main() {
       childEnv.VITE_API_PROXY_TARGET = `http://localhost:${resolved.apiPort}`;
     }
   }
+  if (features.matter) {
+    resolved.matterPort = await resolvePort('MATTER_SIDECAR_PORT', 8581, 'Matter sidecar');
+    childEnv.MATTER_SIDECAR_PORT = String(resolved.matterPort);
+    childEnv[MATTER_TOKEN_ENV] = ensureMatterToken(join(process.cwd(), '.env'));
+    projects.push('matter-sidecar');
+  }
 
   console.log(banner(resolved));
+  if (resolved.matterPort !== undefined) {
+    console.log(
+      `Matter: under Devices → Matter → Infrastructure, enter ${url(resolved.matterPort, MATTER_HOST)} and the ` +
+        `token ${MATTER_TOKEN_ENV} from .env.`,
+    );
+  }
+  const plugins = pluginsToInstall(features);
+  if (plugins.length > 0) console.log(`Installing plugins: ${plugins.join(', ')}`);
   writePortsFile(resolved);
   process.on('exit', removePortsFile);
 
-  const projects = only === 'both' ? 'api,frontend' : only;
   // Default: streamed output (agent/CI friendly). --tui: nx interactive terminal UI.
   const outputArgs = tui ? ['--tui'] : ['--outputStyle=stream'];
   if (tui) {
@@ -196,30 +294,14 @@ export async function main() {
   process.on('SIGINT', () => forward('SIGINT'));
   process.on('SIGTERM', () => forward('SIGTERM'));
 
-  const assetTarget =
-    kiosk && attractap
-      ? 'prepare-all-assets'
-      : kiosk
-        ? 'prepare-kiosk-assets'
-        : attractap
-          ? 'prepare-attractap-assets'
-          : undefined;
-  if (assetTarget) {
-    const preparation = spawn('pnpm', ['nx', 'run-many', '-t', assetTarget, '--projects=api', ...outputArgs], {
-      stdio: 'inherit',
-      env: childEnv,
-    });
-    child = preparation;
-    await new Promise<void>((resolveBuild, rejectBuild) => {
-      preparation.once('error', rejectBuild);
-      preparation.once('exit', (code, signal) => {
-        if (code === 0 && !signal) resolveBuild();
-        else rejectBuild(new Error(`Asset build failed (${signal ?? code ?? 'unknown exit'}).`));
-      });
+  // Assets and plugins must be in place before the API starts: it discovers plugins only at startup.
+  for (const step of preparationSteps(features)) {
+    await runPreparation([...step, ...outputArgs], childEnv, (preparation) => {
+      child = preparation;
     });
   }
 
-  const nxArgs = ['run-many', '-t', 'serve', `--projects=${projects}`, ...outputArgs, ...passthroughArgs];
+  const nxArgs = ['run-many', '-t', 'serve', `--projects=${projects.join(',')}`, ...outputArgs, ...passthroughArgs];
   child = spawn('pnpm', ['nx', ...nxArgs], { stdio: 'inherit', env: childEnv });
   child.on('exit', (code, signal) => {
     if (signal) {

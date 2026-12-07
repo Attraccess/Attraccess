@@ -1,4 +1,5 @@
 # Developer Overview
+
 <!-- llms-description: Developer entry point: tech stack, prerequisites, getting started, development workflow, project structure and useful commands. -->
 
 This guide helps you get started with Attraccess development. Attraccess is a source-available web application for machine access control and resource management in industry, R&D and universities.
@@ -7,24 +8,24 @@ Development, redistribution and commercial use are subject to the [modified Pros
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| **Frontend** | React, TypeScript, HeroUI, TanStack Query, React Router |
-| **Backend** | NestJS (Node.js), TypeScript |
-| **Database** | PostgreSQL with TypeORM |
-| **Monorepo** | NX workspace |
-| **Package Manager** | pnpm |
-| **Containerization** | Docker |
+| Layer                | Technology                                              |
+| -------------------- | ------------------------------------------------------- |
+| **Frontend**         | React, TypeScript, HeroUI, TanStack Query, React Router |
+| **Backend**          | NestJS (Node.js), TypeScript                            |
+| **Database**         | PostgreSQL with TypeORM                                 |
+| **Monorepo**         | NX workspace                                            |
+| **Package Manager**  | pnpm                                                    |
+| **Containerization** | Docker                                                  |
 
 ## Prerequisites
 
 Before you begin, make sure you have the following installed:
 
-| Tool | Version | Purpose |
-|------|---------|---------|
+| Tool        | Version     | Purpose            |
+| ----------- | ----------- | ------------------ |
 | **Node.js** | 24 or later | JavaScript runtime |
-| **pnpm** | Latest | Package manager |
-| **Git** | Latest | Version control |
+| **pnpm**    | Latest      | Package manager    |
+| **Git**     | Latest      | Version control    |
 
 ## Getting Started
 
@@ -73,15 +74,18 @@ The repository is organized as an NX monorepo. See [Architecture](developer/arch
 
 ## Useful Commands
 
-| Command | Description |
-|---------|-------------|
-| `pnpm serve` | Start backend and frontend with the port-resolving launcher |
-| `pnpm serve --only=api` | Start only the backend |
-| `pnpm serve --only=frontend` | Start only the frontend |
-| `pnpm nx test api` | Run backend tests |
-| `pnpm nx test frontend` | Run frontend tests |
-| `pnpm nx build api` | Build the backend for production |
-| `pnpm nx build frontend` | Build the frontend for production |
+| Command                           | Description                                                                             |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm serve`                      | Start backend and frontend with the port-resolving launcher                             |
+| `pnpm serve --only=api`           | Start only the backend                                                                  |
+| `pnpm serve --only=frontend`      | Start only the frontend                                                                 |
+| `pnpm serve --tui`                | Ask what to include (assets, Matter sidecar, plugins), then start in the nx terminal UI |
+| `pnpm serve --with-matter`        | Also run the Matter sidecar and install the Matter plugin                               |
+| `pnpm serve --with-plugin=<name>` | Build and install a plugin from `apps/plugins` before the API starts                    |
+| `pnpm nx test api`                | Run backend tests                                                                       |
+| `pnpm nx test frontend`           | Run frontend tests                                                                      |
+| `pnpm nx build api`               | Build the backend for production                                                        |
+| `pnpm nx build frontend`          | Build the frontend for production                                                       |
 
 ## See Also
 

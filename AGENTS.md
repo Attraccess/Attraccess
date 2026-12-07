@@ -84,6 +84,10 @@ Flags:
 - `pnpm serve --only=api` — API only
 - `pnpm serve --only=frontend` — frontend only
 - `pnpm serve` — both (default)
+- `pnpm serve --with-matter` — also run the Matter sidecar (port in the banner and in `.dev-serve-ports.json` as
+  `matterSidecar`) and install the Matter plugin
+- `pnpm serve --with-plugin=<name>[,<name>]` — build and install plugins from `apps/plugins` before the API starts
+- `pnpm serve --tui` asks interactively what to include; agents should pass flags (the picker needs a terminal)
 
 Pin a port (strict — fails on collision):
 

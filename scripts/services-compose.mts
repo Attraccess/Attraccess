@@ -145,7 +145,7 @@ export const SETS: Record<string, string[]> = {
   monitoring: ['prometheus', 'grafana', 'grafana-contactpoints-cleanup'],
 };
 
-export const DEFAULT_SETS = ['mailpit'];
+export const DEFAULT_SETS = ['postgres', 'mailpit'];
 
 export const scriptPath = fileURLToPath(import.meta.url);
 
