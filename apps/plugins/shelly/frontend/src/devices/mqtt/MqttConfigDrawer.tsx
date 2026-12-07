@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { configureMqtt, getMqttState, type MqttProvisioning, type ShellyDevice, type ShellyMqttState } from '../../api';
 import { useShellyTranslations } from '../../i18n';
 import { MqttConfigForm } from './MqttConfigForm';
-import { MqttSaveStatus } from './MqttSaveStatus';
+import { MqttDrawerNotices } from './MqttDrawerNotices';
 import { MqttStatusChip } from './MqttStatusChip';
 import { initialMqttFormValues, mqttFormError, toMqttConfigInput, type MqttFormValues } from './mqttForm';
 import { useMqttConnectionPoll } from './useMqttConnectionPoll';
@@ -29,7 +29,7 @@ export function MqttConfigDrawer({
   /** A failed call may have changed the device (e.g. its stored password was rejected): reload the list. */
   onFailed: () => void;
 }) {
-  const { t, tMessage } = useShellyTranslations();
+  const { t } = useShellyTranslations();
   const [state, setState] = useState<ShellyMqttState | null>(null);
   const [values, setValues] = useState<MqttFormValues | null>(null);
   const [serverId, setServerId] = useState<number | null>(null);
@@ -143,23 +143,14 @@ export function MqttConfigDrawer({
       </DrawerHeader>
       <DrawerBody>
         <div ref={topRef} className="sh:flex sh:flex-col sh:gap-4">
-          <div role="status" aria-live="polite" className="sh:flex sh:flex-col sh:gap-4 sh:empty:hidden">
-            {error && (
-              <StatusAlert
-                status="danger"
-                title={state ? t('mqtt.error') : t('mqtt.loadError')}
-                data-cy="shelly-mqtt-error"
-              >
-                {tMessage(error)}
-              </StatusAlert>
-            )}
-            {revokeFailed && (
-              <StatusAlert status="warning" title={t('mqtt.revokeFailedTitle')} data-cy="shelly-mqtt-revoke-failed">
-                {t('mqtt.revokeFailed', { username: revokeFailed.username })}
-              </StatusAlert>
-            )}
-            <MqttSaveStatus phase={poll.phase} savedOff={savedOff} onRecheck={poll.start} />
-          </div>
+          <MqttDrawerNotices
+            error={error}
+            loaded={!!state}
+            revokeFailed={revokeFailed}
+            phase={poll.phase}
+            savedOff={savedOff}
+            onRecheck={poll.start}
+          />
           {zigbee && (
             <StatusAlert status="accent" title={t('mqtt.zigbee.title')} data-cy="shelly-mqtt-zigbee">
               {t('mqtt.zigbee.message')}
