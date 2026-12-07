@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { LicenseRefusalCode } from '@attraccess/application-models';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RfidCardList } from './index';
@@ -11,6 +12,8 @@ const state = vi.hoisted(() => ({
   licensed: true,
   cardsQuery: vi.fn(),
   toastError: vi.fn(),
+  licenseToast: vi.fn(),
+  cardsError: null as unknown,
   enrollFails: null as unknown,
   resetFails: null as unknown,
   deleteUidOnly: vi.fn(),
@@ -21,6 +24,7 @@ const state = vi.hoisted(() => ({
 vi.mock('@attraccess/react-query-client', () => ({
   useGetAllCards: (params: unknown) => {
     state.cardsQuery(params);
+    if (state.cardsError) return { data: undefined, error: state.cardsError };
     return {
       data: [
         { id: 7, uid: 'AA-BB', isActive: true, createdAt: '2026-09-01T10:00:00Z', lastSeen: '2026-09-02T10:00:00Z' },
@@ -88,24 +92,30 @@ vi.mock('../AttractapSelect', () => ({
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 // Resolve API error toasts the way ToastProvider does, so the test sees the text a user reads.
 vi.mock('../../../components/toastProvider', async () => {
-  const { getTranslationKeyForApiError } = await import('../../../utils/apiError');
-  return {
-    useToastMessage: () => ({
-      error: state.toastError,
-      apiError: (props: Parameters<typeof getTranslationKeyForApiError>[0]) => {
-        const { key, errorMessage } = getTranslationKeyForApiError(props);
-        state.toastError({
-          title: props.t(key + '.title'),
-          description: props.t(key + '.description', { error: errorMessage }),
-        });
-      },
-    }),
+  const { getLicenseRefusal, getTranslationKeyForApiError } = await import('../../../utils/apiError');
+  // Stable like the real hook, so effects depending on it only run when their error changes.
+  const toast = {
+    error: state.toastError,
+    licenseRefusal: (error: unknown) => {
+      const refusal = getLicenseRefusal(error);
+      if (refusal) state.licenseToast(refusal);
+      return refusal !== null;
+    },
+    apiError: (props: Parameters<typeof getTranslationKeyForApiError>[0]) => {
+      const { key, errorMessage } = getTranslationKeyForApiError(props);
+      state.toastError({
+        title: props.t(key + '.title'),
+        description: props.t(key + '.description', { error: errorMessage }),
+      });
+    },
   };
+  return { useToastMessage: () => toast };
 });
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 beforeEach(() => {
   vi.clearAllMocks();
   state.licensed = true;
+  state.cardsError = null;
   state.enrollFails = null;
   state.resetFails = null;
   state.deleteUidOnlyFails = null;
@@ -288,4 +298,47 @@ it('shows the translated API error when a card cannot be deleted without a reade
     title: 'Secure card',
     description: 'Only UID-only cards are deleted without a reader. Reset this card through a reader.',
   });
+});
+
+const licenseError = () =>
+  Object.assign(new Error('Forbidden'), {
+    status: 403,
+    body: { code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] },
+  });
+
+it.each([
+  { page: 'all cards', userId: undefined },
+  { page: 'one user', userId: 23 },
+])('shows the license toast instead of the load error, again for each refused poll ($page)', ({ userId }) => {
+  state.cardsError = licenseError();
+  const page = () => (
+    <MemoryRouter>
+      <RfidCardList userId={userId} />
+    </MemoryRouter>
+  );
+  const view = render(page());
+  state.cardsError = licenseError();
+  view.rerender(page());
+  expect(state.licenseToast).toHaveBeenCalledTimes(2);
+  expect(state.licenseToast).toHaveBeenLastCalledWith(
+    expect.objectContaining({ code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] }),
+  );
+  expect(state.toastError).not.toHaveBeenCalled();
+});
+
+it.each([
+  { kind: 'network error', error: new Error('Network down') },
+  { kind: '403 without a license code', error: Object.assign(new Error('Forbidden'), { status: 403, body: {} }) },
+])('keeps the load error toast for failures that are not license refusals ($kind)', ({ error }) => {
+  state.cardsError = error;
+  render(
+    <MemoryRouter>
+      <RfidCardList />
+    </MemoryRouter>,
+  );
+  expect(state.toastError).toHaveBeenCalledWith({
+    title: 'Could not load RFID cards',
+    description: error.message,
+  });
+  expect(state.licenseToast).not.toHaveBeenCalled();
 });
