@@ -64,7 +64,7 @@ function unitFrom(
 /** The generic normalizer of one value of a profile (`siblings`: the profile's values, for `unitFrom`). */
 export function genericNormalizer(definition: ValueDefinition, siblings: readonly ValueDefinition[]): ValueNormalizer {
   const unitDefinition = siblings.find((candidate) => candidate.key === definition.unitFrom);
-  const normalize = reported((raw, read) => plain(definition, raw));
+  const normalize = reported((raw) => plain(definition, raw));
   if (!definition.unitFrom) return normalize;
   return (raw, read, context) => ({
     ...normalize(raw, read, context),

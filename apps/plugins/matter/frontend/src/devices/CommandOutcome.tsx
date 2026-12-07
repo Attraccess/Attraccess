@@ -56,7 +56,7 @@ export function CommandOutcome({
           >
             <span className="mt:block">
               {t('devices.commands.last', {
-                command: view.args.level === undefined ? name : `${name} ${view.args.level}`,
+                command: [name, ...Object.values(view.args).map(String)].join(' '),
               })}
             </span>
             {view.lateReport && (
