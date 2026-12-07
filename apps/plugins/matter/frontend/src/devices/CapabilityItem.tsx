@@ -2,7 +2,7 @@ import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
 import { CapabilityValueRow } from './CapabilityValueRow';
-import { TestControls } from './TestControls';
+import { ProfileControls } from './controls/ProfileControls';
 import type { TestControlsAccess } from './EndpointTreeProps';
 
 const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: 'danger' } as const;
@@ -10,7 +10,7 @@ const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: '
 /**
  * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
  * actuator the hint that it is a convenience switch, never a machine-safety authorization. With `testControls` (the
- * user may send direct commands) a capability with commands gets its test controls.
+ * user may send direct commands) a capability with commands gets its controls, drawn from the manifest.
  */
 export function CapabilityItem({
   capability,
@@ -49,7 +49,7 @@ export function CapabilityItem({
         ))}
       </ul>
       {testControls && capability.commands.length > 0 && (
-        <TestControls
+        <ProfileControls
           nodeId={nodeId}
           endpointId={endpointId}
           capability={capability}

@@ -146,8 +146,12 @@ const battery = profile('battery', {
       freshness: 'unknown',
       observedAt: null,
     }),
-    value('chargeLevel', { labelKey: 'profiles.battery.values.chargeLevel', value: 'warning' }),
-    value('replacementNeeded', { labelKey: 'profiles.battery.values.replacementNeeded', value: true }),
+    value('chargeLevel', { labelKey: 'profiles.battery.values.chargeLevel', value: 'warning', attention: true }),
+    value('replacementNeeded', {
+      labelKey: 'profiles.battery.values.replacementNeeded',
+      value: true,
+      attention: true,
+    }),
   ],
 });
 
@@ -373,6 +377,27 @@ describe('device capabilities', () => {
     expect(within(valueRow(power, 'replacementNeeded')).getByTestId('matter-capability-attention')).toHaveTextContent(
       'Needed',
     );
+  });
+
+  it('makes alarms stand out and names enum values the way their profile does', async () => {
+    const smoke = profile('smokeCoAlarm', {
+      group: 'sensor',
+      primaryValue: 'smokeState',
+      values: [
+        value('smokeState', { labelKey: 'profiles.smokeCoAlarm.values.smokeState', value: 'critical', alarm: true }),
+        value('coState', { labelKey: 'profiles.smokeCoAlarm.values.coState', value: 'normal' }),
+      ],
+    });
+    devices.getEndpointState.mockResolvedValue({
+      nodeId: '1',
+      endpointId: 1,
+      states: [],
+      capabilities: [...CAPABILITIES, smoke],
+    });
+    renderMatter('/matter/devices/1');
+    const alarm = await capability('smokeCoAlarm');
+    expect(within(valueRow(alarm, 'smokeState')).getByTestId('matter-capability-alarm')).toHaveTextContent('Alarm');
+    expect(within(valueRow(alarm, 'coState')).queryByTestId('matter-capability-alarm')).not.toBeInTheDocument();
   });
 
   it('shows health and reachability with the chips of the node health', async () => {

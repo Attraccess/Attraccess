@@ -733,7 +733,6 @@
         "understand": "Mir ist klar, dass diese Schaltflächen das echte Gerät schalten",
         "confirm": "Entsperren"
       },
-      "level": "Stufe (0–{{max}})",
       "read": "Jetzt auslesen",
       "last": "Letzter Befehl: {{command}}",
       "unanswered": "Keine Antwort von Attraccess. Drücke dieselbe Schaltfläche noch einmal: Der Befehl wird höchstens einmal gesendet.",
@@ -777,9 +776,10 @@
         "device_stale": "Nicht gesendet: Das Gerät hat sich länger als erwartet nicht gemeldet.",
         "sidecar_unavailable": "Nicht gesendet: Der Matter-Sidecar ist nicht verbunden.",
         "sidecar_incompatible": "Nicht gesendet: Dieser Matter-Sidecar kann keine Befehle ausführen.",
-        "confirmation_required": "Nicht gesendet: Das Einschalten braucht eine Bestätigung.",
+        "confirmation_required": "Nicht gesendet: Dieser Befehl braucht eine Bestätigung.",
         "command_in_flight": "Nicht gesendet: Ein anderer Befehl für dieses Teil ist noch nicht abgeschlossen.",
-        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“."
+        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“.",
+        "pin_required": "Nicht gesendet: Dieses Schloss verlangt für die Fernbedienung einen PIN. Attraccess sendet keine PINs; schalte die Anforderung in der App des Schlosses ab."
       },
       "readFailure": {
         "read_in_flight": "Dieses Gerät wird gerade schon ausgelesen.",
@@ -789,6 +789,21 @@
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet.",
         "unknown_endpoint": "Dieses Teil gibt es nicht mehr.",
         "unknown_device": "Dieses Gerät gibt es nicht mehr."
+      },
+      "range": "{{min}} bis {{max}}",
+      "optional": "optional",
+      "color": "Farbe",
+      "hue": "Farbton",
+      "physicalSecurity": "Dieses Schloss sichert eine Tür. „Entriegeln“ und „Tür öffnen“ öffnen sie wirklich. Beide fragen vorher nach, werden nie automatisch wiederholt und gelten erst als entriegelt, wenn das Schloss es meldet.",
+      "confirm": {
+        "unlock": {
+          "title": "Diese Tür entriegeln?",
+          "message": "Das Schloss entriegelt sofort. Stelle sicher, dass diese Tür jetzt geöffnet werden darf."
+        },
+        "unbolt": {
+          "title": "Diese Tür öffnen?",
+          "message": "Das Schloss zieht sofort die Falle zurück, die Tür lässt sich aufdrücken. Stelle sicher, dass diese Tür jetzt geöffnet werden darf."
+        }
       }
     },
     "nodeId": "Node-ID",
