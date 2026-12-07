@@ -1,6 +1,6 @@
 import type { CommandOutcomePayload } from '@attraccess/matter-contract';
 import type { InvokeAnswer } from './device-invoke';
-import { CommandInvoker, type CommandInput, type InvokerOptions } from './invoker';
+import { CommandInvoker, type CommandInput, type InvokerOptions, type WriteInput } from './invoker';
 import { OutcomeCache } from './outcome-cache';
 
 const input: CommandInput = {
@@ -110,6 +110,67 @@ describe('CommandInvoker', () => {
     answer.resolve({ kind: 'uncertain' });
     await flush();
     expect(published).toHaveLength(1);
+  });
+});
+
+describe('CommandInvoker writes', () => {
+  const write: WriteInput = {
+    requestId: '00000000-0000-4000-8000-000000000002',
+    endpointId: 1,
+    clusterId: 0x0202,
+    attributeId: 0,
+    value: 3,
+  };
+
+  function setupWrite(send: () => Promise<InvokeAnswer>, options: Partial<InvokerOptions> = {}) {
+    const published: CommandOutcomePayload[] = [];
+    const sends = jest.fn(send);
+    const prepareWrite = jest.fn(() => sends);
+    const invoker = new CommandInvoker({
+      prepare: () => sends,
+      prepareWrite,
+      fabricId: () => '1',
+      publish: (payload) => published.push(payload),
+      logger: jest.fn(),
+      ...options,
+    });
+    const signal = new AbortController().signal;
+    return {
+      write: (extra: Partial<WriteInput> = {}) => invoker.write('5', { ...write, ...extra }, CORRELATION, signal),
+      invoke: (extra: Partial<CommandInput> = {}) => invoker.invoke('5', { ...input, ...extra }, CORRELATION, signal),
+      sends,
+      prepareWrite,
+      published,
+    };
+  }
+
+  it('writes once per request ID and publishes the outcome like an invoke', async () => {
+    const { write: send, sends, published, prepareWrite } = setupWrite(async () => ({ kind: 'accepted' }));
+    const first = await send({ timed: true });
+    expect(first).toMatchObject({ requestId: write.requestId, outcome: 'accepted' });
+    expect(prepareWrite).toHaveBeenCalledWith('5', expect.objectContaining({ attributeId: 0, value: 3, timed: true }));
+    expect(await send()).toEqual(first);
+    expect(await send({ value: 4 })).toMatchObject({ outcome: 'failed', failureCode: 'not_sent' });
+    expect(sends).toHaveBeenCalledTimes(1);
+    expect(published).toEqual([{ ...first, nodeId: '5', endpointId: 1, fabricId: '1' }]);
+  });
+
+  it('never answers a write with the outcome of an invoke under the same request ID', async () => {
+    const { write: send, invoke, sends } = setupWrite(async () => ({ kind: 'accepted' }));
+    await invoke({ requestId: write.requestId, clusterId: 0x0202, commandId: 0 });
+    expect(await send()).toMatchObject({ outcome: 'failed', failureCode: 'not_sent' });
+    expect(sends).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries the device status of a rejected write', async () => {
+    const { write: send } = setupWrite(async () => ({ kind: 'rejected', status: 'UNSUPPORTED_WRITE' }));
+    expect(await send()).toMatchObject({ outcome: 'failed', failureCode: 'UNSUPPORTED_WRITE' });
+  });
+
+  it('says not_sent when writes cannot be prepared at all', async () => {
+    const { write: send, sends } = setupWrite(async () => ({ kind: 'accepted' }), { prepareWrite: undefined });
+    expect(await send()).toMatchObject({ outcome: 'failed', failureCode: 'not_sent' });
+    expect(sends).not.toHaveBeenCalled();
   });
 });
 

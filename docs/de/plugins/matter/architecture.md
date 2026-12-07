@@ -87,8 +87,8 @@ Eine passende Wire-Version genügt nicht. Attraccess, das Matter-Plugin und der 
 | -------------- | --------------------------------------------------------------------- |
 | Wire-Version   | `1`                                                                   |
 | Attraccess     | `^2.0.0-0` (Vorabversionen einer passenden Version werden akzeptiert) |
-| Matter-Plugin  | `0.5.2`, mit oder ohne Suffix (Vorabversion oder Build)               |
-| Matter-Sidecar | `0.5.2`, mit oder ohne Suffix (Vorabversion oder Build)               |
+| Matter-Plugin  | `0.5.3`, mit oder ohne Suffix (Vorabversion oder Build)               |
+| Matter-Sidecar | `0.5.3`, mit oder ohne Suffix (Vorabversion oder Build)               |
 | matter.js      | genau `0.18.0` (Plugin und Sidecar teilen sich ein Release)           |
 
 `attraccess.host` (`package.json`) und `attraccessVersion.min` (`plugin.json`) des Plugins werden aus derselben Tabelle abgeleitet; ein Test prüft, dass sie übereinstimmen. Plugin- und Sidecar-Versionen werden nach `major.minor.patch` abgeglichen, weil die Veröffentlichung auf npm das Suffix ändert (siehe die [Betriebsanleitung](plugins/matter/operator.md#eine-inkompatible-kombination)). Jedes neue `major.minor.patch` von Plugin oder Sidecar braucht eine Tabellenaktualisierung, sonst lehnt der Sidecar es ab. Eine inkompatible Änderung braucht daher mindestens eine neue Patch-Nummer, nie nur ein neues Suffix. Der Attraccess-Bereich ist bewusst ein Bereich: Ein neues Attraccess-2.x-Release erfordert nicht automatisch ein Sidecar-Release.

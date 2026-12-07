@@ -49,8 +49,13 @@ describe('matter plugin backend', () => {
   it('declares exactly the permissions it uses, no legacy persistence entry and a frontend entry', () => {
     const pkg = read('package.json');
     const manifest = read('plugin.json');
-    expect(pkg.attraccess.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS']);
-    expect(manifest.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS']);
+    expect(pkg.attraccess.permissions).toEqual([
+      'PLUGIN_STORAGE',
+      'MANAGE_SECRETS',
+      'SEND_NOTIFICATIONS',
+      'READ_USERS',
+    ]);
+    expect(manifest.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS', 'SEND_NOTIFICATIONS', 'READ_USERS']);
     // The host owns the tables and their migrations: no engine list, no TypeORM migrations bundle.
     expect(pkg.attraccess).not.toHaveProperty('persistence');
     expect(pkg.attraccess).not.toHaveProperty('migrations');
@@ -143,7 +148,7 @@ describe('host-version declarations', () => {
   });
 
   it('use the plugin release listed in the table', () => {
-    expect(combination.plugin).toBe('0.5.2-alpha.0');
+    expect(combination.plugin).toBe('0.5.3-alpha.0');
     expect(read('package.json').version).toBe(combination.plugin);
     expect(read('plugin.json').version).toBe(combination.plugin);
   });

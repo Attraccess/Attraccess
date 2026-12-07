@@ -1,5 +1,5 @@
 import type { ClientNode } from '@matter/main';
-import { OnOff } from '@matter/main/clusters';
+import { DoorLock, OnOff } from '@matter/main/clusters';
 import { NodeConnectionState } from '@matter/main/node';
 import { Status, StatusResponseError, ReceivedStatusResponseError } from '@matter/main/types';
 import { prepareInvoke } from './device-invoke';
@@ -63,6 +63,33 @@ describe('prepareInvoke', () => {
     ['a lost session', throwing(new Error('session closed')), { kind: 'uncertain' }],
   ])('reads %s', async (_case, invoke, expected) => {
     expect(await send(invoke)).toEqual(expected);
+  });
+
+  it('sends a timed invoke when asked, and when the command requires one', async () => {
+    const requests: { timedRequest?: boolean }[] = [];
+    const recording = (request: { timedRequest?: boolean }) => {
+      requests.push(request);
+      return answering({ kind: 'cmd-status', status: Status.Success })();
+    };
+    const plain = prepareInvoke(peerWith(recording as never), target);
+    const timed = prepareInvoke(peerWith(recording as never), { ...target, timed: true });
+    await plain?.(new AbortController().signal);
+    await timed?.(new AbortController().signal);
+    expect(requests.map((request) => request.timedRequest)).toEqual([false, true]);
+
+    const lockEndpoint = {
+      number: 1,
+      behaviors: { supported: { doorLock: { cluster: DoorLock.Cluster } }, has: () => true },
+    };
+    const lockPeer = {
+      lifecycle: { connectionState: NodeConnectionState.Connected },
+      endpoints: { has: () => true, for: () => lockEndpoint },
+      interaction: { invoke: recording },
+    } as unknown as ClientNode;
+    await prepareInvoke(lockPeer, { endpointId: 1, clusterId: 0x0101, commandId: 0x00, payload: {} })?.(
+      new AbortController().signal,
+    );
+    expect(requests[2].timedRequest).toBe(true);
   });
 
   it('names a status the specification does not', () => {

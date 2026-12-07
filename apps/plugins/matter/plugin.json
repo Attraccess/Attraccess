@@ -1,6 +1,6 @@
 {
   "name": "matter",
-  "version": "0.5.2-alpha.0",
+  "version": "0.5.3-alpha.0",
   "main": {
     "backend": {
       "directory": "dist",
@@ -16,5 +16,5 @@
   "attraccessVersion": {
     "min": "2.0.0-0"
   },
-  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS"]
+  "permissions": ["PLUGIN_STORAGE", "MANAGE_SECRETS", "SEND_NOTIFICATIONS", "READ_USERS"]
 }

@@ -5,11 +5,12 @@ import type { Logger } from '../logger';
 import { findPeer, requireController } from '../nodes/peers';
 import type { FeatureHandlers } from '../request-pipeline';
 import { prepareInvoke } from './device-invoke';
-import { CommandInvoker, type CommandInput } from './invoker';
+import { prepareWrite } from './device-write';
+import { CommandInvoker, type CommandInput, type WriteInput } from './invoker';
 
 /**
- * `commands.invoke`. It does not take the fabric gate: a command changes no fabric state, and one waiting behind a
- * commissioning would be sent long after its caller gave up.
+ * `commands.invoke` and `attributes.write`. They do not take the fabric gate: a command or write changes no fabric
+ * state, and one waiting behind a commissioning would be sent long after its caller gave up.
  */
 export function commandHandlers(
   manager: FabricManager,
@@ -18,6 +19,7 @@ export function commandHandlers(
 ): FeatureHandlers {
   const invoker = new CommandInvoker({
     prepare: (nodeId, input) => prepareInvoke(findPeer(requireController(manager), nodeId), input),
+    prepareWrite: (nodeId, input) => prepareWrite(findPeer(requireController(manager), nodeId), input),
     fabricId: () => manager.fabricId,
     publish: (payload, correlationId) => {
       let device;
@@ -33,5 +35,7 @@ export function commandHandlers(
   return {
     'commands.invoke': ({ params, body, correlationId, signal }) =>
       invoker.invoke((params as { nodeId: string }).nodeId, body as CommandInput, correlationId, signal),
+    'attributes.write': ({ params, body, correlationId, signal }) =>
+      invoker.write((params as { nodeId: string }).nodeId, body as WriteInput, correlationId, signal),
   };
 }

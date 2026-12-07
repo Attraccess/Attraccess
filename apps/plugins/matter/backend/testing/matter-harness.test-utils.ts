@@ -288,7 +288,7 @@ export function fakeAudit() {
 export function fakeContext(storage = createInMemoryPluginStorage(MATTER_STORAGE), audit = fakeAudit()) {
   const context = {
     hostVersion: '2.0.0',
-    manifest: { id: 'matter', name: 'matter', version: '0.5.2-alpha.0', pluginDirectory: 'matter' },
+    manifest: { id: 'matter', name: 'matter', version: '0.5.3-alpha.0', pluginDirectory: 'matter' },
     logger: { debug: jest.fn(), warn: jest.fn(), error: jest.fn(), log: jest.fn() },
     storage: storage.storage,
     persistence: storage.persistence,

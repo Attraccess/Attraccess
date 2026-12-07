@@ -18,12 +18,25 @@ export type CommandInput = {
   clusterId: number;
   commandId: number;
   payload: Record<string, unknown>;
+  timed?: boolean;
+  deadlineMs?: number;
+};
+
+export type WriteInput = {
+  requestId: string;
+  endpointId: number;
+  clusterId: number;
+  attributeId: number;
+  value: unknown;
+  timed?: boolean;
   deadlineMs?: number;
 };
 
 export type InvokerOptions = {
   /** Resolves the node and builds the invoke; null when it provably cannot be sent. */
   prepare: (nodeId: string, input: CommandInput) => PreparedInvoke | null;
+  /** Resolves the node and builds the attribute write; null when it provably cannot be sent. */
+  prepareWrite?: (nodeId: string, input: WriteInput) => PreparedInvoke | null;
   fabricId: () => string | null;
   /** Publishes `command.outcome`. */
   publish: (payload: CommandOutcomePayload, correlationId: string) => void;
@@ -34,10 +47,20 @@ export type InvokerOptions = {
   now?: () => Date;
 };
 
+/** What one request asks of the device, for the shared request-ID cache. */
+type Action = {
+  requestId: string;
+  endpointId: number;
+  deadlineMs?: number;
+  /** Tells a reused request ID apart: an invoke and a write never share one. */
+  target: string;
+  prepare: () => PreparedInvoke | null;
+};
+
 /**
- * Invokes commands once per request ID. Every outcome is answered to the caller and published as `command.outcome`,
- * also one that settles after the caller already heard `uncertain`. An invoke is never repeated: neither here nor for a
- * repeated request ID.
+ * Invokes commands and writes attributes once per request ID. Every outcome is answered to the caller and published
+ * as `command.outcome`, also one that settles after the caller already heard `uncertain`. Nothing is ever sent twice:
+ * neither here nor for a repeated request ID.
  */
 export class CommandInvoker {
   readonly #cache: OutcomeCache;
@@ -48,15 +71,37 @@ export class CommandInvoker {
     this.#now = options.now ?? (() => new Date());
   }
 
-  async invoke(
-    nodeId: string,
-    input: CommandInput,
-    correlationId: string,
-    signal: AbortSignal,
-  ): Promise<CommandResult> {
-    const target = targetOf(nodeId, input);
+  invoke(nodeId: string, input: CommandInput, correlationId: string, signal: AbortSignal): Promise<CommandResult> {
+    return this.#run(
+      nodeId,
+      {
+        ...input,
+        target: JSON.stringify(['invoke', nodeId, input.endpointId, input.clusterId, input.commandId, input.payload]),
+        prepare: () => this.options.prepare(nodeId, input),
+      },
+      correlationId,
+      signal,
+    );
+  }
+
+  write(nodeId: string, input: WriteInput, correlationId: string, signal: AbortSignal): Promise<CommandResult> {
+    const prepareWrite = this.options.prepareWrite;
+    return this.#run(
+      nodeId,
+      {
+        ...input,
+        target: JSON.stringify(['write', nodeId, input.endpointId, input.clusterId, input.attributeId, input.value]),
+        prepare: () => (prepareWrite ? prepareWrite(nodeId, input) : null),
+      },
+      correlationId,
+      signal,
+    );
+  }
+
+  async #run(nodeId: string, input: Action, correlationId: string, signal: AbortSignal): Promise<CommandResult> {
+    const { target } = input;
     const known = this.#cache.get(input.requestId);
-    // The ID of an earlier, different command: that one's outcome is not this one's, and this one is not sent.
+    // The ID of an earlier, different request: that one's outcome is not this one's, and this one is not sent.
     if (known && known.target !== target) return this.#result(input.requestId, 'failed', COMMAND_NOT_SENT);
     // Still in flight: nothing is known about its effect yet, and it is not sent a second time.
     if (known) return known.result ?? this.#result(input.requestId, 'uncertain');
@@ -73,7 +118,7 @@ export class CommandInvoker {
 
     let send: PreparedInvoke | null = null;
     try {
-      if (!signal.aborted) send = this.options.prepare(nodeId, input);
+      if (!signal.aborted) send = input.prepare();
     } catch {
       // No running controller or no such node.
       send = null;
@@ -115,7 +160,3 @@ export class CommandInvoker {
     };
   }
 }
-
-/** What an invoke does, for telling a reused request ID apart. The deadline is not part of it. */
-const targetOf = (nodeId: string, input: CommandInput) =>
-  JSON.stringify([nodeId, input.endpointId, input.clusterId, input.commandId, input.payload]);

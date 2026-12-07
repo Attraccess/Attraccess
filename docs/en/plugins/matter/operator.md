@@ -144,15 +144,15 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events` or `/v1/storage`, with 
     "correlationId": "5a1f6c0e-6f55-4a53-9a6e-2c6d6b0f5b1c",
     "retryable": false,
     "details": {
-      "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.2-alpha.0", "sidecar": "0.5.2-alpha.0" },
+      "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.3-alpha.0", "sidecar": "0.5.3-alpha.0" },
       "problems": [],
-      "running": { "sidecar": "0.5.2-alpha.0", "matterJs": "0.18.0" },
+      "running": { "sidecar": "0.5.3-alpha.0", "matterJs": "0.18.0" },
       "supported": [
         {
           "wireVersion": 1,
           "attraccess": "^2.0.0-0",
-          "plugin": "0.5.2-alpha.0",
-          "sidecar": "0.5.2-alpha.0",
+          "plugin": "0.5.3-alpha.0",
+          "sidecar": "0.5.3-alpha.0",
           "matterJs": "0.18.0"
         }
       ]
@@ -163,7 +163,7 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events` or `/v1/storage`, with 
 
 Malformed or missing release values are never echoed; they appear as `null` in `received` and are listed in `problems` (for example `plugin:malformed`).
 
-Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.2` and nightly builds such as `0.5.2-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.2-alpha.0`. Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.2-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
+Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.3` and nightly builds such as `0.5.3-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.3-alpha.0`. Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.3-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
 
 To fix it, compare `received` with `supported`, then **upgrade or downgrade** Attraccess, the Matter plugin or the sidecar until all three match a supported combination. Use `/version` to see what the sidecar runs. A wrong wire version answers HTTP 426 and names the supported version. There is no fallback to another wire version: a mismatched sidecar must be upgraded or downgraded.
 
