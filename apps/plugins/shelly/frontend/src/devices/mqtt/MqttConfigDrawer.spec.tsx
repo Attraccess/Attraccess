@@ -110,6 +110,14 @@ describe('MqttConfigDrawer', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
   });
 
+  it('titles a failed read as such, not as a failed save', async () => {
+    vi.mocked(getMqttState).mockRejectedValue(new Error('the device could not be reached'));
+    render(<MqttConfigDrawer device={device} onOpenChange={() => undefined} onFailed={() => undefined} />);
+
+    expect(await screen.findByText('MQTT settings could not be read')).toBeInTheDocument();
+    expect(screen.queryByText('MQTT settings could not be saved')).not.toBeInTheDocument();
+  });
+
   it('lists the Attraccess servers by name', async () => {
     const user = userEvent.setup();
     vi.mocked(listMqttServers).mockResolvedValue([

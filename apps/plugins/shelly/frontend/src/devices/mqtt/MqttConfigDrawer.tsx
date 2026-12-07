@@ -134,7 +134,11 @@ export function MqttConfigDrawer({
       <DrawerBody>
         <div ref={topRef} className="sh:flex sh:flex-col sh:gap-4">
           {error && (
-            <StatusAlert status="danger" title={t('mqtt.error')} data-cy="shelly-mqtt-error">
+            <StatusAlert
+              status="danger"
+              title={state ? t('mqtt.error') : t('mqtt.loadError')}
+              data-cy="shelly-mqtt-error"
+            >
               {tMessage(error)}
             </StatusAlert>
           )}

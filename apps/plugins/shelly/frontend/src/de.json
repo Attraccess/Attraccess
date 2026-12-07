@@ -317,6 +317,7 @@
     "timeoutMessage": "Prüfe, ob das Gerät die Broker-Adresse aus seinem Netzwerk erreicht, ob die Zugangsdaten stimmen und die TLS-Einstellung.",
     "recheck": "Erneut prüfen",
     "error": "MQTT-Einstellungen konnten nicht gespeichert werden",
+    "loadError": "MQTT-Einstellungen konnten nicht gelesen werden",
     "revokeFailedTitle": "Broker-Benutzer nicht entfernt",
     "revokeFailed": "Attraccess konnte den angelegten Broker-Benutzer „{{username}}“ nicht entfernen. Entferne ihn von Hand auf dem Broker."
   }
