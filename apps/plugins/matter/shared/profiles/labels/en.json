@@ -34,7 +34,7 @@
       "moveToLevelWithOnOff": "Set level"
     },
     "args": {
-      "transitionTime": "Transition time"
+      "transitionTime": "Transition time (tenths of a second)"
     },
     "groups": {
       "level": "Level"
@@ -312,8 +312,8 @@
       "goToTiltPercentage": "Go to tilt"
     },
     "args": {
-      "lift": "Position (closed %)",
-      "tilt": "Tilt (closed %)"
+      "lift": "Position, how far closed",
+      "tilt": "Tilt, how far closed"
     },
     "groups": {
       "position": "Position",
@@ -339,8 +339,8 @@
     },
     "commands": {
       "moveToColorTemperature": "Set white tone",
-      "moveToHueAndSaturation": "Set colour",
-      "moveToColor": "Set colour"
+      "moveToHueAndSaturation": "Set colour (hue and saturation)",
+      "moveToColor": "Set colour (x/y)"
     },
     "args": {
       "colorTemperature": "White tone",
@@ -348,7 +348,7 @@
       "saturation": "Saturation",
       "colorX": "Colour x",
       "colorY": "Colour y",
-      "transitionTime": "Transition time"
+      "transitionTime": "Transition time (tenths of a second)"
     },
     "groups": {
       "whiteTone": "White tone",
@@ -420,7 +420,7 @@
       "expressedState": "State",
       "smokeState": "Smoke",
       "coState": "Carbon monoxide",
-      "batteryAlert": "Battery",
+      "batteryAlert": "Battery alert",
       "testInProgress": "Self-test running",
       "hardwareFaultAlert": "Hardware fault",
       "endOfServiceAlert": "End of service"
@@ -434,21 +434,21 @@
     "label": "Leak detector",
     "description": "Reports water where it should not be.",
     "values": {
-      "detected": "Detected"
+      "detected": "Water"
     }
   },
   "rain": {
     "label": "Rain sensor",
     "description": "Reports rain.",
     "values": {
-      "detected": "Detected"
+      "detected": "Rain"
     }
   },
   "freeze": {
     "label": "Frost detector",
     "description": "Reports a risk of freezing.",
     "values": {
-      "detected": "Detected"
+      "detected": "Frost"
     }
   },
   "airQuality": {

@@ -34,7 +34,7 @@
       "moveToLevelWithOnOff": "Stufe setzen"
     },
     "args": {
-      "transitionTime": "Übergangszeit"
+      "transitionTime": "Übergangszeit (Zehntelsekunden)"
     },
     "groups": {
       "level": "Helligkeit"
@@ -312,8 +312,8 @@
       "goToTiltPercentage": "Neigung anfahren"
     },
     "args": {
-      "lift": "Position (% geschlossen)",
-      "tilt": "Neigung (% geschlossen)"
+      "lift": "Position, wie weit geschlossen",
+      "tilt": "Neigung, wie weit geschlossen"
     },
     "groups": {
       "position": "Position",
@@ -339,8 +339,8 @@
     },
     "commands": {
       "moveToColorTemperature": "Weißton einstellen",
-      "moveToHueAndSaturation": "Farbe einstellen",
-      "moveToColor": "Farbe einstellen"
+      "moveToHueAndSaturation": "Farbe einstellen (Farbton und Sättigung)",
+      "moveToColor": "Farbe einstellen (x/y)"
     },
     "args": {
       "colorTemperature": "Weißton",
@@ -348,7 +348,7 @@
       "saturation": "Sättigung",
       "colorX": "Farbe x",
       "colorY": "Farbe y",
-      "transitionTime": "Übergangszeit"
+      "transitionTime": "Übergangszeit (Zehntelsekunden)"
     },
     "groups": {
       "whiteTone": "Weißton",
@@ -420,7 +420,7 @@
       "expressedState": "Zustand",
       "smokeState": "Rauch",
       "coState": "Kohlenmonoxid",
-      "batteryAlert": "Batterie",
+      "batteryAlert": "Batteriewarnung",
       "testInProgress": "Selbsttest läuft",
       "hardwareFaultAlert": "Hardwarefehler",
       "endOfServiceAlert": "Lebensdauer"
@@ -434,21 +434,21 @@
     "label": "Wassermelder",
     "description": "Meldet Wasser, wo keines sein sollte.",
     "values": {
-      "detected": "Erkannt"
+      "detected": "Wasser"
     }
   },
   "rain": {
     "label": "Regensensor",
     "description": "Meldet Regen.",
     "values": {
-      "detected": "Erkannt"
+      "detected": "Regen"
     }
   },
   "freeze": {
     "label": "Frostmelder",
     "description": "Meldet Frostgefahr.",
     "values": {
-      "detected": "Erkannt"
+      "detected": "Frost"
     }
   },
   "airQuality": {
