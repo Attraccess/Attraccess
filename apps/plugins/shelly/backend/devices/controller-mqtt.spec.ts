@@ -1,4 +1,10 @@
-import { BadGatewayException, BadRequestException, ConflictException, HttpException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ShellyController } from './controller';
 import { ShellyMqttService, ZIGBEE_MODE_MESSAGE } from './mqtt/service';
 import type { DeviceMqttState } from '../communication/mqtt-api.service';
@@ -44,7 +50,7 @@ function setup({ generation = 2, state = GEN2_STATE }: { generation?: number; st
   };
   const mqttApi = {
     getMqttState: jest.fn().mockResolvedValue(state),
-    setMqttConfig: jest.fn().mockResolvedValue({ rebooted: true }),
+    setMqttConfig: jest.fn().mockResolvedValue({ rebooted: true, restartUnconfirmed: false }),
     getZigbeeMode: jest.fn().mockResolvedValue(false),
   };
   const provisioning = {
@@ -213,7 +219,7 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
 
     it('re-reads the device when it applied the settings without a restart', async () => {
       const { controller, mqttApi } = setup();
-      mqttApi.setMqttConfig.mockResolvedValue({ rebooted: false });
+      mqttApi.setMqttConfig.mockResolvedValue({ rebooted: false, restartUnconfirmed: false });
       await expect(controller.configureMqtt(4, manual({}, { password: 'pw' }))).resolves.toMatchObject({
         connected: true,
       });
@@ -396,7 +402,9 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
       mqttApi.setMqttConfig.mockRejectedValue(new Error('connect EHOSTUNREACH'));
       provisioning.revoke.mockRejectedValue(new Error('management API down'));
 
-      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(/shelly-shellypro1-aabbcc.*by hand/);
+      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(
+        /shelly-shellypro1-aabbcc.*could not be removed/,
+      );
     });
 
     it('tells the admin to save again when the push after a rotation fails, and keeps the identity', async () => {
@@ -461,7 +469,7 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
       mqttApi.setMqttConfig.mockRejectedValue(new Error('timeout'));
       provisioning.revoke.mockRejectedValue(new Error('management API down'));
 
-      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(/by hand/);
+      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(/saving again reuses it/);
       expect(registry.saveMqttProvisioning).toHaveBeenCalledWith(4, {
         mqttServerId: 2,
         username: 'shelly-shellypro1-aabbcc',
@@ -531,12 +539,42 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
 
     it('reports a save without restart as applied when the device cannot be read right after', async () => {
       const { controller, mqttApi } = setup();
-      mqttApi.setMqttConfig.mockResolvedValue({ rebooted: false });
+      mqttApi.setMqttConfig.mockResolvedValue({ rebooted: false, restartUnconfirmed: false });
       mqttApi.getZigbeeMode.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('timeout'));
 
       await expect(controller.configureMqtt(4, manual({ host: 'new.lan' }, { password: 'pw' }))).resolves.toMatchObject(
         { host: 'new.lan', connected: false, revokeFailed: null },
       );
+    });
+
+    it('passes on a restart the device did not confirm', async () => {
+      const { controller, mqttApi } = setup();
+      mqttApi.setMqttConfig.mockResolvedValue({ rebooted: true, restartUnconfirmed: true });
+
+      await expect(controller.configureMqtt(4, manual({}, { password: 'pw' }))).resolves.toMatchObject({
+        restartUnconfirmed: true,
+      });
+    });
+
+    it('does not call an old user removed when another record still holds it', async () => {
+      const { controller, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      registry.isMqttProvisioningHeldElsewhere.mockImplementation(
+        async (_id: number, user: { mqttServerId: number }) => user.mqttServerId === 1,
+      );
+      mqttApi.setMqttConfig.mockRejectedValue(new Error('timeout'));
+
+      const error = await controller.configureMqtt(4, provision()).catch((err: unknown) => err);
+
+      expect((error as Error).message).not.toMatch(/previous broker user was already removed/);
+      expect(registry.saveMqttProvisioning).not.toHaveBeenCalledWith(4, null);
+    });
+
+    it('maps a provider 404 to 502, since the broker failed, not the route', async () => {
+      const { controller, provisioning } = setup();
+      provisioning.provision.mockRejectedValue(new NotFoundException('Not found on the RabbitMQ side.'));
+
+      await expect(controller.configureMqtt(4, provision())).rejects.toBeInstanceOf(BadGatewayException);
     });
 
     it('accepts a bracketed IPv6 host and stores it without brackets', async () => {

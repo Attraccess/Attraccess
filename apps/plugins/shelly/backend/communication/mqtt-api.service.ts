@@ -137,9 +137,13 @@ export class ShellyMqttApiService {
 
   /**
    * Writes the settings and restarts the device so they apply (Gen1 always, Gen2+ when it asks for it). Resolves to
-   * whether the device is restarting.
+   * whether a restart was asked for, and whether the device failed to confirm it (the settings may then not apply until
+   * it is restarted by hand).
    */
-  async setMqttConfig(target: DeviceTarget, input: DeviceMqttConfigInput): Promise<{ rebooted: boolean }> {
+  async setMqttConfig(
+    target: DeviceTarget,
+    input: DeviceMqttConfigInput,
+  ): Promise<{ rebooted: boolean; restartUnconfirmed: boolean }> {
     const base = `http://${target.ipAddress}`;
     if (target.generation === 1) {
       const url = new URL(`${base}/settings/mqtt`);
@@ -151,8 +155,8 @@ export class ShellyMqttApiService {
         if (input.clientId !== undefined) url.searchParams.set('mqtt_id', input.clientId);
       }
       await this.http.getJson(url.toString(), target);
-      await this.restart(() => this.http.getJson(`${base}/reboot`, target));
-      return { rebooted: true };
+      const restarted = await this.restart(() => this.http.getJson(`${base}/reboot`, target));
+      return { rebooted: true, restartUnconfirmed: !restarted };
     }
 
     const config: Record<string, unknown> = { enable: input.enabled };
@@ -167,20 +171,21 @@ export class ShellyMqttApiService {
     const result = (await this.http.postJson(`${base}/rpc/MQTT.SetConfig`, { config }, target)) as {
       restart_required?: boolean;
     } | null;
-    if (result?.restart_required !== true) return { rebooted: false };
-    await this.restart(() => this.http.postJson(`${base}/rpc/Shelly.Reboot`, {}, target));
-    return { rebooted: true };
+    if (result?.restart_required !== true) return { rebooted: false, restartUnconfirmed: false };
+    const restarted = await this.restart(() => this.http.postJson(`${base}/rpc/Shelly.Reboot`, {}, target));
+    return { rebooted: true, restartUnconfirmed: !restarted };
   }
 
   /**
-   * The restart after the settings were written. Its failure does not undo the write (a device often drops the
-   * connection as it goes down), so it is not a failed push: the caller's connection check shows whether it applied.
+   * The restart after the settings were written. Its failure does not undo the write, so it is not a failed push; it
+   * is reported, since the device may keep its old connection until it restarts.
    */
-  private async restart(call: () => Promise<unknown>): Promise<void> {
+  private async restart(call: () => Promise<unknown>): Promise<boolean> {
     try {
       await call();
+      return true;
     } catch {
-      // Ignored on purpose, see above.
+      return false;
     }
   }
 

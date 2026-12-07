@@ -170,6 +170,8 @@ export interface ShellyMqttState {
 export interface ShellyMqttConfigureResult extends ShellyMqttState {
   /** A broker user the device stopped using that could not be removed; the admin removes it by hand. */
   revokeFailed: MqttProvisioning | null;
+  /** The settings were written but the device did not confirm the restart that applies them. */
+  restartUnconfirmed: boolean;
 }
 
 export type MqttCredentialsInput =

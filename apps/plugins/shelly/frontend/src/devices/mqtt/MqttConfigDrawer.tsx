@@ -38,6 +38,7 @@ export function MqttConfigDrawer({
   const [savedOff, setSavedOff] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
   const [revokeFailed, setRevokeFailed] = useState<MqttProvisioning | null>(null);
+  const [restartUnconfirmed, setRestartUnconfirmed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const poll = useMqttConnectionPoll(device?.id ?? null, setState);
   const availability = useProvisioningAvailability(serverId);
@@ -66,6 +67,7 @@ export function MqttConfigDrawer({
     setValues(null);
     setError(null);
     setRevokeFailed(null);
+    setRestartUnconfirmed(false);
     setSavedOff(false);
     resetPoll();
     setLoading(true);
@@ -97,6 +99,7 @@ export function MqttConfigDrawer({
     setSaving(true);
     setError(null);
     setRevokeFailed(null);
+    setRestartUnconfirmed(false);
     setSavedOff(false);
     resetPoll();
     try {
@@ -105,6 +108,7 @@ export function MqttConfigDrawer({
       setState(result);
       setValues({ ...values, password: '' });
       setRevokeFailed(result.revokeFailed);
+      setRestartUnconfirmed(result.restartUnconfirmed);
       if (result.enabled) poll.start();
       else setSavedOff(true);
     } catch (err) {
@@ -147,6 +151,7 @@ export function MqttConfigDrawer({
             error={error}
             loaded={!!state}
             revokeFailed={revokeFailed}
+            restartUnconfirmed={restartUnconfirmed}
             phase={poll.phase}
             savedOff={savedOff}
             onRecheck={poll.start}

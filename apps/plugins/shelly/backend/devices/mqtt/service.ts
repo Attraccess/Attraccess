@@ -68,7 +68,12 @@ export interface MqttStateResponse {
 /** PUT devices/:id/mqtt: the new state, plus a broker user that could not be removed and has to go by hand. */
 export interface MqttConfigureResponse extends MqttStateResponse {
   revokeFailed: MqttProvisioning | null;
+  /** The settings were written but the device did not confirm the restart that applies them. */
+  restartUnconfirmed: boolean;
 }
+
+/** What became of a broker user Attraccess tried to remove. */
+type RevokeOutcome = 'removed' | 'kept' | 'failed';
 
 export interface MqttProvisioningAvailability {
   available: boolean;
@@ -96,6 +101,34 @@ export function mqttTopicPolicy(generation: number, clientId: string, topicPrefi
   return {
     publish: [`${topicPrefix}/#`],
     subscribe: [`${topicPrefix}/#`, ...(clientId !== topicPrefix ? [`${clientId}/rpc`] : [])],
+  };
+}
+
+/**
+ * The broker user to create for the device. The device may report anything: what forms the user's topic permissions
+ * is checked like typed input, so a reported "+" or "#" cannot widen them beyond the device's own topics.
+ */
+function brokerUserRequest(
+  generation: number,
+  state: DeviceMqttState,
+  request: MqttConfigRequest,
+  mqttServerId: number,
+): MqttCredentialRequest {
+  if (!state.deviceId) throw new BadGatewayException('the device did not report its id');
+  const deviceId = validateTopicPart(state.deviceId, 'device id', { allowSlash: false }) ?? state.deviceId;
+  const clientId =
+    validateTopicPart(request.clientId ?? state.clientId ?? deviceId, 'clientId', { allowSlash: generation !== 1 }) ??
+    deviceId;
+  const topicPrefix =
+    validateTopicPart(request.topicPrefix ?? state.topicPrefix ?? deviceId, 'topicPrefix', { allowSlash: true }) ??
+    deviceId;
+  return {
+    mqttServerId,
+    // The MQTT client id the device connects with: brokers scope its session (RabbitMQ: its subscription queues) by it.
+    identity: clientId,
+    username: provisionedUsername(deviceId),
+    vhost: VHOST,
+    topicPolicy: mqttTopicPolicy(generation, clientId, topicPrefix),
   };
 }
 
@@ -227,9 +260,9 @@ export class ShellyMqttService {
       clientId: request.clientId,
       topicPrefix: request.topicPrefix,
     };
-    let rebooted: boolean;
+    let pushed: { rebooted: boolean; restartUnconfirmed: boolean };
     try {
-      ({ rebooted } = await this.callDevice(device, (target) => this.mqttApi.setMqttConfig(target, input)));
+      pushed = await this.callDevice(device, (target) => this.mqttApi.setMqttConfig(target, input));
     } catch (err) {
       throw await this.pushFailed(err, planned, device.id, previous);
     }
@@ -244,8 +277,8 @@ export class ShellyMqttService {
     // client poll. Without a restart the device is asked again; if that read fails, the save still succeeded.
     const applied = () =>
       this.toResponse(device, { state: appliedState(read.state, input), zigbeeMode: false }, planned.provisioning);
-    const state = rebooted ? applied() : await this.getState(device).catch(applied);
-    return { ...state, revokeFailed };
+    const state = pushed.rebooted ? applied() : await this.getState(device).catch(applied);
+    return { ...state, revokeFailed, restartUnconfirmed: pushed.restartUnconfirmed };
   }
 
   private async planCredentials(
@@ -267,27 +300,8 @@ export class ShellyMqttService {
       };
     }
 
-    if (!state.deviceId) throw new BadGatewayException('the device did not report its id');
-    // The device may report anything: what forms the broker user's topic permissions is checked like typed input, so
-    // a reported "+" or "#" cannot widen them beyond the device's own topics.
-    const deviceId = validateTopicPart(state.deviceId, 'device id', { allowSlash: false }) ?? state.deviceId;
-    const clientId =
-      validateTopicPart(request.clientId ?? state.clientId ?? deviceId, 'clientId', {
-        allowSlash: device.generation !== 1,
-      }) ?? deviceId;
-    const topicPrefix =
-      validateTopicPart(request.topicPrefix ?? state.topicPrefix ?? deviceId, 'topicPrefix', { allowSlash: true }) ??
-      deviceId;
-    const username = provisionedUsername(deviceId);
-    const brokerRequest: MqttCredentialRequest = {
-      mqttServerId: credentials.mqttServerId,
-      // The identity is the MQTT client id the device connects with: brokers scope its session (RabbitMQ: its
-      // subscription queues) by it.
-      identity: clientId,
-      username,
-      vhost: VHOST,
-      topicPolicy: mqttTopicPolicy(device.generation, clientId, topicPrefix),
-    };
+    const brokerRequest = brokerUserRequest(device.generation, state, request, credentials.mqttServerId);
+    const { username } = brokerRequest;
     if (!(await this.provisioningAvailability(credentials.mqttServerId)).available) {
       throw new ConflictException(NO_PROVISIONING_MESSAGE);
     }
@@ -296,22 +310,15 @@ export class ShellyMqttService {
     // under two addresses (e.g. 127.0.0.1 and the LAN IP). Removing the old user after creating the new one would then
     // remove the new one, so on a server switch the old user goes first.
     const replaced = previous && !rotate && previous.username === username ? previous : null;
-    const revokeFailed = replaced ? await this.tryRevoke(device.id, replaced) : null;
-    const previousRemoved = !!replaced && !revokeFailed;
+    const outcome = replaced ? await this.revoke(device.id, replaced) : null;
+    const revokeFailed = outcome === 'failed' ? replaced : null;
+    const previousRemoved = outcome === 'removed';
     if (previousRemoved) await this.registry.saveMqttProvisioning(device.id, null);
-    const provisioning = this.context.getMqttCredentialProvisioning();
-    const hint = previousRemoved ? ` ${PREVIOUS_REMOVED_HINT}` : '';
-    let result: Awaited<ReturnType<typeof provisioning.provision>>;
-    try {
-      result = rotate ? await provisioning.rotate(brokerRequest) : await provisioning.provision(brokerRequest);
-    } catch (err) {
-      if (err instanceof HttpException) throw new HttpException(`${err.message}${hint}`, err.getStatus());
-      throw new BadGatewayException(`The broker user could not be created: ${errorMessage(err)}${hint}`);
-    }
-    if (!('password' in result)) {
-      // No provider answered after all: nothing was created, so nothing is pushed either.
-      throw new ConflictException(`${NO_PROVISIONING_MESSAGE}${hint}`);
-    }
+    const result = await this.writeBrokerUser(
+      brokerRequest,
+      rotate,
+      previousRemoved ? ` ${PREVIOUS_REMOVED_HINT}` : '',
+    );
     return {
       username: result.username,
       password: result.password,
@@ -321,6 +328,29 @@ export class ShellyMqttService {
       previousRemoved,
       revokeFailed,
     };
+  }
+
+  /** Creates or rotates the broker user. `hint` is added to any error (the previous user may already be gone). */
+  private async writeBrokerUser(
+    request: MqttCredentialRequest,
+    rotate: boolean,
+    hint: string,
+  ): Promise<{ username: string; password: string }> {
+    const provisioning = this.context.getMqttCredentialProvisioning();
+    let result: Awaited<ReturnType<typeof provisioning.provision>>;
+    try {
+      result = rotate ? await provisioning.rotate(request) : await provisioning.provision(request);
+    } catch (err) {
+      // A refused request (400, 409) is the admin's to fix; anything else is the broker failing.
+      const status = err instanceof HttpException ? err.getStatus() : 0;
+      if (status === 400 || status === 409) throw new HttpException(`${errorMessage(err)}${hint}`, status);
+      throw new BadGatewayException(`The broker user could not be created: ${errorMessage(err)}${hint}`);
+    }
+    if (!('password' in result)) {
+      // No provider answered after all: nothing was created, so nothing is pushed either.
+      throw new ConflictException(`${NO_PROVISIONING_MESSAGE}${hint}`);
+    }
+    return result;
   }
 
   /** The error for a failed push, after removing a broker user this request created for it. */
@@ -340,10 +370,17 @@ export class ShellyMqttService {
     }
     const failed = await this.tryRevoke(deviceId, planned.provisioning);
     if (failed) {
-      // Kept on record (unless the previous user still is), so a later save or delete removes it.
-      if (!previous || planned.previousRemoved) await this.registry.saveMqttProvisioning(deviceId, failed);
+      const hint = planned.previousRemoved ? ` ${PREVIOUS_REMOVED_HINT}` : '';
+      // Kept on record (unless the previous user still is), so the next save reuses it and deleting the device
+      // removes it.
+      if (!previous || planned.previousRemoved) {
+        await this.registry.saveMqttProvisioning(deviceId, failed);
+        return new BadGatewayException(
+          `${reason} The broker user "${failed.username}" created for the device could not be removed; saving again reuses it.${hint}`,
+        );
+      }
       return new BadGatewayException(
-        `${reason} The broker user "${failed.username}" created for the device could not be removed; remove it by hand.`,
+        `${reason} The broker user "${failed.username}" created for the device could not be removed; remove it by hand.${hint}`,
       );
     }
     return planned.previousRemoved
@@ -351,17 +388,22 @@ export class ShellyMqttService {
       : toDeviceCommunicationException(err);
   }
 
-  /**
-   * Removes a broker user, best effort. Returns it when that failed, so the admin can remove it by hand. A user this
-   * plugin did not name, or one another device record still holds (the same Shelly added again under a new IP), is
-   * left alone.
-   */
+  /** Removes a broker user, best effort. Returns it when that failed, so the admin can remove it by hand. */
   private async tryRevoke(deviceId: number, provisioning: MqttProvisioning): Promise<MqttProvisioning | null> {
+    return (await this.revoke(deviceId, provisioning)) === 'failed' ? provisioning : null;
+  }
+
+  /**
+   * Removes a broker user, best effort. A user this plugin did not name, or one another device record still holds (the
+   * same Shelly added again under a new IP), is kept. Removal is keyed by username (the identity a user was created
+   * with is the device's client id at the time, which is not stored).
+   */
+  private async revoke(deviceId: number, provisioning: MqttProvisioning): Promise<RevokeOutcome> {
     if (!provisioning.username.startsWith(USERNAME_PREFIX)) {
       this.context.logger.warn(`Not removing MQTT user ${provisioning.username}: it was not created by this plugin.`);
-      return null;
+      return 'kept';
     }
-    if (await this.registry.isMqttProvisioningHeldElsewhere(deviceId, provisioning)) return null;
+    if (await this.registry.isMqttProvisioningHeldElsewhere(deviceId, provisioning)) return 'kept';
     try {
       const manual = await this.context.getMqttCredentialProvisioning().revoke({
         mqttServerId: provisioning.mqttServerId,
@@ -369,14 +411,12 @@ export class ShellyMqttService {
         username: provisioning.username,
         vhost: VHOST,
       });
-      if (!manual) return null;
+      if (!manual) return 'removed';
       this.context.logger.warn(`No broker provider removed MQTT user ${provisioning.username}; remove it by hand.`);
     } catch (err) {
-      this.context.logger.warn(
-        `Could not remove MQTT user ${provisioning.username}: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      this.context.logger.warn(`Could not remove MQTT user ${provisioning.username}: ${errorMessage(err)}`);
     }
-    return provisioning;
+    return 'failed';
   }
 
   /** On device removal: removes the broker user Attraccess created for it. Returns it when that failed. */

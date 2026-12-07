@@ -290,7 +290,7 @@
       "passwordDescription": "Wird nur an das Gerät gesendet, nie in Attraccess gespeichert.",
       "generatedUsername": "Broker-Benutzername",
       "generatedDescription": "Der Broker erzeugt das Passwort, Attraccess sendet es an das Gerät. Attraccess speichert es nicht. Erneutes Speichern ersetzt es.",
-      "passwordRequired": "Für einen neuen Benutzernamen nötig. Wird nur an das Gerät gesendet und nie in Attraccess gespeichert."
+      "passwordRequired": "Nötig: Das Gerät hat für diesen Benutzernamen noch kein Passwort. Wird nur an das Gerät gesendet und nie in Attraccess gespeichert."
     },
     "advanced": "Erweitert",
     "clientId": "Client-ID",
@@ -328,6 +328,8 @@
     "gen1TlsServer": {
       "title": "Dieser Server nutzt TLS",
       "message": "Gen1-Geräte unterstützen kein MQTT über TLS. Gib den unverschlüsselten MQTT-Port des Brokers ein (meist 1883)."
-    }
+    },
+    "restartUnconfirmedTitle": "Neustart nicht bestätigt",
+    "restartUnconfirmed": "Die Einstellungen wurden gespeichert, aber das Gerät hat seinen Neustart nicht bestätigt. Verbindet es sich nicht, starte es von Hand neu."
   }
 }

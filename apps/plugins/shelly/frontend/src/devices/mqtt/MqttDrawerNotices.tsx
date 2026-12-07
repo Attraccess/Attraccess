@@ -9,6 +9,7 @@ export function MqttDrawerNotices({
   error,
   loaded,
   revokeFailed,
+  restartUnconfirmed,
   phase,
   savedOff,
   onRecheck,
@@ -17,6 +18,8 @@ export function MqttDrawerNotices({
   /** The device settings were read: an error is then a failed save, not a failed read. */
   loaded: boolean;
   revokeFailed: MqttProvisioning | null;
+  /** The device did not confirm the restart that applies the saved settings. */
+  restartUnconfirmed: boolean;
   phase: MqttPollPhase;
   savedOff: boolean;
   onRecheck: () => void;
@@ -32,6 +35,15 @@ export function MqttDrawerNotices({
       {revokeFailed && (
         <StatusAlert status="warning" title={t('mqtt.revokeFailedTitle')} data-cy="shelly-mqtt-revoke-failed">
           {t('mqtt.revokeFailed', { username: revokeFailed.username })}
+        </StatusAlert>
+      )}
+      {restartUnconfirmed && (
+        <StatusAlert
+          status="warning"
+          title={t('mqtt.restartUnconfirmedTitle')}
+          data-cy="shelly-mqtt-restart-unconfirmed"
+        >
+          {t('mqtt.restartUnconfirmed')}
         </StatusAlert>
       )}
       <MqttSaveStatus phase={phase} savedOff={savedOff} onRecheck={onRecheck} />

@@ -59,7 +59,7 @@ describe('ShellyMqttApiService', () => {
           password: 'p@ss word',
           clientId: 'workshop-relay',
         }),
-      ).resolves.toEqual({ rebooted: true });
+      ).resolves.toEqual({ rebooted: true, restartUnconfirmed: false });
 
       const settings = new URL(calledUrls()[0]);
       expect(settings.pathname).toBe('/settings/mqtt');
@@ -164,7 +164,7 @@ describe('ShellyMqttApiService', () => {
           clientId: 'pro1',
           topicPrefix: 'workshop/pro1',
         }),
-      ).resolves.toEqual({ rebooted: true });
+      ).resolves.toEqual({ rebooted: true, restartUnconfirmed: false });
 
       expect(calledUrls()).toEqual(['http://192.168.1.31/rpc/MQTT.SetConfig', 'http://192.168.1.31/rpc/Shelly.Reboot']);
       expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST' });
@@ -186,7 +186,7 @@ describe('ShellyMqttApiService', () => {
 
       await expect(
         service.setMqttConfig(gen2, { enabled: true, host: 'fd00::5', port: 1883, tls: 'verify', username: 'pro1' }),
-      ).resolves.toEqual({ rebooted: false });
+      ).resolves.toEqual({ rebooted: false, restartUnconfirmed: false });
 
       expect(postedBody(0)).toEqual({
         config: { enable: true, server: '[fd00::5]:1883', user: 'pro1', ssl_ca: 'ca.pem' },
@@ -194,14 +194,14 @@ describe('ShellyMqttApiService', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('counts a restart call that fails after the settings were written as applied', async () => {
+    it('reports a restart call that fails after the settings were written as unconfirmed, not as a failed push', async () => {
       fetchMock
         .mockResolvedValueOnce(jsonResponse({ restart_required: true }))
         .mockRejectedValueOnce(new Error('socket hang up'));
 
       await expect(
         service.setMqttConfig(gen2, { enabled: true, host: 'broker.lan', port: 1883, tls: 'off', username: 'pro1' }),
-      ).resolves.toEqual({ rebooted: true });
+      ).resolves.toEqual({ rebooted: true, restartUnconfirmed: true });
     });
 
     it('sends only the switch when turning MQTT off', async () => {

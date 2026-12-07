@@ -156,7 +156,7 @@ describe('MqttConfigDrawer', () => {
 
   it('prefills only host, port and TLS from an Attraccess server, and keeps every field editable', async () => {
     const user = userEvent.setup();
-    vi.mocked(configureMqtt).mockResolvedValue({ ...mqttState(), revokeFailed: null });
+    vi.mocked(configureMqtt).mockResolvedValue({ ...mqttState(), revokeFailed: null, restartUnconfirmed: false });
     renderDrawer(mqttState());
     await screen.findByText('Not connected');
 
@@ -201,7 +201,7 @@ describe('MqttConfigDrawer', () => {
 
   it('sends automatic credentials for the selected server and shows the generated username', async () => {
     const user = userEvent.setup();
-    vi.mocked(configureMqtt).mockResolvedValue({ ...mqttState(), revokeFailed: null });
+    vi.mocked(configureMqtt).mockResolvedValue({ ...mqttState(), revokeFailed: null, restartUnconfirmed: false });
     renderDrawer(mqttState());
     await screen.findByText('Not connected');
 
@@ -263,6 +263,7 @@ describe('MqttConfigDrawer', () => {
     vi.mocked(configureMqtt).mockResolvedValue({
       ...mqttState(),
       revokeFailed: { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' },
+      restartUnconfirmed: true,
     });
     renderDrawer(mqttState({ provisioned: { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' } }));
     await screen.findByText('Not connected');
@@ -274,6 +275,7 @@ describe('MqttConfigDrawer', () => {
 
     expect(await screen.findByText('The device restarts and connects to the broker…')).toBeInTheDocument();
     expect(screen.getByText(/could not remove the broker user “shelly-shellypro1-aabbcc”/)).toBeInTheDocument();
+    expect(screen.getByText('Restart not confirmed')).toBeInTheDocument();
   });
 });
 
@@ -331,7 +333,9 @@ describe('MqttConfigDrawer review fixes', () => {
     const other = { ...device, id: 5 };
     rerender(<MqttConfigDrawer device={other} onOpenChange={() => undefined} onFailed={() => undefined} />);
     await vi.waitFor(() => expect(input('shelly-mqtt-host')).toHaveValue('other.lan'));
-    await act(async () => finish({ ...mqttState({ host: 'first.lan' }), revokeFailed: null }));
+    await act(async () =>
+      finish({ ...mqttState({ host: 'first.lan' }), revokeFailed: null, restartUnconfirmed: false }),
+    );
 
     expect(input('shelly-mqtt-host')).toHaveValue('other.lan');
     expect(input('shelly-mqtt-username')).toHaveValue('other');
