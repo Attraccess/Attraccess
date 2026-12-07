@@ -1,3 +1,4 @@
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
@@ -9,7 +10,8 @@ const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: '
 
 /**
  * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
- * actuator the hint that it is a convenience switch, never a machine-safety authorization. With `testControls` (the
+ * actuator the hint that it is a convenience switch, never a machine-safety authorization; a lock instead warns that it
+ * is physical security, to everyone who sees it. With `testControls` (the
  * user may send direct commands) a capability with commands gets its controls, drawn from the manifest.
  */
 export function CapabilityItem({
@@ -38,7 +40,16 @@ export function CapabilityItem({
           {t(`devices.capabilities.tested.${capability.tested}`)}
         </Chip>
       </div>
-      {capability.group === 'actuator' && (
+      {capability.warning === 'physicalSecurity' && (
+        <StatusAlert
+          status="warning"
+          title={t('profiles.warnings.physicalSecurity.title')}
+          data-cy="matter-physical-security"
+        >
+          {t('devices.commands.physicalSecurity')}
+        </StatusAlert>
+      )}
+      {capability.group === 'actuator' && capability.warning !== 'physicalSecurity' && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-capability-not-safety">
           {t('devices.capabilities.notSafety')}
         </p>

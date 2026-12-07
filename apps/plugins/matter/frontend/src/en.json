@@ -118,6 +118,7 @@
   "tabs": {
     "label": "Matter sections",
     "devices": "Devices",
+    "batteries": "Batteries",
     "infrastructure": "Infrastructure",
     "thread": "Thread Network",
     "commissioning": "Commissioning",
@@ -829,7 +830,8 @@
         "device_unreachable": "The device could not be reached, so the name was not changed.",
         "timeout": "The device did not answer in time. Check its name before trying again."
       }
-    }
+    },
+    "alarm": "Alarm: {{what}}"
   },
   "profile": {
     "on_off_actuator": "Switch",
@@ -1098,5 +1100,40 @@
         "text": "Matter could not start from the storage. Check the logs of the sidecar and of Attraccess."
       }
     }
+  },
+  "batteries": {
+    "intro": "Every battery in the fabric, lowest charge first. A charge the device does not report reads “unknown”, never 0. Who may see Matter devices is notified when a battery runs low; the levels are in Settings.",
+    "table": "Batteries",
+    "loadError": "The batteries could not be read.",
+    "empty": "No device in the fabric reports a battery.",
+    "unknown": "unknown",
+    "chip": "Battery {{charge}}",
+    "chargingFault": "Charging fault",
+    "neverSeen": "Not seen yet",
+    "columns": {
+      "device": "Device",
+      "charge": "Charge",
+      "level": "Level",
+      "replacement": "Replace",
+      "lastReplaced": "Last replaced",
+      "health": "Health"
+    }
+  },
+  "batteryLevels": {
+    "title": "Battery notifications",
+    "text": "Everyone who may see Matter devices is notified in the app and by email when a battery falls below a level, when it needs replacing and when it cannot charge. Each notice is sent once, until the battery is charged or replaced.",
+    "loadError": "The battery levels could not be loaded.",
+    "warning": "Low battery below (%)",
+    "warningHint": "Default 20",
+    "critical": "Critical below (%)",
+    "criticalHint": "Default 10. Must be lower than the low level.",
+    "invalid": {
+      "warning": "Enter a whole number from 1 to 100.",
+      "critical": "Enter a whole number from 1 to 99.",
+      "order": "The low level must be higher than the critical level."
+    },
+    "save": "Save levels",
+    "saved": "Levels saved",
+    "saveError": "The levels could not be saved"
   }
 }

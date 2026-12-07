@@ -219,6 +219,15 @@ describe('Door lock controls', () => {
     expect(await screen.findByTestId('matter-confirm-unbolt')).toHaveTextContent('Unbolt this door?');
   });
 
+  it('warn readers without direct commands that the lock is physical security', async () => {
+    signIn('matter.devices.read');
+    mockDevice([lock(null)]);
+    renderMatter('/matter/devices/1');
+    await screen.findAllByTestId('matter-capability');
+    expect(screen.getByTestId('matter-physical-security')).toHaveTextContent('open it for real');
+    expect(screen.queryByTestId('matter-test-controls')).not.toBeInTheDocument();
+  });
+
   it('say that a lock without the unbolting feature cannot unbolt, instead of a button', async () => {
     await open([lock('feature_missing')]);
     expect(screen.queryByTestId('matter-command-unbolt')).not.toBeInTheDocument();

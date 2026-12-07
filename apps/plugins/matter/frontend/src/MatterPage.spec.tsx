@@ -488,6 +488,7 @@ describe('plugin registration', () => {
     expect(routes.map((route) => route.path)).toEqual([
       '/matter',
       '/matter/devices',
+      '/matter/batteries',
       '/matter/infrastructure',
       '/matter/thread',
       '/matter/commissioning',

@@ -6,6 +6,7 @@ import { useMatterErrorText } from '../useMatterErrorText';
 import { NodeCard } from './NodeCard';
 import { RetryButton } from './RetryButton';
 import { nodeName } from './nodeLabel';
+import { useDeviceOverview } from './useDeviceOverview';
 import { useNodes } from './useNodes';
 
 /**
@@ -18,6 +19,8 @@ export function DeviceList() {
   const errorText = useMatterErrorText();
   const { canRead } = useMatterPermissions();
   const nodes = useNodes(canRead);
+  // The chips are extra: a list whose overview cannot be read shows its devices without them.
+  const overview = useDeviceOverview(canRead).data;
 
   const fallback = (nodeId: string) => t('devices.nodeFallback', { nodeId });
   const shown = [...(nodes.data?.nodes ?? [])].sort((a, b) =>
@@ -46,7 +49,12 @@ export function DeviceList() {
       <ul className="mt:flex mt:flex-col mt:gap-3">
         {shown.map((node) => (
           <li key={node.nodeId}>
-            <NodeCard node={node} />
+            <NodeCard
+              node={node}
+              // Batteries come lowest first: the first of a node is its lowest.
+              battery={overview?.batteries.find((battery) => battery.nodeId === node.nodeId) ?? null}
+              alarms={overview?.alarms.filter((alarm) => alarm.nodeId === node.nodeId)}
+            />
           </li>
         ))}
       </ul>

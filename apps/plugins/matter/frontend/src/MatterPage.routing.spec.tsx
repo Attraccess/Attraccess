@@ -47,11 +47,12 @@ afterEach(() => {
 });
 
 describe('tabs and permissions', () => {
-  it('shows all six tabs, in order, to a user with every permission', async () => {
+  it('shows all seven tabs, in order, to a user with every permission', async () => {
     renderMatter('/matter/devices');
     expect(await screen.findByRole('tablist')).toBeInTheDocument();
     expect(tabNames()).toEqual([
       'Devices',
+      'Batteries',
       'Infrastructure',
       'Thread Network',
       'Commissioning',
@@ -61,20 +62,20 @@ describe('tabs and permissions', () => {
   });
 
   it.each([
-    [['matter.devices.read'], ['Devices', 'Infrastructure', 'Health', 'Software Updates']],
+    [['matter.devices.read'], ['Devices', 'Batteries', 'Infrastructure', 'Health', 'Software Updates']],
     [
       ['matter.devices.read', 'matter.devices.manage'],
-      ['Devices', 'Infrastructure', 'Health', 'Software Updates'],
+      ['Devices', 'Batteries', 'Infrastructure', 'Health', 'Software Updates'],
     ],
     [['thread.network.read'], ['Thread Network', 'Health']],
     [['matter.devices.commission'], ['Commissioning']],
     [
       ['matter.devices.read', 'matter.devices.commission'],
-      ['Devices', 'Infrastructure', 'Commissioning', 'Health', 'Software Updates'],
+      ['Devices', 'Batteries', 'Infrastructure', 'Commissioning', 'Health', 'Software Updates'],
     ],
     [
       ['matter.devices.read', 'thread.network.read'],
-      ['Devices', 'Infrastructure', 'Thread Network', 'Health', 'Software Updates'],
+      ['Devices', 'Batteries', 'Infrastructure', 'Thread Network', 'Health', 'Software Updates'],
     ],
   ])('offers exactly the tabs %j allow', async (keys, expected) => {
     signIn(...keys);

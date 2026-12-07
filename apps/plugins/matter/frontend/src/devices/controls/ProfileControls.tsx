@@ -1,4 +1,3 @@
-import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { controlLayout, isProfileKey, profileDefinition } from '../../../../shared/profiles';
 import { useMatterTranslations } from '../../i18n';
 import type { CapabilityState } from '../api';
@@ -9,8 +8,8 @@ import { CommandControl } from './CommandControl';
 /**
  * The direct controls of one capability, laid out from the profile manifest in its control groups; nothing here knows
  * a device type. Locked until the page's controls are unlocked; a command the device cannot take now is disabled with
- * the reason. The profile's warning stands above the controls: a lock is physical security, everything else is not a
- * safety function.
+ * the reason. A lock's physical-security warning stands with its capability (see
+ * CapabilityItem); every other profile's controls say that they are not a safety function.
  */
 export function ProfileControls({
   nodeId,
@@ -34,15 +33,7 @@ export function ProfileControls({
   );
   return (
     <div className="mt:flex mt:flex-col mt:gap-2" data-cy="matter-test-controls" data-profile={capability.key}>
-      {capability.warning === 'physicalSecurity' ? (
-        <StatusAlert
-          status="warning"
-          title={t('profiles.warnings.physicalSecurity.title')}
-          data-cy="matter-physical-security"
-        >
-          {t('devices.commands.physicalSecurity')}
-        </StatusAlert>
-      ) : (
+      {capability.warning !== 'physicalSecurity' && (
         <p className="mt:text-sm mt:text-muted" data-cy="matter-test-controls-not-safety">
           {t('devices.commands.notSafety')}
         </p>

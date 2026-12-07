@@ -1,11 +1,13 @@
 // The URLs of the Matter page. A leaf module (no components), so tabs can link to each other without an import cycle.
 export const MATTER_BASE_PATH = '/matter';
 
-export type MatterTabKey = 'devices' | 'infrastructure' | 'thread' | 'commissioning' | 'health' | 'updates';
+export type MatterTabKey =
+  'devices' | 'batteries' | 'infrastructure' | 'thread' | 'commissioning' | 'health' | 'updates';
 
 /** The URL segment of each tab below `/matter`. */
 export const MATTER_TAB_SEGMENTS: Record<MatterTabKey, string> = {
   devices: 'devices',
+  batteries: 'batteries',
   infrastructure: 'infrastructure',
   thread: 'thread',
   commissioning: 'commissioning',

@@ -1,10 +1,19 @@
 // The device REST API (`/api/matter/nodes`). Everything is read live from the sidecar; devices are addressed by node ID
 // and endpoint number. The shapes are the shared ones of the backend.
 import { matterRequest } from '../matterApi';
-import type { EndpointStateView, HistoryPageView, NodeDetailView, NodeListView } from '../../../shared/devices';
+import type {
+  DeviceOverviewView,
+  EndpointStateView,
+  HistoryPageView,
+  NodeDetailView,
+  NodeListView,
+} from '../../../shared/devices';
 
 export type {
+  AlarmOverviewRow,
+  BatteryOverviewRow,
   DeviceIdentity,
+  DeviceOverviewView,
   EndpointStateView,
   EndpointView,
   HealthState,
@@ -30,6 +39,8 @@ const nodePath = (nodeId: string) => `/nodes/${encodeURIComponent(nodeId)}`;
 export const endpointPath = (nodeId: string, endpointId: number) => `${nodePath(nodeId)}/endpoints/${endpointId}`;
 
 export const listNodes = () => matterRequest<NodeListView>('GET', '/nodes');
+/** Every battery (lowest first) and every active alarm of the fabric. */
+export const getOverview = () => matterRequest<DeviceOverviewView>('GET', '/overview');
 export const getNode = (nodeId: string) => matterRequest<NodeDetailView>('GET', nodePath(nodeId));
 export const getNodeHistory = (nodeId: string, cursor?: string) =>
   matterRequest<HistoryPageView>(
