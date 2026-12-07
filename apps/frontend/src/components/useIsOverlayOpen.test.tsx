@@ -64,6 +64,17 @@ describe('ToastProvider', () => {
     await waitFor(() => expect(lastProps().position).toBe('bottom-right'));
   });
 
+  it('tells the moved toaster that the pointer left, so its toasts do not stay paused', async () => {
+    const list = add('<ol data-sonner-toaster></ol>').firstElementChild as HTMLElement;
+    const mouseout = vi.fn();
+    list.addEventListener('mouseout', mouseout);
+    render(<ToastProvider>content</ToastProvider>);
+    mouseout.mockClear();
+
+    add('<div role="dialog"></div>');
+    await waitFor(() => expect(mouseout).toHaveBeenCalledTimes(1));
+  });
+
   it('keeps the top offset clear of the safe area', () => {
     render(<ToastProvider>content</ToastProvider>);
     expect(lastProps().offset).toMatchObject({ top: 'calc(24px + env(safe-area-inset-top, 0px))' });
