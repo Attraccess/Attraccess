@@ -156,14 +156,31 @@ export class MatterFlowControlService {
               'Die Teile des Geräts, die gesteuert werden. Jedes erhält den Befehl; der Knoten folgt dem schlechtesten Ergebnis.',
           },
         },
+        ...(endpoints.length === 0
+          ? {
+              description: 'This device has no part that takes commands.',
+              translations: {
+                de: { title: 'Teile', description: 'Dieses Gerät hat kein Teil, das Befehle annimmt.' },
+              },
+            }
+          : {}),
         minItems: 1,
         uniqueItems: true,
-        items: { type: 'integer', oneOf: endpoints.map((entry) => ({ const: entry.endpointId, title: entry.title })) },
+        items: {
+          type: 'integer',
+          title: 'Part',
+          translations: { de: { title: 'Teil' } },
+          oneOf: endpoints.map((entry) => ({ const: entry.endpointId, title: entry.title })),
+        },
         ...(endpoints.length === 1 ? { default: [endpoints[0].endpointId] } : {}),
         refreshesSchema: true,
       };
     }
-    const chosen = endpoints.filter((entry) => selection.endpointIds.includes(entry.endpointId));
+    // The editor fills in a lone part from the default without asking for the schema again: count it as chosen, so
+    // its commands show at once.
+    const endpointIds =
+      selection.endpointIds.length === 0 && endpoints.length === 1 ? [endpoints[0].endpointId] : selection.endpointIds;
+    const chosen = endpoints.filter((entry) => endpointIds.includes(entry.endpointId));
     if (chosen.length > 0) {
       const shared = [...chosen[0].commands.entries()].filter(([ref]) =>
         chosen.every((entry) => entry.commands.has(ref)),

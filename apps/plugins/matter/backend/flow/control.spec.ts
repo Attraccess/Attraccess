@@ -111,6 +111,23 @@ describe('Matter control flow node', () => {
     expect(mixed.properties.command.oneOf).toEqual([]);
   });
 
+  it('offers the commands of a device with one part straight away, as that part is preselected', async () => {
+    h.fake.nodes = [...h.fake.nodes, node('6', { endpoints: [endpoint(0, [0x0028]), plugPart(1, 'Only')] })];
+    const schema = (await service.schema({ nodeId: '6' }, 'editor')) as Schema;
+    expect(schema.properties.endpointIds).toMatchObject({ default: [1], items: { title: 'Part' } });
+    expect(constsOf(schema.properties.command.oneOf)).toContain('onOff.on');
+  });
+
+  it('says when a device has no part that takes commands', async () => {
+    h.fake.nodes = [...h.fake.nodes, node('7', { endpoints: [endpoint(0, [0x0028]), endpoint(1, [0x0402])] })];
+    const schema = (await service.schema({ nodeId: '7' }, 'editor')) as Schema;
+    expect(schema.properties.endpointIds).toMatchObject({
+      description: 'This device has no part that takes commands.',
+      translations: { de: { description: 'Dieses Gerät hat kein Teil, das Befehle annimmt.' } },
+    });
+    expect(schema.properties.command).toBeUndefined();
+  });
+
   it('generates the arguments of the chosen command and the profile warning from the manifest', async () => {
     const dimmer = (await service.schema(
       { nodeId: '5', endpointIds: [1], command: 'dimmable.moveToLevelWithOnOff' },
