@@ -6,6 +6,10 @@
 // resources. The sidecar being absent, restarting or incompatible never stops this plugin from loading.
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { DynamicModule } from '@nestjs/common';
+import { MatterBatterySettingsController } from './battery/controller';
+import { EMAIL_TEMPLATES, NOTIFICATION_CATEGORIES } from './battery/messages';
+import { MatterBatteryNotifier } from './battery/notifier.service';
+import { MatterBatterySettingsService } from './battery/settings.service';
 import { MatterCommandAuditService } from './commands/audit.service';
 import { MatterCommandService } from './commands/command.service';
 import { MatterCommandsController } from './commands/controller';
@@ -47,6 +51,9 @@ const plugin: PluginBackendModule = {
   auditDomains: [MATTER_AUDIT_DOMAIN],
   // ATT-1003: least-privilege Matter and Thread keys; every route requires one (see ./permissions).
   permissions: MATTER_PERMISSIONS,
+  // ATT-1548: battery notices (low, critical, replace, charging fault), in-app and by email.
+  notificationCategories: NOTIFICATION_CATEGORIES,
+  emailTemplates: EMAIL_TEMPLATES,
   register(context: PluginContext): DynamicModule {
     return {
       module: MatterPluginModule,
@@ -56,6 +63,7 @@ const plugin: PluginBackendModule = {
         MatterCommandsController,
         MatterCommissioningController,
         MatterFabricController,
+        MatterBatterySettingsController,
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
@@ -81,6 +89,9 @@ const plugin: PluginBackendModule = {
         MatterIngestionService,
         MatterLiveUpdatesService,
         MatterFabricService,
+        // ATT-1548: battery notices and their levels.
+        MatterBatterySettingsService,
+        MatterBatteryNotifier,
         // ATT-1002: commissioning, removal from the fabric and sharing.
         MatterOperationGate,
         MatterCommissioningService,

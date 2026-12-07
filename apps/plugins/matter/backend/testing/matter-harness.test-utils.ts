@@ -7,8 +7,11 @@ import {
   type PluginAuditEvent,
   type PluginAuditQuery,
   type PluginContext,
+  type PluginNotificationRequest,
 } from '@attraccess/plugins-backend-sdk';
 import { randomUUID } from 'node:crypto';
+import { MatterBatteryNotifier } from '../battery/notifier.service';
+import { MatterBatterySettingsService } from '../battery/settings.service';
 import type { ConnectionStatus } from '../client/connection';
 import { SidecarRequestError, SidecarUnavailableError } from '../client/errors';
 import type { StreamEvent } from '../client/event-stream';
@@ -285,7 +288,24 @@ export function fakeAudit() {
   };
 }
 
-export function fakeContext(storage = createInMemoryPluginStorage(MATTER_STORAGE), audit = fakeAudit()) {
+/** What the battery notifier sends, and who may receive it. */
+export function fakeNotifications() {
+  const sent: PluginNotificationRequest[] = [];
+  return {
+    sent,
+    dispatch: jest.fn(async (request: PluginNotificationRequest) => {
+      sent.push(request);
+    }),
+    recipients: jest.fn(async (_keys: string[]) => [1, 2]),
+    locales: jest.fn(async (ids: number[]) => new Map(ids.map((id) => [id, id === 2 ? 'de' : 'en']))),
+  };
+}
+
+export function fakeContext(
+  storage = createInMemoryPluginStorage(MATTER_STORAGE),
+  audit = fakeAudit(),
+  notifications = fakeNotifications(),
+) {
   const context = {
     hostVersion: '2.0.0',
     manifest: { id: 'matter', name: 'matter', version: '0.5.3-alpha.0', pluginDirectory: 'matter' },
@@ -294,12 +314,14 @@ export function fakeContext(storage = createInMemoryPluginStorage(MATTER_STORAGE
     persistence: storage.persistence,
     audit,
     // A reversible stand-in for the host's encryption, visibly not plaintext.
+    notifications: { dispatch: notifications.dispatch },
+    hostData: { users: { listIdsWithAnyPermission: notifications.recipients, getLocales: notifications.locales } },
     secrets: {
       encrypt: (text: string) => `enc:${Buffer.from(text).toString('base64')}`,
       decrypt: (text: string) => Buffer.from(text.slice(4), 'base64').toString(),
     },
   } as unknown as PluginContext;
-  return { context, audit, storage };
+  return { context, audit, storage, notifications };
 }
 
 export const FAST_TIMING: CommissioningTiming = {
@@ -341,6 +363,8 @@ export function createMatterHarness(
   const endpointReads = new MatterEndpointReadService(connectionService, reads, state, commands);
   const events = new MatterDeviceEventService(context, connectionService, bus, auditService, registry, reads);
   const recovery = new MatterRecoveryService(context, connectionService, events);
+  const batterySettings = new MatterBatterySettingsService(context);
+  const battery = new MatterBatteryNotifier(context, reads, state, observed, batterySettings);
   const ingestion = new MatterIngestionService(
     context,
     connectionService,
@@ -350,6 +374,7 @@ export function createMatterHarness(
     commands,
     observed,
     bus,
+    battery,
   );
   const labels = new MatterLabelService(connectionService, reads, auditService, bus);
   const gate = new MatterOperationGate();
@@ -384,6 +409,9 @@ export function createMatterHarness(
     state,
     registry,
     observed,
+    battery,
+    batterySettings,
+    notifications: shared.notifications,
     commands,
     endpointReads,
     events,

@@ -15,6 +15,7 @@ import { MatterConnectionService } from '../connection/connection.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, STREAM_POSITION_ROW_ID } from '../plugin-storage/access';
 import { MatterStorageService } from '../storage/service';
+import { MatterBatteryNotifier } from '../battery/notifier.service';
 import { MatterChangeBus } from './change-bus';
 import { isCommissionedFabrics, MatterDeviceEventService, type DeviceStreamEvent } from './device-events.service';
 import { MatterObservedValues } from './observed.service';
@@ -57,6 +58,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     @Inject(MatterCommandService) private readonly commands: MatterCommandService,
     @Inject(MatterObservedValues) private readonly observed: MatterObservedValues,
     @Inject(MatterChangeBus) private readonly bus: MatterChangeBus,
+    @Inject(MatterBatteryNotifier) private readonly battery: Pick<MatterBatteryNotifier, 'evaluate'>,
   ) {}
 
   onModuleInit(): void {
@@ -131,6 +133,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     if (item.kind === 'inventory') return this.bus.inventoryChanged();
     if (item.kind === 'outcome') return this.commands.sidecarOutcome(item.payload);
     if (item.kind === 'history') {
+      if (item.event.type === 'device.event') this.observed.noteLockEvent(item.event.payload);
       const failed = await this.events.ingest([item.event]);
       for (const entry of failed) {
         this.dropped = true;
@@ -151,7 +154,11 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     // A subscription's first report is not a change anyone watched: it neither confirms nor records anything.
     if (!payload.priming && !payload.fault) await this.commands.report(payload, receivedAt);
     const change = this.observed.observe(payload);
-    if (change) await this.events.recordExternalLockChange(payload, change.previous);
+    // Judged apart from the stream: it reads the device, and a slow read must not hold back other events.
+    void this.battery.evaluate(payload);
+    if (!change) return;
+    const source = await this.events.recordExternalLockChange(payload, change.previous);
+    if (source) this.observed.noteLockChange(payload, source);
   }
 
   /** The cursor moved past events that were not applied: their nodes' events are read again. */

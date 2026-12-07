@@ -265,10 +265,18 @@ export class MatterDeviceEventService {
     this.bus.inventoryChanged();
   }
 
-  /** The lock moved with nothing of Attraccess's in flight: another fabric, the keypad or the knob moved it. */
-  async recordExternalLockChange(payload: DeviceStatePayload, previous: unknown): Promise<void> {
-    if (payload.clusterId !== DOOR_LOCK || payload.attributeId !== 0) return;
-    if (this.commands.requestedSince(payload.nodeId, Date.parse(payload.observedAt) - OWN_COMMAND_WINDOW_MS)) return;
+  /**
+   * The lock moved with nothing of Attraccess's in flight: another fabric, the keypad or the knob moved it. Returns who
+   * changed it (`external` is recorded), or null when the report is not a lock state.
+   */
+  async recordExternalLockChange(
+    payload: DeviceStatePayload,
+    previous: unknown,
+  ): Promise<'attraccess' | 'external' | null> {
+    if (payload.clusterId !== DOOR_LOCK || payload.attributeId !== 0) return null;
+    if (this.commands.requestedSince(payload.nodeId, Date.parse(payload.observedAt) - OWN_COMMAND_WINDOW_MS)) {
+      return 'attraccess';
+    }
     const details = compact({
       category: 'security',
       origin: 'unknown',
@@ -283,6 +291,7 @@ export class MatterDeviceEventService {
       subject: subjectOf(payload),
       details: { ...details, ...enumLabels(details) },
     });
+    return 'external';
   }
 
   // --- recovery support --------------------------------------------------------------------------

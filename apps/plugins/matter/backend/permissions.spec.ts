@@ -22,6 +22,8 @@ import { MatterHistoryService } from './devices/history.service';
 import { MatterLabelService } from './devices/label.service';
 import { MatterDeviceReadService } from './devices/live.service';
 import { MatterEndpointStateService } from './devices/state.service';
+import { MatterBatterySettingsController } from './battery/controller';
+import { MatterBatterySettingsService } from './battery/settings.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
@@ -59,6 +61,8 @@ const ROUTES: Route[] = [
   [MatterConnectionController, 'remove', 'connectionRemove', 'delete', '/matter/connection'],
   [MatterConnectionController, 'reconnect', 'connectionReconnect', 'post', '/matter/connection/reconnect'],
   [MatterConnectionController, 'status', 'connectionStatus', 'get', '/matter/connection/status'],
+  [MatterBatterySettingsController, 'get', 'connectionSettings', 'get', '/matter/battery-settings'],
+  [MatterBatterySettingsController, 'put', 'connectionSave', 'put', '/matter/battery-settings'],
   [MatterFabricController, 'status', 'fabricStatus', 'get', '/matter/fabric'],
   [MatterFabricController, 'create', 'fabricCreate', 'post', '/matter/fabric/create'],
   [MatterDevicesController, 'listNodes', 'nodeList', 'get', '/matter/nodes'],
@@ -146,7 +150,7 @@ describe('Matter route permissions', () => {
   it('lists every registered controller and route handler', () => {
     const covered = new Set(ROUTES.map(([controller, handler]) => `${controller.name}.${handler}`));
     const listed = new Set(ROUTES.map(([controller]) => controller));
-    expect(REGISTERED.length).toBe(5);
+    expect(REGISTERED.length).toBe(6);
     for (const controller of REGISTERED) {
       expect(listed).toContain(controller);
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter(
@@ -282,6 +286,7 @@ describe('Matter routes over HTTP', () => {
       MatterNodeSharingService,
       MatterCommandService,
       MatterEndpointReadService,
+      MatterBatterySettingsService,
     ];
     const moduleRef = await Test.createTestingModule({
       controllers: REGISTERED,

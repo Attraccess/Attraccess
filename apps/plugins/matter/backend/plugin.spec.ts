@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import plugin from './plugin';
 import { MATTER_AUDIT_DOMAIN } from './connection/audit';
 import { MatterConnectionController } from './connection/controller';
+import { MatterBatterySettingsController } from './battery/controller';
 import { MatterFabricController } from './fabric/controller';
 import { MatterChangeBus } from './devices/change-bus';
 import { MatterCommandsController } from './commands/controller';
@@ -28,8 +29,16 @@ describe('matter plugin backend', () => {
       MatterCommandsController,
       MatterCommissioningController,
       MatterFabricController,
+      MatterBatterySettingsController,
     ]);
-    expect(module.providers).toHaveLength(24);
+    expect(module.providers).toHaveLength(26);
+    expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
+    expect(plugin.emailTemplates?.map((template) => template.id)).toEqual([
+      'battery-warning',
+      'battery-critical',
+      'battery-replacement',
+      'battery-fault',
+    ]);
     expect(plugin.storage).toBe(MATTER_STORAGE);
     expect(plugin.auditDomains).toEqual([MATTER_AUDIT_DOMAIN]);
   });

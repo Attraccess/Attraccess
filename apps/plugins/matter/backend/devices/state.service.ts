@@ -91,7 +91,12 @@ export class MatterEndpointStateService {
   }
 
   async read(nodeId: string, endpointId: number): Promise<EndpointStateView> {
-    const live = await this.reads.node(nodeId);
+    return this.readLive(await this.reads.node(nodeId), endpointId);
+  }
+
+  /** The same, for a node already read from the sidecar. */
+  async readLive(live: LiveNode, endpointId: number): Promise<EndpointStateView> {
+    const nodeId = live.node.nodeId;
     const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
     if (!endpoint) throw new NotFoundException('The device has no such endpoint.');
     const states = await this.entries(live, endpointId);
@@ -111,6 +116,7 @@ export class MatterEndpointStateService {
         productId: live.node.productId,
         health: live.health ? { state: live.health.state, since: live.health.stateSince } : null,
         endpointReachable: reachableFrom(reachable) ?? endpoint.bridged?.reachable ?? null,
+        activity: this.observed.activity(live.fabricId, nodeId, endpointId),
       },
     );
     return { nodeId, endpointId, states, capabilities };
