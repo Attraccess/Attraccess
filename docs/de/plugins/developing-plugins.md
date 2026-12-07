@@ -302,11 +302,13 @@ unbekannter Lizenz `false`. Eingebundene Hooks teilen sich 30 Sekunden lang eine
 
 ```tsx
 import { usePluginLicense } from '@attraccess/plugins-frontend-sdk';
+import { ModuleNotLicensed } from '@attraccess/plugins-frontend-ui';
 
 function Reports() {
-  const { hasModule, isLoading } = usePluginLicense();
+  const { hasModule, isLoading, error } = usePluginLicense();
   if (isLoading) return null;
-  if (hasModule('reports')) return <ReportsPage />;
+  // Eine Lizenz, die nicht gelesen werden konnte, behält die Seite; Ihre API entscheidet.
+  if (error || hasModule('reports')) return <ReportsPage />;
   return (
     <ModuleNotLicensed
       title="Nicht in der Lizenz enthalten"
@@ -317,8 +319,8 @@ function Reports() {
 ```
 
 `ModuleNotLicensed` aus `@attraccess/plugins-frontend-ui` ist derselbe Zustand, den die Seiten des Hosts ohne ihr
-Lizenzmodul zeigen. Den Text liefert Ihr Plugin; `settingsLink` (z. B. `/settings/general`) geben Sie nur Benutzern
-mit, die die Lizenz ändern dürfen.
+Lizenzmodul zeigen. Den Text liefert Ihr Plugin. `settingsLink` (`{ label, href: '/settings/general' }`) geben Sie nur
+Benutzern mit, die die Lizenz ändern dürfen.
 
 ## Backend-Plugins
 

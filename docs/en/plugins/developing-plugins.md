@@ -192,11 +192,13 @@ when the license is unknown. Mounted hooks share one request for 30 seconds; `re
 
 ```tsx
 import { usePluginLicense } from '@attraccess/plugins-frontend-sdk';
+import { ModuleNotLicensed } from '@attraccess/plugins-frontend-ui';
 
 function Reports() {
-  const { hasModule, isLoading } = usePluginLicense();
+  const { hasModule, isLoading, error } = usePluginLicense();
   if (isLoading) return null;
-  if (hasModule('reports')) return <ReportsPage />;
+  // A license that could not be read keeps the page; your API decides.
+  if (error || hasModule('reports')) return <ReportsPage />;
   return (
     <ModuleNotLicensed
       title="Not included in the license"
@@ -207,8 +209,8 @@ function Reports() {
 ```
 
 `ModuleNotLicensed` from `@attraccess/plugins-frontend-ui` is the same state the host's own pages show when their
-module is missing. Your plugin supplies the text; pass `settingsLink` (e.g. `/settings/general`) only to users who may
-change the license.
+module is missing. Your plugin supplies the text. Pass `settingsLink` (`{ label, href: '/settings/general' }`) only to users who
+may change the license.
 
 ## Backend plugins
 
