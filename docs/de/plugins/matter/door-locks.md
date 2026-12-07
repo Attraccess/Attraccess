@@ -16,17 +16,18 @@ Schlosses verwaltet Attraccess nicht.
 
 ## Was die Geräteseite zeigt
 
-| Wert                               | Bedeutung                                                                                                                                                                  |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Schloss**                        | Verriegelt, entriegelt, Falle gezogen oder nicht ganz verriegelt (gelb). Nur, was das Schloss meldet: Attraccess zeigt nie „entriegelt“, weil ein Befehl angenommen wurde. |
-| **Zustand**                        | OK, blockiert (rot), schläft oder offline (beide gelb). Offline heißt, das Schloss kann gerade keinen Befehl annehmen, egal was es zuletzt gemeldet hat.                   |
-| **Tür**                            | Offen, geschlossen, angelehnt (gelb), blockiert oder aufgebrochen (beide rot). Nur bei einem Schloss mit Türsensor.                                                        |
-| **Letzter Alarm**                  | Der letzte Alarm des Schlosses, etwa ein blockierter Riegel, eine aufgebrochene Tür oder zu viele falsche Codes. Blockiert, aufgebrochen und erzwungen sind rot.           |
-| **Letzte Änderung**                | Attraccess oder **extern** (gelb): Jemand hat das Schloss in einer anderen App, am Tastenfeld oder von Hand bedient.                                                       |
-| **PIN für Fernentriegelung nötig** | Ja heißt, Attraccess kann dieses Schloss nicht entriegeln (siehe unten).                                                                                                   |
+| Wert                               | Bedeutung                                                                                                                                                                                                                                          |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Schloss**                        | Verriegelt, entriegelt, Falle gezogen oder nicht ganz verriegelt (gelb). Nur, was das Schloss meldet: Attraccess zeigt nie „entriegelt“, weil ein Befehl angenommen wurde.                                                                         |
+| **Zustand**                        | OK, verklemmt (rot), schläft oder offline (beide gelb). Offline heißt, das Schloss kann gerade keinen Befehl annehmen, egal was es zuletzt gemeldet hat.                                                                                           |
+| **Tür**                            | Offen, geschlossen, angelehnt oder aufgebrochen (beide gelb), verklemmt (rot). Nur bei einem Schloss mit Türsensor.                                                                                                                                |
+| **Letzter Alarm**                  | Der letzte Alarm des Schlosses, etwa ein verklemmter Riegel, eine aufgebrochene Tür oder zu viele falsche Codes. Nur ein verklemmter Riegel ist ein Alarm (rot); eine aufgebrochene Tür und ein erzwungener Zugang brauchen Aufmerksamkeit (gelb). |
+| **Letzte Änderung**                | Attraccess, wenn die Meldung zu einem Befehl passt, den Attraccess an diesen Teil des Schlosses gesendet hat; sonst **extern** (gelb): Jemand hat das Schloss in einer anderen App, am Tastenfeld oder von Hand bedient.                           |
+| **PIN für Fernentriegelung nötig** | Ja heißt, Attraccess kann dieses Schloss nicht entriegeln (siehe unten).                                                                                                                                                                           |
 
-Jedes Schloss zeigt allen, die das Gerät sehen, den Warnhinweis zur physischen Sicherheit. Ein blockierter Riegel, eine
-aufgebrochene Tür und ein erzwungener Zugang erscheinen außerdem als roter **Alarm**-Chip in der Geräteliste.
+Jedes Schloss zeigt allen, die das Gerät sehen, den Warnhinweis zur physischen Sicherheit. Ein verklemmter Riegel
+erscheint außerdem als roter **Alarm**-Chip in der Geräteliste; eine aufgebrochene Tür oder ein erzwungener Zugang löst
+keinen Alarm aus und wird gelb angezeigt.
 
 ## Verriegeln, Entriegeln und Tür öffnen
 
@@ -50,9 +51,10 @@ entriegeln?“, „Diese Tür öffnen?“), auch wenn die Bedienung schon entspe
 - Ein Schlossbefehl wird **nie wiederholt**: nicht nach einer Zeitüberschreitung, einem Verbindungsabbruch oder einem
   Neustart.
 - Lehnt das Schloss ab oder kann es sich nicht bewegen, lautet das Ergebnis **Blockiert**.
-- Solange das Schloss eine Störung meldet, etwa einen klemmenden Riegel, sind seine Befehle nicht verfügbar (Grund
-  `faulted`). Die Seite zeigt **Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein blockiertes Schloss.
-  Behebe sie zuerst am Gerät.**
+- Solange das Schloss eine Störung meldet, etwa einen verklemmten Riegel, sind seine Befehle nicht verfügbar (Grund
+  `faulted`). Die Seite zeigt **Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss.
+  Behebe sie zuerst am Gerät.** Ein trotzdem gesendeter Befehl, über die API oder einen Flow, wird abgewiesen, bevor
+  etwas gesendet wird, mit dem eigenen Grund `device_faulted` (nicht `device_unreachable`).
 
 ## Schlösser mit PIN
 
@@ -63,8 +65,10 @@ Fernbedienung in der App des Schlosses ab, wenn das Schloss es erlaubt.
 
 ## Änderungen außerhalb von Attraccess
 
-Ändert das Schloss seinen Zustand, ohne dass Attraccess ihm in den letzten 2 Minuten einen Befehl gesendet hat, gilt die
-Änderung als **extern**: Jemand hat eine andere App, das Tastenfeld oder den Knauf benutzt. **Letzte Änderung** zeigt
+Eine Zustandsänderung gilt nur dann als Attraccess, wenn sie zu einem Befehl passt, den Attraccess an denselben Teil des
+Schlosses gesendet hat: Der Befehl hat genau diesen Zustand verlangt und wurde in den letzten 2 Minuten gesendet (oder
+läuft noch). Jede andere Änderung gilt als **extern**: Jemand hat eine andere App, das Tastenfeld oder den Knauf
+benutzt. **Letzte Änderung** zeigt
 dann extern, und das Audit-Log hält `matter.lock_state_changed` fest.
 
 ## Verlauf

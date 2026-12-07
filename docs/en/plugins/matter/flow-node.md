@@ -21,9 +21,10 @@ You set the node up from top to bottom. Each choice narrows the next:
 | Arguments      | The command's arguments, if it has any: the same fields, ranges and choices as on the [device page](plugins/matter/admin-ui.md#controls).                |
 | **On failure** | What happens when the node itself fails: **Fail flow** (default), **Use failure output** or **Log and continue**.                                        |
 
-The node shows the device, the parts and the command on the canvas. When a lock command is chosen, the node shows the
-physical-security warning: the flow grants access to a door, so check who can trigger it and its conditions. Every
-other command carries the note that it is not a safety function.
+The node shows the device, the parts and the command on the canvas. With the command it shows the warning its profile
+names, the same one the device page shows: a lock command the physical-security warning (the flow grants access to a
+door, so check who can trigger it and its conditions), a switch, light or other actuator the note that it is not a
+safety function.
 
 The flow cannot be saved while the device, a part or the command is missing. It also reports a device that left the
 fabric, a part that no longer exists and a part that no longer offers the command. While the sidecar is unreachable,
@@ -31,13 +32,13 @@ the saved choice stands.
 
 ## Outputs
 
-| Output        | When                                                                                                      |
-| ------------- | --------------------------------------------------------------------------------------------------------- |
-| **confirmed** | The device reported the requested state                                                                   |
-| **rejected**  | The device refused the command, it was provably not sent, or the device reported a different state        |
-| **uncertain** | No clear answer: the device may or may not have acted                                                     |
-| **refused**   | Attraccess refused before sending, for example because the device is unreachable or a lock requires a PIN |
-| **failure**   | The node itself failed and **On failure** is **Use failure output**                                       |
+| Output        | When                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **confirmed** | The device reported the requested state                                                                                                                                                                                               |
+| **rejected**  | The device refused the command, or it reported a different state                                                                                                                                                                      |
+| **uncertain** | No clear answer: the device may or may not have acted. This includes a device still on its way at the end of the confirmation window, such as a valve that still reports that it is moving                                            |
+| **refused**   | The command was not sent: Attraccess refused it, for example because the device is unreachable, a lock is jammed (reason `device_faulted`) or requires a PIN, or it could not be sent (the sidecar is down, no session to the device) |
+| **failure**   | The node itself failed and **On failure** is **Use failure output**                                                                                                                                                                   |
 
 With several parts, the node continues on the **worst** outcome: refused, then rejected, then uncertain. It continues
 on confirmed only when every part confirmed. The parts are controlled at the same time.
@@ -48,7 +49,9 @@ lock may take up to 30 seconds to answer.
 ## Never sent twice
 
 A command is **never repeated**: not on a timeout, a lost connection, a restart or a retry of the flow run. The
-command ID comes from the flow run, the node and the part, so a run that is retried does not send the command again.
+command ID comes from the flow run, the node and the part, so a run that is retried does not send the command again. A
+node that runs twice within the same flow run gets the same command ID for each part and so sends the command only
+once.
 Design the flow so that an **uncertain** outcome is handled, for example by notifying someone.
 
 ## Permissions
@@ -73,4 +76,6 @@ The node adds a `matter` object to the payload and passes everything else on:
 ```
 
 `result` is the command's result (see [Phases and results](plugins/matter/data-model.md#phases-and-results)), `reason`
-the refusal reason of a refused part. The audit entries of the command carry the flow run as their correlation ID.
+the refusal reason of a refused part. All parts of one run share one correlation ID, derived from the flow run, and the
+command's audit entries carry the flow run and the node (`flowRunId`, `flowNodeId`), so the commands of a run can be
+found together.

@@ -22,9 +22,10 @@ Sie richten den Knoten von oben nach unten ein. Jede Wahl schränkt die nächste
 | Argumente      | Die Argumente des Befehls, falls er welche hat: dieselben Felder, Bereiche und Auswahlmöglichkeiten wie auf der [Geräteseite](plugins/matter/admin-ui.md#bedienung). |
 | **Bei Fehler** | Was passiert, wenn der Knoten selbst scheitert: **Flow abbrechen** (Standard), **Fehlerausgang nutzen** oder **Protokollieren und weiter**.                          |
 
-Der Knoten zeigt Gerät, Teile und Befehl auf der Arbeitsfläche. Ist ein Schlossbefehl gewählt, zeigt der Knoten den
-Warnhinweis zur physischen Sicherheit: Der Flow gewährt Zutritt zu einer Tür, also prüfen Sie, wer ihn auslösen kann,
-und seine Bedingungen. Jeder andere Befehl trägt den Hinweis, dass er keine Sicherheitsfunktion ist.
+Der Knoten zeigt Gerät, Teile und Befehl auf der Arbeitsfläche. Mit dem Befehl zeigt er den Warnhinweis, den dessen
+Profil nennt, denselben wie die Geräteseite: bei einem Schlossbefehl den Warnhinweis zur physischen Sicherheit (der Flow
+gewährt Zutritt zu einer Tür, also prüfen Sie, wer ihn auslösen kann, und seine Bedingungen), bei einem Schalter, einer
+Leuchte oder einem anderen Aktor den Hinweis, dass er keine Sicherheitsfunktion ist.
 
 Der Flow lässt sich nicht speichern, solange Gerät, ein Teil oder der Befehl fehlen. Er meldet auch ein Gerät, das die
 Fabric verlassen hat, ein Teil, das es nicht mehr gibt, und ein Teil, das den Befehl nicht mehr anbietet. Ist der
@@ -32,13 +33,13 @@ Sidecar nicht erreichbar, bleibt die gespeicherte Wahl stehen.
 
 ## Ausgänge
 
-| Ausgang       | Wann                                                                                                                  |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **confirmed** | Das Gerät hat den angeforderten Zustand gemeldet                                                                      |
-| **rejected**  | Das Gerät hat den Befehl abgelehnt, er wurde nachweislich nicht gesendet, oder das Gerät meldet einen anderen Zustand |
-| **uncertain** | Keine klare Antwort: Das Gerät hat vielleicht gehandelt, vielleicht auch nicht                                        |
-| **refused**   | Attraccess hat vor dem Senden abgewiesen, etwa weil das Gerät nicht erreichbar ist oder ein Schloss eine PIN verlangt |
-| **failure**   | Der Knoten selbst ist gescheitert und **Bei Fehler** steht auf **Fehlerausgang nutzen**                               |
+| Ausgang       | Wann                                                                                                                                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **confirmed** | Das Gerät hat den angeforderten Zustand gemeldet                                                                                                                                                                                                                               |
+| **rejected**  | Das Gerät hat den Befehl abgelehnt oder meldet einen anderen Zustand                                                                                                                                                                                                           |
+| **uncertain** | Keine klare Antwort: Das Gerät hat vielleicht gehandelt, vielleicht auch nicht. Dazu gehört ein Gerät, das am Ende des Bestätigungsfensters noch unterwegs ist, etwa ein Ventil, das noch meldet, dass es sich bewegt                                                          |
+| **refused**   | Der Befehl wurde nicht gesendet: Attraccess hat ihn abgewiesen, etwa weil das Gerät nicht erreichbar ist, ein Schloss verklemmt ist (Grund `device_faulted`) oder eine PIN verlangt, oder er ließ sich nicht senden (der Sidecar ist nicht verbunden, keine Sitzung zum Gerät) |
+| **failure**   | Der Knoten selbst ist gescheitert und **Bei Fehler** steht auf **Fehlerausgang nutzen**                                                                                                                                                                                        |
 
 Bei mehreren Teilen folgt der Knoten dem **schlechtesten** Ergebnis: refused, dann rejected, dann uncertain. Mit
 confirmed macht er nur weiter, wenn jedes Teil bestätigt hat. Die Teile werden gleichzeitig gesteuert.
@@ -50,7 +51,8 @@ Wartezeiten: Ein Schloss kann bis zu 30 Sekunden für eine Antwort brauchen.
 
 Ein Befehl wird **nie wiederholt**: nicht nach einer Zeitüberschreitung, einem Verbindungsabbruch, einem Neustart oder
 einer Wiederholung des Flow-Durchlaufs. Die Befehls-ID ergibt sich aus Flow-Durchlauf, Knoten und Teil, sodass ein
-wiederholter Durchlauf den Befehl nicht noch einmal sendet. Bauen Sie den Flow so, dass ein Ergebnis **uncertain**
+wiederholter Durchlauf den Befehl nicht noch einmal sendet. Läuft ein Knoten im selben Flow-Durchlauf zweimal, erhält er
+für jedes Teil dieselbe Befehls-ID und sendet den Befehl deshalb nur einmal. Bauen Sie den Flow so, dass ein Ergebnis **uncertain**
 behandelt wird, etwa indem jemand benachrichtigt wird.
 
 ## Berechtigungen
@@ -76,5 +78,6 @@ Der Knoten fügt der Payload ein Objekt `matter` hinzu und gibt alles andere wei
 ```
 
 `result` ist das Ergebnis des Befehls (siehe [Phasen und Ergebnisse](plugins/matter/data-model.md#phasen-und-ergebnisse)),
-`reason` der Grund, aus dem ein Teil abgewiesen wurde. Die Audit-Einträge des Befehls tragen den Flow-Durchlauf als
-Korrelations-ID.
+`reason` der Grund, aus dem ein Teil abgewiesen wurde. Alle Teile eines Durchlaufs teilen eine Korrelations-ID, die sich
+aus dem Flow-Durchlauf ergibt, und die Audit-Einträge des Befehls tragen den Flow-Durchlauf und den Knoten
+(`flowRunId`, `flowNodeId`), sodass sich die Befehle eines Durchlaufs gemeinsam finden lassen.

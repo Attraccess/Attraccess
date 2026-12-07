@@ -75,10 +75,10 @@ Ein Gerät, das die Fabric verlassen hat, steht nicht in der Liste; sein Verlauf
 
 Zwei Chips zeigen, was Aufmerksamkeit braucht, ohne das Gerät zu öffnen:
 
-- **Batterie 8%**: die schwächste Batterie des Geräts, in Prozent, als die Stufe, die das Gerät meldet (`ok`,
-  `warning`, `critical`), oder als **unbekannt**. Er ist rot, wenn die Batterie kritisch ist oder nicht laden kann, und
-  gelb, wenn sie Aufmerksamkeit braucht (schwach oder zu tauschen).
-- **Alarm: …** in Rot, mit dem, was nicht stimmt (Rauch, Wasser, ein blockiertes Schloss), solange das Gerät es meldet.
+- **Batterie 8 %**: die schwächste Batterie des Geräts, in Prozent, als die Stufe, die das Gerät meldet (**OK**,
+  **Niedrig** oder **Kritisch**), oder als **unbekannt**. Er ist rot, wenn die Batterie kritisch ist, und gelb, wenn sie
+  Aufmerksamkeit braucht (niedrig, zu tauschen oder ein Ladefehler).
+- **Alarm: …** in Rot, mit dem, was nicht stimmt (Rauch, Wasser, ein verklemmtes Schloss), solange das Gerät es meldet.
 
 ### Ein Gerät
 
@@ -93,10 +93,11 @@ zeigt
   (Teil 1)“). Es zeigt seine Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und
   Einheiten, **Unterstützt** oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess
   getestet** (nur zur Information) und den Grund für unbekannte Werte. Ein nicht gemeldeter Wert heißt „unbekannt“, nie 0.
-  Ein Alarm (Rauch, Wasser, ein blockiertes Schloss) ist ein roter Chip, ein Wert, der Aufmerksamkeit braucht (schwache
-  Batterie, angelehnte Tür), ein gelber. Jedes Schloss zeigt allen, die das Gerät sehen, einen **Warnhinweis zur
-  physischen Sicherheit**: Wer es entriegeln kann, öffnet eine Tür. Andere Aktoren tragen den Hinweis, dass sie keine
-  Freigabe im Sinne der Maschinensicherheit sind. Ein Teil hinter einer Bridge zeigt auch deren Sicht darauf,
+  Ein Alarm (Rauch, Wasser, ein verklemmtes Schloss) ist ein roter Chip, ein Wert, der Aufmerksamkeit braucht (schwache
+  Batterie, angelehnte Tür), ein gelber. Jede Fähigkeit zeigt den Warnhinweis, den ihr Profil nennt, denselben wie der
+  Flow-Knoten: jedes Schloss allen, die das Gerät sehen, einen **Warnhinweis zur physischen Sicherheit** (wer es
+  entriegeln kann, öffnet eine Tür), Schalter, Leuchten und andere Aktoren den Hinweis, dass sie **keine
+  Sicherheitsfunktion** sind. Ein Teil hinter einer Bridge zeigt auch deren Sicht darauf,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, den Energiesparmodus und eine
   aktive Störung,
 - **Verlauf**: was mit dem Gerät passiert ist, neueste zuerst, mit der Herkunft (ein anderes Ökosystem, das Tastenfeld,
@@ -160,10 +161,10 @@ per Klick, Tippen oder Enter bzw. Leertaste und ist nach seiner Frage benannt (e
 ## Batterien
 
 Alle Batterien der Fabric in einer Tabelle: das **Gerät** (ein Link auf seine Seite), die **Ladung** in Prozent, die
-**Stufe**, die das Gerät meldet, **Tauschen** (mit dem Batterietyp, den das Gerät nennt, und einem Ladefehler),
-**Zuletzt gewechselt** und der **Zustand** des Geräts. Eine Ladung, die das Gerät nicht meldet, heißt „unbekannt“, nie 0.
+**Stufe**, die das Gerät meldet, **Tausch nötig** (mit Batterietyp und -anzahl, die das Gerät nennt, etwa „4 × AA“, und
+einem Ladefehler), **Zuletzt getauscht** und der **Zustand** des Geräts. Eine Ladung, die das Gerät nicht meldet, heißt „unbekannt“, nie 0.
 Die Tabelle lässt sich durchsuchen und sortieren; sie beginnt mit der schwächsten Ladung, unbekannte Ladungen stehen
-zuletzt. **Zuletzt gewechselt** zeigt **Noch nicht beobachtet**, bis Attraccess einen Tausch gesehen hat. Ein Gerät,
+zuletzt. **Zuletzt getauscht** zeigt **Noch nicht beobachtet**, bis Attraccess einen Tausch gesehen hat. Ein Gerät,
 das gerade nicht lesbar ist, fehlt. Die Benachrichtigungen zu Batterien beschreibt
 [Matter: Batterien und Alarme](plugins/matter/batteries.md).
 
@@ -177,8 +178,8 @@ sagt das Formular das, behält Ihre Eingaben und bittet Sie, vor dem Speichern n
 lässt sich bis zum Speichern rückgängig machen. Das Token wird nach dem Speichern nie wieder angezeigt. Alles Weitere zur
 Verbindung steht in der [Betriebsanleitung](plugins/matter/operator.md).
 
-Benutzer mit `matter.devices.manage` sehen außerdem **Batterie-Benachrichtigungen**: **Schwache Batterie unter (%)**
-(Standard 20) und **Kritisch unter (%)** (Standard 10). Beide sind ganze Zahlen, und die kritische Schwelle muss unter
+Benutzer mit `matter.devices.manage` sehen außerdem **Batterie-Benachrichtigungen**: **Schwach bei (%) oder weniger**
+(Standard 20) und **Kritisch bei (%) oder weniger** (Standard 10). Beide sind ganze Zahlen, und die kritische Schwelle muss unter
 der für schwach liegen. Das Formular prüft das schon beim Tippen. Siehe
 [Matter: Batterien und Alarme](plugins/matter/batteries.md#benachrichtigungen).
 

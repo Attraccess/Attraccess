@@ -72,9 +72,9 @@ list; its history stays in the audit log.
 
 Two chips show what needs attention without opening the device:
 
-- **Battery 8%**: the device's weakest battery, as a percentage, as the level the device reports (`ok`, `warning`,
-  `critical`) or as **unknown**. It is red when the battery is critical or cannot charge, and yellow when it asks for
-  attention (low, or due for replacement).
+- **Battery 8%**: the device's weakest battery, as a percentage, as the level the device reports (**OK**, **Low** or
+  **Critical**) or as **unknown**. It is red when the battery is critical, and yellow when it asks for attention (low,
+  due for replacement, or a charging fault).
 - **Alarm: …** in red, naming what is wrong (smoke, a leak, a jammed lock) for as long as the device reports it.
 
 ### One device
@@ -89,9 +89,10 @@ Two chips show what needs attention without opening the device:
   (part 1)"). It shows its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and
   units, **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
   only), and why a value is unknown. A value that is not reported reads "unknown", never 0. An alarm (smoke, a leak, a
-  jammed lock) is a red chip, a value that asks for attention (low battery, a door left ajar) a yellow one. Every lock
-  shows a **physical-security warning** to everyone who can see the device: whoever can unlock it opens a door. Other
-  actuators carry the note that they are not a machine-safety authorization. A part behind a bridge also shows the
+  jammed lock) is a red chip, a value that asks for attention (low battery, a door left ajar) a yellow one. Each
+  capability shows the warning its profile names, the same one the flow node shows: every lock a **physical-security
+  warning** to everyone who can see the device (whoever can unlock it opens a door), switches, lights and other
+  actuators the note that they are **not a safety function**. A part behind a bridge also shows the
   bridge's view of it,
 - **Health**: the state and since when, the last sign of life, the report interval, the power-saving mode and an active
   fault,
@@ -150,7 +151,8 @@ Enter or Space, and is named by its question (for example "What is a fabric?"). 
 ## Batteries
 
 Every battery in the fabric in one table: the **Device** (a link to its page), the **Charge** in percent, the **Level**
-the device reports, **Replace** (with the battery type the device names, and a charging fault), **Last replaced** and
+the device reports, **Replacement needed** (with the battery type and number the device names, such as "4 × AA", and a
+charging fault), **Last replaced** and
 the device's **Health**. A charge the device does not report reads "unknown", never 0. The table can be searched and
 sorted; it starts with the lowest charge, unknown charges last. **Last replaced** says **Not seen yet** until
 Attraccess has seen a replacement. A device that cannot be read right now is left out. Notifications about batteries
@@ -165,8 +167,8 @@ type. If another administrator saves different settings while you edit, the form
 you to reload before you can save. **Clear CA certificate** can be undone until you save. The token is never shown again
 after saving. Everything else about the connection is in the [Operator Guide](plugins/matter/operator.md).
 
-Users with `matter.devices.manage` also see **Battery notifications**: **Low battery below (%)** (default 20) and
-**Critical below (%)** (default 10). Both are whole numbers, and the critical level must be lower than the low one. The
+Users with `matter.devices.manage` also see **Battery notifications**: **Low battery at or below (%)** (default 20) and
+**Critical at or below (%)** (default 10). Both are whole numbers, and the critical level must be lower than the low one. The
 form checks this while you type. See [Matter: Batteries and Alarms](plugins/matter/batteries.md#notifications).
 
 ## Thread Network, Commissioning and Software Updates

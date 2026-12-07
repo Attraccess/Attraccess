@@ -15,17 +15,17 @@ credentials or schedules.
 
 ## What the device page shows
 
-| Value                                 | Meaning                                                                                                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Lock**                              | Locked, unlocked, unlatched or not fully locked (yellow). Only what the lock reports: Attraccess never shows "unlocked" because a command was accepted. |
-| **Condition**                         | OK, jammed (red), asleep or offline (both yellow). Offline means the lock cannot take a command now, whatever it last reported.                         |
-| **Door**                              | Open, closed, ajar (yellow), jammed or forced open (both red). Only for a lock with a door sensor.                                                      |
-| **Last alarm**                        | The last alarm the lock sent, such as a jammed bolt, a door forced open or too many wrong codes. A jam, a forced door and a forced user are red.        |
-| **Last change**                       | Attraccess, or **external** (yellow): someone used the lock in another app, on its keypad or by hand.                                                   |
-| **PIN required for remote unlocking** | Yes means Attraccess cannot unlock this lock (see below).                                                                                               |
+| Value                                 | Meaning                                                                                                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Lock**                              | Locked, unlocked, unlatched or not fully locked (yellow). Only what the lock reports: Attraccess never shows "unlocked" because a command was accepted.                                    |
+| **Condition**                         | OK, jammed (red), asleep or offline (both yellow). Offline means the lock cannot take a command now, whatever it last reported.                                                            |
+| **Door**                              | Open, closed, ajar or forced open (both yellow), jammed (red). Only for a lock with a door sensor.                                                                                         |
+| **Last alarm**                        | The last alarm the lock sent, such as a jammed bolt, a door forced open or too many wrong codes. Only a jam is an alarm (red); a forced door and a forced user ask for attention (yellow). |
+| **Last change**                       | Attraccess, when the report matches a command Attraccess sent to that part of the lock; otherwise **external** (yellow): someone used the lock in another app, on its keypad or by hand.   |
+| **PIN required for remote unlocking** | Yes means Attraccess cannot unlock this lock (see below).                                                                                                                                  |
 
-Every lock shows the physical-security warning to everyone who can see the device. A jam, a forced door and a forced
-user also appear as a red **Alarm** chip in the device list.
+Every lock shows the physical-security warning to everyone who can see the device. A jam also appears as a red
+**Alarm** chip in the device list; a forced door or a forced user does not raise an alarm, it is shown in yellow.
 
 ## Lock, Unlock and Unbolt
 
@@ -47,7 +47,9 @@ step (see [Matter: Flow Node](plugins/matter/flow-node.md)).
 - A lock command is **never repeated**: not after a timeout, a lost connection or a restart.
 - When the lock refuses or cannot move, the outcome reads **Blocked**.
 - While the lock reports a fault, such as a jammed bolt, its commands are unavailable (reason `faulted`). The page
-  says **Not available while the device reports a fault, such as a jammed lock. Clear it at the device first.**
+  says **Not available while the device reports a fault, such as a jammed lock. Clear it at the device first.** A
+  command sent anyway, through the API or a flow, is refused before anything is sent, with its own reason
+  `device_faulted` (not `device_unreachable`).
 
 ## Locks that require a PIN
 
@@ -58,8 +60,9 @@ it.
 
 ## Changes outside Attraccess
 
-When the lock changes state and Attraccess sent no command to it in the last 2 minutes, the change counts as
-**external**: someone used another app, the keypad or the knob. **Last change** then reads external, and the audit log
+A state change counts as Attraccess only when it matches a command Attraccess sent to the same part of the lock: the
+command asked for exactly that state and was sent in the last 2 minutes (or is still pending). Every other change counts
+as **external**: someone used another app, the keypad or the knob. **Last change** then reads external, and the audit log
 records `matter.lock_state_changed`.
 
 ## History

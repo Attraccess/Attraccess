@@ -12,24 +12,25 @@ and tells you before one runs out. The same overview shows every alarm the devic
 
 A battery comes from the device's Power Source cluster. Depending on the device it reports:
 
-| Value                          | Meaning                                                                                   |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| **Battery level**              | The charge in percent                                                                     |
-| **Battery status**             | The device's own level: OK, warning or critical. Warning and critical stand out in yellow |
-| **Battery replacement**        | Whether the device says the battery needs replacing (yellow)                              |
-| **Battery type**               | The battery the device names, such as "CR2032", and the **Number of batteries**           |
-| **Rechargeable**, **Charging** | Whether it is rechargeable, and whether it is charging now                                |
-| **Charging fault**             | A fault while charging (yellow)                                                           |
-| **Voltage**                    | The battery voltage in V                                                                  |
-| **Last replaced**              | When Attraccess last saw the battery replaced (see below)                                 |
+| Value                          | Meaning                                                                                 |
+| ------------------------------ | --------------------------------------------------------------------------------------- |
+| **Battery level**              | The charge in percent                                                                   |
+| **Battery status**             | The device's own level: **OK**, **Low** or **Critical**. Low is yellow, critical red    |
+| **Battery replacement**        | Whether the device says the battery needs replacing (yellow)                            |
+| **Battery type**               | The battery the device names and how many, shown together, such as "4 × AA" or "CR2032" |
+| **Rechargeable**, **Charging** | Whether it is rechargeable, and whether it is charging now                              |
+| **Charging fault**             | A fault while charging (yellow)                                                         |
+| **Voltage**                    | The battery voltage in V                                                                |
+| **Last replaced**              | When Attraccess last saw the battery replaced (see below)                               |
 
 A value the device does not report is **unknown**, never 0. A device without a percentage shows only its battery
 status.
 
 ## Where you see batteries
 
-- **Device list**: a chip with the device's weakest battery, such as **Battery 8%**. Red when the battery is critical
-  or cannot charge, yellow when it asks for attention.
+- **Device list**: a chip with the device's weakest battery, such as **Battery 8%**, or its status (**OK**, **Low**,
+  **Critical**) when the device reports no percentage. Red when the battery is critical, yellow when it asks for
+  attention: low, due for replacement or with a charging fault.
 - **Batteries tab** (with `matter.devices.read`): every battery in the fabric, lowest charge first, unknown charges
   last. See [Batteries](plugins/matter/admin-ui.md#batteries).
 - **Device page**: all values of each battery.
@@ -39,16 +40,17 @@ status.
 Attraccess notifies **everyone with `matter.devices.read` or `matter.devices.manage`** in the app and by email, in each
 person's language:
 
-| Notice               | When                                                           |
-| -------------------- | -------------------------------------------------------------- |
-| **Battery low**      | The charge falls to the low level or below (default 20 %)      |
-| **Battery critical** | The charge falls to the critical level or below (default 10 %) |
-| **Replace battery**  | The device says the battery needs replacing                    |
-| **Charging fault**   | The device reports a fault while charging                      |
+| Notice               | When                                                        |
+| -------------------- | ----------------------------------------------------------- |
+| **Battery low**      | The charge is at or below the low level (default 20 %)      |
+| **Battery critical** | The charge is at or below the critical level (default 10 %) |
+| **Replace battery**  | The device says the battery needs replacing                 |
+| **Charging fault**   | The device reports a fault while charging                   |
 
 Users with `matter.devices.manage` set the two levels under **Infrastructure → Battery notifications**. Both are whole
-numbers with 0 < critical < low ≤ 100. When a device reports no percentage, its own battery status (warning, critical)
-decides instead, and the notice says the level was **reported by the device** in place of a percentage.
+numbers with 0 < critical < low ≤ 100. When a device reports no percentage, its own battery status (**Low**, **Critical**)
+decides instead, and the notice names the level the device reports, with **no percentage reported** in place of a
+percentage.
 
 **Each notice is sent once**, until the battery recovers:
 
@@ -68,14 +70,14 @@ notices have the category `battery`.
 
 When the charge jumps up by 30 points or more, or a notice re-arms because the battery recovered, Attraccess records
 the battery as replaced. **Last replaced** shows that time on the device page and in the Batteries tab; until then
-the tab says **Not seen yet**.
+the tab says **Not seen yet**. The time is stored with the plugin's data, so it survives a restart of Attraccess.
 
 ## Alarms
 
-Some values are alarms: smoke or CO, a water leak, rain, frost, a jammed or forced lock, a valve fault, and a smoke
-alarm's warning or critical state. While a device reports one, the value is red on the device page and the device list
+Some values are alarms: smoke or CO, a water leak, rain, frost, a jammed lock, a valve fault, and a smoke alarm's
+warning or critical state. While a device reports one, the value is red on the device page and the device list
 shows a red **Alarm: …** chip naming it. Values that ask for attention, such as a sensor at the end of its service
-life, a door left ajar or air quality that is poor or worse, are yellow. Which values count is listed in the
+life, a door left ajar or forced open, or air quality that is poor or worse, are yellow. Which values count is listed in the
 [profile catalogue](plugins/matter/profiles.md#the-catalogue).
 
 ## API
