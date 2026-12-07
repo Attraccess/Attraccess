@@ -174,7 +174,7 @@ describe('development server launcher', () => {
       expect(ports.frontend.port).toBe(4202);
       expect(ports.preview.port).toBe(4302);
     } else expect(ports.frontend).toBeUndefined();
-    if (only === 'both') expect(options.env.VITE_API_PROXY_TARGET).toBe('http://localhost:3002');
+    if (only === 'both') expect(options.env.VITE_API_PROXY_TARGET).toBe('http://127.0.0.1:3002');
     expect(process.on).toHaveBeenCalledWith('exit', expect.any(Function));
     expect(process.on).toHaveBeenCalledWith('SIGINT', expect.any(Function));
   });

@@ -271,7 +271,8 @@ export async function main() {
     childEnv.VITE_PORT = String(resolved.frontendPort);
     childEnv.VITE_PREVIEW_PORT = String(resolved.previewPort);
     if (resolved.apiPort !== undefined) {
-      childEnv.VITE_API_PROXY_TARGET = `http://localhost:${resolved.apiPort}`;
+      // Not `localhost`: it may resolve to ::1, where another process can hold the same port number.
+      childEnv.VITE_API_PROXY_TARGET = `http://127.0.0.1:${resolved.apiPort}`;
     }
   }
   if (features.matter) {

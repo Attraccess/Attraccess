@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createServer } from 'node:net';
-import { findFreePort, isPortFree } from './find-free-port.mts';
+import { findFreePort, isListening, isPortFree } from './find-free-port.mts';
 
 describe('isPortFree', () => {
   it('returns true for a port nothing is bound to', async () => {
@@ -17,6 +17,28 @@ describe('isPortFree', () => {
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+});
+
+describe('isPortFree on loopback', () => {
+  it.each(['::1', '127.0.0.1'])('returns false while another server listens only on %s', async (host) => {
+    const server = createServer();
+    try {
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject);
+        server.listen(0, host, resolve);
+      });
+    } catch {
+      return; // This machine has no such loopback address.
+    }
+    const port = (server.address() as { port: number }).port;
+    try {
+      expect(await isListening(port, host)).toBe(true);
+      expect(await isPortFree(port)).toBe(false);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+    expect(await isListening(port, host)).toBe(false);
   });
 });
 
