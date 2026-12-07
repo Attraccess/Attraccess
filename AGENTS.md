@@ -62,7 +62,7 @@ commands.
 └─────────────────────────────────────────────┘
 ```
 
-**Never assume ports 3000/4200 are yours.** Parse the banner (first ~6 lines of stdout) to learn the actual ports.
+**Never assume ports 3000/4200 are yours.** Read `.dev-serve-ports.json` (below), or find the banner in stdout; database setup and plugin builds print before it.
 
 While the launcher runs it also writes the resolved ports to `.dev-serve-ports.json` at the repo root (gitignored, removed on exit) — read it instead of scraping stdout:
 
@@ -84,6 +84,10 @@ Flags:
 - `pnpm serve --only=api` — API only
 - `pnpm serve --only=frontend` — frontend only
 - `pnpm serve` — both (default)
+- `pnpm serve --with-matter` — also run the Matter sidecar (port in the banner and in `.dev-serve-ports.json` as
+  `matterSidecar`) and install the Matter plugin
+- `pnpm serve --with-plugin=<name>[,<name>]` — build and install plugins from `apps/plugins` before the API starts
+- `pnpm serve --tui` asks interactively what to include; agents should pass flags (the picker needs a terminal)
 
 Pin a port (strict — fails on collision):
 

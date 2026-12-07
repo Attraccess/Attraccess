@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   exec: vi.fn(),
   exists: vi.fn(),
   exit: vi.fn(),
+  listening: vi.fn(),
   render: vi.fn(),
   inputs: new Set<(input: string, key: Record<string, boolean>) => void>(),
 }));
@@ -20,6 +21,7 @@ vi.mock('fs', async (original) => {
   const methods = { ...(await original<typeof import('fs')>()), existsSync: state.exists };
   return { ...methods, default: methods };
 });
+vi.mock('./lib/find-free-port.mts', () => ({ isListening: state.listening }));
 vi.mock('ink', async () => {
   const { createElement, useEffect } = await import('react');
   return {
@@ -39,8 +41,9 @@ vi.mock('ink', async () => {
 beforeEach(() => {
   vi.clearAllMocks();
   state.exists.mockReturnValue(true);
+  state.listening.mockResolvedValue(false);
   state.exec.mockImplementation(async (_command: string, args: string[]) => ({
-    stdout: args.includes('config') ? 'mailpit\nvalkey\nkeycloak\n' : '',
+    stdout: args.includes('config') ? 'postgres\nmailpit\nvalkey\nkeycloak\n' : '',
     stderr: '',
   }));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -67,16 +70,30 @@ it('resolves sets and individual services without duplicates and rejects unknown
   expect(resolveSelectedServices(['authentik'], [])).toHaveLength(4);
   expect(() => resolveSelectedServices(['missing'], [])).toThrow('Unknown set or service');
 });
-it('starts selected services after stopping others and defaults to mailpit', async () => {
-  expect(await handleAction('up', [])).toBe('Started: mailpit');
+it('starts selected services after stopping others and defaults to postgres and mailpit', async () => {
+  expect(await handleAction('up', [])).toBe('Started: postgres, mailpit');
   expect(state.exec.mock.calls.map(([, args]) => args.slice(3))).toEqual([
     ['config', '--services'],
     ['stop', 'valkey', 'keycloak'],
-    ['up', '-d', 'mailpit'],
+    ['up', '-d', 'postgres', 'mailpit'],
   ]);
   state.exec.mockClear();
   await handleAction('up', ['all']);
   expect(state.exec.mock.calls).toHaveLength(2);
+});
+it('never stops the shared postgres implicitly and leaves one that already runs alone', async () => {
+  await handleAction('up', ['valkey']);
+  expect(state.exec.mock.calls.map(([, args]) => args.slice(3))).toContainEqual(['stop', 'mailpit', 'keycloak']);
+  state.exec.mockClear();
+  state.listening.mockResolvedValue(true);
+  expect(await handleAction('up', [])).toBe('Started: mailpit\npostgres: already running on port 5432, left as is.');
+  expect(state.listening).toHaveBeenCalledWith(5432, '127.0.0.1');
+  expect(state.exec.mock.calls.map(([, args]) => args.slice(3))).toContainEqual(['up', '-d', 'mailpit']);
+  state.exec.mockClear();
+  expect(await handleAction('up', ['postgres'])).toBe(
+    'Nothing to start.\npostgres: already running on port 5432, left as is.',
+  );
+  expect(state.exec.mock.calls.map(([, args]) => args[3])).not.toContain('up');
 });
 it('lists, inspects, stops selected services, and shuts down the compose stack', async () => {
   expect(await handleAction('list', [])).toContain('authentik: authentik-postgresql');
@@ -108,11 +125,11 @@ it('selects service sets with keyboard navigation and returns from output to the
   expect(screen.getByText('Select action:')).toBeTruthy();
   await key('', { return: true });
   expect(screen.getByText('Select service sets:')).toBeTruthy();
-  await key(' '); // clear default mailpit
+  await key(' '); // clear default mailpit, keeping default postgres
   await key('', { downArrow: true });
   await key(' '); // select valkey
   await key('', { return: true });
-  expect(screen.getByText('Started: valkey')).toBeTruthy();
+  expect(screen.getByText('Started: postgres, valkey')).toBeTruthy();
   await key('', { escape: true });
   expect(screen.getByText('Select action:')).toBeTruthy();
   await key('q');

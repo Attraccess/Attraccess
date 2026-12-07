@@ -29,11 +29,11 @@ If you are looking for user documentation, take a look at https://docs.attracces
 
 Routine API/frontend work needs:
 
-| Dependency  | Purpose                                              |
-| ----------- | ---------------------------------------------------- |
+| Dependency  | Purpose                                                |
+| ----------- | ------------------------------------------------------ |
 | **Docker**  | `pnpm services` – PostgreSQL, mailpit, authentik, etc. |
-| **Node.js** | Exact version pinned in `.nvmrc`                     |
-| **pnpm**    | Exact version pinned in `package.json`               |
+| **Node.js** | Exact version pinned in `.nvmrc`                       |
+| **pnpm**    | Exact version pinned in `package.json`                 |
 
 **Quick setup:**
 
@@ -76,6 +76,7 @@ INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only
    pnpm services up postgres
    node scripts/setup-dev-database.mjs
    ```
+   `pnpm serve` runs the database step itself whenever it starts the API, so this is only needed for other tools.
 4. Run database migrations:
    ```bash
    pnpm nx run api:migrations-run
@@ -127,7 +128,20 @@ pnpm serve --with-kiosk --with-attractap # Both
 ```
 
 `--with-companion` is an alias for `--with-kiosk`. These flags also work with
-`--only=api`; frontend-only startup cannot prepare API assets. Requested builds
+`--only=api`; frontend-only startup cannot prepare API assets or plugins, or run the Matter sidecar.
+
+Build and install plugins before the API starts, and run the Matter sidecar next to it:
+
+```bash
+pnpm serve --with-plugin=wago,shelly     # plugins from apps/plugins (repeatable)
+pnpm serve --with-matter                 # Matter sidecar, also installs the Matter plugin
+```
+
+`--with-matter` runs the sidecar natively (Docker on macOS does not pass Matter's
+mDNS and multicast traffic through) on a free port from 8581 (pin it with
+`MATTER_SIDECAR_PORT`). On first use it appends a service token as
+`MATTER_SIDECAR_AUTH_TOKEN` to `.env` and reuses it afterwards. Enter the URL
+from the banner and that token under **Devices → Matter → Infrastructure**. Requested builds
 must succeed before the servers launch. Firmware builds require ESP-IDF:
 `INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh`.
 
@@ -153,6 +167,11 @@ Use the nx interactive terminal UI instead of streamed output (default is stream
 ```bash
 pnpm serve --tui
 ```
+
+On a terminal, `--tui` first asks what to include: Companion installers,
+Attractap firmware, the Matter sidecar and each plugin. It ticks the `--with-*`
+flags you passed, or else your last choice (kept in the gitignored
+`.dev-serve-choices.json`). `--no-picker` skips the question.
 
 Pin a specific port (fails loudly if busy):
 

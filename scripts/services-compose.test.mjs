@@ -18,7 +18,7 @@ test('the stripped TypeScript CLI loads and preserves service command contracts'
 const fs = require('node:fs');
 fs.appendFileSync(process.env.SERVICES_TEST_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');
 if (process.env.SERVICES_TEST_FAIL) { console.error('fixture Docker failure'); process.exit(7); }
-if (process.argv.includes('--services')) console.log('mailpit\\nvalkey\\nkeycloak');
+if (process.argv.includes('--services')) console.log('postgres\\nmailpit\\nvalkey\\nkeycloak');
 else if (process.argv.includes('ps')) console.log('fixture status');
 `,
     { mode: 0o755 },
@@ -31,7 +31,14 @@ else if (process.argv.includes('ps')) console.log('fixture status');
       encoding: 'utf8',
       // Each run starts several Node processes; on a loaded machine that alone can take over 10 s.
       timeout: 60000,
-      env: { ...process.env, PATH: fixture + path.delimiter + process.env.PATH, SERVICES_TEST_LOG: log, ...extra },
+      // POSTGRES_PORT 1: nothing listens there, so a PostgreSQL running on this machine does not change the calls.
+      env: {
+        ...process.env,
+        PATH: fixture + path.delimiter + process.env.PATH,
+        SERVICES_TEST_LOG: log,
+        POSTGRES_PORT: '1',
+        ...extra,
+      },
     });
     assert.ifError(result.error);
     const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
@@ -54,7 +61,7 @@ else if (process.argv.includes('ps')) console.log('fixture status');
       assert.deepEqual(result.calls, [
         ['config', '--services'],
         ['stop', 'valkey', 'keycloak'],
-        ['up', '-d', 'mailpit'],
+        ['up', '-d', 'postgres', 'mailpit'],
       ]);
     }
     const named = run(['up', 'valkey']);
@@ -68,7 +75,7 @@ else if (process.argv.includes('ps')) console.log('fixture status');
     assert.equal(all.status, 0, all.stderr);
     assert.deepEqual(all.calls, [
       ['config', '--services'],
-      ['up', '-d', 'mailpit', 'valkey', 'keycloak'],
+      ['up', '-d', 'postgres', 'mailpit', 'valkey', 'keycloak'],
     ]);
     const stop = run(['stop', 'valkey']);
     assert.equal(stop.status, 0, stop.stderr);
