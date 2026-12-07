@@ -28,7 +28,7 @@ function mockLicense(
     data: license,
     isPending: state.isPending ?? false,
     failureCount: state.failureCount ?? 0,
-    errorUpdateCount: 0,
+    isFetchedAfterMount: false,
     fetchStatus: state.fetchStatus ?? (state.isPending ? 'fetching' : 'idle'),
   } as ReturnType<typeof useGetLicenseInformation>);
 }
@@ -120,6 +120,32 @@ describe('ModuleLicenseGate', () => {
     await act(async () => resolveRefetch());
     expect(screen.getByTestId('content')).toBeInTheDocument();
     expect(mounted).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the license when only an earlier error is cached (e.g. the 401 while signed out)', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await client
+      .fetchQuery({ queryKey: ['license-gate-stale'], queryFn: () => Promise.reject(new Error('401')) })
+      .catch(() => undefined);
+    vi.mocked(useGetLicenseInformation).mockImplementation(
+      () =>
+        useQuery({
+          queryKey: ['license-gate-stale'],
+          queryFn: () => new Promise<never>(() => undefined),
+        }) as ReturnType<typeof useGetLicenseInformation>,
+    );
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <ModuleLicenseGate module="attractap">
+            <div data-testid="content" />
+          </ModuleLicenseGate>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(client.getQueryState(['license-gate-stale'])?.errorUpdateCount).toBe(1);
+    await waitFor(() => expect(client.getQueryState(['license-gate-stale'])?.fetchStatus).toBe('fetching'));
+    expect(screen.queryByTestId('content')).toBeNull();
   });
 
   it('names the missing module and links settings managers to the license settings', () => {

@@ -39,10 +39,11 @@ export function moduleLicenseRefusal(license: LicenseDataDto, module: string): L
 
 /** Whether the license allows `module`, mirroring the API's license guard, so a page can skip requests it refuses. */
 export function useModuleLicense(module: string): ModuleLicense {
-  const { data: license, isPending, failureCount, errorUpdateCount, fetchStatus } = useGetLicenseInformation();
+  const { data: license, isPending, failureCount, isFetchedAfterMount, fetchStatus } = useGetLicenseInformation();
   if (!license) {
-    // A refetch of a query without data resets `failureCount`, but not `errorUpdateCount`.
-    const isFirstFetch = isPending && fetchStatus !== 'paused' &&!failureCount && !errorUpdateCount;
+    // A refetch of a query without data resets `failureCount`; `isFetchedAfterMount` stays true once a request of this
+    // mount has failed. An error left in the cache from before (e.g. the 401 while signed out) does not count.
+    const isFirstFetch = isPending && fetchStatus !== 'paused' && !failureCount && !isFetchedAfterMount;
     return { status: isFirstFetch ? 'loading' : 'unknown', refusal: null };
   }
   const refusal = moduleLicenseRefusal(license, module);
