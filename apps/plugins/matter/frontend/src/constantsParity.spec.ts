@@ -8,8 +8,7 @@ import {
   utf8Length,
 } from '@attraccess/matter-contract';
 import { describe, expect, it } from 'vitest';
-import de from './de.json';
-import en from './en.json';
+import { MATTER_COPY } from './i18n';
 import { LEGACY_PRIMARY_PROFILES, PRIMARY_PROFILES, PROFILE_CATALOGUE } from '../../shared/profiles';
 import { FEATURE_FAMILIES } from './capabilities';
 import { labelBytes, MAX_LABEL_BYTES } from './devices/labelLimits';
@@ -30,8 +29,24 @@ const catalogueKeys = PROFILE_CATALOGUE.flatMap((profile) => [
   profile.descriptionKey,
   ...profile.variants.map((variant) => variant.labelKey),
   ...profile.values.map((value) => value.labelKey),
-  ...profile.commands.flatMap((command) => [command.labelKey, ...command.args.map((arg) => arg.labelKey)]),
+  ...(profile.controlGroups ?? []).map((group) => group.labelKey),
+  ...Object.values(profile.outcomeLabels ?? {}),
+  ...profile.commands.flatMap((command) => [
+    command.labelKey,
+    ...(command.unsupportedLabelKey ? [command.unsupportedLabelKey] : []),
+    ...command.args.flatMap((arg) => [arg.labelKey, ...(arg.options ?? []).map((option) => option.labelKey)]),
+  ]),
 ]);
+
+/** Every enum value a shown value can take: under the profile's own `enum`, else the shared `profiles.enum`. */
+const enumKeys = PROFILE_CATALOGUE.flatMap((profile) =>
+  profile.values
+    .filter((value) => value.role !== 'constraint')
+    .flatMap((value) => (value.constraints?.enum ?? []).filter((entry): entry is string => Boolean(entry)))
+    .map((entry) => [`profiles.${profile.key}.enum.${entry}`, `profiles.enum.${entry}`] as const),
+);
+
+const { en, de } = MATTER_COPY;
 
 describe('frontend copies of backend and contract constants', () => {
   it('has the contract feature families', () => expect(FEATURE_FAMILIES).toEqual(CONTRACT_FAMILIES));
@@ -56,6 +71,9 @@ describe('texts of the profile catalogue', () => {
   ])('has every catalogue text in %s', (_language, copy) => {
     expect(catalogueKeys.length).toBeGreaterThan(PROFILE_CATALOGUE.length * 3);
     for (const key of catalogueKeys) expect(typeof textAt(copy, key), key).toBe('string');
+    for (const [own, shared] of enumKeys) {
+      expect(typeof (textAt(copy, own) ?? textAt(copy, shared)), shared).toBe('string');
+    }
   });
 
   it.each([

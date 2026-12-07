@@ -833,7 +833,25 @@
     "humidity": "Humidity sensor",
     "battery": "Battery",
     "electricalPower": "Power meter",
-    "electricalEnergy": "Energy meter"
+    "electricalEnergy": "Energy meter",
+    "doorLock": "Door lock",
+    "windowCovering": "Blinds and shutters",
+    "colorLight": "Colour light",
+    "valve": "Valve",
+    "fan": "Fan",
+    "smokeCoAlarm": "Smoke and CO alarm",
+    "leak": "Leak detector",
+    "rain": "Rain sensor",
+    "freeze": "Frost detector",
+    "airQuality": "Air quality",
+    "co2": "CO₂",
+    "pm1": "PM1",
+    "pm25": "PM2.5",
+    "pm10": "PM10",
+    "tvoc": "TVOC",
+    "illuminance": "Illuminance",
+    "pressure": "Pressure",
+    "flow": "Flow"
   },
   "health": {
     "loadError": "This could not be loaded.",
@@ -925,178 +943,6 @@
       "explain": "Every device you add joins the fabric. It is created once.",
       "create": "Create fabric",
       "cancel": "Cancel"
-    }
-  },
-  "profiles": {
-    "onOff": {
-      "label": "Switch (On/Off)",
-      "description": "Switches a load on and off: a relay, plug or light. A convenience function, never a machine-safety authorization.",
-      "variants": {
-        "plug": "Plug",
-        "light": "Light",
-        "relay": "Relay"
-      },
-      "values": {
-        "on": "State"
-      },
-      "commands": {
-        "on": "On",
-        "off": "Off",
-        "toggle": "Toggle"
-      }
-    },
-    "dimmable": {
-      "label": "Dimmer",
-      "description": "On/Off with a level (Level Control).",
-      "variants": {
-        "light": "Light",
-        "plug": "Plug",
-        "loadControl": "Load control"
-      },
-      "values": {
-        "level": "Level"
-      },
-      "commands": {
-        "moveToLevelWithOnOff": "Set level"
-      },
-      "args": {
-        "transitionTime": "Transition time"
-      }
-    },
-    "contact": {
-      "label": "Contact",
-      "description": "A contact sensor: closed or open.",
-      "variants": {
-        "contactSensor": "Contact sensor"
-      },
-      "values": {
-        "closed": "Contact"
-      }
-    },
-    "occupancy": {
-      "label": "Occupancy",
-      "description": "Whether someone is present.",
-      "variants": {
-        "occupancySensor": "Occupancy sensor"
-      },
-      "values": {
-        "occupied": "Occupancy"
-      }
-    },
-    "temperature": {
-      "label": "Temperature",
-      "description": "Measured temperature in °C.",
-      "variants": {
-        "temperatureSensor": "Temperature sensor"
-      },
-      "values": {
-        "temperature": "Temperature"
-      }
-    },
-    "humidity": {
-      "label": "Humidity",
-      "description": "Measured relative humidity in %.",
-      "variants": {
-        "humiditySensor": "Humidity sensor"
-      },
-      "values": {
-        "humidity": "Relative humidity"
-      }
-    },
-    "measurement": {
-      "minMeasuredValue": "Lowest measurable value",
-      "maxMeasuredValue": "Highest measurable value"
-    },
-    "battery": {
-      "label": "Battery",
-      "description": "Battery level, battery status and whether the battery needs replacing.",
-      "values": {
-        "percent": "Battery level",
-        "chargeLevel": "Battery status",
-        "replacementNeeded": "Battery replacement"
-      }
-    },
-    "electricalSensor": "Electrical sensor",
-    "electricalPower": {
-      "label": "Power",
-      "description": "Active power, voltage and current.",
-      "values": {
-        "activePower": "Active power",
-        "voltage": "Voltage",
-        "current": "Current"
-      }
-    },
-    "electricalEnergy": {
-      "label": "Energy",
-      "description": "Energy counters (cumulative) and energy per period.",
-      "values": {
-        "importedCumulative": "Energy imported",
-        "exportedCumulative": "Energy exported",
-        "importedPeriodic": "Energy imported in the last period",
-        "exportedPeriodic": "Energy exported in the last period"
-      }
-    },
-    "reachability": {
-      "label": "Reachability",
-      "description": "Whether the device can be reached: its Reachable attribute combined with the node health.",
-      "values": {
-        "reachable": "Reachable"
-      }
-    },
-    "health": {
-      "label": "Health",
-      "description": "The health of the device and the quality of its values.",
-      "values": {
-        "state": "Device health",
-        "valueQuality": "Value quality"
-      }
-    },
-    "enum": {
-      "ok": "OK",
-      "warning": "Low",
-      "critical": "Critical",
-      "reachable": "Reachable",
-      "sleeping": "Sleeping",
-      "stale": "Stale",
-      "unreachable": "Unreachable",
-      "faulted": "Faulted",
-      "unknown": "Unknown",
-      "good": "Good",
-      "uncertain": "Uncertain",
-      "fault": "Fault",
-      "unavailable": "Unavailable"
-    },
-    "booleans": {
-      "onOff": {
-        "on": {
-          "true": "On",
-          "false": "Off"
-        }
-      },
-      "contact": {
-        "closed": {
-          "true": "Closed",
-          "false": "Open"
-        }
-      },
-      "occupancy": {
-        "occupied": {
-          "true": "Occupied",
-          "false": "Not occupied"
-        }
-      },
-      "battery": {
-        "replacementNeeded": {
-          "true": "Needed",
-          "false": "Not needed"
-        }
-      },
-      "reachability": {
-        "reachable": {
-          "true": "Reachable",
-          "false": "Unreachable"
-        }
-      }
     }
   },
   "help": {

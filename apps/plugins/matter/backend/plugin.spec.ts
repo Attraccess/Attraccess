@@ -31,7 +31,9 @@ describe('matter plugin backend', () => {
       MatterFabricController,
       MatterBatterySettingsController,
     ]);
-    expect(module.providers).toHaveLength(26);
+    expect(module.providers).toHaveLength(28);
+    const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
+    expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
     expect(plugin.emailTemplates?.map((template) => template.id)).toEqual([
       'battery-warning',

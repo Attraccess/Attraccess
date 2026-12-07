@@ -833,7 +833,25 @@
     "humidity": "Feuchtesensor",
     "battery": "Batterie",
     "electricalPower": "Leistungsmesser",
-    "electricalEnergy": "Energiezähler"
+    "electricalEnergy": "Energiezähler",
+    "doorLock": "Türschloss",
+    "windowCovering": "Jalousien und Rollläden",
+    "colorLight": "Farblicht",
+    "valve": "Ventil",
+    "fan": "Ventilator",
+    "smokeCoAlarm": "Rauch- und CO-Melder",
+    "leak": "Wassermelder",
+    "rain": "Regensensor",
+    "freeze": "Frostmelder",
+    "airQuality": "Luftqualität",
+    "co2": "CO₂",
+    "pm1": "PM1",
+    "pm25": "PM2,5",
+    "pm10": "PM10",
+    "tvoc": "TVOC",
+    "illuminance": "Beleuchtungsstärke",
+    "pressure": "Druck",
+    "flow": "Durchfluss"
   },
   "health": {
     "loadError": "Das konnte nicht geladen werden.",
@@ -925,178 +943,6 @@
       "explain": "Jedes Gerät, das du hinzufügst, tritt der Fabric bei. Sie wird einmal angelegt.",
       "create": "Fabric anlegen",
       "cancel": "Abbrechen"
-    }
-  },
-  "profiles": {
-    "onOff": {
-      "label": "Schalter (Ein/Aus)",
-      "description": "Schaltet eine Last ein und aus: Relais, Steckdose oder Licht. Eine Komfortfunktion, nie eine Freigabe für die Maschinensicherheit.",
-      "variants": {
-        "plug": "Steckdose",
-        "light": "Licht",
-        "relay": "Relais"
-      },
-      "values": {
-        "on": "Schaltzustand"
-      },
-      "commands": {
-        "on": "Ein",
-        "off": "Aus",
-        "toggle": "Umschalten"
-      }
-    },
-    "dimmable": {
-      "label": "Dimmer",
-      "description": "Ein/Aus mit Helligkeitsstufe (Level Control).",
-      "variants": {
-        "light": "Licht",
-        "plug": "Steckdose",
-        "loadControl": "Laststeuerung"
-      },
-      "values": {
-        "level": "Stufe"
-      },
-      "commands": {
-        "moveToLevelWithOnOff": "Stufe setzen"
-      },
-      "args": {
-        "transitionTime": "Übergangszeit"
-      }
-    },
-    "contact": {
-      "label": "Kontakt",
-      "description": "Ein Kontaktsensor: geschlossen oder offen.",
-      "variants": {
-        "contactSensor": "Kontaktsensor"
-      },
-      "values": {
-        "closed": "Kontakt"
-      }
-    },
-    "occupancy": {
-      "label": "Belegung",
-      "description": "Ob jemand anwesend ist.",
-      "variants": {
-        "occupancySensor": "Belegungssensor"
-      },
-      "values": {
-        "occupied": "Belegung"
-      }
-    },
-    "temperature": {
-      "label": "Temperatur",
-      "description": "Gemessene Temperatur in °C.",
-      "variants": {
-        "temperatureSensor": "Temperatursensor"
-      },
-      "values": {
-        "temperature": "Temperatur"
-      }
-    },
-    "humidity": {
-      "label": "Luftfeuchte",
-      "description": "Gemessene relative Luftfeuchte in %.",
-      "variants": {
-        "humiditySensor": "Feuchtesensor"
-      },
-      "values": {
-        "humidity": "Relative Luftfeuchte"
-      }
-    },
-    "measurement": {
-      "minMeasuredValue": "Kleinster messbarer Wert",
-      "maxMeasuredValue": "Größter messbarer Wert"
-    },
-    "battery": {
-      "label": "Batterie",
-      "description": "Ladestand, Batteriestatus und ob die Batterie getauscht werden muss.",
-      "values": {
-        "percent": "Ladestand",
-        "chargeLevel": "Batteriestatus",
-        "replacementNeeded": "Batterietausch"
-      }
-    },
-    "electricalSensor": "Elektrischer Sensor",
-    "electricalPower": {
-      "label": "Leistung",
-      "description": "Wirkleistung, Spannung und Strom.",
-      "values": {
-        "activePower": "Wirkleistung",
-        "voltage": "Spannung",
-        "current": "Strom"
-      }
-    },
-    "electricalEnergy": {
-      "label": "Energie",
-      "description": "Energiezähler (kumuliert) und Energie je Zeitraum.",
-      "values": {
-        "importedCumulative": "Bezogene Energie",
-        "exportedCumulative": "Eingespeiste Energie",
-        "importedPeriodic": "Bezogene Energie im letzten Zeitraum",
-        "exportedPeriodic": "Eingespeiste Energie im letzten Zeitraum"
-      }
-    },
-    "reachability": {
-      "label": "Erreichbarkeit",
-      "description": "Ob das Gerät erreichbar ist: sein Reachable-Attribut zusammen mit dem Gerätezustand.",
-      "values": {
-        "reachable": "Erreichbar"
-      }
-    },
-    "health": {
-      "label": "Zustand",
-      "description": "Der Zustand des Geräts und die Qualität seiner Werte.",
-      "values": {
-        "state": "Gerätezustand",
-        "valueQuality": "Wertqualität"
-      }
-    },
-    "enum": {
-      "ok": "OK",
-      "warning": "Niedrig",
-      "critical": "Kritisch",
-      "reachable": "Erreichbar",
-      "sleeping": "Schläft",
-      "stale": "Veraltet",
-      "unreachable": "Nicht erreichbar",
-      "faulted": "Störung",
-      "unknown": "Unbekannt",
-      "good": "Gut",
-      "uncertain": "Unsicher",
-      "fault": "Störung",
-      "unavailable": "Nicht verfügbar"
-    },
-    "booleans": {
-      "onOff": {
-        "on": {
-          "true": "Ein",
-          "false": "Aus"
-        }
-      },
-      "contact": {
-        "closed": {
-          "true": "Geschlossen",
-          "false": "Offen"
-        }
-      },
-      "occupancy": {
-        "occupied": {
-          "true": "Belegt",
-          "false": "Nicht belegt"
-        }
-      },
-      "battery": {
-        "replacementNeeded": {
-          "true": "Nötig",
-          "false": "Nicht nötig"
-        }
-      },
-      "reachability": {
-        "reachable": {
-          "true": "Erreichbar",
-          "false": "Nicht erreichbar"
-        }
-      }
     }
   },
   "help": {

@@ -36,6 +36,8 @@ import { MatterLiveUpdatesService } from './devices/live-updates.service';
 import { MatterObservedValues } from './devices/observed.service';
 import { MatterRecoveryService } from './devices/recovery.service';
 import { MatterEndpointStateService } from './devices/state.service';
+import { createMatterControlNode } from './flow/control-node';
+import { MatterFlowControlService } from './flow/control.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MATTER_PERMISSIONS } from './permissions';
@@ -45,6 +47,15 @@ import { MatterStorageService } from './storage/service';
 
 class MatterPluginModule {}
 
+// Flow node definitions are read before Nest builds the plugin's services; the node reaches the same instances the
+// controllers use through this binding, set when the module is built.
+const flowServices = new WeakMap<PluginContext, MatterFlowControlService>();
+function flowService(context: PluginContext): MatterFlowControlService {
+  const service = flowServices.get(context);
+  if (!service) throw new Error('The Matter flow services are not initialized.');
+  return service;
+}
+
 const plugin: PluginBackendModule = {
   // The plugin's own tables: declared in ./plugin-storage/tables, created, adopted and migrated by the host.
   storage: MATTER_STORAGE,
@@ -53,6 +64,8 @@ const plugin: PluginBackendModule = {
   permissions: MATTER_PERMISSIONS,
   // ATT-1548: battery notices (low, critical, replace, charging fault), in-app and by email.
   notificationCategories: NOTIFICATION_CATEGORIES,
+  // ATT-1548: one node controls any profile command, generated from the manifest.
+  flowNodes: (context) => [createMatterControlNode(() => flowService(context))],
   emailTemplates: EMAIL_TEMPLATES,
   register(context: PluginContext): DynamicModule {
     return {
@@ -92,6 +105,19 @@ const plugin: PluginBackendModule = {
         // ATT-1548: battery notices and their levels.
         MatterBatterySettingsService,
         MatterBatteryNotifier,
+        MatterFlowControlService,
+        {
+          provide: 'matter-flow-services',
+          inject: [MatterFlowControlService],
+          useFactory: (service: MatterFlowControlService) => {
+            flowServices.set(context, service);
+            return {
+              onModuleDestroy: () => {
+                if (flowServices.get(context) === service) flowServices.delete(context);
+              },
+            };
+          },
+        },
         // ATT-1002: commissioning, removal from the fabric and sharing.
         MatterOperationGate,
         MatterCommissioningService,

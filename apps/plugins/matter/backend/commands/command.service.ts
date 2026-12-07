@@ -113,6 +113,24 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
     while (this.background.size > 0) await Promise.allSettled([...this.background]);
   }
 
+  /**
+   * Waits until the command has its result (confirmed, rejected, uncertain…), at most `timeoutMs`. The flow node waits
+   * here; nothing is sent again. Null when the command is unknown; the pending view when the time is up.
+   */
+  async settled(commandId: string, timeoutMs: number, pollMs = 100): Promise<CommandOutcomeView | null> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const view = this.get(commandId);
+      if (!view || view.result !== null || Date.now() >= deadline) return view;
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+    }
+  }
+
+  /** How long a command may take from sending to its result: the deadline, the confirmation window and the read. */
+  settleBudgetMs(deadlineMs: number = this.timings.invokeDeadlineMs): number {
+    return deadlineMs + this.timings.confirmationWindowMs + this.timings.readDeadlineMs + 1_000;
+  }
+
   get(commandId: string): CommandOutcomeView | null {
     const command = this.registry.get(commandId.toLowerCase());
     return command ? commandView(command) : null;
