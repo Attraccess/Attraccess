@@ -196,9 +196,19 @@ import { usePluginLicense } from '@attraccess/plugins-frontend-sdk';
 function Reports() {
   const { hasModule, isLoading } = usePluginLicense();
   if (isLoading) return null;
-  return hasModule('reports') ? <ReportsPage /> : <p>Reports need the reports license module.</p>;
+  if (hasModule('reports')) return <ReportsPage />;
+  return (
+    <ModuleNotLicensed
+      title="Not included in the license"
+      description="The license does not include Reports. Ask an administrator for a license that includes it."
+    />
+  );
 }
 ```
+
+`ModuleNotLicensed` from `@attraccess/plugins-frontend-ui` is the same state the host's own pages show when their
+module is missing. Your plugin supplies the text; pass `settingsLink` (e.g. `/settings/general`) only to users who may
+change the license.
 
 ## Backend plugins
 
@@ -1855,6 +1865,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `LabeledSwitch`, `PasswordInput`                        | Switch with label, password field with show/hide                                   |
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Empty lists, centred loading indicator, page title with actions                    |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                       |
+| `ModuleNotLicensed`                                     | A page or section whose license module is missing: what it lacks and what to do    |
 
 Below 768 px the host shows the title and the back action of the first
 `PageHeader` on the page in its top bar. That header's heading then stays only

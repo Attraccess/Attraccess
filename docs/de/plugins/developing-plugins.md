@@ -306,9 +306,19 @@ import { usePluginLicense } from '@attraccess/plugins-frontend-sdk';
 function Reports() {
   const { hasModule, isLoading } = usePluginLicense();
   if (isLoading) return null;
-  return hasModule('reports') ? <ReportsPage /> : <p>Berichte brauchen das Lizenzmodul reports.</p>;
+  if (hasModule('reports')) return <ReportsPage />;
+  return (
+    <ModuleNotLicensed
+      title="Nicht in der Lizenz enthalten"
+      description="Die Lizenz enthält Berichte nicht. Bitte eine Administratorin oder einen Administrator um eine passende Lizenz."
+    />
+  );
 }
 ```
+
+`ModuleNotLicensed` aus `@attraccess/plugins-frontend-ui` ist derselbe Zustand, den die Seiten des Hosts ohne ihr
+Lizenzmodul zeigen. Den Text liefert Ihr Plugin; `settingsLink` (z. B. `/settings/general`) geben Sie nur Benutzern
+mit, die die Lizenz ändern dürfen.
 
 ## Backend-Plugins
 
@@ -1610,6 +1620,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `LabeledSwitch`, `PasswordInput`                        | Schalter mit Beschriftung, Passwortfeld mit Anzeigen/Verbergen                    |
 | `EmptyState`, `TableDataLoadingIndicator`, `PageHeader` | Leere Listen, zentrierte Ladeanzeige, Seitenkopf mit Aktionen                     |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Datum und Uhrzeit nach den Einstellungen des Benutzers                            |
+| `ModuleNotLicensed`                                     | Seite oder Bereich ohne Lizenzmodul: was fehlt und was zu tun ist                 |
 
 Unter 768 px zeigt der Host Titel und Zurück-Aktion des ersten `PageHeader`
 der Seite in seiner oberen Leiste. Die Überschrift dieses Seitenkopfs bleibt dann
