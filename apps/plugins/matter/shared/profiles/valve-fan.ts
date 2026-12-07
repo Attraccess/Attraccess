@@ -168,6 +168,8 @@ export const FAN_PROFILE = defineProfile({
       sources: [{ cluster: 'fanControl', attribute: 'fanModeSequence' }],
       presence: 'optional',
       role: 'constraint',
+      // The modes the sequence allows: limits the `mode` choices of setMode (constraintsFrom.options).
+      converter: 'fanModeSequence',
     },
   ],
   primaryValue: 'mode',
