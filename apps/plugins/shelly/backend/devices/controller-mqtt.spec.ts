@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, HttpException } from '@nestjs/common';
 import { ShellyController } from './controller';
 import { ShellyMqttService, ZIGBEE_MODE_MESSAGE } from './mqtt/service';
 import type { DeviceMqttState } from '../communication/mqtt-api.service';
@@ -36,6 +36,7 @@ function setup({ generation = 2, state = GEN2_STATE }: { generation?: number; st
     findById: jest.fn().mockResolvedValue(device),
     findMqttProvisioning: jest.fn().mockResolvedValue(null),
     saveMqttProvisioning: jest.fn(),
+    isMqttProvisioningHeldElsewhere: jest.fn().mockResolvedValue(false),
     delete: jest.fn(),
   };
   const credentials = {
@@ -249,7 +250,8 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
 
       expect(provisioning.provision).toHaveBeenCalledWith({
         mqttServerId: 2,
-        identity: 'shelly-shellypro1-aabbcc',
+        // The MQTT client id the device connects with, which brokers scope its session by.
+        identity: 'pro1',
         username: 'shelly-shellypro1-aabbcc',
         vhost: '/',
         topicPolicy: { publish: ['workshop/pro1/#'], subscribe: ['workshop/pro1/#', 'pro1/rpc'] },
@@ -404,6 +406,145 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
 
       await expect(controller.configureMqtt(4, provision())).rejects.toThrow(/Save again to retry/);
       expect(provisioning.revoke).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('review fixes (ATT-499)', () => {
+    const previous = { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' };
+
+    it('tells the admin when creating the user fails after the old one was removed on a server switch', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      provisioning.provision.mockRejectedValue(
+        new BadRequestException('RabbitMQ MQTT topic policies cannot contain dots.'),
+      );
+
+      const error = await controller.configureMqtt(4, provision()).catch((err: unknown) => err);
+
+      expect((error as HttpException).getStatus()).toBe(400);
+      expect((error as Error).message).toMatch(/cannot contain dots.*previous broker user was already removed/);
+      expect(mqttApi.setMqttConfig).not.toHaveBeenCalled();
+    });
+
+    it('tells the admin when the provider answers with instructions after the old user was removed', async () => {
+      const { controller, provisioning, registry } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      provisioning.provision.mockResolvedValue({ instructions: ['Create MQTT user'] } as never);
+
+      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(
+        /previous broker user was already removed/,
+      );
+    });
+
+    it('maps a plain provider failure to 502', async () => {
+      const { controller, provisioning } = setup();
+      provisioning.provision.mockRejectedValue(new Error('ECONNREFUSED'));
+
+      await expect(controller.configureMqtt(4, provision())).rejects.toBeInstanceOf(BadGatewayException);
+    });
+
+    it('does not claim the old user is gone, nor forget it, when its removal and the push both fail', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      mqttApi.setMqttConfig.mockRejectedValue(new Error('timeout'));
+      provisioning.revoke.mockRejectedValue(new Error('management API down'));
+
+      const error = await controller.configureMqtt(4, provision()).catch((err: unknown) => err);
+
+      expect((error as Error).message).not.toMatch(/previous broker user was already removed/);
+      // The server-1 user still exists, so its record stays.
+      expect(registry.saveMqttProvisioning).not.toHaveBeenCalled();
+    });
+
+    it('records a created user it could not remove after a failed push, so a later save or delete removes it', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      mqttApi.setMqttConfig.mockRejectedValue(new Error('timeout'));
+      provisioning.revoke.mockRejectedValue(new Error('management API down'));
+
+      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(/by hand/);
+      expect(registry.saveMqttProvisioning).toHaveBeenCalledWith(4, {
+        mqttServerId: 2,
+        username: 'shelly-shellypro1-aabbcc',
+      });
+    });
+
+    it('refuses manual credentials with the username of the broker user Attraccess created', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+
+      await expect(
+        controller.configureMqtt(4, manual({}, { username: 'shelly-shellypro1-aabbcc' })),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mqttApi.setMqttConfig).not.toHaveBeenCalled();
+      expect(provisioning.revoke).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['topic prefix', { ...GEN2_STATE, topicPrefix: '+' }],
+      ['client id', { ...GEN2_STATE, clientId: 'shellies/#' }],
+      ['device id', { ...GEN2_STATE, deviceId: 'a/+' }],
+    ])('refuses a %s reported by the device that would widen the broker permissions', async (_label, state) => {
+      const { controller, provisioning } = setup({ state });
+
+      await expect(controller.configureMqtt(4, provision())).rejects.toBeInstanceOf(BadRequestException);
+      expect(provisioning.provision).not.toHaveBeenCalled();
+    });
+
+    it('uses the device client id as the broker identity when none is typed', async () => {
+      const { controller, provisioning } = setup();
+
+      await controller.configureMqtt(4, provision());
+
+      expect(provisioning.provision).toHaveBeenCalledWith(
+        expect.objectContaining({ identity: 'shellypro1-AABBCC', username: 'shelly-shellypro1-aabbcc' }),
+      );
+    });
+
+    it('leaves a broker user alone that another record of the same device still holds', async () => {
+      const { controller, provisioning, registry } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      registry.isMqttProvisioningHeldElsewhere.mockResolvedValue(true);
+
+      await expect(controller.remove(4)).resolves.toEqual({ deleted: true, revokeFailed: null });
+      expect(provisioning.revoke).not.toHaveBeenCalled();
+    });
+
+    it('never removes a broker user this plugin did not name', async () => {
+      const { controller, provisioning, registry } = setup();
+      registry.findMqttProvisioning.mockResolvedValue({ mqttServerId: 1, username: 'wago-controller-1' });
+
+      await expect(controller.remove(4)).resolves.toEqual({ deleted: true, revokeFailed: null });
+      expect(provisioning.revoke).not.toHaveBeenCalled();
+    });
+
+    it('keeps the previous user and its record when a manual push fails', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      mqttApi.setMqttConfig.mockRejectedValue(new Error('timeout'));
+
+      await expect(
+        controller.configureMqtt(4, manual({}, { username: 'manual-user', password: 'pw' })),
+      ).rejects.toBeInstanceOf(BadGatewayException);
+      expect(provisioning.revoke).not.toHaveBeenCalled();
+      expect(registry.saveMqttProvisioning).not.toHaveBeenCalled();
+    });
+
+    it('reports a save without restart as applied when the device cannot be read right after', async () => {
+      const { controller, mqttApi } = setup();
+      mqttApi.setMqttConfig.mockResolvedValue({ rebooted: false });
+      mqttApi.getZigbeeMode.mockResolvedValueOnce(false).mockRejectedValueOnce(new Error('timeout'));
+
+      await expect(controller.configureMqtt(4, manual({ host: 'new.lan' }, { password: 'pw' }))).resolves.toMatchObject(
+        { host: 'new.lan', connected: false, revokeFailed: null },
+      );
+    });
+
+    it('accepts a bracketed IPv6 host and stores it without brackets', async () => {
+      const { controller, mqttApi } = setup();
+
+      await controller.configureMqtt(4, manual({ host: '[fd00::1]' }, { password: 'pw' }));
+
+      expect(mqttApi.setMqttConfig.mock.calls[0][1]).toMatchObject({ host: 'fd00::1' });
     });
   });
 

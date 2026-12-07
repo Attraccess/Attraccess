@@ -201,6 +201,20 @@ export class DeviceRegistryService {
     );
   }
 
+  /**
+   * Whether another device record holds the same broker user, e.g. the same Shelly added again under a new IP: that
+   * user is still in use and must not be removed on behalf of this record.
+   */
+  async isMqttProvisioningHeldElsewhere(id: number, provisioning: MqttProvisioning): Promise<boolean> {
+    const rows = (await this.devices.find({
+      where: {
+        mqttProvisionedServerId: provisioning.mqttServerId,
+        mqttProvisionedUsername: provisioning.username,
+      },
+    })) as ShellyDeviceRow[];
+    return rows.some((row) => row.id !== id);
+  }
+
   async delete(id: number): Promise<void> {
     await this.devices.delete({ id });
   }

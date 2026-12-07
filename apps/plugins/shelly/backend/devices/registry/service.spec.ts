@@ -270,5 +270,17 @@ describe('DeviceRegistryService', () => {
       await registry.saveMqttProvisioning(created.id, null);
       expect(await registry.findMqttProvisioning(created.id)).toBeNull();
     });
+
+    it('tells whether another record holds the same broker user', async () => {
+      const { registry } = setup();
+      const first = await registry.create({ name: 'Old IP', ipAddress: '10.0.2.1', ...probe() });
+      const second = await registry.create({ name: 'New IP', ipAddress: '10.0.2.2', ...probe() });
+      const user = { mqttServerId: 3, username: 'shelly-shellypro1-abc' };
+      await registry.saveMqttProvisioning(first.id, user);
+
+      expect(await registry.isMqttProvisioningHeldElsewhere(first.id, user)).toBe(false);
+      expect(await registry.isMqttProvisioningHeldElsewhere(second.id, user)).toBe(true);
+      expect(await registry.isMqttProvisioningHeldElsewhere(second.id, { ...user, mqttServerId: 4 })).toBe(false);
+    });
   });
 });

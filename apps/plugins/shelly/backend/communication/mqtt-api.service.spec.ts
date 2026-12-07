@@ -1,5 +1,5 @@
 import { formatMqttServer, parseMqttServer, ShellyMqttApiService } from './mqtt-api.service';
-import { ShellyHttpClient, ShellyUnauthorizedError } from './http-client';
+import { ShellyHttpClient, ShellyNetworkError, ShellyUnauthorizedError } from './http-client';
 
 describe('ShellyMqttApiService', () => {
   const fetchMock = jest.fn();
@@ -194,6 +194,24 @@ describe('ShellyMqttApiService', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it('counts a restart call that fails after the settings were written as applied', async () => {
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse({ restart_required: true }))
+        .mockRejectedValueOnce(new Error('socket hang up'));
+
+      await expect(
+        service.setMqttConfig(gen2, { enabled: true, host: 'broker.lan', port: 1883, tls: 'off', username: 'pro1' }),
+      ).resolves.toEqual({ rebooted: true });
+    });
+
+    it('sends only the switch when turning MQTT off', async () => {
+      fetchMock.mockResolvedValueOnce(jsonResponse({ restart_required: false }));
+
+      await service.setMqttConfig(gen2, { enabled: false, host: 'broker.lan', port: 1883, tls: 'off', username: null });
+
+      expect(postedBody(0)).toEqual({ config: { enable: false } });
+    });
+
     it('detects Zigbee mode from Zigbee.GetConfig', async () => {
       fetchMock.mockResolvedValueOnce(jsonResponse({ enable: true }));
       await expect(service.getZigbeeMode(gen2)).resolves.toBe(true);
@@ -203,14 +221,19 @@ describe('ShellyMqttApiService', () => {
       await expect(service.getZigbeeMode(gen2)).resolves.toBe(false);
     });
 
-    it('treats a missing Zigbee handler (404) and other failures as not Zigbee', async () => {
+    it('treats a missing Zigbee handler (404) and other device answers as not Zigbee', async () => {
       fetchMock.mockResolvedValueOnce(
         new Response(JSON.stringify({ code: 404, message: 'No handler for Zigbee.GetConfig' }), { status: 404 }),
       );
       await expect(service.getZigbeeMode(gen2)).resolves.toBe(false);
 
-      fetchMock.mockRejectedValueOnce(new Error('socket hang up'));
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }));
       await expect(service.getZigbeeMode(gen2)).resolves.toBe(false);
+    });
+
+    it('passes on an unreachable device, so the caller does not wait for it a second time', async () => {
+      fetchMock.mockRejectedValueOnce(new Error('socket hang up'));
+      await expect(service.getZigbeeMode(gen2)).rejects.toBeInstanceOf(ShellyNetworkError);
     });
 
     it('passes a refused admin password on', async () => {

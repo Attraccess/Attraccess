@@ -128,7 +128,14 @@ export class ShellyHttpClient {
   }
 }
 
-/** The URL without its query string, for error messages. */
+/** The device could not be reached at all (no answer, connection refused or reset, timeout). */
+export class ShellyNetworkError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'ShellyNetworkError';
+  }
+}
+
 /**
  * fetch, with a network failure (unreachable, connection reset, timeout) reported by device address and cause instead
  * of undici's bare "fetch failed".
@@ -137,7 +144,9 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
   } catch (err) {
-    throw new Error(`Shelly request ${redactUrl(url)} failed: ${networkFailureReason(err)}`, { cause: err });
+    throw new ShellyNetworkError(`Shelly request ${redactUrl(url)} failed: ${networkFailureReason(err)}`, {
+      cause: err,
+    });
   }
 }
 
@@ -153,6 +162,7 @@ function networkFailureReason(err: unknown): string {
   return detail ? `the device could not be reached (${detail})` : 'the device could not be reached';
 }
 
+/** The URL without its query string, for error messages. */
 function redactUrl(url: string): string {
   const index = url.indexOf('?');
   return index === -1 ? url : url.slice(0, index);

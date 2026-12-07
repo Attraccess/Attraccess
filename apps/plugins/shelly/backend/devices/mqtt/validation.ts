@@ -47,13 +47,17 @@ function checkLength(value: string, field: string, max = MAX_FIELD_LENGTH): void
 }
 
 function validateHost(value: unknown): string {
-  const host = (optionalString(value, 'host') ?? '').trim();
+  const typed = (optionalString(value, 'host') ?? '').trim();
+  // An IPv6 address may be typed in brackets; the device's server value gets them added back.
+  const host = /^\[[^\]]*\]$/.test(typed) ? typed.slice(1, -1).trim() : typed;
   if (!host) throw new BadRequestException('host is required');
   checkLength(host, 'host', MAX_HOST_LENGTH);
   if (host.includes('://')) throw new BadRequestException('host must not include a scheme such as mqtt://');
   if (/[\s/]/.test(host)) throw new BadRequestException('host must not contain spaces or slashes');
   // One colon is a port typed into the host field; several are an IPv6 address.
-  if (host.split(':').length === 2) throw new BadRequestException('host must not include the port; use the port field');
+  if (host.split(':').length === 2 || /[[\]]/.test(host)) {
+    throw new BadRequestException('host must not include the port; use the port field');
+  }
   return host;
 }
 
@@ -71,8 +75,15 @@ function validateTls(value: unknown, generation: number): MqttTls {
   return tls as MqttTls;
 }
 
-/** A client id or topic prefix: no spaces or MQTT wildcards, and (for the topic-forming Gen1 id) no slashes. */
-function validateTopicPart(value: unknown, field: string, { allowSlash }: { allowSlash: boolean }): string | undefined {
+/**
+ * A client id or topic prefix: no spaces or MQTT wildcards, and (for the topic-forming Gen1 id) no slashes. Also
+ * applied to the values the device reports when they form a provisioned broker user's topic policy.
+ */
+export function validateTopicPart(
+  value: unknown,
+  field: string,
+  { allowSlash }: { allowSlash: boolean },
+): string | undefined {
   const text = optionalString(value, field)?.trim();
   if (text === undefined) return undefined;
   if (!text) throw new BadRequestException(`${field} must not be empty`);
@@ -120,7 +131,11 @@ function validateCredentials(body: unknown, enabled: boolean, current: DeviceMqt
   throw new BadRequestException('credentials.mode must be "manual" or "provision"');
 }
 
-export function validateMqttConfig(body: MqttConfigBody | undefined, current: DeviceMqttState, generation: number) {
+export function validateMqttConfig(
+  body: MqttConfigBody | undefined,
+  current: DeviceMqttState,
+  generation: number,
+): MqttConfigRequest {
   if (typeof body?.enabled !== 'boolean') throw new BadRequestException('enabled must be true or false');
   const enabled = body.enabled;
   const request: MqttConfigRequest = {

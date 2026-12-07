@@ -2,7 +2,7 @@
 // Gen4 device runs in Zigbee mode (it is then reached through Zigbee2MQTT, not through its own MQTT client).
 // Gen1 uses `/settings` + `/settings/mqtt` + `/reboot`, Gen2+ the `MQTT.*` RPC methods.
 import { Inject, Injectable } from '@nestjs/common';
-import { ShellyHttpClient, ShellyUnauthorizedError, type DeviceCredentials } from './http-client';
+import { ShellyHttpClient, ShellyNetworkError, ShellyUnauthorizedError, type DeviceCredentials } from './http-client';
 
 interface DeviceTarget extends DeviceCredentials {
   ipAddress: string;
@@ -151,7 +151,7 @@ export class ShellyMqttApiService {
         if (input.clientId !== undefined) url.searchParams.set('mqtt_id', input.clientId);
       }
       await this.http.getJson(url.toString(), target);
-      await this.http.getJson(`${base}/reboot`, target);
+      await this.restart(() => this.http.getJson(`${base}/reboot`, target));
       return { rebooted: true };
     }
 
@@ -168,14 +168,27 @@ export class ShellyMqttApiService {
       restart_required?: boolean;
     } | null;
     if (result?.restart_required !== true) return { rebooted: false };
-    await this.http.postJson(`${base}/rpc/Shelly.Reboot`, {}, target);
+    await this.restart(() => this.http.postJson(`${base}/rpc/Shelly.Reboot`, {}, target));
     return { rebooted: true };
   }
 
   /**
+   * The restart after the settings were written. Its failure does not undo the write (a device often drops the
+   * connection as it goes down), so it is not a failed push: the caller's connection check shows whether it applied.
+   */
+  private async restart(call: () => Promise<unknown>): Promise<void> {
+    try {
+      await call();
+    } catch {
+      // Ignored on purpose, see above.
+    }
+  }
+
+  /**
    * Whether the device runs in Zigbee mode (Gen4 `Zigbee.GetConfig` → `enable: true`). Gen1 and devices without a
-   * Zigbee radio (404 "No handler") are not; any other failure counts as not Zigbee too; a later SetConfig on a
-   * Zigbee device fails on its own. A refused admin password is passed on so the caller reports it.
+   * Zigbee radio (404 "No handler") are not; any other answer counts as not Zigbee too; a later SetConfig on a
+   * Zigbee device fails on its own. A refused admin password and an unreachable device are passed on, so the caller
+   * reports them (and does not wait for the device a second time).
    */
   async getZigbeeMode(target: DeviceTarget): Promise<boolean> {
     if (target.generation === 1) return false;
@@ -185,7 +198,7 @@ export class ShellyMqttApiService {
       } | null;
       return config?.enable === true;
     } catch (err) {
-      if (err instanceof ShellyUnauthorizedError) throw err;
+      if (err instanceof ShellyUnauthorizedError || err instanceof ShellyNetworkError) throw err;
       return false;
     }
   }
