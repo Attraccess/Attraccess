@@ -152,6 +152,7 @@ const battery = profile('battery', {
       value: true,
       attention: true,
     }),
+    value('lastReplaced', { labelKey: 'profiles.battery.values.lastReplaced', value: '2026-11-30T08:15:00.000Z' }),
   ],
 });
 
@@ -372,6 +373,7 @@ describe('device capabilities', () => {
       'Battery level',
       'Battery status',
       'Battery replacement',
+      'Last replaced',
     ]);
     expect(within(valueRow(power, 'chargeLevel')).getByTestId('matter-capability-attention')).toHaveTextContent('Low');
     expect(within(valueRow(power, 'replacementNeeded')).getByTestId('matter-capability-attention')).toHaveTextContent(
@@ -426,6 +428,14 @@ describe('device capabilities', () => {
     expect(within(await capability('dimmable')).getByTestId('matter-capability-value-text')).toHaveTextContent(
       '50% (128 of 254)',
     );
+  });
+
+  it('shows a date value as a date, not as the raw timestamp', async () => {
+    renderMatter('/matter/devices/1');
+    const power = await capability('battery');
+    const replaced = within(valueRow(power, 'lastReplaced')).getByTestId('matter-capability-value-text');
+    expect(replaced).toHaveTextContent(/2026/);
+    expect(replaced.textContent).not.toContain('T08:15');
   });
 
   it('shows the dates of a periodic energy value, or only its length when the device sent system times', async () => {
