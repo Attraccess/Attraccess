@@ -8,6 +8,7 @@ import {
   AuthAny,
   EffectivePermissionsGuard,
   NotAnMcpTool,
+  REQUIRES_AUTH_KEY,
   SessionAuth,
   SessionOnlyGuard,
 } from './auth-decorator';
@@ -176,5 +177,53 @@ describe('OpenAPI extensions', () => {
       }
     }
     expect(extensionOf(Excluded.prototype.run)['x-mcp-exclude']).toEqual({ reason: 'whole class' });
+  });
+});
+
+describe('REQUIRES_AUTH_KEY', () => {
+  @Auth()
+  class SignedInRoutes {
+    inherited() {
+      return undefined;
+    }
+  }
+
+  class Routes {
+    @Auth()
+    auth() {
+      return undefined;
+    }
+
+    @AuthAny('resources.read')
+    authAny() {
+      return undefined;
+    }
+
+    @SessionAuth()
+    sessionAuth() {
+      return undefined;
+    }
+
+    open() {
+      return undefined;
+    }
+  }
+
+  const reflector = new Reflector();
+  const requiresAuth = (handler: () => unknown, cls: object) =>
+    reflector.getAllAndOverride<boolean>(REQUIRES_AUTH_KEY, [handler, cls as never]);
+
+  it('is set by Auth, AuthAny and SessionAuth on a method', () => {
+    expect(requiresAuth(Routes.prototype.auth, Routes)).toBe(true);
+    expect(requiresAuth(Routes.prototype.authAny, Routes)).toBe(true);
+    expect(requiresAuth(Routes.prototype.sessionAuth, Routes)).toBe(true);
+  });
+
+  it('is set on the class by a class-level Auth', () => {
+    expect(requiresAuth(SignedInRoutes.prototype.inherited, SignedInRoutes)).toBe(true);
+  });
+
+  it('is absent on a route without sign-in', () => {
+    expect(requiresAuth(Routes.prototype.open, Routes)).toBeUndefined();
   });
 });

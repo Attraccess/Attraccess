@@ -153,6 +153,60 @@ describe('DualAuthGuard', () => {
     });
   });
 
+  describe('a second run in the same request', () => {
+    const contextFor = (request: object) =>
+      ({ switchToHttp: () => ({ getRequest: () => request }) }) as unknown as ExecutionContext;
+
+    // The spies of the tests above stay on the same prototype method; start from a clean one.
+    beforeEach(() => jest.restoreAllMocks());
+    afterEach(() => jest.restoreAllMocks());
+
+    it('reuses the user this guard signed in instead of authenticating again', async () => {
+      const request: { headers: object; cookies: object; user?: unknown } = { headers: {}, cookies: {} };
+      const context = contextFor(request);
+      const parentCanActivate = jest
+        .spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
+        .mockImplementation(async () => {
+          request.user = guard.handleRequest(null, mockUser, null, context);
+          return true;
+        });
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+
+      expect(parentCanActivate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not trust a request.user that this guard did not set', async () => {
+      const request = { headers: {}, cookies: {}, user: mockUser };
+      const parentCanActivate = jest
+        .spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
+        .mockRejectedValue(new UnauthorizedException('No session token provided'));
+
+      await expect(guard.canActivate(contextFor(request))).rejects.toThrow(
+        new UnauthorizedException('Authentication required'),
+      );
+      expect(parentCanActivate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not trust a user swapped in after sign-in', async () => {
+      const request: { headers: object; cookies: object; user?: unknown } = { headers: {}, cookies: {} };
+      const context = contextFor(request);
+      const parentCanActivate = jest
+        .spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
+        .mockImplementation(async () => {
+          request.user = guard.handleRequest(null, mockUser, null, context);
+          return true;
+        });
+
+      await guard.canActivate(context);
+      request.user = { ...mockUser, id: 2 };
+      await guard.canActivate(context);
+
+      expect(parentCanActivate).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('handleRequest', () => {
     let mockContext: ExecutionContext;
     let mockRequest: { headers: Record<string, string>; cookies: Record<string, string> };

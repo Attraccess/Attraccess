@@ -71,7 +71,8 @@ export class AnalyticsController {
   }
 
   @Get('billing-transactions')
-  // Above @Auth so its guard runs after sign-in and permissions: guards run in the order the decorators apply (bottom-up).
+  // Above @Auth so its guard runs after the permission check, not only after sign-in (which LicenseGuard ensures
+  // itself): guards run in the order the decorators apply (bottom-up).
   @RequiresLicense(LicenseModuleType.BILLING)
   @Auth('resources.reports.export', 'billing.read')
   @ApiResponse({

@@ -1,6 +1,13 @@
 import { Injectable, ExecutionContext, HttpException, UnauthorizedException, Logger } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 
+/**
+ * The user each request was signed in as by this guard. A route gated by a license runs the sign-in twice (once inside
+ * `LicenseGuard`, once as its own guard); the second run reuses the first instead of authenticating again. Only a
+ * user this guard itself accepted counts: a `request.user` set anywhere else does not match the stored one.
+ */
+const signedInRequests = new WeakMap<object, unknown>();
+
 @Injectable()
 export class DualAuthGuard extends AuthGuard('session') {
   private readonly logger = new Logger(DualAuthGuard.name);
@@ -11,6 +18,11 @@ export class DualAuthGuard extends AuthGuard('session') {
    * Priority: Authorization header > Cookie
    */
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest();
+    if (request?.user && signedInRequests.get(request) === request.user) {
+      return true;
+    }
+
     try {
       const result = await super.canActivate(context);
       return result as boolean;
@@ -52,6 +64,7 @@ export class DualAuthGuard extends AuthGuard('session') {
       throw new UnauthorizedException(errorMessage);
     }
 
+    signedInRequests.set(context.switchToHttp().getRequest(), user);
     return user as TUser;
   }
 }
