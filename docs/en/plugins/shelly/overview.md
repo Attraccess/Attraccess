@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: The Shelly plugin keeps a registry of Shelly devices on your network, with discovery, Bluetooth setup of new devices, device info, admin password management and firmware updates. -->
+<!-- llms-description: The Shelly plugin manages Shelly devices on your network: discovery, Bluetooth setup, device info, admin passwords, firmware updates and MQTT settings. -->
 
 > [!NOTE]
 > Only available when the **Shelly** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
@@ -14,7 +14,8 @@ The registry does not change the devices when you add or remove an entry.
   [Installing Plugins](plugins/installing-plugins.md). It needs the `PLUGIN_STORAGE` permission for its own tables
   and `MANAGE_SECRETS` to store device admin passwords encrypted. Version 0.4.0 added `MANAGE_SECRETS`: an
   administrator has to approve it when updating, because automatic updates never install a version that asks for more
-  permissions.
+  permissions. Version 0.5.0 adds `ACCESS_MQTT_SERVERS` for the [MQTT](#mqtt) settings (creating and removing
+  broker users through the Attraccess MQTT servers); it needs the same approval when updating.
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - Shelly devices that the Attraccess server can reach over the network by IP address. A new device that is not on the
@@ -68,8 +69,40 @@ firmware checks and updates, and changing the password. You are not asked for it
   Only the new password is asked for: Attraccess authenticates with the stored one and stores the new one afterwards.
 - **Manage firmware:** check for updates on the stable and beta channel and install them. The device reboots during
   the update and is offline for a moment.
+- **MQTT:** point the device's own MQTT client at a broker, see [MQTT](#mqtt).
 - **Re-probe device** to refresh its generation, model and auth state, and **Delete device** to remove it from the
-  registry.
+  registry. If Attraccess created a broker user for the device, deleting the device removes that user as well.
+
+## MQTT
+
+**MQTT** in a device's menu shows the device's own MQTT settings (on or off, broker host and port, TLS, username,
+client ID, topic prefix) and whether the device reports itself **Connected** to the broker. You can change them and
+save: Attraccess sends them to the device (Gen1 `/settings/mqtt`, Gen2 and later `MQTT.SetConfig`). Attraccess itself
+does not use this connection yet.
+
+- **Prefill from Attraccess MQTT server** copies only the host, port and TLS setting of an MQTT server configured in
+  Attraccess, never its username or password. Every field stays editable: the device often has to use another
+  address than Attraccess, for example the host's LAN IP instead of a Docker hostname such as `mosquitto`. For
+  `localhost`, `127.*` and single-word names the drawer reminds you that the device must reach the address from its
+  network.
+- **Credentials:**
+  - **Manual:** enter the username and password the device uses on the broker. Leave the password empty to keep the
+    device's current one; it is required when MQTT was off on the device or the username changes.
+  - **Create broker user automatically:** offered when the selected Attraccess MQTT server has a broker plugin that can
+    create users (for example the RabbitMQ plugin). Attraccess creates the user `shelly-<device id>`, allowed only on
+    the device's own topics, and sends its password to the device. Saving again replaces the password. Switching to
+    manual credentials or another server, switching MQTT off, or deleting the device removes the user. If removing it
+    fails, Attraccess shows the username so you can remove it on the broker by hand.
+- Passwords are never stored in Attraccess or shown again. For an automatically created user, Attraccess keeps only
+  its username and server, so it can replace or remove it later.
+- **TLS** (Gen2 and later): off, on with the device's built-in certificate authorities, or on without certificate
+  checks. Custom CA certificates are not supported. Gen1 devices have no MQTT over TLS.
+- Turning MQTT on for a Gen1 device turns off Shelly Cloud on that device.
+- The device restarts to apply the settings; its outputs switch off briefly. The drawer then waits up to a minute for
+  the device to connect. If it does not, check that the device can reach the broker address, the credentials and the
+  TLS setting, then use **Check again**.
+- A Gen4 device running in Zigbee mode is reached through Zigbee2MQTT instead. The drawer explains this and its MQTT
+  settings cannot be changed.
 
 ## Set up a new device over Bluetooth
 

@@ -1,6 +1,6 @@
 # Shelly
 
-<!-- llms-description: Das Plugin Shelly führt ein Register der Shelly-Geräte in Ihrem Netzwerk mit Suche, Einrichtung neuer Geräte über Bluetooth, Geräteinformationen, Admin-Passwort-Verwaltung und Firmware-Updates. -->
+<!-- llms-description: Das Plugin Shelly verwaltet Shelly-Geräte im Netzwerk: Suche, Bluetooth-Einrichtung, Geräteinfos, Admin-Passwörter, Firmware-Updates und MQTT-Einstellungen. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Shelly** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
@@ -14,7 +14,9 @@ Das Hinzufügen oder Entfernen eines Eintrags im Register verändert die Geräte
   [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigung `PLUGIN_STORAGE` für seine eigenen Tabellen
   und `MANAGE_SECRETS`, um Admin-Passwörter der Geräte verschlüsselt zu speichern. Version 0.4.0 hat `MANAGE_SECRETS`
   hinzugefügt: Eine Administratorin oder ein Administrator muss die Berechtigung beim Update bestätigen, denn
-  automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt.
+  automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt. Version 0.5.0 fügt
+  `ACCESS_MQTT_SERVERS` für die [MQTT](#mqtt)-Einstellungen hinzu (Broker-Benutzer über die MQTT-Server von Attraccess
+  anlegen und entfernen); auch diese Berechtigung muss beim Update bestätigt werden.
 - Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
   PostgreSQL leer und muss neu eingerichtet werden (siehe
   [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
@@ -76,8 +78,42 @@ danach gefragt.
 - **Firmware verwalten:** Prüfen Sie, ob im stabilen oder im Beta-Kanal Firmware-Aktualisierungen
   verfügbar sind, und installieren Sie sie. Das Gerät startet
   beim Update neu und ist kurz offline.
+- **MQTT:** Richten Sie den eigenen MQTT-Client des Geräts auf einen Broker aus, siehe [MQTT](#mqtt).
 - **Gerät erneut prüfen** aktualisiert Generation, Modell und Authentifizierungsstatus, **Gerät löschen** entfernt es aus
-  dem Register.
+  dem Register. Hat Attraccess für das Gerät einen Broker-Benutzer angelegt, wird dieser beim Löschen ebenfalls
+  entfernt.
+
+## MQTT
+
+**MQTT** im Menü eines Geräts zeigt dessen eigene MQTT-Einstellungen (an oder aus, Broker-Host und -Port, TLS,
+Benutzername, Client-ID, Topic-Präfix) und ob das Gerät mit dem Broker **Verbunden** ist. Sie können sie ändern und
+speichern: Attraccess sendet sie an das Gerät (Gen1 `/settings/mqtt`, ab Gen2 `MQTT.SetConfig`). Attraccess selbst
+nutzt diese Verbindung noch nicht.
+
+- **Aus Attraccess-MQTT-Server übernehmen** kopiert nur Host, Port und TLS-Einstellung eines in Attraccess
+  eingerichteten MQTT-Servers, nie dessen Benutzernamen oder Passwort. Alle Felder bleiben bearbeitbar: Das Gerät
+  braucht oft eine andere Adresse als Attraccess, zum Beispiel die LAN-IP des Hosts statt eines Docker-Hostnamens wie
+  `mosquitto`. Bei `localhost`, `127.*` und einteiligen Namen erinnert der Bereich daran, dass das Gerät die Adresse
+  aus seinem Netzwerk erreichen muss.
+- **Zugangsdaten:**
+  - **Manuell:** Geben Sie Benutzername und Passwort ein, die das Gerät am Broker verwendet. Bleibt das Passwort leer,
+    behält das Gerät sein aktuelles; nötig ist es, wenn MQTT auf dem Gerät aus war oder sich der Benutzername ändert.
+  - **Broker-Benutzer automatisch anlegen:** Wird angeboten, wenn der gewählte Attraccess-MQTT-Server ein
+    Broker-Plugin hat, das Benutzer anlegen kann (zum Beispiel das RabbitMQ-Plugin). Attraccess legt den Benutzer
+    `shelly-<Geräte-ID>` an, der nur die eigenen Topics des Geräts nutzen darf, und sendet sein Passwort an das Gerät.
+    Erneutes Speichern ersetzt das Passwort. Der Wechsel zu manuellen Zugangsdaten oder einem anderen Server, das
+    Abschalten von MQTT und das Löschen des Geräts entfernen den Benutzer. Schlägt das fehl, zeigt Attraccess den
+    Benutzernamen an, damit Sie ihn am Broker von Hand entfernen können.
+- Passwörter werden nie in Attraccess gespeichert oder erneut angezeigt. Von einem automatisch angelegten Benutzer
+  behält Attraccess nur Benutzername und Server, um ihn später ersetzen oder entfernen zu können.
+- **TLS** (ab Gen2): aus, an mit den eingebauten Zertifizierungsstellen des Geräts oder an ohne Zertifikatsprüfung.
+  Eigene CA-Zertifikate werden nicht unterstützt. Gen1-Geräte können MQTT nicht über TLS.
+- Wenn Sie MQTT auf einem Gen1-Gerät einschalten, schaltet es dort Shelly Cloud ab.
+- Das Gerät startet neu, um die Einstellungen zu übernehmen; seine Ausgänge schalten dabei kurz ab. Danach wartet der
+  Bereich bis zu einer Minute, bis sich das Gerät verbindet. Klappt das nicht, prüfen Sie, ob das Gerät die
+  Broker-Adresse erreicht, die Zugangsdaten und die TLS-Einstellung, und wählen Sie dann **Erneut prüfen**.
+- Ein Gen4-Gerät im Zigbee-Modus wird stattdessen über Zigbee2MQTT erreicht. Der Bereich erklärt das, und seine
+  MQTT-Einstellungen lassen sich nicht ändern.
 
 ## Neues Gerät über Bluetooth einrichten
 
