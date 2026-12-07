@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
+import { LicenseRefusalCode } from '@attraccess/application-models';
+import { UseGetCurrentKeyFn } from '@attraccess/react-query-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScheduleForm } from './schedule-form';
 import type { Props as SelectProps } from '../../../../components/select';
@@ -9,12 +12,14 @@ const update = vi.fn();
 const state = vi.hoisted(() => ({
   existing: undefined as unknown,
   error: undefined as Error | undefined,
+  updateError: undefined as Error | undefined,
   onSuccess: () => undefined as void,
   invalidate: vi.fn(),
+  client: undefined as unknown,
 }));
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
-  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+  useQueryClient: () => state.client,
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
@@ -23,7 +28,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     state.onSuccess = options.onSuccess;
     return { mutate: create, error: state.error };
   },
-  useUpdateMaintenanceSchedule: () => ({ mutate: update }),
+  useUpdateMaintenanceSchedule: () => ({ mutate: update, error: state.updateError }),
 }));
 vi.mock('../operating-readiness', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../operating-readiness')>()),
@@ -49,6 +54,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.existing = undefined;
   state.error = undefined;
+  state.updateError = undefined;
+  const client = new QueryClient();
+  client.invalidateQueries = state.invalidate;
+  state.client = client;
 });
 
 describe('operating-duration maintenance schedule form', () => {
@@ -135,5 +144,48 @@ it('rejects nonpositive thresholds and displays API failures', async () => {
   fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '0' } });
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(create).not.toHaveBeenCalled();
+  expect(screen.getByText("Couldn't save schedule")).toBeTruthy();
   expect(screen.getByText('Connection unavailable')).toBeTruthy();
+});
+
+/** HeroUI's Alert has no alert role, so find it from its title. */
+const alertTitled = (title: string) => screen.getByText(title).closest('.alert') as HTMLElement;
+
+it('keeps the save error alert for a 403 without a license code', () => {
+  state.error = Object.assign(new Error('Forbidden'), { status: 403, body: {} });
+  render(<ScheduleForm resourceId={42} supportsOperatingDuration onSaved={vi.fn()} onCancel={vi.fn()} />);
+  expect(alertTitled("Couldn't save schedule").textContent).toContain('Forbidden');
+});
+
+it.each([
+  {
+    scheduleId: undefined,
+    permissions: ['system.settings.manage'],
+    fix: 'Add a license key that includes maintenance',
+  },
+  { scheduleId: 5, permissions: [], fix: 'Ask an administrator' },
+])('shows the license message inline when saving is refused (%o)', ({ scheduleId, permissions, fix }) => {
+  (state.client as QueryClient).setQueryData(UseGetCurrentKeyFn(), { id: 1, effectivePermissions: permissions });
+  const refused = Object.assign(new Error('Forbidden'), {
+    status: 403,
+    body: { code: LicenseRefusalCode.ModuleMissing, modules: ['maintenance'] },
+  });
+  if (scheduleId) state.updateError = refused;
+  else state.error = refused;
+  render(
+    <ScheduleForm
+      resourceId={42}
+      scheduleId={scheduleId}
+      supportsOperatingDuration
+      onSaved={vi.fn()}
+      onCancel={vi.fn()}
+    />,
+  );
+  const alert = alertTitled('Blocked by the license');
+  expect(alert.textContent).toContain('The license does not include maintenance');
+  expect(alert.textContent).toContain(fix);
+  expect(document.body.textContent).not.toMatch(/Couldn't save schedule|Forbidden|LICENSE_|try again/i);
+  const link = screen.queryByRole('link', { name: 'Open license settings' });
+  if (permissions.length) expect(link?.getAttribute('href')).toBe('/settings/general');
+  else expect(link).toBeNull();
 });

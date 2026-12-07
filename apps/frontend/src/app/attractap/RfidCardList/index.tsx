@@ -235,7 +235,8 @@ export function RfidCardList({ userId }: { userId?: number }) {
   const toast = useToastMessage();
 
   useEffect(() => {
-    if (cardsError) {
+    // The license toast keeps one id per refusal, so the failing polls replace it instead of stacking.
+    if (cardsError && !toast.licenseRefusal(cardsError)) {
       toast.error({
         title: t('errorFetchCards'),
         description: (cardsError as Error).message,

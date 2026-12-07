@@ -3,6 +3,8 @@
 
 import { Alert, AlertContent, AlertTitle, Form, Input, Label, TextField } from '@heroui/react';
 import { Select } from '../../../../components/select/index';
+import { LicenseRefusalAlert } from '../../../../components/licenseRefusal/LicenseRefusalAlert';
+import { getLicenseRefusal } from '../../../../utils/apiError';
 import {
   ResourceMaintenanceScheduleTriggerType,
   UsageDurationUnit,
@@ -102,6 +104,7 @@ export function ScheduleForm(props: Props) {
   } = useUpdateMaintenanceSchedule(undefined, { onSuccess: onDone });
 
   const error = (createError ?? updateError) as Error | undefined;
+  const licenseRefusal = getLicenseRefusal(error);
 
   const onSubmit = useCallback(() => {
     if (!formRef.current?.reportValidity()) return;
@@ -248,7 +251,8 @@ export function ScheduleForm(props: Props) {
         {t('form.enabled.label')}
       </LabeledSwitch>
 
-      {error && (
+      {licenseRefusal && <LicenseRefusalAlert refusal={licenseRefusal} />}
+      {error && !licenseRefusal && (
         <Alert status="danger">
           <AlertContent>
             <AlertTitle>{t('form.alert.errorTitle')}</AlertTitle>
