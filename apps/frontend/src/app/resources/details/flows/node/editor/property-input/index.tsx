@@ -16,6 +16,10 @@ import {
 } from './ScalarPropertyInputs';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { initializeValue } from './schema-values';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { localizeProperty } from './control-kinds/localizeProperty';
+import { supportsControlKind } from './control-kinds/supportsControlKind';
+import { ControlKindPropertyInput } from './control-kinds/ControlKindPropertyInput';
 
 export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const {
@@ -215,11 +219,14 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   );
 }
 
-export function PropertyInput<TValue>(props: Props<TValue>) {
+export function PropertyInput<TValue>(rawProps: Props<TValue>) {
+  const language = useTranslationState((state) => state.language);
+  const schema = useMemo(() => localizeProperty(rawProps.schema, language), [rawProps.schema, language]);
+  const props: Props<TValue> = { ...rawProps, schema };
+  const hasControlKind = supportsControlKind(schema as Property<unknown>);
   const {
     name,
     isRequired,
-    schema,
     tNodeTranslations: t,
     tNodeExists,
     nodeType,
@@ -235,7 +242,10 @@ export function PropertyInput<TValue>(props: Props<TValue>) {
   );
   const label = schema.title ?? t('nodes.' + nodeType + '.config.' + name + '.label');
 
-  const description = propertyDescription(props);
+  // A control kind shows the unit next to the value itself.
+  const description = propertyDescription(
+    hasControlKind ? { ...props, schema: { ...schema, unit: undefined } } : props,
+  );
   const enumLabel = (item: EnumValue) => {
     const key = `nodes.${nodeType}.config.${name}.enum.${item.const}`;
     return item.title ?? (tNodeExists?.(key) ? t(key) : String(item.const));
@@ -263,6 +273,18 @@ export function PropertyInput<TValue>(props: Props<TValue>) {
     },
     [onChange, schema, configuration],
   );
+
+  if (hasControlKind) {
+    return (
+      <ControlKindPropertyInput
+        {...props}
+        label={label}
+        description={description}
+        onChange={onChange}
+        enumLabel={enumLabel}
+      />
+    );
+  }
 
   if (schema.readOnly) {
     return (

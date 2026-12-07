@@ -1,6 +1,8 @@
 import type { Property } from './index';
+import { isNoticeProperty } from './control-kinds/supportsControlKind';
 
 export function initializeValue(schema: Property<unknown>, value: unknown, required = false): unknown {
+  if (isNoticeProperty(schema)) return undefined;
   if (schema.default !== undefined && (value === undefined || schema.readOnly)) {
     value = structuredClone(schema.default);
   }
@@ -26,6 +28,7 @@ export function initializeValue(schema: Property<unknown>, value: unknown, requi
 }
 
 export function isValueValid(schema: Property<unknown>, value: unknown, required = false): boolean {
+  if (isNoticeProperty(schema)) return true;
   if (value === undefined || value === null || value === '') return !required;
   const choices = schema.oneOf?.map((item) => item.const) ?? schema.enum;
   if (choices && !choices.some((choice) => String(choice) === String(value))) return false;
@@ -35,7 +38,13 @@ export function isValueValid(schema: Property<unknown>, value: unknown, required
   if (schema.type === 'object' && schema.properties) {
     if (typeof value !== 'object' || Array.isArray(value)) return false;
     const object = value as Record<string, unknown>;
-    if (schema.required?.some((name) => object[name] === undefined || object[name] === null || object[name] === ''))
+    if (
+      schema.required?.some(
+        (name) =>
+          !(schema.properties?.[name] && isNoticeProperty(schema.properties[name])) &&
+          (object[name] === undefined || object[name] === null || object[name] === ''),
+      )
+    )
       return false;
     return Object.entries(schema.properties).every(([name, property]) =>
       isValueValid(property, object[name], schema.required?.includes(name)),
