@@ -130,8 +130,13 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const arrayValue = (value as Array<unknown>) ?? [];
   const items = schema.items;
 
-  const emptyText = t('nodes.' + nodeType + '.config.' + name + '.empty');
-  const addText = t('nodes.' + nodeType + '.config.' + name + '.add');
+  // A node's own texts first; a node without them (a plugin's) gets the generic ones.
+  const textOf = (suffix: 'add' | 'empty') => {
+    const key = 'nodes.' + nodeType + '.config.' + name + '.' + suffix;
+    return tNodeExists && !tNodeExists(key) ? t('nodes.genericConfig.array.' + suffix) : t(key);
+  };
+  const emptyText = textOf('empty');
+  const addText = textOf('add');
 
   let content;
   if (arrayValue.length === 0) {

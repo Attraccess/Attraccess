@@ -37,6 +37,10 @@
       "colorTemperature": {
         "warm": "Warm",
         "cold": "Cold"
+      },
+      "array": {
+        "add": "Add",
+        "empty": "Nothing added yet."
       }
     },
     "input": {
