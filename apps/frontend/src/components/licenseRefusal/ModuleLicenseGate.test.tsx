@@ -19,10 +19,11 @@ afterEach(() => {
 
 type License = { valid: boolean; reason?: string; modules: string[] };
 
-function mockLicense(license: License | undefined, state: { isPending?: boolean } = {}) {
+function mockLicense(license: License | undefined, state: { isPending?: boolean; failureCount?: number } = {}) {
   vi.mocked(useGetLicenseInformation).mockReturnValue({
     data: license,
     isPending: state.isPending ?? false,
+    failureCount: state.failureCount ?? 0,
   } as ReturnType<typeof useGetLicenseInformation>);
 }
 
@@ -63,6 +64,13 @@ describe('ModuleLicenseGate', () => {
     mockLicense(undefined);
     show();
     expect(screen.getByTestId('content')).toBeInTheDocument();
+  });
+
+  it('keeps the page as soon as the first license request fails, without waiting for the retries', () => {
+    mockLicense(undefined, { isPending: true, failureCount: 1 });
+    show();
+    expect(screen.getByTestId('content')).toBeInTheDocument();
+    expect(state()).toBeNull();
   });
 
   it('names the missing module and links settings managers to the license settings', () => {

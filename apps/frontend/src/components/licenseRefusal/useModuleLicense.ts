@@ -6,7 +6,8 @@ import type { LicenseRefusal } from '../../utils/apiError';
  * - `loading`: the license is not known yet; send no request the module gates.
  * - `licensed`: the license is valid and includes the module.
  * - `missing`: the API would refuse the module's requests; `refusal` says why.
- * - `unknown`: the license could not be read; the page behaves as before and the API decides.
+ * - `unknown`: the license could not be read; the page behaves as before and the API decides. This holds from the first
+ *   failed request on, so the page does not stay empty while the query retries.
  */
 export type ModuleLicenseStatus = 'loading' | 'licensed' | 'missing' | 'unknown';
 
@@ -36,9 +37,9 @@ export function moduleLicenseRefusal(license: LicenseDataDto, module: string): L
 
 /** Whether the license allows `module`, mirroring the API's license guard, so a page can skip requests it refuses. */
 export function useModuleLicense(module: string): ModuleLicense {
-  const { data: license, isPending } = useGetLicenseInformation();
+  const { data: license, isPending, failureCount } = useGetLicenseInformation();
   if (!license) {
-    return { status: isPending ? 'loading' : 'unknown', refusal: null };
+    return { status: isPending && !failureCount ? 'loading' : 'unknown', refusal: null };
   }
   const refusal = moduleLicenseRefusal(license, module);
   return { status: refusal ? 'missing' : 'licensed', refusal };
