@@ -8,6 +8,7 @@ export * from './Trans';
 export * from './AlertStatusIcon';
 export * from './EmptyState';
 export * from './LabeledSwitch';
+export * from './ModuleNotLicensed';
 export * from './loading-indicator';
 export * from './StandardDrawer';
 export * from './StatusAlert';

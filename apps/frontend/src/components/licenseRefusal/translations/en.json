@@ -22,5 +22,31 @@
   },
   "unknownModule": "this module",
   "unknownLimit": "this feature",
-  "openSettings": "Open license settings"
+  "openSettings": "Open license settings",
+  "page": {
+    "title": {
+      "LICENSE_KEY_NOT_CONFIGURED": "No license key set up",
+      "LICENSE_NOT_VALID": "The license is not valid",
+      "LICENSE_MODULE_MISSING": "Not included in your license"
+    },
+    "LICENSE_KEY_NOT_CONFIGURED": {
+      "admin": "No license key is set up, so this page is not available. Add a license key in the settings, or use \"Use community / non-profit license\" for non-profit use.",
+      "other": "No license key is set up, so this page is not available. Ask an administrator to add a license key."
+    },
+    "LICENSE_NOT_VALID": {
+      "admin": "None of the license keys is valid, or they could not be checked, so this page is not available. Check the license keys in the settings.",
+      "other": "None of the license keys is valid, or they could not be checked, so this page is not available. Ask an administrator to check the license keys."
+    },
+    "LICENSE_MODULE_MISSING": {
+      "admin": "The license does not include {{modules}}, so this page is not available. Add a license key that includes {{modules}} in the settings.",
+      "other": "The license does not include {{modules}}, so this page is not available. Ask an administrator for a license that includes {{modules}}."
+    }
+  },
+  "moduleNames": {
+    "attractap": "Attractap",
+    "billing": "Billing",
+    "maintenance": "Maintenance",
+    "sso": "SSO",
+    "scada": "SCADA"
+  }
 }

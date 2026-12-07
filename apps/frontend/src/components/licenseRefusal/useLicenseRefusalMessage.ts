@@ -15,20 +15,31 @@ export interface LicenseRefusalMessage {
   settingsLink?: { label: string; href: string };
 }
 
-/** The translated message of a license refusal, for toasts and inline errors. Never suggests trying again. */
-export function useLicenseRefusalMessage(refusal: LicenseRefusal): LicenseRefusalMessage {
+/**
+ * Where the message is shown: `action` (the default) for a refused request, in a toast or an inline error; `page` for a
+ * page or section that is not available, which names the modules by their display names.
+ */
+export type LicenseRefusalContext = 'action' | 'page';
+
+/** The translated message of a license refusal, for toasts, inline errors and pages. Never suggests trying again. */
+export function useLicenseRefusalMessage(
+  refusal: LicenseRefusal,
+  context: LicenseRefusalContext = 'action',
+): LicenseRefusalMessage {
   const { t, tExists, language } = useTranslations({ en, de });
   const canManageSettings = useCanManageSettings();
 
-  const limitName = (name: string) => (tExists(`limits.${name}`) ? t(`limits.${name}`) : name);
+  const nameOf = (group: string) => (name: string) => (tExists(`${group}.${name}`) ? t(`${group}.${name}`) : name);
   const list = (items: string[], fallback: string) =>
     items.length > 0 ? new Intl.ListFormat(language, { type: 'conjunction' }).format(items) : t(fallback);
-  const modules = list(refusal.modules, 'unknownModule');
-  const limits = list(refusal.usageLimits.map(limitName), 'unknownLimit');
+  const asPage = context === 'page' && tExists(`page.${refusal.code}.other`);
+  const modules = list(asPage ? refusal.modules.map(nameOf('moduleNames')) : refusal.modules, 'unknownModule');
+  const limits = list(refusal.usageLimits.map(nameOf('limits')), 'unknownLimit');
+  const prefix = asPage ? 'page.' : '';
 
   return {
-    title: t('title'),
-    description: t(`${refusal.code}.${canManageSettings ? 'admin' : 'other'}`, { modules, limits }),
+    title: asPage ? t(`page.title.${refusal.code}`) : t('title'),
+    description: t(`${prefix}${refusal.code}.${canManageSettings ? 'admin' : 'other'}`, { modules, limits }),
     ...(canManageSettings ? { settingsLink: { label: t('openSettings'), href: LICENSE_SETTINGS_PATH } } : {}),
   };
 }
