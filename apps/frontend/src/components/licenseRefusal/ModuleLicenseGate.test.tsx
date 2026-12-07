@@ -35,12 +35,12 @@ function mockLicense(
 
 const ADMIN = ['system.settings.manage'];
 
-function show(permissions: string[] = ADMIN, module = 'attractap', client = new QueryClient()) {
+function show(permissions: string[] = ADMIN, module = 'attractap', client = new QueryClient(), backTo?: string) {
   client.setQueryData(UseGetCurrentKeyFn(), { id: 1, effectivePermissions: permissions });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ModuleLicenseGate module={module} title="Attractaps">
+        <ModuleLicenseGate module={module} title="Attractaps" backTo={backTo}>
           <div data-testid="content" />
         </ModuleLicenseGate>
       </MemoryRouter>
@@ -127,11 +127,17 @@ describe('ModuleLicenseGate', () => {
     show();
     expect(screen.queryByTestId('content')).toBeNull();
     expect(screen.getByText('Attractaps')).toBeInTheDocument();
-    expect(screen.getByText('Not included in your license')).toBeInTheDocument();
+    expect(screen.getByText('Not included in the license')).toBeInTheDocument();
     expect(state()).toHaveTextContent(
       'The license does not include Attractap, so this page is not available. Add a license key that includes Attractap in the settings.',
     );
     expect(screen.getByRole('link', { name: 'Open license settings' })).toHaveAttribute('href', '/settings/general');
+  });
+
+  it("keeps the page header's back button", () => {
+    mockLicense({ valid: true, modules: [] });
+    show(ADMIN, 'attractap', new QueryClient(), '/attractap/readers');
+    expect(screen.getByRole('button', { name: 'Go back' })).toBeInTheDocument();
   });
 
   it('tells other users to ask an administrator, without a link', () => {
@@ -168,7 +174,7 @@ describe('ModuleLicenseGate', () => {
     act(() => useTranslationState.getState().setLanguage('de'));
     mockLicense({ valid: true, modules: [] });
     show(ADMIN, 'maintenance');
-    expect(screen.getByText('Nicht in deiner Lizenz enthalten')).toBeInTheDocument();
+    expect(screen.getByText('Nicht in der Lizenz enthalten')).toBeInTheDocument();
     expect(state('maintenance')).toHaveTextContent('Die Lizenz enthält Wartung nicht, deshalb ist diese Seite nicht');
     expect(screen.getByRole('link', { name: 'Lizenzeinstellungen öffnen' })).toBeInTheDocument();
   });

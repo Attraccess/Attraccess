@@ -11,7 +11,13 @@ export function SumUpPage() {
   const { t } = useTranslations({ en, de });
 
   return (
-    <ModuleLicenseGate module="billing" title={t('title')}>
+    <ModuleLicenseGate
+      module="billing"
+      title={t('title')}
+      subtitle={t('subtitle')}
+      icon={<SumUpIcon width={24} height={24} />}
+      backTo="/billing/administration"
+    >
       <div className="flex flex-col gap-4">
         <PageHeader
           title={t('title')}

@@ -10,7 +10,7 @@ export { retryReaderLookup } from './ReaderDiagnostics';
 export function AttractapDiagnosticsPage() {
   const { t } = useTranslations({ de, en });
   return (
-    <ModuleLicenseGate module="attractap" title={t('title')}>
+    <ModuleLicenseGate module="attractap" title={t('title')} backTo="/attractap/readers">
       <ReaderDiagnostics />
     </ModuleLicenseGate>
   );

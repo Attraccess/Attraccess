@@ -162,6 +162,8 @@ it('explains a missing billing module on the billing transactions page, without 
   access.modules = [];
   renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
   expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_MISSING billing');
+  // Inside the export page's own frame, below its header and back link.
+  expect(document.querySelector('[data-cy="csv-export-page"]')).toContainElement(screen.getByTestId('not-licensed'));
   expect(screen.queryByTestId('denied')).toBeNull();
   expect(screen.queryByTestId('billing')).toBeNull();
 });

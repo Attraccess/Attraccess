@@ -214,8 +214,15 @@ export const NfcCardDeleteModal = (props: DeleteModalProps) => {
  */
 export function RfidCardList({ userId }: { userId?: number }) {
   const { t } = useTranslations({ de, en });
+  const { hasPermission } = useAuth();
+  // The owner's name needs a user lookup; the unlicensed state makes do with the id and sends no request.
+  const isUserPage = userId !== undefined;
   return (
-    <ModuleLicenseGate module="attractap" title={t('nfcCards')}>
+    <ModuleLicenseGate
+      module="attractap"
+      title={isUserPage ? t('userCards', { name: `#${userId}` }) : t('nfcCards')}
+      backTo={isUserPage ? (hasPermission('users.read') ? `/users/${userId}` : '/attractap/nfc-cards') : undefined}
+    >
       <NfcCardsTable userId={userId} />
     </ModuleLicenseGate>
   );

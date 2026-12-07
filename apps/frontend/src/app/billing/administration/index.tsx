@@ -36,7 +36,7 @@ export function BillingAdministrationPage() {
   };
 
   return (
-    <ModuleLicenseGate module="billing" title={t('title')}>
+    <ModuleLicenseGate module="billing" title={t('title')} icon={<BanknoteIcon />} backTo="/billing">
       <PageHeader
         title={t('title')}
         icon={<BanknoteIcon />}

@@ -103,8 +103,16 @@ vi.mock('../../../components/toastProvider', async () => {
   };
 });
 vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
-  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
-    <div data-testid="not-licensed">
+  ModuleNotLicensedPage: ({
+    refusal,
+    title,
+    backTo,
+  }: {
+    refusal: { code: string; modules: string[] };
+    title?: string;
+    backTo?: string;
+  }) => (
+    <div data-testid="not-licensed" data-back-to={backTo}>
       {title}: {refusal.code} {refusal.modules.join()}
     </div>
   ),
@@ -180,14 +188,19 @@ it('enrolls on the selected reader', () => {
   view.unmount();
 });
 
-it.each([undefined, 23])('explains a missing attractap module and sends no card request (user %s)', (userId) => {
+it.each([
+  [undefined, 'RFID Cards:', undefined],
+  [23, 'RFID Cards — #23:', '/users/23'],
+])('explains a missing attractap module and sends no card request (user %s)', (userId, title, backTo) => {
   state.licensed = false;
   render(
     <MemoryRouter>
       <RfidCardList userId={userId} />
     </MemoryRouter>,
   );
-  expect(screen.getByTestId('not-licensed')).toHaveTextContent('RFID Cards: LICENSE_MODULE_MISSING attractap');
+  expect(screen.getByTestId('not-licensed')).toHaveTextContent(`${title} LICENSE_MODULE_MISSING attractap`);
+  if (backTo) expect(screen.getByTestId('not-licensed')).toHaveAttribute('data-back-to', backTo);
+  else expect(screen.getByTestId('not-licensed')).not.toHaveAttribute('data-back-to');
   expect(screen.queryByRole('grid')).toBeNull();
   expect(state.cardsQuery).not.toHaveBeenCalled();
 });

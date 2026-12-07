@@ -16,7 +16,7 @@ export function BillingDashboardPage() {
   const { hasPermission } = useAuth();
 
   return (
-    <ModuleLicenseGate module="billing" title={t('title')}>
+    <ModuleLicenseGate module="billing" title={t('title')} icon={<ChartNoAxesCombinedIcon />}>
       <div>
         <PageHeader
           title={t('title')}

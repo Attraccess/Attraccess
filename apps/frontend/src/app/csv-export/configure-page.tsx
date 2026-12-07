@@ -16,9 +16,11 @@ import en from './en.json';
 
 interface Props {
   exportKey: ExportTypeKey;
+  /** The license module the export's data needs; without it the page explains why instead of mounting the export. */
+  module?: string;
 }
 
-export function CsvExportConfigurePage({ exportKey }: Props) {
+export function CsvExportConfigurePage({ exportKey, module }: Props) {
   const { t } = useTranslations({ de, en });
   const [searchParams] = useSearchParams();
 
@@ -53,7 +55,13 @@ export function CsvExportConfigurePage({ exportKey }: Props) {
         noMargin
       />
 
-      <Export start={bounds.start} end={bounds.end} />
+      {module ? (
+        <ModuleLicenseGate module={module}>
+          <Export start={bounds.start} end={bounds.end} />
+        </ModuleLicenseGate>
+      ) : (
+        <Export start={bounds.start} end={bounds.end} />
+      )}
     </div>
   );
 }
@@ -66,18 +74,13 @@ export function ResourceUsageExportPage() {
 // module are checked here, before the page mounts the export and its data query. Without the module the page explains
 // why instead.
 export function BillingTransactionsExportPage() {
-  const { t } = useTranslations({ de, en });
   const { hasPermission } = useAuth();
 
   if (!hasPermission('resources.reports.export') || !hasPermission('billing.read')) {
     return <AccessDenied />;
   }
 
-  return (
-    <ModuleLicenseGate module="billing" title={t('exports.billingTransactions.title')}>
-      <CsvExportConfigurePage exportKey="billingTransactions" />
-    </ModuleLicenseGate>
-  );
+  return <CsvExportConfigurePage exportKey="billingTransactions" module="billing" />;
 }
 
 export function ResourceHoursSummaryExportPage() {

@@ -3,6 +3,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { ModuleLicenseGate } from '../../../components/licenseRefusal/ModuleLicenseGate';
 import { SSOProviderEditor } from './SSOProviderEditor';
+import { SSO_PROVIDERS_LIST_PATH } from './useSSOProviderForm';
 import en from './en.json';
 import de from './de.json';
 
@@ -21,7 +22,11 @@ export const SSOProviderFormPage = () => {
   }
 
   return (
-    <ModuleLicenseGate module="sso" title={providerId ? t('editProvider') : t('createNewProvider')}>
+    <ModuleLicenseGate
+      module="sso"
+      title={providerId ? t('editProvider') : t('createNewProvider')}
+      backTo={SSO_PROVIDERS_LIST_PATH}
+    >
       <SSOProviderEditor />
     </ModuleLicenseGate>
   );
