@@ -89,7 +89,7 @@ describe('RowActions', () => {
     const authItem = await screen.findByRole('menuitem', { name: /Set admin password/ });
     expect(screen.getByRole('menuitem', { name: /View device info/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Manage firmware/ })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /^MQTT/ })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /^Configure MQTT/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Re-probe device/ })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: /Delete device/ })).toBeInTheDocument();
 

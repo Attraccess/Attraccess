@@ -22,9 +22,9 @@
     "reprobe": "Re-probe device",
     "storePassword": "Store admin password",
     "delete": "Delete device",
-    "deleteDescription": "Remove {{name}} ({{address}}) from the registry? The device itself is not changed. A broker user Attraccess created for it is removed.",
+    "deleteDescription": "Remove {{name}} ({{address}}) from the registry? The device itself is not changed. If Attraccess created a broker user for it, that user is removed too.",
     "bluetooth": "Set up over Bluetooth",
-    "mqtt": "MQTT"
+    "mqtt": "Configure MQTT"
   },
   "auth": {
     "none": "No auth",
@@ -250,17 +250,17 @@
   },
   "mqtt": {
     "title": "MQTT",
-    "description": "Broker settings of {{name}} ({{address}}), read from the device.",
+    "description": "MQTT broker settings of {{name}} ({{address}}).",
     "status": {
       "connected": "Connected",
       "disconnected": "Not connected",
       "off": "MQTT off"
     },
-    "enabled": "MQTT on the device",
+    "enabled": "Enable MQTT",
     "prefill": {
-      "label": "Prefill from Attraccess MQTT server",
+      "label": "Attraccess MQTT server",
       "placeholder": "Choose a server",
-      "description": "Copies only host, port and TLS. Credentials are never copied.",
+      "description": "Copies only host, port and TLS, never credentials. Automatic broker users are created on this server.",
       "empty": "No MQTT servers are configured in Attraccess.",
       "failed": "The MQTT servers of Attraccess could not be loaded.",
       "option": "{{name}} ({{host}}:{{port}})"
@@ -268,7 +268,7 @@
     "host": "Broker host",
     "port": "Port",
     "hostRequired": "Enter the broker host.",
-    "hostHint": "The device must reach this address from your network.",
+    "hostHint": "Loopback addresses and single-label names usually resolve only on the Attraccess server. The device must reach this address from its own network.",
     "tls": {
       "label": "TLS",
       "off": "Off",
@@ -283,13 +283,14 @@
       "autoNeedsServer": "Choose an Attraccess MQTT server above first.",
       "autoChecking": "Checking the server…",
       "autoUnavailable": "This server cannot create broker users automatically.",
-      "autoDescription": "Created by {{provider}}.",
+      "autoDescription": "Uses {{provider}}.",
       "username": "Username",
       "password": "Password",
       "keepPassword": "Leave empty to keep current",
       "passwordDescription": "Sent to the device only, never stored in Attraccess.",
       "generatedUsername": "Broker username",
-      "generatedDescription": "The broker creates the password and Attraccess sends it to the device. It is not kept in Attraccess. Saving again replaces it."
+      "generatedDescription": "The broker creates the password and Attraccess sends it to the device. It is not kept in Attraccess. Saving again replaces it.",
+      "passwordRequired": "Required for a new username. Sent to the device only, never stored in Attraccess."
     },
     "advanced": "Advanced",
     "clientId": "Client ID",
@@ -314,11 +315,19 @@
     "connectedTitle": "Connected",
     "connectedMessage": "Device connected to broker.",
     "timeoutTitle": "Saved, but the device has not connected yet",
-    "timeoutMessage": "Check that the device can reach the broker address from its network, that the credentials are right, and the TLS setting.",
+    "timeoutMessage": "Check that the device can reach the broker address from its network, that the credentials are right and that the TLS setting matches the broker.",
     "recheck": "Check again",
     "error": "MQTT settings could not be saved",
     "loadError": "MQTT settings could not be read",
     "revokeFailedTitle": "Broker user not removed",
-    "revokeFailed": "Attraccess could not remove the broker user \"{{username}}\" it created. Remove it on the broker by hand."
+    "revokeFailed": "Attraccess could not remove the broker user “{{username}}” it created. Remove it on the broker by hand.",
+    "portInvalid": "Enter a port from 1 to 65535.",
+    "usernameRequired": "Enter a username.",
+    "usernameIsProvisioned": "This is the broker user Attraccess created for the device. Keep “Create broker user automatically” or use another username.",
+    "passwordRequired": "Enter a password: the device has no password for this username yet.",
+    "gen1TlsServer": {
+      "title": "This server uses TLS",
+      "message": "Gen1 devices do not support MQTT over TLS. Enter the broker’s plain MQTT port (usually 1883)."
+    }
   }
 }

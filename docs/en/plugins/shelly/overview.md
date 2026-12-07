@@ -69,28 +69,31 @@ firmware checks and updates, and changing the password. You are not asked for it
   Only the new password is asked for: Attraccess authenticates with the stored one and stores the new one afterwards.
 - **Manage firmware:** check for updates on the stable and beta channel and install them. The device reboots during
   the update and is offline for a moment.
-- **MQTT:** point the device's own MQTT client at a broker, see [MQTT](#mqtt).
+- **Configure MQTT:** point the device's own MQTT client at a broker, see [MQTT](#mqtt).
 - **Re-probe device** to refresh its generation, model and auth state, and **Delete device** to remove it from the
   registry. If Attraccess created a broker user for the device, deleting the device removes that user as well.
 
 ## MQTT
 
-**MQTT** in a device's menu shows the device's own MQTT settings (on or off, broker host and port, TLS, username,
+**Configure MQTT** in a device's menu shows the device's own MQTT settings (on or off, broker host and port, TLS, username,
 client ID, topic prefix) and whether the device reports itself **Connected** to the broker. You can change them and
 save: Attraccess sends them to the device (Gen1 `/settings/mqtt`, Gen2 and later `MQTT.SetConfig`). Attraccess itself
 does not use this connection yet.
 
-- **Prefill from Attraccess MQTT server** copies only the host, port and TLS setting of an MQTT server configured in
+- Choosing an **Attraccess MQTT server** copies only the host, port and TLS setting of an MQTT server configured in
   Attraccess, never its username or password. Every field stays editable: the device often has to use another
   address than Attraccess, for example the host's LAN IP instead of a Docker hostname such as `mosquitto`. For
-  `localhost`, `127.*` and single-word names the drawer reminds you that the device must reach the address from its
-  network.
+  `localhost`, `127.*`, `::1` and single-word names the drawer reminds you that the device must reach the address from
+  its own network. On a Gen1 device, choosing a server that uses TLS shows a warning: enter the broker's plain MQTT
+  port instead.
 - **Credentials:**
   - **Manual:** enter the username and password the device uses on the broker. Leave the password empty to keep the
-    device's current one; it is required when MQTT was off on the device or the username changes.
+    device's current one; it is required when MQTT was off on the device or the username changes. The username of a
+    broker user Attraccess created for the device cannot be used here.
   - **Create broker user automatically:** offered when the selected Attraccess MQTT server has a broker plugin that can
-    create users (for example the RabbitMQ plugin). Attraccess creates the user `shelly-<device id>`, allowed only on
-    the device's own topics, and sends its password to the device. Saving again replaces the password. Switching to
+    create users (for example the RabbitMQ plugin). Attraccess creates the user `shelly-<device id>` (the Shelly's own
+    ID, for example `shelly-shellypro1-a8032ab12345`), allowed only on the device's own topics, and sends its password
+    to the device. Saving again replaces the password. Switching to
     manual credentials or another server, switching MQTT off, or deleting the device removes the user. If removing it
     fails, Attraccess shows the username so you can remove it on the broker by hand.
 - Passwords are never stored in Attraccess or shown again. For an automatically created user, Attraccess keeps only

@@ -8,15 +8,16 @@ import {
   type TranslationMessage,
 } from '@attraccess/plugins-frontend-ui';
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
-import { RadioTowerIcon, SaveIcon, XIcon } from 'lucide-react';
+import { RadioTowerIcon, RefreshCwIcon, SaveIcon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { configureMqtt, getMqttState, type MqttProvisioning, type ShellyDevice, type ShellyMqttState } from '../../api';
 import { useShellyTranslations } from '../../i18n';
 import { MqttConfigForm } from './MqttConfigForm';
 import { MqttSaveStatus } from './MqttSaveStatus';
 import { MqttStatusChip } from './MqttStatusChip';
-import { initialMqttFormValues, toMqttConfigInput, type MqttFormValues } from './mqttForm';
+import { initialMqttFormValues, mqttFormError, toMqttConfigInput, type MqttFormValues } from './mqttForm';
 import { useMqttConnectionPoll } from './useMqttConnectionPoll';
+import { useProvisioningAvailability } from './useProvisioningAvailability';
 
 export function MqttConfigDrawer({
   device,
@@ -37,10 +38,15 @@ export function MqttConfigDrawer({
   const [savedOff, setSavedOff] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
   const [revokeFailed, setRevokeFailed] = useState<MqttProvisioning | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const poll = useMqttConnectionPoll(device?.id ?? null, setState);
+  const availability = useProvisioningAvailability(serverId);
   const onFailedRef = useRef(onFailed);
+  // The device shown now: a save still running for a device the drawer was closed on must not touch this one.
+  const deviceIdRef = useRef(device?.id ?? null);
   useEffect(() => {
     onFailedRef.current = onFailed;
+    deviceIdRef.current = device?.id ?? null;
   });
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
@@ -79,12 +85,13 @@ export function MqttConfigDrawer({
     return () => {
       cancelled = true;
     };
-  }, [device, resetPoll]);
+  }, [device, resetPoll, reloadKey]);
 
   const save = useCallback(async () => {
     if (!device || !state || !values) return;
-    if (values.enabled && !values.host.trim()) {
-      setError({ key: 'mqtt.hostRequired' });
+    const invalid = mqttFormError(values, state);
+    if (invalid) {
+      setError(invalid);
       return;
     }
     setSaving(true);
@@ -94,21 +101,24 @@ export function MqttConfigDrawer({
     resetPoll();
     try {
       const result = await configureMqtt(device.id, toMqttConfigInput(values, state, serverId));
+      if (deviceIdRef.current !== device.id) return;
       setState(result);
       setValues({ ...values, password: '' });
       setRevokeFailed(result.revokeFailed);
       if (result.enabled) poll.start();
       else setSavedOff(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
       onFailedRef.current();
+      if (deviceIdRef.current !== device.id) return;
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setSaving(false);
     }
   }, [device, poll, resetPoll, serverId, state, values]);
 
   const zigbee = !!state?.zigbeeMode;
-  const autoWithoutServer = values?.mode === 'provision' && serverId === null;
+  // Automatic credentials need a selected server that can create broker users.
+  const autoBlocked = !!values?.enabled && values.mode === 'provision' && availability.status !== 'available';
 
   return (
     <StandardDrawer isOpen={!!device} onOpenChange={onOpenChange}>
@@ -133,21 +143,23 @@ export function MqttConfigDrawer({
       </DrawerHeader>
       <DrawerBody>
         <div ref={topRef} className="sh:flex sh:flex-col sh:gap-4">
-          {error && (
-            <StatusAlert
-              status="danger"
-              title={state ? t('mqtt.error') : t('mqtt.loadError')}
-              data-cy="shelly-mqtt-error"
-            >
-              {tMessage(error)}
-            </StatusAlert>
-          )}
-          {revokeFailed && (
-            <StatusAlert status="warning" title={t('mqtt.revokeFailedTitle')} data-cy="shelly-mqtt-revoke-failed">
-              {t('mqtt.revokeFailed', { username: revokeFailed.username })}
-            </StatusAlert>
-          )}
-          <MqttSaveStatus phase={poll.phase} savedOff={savedOff} onRecheck={poll.start} />
+          <div role="status" aria-live="polite" className="sh:flex sh:flex-col sh:gap-4 sh:empty:hidden">
+            {error && (
+              <StatusAlert
+                status="danger"
+                title={state ? t('mqtt.error') : t('mqtt.loadError')}
+                data-cy="shelly-mqtt-error"
+              >
+                {tMessage(error)}
+              </StatusAlert>
+            )}
+            {revokeFailed && (
+              <StatusAlert status="warning" title={t('mqtt.revokeFailedTitle')} data-cy="shelly-mqtt-revoke-failed">
+                {t('mqtt.revokeFailed', { username: revokeFailed.username })}
+              </StatusAlert>
+            )}
+            <MqttSaveStatus phase={poll.phase} savedOff={savedOff} onRecheck={poll.start} />
+          </div>
           {zigbee && (
             <StatusAlert status="accent" title={t('mqtt.zigbee.title')} data-cy="shelly-mqtt-zigbee">
               {t('mqtt.zigbee.message')}
@@ -162,6 +174,7 @@ export function MqttConfigDrawer({
                 onChange={setValues}
                 serverId={serverId}
                 onServerChange={setServerId}
+                availability={availability}
                 isDisabled={zigbee || saving}
               />
               {!zigbee && (
@@ -177,11 +190,16 @@ export function MqttConfigDrawer({
         <Button variant="secondary" onPress={close}>
           {t('common.close')}
         </Button>
+        {!state && !loading && error && (
+          <Button variant="secondary" onPress={() => setReloadKey((key) => key + 1)} data-cy="shelly-mqtt-reload">
+            <RefreshCwIcon className="sh:h-4 sh:w-4" /> {t('common.refresh')}
+          </Button>
+        )}
         {!zigbee && (
           <Button
             variant="primary"
             isPending={saving}
-            isDisabled={!state || !values || autoWithoutServer || poll.phase === 'waiting'}
+            isDisabled={!state || !values || autoBlocked || poll.phase === 'waiting'}
             onPress={() => void save()}
             data-cy="shelly-mqtt-save"
           >

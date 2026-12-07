@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, renderHook, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   configureMqtt,
   getMqttProvisioning,
@@ -98,7 +98,11 @@ describe('MqttConfigDrawer', () => {
   it('scrolls the save outcome into view, since the form is usually scrolled past it', async () => {
     const user = userEvent.setup();
     const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = scrollIntoView;
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original;
+    });
     vi.mocked(configureMqtt).mockRejectedValue(new Error('credentials.password is required when the username changes'));
     renderDrawer(mqttState());
     await screen.findByText('Not connected');
@@ -161,7 +165,7 @@ describe('MqttConfigDrawer', () => {
     expect(input('shelly-mqtt-host')).toHaveValue('rabbitmq');
     expect(input('shelly-mqtt-port')).toHaveValue('8883');
     expect(input('shelly-mqtt-username')).toHaveValue('pro1');
-    expect(screen.getByText('The device must reach this address from your network.')).toBeInTheDocument();
+    expect(screen.getByText(/The device must reach this address from its own network/)).toBeInTheDocument();
 
     await user.clear(input('shelly-mqtt-host'));
     await user.type(input('shelly-mqtt-host'), '192.168.1.5');
@@ -202,23 +206,34 @@ describe('MqttConfigDrawer', () => {
     await screen.findByText('Not connected');
 
     await chooseServer(user);
-    await screen.findByText('Created by RabbitMQ.');
+    await screen.findByText('Uses RabbitMQ.');
     await user.click(screen.getByRole('radio', { name: /Create broker user automatically/ }));
 
-    expect(input('shelly-mqtt-generated-username')).toHaveValue('shelly-shellypro1-aabbcc');
+    expect(input('shelly-mqtt-generated-username')).toHaveTextContent('shelly-shellypro1-aabbcc');
     expect(input('shelly-mqtt-password')).toBeNull();
     await user.click(screen.getByRole('button', { name: /Save and restart/ }));
     expect(vi.mocked(configureMqtt).mock.calls[0][1].credentials).toEqual({ mode: 'provision', mqttServerId: 2 });
   });
 
-  it('hides TLS and the topic prefix on Gen1 and warns about Shelly Cloud', async () => {
+  it('hides TLS and the topic prefix on Gen1, without the Shelly Cloud warning once MQTT is on', async () => {
     renderDrawer(mqttState({ generation: 1, topicPrefix: null }), { ...device, generation: 1 });
     await screen.findByText('Not connected');
 
     expect(screen.getByText('TLS: not supported by Gen1 devices.')).toBeInTheDocument();
     expect(document.querySelector('[data-cy="shelly-mqtt-tls"]')).toBeNull();
     expect(input('shelly-mqtt-topic-prefix')).toBeNull();
-    expect(screen.getByText('Enabling MQTT on a Gen1 device turns off Shelly Cloud on that device.')).toBeVisible();
+    expect(screen.queryByText('Enabling MQTT on a Gen1 device turns off Shelly Cloud on that device.')).toBeNull();
+  });
+
+  it('warns on Gen1 that the port of a TLS server is most likely wrong', async () => {
+    const user = userEvent.setup();
+    renderDrawer(mqttState({ generation: 1, topicPrefix: null }), { ...device, generation: 1 });
+    await screen.findByText('Not connected');
+
+    await chooseServer(user);
+
+    expect(screen.getByText('This server uses TLS')).toBeInTheDocument();
+    expect(input('shelly-mqtt-port')).toHaveValue('8883');
   });
 
   it('opens a device with MQTT off ready to turn it on, even with a reported default server', async () => {
@@ -258,7 +273,80 @@ describe('MqttConfigDrawer', () => {
     await user.click(screen.getByRole('button', { name: /Save and restart/ }));
 
     expect(await screen.findByText('The device restarts and connects to the broker…')).toBeInTheDocument();
-    expect(screen.getByText(/could not remove the broker user "shelly-shellypro1-aabbcc"/)).toBeInTheDocument();
+    expect(screen.getByText(/could not remove the broker user “shelly-shellypro1-aabbcc”/)).toBeInTheDocument();
+  });
+});
+
+describe('MqttConfigDrawer review fixes', () => {
+  it('blocks saving automatic credentials once the selected server can no longer create broker users', async () => {
+    vi.mocked(getMqttProvisioning).mockResolvedValue({ available: false, providerName: null });
+    renderDrawer(mqttState({ provisioned: { mqttServerId: 2, username: 'shelly-shellypro1-aabbcc' } }));
+    await screen.findByText('This server cannot create broker users automatically.');
+
+    expect(screen.getByRole('radio', { name: /Create broker user automatically/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /Save and restart/ })).toBeDisabled();
+  });
+
+  it('catches an invalid port and a new username without a password before saving, translated', async () => {
+    const user = userEvent.setup();
+    renderDrawer(mqttState());
+    await screen.findByText('Not connected');
+
+    await user.clear(input('shelly-mqtt-port'));
+    await user.type(input('shelly-mqtt-port'), '70000');
+    await user.click(screen.getByRole('button', { name: /Save and restart/ }));
+    expect(await screen.findByText('Enter a port from 1 to 65535.')).toBeInTheDocument();
+
+    await user.clear(input('shelly-mqtt-port'));
+    await user.type(input('shelly-mqtt-port'), '1883');
+    await user.clear(input('shelly-mqtt-username'));
+    await user.type(input('shelly-mqtt-username'), 'other');
+    await user.click(screen.getByRole('button', { name: /Save and restart/ }));
+    expect(
+      await screen.findByText('Enter a password: the device has no password for this username yet.'),
+    ).toBeInTheDocument();
+    expect(configureMqtt).not.toHaveBeenCalled();
+  });
+
+  it('promises to keep the password only while the username is the device one', async () => {
+    const user = userEvent.setup();
+    renderDrawer(mqttState());
+    await screen.findByText('Not connected');
+    expect(input('shelly-mqtt-password')).toHaveAttribute('placeholder', 'Leave empty to keep current');
+
+    await user.type(input('shelly-mqtt-username'), '2');
+
+    expect(input('shelly-mqtt-password')).not.toHaveAttribute('placeholder', 'Leave empty to keep current');
+  });
+
+  it('keeps a save that finishes after switching devices out of the new device', async () => {
+    const user = userEvent.setup();
+    let finish: (value: Awaited<ReturnType<typeof configureMqtt>>) => void = () => undefined;
+    vi.mocked(configureMqtt).mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const { rerender } = renderDrawer(mqttState());
+    await screen.findByText('Not connected');
+    await user.click(screen.getByRole('button', { name: /Save and restart/ }));
+
+    vi.mocked(getMqttState).mockResolvedValue(mqttState({ host: 'other.lan', username: 'other' }));
+    const other = { ...device, id: 5 };
+    rerender(<MqttConfigDrawer device={other} onOpenChange={() => undefined} onFailed={() => undefined} />);
+    await vi.waitFor(() => expect(input('shelly-mqtt-host')).toHaveValue('other.lan'));
+    await act(async () => finish({ ...mqttState({ host: 'first.lan' }), revokeFailed: null }));
+
+    expect(input('shelly-mqtt-host')).toHaveValue('other.lan');
+    expect(input('shelly-mqtt-username')).toHaveValue('other');
+  });
+
+  it('offers to read the device again after a failed read', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getMqttState).mockRejectedValueOnce(new Error('the device could not be reached'));
+    render(<MqttConfigDrawer device={device} onOpenChange={() => undefined} onFailed={() => undefined} />);
+    await screen.findByText('MQTT settings could not be read');
+
+    vi.mocked(getMqttState).mockResolvedValue(mqttState({ connected: true }));
+    await user.click(screen.getByRole('button', { name: /Refresh/ }));
+
+    expect(await screen.findByText('Connected')).toBeInTheDocument();
   });
 });
 

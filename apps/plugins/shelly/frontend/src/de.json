@@ -22,9 +22,9 @@
     "reprobe": "Gerät erneut prüfen",
     "storePassword": "Admin-Passwort hinterlegen",
     "delete": "Gerät löschen",
-    "deleteDescription": "{{name}} ({{address}}) aus der Registrierung entfernen? Das Gerät selbst wird nicht verändert. Ein von Attraccess dafür angelegter Broker-Benutzer wird entfernt.",
+    "deleteDescription": "{{name}} ({{address}}) aus der Registrierung entfernen? Das Gerät selbst wird nicht verändert. Hat Attraccess dafür einen Broker-Benutzer angelegt, wird dieser ebenfalls entfernt.",
     "bluetooth": "Über Bluetooth einrichten",
-    "mqtt": "MQTT"
+    "mqtt": "MQTT konfigurieren"
   },
   "auth": {
     "none": "Keine Authentifizierung",
@@ -250,17 +250,17 @@
   },
   "mqtt": {
     "title": "MQTT",
-    "description": "Broker-Einstellungen von {{name}} ({{address}}), vom Gerät gelesen.",
+    "description": "MQTT-Broker-Einstellungen von {{name}} ({{address}}).",
     "status": {
       "connected": "Verbunden",
       "disconnected": "Nicht verbunden",
       "off": "MQTT aus"
     },
-    "enabled": "MQTT auf dem Gerät",
+    "enabled": "MQTT einschalten",
     "prefill": {
-      "label": "Aus Attraccess-MQTT-Server übernehmen",
+      "label": "Attraccess-MQTT-Server",
       "placeholder": "Server wählen",
-      "description": "Übernimmt nur Host, Port und TLS. Zugangsdaten werden nie übernommen.",
+      "description": "Übernimmt nur Host, Port und TLS, nie Zugangsdaten. Automatische Broker-Benutzer werden auf diesem Server angelegt.",
       "empty": "In Attraccess ist kein MQTT-Server eingerichtet.",
       "failed": "Die MQTT-Server von Attraccess konnten nicht geladen werden.",
       "option": "{{name}} ({{host}}:{{port}})"
@@ -268,7 +268,7 @@
     "host": "Broker-Host",
     "port": "Port",
     "hostRequired": "Gib den Broker-Host ein.",
-    "hostHint": "Das Gerät muss diese Adresse aus deinem Netzwerk erreichen.",
+    "hostHint": "Loopback-Adressen und Namen ohne Punkt lösen meist nur auf dem Attraccess-Server auf. Das Gerät muss diese Adresse aus seinem eigenen Netz erreichen.",
     "tls": {
       "label": "TLS",
       "off": "Aus",
@@ -283,13 +283,14 @@
       "autoNeedsServer": "Wähle oben zuerst einen Attraccess-MQTT-Server.",
       "autoChecking": "Server wird geprüft…",
       "autoUnavailable": "Dieser Server kann Broker-Benutzer nicht automatisch anlegen.",
-      "autoDescription": "Angelegt von {{provider}}.",
+      "autoDescription": "Über {{provider}}.",
       "username": "Benutzername",
       "password": "Passwort",
       "keepPassword": "Leer lassen, um das aktuelle zu behalten",
       "passwordDescription": "Wird nur an das Gerät gesendet, nie in Attraccess gespeichert.",
       "generatedUsername": "Broker-Benutzername",
-      "generatedDescription": "Der Broker erzeugt das Passwort, Attraccess sendet es an das Gerät. Attraccess speichert es nicht. Erneutes Speichern ersetzt es."
+      "generatedDescription": "Der Broker erzeugt das Passwort, Attraccess sendet es an das Gerät. Attraccess speichert es nicht. Erneutes Speichern ersetzt es.",
+      "passwordRequired": "Für einen neuen Benutzernamen nötig. Wird nur an das Gerät gesendet und nie in Attraccess gespeichert."
     },
     "advanced": "Erweitert",
     "clientId": "Client-ID",
@@ -314,11 +315,19 @@
     "connectedTitle": "Verbunden",
     "connectedMessage": "Gerät mit dem Broker verbunden.",
     "timeoutTitle": "Gespeichert, aber das Gerät ist noch nicht verbunden",
-    "timeoutMessage": "Prüfe, ob das Gerät die Broker-Adresse aus seinem Netzwerk erreicht, ob die Zugangsdaten stimmen und die TLS-Einstellung.",
+    "timeoutMessage": "Prüfe, ob das Gerät die Broker-Adresse aus seinem Netz erreicht, ob die Zugangsdaten stimmen und ob die TLS-Einstellung zum Broker passt.",
     "recheck": "Erneut prüfen",
     "error": "MQTT-Einstellungen konnten nicht gespeichert werden",
     "loadError": "MQTT-Einstellungen konnten nicht gelesen werden",
     "revokeFailedTitle": "Broker-Benutzer nicht entfernt",
-    "revokeFailed": "Attraccess konnte den angelegten Broker-Benutzer „{{username}}“ nicht entfernen. Entferne ihn von Hand auf dem Broker."
+    "revokeFailed": "Attraccess konnte den angelegten Broker-Benutzer „{{username}}“ nicht entfernen. Entferne ihn von Hand auf dem Broker.",
+    "portInvalid": "Gib einen Port von 1 bis 65535 ein.",
+    "usernameRequired": "Gib einen Benutzernamen ein.",
+    "usernameIsProvisioned": "Das ist der Broker-Benutzer, den Attraccess für das Gerät angelegt hat. Behalte „Broker-Benutzer automatisch anlegen“ oder nutze einen anderen Benutzernamen.",
+    "passwordRequired": "Gib ein Passwort ein: Das Gerät hat für diesen Benutzernamen noch keins.",
+    "gen1TlsServer": {
+      "title": "Dieser Server nutzt TLS",
+      "message": "Gen1-Geräte unterstützen kein MQTT über TLS. Gib den unverschlüsselten MQTT-Port des Brokers ein (meist 1883)."
+    }
   }
 }

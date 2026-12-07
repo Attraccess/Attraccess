@@ -1,9 +1,9 @@
 import { PasswordInput } from '@attraccess/plugins-frontend-ui';
-import { Description, Input, Label, Radio, RadioGroup, TextField } from '@heroui/react';
+import { Description, Label, Radio, RadioGroup } from '@heroui/react';
 import { useShellyTranslations } from '../../i18n';
 import { TextFieldRow } from '../../shared/TextFieldRow';
 import type { MqttCredentialsMode, MqttFormValues } from './mqttForm';
-import { useProvisioningAvailability } from './useProvisioningAvailability';
+import type { ProvisioningAvailability } from './useProvisioningAvailability';
 
 /**
  * Manual credentials (typed by the admin) or a broker user created automatically through the selected server's
@@ -12,21 +12,22 @@ import { useProvisioningAvailability } from './useProvisioningAvailability';
 export function MqttCredentialsFields({
   values,
   onChange,
-  serverId,
+  availability,
   provisioningUsername,
-  deviceHasUser,
+  currentUsername,
   isDisabled,
 }: {
   values: Pick<MqttFormValues, 'mode' | 'username' | 'password'>;
   onChange: (patch: Partial<MqttFormValues>) => void;
-  serverId: number | null;
+  /** Whether the selected Attraccess MQTT server can create broker users. */
+  availability: ProvisioningAvailability;
   provisioningUsername: string | null;
-  /** The device already has a broker user, so an empty password keeps its current one. */
-  deviceHasUser: boolean;
+  /** The broker user the device has now (MQTT on), or null. An empty password keeps its password only for that user. */
+  currentUsername: string | null;
   isDisabled?: boolean;
 }) {
   const { t } = useShellyTranslations();
-  const availability = useProvisioningAvailability(serverId);
+  const keepsPassword = !!currentUsername && values.username.trim() === currentUsername;
   const autoAvailable = availability.status === 'available';
   const autoReason =
     availability.status === 'none'
@@ -80,19 +81,25 @@ export function MqttCredentialsFields({
             label={t('mqtt.credentials.password')}
             value={values.password}
             onChange={(password) => onChange({ password })}
-            placeholder={deviceHasUser ? t('mqtt.credentials.keepPassword') : undefined}
-            description={t('mqtt.credentials.passwordDescription')}
+            placeholder={keepsPassword ? t('mqtt.credentials.keepPassword') : undefined}
+            description={
+              keepsPassword ? t('mqtt.credentials.passwordDescription') : t('mqtt.credentials.passwordRequired')
+            }
             autoComplete="new-password"
             isDisabled={isDisabled}
             data-cy="shelly-mqtt-password"
           />
         </>
       ) : (
-        <TextField value={provisioningUsername ?? ''} isReadOnly isDisabled={isDisabled}>
-          <Label>{t('mqtt.credentials.generatedUsername')}</Label>
-          <Input data-cy="shelly-mqtt-generated-username" />
-          <Description>{t('mqtt.credentials.generatedDescription')}</Description>
-        </TextField>
+        <div className="sh:flex sh:flex-col sh:gap-1">
+          {provisioningUsername && (
+            <p className="sh:text-sm">
+              {t('mqtt.credentials.generatedUsername')}:{' '}
+              <code data-cy="shelly-mqtt-generated-username">{provisioningUsername}</code>
+            </p>
+          )}
+          <p className="sh:text-sm sh:text-muted">{t('mqtt.credentials.generatedDescription')}</p>
+        </div>
       )}
     </div>
   );

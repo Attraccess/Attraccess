@@ -1,11 +1,13 @@
 import { LabeledSwitch, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Label, ListBox, Select } from '@heroui/react';
+import { useState } from 'react';
 import type { AttraccessMqttServer, MqttTls, ShellyMqttState } from '../../api';
 import { useShellyTranslations } from '../../i18n';
 import { TextFieldRow } from '../../shared/TextFieldRow';
 import { MqttCredentialsFields } from './MqttCredentialsFields';
 import { MqttServerPrefill } from './MqttServerPrefill';
 import { isLikelyUnreachableHost, prefillFromServer, type MqttFormValues } from './mqttForm';
+import type { ProvisioningAvailability } from './useProvisioningAvailability';
 
 const TLS_OPTIONS: readonly MqttTls[] = ['off', 'verify', 'insecure'];
 
@@ -16,6 +18,7 @@ export function MqttConfigForm({
   onChange,
   serverId,
   onServerChange,
+  availability,
   isDisabled,
 }: {
   state: ShellyMqttState;
@@ -23,14 +26,19 @@ export function MqttConfigForm({
   onChange: (values: MqttFormValues) => void;
   serverId: number | null;
   onServerChange: (serverId: number) => void;
+  /** Whether the selected server can create broker users. */
+  availability: ProvisioningAvailability;
   isDisabled?: boolean;
 }) {
   const { t } = useShellyTranslations();
   const gen1 = state.generation === 1;
+  // A Gen1 device cannot speak TLS: the port copied from a TLS server is then most likely the wrong one.
+  const [gen1TlsServer, setGen1TlsServer] = useState(false);
   const patch = (next: Partial<MqttFormValues>) => onChange({ ...values, ...next });
   const fieldsDisabled = isDisabled || !values.enabled;
   const selectServer = (server: AttraccessMqttServer) => {
     onServerChange(server.id);
+    setGen1TlsServer(gen1 && server.useTls);
     onChange(prefillFromServer(values, server, state.generation));
   };
 
@@ -45,7 +53,7 @@ export function MqttConfigForm({
         {t('mqtt.enabled')}
       </LabeledSwitch>
 
-      {gen1 && values.enabled && (
+      {gen1 && values.enabled && !state.enabled && (
         <StatusAlert status="warning" title={t('mqtt.gen1Cloud.title')} data-cy="shelly-mqtt-gen1-cloud">
           {t('mqtt.gen1Cloud.message')}
         </StatusAlert>
@@ -73,6 +81,11 @@ export function MqttConfigForm({
           dataCy="shelly-mqtt-port"
         />
       </div>
+      {values.enabled && gen1TlsServer && (
+        <StatusAlert status="warning" title={t('mqtt.gen1TlsServer.title')} data-cy="shelly-mqtt-gen1-tls-server">
+          {t('mqtt.gen1TlsServer.message')}
+        </StatusAlert>
+      )}
       {values.enabled && isLikelyUnreachableHost(values.host) && (
         <p className="sh:text-sm sh:text-warning" data-cy="shelly-mqtt-host-hint">
           {t('mqtt.hostHint')}
@@ -111,9 +124,9 @@ export function MqttConfigForm({
       <MqttCredentialsFields
         values={values}
         onChange={patch}
-        serverId={serverId}
+        availability={availability}
         provisioningUsername={state.provisioningUsername}
-        deviceHasUser={state.enabled && !!state.username}
+        currentUsername={state.enabled ? state.username : null}
         isDisabled={fieldsDisabled}
       />
 

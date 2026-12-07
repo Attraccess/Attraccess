@@ -78,40 +78,44 @@ danach gefragt.
 - **Firmware verwalten:** Prüfen Sie, ob im stabilen oder im Beta-Kanal Firmware-Aktualisierungen
   verfügbar sind, und installieren Sie sie. Das Gerät startet
   beim Update neu und ist kurz offline.
-- **MQTT:** Richten Sie den eigenen MQTT-Client des Geräts auf einen Broker aus, siehe [MQTT](#mqtt).
+- **MQTT konfigurieren:** Richten Sie den eigenen MQTT-Client des Geräts auf einen Broker aus, siehe [MQTT](#mqtt).
 - **Gerät erneut prüfen** aktualisiert Generation, Modell und Authentifizierungsstatus, **Gerät löschen** entfernt es aus
   dem Register. Hat Attraccess für das Gerät einen Broker-Benutzer angelegt, wird dieser beim Löschen ebenfalls
   entfernt.
 
 ## MQTT
 
-**MQTT** im Menü eines Geräts zeigt dessen eigene MQTT-Einstellungen (an oder aus, Broker-Host und -Port, TLS,
+**MQTT konfigurieren** im Menü eines Geräts zeigt dessen eigene MQTT-Einstellungen (an oder aus, Broker-Host und -Port, TLS,
 Benutzername, Client-ID, Topic-Präfix) und ob das Gerät mit dem Broker **Verbunden** ist. Sie können sie ändern und
 speichern: Attraccess sendet sie an das Gerät (Gen1 `/settings/mqtt`, ab Gen2 `MQTT.SetConfig`). Attraccess selbst
 nutzt diese Verbindung noch nicht.
 
-- **Aus Attraccess-MQTT-Server übernehmen** kopiert nur Host, Port und TLS-Einstellung eines in Attraccess
+- Die Wahl eines **Attraccess-MQTT-Servers** kopiert nur Host, Port und TLS-Einstellung eines in Attraccess
   eingerichteten MQTT-Servers, nie dessen Benutzernamen oder Passwort. Alle Felder bleiben bearbeitbar: Das Gerät
   braucht oft eine andere Adresse als Attraccess, zum Beispiel die LAN-IP des Hosts statt eines Docker-Hostnamens wie
-  `mosquitto`. Bei `localhost`, `127.*` und einteiligen Namen erinnert der Bereich daran, dass das Gerät die Adresse
-  aus seinem Netzwerk erreichen muss.
+  `mosquitto`. Bei `localhost`, `127.*`, `::1` und einteiligen Namen erinnert der Bereich daran, dass das Gerät die
+  Adresse aus seinem eigenen Netzwerk erreichen muss. Wählen Sie für ein Gen1-Gerät einen Server mit TLS, erscheint
+  eine Warnung: Geben Sie dann den unverschlüsselten MQTT-Port des Brokers ein.
 - **Zugangsdaten:**
   - **Manuell:** Geben Sie Benutzername und Passwort ein, die das Gerät am Broker verwendet. Bleibt das Passwort leer,
     behält das Gerät sein aktuelles; nötig ist es, wenn MQTT auf dem Gerät aus war oder sich der Benutzername ändert.
+    Den Benutzernamen eines Broker-Benutzers, den Attraccess für das Gerät angelegt hat, können Sie hier nicht
+    verwenden.
   - **Broker-Benutzer automatisch anlegen:** Wird angeboten, wenn der gewählte Attraccess-MQTT-Server ein
     Broker-Plugin hat, das Benutzer anlegen kann (zum Beispiel das RabbitMQ-Plugin). Attraccess legt den Benutzer
-    `shelly-<Geräte-ID>` an, der nur die eigenen Topics des Geräts nutzen darf, und sendet sein Passwort an das Gerät.
+    `shelly-<Geräte-ID>` an (die eigene ID des Shelly, zum Beispiel `shelly-shellypro1-a8032ab12345`), der nur die eigenen Topics des Geräts nutzen darf, und sendet sein Passwort an das Gerät.
     Erneutes Speichern ersetzt das Passwort. Der Wechsel zu manuellen Zugangsdaten oder einem anderen Server, das
     Abschalten von MQTT und das Löschen des Geräts entfernen den Benutzer. Schlägt das fehl, zeigt Attraccess den
     Benutzernamen an, damit Sie ihn am Broker von Hand entfernen können.
 - Passwörter werden nie in Attraccess gespeichert oder erneut angezeigt. Von einem automatisch angelegten Benutzer
   behält Attraccess nur Benutzername und Server, um ihn später ersetzen oder entfernen zu können.
 - **TLS** (ab Gen2): aus, an mit den eingebauten Zertifizierungsstellen des Geräts oder an ohne Zertifikatsprüfung.
-  Eigene CA-Zertifikate werden nicht unterstützt. Gen1-Geräte können MQTT nicht über TLS.
+  Eigene CA-Zertifikate werden nicht unterstützt. Gen1-Geräte unterstützen kein MQTT über TLS.
 - Wenn Sie MQTT auf einem Gen1-Gerät einschalten, schaltet es dort Shelly Cloud ab.
 - Das Gerät startet neu, um die Einstellungen zu übernehmen; seine Ausgänge schalten dabei kurz ab. Danach wartet der
   Bereich bis zu einer Minute, bis sich das Gerät verbindet. Klappt das nicht, prüfen Sie, ob das Gerät die
-  Broker-Adresse erreicht, die Zugangsdaten und die TLS-Einstellung, und wählen Sie dann **Erneut prüfen**.
+  Broker-Adresse erreicht, ob die Zugangsdaten stimmen und ob die TLS-Einstellung passt, und wählen Sie dann
+  **Erneut prüfen**.
 - Ein Gen4-Gerät im Zigbee-Modus wird stattdessen über Zigbee2MQTT erreicht. Der Bereich erklärt das, und seine
   MQTT-Einstellungen lassen sich nicht ändern.
 

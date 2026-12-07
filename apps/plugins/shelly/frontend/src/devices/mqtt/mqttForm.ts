@@ -1,5 +1,6 @@
 // Pure helpers of the MQTT drawer's form: initial values from the device, prefill from an Attraccess MQTT server,
 // the "is this address only reachable from here" hint, and the request body.
+import type { TranslationMessage } from '@attraccess/plugins-frontend-ui';
 import type { AttraccessMqttServer, MqttTls, ShellyMqttConfigInput, ShellyMqttState } from '../../api';
 
 export type MqttCredentialsMode = 'manual' | 'provision';
@@ -78,4 +79,21 @@ export function toMqttConfigInput(
         ? { mode: 'provision', mqttServerId }
         : { mode: 'manual', username: values.username.trim(), password: values.password || undefined },
   };
+}
+
+/**
+ * The common mistakes the server would refuse, caught before saving so they show translated. The server stays the
+ * authority (and has the full rules).
+ */
+export function mqttFormError(values: MqttFormValues, state: ShellyMqttState): TranslationMessage | null {
+  if (!values.enabled) return null;
+  if (!values.host.trim()) return { key: 'mqtt.hostRequired' };
+  const port = Number(values.port.trim());
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return { key: 'mqtt.portInvalid' };
+  if (values.mode !== 'manual') return null;
+  const username = values.username.trim();
+  if (!username) return { key: 'mqtt.usernameRequired' };
+  if (state.provisioned && username === state.provisioned.username) return { key: 'mqtt.usernameIsProvisioned' };
+  if (!values.password && (!state.enabled || username !== state.username)) return { key: 'mqtt.passwordRequired' };
+  return null;
 }

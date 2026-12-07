@@ -155,7 +155,7 @@ describe('DevicesTable', () => {
     expect(actions.setInfoDevice).toHaveBeenCalledWith(baseDevice);
     await chooseFromMenu(/Manage firmware/);
     expect(actions.setFirmwareDevice).toHaveBeenCalledWith(baseDevice);
-    await chooseFromMenu(/^MQTT/);
+    await chooseFromMenu(/^Configure MQTT/);
     expect(actions.setMqttDevice).toHaveBeenCalledWith(baseDevice);
     await chooseFromMenu(/Set admin password/);
     expect(actions.setAuthDevice).toHaveBeenCalledWith(baseDevice);
@@ -208,7 +208,7 @@ describe('DevicesTable', () => {
       expect(items).toEqual([
         'View device info',
         'Manage firmware',
-        'MQTT',
+        'Configure MQTT',
         'Set admin password',
         'Re-probe device',
         'Delete device',
