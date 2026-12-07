@@ -43,16 +43,19 @@ export function argumentFields(command: CommandDefinition, availability?: Comman
     // A converter can turn the order around (mireds → kelvin).
     const bounds = [shown(argument, now?.min ?? argument.min), shown(argument, now?.max ?? argument.max)];
     const known = bounds.filter((bound): bound is number => bound !== null);
-    const [min, max] = known.length === 2 ? [Math.min(...known), Math.max(...known)] : bounds;
+    const [lowest, max] = known.length === 2 ? [Math.min(...known), Math.max(...known)] : bounds;
     const offered = now?.options ? new Set(now.options) : null;
     const options = argument.options?.filter((option) => !offered || offered.has(option.value)) ?? null;
+    const step = argument.converter ? 1 : (now?.step ?? argument.step ?? 1);
+    // The device's steps count from zero (a valve's LevelStep 10: 10, 20, … 100), so the lowest value is a step too.
+    const min = lowest !== null && step > 1 ? Math.ceil(lowest / step) * step : lowest;
     return [
       {
         argument,
         kind: argumentControl(argument),
         min,
         max,
-        step: argument.converter ? 1 : (now?.step ?? argument.step ?? 1),
+        step,
         integer: argument.converter === undefined && argument.type !== 'number',
         options,
       },
@@ -61,8 +64,8 @@ export function argumentFields(command: CommandDefinition, availability?: Comman
 }
 
 /**
- * The value a field starts from: the current value it reflects when that is known and in the same unit, else empty
- * (an enum field takes its first choice, a switch starts off).
+ * The value a field starts from: the current value it reflects when that is known and in the same unit (and, for an
+ * optional field, within its bounds), else empty (an enum field takes its first choice, a switch starts off).
  */
 export function initialValue(field: ArgumentField, values: readonly CapabilityValueState[]): InputValue {
   const { argument } = field;
@@ -73,7 +76,9 @@ export function initialValue(field: ArgumentField, values: readonly CapabilityVa
     return (current ?? field.options[0])?.value ?? '';
   }
   if (typeof reflected?.value === 'number' && (reflected.unit ?? null) === (argument.unit ?? null)) {
-    return String(reflected.value);
+    const current = String(reflected.value);
+    // A current value that may not be sent (a closed valve's 0 %) must not block an optional field: it starts empty.
+    return argument.required || isValid(field, current) ? current : '';
   }
   return '';
 }
@@ -85,13 +90,14 @@ export function numberOf(value: InputValue | undefined): number | null {
   return Number(value);
 }
 
-/** Whether a field's value can be sent: a required field is set, a number is a number within the bounds. */
+/** Whether a field's value can be sent: a required field is set, a number is a number within the bounds and on a step. */
 export function isValid(field: ArgumentField, value: InputValue | undefined): boolean {
   if (field.kind === 'toggle') return true;
   if (field.options) return field.options.some((option) => option.value === value) || !field.argument.required;
   const number = numberOf(value);
   if (number === null) return !field.argument.required;
   if (!Number.isFinite(number) || (field.integer && !Number.isInteger(number))) return false;
+  if (field.step > 1 && number % field.step !== 0 && number !== field.max) return false;
   return (field.min === null || number >= field.min) && (field.max === null || number <= field.max);
 }
 

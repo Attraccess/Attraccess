@@ -201,7 +201,8 @@ function readingsOf(match: ProfileMatch, states: readonly StateEntryView[]): (va
 /**
  * The arguments as this device takes them: one it does not offer (a valve level without the `level` feature) or a
  * choice it does not support (a fan mode outside its sequence) is refused; a value outside the range the device
- * reports (a light's physical colour temperature range) is clamped to it, as the manifest asks.
+ * reports (a light's physical colour temperature range) is clamped to it, and one between the device's steps (a valve
+ * level with LevelStep) is moved to the nearest step, as the manifest asks.
  */
 function fitArguments(
   command: CommandDefinition,
@@ -223,8 +224,21 @@ function fitArguments(
     if (argument.constraintsFrom?.max && offered.max !== null) {
       fitted[argument.name] = Math.min(offered.max, fitted[argument.name] as number);
     }
+    if (argument.constraintsFrom?.step && offered.step !== null && offered.step > 1) {
+      fitted[argument.name] = onStep(fitted[argument.name] as number, offered.step, argument.max ?? null);
+    }
   }
   return fitted;
+}
+
+/**
+ * A value on the device's steps (a valve's LevelStep 10: 10, 20, … 100), the nearest one; the maximum is always
+ * allowed. A device refuses a level between its steps.
+ */
+function onStep(value: number, step: number, max: number | null): number {
+  if (value === max) return value;
+  const snapped = Math.max(step, Math.round(value / step) * step);
+  return max === null ? snapped : Math.min(max, snapped);
 }
 
 /** A value of the profile that makes the device refuse the command remotely (a lock that requires a PIN). */
