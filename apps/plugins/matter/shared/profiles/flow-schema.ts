@@ -78,9 +78,14 @@ export function argumentProperty(
       ...(options.length > 0 ? { default: options[0].value } : {}),
     };
   }
-  const { minimum, maximum } = displayRange(argument, availability);
+  const range = displayRange(argument, availability);
   const step = availability?.step ?? argument.step;
   const shownStep = step === undefined || step === null ? undefined : argumentToDisplay(argument.converter, step);
+  const onSteps = shownStep !== undefined && shownStep > 1 && argument.converter === undefined;
+  // The lowest value the device takes is a multiple of its step (a valve with LevelStep 10 opens 10 %, 20 %, …).
+  const minimum =
+    onSteps && range.minimum !== undefined ? Math.ceil(range.minimum / shownStep) * shownStep : range.minimum;
+  const { maximum } = range;
   const editorKind = EDITOR_KIND[control];
   const fallback =
     typeof argument.default === 'number' ? argumentToDisplay(argument.converter, argument.default) : null;

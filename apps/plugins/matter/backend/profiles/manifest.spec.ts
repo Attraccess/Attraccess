@@ -6,6 +6,7 @@ import {
   commandProperties,
   controlLayout,
   defineProfile,
+  profileDefinition,
   shownArguments,
   toWireArguments,
   type ProfileDefinition,
@@ -105,6 +106,20 @@ describe('the profile manifest', () => {
     expect(toWireArguments(SPRINKLER.commands[0], shownArguments(config))).toEqual({
       targetLevel: 40,
       openDuration: 90,
+    });
+  });
+
+  it('opens a valve fully unless the flow sets a level, and keeps the level on the device step', () => {
+    const open = profileDefinition('valve').commands.find((command) => command.id === 'open');
+    if (!open) throw new Error('valve.open is missing');
+    const step = { name: 'targetLevel', available: true, min: null, max: null, step: 10, options: null };
+    const { properties, required } = commandProperties(open, new Map([['targetLevel', step]]));
+    expect(required).not.toContain(`${ARG_PREFIX}targetLevel`);
+    expect(properties[`${ARG_PREFIX}targetLevel`]).toMatchObject({
+      minimum: 10,
+      maximum: 100,
+      multipleOf: 10,
+      default: 100,
     });
   });
 

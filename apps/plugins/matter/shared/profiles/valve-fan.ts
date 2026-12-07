@@ -97,6 +97,8 @@ export const VALVE_PROFILE = defineProfile({
           min: 1,
           max: 100,
           step: 1,
+          // A flow that leaves the level alone opens fully, as an open without a level does.
+          default: 100,
           labelKey: `${v}.args.targetLevel`,
           control: 'slider',
           unit: '%',

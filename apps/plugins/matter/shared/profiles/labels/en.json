@@ -534,7 +534,7 @@
   "warnings": {
     "physicalSecurity": {
       "title": "Physical security",
-      "description": "This device secures a door. Whoever can run this unlocks it: Attraccess grants access here, so limit who can start the flow and review its conditions."
+      "description": "This device secures a door. Whoever can start this flow controls the lock: Attraccess grants access here, so limit who can start the flow and review its conditions."
     },
     "nonSafety": {
       "title": "Not a safety function",
