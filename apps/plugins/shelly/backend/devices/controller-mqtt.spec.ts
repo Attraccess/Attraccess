@@ -309,6 +309,51 @@ describe('ShellyController MQTT configuration (ATT-499)', () => {
       });
     });
 
+    it('removes the old identity before creating the new one, since both servers may be the same broker', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue({ mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' });
+
+      await expect(controller.configureMqtt(4, provision())).resolves.toMatchObject({
+        provisioned: { mqttServerId: 2, username: 'shelly-shellypro1-aabbcc' },
+        revokeFailed: null,
+      });
+
+      // One broker reached as server 1 and 2: a revoke after the push would delete the user the device now uses.
+      expect(provisioning.revoke).toHaveBeenCalledTimes(1);
+      expect(provisioning.revoke.mock.invocationCallOrder[0]).toBeLessThan(
+        provisioning.provision.mock.invocationCallOrder[0],
+      );
+      expect(provisioning.provision.mock.invocationCallOrder[0]).toBeLessThan(
+        mqttApi.setMqttConfig.mock.invocationCallOrder[0],
+      );
+      expect(registry.saveMqttProvisioning).toHaveBeenLastCalledWith(4, {
+        mqttServerId: 2,
+        username: 'shelly-shellypro1-aabbcc',
+      });
+    });
+
+    it('reports a failed removal of the old identity on a server switch as a warning', async () => {
+      const { controller, provisioning, registry } = setup();
+      const previous = { mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' };
+      registry.findMqttProvisioning.mockResolvedValue(previous);
+      provisioning.revoke.mockRejectedValue(new Error('management API down'));
+
+      await expect(controller.configureMqtt(4, provision())).resolves.toMatchObject({ revokeFailed: previous });
+      expect(provisioning.revoke).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the admin to save again when the push after a server switch fails', async () => {
+      const { controller, provisioning, registry, mqttApi } = setup();
+      registry.findMqttProvisioning.mockResolvedValue({ mqttServerId: 1, username: 'shelly-shellypro1-aabbcc' });
+      mqttApi.setMqttConfig.mockRejectedValue(new Error('timeout'));
+
+      await expect(controller.configureMqtt(4, provision())).rejects.toThrow(/previous broker user.*Save again/);
+      // The old user, then the one created for the failed push.
+      expect(provisioning.revoke).toHaveBeenCalledTimes(2);
+      expect(registry.saveMqttProvisioning).toHaveBeenCalledWith(4, null);
+      expect(registry.saveMqttProvisioning).toHaveBeenCalledTimes(1);
+    });
+
     it('answers 409 and pushes nothing when the server has no provider', async () => {
       const { controller, provisioning, mqttApi } = setup();
       provisioning.availableProviders.mockResolvedValue([]);

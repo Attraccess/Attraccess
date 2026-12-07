@@ -90,6 +90,10 @@ interface PlannedCredentials {
   provisioning: MqttProvisioning | null;
   /** A user created by this request (not rotated), to be removed again if the push fails. */
   created: boolean;
+  /** The previous broker user was already removed, before the new one was created (server switch). */
+  previousRemoved: boolean;
+  /** That previous user, when removing it failed. */
+  revokeFailed: MqttProvisioning | null;
 }
 
 /** The device's settings after a push, built field by field so nothing from the input (its password) leaks in. */
@@ -201,12 +205,15 @@ export class ShellyMqttService {
     try {
       ({ rebooted } = await this.callDevice(device, (target) => this.mqttApi.setMqttConfig(target, input)));
     } catch (err) {
-      throw await this.pushFailed(err, planned);
+      throw await this.pushFailed(err, planned, device.id);
     }
 
     await this.registry.saveMqttProvisioning(device.id, planned.provisioning);
-    const revokeFailed =
-      previous && !sameIdentity(previous, planned.provisioning) ? await this.tryRevoke(previous) : null;
+    const revokeFailed = planned.previousRemoved
+      ? planned.revokeFailed
+      : previous && !sameIdentity(previous, planned.provisioning)
+        ? await this.tryRevoke(previous)
+        : null;
 
     // A restarting device does not answer for a while: report what was applied (not yet connected) and let the
     // client poll. Without a restart the device is asked again.
@@ -233,6 +240,8 @@ export class ShellyMqttService {
         password: credentials.mode === 'manual' ? credentials.password : undefined,
         provisioning: null,
         created: false,
+        previousRemoved: false,
+        revokeFailed: null,
       };
     }
 
@@ -253,6 +262,12 @@ export class ShellyMqttService {
       );
     }
     const rotate = sameIdentity(previous, { mqttServerId: credentials.mqttServerId, username });
+    // The device's broker username is the same on every server, and two Attraccess MQTT servers can be one broker
+    // under two addresses (e.g. 127.0.0.1 and the LAN IP). Removing the old user after creating the new one would then
+    // remove the new one, so on a server switch the old user goes first.
+    const replaced = previous && !rotate && previous.username === username ? previous : null;
+    const revokeFailed = replaced ? await this.tryRevoke(replaced) : null;
+    if (replaced && !revokeFailed) await this.registry.saveMqttProvisioning(device.id, null);
     const provisioning = this.context.getMqttCredentialProvisioning();
     const result = rotate ? await provisioning.rotate(brokerRequest) : await provisioning.provision(brokerRequest);
     if (!('password' in result)) {
@@ -266,18 +281,27 @@ export class ShellyMqttService {
       password: result.password,
       provisioning: { mqttServerId: credentials.mqttServerId, username: result.username },
       created: !rotate,
+      previousRemoved: !!replaced,
+      revokeFailed,
     };
   }
 
   /** The error for a failed push, after removing a broker user this request created for it. */
-  private async pushFailed(err: unknown, planned: PlannedCredentials): Promise<HttpException> {
+  private async pushFailed(err: unknown, planned: PlannedCredentials, deviceId: number): Promise<HttpException> {
     if (!planned.provisioning) return toDeviceCommunicationException(err);
     if (planned.created) {
       const failed = await this.tryRevoke(planned.provisioning);
       const reason = err instanceof Error ? err.message : String(err);
-      return failed
+      if (failed) {
+        // Keep it on record, so a later save or delete removes it.
+        if (planned.previousRemoved) await this.registry.saveMqttProvisioning(deviceId, failed);
+        return new BadGatewayException(
+          `${reason} The broker user "${failed.username}" created for the device could not be removed; remove it by hand.`,
+        );
+      }
+      return planned.previousRemoved
         ? new BadGatewayException(
-            `${reason} The broker user "${failed.username}" created for the device could not be removed; remove it by hand.`,
+            `${reason} The device's previous broker user was already removed, so the device cannot connect until this is saved again. Save again to retry.`,
           )
         : toDeviceCommunicationException(err);
     }
