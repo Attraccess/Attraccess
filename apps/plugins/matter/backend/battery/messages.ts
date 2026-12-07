@@ -23,7 +23,7 @@ const TEXTS: Record<BatteryNotice, Texts> = {
     },
     de: {
       title: 'Batterie schwach: {device}',
-      body: 'Die Batterie von {device} ist schwach ({percent}). Planen Sie, sie zu ersetzen oder zu laden.',
+      body: 'Die Batterie von {device} ist schwach ({percent}). Plane, sie zu ersetzen oder zu laden.',
     },
   },
   critical: {
@@ -33,7 +33,7 @@ const TEXTS: Record<BatteryNotice, Texts> = {
     },
     de: {
       title: 'Batterie kritisch: {device}',
-      body: 'Die Batterie von {device} ist fast leer ({percent}). Ersetzen oder laden Sie sie jetzt, sonst fällt das Gerät aus.',
+      body: 'Die Batterie von {device} ist fast leer ({percent}). Ersetze oder lade sie jetzt, sonst fällt das Gerät aus.',
     },
   },
   replacement: {

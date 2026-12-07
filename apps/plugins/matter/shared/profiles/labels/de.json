@@ -534,7 +534,7 @@
   "warnings": {
     "physicalSecurity": {
       "title": "Physische Sicherheit",
-      "description": "Dieses Gerät sichert eine Tür. Wer dies ausführt, entriegelt sie: Attraccess gewährt hier Zutritt, also beschränken Sie, wer den Flow auslösen kann, und prüfen Sie seine Bedingungen."
+      "description": "Dieses Gerät sichert eine Tür. Wer dies ausführt, entriegelt sie: Attraccess gewährt hier Zutritt, also beschränke, wer den Flow auslösen kann, und prüfe seine Bedingungen."
     },
     "nonSafety": {
       "title": "Keine Sicherheitsfunktion",
