@@ -148,7 +148,8 @@ function networkFailureReason(err: unknown): string {
     return 'the device did not answer in time';
   }
   const cause = err instanceof Error ? (err.cause as { code?: unknown; message?: unknown } | undefined) : undefined;
-  const detail = typeof cause?.code === 'string' ? cause.code : typeof cause?.message === 'string' ? cause.message : null;
+  const detail =
+    typeof cause?.code === 'string' ? cause.code : typeof cause?.message === 'string' ? cause.message : null;
   return detail ? `the device could not be reached (${detail})` : 'the device could not be reached';
 }
 

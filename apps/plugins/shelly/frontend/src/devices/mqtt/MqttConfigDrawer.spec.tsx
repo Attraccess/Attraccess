@@ -127,7 +127,9 @@ describe('MqttConfigDrawer', () => {
     renderDrawer(mqttState());
     await screen.findByText('Not connected');
 
-    await user.click(within(document.querySelector('[data-cy="shelly-mqtt-prefill"]') as HTMLElement).getByRole('button'));
+    await user.click(
+      within(document.querySelector('[data-cy="shelly-mqtt-prefill"]') as HTMLElement).getByRole('button'),
+    );
 
     const options = await screen.findAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
