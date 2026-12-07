@@ -1,4 +1,4 @@
-import { EMAIL_TEMPLATES, noticeText } from './messages';
+import { EMAIL_TEMPLATES, noticeText, percentText } from './messages';
 
 const T_CALL = /\{\{t "([^"]+)" "([^"]*)"((?: \w+=[\w.]+)*)\}\}/g;
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -26,5 +26,14 @@ describe('battery notice texts', () => {
       title: 'Batterie kritisch: Haustür',
       body: 'Die Batterie von Haustür ist fast leer (8 %). Ersetzen oder laden Sie sie jetzt, sonst fällt das Gerät aus.',
     });
+  });
+
+  it('writes the percent the way the language does, and never the raw charge level when there is no percent', () => {
+    expect(percentText(18, 'en')).toBe('18%');
+    expect(percentText(18, 'de')).toBe('18 %');
+    expect(noticeText('warning', 'en', { device: 'Smoke alarm', percent: percentText(null, 'en') }).body).toBe(
+      'The battery of Smoke alarm is low (reported by the device). Plan to replace or charge it.',
+    );
+    expect(percentText(null, 'de')).toBe('vom Gerät gemeldet');
   });
 });

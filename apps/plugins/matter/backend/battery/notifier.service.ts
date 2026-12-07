@@ -13,7 +13,7 @@ import { MatterObservedValues } from '../devices/observed.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { nodeKey } from '../devices/subject';
 import { decide, NO_NOTICES, type BatteryNotice, type BatteryReading, type NoticeState } from './decision';
-import { BATTERY_CATEGORY, noticeText, templateId, type Lang } from './messages';
+import { BATTERY_CATEGORY, noticeText, percentText, templateId, type Lang } from './messages';
 import { MatterBatterySettingsService } from './settings.service';
 
 /** Power Source (0x002F): every report of it may change the battery. */
@@ -127,8 +127,7 @@ export class MatterBatteryNotifier {
     const device = deviceNameOf(live, endpointId);
     const nodeId = live.node.nodeId;
     for (const [lang, ids] of byLanguage) {
-      const percent =
-        reading.percent !== null ? `${reading.percent}${lang === 'de' ? ' %' : '%'}` : (reading.chargeLevel ?? '?');
+      const percent = percentText(reading.percent, lang);
       const text = noticeText(notice, lang, { device, percent });
       try {
         await this.context.notifications.dispatch({

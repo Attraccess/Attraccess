@@ -14,7 +14,7 @@ export const NOTIFICATION_CATEGORIES: PluginNotificationCategory[] = [
 type Text = { title: string; body: string };
 type Texts = Record<Lang, Text>;
 
-/** `{device}` is the device's name, `{percent}` its battery percent (or the device's own level when unknown). */
+/** `{device}` is the device's name, `{percent}` its battery percent (`percentText`). */
 const TEXTS: Record<BatteryNotice, Texts> = {
   warning: {
     en: {
@@ -59,6 +59,15 @@ const PLACEHOLDER = /\{(\w+)\}/g;
 
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(PLACEHOLDER, (match, name: string) => values[name] ?? match);
+
+/** Fills `{percent}` when the device reports only its own charge level, not a percent. */
+const NO_PERCENT: Record<Lang, string> = { en: 'reported by the device', de: 'vom Gerät gemeldet' };
+
+/** The `{percent}` of a notice as the language writes it ("18%", "18 %"); never the raw charge level. */
+export function percentText(percent: number | null, lang: Lang): string {
+  if (percent === null) return NO_PERCENT[lang];
+  return lang === 'de' ? `${percent} %` : `${percent}%`;
+}
 
 /** The in-app notice in one language. */
 export function noticeText(notice: BatteryNotice, lang: Lang, values: { device: string; percent: string }): Text {
