@@ -50,6 +50,9 @@ entriegeln?“, „Diese Tür öffnen?“), auch wenn die Bedienung schon entspe
 - Ein Schlossbefehl wird **nie wiederholt**: nicht nach einer Zeitüberschreitung, einem Verbindungsabbruch oder einem
   Neustart.
 - Lehnt das Schloss ab oder kann es sich nicht bewegen, lautet das Ergebnis **Blockiert**.
+- Solange das Schloss eine Störung meldet, etwa einen klemmenden Riegel, sind seine Befehle nicht verfügbar (Grund
+  `faulted`). Die Seite zeigt **Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein blockiertes Schloss.
+  Behebe sie zuerst am Gerät.**
 
 ## Schlösser mit PIN
 

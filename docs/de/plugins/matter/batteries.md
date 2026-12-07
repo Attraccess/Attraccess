@@ -43,19 +43,21 @@ jeweils in ihrer Sprache:
 | --------------------- | --------------------------------------------------------------------------- |
 | **Batterie schwach**  | Die Ladung fällt auf die Schwelle für schwach oder darunter (Standard 20 %) |
 | **Batterie kritisch** | Die Ladung fällt auf die kritische Schwelle oder darunter (Standard 10 %)   |
-| **Batterie tauschen** | Das Gerät meldet, dass die Batterie getauscht werden muss                   |
+| **Batterie ersetzen** | Das Gerät meldet, dass die Batterie ersetzt werden muss                     |
 | **Ladefehler**        | Das Gerät meldet einen Fehler beim Laden                                    |
 
 Benutzer mit `matter.devices.manage` stellen die beiden Schwellen unter **Infrastruktur → Batterie-Benachrichtigungen**
-ein. Beide sind ganze Zahlen, und die kritische Schwelle muss unter der für schwach liegen. Meldet ein Gerät keine
-Prozentangabe, entscheidet stattdessen sein eigener Batteriestatus (Warnung, kritisch).
+ein. Beide sind ganze Zahlen mit 0 < kritisch < schwach ≤ 100. Meldet ein Gerät keine Prozentangabe, entscheidet
+stattdessen sein eigener Batteriestatus (Warnung, kritisch), und die Benachrichtigung nennt statt einer Prozentzahl
+**vom Gerät gemeldet**.
 
 **Jede Benachrichtigung kommt einmal**, bis sich die Batterie erholt:
 
 - Die Benachrichtigungen für schwach und kritisch sind wieder scharf, wenn die Ladung 5 Punkte über ihre Schwelle
-  steigt (oder, ohne Prozentangabe, wenn der Status des Geräts wieder OK ist).
+  steigt (oder, ohne Prozentangabe, wenn der Status des Geräts wieder OK ist). Bei einer kritischen Schwelle von 10 %
+  ist die Benachrichtigung für kritisch ab 15 % wieder scharf.
 - Kritisch nach schwach wird gesendet, schwach nach kritisch nicht.
-- **Batterie tauschen** ist wieder scharf, wenn das Gerät keinen Wechsel mehr verlangt, **Ladefehler**, wenn der Fehler
+- **Batterie ersetzen** ist wieder scharf, wenn das Gerät keinen Wechsel mehr verlangt, **Ladefehler**, wenn der Fehler
   weg ist.
 - Was gesendet wurde, wird vor dem Senden gespeichert, sodass ein Neustart von Attraccess nie eine Benachrichtigung
   doppelt sendet.

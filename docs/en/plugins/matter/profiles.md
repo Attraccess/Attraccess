@@ -143,21 +143,21 @@ or `unreachable` (the node is not reachable or sleeping, or a bridge reports the
 this endpoint unreachable). A bridge that never reports `Reachable` leaves it unknown: that does not block a command;
 the outcome then depends on what the bridge answers and reports.
 
-| Profile          | Command                                      | Kind            | Arguments                                                             | `confirm: true` |
-| ---------------- | -------------------------------------------- | --------------- | --------------------------------------------------------------------- | --------------- |
-| `onOff`          | `on`, `off`, `toggle`                        | Invoke          | –                                                                     | `on`, `toggle`  |
-| `dimmable`       | `moveToLevelWithOnOff`                       | Invoke          | `level` (0 to 254), optional `transitionTime` (tenths of a second)    | above level 0   |
-| `doorLock`       | `lock`                                       | Timed invoke    | –                                                                     | no              |
-| `doorLock`       | `unlock`                                     | Timed invoke    | –                                                                     | yes             |
-| `doorLock`       | `unbolt` (only with the `unbolting` feature) | Timed invoke    | –                                                                     | yes             |
-| `windowCovering` | `upOrOpen`, `downOrClose`, `stopMotion`      | Invoke          | –                                                                     | no              |
-| `windowCovering` | `goToLiftPercentage`, `goToTiltPercentage`   | Invoke          | position (0 to 100 %)                                                 | no              |
-| `colorLight`     | `moveToColorTemperature`                     | Invoke          | colour temperature (K, within the light's range)                      | no              |
-| `colorLight`     | `moveToHueAndSaturation` or `moveToColor`    | Invoke          | a colour (picked; sent as hue and saturation or as x/y)               | no              |
-| `valve`          | `open`                                       | Invoke          | optional `openDuration` (s), optional `targetLevel` (%, with `level`) | no              |
-| `valve`          | `close`                                      | Invoke          | –                                                                     | no              |
-| `fan`            | `setMode`                                    | Attribute write | `mode`: only the modes the fan's mode sequence offers                 | no              |
-| `fan`            | `setSpeed`                                   | Attribute write | `percent` (0 to 100)                                                  | no              |
+| Profile          | Command                                      | Kind            | Arguments                                                                                                                                    | `confirm: true` |
+| ---------------- | -------------------------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `onOff`          | `on`, `off`, `toggle`                        | Invoke          | –                                                                                                                                            | `on`, `toggle`  |
+| `dimmable`       | `moveToLevelWithOnOff`                       | Invoke          | `level` (0 to 254), optional `transitionTime` (tenths of a second)                                                                           | above level 0   |
+| `doorLock`       | `lock`                                       | Timed invoke    | –                                                                                                                                            | no              |
+| `doorLock`       | `unlock`                                     | Timed invoke    | –                                                                                                                                            | yes             |
+| `doorLock`       | `unbolt` (only with the `unbolting` feature) | Timed invoke    | –                                                                                                                                            | yes             |
+| `windowCovering` | `upOrOpen`, `downOrClose`, `stopMotion`      | Invoke          | –                                                                                                                                            | no              |
+| `windowCovering` | `goToLiftPercentage`, `goToTiltPercentage`   | Invoke          | position (0 to 100 %)                                                                                                                        | no              |
+| `colorLight`     | `moveToColorTemperature`                     | Invoke          | colour temperature (K, within the light's range)                                                                                             | no              |
+| `colorLight`     | `moveToHueAndSaturation` or `moveToColor`    | Invoke          | a colour (picked; sent as hue and saturation or as x/y)                                                                                      | no              |
+| `valve`          | `open`                                       | Invoke          | optional `openDuration` (s), optional `targetLevel` (%, with `level`; without it the valve opens fully, and levels snap to the valve's step) | no              |
+| `valve`          | `close`                                      | Invoke          | –                                                                                                                                            | no              |
+| `fan`            | `setMode`                                    | Attribute write | `mode`: only the modes the fan's mode sequence offers                                                                                        | no              |
+| `fan`            | `setSpeed`                                   | Attribute write | `percent` (0 to 100)                                                                                                                         | no              |
 
 A lock that requires a PIN for remote operation (`requirePinForRemoteOperation`) refuses Unlock and Unbolt with
 `pin_required`: Attraccess never stores or sends a PIN. Lock commands wait up to 30 seconds for an answer, because a

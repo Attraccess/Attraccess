@@ -152,21 +152,21 @@ handeln, wenn sie am Gerät behoben ist) oder `unreachable` (der Node ist weder 
 meldet das Gerät hinter diesem Endpoint als nicht erreichbar). Meldet eine Bridge `Reachable` nie, bleibt es unbekannt: Das blockiert keinen Befehl; das Ergebnis hängt dann davon ab,
 was die Bridge antwortet und meldet.
 
-| Profil           | Befehl                                      | Art                   | Argumente                                                             | `confirm: true` |
-| ---------------- | ------------------------------------------- | --------------------- | --------------------------------------------------------------------- | --------------- |
-| `onOff`          | `on`, `off`, `toggle`                       | Aufruf                | –                                                                     | `on`, `toggle`  |
-| `dimmable`       | `moveToLevelWithOnOff`                      | Aufruf                | `level` (0 bis 254), optional `transitionTime` (Zehntelsekunden)      | ab Stufe 1      |
-| `doorLock`       | `lock`                                      | Zeitgebundener Aufruf | –                                                                     | nein            |
-| `doorLock`       | `unlock`                                    | Zeitgebundener Aufruf | –                                                                     | ja              |
-| `doorLock`       | `unbolt` (nur mit dem Feature `unbolting`)  | Zeitgebundener Aufruf | –                                                                     | ja              |
-| `windowCovering` | `upOrOpen`, `downOrClose`, `stopMotion`     | Aufruf                | –                                                                     | nein            |
-| `windowCovering` | `goToLiftPercentage`, `goToTiltPercentage`  | Aufruf                | Position (0 bis 100 %)                                                | nein            |
-| `colorLight`     | `moveToColorTemperature`                    | Aufruf                | Farbtemperatur (K, im Bereich der Leuchte)                            | nein            |
-| `colorLight`     | `moveToHueAndSaturation` oder `moveToColor` | Aufruf                | eine Farbe (gewählt; gesendet als Farbton und Sättigung oder als x/y) | nein            |
-| `valve`          | `open`                                      | Aufruf                | optional `openDuration` (s), optional `targetLevel` (%, mit `level`)  | nein            |
-| `valve`          | `close`                                     | Aufruf                | –                                                                     | nein            |
-| `fan`            | `setMode`                                   | Attribut schreiben    | `mode`: nur die Modi, die die Modusfolge des Lüfters anbietet         | nein            |
-| `fan`            | `setSpeed`                                  | Attribut schreiben    | `percent` (0 bis 100)                                                 | nein            |
+| Profil           | Befehl                                      | Art                   | Argumente                                                                                                                                                     | `confirm: true` |
+| ---------------- | ------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| `onOff`          | `on`, `off`, `toggle`                       | Aufruf                | –                                                                                                                                                             | `on`, `toggle`  |
+| `dimmable`       | `moveToLevelWithOnOff`                      | Aufruf                | `level` (0 bis 254), optional `transitionTime` (Zehntelsekunden)                                                                                              | ab Stufe 1      |
+| `doorLock`       | `lock`                                      | Zeitgebundener Aufruf | –                                                                                                                                                             | nein            |
+| `doorLock`       | `unlock`                                    | Zeitgebundener Aufruf | –                                                                                                                                                             | ja              |
+| `doorLock`       | `unbolt` (nur mit dem Feature `unbolting`)  | Zeitgebundener Aufruf | –                                                                                                                                                             | ja              |
+| `windowCovering` | `upOrOpen`, `downOrClose`, `stopMotion`     | Aufruf                | –                                                                                                                                                             | nein            |
+| `windowCovering` | `goToLiftPercentage`, `goToTiltPercentage`  | Aufruf                | Position (0 bis 100 %)                                                                                                                                        | nein            |
+| `colorLight`     | `moveToColorTemperature`                    | Aufruf                | Farbtemperatur (K, im Bereich der Leuchte)                                                                                                                    | nein            |
+| `colorLight`     | `moveToHueAndSaturation` oder `moveToColor` | Aufruf                | eine Farbe (gewählt; gesendet als Farbton und Sättigung oder als x/y)                                                                                         | nein            |
+| `valve`          | `open`                                      | Aufruf                | optional `openDuration` (s), optional `targetLevel` (%, mit `level`; ohne ihn öffnet das Ventil ganz, und Stufen rasten auf die Schrittweite des Ventils ein) | nein            |
+| `valve`          | `close`                                     | Aufruf                | –                                                                                                                                                             | nein            |
+| `fan`            | `setMode`                                   | Attribut schreiben    | `mode`: nur die Modi, die die Modusfolge des Lüfters anbietet                                                                                                 | nein            |
+| `fan`            | `setSpeed`                                  | Attribut schreiben    | `percent` (0 bis 100)                                                                                                                                         | nein            |
 
 Ein Schloss, das für die Fernbedienung eine PIN verlangt (`requirePinForRemoteOperation`), lehnt Entriegeln und „Tür öffnen“
 mit `pin_required` ab: Attraccess speichert und sendet nie eine PIN. Schlossbefehle warten bis zu 30 Sekunden auf

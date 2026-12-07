@@ -47,13 +47,13 @@ person's language:
 | **Charging fault**   | The device reports a fault while charging                      |
 
 Users with `matter.devices.manage` set the two levels under **Infrastructure → Battery notifications**. Both are whole
-numbers, and the critical level must be lower than the low one. When a device reports no percentage, its own battery
-status (warning, critical) decides instead.
+numbers with 0 < critical < low ≤ 100. When a device reports no percentage, its own battery status (warning, critical)
+decides instead, and the notice says the level was **reported by the device** in place of a percentage.
 
 **Each notice is sent once**, until the battery recovers:
 
 - A low and a critical notice re-arm when the charge rises 5 points above their level (or, without a percentage, when
-  the device's status is OK again).
+  the device's status is OK again). With a critical level of 10 %, the critical notice re-arms at 15 %.
 - Critical after low is sent; low after critical is not.
 - **Replace battery** re-arms when the device no longer asks for a replacement, **Charging fault** when the fault is
   gone.

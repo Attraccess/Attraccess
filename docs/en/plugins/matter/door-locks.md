@@ -46,6 +46,8 @@ step (see [Matter: Flow Node](plugins/matter/flow-node.md)).
   command that gets no answer ends as uncertain.
 - A lock command is **never repeated**: not after a timeout, a lost connection or a restart.
 - When the lock refuses or cannot move, the outcome reads **Blocked**.
+- While the lock reports a fault, such as a jammed bolt, its commands are unavailable (reason `faulted`). The page
+  says **Not available while the device reports a fault, such as a jammed lock. Clear it at the device first.**
 
 ## Locks that require a PIN
 

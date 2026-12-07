@@ -161,14 +161,14 @@ antworten `unsupported_capability`.
 
 Der Sidecar leitet die Erreichbarkeit jedes Geräts aus dem Abonnement und der verstrichenen Zeit ab:
 
-| Zustand       | Bedeutung                                                                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reachable`   | Das Gerät hat sich innerhalb seines Fensters der Funkstille gemeldet. Abonniert der Sidecar innerhalb des Fensters neu, bleibt es `reachable`   |
-| `sleeping`    | Ein zeitweise verbundenes Gerät (ein ICD, ein schlafendes Endgerät) ist gerade nicht verbunden, aber noch innerhalb seines Fensters             |
-| `stale`       | Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet                                       |
-| `unreachable` | Der Sidecar ist nicht mit dem Gerät verbunden und das Fenster ist abgelaufen, oder der Sidecar hat einen ausdrücklichen Verlust gesehen (s. u.) |
-| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein klemmendes Schloss. Die nächste erfolgreiche Schlossbedienung hebt sie auf            |
-| `unknown`     | Seit der Sidecar beobachtet, hat sich das Gerät noch nicht gemeldet, oder sein Zustand ist nicht verfügbar                                      |
+| Zustand       | Bedeutung                                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reachable`   | Das Gerät hat sich innerhalb seines Fensters der Funkstille gemeldet. Abonniert der Sidecar innerhalb des Fensters neu, bleibt es `reachable`                       |
+| `sleeping`    | Ein zeitweise verbundenes Gerät (ein ICD, ein schlafendes Endgerät) ist gerade nicht verbunden, aber noch innerhalb seines Fensters                                 |
+| `stale`       | Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet                                                           |
+| `unreachable` | Der Sidecar ist nicht mit dem Gerät verbunden und das Fenster ist abgelaufen, oder der Sidecar hat einen ausdrücklichen Verlust gesehen (s. u.)                     |
+| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein klemmendes Schloss. Behebe sie am Gerät; die nächste Schlossbedienung, die das Gerät meldet, hebt sie auf |
+| `unknown`     | Seit der Sidecar beobachtet, hat sich das Gerät noch nicht gemeldet, oder sein Zustand ist nicht verfügbar                                                          |
 
 Das **Fenster der Funkstille** kommt aus dem, was das Gerät ausgehandelt hat: dem längsten Wert aus maximalem
 Abonnementintervall, ICD-Ruhedauer, maximalem ICD-Check-in-Backoff und Sitzungs-Ruheintervall, plus einer Karenz der

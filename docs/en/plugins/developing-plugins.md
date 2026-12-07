@@ -1059,6 +1059,9 @@ The same holds for the nodes that `context.hostData.flows.findNodes` returns: `f
 
 Give a required slider a `default`: without one it stores nothing until the user moves it.
 
+The Matter plugin builds its flow node fields this way: a Matter device type is one manifest entry, and both its device-page
+controls and its flow node fields are generated from it (see [Matter: Profiles](plugins/matter/profiles.md#one-manifest)).
+
 Titles and descriptions can be translated: add `translations: { de: { title, description } }` to a property and `translations: { de: { title } }` to a `oneOf` entry. The editor uses the user's language and falls back to `title` and `description`.
 
 A plugin node's `execute` receives `context.flowRunId`, which is the same for every node of one run. Combine it with the node id for idempotency keys, so a node that sends something to a device never sends it twice for one run.

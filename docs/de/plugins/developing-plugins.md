@@ -1477,6 +1477,10 @@ Dasselbe gilt für die Knoten, die `context.hostData.flows.findNodes` liefert: `
 
 Geben Sie einem Pflicht-Schieberegler einen `default`: Ohne ihn wird nichts gespeichert, bis jemand den Regler bewegt.
 
+Das Matter-Plugin baut die Felder seines Flow-Nodes so auf: Ein Matter-Gerätetyp ist ein Eintrag im Manifest, und
+sowohl die Bedienelemente der Geräteseite als auch die Felder des Flow-Nodes werden daraus erzeugt (siehe
+[Matter: Profile](plugins/matter/profiles.md#ein-manifest)).
+
 Titel und Beschreibungen lassen sich übersetzen: `translations: { de: { title, description } }` an einer Eigenschaft und `translations: { de: { title } }` an einem `oneOf`-Eintrag. Der Editor nutzt die Sprache der Person und fällt auf `title` und `description` zurück.
 
 `execute` eines Plugin-Knotens erhält `context.flowRunId`, das für alle Knoten eines Laufs gleich ist. Kombinieren Sie es mit der Knoten-ID zu einem Idempotenzschlüssel, damit ein Knoten, der etwas an ein Gerät sendet, es pro Lauf nie zweimal sendet.

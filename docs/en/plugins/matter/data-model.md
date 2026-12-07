@@ -159,14 +159,14 @@ subscriptions by hand: `POST /v1/subscriptions` and `DELETE /v1/subscriptions/{s
 
 The sidecar derives each device's health from the subscription and from time passing:
 
-| State         | Meaning                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `reachable`   | The device reported within its silence window. While the sidecar resubscribes inside the window, it stays `reachable`    |
-| `sleeping`    | An intermittently connected device (an ICD, a sleepy end device) is not connected right now, but still inside its window |
-| `stale`       | The sidecar is connected to the device, but the device has not reported within its window                                |
-| `unreachable` | The sidecar is not connected to the device and the window has passed, or the sidecar saw an explicit loss (see below)    |
-| `faulted`     | The device reports a fault that blocks it, such as a jammed lock or door. The next successful lock operation clears it   |
-| `unknown`     | The device has not been heard from yet since the sidecar started watching, or its health is not available                |
+| State         | Meaning                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reachable`   | The device reported within its silence window. While the sidecar resubscribes inside the window, it stays `reachable`                                  |
+| `sleeping`    | An intermittently connected device (an ICD, a sleepy end device) is not connected right now, but still inside its window                               |
+| `stale`       | The sidecar is connected to the device, but the device has not reported within its window                                                              |
+| `unreachable` | The sidecar is not connected to the device and the window has passed, or the sidecar saw an explicit loss (see below)                                  |
+| `faulted`     | The device reports a fault that blocks it, such as a jammed lock or door. Clear it at the device; the next lock operation the device reports clears it |
+| `unknown`     | The device has not been heard from yet since the sidecar started watching, or its health is not available                                              |
 
 The **silence window** comes from what the device negotiated: the longest of the subscription's maximum interval, its
 ICD idle duration, its ICD maximum check-in back-off and its session idle interval, plus a grace of half of that (at
