@@ -95,6 +95,21 @@ async function chooseServer(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('MqttConfigDrawer', () => {
+  it('scrolls the save outcome into view, since the form is usually scrolled past it', async () => {
+    const user = userEvent.setup();
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    vi.mocked(configureMqtt).mockRejectedValue(new Error('credentials.password is required when the username changes'));
+    renderDrawer(mqttState());
+    await screen.findByText('Not connected');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Save and restart/ }));
+
+    expect(await screen.findByText('credentials.password is required when the username changes')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
+  });
+
   it('shows the device settings and its connection state', async () => {
     renderDrawer(mqttState({ connected: true }));
 

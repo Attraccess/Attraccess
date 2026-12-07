@@ -46,6 +46,13 @@ export function MqttConfigDrawer({
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
   const { reset: resetPoll } = poll;
 
+  // Save outcomes and errors show above the form, which the admin has usually scrolled past to reach the save button.
+  const topRef = useRef<HTMLDivElement>(null);
+  const hasNotice = !!error || !!revokeFailed || savedOff || poll.phase !== 'idle';
+  useEffect(() => {
+    if (hasNotice) topRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, [hasNotice, error, revokeFailed, savedOff, poll.phase]);
+
   useEffect(() => {
     if (!device) return;
     let cancelled = false;
@@ -125,7 +132,7 @@ export function MqttConfigDrawer({
         </div>
       </DrawerHeader>
       <DrawerBody>
-        <div className="sh:flex sh:flex-col sh:gap-4">
+        <div ref={topRef} className="sh:flex sh:flex-col sh:gap-4">
           {error && (
             <StatusAlert status="danger" title={t('mqtt.error')} data-cy="shelly-mqtt-error">
               {tMessage(error)}
