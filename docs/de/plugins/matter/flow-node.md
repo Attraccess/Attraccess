@@ -78,6 +78,8 @@ Der Knoten fügt der Payload ein Objekt `matter` hinzu und gibt alles andere wei
 ```
 
 `result` ist das Ergebnis des Befehls (siehe [Phasen und Ergebnisse](plugins/matter/data-model.md#phasen-und-ergebnisse)),
-`reason` der Grund, aus dem ein Teil abgewiesen wurde. Alle Teile eines Durchlaufs teilen eine Korrelations-ID, die sich
+`reason` der Grund, aus dem ein Teil abgewiesen wurde, oder `unexpected_error`, wenn ein Teil unerwartet fehlgeschlagen
+ist: Dieses Teil gilt als abgewiesen (refused), wenn sein Befehl nie gesendet wurde, und erhält sonst das Ergebnis seines
+Befehls (uncertain, solange es keines gibt). Alle Teile eines Durchlaufs teilen eine Korrelations-ID, die sich
 aus dem Flow-Durchlauf ergibt, und die Audit-Einträge des Befehls tragen den Flow-Durchlauf und den Knoten
 (`flowRunId`, `flowNodeId`), sodass sich die Befehle eines Durchlaufs gemeinsam finden lassen.

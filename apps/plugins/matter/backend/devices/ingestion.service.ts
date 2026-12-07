@@ -86,7 +86,9 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
       }),
       this.events.onRecoveryNeeded((nodes) => void this.recovery.recover(nodes)),
       // A LockOperation event that says who operated the lock gives its last change too.
-      this.events.onLockChange((at, source, observedAt) => this.observed.noteLockChange(at, source, observedAt)),
+      this.events.onLockChange((at, source, observedAt) =>
+        this.observed.noteLockChange(at, source, observedAt, 'event'),
+      ),
       connection.onEvent((event) => this.enqueue(event)),
     );
   }
@@ -160,7 +162,7 @@ export class MatterIngestionService implements OnModuleInit, OnModuleDestroy {
     void this.battery.evaluate(payload);
     if (!change) return;
     const source = await this.events.recordExternalLockChange(payload, change.previous);
-    if (source) this.observed.noteLockChange(payload, source, payload.observedAt);
+    if (source) this.observed.noteLockChange(payload, source, payload.observedAt, 'report');
   }
 
   /** The cursor moved past events that were not applied: their nodes' events are read again. */

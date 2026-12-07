@@ -416,18 +416,19 @@ export class MatterFlowControlService {
     const settled = await Promise.allSettled(
       selection.endpointIds.map((endpointId, index) => send(endpointId, commandIds[index])),
     );
-    // An unexpected error of one endpoint keeps the others' outcomes; it may have been sent, so it is uncertain.
-    const results = settled.map((entry, index): EndpointResult =>
-      entry.status === 'fulfilled'
-        ? entry.value
-        : {
-            endpointId: selection.endpointIds[index],
-            commandId: commandIds[index],
-            outcome: 'uncertain',
-            result: null,
-            reason: 'unexpected_error',
-          },
-    );
+    const results = settled.map((entry, index): EndpointResult => {
+      if (entry.status === 'fulfilled') return entry.value;
+      // An unexpected error of one endpoint keeps the others' outcomes. A command never remembered was never sent: it
+      // is refused. One remembered may have been sent: its own result, uncertain while it has none.
+      const view = this.commands.get(commandIds[index]);
+      return {
+        endpointId: selection.endpointIds[index],
+        commandId: commandIds[index],
+        outcome: view === null ? 'refused' : flowOutcomeOf(view),
+        result: view?.result ?? null,
+        reason: 'unexpected_error',
+      };
+    });
     const outcome = aggregateOutcome(results.map((result) => result.outcome));
     return {
       payload: { ...input, matter: { outcome, command: commandRef(profile, command), nodeId, endpoints: results } },

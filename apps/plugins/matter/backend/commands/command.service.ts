@@ -196,8 +196,16 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       input,
     );
     const command = this.claim(input, target);
-    this.bus.stateChanged(command.nodeId, command.endpointId);
-    await this.audit.requested(command, input.actor);
+    try {
+      this.bus.stateChanged(command.nodeId, command.endpointId);
+      await this.audit.requested(command, input.actor);
+    } catch (error) {
+      // Nothing was sent: the command ends here, so it does not hold its part as in flight.
+      await this.step((notices) => settleCommand(command, { result: 'not_sent' }, now(), notices)).catch(
+        () => undefined,
+      );
+      throw error;
+    }
     await this.dispatch(command, target);
     await this.follow(command);
     return commandView(command);
@@ -268,6 +276,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       uncertainActuation: false,
       earlyReport: null,
       lateReport: null,
+      firstChangeAt: null,
     };
     this.registry.add(command);
     return command;

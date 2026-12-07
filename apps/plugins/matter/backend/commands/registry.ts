@@ -57,6 +57,8 @@ export type CommandRecord = {
   /** A report of a confirming value (canonical JSON) that arrived before the device's acceptance. */
   earlyReport: { at: string; value: string } | null;
   lateReport: { at: string; value: string } | null;
+  /** When the first change of its state key was seen after the request (the report's time): see `explains`. */
+  firstChangeAt: string | null;
 };
 
 /** The flow run and the node of the flow that sent a command. */
@@ -101,19 +103,43 @@ export class MatterCommandRegistry {
 
   /**
    * Whether a command of Attraccess explains a value an endpoint reported for a state key: a command of that endpoint
-   * whose effect is that state key, still pending or requested since `since`, not refused by the device, and asking for
-   * that value (canonical JSON) or one of its `also` values. `value` undefined: any value it could have caused.
+   * whose effect is that state key, not refused by the device or never sent, and asking for that value (canonical JSON)
+   * or one of its `also` values. `value` undefined: any value it could have caused. A pending command explains any such
+   * value. A settled one, requested since `since`, explains one change only: the report that confirmed it, or else the
+   * first change seen after its request. `observedAt`, the report's time, picks that change; undefined (a lock event,
+   * which comes from Attraccess's own fabric) leaves the window alone to decide.
    */
-  explains(nodeId: string, endpointId: number, stateKey: string, since: number, value?: string): boolean {
+  explains(
+    nodeId: string,
+    endpointId: number,
+    stateKey: string,
+    since: number,
+    value?: string,
+    observedAt?: string,
+  ): boolean {
     return this.ofEndpoint(nodeId, endpointId).some(
       (command) =>
         command.stateKeys[0] === stateKey &&
         command.result !== 'rejected' &&
         command.result !== 'not_sent' &&
-        (command.result === null || Date.parse(command.requestedAt) >= since) &&
-        (value === undefined || matchesRequest(command, value)),
+        (value === undefined || matchesRequest(command, value)) &&
+        (command.result === null || (Date.parse(command.requestedAt) >= since && explainsChange(command, observedAt))),
     );
   }
+
+  /** A change of a state key was seen on an endpoint (at `observedAt`): its commands' first change, once. */
+  noteChange(nodeId: string, endpointId: number, stateKey: string, observedAt: string): void {
+    for (const command of this.ofEndpoint(nodeId, endpointId)) {
+      if (command.stateKeys[0] === stateKey) command.firstChangeAt ??= observedAt;
+    }
+  }
+}
+
+/** Whether a settled command explains the change reported at `observedAt`: see `explains`. */
+function explainsChange(command: CommandRecord, observedAt: string | undefined): boolean {
+  if (observedAt === undefined) return true;
+  if (command.result === 'confirmed' && command.reportedAt === observedAt) return true;
+  return command.firstChangeAt === null || command.firstChangeAt === observedAt;
 }
 
 /** Whether a reported value (canonical JSON) is what the command asked for. */

@@ -61,9 +61,12 @@ it.
 ## Changes outside Attraccess
 
 A state change counts as Attraccess only when it matches a command Attraccess sent to the same part of the lock: the
-command asked for exactly that state and was sent in the last 2 minutes (or is still pending). Every other change counts
-as **external**: someone used another app, the keypad or the knob. **Last change** then reads external, and the audit log
-records `matter.lock_state_changed`.
+command asked for exactly that state and is still pending, or was sent in the last 2 minutes and this is its own change
+(the report that confirmed it, or the first change after it). A command accounts for one change only: when someone locks
+the door by hand after an Attraccess unlock and then unlocks it in another app, that unlock is external. Every other
+change counts as **external**: someone used another app, the keypad or the knob. **Last change** then reads external,
+and the audit log records `matter.lock_state_changed`. When the lock's own operation event says who operated it (the
+keypad, by hand), that event decides, not the state report that follows it.
 
 ## History
 

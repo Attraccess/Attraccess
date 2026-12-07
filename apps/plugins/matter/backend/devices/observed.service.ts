@@ -16,6 +16,11 @@ import { nodeKey } from './subject';
 
 /** Remembered values are bounded; the oldest are forgotten first. */
 const MAX_VALUES = 20_000;
+/**
+ * A LockOperation event that says for sure who operated a lock outranks the lock state report of the same change, which
+ * arrives within moments of it: in this time after the event, a report does not replace its last change.
+ */
+export const LOCK_EVENT_PRECEDENCE_MS = 10_000;
 
 export type Observation = { stateKey: string; previous: unknown };
 
@@ -38,6 +43,8 @@ export class MatterObservedValues {
   private readonly values = new Map<string, unknown>();
   private readonly counters = new Map<string, CounterEvent>();
   private readonly activities = new Map<string, EndpointActivity>();
+  /** When (the plugin's clock) a lock event last gave an endpoint's last change. */
+  private readonly lockEventChanges = new Map<string, number>();
 
   /**
    * Remembers a reported value. Returns the previous one when a live report changed it; null for a first value, an
@@ -79,12 +86,26 @@ export class MatterObservedValues {
     });
   }
 
-  /** The lock state changed (a report, or a LockOperation event), by an Attraccess command or by something else. */
+  /**
+   * The lock state changed (a LockOperation `event`, or a `report`), by an Attraccess command or by something else. A
+   * report moments after an event is the same change: the event's word stands.
+   */
   noteLockChange(
     at: { fabricId?: string; nodeId: string; endpointId: number },
     source: 'attraccess' | 'external',
     observedAt: string,
+    by: 'event' | 'report',
   ): void {
+    const key = this.key(at.fabricId ?? '', at.nodeId, at.endpointId, '');
+    const now = Date.now();
+    if (by === 'report' && now - (this.lockEventChanges.get(key) ?? -Infinity) < LOCK_EVENT_PRECEDENCE_MS) return;
+    if (by === 'event') {
+      this.lockEventChanges.delete(key);
+      this.lockEventChanges.set(key, now);
+      if (this.lockEventChanges.size > MAX_VALUES) {
+        this.lockEventChanges.delete(this.lockEventChanges.keys().next().value as string);
+      }
+    }
     this.update(at.fabricId ?? '', at.nodeId, at.endpointId, { lockLastChange: { source, at: observedAt } });
   }
 

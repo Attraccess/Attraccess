@@ -272,18 +272,39 @@ describe('Matter control flow node', () => {
     expect(h.fake.sent('commands.invoke')).toHaveLength(2);
   });
 
-  it('keeps the other parts when one fails unexpectedly, and counts that one uncertain', async () => {
+  it('keeps the other parts when one fails unexpectedly: refused when never sent, uncertain once sent', async () => {
     const execute = h.commands.execute.bind(h.commands);
     jest.spyOn(h.commands, 'execute').mockImplementation((input) => {
       if (input.endpointId === 2) return Promise.reject(new Error('boom'));
       return execute(input);
     });
-    const result = await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' });
-    expect(result.outputHandle).toBe('uncertain');
+    const result = await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' }, 'run-a');
+    // The command of part 2 was never remembered, so never sent.
+    expect(result.outputHandle).toBe('refused');
     expect((result.payload as { matter: { endpoints: unknown[] } }).matter.endpoints).toEqual([
       expect.objectContaining({ endpointId: 1, outcome: 'confirmed' }),
-      expect.objectContaining({ endpointId: 2, outcome: 'uncertain', reason: 'unexpected_error' }),
+      expect.objectContaining({ endpointId: 2, outcome: 'refused', result: null, reason: 'unexpected_error' }),
     ]);
+
+    // Sent, then the wait for its result fails: it may have acted, so it is uncertain.
+    jest.mocked(h.commands.execute).mockRestore();
+    jest.spyOn(h.commands, 'settled').mockRejectedValue(new Error('boom'));
+    const sent = await run({ nodeId: '5', endpointIds: [2], command: 'onOff.on' }, 'run-b');
+    expect(sent.outputHandle).toBe('uncertain');
+    expect(h.fake.sent('commands.invoke')).toHaveLength(2);
+  });
+
+  it('is refused, with nothing sent, when the device state cannot be read during a run', async () => {
+    h.fake.handlers['nodes.state.get'] = () => {
+      throw new SidecarTimeoutError('late');
+    };
+    const result = await run({ nodeId: '5', endpointIds: [1, 2], command: 'onOff.on' });
+    expect(result.outputHandle).toBe('refused');
+    expect((result.payload as { matter: { endpoints: unknown[] } }).matter.endpoints).toEqual([
+      expect.objectContaining({ endpointId: 1, outcome: 'refused', reason: 'sidecar_unavailable' }),
+      expect.objectContaining({ endpointId: 2, outcome: 'refused', reason: 'sidecar_unavailable' }),
+    ]);
+    expect(h.fake.sent('commands.invoke')).toHaveLength(0);
   });
 
   it('is refused when the sidecar does not match the plugin version', async () => {

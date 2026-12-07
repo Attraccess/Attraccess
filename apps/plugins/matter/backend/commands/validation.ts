@@ -20,6 +20,7 @@ import { matchInputOf } from '../profiles/endpoint-input';
 import { matchProfiles, type ProfileMatch } from '../profiles/matching';
 import { canonicalJson } from './canonical';
 import { executableCommand, parseArgs, type ExecutableCommand } from './executable';
+import { asRefusal } from './node-reader';
 import { CommandRefusedError } from './refusal';
 import type { MatterCommandRegistry } from './registry';
 
@@ -58,6 +59,7 @@ export type ValidationDeps = {
   connection: () => ConnectionStatus;
   /** The node as the sidecar has it now; throws the refusal reason it cannot be read with. */
   node: (nodeId: string) => Promise<LiveNode>;
+  /** The endpoint's values; a read that fails as an HTTP error is refused (nothing was sent). */
   states: (live: LiveNode, endpointId: number) => Promise<StateEntryView[]>;
 };
 
@@ -170,7 +172,7 @@ export async function validateCommand(deps: ValidationDeps, request: CommandRequ
     return refuse('unsupported_feature', 'The device does not offer this command.');
   }
 
-  const states = await deps.states(live, endpoint.endpointId);
+  const states = await asRefusal(() => deps.states(live, endpoint.endpointId));
   const status = deps.connection();
   assertHealthy(live.health?.state ?? 'unknown', bridgedReachable(endpoint, states));
   assertSidecar(status);

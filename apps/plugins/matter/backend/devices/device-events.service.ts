@@ -32,8 +32,8 @@ import { compact, nodeKey, type AuditSubject, type Detail } from './subject';
 /** At most one audit entry per node and health transition in this window: a flapping link is not a flood. */
 export const HEALTH_AUDIT_WINDOW_MS = 15 * 60_000;
 /**
- * A lock change this soon after a plugin command that asked for it (same endpoint, the value it asked for) is attributed
- * to that command; a command still pending always counts.
+ * A lock change this soon after a plugin command that asked for it (same endpoint, the value it asked for) can be
+ * attributed to that command, once (see `MatterCommandRegistry.explains`); a command still pending always counts.
  */
 export const OWN_COMMAND_WINDOW_MS = 2 * 60_000;
 const LEDGER_PRUNE_EVERY_MS = 60 * 60_000;
@@ -303,15 +303,20 @@ export class MatterDeviceEventService {
   }
 
   /**
-   * The lock moved. It is Attraccess's doing only when a lock command of the same endpoint, pending or recent, asked for
-   * the reported value (or one of its `also` values); otherwise another fabric, the keypad or the knob moved it, which is
-   * recorded. Returns who changed it, or null when the report is not a lock state.
+   * The lock moved. It is Attraccess's doing only when a lock command of the same endpoint asked for the reported value
+   * (or one of its `also` values) and is still pending, or settled recently with this as its one change (the report
+   * that confirmed it, or the first change after it); otherwise another fabric, the keypad, the knob or an app moved it,
+   * which is recorded. Returns who changed it, or null when the report is not a lock state.
    */
   async recordExternalLockChange(payload: DeviceStatePayload, previous: unknown): Promise<LockChangeSource | null> {
     if (payload.clusterId !== DOOR_LOCK || payload.attributeId !== 0) return null;
-    const since = Date.parse(payload.observedAt) - OWN_COMMAND_WINDOW_MS;
+    const { nodeId, endpointId, observedAt } = payload;
+    const since = Date.parse(observedAt) - OWN_COMMAND_WINDOW_MS;
     const value = canonicalJson(payload.value);
-    if (this.commands.explains(payload.nodeId, payload.endpointId, LOCK_STATE_KEY, since, value)) return 'attraccess';
+    const own = this.commands.explains(nodeId, endpointId, LOCK_STATE_KEY, since, value, observedAt);
+    // Judged first: a settled command explains only the first change after it, which may be this one.
+    this.commands.noteChange(nodeId, endpointId, LOCK_STATE_KEY, observedAt);
+    if (own) return 'attraccess';
     const details = compact({
       category: 'security',
       origin: 'unknown',

@@ -66,10 +66,13 @@ Fernbedienung in der App des Schlosses ab, wenn das Schloss es erlaubt.
 ## Änderungen außerhalb von Attraccess
 
 Eine Zustandsänderung gilt nur dann als Attraccess, wenn sie zu einem Befehl passt, den Attraccess an denselben Teil des
-Schlosses gesendet hat: Der Befehl hat genau diesen Zustand verlangt und wurde in den letzten 2 Minuten gesendet (oder
-läuft noch). Jede andere Änderung gilt als **extern**: Jemand hat eine andere App, das Tastenfeld oder den Knauf
-benutzt. **Letzte Änderung** zeigt
-dann extern, und das Audit-Log hält `matter.lock_state_changed` fest.
+Schlosses gesendet hat: Der Befehl hat genau diesen Zustand verlangt und läuft noch, oder er wurde in den letzten 2
+Minuten gesendet und dies ist seine eigene Änderung (die Meldung, die ihn bestätigt hat, oder die erste Änderung danach).
+Ein Befehl erklärt nur eine Änderung: Schließt jemand die Tür nach einem Entriegeln durch Attraccess von Hand ab und
+entriegelt sie dann in einer anderen App, ist dieses Entriegeln extern. Jede andere Änderung gilt als **extern**: Jemand
+hat eine andere App, das Tastenfeld oder den Knauf benutzt. **Letzte Änderung** zeigt dann extern, und das Audit-Log
+hält `matter.lock_state_changed` fest. Sagt das Betätigungsereignis des Schlosses selbst, wer es bedient hat (Tastenfeld,
+von Hand), entscheidet dieses Ereignis, nicht die Zustandsmeldung, die ihm folgt.
 
 ## Verlauf
 

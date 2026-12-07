@@ -52,7 +52,7 @@ describe('Matter door lock state', () => {
 
   let eventNumber = 0;
   /** A live LockState report through the event stream. */
-  const report = async (value: number, endpointId = 1) => {
+  const report = async (value: number, endpointId = 1, observedAt = new Date().toISOString()) => {
     h.fake.emit('device.state', {
       fabricId: FABRIC_ID,
       nodeId: '5',
@@ -60,7 +60,7 @@ describe('Matter door lock state', () => {
       clusterId: DOOR_LOCK,
       attributeId: LOCK_STATE,
       value,
-      observedAt: new Date().toISOString(),
+      observedAt,
       source: 'subscription_report',
     });
     await h.ingestion.idle();
@@ -205,6 +205,61 @@ describe('Matter door lock state', () => {
     await report(2);
     expect((await values()).lastChange).toMatchObject({ value: 'external' });
     expect(lockStateAudits()).toHaveLength(1);
+  });
+
+  describe('a later change of the value Attraccess asked for (R6)', () => {
+    const t0 = Date.now();
+    /** The device's time of a report, seconds after t0: all within the window after the command. */
+    const at = (seconds: number) => new Date(t0 + seconds * 1_000).toISOString();
+
+    it('is external after Attraccess confirmed its own change', async () => {
+      await report(1, 1, at(0));
+      const unlock = command('unlock', 1);
+      await h.commands.execute(unlock);
+      // Confirmed by its report: Attraccess's change.
+      await report(2, 1, at(2));
+      expect(h.commands.get(unlock.commandId)).toMatchObject({ result: 'confirmed' });
+      expect((await values()).lastChange).toMatchObject({ value: 'attraccess' });
+      expect(lockStateAudits()).toHaveLength(0);
+      // Locked by hand, then unlocked from the lock maker's app: both someone else's.
+      await report(1, 1, at(40));
+      expect((await values()).lastChange).toMatchObject({ value: 'external' });
+      await report(2, 1, at(70));
+      expect((await values()).lastChange).toMatchObject({ value: 'external' });
+      expect(lockStateAudits().map((entry) => entry.details)).toEqual([
+        expect.objectContaining({ lockState: 1, previousLockState: 2 }),
+        expect.objectContaining({ lockState: 2, previousLockState: 1 }),
+      ]);
+    });
+
+    it('credits an uncertain command with the first change after it only', async () => {
+      h.fake.handlers['commands.invoke'] = (options) => ({
+        requestId: (options as { body?: { requestId?: string } }).body?.requestId,
+        outcome: 'uncertain',
+        acceptedAt: null,
+        reportedAt: null,
+      });
+      await report(1, 1, at(0));
+      const unlock = command('unlock', 1);
+      await h.commands.execute(unlock);
+      expect(h.commands.get(unlock.commandId)).toMatchObject({ result: 'uncertain' });
+      // A late report of what it asked for: its doing after all.
+      await report(2, 1, at(5));
+      expect((await values()).lastChange).toMatchObject({ value: 'attraccess' });
+      await report(1, 1, at(40));
+      await report(2, 1, at(70));
+      expect((await values()).lastChange).toMatchObject({ value: 'external' });
+      expect(lockStateAudits()).toHaveLength(2);
+    });
+  });
+
+  it('keeps a lock event that says who operated it over the report of the same change', async () => {
+    await report(1);
+    await h.commands.execute(command('unlock', 1));
+    // Unlocked at the keypad while Attraccess's unlock was on its way: the event says so for sure.
+    await lockEvent(2, { lockOperationType: 1, operationSource: 3, userIndex: 1, fabricIndex: null });
+    await report(2);
+    expect((await values()).lastChange).toMatchObject({ value: 'external' });
   });
 
   it('shows a LockJammed alarm as jammed until the lock next operates, and who operated it', async () => {

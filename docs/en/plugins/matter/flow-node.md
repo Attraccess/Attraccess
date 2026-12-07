@@ -76,6 +76,7 @@ The node adds a `matter` object to the payload and passes everything else on:
 ```
 
 `result` is the command's result (see [Phases and results](plugins/matter/data-model.md#phases-and-results)), `reason`
-the refusal reason of a refused part. All parts of one run share one correlation ID, derived from the flow run, and the
+the refusal reason of a refused part, or `unexpected_error` when a part failed unexpectedly: that part is refused when
+its command was never sent, and otherwise takes its command's result (uncertain while it has none). All parts of one run share one correlation ID, derived from the flow run, and the
 command's audit entries carry the flow run and the node (`flowRunId`, `flowNodeId`), so the commands of a run can be
 found together.
