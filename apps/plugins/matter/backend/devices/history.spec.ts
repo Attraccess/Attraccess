@@ -3,6 +3,7 @@ import { SidecarUnavailableError } from '../client/errors';
 import {
   ADMIN,
   createMatterHarness,
+  FABRIC_ID,
   facts,
   health,
   node,
@@ -163,9 +164,24 @@ describe('history', () => {
   it('forgets the bookkeeping of a node that left the fabric', async () => {
     await ingest(event('3'));
     await h.events.markUnobserved();
+    const notice = (endpoint: string) => ({
+      endpoint,
+      warningSent: true,
+      criticalSent: false,
+      replacementSent: false,
+      faultSent: false,
+      lastPercent: 15,
+      replacedAt: null,
+      updatedAt: '2026-12-01T08:00:00.000Z',
+    });
+    // Node 50 shares the prefix "5" but not the node: its notice stays.
+    for (const endpoint of [`${FABRIC_ID}:5:1`, `${FABRIC_ID}:5:2`, `${FABRIC_ID}:50:1`]) {
+      await h.tables.batteryNotices.upsert(notice(endpoint), { conflictOn: ['endpoint'], update: ['lastPercent'] });
+    }
     h.fake.nodes = [];
     await h.recovery.recover();
     expect(await h.tables.nodeHistory.find()).toEqual([]);
+    expect((await h.tables.batteryNotices.find()).map((row) => row.endpoint)).toEqual([`${FABRIC_ID}:50:1`]);
   });
 
   it('records a lock that moved without Attraccess, from live values only', async () => {

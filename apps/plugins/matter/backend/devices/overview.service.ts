@@ -3,8 +3,8 @@
 // is left out rather than failing the page.
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
-import type { AlarmOverviewRow, BatteryOverviewRow, DeviceOverviewView } from '../../shared/devices';
-import type { CapabilityState, ProfileDefinition } from '../../shared/profiles';
+import type { AlarmOverviewRow, BatteryOverviewRow, DeviceOverviewView, EndpointStateView } from '../../shared/devices';
+import { CHARGE_LEVELS, compareCharge, type CapabilityState, type ProfileDefinition } from '../../shared/profiles';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
 import { matchInputOf } from '../profiles/endpoint-input';
@@ -13,11 +13,13 @@ import { deviceNameOf, healthView, MatterDeviceReadService, type LiveNode } from
 import { MatterEndpointStateService } from './state.service';
 import { nodeKey } from './subject';
 
-/** Endpoints read at once: a large fabric is not asked for everything in one burst. */
+/** Nodes read at once: a large fabric is not asked for everything in one burst. */
 const PARALLEL_READS = 4;
-const CHARGE_LEVELS = ['ok', 'warning', 'critical'] as const;
 
 const hasAlarms = (definition: ProfileDefinition) => definition.values.some((value) => (value.alarm?.length ?? 0) > 0);
+
+/** A node and those of its endpoints the overview reads: the ones with a battery or a profile with alarms. */
+type OverviewTarget = { live: LiveNode; endpointIds: number[] };
 
 /** The battery's row, from its normalized values. */
 export function batteryRow(
@@ -31,7 +33,7 @@ export function batteryRow(
   const level = valueOf('chargeLevel')?.value;
   const replacement = valueOf('replacementNeeded')?.value;
   const fault = valueOf('chargingFault')?.value;
-  const description = valueOf('replacementDescription')?.value;
+  const type = valueOf('type')?.value;
   const lastReplaced = valueOf('lastReplaced')?.value;
   return {
     nodeId: live.node.nodeId,
@@ -42,20 +44,23 @@ export function batteryRow(
     chargeLevel: CHARGE_LEVELS.find((candidate) => candidate === level) ?? null,
     replacementNeeded: typeof replacement === 'boolean' ? replacement : null,
     chargingFault: typeof fault === 'boolean' ? fault : null,
-    replacementDescription: typeof description === 'string' && description !== '' ? description : null,
+    batteryType: typeof type === 'string' ? type : null,
     lastReplaced: typeof lastReplaced === 'string' ? lastReplaced : replacedAt,
     attention: battery.values.some((value) => value.attention || value.alarm),
   };
 }
 
-/** Lowest charge first; a battery without a percentage after those with one, then by name. */
+/**
+ * Lowest charge first: by percentage, a battery reporting only its charge level by that level (`compareCharge`),
+ * unknown last; then by name.
+ */
 export function byCharge(a: BatteryOverviewRow, b: BatteryOverviewRow): number {
-  if (a.percent !== b.percent) {
-    if (a.percent === null) return 1;
-    if (b.percent === null) return -1;
-    return a.percent - b.percent;
-  }
-  return a.name.localeCompare(b.name) || a.nodeId.localeCompare(b.nodeId) || a.endpointId - b.endpointId;
+  return (
+    compareCharge(a, b) ||
+    a.name.localeCompare(b.name) ||
+    a.nodeId.localeCompare(b.nodeId) ||
+    a.endpointId - b.endpointId
+  );
 }
 
 @Injectable()
@@ -70,45 +75,62 @@ export class MatterDeviceOverviewService {
     const nodes = await this.reads.liveNodes();
     const notices = await matterStorage(this.context).tables.batteryNotices.find();
     const replacedAt = new Map(notices.map((row) => [row.endpoint, row.replacedAt ?? null]));
-    const targets = nodes.flatMap((live) =>
-      live.node.endpoints
-        .filter((endpoint) =>
-          matchProfiles(matchInputOf(endpoint)).some(
-            (match) => match.definition.key === 'battery' || hasAlarms(match.definition),
-          ),
-        )
-        .map((endpoint) => ({ live, endpointId: endpoint.endpointId })),
-    );
+    const targets: OverviewTarget[] = nodes
+      .map((live) => ({
+        live,
+        endpointIds: live.node.endpoints
+          .filter((endpoint) =>
+            matchProfiles(matchInputOf(endpoint)).some(
+              (match) => match.definition.key === 'battery' || hasAlarms(match.definition),
+            ),
+          )
+          .map((endpoint) => endpoint.endpointId),
+      }))
+      .filter((target) => target.endpointIds.length > 0);
     const batteries: BatteryOverviewRow[] = [];
     const alarms: AlarmOverviewRow[] = [];
     for (let start = 0; start < targets.length; start += PARALLEL_READS) {
       const batch = targets.slice(start, start + PARALLEL_READS);
-      const read = await Promise.allSettled(
-        batch.map(({ live, endpointId }) => this.states.readLive(live, endpointId)),
-      );
+      const read = await Promise.allSettled(batch.map((target) => this.readTarget(target)));
       read.forEach((result, index) => {
         if (result.status !== 'fulfilled') return;
-        const { live, endpointId } = batch[index];
-        for (const capability of result.value.capabilities) {
-          if (capability.key === 'battery') {
-            const key = `${nodeKey(live.fabricId, live.node.nodeId)}:${endpointId}`;
-            batteries.push(batteryRow(live, endpointId, capability, replacedAt.get(key) ?? null));
-            continue;
-          }
-          for (const value of capability.values.filter((candidate) => candidate.alarm)) {
-            alarms.push({
-              nodeId: live.node.nodeId,
-              endpointId,
-              name: deviceNameOf(live, endpointId),
-              profileKey: capability.key,
-              valueKey: value.key,
-              labelKey: value.labelKey,
-              value: value.value,
-            });
+        const { live } = batch[index];
+        for (const view of result.value) {
+          for (const capability of view.capabilities) {
+            if (capability.key === 'battery') {
+              const key = `${nodeKey(live.fabricId, live.node.nodeId)}:${view.endpointId}`;
+              batteries.push(batteryRow(live, view.endpointId, capability, replacedAt.get(key) ?? null));
+              continue;
+            }
+            alarms.push(...alarmRows(live, view.endpointId, capability));
           }
         }
       });
     }
     return { batteries: batteries.sort(byCharge), alarms };
   }
+
+  /** The node's attributes are read once for all of its endpoints; an endpoint that cannot be shown is left out. */
+  private async readTarget({ live, endpointIds }: OverviewTarget): Promise<EndpointStateView[]> {
+    const snapshot = await this.states.snapshot(live);
+    const views = await Promise.allSettled(
+      endpointIds.map((endpointId) => this.states.readLive(live, endpointId, snapshot)),
+    );
+    return views.flatMap((view) => (view.status === 'fulfilled' ? [view.value] : []));
+  }
+}
+
+/** The values of a capability that are an alarm now. */
+function alarmRows(live: LiveNode, endpointId: number, capability: CapabilityState): AlarmOverviewRow[] {
+  return capability.values
+    .filter((value) => value.alarm)
+    .map((value) => ({
+      nodeId: live.node.nodeId,
+      endpointId,
+      name: deviceNameOf(live, endpointId),
+      profileKey: capability.key,
+      valueKey: value.key,
+      labelKey: value.labelKey,
+      value: value.value,
+    }));
 }

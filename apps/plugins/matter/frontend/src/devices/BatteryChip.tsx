@@ -6,11 +6,14 @@ import type { BatteryOverviewRow } from './api';
 
 const PERCENT: Intl.NumberFormatOptions = { style: 'unit', unit: 'percent', maximumFractionDigits: 0 };
 
-/** A battery's charge as a chip: its percentage, else its level, else "unknown" (never 0); red when critical. */
+/**
+ * A battery's charge as a chip: its percentage, else its level, else "unknown" (never 0). Red when critical; yellow when
+ * it asks for attention otherwise (low, to replace, a charging fault), like the device page.
+ */
 export function BatteryChip({ battery }: Readonly<{ battery: BatteryOverviewRow }>) {
   const { t } = useMatterTranslations();
   const formatPercent = useNumberFormatter(PERCENT);
-  const critical = battery.chargeLevel === 'critical' || battery.chargingFault === true;
+  const critical = battery.chargeLevel === 'critical';
   const color = critical ? 'danger' : battery.attention ? 'warning' : 'default';
   const Icon = critical ? BatteryWarningIcon : battery.attention ? BatteryLowIcon : BatteryFullIcon;
   let text = t('batteries.unknown');

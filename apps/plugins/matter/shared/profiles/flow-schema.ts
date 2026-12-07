@@ -52,57 +52,74 @@ function displayRange(argument: CommandArgument, availability: ArgumentAvailabil
   return { minimum: Math.round(Math.min(...known)), maximum: Math.round(Math.max(...known)) };
 }
 
+/** The fields of an object that are not undefined (a JSON schema leaves an unknown bound out). */
+const defined = (fields: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+
+/** The label, description and unit every argument property has. */
+const baseOf = (argument: CommandArgument) => ({
+  ...localized(argument.labelKey),
+  ...(argument.unit ? { unit: argument.unit } : {}),
+});
+
+function booleanProperty(argument: CommandArgument): Record<string, unknown> {
+  return {
+    ...baseOf(argument),
+    type: 'boolean',
+    ...(typeof argument.default === 'boolean' ? { default: argument.default } : {}),
+  };
+}
+
+/** The choices the device offers (every one when it does not say), the first of them preselected. */
+function enumProperty(argument: CommandArgument, availability: ArgumentAvailability | null): Record<string, unknown> {
+  const offered = availability?.options ?? null;
+  const options = (argument.options ?? []).filter((option) => offered === null || offered.includes(option.value));
+  return {
+    ...baseOf(argument),
+    type: 'integer',
+    controlKind: 'modeSelect',
+    oneOf: options.map((option) => ({ const: option.value, ...localized(option.labelKey) })),
+    ...(options.length > 0 ? { default: options[0].value } : {}),
+  };
+}
+
+/**
+ * Shown bounds and step of a number. A step only counts without a converter (a step in mireds is none in kelvin); the
+ * lowest value the device takes is then a multiple of it (a valve with LevelStep 10 opens 10 %, 20 %, …).
+ */
+function numericBounds(argument: CommandArgument, availability: ArgumentAvailability | null) {
+  const { minimum, maximum } = displayRange(argument, availability);
+  const step = argument.converter === undefined ? (availability?.step ?? argument.step ?? null) : null;
+  const aligned = step !== null && step > 1 && minimum !== undefined ? Math.ceil(minimum / step) * step : minimum;
+  return { minimum: aligned, maximum, multipleOf: step !== null && step > 0 ? step : undefined };
+}
+
+/** A number, a level or a duration, with the editor widget of its control kind. */
+function numericProperty(
+  argument: CommandArgument,
+  availability: ArgumentAvailability | null,
+): Record<string, unknown> {
+  const { minimum, maximum, multipleOf } = numericBounds(argument, availability);
+  const controlKind = EDITOR_KIND[argumentControl(argument)];
+  const fallback =
+    typeof argument.default === 'number' ? argumentToDisplay(argument.converter, argument.default) : null;
+  // A slider needs a value to save: its default, else its lowest.
+  const initial = fallback ?? (controlKind && controlKind !== 'duration' ? minimum : undefined);
+  return {
+    ...baseOf(argument),
+    type: argument.type === 'number' ? 'number' : 'integer',
+    ...defined({ controlKind, minimum, maximum, multipleOf, default: initial }),
+  };
+}
+
 /** One argument as a JSON schema property. */
 export function argumentProperty(
   argument: CommandArgument,
   availability: ArgumentAvailability | null,
 ): Record<string, unknown> {
-  const control = argumentControl(argument);
-  const text = localized(argument.labelKey);
-  const base = { ...text, ...(argument.unit ? { unit: argument.unit } : {}) };
-  if (argument.type === 'boolean') {
-    return {
-      ...base,
-      type: 'boolean',
-      ...(typeof argument.default === 'boolean' ? { default: argument.default } : {}),
-    };
-  }
-  if (argument.type === 'enum') {
-    const offered = availability?.options ?? null;
-    const options = (argument.options ?? []).filter((option) => offered === null || offered.includes(option.value));
-    return {
-      ...base,
-      type: 'integer',
-      controlKind: 'modeSelect',
-      oneOf: options.map((option) => ({ const: option.value, ...localized(option.labelKey) })),
-      ...(options.length > 0 ? { default: options[0].value } : {}),
-    };
-  }
-  const range = displayRange(argument, availability);
-  const step = availability?.step ?? argument.step;
-  const shownStep = step === undefined || step === null ? undefined : argumentToDisplay(argument.converter, step);
-  const deviceStep =
-    typeof shownStep === 'number' && shownStep > 1 && argument.converter === undefined ? shownStep : undefined;
-  // The lowest value the device takes is a multiple of its step (a valve with LevelStep 10 opens 10 %, 20 %, …).
-  const minimum =
-    deviceStep !== undefined && range.minimum !== undefined
-      ? Math.ceil(range.minimum / deviceStep) * deviceStep
-      : range.minimum;
-  const { maximum } = range;
-  const editorKind = EDITOR_KIND[control];
-  const fallback =
-    typeof argument.default === 'number' ? argumentToDisplay(argument.converter, argument.default) : null;
-  // A slider needs a value to save: its default, else its lowest.
-  const initial = fallback ?? (editorKind && editorKind !== 'duration' ? minimum : undefined);
-  return {
-    ...base,
-    type: argument.type === 'number' ? 'number' : 'integer',
-    ...(editorKind ? { controlKind: editorKind } : {}),
-    ...(minimum !== undefined ? { minimum } : {}),
-    ...(maximum !== undefined ? { maximum } : {}),
-    ...(shownStep && shownStep > 0 && argument.converter === undefined ? { multipleOf: shownStep } : {}),
-    ...(initial !== undefined && initial !== null ? { default: initial } : {}),
-  };
+  if (argument.type === 'boolean') return booleanProperty(argument);
+  if (argument.type === 'enum') return enumProperty(argument, availability);
+  return numericProperty(argument, availability);
 }
 
 /**

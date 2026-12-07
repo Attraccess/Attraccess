@@ -26,7 +26,7 @@ const battery = (nodeId: string, name: string, overrides: Partial<BatteryOvervie
   chargeLevel: 'ok',
   replacementNeeded: false,
   chargingFault: null,
-  replacementDescription: null,
+  batteryType: null,
   lastReplaced: null,
   attention: false,
   ...overrides,
@@ -70,13 +70,63 @@ const rowNames = () =>
     .getAllByTestId('matter-battery-device')
     .map((cell) => cell.textContent);
 
+const row = (nodeId: string) => screen.getByTestId(`matter-battery-row-${nodeId}-1`);
+
 describe('the Batteries tab', () => {
-  it('lists every battery lowest first, an unknown charge last and as "unknown", never 0', async () => {
+  it('lists every battery lowest first, one with only its charge level by that level, never as 0', async () => {
     renderMatter('/matter/batteries');
-    await waitFor(() => expect(rowNames()).toEqual(['Front door', 'Kitchen', 'Workshop']));
+    await waitFor(() => expect(rowNames()).toEqual(['Front door', 'Workshop', 'Kitchen']));
     const chips = screen.getAllByTestId('matter-battery-chip');
-    expect(chips.map((chip) => chip.textContent)).toEqual(['Battery 8%', 'Battery 64%', 'Battery Low']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Battery 8%', 'Battery Low', 'Battery 64%']);
     expect(chips[0]).toHaveAttribute('data-attention', 'true');
+  });
+
+  it('sorts an unknown charge last and reads whatever is not reported as "unknown"', async () => {
+    devices.getOverview.mockResolvedValue({
+      batteries: [
+        battery('4', 'Attic', { chargeLevel: null, replacementNeeded: null }),
+        battery('2', 'Kitchen', { percent: 64, batteryType: '4 × AA' }),
+      ],
+      alarms: [],
+    });
+    renderMatter('/matter/batteries');
+    await waitFor(() => expect(rowNames()).toEqual(['Kitchen', 'Attic']));
+    expect(within(row('2')).getByTestId('matter-battery-type')).toHaveTextContent('4 × AA');
+    const attic = within(row('4'));
+    expect(attic.getByTestId('matter-battery-chip')).toHaveTextContent('Battery unknown');
+    expect(attic.getByTestId('matter-battery-type')).toHaveTextContent('unknown');
+    // Charge, level, type, replacement and last replaced: all unknown, none as a dash or "not seen".
+    expect(attic.getAllByText(/unknown/)).toHaveLength(5);
+    expect(row('4')).not.toHaveTextContent('–');
+  });
+
+  it('shows a charging fault in yellow like the device page, and only a critical charge in red', async () => {
+    devices.getOverview.mockResolvedValue({
+      batteries: [
+        battery('1', 'Front door', { percent: 5, chargeLevel: 'critical', attention: true }),
+        battery('2', 'Kitchen', { percent: 64, chargingFault: true, attention: true }),
+      ],
+      alarms: [],
+    });
+    renderMatter('/matter/batteries');
+    await waitFor(() => expect(rowNames()).toEqual(['Front door', 'Kitchen']));
+    expect(within(row('1')).getByTestId('matter-battery-chip')).toHaveClass('chip--danger');
+    const fault = within(row('2')).getByTestId('matter-battery-chip');
+    expect(fault).toHaveClass('chip--warning');
+    expect(fault).not.toHaveClass('chip--danger');
+  });
+
+  it('sorts by health with the worst first', async () => {
+    devices.getOverview.mockResolvedValue({
+      batteries: [
+        battery('1', 'Front door', { health: 'reachable' }),
+        battery('2', 'Kitchen', { health: 'unreachable' }),
+        battery('3', 'Workshop', { health: 'stale' }),
+      ],
+      alarms: [],
+    });
+    renderMatter('/matter/batteries?batteries.sort=health:asc');
+    await waitFor(() => expect(rowNames()).toEqual(['Kitchen', 'Workshop', 'Front door']));
   });
 
   it('searches by device name', async () => {
@@ -91,12 +141,26 @@ describe('the Batteries tab', () => {
     const user = userEvent.setup();
     renderMatter('/matter/batteries');
     await waitFor(() => expect(rowNames()).toHaveLength(3));
-    await user.click(screen.getAllByTestId('matter-battery-device')[1]);
+    await user.click(screen.getAllByTestId('matter-battery-device')[2]);
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/matter/devices/2'));
   });
 });
 
 describe('the device list', () => {
+  it('shows a device’s worst battery, also when that one reports only its charge level', async () => {
+    devices.getOverview.mockResolvedValue({
+      batteries: [
+        battery('1', 'Front door', { percent: 40 }),
+        { ...battery('1', 'Front door', { chargeLevel: 'critical', attention: true }), endpointId: 2 },
+      ],
+      alarms: [],
+    });
+    renderMatter('/matter/devices');
+    const cards = await screen.findAllByTestId('matter-node');
+    const front = cards.find((card) => card.dataset.nodeId === '1') as HTMLElement;
+    expect(await within(front).findByTestId('matter-battery-chip')).toHaveTextContent('Battery Critical');
+  });
+
   it('shows each device’s lowest battery and its active alarms next to its health', async () => {
     renderMatter('/matter/devices');
     const cards = await screen.findAllByTestId('matter-node');

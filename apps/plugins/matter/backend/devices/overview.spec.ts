@@ -13,15 +13,21 @@ const PERCENT = 0x000c;
 const LEVEL = 0x000e;
 const SMOKE_CO = 0x005c;
 
-const powerSource = (endpointId: number) =>
+const COMMON_DESIGNATION = 0x0014;
+const QUANTITY = 0x0019;
+/** Power Source features: battery, replaceable. */
+const BATTERY = 0b10;
+const REPLACEABLE = 0b1000;
+
+const powerSource = (endpointId: number, replaceable = false) =>
   endpoint(endpointId, [POWER_SOURCE], {
     clusters: [
       {
         clusterId: POWER_SOURCE,
         role: 'server',
         revision: 1,
-        featureMap: 0b10,
-        attributeIds: [PERCENT, LEVEL],
+        featureMap: replaceable ? BATTERY | REPLACEABLE : BATTERY,
+        attributeIds: replaceable ? [PERCENT, LEVEL, COMMON_DESIGNATION, QUANTITY] : [PERCENT, LEVEL],
         acceptedCommandIds: [],
       },
     ],
@@ -54,7 +60,8 @@ describe('Matter device overview', () => {
     h.fake.nodes = [
       node('5', { nodeLabel: 'Front door', endpoints: [endpoint(0, [0x0028]), powerSource(1)] }),
       node('6', { nodeLabel: 'Kitchen', endpoints: [endpoint(0, [0x0028]), smokeAlarm(1), powerSource(2)] }),
-      node('7', { nodeLabel: 'Workshop', endpoints: [endpoint(0, [0x0028]), powerSource(1)] }),
+      node('7', { nodeLabel: 'Workshop', endpoints: [endpoint(0, [0x0028]), powerSource(1, true)] }),
+      node('8', { nodeLabel: 'Garage', endpoints: [endpoint(0, [0x0028]), powerSource(1)] }),
     ];
     h.fake.attributes.set('5', battery(1, 160));
     h.fake.attributes.set('6', [
@@ -62,18 +69,31 @@ describe('Matter device overview', () => {
       { endpointId: 1, clusterId: SMOKE_CO, attributeId: 0x0001, value: 2 as never },
       ...battery(2, null),
     ]);
-    h.fake.attributes.set('7', battery(1, 30, 2));
+    h.fake.attributes.set('7', [
+      ...battery(1, 30, 2),
+      { endpointId: 1, clusterId: POWER_SOURCE, attributeId: COMMON_DESIGNATION, value: 2 as never },
+      { endpointId: 1, clusterId: POWER_SOURCE, attributeId: QUANTITY, value: 4 as never },
+    ]);
+    // Only its charge level: critical sorts with the empty ones, not after every percentage.
+    h.fake.attributes.set('8', battery(1, null, 2));
   });
   afterEach(() => h.close());
 
-  it('lists the batteries lowest first, an unknown charge last and never as 0', async () => {
+  it('lists the batteries lowest first, a battery with only its charge level by that level, and never as 0', async () => {
     const { batteries } = await h.overview.overview();
     expect(batteries.map((row) => [row.name, row.percent, row.chargeLevel, row.attention])).toEqual([
+      ['Garage', null, 'critical', true],
       ['Workshop', 15, 'critical', true],
       ['Front door', 80, 'ok', false],
       ['Kitchen', null, 'ok', false],
     ]);
-    expect(batteries[0]).toMatchObject({ nodeId: '7', endpointId: 1, lastReplaced: null });
+    expect(batteries[1]).toMatchObject({ nodeId: '7', endpointId: 1, lastReplaced: null });
+  });
+
+  it('names the battery type and quantity, unknown when the device does not say', async () => {
+    const { batteries } = await h.overview.overview();
+    expect(batteries.find((row) => row.nodeId === '7')?.batteryType).toBe('4 × AA');
+    expect(batteries.find((row) => row.nodeId === '5')?.batteryType).toBeNull();
   });
 
   it('takes the last replacement from storage', async () => {
@@ -92,6 +112,13 @@ describe('Matter device overview', () => {
     );
     const { batteries } = await h.overview.overview();
     expect(batteries.find((row) => row.nodeId === '5')?.lastReplaced).toBe('2026-12-01T08:00:00.000Z');
+  });
+
+  it('reads each node once, however many of its endpoints it shows', async () => {
+    await h.overview.overview();
+    const reads = h.fake.sent('nodes.state.get').map((options) => (options as { params: { nodeId: string } }).params);
+    // Node 6 has a smoke alarm and a battery on two endpoints: one read.
+    expect(reads.map((params) => params.nodeId).sort()).toEqual(['5', '6', '7', '8']);
   });
 
   it('lists the values that are an alarm now', async () => {

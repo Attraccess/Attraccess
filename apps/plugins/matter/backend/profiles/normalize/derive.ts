@@ -1,6 +1,6 @@
 // The derived values of the manifest (`derive`), bound by name: values that come from the node's health, a feature bit
 // or what the plugin observed on the endpoint rather than from one attribute.
-import type { Derivation, ValueDefinition } from '../../../shared/profiles';
+import { batteryTypeText, type Derivation, type ValueDefinition } from '../../../shared/profiles';
 import { reachableValue } from './binary';
 import { healthStateValue, valueQualityValue } from './health';
 import { known, toInteger, unknown, type ValueNormalizer } from './values';
@@ -41,6 +41,12 @@ const batteryLastReplaced: ValueNormalizer = (_raw, _read, { activity }) =>
     ? { ...known(activity.batteryReplacedAt), observedAt: activity.batteryReplacedAt }
     : unknown('not_reported');
 
+/** The battery's type and quantity as shown ("4 × AA"), from its description, designations and quantity. */
+const batteryType: ValueNormalizer = (_raw, read) => {
+  const type = batteryTypeText(read);
+  return type === null ? unknown('not_reported') : known(type);
+};
+
 /** A feature bit of the endpoint's cluster as a yes/no value. */
 const feature =
   (definition: ValueDefinition): ValueNormalizer =>
@@ -57,6 +63,7 @@ const DERIVATIONS: Record<Exclude<Derivation, 'feature'>, ValueNormalizer> = {
   lockAlarm,
   lockLastChange,
   batteryLastReplaced,
+  batteryType,
 };
 
 export function derivedNormalizer(definition: ValueDefinition): ValueNormalizer | undefined {

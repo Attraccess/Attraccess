@@ -3,7 +3,7 @@ export default {
   preset: '../../../jest.preset.js',
   testEnvironment: 'node',
   modulePathIgnorePatterns: ['<rootDir>/package/'],
-  testMatch: ['<rootDir>/backend/**/*.spec.ts'],
+  testMatch: ['<rootDir>/backend/**/*.spec.ts', '<rootDir>/shared/**/*.spec.ts'],
   transform: {
     '^.+\\.[tj]s$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.spec.json', isolatedModules: true }],
   },

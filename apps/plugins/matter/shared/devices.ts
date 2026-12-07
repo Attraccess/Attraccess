@@ -161,7 +161,8 @@ export interface BatteryOverviewRow {
   chargeLevel: 'ok' | 'warning' | 'critical' | null;
   replacementNeeded: boolean | null;
   chargingFault: boolean | null;
-  replacementDescription: string | null;
+  /** Type and quantity as shown ("4 × AA"), null when the device does not say. */
+  batteryType: string | null;
   /** When Attraccess last saw the battery replaced (a jump in charge, or the replacement flag clearing). */
   lastReplaced: string | null;
   /** A value of the battery asks for attention now (low, critical, to replace, a charging fault). */

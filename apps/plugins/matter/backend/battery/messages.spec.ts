@@ -24,7 +24,7 @@ describe('battery notice texts', () => {
   it('fills the device and the percent into the in-app texts', () => {
     expect(noticeText('critical', 'de', { device: 'Haustür', percent: '8 %' })).toEqual({
       title: 'Batterie kritisch: Haustür',
-      body: 'Die Batterie von Haustür ist fast leer (8 %). Ersetze oder lade sie jetzt, sonst fällt das Gerät aus.',
+      body: 'Die Batterie von Haustür meldet einen kritischen Stand (8 %). Sie muss jetzt getauscht oder geladen werden, sonst fällt das Gerät aus.',
     });
   });
 
@@ -32,8 +32,11 @@ describe('battery notice texts', () => {
     expect(percentText(18, 'en')).toBe('18%');
     expect(percentText(18, 'de')).toBe('18 %');
     expect(noticeText('warning', 'en', { device: 'Smoke alarm', percent: percentText(null, 'en') }).body).toBe(
-      'The battery of Smoke alarm is low (reported by the device). Plan to replace or charge it.',
+      'The battery of Smoke alarm reports a low level (no percentage reported). Plan to replace or charge it.',
     );
-    expect(percentText(null, 'de')).toBe('vom Gerät gemeldet');
+    expect(noticeText('critical', 'en', { device: 'Smoke alarm', percent: percentText(null, 'en') }).body).toBe(
+      'The battery of Smoke alarm reports a critical level (no percentage reported). Replace or charge it now, or the device stops working.',
+    );
+    expect(percentText(null, 'de')).toBe('ohne Prozentangabe');
   });
 });

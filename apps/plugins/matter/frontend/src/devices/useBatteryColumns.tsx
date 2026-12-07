@@ -1,19 +1,32 @@
-// Columns of the Batteries tab: device, charge, level, replacement, last replaced and health.
+// Columns of the Batteries tab: device, charge, level, type, replacement, last replaced and health. Whatever the device
+// does not report reads "unknown".
 import { DateTimeDisplay, type DataTableColumn } from '@attraccess/plugins-frontend-ui';
 import { Link } from '@heroui/react';
 import { useNavigate } from 'react-router-dom';
+import { chargeSortKey } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath } from '../matterPaths';
-import type { BatteryOverviewRow } from './api';
+import type { BatteryOverviewRow, HealthState } from './api';
 import { BatteryChip } from './BatteryChip';
 import { HealthChip } from './HealthChip';
 
 const LEVEL_ORDER = { critical: 0, warning: 1, ok: 2 } as const;
+/** The worst health first: a device that cannot be reached before one that answers. */
+const HEALTH_SEVERITY: Record<HealthState, number> = {
+  unreachable: 0,
+  faulted: 1,
+  stale: 2,
+  unknown: 3,
+  sleeping: 4,
+  reachable: 5,
+};
 
 export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
   const { t } = useMatterTranslations();
   const navigate = useNavigate();
-  const yesNo = (value: boolean | null) => (value === null ? '–' : t(value ? 'devices.state.yes' : 'devices.state.no'));
+  const unknown = t('batteries.unknown');
+  const yesNo = (value: boolean | null) =>
+    value === null ? unknown : t(value ? 'devices.state.yes' : 'devices.state.no');
   return [
     {
       id: 'device',
@@ -22,7 +35,7 @@ export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
       sortable: true,
       searchable: true,
       sortValue: (row) => row.name,
-      searchValue: (row) => [row.name, row.nodeId, row.replacementDescription],
+      searchValue: (row) => [row.name, row.nodeId, row.batteryType],
       cell: (row) => (
         <Link
           className="mt:cursor-pointer"
@@ -37,8 +50,8 @@ export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
       id: 'charge',
       header: t('batteries.columns.charge'),
       sortable: true,
-      // Unknown charge (null) always sorts last.
-      sortValue: (row) => row.percent,
+      // Without a percentage by the charge level; unknown (null) always sorts last.
+      sortValue: (row) => chargeSortKey(row),
       cell: (row) => <BatteryChip battery={row} />,
     },
     {
@@ -47,7 +60,15 @@ export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
       sortable: true,
       sortValue: (row) => (row.chargeLevel === null ? null : LEVEL_ORDER[row.chargeLevel]),
       className: 'mt:hidden mt:sm:table-cell',
-      cell: (row) => (row.chargeLevel ? t(`profiles.enum.${row.chargeLevel}`) : '–'),
+      cell: (row) => (row.chargeLevel ? t(`profiles.enum.${row.chargeLevel}`) : unknown),
+    },
+    {
+      id: 'type',
+      header: t('batteries.columns.type'),
+      sortable: true,
+      sortValue: (row) => row.batteryType,
+      className: 'mt:hidden mt:lg:table-cell',
+      cell: (row) => <span data-cy="matter-battery-type">{row.batteryType ?? unknown}</span>,
     },
     {
       id: 'replacement',
@@ -58,11 +79,8 @@ export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
       cell: (row) => (
         <span>
           {yesNo(row.replacementNeeded)}
-          {row.replacementDescription && (
-            <span className="mt:block mt:text-xs mt:text-muted">{row.replacementDescription}</span>
-          )}
           {row.chargingFault && (
-            <span className="mt:block mt:text-xs mt:text-danger">{t('batteries.chargingFault')}</span>
+            <span className="mt:block mt:text-xs mt:text-warning">{t('batteries.chargingFault')}</span>
           )}
         </span>
       ),
@@ -73,13 +91,13 @@ export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
       sortable: true,
       sortValue: (row) => (row.lastReplaced ? new Date(row.lastReplaced) : null),
       className: 'mt:hidden mt:lg:table-cell',
-      cell: (row) => (row.lastReplaced ? <DateTimeDisplay date={row.lastReplaced} /> : t('batteries.neverSeen')),
+      cell: (row) => (row.lastReplaced ? <DateTimeDisplay date={row.lastReplaced} /> : unknown),
     },
     {
       id: 'health',
       header: t('batteries.columns.health'),
       sortable: true,
-      sortValue: (row) => row.health,
+      sortValue: (row) => HEALTH_SEVERITY[row.health],
       className: 'mt:hidden mt:md:table-cell',
       cell: (row) => <HealthChip state={row.health} size="sm" />,
     },

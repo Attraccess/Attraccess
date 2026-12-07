@@ -153,12 +153,43 @@ describe('standard profile conformance', () => {
       ['percent', 75.5, '%'],
       ['chargeLevel', 'ok', null],
       ['replacementNeeded', false, null],
-      ['replacementDescription', null, null],
-      ['quantity', null, null],
+      ['type', null, null],
       ['rechargeable', false, null],
       ['voltage', null, 'V'],
       ['lastReplaced', null, null],
     ]);
+  });
+
+  it("shows a replaceable battery's type and quantity as one value, not its parts", () => {
+    const replaceable: EndpointFixture = {
+      vendorId: 0xfff1,
+      productId: 0x8001,
+      deviceTypeIds: [0x0011],
+      clusters: [
+        {
+          clusterId: 0x002f,
+          role: 'server',
+          // Battery and replaceable.
+          featureMap: 0b1010,
+          attributeIds: [0x000c, 0x000e, 0x000f, 0x0013, 0x0014, 0x0019],
+          acceptedCommandIds: [],
+        },
+      ],
+      reports: [
+        { clusterId: 0x002f, attributeId: 0x000c, value: 150 },
+        { clusterId: 0x002f, attributeId: 0x000e, value: 0 },
+        { clusterId: 0x002f, attributeId: 0x000f, value: false },
+        // BatCommonDesignation 2 (AA), BatQuantity 4.
+        { clusterId: 0x002f, attributeId: 0x0014, value: 2 },
+        { clusterId: 0x002f, attributeId: 0x0019, value: 4 },
+      ],
+    };
+    const battery = byKey(evaluate(replaceable), 'battery');
+    expect(valueOf(battery, 'type')).toMatchObject({ value: '4 × AA', unknownReason: null });
+    expect(battery.values.map((value) => value.key)).not.toEqual(
+      expect.arrayContaining(['replacementDescription', 'quantity', 'commonDesignation']),
+    );
+    expect(battery.values.filter((value) => value.labelKey === 'profiles.battery.values.type')).toHaveLength(1);
   });
 
   it('marks only the profiles with missing optional attributes as partial and keeps the others supported', () => {

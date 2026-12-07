@@ -1,11 +1,13 @@
 // Battery notices end to end through the ingestion: a Power Source report is judged against the levels, sent once per
 // language to everyone who may see Matter devices, and never again after a restart.
+import { forgetBatteryNotices } from './notices';
 import {
   createMatterHarness,
   endpoint,
   FABRIC_ID,
   health,
   node,
+  waitFor,
   type MatterHarness,
 } from '../testing/matter-harness.test-utils';
 
@@ -13,6 +15,7 @@ const POWER_SOURCE = 0x002f;
 const PERCENT = 0x000c;
 const LEVEL = 0x000e;
 const REPLACE = 0x000f;
+const VOLTAGE = 0x000b;
 const BATTERY_FEATURE = 0b10;
 
 const sensor = () =>
@@ -144,6 +147,79 @@ describe('Matter battery notifications', () => {
     expect(h.notifications.sent.map((sent) => sent.email)).toContainEqual(
       expect.objectContaining({ template: 'battery-replacement' }),
     );
+  });
+
+  it('shows the stored last replacement after a restart, before the battery reports again', async () => {
+    await report(30);
+    await report(200);
+    const stored = (await h.tables.batteryNotices.get(`${FABRIC_ID}:5:1`))?.replacedAt;
+    expect(stored).toEqual(expect.any(String));
+    await h.close();
+
+    const restarted = createMatterHarness({ fake: h.fake, shared: h.shared });
+    const lastReplaced = async () =>
+      (await restarted.state.read('5', 1)).capabilities
+        .find((capability) => capability.key === 'battery')
+        ?.values.find((value) => value.key === 'lastReplaced')?.value;
+    expect(await lastReplaced()).toBeNull();
+    await restarted.battery.onModuleInit();
+    expect(await lastReplaced()).toBe(stored);
+    await restarted.close();
+  });
+
+  it('judges only the reports that can change a notice, and reads the device once for reports that queue up', async () => {
+    await report(100);
+    const node = jest.spyOn(h.reads, 'node');
+    const payload = (attributeId: number) =>
+      ({
+        fabricId: FABRIC_ID,
+        nodeId: '5',
+        endpointId: 1,
+        clusterId: POWER_SOURCE,
+        attributeId,
+        value: 3000,
+        observedAt: new Date().toISOString(),
+        source: 'subscription_report',
+      }) as never;
+    await h.battery.evaluate(payload(VOLTAGE));
+    await h.battery.evaluate({ ...(payload(PERCENT) as object), clusterId: 0x0006 } as never);
+    expect(node).not.toHaveBeenCalled();
+
+    // Reports that arrive together are judged once.
+    await Promise.all([PERCENT, LEVEL, REPLACE].map((attribute) => h.battery.evaluate(payload(attribute))));
+    expect(node).toHaveBeenCalledTimes(1);
+    // Reports that arrive while a judgement runs wait for it, then are judged once more, together.
+    const first = h.battery.evaluate(payload(PERCENT));
+    await waitFor(() => node.mock.calls.length === 2);
+    await Promise.all([first, ...[LEVEL, REPLACE, PERCENT].map((attribute) => h.battery.evaluate(payload(attribute)))]);
+    expect(node).toHaveBeenCalledTimes(3);
+  });
+
+  it('stores nothing when only the time would change, and looks up the recipients once per judgement', async () => {
+    await report(100);
+    const before = await h.tables.batteryNotices.get(`${FABRIC_ID}:5:1`);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await report(100);
+    expect(await h.tables.batteryNotices.get(`${FABRIC_ID}:5:1`)).toEqual(before);
+    expect(h.notifications.recipients).not.toHaveBeenCalled();
+
+    await report(10, 2, true);
+    expect(h.notifications.sent.map((sent) => (sent.email as { template?: string }).template)).toEqual([
+      'battery-critical',
+      'battery-critical',
+      'battery-replacement',
+      'battery-replacement',
+    ]);
+    expect(h.notifications.recipients).toHaveBeenCalledTimes(1);
+    expect(h.notifications.locales).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets the notices of a node that left the fabric, and only of that node', async () => {
+    await report(100);
+    const other = { ...(await h.tables.batteryNotices.get(`${FABRIC_ID}:5:1`)), endpoint: `${FABRIC_ID}:50:1` };
+    await h.tables.batteryNotices.upsert(other as never, { conflictOn: ['endpoint'] });
+    await forgetBatteryNotices(h.tables, FABRIC_ID, '5');
+    expect((await h.tables.batteryNotices.find()).map((row) => row.endpoint)).toEqual([`${FABRIC_ID}:50:1`]);
   });
 
   it('rejects levels outside 0 < critical < warning ≤ 100', async () => {

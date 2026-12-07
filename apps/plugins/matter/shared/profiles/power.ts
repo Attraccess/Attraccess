@@ -7,6 +7,143 @@ export const CHARGE_LEVELS = ['ok', 'warning', 'critical'] as const;
 /** Power Source BatChargeStateEnum, by wire value. */
 export const CHARGE_STATES = ['unknown', 'isCharging', 'isAtFullCharge', 'isNotCharging'] as const;
 
+/**
+ * Power Source BatCommonDesignationEnum, by wire value: the battery's common name. 0 (unspecified) names none. The names
+ * are the same in every language.
+ */
+export const BATTERY_COMMON_DESIGNATIONS: readonly (string | null)[] = [
+  null,
+  'AAA',
+  'AA',
+  'C',
+  'D',
+  '4.5V',
+  '6.0V',
+  '9.0V',
+  '1/2AA',
+  'AAAA',
+  'A',
+  'B',
+  'F',
+  'N',
+  'No. 6',
+  'Sub-C',
+  'A23',
+  'A27',
+  'BA5800',
+  'Duplex',
+  '4SR44',
+  '523',
+  '531',
+  '15.0V',
+  '22.5V',
+  '30.0V',
+  '45.0V',
+  '67.5V',
+  'J',
+  'CR123A',
+  'CR2',
+  '2CR5',
+  'CR-P2',
+  'CR-V3',
+  'SR41',
+  'SR43',
+  'SR44',
+  'SR45',
+  'SR48',
+  'SR54',
+  'SR55',
+  'SR57',
+  'SR58',
+  'SR59',
+  'SR60',
+  'SR63',
+  'SR64',
+  'SR65',
+  'SR66',
+  'SR67',
+  'SR68',
+  'SR69',
+  'SR516',
+  'SR731',
+  'SR712',
+  'LR932',
+  'A5',
+  'A10',
+  'A13',
+  'A312',
+  'A675',
+  'AC41E',
+  '10180',
+  '10280',
+  '10440',
+  '14250',
+  '14430',
+  '14500',
+  '14650',
+  '15270',
+  '16340',
+  'RCR123A',
+  '17500',
+  '17670',
+  '18350',
+  '18500',
+  '18650',
+  '19670',
+  '25500',
+  '26650',
+  '32600',
+];
+
+/** The battery profile's values its type is read from. */
+export type BatteryTypeValue =
+  'replacementDescription' | 'commonDesignation' | 'ansiDesignation' | 'iecDesignation' | 'quantity';
+
+const text = (raw: unknown) => (typeof raw === 'string' && raw.trim() !== '' ? raw.trim() : null);
+
+/**
+ * A battery's type and quantity as shown ("4 × AA"), from the raw readings of the battery profile's values: the type is
+ * the replacement description, else the common designation, else the ANSI or IEC designation. Only the type when the
+ * quantity is unknown; null (unknown) without a type.
+ */
+export function batteryTypeText(read: (valueKey: BatteryTypeValue) => unknown): string | null {
+  const common = read('commonDesignation');
+  const designation = typeof common === 'number' ? BATTERY_COMMON_DESIGNATIONS[common] : undefined;
+  const candidates = [read('replacementDescription'), designation, read('ansiDesignation'), read('iecDesignation')];
+  const type = candidates.map(text).find((candidate) => candidate !== null);
+  if (type === undefined) return null;
+  const quantity = read('quantity');
+  return typeof quantity === 'number' && Number.isInteger(quantity) && quantity > 0 ? `${quantity} × ${type}` : type;
+}
+
+/** Where a battery stands in a lowest-first list without a percentage: by the device's own charge level. */
+const LEVEL_PERCENT: Record<(typeof CHARGE_LEVELS)[number], number> = { critical: 0, warning: 10, ok: 100 };
+const LEVEL_RANK: Record<(typeof CHARGE_LEVELS)[number], number> = { critical: 0, warning: 1, ok: 2 };
+
+/** What a lowest-first battery order reads: the percentage and the device's charge level, null when unknown. */
+export type BatteryCharge = { percent: number | null; chargeLevel: (typeof CHARGE_LEVELS)[number] | null };
+
+/**
+ * A battery's place in a lowest-first order: its percentage, else its charge level (critical as empty, warning as
+ * 10 %, ok as full), null when neither is known (sorted last).
+ */
+export function chargeSortKey(battery: BatteryCharge): number | null {
+  if (battery.percent !== null) return battery.percent;
+  return battery.chargeLevel === null ? null : LEVEL_PERCENT[battery.chargeLevel];
+}
+
+/** Lowest charge first (`chargeSortKey`); on a tie the worse charge level, then a known percentage; unknown last. */
+export function compareCharge(a: BatteryCharge, b: BatteryCharge): number {
+  const [left, right] = [chargeSortKey(a), chargeSortKey(b)];
+  if (left !== right) {
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return left - right;
+  }
+  const rank = (battery: BatteryCharge) => (battery.chargeLevel === null ? 3 : LEVEL_RANK[battery.chargeLevel]);
+  return rank(a) - rank(b) || Number(a.percent === null) - Number(b.percent === null);
+}
+
 const battery = (definition: Omit<ValueDefinition, 'unit' | 'labelKey'> & { unit?: ValueDefinition['unit'] }) =>
   ({ unit: null, labelKey: `profiles.battery.values.${definition.key}`, ...definition }) as ValueDefinition;
 
@@ -50,12 +187,16 @@ export const BATTERY_PROFILE = defineProfile({
       presence: 'required',
       attention: [true],
     }),
+    // The battery's type and quantity in one value ("4 × AA", `batteryTypeText`).
+    battery({ key: 'type', type: 'string', sources: [], presence: 'optional', derive: 'batteryType' }),
+    // Read only for the battery's type; never shown on their own.
     battery({
       key: 'replacementDescription',
       type: 'string',
       sources: [{ cluster: 'powerSource', attribute: 'batReplacementDescription' }],
       presence: 'optional',
       requiresFeatures: ['replaceable'],
+      role: 'constraint',
     }),
     battery({
       key: 'quantity',
@@ -63,6 +204,31 @@ export const BATTERY_PROFILE = defineProfile({
       sources: [{ cluster: 'powerSource', attribute: 'batQuantity' }],
       presence: 'optional',
       requiresFeatures: ['replaceable'],
+      role: 'constraint',
+    }),
+    battery({
+      key: 'commonDesignation',
+      type: 'number',
+      sources: [{ cluster: 'powerSource', attribute: 'batCommonDesignation' }],
+      presence: 'optional',
+      requiresFeatures: ['replaceable'],
+      role: 'constraint',
+    }),
+    battery({
+      key: 'ansiDesignation',
+      type: 'string',
+      sources: [{ cluster: 'powerSource', attribute: 'batAnsiDesignation' }],
+      presence: 'optional',
+      requiresFeatures: ['replaceable'],
+      role: 'constraint',
+    }),
+    battery({
+      key: 'iecDesignation',
+      type: 'string',
+      sources: [{ cluster: 'powerSource', attribute: 'batIecDesignation' }],
+      presence: 'optional',
+      requiresFeatures: ['replaceable'],
+      role: 'constraint',
     }),
     battery({
       key: 'rechargeable',

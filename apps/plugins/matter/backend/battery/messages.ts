@@ -19,26 +19,26 @@ const TEXTS: Record<BatteryNotice, Texts> = {
   warning: {
     en: {
       title: 'Battery low: {device}',
-      body: 'The battery of {device} is low ({percent}). Plan to replace or charge it.',
+      body: 'The battery of {device} reports a low level ({percent}). Plan to replace or charge it.',
     },
     de: {
       title: 'Batterie schwach: {device}',
-      body: 'Die Batterie von {device} ist schwach ({percent}). Plane, sie zu ersetzen oder zu laden.',
+      body: 'Die Batterie von {device} meldet einen niedrigen Stand ({percent}). Sie sollte bald getauscht oder geladen werden.',
     },
   },
   critical: {
     en: {
       title: 'Battery critical: {device}',
-      body: 'The battery of {device} is almost empty ({percent}). Replace or charge it now, or the device stops working.',
+      body: 'The battery of {device} reports a critical level ({percent}). Replace or charge it now, or the device stops working.',
     },
     de: {
       title: 'Batterie kritisch: {device}',
-      body: 'Die Batterie von {device} ist fast leer ({percent}). Ersetze oder lade sie jetzt, sonst fällt das Gerät aus.',
+      body: 'Die Batterie von {device} meldet einen kritischen Stand ({percent}). Sie muss jetzt getauscht oder geladen werden, sonst fällt das Gerät aus.',
     },
   },
   replacement: {
     en: { title: 'Replace battery: {device}', body: '{device} reports that its battery needs replacing.' },
-    de: { title: 'Batterie ersetzen: {device}', body: '{device} meldet, dass die Batterie ersetzt werden muss.' },
+    de: { title: 'Batterie tauschen: {device}', body: '{device} meldet, dass die Batterie getauscht werden muss.' },
   },
   fault: {
     en: { title: 'Charging fault: {device}', body: '{device} reports a fault while charging its battery.' },
@@ -49,7 +49,7 @@ const TEXTS: Record<BatteryNotice, Texts> = {
 const LABELS: Record<BatteryNotice, { en: string; de: string }> = {
   warning: { en: 'Matter: battery low', de: 'Matter: Batterie schwach' },
   critical: { en: 'Matter: battery critical', de: 'Matter: Batterie kritisch' },
-  replacement: { en: 'Matter: replace battery', de: 'Matter: Batterie ersetzen' },
+  replacement: { en: 'Matter: replace battery', de: 'Matter: Batterie tauschen' },
   fault: { en: 'Matter: charging fault', de: 'Matter: Ladefehler' },
 };
 
@@ -60,8 +60,8 @@ const PLACEHOLDER = /\{(\w+)\}/g;
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(PLACEHOLDER, (match, name: string) => values[name] ?? match);
 
-/** Fills `{percent}` when the device reports only its own charge level, not a percent. */
-const NO_PERCENT: Record<Lang, string> = { en: 'reported by the device', de: 'vom Gerät gemeldet' };
+/** Fills `{percent}` when the device reports only its own charge level, not a percent: the level alone is named. */
+const NO_PERCENT: Record<Lang, string> = { en: 'no percentage reported', de: 'ohne Prozentangabe' };
 
 /** The `{percent}` of a notice as the language writes it ("18%", "18 %"); never the raw charge level. */
 export function percentText(percent: number | null, lang: Lang): string {

@@ -121,8 +121,6 @@ export const CONVERTERS = {
 
 export type ConverterName = keyof typeof CONVERTERS;
 
-export const converter = (name: ConverterName): Converter => CONVERTERS[name];
-
 /** A shown argument value as the wire value, for an argument with a numeric converter. Others pass unchanged. */
 export function argumentToWire(name: ConverterName | undefined, display: number): number {
   if (!name) return display;
@@ -146,15 +144,6 @@ function rgbOf(hex: string): [number, number, number] | null {
   return [match[1], match[2], match[3]].map((part) => Number.parseInt(part, 16) / 255) as [number, number, number];
 }
 
-const hexOf = (rgb: readonly number[]) =>
-  `#${rgb
-    .map((part) =>
-      Math.round(Math.min(1, Math.max(0, part)) * 255)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`;
-
 /** A colour as Color Control's hue and saturation (both 0..254), or null for anything that is not `#rrggbb`. */
 export function hexToHueSaturation(hex: string): { hue: number; saturation: number } | null {
   const rgb = rgbOf(hex);
@@ -173,26 +162,7 @@ export function hexToHueSaturation(hex: string): { hue: number; saturation: numb
   return { hue: Math.round((degrees / 360) * 254), saturation: Math.round(saturation * 254) };
 }
 
-/** Color Control's hue and saturation (0..254) as a full-brightness `#rrggbb`. */
-export function hueSaturationToHex(hue: number, saturation: number): string {
-  const h = ((hue / 254) * 360) / 60;
-  const s = saturation / 254;
-  const x = s * (1 - Math.abs((h % 2) - 1));
-  const sectors: readonly (readonly number[])[] = [
-    [s, x, 0],
-    [x, s, 0],
-    [0, s, x],
-    [0, x, s],
-    [x, 0, s],
-    [s, 0, x],
-  ];
-  const [r, g, b] = sectors[Math.floor(h) % 6];
-  const m = 1 - s;
-  return hexOf([r + m, g + m, b + m]);
-}
-
 const linear = (channel: number) => (channel > 0.04045 ? ((channel + 0.055) / 1.055) ** 2.4 : channel / 12.92);
-const gamma = (channel: number) => (channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055);
 /** Color Control's CurrentX/CurrentY scale: x = CurrentX / 65536. */
 const XY_SCALE = 65_536;
 const XY_MAX = 0xfeff;
@@ -210,20 +180,6 @@ export function hexToXy(hex: string): { colorX: number; colorY: number } | null 
   const [x, y] = sum === 0 ? [0.3127, 0.329] : [X / sum, Y / sum];
   const clamp = (value: number) => Math.min(XY_MAX, Math.max(0, Math.round(value * XY_SCALE)));
   return { colorX: clamp(x), colorY: clamp(y) };
-}
-
-/** Color Control's CurrentX/CurrentY as a full-brightness `#rrggbb`. */
-export function xyToHex(colorX: number, colorY: number): string {
-  const x = colorX / XY_SCALE;
-  const y = colorY / XY_SCALE;
-  if (y <= 0) return '#ffffff';
-  const X = x / y;
-  const Z = (1 - x - y) / y;
-  const rgb = [X * 3.2406 - 1.5372 - Z * 0.4986, -X * 0.9689 + 1.8758 + Z * 0.0415, X * 0.0557 - 0.204 + Z * 1.057].map(
-    (channel) => Math.max(0, channel),
-  );
-  const max = Math.max(...rgb, 1e-9);
-  return hexOf(rgb.map((channel) => gamma(channel / max)));
 }
 
 /** The wire arguments of a `color` command for a picked colour, or null when the colour is not `#rrggbb`. */
