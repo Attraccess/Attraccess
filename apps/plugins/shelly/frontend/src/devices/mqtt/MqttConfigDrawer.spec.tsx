@@ -110,6 +110,24 @@ describe('MqttConfigDrawer', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start', behavior: 'smooth' });
   });
 
+  it('lists the Attraccess servers by name', async () => {
+    const user = userEvent.setup();
+    vi.mocked(listMqttServers).mockResolvedValue([
+      { ...servers[0], id: 3, name: 'Zone broker' },
+      { ...servers[0], id: 1, name: 'Attic broker' },
+    ]);
+    renderDrawer(mqttState());
+    await screen.findByText('Not connected');
+
+    await user.click(within(document.querySelector('[data-cy="shelly-mqtt-prefill"]') as HTMLElement).getByRole('button'));
+
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining('Attic broker'),
+      expect.stringContaining('Zone broker'),
+    ]);
+  });
+
   it('shows the device settings and its connection state', async () => {
     renderDrawer(mqttState({ connected: true }));
 

@@ -23,7 +23,8 @@ export function MqttServerPrefill({
   useEffect(() => {
     let cancelled = false;
     listMqttServers()
-      .then((list) => !cancelled && setServers(list))
+      // The host returns them in no particular order.
+      .then((list) => !cancelled && setServers([...list].sort((a, b) => a.name.localeCompare(b.name))))
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
