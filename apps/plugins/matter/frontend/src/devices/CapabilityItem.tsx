@@ -1,5 +1,6 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
+import type { ProfileWarning } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
 import { CapabilityValueRow } from './CapabilityValueRow';
@@ -7,12 +8,21 @@ import { ProfileControls } from './controls/ProfileControls';
 import type { TestControlsAccess } from './EndpointTreeProps';
 
 const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: 'danger' } as const;
+/** The warning hint of the manifest, as the flow node shows it too: physical security warns, non-safety informs. */
+const WARNING_STATUS: Record<ProfileWarning, 'warning' | 'default'> = {
+  physicalSecurity: 'warning',
+  nonSafety: 'default',
+};
+const WARNING_HOOK: Record<ProfileWarning, string> = {
+  physicalSecurity: 'matter-physical-security',
+  nonSafety: 'matter-capability-not-safety',
+};
 
 /**
- * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
- * actuator the hint that it is a convenience switch, never a machine-safety authorization; a lock instead warns that it
- * is physical security, to everyone who sees it. With `testControls` (the
- * user may send direct commands) a capability with commands gets its controls, drawn from the manifest.
+ * One matched capability (standard profile): its label and variant, support and tested chips, the warning its manifest
+ * names (a lock is physical security; a switch is not a safety function), shown to everyone who sees it, and its
+ * values. With `testControls` (the user may send direct commands) a capability with commands gets its controls, drawn
+ * from the manifest.
  */
 export function CapabilityItem({
   capability,
@@ -40,19 +50,14 @@ export function CapabilityItem({
           {t(`devices.capabilities.tested.${capability.tested}`)}
         </Chip>
       </div>
-      {capability.warning === 'physicalSecurity' && (
+      {capability.warning && (
         <StatusAlert
-          status="warning"
-          title={t('profiles.warnings.physicalSecurity.title')}
-          data-cy="matter-physical-security"
+          status={WARNING_STATUS[capability.warning]}
+          title={t(`profiles.warnings.${capability.warning}.title`)}
+          data-cy={WARNING_HOOK[capability.warning]}
         >
-          {t('devices.commands.physicalSecurity')}
+          {t(`profiles.warnings.${capability.warning}.description`)}
         </StatusAlert>
-      )}
-      {capability.group === 'actuator' && capability.warning !== 'physicalSecurity' && (
-        <p className="mt:text-sm mt:text-muted" data-cy="matter-capability-not-safety">
-          {t('devices.capabilities.notSafety')}
-        </p>
       )}
       <ul className="mt:flex mt:flex-col mt:gap-1">
         {capability.values.map((value) => (

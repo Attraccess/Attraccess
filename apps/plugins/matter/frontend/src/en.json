@@ -707,7 +707,6 @@
         "out_of_range": "Out of range",
         "unsupported_feature": "Not provided by the device"
       },
-      "notSafety": "Convenience control: not a machine-safety authorization.",
       "counterEvent": {
         "reset": "Counter reset (was {{previous}})",
         "wrap": "Counter wrapped (was {{previous}})"
@@ -721,7 +720,6 @@
       "level": "{{percent}} ({{level}} of 254)"
     },
     "commands": {
-      "notSafety": "These test controls are not a machine-safety control.",
       "unlock": "Unlock test controls",
       "lock": "Lock test controls",
       "lockedHint": "Test controls are locked",
@@ -775,6 +773,7 @@
         "invalid_arguments": "The value is not valid for this command.",
         "unsupported_feature": "This device does not support the command.",
         "device_unreachable": "Not sent: the device is not reachable.",
+        "device_faulted": "The device reports a fault (for example a jammed lock). Clear it at the device first.",
         "device_stale": "Not sent: the device has not reported for longer than expected.",
         "sidecar_unavailable": "Not sent: the Matter sidecar is not connected.",
         "sidecar_incompatible": "Not sent: this Matter sidecar cannot execute commands.",
@@ -796,7 +795,6 @@
       "optional": "optional",
       "color": "Colour",
       "hue": "Hue",
-      "physicalSecurity": "This lock secures a door. Unlock and Unbolt open it for real. Each asks first, is never repeated automatically, and counts as unlocked only once the lock reports it.",
       "confirm": {
         "unlock": {
           "title": "Unlock this door?",
@@ -1103,30 +1101,30 @@
     }
   },
   "batteries": {
-    "intro": "Every battery in the fabric, lowest charge first. A charge the device does not report reads “unknown”, never 0. Who may see Matter devices is notified when a battery runs low; the levels are in Settings.",
+    "intro": "Every battery in the fabric, lowest charge first. A charge the device does not report reads “unknown”, never 0. Who may see Matter devices is notified when a battery runs low; the levels are set in the Infrastructure tab under “Battery notifications”.",
     "table": "Batteries",
     "loadError": "The batteries could not be read.",
     "empty": "No device in the fabric reports a battery.",
     "unknown": "unknown",
     "chip": "Battery {{charge}}",
     "chargingFault": "Charging fault",
-    "neverSeen": "Not seen yet",
     "columns": {
       "device": "Device",
       "charge": "Charge",
       "level": "Level",
-      "replacement": "Replace",
+      "type": "Battery type",
+      "replacement": "Replacement needed",
       "lastReplaced": "Last replaced",
       "health": "Health"
     }
   },
   "batteryLevels": {
     "title": "Battery notifications",
-    "text": "Everyone who may see Matter devices is notified in the app and by email when a battery falls below a level, when it needs replacing and when it cannot charge. Each notice is sent once, until the battery is charged or replaced.",
+    "text": "Everyone who may see Matter devices is notified in the app and by email when a battery reaches a level or falls below it, when it needs replacing and when it cannot charge. Each notice is sent once, until the battery is charged or replaced.",
     "loadError": "The battery levels could not be loaded.",
-    "warning": "Low battery below (%)",
+    "warning": "Low battery at or below (%)",
     "warningHint": "Default 20",
-    "critical": "Critical below (%)",
+    "critical": "Critical at or below (%)",
     "criticalHint": "Default 10. Must be lower than the low level.",
     "invalid": {
       "warning": "Enter a whole number from 1 to 100.",

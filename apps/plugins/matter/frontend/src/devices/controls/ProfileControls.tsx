@@ -8,8 +8,8 @@ import { CommandControl } from './CommandControl';
 /**
  * The direct controls of one capability, laid out from the profile manifest in its control groups; nothing here knows
  * a device type. Locked until the page's controls are unlocked; a command the device cannot take now is disabled with
- * the reason. A lock's physical-security warning stands with its capability (see
- * CapabilityItem); every other profile's controls say that they are not a safety function.
+ * the reason. The profile's warning (physical security, not a safety function) stands with its capability, once (see
+ * CapabilityItem).
  */
 export function ProfileControls({
   nodeId,
@@ -33,11 +33,6 @@ export function ProfileControls({
   );
   return (
     <div className="mt:flex mt:flex-col mt:gap-2" data-cy="matter-test-controls" data-profile={capability.key}>
-      {capability.warning !== 'physicalSecurity' && (
-        <p className="mt:text-sm mt:text-muted" data-cy="matter-test-controls-not-safety">
-          {t('devices.commands.notSafety')}
-        </p>
-      )}
       {controlLayout(profile, new Set(availability.keys())).map((group, _index, groups) => (
         <div
           key={group.key}
@@ -72,7 +67,7 @@ export function ProfileControls({
           {t(`devices.commands.unavailable.${reason}`)}
         </p>
       ))}
-      <CommandOutcome runner={runner} commands={capability.commands} />
+      <CommandOutcome runner={runner} profile={profile} />
     </div>
   );
 }

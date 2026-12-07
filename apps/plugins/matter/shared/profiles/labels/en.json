@@ -91,8 +91,12 @@
       "percent": "Battery level",
       "chargeLevel": "Battery status",
       "replacementNeeded": "Battery replacement",
-      "replacementDescription": "Battery type",
+      "type": "Battery type",
+      "replacementDescription": "Battery description",
       "quantity": "Number of batteries",
+      "commonDesignation": "Battery designation",
+      "ansiDesignation": "ANSI designation",
+      "iecDesignation": "IEC designation",
       "rechargeable": "Rechargeable",
       "chargeState": "Charging",
       "chargingFault": "Charging fault",
@@ -534,7 +538,7 @@
   "warnings": {
     "physicalSecurity": {
       "title": "Physical security",
-      "description": "This device secures a door. Whoever can start this flow controls the lock: Attraccess grants access here, so limit who can start the flow and review its conditions."
+      "description": "This device secures a door. Its commands open it for real, here and from a flow, and are never repeated automatically; it counts as open only once the device reports it. Whoever can send them or start such a flow decides who gets in: limit who can, and review the flow's conditions."
     },
     "nonSafety": {
       "title": "Not a safety function",

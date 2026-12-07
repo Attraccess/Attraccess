@@ -7,11 +7,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   defineProfile,
+  profileDefinition,
   type CapabilityValueState,
   type CommandAvailability,
   type CommandOutcomeView,
 } from '../../shared/profiles';
 import type { CapabilityState } from './devices/api';
+import { CommandOutcome } from './devices/CommandOutcome';
 import { CommandControl } from './devices/controls/CommandControl';
 import type { CommandRunner } from './devices/useCommandRunner';
 import { MatterApiError } from './matterApi';
@@ -186,7 +188,7 @@ describe('Door lock controls', () => {
   it('lock at once, but ask before every unlock and send nothing when the question is cancelled', async () => {
     const user = await open([lock(null)]);
     expect(screen.getByTestId('matter-physical-security')).toHaveTextContent('open it for real');
-    expect(screen.queryByTestId('matter-test-controls-not-safety')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-capability-not-safety')).not.toBeInTheDocument();
 
     await user.click(screen.getByTestId('matter-command-lock'));
     expect(commands.executeCommand).toHaveBeenLastCalledWith(
@@ -243,6 +245,57 @@ describe('Door lock controls', () => {
       within(await screen.findByTestId('matter-confirm-unlock')).getByRole('button', { name: 'Unlock' }),
     );
     expect(await screen.findByTestId('matter-command-failure')).toHaveTextContent('requires a PIN');
+  });
+
+  it('show a rejected Unlock as blocked, with the status the lock gave', async () => {
+    const blocked = view({ result: 'rejected', rejectedStatus: 'BUSY', rejectedAt: '2026-12-07T10:00:01.000Z' });
+    commands.executeCommand.mockResolvedValue(blocked);
+    commands.getCommand.mockResolvedValue(blocked);
+    const user = await open([lock(null)]);
+    await user.click(screen.getByTestId('matter-command-unlock'));
+    await user.click(
+      within(await screen.findByTestId('matter-confirm-unlock')).getByRole('button', { name: 'Unlock' }),
+    );
+    const outcome = await screen.findByTestId('matter-command-outcome');
+    expect(outcome).toHaveAttribute('data-result', 'rejected');
+    expect(outcome).toHaveTextContent('Blocked: the lock refused or could not move (BUSY)');
+    expect(outcome).not.toHaveTextContent('The device rejected the command');
+  });
+});
+
+describe('The last command', () => {
+  it('names its arguments as entered, converted back from the wire with their units', () => {
+    const runner: CommandRunner = {
+      view: view({
+        profileKey: 'colorLight',
+        command: 'moveToColorTemperature',
+        args: { colorTemperatureMireds: 250, transitionTime: 5 },
+      }),
+      failure: null,
+      unanswered: false,
+      sending: null,
+      send: vi.fn(),
+    };
+    render(<CommandOutcome runner={runner} profile={profileDefinition('colorLight')} />);
+    const outcome = screen.getByTestId('matter-command-outcome');
+    expect(outcome).toHaveTextContent('Last command: Set white tone, ');
+    expect(outcome).toHaveTextContent('4,000 K');
+    expect(outcome).toHaveTextContent('Transition time (tenths of a second): 5');
+    expect(outcome).not.toHaveTextContent('250');
+  });
+
+  it('leaves out the wire values of a picked colour, which have no unit to show them in', () => {
+    const runner: CommandRunner = {
+      view: view({ profileKey: 'colorLight', command: 'moveToHueAndSaturation', args: { hue: 0, saturation: 254 } }),
+      failure: null,
+      unanswered: false,
+      sending: null,
+      send: vi.fn(),
+    };
+    render(<CommandOutcome runner={runner} profile={profileDefinition('colorLight')} />);
+    const outcome = screen.getByTestId('matter-command-outcome');
+    expect(outcome).toHaveTextContent('Last command: Set colour');
+    expect(outcome).not.toHaveTextContent('254');
   });
 });
 

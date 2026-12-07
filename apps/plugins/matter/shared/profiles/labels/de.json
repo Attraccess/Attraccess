@@ -91,13 +91,17 @@
       "percent": "Ladestand",
       "chargeLevel": "Batteriestatus",
       "replacementNeeded": "Batterietausch",
-      "replacementDescription": "Batterietyp",
+      "type": "Batterietyp",
+      "replacementDescription": "Batteriebeschreibung",
       "quantity": "Anzahl Batterien",
+      "commonDesignation": "Batteriebezeichnung",
+      "ansiDesignation": "ANSI-Bezeichnung",
+      "iecDesignation": "IEC-Bezeichnung",
       "rechargeable": "Wiederaufladbar",
       "chargeState": "Laden",
       "chargingFault": "Ladefehler",
       "voltage": "Spannung",
-      "lastReplaced": "Zuletzt gewechselt"
+      "lastReplaced": "Zuletzt getauscht"
     }
   },
   "electricalSensor": "Elektrischer Sensor",
@@ -178,9 +182,9 @@
     "isAtFullCharge": "Voll geladen",
     "isCharging": "Lädt",
     "isNotCharging": "Lädt nicht",
-    "jammed": "Blockiert",
+    "jammed": "Verklemmt",
     "lockFactoryReset": "Auf Werkseinstellungen zurückgesetzt",
-    "lockJammed": "Schloss blockiert",
+    "lockJammed": "Schloss verklemmt",
     "lockRadioPowerCycled": "Funk neu gestartet",
     "locked": "Verriegelt",
     "low": "Niedrig",
@@ -191,7 +195,7 @@
     "notFullyLocked": "Nicht ganz verriegelt",
     "off": "Aus",
     "offline": "Offline",
-    "on": "An",
+    "on": "Ein",
     "open": "Offen",
     "operationFailed": "Vorgang fehlgeschlagen",
     "poor": "Schlecht",
@@ -405,7 +409,7 @@
       "low": "Niedrig",
       "medium": "Mittel",
       "high": "Hoch",
-      "on": "An",
+      "on": "Ein",
       "auto": "Automatisch",
       "smart": "Smart"
     }
@@ -534,7 +538,7 @@
   "warnings": {
     "physicalSecurity": {
       "title": "Physische Sicherheit",
-      "description": "Dieses Gerät sichert eine Tür. Wer diesen Flow auslösen kann, steuert das Schloss: Attraccess gewährt hier Zutritt, also beschränke, wer den Flow auslösen kann, und prüfe seine Bedingungen."
+      "description": "Dieses Gerät sichert eine Tür. Seine Befehle öffnen sie wirklich, hier und aus einem Flow, und werden nie automatisch wiederholt; als offen gilt sie erst, wenn das Gerät es meldet. Wer sie senden oder einen solchen Flow auslösen kann, entscheidet über den Zutritt: Beschränke, wer das darf, und prüfe die Bedingungen des Flows."
     },
     "nonSafety": {
       "title": "Keine Sicherheitsfunktion",

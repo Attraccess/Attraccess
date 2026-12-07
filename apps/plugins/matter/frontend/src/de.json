@@ -455,7 +455,7 @@
       "values": {
         "onOff": {
           "onOff": {
-            "true": "An",
+            "true": "Ein",
             "false": "Aus"
           }
         },
@@ -641,7 +641,7 @@
         "node_share_expired": "Freigabefenster abgelaufen"
       },
       "alarm": {
-        "0": "Schloss blockiert",
+        "0": "Schloss verklemmt",
         "1": "Schloss auf Werkseinstellungen zurückgesetzt",
         "3": "Funkmodul des Schlosses neu gestartet",
         "4": "Zu oft falscher Code eingegeben",
@@ -707,7 +707,6 @@
         "out_of_range": "Außerhalb des Bereichs",
         "unsupported_feature": "Vom Gerät nicht angeboten"
       },
-      "notSafety": "Komfortbedienung: keine Freigabe für die Maschinensicherheit.",
       "counterEvent": {
         "reset": "Zähler zurückgesetzt (vorher {{previous}})",
         "wrap": "Zähler übergelaufen (vorher {{previous}})"
@@ -721,7 +720,6 @@
       "level": "{{percent}} ({{level}} von 254)"
     },
     "commands": {
-      "notSafety": "Diese Testbedienung ist keine Maschinensicherheitssteuerung.",
       "unlock": "Testbedienung entsperren",
       "lock": "Testbedienung sperren",
       "lockedHint": "Testbedienung ist gesperrt",
@@ -763,7 +761,7 @@
       "unavailable": {
         "feature_missing": "Dieses Gerät unterstützt den Befehl nicht.",
         "not_accepted": "Das Gerät nimmt diesen Befehl nicht an.",
-        "faulted": "Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein blockiertes Schloss. Behebe sie zuerst am Gerät.",
+        "faulted": "Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss. Behebe sie zuerst am Gerät.",
         "unreachable": "Nicht verfügbar, solange das Gerät nicht erreichbar ist."
       },
       "refusal": {
@@ -775,13 +773,14 @@
         "invalid_arguments": "Der Wert passt nicht zu diesem Befehl.",
         "unsupported_feature": "Dieses Gerät unterstützt den Befehl nicht.",
         "device_unreachable": "Nicht gesendet: Das Gerät ist nicht erreichbar.",
+        "device_faulted": "Das Gerät meldet eine Störung (zum Beispiel ein verklemmtes Schloss). Behebe sie zuerst am Gerät.",
         "device_stale": "Nicht gesendet: Das Gerät hat sich länger als erwartet nicht gemeldet.",
         "sidecar_unavailable": "Nicht gesendet: Der Matter-Sidecar ist nicht verbunden.",
         "sidecar_incompatible": "Nicht gesendet: Dieser Matter-Sidecar kann keine Befehle ausführen.",
         "confirmation_required": "Nicht gesendet: Dieser Befehl braucht eine Bestätigung.",
         "command_in_flight": "Nicht gesendet: Ein anderer Befehl für dieses Teil ist noch nicht abgeschlossen.",
         "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“.",
-        "pin_required": "Nicht gesendet: Dieses Schloss verlangt für die Fernbedienung einen PIN. Attraccess sendet keine PINs; schalte die Anforderung in der App des Schlosses ab."
+        "pin_required": "Nicht gesendet: Dieses Schloss verlangt für die Fernbedienung eine PIN. Attraccess sendet keine PINs; schalte die Anforderung in der App des Schlosses ab."
       },
       "readFailure": {
         "read_in_flight": "Dieses Gerät wird gerade schon ausgelesen.",
@@ -796,7 +795,6 @@
       "optional": "optional",
       "color": "Farbe",
       "hue": "Farbton",
-      "physicalSecurity": "Dieses Schloss sichert eine Tür. „Entriegeln“ und „Tür öffnen“ öffnen sie wirklich. Beide fragen vorher nach, werden nie automatisch wiederholt und gelten erst als entriegelt, wenn das Schloss es meldet.",
       "confirm": {
         "unlock": {
           "title": "Diese Tür entriegeln?",
@@ -1103,30 +1101,30 @@
     }
   },
   "batteries": {
-    "intro": "Alle Batterien der Fabric, die schwächste zuerst. Eine Ladung, die das Gerät nicht meldet, heißt „unbekannt“, nie 0. Wer Matter-Geräte sehen darf, wird benachrichtigt, wenn eine Batterie schwach wird; die Schwellen stehen in den Einstellungen.",
+    "intro": "Alle Batterien der Fabric, die schwächste zuerst. Eine Ladung, die das Gerät nicht meldet, heißt „unbekannt“, nie 0. Wer Matter-Geräte sehen darf, wird benachrichtigt, wenn eine Batterie schwach wird; die Schwellen stehen im Tab „Infrastruktur“ unter „Batterie-Benachrichtigungen“.",
     "table": "Batterien",
     "loadError": "Die Batterien konnten nicht gelesen werden.",
     "empty": "Kein Gerät der Fabric meldet eine Batterie.",
     "unknown": "unbekannt",
     "chip": "Batterie {{charge}}",
     "chargingFault": "Ladefehler",
-    "neverSeen": "Noch nicht beobachtet",
     "columns": {
       "device": "Gerät",
       "charge": "Ladung",
       "level": "Stufe",
-      "replacement": "Tauschen",
-      "lastReplaced": "Zuletzt gewechselt",
+      "type": "Batterietyp",
+      "replacement": "Tausch nötig",
+      "lastReplaced": "Zuletzt getauscht",
       "health": "Zustand"
     }
   },
   "batteryLevels": {
     "title": "Batterie-Benachrichtigungen",
-    "text": "Wer Matter-Geräte sehen darf, wird in der App und per E-Mail benachrichtigt, wenn eine Batterie unter eine Schwelle fällt, getauscht werden muss oder nicht laden kann. Jede Benachrichtigung kommt einmal, bis die Batterie geladen oder getauscht ist.",
+    "text": "Wer Matter-Geräte sehen darf, wird in der App und per E-Mail benachrichtigt, wenn eine Batterie eine Schwelle erreicht oder unterschreitet, getauscht werden muss oder nicht laden kann. Jede Benachrichtigung kommt einmal, bis die Batterie geladen oder getauscht ist.",
     "loadError": "Die Batterie-Schwellen konnten nicht geladen werden.",
-    "warning": "Schwache Batterie unter (%)",
+    "warning": "Schwach bei (%) oder weniger",
     "warningHint": "Standard 20",
-    "critical": "Kritisch unter (%)",
+    "critical": "Kritisch bei (%) oder weniger",
     "criticalHint": "Standard 10. Muss unter der Schwelle für schwach liegen.",
     "invalid": {
       "warning": "Gib eine ganze Zahl von 1 bis 100 ein.",

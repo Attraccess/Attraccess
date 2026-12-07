@@ -66,6 +66,7 @@ const profile = (key: MatchedProfileView['key'], overrides: Partial<CapabilitySt
 
 const onOff = profile('onOff', {
   group: 'actuator',
+  warning: 'nonSafety',
   variant: 'plug',
   variantLabelKey: 'profiles.onOff.variants.plug',
   tested: 'tested_by_attraccess',
@@ -333,9 +334,7 @@ describe('device capabilities', () => {
     signIn(...ALL_KEYS.filter((key) => key !== 'matter.devices.command-direct'));
     renderMatter('/matter/devices/1');
     const plug = await capability('onOff');
-    expect(within(plug).getByTestId('matter-capability-not-safety')).toHaveTextContent(
-      'not a machine-safety authorization',
-    );
+    expect(within(plug).getByTestId('matter-capability-not-safety')).toHaveTextContent('must never be what keeps');
     expect(within(plug).queryByRole('button')).not.toBeInTheDocument();
     expect(
       within(await capability('temperature')).queryByTestId('matter-capability-not-safety'),

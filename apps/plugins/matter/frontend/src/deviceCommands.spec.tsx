@@ -195,9 +195,7 @@ describe('Matter test controls', () => {
     const user = userEvent.setup();
     await open();
     expect(screen.getByTestId('matter-command-on')).toBeDisabled();
-    expect(screen.getAllByTestId('matter-test-controls-not-safety')[0]).toHaveTextContent(
-      'not a machine-safety control',
-    );
+    expect(screen.getAllByTestId('matter-capability-not-safety')[0]).toHaveTextContent('must never be what keeps');
 
     await user.click(screen.getByTestId('matter-unlock-controls'));
     const dialog = await screen.findByTestId('matter-unlock-dialog');

@@ -160,9 +160,9 @@ describe('control kinds', () => {
       noticeStatus: 'warning',
     };
     render(<Editor schema={schema} initial={undefined} />);
-    const alert = screen.getByText('Battery device').closest('[role="alert"], div');
-    expect(alert).toBeInTheDocument();
-    expect(screen.getByText('Changes reach the lock on its next check-in.')).toBeInTheDocument();
+    const notice = screen.getByRole('note', { name: 'Battery device' });
+    expect(notice).toHaveAttribute('data-slot', 'alert-root');
+    expect(within(notice).getByText('Changes reach the lock on its next check-in.')).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 
     const config: Property<unknown> = { type: 'object', properties: { notice: schema }, required: ['notice'] };
