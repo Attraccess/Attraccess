@@ -24,6 +24,8 @@ import { MatterDeviceReadService } from './devices/live.service';
 import { MatterEndpointStateService } from './devices/state.service';
 import { MatterBatterySettingsController } from './battery/controller';
 import { MatterBatterySettingsService } from './battery/settings.service';
+import { MatterOverviewController } from './devices/overview.controller';
+import { MatterDeviceOverviewService } from './devices/overview.service';
 import { MatterFabricController } from './fabric/controller';
 import { MatterFabricService } from './fabric/fabric.service';
 import { MatterOperationGate } from './commissioning/operation-gate';
@@ -66,6 +68,7 @@ const ROUTES: Route[] = [
   [MatterFabricController, 'status', 'fabricStatus', 'get', '/matter/fabric'],
   [MatterFabricController, 'create', 'fabricCreate', 'post', '/matter/fabric/create'],
   [MatterDevicesController, 'listNodes', 'nodeList', 'get', '/matter/nodes'],
+  [MatterOverviewController, 'overview', 'deviceOverview', 'get', '/matter/overview'],
   [MatterDevicesController, 'getNode', 'nodeGet', 'get', `/matter/nodes/${NODE}`],
   [MatterDevicesController, 'nodeHealth', 'nodeHealth', 'get', `/matter/nodes/${NODE}/health`],
   [MatterDevicesController, 'nodeHistory', 'nodeHistory', 'get', `/matter/nodes/${NODE}/history`],
@@ -150,7 +153,7 @@ describe('Matter route permissions', () => {
   it('lists every registered controller and route handler', () => {
     const covered = new Set(ROUTES.map(([controller, handler]) => `${controller.name}.${handler}`));
     const listed = new Set(ROUTES.map(([controller]) => controller));
-    expect(REGISTERED.length).toBe(6);
+    expect(REGISTERED.length).toBe(7);
     for (const controller of REGISTERED) {
       expect(listed).toContain(controller);
       const handlers = Object.getOwnPropertyNames(controller.prototype).filter(
@@ -180,6 +183,7 @@ describe('Matter route permissions', () => {
       [
         'commandStatus',
         'connectionStatus',
+        'deviceOverview',
         'endpointRead',
         'endpointState',
         'fabricStatus',
@@ -287,6 +291,7 @@ describe('Matter routes over HTTP', () => {
       MatterCommandService,
       MatterEndpointReadService,
       MatterBatterySettingsService,
+      MatterDeviceOverviewService,
     ];
     const moduleRef = await Test.createTestingModule({
       controllers: REGISTERED,

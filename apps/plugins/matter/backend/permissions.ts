@@ -96,6 +96,7 @@ export const MATTER_OPERATIONS = {
   connectionStatus: [MATTER_READ],
   fabricStatus: [MATTER_READ],
   nodeList: [MATTER_READ],
+  deviceOverview: [MATTER_READ],
   nodeGet: [MATTER_READ],
   endpointState: [MATTER_READ],
   /** The standard profile catalogue (ATT-1009): metadata only. */

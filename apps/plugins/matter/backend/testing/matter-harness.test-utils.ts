@@ -12,6 +12,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { MatterBatteryNotifier } from '../battery/notifier.service';
 import { MatterBatterySettingsService } from '../battery/settings.service';
+import { MatterDeviceOverviewService } from '../devices/overview.service';
 import type { ConnectionStatus } from '../client/connection';
 import { SidecarRequestError, SidecarUnavailableError } from '../client/errors';
 import type { StreamEvent } from '../client/event-stream';
@@ -365,6 +366,7 @@ export function createMatterHarness(
   const recovery = new MatterRecoveryService(context, connectionService, events);
   const batterySettings = new MatterBatterySettingsService(context);
   const battery = new MatterBatteryNotifier(context, reads, state, observed, batterySettings);
+  const overview = new MatterDeviceOverviewService(context, reads, state);
   const ingestion = new MatterIngestionService(
     context,
     connectionService,
@@ -411,6 +413,7 @@ export function createMatterHarness(
     observed,
     battery,
     batterySettings,
+    overview,
     notifications: shared.notifications,
     commands,
     endpointReads,

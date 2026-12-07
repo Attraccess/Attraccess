@@ -8,7 +8,7 @@ import type { CapabilityState } from '../../shared/profiles';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage, type BatteryNoticeRow } from '../plugin-storage/access';
 import { MATTER_DEVICES_MANAGE, MATTER_DEVICES_READ } from '../permission-keys';
-import { factsOf, MatterDeviceReadService, type LiveNode } from '../devices/live.service';
+import { deviceNameOf, MatterDeviceReadService, type LiveNode } from '../devices/live.service';
 import { MatterObservedValues } from '../devices/observed.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { nodeKey } from '../devices/subject';
@@ -54,13 +54,6 @@ const stateOf = (row: BatteryNoticeRow | null): NoticeState =>
     : NO_NOTICES;
 
 const languageOf = (locale: string | null | undefined): Lang => (locale?.toLowerCase().startsWith('de') ? 'de' : 'en');
-
-/** The name people know the device by: its label, else its product. */
-function deviceName(live: LiveNode, endpointId: number): string {
-  const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
-  const facts = factsOf(live.node, endpointId);
-  return endpoint?.label || facts.nodeLabel || facts.productName || `Matter ${live.node.nodeId}`;
-}
 
 @Injectable()
 export class MatterBatteryNotifier {
@@ -131,7 +124,7 @@ export class MatterBatteryNotifier {
       const lang = languageOf(locales.get(id));
       byLanguage.set(lang, [...(byLanguage.get(lang) ?? []), id]);
     }
-    const device = deviceName(live, endpointId);
+    const device = deviceNameOf(live, endpointId);
     const nodeId = live.node.nodeId;
     for (const [lang, ids] of byLanguage) {
       const percent =

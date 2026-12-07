@@ -6,6 +6,7 @@ import plugin from './plugin';
 import { MATTER_AUDIT_DOMAIN } from './connection/audit';
 import { MatterConnectionController } from './connection/controller';
 import { MatterBatterySettingsController } from './battery/controller';
+import { MatterOverviewController } from './devices/overview.controller';
 import { MatterFabricController } from './fabric/controller';
 import { MatterChangeBus } from './devices/change-bus';
 import { MatterCommandsController } from './commands/controller';
@@ -30,8 +31,9 @@ describe('matter plugin backend', () => {
       MatterCommissioningController,
       MatterFabricController,
       MatterBatterySettingsController,
+      MatterOverviewController,
     ]);
-    expect(module.providers).toHaveLength(28);
+    expect(module.providers).toHaveLength(29);
     const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
     expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);

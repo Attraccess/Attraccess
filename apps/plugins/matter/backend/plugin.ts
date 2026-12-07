@@ -7,6 +7,8 @@
 import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
 import type { DynamicModule } from '@nestjs/common';
 import { MatterBatterySettingsController } from './battery/controller';
+import { MatterOverviewController } from './devices/overview.controller';
+import { MatterDeviceOverviewService } from './devices/overview.service';
 import { EMAIL_TEMPLATES, NOTIFICATION_CATEGORIES } from './battery/messages';
 import { MatterBatteryNotifier } from './battery/notifier.service';
 import { MatterBatterySettingsService } from './battery/settings.service';
@@ -77,6 +79,7 @@ const plugin: PluginBackendModule = {
         MatterCommissioningController,
         MatterFabricController,
         MatterBatterySettingsController,
+        MatterOverviewController,
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
@@ -105,6 +108,7 @@ const plugin: PluginBackendModule = {
         // ATT-1548: battery notices and their levels.
         MatterBatterySettingsService,
         MatterBatteryNotifier,
+        MatterDeviceOverviewService,
         MatterFlowControlService,
         {
           provide: 'matter-flow-services',
