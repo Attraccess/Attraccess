@@ -148,30 +148,21 @@ it('rejects nonpositive thresholds and displays API failures', async () => {
   expect(screen.getByText('Connection unavailable')).toBeTruthy();
 });
 
-/** HeroUI's Alert has no alert role, so find it from its title. */
+/** The generic save alert has no alert role, so find it from its title. */
 const alertTitled = (title: string) => screen.getByText(title).closest('.alert') as HTMLElement;
 
-it('keeps the save error alert for a 403 without a license code', () => {
-  state.error = Object.assign(new Error('Forbidden'), { status: 403, body: {} });
-  render(<ScheduleForm resourceId={42} supportsOperatingDuration onSaved={vi.fn()} onCancel={vi.fn()} />);
-  expect(alertTitled("Couldn't save schedule").textContent).toContain('Forbidden');
-});
+const savePaths = [
+  { path: 'create', scheduleId: undefined },
+  { path: 'update', scheduleId: 5 },
+];
 
-it.each([
-  {
-    scheduleId: undefined,
-    permissions: ['system.settings.manage'],
-    fix: 'Add a license key that includes maintenance',
-  },
-  { scheduleId: 5, permissions: [], fix: 'Ask an administrator' },
-])('shows the license message inline when saving is refused (%o)', ({ scheduleId, permissions, fix }) => {
-  (state.client as QueryClient).setQueryData(UseGetCurrentKeyFn(), { id: 1, effectivePermissions: permissions });
-  const refused = Object.assign(new Error('Forbidden'), {
-    status: 403,
-    body: { code: LicenseRefusalCode.ModuleMissing, modules: ['maintenance'] },
-  });
-  if (scheduleId) state.updateError = refused;
-  else state.error = refused;
+/** Fails the save of the given path (create without a schedule id, update with one). */
+const failSave = (scheduleId: number | undefined, error: Error) => {
+  if (scheduleId) state.updateError = error;
+  else state.error = error;
+};
+
+const renderForm = (scheduleId: number | undefined) =>
   render(
     <ScheduleForm
       resourceId={42}
@@ -181,7 +172,36 @@ it.each([
       onCancel={vi.fn()}
     />,
   );
-  const alert = alertTitled('Blocked by the license');
+
+it.each(savePaths)('keeps the save error alert for a 403 without a license code ($path)', ({ scheduleId }) => {
+  failSave(scheduleId, Object.assign(new Error('Forbidden'), { status: 403, body: {} }));
+  renderForm(scheduleId);
+  expect(alertTitled("Couldn't save schedule").textContent).toContain('Forbidden');
+  expect(screen.queryByText('Blocked by the license')).toBeNull();
+});
+
+it.each(
+  savePaths.flatMap((save) => [
+    {
+      ...save,
+      user: 'settings manager',
+      permissions: ['system.settings.manage'],
+      fix: 'Add a license key that includes maintenance',
+    },
+    { ...save, user: 'other user', permissions: [], fix: 'Ask an administrator' },
+  ]),
+)('shows the license message inline when saving is refused ($path, $user)', ({ scheduleId, permissions, fix }) => {
+  (state.client as QueryClient).setQueryData(UseGetCurrentKeyFn(), { id: 1, effectivePermissions: permissions });
+  failSave(
+    scheduleId,
+    Object.assign(new Error('Forbidden'), {
+      status: 403,
+      body: { code: LicenseRefusalCode.ModuleMissing, modules: ['maintenance'] },
+    }),
+  );
+  renderForm(scheduleId);
+  const alert = screen.getByRole('alert');
+  expect(alert.textContent).toContain('Blocked by the license');
   expect(alert.textContent).toContain('The license does not include maintenance');
   expect(alert.textContent).toContain(fix);
   expect(document.body.textContent).not.toMatch(/Couldn't save schedule|Forbidden|LICENSE_|try again/i);

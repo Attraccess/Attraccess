@@ -306,39 +306,39 @@ const licenseError = () =>
     body: { code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] },
   });
 
-it.each([undefined, 23])(
-  'shows the license toast instead of the load error, again for each refused poll (userId %s)',
-  (userId) => {
-    state.cardsError = licenseError();
-    const page = () => (
-      <MemoryRouter>
-        <RfidCardList userId={userId} />
-      </MemoryRouter>
-    );
-    const view = render(page());
-    state.cardsError = licenseError();
-    view.rerender(page());
-    expect(state.licenseToast).toHaveBeenCalledTimes(2);
-    expect(state.licenseToast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] }),
-    );
-    expect(state.toastError).not.toHaveBeenCalled();
-  },
-);
+it.each([
+  { page: 'all cards', userId: undefined },
+  { page: 'one user', userId: 23 },
+])('shows the license toast instead of the load error, again for each refused poll ($page)', ({ userId }) => {
+  state.cardsError = licenseError();
+  const page = () => (
+    <MemoryRouter>
+      <RfidCardList userId={userId} />
+    </MemoryRouter>
+  );
+  const view = render(page());
+  state.cardsError = licenseError();
+  view.rerender(page());
+  expect(state.licenseToast).toHaveBeenCalledTimes(2);
+  expect(state.licenseToast).toHaveBeenLastCalledWith(
+    expect.objectContaining({ code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] }),
+  );
+  expect(state.toastError).not.toHaveBeenCalled();
+});
 
-it.each([new Error('Network down'), Object.assign(new Error('Forbidden'), { status: 403, body: {} })])(
-  'keeps the load error toast for failures that are not license refusals (%s)',
-  (error) => {
-    state.cardsError = error;
-    render(
-      <MemoryRouter>
-        <RfidCardList />
-      </MemoryRouter>,
-    );
-    expect(state.toastError).toHaveBeenCalledWith({
-      title: 'Could not load RFID cards',
-      description: error.message,
-    });
-    expect(state.licenseToast).not.toHaveBeenCalled();
-  },
-);
+it.each([
+  { kind: 'network error', error: new Error('Network down') },
+  { kind: '403 without a license code', error: Object.assign(new Error('Forbidden'), { status: 403, body: {} }) },
+])('keeps the load error toast for failures that are not license refusals ($kind)', ({ error }) => {
+  state.cardsError = error;
+  render(
+    <MemoryRouter>
+      <RfidCardList />
+    </MemoryRouter>,
+  );
+  expect(state.toastError).toHaveBeenCalledWith({
+    title: 'Could not load RFID cards',
+    description: error.message,
+  });
+  expect(state.licenseToast).not.toHaveBeenCalled();
+});
