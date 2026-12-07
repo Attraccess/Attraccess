@@ -1,7 +1,5 @@
 import { useEffect } from 'react';
-
-// Popovers (menus, selects) are dialogs too, but open from inside the sheet and belong to it.
-const OTHER_DIALOGS = '[role="dialog"]:not([data-trigger]), [role="alertdialog"]';
+import { DIALOG_SELECTOR } from '../../../components/useIsOverlayOpen';
 
 /**
  * Closes the sheet with the given id as soon as another dialog opens, such as the donation prompt or a supervisor
@@ -14,7 +12,7 @@ export function useCloseOnOtherDialog(sheetId: string, isOpen: boolean, close: (
     const closeIfCovered = () => {
       const sheet = document.getElementById(sheetId);
       // A dialog still animating out does not count.
-      const isCovered = [...document.querySelectorAll(OTHER_DIALOGS)].some(
+      const isCovered = [...document.querySelectorAll(DIALOG_SELECTOR)].some(
         (dialog) => !sheet?.contains(dialog) && !dialog.closest('[data-exiting]'),
       );
       if (!isCovered) return;
