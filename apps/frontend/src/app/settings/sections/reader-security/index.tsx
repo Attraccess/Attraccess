@@ -13,11 +13,11 @@ import en from './en.json';
 export function ReaderSecuritySection() {
   const { t } = useTranslations({ en, de });
   const { status, refusal } = useModuleLicense('attractap');
-  if (status === 'loading') return null;
-  if (refusal) {
+  // While the license loads the frame stays, empty, like the other settings sections.
+  if (status === 'loading' || refusal) {
     return (
       <SettingsSection title={t('title')} description={t('description')}>
-        <ModuleNotLicensedPage refusal={refusal} data-cy="reader-security-not-licensed" />
+        {refusal && <ModuleNotLicensedPage refusal={refusal} data-cy="reader-security-not-licensed" />}
       </SettingsSection>
     );
   }

@@ -1,14 +1,17 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGetCardWriterSettings, useGetReaders, useUpdateCardWriterSettings } from '@attraccess/react-query-client';
 import { AttractapSection } from './index';
 
-const license = vi.hoisted(() => ({ modules: ['attractap'] }));
+const license = vi.hoisted(() => ({ modules: ['attractap'], isPending: false }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetLicenseInformation: () => ({ data: { valid: true, modules: license.modules }, isPending: false }),
+  useGetLicenseInformation: () =>
+    license.isPending
+      ? { data: undefined, isPending: true }
+      : { data: { valid: true, modules: license.modules }, isPending: false },
   useGetCardWriterSettings: vi.fn(),
   UseGetCardWriterSettingsKeyFn: () => ['card-writer-settings'],
   useGetReaders: vi.fn(),
@@ -60,6 +63,11 @@ const selectedMode = (readerIds: number[]) =>
   } as ReturnType<typeof useGetCardWriterSettings>);
 
 describe('AttractapSection license', () => {
+  afterEach(() => {
+    license.modules = ['attractap'];
+    license.isPending = false;
+  });
+
   it('explains a missing attractap module and reads neither the settings nor the readers', () => {
     vi.clearAllMocks();
     license.modules = [];
@@ -68,7 +76,16 @@ describe('AttractapSection license', () => {
     expect(screen.getByText('title')).toBeInTheDocument();
     expect(useGetCardWriterSettings).not.toHaveBeenCalled();
     expect(useGetReaders).not.toHaveBeenCalled();
-    license.modules = ['attractap'];
+  });
+
+  it('keeps its frame and reads neither the settings nor the readers while the license loads', () => {
+    vi.clearAllMocks();
+    license.isPending = true;
+    render(<AttractapSection />);
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-licensed')).toBeNull();
+    expect(useGetCardWriterSettings).not.toHaveBeenCalled();
+    expect(useGetReaders).not.toHaveBeenCalled();
   });
 });
 

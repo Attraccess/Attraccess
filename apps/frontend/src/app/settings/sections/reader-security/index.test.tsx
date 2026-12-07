@@ -211,11 +211,12 @@ describe('ReaderSecuritySection', () => {
     expect(screen.queryByText('retry')).not.toBeInTheDocument();
   });
 
-  it('reads no key while the license is loading', () => {
+  it('keeps its frame and reads no key while the license is loading', () => {
     license.data = undefined;
     keys({});
-    const { container } = render(<ReaderSecuritySection />);
-    expect(container).toBeEmptyDOMElement();
+    render(<ReaderSecuritySection />);
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-licensed')).toBeNull();
     expect(useGetSecureBootKeys).not.toHaveBeenCalled();
   });
 
