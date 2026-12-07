@@ -151,6 +151,31 @@ describe('Shelly HTTP authentication', () => {
   });
 });
 
+describe('Shelly network failures', () => {
+  const client = new ShellyHttpClient();
+  afterEach(() => jest.restoreAllMocks());
+
+  it('names the device and the cause instead of a bare "fetch failed", without the query string', async () => {
+    const failure = new TypeError('fetch failed', { cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }) });
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(failure);
+
+    const request = client.getJson('http://192.0.2.1/settings/mqtt?mqtt_pass=secret', { currentPassword: null });
+
+    await expect(request).rejects.toThrow(
+      'Shelly request http://192.0.2.1/settings/mqtt failed: the device could not be reached (ECONNRESET)',
+    );
+    await expect(request).rejects.not.toThrow(/secret/);
+  });
+
+  it('reports a timeout as no answer in time', async () => {
+    jest.spyOn(globalThis, 'fetch').mockRejectedValue(new DOMException('The operation timed out.', 'TimeoutError'));
+
+    await expect(client.getJson('http://192.0.2.1/shelly', { currentPassword: null })).rejects.toThrow(
+      'Shelly request http://192.0.2.1/shelly failed: the device did not answer in time',
+    );
+  });
+});
+
 describe('Shelly generation probing', () => {
   afterEach(() => jest.restoreAllMocks());
   it.each([
