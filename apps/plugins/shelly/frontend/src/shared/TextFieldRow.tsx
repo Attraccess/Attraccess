@@ -10,6 +10,8 @@ export function TextFieldRow({
   required,
   description,
   dataCy,
+  isDisabled,
+  inputMode,
 }: {
   label: string;
   value: string;
@@ -18,11 +20,13 @@ export function TextFieldRow({
   required?: boolean;
   description?: ReactNode;
   dataCy?: string;
+  isDisabled?: boolean;
+  inputMode?: 'numeric' | 'text';
 }) {
   return (
-    <TextField value={value} onChange={onChange} isRequired={required}>
+    <TextField value={value} onChange={onChange} isRequired={required} isDisabled={isDisabled}>
       <Label>{label}</Label>
-      <Input placeholder={placeholder} autoComplete="off" data-cy={dataCy} />
+      <Input placeholder={placeholder} autoComplete="off" inputMode={inputMode} data-cy={dataCy} />
       {description && <p className="sh:mt-1 sh:text-xs sh:text-muted">{description}</p>}
     </TextField>
   );

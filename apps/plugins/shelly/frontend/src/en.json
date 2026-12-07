@@ -22,8 +22,9 @@
     "reprobe": "Re-probe device",
     "storePassword": "Store admin password",
     "delete": "Delete device",
-    "deleteDescription": "Remove {{name}} ({{address}}) from the registry? The device itself is not changed.",
-    "bluetooth": "Set up over Bluetooth"
+    "deleteDescription": "Remove {{name}} ({{address}}) from the registry? The device itself is not changed. A broker user Attraccess created for it is removed.",
+    "bluetooth": "Set up over Bluetooth",
+    "mqtt": "MQTT"
   },
   "auth": {
     "none": "No auth",
@@ -127,7 +128,13 @@
     "betaStage": "beta",
     "timeout": "The device did not report the expected firmware version within 5 minutes. Check it and re-check the firmware manually."
   },
-  "common": { "cancel": "Cancel", "close": "Close", "delete": "Delete", "done": "Done", "refresh": "Refresh" },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "delete": "Delete",
+    "done": "Done",
+    "refresh": "Refresh"
+  },
   "ble": {
     "title": "Set up over Bluetooth",
     "description": "Connect to a factory-reset Shelly from this browser, give it Wi-Fi and an admin password, and add it to Attraccess.",
@@ -240,5 +247,77 @@
       "restartTitle": "The device is restarting",
       "restart": "Wi-Fi is set and the device is restarting. Once it is online, use “Discover” (or “Add device”) to add it, then store its admin password. Bluetooth is left on."
     }
+  },
+  "mqtt": {
+    "title": "MQTT",
+    "description": "Broker settings of {{name}} ({{address}}), read from the device.",
+    "status": {
+      "connected": "Connected",
+      "disconnected": "Not connected",
+      "off": "MQTT off"
+    },
+    "enabled": "MQTT on the device",
+    "prefill": {
+      "label": "Prefill from Attraccess MQTT server",
+      "placeholder": "Choose a server",
+      "description": "Copies only host, port and TLS. Credentials are never copied.",
+      "empty": "No MQTT servers are configured in Attraccess.",
+      "failed": "The MQTT servers of Attraccess could not be loaded.",
+      "option": "{{name}} ({{host}}:{{port}})"
+    },
+    "host": "Broker host",
+    "port": "Port",
+    "hostRequired": "Enter the broker host.",
+    "hostHint": "The device must reach this address from your network.",
+    "tls": {
+      "label": "TLS",
+      "off": "Off",
+      "verify": "On, verify with built-in CAs",
+      "insecure": "On, skip verification",
+      "unsupported": "TLS: not supported by Gen1 devices."
+    },
+    "credentials": {
+      "label": "Credentials",
+      "manual": "Manual",
+      "auto": "Create broker user automatically",
+      "autoNeedsServer": "Choose an Attraccess MQTT server above first.",
+      "autoChecking": "Checking the server…",
+      "autoUnavailable": "This server cannot create broker users automatically.",
+      "autoDescription": "Created by {{provider}}.",
+      "username": "Username",
+      "password": "Password",
+      "keepPassword": "Leave empty to keep current",
+      "passwordDescription": "Sent to the device only, never stored in Attraccess.",
+      "generatedUsername": "Broker username",
+      "generatedDescription": "The broker creates the password and Attraccess sends it to the device. It is not kept in Attraccess. Saving again replaces it."
+    },
+    "advanced": "Advanced",
+    "clientId": "Client ID",
+    "clientIdGen1": "Gen1 topics are shellies/<client ID>/…",
+    "topicPrefix": "Topic prefix",
+    "gen1Cloud": {
+      "title": "Shelly Cloud turns off",
+      "message": "Enabling MQTT on a Gen1 device turns off Shelly Cloud on that device."
+    },
+    "restart": {
+      "title": "The device restarts",
+      "message": "Saving restarts the device to apply the settings. Its outputs switch off briefly."
+    },
+    "zigbee": {
+      "title": "Device in Zigbee mode",
+      "message": "This device runs in Zigbee mode. It is reached through Zigbee2MQTT, so its own MQTT settings cannot be changed here."
+    },
+    "save": "Save and restart",
+    "saved": "Saved",
+    "savedOff": "MQTT is now off on the device.",
+    "waiting": "The device restarts and connects to the broker…",
+    "connectedTitle": "Connected",
+    "connectedMessage": "Device connected to broker.",
+    "timeoutTitle": "Saved, but the device has not connected yet",
+    "timeoutMessage": "Check that the device can reach the broker address from its network, that the credentials are right, and the TLS setting.",
+    "recheck": "Check again",
+    "error": "MQTT settings could not be saved",
+    "revokeFailedTitle": "Broker user not removed",
+    "revokeFailed": "Attraccess could not remove the broker user \"{{username}}\" it created. Remove it on the broker by hand."
   }
 }
