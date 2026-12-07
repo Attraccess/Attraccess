@@ -27,7 +27,7 @@
     "title": {
       "LICENSE_KEY_NOT_CONFIGURED": "No license key set up",
       "LICENSE_NOT_VALID": "The license is not valid",
-      "LICENSE_MODULE_MISSING": "Not included in your license"
+      "LICENSE_MODULE_MISSING": "Not included in the license"
     },
     "LICENSE_KEY_NOT_CONFIGURED": {
       "admin": "No license key is set up, so this page is not available. Add a license key in the settings, or use \"Use community / non-profit license\" for non-profit use.",

@@ -1,6 +1,7 @@
-import { Card, Link } from '@heroui/react';
+import { Card } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import { LockKeyholeIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 export interface ModuleNotLicensedProps {
   title: string;
@@ -28,8 +29,9 @@ export function ModuleNotLicensed({
         <Card.Title>{title}</Card.Title>
         <Card.Description className="max-w-prose">{description}</Card.Description>
         {settingsLink && (
+          // A router link styled as a button: HeroUI's Link would add its own hover underline.
           <Link
-            href={settingsLink.href}
+            to={settingsLink.href}
             className={buttonVariants({ variant: 'primary', size: 'sm' })}
             data-cy={`${dataCy}-settings-link`}
           >

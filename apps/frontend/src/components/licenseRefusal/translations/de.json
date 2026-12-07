@@ -27,7 +27,7 @@
     "title": {
       "LICENSE_KEY_NOT_CONFIGURED": "Kein Lizenzschlüssel eingerichtet",
       "LICENSE_NOT_VALID": "Die Lizenz ist nicht gültig",
-      "LICENSE_MODULE_MISSING": "Nicht in deiner Lizenz enthalten"
+      "LICENSE_MODULE_MISSING": "Nicht in der Lizenz enthalten"
     },
     "LICENSE_KEY_NOT_CONFIGURED": {
       "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Seite nicht verfügbar. Füge in den Einstellungen einen Lizenzschlüssel hinzu, oder nutze für gemeinnützige Zwecke „Community-/Non-Profit-Lizenz verwenden“.",
@@ -44,7 +44,7 @@
   },
   "moduleNames": {
     "attractap": "Attractap",
-    "billing": "Abrechnung",
+    "billing": "Zahlungen",
     "maintenance": "Wartung",
     "sso": "SSO",
     "scada": "SCADA"
