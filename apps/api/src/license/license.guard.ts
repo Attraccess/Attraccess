@@ -1,5 +1,6 @@
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { DualAuthGuard, REQUIRES_AUTH_KEY } from '@attraccess/plugins-backend-sdk';
 import { LicenseError, LicenseModuleType, LicenseService } from './license.service';
 import { LicenseRefusedException } from './license-refused.exception';
 
@@ -9,6 +10,12 @@ export const SKIP_LICENSE_CHECK_KEY = 'skipLicenseCheck';
 @Injectable()
 export class LicenseGuard implements CanActivate {
   private readonly logger = new Logger(LicenseGuard.name);
+  /**
+   * The same sign-in as `@Auth`; the auth guard's own run later in the request reuses its result. Created here, not
+   * injected, so `overrideGuard(DualAuthGuard)` does not reach it: a spec that runs the real LicenseGuard on a gated
+   * route signs callers in through a test `'session'` passport strategy (or overrides LicenseGuard too).
+   */
+  private readonly authGuard = new DualAuthGuard();
 
   constructor(
     private readonly licenseService: LicenseService,
@@ -32,6 +39,17 @@ export class LicenseGuard implements CanActivate {
 
     if (!module) {
       return true;
+    }
+
+    // Sign-in before the license: a caller who is not signed in gets 401, not the license state. Nest may run this
+    // guard before the auth guards (class-level guards first, then bottom-up), so it does not rely on that order.
+    // Routes without sign-in (SSO login, provisioning, payment callbacks) are checked without a user.
+    const requiresAuth = this.reflector.getAllAndOverride<boolean>(REQUIRES_AUTH_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (requiresAuth) {
+      await this.authGuard.canActivate(context);
     }
 
     try {

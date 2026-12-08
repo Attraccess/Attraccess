@@ -1,10 +1,12 @@
 import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
-import { ClassSerializerInterceptor, ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
+import { ClassSerializerInterceptor, INestApplication, Injectable, ValidationPipe } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { Strategy } from 'passport-custom';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { BillingTransaction, ResourceUsage, User } from '@attraccess/database-entities';
-import { DualAuthGuard, EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
+import { EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
 import { LicenseGuard } from '../license/license.guard';
 import { LicenseService } from '../license/license.service';
 import { AnalyticsController } from './analytics.controller';
@@ -19,11 +21,23 @@ import { UserPasswordService } from '../users-and-auth/users/user-password.servi
 import { BruteForceProtectionService } from '../users-and-auth/rate-limiting/brute-force.service';
 import { AuthAuditLogger } from '../users-and-auth/rate-limiting/auth-audit.logger';
 
+let permissions: string[];
+
+/**
+ * Signs every request in with the permissions of the current test. A session strategy rather than an overridden
+ * DualAuthGuard: LicenseGuard runs the real DualAuthGuard itself before the license check (ATT-1536).
+ */
+@Injectable()
+class TestSessionStrategy extends PassportStrategy(Strategy, 'session') {
+  async validate() {
+    return { id: 1, jwtTokenId: 'tok', authenticationMethod: 'session', effectivePermissions: new Set(permissions) };
+  }
+}
+
 // `User.email` is @Exclude()d globally. The analytics export responses expose it through explicit flat
 // fields only; this proves that, and that a regular user endpoint still never serializes it.
 describe('email exposure (HTTP integration, with the global ClassSerializerInterceptor)', () => {
   let app: INestApplication;
-  let permissions: string[];
   let billingLicensed: boolean;
 
   const makeUser = (id: number, email: string) =>
@@ -77,23 +91,10 @@ describe('email exposure (HTTP integration, with the global ClassSerializerInter
           },
         },
         LicenseGuard,
-        DualAuthGuard,
         EffectivePermissionsGuard,
+        TestSessionStrategy,
       ],
-    })
-      .overrideGuard(DualAuthGuard)
-      .useValue({
-        canActivate(context: ExecutionContext) {
-          context.switchToHttp().getRequest().user = {
-            id: 1,
-            jwtTokenId: 'tok',
-            authenticationMethod: 'session',
-            effectivePermissions: new Set(permissions),
-          };
-          return true;
-        },
-      })
-      .compile();
+    }).compile();
     app = module.createNestApplication();
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true, transformOptions: { enableImplicitConversion: true } }),

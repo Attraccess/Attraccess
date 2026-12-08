@@ -7,6 +7,7 @@ import {
   applyDecorators,
   Logger,
   ForbiddenException,
+  SetMetadata,
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { Reflector } from '@nestjs/core';
@@ -18,6 +19,13 @@ import { SystemPermission } from '@attraccess/shared';
 import type { PermissionKey } from './plugin-permissions';
 
 export type { SystemPermission };
+
+/**
+ * Metadata set by `Auth`, `AuthAny` and `SessionAuth` on the route or class they decorate: the route requires sign-in.
+ * Read it with `reflector.getAllAndOverride(REQUIRES_AUTH_KEY, [handler, class])`, for example to sign the caller in
+ * before a guard that would otherwise run first. A custom decorator that applies `DualAuthGuard` itself sets it too.
+ */
+export const REQUIRES_AUTH_KEY = 'attraccess:requiresAuth';
 
 const NeedsPermissions = Reflector.createDecorator<PermissionKey[]>();
 const NeedsAnyPermission = Reflector.createDecorator<PermissionKey[]>();
@@ -53,6 +61,7 @@ export function NotAnMcpTool(reason: string) {
 
 export function Auth(...permissions: PermissionKey[]) {
   return applyDecorators(
+    SetMetadata(REQUIRES_AUTH_KEY, true),
     NeedsPermissions(permissions),
     AuthRequirement({ all: permissions, any: [], sessionOnly: false }),
     UseGuards(DualAuthGuard, EffectivePermissionsGuard),
@@ -63,6 +72,7 @@ export function Auth(...permissions: PermissionKey[]) {
 
 export function AuthAny(...permissions: PermissionKey[]) {
   return applyDecorators(
+    SetMetadata(REQUIRES_AUTH_KEY, true),
     NeedsAnyPermission(permissions),
     AuthRequirement({ all: [], any: permissions, sessionOnly: false }),
     UseGuards(DualAuthGuard, EffectivePermissionsGuard),
@@ -73,6 +83,7 @@ export function AuthAny(...permissions: PermissionKey[]) {
 
 export function SessionAuth(...permissions: PermissionKey[]) {
   return applyDecorators(
+    SetMetadata(REQUIRES_AUTH_KEY, true),
     NeedsPermissions(permissions),
     AuthRequirement({ all: permissions, any: [], sessionOnly: true }),
     UseGuards(DualAuthGuard, EffectivePermissionsGuard, SessionOnlyGuard),
