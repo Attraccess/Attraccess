@@ -119,6 +119,10 @@
     "title": "Letzter Administrator",
     "description": "Dies ist der letzte aktive Administrator. Gib zuerst einem anderen aktiven Benutzer die Administratorrolle."
   },
+  "UserNotFoundException": {
+    "title": "Benutzer nicht gefunden",
+    "description": "Diesen Benutzer gibt es nicht mehr. Er wurde vielleicht gelöscht."
+  },
   "EmailAlreadyVerified": {
     "title": "E-Mail bereits bestätigt",
     "description": "Dieses Konto ist bereits bestätigt. Melde dich stattdessen an."

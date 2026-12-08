@@ -119,6 +119,10 @@
     "title": "Last administrator",
     "description": "This is the last enabled administrator. Give another enabled user the administrator role first."
   },
+  "UserNotFoundException": {
+    "title": "User not found",
+    "description": "This user no longer exists. They may have been deleted."
+  },
   "EmailAlreadyVerified": {
     "title": "Email already verified",
     "description": "This account is already verified. Sign in instead."

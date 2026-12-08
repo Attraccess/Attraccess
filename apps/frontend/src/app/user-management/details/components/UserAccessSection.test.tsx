@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { UserAccessSection } from './UserAccessSection';
+import API_ERRORS_EN from '../../../../global-translations/api-errors.en.json';
+import API_ERRORS_DE from '../../../../global-translations/api-errors.de.json';
 
 const state = vi.hoisted(() => ({
   user: undefined as Record<string, unknown> | undefined,
@@ -92,4 +94,14 @@ it('confirms the change, and shows API errors with the api-errors translations',
   const error = new Error('Cannot disable the last administrator');
   state.options.onError(error);
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'apiErrors' }));
+});
+
+it.each([
+  'CannotDisableOwnAccount',
+  'Cannot disable the last administrator',
+  'UserNotFoundException',
+])('translates the %s error of the disable endpoint in en and de', (message) => {
+  for (const translations of [API_ERRORS_EN, API_ERRORS_DE] as Record<string, { title?: string }>[]) {
+    expect(translations[message]?.title).toBeTruthy();
+  }
 });
