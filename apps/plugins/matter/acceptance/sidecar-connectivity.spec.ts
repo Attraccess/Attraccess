@@ -433,6 +433,19 @@ describe('killing the sidecar process', () => {
     connectionStatus(host.service.connection, waitingFor, matches, 20_000);
   const exited = (started: ChildProcess) =>
     new Promise<void>((resolveExit) => started.once('exit', () => resolveExit()));
+  /**
+   * The status between two attempts. While an attempt runs the connection stays `degraded` and `nextRetryAt` is null,
+   * and with the pinned delay the next one can start within 50 ms. Repeated failures raise no state change to wait on.
+   */
+  const statusBeforeNextRetry = async () => {
+    const deadline = Date.now() + 10_000;
+    let current = await status();
+    while (current.nextRetryAt === null && Date.now() < deadline) {
+      await new Promise((resolveWait) => setTimeout(resolveWait, 10));
+      current = await status();
+    }
+    return current;
+  };
 
   beforeEach(async () => {
     // The retry delay is `random() * ceiling`, and the ceiling doubles with every attempt up to 60 s. A sidecar that
@@ -476,7 +489,11 @@ describe('killing the sidecar process', () => {
         expect((await http().get('/api/unrelated').expect(200)).body).toEqual({ pid: process.pid, ok: true });
         await http().get('/api/other-plugin').expect(200);
         expect(await status()).toMatchObject({ state: 'degraded', reason: 'unavailable' });
-        expect((await status()).nextRetryAt).not.toBeNull();
+        expect(await statusBeforeNextRetry()).toMatchObject({
+          state: 'degraded',
+          reason: 'unavailable',
+          nextRetryAt: expect.any(String),
+        });
 
         const second = launch(port);
         await listening(second);
