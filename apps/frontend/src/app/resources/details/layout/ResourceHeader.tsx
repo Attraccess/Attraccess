@@ -41,17 +41,20 @@ export function ResourceHeader({ resource, actions, moreActionsLabel }: Readonly
   );
 
   return (
-    <PageHeader
-      title={title}
-      icon={!resource.imageFilename && <ShapesIcon className="w-6 h-6" />}
-      thumbnailSrc={resource.imageFilename ? filenameToUrl(resource.imageFilename) : undefined}
-      thumbnailAlt={resource.name}
-      subtitle={subtitle}
-      backTo="/resources"
-      actions={actions}
-      maxVisibleActions={0}
-      moreActionsLabel={moreActionsLabel}
-      noMargin
-    />
+    // On phones the ⋮ menu stays beside the status instead of taking a row of its own.
+    <div className="max-md:[&>div]:flex-nowrap">
+      <PageHeader
+        title={title}
+        icon={!resource.imageFilename && <ShapesIcon className="w-6 h-6" />}
+        thumbnailSrc={resource.imageFilename ? filenameToUrl(resource.imageFilename) : undefined}
+        thumbnailAlt={resource.name}
+        subtitle={subtitle}
+        backTo="/resources"
+        actions={actions}
+        maxVisibleActions={0}
+        moreActionsLabel={moreActionsLabel}
+        noMargin
+      />
+    </div>
   );
 }

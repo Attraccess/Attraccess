@@ -1,7 +1,8 @@
 // Shared accent-bordered HeroUI Card wrapper for "current usage session" states
 // Keeps the active / other-user session cards visually consistent (ATT-538)
-import { HTMLAttributes, ReactNode } from 'react';
+import { HTMLAttributes, ReactNode, useContext } from 'react';
 import { Card, CardContent, Chip, cn } from '@heroui/react';
+import { FramedSessionContext } from './framedSessionContext';
 
 type SessionAccent = 'success' | 'warning' | 'danger';
 
@@ -34,23 +35,38 @@ export function SessionStatusCard({
   children,
   ...rest
 }: SessionStatusCardProps) {
+  const isFramed = useContext(FramedSessionContext);
+
+  const content = (
+    <>
+      <div className={cn('flex items-center gap-2', centerStatus ? 'justify-center' : 'justify-between')}>
+        <Chip color={accent} data-cy={chipDataCy}>
+          {pulse ? (
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+              {statusLabel}
+            </span>
+          ) : (
+            statusLabel
+          )}
+        </Chip>
+      </div>
+      {children}
+    </>
+  );
+
+  // A second box inside the surrounding card would only cost space.
+  if (isFramed) {
+    return (
+      <div className={cn('space-y-3', bodyClassName)} {...rest}>
+        {content}
+      </div>
+    );
+  }
+
   return (
     <Card className={cn('border-l-4', accentClasses[accent])} {...rest}>
-      <CardContent className={cn('p-4 space-y-4', bodyClassName)}>
-        <div className={cn('flex items-center gap-2', centerStatus ? 'justify-center' : 'justify-between')}>
-          <Chip color={accent} data-cy={chipDataCy}>
-            {pulse ? (
-              <span className="flex items-center gap-1.5">
-                <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-                {statusLabel}
-              </span>
-            ) : (
-              statusLabel
-            )}
-          </Chip>
-        </div>
-        {children}
-      </CardContent>
+      <CardContent className={cn('p-4 space-y-4', bodyClassName)}>{content}</CardContent>
     </Card>
   );
 }

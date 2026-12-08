@@ -30,7 +30,7 @@ export function ActionCard() {
     <Surface
       variant="transparent"
       className={cn(
-        'flex flex-col gap-4 rounded-xl border border-l-4 border-separator p-4',
+        'flex flex-col gap-3 rounded-xl border border-l-4 border-separator p-3 sm:p-4',
         ACCENT[status?.kind ?? 'available'],
       )}
       data-cy="resource-action-card"
