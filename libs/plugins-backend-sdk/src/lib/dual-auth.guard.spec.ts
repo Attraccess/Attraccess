@@ -155,7 +155,7 @@ describe('DualAuthGuard', () => {
 
   describe('a second run in the same request', () => {
     const contextFor = (request: object) =>
-      ({ switchToHttp: () => ({ getRequest: () => request }) }) as unknown as ExecutionContext;
+      ({ getType: () => 'http', switchToHttp: () => ({ getRequest: () => request }) }) as unknown as ExecutionContext;
 
     // The spies of the tests above stay on the same prototype method; start from a clean one.
     beforeEach(() => jest.restoreAllMocks());
@@ -187,6 +187,37 @@ describe('DualAuthGuard', () => {
         new UnauthorizedException('Authentication required'),
       );
       expect(parentCanActivate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not trust a user that only went through handleRequest, without a passport run', async () => {
+      const request: { headers: object; cookies: object; user?: unknown } = { headers: {}, cookies: {} };
+      const context = contextFor(request);
+      request.user = guard.handleRequest(null, mockUser, null, context);
+      const parentCanActivate = jest
+        .spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
+        .mockRejectedValue(new UnauthorizedException('No session token provided'));
+
+      await expect(guard.canActivate(context)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(parentCanActivate).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not reuse a sign-in outside HTTP', async () => {
+      const request: { headers: object; cookies: object; user?: unknown } = { headers: {}, cookies: {} };
+      const context = {
+        getType: () => 'ws',
+        switchToHttp: () => ({ getRequest: () => request }),
+      } as unknown as ExecutionContext;
+      const parentCanActivate = jest
+        .spyOn(Object.getPrototypeOf(Object.getPrototypeOf(guard)), 'canActivate')
+        .mockImplementation(async () => {
+          request.user = mockUser;
+          return true;
+        });
+
+      await guard.canActivate(context);
+      await guard.canActivate(context);
+
+      expect(parentCanActivate).toHaveBeenCalledTimes(2);
     });
 
     it('does not trust a user swapped in after sign-in', async () => {

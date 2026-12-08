@@ -23,7 +23,7 @@ export type { SystemPermission };
 /**
  * Metadata set by `Auth`, `AuthAny` and `SessionAuth` on the route or class they decorate: the route requires sign-in.
  * Read it with `reflector.getAllAndOverride(REQUIRES_AUTH_KEY, [handler, class])`, for example to sign the caller in
- * before a guard that would otherwise run first.
+ * before a guard that would otherwise run first. A custom decorator that applies `DualAuthGuard` itself sets it too.
  */
 export const REQUIRES_AUTH_KEY = 'attraccess:requiresAuth';
 
