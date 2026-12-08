@@ -10,7 +10,11 @@ export const SKIP_LICENSE_CHECK_KEY = 'skipLicenseCheck';
 @Injectable()
 export class LicenseGuard implements CanActivate {
   private readonly logger = new Logger(LicenseGuard.name);
-  /** The same sign-in as `@Auth`; it has no dependencies and remembers the user, so its own run later is cheap. */
+  /**
+   * The same sign-in as `@Auth`; the auth guard's own run later in the request reuses its result. Created here, not
+   * injected, so `overrideGuard(DualAuthGuard)` does not reach it: a spec that runs the real LicenseGuard on a gated
+   * route signs callers in through a test `'session'` passport strategy (or overrides LicenseGuard too).
+   */
   private readonly authGuard = new DualAuthGuard();
 
   constructor(

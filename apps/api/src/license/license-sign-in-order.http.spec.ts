@@ -112,14 +112,14 @@ describe('sign-in before the license over HTTP (ATT-1536)', () => {
     it('answers 401 to an invalid bearer token', async () => {
       const res = await http().get(path).set('Authorization', 'Bearer expired').expect(401);
 
-      expect(res.body.code).toBeUndefined();
+      expect(res.body).toEqual({ statusCode: 401, message: 'Authentication required', error: 'Unauthorized' });
       expect(verifyLicense).not.toHaveBeenCalled();
     });
 
     it('answers 401 to an invalid session cookie', async () => {
       const res = await http().get(path).set('Cookie', 'auth-session=expired').expect(401);
 
-      expect(res.body.code).toBeUndefined();
+      expect(res.body).toEqual({ statusCode: 401, message: 'Authentication required', error: 'Unauthorized' });
       expect(verifyLicense).not.toHaveBeenCalled();
     });
 
@@ -127,12 +127,20 @@ describe('sign-in before the license over HTTP (ATT-1536)', () => {
       const res = await http().get(path).set('Authorization', SIGNED_IN).expect(403);
 
       expect(res.body).toMatchObject({ statusCode: 403, code: LicenseRefusalCode.KeyNotConfigured });
-      // Signed in once: the auth guard's own run reuses the sign-in done for the license check.
+      // Signed in once, inside the license guard; the refusal ends the request before the auth guard's own run.
       expect(strategy.calls).toBe(1);
     });
   });
 
-  it('lets a signed-in caller through when the license is valid', async () => {
+  it('answers a plain 401 on the live transactions stream (SSE) without credentials', async () => {
+    const res = await http().get('/billing/transactions/live').expect(401);
+
+    expect(res.headers['content-type']).toMatch(/application\/json/);
+    expect(res.body).toEqual({ statusCode: 401, message: 'Authentication required', error: 'Unauthorized' });
+    expect(verifyLicense).not.toHaveBeenCalled();
+  });
+
+  it('signs in once when the license is valid: the auth guard reuses the sign-in done for the license check', async () => {
     verifyLicense.mockResolvedValue({ valid: true });
     getFirmwares.mockResolvedValue([]);
 

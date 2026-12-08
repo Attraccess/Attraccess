@@ -1,4 +1,4 @@
-import { ExecutionContext, ForbiddenException, Logger, UnauthorizedException } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException, Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { DualAuthGuard, REQUIRES_AUTH_KEY } from '@attraccess/plugins-backend-sdk';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { LicenseRefusedException } from './license-refused.exception';
@@ -79,6 +79,16 @@ describe('LicenseGuard', () => {
       await expect(guard.canActivate(gated(handler))).resolves.toBe(true);
       expect(signIn).toHaveBeenCalledTimes(1);
       expect(licenseService.verifyLicense).toHaveBeenCalledWith({ modules: [LicenseModuleType.ATTRACTAP] });
+    });
+
+    it('passes a server-side sign-in failure (503) through unchanged', async () => {
+      const unavailable = new ServiceUnavailableException('Session store unavailable');
+      signIn.mockRejectedValue(unavailable);
+      const handler = {};
+      Reflect.defineMetadata(REQUIRES_AUTH_KEY, true, handler);
+
+      await expect(guard.canActivate(gated(handler))).rejects.toBe(unavailable);
+      expect(licenseService.verifyLicense).not.toHaveBeenCalled();
     });
 
     it('signs in first for a sign-in marker on the class', async () => {

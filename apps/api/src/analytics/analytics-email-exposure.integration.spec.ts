@@ -21,8 +21,6 @@ import { UserPasswordService } from '../users-and-auth/users/user-password.servi
 import { BruteForceProtectionService } from '../users-and-auth/rate-limiting/brute-force.service';
 import { AuthAuditLogger } from '../users-and-auth/rate-limiting/auth-audit.logger';
 
-// `User.email` is @Exclude()d globally. The analytics export responses expose it through explicit flat
-// fields only; this proves that, and that a regular user endpoint still never serializes it.
 let permissions: string[];
 
 /**
@@ -36,6 +34,8 @@ class TestSessionStrategy extends PassportStrategy(Strategy, 'session') {
   }
 }
 
+// `User.email` is @Exclude()d globally. The analytics export responses expose it through explicit flat
+// fields only; this proves that, and that a regular user endpoint still never serializes it.
 describe('email exposure (HTTP integration, with the global ClassSerializerInterceptor)', () => {
   let app: INestApplication;
   let billingLicensed: boolean;
