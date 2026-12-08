@@ -34,7 +34,6 @@ import { LicenseModuleType } from '../../../license/license.service';
 
 import { RequiresLicense, SkipLicenseCheck } from '../../../license/require-license.decorator';
 import { MetricsService } from '../../../metrics/metrics.service';
-import { SettingsService } from '../../../settings/settings.service';
 import { SsoProviderResponseDto, toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { SSOProviderType } from '@attraccess/application-models';
 import { Auth, AuthenticatedRequest, AuthenticatedUser, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
@@ -51,7 +50,6 @@ import { CreateSessionResponse } from '../auth.types';
 
 import { AccountLinkingExceptionFilter } from './oidc/account-linking.exception-filter';
 
-import { getRedirectToFromRequest } from './oidc/oidc-cookie-state-store';
 
 import { SSOOIDCPassportGuard } from './oidc/oidc-passport.guard';
 
@@ -61,7 +59,6 @@ import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
 
 import { SSOSamlGuard } from './saml/saml.guard';
 
-import type { SSOSamlRequest } from './saml/saml.types';
 
 import { SsoAccountLinkService } from './account-linking/sso-account-link.service';
 
@@ -97,7 +94,6 @@ export class SSOController {
     private readonly accountLinks: SsoAccountLinkService,
     private readonly login: SsoLoginService,
     private readonly cookieConfigService: CookieConfigService,
-    private readonly settingsService: SettingsService,
     private readonly metricsService: MetricsService,
     private readonly ipThrottle: SsoIpThrottleService,
   ) {}
@@ -480,7 +476,7 @@ export class SSOController {
     @Res({ passthrough: true }) response: Response,
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
-    const redirectTo = getRedirectToFromRequest(request as unknown as Record<string, unknown>, redirectToQuery);
+    const redirectTo = await this.login.oidcRedirect(request, redirectToQuery);
     this.metricsService.authSsoLoginTotal.inc({ provider_type: 'oidc' });
     return this.finalizeLogin(request, response, redirectTo, optionalProviderId(providerId), SSOProviderType.OIDC);
   }
@@ -532,8 +528,7 @@ export class SSOController {
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
     // Only the address remembered in this browser's verified sign-in cookie; RelayState is an opaque handle.
-    const fromLogin = (request as unknown as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
-    const target = fromLogin || (await this.settingsService.getUrl());
+    const target = await this.login.samlRedirect(request);
     this.metricsService.authSsoLoginTotal.inc({ provider_type: 'saml' });
     return this.finalizeLogin(request, response, target, optionalProviderId(providerId), SSOProviderType.SAML);
   }

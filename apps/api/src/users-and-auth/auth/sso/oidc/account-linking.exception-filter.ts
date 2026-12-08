@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { AccountLinkingRequiredException } from './exceptions/account-linking-required.exception';
 import { SSOLinkTokenService } from '../link-token.service';
 import { getRedirectToFromRequest } from './oidc-cookie-state-store';
+import { approvedSsoRedirect } from '../sso-redirect-target';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
 import { ApprovedOriginsService } from '../../../../common/security/approved-origins.service';
@@ -17,28 +18,29 @@ export class AccountLinkingExceptionFilter implements ExceptionFilter {
   constructor(
     private readonly linkTokenService: SSOLinkTokenService,
     private readonly metricsService: MetricsService,
-    // optional: only vets SAML redirect candidates; without it they are ignored and the configured URL or JSON is used
+    // optional: vets redirect candidates; without it they are ignored and the configured URL or JSON is used
     @Optional() private readonly approvedOrigins?: ApprovedOriginsService,
-    // optional: only supplies the SAML fallback URL; without it a SAML callback with no approved redirect gets JSON
+    // optional: supplies the fallback URL; without it a callback with no approved redirect gets JSON
     @Optional() private readonly settingsService?: SettingsService,
   ) {}
 
   /**
-   * A SAML callback goes back to the address remembered in this browser's verified sign-in cookie when that origin
-   * is approved for browser sessions, otherwise to the configured application URL. Posted RelayState and query
-   * values are never used, and unapproved addresses neither, because the redirect carries the link token.
+   * The callback goes back to the requested address only when its origin is approved for browser sessions, otherwise
+   * to the configured application URL, because the redirect carries the link token. For SAML that address is the one
+   * remembered in this browser's verified sign-in cookie (with the application URL as the default); posted RelayState
+   * and query values are never used. For OIDC it comes from the verified state.
    */
-  private async samlRedirect(request: Request): Promise<string | undefined> {
-    const candidate = (request as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
-    if (candidate && this.approvedOrigins) {
-      try {
-        const url = new URL(candidate);
-        if (await this.approvedOrigins.isApproved(url.origin, request)) return url.toString();
-      } catch {
-        // malformed address: use the application URL
-      }
+  private async redirectTarget(request: Request, providerType: SSOProviderType): Promise<string | undefined> {
+    const applicationUrl = async () => (await this.settingsService?.getUrl()) || undefined;
+    if (providerType === SSOProviderType.SAML) {
+      const candidate = (request as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
+      return (await approvedSsoRedirect(candidate, request, this.approvedOrigins, applicationUrl)) || applicationUrl();
     }
-    return (await this.settingsService?.getUrl()) || undefined;
+    const candidate = getRedirectToFromRequest(
+      request as unknown as Record<string, unknown>,
+      request.query.redirectTo as string | undefined,
+    );
+    return approvedSsoRedirect(candidate, request, this.approvedOrigins, applicationUrl);
   }
 
   async catch(exception: AccountLinkingRequiredException, host: ArgumentsHost) {
@@ -49,13 +51,7 @@ export class AccountLinkingExceptionFilter implements ExceptionFilter {
     this.logger.log(`Account linking required for email: ${exception.email}`);
     recordSsoLoginFailure(this.metricsService, exception.providerType, 'linking_failed', this.logger);
 
-    const redirectTo =
-      exception.providerType === SSOProviderType.SAML
-        ? await this.samlRedirect(request)
-        : getRedirectToFromRequest(
-            request as unknown as Record<string, unknown>,
-            request.query.redirectTo as string | undefined,
-          );
+    const redirectTo = await this.redirectTarget(request, exception.providerType);
     this.logger.debug('Original query: ', request.query);
 
     if (redirectTo) {

@@ -53,6 +53,17 @@ describe('SSO sign-in of a disabled user', () => {
     expectRefusal('oidc', 1);
   });
 
+  it('OIDC: never sends the refusal to an unapproved address, but to the application URL', async () => {
+    jest.mocked(fixture.module.get(SettingsService).getUrl).mockResolvedValue('https://app.example');
+    const res = response();
+    const req = request({ [SSO_OIDC_REDIRECT_FROM_STATE_REQUEST_KEY]: 'https://evil.example/x' });
+
+    await fixture.controller.oidcLoginCallback(req, undefined, res, '1');
+
+    expect(res.redirect).toHaveBeenCalledWith('https://app.example/?ssoError=UserDisabledException');
+    expectRefusal('oidc', 1);
+  });
+
   it('OIDC: answers 403 UserDisabledException without a redirect target', async () => {
     await expect(fixture.controller.oidcLoginCallback(request(), undefined, response(), '1')).rejects.toMatchObject({
       status: 403,

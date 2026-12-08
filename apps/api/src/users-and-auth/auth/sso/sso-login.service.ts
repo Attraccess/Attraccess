@@ -1,7 +1,12 @@
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { SSOProviderType } from '@attraccess/application-models';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { Response } from 'express';
+import { Request, Response } from 'express';
+import { ApprovedOriginsService } from '../../../common/security/approved-origins.service';
+import { SettingsService } from '../../../settings/settings.service';
+import { getRedirectToFromRequest } from './oidc/oidc-cookie-state-store';
+import { approvedSsoRedirect } from './sso-redirect-target';
+import type { SSOSamlRequest } from './saml/saml.types';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { UserDisabledException } from '../errors/userDisabled.exception';
 import { recordSsoLoginFailure } from './sso-metrics';
@@ -24,6 +29,8 @@ export class SsoLoginService {
     private readonly sessionService: SessionService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly metricsService: MetricsService,
+    private readonly approvedOrigins: ApprovedOriginsService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   private readonly logger = new Logger(SsoLoginService.name);
@@ -65,6 +72,30 @@ export class SsoLoginService {
     target.searchParams.set('ssoError', new UserDisabledException().message);
     response.redirect(target.toString());
   }
+
+  /** Where an OIDC callback sends the browser: the address from the verified state, if its origin is approved. */
+  oidcRedirect(request: AuthenticatedRequest, redirectToQuery: string | undefined): Promise<string | undefined> {
+    const requested = getRedirectToFromRequest(request as unknown as Record<string, unknown>, redirectToQuery);
+    return approvedSsoRedirect(requested, request as unknown as Request, this.approvedOrigins, this.applicationUrl);
+  }
+
+  /**
+   * Where a SAML callback sends the browser: the address remembered in this browser's verified sign-in cookie if its
+   * origin is approved, otherwise the application URL.
+   */
+  async samlRedirect(request: AuthenticatedRequest): Promise<string | undefined> {
+    const requested = (request as unknown as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
+    const approved = await approvedSsoRedirect(
+      requested,
+      request as unknown as Request,
+      this.approvedOrigins,
+      this.applicationUrl,
+    );
+    return approved || this.applicationUrl();
+  }
+
+  private readonly applicationUrl = async (): Promise<string | undefined> =>
+    (await this.settingsService.getUrl()) || undefined;
 
   private originOf(request: AuthenticatedRequest) {
     return {
