@@ -52,5 +52,7 @@ runs:
         if [ "${{ inputs.draft }}" = "true" ]; then DRAFT_FLAG="--draft"; fi
         NOTE="${{ inputs.note }}"
         if [ -z "$NOTE" ]; then NOTE="${{ inputs.version }} @ ${{ steps.vars.outputs.SHORT_SHA }}"; fi
-        balena/bin/balena push "${{ inputs.balena-fleet }}" $DRAFT_FLAG --note "$NOTE"
+        # --multi-dockerignore: each service uses the .dockerignore of its own build context. Without it the root
+        # .dockerignore applies to every service, and its `docker` entry empties the backup service's ./docker/backup.
+        balena/bin/balena push "${{ inputs.balena-fleet }}" --multi-dockerignore $DRAFT_FLAG --note "$NOTE"
       shell: bash
