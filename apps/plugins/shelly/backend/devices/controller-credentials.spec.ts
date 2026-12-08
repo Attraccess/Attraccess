@@ -38,6 +38,7 @@ function setup() {
     deviceApi as never,
     firmware as never,
     credentials,
+    {} as never,
   );
   const rows = () => fake.rows('devices');
   return { controller, registry, probe, deviceApi, firmware, rows, secrets };

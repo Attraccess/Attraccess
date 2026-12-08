@@ -1,6 +1,6 @@
 {
   "name": "@attraccess/plugin-shelly",
-  "version": "0.4.0-alpha.0",
+  "version": "0.5.0-alpha.0",
   "description": "Official Attraccess integration for Shelly devices.",
   "license": "SEE LICENSE IN LICENSE.md",
   "repository": {
@@ -38,7 +38,8 @@
     ],
     "permissions": [
       "PLUGIN_STORAGE",
-      "MANAGE_SECRETS"
+      "MANAGE_SECRETS",
+      "ACCESS_MQTT_SERVERS"
     ],
     "sdk": {
       "backend": "^2.0.0-0",

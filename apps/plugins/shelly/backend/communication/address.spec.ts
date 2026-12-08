@@ -76,6 +76,7 @@ describe('Shelly device request boundaries', () => {
       {} as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     for (const ipAddress of ['169.254.169.254', 'host.local', []]) {
       await expect(controller.add({ ipAddress: ipAddress as never })).rejects.toThrow();

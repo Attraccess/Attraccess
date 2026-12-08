@@ -244,8 +244,43 @@ describe('DeviceRegistryService', () => {
           adminPasswordEncrypted: 'c',
           adminUsername: null,
           adminPasswordStatus: null,
+          mqttProvisionedServerId: null,
+          mqttProvisionedUsername: null,
         }).adminPasswordState,
       ).toBe('missing');
+    });
+  });
+
+  describe('MQTT provisioning metadata', () => {
+    it('records and forgets the broker user, and keeps it off the public device', async () => {
+      const { registry, rows } = setup();
+      const created = await registry.create({ name: 'Relay', ipAddress: '10.0.2.1', ...probe() });
+      expect(await registry.findMqttProvisioning(created.id)).toBeNull();
+
+      await registry.saveMqttProvisioning(created.id, { mqttServerId: 3, username: 'shelly-shellypro1-abc' });
+      expect(await registry.findMqttProvisioning(created.id)).toEqual({
+        mqttServerId: 3,
+        username: 'shelly-shellypro1-abc',
+      });
+      expect(rows()[0]).toMatchObject({ mqttProvisionedServerId: 3, mqttProvisionedUsername: 'shelly-shellypro1-abc' });
+      expect(Object.keys((await registry.findById(created.id)) ?? {})).not.toEqual(
+        expect.arrayContaining([expect.stringMatching(/mqttProvisioned/)]),
+      );
+
+      await registry.saveMqttProvisioning(created.id, null);
+      expect(await registry.findMqttProvisioning(created.id)).toBeNull();
+    });
+
+    it('tells whether another record holds the same broker user', async () => {
+      const { registry } = setup();
+      const first = await registry.create({ name: 'Old IP', ipAddress: '10.0.2.1', ...probe() });
+      const second = await registry.create({ name: 'New IP', ipAddress: '10.0.2.2', ...probe() });
+      const user = { mqttServerId: 3, username: 'shelly-shellypro1-abc' };
+      await registry.saveMqttProvisioning(first.id, user);
+
+      expect(await registry.isMqttProvisioningHeldElsewhere(first.id, user)).toBe(false);
+      expect(await registry.isMqttProvisioningHeldElsewhere(second.id, user)).toBe(true);
+      expect(await registry.isMqttProvisioningHeldElsewhere(second.id, { ...user, mqttServerId: 4 })).toBe(false);
     });
   });
 });

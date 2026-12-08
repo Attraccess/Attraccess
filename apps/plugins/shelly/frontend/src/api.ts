@@ -58,8 +58,11 @@ export function reprobeDevice(id: number): Promise<ShellyDevice> {
   return api.request<ShellyDevice>(`/devices/${id}/probe`, { method: 'POST' });
 }
 
-export function deleteDevice(id: number): Promise<{ deleted: boolean }> {
-  return api.request<{ deleted: boolean }>(`/devices/${id}`, { method: 'DELETE' });
+/** `revokeFailed` names a broker user Attraccess created for the device that could not be removed (remove by hand). */
+export function deleteDevice(id: number): Promise<{ deleted: boolean; revokeFailed?: MqttProvisioning | null }> {
+  return api.request<{ deleted: boolean; revokeFailed?: MqttProvisioning | null }>(`/devices/${id}`, {
+    method: 'DELETE',
+  });
 }
 
 // The server authenticates with the stored admin password.
@@ -134,4 +137,82 @@ export interface DiscoveryResult {
  */
 export function discoverDevices(input: { cidr?: string } = {}): Promise<DiscoveryResult> {
   return api.request<DiscoveryResult>('/discovery', { method: 'POST', body: input });
+}
+
+/** TLS towards the broker: off, on with the device's built-in CA bundle, or on without certificate checks. */
+export type MqttTls = 'off' | 'verify' | 'insecure';
+
+/** A broker user Attraccess created for a device. Its password is never stored or returned. */
+export interface MqttProvisioning {
+  mqttServerId: number;
+  username: string;
+}
+
+/** The device's MQTT settings as it reports them. Never carries a password. */
+export interface ShellyMqttState {
+  generation: number;
+  /** A Gen4 device in Zigbee mode is reached through Zigbee2MQTT; its MQTT settings cannot be changed here. */
+  zigbeeMode: boolean;
+  enabled: boolean;
+  host: string;
+  port: number;
+  tls: MqttTls;
+  username: string | null;
+  clientId: string | null;
+  /** Gen2+ only; Gen1 topics are fixed as `shellies/<clientId>/…`. */
+  topicPrefix: string | null;
+  connected: boolean;
+  provisioned: MqttProvisioning | null;
+  /** The broker username automatic credentials use for this device (`shelly-<device id>`). */
+  provisioningUsername: string | null;
+}
+
+export interface ShellyMqttConfigureResult extends ShellyMqttState {
+  /** A broker user the device stopped using that could not be removed; the admin removes it by hand. */
+  revokeFailed: MqttProvisioning | null;
+  /** The settings were written but the device did not confirm the restart that applies them. */
+  restartUnconfirmed: boolean;
+}
+
+export type MqttCredentialsInput =
+  { mode: 'manual'; username: string; password?: string } | { mode: 'provision'; mqttServerId: number };
+
+export interface ShellyMqttConfigInput {
+  enabled: boolean;
+  host: string;
+  port: number;
+  tls: MqttTls;
+  clientId?: string;
+  topicPrefix?: string;
+  credentials: MqttCredentialsInput;
+}
+
+export function getMqttState(id: number): Promise<ShellyMqttState> {
+  return api.request<ShellyMqttState>(`/devices/${id}/mqtt`);
+}
+
+/** Pushes the settings to the device, which restarts to apply them. */
+export function configureMqtt(id: number, input: ShellyMqttConfigInput): Promise<ShellyMqttConfigureResult> {
+  return api.request<ShellyMqttConfigureResult>(`/devices/${id}/mqtt`, { method: 'PUT', body: input });
+}
+
+/** Whether Attraccess can create broker users on this MQTT server (exactly one provisioning provider). */
+export function getMqttProvisioning(serverId: number): Promise<{ available: boolean; providerName: string | null }> {
+  return api.request<{ available: boolean; providerName: string | null }>(`/mqtt/servers/${serverId}/provisioning`);
+}
+
+/** An MQTT server configured in Attraccess (host API; the response never carries its password). */
+export interface AttraccessMqttServer {
+  id: number;
+  name: string;
+  host: string;
+  port: number;
+  useTls: boolean;
+  tlsInsecure: boolean;
+}
+
+const hostApi = createPluginApiClient('/api');
+
+export function listMqttServers(): Promise<AttraccessMqttServer[]> {
+  return hostApi.request<AttraccessMqttServer[]>('/mqtt/servers');
 }

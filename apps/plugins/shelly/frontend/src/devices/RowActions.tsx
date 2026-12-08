@@ -1,5 +1,13 @@
 import { TableRowActions } from '@attraccess/plugins-frontend-ui';
-import { CpuIcon, InfoIcon, KeyRoundIcon, LockKeyholeIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
+import {
+  CpuIcon,
+  InfoIcon,
+  KeyRoundIcon,
+  LockKeyholeIcon,
+  RadioTowerIcon,
+  RefreshCwIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { needsAdminPassword, type ShellyDevice } from '../api';
 import { useShellyTranslations } from '../i18n';
 
@@ -12,6 +20,7 @@ export function RowActions({
   isBusy,
   onInfo,
   onFirmware,
+  onMqtt,
   onAuth,
   onStorePassword,
   onReprobe,
@@ -21,6 +30,7 @@ export function RowActions({
   isBusy: boolean;
   onInfo: () => void;
   onFirmware: () => void;
+  onMqtt: () => void;
   onAuth: () => void;
   onStorePassword: () => void;
   onReprobe: () => void;
@@ -43,6 +53,13 @@ export function RowActions({
       icon: CpuIcon,
       onPress: onFirmware,
       'data-cy': `shelly-device-firmware-${deviceId}`,
+    },
+    {
+      key: 'mqtt',
+      label: t('devices.mqtt'),
+      icon: RadioTowerIcon,
+      onPress: onMqtt,
+      'data-cy': `shelly-device-mqtt-${deviceId}`,
     },
     {
       key: 'auth',

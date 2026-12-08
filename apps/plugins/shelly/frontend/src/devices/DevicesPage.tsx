@@ -9,6 +9,7 @@ import { BluetoothSetupDrawer } from './bluetooth/BluetoothSetupDrawer';
 import { DeviceInfoDrawer } from './info/DeviceInfoDrawer';
 import { DiscoverDrawer } from '../DiscoverDrawer';
 import { FirmwareDrawer } from './firmware/FirmwareDrawer';
+import { MqttConfigDrawer } from './mqtt/MqttConfigDrawer';
 import { useShellyTranslations } from '../i18n';
 import { DevicesTable } from './DevicesTable';
 import { StoreAdminPasswordDrawer } from './StoreAdminPasswordDrawer';
@@ -23,6 +24,9 @@ export function DevicesPage() {
   const [authDevice, setAuthDevice] = useState<ShellyDevice | null>(null);
   const [storePasswordDevice, setStorePasswordDevice] = useState<ShellyDevice | null>(null);
   const [firmwareDevice, setFirmwareDevice] = useState<ShellyDevice | null>(null);
+  const [mqttDevice, setMqttDevice] = useState<ShellyDevice | null>(null);
+  // A broker user Attraccess created for a deleted device that could not be removed (remove it by hand).
+  const [revokeWarning, setRevokeWarning] = useState<string | null>(null);
   const [firmware, setFirmware] = useState<Record<number, FirmwareOverviewEntry>>({});
   const addDrawer = useOverlayState();
   const discoverDrawer = useOverlayState();
@@ -93,7 +97,8 @@ export function DevicesPage() {
   const removeDevice = useCallback(
     async (device: ShellyDevice) => {
       try {
-        await deleteDevice(device.id);
+        const result = await deleteDevice(device.id);
+        setRevokeWarning(result.revokeFailed?.username ?? null);
         await refresh();
       } catch (err) {
         setPageError(err instanceof Error ? err.message : String(err));
@@ -143,6 +148,12 @@ export function DevicesPage() {
         </StatusAlert>
       )}
 
+      {revokeWarning && (
+        <StatusAlert status="warning" title={t('mqtt.revokeFailedTitle')} data-cy="shelly-delete-revoke-failed">
+          {t('mqtt.revokeFailed', { username: revokeWarning })}
+        </StatusAlert>
+      )}
+
       {loading ? (
         <TableDataLoadingIndicator />
       ) : (
@@ -153,6 +164,7 @@ export function DevicesPage() {
           onAdd={addDrawer.open}
           setInfoDevice={setInfoDevice}
           setFirmwareDevice={setFirmwareDevice}
+          setMqttDevice={setMqttDevice}
           setAuthDevice={setAuthDevice}
           setStorePasswordDevice={setStorePasswordDevice}
           onDelete={removeDevice}
@@ -181,6 +193,11 @@ export function DevicesPage() {
         device={storePasswordDevice}
         onOpenChange={(open) => !open && setStorePasswordDevice(null)}
         onStored={refresh}
+      />
+      <MqttConfigDrawer
+        device={mqttDevice}
+        onOpenChange={(open) => !open && setMqttDevice(null)}
+        onFailed={reloadDevices}
       />
       <FirmwareDrawer
         device={firmwareDevice}

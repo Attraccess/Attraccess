@@ -20,6 +20,7 @@ describe('ShellyController ATT-501 firmware', () => {
       {} as never,
       firmware as never,
       credentials as never,
+      {} as never,
     );
   });
 

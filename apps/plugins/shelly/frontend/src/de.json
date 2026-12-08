@@ -22,8 +22,9 @@
     "reprobe": "Gerät erneut prüfen",
     "storePassword": "Admin-Passwort hinterlegen",
     "delete": "Gerät löschen",
-    "deleteDescription": "{{name}} ({{address}}) aus der Registrierung entfernen? Das Gerät selbst wird nicht verändert.",
-    "bluetooth": "Über Bluetooth einrichten"
+    "deleteDescription": "{{name}} ({{address}}) aus der Registrierung entfernen? Das Gerät selbst wird nicht verändert. Hat Attraccess dafür einen Broker-Benutzer angelegt, wird dieser ebenfalls entfernt.",
+    "bluetooth": "Über Bluetooth einrichten",
+    "mqtt": "MQTT konfigurieren"
   },
   "auth": {
     "none": "Keine Authentifizierung",
@@ -246,5 +247,89 @@
       "restartTitle": "Das Gerät startet neu",
       "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, füge es über „Suchen“ (oder „Gerät hinzufügen“) hinzu und hinterlege dann sein Admin-Passwort. Bluetooth bleibt eingeschaltet."
     }
+  },
+  "mqtt": {
+    "title": "MQTT",
+    "description": "MQTT-Broker-Einstellungen von {{name}} ({{address}}).",
+    "status": {
+      "connected": "Verbunden",
+      "disconnected": "Nicht verbunden",
+      "off": "MQTT aus"
+    },
+    "enabled": "MQTT einschalten",
+    "prefill": {
+      "label": "Attraccess-MQTT-Server",
+      "placeholder": "Server wählen",
+      "description": "Übernimmt nur Host, Port und TLS, nie Zugangsdaten. Automatische Broker-Benutzer werden auf diesem Server angelegt.",
+      "empty": "In Attraccess ist kein MQTT-Server eingerichtet.",
+      "failed": "Die MQTT-Server von Attraccess konnten nicht geladen werden.",
+      "option": "{{name}} ({{host}}:{{port}})"
+    },
+    "host": "Broker-Host",
+    "port": "Port",
+    "hostRequired": "Gib den Broker-Host ein.",
+    "hostHint": "Loopback-Adressen und Namen ohne Punkt lösen meist nur auf dem Attraccess-Server auf. Das Gerät muss diese Adresse aus seinem eigenen Netz erreichen.",
+    "tls": {
+      "label": "TLS",
+      "off": "Aus",
+      "verify": "An, mit eingebauten CAs prüfen",
+      "insecure": "An, ohne Prüfung",
+      "unsupported": "TLS: von Gen1-Geräten nicht unterstützt."
+    },
+    "credentials": {
+      "label": "Zugangsdaten",
+      "manual": "Manuell",
+      "auto": "Broker-Benutzer automatisch anlegen",
+      "autoNeedsServer": "Wähle oben zuerst einen Attraccess-MQTT-Server.",
+      "autoChecking": "Server wird geprüft…",
+      "autoUnavailable": "Dieser Server kann Broker-Benutzer nicht automatisch anlegen.",
+      "autoDescription": "Über {{provider}}.",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "keepPassword": "Leer lassen, um das aktuelle zu behalten",
+      "passwordDescription": "Wird nur an das Gerät gesendet, nie in Attraccess gespeichert.",
+      "generatedUsername": "Broker-Benutzername",
+      "generatedDescription": "Der Broker erzeugt das Passwort, Attraccess sendet es an das Gerät. Attraccess speichert es nicht. Erneutes Speichern ersetzt es.",
+      "passwordRequired": "Nötig: Das Gerät hat für diesen Benutzernamen noch kein Passwort. Wird nur an das Gerät gesendet und nie in Attraccess gespeichert."
+    },
+    "advanced": "Erweitert",
+    "clientId": "Client-ID",
+    "clientIdGen1": "Gen1-Topics lauten shellies/<Client-ID>/…",
+    "topicPrefix": "Topic-Präfix",
+    "gen1Cloud": {
+      "title": "Shelly Cloud wird abgeschaltet",
+      "message": "Wenn du MQTT auf einem Gen1-Gerät einschaltest, schaltet es dort Shelly Cloud ab."
+    },
+    "restart": {
+      "title": "Das Gerät startet neu",
+      "message": "Beim Speichern startet das Gerät neu, um die Einstellungen zu übernehmen. Seine Ausgänge schalten dabei kurz ab."
+    },
+    "zigbee": {
+      "title": "Gerät im Zigbee-Modus",
+      "message": "Dieses Gerät läuft im Zigbee-Modus. Es wird über Zigbee2MQTT erreicht, daher lassen sich seine eigenen MQTT-Einstellungen hier nicht ändern."
+    },
+    "save": "Speichern und neu starten",
+    "saved": "Gespeichert",
+    "savedOff": "MQTT ist auf dem Gerät jetzt aus.",
+    "waiting": "Das Gerät startet neu und verbindet sich mit dem Broker…",
+    "connectedTitle": "Verbunden",
+    "connectedMessage": "Gerät mit dem Broker verbunden.",
+    "timeoutTitle": "Gespeichert, aber das Gerät ist noch nicht verbunden",
+    "timeoutMessage": "Prüfe, ob das Gerät die Broker-Adresse aus seinem Netz erreicht, ob die Zugangsdaten stimmen und ob die TLS-Einstellung zum Broker passt.",
+    "recheck": "Erneut prüfen",
+    "error": "MQTT-Einstellungen konnten nicht gespeichert werden",
+    "loadError": "MQTT-Einstellungen konnten nicht gelesen werden",
+    "revokeFailedTitle": "Broker-Benutzer nicht entfernt",
+    "revokeFailed": "Attraccess konnte den angelegten Broker-Benutzer „{{username}}“ nicht entfernen. Entferne ihn von Hand auf dem Broker.",
+    "portInvalid": "Gib einen Port von 1 bis 65535 ein.",
+    "usernameRequired": "Gib einen Benutzernamen ein.",
+    "usernameIsProvisioned": "Das ist der Broker-Benutzer, den Attraccess für das Gerät angelegt hat. Behalte „Broker-Benutzer automatisch anlegen“ oder nutze einen anderen Benutzernamen.",
+    "passwordRequired": "Gib ein Passwort ein: Das Gerät hat für diesen Benutzernamen noch keins.",
+    "gen1TlsServer": {
+      "title": "Dieser Server nutzt TLS",
+      "message": "Gen1-Geräte unterstützen kein MQTT über TLS. Gib den unverschlüsselten MQTT-Port des Brokers ein (meist 1883)."
+    },
+    "restartUnconfirmedTitle": "Neustart nicht bestätigt",
+    "restartUnconfirmed": "Die Einstellungen wurden gespeichert, aber das Gerät hat seinen Neustart nicht bestätigt. Verbindet es sich nicht, starte es von Hand neu."
   }
 }

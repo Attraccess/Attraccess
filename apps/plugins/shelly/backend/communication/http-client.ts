@@ -69,11 +69,11 @@ export class ShellyHttpClient {
   ): Promise<ShellyJsonResponse> {
     validateShellyUrl(url);
     const requestOptions = this.buildFetchOptions(options.method, options.body);
-    let response = await fetch(url, requestOptions);
+    let response = await send(url, requestOptions);
     const authenticated = response.status === 401 && !!options.credentials.currentPassword;
 
     if (authenticated) {
-      response = await fetch(url, {
+      response = await send(url, {
         ...requestOptions,
         headers: {
           ...asHeaderRecord(requestOptions.headers),
@@ -126,6 +126,40 @@ export class ShellyHttpClient {
     if (!challenge.toLowerCase().startsWith('digest ')) throw new Error('Unsupported Shelly authentication challenge');
     return { Authorization: buildDigestAuthorization(challenge, url, method, username, password) };
   }
+}
+
+/** The device could not be reached at all (no answer, connection refused or reset, timeout). */
+export class ShellyNetworkError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'ShellyNetworkError';
+  }
+}
+
+/**
+ * fetch, with a network failure (unreachable, connection reset, timeout) reported by device address and cause instead
+ * of undici's bare "fetch failed".
+ */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (err) {
+    throw new ShellyNetworkError(`Shelly request ${redactUrl(url)} failed: ${networkFailureReason(err)}`, {
+      cause: err,
+    });
+  }
+}
+
+function networkFailureReason(err: unknown): string {
+  // A DOMException, which is not always an Error instance.
+  const name = (err as { name?: unknown } | null)?.name;
+  if (name === 'TimeoutError' || name === 'AbortError') {
+    return 'the device did not answer in time';
+  }
+  const cause = err instanceof Error ? (err.cause as { code?: unknown; message?: unknown } | undefined) : undefined;
+  const detail =
+    typeof cause?.code === 'string' ? cause.code : typeof cause?.message === 'string' ? cause.message : null;
+  return detail ? `the device could not be reached (${detail})` : 'the device could not be reached';
 }
 
 /** The URL without its query string, for error messages. */

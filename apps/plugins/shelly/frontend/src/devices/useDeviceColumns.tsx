@@ -15,6 +15,7 @@ export interface DeviceColumnsOptions {
   rowBusyId: number | null;
   setInfoDevice: (device: ShellyDevice) => void;
   setFirmwareDevice: (device: ShellyDevice) => void;
+  setMqttDevice: (device: ShellyDevice) => void;
   setAuthDevice: (device: ShellyDevice) => void;
   setStorePasswordDevice: (device: ShellyDevice) => void;
   onDelete: (device: ShellyDevice) => Promise<void>;
@@ -28,6 +29,7 @@ export function useDeviceColumns({
   rowBusyId,
   setInfoDevice,
   setFirmwareDevice,
+  setMqttDevice,
   setAuthDevice,
   setStorePasswordDevice,
   onDelete,
@@ -123,6 +125,7 @@ export function useDeviceColumns({
           isBusy={rowBusyId === device.id}
           onInfo={() => setInfoDevice(device)}
           onFirmware={() => setFirmwareDevice(device)}
+          onMqtt={() => setMqttDevice(device)}
           onAuth={() => setAuthDevice(device)}
           onStorePassword={() => setStorePasswordDevice(device)}
           onReprobe={() => withRowBusy(device.id, () => reprobeDevice(device.id))}
