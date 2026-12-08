@@ -57,7 +57,9 @@ Design the flow so that an **uncertain** outcome is handled, for example by noti
 ## Permissions
 
 The node needs no Matter permission. It runs as the system: whoever may edit the flow decides what it sends, under the
-[flow permissions](flows/overview.md). There is no confirmation step, so Unlock and Unbolt run without asking. Keep
+[flow permissions](flows/overview.md). Those are `resources.update`, as for the WAGO plugin: a user with it sees every
+Matter device of the fabric in the node's settings and can control any of them, door locks included, without a Matter
+key (see [Matter: Permissions](plugins/matter/permissions.md)). There is no confirmation step, so Unlock and Unbolt run without asking. Keep
 this in mind for flows that lock or unlock a door (see [Matter: Door Locks](plugins/matter/door-locks.md)).
 
 ## Payload

@@ -76,6 +76,12 @@ These operations do not exist yet. Their keys are fixed now, so you can prepare 
 A command that the [Matter control flow node](plugins/matter/flow-node.md) sends needs no Matter key: the flow
 permissions apply. Sending the same command directly needs `matter.devices.command-direct`.
 
+> [!WARNING]
+> Flows are guarded by `resources.update` alone, like the WAGO plugin. Anyone who may edit a resource's flows or the
+> global flows can add the Matter control node. In its settings they see every Matter device of the fabric, and they
+> can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
+> would also trust with the doors.
+
 ### Confirmation for direct commands
 
 Direct commands that **unlock**, **unbolt** or **power on** a device need an explicit confirmation. In the API the body

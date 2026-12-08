@@ -58,7 +58,9 @@ behandelt wird, etwa indem jemand benachrichtigt wird.
 ## Berechtigungen
 
 Der Knoten braucht keine Matter-Berechtigung. Er läuft als System: Wer den Flow bearbeiten darf, entscheidet, was er
-sendet; es gelten die [Flow-Berechtigungen](flows/overview.md). Es gibt keinen Bestätigungsschritt, Entriegeln und Tür
+sendet; es gelten die [Flow-Berechtigungen](flows/overview.md). Das ist `resources.update`, wie beim WAGO-Plugin: Wer
+sie hat, sieht in den Einstellungen des Knotens alle Matter-Geräte der Fabric und kann jedes davon steuern, auch
+Türschlösser, ohne einen Matter-Schlüssel (siehe [Matter: Berechtigungen](plugins/matter/permissions.md)). Es gibt keinen Bestätigungsschritt, Entriegeln und Tür
 öffnen laufen also ohne Rückfrage. Denken Sie daran bei Flows, die eine Tür ver- oder entriegeln (siehe
 [Matter: Türschlösser](plugins/matter/door-locks.md)).
 

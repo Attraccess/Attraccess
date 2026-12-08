@@ -78,6 +78,12 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 Ein Befehl, den der [Flow-Knoten **Matter control**](plugins/matter/flow-node.md) sendet, braucht keinen
 Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert `matter.devices.command-direct`.
 
+> [!WARNING]
+> Flows schützt allein `resources.update`, wie beim WAGO-Plugin. Wer die Flows einer Ressource oder die globalen Flows
+> bearbeiten darf, kann den Knoten **Matter control** einfügen. In seinen Einstellungen sieht er alle Matter-Geräte der
+> Fabric, und er kann einen Flow jedes Türschloss ver- oder entriegeln lassen, ohne einen Matter-Schlüssel zu haben.
+> Vergeben Sie `resources.update` nur an Personen, denen Sie auch die Türen anvertrauen würden.
+
 ### Bestätigung für direkte Befehle
 
 Direkte Befehle, die ein Gerät **entriegeln**, **den Riegel zurückziehen** oder **einschalten**, brauchen eine
