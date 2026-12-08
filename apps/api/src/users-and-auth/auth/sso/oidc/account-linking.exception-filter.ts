@@ -2,14 +2,12 @@ import { ExceptionFilter, Catch, ArgumentsHost, Logger, Optional } from '@nestjs
 import { Request, Response } from 'express';
 import { AccountLinkingRequiredException } from './exceptions/account-linking-required.exception';
 import { SSOLinkTokenService } from '../link-token.service';
-import { getRedirectToFromRequest } from './oidc-cookie-state-store';
-import { approvedSsoRedirect } from '../sso-redirect-target';
+import { ssoCallbackRedirect } from '../sso-redirect-target';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
 import { ApprovedOriginsService } from '../../../../common/security/approved-origins.service';
 import { SSOProviderType } from '@attraccess/application-models';
 import { SettingsService } from '../../../../settings/settings.service';
-import type { SSOSamlRequest } from '../saml/saml.types';
 
 @Catch(AccountLinkingRequiredException)
 export class AccountLinkingExceptionFilter implements ExceptionFilter {
@@ -25,22 +23,17 @@ export class AccountLinkingExceptionFilter implements ExceptionFilter {
   ) {}
 
   /**
-   * The callback goes back to the requested address only when its origin is approved for browser sessions, otherwise
-   * to the configured application URL, because the redirect carries the link token. For SAML that address is the one
-   * remembered in this browser's verified sign-in cookie (with the application URL as the default); posted RelayState
-   * and query values are never used. For OIDC it comes from the verified state.
+   * The redirect carries the link token, so it goes only to a vetted address (see {@link ssoCallbackRedirect});
+   * without approved origins every candidate is ignored and the configured URL or JSON is used.
    */
-  private async redirectTarget(request: Request, providerType: SSOProviderType): Promise<string | undefined> {
-    const applicationUrl = async () => (await this.settingsService?.getUrl()) || undefined;
-    if (providerType === SSOProviderType.SAML) {
-      const candidate = (request as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
-      return (await approvedSsoRedirect(candidate, request, this.approvedOrigins, applicationUrl)) || applicationUrl();
-    }
-    const candidate = getRedirectToFromRequest(
-      request as unknown as Record<string, unknown>,
+  private redirectTarget(request: Request, providerType: SSOProviderType): Promise<string | undefined> {
+    return ssoCallbackRedirect(
+      providerType,
+      request,
       request.query.redirectTo as string | undefined,
+      this.approvedOrigins,
+      async () => (await this.settingsService?.getUrl()) || undefined,
     );
-    return approvedSsoRedirect(candidate, request, this.approvedOrigins, applicationUrl);
   }
 
   async catch(exception: AccountLinkingRequiredException, host: ArgumentsHost) {

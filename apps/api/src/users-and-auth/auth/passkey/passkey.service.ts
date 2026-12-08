@@ -265,7 +265,7 @@ export class PasskeyService {
       throw new UserEmailNotVerifiedException();
     }
 
-    this.logger.log(`User ${user.id} (${user.username}) signed in with passkey ${passkey.id}`);
+    this.logger.log(`User ${user.id} (${user.username}) proved passkey ${passkey.id}`);
     return user;
   }
 

@@ -158,7 +158,7 @@ describe('SessionStrategy', () => {
         },
       );
 
-      it('gets 401 for an API token, which the token service no longer resolves for a disabled owner', async () => {
+      it('answers 401 when the token service does not resolve the API token (it refuses disabled owners: api-token.service.spec)', async () => {
         apiTokenService.authenticate.mockResolvedValue(null);
         sessionService.authenticateSession.mockResolvedValue(null);
 

@@ -273,8 +273,8 @@ export class UsersAdminController {
   @ApiOperation({
     summary: 'Disable or enable a user',
     description:
-      'A disabled user cannot sign in by any method, their sessions end, and their API tokens, MCP grants and NFC ' +
-      'cards are refused until they are enabled again.',
+      'A disabled user cannot sign in by any method, their sessions end, and their API tokens, MCP access tokens ' +
+      'and NFC cards are refused until they are enabled again. An MCP client that refreshes meanwhile must reconnect.',
     operationId: 'setUserDisabled',
   })
   @ApiResponse({ status: 200, description: 'The user with the new state.', type: UserDto })

@@ -4,9 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { ApprovedOriginsService } from '../../../common/security/approved-origins.service';
 import { SettingsService } from '../../../settings/settings.service';
-import { getRedirectToFromRequest } from './oidc/oidc-cookie-state-store';
-import { approvedSsoRedirect } from './sso-redirect-target';
-import type { SSOSamlRequest } from './saml/saml.types';
+import { ssoCallbackRedirect, withoutSignInParams } from './sso-redirect-target';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { UserDisabledException } from '../errors/userDisabled.exception';
 import { recordSsoLoginFailure } from './sso-metrics';
@@ -19,10 +17,10 @@ import { SessionService } from '../session.service';
 
 import { SsoSessionRequest } from './sso-session-request';
 
-/** Callback parameters that belong to a sign-in that went on; a refused one must not carry them back. */
-const SIGN_IN_PARAMS = ['accountLinking', 'email', 'ssoLinkToken'];
-
-/** The session an SSO sign-in ends in; the session service audits it. */
+/**
+ * How an SSO callback ends: the session it creates (the session service audits it), the vetted address the browser
+ * goes back to, or the refusal of a disabled account.
+ */
 @Injectable()
 export class SsoLoginService {
   constructor(
@@ -66,32 +64,35 @@ export class SsoLoginService {
         'failed',
       ),
     );
-    if (!redirectTo) throw new UserDisabledException();
-    const target = new URL(redirectTo);
-    SIGN_IN_PARAMS.forEach((name) => target.searchParams.delete(name));
-    target.searchParams.set('ssoError', new UserDisabledException().message);
-    response.redirect(target.toString());
+    const refusal = new UserDisabledException();
+    let target: string | undefined;
+    try {
+      target = redirectTo ? withoutSignInParams(redirectTo, { ssoError: refusal.message }) : undefined;
+    } catch {
+      // a malformed configured application URL: answer the refusal itself instead of a server error
+    }
+    if (!target) throw refusal;
+    response.redirect(target);
   }
 
-  /** Where an OIDC callback sends the browser: the address from the verified state, if its origin is approved. */
+  /** Where an OIDC callback sends the browser; see {@link ssoCallbackRedirect}. */
   oidcRedirect(request: AuthenticatedRequest, redirectToQuery: string | undefined): Promise<string | undefined> {
-    const requested = getRedirectToFromRequest(request as unknown as Record<string, unknown>, redirectToQuery);
-    return approvedSsoRedirect(requested, request as unknown as Request, this.approvedOrigins, this.applicationUrl);
+    return this.callbackRedirect(SSOProviderType.OIDC, request, redirectToQuery);
   }
 
-  /**
-   * Where a SAML callback sends the browser: the address remembered in this browser's verified sign-in cookie if its
-   * origin is approved, otherwise the application URL.
-   */
-  async samlRedirect(request: AuthenticatedRequest): Promise<string | undefined> {
-    const requested = (request as unknown as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
-    const approved = await approvedSsoRedirect(
-      requested,
+  /** Where a SAML callback sends the browser; see {@link ssoCallbackRedirect}. */
+  samlRedirect(request: AuthenticatedRequest): Promise<string | undefined> {
+    return this.callbackRedirect(SSOProviderType.SAML, request, undefined);
+  }
+
+  private callbackRedirect(type: SSOProviderType, request: AuthenticatedRequest, redirectToQuery: string | undefined) {
+    return ssoCallbackRedirect(
+      type,
       request as unknown as Request,
+      redirectToQuery,
       this.approvedOrigins,
       this.applicationUrl,
     );
-    return approved || this.applicationUrl();
   }
 
   private readonly applicationUrl = async (): Promise<string | undefined> =>

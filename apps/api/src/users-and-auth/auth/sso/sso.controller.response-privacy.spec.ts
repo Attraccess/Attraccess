@@ -1,5 +1,6 @@
 import type { Response } from 'express';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { MetricsService } from '../../../metrics/metrics.service';
 import { SettingsService } from '../../../settings/settings.service';
 import { expectNoPrivateAccountFields, privateAccount } from '../private-account.test-fixture';
 import { registerSsoControllerFixture } from './sso.controller.sso-controller.test-fixture';
@@ -24,6 +25,7 @@ describe('SSO login responses', () => {
 
     expect(result).toMatchObject({ authToken: 'mock-session-token' });
     expectNoPrivateAccountFields(result);
+    expect(fixture.module.get(MetricsService).authSsoLoginTotal.inc).toHaveBeenCalledWith({ provider_type: 'oidc' });
   });
 
   it('a SAML callback with no redirect target and no app URL returns only the public profile', async () => {
@@ -33,6 +35,7 @@ describe('SSO login responses', () => {
 
     expect(result).toMatchObject({ authToken: 'mock-session-token' });
     expectNoPrivateAccountFields(result);
+    expect(fixture.module.get(MetricsService).authSsoLoginTotal.inc).toHaveBeenCalledWith({ provider_type: 'saml' });
   });
 
   it('sends a SAML sign-in only to the address in its verified sign-in cookie, never a posted or query one', async () => {

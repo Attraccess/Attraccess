@@ -26,6 +26,8 @@ describe('SSO sign-in of a disabled user', () => {
   function expectRefusal(providerType: 'oidc' | 'saml', providerId?: number) {
     expect(fixture.module.get(SessionService).createSession).not.toHaveBeenCalled();
     expect(fixture.cookieConfigService.setAuthCookie).not.toHaveBeenCalled();
+    // A refused sign-in is a failure only, never also a successful login.
+    expect(fixture.module.get(MetricsService).authSsoLoginTotal.inc).not.toHaveBeenCalled();
     expect(fixture.module.get(MetricsService).authSsoLoginFailuresTotal.inc).toHaveBeenCalledWith({
       provider_type: providerType,
       reason: 'user_disabled',
@@ -97,6 +99,18 @@ describe('SSO sign-in of a disabled user', () => {
     await expect(fixture.controller.samlLoginCallback(request(), response(), '2')).rejects.toMatchObject({
       status: 403,
     });
+    expectRefusal('saml', 2);
+  });
+
+  it('answers 403 instead of a server error when the configured application URL is malformed', async () => {
+    jest.mocked(fixture.module.get(SettingsService).getUrl).mockResolvedValue('not a url');
+    const res = response();
+
+    await expect(fixture.controller.samlLoginCallback(request(), res, '2')).rejects.toMatchObject({
+      status: 403,
+      message: 'UserDisabledException',
+    });
+    expect(res.redirect).not.toHaveBeenCalled();
     expectRefusal('saml', 2);
   });
 });

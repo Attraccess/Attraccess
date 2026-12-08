@@ -45,11 +45,11 @@ import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 import { UpdateSSOProviderDto } from './dto/update-sso-provider.dto';
 
 import { extractProvisioningToken, optionalProviderId, parseProviderId } from './sso-request';
+import { withoutSignInParams } from './sso-redirect-target';
 
 import { CreateSessionResponse } from '../auth.types';
 
 import { AccountLinkingExceptionFilter } from './oidc/account-linking.exception-filter';
-
 
 import { SSOOIDCPassportGuard } from './oidc/oidc-passport.guard';
 
@@ -58,7 +58,6 @@ import { SSOOIDCGuard } from './oidc/oidc.guard';
 import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
 
 import { SSOSamlGuard } from './saml/saml.guard';
-
 
 import { SsoAccountLinkService } from './account-linking/sso-account-link.service';
 
@@ -477,7 +476,6 @@ export class SSOController {
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
     const redirectTo = await this.login.oidcRedirect(request, redirectToQuery);
-    this.metricsService.authSsoLoginTotal.inc({ provider_type: 'oidc' });
     return this.finalizeLogin(request, response, redirectTo, optionalProviderId(providerId), SSOProviderType.OIDC);
   }
 
@@ -529,7 +527,6 @@ export class SSOController {
   ): Promise<CreateSessionResponse | void> {
     // Only the address remembered in this browser's verified sign-in cookie; RelayState is an opaque handle.
     const target = await this.login.samlRedirect(request);
-    this.metricsService.authSsoLoginTotal.inc({ provider_type: 'saml' });
     return this.finalizeLogin(request, response, target, optionalProviderId(providerId), SSOProviderType.SAML);
   }
 
@@ -541,6 +538,8 @@ export class SSOController {
     type: SSOProviderType,
   ): Promise<CreateSessionResponse | void> {
     if (request.user?.isDisabled) return this.login.refuseDisabled(request, response, type, redirectTo, providerId);
+    // Counted only for sign-ins that go on: a refused one is counted as a failure instead.
+    this.metricsService.authSsoLoginTotal.inc({ provider_type: type.toLowerCase() });
     const sessionToken = await this.login.createSession(request, providerId);
 
     await this.cookieConfigService.setAuthCookie(response, sessionToken);
@@ -551,13 +550,9 @@ export class SSOController {
     };
 
     if (redirectTo) {
-      const redirectUrl = new URL(redirectTo);
-      redirectUrl.searchParams.delete('accountLinking');
-      redirectUrl.searchParams.delete('email');
-      redirectUrl.searchParams.delete('ssoLinkToken');
-
-      this.logger.debug('Redirecting to', redirectUrl.toString());
-      return response.redirect(redirectUrl.toString());
+      const redirectUrl = withoutSignInParams(redirectTo);
+      this.logger.debug('Redirecting to', redirectUrl);
+      return response.redirect(redirectUrl);
     }
 
     return auth;

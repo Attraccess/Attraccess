@@ -98,6 +98,7 @@ export class PasskeyController {
   @ApiOperation({ summary: 'Create a new session using a passkey', operationId: 'createSessionWithPasskey' })
   @ApiOkResponse({ description: 'The session has been created', type: CreateSessionResponse })
   @ApiResponse({ status: 401, description: 'Unauthorized - the passkey could not be verified' })
+  @ApiResponse({ status: 403, description: 'After a verified passkey: UserDisabledException (account disabled)' })
   async createSession(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
