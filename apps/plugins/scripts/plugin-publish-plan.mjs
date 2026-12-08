@@ -190,8 +190,8 @@ export function isReleaseVersionBumpOnly(before, after) {
 }
 
 /**
- * Nx projects affected by the changes between `base` and `head`. Workflow-only changes never make a plugin
- * affected (same exclusion the publish step always had). Neither does a release commit: it bumps the version of
+ * Nx projects affected by the changes between `base` and `head`. Changes to the workflows or to this plan never
+ * make a plugin affected (same exclusion the publish step always had for workflows). Neither does a release commit: it bumps the version of
  * the root and the libraries plugins depend on, which would make every plugin affected and fail the next release
  * on versions npm already has. So a package.json that only changed versions is left out, except a plugin's own
  * (`pluginPackageFiles`): raising that version is how a plugin asks to be published. The file list goes through
@@ -221,6 +221,8 @@ export function affectedSince(base, head, exec = run, { pluginPackageFiles = new
     '--',
     '.',
     ':(exclude).github/workflows/**',
+    // The plan itself: plugin-matter's acceptance test reads it, but no plugin ships it.
+    ':(exclude)apps/plugins/scripts/plugin-publish-plan.mjs',
   ])
     .split('\n')
     .filter(Boolean)

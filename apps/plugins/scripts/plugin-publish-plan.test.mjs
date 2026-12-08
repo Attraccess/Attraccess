@@ -252,6 +252,8 @@ test('affectedSince sends changed files to nx on stdin, without workflow files o
 
   const workflowOnly = commit('.github/workflows/other.yml', 'workflow only');
   assert.equal(affectedSince(head, workflowOnly, exec).size, 0);
+  const planOnly = commit('apps/plugins/scripts/plugin-publish-plan.mjs', 'publish plan only');
+  assert.equal(affectedSince(workflowOnly, planOnly, exec).size, 0);
   assert.equal(calls.length, 1, 'nx is not called for an empty diff');
 });
 
