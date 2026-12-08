@@ -34,6 +34,7 @@ import {
   threadDatasetRequestSchema,
 } from './index';
 import * as families from './families';
+import { utf8Length } from './labels';
 
 const id = '11111111-1111-4111-8111-111111111111';
 const correlation = { correlationId: id, causationId: null, initiator: { userId: null, requestId: null } };
@@ -208,7 +209,7 @@ describe('families', () => {
     expect(families.nodeLabelRequestSchema.safeParse({ label: 'x'.repeat(32) }).success).toBe(true);
     expect(families.nodeLabelRequestSchema.safeParse({ label: 'x'.repeat(33) }).success).toBe(false);
     // Matter counts bytes: 30 characters with two umlauts and an eszett are 33 bytes, too long for a device.
-    expect(families.utf8Length('Küchentür Werkstatt Erdgeschoß')).toBe(33);
+    expect(utf8Length('Küchentür Werkstatt Erdgeschoß')).toBe(33);
     expect(families.nodeLabelRequestSchema.safeParse({ label: 'Küchentür Werkstatt Erdgeschoß' }).success).toBe(false);
     expect(families.nodeLabelRequestSchema.safeParse({ label: 'ü'.repeat(16) }).success).toBe(true);
     expect(

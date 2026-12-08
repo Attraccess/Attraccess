@@ -17,6 +17,8 @@ export type FabricManagerOptions = {
   now?: () => Date;
   /** Test seam: builds the matter.js controller. */
   createController?: (options: ControllerOptions) => MatterController;
+  /** The Bluetooth of the controller: remote carriers only (see `RemoteBle`). */
+  ble?: ControllerOptions['ble'];
 };
 
 const errorName = (error: unknown) => (error instanceof Error ? error.name : 'unknown');
@@ -269,6 +271,7 @@ export class FabricManager {
       nodeIdFloor: attachment.nodeIdFloor,
       port: this.options.matterPort,
       observe,
+      ble: this.options.ble,
     };
     return this.options.createController?.(options) ?? new MatterController(options);
   }

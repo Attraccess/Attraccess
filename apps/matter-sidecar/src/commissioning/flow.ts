@@ -1,4 +1,4 @@
-import { Bytes, EndpointNumber } from '@matter/main';
+import { Bytes, ChannelType, EndpointNumber } from '@matter/main';
 import { OperationalCredentials } from '@matter/main/clusters';
 import {
   CommissioningError,
@@ -14,6 +14,16 @@ export type ProgressStep =
 export class AlreadyCommissionedError extends CommissioningError {
   constructor(readonly existingNodeId: string) {
     super('The device is already a member of the Attraccess fabric.');
+  }
+}
+
+/**
+ * Bluetooth: the device has no Wi-Fi (or Ethernet) interface, only Thread. Thread commissioning is not available yet
+ * (ATT-1018), so the attempt stops before the device is changed beyond the fail-safe.
+ */
+export class NetworkUnsupportedError extends CommissioningError {
+  constructor() {
+    super('The device joins only Thread networks; Thread commissioning is not available yet.');
   }
 }
 
@@ -74,6 +84,19 @@ export function createCommissioningFlow(hooks: FlowHooks): NonNullable<Commissio
           return result;
         };
       }
+      if (this.interaction.channelType === ChannelType.BLE) {
+        // Right before matter.js validates and configures the network (step 16): the device's network features are read.
+        this.commissioningSteps.push({
+          stepNumber: 16,
+          subStepNumber: 0,
+          name: 'Attraccess.NetworkSupport',
+          stepLogic: async () => {
+            hooks.onStep('network_setup');
+            this.#refuseUnsupportedNetwork();
+            return { code: 0, breadcrumb: this.lastBreadcrumb };
+          },
+        });
+      }
       this.commissioningSteps.push({
         stepNumber: 0,
         subStepNumber: 2,
@@ -84,6 +107,15 @@ export function createCommissioningFlow(hooks: FlowHooks): NonNullable<Commissio
           return { code: 0, breadcrumb: this.lastBreadcrumb };
         },
       });
+    }
+
+    /** Refuses a Thread-only device: it would need a Thread network this sidecar cannot give it yet. */
+    #refuseUnsupportedNetwork() {
+      const features = this.collectedCommissioningData.networkFeatures;
+      if (features === undefined || features.length === 0) return;
+      const root = features.find(({ endpointId }) => endpointId === 0)?.value ?? features[0].value;
+      const usable = root.wiFiNetworkInterface === true || root.ethernetNetworkInterface === true;
+      if (!usable && root.threadNetworkInterface === true) throw new NetworkUnsupportedError();
     }
 
     async #refuseDuplicate() {

@@ -6,10 +6,10 @@ import {
   commandResultSchema,
   commissioningProgressPayloadSchema,
   deviceEventPayloadSchema,
-  deviceFactsSchema,
   fabricChangedPayloadSchema,
   nodeHealthSchema,
 } from './families';
+import { deviceFactsSchema } from './facts';
 import {
   clusterIdSchema,
   correlationSchema,

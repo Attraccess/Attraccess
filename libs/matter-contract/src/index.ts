@@ -1,3 +1,7 @@
+export * from './ble-channel';
+export * from './bluetooth';
+export * from './facts';
+export * from './labels';
 export * from './capabilities';
 export * from './compatibility';
 export * from './constants';

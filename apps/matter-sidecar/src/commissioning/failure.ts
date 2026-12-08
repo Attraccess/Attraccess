@@ -1,4 +1,4 @@
-import type { CommissioningFailure } from '@attraccess/matter-contract';
+import type { CarrierReason, CommissioningFailure } from '@attraccess/matter-contract';
 import { AlreadyCommissionedError } from './flow';
 
 /** What the classifier needs to know about the attempt besides the error itself. */
@@ -12,7 +12,17 @@ export type FailureContext = {
   /** The sidecar is shutting down and aborted the attempt. */
   interrupted: boolean;
   attestationFindings: string[];
+  /** The session commissions over Bluetooth. */
+  bluetooth?: boolean;
+  /** Why the Bluetooth carrier went away, when it did. */
+  carrierReason?: CarrierReason;
 };
+
+/** Steps after which the device may leave Bluetooth for Wi-Fi on its own: a carrier loss then is no failure. */
+const AFTER_BLUETOOTH: ReadonlySet<string> = new Set(['network_setup', 'case', 'interrogating', 'completed']);
+
+/** Whether the device may drop the Bluetooth link at this step without failing the attempt. */
+export const carrierMayLeave = (step: string | null): boolean => AFTER_BLUETOOTH.has(step ?? '');
 
 /** The errors an error is made of: its cause and, for an aggregate (matter.js discovery), every member. */
 function parts(error: unknown): unknown[] {
@@ -59,6 +69,10 @@ export function classifyFailure(error: unknown, context: FailureContext): Commis
     return { code: 'cancelled' };
   }
   if (context.interrupted) return { code: 'interrupted' };
+  if (context.bluetooth) {
+    const failure = classifyBluetooth(names, context);
+    if (failure) return failure;
+  }
   if (context.attestationFailed || has(names, 'DeviceAttestationError')) {
     return { code: 'attestation_failed', attestationFindings: context.attestationFindings };
   }
@@ -86,3 +100,26 @@ export function classifyFailure(error: unknown, context: FailureContext): Commis
   if (has(names, 'OperativeConnectionFailedError') || context.step === 'case') return { code: 'case_failed' };
   return { code: 'internal' };
 }
+
+/** The Bluetooth-only outcomes: the device's network, Wi-Fi, and the carrier. */
+function classifyBluetooth(names: string[], context: FailureContext): CommissioningFailure | undefined {
+  if (has(names, 'NetworkUnsupportedError')) return { code: 'network_unsupported' };
+  if (has(names, 'WifiNetworkSetupFailedError')) return { code: 'wifi_failed' };
+  const reason = context.carrierReason ?? reasonOf(names);
+  if (has(names, 'CarrierUnavailableError') || (reason && (context.step === null || context.step === 'discovering'))) {
+    return { code: 'carrier_unavailable', carrierReason: reason ?? 'carrier_error' };
+  }
+  if (context.step === 'connecting_ble' && reason && reason !== 'disconnected') {
+    return { code: 'carrier_unavailable', carrierReason: reason };
+  }
+  if (has(names, 'PasscodeMismatchError')) return undefined;
+  const lostLink = reason !== undefined || has(names, 'BleDisconnectedError', 'BleChannelClosedError', 'GattCarrierError');
+  if (lostLink && !AFTER_BLUETOOTH.has(context.step ?? '')) {
+    return { code: 'ble_disconnected', ...(reason ? { carrierReason: reason } : {}) };
+  }
+  return undefined;
+}
+
+/** A carrier error without a recorded reason (it failed the connect before the loss was seen). */
+const reasonOf = (names: string[]): CarrierReason | undefined =>
+  names.includes('GattCarrierError') ? 'carrier_error' : undefined;
