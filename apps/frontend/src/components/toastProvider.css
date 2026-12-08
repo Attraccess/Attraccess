@@ -1,6 +1,10 @@
 /*
  * Moves sonner's bottom-right list to the top centre. Changing the Toaster's `position` instead would make sonner
- * rebuild every toast, which breaks stacked heights and can leave toasts paused for good.
+ * rebuild every toast, which breaks stacked heights and can leave toasts paused for good. ToastProvider sets
+ * `.toaster-top` while a drawer or modal is open.
+ *
+ * Every rule must out-specify sonner's: sonner injects its <style> after this stylesheet in production builds, so a tie
+ * works in dev but loses in production. Vitest does not load this stylesheet.
  */
 [data-sonner-toaster][data-y-position='bottom'] {
   /* Sonner animates `transform`, which would slide the list sideways when it moves. */
@@ -18,8 +22,8 @@
 .toaster-top [data-sonner-toast][data-y-position='bottom'] {
   top: 0;
   bottom: auto;
+  /* Sonner derives `--lift-amount` from `--lift`. */
   --lift: 1;
-  --lift-amount: var(--gap);
 }
 
 .toaster-top [data-sonner-toast][data-y-position='bottom'][data-mounted='false'] {

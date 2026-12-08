@@ -1,7 +1,12 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, render, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from './toastProvider';
+
+// Vitest does not process CSS, so `?raw` imports come back empty.
+const stylesheet = readFileSync(join(__dirname, 'toastProvider.css'), 'utf8');
 
 vi.mock('@attraccess/ui', () => ({ useAppTheme: () => ({ resolvedTheme: 'light' }) }));
 
@@ -32,8 +37,24 @@ describe('sonner internals toastProvider.css relies on', () => {
     expect(list.style.getPropertyValue('--gap')).not.toBe('');
 
     const sonnerCss = [...document.querySelectorAll('style')].map((style) => style.textContent).join('');
-    for (const name of ['--lift-amount:', '--lift:', '--y:translateY', '[data-mounted=true]']) {
+    for (const name of [
+      '[data-sonner-toast][data-y-position=bottom]{bottom:0;--y:translateY(100%);--lift:-1;--lift-amount:calc(var(--lift) * var(--gap))}',
+      '[data-mounted=true]',
+    ]) {
       expect(sonnerCss).toContain(name);
+    }
+    // The stylesheet selects what this test checks above.
+    // Sonner sets `--lift-amount` in exactly three rules; a new one could override ours for bottom toasts.
+    expect(sonnerCss.match(/--lift-amount:/g)).toHaveLength(3);
+    for (const name of [
+      '.toaster-top',
+      '--lift:',
+      '--offset-top',
+      '--mobile-offset-top',
+      '--mobile-offset-left',
+      '--mobile-offset-right',
+    ]) {
+      expect(stylesheet).toContain(name);
     }
 
     dialog.remove();
