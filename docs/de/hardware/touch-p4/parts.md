@@ -106,10 +106,16 @@ Bauteil mit gleichem Wert, gleicher Spannungsfestigkeit und gleichem Gehäuse.
 
 - **ESP32-P4NRW32X (U201)**: keiner bei JLCPCB oder LCSC; Espressif ist der einzige Hersteller. Bestellen
   Sie über das Global Sourcing von JLCPCB (es kauft bei Espressifs Distributoren und hält die Bauteile für
-  die Bestellung bereit) oder senden Sie eine Kundenbeistellung. Rechnen Sie mit mehreren Wochen.
+  die Bestellung bereit) oder senden Sie eine Kundenbeistellung.
   JLCPCB bietet ihn auf der Bauteilseite eventuell auch als Vorbestellung an: Sie zahlen einen Schätzpreis,
   JLCPCB legt innerhalb von 48 Stunden den endgültigen Preis fest und erstattet oder berechnet die Differenz,
-  und ab dann lässt sich die Vorbestellung nicht mehr stornieren. Der Bestückungsauftrag lässt sich erst
+  und ab dann lässt sich die Vorbestellung nicht mehr stornieren. Planen Sie etwa zwei Monate ein: Im Dezember
+  2026 nannte JLCPCBs Lieferant 40 Arbeitstage für eine Vorbestellung, und JLCPCB bat per E-Mail, diese
+  Lieferzeit zu bestätigen (wer ablehnt, bekommt die Vorbestellung storniert und erstattet). Distributoren waren
+  damals nicht schneller: DigiKey hatte keinen und erwartete Bestand im Mai 2027 (23 Wochen Lieferzeit ab Werk),
+  Mouser führte ihn nicht. Nur Broker zeigten Bestand; deren Chips können gefälscht oder umgelabelt sein, kaufen
+  Sie dort also nur mit nachvollziehbarem Date Code und Silizium-Revision. JLCPCB mischt für dieselbe
+  Teilenummer keine Vorbestellung mit eigenen Beistellteilen in einem Bestückungsauftrag. Der Bestückungsauftrag lässt sich erst
   abschicken, wenn die Bauteile in Ihrer JLCPCB-Bauteilbibliothek liegen; bestellen Sie sie also zuerst.
   Bestellen Sie 10 % mehr als Platinen plus 5 Stück für Nacharbeit und behalten Sie die Reserve. Die
   Bestellung muss NRW32X nennen (Silizium v3.x): Die Varianten ohne X sind abgekündigt.
