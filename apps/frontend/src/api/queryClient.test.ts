@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { ApiError } from '@attraccess/react-query-client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, UseGetCurrentKeyFn } from '@attraccess/react-query-client';
 import { DEFAULT_RETRIES, queryClient } from './queryClient';
 
 const apiError = (status: number) =>
@@ -30,5 +30,43 @@ describe('queryClient retry rule', () => {
 
   it('keeps retrying a 401 for other queries (unchanged app-wide behaviour)', () => {
     expect(retry(0, apiError(401))).toBe(true);
+  });
+});
+
+describe('queryClient after a 401 (ATT-1549)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    queryClient.clear();
+  });
+
+  const refuse = (queryKey: string[]) =>
+    queryClient
+      .fetchQuery({ queryKey, retry: false, queryFn: async () => Promise.reject(apiError(401)) })
+      .catch(() => undefined);
+
+  it('asks for the current user again when another request is refused while a user is loaded', async () => {
+    const recheck = vi.spyOn(queryClient, 'refetchQueries').mockResolvedValue();
+    queryClient.setQueryData(UseGetCurrentKeyFn(), { id: 7 });
+
+    await refuse(['projects']);
+    await queryClient
+      .getMutationCache()
+      .build(queryClient, { mutationFn: async () => Promise.reject(apiError(401)) })
+      .execute(undefined)
+      .catch(() => undefined);
+
+    expect(recheck).toHaveBeenCalledTimes(2);
+    expect(recheck).toHaveBeenCalledWith({ queryKey: UseGetCurrentKeyFn(), exact: true }, { cancelRefetch: false });
+  });
+
+  it('does nothing while signed out, for other errors, or for the current-user request itself', async () => {
+    const recheck = vi.spyOn(queryClient, 'refetchQueries').mockResolvedValue();
+    await refuse(['projects']);
+    queryClient.setQueryData(UseGetCurrentKeyFn(), { id: 7 });
+    await queryClient
+      .fetchQuery({ queryKey: ['other'], retry: false, queryFn: async () => Promise.reject(apiError(500)) })
+      .catch(() => undefined);
+    await refuse(UseGetCurrentKeyFn() as unknown as string[]);
+    expect(recheck).not.toHaveBeenCalled();
   });
 });
