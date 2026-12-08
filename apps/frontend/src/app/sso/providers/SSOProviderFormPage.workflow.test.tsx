@@ -25,7 +25,10 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useDiscoverAuthentikOidc: () => ({ data: undefined, isFetching: false }),
   useDiscoverKeycloakOidc: () => ({ data: undefined, isFetching: false }),
   useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules }, isPending: false }),
-  useGetOneSsoProviderById: () => (state.providerQueried(), { data: state.provider, isLoading: state.loading }),
+  useGetOneSsoProviderById: () => {
+    state.providerQueried();
+    return { data: state.provider, isLoading: state.loading };
+  },
   useCreateOneSsoProvider: () => ({ mutateAsync: state.create, isPending: false }),
   useUpdateOneSsoProvider: () => ({ mutateAsync: state.update, isPending: false }),
   useListRoles: () => ({ data: [], isLoading: false }),

@@ -32,8 +32,14 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules }, isPending: false }),
   useGetOneResourceById: () => ({ data: state.resource, isLoading: state.loading, error: state.error }),
-  useCanManageMaintenance: () => (state.moduleQueried(), { data: { canManage: state.allowed } }),
-  useFindMaintenanceSchedules: () => (state.moduleQueried(), { data: [] }),
+  useCanManageMaintenance: () => {
+    state.moduleQueried();
+    return { data: { canManage: state.allowed } };
+  },
+  useFindMaintenanceSchedules: () => {
+    state.moduleQueried();
+    return { data: [] };
+  },
   useFindMaintenances: (options: { query: { includePast?: boolean } }) => {
     state.queries.push(options.query);
     // The hub reads unfinished and finished maintenances separately.

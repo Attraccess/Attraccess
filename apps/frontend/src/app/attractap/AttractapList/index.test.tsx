@@ -23,13 +23,22 @@ const data = vi.hoisted(() => ({
 
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: vi.fn(),
-  useGetFirmwares: () => (data.queried('firmwares'), { data: [] }),
-  useGetReaders: () => (data.queried('readers'), { data: data.readers, error: null }),
-  useGetReadersToPair: () => (data.queried('readersToPair'), { data: data.toPair }),
-  useGetActiveSecureConversion: () => (
-    data.queried('activeConversion'),
-    { data: { conversion: data.activeConversion } }
-  ),
+  useGetFirmwares: () => {
+    data.queried('firmwares');
+    return { data: [] };
+  },
+  useGetReaders: () => {
+    data.queried('readers');
+    return { data: data.readers, error: null };
+  },
+  useGetReadersToPair: () => {
+    data.queried('readersToPair');
+    return { data: data.toPair };
+  },
+  useGetActiveSecureConversion: () => {
+    data.queried('activeConversion');
+    return { data: { conversion: data.activeConversion } };
+  },
   useDeleteReader: (_key: unknown, options: typeof data.deleteOptions) => {
     data.deleteOptions = options;
     return { mutateAsync: data.deleteReader };
