@@ -211,6 +211,27 @@ describe('AuthService', () => {
     expect(fixture.usersService.findByLoginIdentifier).toHaveBeenCalledWith('user@example.com');
   });
 
+  it.each([true, false])(
+    'refuses a disabled user only after a valid password, counting the attempt as failed (valid=%s)',
+    async (valid) => {
+      jest
+        .spyOn(fixture.usersService, 'findByLoginIdentifier')
+        .mockResolvedValue({ id: 1, isEmailVerified: true, isDisabled: true } as never);
+      fixture.credentials.findLocalPasswordHash.mockResolvedValue('hash');
+      (bcrypt.compare as jest.Mock).mockResolvedValue(valid);
+      const result = fixture.authService.getUserByLoginIdentifierAndAuthenticationDetails('user', {
+        type: AuthenticationType.LOCAL_PASSWORD,
+        details: { password: 'password' },
+      });
+      if (valid) await expect(result).rejects.toMatchObject({ status: 403, message: 'UserDisabledException' });
+      else await expect(result).resolves.toBeNull();
+      expect(fixture.mockMetricsService.authLoginTotal.inc).toHaveBeenCalledWith({ method: 'local', status: 'fail' });
+      expect(fixture.mockMetricsService.authLoginTotal.inc).not.toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'success' }),
+      );
+    },
+  );
+
   describe('SSO credentials', () => {
     it('matches the provider, the provider id and the subject', async () => {
       fixture.credentials.findSso.mockResolvedValue({

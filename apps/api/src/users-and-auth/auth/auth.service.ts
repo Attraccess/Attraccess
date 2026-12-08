@@ -32,6 +32,8 @@ import { LocalLoginForSSOForbiddenException } from './errors/localLoginForSSOFor
 
 import { UserEmailNotVerifiedException } from './errors/userEmailNotVerified.exception';
 
+import { UserDisabledException } from './errors/userDisabled.exception';
+
 export interface LocalPasswordAuthenticationOptions {
   password: string;
 }
@@ -272,6 +274,14 @@ export class AuthService {
       this.logger.debug(`Invalid authentication for user ID: ${user.id}`);
       this.metricsService.authLoginTotal.inc({ method, status: 'fail' });
       return null;
+    }
+
+    // Only after a valid credential, so the disabled state is revealed only to someone who knows the password, and
+    // before the 2FA prompt, so a disabled user is never asked for a code.
+    if (user.isDisabled) {
+      this.logger.debug(`User ${user.id} is disabled`);
+      this.metricsService.authLoginTotal.inc({ method, status: 'fail' });
+      throw new UserDisabledException();
     }
 
     if (!user.isEmailVerified) {

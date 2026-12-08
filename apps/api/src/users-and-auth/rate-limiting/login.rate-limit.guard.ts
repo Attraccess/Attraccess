@@ -100,6 +100,7 @@ function classifyLoginFailure(error: unknown): AuthAuditOutcome {
   if (message === 'TwoFactorRequired') return 'two_factor_required';
   if (message === 'TwoFactorInvalidCode') return 'two_factor_invalid';
   if (message === 'UserEmailNotVerifiedException') return 'email_not_verified';
+  if (message === 'UserDisabledException') return 'account_disabled';
   if (error instanceof UnauthorizedException) return 'invalid_credentials';
   return 'invalid_credentials';
 }

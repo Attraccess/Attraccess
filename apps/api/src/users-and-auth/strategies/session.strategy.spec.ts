@@ -134,6 +134,40 @@ describe('SessionStrategy', () => {
       });
     });
 
+    // ATT-1549: an account disabled after sign-in loses its sessions on the next request.
+    describe('a disabled account', () => {
+      const disabled = { ...mockUser, isDisabled: true } as AuthenticatedSessionUser;
+
+      it.each([
+        ['a bearer session token', { authorization: 'Bearer session-token' }, {}],
+        ['a session cookie', {}, { 'auth-session': 'session-token' }],
+      ])(
+        'is refused with 401 for %s, before the SSO re-sync and the permission load',
+        async (_name, headers, cookies) => {
+          sessionService.authenticateSession.mockResolvedValue({
+            user: disabled,
+            session: { id: 'stable-session', ssoContext: null },
+          });
+
+          const result = strategy.validate({ headers, cookies, path: '/api/users/me' } as unknown as Request);
+
+          await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+          await expect(result).rejects.toThrow('UserDisabledException');
+          expect(ssoPermissionSync.syncIfDue).not.toHaveBeenCalled();
+          expect(rbacService.getEffectivePermissions).not.toHaveBeenCalled();
+        },
+      );
+
+      it('gets 401 for an API token, which the token service no longer resolves for a disabled owner', async () => {
+        apiTokenService.authenticate.mockResolvedValue(null);
+        sessionService.authenticateSession.mockResolvedValue(null);
+
+        await expect(
+          strategy.validate({ headers: { authorization: 'Bearer api-token' }, cookies: {}, path: '/api/x' } as Request),
+        ).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+    });
+
     describe('display name on the principal', () => {
       const namedUser = (): AuthenticatedSessionUser =>
         ({ id: 7, username: 'ada', firstName: ' Ada ', lastName: 'Lovelace', email: 'ada@example.com' }) as never;

@@ -40,14 +40,12 @@ import { SSOProviderType } from '@attraccess/application-models';
 import { Auth, AuthenticatedRequest, AuthenticatedUser, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { Request, Response } from 'express';
 import { SSOProvisioningPermissionsDto, SSOProvisioningUserDto } from './dto/sso-provisioning.dto';
-
 import { LinkUserToExternalAccountRequestDto } from './dto/link-user-to-external-account-request.dto';
-
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 
 import { UpdateSSOProviderDto } from './dto/update-sso-provider.dto';
 
-import { extractProvisioningToken, parseProviderId } from './sso-request';
+import { extractProvisioningToken, optionalProviderId, parseProviderId } from './sso-request';
 
 import { CreateSessionResponse } from '../auth.types';
 
@@ -484,7 +482,7 @@ export class SSOController {
   ): Promise<CreateSessionResponse | void> {
     const redirectTo = getRedirectToFromRequest(request as unknown as Record<string, unknown>, redirectToQuery);
     this.metricsService.authSsoLoginTotal.inc({ provider_type: 'oidc' });
-    return this.finalizeLogin(request, response, redirectTo, providerId ? parseProviderId(providerId) : undefined);
+    return this.finalizeLogin(request, response, redirectTo, optionalProviderId(providerId), SSOProviderType.OIDC);
   }
 
   @Get(`/${SSOProviderType.SAML}/:providerId/login`)
@@ -537,15 +535,17 @@ export class SSOController {
     const fromLogin = (request as unknown as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
     const target = fromLogin || (await this.settingsService.getUrl());
     this.metricsService.authSsoLoginTotal.inc({ provider_type: 'saml' });
-    return this.finalizeLogin(request, response, target, providerId ? parseProviderId(providerId) : undefined);
+    return this.finalizeLogin(request, response, target, optionalProviderId(providerId), SSOProviderType.SAML);
   }
 
   private async finalizeLogin(
     request: AuthenticatedRequest,
     response: Response,
-    redirectTo?: string,
-    providerId?: number,
+    redirectTo: string | undefined,
+    providerId: number | undefined,
+    type: SSOProviderType,
   ): Promise<CreateSessionResponse | void> {
+    if (request.user?.isDisabled) return this.login.refuseDisabled(request, response, type, redirectTo, providerId);
     const sessionToken = await this.login.createSession(request, providerId);
 
     await this.cookieConfigService.setAuthCookie(response, sessionToken);

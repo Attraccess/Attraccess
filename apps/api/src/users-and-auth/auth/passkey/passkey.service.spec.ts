@@ -231,6 +231,27 @@ describe('PasskeyService', () => {
       });
     });
 
+    it('refuses a disabled user after the passkey verified, without a session, audited as account_disabled', async () => {
+      jest.spyOn(service, 'verifyAuthentication').mockResolvedValue({ ...verifiedUser, isDisabled: true });
+
+      await expect(service.signIn(response as never, 'https://make.example.com', ip)).rejects.toMatchObject({
+        status: 403,
+        message: 'UserDisabledException',
+      });
+
+      expect(bruteForce.recordSuccess).not.toHaveBeenCalled();
+      expect(bruteForce.recordFailure).toHaveBeenCalledWith('login', ip, 42, 'maker');
+      expect(authAuditLog).toHaveBeenCalledTimes(1);
+      expect(authAuditLog).toHaveBeenCalledWith({
+        type: 'login',
+        outcome: 'account_disabled',
+        ip,
+        userId: 42,
+        username: 'maker',
+        reason: 'account_disabled',
+      });
+    });
+
     it('counts and logs a verified passkey as a successful login for its user', async () => {
       const user = verifiedUser;
       jest.spyOn(service, 'verifyAuthentication').mockResolvedValue(user);

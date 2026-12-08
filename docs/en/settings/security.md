@@ -248,7 +248,7 @@ auth.success type=login outcome=success ip=1.2.3.4 user_id=42 username=alice ts=
 |-------|-------------|
 | `prefix` | `auth.success` for successes, `auth.failed` otherwise. |
 | `type` | One of `login`, `register`, `password_reset_request`, `verification_email_resend`, `unverified_email_change`, `password_reset_complete`, `sso_link_account`, `sso_provisioning`. |
-| `outcome` | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `invalid_token`, `invalid_input`, `unknown_user`. |
+| `outcome` | `success`, `invalid_credentials`, `account_locked`, `rate_limited`, `two_factor_required`, `two_factor_invalid`, `email_not_verified`, `account_disabled`, `invalid_token`, `invalid_input`, `unknown_user`. |
 | `ip` | Client IP. Falls back to `unknown` when not resolvable. |
 | `user_id` | Numeric user id when known, `-` otherwise. |
 | `username` | Username when known, `-` otherwise. Whitespace and quotes are replaced with `_`. |

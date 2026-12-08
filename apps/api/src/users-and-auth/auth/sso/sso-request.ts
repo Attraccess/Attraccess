@@ -11,6 +11,11 @@ export function parseProviderId(rawProviderId: string): number {
   return providerId;
 }
 
+/** The provider id of a callback route, which may be absent. */
+export function optionalProviderId(rawProviderId: string | undefined): number | undefined {
+  return rawProviderId ? parseProviderId(rawProviderId) : undefined;
+}
+
 /** The provisioning secret from `Authorization: Bearer <secret>` or `x-api-key`. */
 export function extractProvisioningToken(request: Request): string | null {
   const authHeader = request.headers.authorization;
