@@ -1,41 +1,34 @@
 import { Button, StatusAlert, StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { Chip, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useReservationsTranslations } from '../i18n';
 import { describeCode, describeError } from '../lib/errors';
 import { useAvailability, useResourceName } from '../lib/queries';
 import { addLocalDays, localDateOf, startOfLocalDay, type LocalDate } from '../lib/time';
 import type { Availability, Reservation } from '../lib/types';
+import { useAvailabilityZone } from '../lib/useAvailabilityZone';
 import { useFormatters } from '../lib/useFormatters';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { useReservationActions } from '../shared/useReservationActions';
 import { AvailabilityTimeline } from './AvailabilityTimeline';
 import { BookingModal } from './BookingModal';
-import { KeepFreeDialog } from './KeepFreeDialog';
 import { NextBooking } from './NextBooking';
 
 type View = 'day' | 'week';
 
-/** Flat section like the host's other overview cards; it must not be split across the page columns. */
-function Section({ actions, children }: Readonly<{ actions?: ReactNode; children: ReactNode }>) {
-  const { t } = useReservationsTranslations();
+/** Actions row and content; the host draws the section's heading. */
+function Body({ actions, children }: Readonly<{ actions?: ReactNode; children: ReactNode }>) {
   return (
-    <section className="rv:w-full rv:break-inside-avoid rv:mb-6" data-cy="reservations-card">
-      <header className="rv:flex rv:flex-wrap rv:items-center rv:justify-between rv:gap-2 rv:border-b rv:border-separator rv:pb-2 rv:mb-3">
-        <div className="rv:flex rv:items-center rv:gap-2 rv:text-accent">
-          <CalendarCheckIcon className="rv:size-4" />
-          <h3 className="rv:text-xs rv:font-semibold rv:uppercase rv:tracking-wider">{t('card.title')}</h3>
-        </div>
-        {actions && <div className="rv:flex rv:flex-wrap rv:items-center rv:gap-2">{actions}</div>}
-      </header>
+    <div className="rv:w-full rv:break-inside-avoid rv:flex rv:flex-col rv:gap-3" data-cy="reservations-card">
+      {actions && <div className="rv:flex rv:flex-wrap rv:items-center rv:justify-end rv:gap-2">{actions}</div>}
       {children}
-    </section>
+    </div>
   );
 }
 
 /**
- * `resource.overview` slot. Renders nothing until the first answer says reservations are enabled
+ * Body of the `resource.overview` section. Renders nothing until the first answer says reservations are enabled
  * (so the card never flashes on resources without them), and nothing while they are disabled.
  */
 export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }>) {
@@ -46,8 +39,7 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
   const [booked, setBooked] = useState<Reservation | null>(null);
 
   // The first request learns the timezone; the timeline range is derived from it.
-  const [zoneGuess, setZoneGuess] = useState<string | null>(null);
-  const zone = zoneGuess ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const [zone, learnZone] = useAvailabilityZone();
   const span = view === 'week' ? 7 : 1;
   const today = useMemo(() => localDateOf(new Date(), zone), [zone]);
   const first = addLocalDays(today, offset * span);
@@ -68,8 +60,8 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
   if (!query.isPlaceholderData) shownDays.current = days;
   const reportedZone = availability?.timezone;
   useEffect(() => {
-    if (reportedZone) setZoneGuess(reportedZone);
-  }, [reportedZone]);
+    if (reportedZone) learnZone(reportedZone);
+  }, [reportedZone, learnZone]);
 
   const resourceName = useResourceName(resourceId);
   const actions = useReservationActions({ timezone: availability?.timezone });
@@ -90,11 +82,11 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
 
   if (!availability) {
     // A failed first load still shows the card with Retry; a pending one shows nothing yet.
-    return failure ? <Section>{failure}</Section> : null;
+    return failure ? <Body>{failure}</Body> : null;
   }
 
   return (
-    <Section
+    <Body
       actions={
         availability.canBook.allowed ? (
           <Button variant="primary" onPress={() => setBookingOpen(true)} data-cy="reservations-reserve">
@@ -177,12 +169,7 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
             })
           : ''}
       </StatusDialog>
-      <KeepFreeDialog
-        resourceId={resourceId}
-        timezone={availability.timezone}
-        reservations={availability.reservations}
-      />
       {actions.dialogs}
-    </Section>
+    </Body>
   );
 }

@@ -1,6 +1,6 @@
 // Reservations plugin — frontend half.
 //
-// Slots: resource.overview (bookings card), resource.settings, admin.settings, user.account.
+// Slots: resource.overview (bookings section, keep-or-free question), resource.settings, admin.settings, user.account.
 // Dashboard widget: reservations-upcoming (the user's next bookings).
 // Routes: /reservations (my bookings), /reservations/manage, /reservations/:id (mail deep link).
 import './styles.css';
@@ -16,6 +16,7 @@ import {
   type PluginDashboardWidget,
   type PluginSidebarItem,
   type PluginSlotContribution,
+  type ResourceOverviewContribution,
   type ResourceSlotContext,
   type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
@@ -25,7 +26,9 @@ import { UpcomingReservationsWidget } from './dashboard/UpcomingReservationsWidg
 import de from './de.json';
 import en from './en.json';
 import { IcalFeeds } from './ical/IcalFeeds';
+import { KeepFreeWatcher } from './overview/KeepFreeWatcher';
 import { ReservationsCard } from './overview/ReservationsCard';
+import { useReservationsSection } from './overview/useReservationsSection';
 import { ManagePage } from './pages/ManagePage';
 import { MyReservationsPage } from './pages/MyReservationsPage';
 import { ReservationDeepLinkPage } from './pages/ReservationDeepLinkPage';
@@ -148,10 +151,21 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
 
   getSlotContributions(): PluginSlotContribution[] {
     const text = labels().slots;
-    const overview: PluginSlotContribution<ResourceSlotContext> = {
+    const overview: ResourceOverviewContribution = {
       slotId: RESOURCE_OVERVIEW_SLOT,
       key: 'reservations-overview',
+      zone: 'schedule',
+      audience: 'everyone',
+      title: text.overview,
+      icon: <CalendarCheckIcon className="rv:w-5 rv:h-5" />,
+      useSection: ({ resourceId }) => useReservationsSection(resourceId),
       render: ({ resourceId }) => <ReservationsCard resourceId={resourceId} />,
+    };
+    // No zone: always mounted, so the question shows while the section is closed.
+    const keepFree: PluginSlotContribution<ResourceSlotContext> = {
+      slotId: RESOURCE_OVERVIEW_SLOT,
+      key: 'reservations-keep-free',
+      render: ({ resourceId }) => <KeepFreeWatcher resourceId={resourceId} />,
     };
     const settings: PluginSlotContribution<ResourceSlotContext> = {
       slotId: RESOURCE_SETTINGS_SLOT,
@@ -171,6 +185,6 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
       title: text.account,
       render: () => <IcalFeeds />,
     };
-    return [overview, settings, admin, account];
+    return [overview, keepFree, settings, admin, account];
   }
 }

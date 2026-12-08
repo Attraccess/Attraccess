@@ -24,6 +24,8 @@ const fixture: WagoResourceDiagnostics = {
     {
       controllerId: 7,
       name: 'Workshop',
+      status: 'unknown',
+      since: null,
       unavailable: true,
       referencesTruncated: true,
       references: [
@@ -122,20 +124,38 @@ it('stays silent when the lookup fails', async () => {
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(container.textContent).toBe('');
 });
-it('stays silent for a healthy WAGO setup', async () => {
+const healthy: WagoResourceDiagnostics = {
+  resourceId: 4,
+  invalidControllerReferences: 0,
+  truncated: false,
+  controllers: [
+    {
+      ...fixture.controllers[0],
+      status: 'online',
+      unavailable: false,
+      referencesTruncated: false,
+      references: [{ ...fixture.controllers[0].references[0], invalid: false, conflict: false }],
+    },
+  ],
+};
+it('shows only the connection for a healthy WAGO setup', async () => {
+  respond(healthy);
+  mount();
+  expect(await screen.findByText('WAGO controller Workshop')).toBeTruthy();
+  expect(screen.getByText('Online')).toBeTruthy();
+  expect(screen.queryByText('WAGO setup needs attention')).toBeNull();
+});
+it('says when an unreachable controller was last heard', async () => {
   respond({
-    resourceId: 4,
-    invalidControllerReferences: 0,
-    truncated: false,
-    controllers: [
-      {
-        ...fixture.controllers[0],
-        unavailable: false,
-        referencesTruncated: false,
-        references: [{ ...fixture.controllers[0].references[0], invalid: false, conflict: false }],
-      },
-    ],
+    ...healthy,
+    controllers: [{ ...healthy.controllers[0], status: 'offline', since: '2030-01-15T09:00:00.000Z' }],
   });
+  mount();
+  expect(await screen.findByText('Offline')).toBeTruthy();
+  expect(screen.getByText(/^Last heartbeat: /)).toBeTruthy();
+});
+it('stays empty for a resource without WAGO nodes', async () => {
+  respond({ ...healthy, controllers: [] });
   const { container } = mount();
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(container.textContent).toBe('');

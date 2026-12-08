@@ -99,22 +99,31 @@ export interface WagoDiagnostics {
   limitations: string[];
 }
 
+export interface WagoResourceConnection {
+  /** Same observation as the controller diagnostics; unknown while not enrolled, updating or missing. */
+  status: 'online' | 'offline' | 'unknown';
+  /** The last heartbeat of an offline controller; null when none is known and for other states. */
+  since: string | null;
+}
+
 export interface WagoResourceDiagnostics {
   resourceId: number;
-  controllers: Array<{
-    controllerId: number;
-    name: string;
-    unavailable: boolean;
-    references: Array<
-      WagoDiagnostics['references'][number] & {
-        /** Resource flows that command the same channel: `id` and `name` are the resource's. */
-        conflictResources: Array<{ id: number; name: string; flowId: number | null; flowName: string | null }>;
-        /** Global flows that command the same channel; name is null when it could not be loaded. */
-        conflictFlows: Array<{ id: number; name: string | null }>;
-      }
-    >;
-    referencesTruncated: boolean;
-  }>;
+  controllers: Array<
+    WagoResourceConnection & {
+      controllerId: number;
+      name: string;
+      unavailable: boolean;
+      references: Array<
+        WagoDiagnostics['references'][number] & {
+          /** Resource flows that command the same channel: `id` and `name` are the resource's. */
+          conflictResources: Array<{ id: number; name: string; flowId: number | null; flowName: string | null }>;
+          /** Global flows that command the same channel; name is null when it could not be loaded. */
+          conflictFlows: Array<{ id: number; name: string | null }>;
+        }
+      >;
+      referencesTruncated: boolean;
+    }
+  >;
   invalidControllerReferences: number;
   truncated: boolean;
 }

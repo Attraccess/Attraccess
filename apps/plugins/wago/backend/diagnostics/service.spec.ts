@@ -164,7 +164,9 @@ describe('controller diagnostics', () => {
         persistence: storage.persistence,
         hostData: hostDataWithFlows(findNodes),
       } as unknown as PluginContext;
-      const service = new WagoDiagnosticsService(context, {} as WagoService);
+      const service = new WagoDiagnosticsService(context, {
+        diagnostics: new WagoDiagnosticsStore(),
+      } as unknown as WagoService);
 
       await expect(service.getResource(1)).resolves.toMatchObject({
         controllers: [

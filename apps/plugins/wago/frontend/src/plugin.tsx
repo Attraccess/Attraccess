@@ -12,9 +12,13 @@ import { HistoryPage } from './front-panel/HistoryPage';
 import {
   RESOURCE_OVERVIEW_SLOT,
   type PluginSlotContribution,
-  type ResourceSlotContext,
+  type ResourceOverviewContribution,
 } from '@attraccess/plugins-frontend-sdk';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ResourceDiagnostics } from './diagnostics/ResourceDiagnostics';
+import { useResourceDiagnosticsSection } from './diagnostics/useResourceDiagnosticsSection';
+import diagnosticsDe from './diagnostics.de.json';
+import diagnosticsEn from './diagnostics.en.json';
 import { WagoLogoIcon } from './shared/WagoLogoIcon';
 
 export default class WagoPlugin implements AttraccessFrontendPlugin {
@@ -32,9 +36,15 @@ export default class WagoPlugin implements AttraccessFrontendPlugin {
   };
 
   getSlotContributions(): PluginSlotContribution[] {
-    const contribution: PluginSlotContribution<ResourceSlotContext> = {
+    const labels = useTranslationState.getState().language === 'de' ? diagnosticsDe : diagnosticsEn;
+    const contribution: ResourceOverviewContribution = {
       slotId: RESOURCE_OVERVIEW_SLOT,
       key: 'wago-resource-diagnostics',
+      zone: 'manage',
+      audience: 'managers',
+      title: labels.section.title,
+      icon: <WagoLogoIcon />,
+      useSection: ({ resourceId }) => useResourceDiagnosticsSection(resourceId, this.diagnosticsAccess),
       render: ({ resourceId }) => <ResourceDiagnostics resourceId={resourceId} access={this.diagnosticsAccess} />,
     };
     return [contribution];

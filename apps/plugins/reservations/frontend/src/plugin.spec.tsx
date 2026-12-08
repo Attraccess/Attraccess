@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ResourceOverviewContribution } from '@attraccess/plugins-frontend-sdk';
 import ReservationsPlugin from './plugin';
 import { mockFetch } from './test-utils';
 
@@ -71,5 +72,17 @@ describe('ReservationsPlugin manager probe', () => {
     answers[1](reply(false));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(manageLinks(plugin)).toHaveLength(0);
+  });
+});
+
+describe('ReservationsPlugin resource overview', () => {
+  it('contributes a schedule section and an always mounted keep-or-free question', () => {
+    const [section, keepFree] = new ReservationsPlugin()
+      .getSlotContributions()
+      .filter((entry) => entry.slotId === 'resource.overview') as ResourceOverviewContribution[];
+    expect(section).toMatchObject({ zone: 'schedule', audience: 'everyone', title: 'This week' });
+    expect(section.useSection).toBeTypeOf('function');
+    expect(keepFree.zone).toBeUndefined();
+    expect(keepFree.useSection).toBeUndefined();
   });
 });
