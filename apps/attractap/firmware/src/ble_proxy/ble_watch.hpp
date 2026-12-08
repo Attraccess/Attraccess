@@ -4,11 +4,11 @@
 // matching devices with their last payload, and what goes out when. Plain C++ like ble_core: the proxy task feeds
 // it advertising reports and asks it for the next message; host tests drive it with a fake clock.
 //
-// Per device the table keeps the merged advertisement (manufacturer data, name, service UUIDs), a hash of it (not of
-// the RSSI) and when it was last reported. A device is reported at once when it first matches or its payload
-// changed (`changed: true`), and again every `keepaliveMs` while it is still seen (`changed: false`). Messages leave
-// at most every WATCH_BATCH_MS with up to MAX_WATCH_EVENTS_PER_MESSAGE events, within MAX_WATCH_EVENTS_PER_SECOND
-// per reader; changes go before keepalives.
+// Per device the table keeps the merged advertisement (manufacturer data, name, service UUIDs, service data), a hash
+// of it (not of the RSSI) and when it was last reported. A device is reported at once when it first matches or its
+// payload changed (`changed: true`), and again every `keepaliveMs` while it is still seen (`changed: false`). Messages
+// leave at most every WATCH_BATCH_MS with up to MAX_WATCH_EVENTS_PER_MESSAGE events, within
+// MAX_WATCH_EVENTS_PER_SECOND per reader; changes go before keepalives.
 
 #include <string>
 
@@ -82,6 +82,6 @@ namespace ble
         void markPending(Device &device, Pending pending, uint32_t now);
     };
 
-    // FNV-1a over what the watch compares: manufacturer data, name and service UUIDs (never the RSSI).
+    // FNV-1a over what the watch compares: manufacturer data, name, service UUIDs and service data (never the RSSI).
     uint32_t advertisementHash(const Advertisement &advertisement);
 }

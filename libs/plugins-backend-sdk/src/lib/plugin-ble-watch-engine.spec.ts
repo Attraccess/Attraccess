@@ -16,6 +16,7 @@ const advertisement: PluginBleAdvertisement = {
   name: 'Dev 1',
   serviceUuids: [FFF0],
   manufacturerData: [{ companyId: 7, data: Uint8Array.of(1) }],
+  serviceData: [],
 };
 const event = (name = 'Dev 1'): PluginBleWatchEvent => ({
   ...advertisement,
@@ -53,6 +54,21 @@ describe('advertisement watch engine', () => {
     expect(matchesBleWatchFilter({ serviceUuids: ['x'], manufacturerIds: [8] }, advertisement)).toBe(false);
     expect(bleWatchPayloadKey({ ...advertisement, rssi: -90 })).toBe(bleWatchPayloadKey(advertisement));
     expect(bleWatchPayloadKey({ ...advertisement, name: 'Dev 2' })).not.toBe(bleWatchPayloadKey(advertisement));
+  });
+
+  it('matches and keys service data', () => {
+    const FFF6 = '0000fff6-0000-1000-8000-00805f9b34fb';
+    const matter = { ...advertisement, serviceData: [{ uuid: FFF6, data: Uint8Array.of(1, 2) }] };
+    expect(matchesBleWatchFilter({ serviceUuids: [], manufacturerIds: [], serviceDataUuids: [FFF6] }, matter)).toBe(
+      true,
+    );
+    expect(matchesBleWatchFilter({ serviceUuids: [FFF6], manufacturerIds: [] }, matter)).toBe(false);
+    expect(matchesBleWatchFilter({ serviceUuids: [], manufacturerIds: [], serviceDataUuids: [FFF0] }, matter)).toBe(
+      false,
+    );
+    const other = { ...matter, serviceData: [{ uuid: FFF6, data: Uint8Array.of(1, 3) }] };
+    expect(bleWatchPayloadKey(other)).not.toBe(bleWatchPayloadKey(matter));
+    expect(bleWatchPayloadKey(matter)).not.toBe(bleWatchPayloadKey(advertisement));
   });
 
   describe('BleWatchEngine', () => {

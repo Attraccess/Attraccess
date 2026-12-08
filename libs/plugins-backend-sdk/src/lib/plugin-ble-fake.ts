@@ -5,13 +5,21 @@ import {
   PluginBleContext,
   PluginBleEndpoint,
   PluginBleError,
-  PluginBleErrorCode,
   PluginBleCloseReason,
   PluginBleProfile,
   PluginBleSession,
 } from './plugin-ble';
 import { FakeBleClock, flushMicrotasks } from './plugin-ble-fake-clock';
-import { FakeBleWatchHub, type FakeBleOpenWatch, type FakeBleWatchAdvertisement } from './plugin-ble-fake-watch';
+import {
+  FAKE_BLE_DEFAULT_MTU,
+  type FakeBleCharacteristic,
+  type FakeBleHost,
+  type FakeBleHostOptions,
+  type FakeBleOperation,
+  type FakeBlePeripheral,
+  type FakeBleTranscriptEntry,
+} from './plugin-ble-fake-types';
+import { FakeBleWatchHub } from './plugin-ble-fake-watch';
 import { BleSessionEngine, BleSessionLink } from './plugin-ble-session-engine';
 import {
   bleProfilesEqual,
@@ -30,6 +38,7 @@ import {
   validateBleReaderId,
 } from './plugin-ble-validation';
 
+export * from './plugin-ble-fake-types';
 export type { FakeBleOpenWatch, FakeBleWatchAdvertisement } from './plugin-ble-fake-watch';
 
 /**
@@ -37,111 +46,6 @@ export type { FakeBleOpenWatch, FakeBleWatchAdvertisement } from './plugin-ble-f
  * or network dependency, enforces the same validation and error codes as the host, and moves time only when a
  * test calls `advance`.
  */
-
-export type FakeBleOperation = 'scan' | 'connect' | 'disconnect' | 'read' | 'write' | 'subscribe' | 'unsubscribe';
-
-export interface FakeBleCharacteristic {
-  /** Current value returned by reads (and updated by writes without an `onWrite`). */
-  value?: Uint8Array;
-  onRead?: () => Uint8Array | Promise<Uint8Array>;
-  onWrite?: (value: Uint8Array, options: { withoutResponse: boolean }) => void | Promise<void>;
-  /** Answers only after this many ms of fake time. Use it to provoke timeouts. */
-  delayMs?: number;
-}
-
-export interface FakeBlePeripheral {
-  readerId?: number;
-  readerIds?: number[];
-  address: string;
-  addressType: PluginBleAddressType;
-  advertisement: {
-    name?: string;
-    rssi?: number;
-    serviceUuids?: string[];
-    manufacturerData?: Array<{ companyId: number; data: Uint8Array }>;
-  };
-  /** Keyed by characteristic UUID (any accepted form). */
-  characteristics?: Record<string, FakeBleCharacteristic>;
-}
-
-export interface FakeBleReaderInput {
-  readerId: number;
-  name: string;
-  /** Default false, like production. */
-  allowPluginBle?: boolean;
-  /** Default true. */
-  available?: boolean;
-}
-
-/** One validated primitive that reached the (fake) transport. */
-export interface FakeBleTranscriptEntry {
-  op: FakeBleOperation;
-  readerId: number;
-  address?: string;
-  addressType?: PluginBleAddressType;
-  serviceUuid?: string;
-  characteristicUuid?: string;
-  bytes?: Uint8Array;
-  withoutResponse?: boolean;
-  durationMs?: number;
-  indicate?: boolean;
-}
-
-export interface FakeBleOpenSession {
-  id: string;
-  pluginId: string;
-  endpointId: string;
-  readerId: number;
-  address: string;
-}
-
-export interface FakeBleHostOptions {
-  /** Default true. Use false to simulate calls before the host finished bootstrapping (`NOT_READY`). */
-  ready?: boolean;
-  /** Wall-clock start of the fake clock (ms since 1970). Default 2026-01-01T00:00:00Z. */
-  startTime?: number;
-  /** ATT MTU every new connection negotiates, clamped to 23..517. Default 247. */
-  mtu?: number;
-}
-
-/** The MTU the fake negotiates unless a test sets another one. */
-export const FAKE_BLE_DEFAULT_MTU = 247;
-
-export interface FakeBleHost {
-  contextFor(pluginId: string): PluginBleContext;
-  addReader(reader: FakeBleReaderInput): void;
-  removeReader(readerId: number): Promise<void>;
-  setReaderAccess(readerId: number, allowed: boolean): Promise<void>;
-  setReaderAvailable(readerId: number, available: boolean): void;
-  /** `false` simulates reader firmware without plugin BLE support (`READER_UNSUPPORTED` with `detail`). */
-  setReaderSupported(readerId: number, supported: boolean, detail?: string): void;
-  /** `false` simulates reader firmware without the advertisement watch (`unsupported`, default `no-watch-capability`). */
-  setReaderWatchSupported(readerId: number, supported: boolean, detail?: string): void;
-  /**
-   * The reader sees an advertisement: watches whose profile matches get an event. `changed` defaults to whether the
-   * payload (not the RSSI) differs from the last one the reader reported for the address. Resolves once delivered.
-   */
-  advertise(readerId: number, advertisement: FakeBleWatchAdvertisement, options?: { changed?: boolean }): Promise<void>;
-  /** `false` simulates a host without a transport driver (`TRANSPORT_UNAVAILABLE`). */
-  setTransportAvailable(available: boolean): void;
-  setReady(ready: boolean): void;
-  addPeripheral(peripheral: FakeBlePeripheral): void;
-  notify(address: string, uuid: string, bytes: Uint8Array): void;
-  /** The peripheral drops the link: sessions to it close with `disconnected`. */
-  disconnect(address: string): Promise<void>;
-  /** ATT MTU for connections opened from now on, clamped to 23..517. */
-  setMtu(mtu: number): void;
-  /** Makes the next occurrence of `op` fail with `code`. */
-  failNext(op: FakeBleOperation, code: PluginBleErrorCode, options?: { detail?: string }): void;
-  advance(ms: number): Promise<void>;
-  /** Simulates the plugin module being destroyed: closes its sessions and watches with `shutdown`. */
-  shutdownPlugin(pluginId: string): Promise<void>;
-  /** Simulates uninstalling the plugin with its data deleted: closes its sessions and watches and deletes its endpoints. */
-  uninstallPlugin(pluginId: string): Promise<void>;
-  readonly transcript: FakeBleTranscriptEntry[];
-  openSessions(): FakeBleOpenSession[];
-  openWatches(): FakeBleOpenWatch[];
-}
 
 interface StoredEndpoint extends PluginBleEndpoint {
   pluginId: string;
@@ -176,7 +80,14 @@ export function createFakeBleHost(options: FakeBleHostOptions = {}): FakeBleHost
   const transcript: FakeBleTranscriptEntry[] = [];
   const readers = new Map<
     number,
-    { name: string; allow: boolean; available: boolean; unsupported?: string; watchUnsupported?: string }
+    {
+      name: string;
+      allow: boolean;
+      available: boolean;
+      unsupported?: string;
+      watchUnsupported?: string;
+      noServiceData?: boolean;
+    }
   >();
   const peripherals = new Map<
     string,
@@ -414,6 +325,13 @@ export function createFakeBleHost(options: FakeBleHostOptions = {}): FakeBleHost
             }
             requireTransport(readerId);
             abortIfNeeded(scanOptions?.signal, 'scan');
+            const noServiceData = readers.get(readerId)?.noServiceData === true;
+            if (noServiceData && profile.advertisement.serviceDataUuids.length > 0) {
+              throw new PluginBleError('READER_UNSUPPORTED', `Reader ${readerId} cannot filter on service data`, {
+                operation: 'scan',
+                detail: 'no-service-data',
+              });
+            }
             record({ op: 'scan', readerId, durationMs });
             const found: PluginBleAdvertisement[] = [];
             for (const [address, peripheral] of peripherals) {
@@ -425,6 +343,8 @@ export function createFakeBleHost(options: FakeBleHostOptions = {}): FakeBleHost
                 name: peripheral.advertisement.name,
                 serviceUuids: peripheral.advertisement.serviceUuids ?? [],
                 manufacturerData: peripheral.advertisement.manufacturerData ?? [],
+                // Firmware without service data support reports none.
+                serviceData: noServiceData ? [] : (peripheral.advertisement.serviceData ?? []),
               });
               if (matchesBleAdvertisement(profile, advertisement)) found.push(advertisement);
             }
@@ -521,6 +441,11 @@ export function createFakeBleHost(options: FakeBleHostOptions = {}): FakeBleHost
     setReaderWatchSupported(readerId, supported, detail = 'no-watch-capability') {
       const reader = readers.get(readerId);
       if (reader) reader.watchUnsupported = supported ? undefined : detail;
+      watches.refresh();
+    },
+    setReaderServiceDataSupported(readerId, supported) {
+      const reader = readers.get(readerId);
+      if (reader) reader.noServiceData = !supported;
       watches.refresh();
     },
     async advertise(readerId, advertisement, advertiseOptions) {

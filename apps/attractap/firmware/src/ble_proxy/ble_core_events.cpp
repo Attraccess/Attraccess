@@ -63,7 +63,7 @@ namespace ble
 
     Advertisement *BleProxyCore::evictableCandidate()
     {
-        // Judged on services and manufacturers only: a name may still come with the scan response.
+        // Judged on services, manufacturers and service data only: a name may still come with the scan response.
         const Command &filter = scan.command;
         for (Advertisement &candidate : scan.candidates)
         {
@@ -81,6 +81,14 @@ namespace ble
                 for (const auto &m : candidate.manufacturers)
                     any = any || std::find(filter.filterManufacturers.begin(), filter.filterManufacturers.end(),
                                            m.companyId) != filter.filterManufacturers.end();
+                if (!any) return &candidate;
+            }
+            if (!filter.filterServiceData.empty() && !candidate.serviceData.empty())
+            {
+                bool any = false;
+                for (const auto &sd : candidate.serviceData)
+                    any = any || std::find(filter.filterServiceData.begin(), filter.filterServiceData.end(), sd.uuid) !=
+                                     filter.filterServiceData.end();
                 if (!any) return &candidate;
             }
         }

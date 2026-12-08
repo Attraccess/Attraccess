@@ -153,6 +153,13 @@ describe('profile normalization', () => {
     ['manufacturer id out of range', tweak((p) => (p.advertisement.manufacturerIds = [0x10000]))],
     ['duplicate manufacturer id', tweak((p) => (p.advertisement.manufacturerIds = [1, 1]))],
     ['empty name prefix', tweak((p) => (p.advertisement.namePrefix = ''))],
+    ['service data uuids not array', tweak((p) => (p.advertisement.serviceDataUuids = 'fff6'))],
+    ['service data bad uuid', tweak((p) => (p.advertisement.serviceDataUuids = ['fff']))],
+    ['service data duplicate uuid', tweak((p) => (p.advertisement.serviceDataUuids = ['fff6', 'FFF6']))],
+    [
+      'more than 8 service data uuids',
+      tweak((p) => (p.advertisement.serviceDataUuids = Array.from({ length: 9 }, (_, i) => `fff${i}`))),
+    ],
     ['limits not object', tweak((p) => (p.limits = 'x'))],
     ['session limit too high', tweak((p) => (p.limits = { maxSessionMs: PLUGIN_BLE_LIMITS.leaseMaxMs + 1 }))],
     ['queue limit too high', tweak((p) => (p.limits = { maxNotificationQueue: 257 }))],
@@ -196,6 +203,26 @@ describe('profile normalization', () => {
     expect(one.advertisement?.manufacturerIds).toEqual([1, 5, 9]);
     expect(bleProfilesEqual(one, two)).toBe(true);
     expect(bleProfilesEqual(one, define(['read', 'write'], ['180f', 'fff0'], [5, 9, 1]))).toBe(false);
+  });
+
+  it('normalizes service data UUIDs, which count as a filter criterion', () => {
+    const define = (serviceDataUuids: string[]) =>
+      normalizeBleProfile({
+        id: 'matter',
+        advertisement: { serviceDataUuids },
+        services: [
+          { uuid: 'fff6', characteristics: [{ key: 'a', uuid: 'fff1', operations: ['read'], maxReadBytes: 1 }] },
+        ],
+      });
+    const eight = Array.from({ length: 8 }, (_, i) => `FFF${i}`);
+    expect(define(['FFF6', '12345678']).advertisement).toEqual({
+      serviceUuids: [],
+      manufacturerIds: [],
+      serviceDataUuids: ['0000fff6-0000-1000-8000-00805f9b34fb', '12345678-0000-1000-8000-00805f9b34fb'],
+    });
+    expect(define(eight).advertisement?.serviceDataUuids).toHaveLength(8);
+    expect(code(() => define([]))).toBe('INVALID_PROFILE');
+    expect(profile.advertisement?.serviceDataUuids).toEqual([]);
   });
 
   it('accepts a profile with the maximum caps and without an advertisement filter', () => {
@@ -417,5 +444,30 @@ describe('advertisements', () => {
       ],
     });
     expect(matchesBleAdvertisement(noFilter, advert())).toBe(false);
+  });
+
+  it('normalizes and copies service data, and matches on it', () => {
+    const source = Uint8Array.of(1, 2);
+    const normalized = advert({ serviceData: [{ uuid: 'FFF6', data: source }] });
+    source[0] = 9;
+    expect(normalized.serviceData).toEqual([
+      { uuid: '0000fff6-0000-1000-8000-00805f9b34fb', data: Uint8Array.of(1, 2) },
+    ]);
+    expect(advert().serviceData).toEqual([]);
+    expect(code(() => advert({ serviceData: [{ uuid: 'nope', data: Uint8Array.of(1) }] }))).toBe('INVALID_ARGUMENT');
+    expect(code(() => advert({ serviceData: [{ uuid: 'fff6', data: [1] }] }))).toBe('INVALID_ARGUMENT');
+    expect(code(() => advert({ serviceData: [{ uuid: 'fff6', data: new Uint8Array(513) }] }))).toBe(
+      'INVALID_ARGUMENT',
+    );
+    const matter = normalizeBleProfile({
+      id: 'matter',
+      advertisement: { serviceDataUuids: ['fff6'], namePrefix: 'Demo' },
+      services: [
+        { uuid: 'fff0', characteristics: [{ key: 'a', uuid: 'fff1', operations: ['read'], maxReadBytes: 1 }] },
+      ],
+    });
+    expect(matchesBleAdvertisement(matter, normalized)).toBe(true);
+    expect(matchesBleAdvertisement(matter, advert({ serviceUuids: ['fff6'] }))).toBe(false);
+    expect(matchesBleAdvertisement(matter, advert({ ...normalized, name: 'Other' }))).toBe(false);
   });
 });

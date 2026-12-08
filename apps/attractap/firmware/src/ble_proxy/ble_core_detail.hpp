@@ -29,15 +29,19 @@ namespace ble
         inline constexpr size_t NOTIFY_HEADROOM_BYTES = 3 * 1024;
         // One queued operation (its value is already allocated).
         inline constexpr size_t QUEUE_HEADROOM_BYTES = 512;
-        // What decoding one advertising payload may allocate: a name, UUIDs (16 bytes per 2-byte UUID) and
-        // manufacturer data.
-        inline size_t advertisementCost(size_t length) { return 8 * length + sizeof(Advertisement); }
+        // What decoding one advertising payload may allocate: a name, UUIDs (16 bytes per 2-byte UUID), manufacturer
+        // data and the service data entries.
+        inline size_t advertisementCost(size_t length)
+        {
+            return 8 * length + sizeof(Advertisement) + MAX_SERVICE_DATA_ENTRIES * sizeof(Advertisement::ServiceData);
+        }
         // What one scan result adds to BLE_SCAN_RESULT, three times over: the JSON document, the serialized string
         // and its growth.
         inline size_t scanResultCost(const Advertisement &ad)
         {
             size_t bytes = 96 + ad.name.size() + 40 * ad.serviceUuids.size();
             for (const Advertisement::Manufacturer &m : ad.manufacturers) bytes += 32 + 2 * m.data.size();
+            for (const Advertisement::ServiceData &sd : ad.serviceData) bytes += 64 + 2 * sd.length;
             return 3 * bytes;
         }
         inline Error noMemory() { return Error(Code::ReaderBusy, "memory"); }

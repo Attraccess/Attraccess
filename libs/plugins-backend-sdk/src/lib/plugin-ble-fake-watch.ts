@@ -27,6 +27,7 @@ export interface FakeBleWatchAdvertisement {
   name?: string;
   serviceUuids?: string[];
   manufacturerData?: Array<{ companyId: number; data: Uint8Array }>;
+  serviceData?: Array<{ uuid: string; data: Uint8Array }>;
 }
 
 export interface FakeBleOpenWatch {
@@ -41,6 +42,8 @@ export interface FakeBleWatchReader {
   available: boolean;
   unsupported?: string;
   watchUnsupported?: string;
+  /** Firmware without service data: no `serviceData`, no `serviceDataUuids` filters. */
+  noServiceData?: boolean;
 }
 
 interface WatchEntry {
@@ -107,11 +110,19 @@ export class FakeBleWatchHub {
         for (const readerId of this.deps.readerIds())
           if (this.deps.reader(readerId)?.allow) entry.members.add(readerId);
       }
-      for (const readerId of entry.members) entry.engine.setReaderStatus(this.status(readerId));
+      for (const readerId of entry.members) entry.engine.setReaderStatus(this.status(readerId, entry.profile));
     }
   }
 
-  private status(readerId: number): PluginBleWatchReaderState {
+  /** The reader's status for a watch of `profile` (a reader without service data cannot take its filter). */
+  private status(readerId: number, profile: PluginBleProfile): PluginBleWatchReaderState {
+    const state = this.readerStatus(readerId);
+    if (state.status !== 'watching' || !this.deps.reader(readerId)?.noServiceData) return state;
+    if (!requireBleWatchFilter(profile).serviceDataUuids.length) return state;
+    return { readerId, status: 'unsupported', detail: 'no-service-data' };
+  }
+
+  private readerStatus(readerId: number): PluginBleWatchReaderState {
     const reader = this.deps.reader(readerId);
     if (!reader?.allow) return { readerId, status: 'access-denied' };
     if (!this.deps.transportAvailable()) return { readerId, status: 'unsupported', detail: 'no-transport' };
@@ -125,7 +136,7 @@ export class FakeBleWatchHub {
 
   /** Like a reader: reports a device its filters match, flagged `changed` unless the payload repeats. */
   advertise(readerId: number, raw: FakeBleWatchAdvertisement, changedOverride?: boolean): void {
-    if (this.status(readerId).status !== 'watching') return;
+    if (this.readerStatus(readerId).status !== 'watching') return;
     const advertisement = normalizeBleAdvertisement({
       address: raw.address,
       addressType: raw.addressType ?? 'public',
@@ -133,8 +144,11 @@ export class FakeBleWatchHub {
       name: raw.name,
       serviceUuids: raw.serviceUuids ?? [],
       manufacturerData: raw.manufacturerData ?? [],
+      serviceData: this.deps.reader(readerId)?.noServiceData ? [] : (raw.serviceData ?? []),
     });
-    const watching = [...this.watches.values()].filter((entry) => entry.members.has(readerId));
+    const watching = [...this.watches.values()].filter(
+      (entry) => entry.members.has(readerId) && this.status(readerId, entry.profile).status === 'watching',
+    );
     // The reader only tracks devices its filter set matches.
     if (!watching.some((entry) => matchesBleWatchFilter(requireBleWatchFilter(entry.profile), advertisement))) return;
     const table = this.seen.get(readerId) ?? new Map<string, string>();

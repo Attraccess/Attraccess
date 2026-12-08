@@ -589,6 +589,7 @@ namespace
         expect(watch["version"] == 1 && watch["maxFilters"] == 8 && watch["maxDevices"] == MAX_WATCH_DEVICES &&
                    watch["maxEventsPerSecond"] == 20,
                "capabilities.ble.watch v1 as the API expects");
+        expect(ble["serviceData"] == 1, "capabilities.ble.serviceData v1 as the API expects");
         std::printf("capabilities.ble: %s\n", bleCaps);
     }
 }
@@ -629,5 +630,6 @@ int main()
     runWatchTests();
     runMemoryTests();
     runLinkWatchdogTests();
+    runServiceDataTests();
     std::puts("PASS ble proxy");
 }

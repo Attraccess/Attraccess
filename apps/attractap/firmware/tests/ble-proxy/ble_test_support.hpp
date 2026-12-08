@@ -274,4 +274,6 @@ namespace bletest
     void runMemoryTests();
     // ble_link_watchdog_test.cpp: a connect or link whose NimBLE event never comes is recovered.
     void runLinkWatchdogTests();
+    // ble_service_data_test.cpp: service data parsing, filters and reports.
+    void runServiceDataTests();
 }

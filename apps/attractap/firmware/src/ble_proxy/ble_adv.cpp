@@ -15,6 +15,9 @@ namespace ble
         constexpr uint8_t AD_UUID128_COMPLETE = 0x07;
         constexpr uint8_t AD_NAME_SHORT = 0x08;
         constexpr uint8_t AD_NAME_COMPLETE = 0x09;
+        constexpr uint8_t AD_SERVICE_DATA16 = 0x16;
+        constexpr uint8_t AD_SERVICE_DATA32 = 0x20;
+        constexpr uint8_t AD_SERVICE_DATA128 = 0x21;
         constexpr uint8_t AD_MANUFACTURER = 0xff;
         constexpr size_t MAX_UUIDS_PER_AD = 16;
         constexpr size_t MAX_MANUFACTURERS_PER_AD = 4;
@@ -25,6 +28,39 @@ namespace ble
             if (ad.serviceUuids.size() >= MAX_UUIDS_PER_AD) return;
             if (std::find(ad.serviceUuids.begin(), ad.serviceUuids.end(), uuid) == ad.serviceUuids.end())
                 ad.serviceUuids.push_back(uuid);
+        }
+
+        // On air little-endian; the textual form is big-endian.
+        Uuid uuidFromAir(const uint8_t *value, size_t width)
+        {
+            if (width == 16)
+            {
+                Uuid uuid;
+                for (size_t k = 0; k < 16; k++) uuid.b[k] = value[15 - k];
+                return uuid;
+            }
+            uint32_t shortValue = 0;
+            for (size_t k = 0; k < width; k++) shortValue |= uint32_t(value[k]) << (8 * k);
+            return uuidFromShort(shortValue);
+        }
+
+        // One service data structure: the UUID (2, 4 or 16 bytes), then the data. The same UUID again replaces the
+        // data (a scan response may repeat it); a structure too short for its UUID or with too much data is skipped.
+        void addServiceData(Advertisement &ad, const uint8_t *value, size_t valueLength, size_t width)
+        {
+            if (valueLength < width || valueLength - width > MAX_SERVICE_DATA_BYTES) return;
+            const Uuid uuid = uuidFromAir(value, width);
+            auto existing = std::find_if(ad.serviceData.begin(), ad.serviceData.end(),
+                                         [&](const Advertisement::ServiceData &entry) { return entry.uuid == uuid; });
+            if (existing == ad.serviceData.end())
+            {
+                if (ad.serviceData.size() >= MAX_SERVICE_DATA_ENTRIES) return;
+                ad.serviceData.emplace_back();
+                existing = ad.serviceData.end() - 1;
+                existing->uuid = uuid;
+            }
+            existing->length = static_cast<uint8_t>(valueLength - width);
+            std::memcpy(existing->data, value + width, existing->length);
         }
     }
 
@@ -67,13 +103,16 @@ namespace ble
                 break;
             case AD_UUID128_INCOMPLETE:
             case AD_UUID128_COMPLETE:
-                for (size_t i = 0; i + 16 <= valueLength; i += 16)
-                {
-                    // On air little-endian; the textual form is big-endian.
-                    Uuid uuid;
-                    for (size_t k = 0; k < 16; k++) uuid.b[k] = value[i + 15 - k];
-                    addUuid(into, uuid);
-                }
+                for (size_t i = 0; i + 16 <= valueLength; i += 16) addUuid(into, uuidFromAir(value + i, 16));
+                break;
+            case AD_SERVICE_DATA16:
+                addServiceData(into, value, valueLength, 2);
+                break;
+            case AD_SERVICE_DATA32:
+                addServiceData(into, value, valueLength, 4);
+                break;
+            case AD_SERVICE_DATA128:
+                addServiceData(into, value, valueLength, 16);
                 break;
             case AD_NAME_SHORT:
             case AD_NAME_COMPLETE:
@@ -113,9 +152,9 @@ namespace ble
     namespace
     {
         bool matches(const Advertisement &ad, const PsVector<Uuid> &services, const PsVector<uint16_t> &manufacturers,
-                     bool hasNamePrefix, const char *namePrefix)
+                     const PsVector<Uuid> &serviceData, bool hasNamePrefix, const char *namePrefix)
         {
-            if (services.empty() && manufacturers.empty() && !hasNamePrefix) return false;
+            if (services.empty() && manufacturers.empty() && serviceData.empty() && !hasNamePrefix) return false;
             if (!services.empty())
             {
                 bool any = false;
@@ -130,6 +169,13 @@ namespace ble
                     any = any || std::find(manufacturers.begin(), manufacturers.end(), m.companyId) != manufacturers.end();
                 if (!any) return false;
             }
+            if (!serviceData.empty())
+            {
+                bool any = false;
+                for (const auto &entry : ad.serviceData)
+                    any = any || std::find(serviceData.begin(), serviceData.end(), entry.uuid) != serviceData.end();
+                if (!any) return false;
+            }
             if (hasNamePrefix && ad.name.compare(0, std::strlen(namePrefix), namePrefix) != 0) return false;
             return true;
         }
@@ -137,11 +183,13 @@ namespace ble
 
     bool matchesFilter(const Advertisement &ad, const Command &scan)
     {
-        return matches(ad, scan.filterServices, scan.filterManufacturers, scan.hasNamePrefix, scan.namePrefix);
+        return matches(ad, scan.filterServices, scan.filterManufacturers, scan.filterServiceData, scan.hasNamePrefix,
+                       scan.namePrefix);
     }
 
     bool matchesFilter(const Advertisement &ad, const WatchFilter &filter)
     {
-        return matches(ad, filter.services, filter.manufacturers, filter.hasNamePrefix, filter.namePrefix);
+        return matches(ad, filter.services, filter.manufacturers, filter.serviceData, filter.hasNamePrefix,
+                       filter.namePrefix);
     }
 }

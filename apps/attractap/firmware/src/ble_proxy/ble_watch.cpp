@@ -51,6 +51,13 @@ namespace ble
             fnv.add(static_cast<uint32_t>(m.data.size()));
             fnv.add(m.data.data(), m.data.size());
         }
+        fnv.add(static_cast<uint32_t>(advertisement.serviceData.size()));
+        for (const auto &entry : advertisement.serviceData)
+        {
+            fnv.add(entry.uuid.b, sizeof entry.uuid.b);
+            fnv.add(entry.length);
+            fnv.add(entry.data, entry.length);
+        }
         return fnv.value;
     }
 

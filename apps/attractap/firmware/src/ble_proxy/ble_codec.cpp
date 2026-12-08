@@ -77,6 +77,36 @@ namespace ble
             return true;
         }
 
+        // A filter list: absent, null or an array of at most MAX_FILTER_UUIDS lowercase 128-bit UUIDs.
+        bool readUuids(JsonVariantConst value, PsVector<Uuid> &out)
+        {
+            if (!value.isNull() && !value.is<JsonArrayConst>()) return false;
+            JsonArrayConst list = value.as<JsonArrayConst>();
+            if (list.size() > MAX_FILTER_UUIDS) return false;
+            for (JsonVariantConst entry : list)
+            {
+                Uuid uuid;
+                if (!parseUuid(entry.as<const char *>(), uuid)) return false;
+                out.push_back(uuid);
+            }
+            return true;
+        }
+
+        // Absent, null or an array of at most MAX_FILTER_MANUFACTURERS company ids.
+        bool readManufacturers(JsonVariantConst value, PsVector<uint16_t> &out)
+        {
+            if (!value.isNull() && !value.is<JsonArrayConst>()) return false;
+            JsonArrayConst list = value.as<JsonArrayConst>();
+            if (list.size() > MAX_FILTER_MANUFACTURERS) return false;
+            for (JsonVariantConst entry : list)
+            {
+                uint32_t company = 0;
+                if (!readUint(entry, 0, 0xffff, company)) return false;
+                out.push_back(static_cast<uint16_t>(company));
+            }
+            return true;
+        }
+
         bool parseScan(JsonObjectConst payload, Command &command)
         {
             uint32_t maxResults = MAX_SCAN_RESULTS;
@@ -85,22 +115,10 @@ namespace ble
                 return false;
             command.maxResults = static_cast<uint8_t>(maxResults);
             JsonObjectConst filter = payload["filter"].as<JsonObjectConst>();
-            if (filter.isNull()) return false;
-            JsonArrayConst services = filter["serviceUuids"].as<JsonArrayConst>();
-            JsonArrayConst manufacturers = filter["manufacturerIds"].as<JsonArrayConst>();
-            if (services.size() > MAX_FILTER_UUIDS || manufacturers.size() > MAX_FILTER_MANUFACTURERS) return false;
-            for (JsonVariantConst entry : services)
-            {
-                Uuid uuid;
-                if (!parseUuid(entry.as<const char *>(), uuid)) return false;
-                command.filterServices.push_back(uuid);
-            }
-            for (JsonVariantConst entry : manufacturers)
-            {
-                uint32_t id = 0;
-                if (!readUint(entry, 0, 0xffff, id)) return false;
-                command.filterManufacturers.push_back(static_cast<uint16_t>(id));
-            }
+            if (filter.isNull() || !readUuids(filter["serviceUuids"], command.filterServices) ||
+                !readManufacturers(filter["manufacturerIds"], command.filterManufacturers) ||
+                !readUuids(filter["serviceDataUuids"], command.filterServiceData))
+                return false;
             JsonVariantConst prefix = filter["namePrefix"];
             if (!prefix.isNull())
             {
@@ -148,26 +166,10 @@ namespace ble
             uint32_t id = 0;
             if (raw.isNull() || !readUint(raw["id"], 0, 0xffff, id)) return false;
             filter.id = static_cast<uint16_t>(id);
-            JsonVariantConst servicesValue = raw["serviceUuids"];
-            JsonVariantConst manufacturersValue = raw["manufacturerIds"];
-            if ((!servicesValue.isNull() && !servicesValue.is<JsonArrayConst>()) ||
-                (!manufacturersValue.isNull() && !manufacturersValue.is<JsonArrayConst>()))
+            if (!readUuids(raw["serviceUuids"], filter.services) ||
+                !readManufacturers(raw["manufacturerIds"], filter.manufacturers) ||
+                !readUuids(raw["serviceDataUuids"], filter.serviceData))
                 return false;
-            JsonArrayConst services = servicesValue.as<JsonArrayConst>();
-            JsonArrayConst manufacturers = manufacturersValue.as<JsonArrayConst>();
-            if (services.size() > MAX_FILTER_UUIDS || manufacturers.size() > MAX_FILTER_MANUFACTURERS) return false;
-            for (JsonVariantConst entry : services)
-            {
-                Uuid uuid;
-                if (!parseUuid(entry.as<const char *>(), uuid)) return false;
-                filter.services.push_back(uuid);
-            }
-            for (JsonVariantConst entry : manufacturers)
-            {
-                uint32_t company = 0;
-                if (!readUint(entry, 0, 0xffff, company)) return false;
-                filter.manufacturers.push_back(static_cast<uint16_t>(company));
-            }
             JsonVariantConst prefix = raw["namePrefix"];
             if (!prefix.isNull())
             {
@@ -322,6 +324,19 @@ namespace ble
                 item["companyId"] = m.companyId;
                 std::string encoded;
                 base64Encode(m.data.data(), m.data.size(), encoded);
+                item["data"] = encoded;
+            }
+            // Only when there is any: older APIs never see the field, and frames stay small.
+            if (ad.serviceData.empty()) return;
+            JsonArray serviceData = entry["serviceData"].to<JsonArray>();
+            for (const auto &sd : ad.serviceData)
+            {
+                JsonObject item = serviceData.add<JsonObject>();
+                char text[37];
+                formatUuid(sd.uuid, text);
+                item["uuid"] = text;
+                std::string encoded;
+                base64Encode(sd.data, sd.length, encoded);
                 item["data"] = encoded;
             }
         }
