@@ -7,6 +7,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 
 import {
   affectedSince,
+  isReleaseVersionBumpOnly,
   asCommit,
   assertChannel,
   channelVersion,
@@ -252,6 +253,47 @@ test('affectedSince sends changed files to nx on stdin, without workflow files o
   const workflowOnly = commit('.github/workflows/other.yml', 'workflow only');
   assert.equal(affectedSince(head, workflowOnly, exec).size, 0);
   assert.equal(calls.length, 1, 'nx is not called for an empty diff');
+});
+
+test('a release commit (version bumps of the root and the libraries) affects no plugin', () => {
+  const pkg = (name, version, deps) => `${JSON.stringify({ name, version, dependencies: deps }, null, 2)}\n`;
+  commit('package.json', pkg('@attraccess/source', '2.0.0', { react: '19.0.0' }));
+  commit('libs/sdk/package.json', pkg('@attraccess/sdk', '2.0.0', { '@attraccess/models': '2.0.0' }));
+  const base = commit('apps/plugins/a/package.json', pkg('@attraccess/plugin-a', '0.2.0', {}));
+  writeFileSync(join(repo, 'package.json'), pkg('@attraccess/source', '2.0.1', { react: '19.0.0' }));
+  writeFileSync(
+    join(repo, 'libs/sdk/package.json'),
+    pkg('@attraccess/sdk', '2.0.1', { '@attraccess/models': '2.0.1' }),
+  );
+  const release = commit('CHANGELOG.md', 'chore(release): 2.0.1');
+  const inputs = [];
+  const exec = (cmd, args, options = {}) => {
+    if (cmd === 'git') return execFileSync('git', args, { cwd: repo, encoding: 'utf8', env: fixtureGitEnv() });
+    inputs.push(options.input.split('\n').sort());
+    return '[]';
+  };
+  const pluginPackageFiles = new Set(['apps/plugins/a/package.json']);
+  affectedSince(base, release, exec, { pluginPackageFiles });
+  assert.deepEqual(inputs.at(-1), ['CHANGELOG.md']);
+
+  // A real dependency change still counts, and so does raising a plugin's own version.
+  writeFileSync(join(repo, 'package.json'), pkg('@attraccess/source', '2.0.1', { react: '19.1.0' }));
+  writeFileSync(join(repo, 'apps/plugins/a/package.json'), pkg('@attraccess/plugin-a', '0.2.1', {}));
+  const change = commit('apps/plugins/a/index.ts', 'feat: change');
+  affectedSince(release, change, exec, { pluginPackageFiles });
+  assert.deepEqual(inputs.at(-1), ['apps/plugins/a/index.ts', 'apps/plugins/a/package.json', 'package.json']);
+});
+
+test('isReleaseVersionBumpOnly ignores the own version and internal pins, nothing else', () => {
+  const a = JSON.stringify({ name: 'x', version: '1.0.0', peerDependencies: { '@attraccess/sdk': '1.0.0' } });
+  const b = JSON.stringify({ name: 'x', version: '1.0.1', peerDependencies: { '@attraccess/sdk': '1.0.1' } });
+  assert.equal(isReleaseVersionBumpOnly(a, b), true);
+  assert.equal(isReleaseVersionBumpOnly(a, JSON.stringify({ name: 'y', version: '1.0.1' })), false);
+  assert.equal(
+    isReleaseVersionBumpOnly(a, JSON.stringify({ name: 'x', version: '1.0.0', peerDependencies: { other: '1.0.0' } })),
+    false,
+  );
+  assert.equal(isReleaseVersionBumpOnly(a, '{ broken'), false);
 });
 
 test('affectedSince handles more changed paths than fit in one Linux argument', () => {

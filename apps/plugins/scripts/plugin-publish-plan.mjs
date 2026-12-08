@@ -165,16 +165,52 @@ function listPluginProjects() {
   return names.map((project) => {
     const { root } = JSON.parse(run('pnpm', ['--silent', 'nx', 'show', 'project', project, '--json']));
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-    return { project, name: pkg.name, packageVersion: pkg.version };
+    return { project, root, name: pkg.name, packageVersion: pkg.version };
   });
+}
+
+const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
+
+/** A package.json without what a release commit rewrites: its own version and the internal `@attraccess/*` pins. */
+function withoutReleaseVersions(text) {
+  const pkg = JSON.parse(text);
+  delete pkg.version;
+  for (const field of DEPENDENCY_FIELDS)
+    for (const name of Object.keys(pkg[field] ?? {})) if (name.startsWith('@attraccess/')) pkg[field][name] = '';
+  return JSON.stringify(pkg);
+}
+
+/** Whether two package.json texts differ only in what a release commit changes. Unparsable counts as a change. */
+export function isReleaseVersionBumpOnly(before, after) {
+  try {
+    return withoutReleaseVersions(before) === withoutReleaseVersions(after);
+  } catch {
+    return false;
+  }
 }
 
 /**
  * Nx projects affected by the changes between `base` and `head`. Workflow-only changes never make a plugin
- * affected (same exclusion the publish step always had). The file list goes through stdin: a long-unpublished
- * plugin can have thousands of changed paths, more than Linux allows in one argument.
+ * affected (same exclusion the publish step always had). Neither does a release commit: it bumps the version of
+ * the root and the libraries plugins depend on, which would make every plugin affected and fail the next release
+ * on versions npm already has. So a package.json that only changed versions is left out, except a plugin's own
+ * (`pluginPackageFiles`): raising that version is how a plugin asks to be published. The file list goes through
+ * stdin: a long-unpublished plugin can have thousands of changed paths, more than Linux allows in one argument.
  */
-export function affectedSince(base, head, exec = run) {
+export function affectedSince(base, head, exec = run, { pluginPackageFiles = new Set() } = {}) {
+  const show = (ref, file) => {
+    try {
+      return exec('git', ['show', `${ref}:${file}`]);
+    } catch {
+      return null;
+    }
+  };
+  const versionBumpOnly = (file) => {
+    if (!/(^|\/)package\.json$/.test(file) || pluginPackageFiles.has(file)) return false;
+    const before = show(base, file);
+    const after = show(head, file);
+    return before !== null && after !== null && isReleaseVersionBumpOnly(before, after);
+  };
   const files = exec('git', [
     'diff',
     '--name-only',
@@ -187,7 +223,8 @@ export function affectedSince(base, head, exec = run) {
     ':(exclude).github/workflows/**',
   ])
     .split('\n')
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((file) => !versionBumpOnly(file));
   if (files.length === 0) return new Set();
   return new Set(
     JSON.parse(
@@ -219,6 +256,7 @@ export function parseArgs(argv) {
 
 function buildPlan(channel, head) {
   const projects = listPluginProjects();
+  const pluginPackageFiles = new Set(projects.map((p) => `${p.root}/package.json`));
   const affected = new Map();
   const plan = planPublish({
     projects,
@@ -226,7 +264,7 @@ function buildPlan(channel, head) {
     readState: (name) => readChannelState(name, channel),
     git: localGit,
     affectedSince: (base) => {
-      if (!affected.has(base)) affected.set(base, affectedSince(base, head));
+      if (!affected.has(base)) affected.set(base, affectedSince(base, head, run, { pluginPackageFiles }));
       return affected.get(base);
     },
   });
