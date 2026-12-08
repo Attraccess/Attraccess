@@ -56,6 +56,7 @@ import { MeteringSegments } from './metering-segments';
 import { handOverMeters, returnToSwitchedSession } from './metering-handover';
 
 import { recordMeterUpdate } from './meter-audit';
+import { findMeterStartRefusals, listMeterRates, meterStartRefusal, MeterStartRefusal } from './meter-start-refusals';
 import { sleepSeconds } from './sleep-seconds';
 import { KeyedQueue } from './keyed-queue';
 
@@ -483,22 +484,16 @@ export class ResourceMeteringService implements OnModuleInit {
    */
   async initialize(input: { resourceId: number; usageId: number; supersedes?: number }): Promise<void> {
     const usage = await this.requireUsage(input.usageId);
-    const meters =
-      usage.meterRates ??
-      (await this.store.listMeters(input.resourceId)).map((m) => ({
-        meterId: m.id,
-        name: m.name,
-        creditsPerUnit: m.creditsPerUnit,
-        allocation: m.allocation,
-      }));
+    const meters = usage.meterRates ?? (await listMeterRates(this.store, input.resourceId));
     const initializedMeters = new Set<number>();
     const parallelSessions = (await getMeteringSessionLimit(this.store, input.resourceId)) > 1;
     try {
       for (const meter of meters) {
         const definition = await this.getDefinition(input.resourceId, meter.meterId);
-        if (!definition.configured && meter.creditsPerUnit > 0) {
-          throw new BadRequestException(`METER_NOT_CONFIGURED: ${meter.name}`, {
-            description: definition.problems.join(', '),
+        const refusal = meterStartRefusal(meter, definition);
+        if (refusal) {
+          throw new BadRequestException(`${refusal.code}: ${meter.name}`, {
+            description: refusal.problems.join(', '),
           });
         }
         if (!definition.configured) continue;
@@ -579,6 +574,11 @@ export class ResourceMeteringService implements OnModuleInit {
         throw error;
       throw new BadRequestException(`METER_INITIALIZATION_FAILED: ${this.reason(error)}`);
     }
+  }
+
+  /** Why a start would be refused for the meter setup alone; {@link initialize} applies the same rule. */
+  findStartRefusals(resourceId: number): Promise<MeterStartRefusal[]> {
+    return findMeterStartRefusals(this.store, resourceId, (meterId) => this.getDefinition(resourceId, meterId));
   }
 
   /** Increment-only starts have no ready reply to invalidate older pending charges; for requested starts this is an idempotent safeguard. */

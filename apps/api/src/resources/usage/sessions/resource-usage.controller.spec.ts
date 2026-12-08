@@ -89,7 +89,21 @@ describe('usage history visibility', () => {
     const { controller, getResourceUsageHistory } = await build('full');
     const result = await controller.getHistory(5, { page: 1, limit: 10, userId: 2 }, request);
     expect(result.data).toEqual(sessions);
-    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 10, 2, { sortBy: undefined, sortDirection: undefined });
+    expect(getResourceUsageHistory).toHaveBeenCalledWith(
+      5,
+      1,
+      10,
+      2,
+      { sortBy: undefined, sortDirection: undefined },
+      undefined,
+    );
+  });
+
+  it('passes startedAfter on, under the same visibility rule', async () => {
+    const { controller, getResourceUsageHistory } = await build('none');
+    const startedAfter = new Date('2026-12-01T00:00:00.000Z');
+    await controller.getHistory(5, { page: 1, limit: 1, startedAfter }, request);
+    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 1, 1, expect.anything(), startedAfter);
   });
 
   it("redacts other people's sessions for anonymous access and refuses a user filter", async () => {
@@ -106,7 +120,14 @@ describe('usage history visibility', () => {
   it("limits hidden activity to the viewer's own sessions", async () => {
     const { controller, getResourceUsageHistory } = await build('none');
     await controller.getHistory(5, { page: 1, limit: 10 }, request);
-    expect(getResourceUsageHistory).toHaveBeenCalledWith(5, 1, 10, 1, { sortBy: undefined, sortDirection: undefined });
+    expect(getResourceUsageHistory).toHaveBeenCalledWith(
+      5,
+      1,
+      10,
+      1,
+      { sortBy: undefined, sortDirection: undefined },
+      undefined,
+    );
     await expect(controller.getHistory(5, { page: 1, limit: 10, userId: 2 }, request)).rejects.toThrow(
       ForbiddenException,
     );
@@ -407,5 +428,34 @@ describe('a release the network restriction refuses', () => {
 
     expect(decided).toEqual([]);
     expect(services.switchSessionProject).not.toHaveBeenCalled();
+  });
+});
+
+describe('start readiness', () => {
+  const refusal = { code: 'METER_NOT_CONFIGURED', meterId: 2, meterName: 'Energy', problems: ['ready-unreachable'] };
+  const readiness = async (permissions: string[], refusals: object[]) => {
+    const moduleRef = await Test.createTestingModule({
+      controllers: [ResourceUsageController],
+      providers: [
+        { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
+        ...gateProviders,
+        { provide: ResourceUsageService, useValue: { findStartSetupRefusals: jest.fn(async () => refusals) } },
+        { provide: ResourceActivityVisibilityService, useValue: {} },
+      ],
+    }).compile();
+    const request = { user: { id: 1, effectivePermissions: new Set(permissions) } } as AuthenticatedRequest;
+    return moduleRef.get(ResourceUsageController).startReadiness(5, request);
+  };
+
+  it('explains the refusal to callers who may update resources', async () => {
+    await expect(readiness(['resources.update'], [refusal])).resolves.toEqual({ ready: false, reasons: [refusal] });
+  });
+
+  it('tells everyone else only that the resource is not ready', async () => {
+    await expect(readiness([], [refusal])).resolves.toEqual({ ready: false, reasons: [] });
+  });
+
+  it('is ready without refusals', async () => {
+    await expect(readiness(['resources.update'], [])).resolves.toEqual({ ready: true, reasons: [] });
   });
 });

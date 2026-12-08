@@ -140,7 +140,7 @@ describe('UsageSessionRecords', () => {
 
       await expect(records.getResourceUsageHistory(5, 2, 5, 7)).resolves.toEqual({ data: [session()], total: 12 });
 
-      expect(store.findHistory).toHaveBeenCalledWith(5, 2, 5, 7, {});
+      expect(store.findHistory).toHaveBeenCalledWith(5, 2, 5, 7, {}, undefined);
     });
   });
 

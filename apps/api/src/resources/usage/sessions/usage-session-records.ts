@@ -124,10 +124,11 @@ export class UsageSessionRecords {
     limit = 10,
     userId?: number,
     sort: ListSort<UsageHistorySortField> = {},
+    startedAfter?: Date,
   ): Promise<{ data: UsageSession[]; total: number }> {
     if (userId) this.logger.debug(`Filtering usage history by userId ${userId}`);
 
-    const { data, total } = await this.sessionStore.findHistory(resourceId, page, limit, userId, sort);
+    const { data, total } = await this.sessionStore.findHistory(resourceId, page, limit, userId, sort, startedAfter);
 
     this.logger.debug(`Found ${data.length} usage records out of ${total} total for resource ${resourceId}`);
 

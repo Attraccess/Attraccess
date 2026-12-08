@@ -29,6 +29,8 @@ import { ResourceMaintenanceService } from './maintenance.service';
 
 import { MaintenanceResourceEvaluation } from './evaluation/resource-evaluation';
 
+import { loadScheduleProgress, ScheduleProgress, selectedDuration } from './evaluation/schedule-progress';
+
 import {
   MAINTENANCE_EVALUATION_STORE,
   type MaintenanceEvaluationStore,
@@ -269,7 +271,7 @@ export class MaintenanceScheduleEvaluatorService implements OnModuleDestroy {
             schedule,
             baseline,
             now,
-            this.evaluation.selectedDuration(schedule, durations.get(key)),
+            selectedDuration(schedule, durations.get(key)),
             usageCountBySchedule.get(key) ?? 0,
           )
         ) {
@@ -464,6 +466,11 @@ export class MaintenanceScheduleEvaluatorService implements OnModuleDestroy {
    */
   async evaluateResource(resourceId: number): Promise<void> {
     return this.evaluation.evaluateResource(resourceId);
+  }
+
+  /** How far each schedule of a resource is into its cycle, counted as the trigger counts. */
+  loadProgress(resourceId: number, schedules: MaintenanceScheduleRecord[]): Promise<Map<number, ScheduleProgress>> {
+    return loadScheduleProgress(this.store, this.operatingAttributionService, resourceId, schedules);
   }
 
   async shouldTrigger(

@@ -25,7 +25,7 @@ import type {
   UsageSessionWithParties,
 } from '@attraccess/application-models';
 import { Injectable } from '@nestjs/common';
-import { EntityManager, In, IsNull } from 'typeorm';
+import { EntityManager, FindOptionsWhere, In, IsNull, MoreThanOrEqual } from 'typeorm';
 import {
   ContinuationDraft,
   DoorActionDraft,
@@ -222,12 +222,11 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     limit: number,
     userId?: number,
     sort: ListSort<UsageHistorySortField> = {},
+    startedAfter?: Date,
   ): Promise<SessionPage> {
-    const where: { resourceId: number; lifecyclePending: boolean; userId?: number } = {
-      resourceId,
-      lifecyclePending: false,
-    };
+    const where: FindOptionsWhere<ResourceUsage> = { resourceId, lifecyclePending: false };
     if (userId) where.userId = userId;
+    if (startedAfter) where.startTime = MoreThanOrEqual(startedAfter);
     const query = this.managers
       .resolve()
       .getRepository(ResourceUsage)

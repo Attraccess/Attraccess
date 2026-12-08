@@ -9,6 +9,7 @@ import {
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { configSummary } from './config-summary';
+import { ScheduleProgressBar } from './ScheduleProgressBar';
 import { OperatingTrackingReadiness, OperatingTrackingStatus } from '../operating-readiness';
 import de from './de.json';
 import en from './en.json';
@@ -65,6 +66,12 @@ export function ScheduleAccordionItem(props: Props) {
           </div>
         </AccordionTrigger>
       </AccordionHeading>
+      {schedule.progress && (
+        // Outside the trigger: a button flattens the meter inside it for screen readers.
+        <div className="px-4 pb-3">
+          <ScheduleProgressBar name={displayName} progress={schedule.progress} />
+        </div>
+      )}
       <AccordionPanel>
         <AccordionBody>
           <div className="text-sm text-default-600 mb-3">

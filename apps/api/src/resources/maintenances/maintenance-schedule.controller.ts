@@ -6,6 +6,7 @@ import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { Req } from '@nestjs/common';
 import { CanManageMaintenance } from './canManageMaintenance.decorator';
 import { MaintenanceScheduleService } from './maintenance-schedule.service';
+import { ResourceMaintenanceService } from './maintenance.service';
 import { CreateMaintenanceScheduleDto } from './dtos/create-maintenance-schedule.dto';
 import { UpdateMaintenanceScheduleDto } from './dtos/update-maintenance-schedule.dto';
 import { LicenseModuleType } from '../../license/license.service';
@@ -19,20 +20,32 @@ import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../license/license-refu
 @Controller('resources/:resourceId/maintenance-schedules')
 @Auth()
 export class MaintenanceScheduleController {
-  constructor(private readonly scheduleService: MaintenanceScheduleService) {}
+  constructor(
+    private readonly scheduleService: MaintenanceScheduleService,
+    private readonly maintenanceService: ResourceMaintenanceService,
+  ) {}
 
   @Get()
   @ApiOperation({
     summary: 'List maintenance schedules for a resource',
-    description: 'Get all maintenance schedules for the given resource',
+    description:
+      'Get all maintenance schedules for the given resource. Their current progress is included for people who may manage maintenance.',
     operationId: 'findMaintenanceSchedules',
   })
   @ApiParam({ name: 'resourceId', description: 'Resource ID', type: Number })
   @ApiResponse({ status: 200, description: 'List of schedules', type: [ResourceMaintenanceSchedule] })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Resource not found' })
-  async findSchedules(@Param('resourceId', ParseIntPipe) resourceId: number): Promise<ResourceMaintenanceSchedule[]> {
-    return (await this.scheduleService.findAllByResourceId(resourceId)).map(toMaintenanceScheduleDto);
+  async findSchedules(
+    @Param('resourceId', ParseIntPipe) resourceId: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<ResourceMaintenanceSchedule[]> {
+    const schedules = await this.scheduleService.findAllByResourceId(resourceId);
+    // Progress counts sessions and hours, which not everyone who sees the schedules may see.
+    const progress = (await this.maintenanceService.canManageMaintenance(req.user, resourceId))
+      ? await this.scheduleService.getProgress(resourceId, schedules)
+      : undefined;
+    return schedules.map((schedule) => toMaintenanceScheduleDto(schedule, progress?.get(schedule.id)));
   }
 
   @Get(':scheduleId')

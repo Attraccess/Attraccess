@@ -93,6 +93,12 @@
     "actions": { "save": "Save", "cancel": "Cancel" },
     "alert": { "errorTitle": "Couldn't save schedule" }
   },
+  "progress": {
+    "minutes": "{{current}} of {{threshold}} min",
+    "hours": "{{current}} of {{threshold}} h",
+    "days": "{{current}} of {{threshold}} d",
+    "sessions": "{{current}} of {{threshold}} sessions"
+  },
   "configSummary": {
     "usageHoursMinutes": "{{duration}} min of use ({{durationBasis}})",
     "usageHoursHours": "{{duration}} h of use ({{durationBasis}})",

@@ -55,6 +55,7 @@ import { computeStartDeadline } from '../session-duration/session-duration.rules
 
 import { UsageSessionRecords } from './usage-session-records';
 import { ReleaseNotPermittedException } from '../../../exceptions/release.not.permitted.exception';
+import { ResourceNotFoundException } from '../../../exceptions/resource.notFound.exception';
 
 export type PreparedSessionStart = Awaited<ReturnType<UsageSessionStartPreparation['prepareSessionStart']>>;
 
@@ -293,6 +294,16 @@ export class UsageSessionStartPreparation {
         Object.entries(options.confirmedStepKeys ?? {}).map(([plugin, keys]) => [plugin, new Set(keys)]),
       ),
     });
+  }
+
+  /**
+   * Why every start would be refused for the resource's setup alone, whoever asks and whatever runs: today the meters
+   * `initializeMeter` refuses. Only machines start sessions, so other resources have none.
+   */
+  async findSetupRefusals(resourceId: number) {
+    const resource = await this.sessions.findResource(resourceId);
+    if (!resource) throw new ResourceNotFoundException(resourceId);
+    return resource.type === ResourceType.Machine ? this.lifecycle.findMeterStartRefusals(resourceId) : [];
   }
 
   /**
