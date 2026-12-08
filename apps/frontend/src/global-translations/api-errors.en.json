@@ -107,6 +107,18 @@
     "title": "Email not verified",
     "description": "Please verify your email before signing in. Open the activation link we sent you, or request a new one below."
   },
+  "UserDisabledException": {
+    "title": "Account disabled",
+    "description": "Your account has been disabled. Contact an administrator."
+  },
+  "CannotDisableOwnAccount": {
+    "title": "Own account",
+    "description": "You cannot disable your own account."
+  },
+  "Cannot disable the last administrator": {
+    "title": "Last administrator",
+    "description": "This is the last enabled administrator. Give another enabled user the administrator role first."
+  },
   "EmailAlreadyVerified": {
     "title": "Email already verified",
     "description": "This account is already verified. Sign in instead."

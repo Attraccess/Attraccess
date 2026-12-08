@@ -65,7 +65,17 @@ export function useUserTableColumns(): DataTableColumn<User>[] {
       header: t('table.columns.name'),
       isRowHeader: true,
       sortable: true,
-      cell: (user) => <AttraccessUser user={user} />,
+      cell: (user) =>
+        user.isDisabled ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <AttraccessUser user={user} />
+            <Chip size="sm" color="danger" variant="soft" data-cy={`user-disabled-chip-${user.id}`}>
+              {t('table.disabled')}
+            </Chip>
+          </div>
+        ) : (
+          <AttraccessUser user={user} />
+        ),
     },
     {
       id: 'externalIdentifier',

@@ -107,6 +107,18 @@
     "title": "E-Mail nicht verifiziert",
     "description": "Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest. Öffne den Aktivierungslink, den wir dir geschickt haben, oder fordere unten einen neuen an."
   },
+  "UserDisabledException": {
+    "title": "Konto deaktiviert",
+    "description": "Dein Konto wurde deaktiviert. Wende dich an einen Administrator."
+  },
+  "CannotDisableOwnAccount": {
+    "title": "Eigenes Konto",
+    "description": "Du kannst dein eigenes Konto nicht deaktivieren."
+  },
+  "Cannot disable the last administrator": {
+    "title": "Letzter Administrator",
+    "description": "Dies ist der letzte aktive Administrator. Gib zuerst einem anderen aktiven Benutzer die Administratorrolle."
+  },
   "EmailAlreadyVerified": {
     "title": "E-Mail bereits bestätigt",
     "description": "Dieses Konto ist bereits bestätigt. Melde dich stattdessen an."

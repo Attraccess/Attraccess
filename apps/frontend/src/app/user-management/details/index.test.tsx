@@ -81,6 +81,7 @@ vi.mock('./components/setPasswordForm', () => ({ SetPasswordForm: () => <div>Pas
 vi.mock('./components/changeUsername', () => ({ ChangeUsernameForm: () => <div>Username editor</div> }));
 vi.mock('./components/changeName', () => ({ ChangeNameForm: () => <div>Name editor</div> }));
 vi.mock('./components/changeEmail', () => ({ ChangeEmailForm: () => <div>Email editor</div> }));
+vi.mock('./components/UserAccessSection', () => ({ UserAccessSection: () => <div>Access editor</div> }));
 vi.mock('../../not-found', () => ({ NotFound: () => <div>Not found</div> }));
 function Location() {
   return <output>{useLocation().pathname}</output>;
@@ -303,4 +304,14 @@ it('shows the external ID subtitle only when the user has one', () => {
   state.user = { ...state.user, externalIdentifier: 'EXT-1' };
   show();
   expect(screen.getByText('details.externalIdentifier')).toBeInTheDocument();
+});
+it('shows a Disabled chip in the header of a disabled user only', () => {
+  state.user = { id: 7, username: 'Ada', authenticationDetails: [], isDisabled: true };
+  const view = show();
+  expect(screen.getByText('disabledChip')).toBeTruthy();
+  expect(screen.getByText('Access editor')).toBeTruthy();
+  view.unmount();
+  state.user = { id: 7, username: 'Ada', authenticationDetails: [], isDisabled: false };
+  show();
+  expect(screen.queryByText('disabledChip')).toBeNull();
 });

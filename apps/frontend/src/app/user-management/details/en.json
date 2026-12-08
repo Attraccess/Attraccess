@@ -45,6 +45,26 @@
       "description": "Deleted {{name}}."
     }
   },
+  "disabledChip": "Disabled",
+  "disable": {
+    "title": "Account access",
+    "enabledDescription": "Disabling the user ends all of their sessions. They cannot sign in, and their API tokens and RFID cards are refused until you enable them again.",
+    "disabledDescription": "This user is disabled. They cannot sign in, and their API tokens and RFID cards are refused.",
+    "actions": {
+      "disable": "Disable user",
+      "enable": "Enable user",
+      "cancel": "Cancel"
+    },
+    "modal": {
+      "title": "Disable user?",
+      "description": "{{name}} is signed out everywhere and cannot sign in or use RFID cards until you enable them again."
+    },
+    "success": {
+      "disabled": "User disabled",
+      "enabled": "User enabled",
+      "description": "{{name}}"
+    }
+  },
   "rfidCards": {
     "manage": "Manage RFID Cards"
   },

@@ -40,6 +40,7 @@ import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useLastQueryError } from '../../../api/useLastQueryError';
 import { UserNotFound } from './UserNotFound';
 import { UserLoadError } from './UserLoadError';
+import { UserAccessSection } from './components/UserAccessSection';
 
 export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign?: number }) {
   const { t, tExists } = useTranslations({
@@ -175,7 +176,18 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
             : `${user.username} (ID: ${user.id})`
         }
         subtitle={
-          user.externalIdentifier ? t('details.externalIdentifier', { identifier: user.externalIdentifier }) : undefined
+          user.isDisabled || user.externalIdentifier ? (
+            <span className="flex flex-wrap items-center gap-2">
+              {user.isDisabled ? (
+                <Chip color="danger" variant="soft" size="sm" data-cy="user-details-disabled-chip">
+                  {t('disabledChip')}
+                </Chip>
+              ) : null}
+              {user.externalIdentifier
+                ? t('details.externalIdentifier', { identifier: user.externalIdentifier })
+                : null}
+            </span>
+          ) : undefined
         }
         backTo="/users"
         actions={[
@@ -280,6 +292,8 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
             )}
           </div>
         </FlatSection>
+
+        <UserAccessSection userId={user.id} />
 
         <FlatSection
           icon={<AlertTriangleIcon size={16} className="text-danger" />}

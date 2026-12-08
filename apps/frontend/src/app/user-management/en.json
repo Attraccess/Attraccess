@@ -17,6 +17,7 @@
     },
     "ssoLinked": "SSO linked ({{providers}})",
     "noRoles": "No elevated roles",
+    "disabled": "Disabled",
     "loadError": {
       "title": "Could not load the users",
       "description": "The server could not be reached or reported an error."

@@ -150,6 +150,8 @@
     "identity.user_created": "User created",
     "identity.user_updated": "User updated",
     "identity.user_deleted": "User deleted",
+    "identity.user_disabled": "User disabled",
+    "identity.user_enabled": "User enabled",
     "identity.user_role_assigned": "Role assigned to user",
     "identity.user_role_removed": "Role removed from user",
     "identity.role_created": "Role created",

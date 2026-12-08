@@ -5,6 +5,7 @@ import { LoginForm } from './loginForm';
 import { UnauthorizedLayout } from './unauthorized-layout/layout';
 import { SSOLogin } from './ssoLogin';
 import { PasskeyLogin } from './passkeyLogin';
+import { SsoErrorNotice } from './SsoErrorNotice';
 import { PasswordResetForm } from './password-reset/passwordResetForm';
 import { useGetFirstTimeSetupStatus } from '@attraccess/react-query-client';
 
@@ -22,6 +23,7 @@ export const Unauthorized = memo(function UnauthorizedComponent() {
 
   return (
     <UnauthorizedLayout>
+      <SsoErrorNotice />
       {formToShow === 'login' && (
         <LoginForm
           onNeedsAccount={() => setFormToShow('register')}

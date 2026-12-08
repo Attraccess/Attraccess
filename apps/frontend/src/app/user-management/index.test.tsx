@@ -175,6 +175,16 @@ it('renders elevated roles once, omits default roles, and supports user navigati
   fireEvent.keyUp(row, { key: 'Enter', code: 'Enter' });
   expect(screen.getByTestId('location').textContent).toBe('/users/7?assignRoleId=3');
 });
+it('marks disabled users in the list', () => {
+  state.rows = [
+    { id: 7, username: 'alex', isEmailVerified: true, isDisabled: true, userRoles: [], authenticationDetails: [] },
+    { id: 8, username: 'kim', isEmailVerified: true, isDisabled: false, userRoles: [], authenticationDetails: [] },
+  ];
+  state.total = 2;
+  const { container } = mount();
+  expect(container.querySelector('[data-cy="user-disabled-chip-7"]')).toHaveTextContent('table.disabled');
+  expect(container.querySelector('[data-cy="user-disabled-chip-8"]')).toBeNull();
+});
 it('starts assigning a role from an empty filtered list without retaining membership filters', () => {
   mount('?roleId=3&q=nobody');
   fireEvent.click(screen.getByRole('button', { name: 'empty.assignRole' }));

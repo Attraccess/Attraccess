@@ -70,6 +70,15 @@ describe('PasskeyLogin – error reporting', () => {
     expect(errorAlert()).toHaveTextContent('sign in with your password to request a new one');
   });
 
+  it('says that the account is disabled', async () => {
+    createSessionWithPasskey.mockRejectedValue(apiError('UserDisabledException'));
+
+    await clickSignIn();
+
+    await waitFor(() => expect(errorAlert()).toHaveTextContent('Account disabled'));
+    expect(errorAlert()).toHaveTextContent('Contact an administrator');
+  });
+
   it('falls back to the passkey wording for a failure the server does not name', async () => {
     createSessionWithPasskey.mockRejectedValue(apiError('PasskeyUnknownCredential'));
 
