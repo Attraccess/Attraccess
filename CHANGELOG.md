@@ -1,3 +1,13 @@
+## 2.0.1 (2026-12-08)
+
+### 🩹 Fixes
+
+- **balena:** build each service from its own context (--multi-dockerignore) ([989bd425a](https://github.com/Attraccess/Attraccess/commit/989bd425a))
+
+### ❤️ Thank You
+
+- Jan Jaap
+
 # 2.0.0 (2026-12-07)
 
 ### 🚀 Features
