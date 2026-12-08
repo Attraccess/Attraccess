@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { Toaster, toast } from 'sonner';
 import { AlertCircle, CheckCircle2, Info, XCircle } from 'lucide-react';
 import { getLicenseRefusal, getTranslationKeyForApiError, Props as ApiErrorToastProps } from '../utils/apiError';
@@ -7,6 +7,7 @@ import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalT
 import { getRetryAfterSeconds } from '../utils/retryAfterSeconds';
 import { useAppTheme } from '@attraccess/ui';
 import { useIsOverlayOpen } from './useIsOverlayOpen';
+import './toastProvider.css';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
 
@@ -48,21 +49,16 @@ interface ToastProviderProps {
 export function ToastProvider({ children }: ToastProviderProps) {
   const { resolvedTheme } = useAppTheme();
   // Bottom-right would cover the buttons of bottom drawers and modals; top-center also clears the × of right ones.
-  const position = useIsOverlayOpen() ? 'top-center' : 'bottom-right';
-
-  // Sonner rebuilds its list when the position changes, so a hovered one never gets its mouseleave and its toasts
-  // would stay paused. React derives mouseleave from mouseout.
-  useEffect(() => {
-    document
-      .querySelector('[data-sonner-toaster]')
-      ?.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
-  }, [position]);
+  const isOverlayOpen = useIsOverlayOpen();
 
   return (
     <>
       {children}
       <Toaster
-        position={position}
+        // Never change `position` at runtime, see toastProvider.css.
+        position="bottom-right"
+        className={isOverlayOpen ? 'toaster-top' : undefined}
+        swipeDirections={isOverlayOpen ? ['top'] : ['bottom', 'right']}
         // Without a tab bar or insets these are sonner's own offsets (24px, 16px on phones).
         offset={toastOffset('24px')}
         mobileOffset={toastOffset('16px')}

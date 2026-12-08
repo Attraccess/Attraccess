@@ -16,7 +16,8 @@ export function useIsOverlayOpen(): boolean {
     update();
     // React skips the re-render while the boolean stays the same.
     const observer = new MutationObserver(update);
-    observer.observe(document.body, { childList: true, subtree: true });
+    // `data-exiting` can come and go on a dialog that stays in the document, e.g. one reopened while it closes.
+    observer.observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-exiting'] });
     return () => observer.disconnect();
   }, []);
 

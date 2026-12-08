@@ -1,0 +1,36 @@
+/*
+ * Moves sonner's bottom-right list to the top centre. Changing the Toaster's `position` instead would make sonner
+ * rebuild every toast, which breaks stacked heights and can leave toasts paused for good.
+ */
+[data-sonner-toaster][data-y-position='bottom'] {
+  /* Sonner animates `transform`, which would slide the list sideways when it moves. */
+  transition: none;
+}
+
+[data-sonner-toaster][data-y-position='bottom'].toaster-top {
+  top: var(--offset-top);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.toaster-top [data-sonner-toast][data-y-position='bottom'] {
+  top: 0;
+  bottom: auto;
+  --lift: 1;
+  --lift-amount: var(--gap);
+}
+
+.toaster-top [data-sonner-toast][data-y-position='bottom'][data-mounted='false'] {
+  --y: translateY(-100%);
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster][data-y-position='bottom'].toaster-top {
+    top: var(--mobile-offset-top);
+    left: var(--mobile-offset-left);
+    right: var(--mobile-offset-right);
+    transform: none;
+  }
+}

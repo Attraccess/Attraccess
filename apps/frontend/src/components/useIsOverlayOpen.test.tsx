@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from './toastProvider';
 import { useIsOverlayOpen } from './useIsOverlayOpen';
 
-const toaster = vi.hoisted(() => vi.fn((_props: { position: string; offset: object; mobileOffset: object }) => null));
+interface ToasterProps {
+  position: string;
+  className?: string;
+  swipeDirections: string[];
+  offset: object;
+  mobileOffset: object;
+}
+const toaster = vi.hoisted(() => vi.fn((_props: ToasterProps) => null));
 vi.mock('sonner', () => ({ toast: {}, Toaster: toaster }));
 vi.mock('@attraccess/ui', () => ({ useAppTheme: () => ({ resolvedTheme: 'light' }) }));
 
@@ -38,6 +45,17 @@ describe('useIsOverlayOpen', () => {
     expect(result.current).toBe(true);
   });
 
+  it('follows data-exiting being set on and removed from a dialog that stays', async () => {
+    const dialog = add('<div role="dialog"></div>');
+    const { result } = renderHook(() => useIsOverlayOpen());
+
+    dialog.setAttribute('data-exiting', 'true');
+    await waitFor(() => expect(result.current).toBe(false));
+
+    dialog.removeAttribute('data-exiting');
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
   it.each([
     ['popovers, menus and selects', '<div role="dialog" data-trigger="MenuTrigger"></div>'],
     ['a dialog animating out', '<div data-exiting="true"><div role="dialog"></div></div>'],
@@ -53,26 +71,16 @@ describe('useIsOverlayOpen', () => {
 describe('ToastProvider', () => {
   const lastProps = () => toaster.mock.calls[toaster.mock.calls.length - 1][0];
 
-  it('moves the toaster to the top centre while a dialog is open', async () => {
+  it('moves the toaster to the top while a dialog is open, without ever changing its position', async () => {
     render(<ToastProvider>content</ToastProvider>);
-    expect(lastProps().position).toBe('bottom-right');
+    expect(lastProps()).toMatchObject({ className: undefined, swipeDirections: ['bottom', 'right'] });
 
     const dialog = add('<div role="dialog"></div>');
-    await waitFor(() => expect(lastProps().position).toBe('top-center'));
+    await waitFor(() => expect(lastProps()).toMatchObject({ className: 'toaster-top', swipeDirections: ['top'] }));
 
     dialog.remove();
-    await waitFor(() => expect(lastProps().position).toBe('bottom-right'));
-  });
-
-  it('tells the moved toaster that the pointer left, so its toasts do not stay paused', async () => {
-    const list = add('<ol data-sonner-toaster></ol>').firstElementChild as HTMLElement;
-    const mouseout = vi.fn();
-    list.addEventListener('mouseout', mouseout);
-    render(<ToastProvider>content</ToastProvider>);
-    mouseout.mockClear();
-
-    add('<div role="dialog"></div>');
-    await waitFor(() => expect(mouseout).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(lastProps().className).toBeUndefined());
+    expect(new Set(toaster.mock.calls.map(([props]) => props.position))).toEqual(new Set(['bottom-right']));
   });
 
   it('keeps the top offset clear of the safe area', () => {
