@@ -235,7 +235,8 @@ export class RbacService {
       // ponytail: wrap count+delete in a unit of work to close the TOCTOU race where two concurrent
       // revocations could both see administratorCount=2, both pass the guard, and both proceed to delete
       await this.uow.run(async (scope) => {
-        if ((await this.store.countActiveRoleHolders(roleId, scope)) <= 1) {
+        // Counts enabled administrators only: removing the role from the last one who can sign in locks everyone out.
+        if (await this.store.isLastAdministrator(userId, scope)) {
           throw new ForbiddenException('Cannot remove the last administrator from the system');
         }
         if (!(await this.store.revokeManualAssignment(userId, roleId, scope))) {

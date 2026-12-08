@@ -124,6 +124,21 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       await query('UPDATE "user" SET "deletedAt" = CURRENT_TIMESTAMP WHERE id = 12');
       expect(await stack.store.isLastAdministrator(10)).toBe(true);
     });
+
+    it('counts only enabled administrators: a disabled one does not keep the system administrable', async () => {
+      await query(`INSERT INTO "user_role" ("userId", "roleId", "source") VALUES (10, 1, 'manual'), (11, 1, 'manual')`);
+      expect(await stack.store.isLastAdministrator(10)).toBe(false);
+      expect(await stack.store.countAdministratorEquivalentUsers()).toBe(2);
+
+      await query('UPDATE "user" SET "isDisabled" = true WHERE id = 11');
+
+      expect(await stack.store.isLastAdministrator(10)).toBe(true);
+      expect(await stack.store.countAdministratorEquivalentUsers()).toBe(1);
+      // Removing the role from the only enabled administrator is refused, from the disabled one it is not.
+      const actor = new Set(['a.read', 'b.write']);
+      await expect(stack.service.revokeRole(10, 1, actor)).rejects.toBeInstanceOf(ForbiddenException);
+      await stack.service.revokeRole(11, 1, actor);
+    });
   });
 
   describe('syncSsoAssignments', () => {
@@ -260,7 +275,7 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
       const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
       expect(rejected.reason).toBeInstanceOf(ForbiddenException);
-      expect(await stack.store.countActiveRoleHolders(1)).toBe(1);
+      expect(await stack.store.isLastAdministrator(10)).not.toBe(await stack.store.isLastAdministrator(11));
     });
 
     it('assigns a role by key inside a caller scope that rolls back', async () => {

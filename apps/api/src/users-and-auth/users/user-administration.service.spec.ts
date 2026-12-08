@@ -7,7 +7,7 @@ describe('UserAdministrationService', () => {
     const updated = { id: 7, firstName: 'Ada', lastName: null };
     const usersService = { changeName: jest.fn().mockResolvedValue(updated) };
     const audit = { record: jest.fn().mockResolvedValue(undefined) };
-    const service = new UserAdministrationService(usersService as never, {} as never, audit as never);
+    const service = new UserAdministrationService(usersService as never, {} as never, audit as never, {} as never);
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).resolves.toBe(updated);
 
@@ -25,11 +25,79 @@ describe('UserAdministrationService', () => {
   it('does not audit a refused change', async () => {
     const usersService = { changeName: jest.fn().mockRejectedValue(new Error('SSO_NAME_CHANGE_FORBIDDEN')) };
     const audit = { record: jest.fn() };
-    const service = new UserAdministrationService(usersService as never, {} as never, audit as never);
+    const service = new UserAdministrationService(usersService as never, {} as never, audit as never, {} as never);
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).rejects.toThrow(
       'SSO_NAME_CHANGE_FORBIDDEN',
     );
     expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  describe('setDisabled', () => {
+    function setup(result: { user: { id: number; isDisabled: boolean }; changed: boolean }) {
+      const usersService = { setDisabled: jest.fn().mockResolvedValue(result) };
+      const audit = { record: jest.fn().mockResolvedValue(undefined) };
+      const sessions = { revokeAllUserSessions: jest.fn().mockResolvedValue(undefined) };
+      const service = new UserAdministrationService(
+        usersService as never,
+        {} as never,
+        audit as never,
+        sessions as never,
+      );
+      return { service, usersService, audit, sessions };
+    }
+
+    it('disables a user, ends all of their sessions and audits user_disabled', async () => {
+      const { service, usersService, audit, sessions } = setup({ user: { id: 7, isDisabled: true }, changed: true });
+
+      await expect(service.setDisabled(7, true, { id: 1 }, origin)).resolves.toEqual({ id: 7, isDisabled: true });
+
+      expect(usersService.setDisabled).toHaveBeenCalledWith(7, true);
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
+      expect(audit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'identity.user_disabled',
+          subject: { type: 'identity.user', id: 7 },
+          details: {},
+        }),
+      );
+    });
+
+    it('enables a user without touching sessions and audits user_enabled', async () => {
+      const { service, audit, sessions } = setup({ user: { id: 7, isDisabled: false }, changed: true });
+
+      await service.setDisabled(7, false, { id: 1 }, origin);
+
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'identity.user_enabled' }));
+    });
+
+    it('records nothing when the user already had the state', async () => {
+      const { service, audit, sessions } = setup({ user: { id: 7, isDisabled: true }, changed: false });
+
+      await expect(service.setDisabled(7, true, { id: 1 }, origin)).resolves.toEqual({ id: 7, isDisabled: true });
+
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('refuses to disable your own account with CannotDisableOwnAccount', async () => {
+      const { service, usersService } = setup({ user: { id: 1, isDisabled: true }, changed: true });
+
+      await expect(service.setDisabled(1, true, { id: 1 }, origin)).rejects.toMatchObject({
+        status: 400,
+        message: 'CannotDisableOwnAccount',
+      });
+      expect(usersService.setDisabled).not.toHaveBeenCalled();
+    });
+
+    it('does not end sessions or audit when the change is refused', async () => {
+      const { service, usersService, audit, sessions } = setup({ user: { id: 7, isDisabled: true }, changed: true });
+      usersService.setDisabled.mockRejectedValue(new Error('Cannot disable the last administrator'));
+
+      await expect(service.setDisabled(7, true, { id: 1 }, origin)).rejects.toThrow('last administrator');
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
   });
 });

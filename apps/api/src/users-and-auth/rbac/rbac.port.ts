@@ -35,11 +35,12 @@ export interface RbacStore {
   addManualAssignment(userId: number, roleId: number, context?: TransactionContext): Promise<UserRoleRecord>;
   /** Removes the manual assignment. False when the user did not hold the role manually. */
   revokeManualAssignment(userId: number, roleId: number, context?: TransactionContext): Promise<boolean>;
-  /** True when the user holds the administrator role and no other active user does. */
+  /**
+   * True when the user holds the administrator role and no other enabled, non-deleted user does: a disabled
+   * administrator cannot sign in, so it does not keep the system administrable.
+   */
   isLastAdministrator(userId: number, context?: TransactionContext): Promise<boolean>;
-  /** Active users holding the role. */
-  countActiveRoleHolders(roleId: number, context?: TransactionContext): Promise<number>;
-  /** Active users whose roles together grant every available permission, ignoring the given role. */
+  /** Enabled, non-deleted users whose roles together grant every available permission, ignoring the given role. */
   countAdministratorEquivalentUsers(excludeRoleId?: number, context?: TransactionContext): Promise<number>;
   /**
    * Makes the user's SSO-sourced assignments of one provider match `targets`, in `scope`. A transient claim omission

@@ -4,6 +4,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { UsersAdminController } from './users-admin.controller';
 import { UsersService } from './users.service';
+import { SessionService } from '../auth/session.service';
+import { validate } from 'class-validator';
+import { plainToInstance } from 'class-transformer';
+import { SetUserDisabledDto } from './dtos/setUserDisabled.dto';
 import { UserPasswordService } from './user-password.service';
 import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { AuthAuditLogger } from '../rate-limiting/auth-audit.logger';
@@ -57,8 +61,10 @@ describe('UsersAdminController', () => {
             changeUsername: jest.fn(),
             changeEmail: jest.fn(),
             changeBillingFactor: jest.fn(),
+            setDisabled: jest.fn(),
           },
         },
+        { provide: SessionService, useValue: { revokeAllUserSessions: jest.fn().mockResolvedValue(undefined) } },
         {
           provide: UserPasswordService,
           useValue: { setUserPassword: jest.fn() },
@@ -349,6 +355,50 @@ describe('UsersAdminController', () => {
         request.user.effectivePermissions.add('users.update');
         expect(check()).toBe(true);
       }
+    });
+  });
+
+  describe('PATCH /users/:id/disabled', () => {
+    const request = (id = 1) => ({ user: { id }, ip: '127.0.0.1', headers: {} }) as unknown as AuthenticatedRequest;
+
+    it('requires users.update', () => {
+      const handler = UsersAdminController.prototype.setUserDisabled;
+      const req = { user: { id: 1, effectivePermissions: new Set(['users.read']) } };
+      const check = () =>
+        new EffectivePermissionsGuard(new Reflector()).canActivate(
+          new ExecutionContextHost([req], UsersAdminController, handler),
+        );
+
+      expect(() => check()).toThrow('Insufficient permissions');
+      req.user.effectivePermissions.add('users.update');
+      expect(check()).toBe(true);
+    });
+
+    it('returns the updated user without private fields', async () => {
+      const disabled = { ...aUserRecord({ id: 7 }), isDisabled: true } as User;
+      (usersService.setDisabled as jest.Mock).mockResolvedValue({ user: disabled, changed: true });
+
+      const body = await controller.setUserDisabled(7, { isDisabled: true }, request());
+
+      expect(usersService.setDisabled).toHaveBeenCalledWith(7, true);
+      expect(body).toMatchObject({ id: 7, isDisabled: true });
+      expectNoPrivateFields(body);
+    });
+
+    it('refuses to disable the caller with CannotDisableOwnAccount', async () => {
+      await expect(controller.setUserDisabled(1, { isDisabled: true }, request(1))).rejects.toThrow(
+        'CannotDisableOwnAccount',
+      );
+      expect(usersService.setDisabled).not.toHaveBeenCalled();
+    });
+
+    it('accepts only a boolean isDisabled', async () => {
+      expect(await validate(plainToInstance(SetUserDisabledDto, { isDisabled: true }))).toHaveLength(0);
+      const implicit = { enableImplicitConversion: true };
+      expect(await validate(plainToInstance(SetUserDisabledDto, { isDisabled: 'false' }, implicit))).not.toHaveLength(
+        0,
+      );
+      expect(await validate(plainToInstance(SetUserDisabledDto, {}))).not.toHaveLength(0);
     });
   });
 });

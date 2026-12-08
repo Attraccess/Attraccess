@@ -164,6 +164,27 @@ export class UsersService {
     return this.directory.changeBillingFactor(targetUserId, newBillingFactor);
   }
 
+  /**
+   * Disables or enables an account; `changed` is false when it already had that state. Disabling the last enabled
+   * administrator is refused: the check takes the administrator-guard lock in the same transaction as the update, so
+   * two concurrent requests cannot both pass it.
+   */
+  async setDisabled(id: number, isDisabled: boolean): Promise<{ user: UserAccount; changed: boolean }> {
+    return this.uow.run(async (scope) => {
+      // Lock first, then read: a concurrent change of this user is seen once the lock is held.
+      const isLastAdministrator = isDisabled && (await this.rbacService.isLastAdministrator(id, scope));
+      const user = await this.accounts.findOne({ id }, undefined, scope);
+      if (!user) throw new UserNotFoundException(id);
+      if (user.isDisabled === isDisabled) return { user, changed: false };
+      if (isLastAdministrator) throw new ForbiddenException('Cannot disable the last administrator');
+
+      await this.store.updateUser(id, { isDisabled }, scope);
+      const updated = await this.accounts.findOne({ id }, undefined, scope);
+      if (!updated) throw new UserNotFoundException(id);
+      return { user: updated, changed: true };
+    });
+  }
+
   async updateDateTimePreferences(userId: number, preferences: DateTimePreferences): Promise<UserAccount> {
     const validation = preferences.dateTimeLocale === null ? null : validateDateTimeLocale(preferences.dateTimeLocale);
     if (validation?.error) {

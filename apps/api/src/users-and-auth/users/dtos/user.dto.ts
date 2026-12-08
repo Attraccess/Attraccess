@@ -96,6 +96,11 @@ export class UserDto implements UserProfile {
   @ApiProperty({ description: 'Whether the user has verified their email address', example: true })
   isEmailVerified!: boolean;
 
+  @ApiProperty({
+    description:
+      'Whether an administrator disabled the user: they cannot sign in, and their tokens and cards are refused',
+    example: false,
+  })
   isDisabled!: boolean;
 
   @ApiProperty({ description: 'When the user was created' })

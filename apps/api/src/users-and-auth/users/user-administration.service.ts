@@ -1,8 +1,9 @@
 import type { UserAccount } from '@attraccess/application-models';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { identityAuditEvent } from '../../audit/policies/identity';
 import { AUDIT_RECORDER, AuditOrigin, AuditRecorder } from '../../audit/recorder/audit-event';
+import { SessionService } from '../auth/session.service';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 import { UserPasswordService } from './user-password.service';
 import { UsersService } from './users.service';
@@ -14,6 +15,7 @@ export class UserAdministrationService {
     private readonly usersService: UsersService,
     private readonly passwordService: UserPasswordService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    private readonly sessionService: SessionService,
   ) {}
 
   async deleteUser(id: number, origin: AuditOrigin): Promise<void> {
@@ -59,8 +61,29 @@ export class UserAdministrationService {
     return user;
   }
 
+  /**
+   * Disables or enables another user's account. Disabling ends all of the user's sessions; their API tokens and MCP
+   * grants stay but are refused while the account is disabled. Enabling restores nothing: the user signs in again.
+   * Setting the current state again changes and audits nothing.
+   */
+  async setDisabled(
+    id: number,
+    isDisabled: boolean,
+    actor: Pick<AuthenticatedUser, 'id'>,
+    origin: AuditOrigin,
+  ): Promise<UserAccount> {
+    if (isDisabled && actor.id === id) {
+      throw new BadRequestException('CannotDisableOwnAccount');
+    }
+    const { user, changed } = await this.usersService.setDisabled(id, isDisabled);
+    if (!changed) return user;
+    if (isDisabled) await this.sessionService.revokeAllUserSessions(id);
+    await this.record(isDisabled ? 'user_disabled' : 'user_enabled', id, origin);
+    return user;
+  }
+
   private async record(
-    action: 'user_deleted' | 'user_updated',
+    action: 'user_deleted' | 'user_updated' | 'user_disabled' | 'user_enabled',
     userId: number,
     origin: AuditOrigin,
     field?: 'username' | 'name' | 'email' | 'password' | 'billingFactor',

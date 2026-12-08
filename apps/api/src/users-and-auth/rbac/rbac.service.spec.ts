@@ -157,19 +157,19 @@ describe('RbacService', () => {
       await expect(fixture.service.revokeRole(10, 1, new Set())).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('refuses to remove the last administrator and checks the count in the same unit of work as the delete', async () => {
+    it('refuses to remove the last enabled administrator and checks it in the same unit of work as the delete', async () => {
       fixture.store.findRoleById.mockResolvedValue(makeRole({ id: 2, key: 'administrator' }));
-      fixture.store.countActiveRoleHolders.mockResolvedValue(1);
+      fixture.store.isLastAdministrator.mockResolvedValue(true);
 
       await expect(fixture.service.revokeRole(10, 2, new Set())).rejects.toBeInstanceOf(ForbiddenException);
 
-      expect(fixture.store.countActiveRoleHolders).toHaveBeenCalledWith(2, fixture.uow.scopes[0]);
+      expect(fixture.store.isLastAdministrator).toHaveBeenCalledWith(10, fixture.uow.scopes[0]);
       expect(fixture.store.revokeManualAssignment).not.toHaveBeenCalled();
     });
 
-    it('allows revoking the administrator role when multiple administrators exist', async () => {
+    it('allows revoking the administrator role when another enabled administrator exists', async () => {
       fixture.store.findRoleById.mockResolvedValue(makeRole({ id: 2, key: 'administrator' }));
-      fixture.store.countActiveRoleHolders.mockResolvedValue(2);
+      fixture.store.isLastAdministrator.mockResolvedValue(false);
 
       await fixture.service.revokeRole(10, 2, new Set());
 
