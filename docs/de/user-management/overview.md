@@ -30,6 +30,21 @@ Klicken Sie auf einen Benutzer, um seine Details zu sehen und zu bearbeiten:
 - Systemberechtigungen
 - Verknüpfte RFID-Karten
 
+### Benutzer deaktivieren
+
+Administratoren mit der Berechtigung **Benutzer aktualisieren** können einen Benutzer auf seiner Seite unter **Kontozugang** deaktivieren. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
+
+Solange ein Benutzer deaktiviert ist:
+
+- Er kann sich weder mit Passwort noch mit Passkey oder SSO anmelden. Die Anmeldeseite zeigt „Konto deaktiviert“, aber nur nach korrekten Anmeldedaten; ein falsches Passwort erhält die übliche Fehlermeldung.
+- Seine Sitzungen enden: Das Deaktivieren meldet ihn überall ab, und eine noch geöffnete App oder ein Browser kehrt bei der nächsten Anfrage zur Anmeldeseite zurück.
+- Seine persönlichen API-Tokens und sein MCP-Zugang werden abgelehnt. Die Tokens bleiben erhalten und funktionieren wieder, sobald der Benutzer aktiviert ist. Ein MCP-Client, der seinen Zugang während der Deaktivierung erneuern wollte, muss neu verbunden werden.
+- Seine RFID-Karten werden an Attractap-Lesern wie eine inaktive Karte abgelehnt. Die Karten bleiben verknüpft.
+
+Das Deaktivieren muss bestätigt werden. Mit **Benutzer aktivieren** auf derselben Seite wird der Benutzer wieder aktiviert; er meldet sich danach neu an. Sie können Ihr eigenes Konto nicht deaktivieren, und auch nicht den letzten aktiven Administrator. Deaktivierte Administratoren zählen nicht als Administratoren: Der letzte aktive Administrator kann auch nicht gelöscht werden oder die Administratorrolle verlieren.
+
+Jede Änderung wird im Audit-Log als **Benutzer deaktiviert** oder **Benutzer aktiviert** festgehalten.
+
 ### Anmeldemethoden
 
 Jeder Benutzer kann mehrere Anmeldemethoden haben:
