@@ -1,3 +1,14 @@
+## 2.0.2 (2026-12-08)
+
+### 🩹 Fixes
+
+- **plugins:** a release commit no longer marks every plugin as changed ([e221c257c](https://github.com/Attraccess/Attraccess/commit/e221c257c))
+- **plugins:** changes to the publish plan itself mark no plugin as changed ([0ec21018a](https://github.com/Attraccess/Attraccess/commit/0ec21018a))
+
+### ❤️ Thank You
+
+- Jan Jaap
+
 ## 2.0.1 (2026-12-08)
 
 ### 🩹 Fixes
