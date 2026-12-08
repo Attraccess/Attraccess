@@ -32,7 +32,7 @@ Klicken Sie auf einen Benutzer, um seine Details zu sehen und zu bearbeiten:
 
 ### Benutzer deaktivieren
 
-Administratoren mit der Berechtigung **Benutzer aktualisieren** können einen Benutzer auf seiner Seite unter **Kontozugang** deaktivieren. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
+Wer die Berechtigung **Benutzer aktualisieren** hat, etwa ein Benutzermanager, kann einen anderen Benutzer auf dessen Seite unter **Kontozugang** deaktivieren. Das gilt auch für Administratoren, solange ein anderer aktiver Administrator bleibt. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
 
 Solange ein Benutzer deaktiviert ist:
 
