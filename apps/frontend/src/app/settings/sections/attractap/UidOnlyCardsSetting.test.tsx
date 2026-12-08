@@ -2,11 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useGetCardWriterSettings, useUpdateUidOnlyCardsSetting } from '@attraccess/react-query-client';
+import { type CardWriterSettingsDto, useUpdateUidOnlyCardsSetting } from '@attraccess/react-query-client';
 import { UidOnlyCardsSetting } from './UidOnlyCardsSetting';
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetCardWriterSettings: vi.fn(),
   UseGetCardWriterSettingsKeyFn: () => ['card-writer-settings'],
   useUpdateUidOnlyCardsSetting: vi.fn(),
 }));
@@ -20,9 +19,11 @@ vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => 
 
 const save = vi.fn();
 const settings = (allowUidOnlyCards?: boolean) =>
-  vi.mocked(useGetCardWriterSettings).mockReturnValue({
-    data: { mode: 'selected', readerIds: [3], ...(allowUidOnlyCards === undefined ? {} : { allowUidOnlyCards }) },
-  } as ReturnType<typeof useGetCardWriterSettings>);
+  ({
+    mode: 'selected',
+    readerIds: [3],
+    ...(allowUidOnlyCards === undefined ? {} : { allowUidOnlyCards }),
+  }) as CardWriterSettingsDto;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -36,16 +37,14 @@ afterEach(cleanup);
 
 describe('UidOnlyCardsSetting (dangerous, off by default)', () => {
   it('is off when the server does not say otherwise, and warns about the risk', () => {
-    settings(undefined);
-    render(<UidOnlyCardsSetting />);
+    render(<UidOnlyCardsSetting settings={settings()} />);
     expect(screen.getByRole('switch')).not.toBeChecked();
     expect(screen.getByText('uidOnly.warning')).toBeInTheDocument();
     expect(screen.getByText('uidOnly.offNote')).toBeInTheDocument();
   });
 
   it('saves nothing until the warning is confirmed, and sends only its own value', async () => {
-    settings(false);
-    render(<UidOnlyCardsSetting />);
+    render(<UidOnlyCardsSetting settings={settings(false)} />);
 
     await userEvent.click(screen.getByRole('switch'));
     const dialog = await screen.findByRole('alertdialog', { name: 'uidOnly.confirm.title' });
@@ -58,8 +57,7 @@ describe('UidOnlyCardsSetting (dangerous, off by default)', () => {
   });
 
   it('saves nothing when the warning is cancelled', async () => {
-    settings(false);
-    render(<UidOnlyCardsSetting />);
+    render(<UidOnlyCardsSetting settings={settings(false)} />);
     await userEvent.click(screen.getByRole('switch'));
     await userEvent.click(await screen.findByRole('button', { name: 'uidOnly.confirm.cancel' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -67,8 +65,7 @@ describe('UidOnlyCardsSetting (dangerous, off by default)', () => {
   });
 
   it('turns off without a confirmation', async () => {
-    settings(true);
-    render(<UidOnlyCardsSetting />);
+    render(<UidOnlyCardsSetting settings={settings(true)} />);
     expect(screen.getByRole('switch')).toBeChecked();
     expect(screen.queryByText('uidOnly.offNote')).toBeNull();
 
@@ -79,8 +76,7 @@ describe('UidOnlyCardsSetting (dangerous, off by default)', () => {
   });
 
   it('tells the admin when a change was saved, and shows the API error when it was not', () => {
-    settings(false);
-    render(<UidOnlyCardsSetting />);
+    render(<UidOnlyCardsSetting settings={settings(false)} />);
     const options = vi.mocked(useUpdateUidOnlyCardsSetting).mock.calls[0][1] as {
       onSuccess: (data: unknown) => void;
       onError: (error: Error) => void;
@@ -96,30 +92,20 @@ describe('UidOnlyCardsSetting (dangerous, off by default)', () => {
   });
 
   it('keeps the same switch element when the value changes, so keyboard focus is not lost', () => {
-    settings(false);
-    const view = render(<UidOnlyCardsSetting />);
+    const view = render(<UidOnlyCardsSetting settings={settings(false)} />);
     const before = screen.getByRole('switch');
-    settings(true);
-    view.rerender(<UidOnlyCardsSetting />);
+    view.rerender(<UidOnlyCardsSetting settings={settings(true)} />);
     expect(screen.getByRole('switch')).toBe(before);
     expect(before).toBeChecked();
   });
 
   it('disables the switch while a change is saving', () => {
-    settings(false);
     vi.mocked(useUpdateUidOnlyCardsSetting).mockReturnValue({
       mutateAsync: save,
       isPending: true,
     } as unknown as ReturnType<typeof useUpdateUidOnlyCardsSetting>);
-    render(<UidOnlyCardsSetting />);
+    render(<UidOnlyCardsSetting settings={settings(false)} />);
     expect(screen.getByRole('switch')).toBeDisabled();
   });
 
-  it('renders nothing before the settings are loaded', () => {
-    vi.mocked(useGetCardWriterSettings).mockReturnValue({ data: undefined } as ReturnType<
-      typeof useGetCardWriterSettings
-    >);
-    const view = render(<UidOnlyCardsSetting />);
-    expect(view.container).toBeEmptyDOMElement();
-  });
 });

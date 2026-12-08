@@ -2,6 +2,8 @@
   "title": "RFID card enrollment",
   "description": "Which Attractap readers may enroll and reset RFID cards. A new card key is written through the reader, so allow only readers in a place you trust.",
   "loading": "Loading settings...",
+  "loadFailed": "The RFID card enrollment settings could not be loaded.",
+  "retry": "Try again",
   "mode": {
     "label": "Enroll and reset RFID cards on",
     "description": "Readers that are not allowed here still let members sign in with their cards.",

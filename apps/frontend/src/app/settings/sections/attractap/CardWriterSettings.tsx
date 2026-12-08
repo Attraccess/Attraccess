@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Checkbox, CheckboxGroup, Description, FieldError, Label, Radio, RadioGroup, Spinner } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
   CardWriterSettingsDto,
@@ -14,6 +14,8 @@ import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
 import { UidOnlyCardsSetting } from './UidOnlyCardsSetting';
+import { ModuleNotLicensedPage } from '../../../../components/licenseRefusal/ModuleNotLicensedPage';
+import { getLicenseRefusal } from '../../../../utils/apiError';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { cardWritingBlocker, pairedReadersOnly } from '../../../attractap/cardWriting';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
@@ -36,7 +38,7 @@ export function CardWriterSettings() {
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: settings, isLoading } = useGetCardWriterSettings();
+  const { data: settings, isLoading, error, refetch } = useGetCardWriterSettings();
   const { data: allReaders, isLoading: readersLoading } = useGetReaders();
   const readers = allReaders ? pairedReadersOnly(allReaders) : undefined;
 
@@ -66,7 +68,31 @@ export function CardWriterSettings() {
   // "Selected readers" with nothing selected would silently switch card enrollment off everywhere.
   const isSaveDisabled = mode === 'selected' && readerIds.length === 0;
 
-  if (isLoading) {
+  // Without settings the form is not shown: a field reading the failed query would ask again on mount, which puts the
+  // query back to loading, unmounts the field, fails again, and so on (ATT-1534).
+  if (!settings && error) {
+    const refusal = getLicenseRefusal(error);
+    return (
+      <SettingsSection title={t('title')} description={t('description')}>
+        {refusal ? (
+          <ModuleNotLicensedPage refusal={refusal} data-cy="attractap-settings-not-licensed" />
+        ) : (
+          <>
+            <StatusAlert status="danger" data-cy="card-writer-settings-load-error">
+              {t('loadFailed')}
+            </StatusAlert>
+            <div>
+              <Button variant="secondary" onPress={() => void refetch()} data-cy="card-writer-settings-retry">
+                {t('retry')}
+              </Button>
+            </div>
+          </>
+        )}
+      </SettingsSection>
+    );
+  }
+
+  if (isLoading || !settings) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted">
         <Spinner />
@@ -145,7 +171,7 @@ export function CardWriterSettings() {
       />
 
       {/* Below the save bar: it saves on its own. */}
-      <UidOnlyCardsSetting />
+      <UidOnlyCardsSetting settings={settings} />
     </SettingsSection>
   );
 }
