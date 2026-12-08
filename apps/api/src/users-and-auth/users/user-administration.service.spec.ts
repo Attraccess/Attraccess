@@ -73,12 +73,30 @@ describe('UserAdministrationService', () => {
     });
 
     it('records nothing when the user already had the state', async () => {
+      const { service, audit, sessions } = setup({ user: { id: 7, isDisabled: false }, changed: false });
+
+      await expect(service.setDisabled(7, false, { id: 1 }, origin)).resolves.toEqual({ id: 7, isDisabled: false });
+
+      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('ends the sessions again but records nothing when an already disabled user is disabled again', async () => {
       const { service, audit, sessions } = setup({ user: { id: 7, isDisabled: true }, changed: false });
 
       await expect(service.setDisabled(7, true, { id: 1 }, origin)).resolves.toEqual({ id: 7, isDisabled: true });
 
-      expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
+      // A retry after a failed revocation still ends the sessions.
+      expect(sessions.revokeAllUserSessions).toHaveBeenCalledWith(7);
       expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('keeps the audit record when ending the sessions fails after the change was saved', async () => {
+      const { service, audit, sessions } = setup({ user: { id: 7, isDisabled: true }, changed: true });
+      sessions.revokeAllUserSessions.mockRejectedValue(new Error('session store unavailable'));
+
+      await expect(service.setDisabled(7, true, { id: 1 }, origin)).rejects.toThrow('session store unavailable');
+      expect(audit.record).toHaveBeenCalledWith(expect.objectContaining({ action: 'identity.user_disabled' }));
     });
 
     it('refuses to disable your own account with CannotDisableOwnAccount', async () => {

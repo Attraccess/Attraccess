@@ -76,9 +76,11 @@ export class UserAdministrationService {
       throw new BadRequestException('CannotDisableOwnAccount');
     }
     const { user, changed } = await this.usersService.setDisabled(id, isDisabled);
-    if (!changed) return user;
+    // Audited before the sessions are revoked, so a failing session store cannot drop the record of a committed change.
+    if (changed) await this.record(isDisabled ? 'user_disabled' : 'user_enabled', id, origin);
+    // Revoked on every disable request, also when the account already was disabled: a retry after a failed
+    // revocation (session store down) still ends the sessions. Revoking is idempotent.
     if (isDisabled) await this.sessionService.revokeAllUserSessions(id);
-    await this.record(isDisabled ? 'user_disabled' : 'user_enabled', id, origin);
     return user;
   }
 

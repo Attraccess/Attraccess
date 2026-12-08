@@ -225,5 +225,28 @@ describe('a disabled user', () => {
         isDisabled: true,
       });
     });
+
+    it('lets only one of two enabled administrators disable the other when both try at once', async () => {
+      const secondAdminId = await createUser('second-admin');
+      await app.get(RbacService).assignRoleByKey(secondAdminId, 'administrator');
+      // Start from exactly two enabled administrators: the previous case left `other-admin` enabled.
+      await database.query(`UPDATE "user" SET "isDisabled" = true WHERE "username" = 'other-admin'`);
+      const administration = app.get(UserAdministrationService);
+      const disable = (actorId: number, targetId: number) =>
+        administration.setDisabled(targetId, true, { id: actorId }, {
+          actor: { id: actorId, authenticationMethod: null },
+        } as never);
+
+      const results = await Promise.allSettled([disable(adminId, secondAdminId), disable(secondAdminId, adminId)]);
+
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      const [refused] = results.filter((result): result is PromiseRejectedResult => result.status === 'rejected');
+      expect(refused.reason.message).toBe('Cannot disable the last administrator');
+      const enabled = await database.query(
+        `SELECT count(*)::int AS "count" FROM "user" WHERE id = ANY($1) AND "isDisabled" = false`,
+        [[adminId, secondAdminId]],
+      );
+      expect(enabled[0].count).toBe(1);
+    });
   });
 });
