@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import de from './de.json';
-import en from './en.json';
+import { MATTER_COPY } from './i18n';
+
+const { en, de } = MATTER_COPY;
 
 function keysOf(value: Record<string, unknown>, prefix = ''): string[] {
   return Object.entries(value).flatMap(([key, entry]) =>

@@ -23,10 +23,14 @@ import { getNumberFieldMinimum } from './number-field-minimum';
 import { ResourceFlowNodeDto } from '@attraccess/react-query-client';
 import { LabeledSwitch, StandardModal, TExists, TFunction } from '@attraccess/plugins-frontend-ui';
 
+/** Opt-in editor widgets a schema property can ask for; see `PluginFlowNodeDefinition.configSchema`. */
+export type PropertyControlKind =
+  'slider' | 'position' | 'colorTemperature' | 'color' | 'modeSelect' | 'duration' | 'notice';
+
 export interface Property<TValue> {
   type: 'string' | 'integer' | 'number' | 'object' | 'boolean' | 'array';
   enum?: Array<string | number>;
-  oneOf?: Array<{ const: string | number; title?: string }>;
+  oneOf?: Array<EnumValue>;
   default?: TValue;
   additionalProperties?: {
     type: Property<unknown>['type'];
@@ -52,6 +56,11 @@ export interface Property<TValue> {
   selectFromEntityProperty?: string;
   overrideWithInput?: string;
   isCurrency?: boolean;
+  controlKind?: PropertyControlKind;
+  /** Colour of a `notice` property. */
+  noticeStatus?: 'warning' | 'info';
+  /** Title and description per UI language, used instead of `title`/`description` when present. */
+  translations?: Record<string, { title?: string; description?: string }>;
 }
 
 export interface Props<TValue> {
@@ -114,7 +123,12 @@ export interface PropertyViewProps<TValue> extends Props<TValue> {
   description: React.ReactNode;
 }
 
-export type EnumValue = { const: string | number; title?: string };
+export type EnumValue = {
+  const: string | number;
+  title?: string;
+  /** Title per UI language, used instead of `title` when present. */
+  translations?: Record<string, { title?: string }>;
+};
 
 export function StringPropertyInput<TValue>(
   props: PropertyViewProps<TValue> & { enumLabel: (item: EnumValue) => string },

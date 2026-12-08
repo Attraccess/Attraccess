@@ -23,7 +23,25 @@
     "unsupportedInGlobalFlow": "not available in global flows",
     "genericConfig": {
       "overridableByInput": "Overridable by input: {{fieldName}}",
-      "createMqttServer": "Create MQTT server"
+      "createMqttServer": "Create MQTT server",
+      "duration": {
+        "unit": "Unit",
+        "seconds": "Seconds",
+        "minutes": "Minutes",
+        "hours": "Hours"
+      },
+      "color": {
+        "pick": "Pick a colour",
+        "hue": "Hue"
+      },
+      "colorTemperature": {
+        "warm": "Warm",
+        "cold": "Cold"
+      },
+      "array": {
+        "add": "Add",
+        "empty": "Nothing added yet."
+      }
     },
     "input": {
       "button": {

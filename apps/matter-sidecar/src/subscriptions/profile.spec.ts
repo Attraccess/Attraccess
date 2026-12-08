@@ -13,6 +13,16 @@ describe('forwarded profile attributes', () => {
       expect(isProfileAttribute(0x0091, attributeId)).toBe(true);
   });
 
+  it('forwards every attribute of the coverings, lights, valves, fans, alarms and sensors (ATT-1548)', () => {
+    const clusters = [
+      0x0102, 0x0300, 0x0081, 0x0202, 0x005c, 0x005b, 0x040d, 0x042a, 0x042c, 0x042d, 0x042e, 0x0400, 0x0403, 0x0404,
+    ];
+    for (const clusterId of clusters) {
+      expect(PROFILE_CLUSTERS.get(clusterId)).toBe('all');
+      expect(isProfileAttribute(clusterId, 0x0000)).toBe(true);
+    }
+  });
+
   it('forwards only Reachable of Basic Information and Bridged Device Basic Information', () => {
     for (const clusterId of [0x0028, 0x0039]) {
       expect(isProfileAttribute(clusterId, 0x0011)).toBe(true);

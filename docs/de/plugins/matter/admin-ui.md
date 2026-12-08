@@ -1,6 +1,6 @@
 # Matter: Verwaltungsseite
 
-<!-- llms-description: Die Matter-Verwaltungsseite unter Geräte: ihre Tabs, wer was sieht, degradierte Zustände, die Live-Geräteliste, Geräteseite, Fabric, Systemzustand und Live-Updates. -->
+<!-- llms-description: Die Matter-Verwaltungsseite unter Geräte: ihre Tabs, wer was sieht, degradierte Zustände, die Live-Geräteliste, Geräteseite und Bedienung, Batterien, Fabric, Systemzustand und Live-Updates. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
@@ -11,12 +11,12 @@ Zurück- und Vor-Schaltflächen des Browsers und ein Neuladen behalten Ihre Posi
 
 ```text
  Matter
- ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
- │ ⚠ Matter-Sidecar nicht erreichbar                                                            │
- │   Nicht erreichbar seit 12:03. [Infrastruktur öffnen] [Jetzt erneut versuchen]               │
- ├──────────────────────────────────────────────────────────────────────────────────────────────┤
- │ Geräte │ Infrastruktur │ Thread-Netzwerk │ Inbetriebnahme │ Systemzustand │ Software-Updates │
- └──────────────────────────────────────────────────────────────────────────────────────────────┘
+ ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+ │ ⚠ Matter-Sidecar nicht erreichbar                                                                        │
+ │   Nicht erreichbar seit 12:03. [Infrastruktur öffnen] [Jetzt erneut versuchen]                           │
+ ├──────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+ │ Geräte │ Batterien │ Infrastruktur │ Thread-Netzwerk │ Inbetriebnahme │ Systemzustand │ Software-Updates │
+ └──────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Auf dem Smartphone werden die Tabs zu einer Auswahlliste über dem Inhalt.
@@ -28,14 +28,15 @@ eigenen Schlüssel, und Benutzer sehen nur die Tabs, die sie nutzen dürfen. Ein
 dürfen, führt Sie zum ersten Tab, den Sie sehen dürfen. Die Schlüssel stehen in
 [Matter: Berechtigungen](plugins/matter/permissions.md).
 
-| Tab              | Sichtbar mit                                     | Aktionen erfordern                                                                  |
-| ---------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------- |
-| Geräte           | `matter.devices.read`                            | `matter.devices.manage`: umbenennen. `matter.devices.commission`: entfernen, teilen |
-| Infrastruktur    | `matter.devices.read`                            | `matter.devices.manage`: Verbindungseinstellungen, Fabric anlegen                   |
-| Thread-Netzwerk  | `thread.network.read`                            | `thread.network.manage` (noch keine Aktion)                                         |
-| Inbetriebnahme   | `matter.devices.commission`                      | –                                                                                   |
-| Systemzustand    | `matter.devices.read` oder `thread.network.read` | – (Thread-Karten brauchen `thread.network.read`)                                    |
-| Software-Updates | `matter.devices.read`                            | `matter.devices.manage` (Freigeben und Einspielen, später)                          |
+| Tab              | Sichtbar mit                                     | Aktionen erfordern                                                                    |
+| ---------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| Geräte           | `matter.devices.read`                            | `matter.devices.manage`: umbenennen. `matter.devices.commission`: entfernen, teilen   |
+| Batterien        | `matter.devices.read`                            | –                                                                                     |
+| Infrastruktur    | `matter.devices.read`                            | `matter.devices.manage`: Verbindungseinstellungen, Fabric anlegen, Batterie-Schwellen |
+| Thread-Netzwerk  | `thread.network.read`                            | `thread.network.manage` (noch keine Aktion)                                           |
+| Inbetriebnahme   | `matter.devices.commission`                      | –                                                                                     |
+| Systemzustand    | `matter.devices.read` oder `thread.network.read` | – (Thread-Karten brauchen `thread.network.read`)                                      |
+| Software-Updates | `matter.devices.read`                            | `matter.devices.manage` (Freigeben und Einspielen, später)                            |
 
 Benutzer mit reinem Leserecht sehen keine Bearbeiten-Schaltfläche, und Attraccess sendet nie eine Anfrage, die ihre
 Berechtigungen ablehnen würden.
@@ -72,6 +73,13 @@ Produktname und Node-ID), Erreichbarkeit (erreichbar, schläft, veraltet, nicht 
 Gerät wird nicht als offline angezeigt), Hersteller und Produkt, Software- und Hardwareversion und die Zahl der Teile.
 Ein Gerät, das die Fabric verlassen hat, steht nicht in der Liste; sein Verlauf bleibt im Audit-Log.
 
+Zwei Chips zeigen, was Aufmerksamkeit braucht, ohne das Gerät zu öffnen:
+
+- **Batterie 8 %**: die schwächste Batterie des Geräts, in Prozent, als die Stufe, die das Gerät meldet (**OK**,
+  **Niedrig** oder **Kritisch**), oder als **unbekannt**. Er ist rot, wenn die Batterie kritisch ist, und gelb, wenn sie
+  Aufmerksamkeit braucht (niedrig, zu tauschen oder ein Ladefehler).
+- **Alarm: …** in Rot, mit dem, was nicht stimmt (Rauch, Wasser, ein verklemmtes Schloss), solange das Gerät es meldet.
+
 ### Ein Gerät
 
 **Details** öffnet das Gerät auf einer eigenen Seite (`/matter/devices/<nodeId>`) mit einem Link zurück zur Liste. Sie
@@ -84,8 +92,12 @@ zeigt
 - die **Teile** des Geräts. Jedes Teil zeigt seine eigene Bezeichnung oder, ohne eine, Typ und Nummer (etwa „Steckdose
   (Teil 1)“). Es zeigt seine Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und
   Einheiten, **Unterstützt** oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess
-  getestet** (nur zur Information) und den Grund für unbekannte Werte. Schalter tragen den Hinweis, dass sie keine
-  Freigabe im Sinne der Maschinensicherheit sind. Ein Teil hinter einer Bridge zeigt auch deren Sicht darauf,
+  getestet** (nur zur Information) und den Grund für unbekannte Werte. Ein nicht gemeldeter Wert heißt „unbekannt“, nie 0.
+  Ein Alarm (Rauch, Wasser, ein verklemmtes Schloss) ist ein roter Chip, ein Wert, der Aufmerksamkeit braucht (schwache
+  Batterie, angelehnte Tür), ein gelber. Jede Fähigkeit zeigt den Warnhinweis, den ihr Profil nennt, denselben wie der
+  Flow-Knoten: jedes Schloss allen, die das Gerät sehen, einen **Warnhinweis zur physischen Sicherheit** (wer es
+  entriegeln kann, öffnet eine Tür), Schalter, Leuchten und andere Aktoren den Hinweis, dass sie **keine
+  Sicherheitsfunktion** sind. Ein Teil hinter einer Bridge zeigt auch deren Sicht darauf,
 - **Zustand**: den Zustand und seit wann, das letzte Lebenszeichen, das Meldeintervall, den Energiesparmodus und eine
   aktive Störung,
 - **Verlauf**: was mit dem Gerät passiert ist, neueste zuerst, mit der Herkunft (ein anderes Ökosystem, das Tastenfeld,
@@ -102,19 +114,32 @@ Auf der Geräteseite, mit `matter.devices.commission`: **Aus der Fabric entferne
 Attraccess-Fabric zu verlassen. **Entfernen aus der Fabric erzwingen** vergisst es, ohne es zu kontaktieren. Beides
 braucht eine Bestätigung. Siehe [Ein Gerät entfernen](plugins/matter/commissioning.md#ein-gerät-entfernen).
 
-### Testbedienung
+### Bedienung
 
-Benutzer mit `matter.devices.command-direct` sehen bei jeder Fähigkeit mit Befehlen eine Testbedienung: **Ein**, **Aus**
-und **Umschalten**, bei Dimmern eine Stufe (0 bis 254) mit **Stufe setzen**. Ein Befehl, den das Gerät gerade nicht
-annehmen kann, ist deaktiviert, mit dem Grund in einfachen Worten. Neben der Bedienung steht, dass sie **keine
+Benutzer mit `matter.devices.command-direct` sehen bei jeder Fähigkeit mit Befehlen eine Bedienung. Sie wird aus dem
+[Profil-Manifest](plugins/matter/profiles.md#ein-manifest) erzeugt, gruppiert wie im Profil (etwa Höhe und Lamellen
+bei einer Beschattung), und der Flow-Knoten bietet genau dasselbe:
+
+- eine Schaltfläche für einen Befehl ohne Argumente (**Ein**, **Verriegeln**, **Stopp**),
+- einen Schieberegler mit genauem Zahlenfeld für eine Stufe, eine Position oder eine Farbtemperatur, mit dem Bereich
+  darunter,
+- ein Zahlenfeld für eine Dauer, als **optional** markiert, wo es leer bleiben darf,
+- nebeneinanderstehende Auswahlmöglichkeiten für einen Modus. Ein Lüfter bietet nur die Modi, die seine Modusfolge
+  erlaubt,
+- einen Schalter für ein Ja/Nein-Argument und eine Farbauswahl für ein Farblicht.
+
+Ein Befehl, den das Gerät gerade nicht annehmen kann, ist deaktiviert, mit dem Grund in einfachen Worten. Fehlt dem
+Gerät das Feature für einen Befehl, steht das an seiner Stelle: Ein Schloss ohne das Feature zum Öffnen zeigt **Dieses
+Schloss kann die Tür nicht öffnen.** Neben jeder Bedienung außer der eines Schlosses steht, dass sie **keine
 Maschinensicherheitssteuerung** ist.
 
-Die Testbedienung startet **gesperrt**. **Testbedienung entsperren** öffnet einen Dialog, der erklärt, dass sie das echte
-Gerät sofort schaltet, dass Ein/Aus keine Maschinensicherheitssteuerung ist und dass ein Befehl mit Zeitüberschreitung
-nie wiederholt wird. Entsperrt wird erst nach dem Ankreuzen von **Mir ist klar, dass diese Schaltflächen das echte Gerät
-schalten**. Danach werden Befehle ohne weitere
-Rückfragen gesendet. **Testbedienung sperren**, das Verlassen oder Neuladen der Seite sperren sie wieder; das Entsperren
-wird nicht gespeichert.
+Die Bedienung startet **gesperrt**. **Testbedienung entsperren** öffnet einen Dialog, der erklärt, dass sie das echte
+Gerät sofort schaltet, dass sie keine Maschinensicherheitssteuerung ist und dass ein Befehl mit Zeitüberschreitung nie
+wiederholt wird. Entsperrt wird erst nach dem Ankreuzen von **Mir ist klar, dass diese Schaltflächen das echte Gerät
+schalten**. Danach werden Befehle ohne weitere Rückfragen gesendet, mit einer Ausnahme: **Entriegeln** und **Tür öffnen
+(Falle ziehen)** an einem Türschloss fragen jedes Mal in einem Dialog nach („Diese Tür entriegeln?“, „Diese Tür
+öffnen?“). **Testbedienung sperren**, das Verlassen oder Neuladen der Seite sperren sie wieder; das Entsperren wird
+nicht gespeichert. Türschlösser beschreibt [Matter: Türschlösser](plugins/matter/door-locks.md).
 
 Unter jeder Fähigkeit zeigt die Seite das Ergebnis ihres letzten Befehls und aktualisiert es laufend: wartet auf
 Bestätigung, bestätigt, abgelehnt (mit dem Status des Geräts), nicht gesendet, Gerät meldet einen anderen Wert, nicht
@@ -133,6 +158,16 @@ Stelle, an der sie zuerst vorkommen, einen sichtbaren Erklärsatz und einen **?*
 per Klick, Tippen oder Enter bzw. Leertaste und ist nach seiner Frage benannt (etwa „Was ist eine Fabric?“). Siehe
 [Matter-Begriffe in einfachen Worten](plugins/matter/overview.md#matter-begriffe-in-einfachen-worten).
 
+## Batterien
+
+Alle Batterien der Fabric in einer Tabelle: das **Gerät** (ein Link auf seine Seite), die **Ladung** in Prozent, die
+**Stufe**, die das Gerät meldet, **Tausch nötig** (mit Batterietyp und -anzahl, die das Gerät nennt, etwa „4 × AA“, und
+einem Ladefehler), **Zuletzt getauscht** und der **Zustand** des Geräts. Eine Ladung, die das Gerät nicht meldet, heißt „unbekannt“, nie 0.
+Die Tabelle lässt sich durchsuchen und sortieren; sie beginnt mit der schwächsten Ladung, unbekannte Ladungen stehen
+zuletzt. **Zuletzt getauscht** zeigt **Noch nicht beobachtet**, bis Attraccess einen Tausch gesehen hat. Ein Gerät,
+das gerade nicht lesbar ist, fehlt. Die Benachrichtigungen zu Batterien beschreibt
+[Matter: Batterien und Alarme](plugins/matter/batteries.md).
+
 ## Infrastruktur
 
 Der Verbindungsstatus (Zustand, Versionen von Sidecar, matter.js und Wire-Protokoll, Kompatibilität, Fähigkeiten), die
@@ -142,6 +177,11 @@ CA-Zertifikat (PEM) schon beim Tippen. Speichert ein anderer Administrator ander
 sagt das Formular das, behält Ihre Eingaben und bittet Sie, vor dem Speichern neu zu laden. **CA-Zertifikat löschen**
 lässt sich bis zum Speichern rückgängig machen. Das Token wird nach dem Speichern nie wieder angezeigt. Alles Weitere zur
 Verbindung steht in der [Betriebsanleitung](plugins/matter/operator.md).
+
+Benutzer mit `matter.devices.manage` sehen außerdem **Batterie-Benachrichtigungen**: **Schwach bei (%) oder weniger**
+(Standard 20) und **Kritisch bei (%) oder weniger** (Standard 10). Beide sind ganze Zahlen, und die kritische Schwelle muss unter
+der für schwach liegen. Das Formular prüft das schon beim Tippen. Siehe
+[Matter: Batterien und Alarme](plugins/matter/batteries.md#benachrichtigungen).
 
 ## Thread-Netzwerk, Inbetriebnahme und Software-Updates
 

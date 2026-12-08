@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["jest", "node"]
   },
-  "include": ["backend/**/*.ts", "acceptance/**/*.ts", "jest.config.ts", "jest.e2e.config.ts"]
+  "include": ["backend/**/*.ts", "shared/**/*.spec.ts", "acceptance/**/*.ts", "jest.config.ts", "jest.e2e.config.ts"]
 }

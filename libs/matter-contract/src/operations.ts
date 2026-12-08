@@ -243,6 +243,18 @@ const DEFINITIONS = [
     physical: true,
   }),
   op({
+    id: 'attributes.write',
+    family: 'commands',
+    method: 'POST',
+    path: '/v1/nodes/{nodeId}/attributes/write',
+    versioned: true,
+    summary: 'Write an attribute; answered and published like a command invoke',
+    params: f.nodeParamsSchema,
+    body: f.attributeWriteRequestSchema,
+    response: f.commandResultSchema,
+    physical: true,
+  }),
+  op({
     id: 'subscriptions.list',
     family: 'subscriptions',
     method: 'GET',

@@ -30,6 +30,7 @@ export const REACHABILITY_PROFILE: ProfileDefinition = {
         { cluster: 'basicInformation', attribute: 'reachable' },
       ],
       presence: 'optional',
+      derive: 'reachable',
     },
   ],
   primaryValue: 'reachable',
@@ -54,6 +55,7 @@ export const HEALTH_PROFILE: ProfileDefinition = {
       labelKey: 'profiles.health.values.state',
       sources: [],
       presence: 'required',
+      derive: 'healthState',
       constraints: { enum: HEALTH_VALUES },
     },
     {
@@ -63,6 +65,7 @@ export const HEALTH_PROFILE: ProfileDefinition = {
       labelKey: 'profiles.health.values.valueQuality',
       sources: [],
       presence: 'required',
+      derive: 'valueQuality',
       constraints: { enum: VALUE_QUALITY_VALUES },
     },
   ],

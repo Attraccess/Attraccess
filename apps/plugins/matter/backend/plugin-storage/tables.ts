@@ -1,8 +1,8 @@
 // The Matter plugin's own tables, declared in the backend-neutral schema of the plugin storage contract.
 //
-// There are exactly three kinds: the sidecar connection, the matter.js storage of the sidecar (the single store of every
-// Matter fact, encrypted) and the bookkeeping that writes each history entry exactly once. Nothing about devices is
-// kept here, and nothing relates a Matter record to an Attraccess resource.
+// There are four kinds: the sidecar connection, the matter.js storage of the sidecar (the single store of every Matter
+// fact, encrypted), the bookkeeping that writes each history entry exactly once, and the battery notification state
+// (which notices were sent, so a restart sends none again). Nothing relates a Matter record to an Attraccess resource.
 import { definePluginStorage, f, step, table } from '@attraccess/plugins-backend-sdk';
 import { LEGACY_MIGRATIONS, MATTER_BASELINE_TABLES, MATTER_HISTORY, STREAM_POSITION_TABLE } from './history';
 
@@ -48,6 +48,35 @@ export const HISTORY_KEYS_TABLE = table(
   { primaryKey: ['key'], indexes: [{ fields: ['createdAt'] }] },
 );
 
+/** Per battery endpoint: which notices were sent (re-armed per D5), and when a replacement was last detected (D6). */
+export const BATTERY_NOTICES_TABLE = table(
+  {
+    /** `<fabricId>:<nodeId>:<endpointId>`. */
+    endpoint: f.string({ length: 96 }),
+    warningSent: f.boolean(),
+    criticalSent: f.boolean(),
+    replacementSent: f.boolean(),
+    faultSent: f.boolean(),
+    /** The last percent seen (0–100), to notice a jump of a replacement or recharge. */
+    lastPercent: f.integer().optional(),
+    /** When Attraccess last detected a replacement or recharge. */
+    replacedAt: f.string().optional(),
+    updatedAt: f.string(),
+  },
+  { primaryKey: ['endpoint'] },
+);
+
+/** The one row of battery notification levels (percent). */
+export const BATTERY_SETTINGS_TABLE = table(
+  {
+    id: f.integer(),
+    warningPercent: f.integer(),
+    criticalPercent: f.integer(),
+    updatedAt: f.string(),
+  },
+  { primaryKey: ['id'] },
+);
+
 /** Read by the host's adoption suite next to `MATTER_STORAGE`. */
 export { LEGACY_ONLY_CONSTRAINTS } from './history';
 
@@ -57,6 +86,8 @@ export const MATTER_TABLES = {
   matterStorage: MATTER_STORAGE_TABLE,
   nodeHistory: NODE_HISTORY_TABLE,
   historyKeys: HISTORY_KEYS_TABLE,
+  batteryNotices: BATTERY_NOTICES_TABLE,
+  batterySettings: BATTERY_SETTINGS_TABLE,
 };
 
 /** Tables version 7 drops: the former copy of the fabric and its devices, backups and recovery keys. */
@@ -87,6 +118,14 @@ export const MATTER_STORAGE = definePluginStorage({
         step.createTable('matterStorage', MATTER_STORAGE_TABLE),
         step.createTable('nodeHistory', NODE_HISTORY_TABLE),
         step.createTable('historyKeys', HISTORY_KEYS_TABLE),
+      ],
+    },
+    {
+      version: 8,
+      name: 'battery-notifications',
+      steps: [
+        step.createTable('batteryNotices', BATTERY_NOTICES_TABLE),
+        step.createTable('batterySettings', BATTERY_SETTINGS_TABLE),
       ],
     },
   ],

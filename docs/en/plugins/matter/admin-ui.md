@@ -1,6 +1,6 @@
 # Matter: Administration Page
 
-<!-- llms-description: The Matter administration page under Devices: its tabs, who sees what, degraded states, the live device list, device page, fabric, health and live updates. -->
+<!-- llms-description: The Matter administration page under Devices: its tabs, who sees what, degraded states, the live device list, device page and controls, batteries, fabric, health and live updates. -->
 
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
@@ -11,12 +11,12 @@ reload keep your place.
 
 ```text
  Matter
- ┌───────────────────────────────────────────────────────────────────────────────────────┐
- │ ⚠ Matter sidecar unreachable                                                          │
- │   Unreachable since 12:03. [Open Infrastructure] [Retry now]                          │
- ├───────────────────────────────────────────────────────────────────────────────────────┤
- │ Devices │ Infrastructure │ Thread Network │ Commissioning │ Health │ Software Updates │
- └───────────────────────────────────────────────────────────────────────────────────────┘
+ ┌─────────────────────────────────────────────────────────────────────────────────────────────────┐
+ │ ⚠ Matter sidecar unreachable                                                                    │
+ │   Unreachable since 12:03. [Open Infrastructure] [Retry now]                                    │
+ ├─────────────────────────────────────────────────────────────────────────────────────────────────┤
+ │ Devices │ Batteries │ Infrastructure │ Thread Network │ Commissioning │ Health │ Software Updates │
+ └─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 On a phone the tabs become a drop-down list above the content.
@@ -27,14 +27,15 @@ The page opens for users with `matter.devices.read` or `thread.network.read`. Ea
 only see the tabs they may use. A link to a tab you may not see takes you to the first tab you may. The keys are described
 in [Matter: Permissions](plugins/matter/permissions.md).
 
-| Tab              | Visible with                                   | Actions need                                                                |
-| ---------------- | ---------------------------------------------- | --------------------------------------------------------------------------- |
-| Devices          | `matter.devices.read`                          | `matter.devices.manage`: rename. `matter.devices.commission`: remove, share |
-| Infrastructure   | `matter.devices.read`                          | `matter.devices.manage`: connection settings, create the fabric             |
-| Thread Network   | `thread.network.read`                          | `thread.network.manage` (no action yet)                                     |
-| Commissioning    | `matter.devices.commission`                    | –                                                                           |
-| Health           | `matter.devices.read` or `thread.network.read` | – (Thread cards need `thread.network.read`)                                 |
-| Software Updates | `matter.devices.read`                          | `matter.devices.manage` (approve and apply, later)                          |
+| Tab              | Visible with                                   | Actions need                                                                                 |
+| ---------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Devices          | `matter.devices.read`                          | `matter.devices.manage`: rename. `matter.devices.commission`: remove, share                  |
+| Batteries        | `matter.devices.read`                          | –                                                                                            |
+| Infrastructure   | `matter.devices.read`                          | `matter.devices.manage`: connection settings, create the fabric, battery notification levels |
+| Thread Network   | `thread.network.read`                          | `thread.network.manage` (no action yet)                                                      |
+| Commissioning    | `matter.devices.commission`                    | –                                                                                            |
+| Health           | `matter.devices.read` or `thread.network.read` | – (Thread cards need `thread.network.read`)                                                  |
+| Software Updates | `matter.devices.read`                          | `matter.devices.manage` (approve and apply, later)                                           |
 
 Read-only users see no edit button, and Attraccess never sends a request their permissions would be refused for.
 
@@ -69,6 +70,13 @@ and node ID), health (reachable, sleeping, stale, unreachable, faulted; a sleepi
 vendor and product, software and hardware version and the number of parts. A device that left the fabric is not in the
 list; its history stays in the audit log.
 
+Two chips show what needs attention without opening the device:
+
+- **Battery 8%**: the device's weakest battery, as a percentage, as the level the device reports (**OK**, **Low** or
+  **Critical**) or as **unknown**. It is red when the battery is critical, and yellow when it asks for attention (low,
+  due for replacement, or a charging fault).
+- **Alarm: …** in red, naming what is wrong (smoke, a leak, a jammed lock) for as long as the device reports it.
+
 ### One device
 
 **Details** opens the device on its own page (`/matter/devices/<nodeId>`) with a link back to the list. It shows
@@ -80,8 +88,12 @@ list; its history stays in the audit log.
 - the **parts** of the device. Each part shows its own label or, without one, its type and number (such as "Socket
   (part 1)"). It shows its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and
   units, **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
-  only), and why a value is unknown. Switches carry the note that they are not a machine-safety authorization. A part
-  behind a bridge also shows the bridge's view of it,
+  only), and why a value is unknown. A value that is not reported reads "unknown", never 0. An alarm (smoke, a leak, a
+  jammed lock) is a red chip, a value that asks for attention (low battery, a door left ajar) a yellow one. Each
+  capability shows the warning its profile names, the same one the flow node shows: every lock a **physical-security
+  warning** to everyone who can see the device (whoever can unlock it opens a door), switches, lights and other
+  actuators the note that they are **not a safety function**. A part behind a bridge also shows the
+  bridge's view of it,
 - **Health**: the state and since when, the last sign of life, the report interval, the power-saving mode and an active
   fault,
 - **History**: what happened to the device, newest first, with where it came from (another ecosystem, the keypad, an
@@ -98,16 +110,28 @@ On the device page, with `matter.devices.commission`: **Remove from fabric** ask
 fabric. **Force remove from fabric** forgets it without contacting it. Both need a confirmation. See
 [Removing a device](plugins/matter/commissioning.md#removing-a-device).
 
-### Test controls
+### Controls
 
-Users with `matter.devices.command-direct` see test controls on each capability that has commands: **On**, **Off** and
-**Toggle**, and for dimmers a level (0 to 254) with **Set level**. A command the device cannot take now is disabled, with
-the reason in plain words. Next to the controls the page says that they are **not a machine-safety control**.
+Users with `matter.devices.command-direct` see controls on each capability that has commands. They are built from the
+[profile manifest](plugins/matter/profiles.md#one-manifest), grouped as the profile groups them (such as lift and tilt
+for a covering), and the flow node offers exactly the same:
+
+- a button for a command without arguments (**On**, **Lock**, **Stop**),
+- a slider with an exact number field for a level, a position or a colour temperature, with its range below,
+- a number field for a duration, marked **optional** where it may be left empty,
+- side-by-side choices for a mode. A fan offers only the modes its mode sequence allows,
+- a switch for a yes/no argument and a colour picker for a colour light.
+
+A command the device cannot take now is disabled, with the reason in plain words. A command the device lacks the
+feature for says so in its place: a lock without the unbolting feature shows **This lock cannot unbolt.** Next to
+every control except a lock's the page says that it is **not a machine-safety control**.
 
 The controls start **locked**. **Unlock test controls** opens a dialog that says they switch the real device at once,
-that On/Off is not a machine-safety control and that a command that timed out is never repeated. Unlock only after
+that they are not a machine-safety control and that a command that timed out is never repeated. Unlock only after
 ticking **I understand that these buttons switch the real device**. From then on commands are sent without further
-questions. **Lock test controls**, leaving the page or reloading locks them again; the unlock is not stored.
+questions, with one exception: **Unlock** and **Unbolt** on a door lock ask in a dialog every time ("Unlock this
+door?", "Unbolt this door?"). **Lock test controls**, leaving the page or reloading locks them again; the unlock is not
+stored. Door locks are described in [Matter: Door Locks](plugins/matter/door-locks.md).
 
 Under each capability the page shows the outcome of its last command and updates it live: waiting for confirmation,
 confirmed, rejected (with the device's status), not sent, contradicted, unconfirmed, uncertain ("may or may not have
@@ -124,6 +148,16 @@ explanation where they first appear, and a **?** button that opens more detail. 
 Enter or Space, and is named by its question (for example "What is a fabric?"). See
 [Matter terms in plain words](plugins/matter/overview.md#matter-terms-in-plain-words).
 
+## Batteries
+
+Every battery in the fabric in one table: the **Device** (a link to its page), the **Charge** in percent, the **Level**
+the device reports, **Replacement needed** (with the battery type and number the device names, such as "4 × AA", and a
+charging fault), **Last replaced** and
+the device's **Health**. A charge the device does not report reads "unknown", never 0. The table can be searched and
+sorted; it starts with the lowest charge, unknown charges last. **Last replaced** says **Not seen yet** until
+Attraccess has seen a replacement. A device that cannot be read right now is left out. Notifications about batteries
+are described in [Matter: Batteries and Alarms](plugins/matter/batteries.md).
+
 ## Infrastructure
 
 The connection status (state, sidecar, matter.js and wire versions, compatibility, capabilities), the **connection
@@ -132,6 +166,10 @@ checks the URL (`http` or `https`), the token (32 to 512 printable characters) a
 type. If another administrator saves different settings while you edit, the form tells you, keeps your edits and asks
 you to reload before you can save. **Clear CA certificate** can be undone until you save. The token is never shown again
 after saving. Everything else about the connection is in the [Operator Guide](plugins/matter/operator.md).
+
+Users with `matter.devices.manage` also see **Battery notifications**: **Low battery at or below (%)** (default 20) and
+**Critical at or below (%)** (default 10). Both are whole numbers, and the critical level must be lower than the low one. The
+form checks this while you type. See [Matter: Batteries and Alarms](plugins/matter/batteries.md#notifications).
 
 ## Thread Network, Commissioning and Software Updates
 

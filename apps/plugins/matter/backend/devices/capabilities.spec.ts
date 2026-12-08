@@ -185,7 +185,9 @@ describe('Matter standard profiles on the device API', () => {
   it('serves the catalogue metadata', () => {
     const { profiles } = controller.profileCatalogue();
     expect(profiles.map((profile) => profile.key)).toContain('electricalEnergy');
-    expect(profiles.every((profile) => profile.safetyClass === 'non_safety')).toBe(true);
+    expect(profiles.filter((profile) => profile.safetyClass !== 'non_safety').map((profile) => profile.key)).toEqual([
+      'doorLock',
+    ]);
     // The tested source ships with the catalogue; it starts empty (ATT-1014 fills it).
     expect(profiles.every((profile) => Array.isArray(profile.testedByAttraccess))).toBe(true);
   });

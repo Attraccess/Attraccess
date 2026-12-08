@@ -2,20 +2,13 @@ import { useNumberFormatter } from '@attraccess/plugins-frontend-ui';
 import { useCallback } from 'react';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityValueState } from './api';
+import { UNIT_SYMBOL } from './unitSymbol';
 
 const NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 3 };
 /** Percent as the language writes it: "50%" in English, "50 %" in German. */
 const PERCENT: Intl.NumberFormatOptions = { style: 'unit', unit: 'percent', maximumFractionDigits: 3 };
 /** Matter's level range (Level Control CurrentLevel): 0 to 254. */
 const LEVEL_MAX = 254;
-/** How the UCUM-style unit codes of the catalogue read after the number (percent goes through `PERCENT`). */
-const UNIT_SYMBOL: Record<Exclude<NonNullable<CapabilityValueState['unit']>, '%'>, string> = {
-  Cel: '°C',
-  W: 'W',
-  V: 'V',
-  A: 'A',
-  kWh: 'kWh',
-};
 
 /**
  * A capability value as a person reads it: a number with its unit in the current language, a translated boolean or
@@ -41,6 +34,9 @@ export function useFormatCapabilityValue() {
         const key = `profiles.booleans.${profileKey}.${value.key}.${String(value.value)}`;
         return tExists(key) ? t(key) : t(value.value ? 'devices.state.yes' : 'devices.state.no');
       }
+      // A profile may name a shared enum value its own way (a fan's "on", a smoke alarm's "warning").
+      const own = `profiles.${profileKey}.enum.${value.value}`;
+      if (tExists(own)) return t(own);
       const key = `profiles.enum.${value.value}`;
       return tExists(key) ? t(key) : value.value;
     },

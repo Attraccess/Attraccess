@@ -32,15 +32,17 @@ describe('Matter storage migrations', () => {
       [5, 'energy-counter-events'],
       [6, 'command-execution'],
       [7, 'one-source-of-truth'],
+      [8, 'battery-notifications'],
     ]);
     expect(MATTER_STORAGE.migrations.slice(0, 6)).toEqual(MATTER_HISTORY);
     expect(MATTER_STORAGE.adoption).toEqual({ legacyMigrations: LEGACY_MIGRATIONS, namespace: 'matter' });
     expect(LEGACY_MIGRATIONS).toHaveLength(3);
   });
 
-  it('ends with exactly the declared tables: connection, sidecar storage and history bookkeeping', () => {
-    expect(tablesAt(7)).toEqual(Object.keys(MATTER_TABLES).sort());
+  it('ends with exactly the declared tables: connection, sidecar storage, history bookkeeping and battery notices', () => {
     expect(tablesAt(7)).toEqual(['connection', 'historyKeys', 'matterStorage', 'nodeHistory', 'streamPosition']);
+    expect(tablesAt(8)).toEqual(Object.keys(MATTER_TABLES).sort());
+    expect(operations(8)).toEqual(['createTable', 'createTable']);
   });
 
   it('drops every former table of devices, backups and keys, without a data step', () => {

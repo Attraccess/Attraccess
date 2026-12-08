@@ -1,16 +1,28 @@
+import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
+import type { ProfileWarning } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
 import type { CapabilityState } from './api';
 import { CapabilityValueRow } from './CapabilityValueRow';
-import { TestControls } from './TestControls';
+import { ProfileControls } from './controls/ProfileControls';
 import type { TestControlsAccess } from './EndpointTreeProps';
 
 const SUPPORT_COLOR = { supported: 'success', partial: 'warning', unsupported: 'danger' } as const;
+/** The warning hint of the manifest, as the flow node shows it too: physical security warns, non-safety informs. */
+const WARNING_STATUS: Record<ProfileWarning, 'warning' | 'default'> = {
+  physicalSecurity: 'warning',
+  nonSafety: 'default',
+};
+const WARNING_HOOK: Record<ProfileWarning, string> = {
+  physicalSecurity: 'matter-physical-security',
+  nonSafety: 'matter-capability-not-safety',
+};
 
 /**
- * One matched capability (standard profile): its label and variant, support and tested chips, its values, and for an
- * actuator the hint that it is a convenience switch, never a machine-safety authorization. With `testControls` (the
- * user may send direct commands) a capability with commands gets its test controls.
+ * One matched capability (standard profile): its label and variant, support and tested chips, the warning its manifest
+ * names (a lock is physical security; a switch is not a safety function), shown to everyone who sees it, and its
+ * values. With `testControls` (the user may send direct commands) a capability with commands gets its controls, drawn
+ * from the manifest.
  */
 export function CapabilityItem({
   capability,
@@ -38,10 +50,14 @@ export function CapabilityItem({
           {t(`devices.capabilities.tested.${capability.tested}`)}
         </Chip>
       </div>
-      {capability.group === 'actuator' && (
-        <p className="mt:text-sm mt:text-muted" data-cy="matter-capability-not-safety">
-          {t('devices.capabilities.notSafety')}
-        </p>
+      {capability.warning && (
+        <StatusAlert
+          status={WARNING_STATUS[capability.warning]}
+          title={t(`profiles.warnings.${capability.warning}.title`)}
+          data-cy={WARNING_HOOK[capability.warning]}
+        >
+          {t(`profiles.warnings.${capability.warning}.description`)}
+        </StatusAlert>
       )}
       <ul className="mt:flex mt:flex-col mt:gap-1">
         {capability.values.map((value) => (
@@ -49,7 +65,7 @@ export function CapabilityItem({
         ))}
       </ul>
       {testControls && capability.commands.length > 0 && (
-        <TestControls
+        <ProfileControls
           nodeId={nodeId}
           endpointId={endpointId}
           capability={capability}

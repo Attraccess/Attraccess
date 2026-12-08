@@ -148,3 +148,40 @@ export interface HistoryPageView {
   items: HistoryEntryView[];
   nextCursor: string | null;
 }
+
+/** One battery of the fabric (a Power Source endpoint with a battery), for the Batteries tab and the device list. */
+export interface BatteryOverviewRow {
+  nodeId: string;
+  endpointId: number;
+  /** The name people know the device by: its label, else its product. */
+  name: string;
+  health: HealthState;
+  /** Null when the device does not report it: never shown as 0. */
+  percent: number | null;
+  chargeLevel: 'ok' | 'warning' | 'critical' | null;
+  replacementNeeded: boolean | null;
+  chargingFault: boolean | null;
+  /** Type and quantity as shown ("4 × AA"), null when the device does not say. */
+  batteryType: string | null;
+  /** When Attraccess last saw the battery replaced (a jump in charge, or the replacement flag clearing). */
+  lastReplaced: string | null;
+  /** A value of the battery asks for attention now (low, critical, to replace, a charging fault). */
+  attention: boolean;
+}
+
+/** A value of the fabric that is an alarm now (smoke, a leak, a jammed lock). */
+export interface AlarmOverviewRow {
+  nodeId: string;
+  endpointId: number;
+  name: string;
+  profileKey: string;
+  valueKey: string;
+  labelKey: string;
+  value: string | number | boolean | null;
+}
+
+/** What stands out across the fabric: every battery and every active alarm. */
+export interface DeviceOverviewView {
+  batteries: BatteryOverviewRow[];
+  alarms: AlarmOverviewRow[];
+}

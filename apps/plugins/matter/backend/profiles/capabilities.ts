@@ -10,9 +10,10 @@ import {
   type ValueQuality,
 } from '../../shared/profiles';
 import type { HealthState } from '../../shared/devices';
+import { featureNames, type ClusterName, type ValueDefinition } from '../../shared/profiles';
 import { commandAvailability } from './commands';
 import type { MatchedValue, ProfileMatch } from './matching';
-import { NORMALIZERS, type NormalizeContext, type Normalized } from './normalize';
+import { normalizerFor, type EndpointActivity, type NormalizeContext, type Normalized } from './normalize';
 import { unknown } from './normalize/values';
 
 /** A state entry of the live read, with the counter event of a cumulative energy counter. */
@@ -31,6 +32,8 @@ export type CapabilityContext = {
   health: { state: HealthState; since: string | null } | null;
   /** A bridged endpoint's Bridged Device Basic Information `Reachable`, when reported; gates its commands. */
   endpointReachable?: boolean | null;
+  /** Lock events and battery replacements the plugin observed on the endpoint. */
+  activity?: EndpointActivity | null;
 };
 
 /** The state key of a bridged endpoint's own Reachable attribute. */
@@ -42,7 +45,11 @@ export const reachableFrom = (value: unknown): boolean | null => (typeof value =
 /** The state key of an attribute: `<cluster>.<attribute>`, like `stateKeyFor`. */
 export const stateKeyOf = (source: AttributeSource): string => `${source.cluster}.${source.attribute}`;
 
-export function matchedProfileView(match: ProfileMatch, context: CapabilityContext): MatchedProfileView {
+export function matchedProfileView(
+  match: ProfileMatch,
+  context: CapabilityContext,
+  entries: ReadonlyMap<string, StateEntryInput> = new Map(),
+): MatchedProfileView {
   const { definition } = match;
   const node = {
     healthState: context.health?.state ?? null,
@@ -58,7 +65,10 @@ export function matchedProfileView(match: ProfileMatch, context: CapabilityConte
     tested: testedStatus(context.vendorId, context.productId, definition.key),
     missing: match.missing,
     safetyClass: definition.safetyClass,
-    commands: definition.commands.map((command) => commandAvailability(command, match.servers, node)),
+    warning: definition.warning ?? null,
+    commands: definition.commands.map((command) =>
+      commandAvailability(command, match.servers, node, definition, (key) => readingOf(entryOf(match, entries, key))),
+    ),
   };
 }
 
@@ -71,6 +81,14 @@ function entryOf(match: ProfileMatch, entries: ReadonlyMap<string, StateEntryInp
   return source ? entries.get(stateKeyOf(source)) : undefined;
 }
 
+/** The feature bits of one of the endpoint's server clusters. */
+const featuresOf = (match: ProfileMatch) => (cluster: ClusterName) =>
+  featureNames(cluster, match.servers.get(cluster)?.featureMap ?? null);
+
+/** Whether a shown value is one of the manifest's alarm (or attention) values. */
+const flagged = (list: ValueDefinition['alarm'], value: Normalized['value']) =>
+  (typeof value === 'string' || typeof value === 'boolean') && (list ?? []).includes(value);
+
 function normalizeValue(
   match: ProfileMatch,
   value: MatchedValue,
@@ -78,8 +96,11 @@ function normalizeValue(
   context: NormalizeContext,
 ): Normalized {
   const raw = readingOf(entryOf(match, entries, value.definition.key));
-  const normalize = NORMALIZERS[match.definition.key][value.definition.key];
-  const normalized = normalize(raw, (key) => readingOf(entryOf(match, entries, key)), context);
+  const normalize = normalizerFor(match.definition, value.definition);
+  const normalized = normalize(raw, (key) => readingOf(entryOf(match, entries, key)), {
+    ...context,
+    features: featuresOf(match),
+  });
   // An attribute the device does not list is unsupported, unless the value has another source (reachability falls
   // back to node health when the optional Reachable attribute is absent).
   if (raw === undefined && !value.listed && normalized.unknownReason === 'not_reported') {
@@ -88,10 +109,17 @@ function normalizeValue(
   return normalized;
 }
 
-/** Derived values (health) are current whenever the node's health is known. */
-function derivedTiming(context: CapabilityContext): Pick<CapabilityValueState, 'freshness' | 'observedAt'> {
+/**
+ * Derived values (health, a feature) are current whenever the node's health is known; one observed on its own (the
+ * lock's last change) carries its own time.
+ */
+function derivedTiming(
+  context: CapabilityContext,
+  normalized: Normalized,
+): Pick<CapabilityValueState, 'freshness' | 'observedAt'> {
   const known = context.health !== null && context.health.state !== 'unknown';
-  return { freshness: known ? 'fresh' : 'unknown', observedAt: context.health?.since ?? null };
+  const observedAt = normalized.observedAt !== undefined ? normalized.observedAt : (context.health?.since ?? null);
+  return { freshness: known ? 'fresh' : 'unknown', observedAt };
 }
 
 function provenance(value: MatchedValue, entry: StateEntryInput | undefined): CapabilityValueState['raw'] {
@@ -118,7 +146,7 @@ function valueState(
     key: definition.key,
     labelKey: definition.labelKey,
     value: normalized.value,
-    unit: definition.unit,
+    unit: normalized.unit !== undefined ? normalized.unit : definition.unit,
     unknownReason: normalized.unknownReason,
     quality: entry?.reported.quality ?? null,
     freshness: entry?.freshness ?? 'unknown',
@@ -126,8 +154,10 @@ function valueState(
     constraints: normalized.constraints ?? definition.constraints ?? null,
     fault: entry?.fault ?? null,
     uncertainActuation: entry?.uncertainActuation ?? false,
+    alarm: flagged(definition.alarm, normalized.value),
+    attention: flagged(definition.attention, normalized.value),
     raw: provenance(value, entry),
-    ...(value.source ? {} : derivedTiming(context)),
+    ...(value.source ? {} : derivedTiming(context, normalized)),
   };
   if (definition.kind) {
     state.kind = definition.kind;
@@ -152,7 +182,7 @@ export function capabilityStates(
     qualities: entries.map((entry) => entry.reported.quality),
   };
   return matches.map((match) => ({
-    ...matchedProfileView(match, normalizeContext),
+    ...matchedProfileView(match, normalizeContext, byKey),
     primaryValue: match.definition.primaryValue,
     values: match.values
       .filter((value) => value.definition.role !== 'constraint')

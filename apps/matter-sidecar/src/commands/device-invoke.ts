@@ -12,9 +12,16 @@ import { statusName } from './status';
 export type InvokeAnswer = { kind: 'accepted' } | { kind: 'rejected'; status: string } | { kind: 'uncertain' };
 
 type CommandCluster = { id: number; commands?: Record<string, { id: number } | undefined> };
-type CommandTarget = { endpointId: number; clusterId: number; commandId: number; payload: Record<string, unknown> };
+type CommandTarget = {
+  endpointId: number;
+  clusterId: number;
+  commandId: number;
+  payload: Record<string, unknown>;
+  /** Forces a timed interaction. matter.js already times a command whose definition requires it. */
+  timed?: boolean;
+};
 
-/** Sends the prepared invoke once. Never rejects and never retries. */
+/** Sends the prepared invoke (or write) once. Never rejects and never retries. */
 export type PreparedInvoke = (abort: AbortSignal) => Promise<InvokeAnswer>;
 
 function commandOn(endpoint: Endpoint, clusterId: number, commandId: number) {
@@ -51,6 +58,7 @@ export function prepareInvoke(peer: ClientNode, target: CommandTarget): Prepared
           ...(fields ? { fields: fields as never } : {}),
         }),
       ],
+      ...(target.timed ? { timed: true } : {}),
     });
   } catch {
     // The payload does not match the command's schema.
@@ -73,8 +81,12 @@ async function send(peer: ClientNode, request: ClientInvoke, abort: AbortSignal)
     }
     return { kind: 'uncertain' };
   } catch (error) {
-    if (error instanceof ReceivedStatusResponseError) return { kind: 'rejected', status: statusName(error.code) };
-    // Anything else may have happened after the request left: the effect is unknown.
-    return { kind: 'uncertain' };
+    return answerOfError(error);
   }
+}
+
+/** A status the device sent is its rejection. Anything else may have happened after the request left: unknown. */
+export function answerOfError(error: unknown): InvokeAnswer {
+  if (error instanceof ReceivedStatusResponseError) return { kind: 'rejected', status: statusName(error.code) };
+  return { kind: 'uncertain' };
 }

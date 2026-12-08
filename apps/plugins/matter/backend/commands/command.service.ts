@@ -1,5 +1,6 @@
 import {
   DEFAULT_REQUEST_DEADLINE_MS,
+  MAX_REQUEST_DEADLINE_MS,
   type CommandOutcomePayload,
   type DeviceStatePayload,
 } from '@attraccess/matter-contract';
@@ -17,7 +18,7 @@ import { readEvents, readFromDevice } from './attribute-read';
 import { MatterCommandAuditService } from './audit.service';
 import { canonicalJson } from './canonical';
 import { classifyDispatchFailure } from './dispatch-failure';
-import { ATTRIBUTE_OF } from './executable';
+import { attributeOfStateKey } from './executable';
 import {
   acceptCommand,
   applySidecarOutcome,
@@ -28,7 +29,13 @@ import {
 } from './ledger';
 import { readNode } from './node-reader';
 import { CommandRefusedError } from './refusal';
-import { commandView, MatterCommandRegistry, type CommandRecord } from './registry';
+import {
+  commandView,
+  matchesRequest,
+  MatterCommandRegistry,
+  type CommandFlowRef,
+  type CommandRecord,
+} from './registry';
 import {
   IN_FLIGHT_MESSAGE,
   commandDevice,
@@ -45,6 +52,8 @@ export type ExecuteCommand = CommandRequest & {
   /** Who asked, or null for the system (a flow). Authorization is the caller's job. */
   actor: PluginAuditPrincipal | null;
   correlationId?: string | null;
+  /** The flow run and node, for a flow's command: written to its audit entries. */
+  flow?: CommandFlowRef;
 };
 
 export type CommandTimings = {
@@ -112,6 +121,24 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
     while (this.background.size > 0) await Promise.allSettled([...this.background]);
   }
 
+  /**
+   * Waits until the command has its result (confirmed, rejected, uncertain…), at most `timeoutMs`. The flow node waits
+   * here; nothing is sent again. Null when the command is unknown; the pending view when the time is up.
+   */
+  async settled(commandId: string, timeoutMs: number, pollMs = 100): Promise<CommandOutcomeView | null> {
+    const deadline = Date.now() + timeoutMs;
+    for (;;) {
+      const view = this.get(commandId);
+      if (!view || view.result !== null || Date.now() >= deadline) return view;
+      await new Promise((resolve) => setTimeout(resolve, pollMs));
+    }
+  }
+
+  /** How long a command may take from sending to its result: the deadline, the confirmation window and the read. */
+  settleBudgetMs(deadlineMs: number = this.timings.invokeDeadlineMs): number {
+    return deadlineMs + this.timings.confirmationWindowMs + this.timings.readDeadlineMs + 1_000;
+  }
+
   get(commandId: string): CommandOutcomeView | null {
     const command = this.registry.get(commandId.toLowerCase());
     return command ? commandView(command) : null;
@@ -169,15 +196,29 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       input,
     );
     const command = this.claim(input, target);
-    this.bus.stateChanged(command.nodeId, command.endpointId);
-    await this.audit.requested(command, input.actor);
+    try {
+      this.bus.stateChanged(command.nodeId, command.endpointId);
+      await this.audit.requested(command, input.actor);
+    } catch (error) {
+      // Nothing was sent: the command ends here, so it does not hold its part as in flight.
+      await this.step((notices) => settleCommand(command, { result: 'not_sent' }, now(), notices)).catch(
+        () => undefined,
+      );
+      throw error;
+    }
     await this.dispatch(command, target);
     await this.follow(command);
     return commandView(command);
   }
 
+  /**
+   * A repeat of a remembered command ID: the same request answers with its outcome. Compared with the arguments as they
+   * were requested, not as they were sent: a value clamped or moved to the device's steps is still the same request.
+   */
   private replay(command: CommandRecord, input: ExecuteCommand): CommandOutcomeView {
-    const args = input.args ?? {};
+    const given = (input.args ?? {}) as Record<string, unknown>;
+    // An argument given as undefined is not given (as when it was parsed).
+    const args = Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined));
     const same =
       command.nodeId === input.nodeId &&
       command.endpointId === input.endpointId &&
@@ -186,7 +227,7 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       // Stored arguments are numbers and booleans. A nested value never matches and is never walked: it is not
       // validated here, and a deeply nested one would overflow the stack.
       Object.values(args).every((value) => typeof value !== 'object') &&
-      command.args === canonicalJson(args);
+      command.requestArgs === canonicalJson(args);
     if (!same) {
       throw new CommandRefusedError('command_id_conflict', 'This command ID was used for another command.');
     }
@@ -211,14 +252,18 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       profileKey: target.profileKey,
       profileCommandId: target.profileCommandId,
       args: canonicalJson(target.args),
+      requestArgs: canonicalJson(target.requestArgs),
       origin: input.origin,
       confirmed: input.confirmed,
       requestedValue: canonicalJson(target.requestedValue),
+      alsoValues: target.executable.also.map(canonicalJson),
+      pendingValues: target.executable.pending.map(canonicalJson),
       impliedValue: target.executable.implies ? canonicalJson(target.executable.implies.value(target.args)) : null,
       requestedAt: now(),
       requestedBy: input.actor?.userId ?? null,
       correlationId:
         input.correlationId && UUID.test(input.correlationId) ? input.correlationId.toLowerCase() : randomUUID(),
+      ...(input.flow ? { flow: input.flow } : {}),
       outcome: 'requested',
       acceptedAt: null,
       reportedAt: null,
@@ -231,28 +276,44 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
       uncertainActuation: false,
       earlyReport: null,
       lateReport: null,
+      firstChangeAt: null,
     };
     this.registry.add(command);
     return command;
   }
 
-  /** The one place a physical command is sent. */
-  private async dispatch(command: CommandRecord, target: CommandTarget): Promise<void> {
-    const { invokeDeadlineMs } = this.timings;
-    try {
-      const answer = await this.connection.request('commands.invoke', {
-        params: { nodeId: command.nodeId },
-        body: {
-          requestId: command.requestId,
-          endpointId: command.endpointId,
-          clusterId: command.clusterId,
-          commandId: command.commandId,
-          payload: target.executable.payload(target.args),
-          deadlineMs: invokeDeadlineMs,
-        },
-        timeoutMs: invokeDeadlineMs,
-        correlationId: command.correlationId,
+  /** The one place a physical command (an invoke or an attribute write) is sent. */
+  private send(command: CommandRecord, target: CommandTarget) {
+    // A profile may give a sleepy device longer to answer; still at most the contract's limit, and never retried.
+    const deadlineMs = Math.min(MAX_REQUEST_DEADLINE_MS, target.timeoutMs ?? this.timings.invokeDeadlineMs);
+    const common = {
+      requestId: command.requestId,
+      endpointId: command.endpointId,
+      clusterId: command.clusterId,
+      deadlineMs,
+      ...(target.executable.timed ? { timed: true } : {}),
+    };
+    const options = { params: { nodeId: command.nodeId }, timeoutMs: deadlineMs, correlationId: command.correlationId };
+    if (target.executable.kind === 'writeAttribute') {
+      const { value } = target.executable.payload(target.args, target.offeredArguments);
+      return this.connection.request('attributes.write', {
+        ...options,
+        body: { ...common, attributeId: command.commandId, value: value as never },
       });
+    }
+    return this.connection.request('commands.invoke', {
+      ...options,
+      body: {
+        ...common,
+        commandId: command.commandId,
+        payload: target.executable.payload(target.args, target.offeredArguments),
+      },
+    });
+  }
+
+  private async dispatch(command: CommandRecord, target: CommandTarget): Promise<void> {
+    try {
+      const answer = await this.send(command, target);
       const outcome = answer.outcome === 'requested' ? { ...answer, outcome: 'uncertain' as const } : answer;
       await this.step((notices) => applySidecarOutcome(command, outcome, now(), notices));
     } catch (error) {
@@ -282,7 +343,8 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
   /** The window ended without a matching report: one read, which is never a re-send. */
   private async confirm(command: CommandRecord): Promise<void> {
     if (command.result !== null) return;
-    const attribute = ATTRIBUTE_OF[command.stateKeys[0]];
+    const stateKey = command.stateKeys[0];
+    const attribute = stateKey === undefined ? undefined : attributeOfStateKey(stateKey);
     let value: unknown = null;
     let observedAt: string | null = null;
     if (attribute) {
@@ -312,7 +374,12 @@ export class MatterCommandService implements OnModuleInit, OnModuleDestroy {
         return;
       }
       const reportedValue = canonicalJson(value);
-      const result = reportedValue === command.requestedValue ? 'confirmed' : 'contradicted';
+      // A device still on its way (a valve transitioning) has not answered no: the result stays open.
+      const result = matchesRequest(command, reportedValue)
+        ? 'confirmed'
+        : (command.pendingValues ?? []).includes(reportedValue)
+          ? 'unconfirmed'
+          : 'contradicted';
       settleCommand(command, { result, reportedValue, reportedAt: observedAt }, now(), notices);
     });
   }

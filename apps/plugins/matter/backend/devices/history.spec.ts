@@ -1,6 +1,14 @@
 import type { DeviceEventPayload } from '@attraccess/matter-contract';
 import { SidecarUnavailableError } from '../client/errors';
-import { createMatterHarness, facts, health, node, type MatterHarness } from '../testing/matter-harness.test-utils';
+import {
+  ADMIN,
+  createMatterHarness,
+  FABRIC_ID,
+  facts,
+  health,
+  node,
+  type MatterHarness,
+} from '../testing/matter-harness.test-utils';
 import { MatterDevicesController } from './controller';
 import { HEALTH_AUDIT_WINDOW_MS } from './device-events.service';
 import { auditSubjectId, nodeKey } from './subject';
@@ -156,9 +164,24 @@ describe('history', () => {
   it('forgets the bookkeeping of a node that left the fabric', async () => {
     await ingest(event('3'));
     await h.events.markUnobserved();
+    const notice = (endpoint: string) => ({
+      endpoint,
+      warningSent: true,
+      criticalSent: false,
+      replacementSent: false,
+      faultSent: false,
+      lastPercent: 15,
+      replacedAt: null,
+      updatedAt: '2026-12-01T08:00:00.000Z',
+    });
+    // Node 50 shares the prefix "5" but not the node: its notice stays.
+    for (const endpoint of [`${FABRIC_ID}:5:1`, `${FABRIC_ID}:5:2`, `${FABRIC_ID}:50:1`]) {
+      await h.tables.batteryNotices.upsert(notice(endpoint), { conflictOn: ['endpoint'], update: ['lastPercent'] });
+    }
     h.fake.nodes = [];
     await h.recovery.recover();
     expect(await h.tables.nodeHistory.find()).toEqual([]);
+    expect((await h.tables.batteryNotices.find()).map((row) => row.endpoint)).toEqual([`${FABRIC_ID}:50:1`]);
   });
 
   it('records a lock that moved without Attraccess, from live values only', async () => {
@@ -184,6 +207,31 @@ describe('history', () => {
       previousLockState: 1,
       previousLockStateLabel: 'locked',
     });
+  });
+
+  it('keeps the history of a lock after the lock left the fabric', async () => {
+    const state = (value: number) =>
+      h.fake.emit('device.state', {
+        fabricId: '4242',
+        nodeId: '5',
+        endpointId: 1,
+        clusterId: DOOR_LOCK,
+        attributeId: 0,
+        value,
+        observedAt: new Date().toISOString(),
+        source: 'subscription_report',
+        device: facts(),
+      });
+    state(1);
+    state(2);
+    await h.ingestion.idle();
+    await h.removal.remove('5', { mode: 'force', confirm: true }, ADMIN);
+    expect((await h.reads.list()).nodes).toEqual([]);
+    const page = await h.history.page('4242', '5');
+    if (page.status !== 'ok') throw new Error('The history must be readable.');
+    expect(page.items.map((item) => item.action)).toEqual(
+      expect.arrayContaining(['matter.lock_state_changed', 'matter.node_force_removed_from_fabric']),
+    );
   });
 
   it('records a change of the number of administrators', async () => {

@@ -1,6 +1,6 @@
 {
   "name": "@attraccess/matter-sidecar",
-  "version": "0.5.2-alpha.0",
+  "version": "0.5.3-alpha.0",
   "private": true,
   "description": "Standalone Matter controller sidecar for Attraccess. Contract, health, event stream and the Matter fabric on storage the plugin provides; it keeps nothing on disk."
 }

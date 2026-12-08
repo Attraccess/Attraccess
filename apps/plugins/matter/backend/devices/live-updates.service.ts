@@ -7,7 +7,8 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { auditTime, filter, map, type Observable } from 'rxjs';
+import { auditTime, filter, map, merge, type Observable } from 'rxjs';
+import { CLUSTER, PROFILE_CATALOGUE } from '../../shared/profiles';
 import { MATTER_OPERATIONS } from '../permissions';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { MatterChangeBus, type MatterChange } from './change-bus';
@@ -15,14 +16,34 @@ import { endpointIdParamSchema, nodeIdParamSchema } from './schemas';
 
 /** Bursts of changes (a telemetry batch) reach a subscriber as one signal per window. */
 export const LIVE_COALESCE_MS = 1000;
+/**
+ * Battery and alarm changes reach the device list's chips and the Batteries tab at most this often: each signal makes
+ * the page read the whole overview again.
+ */
+export const OVERVIEW_COALESCE_MS = 5000;
+
+/** The clusters of the values the overview shows: the battery's and those of every profile with alarm values. */
+export const OVERVIEW_CLUSTERS: ReadonlySet<number> = new Set(
+  PROFILE_CATALOGUE.filter(
+    (profile) => profile.key === 'battery' || profile.values.some((value) => (value.alarm?.length ?? 0) > 0),
+  ).flatMap((profile) => [...profile.clusters.required, ...profile.clusters.anyOf].map((name) => CLUSTER[name])),
+);
 
 /**
- * `devices`: the device list (or a node's health, which the list shows) changed. `device-state`: the state of an
- * endpoint (`<nodeId>-<endpointId>`) changed. `device-health`: this node's health or history changed. None carries
- * any data.
+ * What the overview shows may have changed: a value of a battery or alarm cluster, or a device event (a lock's alarm
+ * arrives as one).
+ */
+const overviewChange = (change: MatterChange) =>
+  (change.kind === 'state' && change.clusterId !== undefined && OVERVIEW_CLUSTERS.has(change.clusterId)) ||
+  change.kind === 'history';
+
+/**
+ * `devices`: the device list changed: its devices, a node's health, or a battery or alarm its chips show (`overview`).
+ * `device-state`: the state of an endpoint (`<nodeId>-<endpointId>`) changed. `device-health`: this node's health or
+ * history changed. None carries any data.
  */
 export type MatterLiveSignal =
-  | { changed: 'inventory' }
+  | { changed: 'inventory' | 'overview' }
   | { changed: 'state'; nodeId: string; endpointId: number }
   | { changed: 'health' | 'history'; nodeId: string };
 
@@ -68,7 +89,11 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
         authorize: (_subscription, user) => {
           if (!allowed(user, MATTER_OPERATIONS.liveDeviceInventory)) throw new ForbiddenException();
         },
-        source: () => this.signals((change) => change.kind === 'inventory' || change.kind === 'health'),
+        source: () =>
+          merge(
+            this.signals((change) => change.kind === 'inventory' || change.kind === 'health'),
+            this.signals(overviewChange, OVERVIEW_COALESCE_MS, () => ({ changed: 'overview' })),
+          ),
       }),
       live.register<MatterLiveSignal>({
         topic: 'device-state',
@@ -104,12 +129,16 @@ export class MatterLiveUpdatesService implements OnModuleInit, OnModuleDestroy {
     for (const remove of this.unregister.splice(0)) remove();
   }
 
-  private signals(matches: (change: MatterChange) => boolean): Observable<{ data: MatterLiveSignal }> {
+  private signals(
+    matches: (change: MatterChange) => boolean,
+    windowMs = LIVE_COALESCE_MS,
+    signal: (change: MatterChange) => MatterLiveSignal = signalOf,
+  ): Observable<{ data: MatterLiveSignal }> {
     return this.bus.changes.pipe(
       filter(matches),
       // Keeps the newest change of the window; a signal means "refetch", so which one it was does not matter.
-      auditTime(LIVE_COALESCE_MS),
-      map((change) => ({ data: signalOf(change) })),
+      auditTime(windowMs),
+      map((change) => ({ data: signal(change) })),
     );
   }
 }

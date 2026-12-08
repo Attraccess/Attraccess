@@ -45,6 +45,7 @@ its owner hold the key.
 | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `GET connection/status`, `GET fabric`                                                                      | `matter.devices.read`                                       |
 | `GET nodes`, `GET nodes/:nodeId`, `…/health`, `…/history`, `…/endpoints/:endpointId/state`, `GET profiles` | `matter.devices.read`                                       |
+| `GET overview` (every battery and every active alarm in the fabric)                                        | `matter.devices.read`                                       |
 | `GET commands/:commandId` (the outcome of a command), `POST …/endpoints/:endpointId/read` ("Read now")     | `matter.devices.read`                                       |
 | `POST …/endpoints/:endpointId/commands` (direct commands)                                                  | `matter.devices.command-direct`                             |
 | `GET commissioning/readiness` (only whether a fabric is ready: no identifiers)                             | `matter.devices.commission`                                 |
@@ -53,6 +54,7 @@ its owner hold the key.
 | `GET connection` (the settings form with URL and CA; the service token is never returned)                  | `matter.devices.manage`                                     |
 | `PUT connection`, `DELETE connection`, `POST connection/reconnect`                                         | `matter.devices.manage`                                     |
 | `POST fabric/create`                                                                                       | `matter.devices.manage`                                     |
+| `GET battery-settings`, `PUT battery-settings` (battery notification levels)                               | `matter.devices.manage`                                     |
 | `PUT nodes/:nodeId/label` (rename a device or part)                                                        | `matter.devices.manage`                                     |
 
 All paths are under `/api/matter/`.
@@ -71,17 +73,26 @@ These operations do not exist yet. Their keys are fixed now, so you can prepare 
 | Development overrides                           | `matter.devices.manage`                                   |
 | Live updates of the Thread network              | `thread.network.read`                                     |
 
-A command that a flow sends to a Matter device (a later release) needs no Matter key: the flow permissions apply.
-Sending the same command directly needs `matter.devices.command-direct`.
+A command that the [Matter control flow node](plugins/matter/flow-node.md) sends needs no Matter key: the flow
+permissions apply. Sending the same command directly needs `matter.devices.command-direct`.
+
+> [!WARNING]
+> Flows are guarded by `resources.update` alone, like the WAGO plugin. Anyone who may edit a resource's flows or the
+> global flows can add the Matter control node. In its settings they see every Matter device of the fabric, and they
+> can make a flow lock or unlock any door lock without holding a Matter key. Grant `resources.update` only to people you
+> would also trust with the doors.
 
 ### Confirmation for direct commands
 
 Direct commands that **unlock**, **unbolt** or **power on** a device need an explicit confirmation. In the API the body
 must say `confirm: true`, or the command is refused with `confirmation_required`. Power-on is `on`, `toggle` and a
-dimmer level above 0; `off` and level 0 need no confirmation. Unlock and unbolt commands do not exist yet.
+dimmer level above 0; `off` and level 0 need no confirmation. Unlock and unbolt are the door lock's `unlock` and
+`unbolt` (see [Matter: Door Locks](plugins/matter/door-locks.md)).
 
-The device page does not ask before every command. Its test controls are **locked** until you unlock them in a dialog
-with a required checkbox; the unlock is the confirmation, and it ends when you leave the page.
+The device page does not ask before every command. Its controls are **locked** until you unlock them in a dialog with a
+required checkbox; the unlock is the confirmation for power-on, and it ends when you leave the page. **Unlock** and
+**Unbolt** on a door lock ask again in a dialog on every press. A flow has no confirmation step: whoever may edit or
+trigger the flow decides.
 
 ## Audit
 

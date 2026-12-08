@@ -60,7 +60,7 @@ export function serverClusters(clusters: readonly EndpointClusterInput[]): Map<C
   return servers;
 }
 
-const attributeIdOf = (source: AttributeSource): number =>
+export const attributeIdOf = (source: AttributeSource): number =>
   (ATTRIBUTE as Record<string, Record<string, number>>)[source.cluster][source.attribute];
 
 const hasFeatures = (cluster: EndpointClusterInput, name: ClusterName, features: readonly string[]): boolean => {
@@ -112,13 +112,17 @@ function supportOf(definition: ProfileDefinition, values: readonly MatchedValue[
   return absent.some((value) => value.definition.presence === 'expected') ? 'partial' : 'supported';
 }
 
-/** Absent attributes, then features the profile's values need that the device does not have. */
+/**
+ * Absent attributes, then features the profile's values need that the device does not have. Optional values are left
+ * out: a battery that is not rechargeable or a lock without a door sensor lacks nothing.
+ */
 function missingOf(definition: ProfileDefinition, values: readonly MatchedValue[], servers: ServerClusters) {
   const attributes = values
-    .filter((value) => !value.listed && value.source)
+    .filter((value) => !value.listed && value.source && value.definition.presence !== 'optional')
     .map((value) => `attribute:${value.source?.cluster}.${value.source?.attribute}`);
   const features = new Set<string>();
   for (const value of definition.values) {
+    if (value.presence === 'optional') continue;
     const source = value.sources[0];
     const cluster = source ? servers.get(source.cluster) : undefined;
     if (!source || !cluster || !value.requiresFeatures || cluster.featureMap === null) continue;
@@ -137,6 +141,10 @@ function matchOne(
 ): ProfileMatch | null {
   if (!clustersMatch(definition, servers)) return null;
   if (definition.excludedDeviceTypes?.some((id) => deviceTypeIds.includes(id))) return null;
+  // Boolean State means a leak, rain or frost only on the device type that says so.
+  if (definition.requiredDeviceTypes && !definition.requiredDeviceTypes.some((id) => deviceTypeIds.includes(id))) {
+    return null;
+  }
   const values = definition.values
     .map((value) => matchValue(value, servers))
     .filter((value): value is MatchedValue => value !== null);

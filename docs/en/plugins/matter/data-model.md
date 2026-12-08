@@ -81,7 +81,8 @@ The command fields come from commands held in memory. After a restart of Attracc
 ```
 
 Dimmers take `"args": { "level": 128 }`. Raw cluster and command IDs are refused. An optional `x-correlation-id`
-header (a UUID) is sent to the sidecar and recorded. A later flow node will use the same service.
+header (a UUID) is sent to the sidecar and recorded. The [Matter control flow node](plugins/matter/flow-node.md) uses
+the same service.
 
 **The command ID makes a request safe to repeat.** A repeat with the same ID and the same body returns the remembered
 outcome without sending anything. The same ID with a different device, command or arguments answers
@@ -92,19 +93,21 @@ sidecar still refuses to send the same request ID again for 10 minutes.
 
 A refusal answers `{ "result": "refused", "reason": "…" }`. Nothing is sent or audited.
 
-| `reason`                             | Status | When                                                                                                           |
-| ------------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------- |
-| `unknown_device`, `unknown_endpoint` | 404    | No such device or endpoint in the fabric                                                                       |
-| `unknown_command`                    | 404    | The endpoint's profile has no such command                                                                     |
-| `invalid_arguments`                  | 400    | Missing, unknown or out-of-range argument                                                                      |
-| `unsupported_feature`                | 422    | The device's features or accepted commands exclude it                                                          |
-| `device_unreachable`                 | 409    | Health `unreachable`, `faulted` or `unknown`, or the bridge reports `Reachable` false (unknown does not block) |
-| `device_stale`                       | 409    | Health `stale`                                                                                                 |
-| `sidecar_unavailable`                | 503    | The plugin is not connected to the sidecar                                                                     |
-| `sidecar_incompatible`               | 503    | The sidecar does not offer commands                                                                            |
-| `confirmation_required`              | 409    | A power-on command without `confirm: true`                                                                     |
-| `command_in_flight`                  | 409    | Another command for the same state of this endpoint has no result yet                                          |
-| `state_unknown`                      | 409    | `toggle` without a current On/Off value                                                                        |
+| `reason`                             | Status | When                                                                                                |
+| ------------------------------------ | ------ | --------------------------------------------------------------------------------------------------- |
+| `unknown_device`, `unknown_endpoint` | 404    | No such device or endpoint in the fabric                                                            |
+| `unknown_command`                    | 404    | The endpoint's profile has no such command                                                          |
+| `invalid_arguments`                  | 400    | Missing, unknown or out-of-range argument                                                           |
+| `unsupported_feature`                | 422    | The device's features or accepted commands exclude it                                               |
+| `device_unreachable`                 | 409    | Health `unreachable` or `unknown`, or the bridge reports `Reachable` false (unknown does not block) |
+| `device_faulted`                     | 409    | Health `faulted`: the device reports a fault, such as a jammed lock. Clear it at the device first   |
+| `device_stale`                       | 409    | Health `stale`                                                                                      |
+| `sidecar_unavailable`                | 503    | The plugin is not connected to the sidecar                                                          |
+| `sidecar_incompatible`               | 503    | The sidecar does not offer commands                                                                 |
+| `confirmation_required`              | 409    | A power-on, unlock or unbolt command without `confirm: true`                                        |
+| `pin_required`                       | 409    | Unlock or unbolt on a lock that requires a PIN for remote operation                                 |
+| `command_in_flight`                  | 409    | Another command for the same state of this endpoint has no result yet                               |
+| `state_unknown`                      | 409    | `toggle` without a current On/Off value                                                             |
 
 A missing permission answers `403` as on every route.
 
@@ -157,14 +160,14 @@ subscriptions by hand: `POST /v1/subscriptions` and `DELETE /v1/subscriptions/{s
 
 The sidecar derives each device's health from the subscription and from time passing:
 
-| State         | Meaning                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `reachable`   | The device reported within its silence window. While the sidecar resubscribes inside the window, it stays `reachable`    |
-| `sleeping`    | An intermittently connected device (an ICD, a sleepy end device) is not connected right now, but still inside its window |
-| `stale`       | The sidecar is connected to the device, but the device has not reported within its window                                |
-| `unreachable` | The sidecar is not connected to the device and the window has passed, or the sidecar saw an explicit loss (see below)    |
-| `faulted`     | The device reports a fault that blocks it, such as a jammed lock or door. The next successful lock operation clears it   |
-| `unknown`     | The device has not been heard from yet since the sidecar started watching, or its health is not available                |
+| State         | Meaning                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `reachable`   | The device reported within its silence window. While the sidecar resubscribes inside the window, it stays `reachable`                                  |
+| `sleeping`    | An intermittently connected device (an ICD, a sleepy end device) is not connected right now, but still inside its window                               |
+| `stale`       | The sidecar is connected to the device, but the device has not reported within its window                                                              |
+| `unreachable` | The sidecar is not connected to the device and the window has passed, or the sidecar saw an explicit loss (see below)                                  |
+| `faulted`     | The device reports a fault that blocks it, such as a jammed lock or door. Clear it at the device; the next lock operation the device reports clears it |
+| `unknown`     | The device has not been heard from yet since the sidecar started watching, or its health is not available                                              |
 
 The **silence window** comes from what the device negotiated: the longest of the subscription's maximum interval, its
 ICD idle duration, its ICD maximum check-in back-off and its session idle interval, plus a grace of half of that (at

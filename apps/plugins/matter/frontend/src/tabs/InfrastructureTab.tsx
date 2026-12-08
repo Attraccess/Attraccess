@@ -6,6 +6,7 @@ import { useMatterTranslations } from '../i18n';
 import { useMatterConnection } from '../MatterConnectionContext';
 import { useMatterPermissions } from '../permissions';
 import { SettingsForm } from '../SettingsForm';
+import { BatteryLevelsForm } from '../settings/BatteryLevelsForm';
 import { StatusCard } from '../StatusCard';
 
 /**
@@ -41,6 +42,7 @@ export function InfrastructureTab() {
       {permissions.canManage && settings && (
         <SettingsForm settings={settings} onSave={save} onRemove={remove} explainSidecar={!status} />
       )}
+      {permissions.canManage && <BatteryLevelsForm />}
       {permissions.canRead && <FabricSection onFabricChanged={adopt} />}
     </div>
   );

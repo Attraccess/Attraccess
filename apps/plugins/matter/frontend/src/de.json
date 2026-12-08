@@ -118,6 +118,7 @@
   "tabs": {
     "label": "Matter-Bereiche",
     "devices": "Geräte",
+    "batteries": "Batterien",
     "infrastructure": "Infrastruktur",
     "thread": "Thread-Netzwerk",
     "commissioning": "Inbetriebnahme",
@@ -454,7 +455,7 @@
       "values": {
         "onOff": {
           "onOff": {
-            "true": "An",
+            "true": "Ein",
             "false": "Aus"
           }
         },
@@ -640,7 +641,7 @@
         "node_share_expired": "Freigabefenster abgelaufen"
       },
       "alarm": {
-        "0": "Schloss blockiert",
+        "0": "Schloss verklemmt",
         "1": "Schloss auf Werkseinstellungen zurückgesetzt",
         "3": "Funkmodul des Schlosses neu gestartet",
         "4": "Zu oft falscher Code eingegeben",
@@ -706,7 +707,6 @@
         "out_of_range": "Außerhalb des Bereichs",
         "unsupported_feature": "Vom Gerät nicht angeboten"
       },
-      "notSafety": "Komfortschalter: keine Freigabe für die Maschinensicherheit.",
       "counterEvent": {
         "reset": "Zähler zurückgesetzt (vorher {{previous}})",
         "wrap": "Zähler übergelaufen (vorher {{previous}})"
@@ -720,7 +720,6 @@
       "level": "{{percent}} ({{level}} von 254)"
     },
     "commands": {
-      "notSafety": "Diese Testbedienung ist keine Maschinensicherheitssteuerung.",
       "unlock": "Testbedienung entsperren",
       "lock": "Testbedienung sperren",
       "lockedHint": "Testbedienung ist gesperrt",
@@ -733,7 +732,6 @@
         "understand": "Mir ist klar, dass diese Schaltflächen das echte Gerät schalten",
         "confirm": "Entsperren"
       },
-      "level": "Stufe (0–{{max}})",
       "read": "Jetzt auslesen",
       "last": "Letzter Befehl: {{command}}",
       "unanswered": "Keine Antwort von Attraccess. Drücke dieselbe Schaltfläche noch einmal: Der Befehl wird höchstens einmal gesendet.",
@@ -763,6 +761,7 @@
       "unavailable": {
         "feature_missing": "Dieses Gerät unterstützt den Befehl nicht.",
         "not_accepted": "Das Gerät nimmt diesen Befehl nicht an.",
+        "faulted": "Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss. Behebe sie zuerst am Gerät.",
         "unreachable": "Nicht verfügbar, solange das Gerät nicht erreichbar ist."
       },
       "refusal": {
@@ -774,12 +773,14 @@
         "invalid_arguments": "Der Wert passt nicht zu diesem Befehl.",
         "unsupported_feature": "Dieses Gerät unterstützt den Befehl nicht.",
         "device_unreachable": "Nicht gesendet: Das Gerät ist nicht erreichbar.",
+        "device_faulted": "Das Gerät meldet eine Störung (zum Beispiel ein verklemmtes Schloss). Behebe sie zuerst am Gerät.",
         "device_stale": "Nicht gesendet: Das Gerät hat sich länger als erwartet nicht gemeldet.",
         "sidecar_unavailable": "Nicht gesendet: Der Matter-Sidecar ist nicht verbunden.",
         "sidecar_incompatible": "Nicht gesendet: Dieser Matter-Sidecar kann keine Befehle ausführen.",
-        "confirmation_required": "Nicht gesendet: Das Einschalten braucht eine Bestätigung.",
+        "confirmation_required": "Nicht gesendet: Dieser Befehl braucht eine Bestätigung.",
         "command_in_flight": "Nicht gesendet: Ein anderer Befehl für dieses Teil ist noch nicht abgeschlossen.",
-        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“."
+        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“.",
+        "pin_required": "Nicht gesendet: Dieses Schloss verlangt für die Fernbedienung eine PIN. Attraccess sendet keine PINs; schalte die Anforderung in der App des Schlosses ab."
       },
       "readFailure": {
         "read_in_flight": "Dieses Gerät wird gerade schon ausgelesen.",
@@ -789,6 +790,20 @@
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet.",
         "unknown_endpoint": "Dieses Teil gibt es nicht mehr.",
         "unknown_device": "Dieses Gerät gibt es nicht mehr."
+      },
+      "range": "{{min}} bis {{max}}",
+      "optional": "optional",
+      "color": "Farbe",
+      "hue": "Farbton",
+      "confirm": {
+        "unlock": {
+          "title": "Diese Tür entriegeln?",
+          "message": "Das Schloss entriegelt sofort. Stelle sicher, dass diese Tür jetzt geöffnet werden darf."
+        },
+        "unbolt": {
+          "title": "Diese Tür öffnen?",
+          "message": "Das Schloss zieht sofort die Falle zurück, die Tür lässt sich aufdrücken. Stelle sicher, dass diese Tür jetzt geöffnet werden darf."
+        }
       }
     },
     "nodeId": "Node-ID",
@@ -814,7 +829,8 @@
         "device_unreachable": "Das Gerät war nicht erreichbar, daher wurde der Name nicht geändert.",
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfe seinen Namen, bevor du es erneut versuchst."
       }
-    }
+    },
+    "alarm": "Alarm: {{what}}"
   },
   "profile": {
     "on_off_actuator": "Schalter",
@@ -833,7 +849,25 @@
     "humidity": "Feuchtesensor",
     "battery": "Batterie",
     "electricalPower": "Leistungsmesser",
-    "electricalEnergy": "Energiezähler"
+    "electricalEnergy": "Energiezähler",
+    "doorLock": "Türschloss",
+    "windowCovering": "Jalousien und Rollläden",
+    "colorLight": "Farblicht",
+    "valve": "Ventil",
+    "fan": "Ventilator",
+    "smokeCoAlarm": "Rauch- und CO-Melder",
+    "leak": "Wassermelder",
+    "rain": "Regensensor",
+    "freeze": "Frostmelder",
+    "airQuality": "Luftqualität",
+    "co2": "CO₂",
+    "pm1": "PM1",
+    "pm25": "PM2,5",
+    "pm10": "PM10",
+    "tvoc": "TVOC",
+    "illuminance": "Beleuchtungsstärke",
+    "pressure": "Druck",
+    "flow": "Durchfluss"
   },
   "health": {
     "loadError": "Das konnte nicht geladen werden.",
@@ -925,178 +959,6 @@
       "explain": "Jedes Gerät, das du hinzufügst, tritt der Fabric bei. Sie wird einmal angelegt.",
       "create": "Fabric anlegen",
       "cancel": "Abbrechen"
-    }
-  },
-  "profiles": {
-    "onOff": {
-      "label": "Schalter (Ein/Aus)",
-      "description": "Schaltet eine Last ein und aus: Relais, Steckdose oder Licht. Eine Komfortfunktion, nie eine Freigabe für die Maschinensicherheit.",
-      "variants": {
-        "plug": "Steckdose",
-        "light": "Licht",
-        "relay": "Relais"
-      },
-      "values": {
-        "on": "Schaltzustand"
-      },
-      "commands": {
-        "on": "Ein",
-        "off": "Aus",
-        "toggle": "Umschalten"
-      }
-    },
-    "dimmable": {
-      "label": "Dimmer",
-      "description": "Ein/Aus mit Helligkeitsstufe (Level Control).",
-      "variants": {
-        "light": "Licht",
-        "plug": "Steckdose",
-        "loadControl": "Laststeuerung"
-      },
-      "values": {
-        "level": "Stufe"
-      },
-      "commands": {
-        "moveToLevelWithOnOff": "Stufe setzen"
-      },
-      "args": {
-        "transitionTime": "Übergangszeit"
-      }
-    },
-    "contact": {
-      "label": "Kontakt",
-      "description": "Ein Kontaktsensor: geschlossen oder offen.",
-      "variants": {
-        "contactSensor": "Kontaktsensor"
-      },
-      "values": {
-        "closed": "Kontakt"
-      }
-    },
-    "occupancy": {
-      "label": "Belegung",
-      "description": "Ob jemand anwesend ist.",
-      "variants": {
-        "occupancySensor": "Belegungssensor"
-      },
-      "values": {
-        "occupied": "Belegung"
-      }
-    },
-    "temperature": {
-      "label": "Temperatur",
-      "description": "Gemessene Temperatur in °C.",
-      "variants": {
-        "temperatureSensor": "Temperatursensor"
-      },
-      "values": {
-        "temperature": "Temperatur"
-      }
-    },
-    "humidity": {
-      "label": "Luftfeuchte",
-      "description": "Gemessene relative Luftfeuchte in %.",
-      "variants": {
-        "humiditySensor": "Feuchtesensor"
-      },
-      "values": {
-        "humidity": "Relative Luftfeuchte"
-      }
-    },
-    "measurement": {
-      "minMeasuredValue": "Kleinster messbarer Wert",
-      "maxMeasuredValue": "Größter messbarer Wert"
-    },
-    "battery": {
-      "label": "Batterie",
-      "description": "Ladestand, Batteriestatus und ob die Batterie getauscht werden muss.",
-      "values": {
-        "percent": "Ladestand",
-        "chargeLevel": "Batteriestatus",
-        "replacementNeeded": "Batterietausch"
-      }
-    },
-    "electricalSensor": "Elektrischer Sensor",
-    "electricalPower": {
-      "label": "Leistung",
-      "description": "Wirkleistung, Spannung und Strom.",
-      "values": {
-        "activePower": "Wirkleistung",
-        "voltage": "Spannung",
-        "current": "Strom"
-      }
-    },
-    "electricalEnergy": {
-      "label": "Energie",
-      "description": "Energiezähler (kumuliert) und Energie je Zeitraum.",
-      "values": {
-        "importedCumulative": "Bezogene Energie",
-        "exportedCumulative": "Eingespeiste Energie",
-        "importedPeriodic": "Bezogene Energie im letzten Zeitraum",
-        "exportedPeriodic": "Eingespeiste Energie im letzten Zeitraum"
-      }
-    },
-    "reachability": {
-      "label": "Erreichbarkeit",
-      "description": "Ob das Gerät erreichbar ist: sein Reachable-Attribut zusammen mit dem Gerätezustand.",
-      "values": {
-        "reachable": "Erreichbar"
-      }
-    },
-    "health": {
-      "label": "Zustand",
-      "description": "Der Zustand des Geräts und die Qualität seiner Werte.",
-      "values": {
-        "state": "Gerätezustand",
-        "valueQuality": "Wertqualität"
-      }
-    },
-    "enum": {
-      "ok": "OK",
-      "warning": "Niedrig",
-      "critical": "Kritisch",
-      "reachable": "Erreichbar",
-      "sleeping": "Schläft",
-      "stale": "Veraltet",
-      "unreachable": "Nicht erreichbar",
-      "faulted": "Störung",
-      "unknown": "Unbekannt",
-      "good": "Gut",
-      "uncertain": "Unsicher",
-      "fault": "Störung",
-      "unavailable": "Nicht verfügbar"
-    },
-    "booleans": {
-      "onOff": {
-        "on": {
-          "true": "Ein",
-          "false": "Aus"
-        }
-      },
-      "contact": {
-        "closed": {
-          "true": "Geschlossen",
-          "false": "Offen"
-        }
-      },
-      "occupancy": {
-        "occupied": {
-          "true": "Belegt",
-          "false": "Nicht belegt"
-        }
-      },
-      "battery": {
-        "replacementNeeded": {
-          "true": "Nötig",
-          "false": "Nicht nötig"
-        }
-      },
-      "reachability": {
-        "reachable": {
-          "true": "Erreichbar",
-          "false": "Nicht erreichbar"
-        }
-      }
     }
   },
   "help": {
@@ -1237,5 +1099,40 @@
         "text": "Matter konnte nicht aus dem Speicher starten. Prüfe die Protokolle des Sidecars und von Attraccess."
       }
     }
+  },
+  "batteries": {
+    "intro": "Alle Batterien der Fabric, die schwächste zuerst. Eine Ladung, die das Gerät nicht meldet, heißt „unbekannt“, nie 0. Wer Matter-Geräte sehen darf, wird benachrichtigt, wenn eine Batterie schwach wird; die Schwellen stehen im Tab „Infrastruktur“ unter „Batterie-Benachrichtigungen“.",
+    "table": "Batterien",
+    "loadError": "Die Batterien konnten nicht gelesen werden.",
+    "empty": "Kein Gerät der Fabric meldet eine Batterie.",
+    "unknown": "unbekannt",
+    "chip": "Batterie {{charge}}",
+    "chargingFault": "Ladefehler",
+    "columns": {
+      "device": "Gerät",
+      "charge": "Ladung",
+      "level": "Stufe",
+      "type": "Batterietyp",
+      "replacement": "Tausch nötig",
+      "lastReplaced": "Zuletzt getauscht",
+      "health": "Zustand"
+    }
+  },
+  "batteryLevels": {
+    "title": "Batterie-Benachrichtigungen",
+    "text": "Wer Matter-Geräte sehen darf, wird in der App und per E-Mail benachrichtigt, wenn eine Batterie eine Schwelle erreicht oder unterschreitet, getauscht werden muss oder nicht laden kann. Jede Benachrichtigung kommt einmal, bis die Batterie geladen oder getauscht ist.",
+    "loadError": "Die Batterie-Schwellen konnten nicht geladen werden.",
+    "warning": "Schwach bei (%) oder weniger",
+    "warningHint": "Standard 20",
+    "critical": "Kritisch bei (%) oder weniger",
+    "criticalHint": "Standard 10. Muss unter der Schwelle für schwach liegen.",
+    "invalid": {
+      "warning": "Gib eine ganze Zahl von 1 bis 100 ein.",
+      "critical": "Gib eine ganze Zahl von 1 bis 99 ein.",
+      "order": "Die Schwelle für schwach muss über der kritischen liegen."
+    },
+    "save": "Schwellen speichern",
+    "saved": "Schwellen gespeichert",
+    "saveError": "Die Schwellen konnten nicht gespeichert werden"
   }
 }

@@ -9,6 +9,7 @@ import {
   node,
   type MatterHarness,
 } from '../testing/matter-harness.test-utils';
+import { MatterCommandAuditService } from './audit.service';
 import type { ExecuteCommand } from './command.service';
 
 const ON_OFF = 0x0006;
@@ -307,6 +308,19 @@ describe('Matter command service', () => {
     h.commands.timings.confirmationWindowMs = 10_000;
     jest.spyOn(h.context.audit as never, 'record' as never).mockRejectedValueOnce(new Error('database busy') as never);
     expect(await h.commands.execute(command())).toMatchObject({ phase: 'accepted' });
+    expect(sent()).toBe(1);
+  });
+
+  it('ends a command as not sent when recording its request fails, so it does not block its part', async () => {
+    h.commands.timings.confirmationWindowMs = 10_000;
+    const requested = jest.spyOn(MatterCommandAuditService.prototype, 'requested');
+    requested.mockRejectedValueOnce(new Error('snapshot failed'));
+    await expect(h.commands.execute(command())).rejects.toThrow('snapshot failed');
+    requested.mockRestore();
+    expect(sent()).toBe(0);
+    expect(h.commands.get(uuid(1))).toMatchObject({ phase: 'settled', result: 'not_sent' });
+    // The next command of the same part is not held back as in flight.
+    expect(await h.commands.execute(command({ commandId: uuid(2) }))).toMatchObject({ phase: 'accepted' });
     expect(sent()).toBe(1);
   });
 

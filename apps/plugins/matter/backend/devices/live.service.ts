@@ -130,6 +130,13 @@ export function endpointView(
   };
 }
 
+/** The name people know an endpoint's device by: the endpoint's label, the node's, else its product. */
+export function deviceNameOf(live: LiveNode, endpointId: number): string {
+  const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
+  const facts = factsOf(live.node, endpointId);
+  return endpoint?.label || facts.nodeLabel || facts.productName || `Matter ${live.node.nodeId}`;
+}
+
 export type LiveNode = { fabricId: string; node: SidecarNode; health: NodeHealth | undefined };
 
 @Injectable()
@@ -152,6 +159,17 @@ export class MatterDeviceReadService {
         fabricId: inventory.fabricId,
         nodes: inventory.nodes.map((node) => summaryView(node, health.get(node.nodeId))),
       };
+    } catch (error) {
+      throw liveReadError(error);
+    }
+  }
+
+  /** Every node with its health and fabric, read once; throws the HTTP error a page shows. */
+  async liveNodes(): Promise<LiveNode[]> {
+    try {
+      const [inventory, health] = await Promise.all([this.connection.request('inventory.list'), this.healthByNode()]);
+      const fabricId = inventory.fabricId ?? '';
+      return inventory.nodes.map((node) => ({ fabricId, node, health: health.get(node.nodeId) }));
     } catch (error) {
       throw liveReadError(error);
     }

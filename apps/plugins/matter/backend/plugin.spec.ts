@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import plugin from './plugin';
 import { MATTER_AUDIT_DOMAIN } from './connection/audit';
 import { MatterConnectionController } from './connection/controller';
+import { MatterBatterySettingsController } from './battery/controller';
+import { MatterOverviewController } from './devices/overview.controller';
 import { MatterFabricController } from './fabric/controller';
 import { MatterChangeBus } from './devices/change-bus';
 import { MatterCommandsController } from './commands/controller';
@@ -28,8 +30,19 @@ describe('matter plugin backend', () => {
       MatterCommandsController,
       MatterCommissioningController,
       MatterFabricController,
+      MatterBatterySettingsController,
+      MatterOverviewController,
     ]);
-    expect(module.providers).toHaveLength(24);
+    expect(module.providers).toHaveLength(29);
+    const nodes = typeof plugin.flowNodes === 'function' ? plugin.flowNodes({} as never) : plugin.flowNodes;
+    expect(nodes?.map((definition) => definition.type)).toEqual(['plugin.matter.control']);
+    expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
+    expect(plugin.emailTemplates?.map((template) => template.id)).toEqual([
+      'battery-warning',
+      'battery-critical',
+      'battery-replacement',
+      'battery-fault',
+    ]);
     expect(plugin.storage).toBe(MATTER_STORAGE);
     expect(plugin.auditDomains).toEqual([MATTER_AUDIT_DOMAIN]);
   });
@@ -49,8 +62,13 @@ describe('matter plugin backend', () => {
   it('declares exactly the permissions it uses, no legacy persistence entry and a frontend entry', () => {
     const pkg = read('package.json');
     const manifest = read('plugin.json');
-    expect(pkg.attraccess.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS']);
-    expect(manifest.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS']);
+    expect(pkg.attraccess.permissions).toEqual([
+      'PLUGIN_STORAGE',
+      'MANAGE_SECRETS',
+      'SEND_NOTIFICATIONS',
+      'READ_USERS',
+    ]);
+    expect(manifest.permissions).toEqual(['PLUGIN_STORAGE', 'MANAGE_SECRETS', 'SEND_NOTIFICATIONS', 'READ_USERS']);
     // The host owns the tables and their migrations: no engine list, no TypeORM migrations bundle.
     expect(pkg.attraccess).not.toHaveProperty('persistence');
     expect(pkg.attraccess).not.toHaveProperty('migrations');
@@ -66,7 +84,7 @@ describe('matter plugin backend', () => {
       field.type === 'boolean' ||
       field.oneOf !== undefined ||
       (field.type === 'number' && field.integer === true) ||
-      (field.type === 'string' && /^\[(0-9a-f-|0-9|A-Za-z0-9_,)\]/.test(field.pattern ?? ''));
+      (field.type === 'string' && /^\[(0-9a-f-|0-9|A-Za-z0-9_,|A-Za-z0-9_-)\]/.test(field.pattern ?? ''));
     const text = new Set(fields.filter((entry) => !bounded(entry)).map(([name]) => name));
     for (const [, field] of fields.filter(([name]) => text.has(name))) {
       expect(field.maxLength).toBeLessThanOrEqual(128);
@@ -143,7 +161,7 @@ describe('host-version declarations', () => {
   });
 
   it('use the plugin release listed in the table', () => {
-    expect(combination.plugin).toBe('0.5.2-alpha.0');
+    expect(combination.plugin).toBe('0.5.3-alpha.0');
     expect(read('package.json').version).toBe(combination.plugin);
     expect(read('plugin.json').version).toBe(combination.plugin);
   });

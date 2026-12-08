@@ -1,0 +1,548 @@
+{
+  "onOff": {
+    "label": "Switch (On/Off)",
+    "description": "Switches a load on and off: a relay, plug or light. A convenience function, never a machine-safety authorization.",
+    "variants": {
+      "plug": "Plug",
+      "light": "Light",
+      "relay": "Relay"
+    },
+    "values": {
+      "on": "State"
+    },
+    "commands": {
+      "on": "On",
+      "off": "Off",
+      "toggle": "Toggle"
+    },
+    "groups": {
+      "power": "Power"
+    }
+  },
+  "dimmable": {
+    "label": "Dimmer",
+    "description": "On/Off with a level (Level Control).",
+    "variants": {
+      "light": "Light",
+      "plug": "Plug",
+      "loadControl": "Load control"
+    },
+    "values": {
+      "level": "Level"
+    },
+    "commands": {
+      "moveToLevelWithOnOff": "Set level"
+    },
+    "args": {
+      "transitionTime": "Transition time (tenths of a second)"
+    },
+    "groups": {
+      "level": "Level"
+    }
+  },
+  "contact": {
+    "label": "Contact",
+    "description": "A contact sensor: closed or open.",
+    "variants": {
+      "contactSensor": "Contact sensor"
+    },
+    "values": {
+      "closed": "Contact"
+    }
+  },
+  "occupancy": {
+    "label": "Occupancy",
+    "description": "Whether someone is present.",
+    "variants": {
+      "occupancySensor": "Occupancy sensor"
+    },
+    "values": {
+      "occupied": "Occupancy"
+    }
+  },
+  "temperature": {
+    "label": "Temperature",
+    "description": "Measured temperature in °C.",
+    "variants": {
+      "temperatureSensor": "Temperature sensor"
+    },
+    "values": {
+      "temperature": "Temperature"
+    }
+  },
+  "humidity": {
+    "label": "Humidity",
+    "description": "Measured relative humidity in %.",
+    "variants": {
+      "humiditySensor": "Humidity sensor"
+    },
+    "values": {
+      "humidity": "Relative humidity"
+    }
+  },
+  "measurement": {
+    "minMeasuredValue": "Lowest measurable value",
+    "maxMeasuredValue": "Highest measurable value"
+  },
+  "battery": {
+    "label": "Battery",
+    "description": "Battery level, battery status and whether the battery needs replacing.",
+    "values": {
+      "percent": "Battery level",
+      "chargeLevel": "Battery status",
+      "replacementNeeded": "Battery replacement",
+      "type": "Battery type",
+      "replacementDescription": "Battery description",
+      "quantity": "Number of batteries",
+      "commonDesignation": "Battery designation",
+      "ansiDesignation": "ANSI designation",
+      "iecDesignation": "IEC designation",
+      "rechargeable": "Rechargeable",
+      "chargeState": "Charging",
+      "chargingFault": "Charging fault",
+      "voltage": "Voltage",
+      "lastReplaced": "Last replaced"
+    }
+  },
+  "electricalSensor": "Electrical sensor",
+  "electricalPower": {
+    "label": "Power",
+    "description": "Active power, voltage and current.",
+    "values": {
+      "activePower": "Active power",
+      "voltage": "Voltage",
+      "current": "Current"
+    }
+  },
+  "electricalEnergy": {
+    "label": "Energy",
+    "description": "Energy counters (cumulative) and energy per period.",
+    "values": {
+      "importedCumulative": "Energy imported",
+      "exportedCumulative": "Energy exported",
+      "importedPeriodic": "Energy imported in the last period",
+      "exportedPeriodic": "Energy exported in the last period"
+    }
+  },
+  "reachability": {
+    "label": "Reachability",
+    "description": "Whether the device can be reached: its Reachable attribute combined with the node health.",
+    "values": {
+      "reachable": "Reachable"
+    }
+  },
+  "health": {
+    "label": "Health",
+    "description": "The health of the device and the quality of its values.",
+    "values": {
+      "state": "Device health",
+      "valueQuality": "Value quality"
+    }
+  },
+  "enum": {
+    "ok": "OK",
+    "warning": "Low",
+    "critical": "Critical",
+    "reachable": "Reachable",
+    "sleeping": "Sleeping",
+    "stale": "Stale",
+    "unreachable": "Unreachable",
+    "faulted": "Faulted",
+    "unknown": "Unknown",
+    "good": "Good",
+    "uncertain": "Uncertain",
+    "fault": "Fault",
+    "unavailable": "Unavailable",
+    "ajar": "Ajar",
+    "asleep": "Asleep",
+    "attraccess": "Attraccess",
+    "auto": "Auto",
+    "batteryAlert": "Battery alert",
+    "closed": "Closed",
+    "coAlarm": "CO alarm",
+    "colorTemperature": "White tone",
+    "disabledUserDenied": "User disabled",
+    "doorAjar": "Door ajar",
+    "doorForcedOpen": "Door forced open",
+    "endOfService": "End of service",
+    "expired": "Expired",
+    "external": "External change",
+    "extremelyPoor": "Extremely poor",
+    "fair": "Fair",
+    "forcedOpen": "Forced open",
+    "forcedUser": "Forced user (duress)",
+    "frontEsceutcheonRemoved": "Front cover removed",
+    "hardwareFault": "Hardware fault",
+    "high": "High",
+    "hueSaturation": "Colour (hue/saturation)",
+    "insufficientBattery": "Battery too low",
+    "interconnectCo": "CO alarm elsewhere",
+    "interconnectSmoke": "Smoke alarm elsewhere",
+    "invalidCredential": "Invalid credential",
+    "isAtFullCharge": "Fully charged",
+    "isCharging": "Charging",
+    "isNotCharging": "Not charging",
+    "jammed": "Jammed",
+    "lockFactoryReset": "Factory reset",
+    "lockJammed": "Lock jammed",
+    "lockRadioPowerCycled": "Radio restarted",
+    "locked": "Locked",
+    "low": "Low",
+    "medium": "Medium",
+    "moderate": "Moderate",
+    "moving": "Moving",
+    "normal": "Normal",
+    "notFullyLocked": "Not fully locked",
+    "off": "Off",
+    "offline": "Offline",
+    "on": "On",
+    "open": "Open",
+    "operationFailed": "Operation failed",
+    "poor": "Poor",
+    "restricted": "Restricted (schedule)",
+    "smart": "Smart",
+    "smokeAlarm": "Smoke alarm",
+    "stopped": "Stopped",
+    "testing": "Self-test",
+    "transitioning": "Moving",
+    "unlatched": "Unbolted (door open)",
+    "unlocked": "Unlocked",
+    "unspecifiedError": "Error",
+    "veryPoor": "Very poor",
+    "wrongCodeEntryLimit": "Too many wrong codes",
+    "xy": "Colour (x/y)"
+  },
+  "booleans": {
+    "onOff": {
+      "on": {
+        "true": "On",
+        "false": "Off"
+      }
+    },
+    "contact": {
+      "closed": {
+        "true": "Closed",
+        "false": "Open"
+      }
+    },
+    "occupancy": {
+      "occupied": {
+        "true": "Occupied",
+        "false": "Not occupied"
+      }
+    },
+    "battery": {
+      "replacementNeeded": {
+        "true": "Needed",
+        "false": "Not needed"
+      }
+    },
+    "reachability": {
+      "reachable": {
+        "true": "Reachable",
+        "false": "Unreachable"
+      }
+    },
+    "leak": {
+      "detected": {
+        "true": "Water detected",
+        "false": "Dry"
+      }
+    },
+    "rain": {
+      "detected": {
+        "true": "Raining",
+        "false": "Dry"
+      }
+    },
+    "freeze": {
+      "detected": {
+        "true": "Frost risk",
+        "false": "No frost"
+      }
+    },
+    "doorLock": {
+      "requirePinForRemoteOperation": {
+        "true": "Yes: Attraccess cannot unlock it",
+        "false": "No"
+      }
+    }
+  },
+  "doorLock": {
+    "label": "Door lock",
+    "description": "Locks, unlocks and, where supported, unbolts a door. Attraccess shows \"unlocked\" only once the lock reports it. Physical security: whoever can unlock it opens the door.",
+    "variants": {
+      "doorLock": "Door lock"
+    },
+    "values": {
+      "lockState": "Lock",
+      "condition": "Condition",
+      "doorState": "Door",
+      "lastAlarm": "Last alarm",
+      "lastChange": "Last change",
+      "requirePinForRemoteOperation": "PIN required for remote unlocking"
+    },
+    "commands": {
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "unbolt": "Unbolt (open door)"
+    },
+    "groups": {
+      "lock": "Lock"
+    },
+    "outcome": {
+      "blocked": "Blocked: the lock refused or could not move"
+    },
+    "unboltNotSupported": "This lock cannot unbolt."
+  },
+  "windowCovering": {
+    "label": "Blinds and shutters",
+    "description": "Opens, closes and positions blinds, shutters or awnings (Window Covering).",
+    "variants": {
+      "windowCovering": "Window covering"
+    },
+    "values": {
+      "liftPosition": "Position",
+      "tiltPosition": "Tilt",
+      "movement": "Movement",
+      "liftTarget": "Target position",
+      "tiltTarget": "Target tilt"
+    },
+    "commands": {
+      "upOrOpen": "Open",
+      "downOrClose": "Close",
+      "stopMotion": "Stop",
+      "goToLiftPercentage": "Go to position",
+      "goToTiltPercentage": "Go to tilt"
+    },
+    "args": {
+      "lift": "Position, how far closed",
+      "tilt": "Tilt, how far closed"
+    },
+    "groups": {
+      "position": "Position",
+      "tilt": "Tilt"
+    }
+  },
+  "colorLight": {
+    "label": "Colour light",
+    "description": "Sets the colour or the white tone of a light (Color Control). Switch it on and dim it with the switch and dimmer.",
+    "variants": {
+      "color": "Colour light",
+      "whiteTone": "Tunable white light"
+    },
+    "values": {
+      "colorMode": "Colour mode",
+      "colorTemperature": "White tone",
+      "colorTempPhysicalMinMireds": "Coolest white tone",
+      "colorTempPhysicalMaxMireds": "Warmest white tone",
+      "currentHue": "Hue",
+      "currentSaturation": "Saturation",
+      "currentX": "Colour x",
+      "currentY": "Colour y"
+    },
+    "commands": {
+      "moveToColorTemperature": "Set white tone",
+      "moveToHueAndSaturation": "Set colour (hue and saturation)",
+      "moveToColor": "Set colour (x/y)"
+    },
+    "args": {
+      "colorTemperature": "White tone",
+      "hue": "Hue",
+      "saturation": "Saturation",
+      "colorX": "Colour x",
+      "colorY": "Colour y",
+      "transitionTime": "Transition time (tenths of a second)"
+    },
+    "groups": {
+      "whiteTone": "White tone",
+      "color": "Colour"
+    }
+  },
+  "valve": {
+    "label": "Valve",
+    "description": "Opens and closes a water valve, optionally for a duration or to a level (Valve Configuration and Control).",
+    "variants": {
+      "waterValve": "Water valve"
+    },
+    "values": {
+      "state": "Valve",
+      "level": "Opening",
+      "levelStep": "Level step",
+      "remainingDuration": "Closes in",
+      "fault": "Fault"
+    },
+    "commands": {
+      "open": "Open",
+      "close": "Close"
+    },
+    "args": {
+      "openDuration": "Close again after",
+      "targetLevel": "Opening"
+    },
+    "groups": {
+      "valve": "Valve"
+    }
+  },
+  "fan": {
+    "label": "Fan",
+    "description": "Sets the mode and speed of a fan (Fan Control).",
+    "variants": {
+      "fan": "Fan"
+    },
+    "values": {
+      "mode": "Mode",
+      "modeSequence": "Available modes",
+      "speed": "Speed",
+      "speedSetting": "Speed setting"
+    },
+    "commands": {
+      "setMode": "Set mode",
+      "setSpeed": "Set speed"
+    },
+    "groups": {
+      "mode": "Mode",
+      "speed": "Speed"
+    },
+    "enum": {
+      "off": "Off",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "on": "On",
+      "auto": "Auto",
+      "smart": "Smart"
+    }
+  },
+  "smokeCoAlarm": {
+    "label": "Smoke and CO alarm",
+    "description": "Smoke and carbon monoxide alarm states. Shown only: Attraccess does not replace the alarm itself.",
+    "variants": {
+      "smokeCoAlarm": "Smoke/CO alarm"
+    },
+    "values": {
+      "expressedState": "State",
+      "smokeState": "Smoke",
+      "coState": "Carbon monoxide",
+      "batteryAlert": "Battery alert",
+      "testInProgress": "Self-test running",
+      "hardwareFaultAlert": "Hardware fault",
+      "endOfServiceAlert": "End of service"
+    },
+    "enum": {
+      "warning": "Warning",
+      "critical": "Alarm"
+    }
+  },
+  "leak": {
+    "label": "Leak detector",
+    "description": "Reports water where it should not be.",
+    "values": {
+      "detected": "Water"
+    }
+  },
+  "rain": {
+    "label": "Rain sensor",
+    "description": "Reports rain.",
+    "values": {
+      "detected": "Rain"
+    }
+  },
+  "freeze": {
+    "label": "Frost detector",
+    "description": "Reports a risk of freezing.",
+    "values": {
+      "detected": "Frost"
+    }
+  },
+  "airQuality": {
+    "label": "Air quality",
+    "description": "The overall air quality the sensor reports.",
+    "variants": {
+      "airQualitySensor": "Air quality sensor"
+    },
+    "values": {
+      "airQuality": "Air quality"
+    }
+  },
+  "co2": {
+    "label": "CO₂",
+    "description": "CO₂ concentration and level.",
+    "values": {
+      "measuredValue": "Concentration",
+      "level": "Level"
+    }
+  },
+  "pm1": {
+    "label": "PM1",
+    "description": "PM1 concentration and level.",
+    "values": {
+      "measuredValue": "Concentration",
+      "level": "Level"
+    }
+  },
+  "pm25": {
+    "label": "PM2.5",
+    "description": "PM2.5 concentration and level.",
+    "values": {
+      "measuredValue": "Concentration",
+      "level": "Level"
+    }
+  },
+  "pm10": {
+    "label": "PM10",
+    "description": "PM10 concentration and level.",
+    "values": {
+      "measuredValue": "Concentration",
+      "level": "Level"
+    }
+  },
+  "tvoc": {
+    "label": "TVOC",
+    "description": "TVOC concentration and level.",
+    "values": {
+      "measuredValue": "Concentration",
+      "level": "Level"
+    }
+  },
+  "illuminance": {
+    "label": "Illuminance",
+    "description": "Light level in lux.",
+    "values": {
+      "illuminance": "Illuminance"
+    },
+    "variants": {
+      "sensor": "Light sensor"
+    }
+  },
+  "pressure": {
+    "label": "Pressure",
+    "description": "Pressure in kilopascal.",
+    "values": {
+      "pressure": "Pressure"
+    },
+    "variants": {
+      "sensor": "Pressure sensor"
+    }
+  },
+  "flow": {
+    "label": "Flow",
+    "description": "Flow in cubic metres per hour.",
+    "values": {
+      "flow": "Flow"
+    },
+    "variants": {
+      "sensor": "Flow sensor"
+    }
+  },
+  "warnings": {
+    "physicalSecurity": {
+      "title": "Physical security",
+      "description": "This device secures a door. Its commands open it for real, here and from a flow, and are never repeated automatically; it counts as open only once the device reports it. Whoever can send them or start such a flow decides who gets in: limit who can, and review the flow's conditions."
+    },
+    "nonSafety": {
+      "title": "Not a safety function",
+      "description": "A convenience control. It must never be what keeps a person or a machine safe."
+    }
+  }
+}

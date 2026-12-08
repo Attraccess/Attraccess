@@ -56,3 +56,15 @@ export const saveSettings = (input: SettingsInput) =>
 export const removeSettings = () => api.request<null>('', { method: 'DELETE' });
 /** "Retry now": reconnects at once with the saved settings and answers with the status right after. */
 export const reconnect = () => api.request<ConnectionStatus>('/reconnect', { method: 'POST' });
+
+/** The battery levels that send a notice (percent): 0 < critical < warning ≤ 100. */
+export interface BatteryLevels {
+  warningPercent: number;
+  criticalPercent: number;
+}
+
+const batteryApi = createPluginApiClient('/api/matter/battery-settings');
+
+export const getBatteryLevels = () => batteryApi.request<BatteryLevels>('');
+export const saveBatteryLevels = (levels: BatteryLevels) =>
+  batteryApi.request<BatteryLevels>('', { method: 'PUT', body: levels });

@@ -307,8 +307,14 @@ export const commandRequestSchema = z.strictObject({
   clusterId: clusterIdSchema,
   commandId: clusterIdSchema,
   payload: z.record(z.string(), z.unknown()).default({}),
+  /**
+   * Send the invoke as a timed interaction. The sidecar already does for a command whose definition requires it (such
+   * as DoorLock Lock, Unlock and UnboltDoor); `true` forces it for any other.
+   */
+  timed: z.boolean().optional(),
   deadlineMs: deadlineSchema.optional(),
 });
+export type CommandRequest = z.input<typeof commandRequestSchema>;
 /** `failureCode` of a command that was provably never sent to the device. */
 export const COMMAND_NOT_SENT = 'not_sent';
 /**
@@ -325,6 +331,33 @@ export const commandResultSchema = z.strictObject({
   failureCode: z.string().min(1).max(64).optional(),
 });
 export type CommandResult = z.infer<typeof commandResultSchema>;
+
+/**
+ * Writes one attribute of a device. Physical like an invoke and answered the same way (`commandResultSchema`, and a
+ * `command.outcome` event): `accepted` when the device answered SUCCESS, `failed` with the device's status
+ * (`CONSTRAINT_ERROR`, `UNSUPPORTED_WRITE`, ...) or `not_sent`, `uncertain` when no answer is known. Never retried; a
+ * repeated `requestId` answers with the known outcome and writes nothing.
+ */
+export const attributeWriteRequestSchema = z.strictObject({
+  /** Idempotency key, shared with command invokes: one request ID names one invoke or one write. */
+  requestId: uuidSchema,
+  endpointId: endpointIdSchema,
+  clusterId: clusterIdSchema,
+  attributeId: clusterIdSchema,
+  /** The value as JSON: a number, boolean, string, null, or a plain object or array for structs, bitmaps and lists. */
+  value: z.union([
+    z.string().max(1_024),
+    z.number(),
+    z.boolean(),
+    z.null(),
+    z.array(z.unknown()).max(64),
+    z.record(z.string(), z.unknown()),
+  ]),
+  /** Send the write as a timed interaction. The sidecar already does for an attribute that requires it. */
+  timed: z.boolean().optional(),
+  deadlineMs: deadlineSchema.optional(),
+});
+export type AttributeWriteRequest = z.input<typeof attributeWriteRequestSchema>;
 
 // --- subscriptions ----------------------------------------------------------------------------
 

@@ -62,16 +62,20 @@ export class MatterEndpointStateService {
     @Inject(MatterObservedValues) private readonly observed: MatterObservedValues,
   ) {}
 
-  /** The attributes of one endpoint as the sidecar holds them now. */
-  async entries(live: LiveNode, endpointId: number): Promise<StateEntryView[]> {
-    let snapshot: NodeStateSnapshot;
+  /** Every attribute of a node as the sidecar holds it now, read once for several of its endpoints. */
+  async snapshot(live: LiveNode): Promise<NodeStateSnapshot> {
     try {
-      snapshot = await this.connectionService.connection.request('nodes.state.get', {
+      return await this.connectionService.connection.request('nodes.state.get', {
         params: { nodeId: live.node.nodeId },
       });
     } catch (error) {
       throw liveReadError(error);
     }
+  }
+
+  /** The attributes of one endpoint as the sidecar holds them now, or as in `snapshot` when one was read already. */
+  async entries(live: LiveNode, endpointId: number, snapshot?: NodeStateSnapshot): Promise<StateEntryView[]> {
+    snapshot ??= await this.snapshot(live);
     const health = live.health?.state ?? 'unknown';
     const observedAt = snapshot.health.lastReportAt ?? snapshot.takenAt;
     // The newest command of each state key.
@@ -91,10 +95,15 @@ export class MatterEndpointStateService {
   }
 
   async read(nodeId: string, endpointId: number): Promise<EndpointStateView> {
-    const live = await this.reads.node(nodeId);
+    return this.readLive(await this.reads.node(nodeId), endpointId);
+  }
+
+  /** The same, for a node already read from the sidecar (and its attributes, when `snapshot` is given). */
+  async readLive(live: LiveNode, endpointId: number, snapshot?: NodeStateSnapshot): Promise<EndpointStateView> {
+    const nodeId = live.node.nodeId;
     const endpoint = live.node.endpoints.find((candidate) => candidate.endpointId === endpointId);
     if (!endpoint) throw new NotFoundException('The device has no such endpoint.');
-    const states = await this.entries(live, endpointId);
+    const states = await this.entries(live, endpointId, snapshot);
     const reachable = states.find((entry) => entry.stateKey === BRIDGED_REACHABLE_STATE_KEY)?.reported.value;
     const capabilities = capabilityStates(
       matchProfiles(matchInputOf(endpoint)),
@@ -111,6 +120,7 @@ export class MatterEndpointStateService {
         productId: live.node.productId,
         health: live.health ? { state: live.health.state, since: live.health.stateSince } : null,
         endpointReachable: reachableFrom(reachable) ?? endpoint.bridged?.reachable ?? null,
+        activity: this.observed.activity(live.fabricId, nodeId, endpointId),
       },
     );
     return { nodeId, endpointId, states, capabilities };

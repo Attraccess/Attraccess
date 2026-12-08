@@ -1,11 +1,13 @@
 import { EmptyState, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
+import { compareCharge } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
 import { useMatterPermissions } from '../permissions';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { NodeCard } from './NodeCard';
 import { RetryButton } from './RetryButton';
 import { nodeName } from './nodeLabel';
+import { useDeviceOverview } from './useDeviceOverview';
 import { useNodes } from './useNodes';
 
 /**
@@ -18,6 +20,8 @@ export function DeviceList() {
   const errorText = useMatterErrorText();
   const { canRead } = useMatterPermissions();
   const nodes = useNodes(canRead);
+  // The chips are extra: a list whose overview cannot be read shows its devices without them.
+  const overview = useDeviceOverview(canRead).data;
 
   const fallback = (nodeId: string) => t('devices.nodeFallback', { nodeId });
   const shown = [...(nodes.data?.nodes ?? [])].sort((a, b) =>
@@ -46,7 +50,14 @@ export function DeviceList() {
       <ul className="mt:flex mt:flex-col mt:gap-3">
         {shown.map((node) => (
           <li key={node.nodeId}>
-            <NodeCard node={node} />
+            <NodeCard
+              node={node}
+              // The node's worst battery: the lowest, by its charge level when it reports no percentage.
+              battery={
+                overview?.batteries.filter((battery) => battery.nodeId === node.nodeId).sort(compareCharge)[0] ?? null
+              }
+              alarms={overview?.alarms.filter((alarm) => alarm.nodeId === node.nodeId)}
+            />
           </li>
         ))}
       </ul>

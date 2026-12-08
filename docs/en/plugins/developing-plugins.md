@@ -1055,6 +1055,29 @@ Plugins that do not opt in to global flows never see `null` in `resourceId`. Nod
 
 The same holds for the nodes that `context.hostData.flows.findNodes` returns: `flowId` and `flowName` are set for every node, `resourceId` is `null` only for global flows, and `excludeFlowId` leaves out one flow of either kind. Releases before several flows per resource passed `flowId: null` for resource flows.
 
+#### Config schema hints
+
+`configSchema` (and `resolveConfigSchema`) is JSON Schema. The editor renders each property by its `type`. Any plugin can add these optional hints to pick a richer input. A hint that does not fit the property's type is ignored, and the field renders as usual.
+
+| Hint                              | Property type                                                  | Input                                                                                                                                        |
+| --------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controlKind: 'slider'`           | `number`, `integer`                                            | Slider from `minimum` to `maximum` (default 0–100), step `multipleOf` (default 1), showing `unit`                                            |
+| `controlKind: 'position'`         | `number`, `integer`                                            | Slider from 0 to 100 %                                                                                                                       |
+| `controlKind: 'colorTemperature'` | `number`, `integer`                                            | Colour temperature slider in kelvin (default 2000–6500 K)                                                                                    |
+| `controlKind: 'color'`            | `string`                                                       | Colour picker that stores `#rrggbb`                                                                                                          |
+| `controlKind: 'modeSelect'`       | `string`, `integer`, `number` with `oneOf: [{ const, title }]` | Segmented choice that stores the `const`                                                                                                     |
+| `controlKind: 'duration'`         | `number`, `integer`                                            | Number plus a seconds, minutes or hours unit; stored in seconds                                                                              |
+| `controlKind: 'notice'`           | `string` with `readOnly: true`                                 | A notice box with the title and description; it stores nothing and never blocks saving. `noticeStatus: 'info' \| 'warning'` picks its colour |
+
+Give a required slider a `default`: without one it stores nothing until the user moves it.
+
+The Matter plugin builds its flow node fields this way: a Matter device type is one manifest entry, and both its device-page
+controls and its flow node fields are generated from it (see [Matter: Profiles](plugins/matter/profiles.md#one-manifest)).
+
+Titles and descriptions can be translated: add `translations: { de: { title, description } }` to a property and `translations: { de: { title } }` to a `oneOf` entry. The editor uses the user's language and falls back to `title` and `description`.
+
+A plugin node's `execute` receives `context.flowRunId`, which is the same for every node of one run. Combine it with the node id for idempotency keys, so a node that sends something to a device never sends it twice for one run.
+
 ### Packaging the backend
 
 A backend plugin shares the host's NestJS runtime and event bus. For dependency-injection identities to line up, your build must use

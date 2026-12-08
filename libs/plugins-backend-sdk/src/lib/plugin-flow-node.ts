@@ -26,6 +26,14 @@ export interface PluginNodeExecutionContext {
    * flow. `null` (or undefined) when the run was not started by a resource event.
    */
   readonly resourceId?: number | null;
+
+  /**
+   * The id of the current flow run. It stays the same for every node of one run and differs between runs, so a node
+   * that triggers an external effect can derive an idempotency key from it plus its node id
+   * (e.g. `${ctx.flowRunId}:${node.id}`) and avoid repeating the effect when a run is retried. Undefined on hosts
+   * that predate it.
+   */
+  readonly flowRunId?: string;
 }
 
 /**
@@ -101,6 +109,28 @@ interface PluginFlowNodeDefinitionBase {
    *   { selectFromEntity: 'mqttServer', entityProperty: 'id' }
    *   { stringVariant: 'multiline' }
    *   { helpText: '...' }
+   *
+   * Opt-in editor hints any plugin can add to a property. Without them a property renders as before
+   * (text field, number field, dropdown for `enum`/`oneOf`, switch, ...):
+   *   - `controlKind: 'slider'` (`number` | `integer`): a slider from `minimum` to `maximum` with step
+   *     `multipleOf` (default 1); the value is shown with `unit`.
+   *   - `controlKind: 'position'` (`number`): a 0–100 % slider (`minimum`/`maximum` default 0/100), e.g. the
+   *     lift or tilt position of blinds.
+   *   - `controlKind: 'colorTemperature'` (`number` | `integer`): a colour temperature slider; the value and
+   *     `minimum`/`maximum` are in kelvin (default 2000–6500).
+   *   - `controlKind: 'color'` (`string`): a colour picker storing a hex colour `#rrggbb`.
+   *   - `controlKind: 'modeSelect'` (`string` | `integer` | `number` with `oneOf: [{ const, title }]`): a segmented
+   *     choice (radio group) instead of a dropdown, for a handful of modes.
+   *   - `controlKind: 'duration'` (`integer` | `number`): the value is in seconds; the editor offers a number plus a
+   *     seconds/minutes/hours unit and converts to seconds. `minimum`/`maximum` are in seconds.
+   *   - `controlKind: 'notice'` (`string` with `readOnly: true`): not an input but a notice box showing the
+   *     property's `title` and `description`. It never contributes a value and never blocks saving.
+   *     `noticeStatus: 'info' | 'warning'` picks its colour (default `'info'`).
+   *   - `unit: string`: a display unit such as `'%'`, `'K'` or `'lx'`, shown next to the value or description.
+   *   - `translations: { de: { title?: string; description?: string } }` on any property, and
+   *     `translations: { de: { title?: string } }` on `oneOf` entries: used instead of `title`/`description`
+   *     when the editor runs in that UI language (exact locale, then base language); `title`/`description`
+   *     stay the fallback.
    *
    * Canvas summaries use a top-level `preview: PluginFlowNodePreviewRow[]`
    * (at most four plain-text rows). Include only the essential, non-secret fields.

@@ -41,6 +41,8 @@ const value = (key: string, overrides: Partial<CapabilityValueState> = {}): Capa
   constraints: null,
   fault: null,
   uncertainActuation: false,
+  alarm: false,
+  attention: false,
   raw: null,
   ...overrides,
 });
@@ -55,6 +57,7 @@ const profile = (key: MatchedProfileView['key'], overrides: Partial<CapabilitySt
   tested: 'not_tested',
   missing: [],
   safetyClass: 'non_safety',
+  warning: null,
   commands: [],
   primaryValue: key,
   values: [],
@@ -63,6 +66,7 @@ const profile = (key: MatchedProfileView['key'], overrides: Partial<CapabilitySt
 
 const onOff = profile('onOff', {
   group: 'actuator',
+  warning: 'nonSafety',
   variant: 'plug',
   variantLabelKey: 'profiles.onOff.variants.plug',
   tested: 'tested_by_attraccess',
@@ -74,8 +78,10 @@ const onOff = profile('onOff', {
       labelKey: 'profiles.onOff.commands.on',
       clusterId: 6,
       commandId: 1,
+      kind: 'invoke',
       available: true,
       reason: null,
+      arguments: [],
     },
   ],
   values: [
@@ -141,8 +147,13 @@ const battery = profile('battery', {
       freshness: 'unknown',
       observedAt: null,
     }),
-    value('chargeLevel', { labelKey: 'profiles.battery.values.chargeLevel', value: 'warning' }),
-    value('replacementNeeded', { labelKey: 'profiles.battery.values.replacementNeeded', value: true }),
+    value('chargeLevel', { labelKey: 'profiles.battery.values.chargeLevel', value: 'warning', attention: true }),
+    value('replacementNeeded', {
+      labelKey: 'profiles.battery.values.replacementNeeded',
+      value: true,
+      attention: true,
+    }),
+    value('lastReplaced', { labelKey: 'profiles.battery.values.lastReplaced', value: '2026-11-30T08:15:00.000Z' }),
   ],
 });
 
@@ -323,9 +334,7 @@ describe('device capabilities', () => {
     signIn(...ALL_KEYS.filter((key) => key !== 'matter.devices.command-direct'));
     renderMatter('/matter/devices/1');
     const plug = await capability('onOff');
-    expect(within(plug).getByTestId('matter-capability-not-safety')).toHaveTextContent(
-      'not a machine-safety authorization',
-    );
+    expect(within(plug).getByTestId('matter-capability-not-safety')).toHaveTextContent('must never be what keeps');
     expect(within(plug).queryByRole('button')).not.toBeInTheDocument();
     expect(
       within(await capability('temperature')).queryByTestId('matter-capability-not-safety'),
@@ -363,11 +372,33 @@ describe('device capabilities', () => {
       'Battery level',
       'Battery status',
       'Battery replacement',
+      'Last replaced',
     ]);
     expect(within(valueRow(power, 'chargeLevel')).getByTestId('matter-capability-attention')).toHaveTextContent('Low');
     expect(within(valueRow(power, 'replacementNeeded')).getByTestId('matter-capability-attention')).toHaveTextContent(
       'Needed',
     );
+  });
+
+  it('makes alarms stand out and names enum values the way their profile does', async () => {
+    const smoke = profile('smokeCoAlarm', {
+      group: 'sensor',
+      primaryValue: 'smokeState',
+      values: [
+        value('smokeState', { labelKey: 'profiles.smokeCoAlarm.values.smokeState', value: 'critical', alarm: true }),
+        value('coState', { labelKey: 'profiles.smokeCoAlarm.values.coState', value: 'normal' }),
+      ],
+    });
+    devices.getEndpointState.mockResolvedValue({
+      nodeId: '1',
+      endpointId: 1,
+      states: [],
+      capabilities: [...CAPABILITIES, smoke],
+    });
+    renderMatter('/matter/devices/1');
+    const alarm = await capability('smokeCoAlarm');
+    expect(within(valueRow(alarm, 'smokeState')).getByTestId('matter-capability-alarm')).toHaveTextContent('Alarm');
+    expect(within(valueRow(alarm, 'coState')).queryByTestId('matter-capability-alarm')).not.toBeInTheDocument();
   });
 
   it('shows health and reachability with the chips of the node health', async () => {
@@ -396,6 +427,14 @@ describe('device capabilities', () => {
     expect(within(await capability('dimmable')).getByTestId('matter-capability-value-text')).toHaveTextContent(
       '50% (128 of 254)',
     );
+  });
+
+  it('shows a date value as a date, not as the raw timestamp', async () => {
+    renderMatter('/matter/devices/1');
+    const power = await capability('battery');
+    const replaced = within(valueRow(power, 'lastReplaced')).getByTestId('matter-capability-value-text');
+    expect(replaced).toHaveTextContent(/2026/);
+    expect(replaced.textContent).not.toContain('T08:15');
   });
 
   it('shows the dates of a periodic energy value, or only its length when the device sent system times', async () => {

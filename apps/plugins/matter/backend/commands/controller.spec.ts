@@ -69,6 +69,7 @@ describe('MatterCommandsController', () => {
     ['sidecar_unavailable', 503],
     ['confirmation_required', 409],
     ['command_id_conflict', 409],
+    ['device_faulted', 409],
   ] as [CommandRefusalReason, number][])('answers the refusal %s with %i', async (reason, status) => {
     const { controller } = setup(async () => {
       throw new CommandRefusedError(reason, 'why');

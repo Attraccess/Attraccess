@@ -81,8 +81,8 @@ Die Befehlsfelder stammen aus Befehlen im Arbeitsspeicher. Nach einem Neustart v
 ```
 
 Dimmer nehmen `"args": { "level": 128 }`. Rohe Cluster- und Befehls-IDs werden abgelehnt. Ein optionaler
-`x-correlation-id`-Header (eine UUID) wird an den Sidecar gesendet und festgehalten. Ein späterer Flow-Node nutzt
-denselben Dienst.
+`x-correlation-id`-Header (eine UUID) wird an den Sidecar gesendet und festgehalten. Der
+[Flow-Knoten **Matter control**](plugins/matter/flow-node.md) nutzt denselben Dienst.
 
 **Die Befehls-ID macht eine Anfrage sicher wiederholbar.** Eine Wiederholung mit derselben ID und demselben Body
 liefert das gemerkte Ergebnis, ohne etwas zu senden. Dieselbe ID mit anderem Gerät, Befehl oder Argumenten antwortet
@@ -93,19 +93,21 @@ Attraccess weigert sich der Sidecar noch 10 Minuten lang, dieselbe Request-ID er
 
 Eine Abweisung antwortet `{ "result": "refused", "reason": "…" }`. Es wird nichts gesendet und nichts auditiert.
 
-| `reason`                             | Status | Wann                                                                                                                          |
-| ------------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| `unknown_device`, `unknown_endpoint` | 404    | Dieses Gerät oder diesen Endpoint gibt es in der Fabric nicht                                                                 |
-| `unknown_command`                    | 404    | Das Profil des Endpoints hat keinen solchen Befehl                                                                            |
-| `invalid_arguments`                  | 400    | Fehlendes, unbekanntes oder außerhalb des Bereichs liegendes Argument                                                         |
-| `unsupported_feature`                | 422    | Die Features oder angenommenen Befehle des Geräts schließen ihn aus                                                           |
-| `device_unreachable`                 | 409    | Erreichbarkeit `unreachable`, `faulted` oder `unknown`, oder die Bridge meldet `Reachable` falsch (unbekannt blockiert nicht) |
-| `device_stale`                       | 409    | Erreichbarkeit `stale`                                                                                                        |
-| `sidecar_unavailable`                | 503    | Das Plugin ist nicht mit dem Sidecar verbunden                                                                                |
-| `sidecar_incompatible`               | 503    | Der Sidecar bietet keine Befehle an                                                                                           |
-| `confirmation_required`              | 409    | Ein Einschaltbefehl ohne `confirm: true`                                                                                      |
-| `command_in_flight`                  | 409    | Ein anderer Befehl für denselben Zustand dieses Endpoints hat noch kein Ergebnis                                              |
-| `state_unknown`                      | 409    | `toggle` ohne aktuellen Ein/Aus-Wert                                                                                          |
+| `reason`                             | Status | Wann                                                                                                                   |
+| ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `unknown_device`, `unknown_endpoint` | 404    | Dieses Gerät oder diesen Endpoint gibt es in der Fabric nicht                                                          |
+| `unknown_command`                    | 404    | Das Profil des Endpoints hat keinen solchen Befehl                                                                     |
+| `invalid_arguments`                  | 400    | Fehlendes, unbekanntes oder außerhalb des Bereichs liegendes Argument                                                  |
+| `unsupported_feature`                | 422    | Die Features oder angenommenen Befehle des Geräts schließen ihn aus                                                    |
+| `device_unreachable`                 | 409    | Erreichbarkeit `unreachable` oder `unknown`, oder die Bridge meldet `Reachable` falsch (unbekannt blockiert nicht)     |
+| `device_faulted`                     | 409    | Erreichbarkeit `faulted`: Das Gerät meldet eine Störung, etwa ein verklemmtes Schloss. Beheben Sie sie zuerst am Gerät |
+| `device_stale`                       | 409    | Erreichbarkeit `stale`                                                                                                 |
+| `sidecar_unavailable`                | 503    | Das Plugin ist nicht mit dem Sidecar verbunden                                                                         |
+| `sidecar_incompatible`               | 503    | Der Sidecar bietet keine Befehle an                                                                                    |
+| `confirmation_required`              | 409    | Ein Befehl zum Einschalten, Entriegeln oder Riegelzurückziehen ohne `confirm: true`                                    |
+| `pin_required`                       | 409    | Entriegeln oder Riegelzurückziehen an einem Schloss, das für die Fernbedienung eine PIN verlangt                       |
+| `command_in_flight`                  | 409    | Ein anderer Befehl für denselben Zustand dieses Endpoints hat noch kein Ergebnis                                       |
+| `state_unknown`                      | 409    | `toggle` ohne aktuellen Ein/Aus-Wert                                                                                   |
 
 Eine fehlende Berechtigung antwortet wie auf jeder Route mit `403`.
 
@@ -160,14 +162,14 @@ antworten `unsupported_capability`.
 
 Der Sidecar leitet die Erreichbarkeit jedes Geräts aus dem Abonnement und der verstrichenen Zeit ab:
 
-| Zustand       | Bedeutung                                                                                                                                       |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `reachable`   | Das Gerät hat sich innerhalb seines Fensters der Funkstille gemeldet. Abonniert der Sidecar innerhalb des Fensters neu, bleibt es `reachable`   |
-| `sleeping`    | Ein zeitweise verbundenes Gerät (ein ICD, ein schlafendes Endgerät) ist gerade nicht verbunden, aber noch innerhalb seines Fensters             |
-| `stale`       | Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet                                       |
-| `unreachable` | Der Sidecar ist nicht mit dem Gerät verbunden und das Fenster ist abgelaufen, oder der Sidecar hat einen ausdrücklichen Verlust gesehen (s. u.) |
-| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein klemmendes Schloss. Die nächste erfolgreiche Schlossbedienung hebt sie auf            |
-| `unknown`     | Seit der Sidecar beobachtet, hat sich das Gerät noch nicht gemeldet, oder sein Zustand ist nicht verfügbar                                      |
+| Zustand       | Bedeutung                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `reachable`   | Das Gerät hat sich innerhalb seines Fensters der Funkstille gemeldet. Abonniert der Sidecar innerhalb des Fensters neu, bleibt es `reachable`                             |
+| `sleeping`    | Ein zeitweise verbundenes Gerät (ein ICD, ein schlafendes Endgerät) ist gerade nicht verbunden, aber noch innerhalb seines Fensters                                       |
+| `stale`       | Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet                                                                 |
+| `unreachable` | Der Sidecar ist nicht mit dem Gerät verbunden und das Fenster ist abgelaufen, oder der Sidecar hat einen ausdrücklichen Verlust gesehen (s. u.)                           |
+| `faulted`     | Das Gerät meldet eine Störung, die es blockiert, etwa ein verklemmtes Schloss. Beheben Sie sie am Gerät; die nächste Schlossbedienung, die das Gerät meldet, hebt sie auf |
+| `unknown`     | Seit der Sidecar beobachtet, hat sich das Gerät noch nicht gemeldet, oder sein Zustand ist nicht verfügbar                                                                |
 
 Das **Fenster der Funkstille** kommt aus dem, was das Gerät ausgehandelt hat: dem längsten Wert aus maximalem
 Abonnementintervall, ICD-Ruhedauer, maximalem ICD-Check-in-Backoff und Sitzungs-Ruheintervall, plus einer Karenz der

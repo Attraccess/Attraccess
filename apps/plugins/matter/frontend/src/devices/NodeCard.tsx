@@ -3,12 +3,21 @@ import { useNavigate } from 'react-router-dom';
 import { Fact } from '../Fact';
 import { useMatterTranslations } from '../i18n';
 import { matterDevicePath } from '../matterPaths';
-import type { NodeSummaryView } from './api';
+import { AlarmChip } from './AlarmChip';
+import type { AlarmOverviewRow, BatteryOverviewRow, NodeSummaryView } from './api';
+import { BatteryChip } from './BatteryChip';
 import { HealthChip } from './HealthChip';
 import { nodeName, softwareLabel } from './nodeLabel';
 
-/** One device in the list; its details open its page. Nothing here sends a command. */
-export function NodeCard({ node }: Readonly<{ node: NodeSummaryView }>) {
+/**
+ * One device in the list; its details open its page. Nothing here sends a command. Its active alarms and its lowest
+ * battery stand next to its health.
+ */
+export function NodeCard({
+  node,
+  battery = null,
+  alarms = [],
+}: Readonly<{ node: NodeSummaryView; battery?: BatteryOverviewRow | null; alarms?: readonly AlarmOverviewRow[] }>) {
   const { t } = useMatterTranslations();
   const navigate = useNavigate();
   const name = nodeName(node, (nodeId) => t('devices.nodeFallback', { nodeId }));
@@ -23,6 +32,8 @@ export function NodeCard({ node }: Readonly<{ node: NodeSummaryView }>) {
             {name}
           </h3>
           <HealthChip state={node.health.state} />
+          {alarms.length > 0 && <AlarmChip alarms={alarms} />}
+          {battery && <BatteryChip battery={battery} />}
         </div>
         <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:text-sm mt:sm:grid-cols-3">
           <Fact label={t('devices.vendorProduct')}>{vendorProduct || t('devices.unknown')}</Fact>

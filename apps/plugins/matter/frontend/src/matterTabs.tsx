@@ -1,9 +1,18 @@
 // The tabs of the Matter page: one entry each, in display order. A tab's content is one self-contained component
 // (./tabs/*), so a later ticket replaces that file and never touches the layout.
-import { ActivityIcon, BoxesIcon, DownloadCloudIcon, NetworkIcon, PlusCircleIcon, ServerCogIcon } from 'lucide-react';
+import {
+  ActivityIcon,
+  BatteryMediumIcon,
+  BoxesIcon,
+  DownloadCloudIcon,
+  NetworkIcon,
+  PlusCircleIcon,
+  ServerCogIcon,
+} from 'lucide-react';
 import type { ComponentType, ReactNode } from 'react';
 import { MATTER_TAB_SEGMENTS, type MatterTabKey } from './matterPaths';
 import type { MatterPermissions } from './permissions';
+import { BatteriesTab } from './tabs/BatteriesTab';
 import { CommissioningTab } from './tabs/CommissioningTab';
 import { DevicesTab } from './tabs/DevicesTab';
 import { HealthTab } from './tabs/HealthTab';
@@ -30,6 +39,13 @@ export const MATTER_TABS: readonly MatterTab[] = [
     icon: icon(BoxesIcon),
     isVisible: (p) => p.canRead,
     Content: DevicesTab,
+  },
+  {
+    key: 'batteries',
+    path: MATTER_TAB_SEGMENTS.batteries,
+    icon: icon(BatteryMediumIcon),
+    isVisible: (p) => p.canRead,
+    Content: BatteriesTab,
   },
   {
     key: 'infrastructure',

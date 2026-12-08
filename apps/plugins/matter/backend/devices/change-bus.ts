@@ -6,7 +6,7 @@ import type { HealthState } from '../../shared/devices';
 /** Something the device views would now answer differently. Carries no data: readers refetch through REST. */
 export type MatterChange =
   | { kind: 'inventory' }
-  | { kind: 'state'; nodeId: string; endpointId: number }
+  | { kind: 'state'; nodeId: string; endpointId: number; clusterId?: number }
   | { kind: 'health'; nodeId: string }
   | { kind: 'history'; nodeId: string };
 
@@ -55,8 +55,9 @@ export class MatterChangeBus {
     this.subject.next({ kind: 'inventory' });
   }
 
-  stateChanged(nodeId: string, endpointId: number): void {
-    this.subject.next({ kind: 'state', nodeId, endpointId });
+  /** A value of an endpoint changed; `clusterId` says of which cluster, when the caller knows it. */
+  stateChanged(nodeId: string, endpointId: number, clusterId?: number): void {
+    this.subject.next({ kind: 'state', nodeId, endpointId, ...(clusterId === undefined ? {} : { clusterId }) });
   }
 
   healthChanged(change: MatterHealthChange): void {

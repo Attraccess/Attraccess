@@ -126,3 +126,30 @@ it('edits primitive array items and removes rows', async () => {
   await user.click(screen.getByRole('button', { name: '' }));
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('[]');
 });
+
+it('falls back to the generic add and empty texts when a node has none of its own', async () => {
+  const user = userEvent.setup();
+  const generic: Record<string, string> = {
+    'nodes.genericConfig.array.add': 'Add item',
+    'nodes.genericConfig.array.empty': 'Nothing added yet.',
+  };
+  function PluginEditor() {
+    const [value, setValue] = useState<unknown>([]);
+    return (
+      <PropertyInput
+        nodeType="plugin.example.node"
+        name="parts"
+        schema={{ type: 'array', title: 'Parts', items: { type: 'string', title: 'Part' } } as Property<unknown>}
+        value={value}
+        onChange={setValue}
+        tNodeTranslations={(key) => generic[key] ?? `!!! ${key} !!!`}
+        tNodeExists={(key) => key in generic}
+        isRequired={false}
+      />
+    );
+  }
+  render(<PluginEditor />);
+  expect(screen.getByText('Nothing added yet.')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Add item' }));
+  expect(screen.queryByText(/!!!/)).toBeNull();
+});

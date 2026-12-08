@@ -1,10 +1,16 @@
 import type { PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
+import { FLOW_REF_PATTERN } from '../connection/audit';
 import { DeviceAuditService, type AuditOutcome } from '../devices/audit.service';
 import { ORIGIN_LABELS } from '../devices/labels';
 import { compact, type Detail } from '../devices/subject';
 import type { CommandNotice } from './ledger';
-import type { CommandRecord } from './registry';
+import { matchesRequest, type CommandRecord } from './registry';
+
+const FLOW_REF = new RegExp(`^${FLOW_REF_PATTERN}$`);
+
+/** A flow run or node ID the audit policy accepts; another shape is left out rather than losing the entry. */
+const flowRef = (id: string | undefined) => (id !== undefined && FLOW_REF.test(id) ? id : undefined);
 
 /**
  * The audit entries of commands, all `matter.command_outcome`: the request with the user as actor (the system for a
@@ -28,7 +34,7 @@ export class MatterCommandAuditService {
           ? {
               lateReport: true,
               lateReportAt: command.lateReport.at,
-              matchesRequested: command.lateReport.value === command.requestedValue,
+              matchesRequested: matchesRequest(command, command.lateReport.value),
             }
           : {};
       await this.record(command, command.result, succeeded, null, late);
@@ -64,6 +70,8 @@ export class MatterCommandAuditService {
         command: command.profileCommandId,
         confirmed: command.confirmed,
         commandOrigin: command.origin,
+        flowRunId: flowRef(command.flow?.runId),
+        flowNodeId: flowRef(command.flow?.nodeId),
         requestedBy: command.requestedBy,
         receivedAt: new Date().toISOString(),
         ...extra,

@@ -44,6 +44,8 @@ export type StreamPositionRow = PluginStorageRow<Tables['streamPosition']>;
 export type MatterStorageRow = PluginStorageRow<Tables['matterStorage']>;
 export type NodeHistoryRow = PluginStorageRow<Tables['nodeHistory']>;
 export type HistoryKeyRow = PluginStorageRow<Tables['historyKeys']>;
+export type BatteryNoticeRow = PluginStorageRow<Tables['batteryNotices']>;
+export type BatterySettingsRow = PluginStorageRow<Tables['batterySettings']>;
 /** The singleton row of the stream position. */
 export const STREAM_POSITION_ROW_ID = 1;
 
@@ -53,6 +55,8 @@ export interface MatterTables {
   matterStorage: MatterTable<MatterStorageRow>;
   nodeHistory: MatterTable<NodeHistoryRow>;
   historyKeys: MatterTable<HistoryKeyRow>;
+  batteryNotices: MatterTable<BatteryNoticeRow>;
+  batterySettings: MatterTable<BatterySettingsRow>;
 }
 
 type Table = MatterTable<Record<string, unknown>>;

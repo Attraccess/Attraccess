@@ -230,6 +230,8 @@ describe('families', () => {
     const request = { requestId: id, endpointId: 1, clusterId: 6, commandId: 1 };
     expect(commandRequestSchema.parse(request).payload).toEqual({});
     expect(commandRequestSchema.safeParse({ ...request, deadlineMs: 0 }).success).toBe(false);
+    expect(commandRequestSchema.parse({ ...request, timed: true }).timed).toBe(true);
+    expect(commandRequestSchema.safeParse({ ...request, timed: 'yes' }).success).toBe(false);
     for (const outcome of ['requested', 'accepted', 'reported', 'uncertain']) {
       expect(
         families.commandResultSchema.safeParse({ requestId: id, outcome, acceptedAt: null, reportedAt: null }).success,
@@ -506,25 +508,25 @@ describe('client helpers', () => {
     expect(isHostSupported('9.9.9', '1.11.0')).toBe(false);
   });
 
-  it.each(['0.5.2', '0.5.2-alpha.0', '0.5.2-nightly.1211.1', '0.5.2+abc'])(
-    'matches the published plugin version %s to the 0.5.2 table entry',
+  it.each(['0.5.3', '0.5.3-alpha.0', '0.5.3-nightly.1211.1', '0.5.3+abc'])(
+    'matches the published plugin version %s to the 0.5.3 table entry',
     (version) => {
       expect(combinationForPlugin(version)).toBe(COMPATIBILITY_TABLE[0]);
-      expect(expectedSidecarVersion(version)).toBe('0.5.2-alpha.0');
+      expect(expectedSidecarVersion(version)).toBe('0.5.3-alpha.0');
       expect(isHostSupported(version, '2.0.0')).toBe(true);
-      expect(releaseLine(version)).toBe('0.5.2');
-      expect(sameRelease(version, '0.5.2-alpha.0')).toBe(true);
+      expect(releaseLine(version)).toBe('0.5.3');
+      expect(sameRelease(version, '0.5.3-alpha.0')).toBe(true);
     },
   );
 
-  it.each(['0.5.1', '0.5.3', '0.6.0-alpha.0', '1.5.2', '0.5', 'latest', '', 'v0.5.2', ' 0.5.2', '0.5.2\n'])(
+  it.each(['0.5.2', '0.5.4', '0.6.0-alpha.0', '1.5.3', '0.5', 'latest', '', 'v0.5.3', ' 0.5.3', '0.5.3\n'])(
     'does not match another release line or an invalid version: "%s"',
     (version) => {
       expect(combinationForPlugin(version)).toBeUndefined();
       expect(expectedSidecarVersion(version)).toBeUndefined();
       expect(isHostSupported(version, '2.0.0')).toBe(false);
-      expect(sameRelease(version, '0.5.2-alpha.0')).toBe(false);
-      expect(sameRelease('0.5.2-alpha.0', version)).toBe(false);
+      expect(sameRelease(version, '0.5.3-alpha.0')).toBe(false);
+      expect(sameRelease('0.5.3-alpha.0', version)).toBe(false);
     },
   );
 
@@ -645,6 +647,28 @@ describe('commissioning, removal and sharing', () => {
     expect(families.commandResultSchema.safeParse({ ...result, failureCode: '' }).success).toBe(false);
     const outcome = { ...result, nodeId: '5', endpointId: 1, failureCode: 'UNSUPPORTED_COMMAND' };
     expect(commandOutcomePayloadSchema.safeParse(outcome).success).toBe(true);
+  });
+
+  it('routes attribute writes as a physical commands operation answered like an invoke', () => {
+    expect(findOperation('POST', '/v1/nodes/5/attributes/write')).toMatchObject({
+      kind: 'match',
+      match: {
+        operation: { id: 'attributes.write', family: 'commands', physical: true, versioned: true },
+        params: { nodeId: '5' },
+      },
+    });
+    expect(OPERATIONS.find((operation) => operation.id === 'attributes.write')?.response).toBe(
+      families.commandResultSchema,
+    );
+    const write = { requestId: id, endpointId: 1, clusterId: 0x0202, attributeId: 0 };
+    for (const value of [3, true, 'x', null, { lift: true }, [1, 2]]) {
+      expect(families.attributeWriteRequestSchema.safeParse({ ...write, value }).success).toBe(true);
+    }
+    expect(families.attributeWriteRequestSchema.safeParse(write).success).toBe(false);
+    expect(families.attributeWriteRequestSchema.safeParse({ ...write, value: () => 1 }).success).toBe(false);
+    expect(families.attributeWriteRequestSchema.safeParse({ ...write, value: 1, timed: true }).success).toBe(true);
+    expect(families.attributeWriteRequestSchema.safeParse({ ...write, value: 1, extra: 1 }).success).toBe(false);
+    expect(families.attributeWriteRequestSchema.safeParse({ ...write, value: 1, deadlineMs: 0 }).success).toBe(false);
   });
 
   it('routes attribute reads as a non-physical subscriptions operation with a bounded attribute list', () => {

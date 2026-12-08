@@ -1,0 +1,548 @@
+{
+  "onOff": {
+    "label": "Schalter (Ein/Aus)",
+    "description": "Schaltet eine Last ein und aus: Relais, Steckdose oder Licht. Eine Komfortfunktion, nie eine Freigabe für die Maschinensicherheit.",
+    "variants": {
+      "plug": "Steckdose",
+      "light": "Licht",
+      "relay": "Relais"
+    },
+    "values": {
+      "on": "Schaltzustand"
+    },
+    "commands": {
+      "on": "Ein",
+      "off": "Aus",
+      "toggle": "Umschalten"
+    },
+    "groups": {
+      "power": "Schalten"
+    }
+  },
+  "dimmable": {
+    "label": "Dimmer",
+    "description": "Ein/Aus mit Helligkeitsstufe (Level Control).",
+    "variants": {
+      "light": "Licht",
+      "plug": "Steckdose",
+      "loadControl": "Laststeuerung"
+    },
+    "values": {
+      "level": "Stufe"
+    },
+    "commands": {
+      "moveToLevelWithOnOff": "Stufe setzen"
+    },
+    "args": {
+      "transitionTime": "Übergangszeit (Zehntelsekunden)"
+    },
+    "groups": {
+      "level": "Helligkeit"
+    }
+  },
+  "contact": {
+    "label": "Kontakt",
+    "description": "Ein Kontaktsensor: geschlossen oder offen.",
+    "variants": {
+      "contactSensor": "Kontaktsensor"
+    },
+    "values": {
+      "closed": "Kontakt"
+    }
+  },
+  "occupancy": {
+    "label": "Belegung",
+    "description": "Ob jemand anwesend ist.",
+    "variants": {
+      "occupancySensor": "Belegungssensor"
+    },
+    "values": {
+      "occupied": "Belegung"
+    }
+  },
+  "temperature": {
+    "label": "Temperatur",
+    "description": "Gemessene Temperatur in °C.",
+    "variants": {
+      "temperatureSensor": "Temperatursensor"
+    },
+    "values": {
+      "temperature": "Temperatur"
+    }
+  },
+  "humidity": {
+    "label": "Luftfeuchte",
+    "description": "Gemessene relative Luftfeuchte in %.",
+    "variants": {
+      "humiditySensor": "Feuchtesensor"
+    },
+    "values": {
+      "humidity": "Relative Luftfeuchte"
+    }
+  },
+  "measurement": {
+    "minMeasuredValue": "Kleinster messbarer Wert",
+    "maxMeasuredValue": "Größter messbarer Wert"
+  },
+  "battery": {
+    "label": "Batterie",
+    "description": "Ladestand, Batteriestatus und ob die Batterie getauscht werden muss.",
+    "values": {
+      "percent": "Ladestand",
+      "chargeLevel": "Batteriestatus",
+      "replacementNeeded": "Batterietausch",
+      "type": "Batterietyp",
+      "replacementDescription": "Batteriebeschreibung",
+      "quantity": "Anzahl Batterien",
+      "commonDesignation": "Batteriebezeichnung",
+      "ansiDesignation": "ANSI-Bezeichnung",
+      "iecDesignation": "IEC-Bezeichnung",
+      "rechargeable": "Wiederaufladbar",
+      "chargeState": "Laden",
+      "chargingFault": "Ladefehler",
+      "voltage": "Spannung",
+      "lastReplaced": "Zuletzt getauscht"
+    }
+  },
+  "electricalSensor": "Elektrischer Sensor",
+  "electricalPower": {
+    "label": "Leistung",
+    "description": "Wirkleistung, Spannung und Strom.",
+    "values": {
+      "activePower": "Wirkleistung",
+      "voltage": "Spannung",
+      "current": "Strom"
+    }
+  },
+  "electricalEnergy": {
+    "label": "Energie",
+    "description": "Energiezähler (kumuliert) und Energie je Zeitraum.",
+    "values": {
+      "importedCumulative": "Bezogene Energie",
+      "exportedCumulative": "Eingespeiste Energie",
+      "importedPeriodic": "Bezogene Energie im letzten Zeitraum",
+      "exportedPeriodic": "Eingespeiste Energie im letzten Zeitraum"
+    }
+  },
+  "reachability": {
+    "label": "Erreichbarkeit",
+    "description": "Ob das Gerät erreichbar ist: sein Reachable-Attribut zusammen mit dem Gerätezustand.",
+    "values": {
+      "reachable": "Erreichbar"
+    }
+  },
+  "health": {
+    "label": "Zustand",
+    "description": "Der Zustand des Geräts und die Qualität seiner Werte.",
+    "values": {
+      "state": "Gerätezustand",
+      "valueQuality": "Wertqualität"
+    }
+  },
+  "enum": {
+    "ok": "OK",
+    "warning": "Niedrig",
+    "critical": "Kritisch",
+    "reachable": "Erreichbar",
+    "sleeping": "Schläft",
+    "stale": "Veraltet",
+    "unreachable": "Nicht erreichbar",
+    "faulted": "Störung",
+    "unknown": "Unbekannt",
+    "good": "Gut",
+    "uncertain": "Unsicher",
+    "fault": "Störung",
+    "unavailable": "Nicht verfügbar",
+    "ajar": "Angelehnt",
+    "asleep": "Schläft",
+    "attraccess": "Attraccess",
+    "auto": "Automatisch",
+    "batteryAlert": "Batteriewarnung",
+    "closed": "Geschlossen",
+    "coAlarm": "CO-Alarm",
+    "colorTemperature": "Weißton",
+    "disabledUserDenied": "Benutzer deaktiviert",
+    "doorAjar": "Tür angelehnt",
+    "doorForcedOpen": "Tür aufgebrochen",
+    "endOfService": "Lebensdauer abgelaufen",
+    "expired": "Abgelaufen",
+    "external": "Externe Änderung",
+    "extremelyPoor": "Extrem schlecht",
+    "fair": "Ausreichend",
+    "forcedOpen": "Aufgebrochen",
+    "forcedUser": "Bedrohungscode",
+    "frontEsceutcheonRemoved": "Abdeckung entfernt",
+    "hardwareFault": "Hardwarefehler",
+    "high": "Hoch",
+    "hueSaturation": "Farbe (Farbton/Sättigung)",
+    "insufficientBattery": "Batterie zu schwach",
+    "interconnectCo": "CO-Alarm an anderem Melder",
+    "interconnectSmoke": "Rauchalarm an anderem Melder",
+    "invalidCredential": "Ungültiger Zugang",
+    "isAtFullCharge": "Voll geladen",
+    "isCharging": "Lädt",
+    "isNotCharging": "Lädt nicht",
+    "jammed": "Verklemmt",
+    "lockFactoryReset": "Auf Werkseinstellungen zurückgesetzt",
+    "lockJammed": "Schloss verklemmt",
+    "lockRadioPowerCycled": "Funk neu gestartet",
+    "locked": "Verriegelt",
+    "low": "Niedrig",
+    "medium": "Mittel",
+    "moderate": "Mäßig",
+    "moving": "Fährt",
+    "normal": "Normal",
+    "notFullyLocked": "Nicht ganz verriegelt",
+    "off": "Aus",
+    "offline": "Offline",
+    "on": "Ein",
+    "open": "Offen",
+    "operationFailed": "Vorgang fehlgeschlagen",
+    "poor": "Schlecht",
+    "restricted": "Eingeschränkt (Zeitplan)",
+    "smart": "Smart",
+    "smokeAlarm": "Rauchalarm",
+    "stopped": "Gestoppt",
+    "testing": "Selbsttest",
+    "transitioning": "Fährt",
+    "unlatched": "Falle gezogen (Tür offen)",
+    "unlocked": "Entriegelt",
+    "unspecifiedError": "Fehler",
+    "veryPoor": "Sehr schlecht",
+    "wrongCodeEntryLimit": "Zu viele falsche Codes",
+    "xy": "Farbe (x/y)"
+  },
+  "booleans": {
+    "onOff": {
+      "on": {
+        "true": "Ein",
+        "false": "Aus"
+      }
+    },
+    "contact": {
+      "closed": {
+        "true": "Geschlossen",
+        "false": "Offen"
+      }
+    },
+    "occupancy": {
+      "occupied": {
+        "true": "Belegt",
+        "false": "Nicht belegt"
+      }
+    },
+    "battery": {
+      "replacementNeeded": {
+        "true": "Nötig",
+        "false": "Nicht nötig"
+      }
+    },
+    "reachability": {
+      "reachable": {
+        "true": "Erreichbar",
+        "false": "Nicht erreichbar"
+      }
+    },
+    "leak": {
+      "detected": {
+        "true": "Wasser erkannt",
+        "false": "Trocken"
+      }
+    },
+    "rain": {
+      "detected": {
+        "true": "Regen",
+        "false": "Trocken"
+      }
+    },
+    "freeze": {
+      "detected": {
+        "true": "Frostgefahr",
+        "false": "Kein Frost"
+      }
+    },
+    "doorLock": {
+      "requirePinForRemoteOperation": {
+        "true": "Ja: Attraccess kann es nicht entriegeln",
+        "false": "Nein"
+      }
+    }
+  },
+  "doorLock": {
+    "label": "Türschloss",
+    "description": "Verriegelt, entriegelt und, wo unterstützt, öffnet eine Tür. Attraccess zeigt „entriegelt“ erst, wenn das Schloss es meldet. Physische Sicherheit: Wer entriegeln kann, öffnet die Tür.",
+    "variants": {
+      "doorLock": "Türschloss"
+    },
+    "values": {
+      "lockState": "Schloss",
+      "condition": "Zustand",
+      "doorState": "Tür",
+      "lastAlarm": "Letzter Alarm",
+      "lastChange": "Letzte Änderung",
+      "requirePinForRemoteOperation": "PIN für Fernentriegelung nötig"
+    },
+    "commands": {
+      "lock": "Verriegeln",
+      "unlock": "Entriegeln",
+      "unbolt": "Tür öffnen (Falle ziehen)"
+    },
+    "groups": {
+      "lock": "Schloss"
+    },
+    "outcome": {
+      "blocked": "Blockiert: Das Schloss hat abgelehnt oder konnte sich nicht bewegen"
+    },
+    "unboltNotSupported": "Dieses Schloss kann die Tür nicht öffnen."
+  },
+  "windowCovering": {
+    "label": "Jalousien und Rollläden",
+    "description": "Öffnet, schließt und positioniert Jalousien, Rollläden oder Markisen (Window Covering).",
+    "variants": {
+      "windowCovering": "Beschattung"
+    },
+    "values": {
+      "liftPosition": "Position",
+      "tiltPosition": "Neigung",
+      "movement": "Bewegung",
+      "liftTarget": "Zielposition",
+      "tiltTarget": "Zielneigung"
+    },
+    "commands": {
+      "upOrOpen": "Öffnen",
+      "downOrClose": "Schließen",
+      "stopMotion": "Stopp",
+      "goToLiftPercentage": "Position anfahren",
+      "goToTiltPercentage": "Neigung anfahren"
+    },
+    "args": {
+      "lift": "Position, wie weit geschlossen",
+      "tilt": "Neigung, wie weit geschlossen"
+    },
+    "groups": {
+      "position": "Position",
+      "tilt": "Neigung"
+    }
+  },
+  "colorLight": {
+    "label": "Farblicht",
+    "description": "Stellt die Farbe oder den Weißton einer Leuchte ein (Color Control). Ein- und Ausschalten und Dimmen über Schalter und Dimmer.",
+    "variants": {
+      "color": "Farblicht",
+      "whiteTone": "Weißton-Leuchte"
+    },
+    "values": {
+      "colorMode": "Farbmodus",
+      "colorTemperature": "Weißton",
+      "colorTempPhysicalMinMireds": "Kältester Weißton",
+      "colorTempPhysicalMaxMireds": "Wärmster Weißton",
+      "currentHue": "Farbton",
+      "currentSaturation": "Sättigung",
+      "currentX": "Farbe x",
+      "currentY": "Farbe y"
+    },
+    "commands": {
+      "moveToColorTemperature": "Weißton einstellen",
+      "moveToHueAndSaturation": "Farbe einstellen (Farbton und Sättigung)",
+      "moveToColor": "Farbe einstellen (x/y)"
+    },
+    "args": {
+      "colorTemperature": "Weißton",
+      "hue": "Farbton",
+      "saturation": "Sättigung",
+      "colorX": "Farbe x",
+      "colorY": "Farbe y",
+      "transitionTime": "Übergangszeit (Zehntelsekunden)"
+    },
+    "groups": {
+      "whiteTone": "Weißton",
+      "color": "Farbe"
+    }
+  },
+  "valve": {
+    "label": "Ventil",
+    "description": "Öffnet und schließt ein Wasserventil, auf Wunsch für eine Dauer oder auf eine Stufe (Valve Configuration and Control).",
+    "variants": {
+      "waterValve": "Wasserventil"
+    },
+    "values": {
+      "state": "Ventil",
+      "level": "Öffnung",
+      "levelStep": "Schrittweite",
+      "remainingDuration": "Schließt in",
+      "fault": "Störung"
+    },
+    "commands": {
+      "open": "Öffnen",
+      "close": "Schließen"
+    },
+    "args": {
+      "openDuration": "Wieder schließen nach",
+      "targetLevel": "Öffnung"
+    },
+    "groups": {
+      "valve": "Ventil"
+    }
+  },
+  "fan": {
+    "label": "Ventilator",
+    "description": "Stellt Modus und Geschwindigkeit eines Ventilators ein (Fan Control).",
+    "variants": {
+      "fan": "Ventilator"
+    },
+    "values": {
+      "mode": "Modus",
+      "modeSequence": "Verfügbare Modi",
+      "speed": "Geschwindigkeit",
+      "speedSetting": "Eingestellte Geschwindigkeit"
+    },
+    "commands": {
+      "setMode": "Modus einstellen",
+      "setSpeed": "Geschwindigkeit einstellen"
+    },
+    "groups": {
+      "mode": "Modus",
+      "speed": "Geschwindigkeit"
+    },
+    "enum": {
+      "off": "Aus",
+      "low": "Niedrig",
+      "medium": "Mittel",
+      "high": "Hoch",
+      "on": "Ein",
+      "auto": "Automatisch",
+      "smart": "Smart"
+    }
+  },
+  "smokeCoAlarm": {
+    "label": "Rauch- und CO-Melder",
+    "description": "Zustände von Rauch- und Kohlenmonoxid-Meldern. Nur Anzeige: Attraccess ersetzt den Melder nicht.",
+    "variants": {
+      "smokeCoAlarm": "Rauch-/CO-Melder"
+    },
+    "values": {
+      "expressedState": "Zustand",
+      "smokeState": "Rauch",
+      "coState": "Kohlenmonoxid",
+      "batteryAlert": "Batteriewarnung",
+      "testInProgress": "Selbsttest läuft",
+      "hardwareFaultAlert": "Hardwarefehler",
+      "endOfServiceAlert": "Lebensdauer"
+    },
+    "enum": {
+      "warning": "Warnung",
+      "critical": "Alarm"
+    }
+  },
+  "leak": {
+    "label": "Wassermelder",
+    "description": "Meldet Wasser, wo keines sein sollte.",
+    "values": {
+      "detected": "Wasser"
+    }
+  },
+  "rain": {
+    "label": "Regensensor",
+    "description": "Meldet Regen.",
+    "values": {
+      "detected": "Regen"
+    }
+  },
+  "freeze": {
+    "label": "Frostmelder",
+    "description": "Meldet Frostgefahr.",
+    "values": {
+      "detected": "Frost"
+    }
+  },
+  "airQuality": {
+    "label": "Luftqualität",
+    "description": "Die Luftqualität, die der Sensor insgesamt meldet.",
+    "variants": {
+      "airQualitySensor": "Luftqualitätssensor"
+    },
+    "values": {
+      "airQuality": "Luftqualität"
+    }
+  },
+  "co2": {
+    "label": "CO₂",
+    "description": "CO₂-Konzentration und Stufe.",
+    "values": {
+      "measuredValue": "Konzentration",
+      "level": "Stufe"
+    }
+  },
+  "pm1": {
+    "label": "PM1",
+    "description": "PM1-Konzentration und Stufe.",
+    "values": {
+      "measuredValue": "Konzentration",
+      "level": "Stufe"
+    }
+  },
+  "pm25": {
+    "label": "PM2,5",
+    "description": "PM2,5-Konzentration und Stufe.",
+    "values": {
+      "measuredValue": "Konzentration",
+      "level": "Stufe"
+    }
+  },
+  "pm10": {
+    "label": "PM10",
+    "description": "PM10-Konzentration und Stufe.",
+    "values": {
+      "measuredValue": "Konzentration",
+      "level": "Stufe"
+    }
+  },
+  "tvoc": {
+    "label": "TVOC",
+    "description": "TVOC-Konzentration und Stufe.",
+    "values": {
+      "measuredValue": "Konzentration",
+      "level": "Stufe"
+    }
+  },
+  "illuminance": {
+    "label": "Beleuchtungsstärke",
+    "description": "Helligkeit in Lux.",
+    "values": {
+      "illuminance": "Beleuchtungsstärke"
+    },
+    "variants": {
+      "sensor": "Lichtsensor"
+    }
+  },
+  "pressure": {
+    "label": "Druck",
+    "description": "Druck in Kilopascal.",
+    "values": {
+      "pressure": "Druck"
+    },
+    "variants": {
+      "sensor": "Drucksensor"
+    }
+  },
+  "flow": {
+    "label": "Durchfluss",
+    "description": "Durchfluss in Kubikmetern pro Stunde.",
+    "values": {
+      "flow": "Durchfluss"
+    },
+    "variants": {
+      "sensor": "Durchflusssensor"
+    }
+  },
+  "warnings": {
+    "physicalSecurity": {
+      "title": "Physische Sicherheit",
+      "description": "Dieses Gerät sichert eine Tür. Seine Befehle öffnen sie wirklich, hier und aus einem Flow, und werden nie automatisch wiederholt; als offen gilt sie erst, wenn das Gerät es meldet. Wer sie senden oder einen solchen Flow auslösen kann, entscheidet über den Zutritt: Beschränke, wer das darf, und prüfe die Bedingungen des Flows."
+    },
+    "nonSafety": {
+      "title": "Keine Sicherheitsfunktion",
+      "description": "Eine Komfortfunktion. Sie darf nie das sein, was Menschen oder Maschinen schützt."
+    }
+  }
+}

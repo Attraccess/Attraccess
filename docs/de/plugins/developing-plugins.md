@@ -1473,6 +1473,30 @@ Plugins, die sich nicht für globale Flows freigeben, sehen in `resourceId` nie 
 
 Dasselbe gilt für die Knoten, die `context.hostData.flows.findNodes` liefert: `flowId` und `flowName` sind bei jedem Knoten gesetzt, `resourceId` ist nur bei globalen Flows `null`, und `excludeFlowId` lässt einen Flow beliebiger Art aus. Versionen vor mehreren Flows pro Ressource übergaben für Ressourcen-Flows `flowId: null`.
 
+#### Hinweise im Konfigurationsschema
+
+`configSchema` (und `resolveConfigSchema`) ist ein JSON Schema. Der Editor zeigt jede Eigenschaft nach ihrem `type` an. Jedes Plugin kann diese optionalen Hinweise ergänzen, um ein passenderes Eingabefeld zu wählen. Ein Hinweis, der nicht zum Typ der Eigenschaft passt, wird ignoriert, und das Feld erscheint wie gewohnt.
+
+| Hinweis                           | Typ der Eigenschaft                                           | Eingabe                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `controlKind: 'slider'`           | `number`, `integer`                                           | Schieberegler von `minimum` bis `maximum` (Standard 0–100), Schrittweite `multipleOf` (Standard 1), mit `unit`                               |
+| `controlKind: 'position'`         | `number`, `integer`                                           | Schieberegler von 0 bis 100 %                                                                                                                |
+| `controlKind: 'colorTemperature'` | `number`, `integer`                                           | Farbtemperatur-Regler in Kelvin (Standard 2000–6500 K)                                                                                       |
+| `controlKind: 'color'`            | `string`                                                      | Farbwähler, speichert `#rrggbb`                                                                                                              |
+| `controlKind: 'modeSelect'`       | `string`, `integer`, `number` mit `oneOf: [{ const, title }]` | Auswahl als Segmente, speichert den `const`-Wert                                                                                             |
+| `controlKind: 'duration'`         | `number`, `integer`                                           | Zahl mit Einheit Sekunden, Minuten oder Stunden; gespeichert in Sekunden                                                                     |
+| `controlKind: 'notice'`           | `string` mit `readOnly: true`                                 | Hinweisbox mit Titel und Beschreibung; speichert nichts und blockiert das Speichern nie. `noticeStatus: 'info' \| 'warning'` wählt die Farbe |
+
+Geben Sie einem Pflicht-Schieberegler einen `default`: Ohne ihn wird nichts gespeichert, bis jemand den Regler bewegt.
+
+Das Matter-Plugin baut die Felder seines Flow-Nodes so auf: Ein Matter-Gerätetyp ist ein Eintrag im Manifest, und
+sowohl die Bedienelemente der Geräteseite als auch die Felder des Flow-Nodes werden daraus erzeugt (siehe
+[Matter: Profile](plugins/matter/profiles.md#ein-manifest)).
+
+Titel und Beschreibungen lassen sich übersetzen: `translations: { de: { title, description } }` an einer Eigenschaft und `translations: { de: { title } }` an einem `oneOf`-Eintrag. Der Editor nutzt die Sprache der Person und fällt auf `title` und `description` zurück.
+
+`execute` eines Plugin-Knotens erhält `context.flowRunId`, das für alle Knoten eines Laufs gleich ist. Kombinieren Sie es mit der Knoten-ID zu einem Idempotenzschlüssel, damit ein Knoten, der etwas an ein Gerät sendet, es pro Lauf nie zweimal sendet.
+
 ## Kombinierte Plugins
 
 Sie können ein Plugin erstellen, das sowohl Frontend- als auch Backend-Funktionalität umfasst. Dies ist nützlich, wenn Ihre Erweiterung benutzerdefinierte API-Endpunkte zusammen mit einer Benutzeroberfläche benötigt.
