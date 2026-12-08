@@ -1,9 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import { isValidElement, type ReactElement } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ToasterProps } from 'sonner';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LicenseRefusalCode } from '@attraccess/application-models';
 import { ApiError } from '@attraccess/react-query-client';
-import { useToastMessage } from './toastProvider';
+import { ToastProvider, useToastMessage } from './toastProvider';
 import { LicenseRefusalToastTitle } from './licenseRefusal/LicenseRefusalToastTitle';
 import { LicenseRefusalToastDescription } from './licenseRefusal/LicenseRefusalToastDescription';
 
@@ -14,7 +15,8 @@ const sonner = vi.hoisted(() => ({
   info: vi.fn(),
   dismiss: vi.fn(),
 }));
-vi.mock('sonner', () => ({ toast: sonner, Toaster: () => null }));
+const toaster = vi.hoisted(() => vi.fn((_props: ToasterProps) => null));
+vi.mock('sonner', () => ({ toast: sonner, Toaster: toaster }));
 vi.mock('@attraccess/ui', () => ({ useAppTheme: () => ({ resolvedTheme: 'light' }) }));
 
 const apiError = (status: number, body: unknown) =>
@@ -27,6 +29,9 @@ const apiError = (status: number, body: unknown) =>
 const translate = { t: (key: string) => key, tExists: () => true, baseTranslationKey: 'invite.errors' };
 
 beforeEach(() => vi.clearAllMocks());
+afterEach(() => {
+  document.body.innerHTML = '';
+});
 
 describe('useToastMessage().apiError', () => {
   it('shows the shared license message for a license 403, before the screen translation', () => {
@@ -74,5 +79,29 @@ describe('useToastMessage().apiError', () => {
     expect(ids[0]).toBeDefined();
     expect(ids[1]).toBe(ids[0]);
     expect(ids[2]).not.toBe(ids[0]);
+  });
+});
+
+describe('ToastProvider', () => {
+  const lastProps = () => toaster.mock.calls[toaster.mock.calls.length - 1][0];
+
+  it('moves the toaster to the top while a dialog is open, without ever changing its position', async () => {
+    render(<ToastProvider>content</ToastProvider>);
+    expect(lastProps()).toMatchObject({ className: undefined, swipeDirections: ['bottom', 'right'] });
+
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.appendChild(dialog);
+    await waitFor(() => expect(lastProps()).toMatchObject({ className: 'toaster-top', swipeDirections: ['top'] }));
+
+    dialog.remove();
+    await waitFor(() => expect(lastProps().className).toBeUndefined());
+    expect(new Set(toaster.mock.calls.map(([props]) => props.position))).toEqual(new Set(['bottom-right']));
+  });
+
+  it('keeps the top offset clear of the safe area', () => {
+    render(<ToastProvider>content</ToastProvider>);
+    expect(lastProps().offset).toMatchObject({ top: 'calc(24px + env(safe-area-inset-top, 0px))' });
+    expect(lastProps().mobileOffset).toMatchObject({ top: 'calc(16px + env(safe-area-inset-top, 0px))' });
   });
 });
