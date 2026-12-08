@@ -1794,7 +1794,7 @@ knowledge. Host slot ids available today:
 | ------------------------- | --------------------------------------------------------------------------------------- | ------------------------- |
 | `mqtt.server.detail`      | MQTT server detail/edit view (extensions section)                                       | `{ mqttServerId }`        |
 | `mqtt.server.list.row`    | MQTT server list, badge area next to the server name                                    | `{ mqttServerId }`        |
-| `resource.overview`       | Resource detail overview body (resource-level status or controls)                       | `{ resourceId }`          |
+| `resource.overview`       | Resource detail page, as a section ([see below](#resource-overview-sections))           | `{ resourceId }`          |
 | `resource.active-session` | Active-usage panel, directly after the host flow controls                               | `{ resourceId, usageId }` |
 | `resource.list.row`       | Resource list row, compact status area                                                  | `{ resourceId }`          |
 | `resource.settings`       | Resource settings page, shown to users who may manage the resource (`resources.update`) | `{ resourceId }`          |
@@ -1809,6 +1809,66 @@ plugin title). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_SETTINGS_SLOT`,
 by `@attraccess/plugins-frontend-sdk`. The host only decides **where** a
 contribution is shown; your plugin's backend must still enforce permissions on its
 own API.
+
+### Resource overview sections
+
+The resource detail page is made of sections: a card on wide screens, a small summary card that opens a drawer on
+phones and in the manager region. A `resource.overview` contribution describes one with `ResourceOverviewContribution`.
+All of these members are optional:
+
+| Member       | Meaning                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (inside the action card, no summary card), `schedule`, `reference` (default) or `manage`      |
+| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`)                                 |
+| `title`      | Name of the card and drawer                                                                          |
+| `icon`       | Icon of the card and drawer                                                                          |
+| `useSection` | A React hook that returns what the page needs to know while the body is closed                       |
+
+`render()` stays the body. `useSection(context)` returns:
+
+| Field       | Meaning                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| `isEmpty`   | Hide the section                                                                                        |
+| `isLoading` | Show a placeholder until there is a summary                                                             |
+| `summary`   | `value`, optional `hint`, `count` (badge) and `tone` (`danger` or `warning`) of the summary card        |
+| `attention` | Entries of **Needs attention**: `id`, `severity` (`danger`, `warning`, `accent`), `title`, optional `detail` and `action` (`label`, `href`) |
+| `link`      | The section's main link (card header and drawer footer)                                                 |
+| `fact`      | An entry of the facts line below the resource name                                                      |
+
+All `href` values are in-app paths. The host calls the hook in one component per contribution, whenever the page is
+shown, so fetch only what the summary needs and keep dialogs that must appear on their own out of the body. A hook or
+body that throws hides only its own section.
+
+```tsx
+const section: ResourceOverviewContribution = {
+  slotId: RESOURCE_OVERVIEW_SLOT,
+  key: 'my-plugin-controller',
+  zone: 'manage',
+  audience: 'managers',
+  title: 'Controller',
+  icon: <CpuIcon />,
+  useSection: ({ resourceId }) => useControllerSection(resourceId),
+  render: ({ resourceId }) => <ControllerDetails resourceId={resourceId} />,
+};
+
+function useControllerSection(resourceId: number): ResourceSectionState {
+  const { data, isPending } = useController(resourceId);
+  if (data === null) return { isEmpty: true };
+  return {
+    isLoading: isPending,
+    summary: data && { value: data.online ? 'Online' : 'Offline', tone: data.online ? undefined : 'danger' },
+    attention:
+      data && !data.online
+        ? [{ id: 'offline', severity: 'danger', title: 'Controller not reachable' }]
+        : [],
+  };
+}
+```
+
+> [!NOTE]
+> A contribution with neither `zone` nor `useSection`, like every contribution written before these members
+> existed, keeps working: the host renders its `render()` output as is, full width in the reference area, below the
+> summary cards on phones. A body that renders nothing leaves no empty card.
 
 ### Translations and language switching
 

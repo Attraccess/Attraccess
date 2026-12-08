@@ -38,7 +38,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## English: Resources
 - [Overview](https://docs.attraccess.org/en/resources/overview.md): Introduces resources, the core of Attraccess: machines, tools and equipment whose access and usage you manage, and their types.
 - [Creating Resources](https://docs.attraccess.org/en/resources/creating-resources.md): How to create, edit and delete a resource, which requires the Manage Resources permission.
-- [Detail Page](https://docs.attraccess.org/en/resources/resource-details.md): Describes the resource detail page, which brings all information and management functions of a resource together.
+- [Detail Page](https://docs.attraccess.org/en/resources/resource-details.md): Describes the resource detail page: the action card, the summary cards and drawers, and the region for people who run the machine.
 - [Groups](https://docs.attraccess.org/en/resources/resource-groups.md): How resource groups combine several resources so introductions can be managed at the group level.
 - [Documentation](https://docs.attraccess.org/en/resources/documentation.md): How to attach documentation to a resource so users can operate it safely, including documentation types and viewing them.
 - [Introductions](https://docs.attraccess.org/en/resources/introductions.md): Explains introductions (safety briefings that grant access to a resource), their roles, and how to grant, revoke and manage them.
@@ -206,7 +206,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## Deutsch: Ressourcen
 - [Überblick](https://docs.attraccess.org/de/resources/overview.md): Stellt Ressourcen als Kern von Attraccess vor: Maschinen, Geräte und Werkzeuge, deren Zugang und Nutzung Sie verwalten, und ihre Typen.
 - [Ressourcen erstellen](https://docs.attraccess.org/de/resources/creating-resources.md): So legen Sie eine Ressource an, bearbeiten und löschen sie; erfordert die Berechtigung Ressourcen verwalten.
-- [Detailseite](https://docs.attraccess.org/de/resources/resource-details.md): Beschreibt die Detailseite einer Ressource, die alle Informationen und Verwaltungsfunktionen an einem Ort bündelt.
+- [Detailseite](https://docs.attraccess.org/de/resources/resource-details.md): Beschreibt die Detailseite einer Ressource: die Aktionskarte, die Übersichtskarten mit ihren Detailansichten und den Bereich für alle, die die Maschine betreuen.
 - [Gruppen](https://docs.attraccess.org/de/resources/resource-groups.md): Wie Ressourcengruppen mehrere Ressourcen zusammenfassen, damit Einweisungen auf Gruppenebene verwaltet werden können.
 - [Dokumentation](https://docs.attraccess.org/de/resources/documentation.md): Wie Sie einer Ressource Dokumentation für die sichere Bedienung hinzufügen, inklusive Dokumentationstypen und Anzeige.
 - [Einweisungen](https://docs.attraccess.org/de/resources/introductions.md): Erklärt Einweisungen (Sicherheitsunterweisungen für den Zugang zu einer Ressource), ihre Rollen sowie Erteilen, Entziehen und Verwalten.

@@ -1,36 +1,42 @@
 # Detail Page
-<!-- llms-description: Describes the resource detail page, which brings all information and management functions of a resource together. -->
+<!-- llms-description: Describes the resource detail page: the action card, the summary cards and drawers, and the region for people who run the machine. -->
 
-The resource detail page shows all information and management functions in one place.
-
-## Layout
+The resource detail page puts the thing you came for first: starting or ending a session. Everything else is a card that shows the most important value and opens the details.
 
 <!-- TODO: Add screenshot of detail page -->
 
-### Header Area
+## Header
 
-- **Resource image** and **name**
+- **Name** of the resource with a status: **Available**, **In use**, **In use by you**, **Under maintenance** or **Cannot start**
 - **Description** of the resource
-- **Action bar** (for authorized users):
-  - View/edit documentation
-  - Generate QR code
-  - Manage flows
-  - Manage forms
-  - Edit/delete resource
+- One line of facts: price (when [billing](billing/overview.md) applies), next booking (with the Reservations plugin), next service (for people who may see maintenance) and the [resource groups](resources/resource-groups.md)
+- The **⋮ menu**: pin the resource to the dashboard, show the QR code, delete the resource (each only if you may)
 
-### Usage Session
+The tabs are **Overview**, **History**, **People**, **Maintenance** and **Settings**. You see only the tabs you may use; **Settings** needs the permission to manage resources.
 
-If you are introduced to the resource, you can:
+## The action card
 
-- **Start session** – Begin using the resource
-- **End Session** – Complete usage
-- **Take over session** – Take over another user's running session (if allowed)
+The first card of the Overview tab holds everything about using the resource.
+
+- **Start session**, **End Session** and **Take over session** (if allowed)
+- The cost of your running session and its meter values
+- The buttons of the resource's [flows](flows/overview.md)
+- **Report a problem**, or **Start maintenance** for people who may do that
+- While a maintenance is active, the maintenance instead of the start button
 
 Depending on configuration, you may need to fill in a [form](forms/overview.md) when starting, taking over or ending a session.
 
-#### Machines with parallel sessions
+### Without an introduction
 
-If the machine allows more than one [parallel session](resources/creating-resources.md#max-parallel-sessions), or its limit was lowered while several sessions still run, the usage area shows:
+The card says **You need an introduction first** and lists the introducers. **Ask …** opens a conversation with them with a first message ready to send, see [Asking for an introduction](resources/introductions.md#asking-for-an-introduction). If the resource has documentation, **Read the safety rules first** opens it.
+
+### Cannot start
+
+If the setup of the resource would refuse every session (for example a billed meter that no flow measures), the status shows **Cannot start**, the start button is disabled and the card says **Sessions cannot start right now**. People who manage the resource see the reason and get a fix button under **Needs attention**. Everybody else reads that the machine is not fully set up yet.
+
+### Machines with parallel sessions
+
+If the machine allows more than one [parallel session](resources/creating-resources.md#max-parallel-sessions), or its limit was lowered while several sessions still run, the action card shows:
 
 - **Your own session** with an **End Session** button
 - **Other active sessions** as a list with user, start time and supervisor (if any). Resource managers, introducers, maintainers and the supervisor of a session see an **End Session** button for each entry to end that person's session
@@ -42,28 +48,50 @@ Everybody starts and stops their own session. Stopping without picking an entry 
 > [!WARNING]
 > On a machine with parallel sessions, flows run for every session start and stop, and meters and running time are charged to a single session only. See [Shared machines](resources/usage-tracking.md#shared-machines-parallel-sessions).
 
-### Usage History
+### Automatic stop
 
-Chronological list of all usage sessions showing:
-- User
-- Start and end time
-- Duration
-- Notes
-- Associated project
+If the machine has a max session time or requires a duration estimate, the action card shows **Stops automatically at HH:MM** with a live countdown and the extend buttons (**+1 h** to **+24 h**, **Extend to maximum**). See [Automatic stop and extending a session](resources/usage-tracking.md#automatic-stop-and-extending-a-session).
 
-### Additional Sections (for Authorized Users)
+## Cards for everyone
 
-| Section | Permission | Description |
-|---------|-----------|-------------|
-| **Introductions** | Introducer or resource manager | Manage [introductions](resources/introductions.md) |
-| **Introducers** | Resource manager | Grant introducer rights |
-| **Maintenance** | Resource manager | Manage [maintenance](resources/maintenance.md) |
-| **Maintenance Schedules** | Resource manager | Automatic maintenance triggers |
-| **Groups** | Resource manager | [Group membership](resources/resource-groups.md) |
+| Card | Content |
+|------|---------|
+| **This week** | Bookings, with the [Reservations plugin](plugins/reservations/using-reservations.md) |
+| **Before you start** | The documentation of the resource, with the number of safety steps |
+| **You** | Your balance, the prices, a cost estimate and your own recent sessions, with a link to the history |
 
-## Automatic stop
+Plugins can add their own cards. A card without content is not shown.
 
-If the machine has a max session time or requires a duration estimate, the usage area shows **Stops automatically at HH:MM** with a live countdown and the extend buttons (**+1 h** to **+24 h**, **Extend to maximum**). See [Automatic stop and extending a session](resources/usage-tracking.md#automatic-stop-and-extending-a-session).
+## Running this machine
+
+People who run the machine get a second region. It starts with **Needs attention**: everything that is wrong or due, the most urgent first, each with a button that fixes it. The tabs also show **N need attention**, which opens the full list.
+
+Needs attention lists, for example:
+
+- sessions cannot start, or a billed meter is not configured
+- the resource has no meters, or operating time tracking is not set up or still waiting for signals
+- an unhealthy [health state](resources/overview.md) entry, with **Mark healthy**
+- open [maintenance requests](resources/maintenance.md#maintenance-requests), maintenance within the next 7 days, and maintenance schedules that are due
+- problems reported by plugins, for example an offline [WAGO controller](plugins/wago/diagnostics.md)
+
+Below it are the tiles. Which ones you see depends on your rights:
+
+| Tile | Who sees it | Content |
+|------|-------------|---------|
+| **Meters** | Manage resources | The [meters](flows/energy-metering.md) and their readings |
+| **Maintenance** | People who may manage maintenance | Open requests, next planned maintenance, schedule progress |
+| **Prices** | Manage resources or billing | The price of a session |
+| **People** | Introducers, resource access or resource management | Introduced users and introducers |
+| **Usage** | Manage resources or maintenance | Sessions and operating time this month |
+| **Settings** | Manage resources | Every settings page of the resource, including documentation, flows, forms and groups |
+
+An introducer without other rights sees only **People**. Without the **maintenance** or **billing** license module the parts that need it are not shown.
+
+## Desktop and phone
+
+On a wide screen the action card, **This week** and **Before you start** are in the left column, the manager region and **You** in the right one.
+
+On a phone the name is in the app bar, the status and facts are below it, and the action card follows at full size. All other content appears as small cards in two columns that open a sheet from the bottom. The manager region comes last; its **Needs attention** card quotes the most urgent problem.
 
 ## See Also
 

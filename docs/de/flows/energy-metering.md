@@ -58,6 +58,8 @@ Name und Preis werden beim Sitzungsstart gespeichert. Spätere Änderungen beein
 
 Bei kostenpflichtigen kumulativen Zählern müssen Start- und Abfragezweige vollständig sein. Ein fehlgeschlagener Start eines kostenlosen Zählers blockiert die Ressourcennutzung nicht; dieser Zähler wird für die Sitzung übersprungen. Fehlt die finale Messung, endet die Sitzung mit abgerechneter Grundgebühr und ausstehender Zählerabrechnung. Eine Wiederholung muss eine gespeicherte Messung liefern, deren **Gemessen am** exakt dem Endzeitstempel der Sitzung entspricht. Ein aktueller Zählerstand könnte Leerlaufverbrauch enthalten und wird abgelehnt. Erneut abfragen oder erlassen bleibt möglich, bis eine spätere Sitzung, ein Reset oder ein gemeldeter Zuwachs außerhalb der Sitzung die Zuordnung unmöglich macht. Danach kann der Betrag nur erlassen werden. Erfolgreiche Wiederholungen erzeugen Korrekturbuchungen; die ursprüngliche Abrechnung bleibt unverändert.
 
+Ein abgerechneter Zähler, den kein Flow misst, blockiert die Ressource: Ihre [Detailseite](resources/resource-details.md) zeigt **Start nicht möglich**, und **Handlungsbedarf** verlinkt die Behebung. Dort steht auch, wenn eine Ressource noch keinen Zähler hat.
+
 ## Zähler bei gemeinsam genutzten Maschinen
 
 Bei einer Maschine, deren Limit **Maximale parallele Sitzungen** über 1 liegt, können mehrere Personen gleichzeitig Sitzungen führen. Die Einstellung **Zuordnung** jedes Zählers legt fest, wie sein Verbrauch zugeordnet wird. Sie finden sie in den Zählereinstellungen der Abrechnungskonfiguration der Ressource. Es gibt zwei Werte:

@@ -8,7 +8,8 @@
 ## Eine Ressource buchen
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource. Bei Ressourcen mit aktivierten
-   Reservierungen sehen Sie eine Karte **Reservierungen** mit Tages- und Wochenansicht. Ihre eigenen Buchungen sind
+   Reservierungen sehen Sie eine Karte **Diese Woche** mit Tages- und Wochenansicht (auf dem Smartphone tippen Sie dafür auf die kleine
+   Karte **Diese Woche**). Die nächste Buchung steht außerdem unter dem Namen der Ressource. Ihre eigenen Buchungen sind
    hervorgehoben, Buchungen anderer erscheinen als **Reserviert**.
 2. Klicken Sie auf **Reservieren**.
 3. Wählen Sie Datum, Beginn und Dauer. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel 15
@@ -56,7 +57,7 @@ Maschinen mit Limit 1 und Türen funktionieren wie oben beschrieben.
   das Limit erhöht, wird nichts storniert.
 - Übergabe- und Überzugs-Hinweise werden auf solchen Maschinen nur versendet, wenn der buchenden Person ein Platz
   fehlen würde.
-- Die Karte **Reservierungen** zeigt zu jeder Buchung, wie viele Plätze im vollsten Moment ihres Zeitraums (samt
+- Die Karte **Diese Woche** zeigt zu jeder Buchung, wie viele Plätze im vollsten Moment ihres Zeitraums (samt
   Puffern) reserviert sind, zum Beispiel „2 von 3 Plätzen reserviert“. Sind alle Plätze belegt, wird die Zählung rot.
 - Ein Reader zeigt „Reserviert“ nur, wenn kein freier Platz mehr übrig ist; sonst zeigt er eine Zählung wie
   „2 von 3 Plätzen reserviert“ (in der kurzen Statuszeile „2/3 reserviert“).

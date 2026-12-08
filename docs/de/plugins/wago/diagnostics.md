@@ -7,6 +7,12 @@
 
 Eine angewendete Konfiguration ist kein Nachweis für die Bereitschaft der physischen E/A. Die Diagnose verwendet kanonische Quellzeitstempel und, sofern geliefert, das optionale Feld `state.readiness.hardwareAvailable`. Die gemeldete Verfügbarkeit wird getrennt angezeigt: `false` macht Messwerte ungültig, `true` belegt dagegen nicht die Bereitschaft der physischen E/A, die **unbekannt** bleibt. Konkrete Legacy-Payloads ohne Quellzeitstempel haben eine **fehlende** Quellaktualität und gelten nie als aktuell. Beibehaltene Ausgangszustände können alt sein. Letzte Fehler bleiben für den Aufbewahrungszeitraum sichtbar; dass sie verschwinden, ist kein Nachweis für eine Wiederherstellung.
 
+## Auf der Ressourcenseite
+
+Verwenden die Flows einer Ressource WAGO-Knoten, bekommen Personen mit `resources.update` im Bereich **Betrieb dieser Maschine** ihrer [Detailseite](resources/resource-details.md) eine Kachel **WAGO-Steuerung**. Sie zeigt **Online**, **Offline** oder die Zahl der Einrichtungsprobleme und öffnet die Diagnose mit dem Verbindungszustand jeder Steuerung.
+
+Unter **Handlungsbedarf** stehen **Steuerung … nicht erreichbar** (mit dem letzten Lebenszeichen) und jedes Einrichtungsproblem, etwa ein fehlender Kanal oder Abläufe im Konflikt, mit einer Schaltfläche zur Steuerung oder zum Flow. Die Verbindung wird wie auf der Diagnoseseite der Steuerung beurteilt; eine nicht eingebundene oder gerade aktualisierte Steuerung gilt als unbekannt, nicht als offline. Die Daten aktualisieren sich von allein.
+
 ## Wiederverwendbare Integrationsverträge
 
 - `GET /api/wago/controllers/:id/diagnostics`: erfordert `resources.update`; fehlende Controller liefern 404. Registriert über `WagoDiagnosticsController` in `backend/plugin.ts`, unabhängig vom Haupt-Controller.
@@ -39,6 +45,6 @@ Antwort: Ein verworfener Befehl läuft wie ein Befehl an einen Offline-Controlle
 
 ## Ausdrücklich verbleibender Umfang
 
-Plugin-Slots in der Ressourcen-Detailansicht und die Integration von Ereignisknoten liegen außerhalb dieser Ausbaustufe. Die Verarbeitung kanonischer Eingänge und der Quell-Envelope ist umgesetzt; die Producer-Integration und die Verifikation im Deployment bleiben separate Arbeit. Die Verantwortlichen für Konfiguration und Inbetriebnahme können die gemeinsame Statusansicht einbetten, ohne ihre Bildschirme hier zu bearbeiten. Producer müssen tatsächliche Quellzeitstempel für die Quellaktualität und die tatsächliche Hardwareverfügbarkeit für dieses gemeldete Feld liefern. Die vollständige Isolation beim Laden von Plugins im Host bleibt Aufgabe des Hosts. Synthetische Diagnosetests und Browserprüfungen liefern keinen Nachweis an physischer Hardware.
+Die Integration von Ereignisknoten liegt außerhalb dieser Ausbaustufe. Die Verarbeitung kanonischer Eingänge und der Quell-Envelope ist umgesetzt; die Producer-Integration und die Verifikation im Deployment bleiben separate Arbeit. Die Verantwortlichen für Konfiguration und Inbetriebnahme können die gemeinsame Statusansicht einbetten, ohne ihre Bildschirme hier zu bearbeiten. Producer müssen tatsächliche Quellzeitstempel für die Quellaktualität und die tatsächliche Hardwareverfügbarkeit für dieses gemeldete Feld liefern. Die vollständige Isolation beim Laden von Plugins im Host bleibt Aufgabe des Hosts. Synthetische Diagnosetests und Browserprüfungen liefern keinen Nachweis an physischer Hardware.
 
 Der Basisdienst parst Heartbeats weiterhin über `parseAnnouncement`, das das Discovery-Kopplungsfeld verlangt. Der Verantwortliche für Simulator und Protokoll liefert eine separate Korrektur `parseHeartbeat` für dauerhafte Heartbeats ohne Discovery-Zugangsdaten. Beim Integrieren dieser Korrektur muss ihr Import bzw. Aufruf zusammen mit der Persistenz der Quellzeit, den Empfangs-Checkpoints und der Legacy-Sequenzprüfung dieses Dienstes erhalten bleiben. Ein Producer mit nur teilweisen kanonischen Metadaten (zum Beispiel Zeitstempel/Sequenz ohne Boot-UUID) wird abgelehnt und nicht als aktuell umetikettiert. Prüfen Sie die endgültige Kombination aus Producer, Parser und Diagnose, bevor Sie den vollständigen Controller-Ablauf als abgeschlossen bezeichnen.

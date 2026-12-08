@@ -33,7 +33,7 @@ For supervised sessions, the supervisor is an introducer who confirms the sessio
 You need the **Introducer** or **Resource Manager** role for the resource.
 
 1. Open the [detail page](resources/resource-details.md) of the resource
-2. Scroll to the **Introductions** section
+2. Open the **People** tab
 3. Click **Add Introduction**
 4. Search for and select the user
 5. Optionally add a comment (e.g. "Completed safety training on 2025-01-15")
@@ -41,10 +41,19 @@ You need the **Introducer** or **Resource Manager** role for the resource.
 
 <!-- TODO: Screenshot of granting an introduction -->
 
+## Asking for an introduction
+
+Open the [detail page](resources/resource-details.md) of a resource you are not introduced to. The action card lists the introducers and offers **Ask …** (one introducer) or **Ask the introducers** (several). Attraccess opens a conversation under **Messages** with a first message ready; you can change it before sending.
+
+- With **one introducer** it is your ordinary one-to-one conversation with that person.
+- With **several** it is a group conversation with you and all of them. It belongs to you and this resource: asking again reuses it, and introducers appointed since are added.
+
+Only the participants can read a conversation. Everyone in a group sees who wrote each message and is notified like for any other message. You cannot create other groups, leave one or rename it.
+
 ## Revoking an Introduction
 
 1. Open the resource detail page
-2. Scroll to the **Introductions** section
+2. Open the **People** tab
 3. Find the user in the list
 4. Click **Revoke**
 5. Optionally add a comment explaining the reason
@@ -58,7 +67,7 @@ You need the **Introducer** or **Resource Manager** role for the resource.
 Resource managers can promote users to the introducer or maintainer role:
 
 1. Open the resource detail page
-2. Scroll to the **People & Permissions** section
+2. Open the **People** tab
 3. Click **Appoint as introducer** (full rights) or **Appoint as maintainer** (maintenance and machine control only)
 4. Select the user
 

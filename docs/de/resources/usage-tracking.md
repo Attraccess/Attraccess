@@ -32,6 +32,10 @@ Jede Sitzung enthält:
 
 <!-- TODO: Screenshot des Sitzungsstarts einfügen -->
 
+### Wenn keine Sitzung starten kann
+
+Würde die Einrichtung einer Ressource jede Sitzung ablehnen, zum Beispiel weil kein Flow einen abgerechneten [Zähler](flows/energy-metering.md) misst, sagt die Detailseite das vor dem ersten Versuch: Der Status zeigt **Start nicht möglich** und die Startschaltfläche ist deaktiviert. Wer die Ressource verwaltet, sieht den Grund und eine Schaltfläche, die zur Behebung führt. Die Prüfung verwendet dieselben Regeln wie der Start selbst und aktualisiert sich von allein.
+
 ## Sitzung beenden
 
 1. Öffnen Sie die Detailseite der Ressource
@@ -85,7 +89,7 @@ Berichte zeigen diese Werte getrennt, damit Personen, die eine gemeinsam genutzt
 
 Bei einer Maschine mit **Maximale parallele Sitzungen** von 1 sind Personenstunden und Maschinenstunden mit Sitzung gleich. Die Projektstatistiken nennen die Maschinenstunden mit Sitzung kurz **Maschinenstunden**.
 
-Die Werte finden Sie in der Karte **Betriebsdauer** auf der [Detailseite](resources/resource-details.md) der Ressource, in den Statistiken eines [Projekts](projects/overview.md#nutzungsstatistiken) und im Export [Ressourcen-Stundenübersicht](resources/csv-export.md#ressourcen-stundenübersicht). Das ändert nur, was berichtet wird: Wie die Laufzeit einzelnen Sitzungen zugerechnet wird und die Abrechnung bleiben wie oben beschrieben.
+Die Werte finden Sie in der Kachel **Nutzung** auf der [Detailseite](resources/resource-details.md) der Ressource (für alle, die die Ressource oder ihre Wartung verwalten), in den Statistiken eines [Projekts](projects/overview.md#nutzungsstatistiken) und im Export [Ressourcen-Stundenübersicht](resources/csv-export.md#ressourcen-stundenübersicht). Das ändert nur, was berichtet wird: Wie die Laufzeit einzelnen Sitzungen zugerechnet wird und die Abrechnung bleiben wie oben beschrieben.
 
 ## Sitzungen mit Projekten verknüpfen
 

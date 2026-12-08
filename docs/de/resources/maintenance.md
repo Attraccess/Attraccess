@@ -14,7 +14,7 @@ Manuelle Wartungseinträge dokumentieren einzelne Wartungsarbeiten an einer Ress
 ### Wartungseintrag erstellen
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
-2. Scrollen Sie zum Bereich **Wartung**
+2. Öffnen Sie den Tab **Wartung**
 3. Klicken Sie auf **Neue Wartung**
 4. Füllen Sie die Details aus:
 
@@ -36,7 +36,7 @@ Eine Wartung sperrt die Ressource ab ihrem Start, bis jemand sie abschließt, un
 ### Wartungseintrag abschließen
 
 1. Öffnen Sie die Detailseite der Ressource
-2. Finden Sie den offenen Wartungseintrag im Bereich **Wartung**
+2. Finden Sie den offenen Wartungseintrag im Tab **Wartung**
 3. Klicken Sie auf **Als erledigt markieren**
 4. Abschlusszeit und abschließender Benutzer werden automatisch erfasst. Die Endzeit wird zur Abschlusszeit und ersetzt das erwartete Ende
 
@@ -86,7 +86,7 @@ Wartungspläne erstellen automatisch Wartungserinnerungen basierend auf Nutzung 
 ### Wartungsplan erstellen
 
 1. Öffnen Sie die Detailseite der Ressource
-2. Scrollen Sie zum Bereich **Wartungspläne**
+2. Öffnen Sie den Tab **Wartung** und dort die Wartungspläne
 3. Klicken Sie auf **Neuer Plan**
 4. Wählen Sie einen Auslösertyp und konfigurieren Sie ihn
 
@@ -125,6 +125,16 @@ Beide Grundlagen berücksichtigen die laufende Dauer offener Intervalle. Für de
 
 > [!TIP]
 > Sie können mehrere Pläne für dieselbe Ressource kombinieren. Richten Sie beispielsweise einen Plan für alle 100 Betriebsstunden und einen weiteren für alle 6 Monate ein -- je nachdem, was zuerst eintritt.
+
+## Fortschritt und Handlungsbedarf
+
+Jeder aktive Wartungsplan zeigt als Fortschrittsbalken, wie weit er ist, zum Beispiel **Linsenreinigung · 17 von 20 h**: in der Kachel **Wartung** der [Detailseite](resources/resource-details.md) und im Tab **Wartung**. Ab 85 % wechselt der Balken in die Warnfarbe.
+
+Wer Wartungen verwalten darf, sieht auf der Detailseite unter **Handlungsbedarf**:
+
+- jede offene Wartungsanfrage mit einer Schaltfläche zur Bearbeitung
+- eine Wartung, die in den nächsten 7 Tagen beginnt
+- jeden Plan, der 100 % erreicht hat
 
 ## Siehe auch
 

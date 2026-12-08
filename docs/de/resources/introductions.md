@@ -33,7 +33,7 @@ Bei beaufsichtigten Sitzungen ist die Aufsicht ein Einweiser, der die Sitzung be
 Sie benötigen die Rolle **Einweiser** oder **Ressourcenverwalter** für die jeweilige Ressource.
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
-2. Scrollen Sie zum Bereich **Einweisungen**
+2. Öffnen Sie den Tab **Personen**
 3. Klicken Sie auf **Einweisung hinzufügen**
 4. Suchen Sie den Benutzer und wählen Sie ihn aus
 5. Fügen Sie optional einen Kommentar hinzu (z.B. "Sicherheitsschulung am 15.01.2025 abgeschlossen")
@@ -41,10 +41,19 @@ Sie benötigen die Rolle **Einweiser** oder **Ressourcenverwalter** für die jew
 
 <!-- TODO: Screenshot einer Einweisungserteilung einfügen -->
 
+## Um eine Einweisung bitten
+
+Öffnen Sie die [Detailseite](resources/resource-details.md) einer Ressource, für die Sie nicht eingewiesen sind. Die Aktionskarte nennt die Einweisenden und bietet **… fragen** (eine Person) oder **Die Einweisenden fragen** (mehrere). Attraccess öffnet unter **Nachrichten** eine Unterhaltung mit einer vorbereiteten ersten Nachricht; Sie können sie vor dem Senden ändern.
+
+- Bei **einer einweisenden Person** ist es Ihre gewöhnliche Zweier-Unterhaltung mit ihr.
+- Bei **mehreren** ist es eine Gruppenunterhaltung mit Ihnen und allen. Sie gehört zu Ihnen und dieser Ressource: Wer erneut fragt, landet wieder dort, und inzwischen ernannte Einweisende kommen hinzu.
+
+Nur die Teilnehmenden können eine Unterhaltung lesen. In einer Gruppe sehen alle, wer welche Nachricht geschrieben hat, und werden wie bei jeder Nachricht benachrichtigt. Andere Gruppen lassen sich nicht anlegen, verlassen oder umbenennen.
+
 ## Einweisung entziehen
 
 1. Öffnen Sie die Detailseite der Ressource
-2. Scrollen Sie zum Bereich **Einweisungen**
+2. Öffnen Sie den Tab **Personen**
 3. Finden Sie den Benutzer in der Liste
 4. Klicken Sie auf **Entziehen**
 5. Fügen Sie optional einen Kommentar mit der Begründung hinzu
@@ -58,7 +67,7 @@ Sie benötigen die Rolle **Einweiser** oder **Ressourcenverwalter** für die jew
 Ressourcenverwalter können Benutzer zur Einweiser- oder Wartenden-Rolle befördern:
 
 1. Öffnen Sie die Detailseite der Ressource
-2. Scrollen Sie zum Bereich **Personen & Berechtigungen**
+2. Öffnen Sie den Tab **Personen**
 3. Klicken Sie auf **Als Einweiser ernennen** (volle Rechte) oder **Als Wartenden ernennen** (nur Wartung und Maschinensteuerung)
 4. Wählen Sie den Benutzer aus
 
