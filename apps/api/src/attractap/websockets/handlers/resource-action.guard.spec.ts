@@ -218,10 +218,14 @@ describe('ResourceActionGuard', () => {
   });
 
   describe('user disabled since the tap', () => {
-    it('sends USER_NOT_FOUND and returns false', async () => {
+    it.each([
+      [AttractapEventType.START_RESOURCE_USAGE_SESSION, machine.id],
+      [AttractapEventType.EXTEND_RESOURCE_USAGE_SESSION, machine.id],
+      [AttractapEventType.UNLOCK_DOOR, door.id],
+    ])('refuses %s with USER_NOT_FOUND', async (eventType, resourceId) => {
       mockUsersService.findOne.mockResolvedValueOnce({ id: 1, isDisabled: true });
 
-      const result = await guard.validateResourceAction(mockSocket as any, 10, AttractapEventType.LOCK_DOOR);
+      const result = await guard.validateResourceAction(mockSocket as any, resourceId, eventType);
 
       expect(result).toBe(false);
       expect(mockSocket.sendMessage).toHaveBeenCalledWith(
@@ -229,6 +233,16 @@ describe('ResourceActionGuard', () => {
           data: expect.objectContaining({ payload: { error: 'USER_NOT_FOUND' } }),
         }),
       );
+    });
+
+    it.each([
+      [AttractapEventType.STOP_RESOURCE_USAGE_SESSION, machine.id],
+      [AttractapEventType.LOCK_DOOR, door.id],
+    ])('still lets them %s, so nothing is left running or open', async (eventType, resourceId) => {
+      mockUsersService.findOne.mockResolvedValueOnce({ id: 1, isDisabled: true });
+
+      expect(await guard.validateResourceAction(mockSocket as any, resourceId, eventType)).toBe(true);
+      expect(mockSocket.sendMessage).not.toHaveBeenCalled();
     });
   });
 

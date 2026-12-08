@@ -184,10 +184,8 @@ export class AttractapSessionHandler {
   }
 
   /** The user a reader action was sent for, captured before the first await of the handler. */
-  /** The user of the reader's card session; one disabled after the tap counts as gone. */
   protected async findActingUser(userId: number | null) {
-    const user = userId == null ? null : await this.usersService.findOne({ id: userId });
-    return user?.isDisabled ? null : user;
+    return userId == null ? null : this.usersService.findOne({ id: userId });
   }
 
   protected extractUserFacingError(error: unknown): string {
