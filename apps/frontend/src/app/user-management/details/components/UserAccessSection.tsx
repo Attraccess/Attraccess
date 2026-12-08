@@ -2,12 +2,11 @@ import {
   ApiError,
   useFindManyKey,
   useGetOneUserById,
-  useGetOneUserByIdKey,
+  UseGetOneUserByIdKeyFn,
   useSetUserDisabled,
 } from '@attraccess/react-query-client';
-import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatUserDisplayName } from '@attraccess/shared';
-import { Button } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { BanIcon } from 'lucide-react';
 import { FlatSection } from '../../../../components/flatSection';
@@ -36,13 +35,16 @@ export function UserAccessSection({ userId }: Readonly<Props>) {
   const { user: me, hasPermission } = useAuth();
   const { data: user } = useGetOneUserById({ path: { id: userId } });
 
-  const { mutate, isPending } = useSetUserDisabled(undefined, {
+  const { mutate, mutateAsync, isPending } = useSetUserDisabled(undefined, {
     onSuccess: (updated) => {
-      queryClient.invalidateQueries({ queryKey: [useGetOneUserByIdKey] });
+      queryClient.invalidateQueries({ queryKey: UseGetOneUserByIdKeyFn({ path: { id: userId } }) });
       queryClient.invalidateQueries({ queryKey: [useFindManyKey] });
       toast.success({
         title: t(updated.isDisabled ? 'disable.success.disabled' : 'disable.success.enabled'),
-        description: t('disable.success.description', { name: formatUserDisplayName(updated) }),
+        description: t(
+          updated.isDisabled ? 'disable.success.disabledDescription' : 'disable.success.enabledDescription',
+          { name: formatUserDisplayName(updated) },
+        ),
       });
     },
     onError: (error) => {
@@ -53,8 +55,6 @@ export function UserAccessSection({ userId }: Readonly<Props>) {
   if (!user || me?.id === user.id || !hasPermission('users.update')) {
     return null;
   }
-
-  const setDisabled = (isDisabled: boolean) => mutate({ path: { id: user.id }, body: { isDisabled } });
 
   return (
     <FlatSection icon={<BanIcon size={16} />} title={t('disable.title')} data-cy="user-details-access-section">
@@ -67,7 +67,7 @@ export function UserAccessSection({ userId }: Readonly<Props>) {
             <Button
               variant="secondary"
               isPending={isPending}
-              onPress={() => setDisabled(false)}
+              onPress={() => mutate({ path: { id: user.id }, body: { isDisabled: false } })}
               data-cy="admin-enable-user-button"
             >
               {t('disable.actions.enable')}
@@ -77,7 +77,6 @@ export function UserAccessSection({ userId }: Readonly<Props>) {
               label={t('disable.actions.disable')}
               status="warning"
               isPending={isPending}
-              buttonProps={{ variant: 'danger-soft' }}
               confirm={{
                 title: t('disable.modal.title'),
                 message: t('disable.modal.description', { name: formatUserDisplayName(user) }),
@@ -85,7 +84,7 @@ export function UserAccessSection({ userId }: Readonly<Props>) {
                 cancelLabel: t('disable.actions.cancel'),
                 confirmDataCy: 'admin-disable-user-confirm-button',
               }}
-              onConfirm={() => setDisabled(true)}
+              onConfirm={() => mutateAsync({ path: { id: user.id }, body: { isDisabled: true } })}
               data-cy="admin-disable-user-button"
             />
           )}

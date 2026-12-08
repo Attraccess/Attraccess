@@ -112,7 +112,7 @@
     "description": "Dein Konto wurde deaktiviert. Wende dich an einen Administrator."
   },
   "CannotDisableOwnAccount": {
-    "title": "Eigenes Konto",
+    "title": "Eigenes Konto kann nicht deaktiviert werden",
     "description": "Du kannst dein eigenes Konto nicht deaktivieren."
   },
   "Cannot disable the last administrator": {

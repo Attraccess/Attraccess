@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { SsoErrorNotice } from './SsoErrorNotice';
@@ -35,6 +36,14 @@ describe('SsoErrorNotice', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Account disabled');
     expect(screen.getByRole('alert')).toHaveTextContent('Your account has been disabled. Contact an administrator.');
     expect(screen.getByTestId('search')).toHaveTextContent('?keep=1');
+  });
+
+  it('can be dismissed', async () => {
+    show('?ssoError=UserDisabledException');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('ignores unknown values, but still removes them', () => {

@@ -1,3 +1,4 @@
 {
-  "loginWith": "Login with {{provider}}"
+  "loginWith": "Login with {{provider}}",
+  "dismissError": "Dismiss"
 }

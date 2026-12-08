@@ -62,7 +62,8 @@
     "success": {
       "disabled": "User disabled",
       "enabled": "User enabled",
-      "description": "{{name}}"
+      "disabledDescription": "{{name}} was disabled.",
+      "enabledDescription": "{{name}} can sign in again."
     }
   },
   "rfidCards": {

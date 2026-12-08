@@ -112,7 +112,7 @@
     "description": "Your account has been disabled. Contact an administrator."
   },
   "CannotDisableOwnAccount": {
-    "title": "Own account",
+    "title": "Cannot disable own account",
     "description": "You cannot disable your own account."
   },
   "Cannot disable the last administrator": {

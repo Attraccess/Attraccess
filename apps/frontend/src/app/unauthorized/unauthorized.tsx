@@ -23,7 +23,8 @@ export const Unauthorized = memo(function UnauthorizedComponent() {
 
   return (
     <UnauthorizedLayout>
-      <SsoErrorNotice />
+      {/* Only beside the sign-in form: switching to another form drops the notice. */}
+      {formToShow === 'login' && <SsoErrorNotice />}
       {formToShow === 'login' && (
         <LoginForm
           onNeedsAccount={() => setFormToShow('register')}

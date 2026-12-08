@@ -32,7 +32,7 @@ Click on a user to see and edit their details:
 
 ### Disabling Users
 
-Anyone with the **Update Users** permission, such as a user manager, can disable another user from that user's page, under **Account access**. This includes administrators, as long as another enabled administrator remains. A disabled user is marked **Disabled** on their page and in the user list.
+Anyone with the **Update Users** permission, such as a **User Manager**, can disable another user from that user's page, under **Account access**. This includes administrators, as long as another enabled administrator remains. A disabled user is marked **Disabled** on their page and in the user list.
 
 While a user is disabled:
 

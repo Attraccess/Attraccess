@@ -62,7 +62,8 @@
     "success": {
       "disabled": "Benutzer deaktiviert",
       "enabled": "Benutzer aktiviert",
-      "description": "{{name}}"
+      "disabledDescription": "{{name}} wurde deaktiviert.",
+      "enabledDescription": "{{name}} kann sich wieder anmelden."
     }
   },
   "rfidCards": {

@@ -25,14 +25,14 @@ Die Liste kann durchsucht und seitenweise durchblättert werden.
 
 Klicken Sie auf einen Benutzer, um seine Details zu sehen und zu bearbeiten:
 
-- Kontoinformationen (Benutzername, optionaler Vor- und Nachname, E-Mail). Administratoren mit der Berechtigung **Benutzer aktualisieren** können den Namen ändern; er wird in ganz Attraccess statt des Benutzernamens angezeigt, ohne Namen dient der Benutzername als Ersatz. Namen von Benutzern, die sich per SSO anmelden, sind schreibgeschützt, weil der Identity Provider sie verwaltet.
+- Kontoinformationen (Benutzername, optionaler Vor- und Nachname, E-Mail). Administratoren mit der Berechtigung **Benutzer bearbeiten** können den Namen ändern; er wird in ganz Attraccess statt des Benutzernamens angezeigt, ohne Namen dient der Benutzername als Ersatz. Namen von Benutzern, die sich per SSO anmelden, sind schreibgeschützt, weil der Identity Provider sie verwaltet.
 - Anmeldemethoden (lokales Passwort, SSO-Verknüpfungen)
 - Systemberechtigungen
 - Verknüpfte RFID-Karten
 
 ### Benutzer deaktivieren
 
-Wer die Berechtigung **Benutzer aktualisieren** hat, etwa ein Benutzermanager, kann einen anderen Benutzer auf dessen Seite unter **Kontozugang** deaktivieren. Das gilt auch für Administratoren, solange ein anderer aktiver Administrator bleibt. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
+Wer die Berechtigung **Benutzer bearbeiten** hat, etwa ein **Benutzer-Verwalter**, kann einen anderen Benutzer auf dessen Seite unter **Kontozugang** deaktivieren. Das gilt auch für Administratoren, solange ein anderer aktiver Administrator bleibt. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
 
 Solange ein Benutzer deaktiviert ist:
 
