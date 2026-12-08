@@ -28,7 +28,7 @@ export function BillingDetails({
   return (
     <dt className="flex flex-col gap-2">
       <span className="font-medium">{t('example.label')}</span>
-      <NumberField value={sessionMinutes} onChange={onSessionMinutesChange} minValue={0} defaultValue={10}>
+      <NumberField variant="secondary" value={sessionMinutes} onChange={onSessionMinutesChange} minValue={0} defaultValue={10}>
         <Label>{t('example.sessionDuration.label')}</Label>
         <NumberFieldGroup>
           <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
@@ -37,6 +37,7 @@ export function BillingDetails({
         </NumberFieldGroup>
       </NumberField>
       <NumberField
+        variant="secondary"
         value={operatingMinutes}
         onChange={onOperatingMinutesChange}
         minValue={0}

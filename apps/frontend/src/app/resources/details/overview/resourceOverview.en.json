@@ -25,8 +25,8 @@
     "note": "only managers see this"
   },
   "docs": {
-    "steps": "{{number}} steps",
-    "stepOne": "1 step",
+    "steps": "{{number}} safety steps",
+    "stepOne": "1 safety step",
     "instructions": "Instructions",
     "linked": "Linked instructions",
     "hint": "Full instructions inside",

@@ -1,4 +1,4 @@
-import { Card, cn } from '@heroui/react';
+import { cn, Surface } from '@heroui/react';
 import { useGetOneResourceById } from '@attraccess/react-query-client';
 import { ResourceUsageSession } from '../../../usage/resourceUsageSession';
 import { exampleCost } from '../../resourceBillingInfo/exampleCost';
@@ -26,22 +26,28 @@ export function ActionCard() {
   if (!resource) return null;
 
   return (
-    <Card className={cn('border-l-4', ACCENT[status?.kind ?? 'available'])} data-cy="resource-action-card">
-      <Card.Content className="flex flex-col gap-4">
-        <ResourceUsageSession
-          headerless
-          resourceId={resourceId}
-          resource={resource}
-          data-cy="resource-usage-session"
-          insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10)) || 10}
-        />
-        {status?.kind === 'mine' && <SessionCostSummary resourceId={resourceId} />}
-        {sections
-          .filter((section) => section.zone === 'action' && !section.isLegacy)
-          .map((section) => (
-            <SectionBody key={section.key} section={section} />
-          ))}
-      </Card.Content>
-    </Card>
+    // No surface fill: the form fields inside would be invisible on one (ATT-834).
+    <Surface
+      variant="transparent"
+      className={cn(
+        'flex flex-col gap-4 rounded-xl border border-l-4 border-separator p-4',
+        ACCENT[status?.kind ?? 'available'],
+      )}
+      data-cy="resource-action-card"
+    >
+      <ResourceUsageSession
+        headerless
+        resourceId={resourceId}
+        resource={resource}
+        data-cy="resource-usage-session"
+        insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10)) || 10}
+      />
+      {status?.kind === 'mine' && <SessionCostSummary resourceId={resourceId} />}
+      {sections
+        .filter((section) => section.zone === 'action' && !section.isLegacy)
+        .map((section) => (
+          <SectionBody key={section.key} section={section} />
+        ))}
+    </Surface>
   );
 }

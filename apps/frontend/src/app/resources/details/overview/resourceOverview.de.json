@@ -25,8 +25,8 @@
     "note": "nur für Verantwortliche sichtbar"
   },
   "docs": {
-    "steps": "{{number}} Schritte",
-    "stepOne": "1 Schritt",
+    "steps": "{{number}} Sicherheitsschritte",
+    "stepOne": "1 Sicherheitsschritt",
     "instructions": "Anleitung",
     "linked": "Verlinkte Anleitung",
     "hint": "Ganze Anleitung öffnen",

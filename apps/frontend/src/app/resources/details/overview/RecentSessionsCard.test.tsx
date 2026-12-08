@@ -8,8 +8,7 @@ const getHistory = vi.fn();
 const invalidateQueries = vi.fn();
 const live = vi.hoisted(() => ({
   subscription: undefined as
-    | { topic: string; resourceId: number; onUpdate: (event: { eventType?: string }) => void }
-    | undefined,
+    { topic: string; resourceId: number; onUpdate: (event: { eventType?: string }) => void } | undefined,
 }));
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 7 } }) }));
 vi.mock('@attraccess/react-query-client', () => ({
