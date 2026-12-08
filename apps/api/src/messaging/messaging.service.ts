@@ -1,10 +1,20 @@
-import { ConversationRecord, MessageRecord, MessageReferenceType, MessagingUser } from '@attraccess/application-models';
+import {
+  ConversationKind,
+  ConversationParticipation,
+  ConversationRecord,
+  MessageRecord,
+  MessageReferenceType,
+  MessagingUser,
+  ResourceIntroducerType,
+} from '@attraccess/application-models';
 
 import { ForbiddenException, Inject, Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { ResourceUsageService } from '../resources/usage/sessions/resource-usage.service';
+
+import { ResourceIntroducersService } from '../resources/introducers/resourceIntroducers.service';
 
 import { MessagingLiveService } from './messaging-live.service';
 
@@ -30,6 +40,7 @@ export class MessagingService {
     protected readonly eventEmitter: EventEmitter2,
     protected readonly messagingLiveService: MessagingLiveService,
     protected readonly messageRateLimitService: MessageRateLimitService,
+    protected readonly introducersService: ResourceIntroducersService,
   ) {}
 
   public async markConversationRead(conversationId: number, userId: number): Promise<number> {
@@ -73,6 +84,35 @@ export class MessagingService {
     return await this.store.createOneToOneConversation(currentUserId, targetUserId);
   }
 
+  /**
+   * Opens the conversation in which a user asks a resource's introducers for an introduction: the 1:1 conversation
+   * with the only introducer, or one group conversation per resource and asker with all of them.
+   */
+  public async requestIntroduction(
+    resourceId: number,
+    requesterId: number,
+  ): Promise<{ conversation: ConversationRecord; resourceName: string }> {
+    const resourceName = await this.store.findResourceName(resourceId);
+    if (resourceName === null) {
+      throw new NotFoundException(`Resource with ID ${resourceId} not found`);
+    }
+
+    const introducerIds = (await this.introducersService.getNames(resourceId))
+      .filter((entry) => entry.role === ResourceIntroducerType.INTRODUCER && entry.userId !== requesterId)
+      .map((entry) => entry.userId);
+    if (introducerIds.length === 0) {
+      throw new NotFoundException(`Resource with ID ${resourceId} has nobody who could give you an introduction`);
+    }
+
+    if (introducerIds.length === 1) {
+      return { conversation: await this.getOrCreateConversation(requesterId, introducerIds[0]), resourceName };
+    }
+
+    await this.messageRateLimitService.assertWithinLimit('contact', requesterId);
+    const conversation = await this.store.getOrCreateIntroductionConversation(resourceId, requesterId, introducerIds);
+    return { conversation, resourceName };
+  }
+
   public async sendMessage(
     conversationId: number,
     senderId: number,
@@ -109,20 +149,7 @@ export class MessagingService {
     const participations = await this.store.listParticipations(userId);
 
     const items = await Promise.all(
-      participations.map(async (participation) => {
-        const lastMessage = await this.store.findLastMessage(participation.conversationId);
-
-        const otherParticipant = await this.resolveOtherParticipant(participation.conversationId, userId);
-
-        return {
-          id: participation.conversationId,
-          otherParticipant,
-          otherParticipantOnline: otherParticipant ? this.messagingLiveService.isOnline(otherParticipant.id) : false,
-          lastMessage,
-          updatedAt: participation.conversationUpdatedAt,
-          unreadCount: await this.countUnread(participation.conversationId, userId, participation.lastReadAt),
-        };
-      }),
+      participations.map((participation) => this.toConversationListItem(participation, userId)),
     );
 
     return items.sort((a, b) => {
@@ -130,6 +157,34 @@ export class MessagingService {
       const bTime = b.lastMessage?.createdAt?.getTime() ?? b.updatedAt.getTime();
       return bTime - aTime;
     });
+  }
+
+  protected async toConversationListItem(
+    participation: ConversationParticipation,
+    userId: number,
+  ): Promise<ConversationListItemDto> {
+    const { conversationId, introductionResourceId, introductionRequesterId } = participation;
+    const isIntroduction = introductionResourceId !== null;
+    const participants = await this.store.listOtherParticipants(conversationId, userId);
+    const otherParticipant: MessagingUser | null = isIntroduction ? null : (participants[0] ?? null);
+
+    return {
+      id: conversationId,
+      kind: isIntroduction ? ConversationKind.INTRODUCTION : ConversationKind.DIRECT,
+      otherParticipant,
+      otherParticipantOnline: otherParticipant ? this.messagingLiveService.isOnline(otherParticipant.id) : false,
+      participants,
+      introduction: isIntroduction
+        ? {
+            resourceId: introductionResourceId,
+            resourceName: await this.store.findResourceName(introductionResourceId),
+            requesterId: introductionRequesterId,
+          }
+        : null,
+      lastMessage: await this.store.findLastMessage(conversationId),
+      updatedAt: participation.conversationUpdatedAt,
+      unreadCount: await this.countUnread(conversationId, userId, participation.lastReadAt),
+    };
   }
 
   public async listMessages(
@@ -147,10 +202,6 @@ export class MessagingService {
 
   protected async countUnread(conversationId: number, userId: number, lastReadAt: Date | null): Promise<number> {
     return this.store.countUnread(conversationId, userId, lastReadAt);
-  }
-
-  protected async resolveOtherParticipant(conversationId: number, userId: number): Promise<MessagingUser | null> {
-    return this.store.findOtherParticipant(conversationId, userId);
   }
 
   protected async resolveReferenceDecoration(

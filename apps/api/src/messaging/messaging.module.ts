@@ -5,6 +5,7 @@ import { MessagingLiveService } from './messaging-live.service';
 import { MessagingController } from './messaging.controller';
 import { MessageNotificationListener } from './message-notification.listener';
 import { MessageRateLimitService } from './rate-limiting/message-rate-limit.service';
+import { ResourceIntroducersModule } from '../resources/introducers/resourceIntroducers.module';
 import { ResourceUsageModule } from '../resources/usage/resourceUsage.module';
 import { SettingsModule } from '../settings/settings.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -20,6 +21,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     NotificationsModule,
     LiveTopicsModule,
     ResourceListVisibilityModule,
+    ResourceIntroducersModule,
   ],
   controllers: [MessagingController],
   providers: [

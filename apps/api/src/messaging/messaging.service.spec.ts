@@ -9,6 +9,7 @@ import { CONVERSATION_STORE } from './conversation-store.port';
 import { ResourceUsageService } from '../resources/usage/sessions/resource-usage.service';
 import { MessageRateLimitService } from './rate-limiting/message-rate-limit.service';
 import { MessageRateLimitExceededException } from './rate-limiting/message-rate-limit.exception';
+import { ResourceIntroducersService } from '../resources/introducers/resourceIntroducers.service';
 
 describe('MessagingService', () => {
   let service: MessagingService;
@@ -23,7 +24,7 @@ describe('MessagingService', () => {
     findResourceName: jest.Mock;
     appendMessage: jest.Mock;
     findLastMessage: jest.Mock;
-    findOtherParticipant: jest.Mock;
+    listOtherParticipants: jest.Mock;
     pageMessages: jest.Mock;
   };
   let resourceUsageService: { getActiveSessionsForResource: jest.Mock };
@@ -38,6 +39,8 @@ describe('MessagingService', () => {
     lastReadAt: null,
     lastNotifiedAt: null,
     conversationUpdatedAt: new Date(1000),
+    introductionResourceId: null,
+    introductionRequesterId: null,
     ...overrides,
   });
 
@@ -53,7 +56,7 @@ describe('MessagingService', () => {
       findResourceName: jest.fn(),
       appendMessage: jest.fn(),
       findLastMessage: jest.fn(),
-      findOtherParticipant: jest.fn(),
+      listOtherParticipants: jest.fn(),
       pageMessages: jest.fn(),
     };
     resourceUsageService = { getActiveSessionsForResource: jest.fn() };
@@ -69,6 +72,7 @@ describe('MessagingService', () => {
         { provide: EventEmitter2, useValue: eventEmitter },
         { provide: MessagingLiveService, useValue: messagingLiveService },
         { provide: MessageRateLimitService, useValue: messageRateLimitService },
+        { provide: ResourceIntroducersService, useValue: {} },
       ],
     }).compile();
 
@@ -202,7 +206,7 @@ describe('MessagingService', () => {
     it('includes the unread count per conversation', async () => {
       store.listParticipations.mockResolvedValue([participation()]);
       store.findLastMessage.mockResolvedValue({ id: 5, createdAt: new Date(2000) } as MessageRecord);
-      store.findOtherParticipant.mockResolvedValue({ id: 2 });
+      store.listOtherParticipants.mockResolvedValue([{ id: 2 }]);
       store.countUnread.mockResolvedValue(4);
 
       const result = await service.listConversations(7);
@@ -213,7 +217,7 @@ describe('MessagingService', () => {
     it('reflects the other participant online state from MessagingLiveService', async () => {
       store.listParticipations.mockResolvedValue([participation()]);
       store.findLastMessage.mockResolvedValue({ id: 5, createdAt: new Date(2000) } as MessageRecord);
-      store.findOtherParticipant.mockResolvedValue({ id: 2 });
+      store.listOtherParticipants.mockResolvedValue([{ id: 2 }]);
       store.countUnread.mockResolvedValue(0);
       messagingLiveService.isOnline.mockReturnValue(true);
 

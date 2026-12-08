@@ -11,6 +11,7 @@ import {
   useGetOneResourceById,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
+import { formatUserDisplayName } from '@attraccess/shared';
 import { FormEvent, KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -21,17 +22,21 @@ export interface Props {
   conversationId: number;
   currentUserId: number;
   pendingResourceId?: number;
+  /** Text the composer starts with. */
+  pendingDraft?: string;
+  /** Names the sender above each message of others, needed with more than one of them. */
+  showSenderNames?: boolean;
 }
 
 export const PAGE_SIZE = 20;
 
 export function MessageThread(props: Props) {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
-  const { conversationId, currentUserId, pendingResourceId } = props;
+  const { conversationId, currentUserId, pendingResourceId, pendingDraft, showSenderNames } = props;
 
   const { t } = useTranslations({ en, de });
   const queryClient = useQueryClient();
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(pendingDraft ?? '');
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [attachedResourceId, setAttachedResourceId] = useState<number | undefined>(pendingResourceId);
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -134,6 +139,11 @@ export function MessageThread(props: Props) {
                 className={cn('flex flex-col', isOwn ? 'items-end' : 'items-start')}
                 data-cy={`message-${message.id}`}
               >
+                {showSenderNames && !isOwn && message.sender && (
+                  <span className="mb-0.5 text-tiny text-muted" data-cy={`message-sender-${message.id}`}>
+                    {formatUserDisplayName(message.sender)}
+                  </span>
+                )}
                 <div
                   className={cn(
                     'max-w-[75%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-small',

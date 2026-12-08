@@ -42,4 +42,12 @@ export interface ConversationParticipation {
   lastReadAt: Date | null;
   lastNotifiedAt: Date | null;
   conversationUpdatedAt: Date;
+  /** Set for introduction group conversations only; a 1:1 conversation has null in both. */
+  introductionResourceId: number | null;
+  introductionRequesterId: number | null;
+}
+
+export enum ConversationKind {
+  DIRECT = 'direct',
+  INTRODUCTION = 'introduction',
 }

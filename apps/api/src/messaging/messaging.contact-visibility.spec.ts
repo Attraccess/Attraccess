@@ -52,6 +52,25 @@ describe('MessagingController.contactResourceHolder visibility', () => {
     expect(interceptors).toContain(ResourceListVisibleInterceptor);
   });
 
+  it('suggests the introduction request text with a reference to the machine', async () => {
+    const { controller, messaging } = setup('none');
+    Object.assign(messaging, {
+      requestIntroduction: jest.fn(async () => ({ conversation: { id: 4 }, resourceName: 'Lathe' })),
+    });
+
+    await expect(controller.requestIntroduction(5, req)).resolves.toEqual({
+      conversationId: 4,
+      suggestedMessage: {
+        content: "Hi, I'd like an introduction to Lathe.",
+        referenceType: MessageReferenceType.RESOURCE,
+        referenceId: 5,
+      },
+    });
+    expect(Reflect.getMetadata('__interceptors__', MessagingController.prototype.requestIntroduction)).toContain(
+      ResourceListVisibleInterceptor,
+    );
+  });
+
   describe('sendMessage with a machine reference', () => {
     const dto = { content: 'hi', referenceType: MessageReferenceType.RESOURCE, referenceId: 5 };
 

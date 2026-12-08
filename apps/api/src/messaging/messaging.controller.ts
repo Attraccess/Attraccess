@@ -109,6 +109,32 @@ export class MessagingController {
     };
   }
 
+  @Post('resources/:resourceId/introduction-request')
+  // The permission of the introducer names list, which the conversation reveals too.
+  @Auth('resources.read')
+  @ResourceListVisible()
+  @ApiOperation({
+    summary: 'Open a conversation with everyone who can introduce you to a resource',
+    operationId: 'messagingRequestIntroduction',
+  })
+  @ApiResponse({ status: 201, description: 'The conversation with the introducers', type: ContactResponseDto })
+  @ApiResponse({ status: 404, description: 'Nobody else can introduce you, or the resource is not visible' })
+  @ApiResponse({ status: 429, description: 'Contact rate limit exceeded' })
+  async requestIntroduction(
+    @Param('resourceId', ParseIntPipe) resourceId: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<ContactResponseDto> {
+    const { conversation, resourceName } = await this.messagingService.requestIntroduction(resourceId, req.user.id);
+    return {
+      conversationId: conversation.id,
+      suggestedMessage: {
+        content: `Hi, I'd like an introduction to ${resourceName}.`,
+        referenceType: MessageReferenceType.RESOURCE,
+        referenceId: resourceId,
+      },
+    };
+  }
+
   @Get('conversations')
   @Auth()
   @ApiOperation({

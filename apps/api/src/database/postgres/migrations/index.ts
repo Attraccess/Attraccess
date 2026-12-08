@@ -28,6 +28,7 @@ import { ScadaFeedPublishValuesAfterBirth1796700000002 } from './1796700000002-s
 import { PluginDataRecords1796750000000 } from './1796750000000-plugin-data-records';
 import { ResourceFlows1796800000000 } from './1796800000000-resource-flows';
 import { FlowVariables1796900000000 } from './1796900000000-flow-variables';
+import { IntroductionConversations1797000000000 } from './1797000000000-introduction-conversations';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -61,4 +62,5 @@ export const postgresMigrations = [
   PluginDataRecords1796750000000,
   ResourceFlows1796800000000,
   FlowVariables1796900000000,
+  IntroductionConversations1797000000000,
 ];

@@ -6,7 +6,9 @@
     "empty": "Du hast noch keine Unterhaltungen.",
     "unknownUser": "Unbekannter Nutzer",
     "noMessages": "Noch keine Nachrichten",
-    "online": "Online"
+    "online": "Online",
+    "introductionTitle": "Einweisung: {{resource}}",
+    "introductionFallbackTitle": "Einweisungsanfrage"
   },
   "thread": {
     "selectPrompt": "Wähle eine Unterhaltung, um Nachrichten anzuzeigen.",

@@ -62,6 +62,8 @@ export class TypeOrmConversationStore implements ConversationStore {
       lastReadAt: row.lastReadAt,
       lastNotifiedAt: row.lastNotifiedAt,
       conversationUpdatedAt: row.conversation.updatedAt,
+      introductionResourceId: row.conversation.introductionResourceId,
+      introductionRequesterId: row.conversation.introductionRequesterId,
     }));
   }
 
@@ -82,7 +84,9 @@ export class TypeOrmConversationStore implements ConversationStore {
   async findOneToOneConversation(userIdA: number, userIdB: number): Promise<ConversationRecord | null> {
     const row = await this.participants
       .createQueryBuilder('participant')
+      .innerJoin('participant.conversation', 'conversation')
       .select('participant.conversationId', 'conversationId')
+      .where('conversation.introductionResourceId IS NULL')
       .groupBy('participant.conversationId')
       .having('COUNT(*) = 2')
       .andHaving('SUM(CASE WHEN participant.userId IN (:...ids) THEN 1 ELSE 0 END) = 2', {
@@ -106,6 +110,34 @@ export class TypeOrmConversationStore implements ConversationStore {
         manager.create(ConversationParticipant, { conversationId: conversation.id, userId: userIdA }),
         manager.create(ConversationParticipant, { conversationId: conversation.id, userId: userIdB }),
       ]);
+      return toConversation(conversation);
+    });
+  }
+
+  getOrCreateIntroductionConversation(
+    resourceId: number,
+    requesterId: number,
+    introducerIds: number[],
+  ): Promise<ConversationRecord> {
+    return this.dataSource.transaction(async (manager) => {
+      const key = { introductionResourceId: resourceId, introductionRequesterId: requesterId };
+      // A concurrent insert of the same key makes this one wait and then do nothing, so both read the same row.
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(Conversation)
+        // A copy: TypeORM writes the generated columns back into the inserted object.
+        .values({ ...key })
+        .orIgnore()
+        .execute();
+      const conversation = await manager.findOneByOrFail(Conversation, key);
+      await manager
+        .createQueryBuilder()
+        .insert()
+        .into(ConversationParticipant)
+        .values([requesterId, ...introducerIds].map((userId) => ({ conversationId: conversation.id, userId })))
+        .orIgnore()
+        .execute();
       return toConversation(conversation);
     });
   }
@@ -135,15 +167,13 @@ export class TypeOrmConversationStore implements ConversationStore {
     return row ? toMessage(row) : null;
   }
 
-  async findOtherParticipant(conversationId: number, userId: number): Promise<MessagingUser | null> {
-    const other = await this.participants
-      .createQueryBuilder('participant')
-      .leftJoinAndSelect('participant.user', 'user')
-      .where('participant.conversationId = :conversationId', { conversationId })
-      .andWhere('participant.userId != :userId', { userId })
-      .getOne();
-
-    return other?.user ? toMessagingUser(other.user) : null;
+  async listOtherParticipants(conversationId: number, userId: number): Promise<MessagingUser[]> {
+    const rows = await this.participants.find({
+      where: { conversationId, userId: Not(userId) },
+      relations: { user: true },
+      order: { id: 'ASC' },
+    });
+    return rows.flatMap((row) => (row.user ? [toMessagingUser(row.user)] : []));
   }
 
   async pageMessages(
