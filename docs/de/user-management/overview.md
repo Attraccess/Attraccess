@@ -25,10 +25,25 @@ Die Liste kann durchsucht und seitenweise durchblättert werden.
 
 Klicken Sie auf einen Benutzer, um seine Details zu sehen und zu bearbeiten:
 
-- Kontoinformationen (Benutzername, optionaler Vor- und Nachname, E-Mail). Administratoren mit der Berechtigung **Benutzer aktualisieren** können den Namen ändern; er wird in ganz Attraccess statt des Benutzernamens angezeigt, ohne Namen dient der Benutzername als Ersatz. Namen von Benutzern, die sich per SSO anmelden, sind schreibgeschützt, weil der Identity Provider sie verwaltet.
+- Kontoinformationen (Benutzername, optionaler Vor- und Nachname, E-Mail). Administratoren mit der Berechtigung **Benutzer bearbeiten** können den Namen ändern; er wird in ganz Attraccess statt des Benutzernamens angezeigt, ohne Namen dient der Benutzername als Ersatz. Namen von Benutzern, die sich per SSO anmelden, sind schreibgeschützt, weil der Identity Provider sie verwaltet.
 - Anmeldemethoden (lokales Passwort, SSO-Verknüpfungen)
 - Systemberechtigungen
 - Verknüpfte RFID-Karten
+
+### Benutzer deaktivieren
+
+Wer die Berechtigung **Benutzer bearbeiten** hat, etwa ein **Benutzer-Verwalter**, kann einen anderen Benutzer auf dessen Seite unter **Kontozugang** deaktivieren. Das gilt auch für Administratoren, solange ein anderer aktiver Administrator bleibt. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
+
+Solange ein Benutzer deaktiviert ist:
+
+- Er kann sich weder mit Passwort noch mit Passkey oder SSO anmelden. Die Anmeldeseite zeigt „Konto deaktiviert“, aber nur nach korrekten Anmeldedaten; ein falsches Passwort erhält die übliche Fehlermeldung.
+- Seine Sitzungen enden: Das Deaktivieren meldet ihn überall ab, und eine noch geöffnete App oder ein Browser kehrt bei der nächsten Anfrage zur Anmeldeseite zurück.
+- Seine persönlichen API-Tokens und sein MCP-Zugang werden abgelehnt. Die Tokens bleiben erhalten und funktionieren wieder, sobald der Benutzer aktiviert ist. Ein MCP-Client, der seinen Zugang während der Deaktivierung erneuern wollte, muss neu verbunden werden.
+- Seine RFID-Karten werden an Attractap-Lesern wie eine inaktive Karte abgelehnt. Die Karten bleiben verknüpft.
+
+Das Deaktivieren muss bestätigt werden. Mit **Benutzer aktivieren** auf derselben Seite wird der Benutzer wieder aktiviert; er meldet sich danach neu an. Sie können Ihr eigenes Konto nicht deaktivieren, und auch nicht den letzten aktiven Administrator. Deaktivierte Administratoren zählen nicht als Administratoren: Der letzte aktive Administrator kann auch nicht gelöscht werden oder die Administratorrolle verlieren.
+
+Jede Änderung wird im Audit-Log als **Benutzer deaktiviert** oder **Benutzer aktiviert** festgehalten.
 
 ### Anmeldemethoden
 

@@ -23,6 +23,7 @@ export type AuthAuditOutcome =
   | 'two_factor_required'
   | 'two_factor_invalid'
   | 'email_not_verified'
+  | 'account_disabled'
   | 'invalid_token'
   | 'invalid_input'
   | 'unknown_user'

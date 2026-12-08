@@ -34,26 +34,22 @@ import { LicenseModuleType } from '../../../license/license.service';
 
 import { RequiresLicense, SkipLicenseCheck } from '../../../license/require-license.decorator';
 import { MetricsService } from '../../../metrics/metrics.service';
-import { SettingsService } from '../../../settings/settings.service';
 import { SsoProviderResponseDto, toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { SSOProviderType } from '@attraccess/application-models';
 import { Auth, AuthenticatedRequest, AuthenticatedUser, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { Request, Response } from 'express';
 import { SSOProvisioningPermissionsDto, SSOProvisioningUserDto } from './dto/sso-provisioning.dto';
-
 import { LinkUserToExternalAccountRequestDto } from './dto/link-user-to-external-account-request.dto';
-
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 
 import { UpdateSSOProviderDto } from './dto/update-sso-provider.dto';
 
-import { extractProvisioningToken, parseProviderId } from './sso-request';
+import { extractProvisioningToken, optionalProviderId, parseProviderId } from './sso-request';
+import { withoutSignInParams } from './sso-redirect-target';
 
 import { CreateSessionResponse } from '../auth.types';
 
 import { AccountLinkingExceptionFilter } from './oidc/account-linking.exception-filter';
-
-import { getRedirectToFromRequest } from './oidc/oidc-cookie-state-store';
 
 import { SSOOIDCPassportGuard } from './oidc/oidc-passport.guard';
 
@@ -62,8 +58,6 @@ import { SSOOIDCGuard } from './oidc/oidc.guard';
 import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
 
 import { SSOSamlGuard } from './saml/saml.guard';
-
-import type { SSOSamlRequest } from './saml/saml.types';
 
 import { SsoAccountLinkService } from './account-linking/sso-account-link.service';
 
@@ -99,7 +93,6 @@ export class SSOController {
     private readonly accountLinks: SsoAccountLinkService,
     private readonly login: SsoLoginService,
     private readonly cookieConfigService: CookieConfigService,
-    private readonly settingsService: SettingsService,
     private readonly metricsService: MetricsService,
     private readonly ipThrottle: SsoIpThrottleService,
   ) {}
@@ -482,9 +475,8 @@ export class SSOController {
     @Res({ passthrough: true }) response: Response,
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
-    const redirectTo = getRedirectToFromRequest(request as unknown as Record<string, unknown>, redirectToQuery);
-    this.metricsService.authSsoLoginTotal.inc({ provider_type: 'oidc' });
-    return this.finalizeLogin(request, response, redirectTo, providerId ? parseProviderId(providerId) : undefined);
+    const redirectTo = await this.login.oidcRedirect(request, redirectToQuery);
+    return this.finalizeLogin(request, response, redirectTo, optionalProviderId(providerId), SSOProviderType.OIDC);
   }
 
   @Get(`/${SSOProviderType.SAML}/:providerId/login`)
@@ -534,18 +526,20 @@ export class SSOController {
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
     // Only the address remembered in this browser's verified sign-in cookie; RelayState is an opaque handle.
-    const fromLogin = (request as unknown as SSOSamlRequest).ssoSamlOptions?.loginState?.redirectTo;
-    const target = fromLogin || (await this.settingsService.getUrl());
-    this.metricsService.authSsoLoginTotal.inc({ provider_type: 'saml' });
-    return this.finalizeLogin(request, response, target, providerId ? parseProviderId(providerId) : undefined);
+    const target = await this.login.samlRedirect(request);
+    return this.finalizeLogin(request, response, target, optionalProviderId(providerId), SSOProviderType.SAML);
   }
 
   private async finalizeLogin(
     request: AuthenticatedRequest,
     response: Response,
-    redirectTo?: string,
-    providerId?: number,
+    redirectTo: string | undefined,
+    providerId: number | undefined,
+    type: SSOProviderType,
   ): Promise<CreateSessionResponse | void> {
+    if (request.user?.isDisabled) return this.login.refuseDisabled(request, response, type, redirectTo, providerId);
+    // Counted only for sign-ins that go on: a refused one is counted as a failure instead.
+    this.metricsService.authSsoLoginTotal.inc({ provider_type: type.toLowerCase() });
     const sessionToken = await this.login.createSession(request, providerId);
 
     await this.cookieConfigService.setAuthCookie(response, sessionToken);
@@ -556,13 +550,9 @@ export class SSOController {
     };
 
     if (redirectTo) {
-      const redirectUrl = new URL(redirectTo);
-      redirectUrl.searchParams.delete('accountLinking');
-      redirectUrl.searchParams.delete('email');
-      redirectUrl.searchParams.delete('ssoLinkToken');
-
-      this.logger.debug('Redirecting to', redirectUrl.toString());
-      return response.redirect(redirectUrl.toString());
+      const redirectUrl = withoutSignInParams(redirectTo);
+      this.logger.debug('Redirecting to', redirectUrl);
+      return response.redirect(redirectUrl);
     }
 
     return auth;

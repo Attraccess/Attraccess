@@ -24,6 +24,15 @@ import {
 /** The firmware shows at most this many forms per RESOURCE_USAGE_FORM_REQUEST and drops the rest. */
 export const MAX_FORMS_PER_READER_REQUEST = 4;
 
+/**
+ * The action a reader's form step is checked as: an end form belongs to stopping, which a user disabled during the
+ * card session may still do; every other form belongs to starting.
+ */
+const formGateEvent = (action: ResourceFormAction): AttractapEventType =>
+  action === ResourceFormAction.END
+    ? AttractapEventType.STOP_RESOURCE_USAGE_SESSION
+    : AttractapEventType.START_RESOURCE_USAGE_SESSION;
+
 @Injectable()
 export class AttractapFormsHandler {
   private readonly logger = new Logger(AttractapFormsHandler.name);
@@ -172,11 +181,7 @@ export class AttractapFormsHandler {
     const { resourceId, action, formId, offset, limit } = data.payload as ResourceUsageFormGetFieldsPayload;
 
     if (
-      !(await this.resourceActionGuard.validateResourceAction(
-        socket,
-        resourceId,
-        AttractapEventType.START_RESOURCE_USAGE_SESSION,
-      ))
+      !(await this.resourceActionGuard.validateResourceAction(socket, resourceId, formGateEvent(action)))
     ) {
       return;
     }
@@ -223,11 +228,7 @@ export class AttractapFormsHandler {
     const userId = socket.state.verifiedUserId;
 
     if (
-      !(await this.resourceActionGuard.validateResourceAction(
-        socket,
-        resourceId,
-        AttractapEventType.START_RESOURCE_USAGE_SESSION,
-      ))
+      !(await this.resourceActionGuard.validateResourceAction(socket, resourceId, formGateEvent(action)))
     ) {
       return;
     }

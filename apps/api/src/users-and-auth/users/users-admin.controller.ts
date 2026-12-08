@@ -46,6 +46,8 @@ import { ChangeNameDto } from './dtos/changeName.dto';
 
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 
+import { SetUserDisabledDto } from './dtos/setUserDisabled.dto';
+
 import { mapEmailSendError } from './email-send-error.util';
 
 /**
@@ -264,6 +266,29 @@ export class UsersAdminController {
     } catch (error) {
       throw mapEmailSendError(error);
     }
+  }
+
+  @Patch(':id/disabled')
+  @Auth('users.update')
+  @ApiOperation({
+    summary: 'Disable or enable a user',
+    description:
+      'A disabled user cannot sign in by any method, their sessions end, and their API tokens, MCP access tokens ' +
+      'and NFC cards are refused until they are enabled again. An MCP client that refreshes meanwhile must reconnect.',
+    operationId: 'setUserDisabled',
+  })
+  @ApiResponse({ status: 200, description: 'The user with the new state.', type: UserDto })
+  @ApiResponse({ status: 400, description: 'CannotDisableOwnAccount: you cannot disable your own account.' })
+  @ApiResponse({ status: 403, description: 'Missing users.update, or the user is the last enabled administrator.' })
+  @ApiResponse({ status: 404, description: 'User not found.', type: UserNotFoundException })
+  async setUserDisabled(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: SetUserDisabledDto,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<UserDto> {
+    return toUserAccountDto(
+      await this.administration.setDisabled(id, body.isDisabled, request.user, auditOriginOf(request)),
+    );
   }
 
   @Patch(':id/billing-factor')

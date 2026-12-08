@@ -169,16 +169,20 @@ it('keeps the error state, with the request shown as running, while Retry is in 
   await waitFor(() => expect(statusOf(hook)).toEqual(['authenticated', 'authenticated']));
 });
 
-it('keeps a loaded user signed in when a background refetch answers 401 (unchanged behaviour)', async () => {
+it('signs a loaded user out when a background refetch answers 401, and drops their cached data (ATT-1549)', async () => {
   answers = [json(user)];
   const hook = mount();
   await waitFor(() => expect(statusOf(hook)[0]).toBe('authenticated'));
+  client.setQueryData(['projects'], [{ id: 1 }]);
   answers = [status(401)];
   await act(async () => {
     await client.refetchQueries({ queryKey: UseGetCurrentKeyFn() });
   });
-  await waitFor(() => expect(client.getQueryState(UseGetCurrentKeyFn())?.status).toBe('error'));
-  expect(statusOf(hook)).toEqual(['authenticated', 'authenticated']);
+  await waitFor(() => expect(statusOf(hook)).toEqual(['unauthenticated', 'unauthenticated']));
+  expect(hook.result.current[0].user).toBeNull();
+  expect(client.getQueryData(['projects'])).toBeUndefined();
+  // Signed out, not failed: no retry of the 401.
+  expect(meRequests).toBe(2);
 });
 
 it('keeps a loaded user signed in when a background refetch fails', async () => {

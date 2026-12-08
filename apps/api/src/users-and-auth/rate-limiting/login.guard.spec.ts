@@ -68,6 +68,7 @@ describe('login guard authentication and audit boundaries', () => {
     [new UnauthorizedException(), 'invalid_credentials'],
     [new Error('TwoFactorInvalidCode'), 'two_factor_invalid'],
     [new Error('UserEmailNotVerifiedException'), 'email_not_verified'],
+    [new Error('UserDisabledException'), 'account_disabled'],
     [new AccountLockedException(5), 'account_locked'],
     [new TooManyAuthAttemptsException(5), 'rate_limited'],
     ['unexpected failure', 'invalid_credentials'],

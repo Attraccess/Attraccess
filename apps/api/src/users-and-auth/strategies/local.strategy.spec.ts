@@ -6,6 +6,7 @@ import { AuthService } from '../auth/auth.service';
 import { TwoFactorService } from '../auth/two-factor.service';
 import type { AuthenticatedSessionUser } from '@attraccess/application-models';
 import { AuthenticationType } from '@attraccess/application-models';
+import { UserDisabledException } from '../auth/errors/userDisabled.exception';
 
 describe('LocalStrategy', () => {
   let localStrategy: LocalStrategy;
@@ -45,6 +46,17 @@ describe('LocalStrategy', () => {
     const result = await localStrategy.validate({ body: {} } as Request, 'testuser', 'password2');
     expect(result).toEqual(user);
     expect(twoFactorService.assertTwoFactorForLogin).toHaveBeenCalledWith(user, undefined);
+  });
+
+  it('refuses a disabled user before any two-factor prompt', async () => {
+    jest
+      .spyOn(authService, 'getUserByLoginIdentifierAndAuthenticationDetails')
+      .mockRejectedValue(new UserDisabledException());
+
+    await expect(localStrategy.validate({ body: {} } as Request, 'testuser', 'password')).rejects.toThrow(
+      UserDisabledException,
+    );
+    expect(twoFactorService.assertTwoFactorForLogin).not.toHaveBeenCalled();
   });
 
   it('should throw an UnauthorizedException if validation fails', async () => {

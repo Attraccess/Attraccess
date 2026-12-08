@@ -1,3 +1,4 @@
+import { UserRoleSource } from '@attraccess/application-models';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { AuditOrigin } from '../../audit/recorder/audit-event';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
@@ -157,19 +158,44 @@ describe('RbacService', () => {
       await expect(fixture.service.revokeRole(10, 1, new Set())).rejects.toBeInstanceOf(ForbiddenException);
     });
 
-    it('refuses to remove the last administrator and checks the count in the same unit of work as the delete', async () => {
+    it('refuses to remove the last enabled administrator and checks it in the same unit of work as the delete', async () => {
       fixture.store.findRoleById.mockResolvedValue(makeRole({ id: 2, key: 'administrator' }));
-      fixture.store.countActiveRoleHolders.mockResolvedValue(1);
+      fixture.store.isLastAdministrator.mockResolvedValue(true);
 
       await expect(fixture.service.revokeRole(10, 2, new Set())).rejects.toBeInstanceOf(ForbiddenException);
 
-      expect(fixture.store.countActiveRoleHolders).toHaveBeenCalledWith(2, fixture.uow.scopes[0]);
+      expect(fixture.store.isLastAdministrator).toHaveBeenCalledWith(10, fixture.uow.scopes[0]);
       expect(fixture.store.revokeManualAssignment).not.toHaveBeenCalled();
     });
 
-    it('allows revoking the administrator role when multiple administrators exist', async () => {
+    it('lets the last enabled administrator lose the manual assignment while SSO still grants the role', async () => {
       fixture.store.findRoleById.mockResolvedValue(makeRole({ id: 2, key: 'administrator' }));
-      fixture.store.countActiveRoleHolders.mockResolvedValue(2);
+      fixture.store.isLastAdministrator.mockResolvedValue(true);
+      fixture.store.findUserRoles.mockResolvedValue([
+        { roleId: 2, source: UserRoleSource.MANUAL },
+        { roleId: 2, source: UserRoleSource.SSO },
+      ] as never);
+
+      await fixture.service.revokeRole(10, 2, new Set());
+
+      expect(fixture.store.revokeManualAssignment).toHaveBeenCalledWith(10, 2, fixture.uow.scopes[0]);
+    });
+
+    it('still refuses the last enabled administrator whose SSO assignments grant other roles only', async () => {
+      fixture.store.findRoleById.mockResolvedValue(makeRole({ id: 2, key: 'administrator' }));
+      fixture.store.isLastAdministrator.mockResolvedValue(true);
+      fixture.store.findUserRoles.mockResolvedValue([
+        { roleId: 2, source: UserRoleSource.MANUAL },
+        { roleId: 3, source: UserRoleSource.SSO },
+      ] as never);
+
+      await expect(fixture.service.revokeRole(10, 2, new Set())).rejects.toBeInstanceOf(ForbiddenException);
+      expect(fixture.store.revokeManualAssignment).not.toHaveBeenCalled();
+    });
+
+    it('allows revoking the administrator role when another enabled administrator exists', async () => {
+      fixture.store.findRoleById.mockResolvedValue(makeRole({ id: 2, key: 'administrator' }));
+      fixture.store.isLastAdministrator.mockResolvedValue(false);
 
       await fixture.service.revokeRole(10, 2, new Set());
 

@@ -150,6 +150,8 @@
     "identity.user_created": "Benutzer erstellt",
     "identity.user_updated": "Benutzer geändert",
     "identity.user_deleted": "Benutzer gelöscht",
+    "identity.user_disabled": "Benutzer deaktiviert",
+    "identity.user_enabled": "Benutzer aktiviert",
     "identity.user_role_assigned": "Benutzerrolle zugewiesen",
     "identity.user_role_removed": "Benutzerrolle entfernt",
     "identity.role_created": "Rolle erstellt",

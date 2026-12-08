@@ -103,7 +103,6 @@ export function registerRbacServiceFixture() {
       addManualAssignment: jest.fn(),
       revokeManualAssignment: jest.fn().mockResolvedValue(true),
       isLastAdministrator: jest.fn().mockResolvedValue(false),
-      countActiveRoleHolders: jest.fn().mockResolvedValue(0),
       countAdministratorEquivalentUsers: jest.fn().mockResolvedValue(0),
       syncSsoAssignments: jest.fn(),
       listRoles: jest.fn().mockResolvedValue([]),

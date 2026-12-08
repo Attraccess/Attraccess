@@ -17,6 +17,7 @@
     },
     "ssoLinked": "SSO verknüpft ({{providers}})",
     "noRoles": "Keine erhöhten Rollen",
+    "disabled": "Deaktiviert",
     "loadError": {
       "title": "Die Benutzer konnten nicht geladen werden",
       "description": "Der Server ist nicht erreichbar oder hat einen Fehler gemeldet."

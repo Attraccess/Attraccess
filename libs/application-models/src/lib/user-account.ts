@@ -33,6 +33,7 @@ export type UserPatch = Partial<
     | 'emailVerificationToken'
     | 'emailVerificationTokenExpiresAt'
     | 'isEmailVerified'
+    | 'isDisabled'
     | 'passwordResetToken'
     | 'passwordResetTokenExpiresAt'
     | 'lockedUntil'

@@ -45,6 +45,27 @@
       "description": "{{name}} wurde gelöscht."
     }
   },
+  "disabledChip": "Deaktiviert",
+  "disable": {
+    "title": "Kontozugang",
+    "enabledDescription": "Beim Deaktivieren enden alle Sitzungen des Benutzers. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt, bis du ihn wieder aktivierst.",
+    "disabledDescription": "Dieser Benutzer ist deaktiviert. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt.",
+    "actions": {
+      "disable": "Benutzer deaktivieren",
+      "enable": "Benutzer aktivieren",
+      "cancel": "Abbrechen"
+    },
+    "modal": {
+      "title": "Benutzer deaktivieren?",
+      "description": "{{name}} wird überall abgemeldet und kann sich nicht anmelden oder RFID-Karten nutzen, bis du ihn wieder aktivierst."
+    },
+    "success": {
+      "disabled": "Benutzer deaktiviert",
+      "enabled": "Benutzer aktiviert",
+      "disabledDescription": "{{name}} wurde deaktiviert.",
+      "enabledDescription": "{{name}} kann sich wieder anmelden."
+    }
+  },
   "rfidCards": {
     "manage": "RFID-Karten verwalten"
   },

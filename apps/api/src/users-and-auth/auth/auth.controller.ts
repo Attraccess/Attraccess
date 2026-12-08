@@ -50,6 +50,10 @@ export class AuthController {
     description:
       'Invalid credentials, or TwoFactorRequired after valid credentials when an authenticator code is needed',
   })
+  @ApiResponse({
+    status: 403,
+    description: 'After valid credentials: UserDisabledException (account disabled) or UserEmailNotVerifiedException',
+  })
   @ApiBody({
     schema: {
       type: 'object',

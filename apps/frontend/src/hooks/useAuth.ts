@@ -2,7 +2,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../components/toastProvider';
 import logoutEn from './logout.en.json';
 import logoutDe from './logout.de.json';
-import { restoreAuthentication, SIGN_IN_RELOAD_KEY } from '../utils/auth-session';
+import { forgetEndedSession, restoreAuthentication, SIGN_IN_RELOAD_KEY } from '../utils/auth-session';
 import { stopLiveUpdates } from '../utils/live-updates';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -114,10 +114,13 @@ export function useAuth() {
         // reload after a sign-in and a Retry after a failure (the query is still in error) report it instead.
         const reportsFailure = cached?.status === 'error' || queryClient.getQueryData(SIGN_IN_RELOAD_KEY) === true;
         if (cached?.data === null && !reportsFailure) return null;
-        // A 401 without a cached user is the answer "signed out", not a failure: as data it survives refetches,
-        // so the login form stays mounted. A cached user keeps the error, so a background 401 does not sign the
-        // user out (unchanged behaviour).
-        if (isUnauthenticatedError(error) && !cached?.data) return null;
+        // A 401 is the answer "signed out", not a failure: as data it survives refetches, so the login form stays
+        // mounted. With a loaded user it means the server ended the session (disabled, signed out elsewhere,
+        // expired): the app falls back to the sign-in page instead of showing a signed-in shell that only gets 401s.
+        if (isUnauthenticatedError(error)) {
+          if (cached?.data) forgetEndedSession(queryClient);
+          return null;
+        }
         throw error;
       }
     },

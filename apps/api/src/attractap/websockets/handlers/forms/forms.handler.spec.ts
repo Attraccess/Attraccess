@@ -341,6 +341,20 @@ describe('AttractapFormsHandler', () => {
       expect(socket.sendMessage).not.toHaveBeenCalled();
     });
 
+    it('checks an end form as stopping, which a user disabled during the card session may still do', async () => {
+      fixture.mockResourceActionGuard.validateResourceAction.mockResolvedValue(false);
+      const socket = fixture.createMockSocket();
+      const endForm = { payload: { ...eventData.payload, action: ResourceFormAction.END } } as AttractapEvent['data'];
+
+      await fixture.handler.handleResourceUsageFormGetFields(socket, endForm);
+
+      expect(fixture.mockResourceActionGuard.validateResourceAction).toHaveBeenCalledWith(
+        socket,
+        10,
+        AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
+      );
+    });
+
     it('fetches a fields window and sends mapped fields when guard passes', async () => {
       fixture.mockResourceActionGuard.validateResourceAction.mockResolvedValue(true);
       fixture.mockResourceFormsService.getFieldsWindow.mockResolvedValue({

@@ -28,6 +28,7 @@ import {
 
 import { PASSKEY_STORE, type PasskeyStore } from './passkey.port';
 import { UserEmailNotVerifiedException } from '../errors/userEmailNotVerified.exception';
+import { UserDisabledException } from '../errors/userDisabled.exception';
 import type { AuthenticatorTransport } from '@simplewebauthn/server';
 
 export const CHALLENGE_TTL_MS = 5 * 60 * 1000;
@@ -112,6 +113,19 @@ export class PasskeyService {
       await this.bruteForce.recordFailure('login', ip, null);
       await this.authAudit.log({ type: 'login', outcome: 'invalid_credentials', ip, reason: 'passkey_rejected' });
       throw error;
+    }
+    // Refused only after the passkey verified, so the disabled state is revealed only to its holder. No session.
+    if (user.isDisabled) {
+      await this.bruteForce.recordFailure('login', ip, user.id, user.username);
+      await this.authAudit.log({
+        type: 'login',
+        outcome: 'account_disabled',
+        ip,
+        userId: user.id,
+        username: user.username,
+        reason: 'account_disabled',
+      });
+      throw new UserDisabledException();
     }
     await this.bruteForce.recordSuccess('login', ip, user.id, user.username);
     await this.authAudit.log({ type: 'login', outcome: 'success', ip, userId: user.id, username: user.username });
@@ -251,7 +265,7 @@ export class PasskeyService {
       throw new UserEmailNotVerifiedException();
     }
 
-    this.logger.log(`User ${user.id} (${user.username}) signed in with passkey ${passkey.id}`);
+    this.logger.log(`User ${user.id} (${user.username}) proved passkey ${passkey.id}`);
     return user;
   }
 

@@ -30,6 +30,21 @@ Click on a user to see and edit their details:
 - System permissions
 - Linked RFID cards
 
+### Disabling Users
+
+Anyone with the **Update Users** permission, such as a **User Manager**, can disable another user from that user's page, under **Account access**. This includes administrators, as long as another enabled administrator remains. A disabled user is marked **Disabled** on their page and in the user list.
+
+While a user is disabled:
+
+- They cannot sign in with a password, a passkey or SSO. The sign-in page shows "Account disabled", but only after correct credentials; a wrong password gets the usual error.
+- Their sessions end: disabling signs them out everywhere, and an app or browser that is still open is sent back to the sign-in page on its next request.
+- Their personal API tokens and MCP access are refused. The tokens are kept and work again once the user is enabled. An MCP client that tried to refresh its access while the user was disabled must be connected again.
+- Their RFID cards are refused at Attractap readers, as an inactive card would be. The cards stay linked.
+
+Disabling asks for a confirmation. Enable the user again with **Enable user** on the same page; they then sign in again. You cannot disable your own account, and you cannot disable the last enabled administrator. Disabled administrators do not count as administrators: the last enabled administrator can also not be deleted or lose the administrator role.
+
+Each change is recorded in the audit log as **User disabled** or **User enabled**.
+
 ### Login Methods
 
 Each user can have multiple login methods:

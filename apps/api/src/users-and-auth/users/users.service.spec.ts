@@ -745,4 +745,56 @@ describe('UsersService', () => {
       );
     });
   });
+
+  describe('setDisabled', () => {
+    it('disables a user and reports the change', async () => {
+      const [user] = fixture.store.seed({ username: 'member' });
+
+      const result = await fixture.service.setDisabled(user.id, true);
+
+      expect(result).toEqual({ changed: true, user: expect.objectContaining({ id: user.id, isDisabled: true }) });
+      expect(fixture.store.users[0].isDisabled).toBe(true);
+    });
+
+    it('checks the last administrator under the lock of the same transaction as the update', async () => {
+      const [admin] = fixture.store.seed({ username: 'admin' });
+      fixture.mockRbacService.isLastAdministrator.mockResolvedValue(true);
+
+      await expect(fixture.service.setDisabled(admin.id, true)).rejects.toThrow(
+        'Cannot disable the last administrator',
+      );
+
+      expect(fixture.store.users[0].isDisabled).toBe(false);
+      expect(fixture.mockRbacService.isLastAdministrator).toHaveBeenCalledWith(admin.id, fixture.uow.scopes[0]);
+      expect(fixture.uow.events).toEqual(['begin', 'rollback']);
+    });
+
+    it('enables a user without the administrator check', async () => {
+      const [user] = fixture.store.seed({ username: 'member', isDisabled: true });
+      fixture.mockRbacService.isLastAdministrator.mockResolvedValue(true);
+
+      const result = await fixture.service.setDisabled(user.id, false);
+
+      expect(result.changed).toBe(true);
+      expect(fixture.store.users[0].isDisabled).toBe(false);
+      expect(fixture.mockRbacService.isLastAdministrator).not.toHaveBeenCalled();
+    });
+
+    it('changes nothing when the user already has the state', async () => {
+      const [user] = fixture.store.seed({ username: 'member', isDisabled: true });
+      fixture.mockRbacService.isLastAdministrator.mockResolvedValue(true);
+
+      const result = await fixture.service.setDisabled(user.id, true);
+
+      expect(result).toEqual({ changed: false, user: expect.objectContaining({ isDisabled: true }) });
+      expect(fixture.store.calls.filter((call) => call.startsWith('updateUser'))).toEqual([]);
+    });
+
+    it('answers 404 for an unknown or deleted user', async () => {
+      fixture.store.seed({ username: 'gone', deletedAt: new Date() });
+
+      await expect(fixture.service.setDisabled(1, true)).rejects.toBeInstanceOf(UserNotFoundException);
+      await expect(fixture.service.setDisabled(99, false)).rejects.toBeInstanceOf(UserNotFoundException);
+    });
+  });
 });

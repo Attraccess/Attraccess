@@ -1,8 +1,10 @@
 import type { Response } from 'express';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { MetricsService } from '../../../metrics/metrics.service';
 import { SettingsService } from '../../../settings/settings.service';
 import { expectNoPrivateAccountFields, privateAccount } from '../private-account.test-fixture';
 import { registerSsoControllerFixture } from './sso.controller.sso-controller.test-fixture';
+import { SSO_OIDC_REDIRECT_FROM_STATE_REQUEST_KEY } from './oidc/oidc-cookie-state-store';
 
 describe('SSO login responses', () => {
   const fixture = registerSsoControllerFixture();
@@ -23,6 +25,7 @@ describe('SSO login responses', () => {
 
     expect(result).toMatchObject({ authToken: 'mock-session-token' });
     expectNoPrivateAccountFields(result);
+    expect(fixture.module.get(MetricsService).authSsoLoginTotal.inc).toHaveBeenCalledWith({ provider_type: 'oidc' });
   });
 
   it('a SAML callback with no redirect target and no app URL returns only the public profile', async () => {
@@ -32,6 +35,7 @@ describe('SSO login responses', () => {
 
     expect(result).toMatchObject({ authToken: 'mock-session-token' });
     expectNoPrivateAccountFields(result);
+    expect(fixture.module.get(MetricsService).authSsoLoginTotal.inc).toHaveBeenCalledWith({ provider_type: 'saml' });
   });
 
   it('sends a SAML sign-in only to the address in its verified sign-in cookie, never a posted or query one', async () => {
@@ -45,5 +49,22 @@ describe('SSO login responses', () => {
     await fixture.controller.samlLoginCallback(req, res, '2');
 
     expect(res.redirect).toHaveBeenCalledWith('https://app.example/resources');
+  });
+
+  it.each([
+    ['OIDC', 'state'],
+    ['SAML', 'sign-in cookie'],
+  ])('never sends a successful %s sign-in to an unapproved address from its %s', async (type) => {
+    jest.mocked(fixture.module.get(SettingsService).getUrl).mockResolvedValue('https://app.example');
+    const res = response();
+    if (type === 'OIDC') {
+      const req = Object.assign(request(), { [SSO_OIDC_REDIRECT_FROM_STATE_REQUEST_KEY]: 'https://evil.example/x' });
+      await fixture.controller.oidcLoginCallback(req, 'https://evil.example/q', res);
+    } else {
+      const req = Object.assign(request(), { ssoSamlOptions: { loginState: { redirectTo: 'https://evil.example/x' } } });
+      await fixture.controller.samlLoginCallback(req, res, '2');
+    }
+
+    expect(res.redirect).toHaveBeenCalledWith('https://app.example/');
   });
 });

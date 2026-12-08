@@ -93,4 +93,10 @@ describe('AccountLinkingExceptionFilter', () => {
     await filter.catch(exception(SSOProviderType.OIDC), host);
     expect(response.redirect).toHaveBeenCalledTimes(1);
   });
+
+  it('never sends the OIDC link token to an unapproved address, but to the application URL', async () => {
+    const { filter, host, response } = setup({ query: { redirectTo: 'https://evil.example/q' } });
+    await filter.catch(exception(SSOProviderType.OIDC), host);
+    expect(new URL(response.redirect.mock.calls[0][0]).origin).toBe('https://app.example');
+  });
 });

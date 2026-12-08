@@ -207,20 +207,11 @@ export class TypeOrmRbacStore implements RbacStore {
     if (!isAdministrator) return false;
     const otherAdministratorCount = await manager
       .createQueryBuilder(UserRole, 'ur')
-      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL')
+      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
       .where('ur.roleId = :roleId', { roleId: administratorRole.id })
       .andWhere('ur.userId != :userId', { userId })
       .getCount();
     return otherAdministratorCount === 0;
-  }
-
-  async countActiveRoleHolders(roleId: number, context?: TransactionContext): Promise<number> {
-    await this.lockAdministratorGuard(context);
-    return this.manager(context)
-      .createQueryBuilder(UserRole, 'ur')
-      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL')
-      .where('ur.roleId = :roleId', { roleId })
-      .getCount();
   }
 
   async countAdministratorEquivalentUsers(excludeRoleId?: number, context?: TransactionContext): Promise<number> {
@@ -231,7 +222,7 @@ export class TypeOrmRbacStore implements RbacStore {
     if (totalPermissions === 0) return 0;
     const qb = this.manager(context)
       .createQueryBuilder(UserRole, 'ur')
-      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL')
+      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
       .innerJoin('role_permission', 'rp', '"rp"."roleId" = ur."roleId"')
       .innerJoin('permission', 'p', '"p"."key" = "rp"."permissionKey" AND "p"."available" = true')
       .select('ur.userId', 'userId')
@@ -271,7 +262,7 @@ export class TypeOrmRbacStore implements RbacStore {
           await this.lockAdministratorGuard(context);
           const otherAdministratorCount = await userRoleRepository
             .createQueryBuilder('ur2')
-            .innerJoin('ur2.user', 'u', 'u.deletedAt IS NULL')
+            .innerJoin('ur2.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
             .where('ur2.roleId = :roleId', { roleId: ur.roleId })
             .andWhere('ur2.id != :id', { id: ur.id })
             .getCount();

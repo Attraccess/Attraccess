@@ -53,6 +53,34 @@ describe.each<CardKind>(['desfire', 'ntag424'])('card checks on the server (%s)'
     expect(verified.card.user.id).toBe(5);
   });
 
+  it.each(['tap', 'supervisor', 'mass-introduction'] as const)(
+    'refuses the genuine card of a disabled user as inactive for a %s, and accepts it again once enabled',
+    async (purpose) => {
+      const { operations, reader, cards } = await enrolled();
+      cards[0].user = { ...cards[0].user, isDisabled: true };
+
+      expect(await operations.verifyCard(reader.socket, purpose, detect())).toEqual({
+        ok: false,
+        error: 'CARD_NOT_ACTIVE',
+      });
+      // The card record and its key are untouched.
+      expect(cards[0]).toMatchObject({ uid: UID, isActive: true, keyNo: 1 });
+
+      cards[0].user = { ...cards[0].user, isDisabled: false };
+      expect((await operations.verifyCard(reader.socket, purpose, detect())).ok).toBe(true);
+    },
+  );
+
+  it("answers CARD_NOT_ACTIVE to a plugin device for a disabled user's card", async () => {
+    const { operations, card, cards } = await enrolled();
+    cards[0].user = { ...cards[0].user, isDisabled: true };
+    const exchange = jest.fn(async (apdu: Uint8Array) => new Uint8Array(card.transceive(Buffer.from(apdu))));
+
+    expect(await operations.verifyPluginCard({ pluginId: 'p'.repeat(21), device: 'door', uid: UID, exchange })).toEqual(
+      { ok: false, reason: 'CARD_NOT_ACTIVE' },
+    );
+  });
+
   it('lets the card prove itself again after the server restarted', async () => {
     const { operations, card, cards, attractapService, user } = await enrolled();
     const fresh = createServices();

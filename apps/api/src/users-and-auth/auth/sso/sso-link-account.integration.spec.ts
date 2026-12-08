@@ -11,6 +11,7 @@ import { EncryptionService } from '../../../encryption/encryption.service';
 import { LicenseService } from '../../../license/license.service';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { SettingsService } from '../../../settings/settings.service';
+import { ApprovedOriginsService } from '../../../common/security/approved-origins.service';
 import { AuthAuditLogger } from '../../rate-limiting/auth-audit.logger';
 import { BruteForceProtectionService } from '../../rate-limiting/brute-force.service';
 import { AccountLockedException } from '../../rate-limiting/exceptions';
@@ -135,6 +136,15 @@ describe('POST /auth/sso/link-account (HTTP integration)', () => {
         { provide: SamlLoginCookie, useValue: {} },
         { provide: ModuleRef, useValue: { get: jest.fn() } },
         { provide: LicenseService, useValue: { verifyLicense: jest.fn().mockResolvedValue({ valid: true }) } },
+        {
+          // The origins a post-sign-in redirect may go to (ApprovedOriginsService is global in the app).
+          provide: ApprovedOriginsService,
+          useValue: {
+            isApproved: jest.fn(async (origin: string) =>
+              ['http://localhost:3000', 'https://app.example', 'https://app.example.com'].includes(origin),
+            ),
+          },
+        },
         {
           provide: SettingsService,
           useValue: { getRateLimitPolicy: async () => policy, getUrl: async () => 'http://localhost' },

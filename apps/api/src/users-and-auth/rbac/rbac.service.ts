@@ -4,6 +4,7 @@ import {
   type RoleWithUserCount,
   type SsoRoleChanges,
   type UserRoleRecord,
+  UserRoleSource,
 } from '@attraccess/application-models';
 import {
   Inject,
@@ -235,7 +236,10 @@ export class RbacService {
       // ponytail: wrap count+delete in a unit of work to close the TOCTOU race where two concurrent
       // revocations could both see administratorCount=2, both pass the guard, and both proceed to delete
       await this.uow.run(async (scope) => {
-        if ((await this.store.countActiveRoleHolders(roleId, scope)) <= 1) {
+        // Counts enabled administrators only: removing the role from the last one who can sign in locks everyone out.
+        // A user who also holds the role through SSO stays an administrator, so their manual assignment may go.
+        // The SSO assignments cannot change meanwhile: their sync takes the same administrator-guard lock.
+        if ((await this.store.isLastAdministrator(userId, scope)) && !(await this.holdsRoleOtherwise(userId, roleId))) {
           throw new ForbiddenException('Cannot remove the last administrator from the system');
         }
         if (!(await this.store.revokeManualAssignment(userId, roleId, scope))) {
@@ -254,6 +258,13 @@ export class RbacService {
     }
     this.permissionsCache.delete(userId);
     await this.permissionsChanged(userId);
+  }
+
+  /** Whether the user holds the role through an assignment other than the manual one (e.g. SSO). */
+  private async holdsRoleOtherwise(userId: number, roleId: number): Promise<boolean> {
+    return (await this.store.findUserRoles(userId)).some(
+      (assignment) => assignment.roleId === roleId && assignment.source !== UserRoleSource.MANUAL,
+    );
   }
 
   /** Ceiling checks pass `includeUnavailable`: they must see dormant grants of unavailable plugin keys. */

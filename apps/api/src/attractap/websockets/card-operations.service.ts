@@ -74,6 +74,15 @@ const conversationError = (reason: CardConversationFailure): string =>
   })[reason];
 
 /**
+ * A genuine card of a disabled user grants nothing: it is refused as an inactive card, which readers already show.
+ * The card record and its key stay as they are, so the card works again once the user is enabled.
+ */
+const refuseDisabledOwner = (
+  outcome: CardOutcome<{ card: AttractapNfcCard }>,
+): CardOutcome<{ card: AttractapNfcCard }> =>
+  outcome.ok && outcome.card?.user?.isDisabled ? { ok: false, error: 'CARD_NOT_ACTIVE' } : outcome;
+
+/**
  * Every card check of the system. The reader relays APDUs; keys, session state and the decision
  * whether a card is genuine stay here. Nothing is reported as done before the card proved it.
  */
@@ -124,7 +133,8 @@ export class CardOperationsService {
     detection: CardDetection,
   ): Promise<CardOutcome<{ card: AttractapNfcCard }>> {
     const verification = await this.prepareVerification(detection.uid, { readerId: socket.readerId }, detection.sak);
-    if (typeof verification !== 'function') return verification;
+    // A UID-only card is decided without a conversation; it must still pass the owner check.
+    if (typeof verification !== 'function') return refuseDisabledOwner(verification);
 
     const result = await this.conversations.run<CardOutcome<{ card: AttractapNfcCard }>>(
       socket,
@@ -133,7 +143,7 @@ export class CardOperationsService {
       verification,
     );
     if (!result.ok) return { ok: false, error: conversationError(result.reason) };
-    return result.value;
+    return refuseDisabledOwner(result.value);
   }
 
   /**
@@ -170,7 +180,7 @@ export class CardOperationsService {
       },
     );
     if (!result.ok) return { ok: false, reason: result.reason };
-    const { ok, error, card } = result.value;
+    const { ok, error, card } = refuseDisabledOwner(result.value);
     const userId = card?.user?.id;
     if (!ok || userId == null) return { ok: false, reason: pluginCardReason(error) };
     // Copied field by field: the entity carries the card key.

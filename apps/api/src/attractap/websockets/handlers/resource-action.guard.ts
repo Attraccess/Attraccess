@@ -20,6 +20,15 @@ const READER_ACTION_OF_EVENT: Partial<Record<AttractapEventType, ReaderAction>> 
   [AttractapEventType.UNLATCH_DOOR]: 'unlatch',
 };
 
+/**
+ * What a user disabled after their tap may still do in that card session: end what is running and lock up, so a
+ * machine is not left running (and billed) or a door left open. Anything that grants access is refused.
+ */
+const RELEASING_EVENTS: ReadonlySet<AttractapEventType> = new Set([
+  AttractapEventType.STOP_RESOURCE_USAGE_SESSION,
+  AttractapEventType.LOCK_DOOR,
+]);
+
 @Injectable()
 export class ResourceActionGuard {
   @Inject(AttractapService)
@@ -71,8 +80,9 @@ export class ResourceActionGuard {
       return false;
     }
 
+    // The card session outlives the tap; a user disabled since then may only release what they hold.
     const user = await this.usersService.findOne({ id: verifiedUserId });
-    if (!user) {
+    if (!user || (user.isDisabled && !RELEASING_EVENTS.has(eventType))) {
       await socket.sendMessage(new AttractapEvent(eventType, { ...correlation, error: 'USER_NOT_FOUND' }));
       return false;
     }

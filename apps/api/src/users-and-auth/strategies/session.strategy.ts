@@ -115,6 +115,14 @@ export class SessionStrategy extends PassportStrategy(Strategy, 'session') {
     }
 
     const { user, session } = authenticated;
+
+    // Both session stores load the user row with the session, so an account disabled after sign-in is refused on its
+    // next request without another query, before any SSO re-sync or permission load.
+    if (user.isDisabled) {
+      this.logger.debug(`Refused session of disabled user ${user.id}`);
+      throw new UnauthorizedException('UserDisabledException');
+    }
+
     req.authSession = session;
 
     // Re-evaluate SSO roles before computing permissions once the provider's re-sync interval elapsed.
