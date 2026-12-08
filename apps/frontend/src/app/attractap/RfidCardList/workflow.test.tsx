@@ -67,7 +67,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   }),
   UseGetAllCardsKeyFn: () => ['cards'],
   useGetOneUserById: () => ({ data: undefined }),
-  useGetLicenseInformation: () => ({ data: { modules: state.licensed ? ['attractap'] : [] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.licensed ? ['attractap'] : [] } }),
 }));
 vi.mock('../AttractapSelect', () => ({
   AttractapSelect: ({
@@ -111,6 +111,21 @@ vi.mock('../../../components/toastProvider', async () => {
   };
   return { useToastMessage: () => toast };
 });
+vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({
+    refusal,
+    title,
+    backTo,
+  }: {
+    refusal: { code: string; modules: string[] };
+    title?: string;
+    backTo?: string;
+  }) => (
+    <div data-testid="not-licensed" data-back-to={backTo}>
+      {title}: {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -168,7 +183,7 @@ it.each([
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['cards'] });
 });
-it('enrolls on the selected reader and hides the page without a license', () => {
+it('enrolls on the selected reader', () => {
   const view = render(
     <MemoryRouter>
       <RfidCardList />
@@ -181,13 +196,23 @@ it('enrolls on the selected reader and hides the page without a license', () => 
   expect(state.enroll).toHaveBeenCalledWith({ body: { readerId: 4 } });
   expect(screen.queryByRole('dialog')).toBeNull();
   view.unmount();
+});
+
+it.each([
+  [undefined, 'RFID Cards:', undefined],
+  [23, 'RFID Cards — #23:', '/users/23'],
+])('explains a missing attractap module and sends no card request (user %s)', (userId, title, backTo) => {
   state.licensed = false;
   render(
     <MemoryRouter>
-      <RfidCardList />
+      <RfidCardList userId={userId} />
     </MemoryRouter>,
   );
+  expect(screen.getByTestId('not-licensed')).toHaveTextContent(`${title} LICENSE_MODULE_MISSING attractap`);
+  if (backTo) expect(screen.getByTestId('not-licensed')).toHaveAttribute('data-back-to', backTo);
+  else expect(screen.getByTestId('not-licensed')).not.toHaveAttribute('data-back-to');
   expect(screen.queryByRole('grid')).toBeNull();
+  expect(state.cardsQuery).not.toHaveBeenCalled();
 });
 
 it('lists and enrolls cards for the selected user instead of the acting admin', () => {

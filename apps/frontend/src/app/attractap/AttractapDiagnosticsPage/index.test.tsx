@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   reader: undefined as unknown,
   error: null as unknown,
   options: undefined as unknown,
+  license: { valid: true, modules: ['attractap'] } as unknown,
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -14,6 +15,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   useTranslations: () => ({ t: (key: string, values?: { name?: string }) => `${key}${values?.name ?? ''}` }),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
+  useGetLicenseInformation: () => ({ data: state.license, isPending: false }),
   useGetReaderById: (_params: unknown, _key: unknown, options: unknown) => {
     state.options = options;
     return { data: state.reader, error: state.error, isError: state.error !== null };
@@ -24,6 +26,13 @@ vi.mock('../AttractapEditor/diagnostics/index', () => ({
   AttractapDiagnostics: ({ readerId }: { readerId?: number }) => <div>diagnostics-{readerId}</div>,
 }));
 vi.mock('../../not-found', () => ({ NotFound: () => <div>not-found</div> }));
+vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
+    <div>
+      not-licensed {title}: {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 
 const renderPage = (path: string) =>
   render(
@@ -38,6 +47,7 @@ beforeEach(() => {
   state.reader = undefined;
   state.error = null;
   state.options = undefined;
+  state.license = { valid: true, modules: ['attractap'] };
 });
 afterEach(cleanup);
 
@@ -69,4 +79,12 @@ it('does not retry a 404, but retries other failures', () => {
   expect(retryReaderLookup(0, { status: 404 })).toBe(false);
   expect(retryReaderLookup(0, { status: 500 })).toBe(true);
   expect(retryReaderLookup(3, { status: 500 })).toBe(false);
+});
+
+it('explains a missing attractap module and neither looks the reader up nor shows its diagnostics', () => {
+  state.license = { valid: true, modules: [] };
+  renderPage('/attractap/readers/1/diagnostics');
+  expect(screen.getByText('not-licensed title: LICENSE_MODULE_MISSING attractap')).toBeTruthy();
+  expect(state.options).toBeUndefined();
+  expect(screen.queryByText('diagnostics-1')).toBeNull();
 });

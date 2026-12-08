@@ -1,7 +1,7 @@
 import { Navigate, useNavigate } from 'react-router-dom';
 import { PlusIcon } from 'lucide-react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useGetLicenseInformation } from '@attraccess/react-query-client';
+import { ModuleLicenseGate } from '../../../../components/licenseRefusal/ModuleLicenseGate';
 import { SettingsSection } from '../../components/SettingsSection';
 import { SSOProvidersList } from '../../../sso/providers/SSOProvidersList';
 import { useAuth } from '../../../../hooks/useAuth';
@@ -11,13 +11,12 @@ import de from './de.json';
 /**
  * Single sign-on. The provider list and its per-provider form are unchanged — each provider is its
  * own resource with its own editor, so this section has no fields of its own and therefore no save
- * bar.
+ * bar. Without the `sso` module it explains why instead of listing the providers.
  */
 export function SsoSection() {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const navigate = useNavigate();
-  const { data: license } = useGetLicenseInformation();
 
   // Belt and braces with the route guard: the rail hides the section, but a typed URL should not
   // reach the list either.
@@ -25,31 +24,25 @@ export function SsoSection() {
     return <Navigate to="/" replace />;
   }
 
-  if (license && !license.modules.includes('sso')) {
-    return (
-      <SettingsSection title={t('title')} description={t('description')}>
-        <p className="text-sm text-muted">{t('notLicensed')}</p>
-      </SettingsSection>
-    );
-  }
-
   return (
     <SettingsSection title={t('title')} description={t('description')}>
-      <div className="flex flex-col gap-4">
-        <div className="flex">
-          <Button
-            variant="primary"
-            size="sm"
-            onPress={() => navigate('/settings/sso/providers/new')}
-            data-cy="sso-providers-page-header-add-new-provider-button"
-          >
-            <PlusIcon size={16} />
-            {t('actions.addNew')}
-          </Button>
-        </div>
+      <ModuleLicenseGate module="sso">
+        <div className="flex flex-col gap-4">
+          <div className="flex">
+            <Button
+              variant="primary"
+              size="sm"
+              onPress={() => navigate('/settings/sso/providers/new')}
+              data-cy="sso-providers-page-header-add-new-provider-button"
+            >
+              <PlusIcon size={16} />
+              {t('actions.addNew')}
+            </Button>
+          </div>
 
-        <SSOProvidersList />
-      </div>
+          <SSOProvidersList />
+        </div>
+      </ModuleLicenseGate>
     </SettingsSection>
   );
 }

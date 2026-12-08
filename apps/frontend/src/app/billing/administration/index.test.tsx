@@ -23,6 +23,17 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     );
   },
 }));
+const license = vi.hoisted(() => ({ modules: ['billing'] }));
+vi.mock('@attraccess/react-query-client', () => ({
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: license.modules }, isPending: false }),
+}));
+vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
+    <div data-testid="not-licensed">
+      {title}: {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 vi.mock('./manualTransactions', () => ({ ManualTransactionsCard: () => null }));
 vi.mock('./billingFactor', () => ({ ManageBillingFactorCard: () => null }));
 vi.mock('../dashboard/summary', () => ({
@@ -44,7 +55,10 @@ vi.mock('../dashboard/summary', () => ({
   },
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  license.modules = ['billing'];
+});
 
 function Location() {
   return <output data-testid="location">{decodeURIComponent(useLocation().search)}</output>;
@@ -79,4 +93,15 @@ it('keeps the page from the address while no user is selected yet', () => {
     </MemoryRouter>,
   );
   expect(screen.getByTestId('location')).toHaveTextContent('?transactions.page=2');
+});
+
+it('explains a missing billing module instead of the user search and its cards', () => {
+  license.modules = [];
+  render(
+    <MemoryRouter initialEntries={['/billing/administration']}>
+      <BillingAdministrationPage />
+    </MemoryRouter>,
+  );
+  expect(screen.getByTestId('not-licensed')).toHaveTextContent('title: LICENSE_MODULE_MISSING billing');
+  expect(screen.queryByRole('button', { name: 'Select ada' })).toBeNull();
 });

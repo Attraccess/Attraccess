@@ -22,5 +22,31 @@
   },
   "unknownModule": "dieses Modul",
   "unknownLimit": "diese Funktion",
-  "openSettings": "Lizenzeinstellungen öffnen"
+  "openSettings": "Lizenzeinstellungen öffnen",
+  "page": {
+    "title": {
+      "LICENSE_KEY_NOT_CONFIGURED": "Kein Lizenzschlüssel eingerichtet",
+      "LICENSE_NOT_VALID": "Die Lizenz ist nicht gültig",
+      "LICENSE_MODULE_MISSING": "Nicht in der Lizenz enthalten"
+    },
+    "LICENSE_KEY_NOT_CONFIGURED": {
+      "admin": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Seite nicht verfügbar. Füge in den Einstellungen einen Lizenzschlüssel hinzu, oder nutze für gemeinnützige Zwecke „Community-/Non-Profit-Lizenz verwenden“.",
+      "other": "Es ist kein Lizenzschlüssel eingerichtet, deshalb ist diese Seite nicht verfügbar. Bitte eine Administratorin oder einen Administrator, einen Lizenzschlüssel hinzuzufügen."
+    },
+    "LICENSE_NOT_VALID": {
+      "admin": "Keiner der Lizenzschlüssel ist gültig, oder sie konnten nicht geprüft werden, deshalb ist diese Seite nicht verfügbar. Prüfe die Lizenzschlüssel in den Einstellungen.",
+      "other": "Keiner der Lizenzschlüssel ist gültig, oder sie konnten nicht geprüft werden, deshalb ist diese Seite nicht verfügbar. Bitte eine Administratorin oder einen Administrator, die Lizenzschlüssel zu prüfen."
+    },
+    "LICENSE_MODULE_MISSING": {
+      "admin": "Die Lizenz enthält {{modules}} nicht, deshalb ist diese Seite nicht verfügbar. Füge in den Einstellungen einen Lizenzschlüssel hinzu, der {{modules}} enthält.",
+      "other": "Die Lizenz enthält {{modules}} nicht, deshalb ist diese Seite nicht verfügbar. Bitte eine Administratorin oder einen Administrator um eine Lizenz, die {{modules}} enthält."
+    }
+  },
+  "moduleNames": {
+    "attractap": "Attractap",
+    "billing": "Zahlungen",
+    "maintenance": "Wartung",
+    "sso": "SSO",
+    "scada": "SCADA"
+  }
 }

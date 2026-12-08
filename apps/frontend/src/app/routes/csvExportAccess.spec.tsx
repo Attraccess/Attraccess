@@ -10,7 +10,7 @@ vi.mock('../changelog/ChangelogPage', () => ({ default: () => <div>changelog</di
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useGetLicenseInformation: () => ({ data: { modules: ['billing'] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['billing'] } }),
   useMessagingGetUnreadCount: () => ({ data: { total: 0 } }),
 }));
 

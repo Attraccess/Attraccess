@@ -18,11 +18,18 @@ vi.mock('../../hooks/useAuth', () => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetLicenseInformation: () => ({
-    data: access.licensePending ? undefined : { modules: access.modules },
+    data: access.licensePending ? undefined : { valid: true, modules: access.modules },
     isPending: access.licensePending,
   }),
 }));
 vi.mock('../unauthorized/accessDenied', () => ({ AccessDenied: () => <div data-testid="denied" /> }));
+vi.mock('../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
+    <div data-testid="not-licensed">
+      {title}: {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 vi.mock('./resource-usage', () => ({
   ResourceUsageExport: ({ start, end }: { start: Date; end: Date }) => (
     <div data-testid="usage">{`${start.toISOString()}|${end.toISOString()}`}</div>
@@ -142,12 +149,22 @@ it('opens the resource hours summary page with the range in the URL', () => {
 it.each([
   ['billing.read is missing', ['resources.reports.export'], ['billing']],
   ['resources.reports.export is missing', ['billing.read', 'billing.manage'], ['billing']],
-  ['the billing license module is missing', ['resources.reports.export', 'billing.read'], []],
 ])('denies the billing transactions page when %s, without mounting the export', (_label, permissions, modules) => {
   access.permissions = permissions;
   access.modules = modules;
   renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
   expect(screen.getByTestId('denied')).toBeInTheDocument();
+  expect(screen.queryByTestId('billing')).toBeNull();
+});
+
+it('explains a missing billing module on the billing transactions page, without mounting the export', () => {
+  access.permissions = ['resources.reports.export', 'billing.read'];
+  access.modules = [];
+  renderAt(`/csv-export/billing-transactions?start=${START}&end=${END}`);
+  expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_MISSING billing');
+  // Inside the export page's own frame, below its header and back link.
+  expect(document.querySelector('[data-cy="csv-export-page"]')).toContainElement(screen.getByTestId('not-licensed'));
+  expect(screen.queryByTestId('denied')).toBeNull();
   expect(screen.queryByTestId('billing')).toBeNull();
 });
 

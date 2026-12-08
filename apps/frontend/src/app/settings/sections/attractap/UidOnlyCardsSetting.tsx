@@ -5,7 +5,7 @@ import { Description } from '@heroui/react';
 import { ConfirmableButton, LabeledSwitch, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   ApiError,
-  useGetCardWriterSettings,
+  CardWriterSettingsDto,
   UseGetCardWriterSettingsKeyFn,
   useUpdateUidOnlyCardsSetting,
 } from '@attraccess/react-query-client';
@@ -18,16 +18,16 @@ import de from './de.json';
 
 /**
  * Allow UID-only cards (insecure). It saves on its own, through its own endpoint, so it never touches the reader
- * settings: turning it on needs a confirmation, turning it off does not. Off by default.
+ * settings: turning it on needs a confirmation, turning it off does not. Off by default. It gets the settings from
+ * `CardWriterSettings` instead of reading them again, so it never asks for settings that failed to load.
  */
-export function UidOnlyCardsSetting() {
+export function UidOnlyCardsSetting({ settings }: Readonly<{ settings: CardWriterSettingsDto }>) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const { data: settings } = useGetCardWriterSettings();
   const { mutateAsync: save, isPending } = useUpdateUidOnlyCardsSetting(undefined, {
     onSuccess: (data) => {
       queryClient.setQueryData(UseGetCardWriterSettingsKeyFn(), data);
@@ -36,7 +36,6 @@ export function UidOnlyCardsSetting() {
     onError: (error: Error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
   });
 
-  if (!settings) return null;
   const enabled = settings.allowUidOnlyCards === true;
   const update = (allowUidOnlyCards: boolean) => save({ body: { allowUidOnlyCards } });
 

@@ -20,18 +20,29 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => false }) }));
 vi.mock('./topup', () => ({ BillingDashboardTopupCard: () => <div data-testid="topup" /> }));
 vi.mock('./summary', () => ({ SummaryCard: () => <div data-testid="summary" /> }));
+vi.mock('../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal, title }: { refusal: { code: string; modules: string[] }; title?: string }) => (
+    <div data-testid="not-licensed">
+      {title}: {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
+}));
 
 function mockLicense(modules: string[] | undefined) {
   vi.mocked(useGetLicenseInformation).mockReturnValue({
-    data: modules !== undefined ? { modules } : undefined,
+    data: modules !== undefined ? { valid: true, modules } : undefined,
+    isPending: modules === undefined,
   } as ReturnType<typeof useGetLicenseInformation>);
 }
 
 describe('BillingDashboardPage license gate', () => {
-  it('renders nothing when billing module is absent from license', () => {
+  it('explains a missing billing module instead of rendering its cards (ATT-1508)', () => {
     mockLicense([]);
-    const { container } = render(<BillingDashboardPage />);
-    expect(container).toBeEmptyDOMElement();
+    render(<BillingDashboardPage />);
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('title: LICENSE_MODULE_MISSING billing');
+    // The cards hold every billing query; none of them mounts.
+    expect(screen.queryByTestId('topup')).toBeNull();
+    expect(screen.queryByTestId('summary')).toBeNull();
   });
 
   it('renders page when billing module is present', () => {
@@ -41,9 +52,9 @@ describe('BillingDashboardPage license gate', () => {
     expect(screen.getByTestId('topup')).toBeInTheDocument();
   });
 
-  it('renders page while license is still loading (undefined)', () => {
+  it('renders nothing while the license is still loading', () => {
     mockLicense(undefined);
-    render(<BillingDashboardPage />);
-    expect(screen.getByRole('heading')).toBeInTheDocument();
+    const { container } = render(<BillingDashboardPage />);
+    expect(container).toBeEmptyDOMElement();
   });
 });

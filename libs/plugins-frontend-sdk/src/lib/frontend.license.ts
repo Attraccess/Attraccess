@@ -56,7 +56,9 @@ export interface UsePluginLicenseResult {
 /**
  * Lets a plugin frontend decide how much to offer based on the license. The host does not hide a plugin's UI for a
  * missing license (except for plugins that declare a requirement in plugin.json, which are not loaded at all), so
- * a plugin that wants to degrade gracefully checks here.
+ * a plugin that wants to degrade gracefully checks here. A page that needs a missing module can show
+ * `ModuleNotLicensed` from `@attraccess/plugins-frontend-ui` instead of its content, and should not send the requests
+ * the license refuses.
  */
 export function usePluginLicense(): UsePluginLicenseResult {
   const [license, setLicense] = useState<PluginLicenseData | null>(null);

@@ -19,7 +19,9 @@ const mutations = vi.hoisted(() => {
     restore: make(),
   };
 });
-const license = vi.hoisted(() => ({ data: { modules: ['attractap'] } as { modules: string[] } | undefined }));
+const license = vi.hoisted(() => ({
+  data: { valid: true, modules: ['attractap'] } as { valid: boolean; modules: string[] } | undefined,
+}));
 
 vi.mock('@attraccess/react-query-client', () => ({
   useGetSecureBootKeys: vi.fn(),
@@ -29,7 +31,14 @@ vi.mock('@attraccess/react-query-client', () => ({
   useDownloadSigningKeyBackup: () => mutations.downloadBackup,
   useCheckRecoveryKey: () => mutations.check,
   useRestoreSecureBootKeys: () => mutations.restore,
-  useGetLicenseInformation: () => ({ data: license.data }),
+  useGetLicenseInformation: () => ({ data: license.data, isPending: license.data === undefined }),
+}));
+vi.mock('../../../../components/licenseRefusal/ModuleNotLicensedPage', () => ({
+  ModuleNotLicensedPage: ({ refusal }: { refusal: { code: string; modules: string[] } }) => (
+    <div data-testid="not-licensed">
+      {refusal.code} {refusal.modules.join()}
+    </div>
+  ),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
 vi.mock('../../../../components/toastProvider', () => ({
@@ -84,7 +93,7 @@ async function submitKeyFile(passphrase = 'file passphrase') {
 describe('ReaderSecuritySection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    license.data = { modules: ['attractap'] };
+    license.data = { valid: true, modules: ['attractap'] };
     for (const mutation of Object.values(mutations)) mutation.mutateAsync.mockImplementation(() => Promise.resolve());
   });
 
@@ -191,13 +200,24 @@ describe('ReaderSecuritySection', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('says the module is not licensed instead of offering key actions', () => {
-    license.data = { modules: ['sso'] };
+  it('says the module is not licensed instead of offering key actions, and reads no key', () => {
+    license.data = { valid: true, modules: ['sso'] };
     keys({});
     render(<ReaderSecuritySection />);
-    expect(screen.getByText('notLicensed')).toBeInTheDocument();
+    expect(screen.getByTestId('not-licensed')).toHaveTextContent('LICENSE_MODULE_MISSING attractap');
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(useGetSecureBootKeys).not.toHaveBeenCalled();
     expect(screen.queryByText('actions.create')).not.toBeInTheDocument();
     expect(screen.queryByText('retry')).not.toBeInTheDocument();
+  });
+
+  it('keeps its frame and reads no key while the license is loading', () => {
+    license.data = undefined;
+    keys({});
+    render(<ReaderSecuritySection />);
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-licensed')).toBeNull();
+    expect(useGetSecureBootKeys).not.toHaveBeenCalled();
   });
 
   it('submits the passphrase dialog with Enter once the passphrases are valid', () => {

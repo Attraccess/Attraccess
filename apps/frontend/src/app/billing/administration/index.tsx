@@ -8,10 +8,12 @@ import { SummaryCard } from '../dashboard/summary';
 import { SumUpIcon } from '../../../components/icons/sumup.icon';
 import { BanknoteIcon } from 'lucide-react';
 import { ManageBillingFactorCard } from './billingFactor';
+import { ModuleLicenseGate } from '../../../components/licenseRefusal/ModuleLicenseGate';
 
 /** The page of the `SummaryCard` transactions table (`transactions` prefix of `useTableUrlState`). */
 const TRANSACTIONS_PAGE_PARAM = 'transactions.page';
 
+/** `/billing/administration`. Without the `billing` module it explains why instead, and its cards send no request. */
 export function BillingAdministrationPage() {
   const { t } = useTranslations({ en, de });
   const navigate = useNavigate();
@@ -34,7 +36,7 @@ export function BillingAdministrationPage() {
   };
 
   return (
-    <>
+    <ModuleLicenseGate module="billing" title={t('title')} icon={<BanknoteIcon />} backTo="/billing">
       <PageHeader
         title={t('title')}
         icon={<BanknoteIcon />}
@@ -63,6 +65,6 @@ export function BillingAdministrationPage() {
           </>
         )}
       </div>
-    </>
+    </ModuleLicenseGate>
   );
 }

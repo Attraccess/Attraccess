@@ -3,9 +3,9 @@
 import { PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useGetLicenseInformation } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
 import { AccessDenied } from '../unauthorized/accessDenied';
+import { ModuleLicenseGate } from '../../components/licenseRefusal/ModuleLicenseGate';
 import { BillingTransactionsExport } from './billing-transactions';
 import { SelectedRangePill } from './date-range-section/selected-range-pill';
 import { boundsToRange, boundsToSearch, parseRangeSearchParams, ExportTypeKey } from './range-search-params';
@@ -16,9 +16,11 @@ import en from './en.json';
 
 interface Props {
   exportKey: ExportTypeKey;
+  /** The license module the export's data needs; without it the page explains why instead of mounting the export. */
+  module?: string;
 }
 
-export function CsvExportConfigurePage({ exportKey }: Props) {
+export function CsvExportConfigurePage({ exportKey, module }: Props) {
   const { t } = useTranslations({ de, en });
   const [searchParams] = useSearchParams();
 
@@ -53,7 +55,13 @@ export function CsvExportConfigurePage({ exportKey }: Props) {
         noMargin
       />
 
-      <Export start={bounds.start} end={bounds.end} />
+      {module ? (
+        <ModuleLicenseGate module={module}>
+          <Export start={bounds.start} end={bounds.end} />
+        </ModuleLicenseGate>
+      ) : (
+        <Export start={bounds.start} end={bounds.end} />
+      )}
     </div>
   );
 }
@@ -63,22 +71,16 @@ export function ResourceUsageExportPage() {
 }
 
 // The route only checks resources.reports.export (route arrays are any-of): billing.read and the billing license
-// module are checked here, before the page mounts the export and its data query.
+// module are checked here, before the page mounts the export and its data query. Without the module the page explains
+// why instead.
 export function BillingTransactionsExportPage() {
   const { hasPermission } = useAuth();
-  const { data: license, isPending } = useGetLicenseInformation();
 
   if (!hasPermission('resources.reports.export') || !hasPermission('billing.read')) {
     return <AccessDenied />;
   }
-  if (isPending) {
-    return null;
-  }
-  if (!license?.modules.includes('billing')) {
-    return <AccessDenied />;
-  }
 
-  return <CsvExportConfigurePage exportKey="billingTransactions" />;
+  return <CsvExportConfigurePage exportKey="billingTransactions" module="billing" />;
 }
 
 export function ResourceHoursSummaryExportPage() {

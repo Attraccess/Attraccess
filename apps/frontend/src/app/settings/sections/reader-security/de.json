@@ -3,7 +3,6 @@
   "description": "Schlüssel, um Attractap-Reader über das Netzwerk abzusichern. Abgesicherte Reader akzeptieren nur Updates, die mit diesen Schlüsseln signiert sind.",
   "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder AUTH_SESSION_SECRET und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Reader nie wieder aktualisiert werden. Bewahre die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
   "loadFailed": "Der Schlüsselstatus konnte nicht geladen werden.",
-  "notLicensed": "Reader-Sicherheit ist in der Lizenz dieser Instanz nicht enthalten.",
   "retry": "Erneut versuchen",
   "error": "Das hat nicht geklappt",
   "loading": "Schlüsselstatus wird geladen…",

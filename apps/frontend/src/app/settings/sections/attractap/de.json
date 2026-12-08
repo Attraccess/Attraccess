@@ -2,6 +2,8 @@
   "title": "RFID-Kartenregistrierung",
   "description": "Welche Attractap-Reader RFID-Karten registrieren und zurücksetzen dürfen. Ein neuer Kartenschlüssel wird über den Reader geschrieben, erlauben Sie daher nur Reader an einem vertrauenswürdigen Ort.",
   "loading": "Einstellungen werden geladen...",
+  "loadFailed": "Die Einstellungen zur RFID-Kartenregistrierung konnten nicht geladen werden.",
+  "retry": "Erneut versuchen",
   "mode": {
     "label": "RFID-Karten registrieren und zurücksetzen an",
     "description": "Reader, die hier nicht erlaubt sind, lassen Mitglieder sich weiterhin mit ihren Karten anmelden.",
