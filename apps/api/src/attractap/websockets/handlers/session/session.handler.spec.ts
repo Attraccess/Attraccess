@@ -169,6 +169,13 @@ describe('AttractapSessionHandler – session + flow button', () => {
       );
     });
 
+    it('sends USER_NOT_FOUND when the user was disabled after the tap', async () => {
+      fixture.mockUsersService.findOne.mockResolvedValue({ id: 1, isDisabled: true });
+      await (fixture.handler as any).handleStartResourceUsageSession(fixture.mockSocket, fixture.eventData);
+      expect(fixture.mockResourceUsageService.startSession).not.toHaveBeenCalled();
+      expect(fixture.mockSocket.sendMessage.mock.calls[0][0].data.payload).toEqual({ error: 'USER_NOT_FOUND' });
+    });
+
     it('starts the session, clears the form draft and sends success', async () => {
       const formSubmissions = [{ id: 99 }];
       fixture.mockFormsHandler.ensureFormsSatisfied.mockResolvedValueOnce(formSubmissions);

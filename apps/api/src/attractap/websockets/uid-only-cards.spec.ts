@@ -288,6 +288,24 @@ describe('UID-only cards: taps, supervisor cards and mass introduction', () => {
   );
 
   it.each(['tap', 'supervisor', 'mass-introduction'] as const)(
+    'refuses the UID-only card of a disabled user as not active for a %s, and accepts it again once enabled',
+    async (purpose) => {
+      const { operations, readerFor, cards } = await enrolledUidOnly();
+      cards[0].user = { ...cards[0].user, isDisabled: true };
+
+      expect(
+        await operations.verifyCard(readerFor(null).socket, purpose, withSak(NTAG213_UID, SAK_ULTRALIGHT)),
+      ).toEqual({ ok: false, error: 'CARD_NOT_ACTIVE' });
+      expect(cards).toEqual([expect.objectContaining({ uid: NTAG213_UID, type: 'uid-only', isActive: true })]);
+
+      cards[0].user = { ...cards[0].user, isDisabled: false };
+      expect(
+        (await operations.verifyCard(readerFor(null).socket, purpose, withSak(NTAG213_UID, SAK_ULTRALIGHT))).ok,
+      ).toBe(true);
+    },
+  );
+
+  it.each(['tap', 'supervisor', 'mass-introduction'] as const)(
     'refuses a UID-only card on a reader that reports no SAK (older firmware) for a %s, as before',
     async (purpose) => {
       const { operations, readerFor } = await enrolledUidOnly();

@@ -133,7 +133,8 @@ export class CardOperationsService {
     detection: CardDetection,
   ): Promise<CardOutcome<{ card: AttractapNfcCard }>> {
     const verification = await this.prepareVerification(detection.uid, { readerId: socket.readerId }, detection.sak);
-    if (typeof verification !== 'function') return verification;
+    // A UID-only card is decided without a conversation; it must still pass the owner check.
+    if (typeof verification !== 'function') return refuseDisabledOwner(verification);
 
     const result = await this.conversations.run<CardOutcome<{ card: AttractapNfcCard }>>(
       socket,

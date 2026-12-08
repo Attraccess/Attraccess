@@ -71,8 +71,9 @@ export class ResourceActionGuard {
       return false;
     }
 
+    // The card session outlives the tap; a user disabled since then can no longer act on it.
     const user = await this.usersService.findOne({ id: verifiedUserId });
-    if (!user) {
+    if (!user || user.isDisabled) {
       await socket.sendMessage(new AttractapEvent(eventType, { ...correlation, error: 'USER_NOT_FOUND' }));
       return false;
     }

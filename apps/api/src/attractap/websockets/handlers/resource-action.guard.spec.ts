@@ -217,6 +217,21 @@ describe('ResourceActionGuard', () => {
     });
   });
 
+  describe('user disabled since the tap', () => {
+    it('sends USER_NOT_FOUND and returns false', async () => {
+      mockUsersService.findOne.mockResolvedValueOnce({ id: 1, isDisabled: true });
+
+      const result = await guard.validateResourceAction(mockSocket as any, 10, AttractapEventType.LOCK_DOOR);
+
+      expect(result).toBe(false);
+      expect(mockSocket.sendMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ payload: { error: 'USER_NOT_FOUND' } }),
+        }),
+      );
+    });
+  });
+
   describe('success', () => {
     it('returns true and sends no message when all checks pass', async () => {
       const result = await guard.validateResourceAction(mockSocket as any, 10, AttractapEventType.LOCK_DOOR);
